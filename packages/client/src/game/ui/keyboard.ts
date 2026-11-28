@@ -134,8 +134,15 @@ function keydown(event: KeyboardEvent) {
     return;
   }
 
-  // Alt hotkeys
-  if (event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey) {
+  // Alt hotkeys. They are off while we type in the in-game chat, because Option types accented
+  // letters and symbols on macOS.
+  if (
+    event.altKey
+    && !event.ctrlKey
+    && !event.shiftKey
+    && !event.metaKey
+    && !isGameChatInputFocused()
+  ) {
     switch (getHotkeyLetter(event)) {
       // Sounds. These are used for fun in shared replays.
       case "a": {
