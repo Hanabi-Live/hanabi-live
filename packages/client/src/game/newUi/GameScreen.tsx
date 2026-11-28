@@ -306,7 +306,7 @@ export function GameScreen(): React.JSX.Element {
   }, [chooseClueTarget]);
   // The card that the mouse is over, for the clue log.
   const [hoveredCard, setHoveredCard] = useState<HoveredCard>();
-  const [editingCards, setEditingCards] = useState(false);
+  const [editingCardsOn, setEditingCards] = useState(false);
   // The card whose note the viewer is typing.
   const [noteCard, setNoteCard] = useState<CardOrder>();
   // Whether the viewer holds the pointer down on the deck, to see which cards can still be in it.
@@ -414,12 +414,15 @@ export function GameScreen(): React.JSX.Element {
     setClueMenuClosed(false);
   }, [inHypothetical]);
 
-  // Editing cards ends with the hypothetical.
+  // Editing cards ends with the hypothetical, or when another player takes the lead in it.
+  const canEditCards = state !== undefined && controlsHypothetical(state);
+  // Gate on control too, so that no render shows edit buttons before the effect runs.
+  const editingCards = editingCardsOn && canEditCards;
   useEffect(() => {
-    if (!inHypothetical) {
+    if (!canEditCards) {
       setEditingCards(false);
     }
-  }, [inHypothetical]);
+  }, [canEditCards]);
 
   const {
     held,
