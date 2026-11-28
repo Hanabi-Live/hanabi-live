@@ -281,7 +281,7 @@ pub fn validate_action(state: &EngineState, actor: usize, action: &PlayerAction)
             }
             if variant.alternating_clues && Some(clue.clue_type) == state.last_clue_type_given {
                 return reject(
-                    "You cannot give two clues of the same time in a row in this variant.",
+                    "You cannot give two clues of the same type in a row in this variant.",
                 );
             }
             validate_character_clue(state, actor, target, clue)?;
