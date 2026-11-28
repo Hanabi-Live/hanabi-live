@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, password_hash AS \"password_hash?\", session_version FROM users\n         WHERE username=$1",
+  "query": "SELECT id, password_hash AS \"password_hash?\", session_version, password_version FROM users\n         WHERE username=$1",
   "describe": {
     "columns": [
       {
@@ -35,6 +35,17 @@
             "name": "session_version"
           }
         }
+      },
+      {
+        "ordinal": 3,
+        "name": "password_version",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "password_version"
+          }
+        }
       }
     ],
     "parameters": {
@@ -45,8 +56,9 @@
     "nullable": [
       false,
       true,
+      false,
       false
     ]
   },
-  "hash": "23bfa5be341bf5f14ff25ef870c1c54199c98648d676d626bf94e9da2cd559fe"
+  "hash": "4f2130bcf359894afc1ca3199012983b1f879f5c9df80cec7e33da6ba101d821"
 }

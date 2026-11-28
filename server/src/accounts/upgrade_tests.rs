@@ -44,6 +44,13 @@ async fn successful_old_argon_login_upgrades_once_and_preserves_stronger_hashes_
         StatusCode::OK
     );
     let upgraded = stored().await.unwrap();
+    // The upgrade is not a password change, so the account's device cookies stay valid.
+    let password_version: i32 =
+        sqlx::query_scalar!("SELECT password_version FROM users WHERE id=$1", id)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(password_version, 0);
     let parsed = PasswordHash::new(&upgraded).unwrap();
     let params = Params::try_from(&parsed).unwrap();
     assert_eq!(
@@ -110,7 +117,10 @@ async fn password_upgrade_cas_does_not_overwrite_new_credentials_postgres() {
         update_password_if_unchanged(&db.pool, id, &next, OLD_HASH, true)
             .await
             .unwrap(),
-        Some(1)
+        Some(Versions {
+            session_version: 1,
+            password_version: 1,
+        })
     );
     assert_eq!(
         update_password_if_unchanged(&db.pool, id, &upgrade, OLD_HASH, false)

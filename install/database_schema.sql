@@ -67,7 +67,13 @@ CREATE TABLE users (
      * Session cookies carry the version that they were signed with. A password change increases it,
      * which ends the user's other sessions.
      */
-    session_version            INTEGER  NOT NULL  DEFAULT 0
+    session_version            INTEGER  NOT NULL  DEFAULT 0,
+
+    /**
+     * Device cookies carry the version that they were signed with. A password change increases it,
+     * which ends the account's device cookies. An automatic upgrade of the hash does not.
+     */
+    password_version           INTEGER  NOT NULL  DEFAULT 0
 );
 CREATE INDEX users_index_lookalike_key ON users (lookalike_key);
 

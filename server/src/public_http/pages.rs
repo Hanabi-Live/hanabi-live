@@ -398,8 +398,10 @@ pub(super) async fn player_scores(
 /// The average scores of the seeds that share a prefix (such as "p2v0s"), sorted from lowest, and
 /// when they were computed. Each prefix has its own lock, so that a slow query for one prefix does
 /// not delay the others, and so that requests for the same prefix wait for one query.
+/// The average score of each seed with a prefix, as a seed and its average.
+type Averages = Arc<[(String, f64)]>;
 pub(super) type SeedAverages =
-    HashMap<String, Arc<tokio::sync::Mutex<Option<(std::time::Instant, Arc<[f64]>)>>>>;
+    HashMap<String, Arc<tokio::sync::Mutex<Option<(std::time::Instant, Averages)>>>>;
 
 /// How many games reached each score on a seed.
 pub(super) async fn score_frequencies(
@@ -470,11 +472,16 @@ async fn seed_stats(
         return Ok(Some(statistics));
     };
     let averages = seed_averages(state, prefix, game.variant_id, game.num_players).await?;
-    let lower = averages.partition_point(|other| *other < average);
-    let not_higher = averages.partition_point(|other| *other <= average);
-    let higher = averages.len() - not_higher;
-    // One of the seeds with the same average is normally this seed.
-    let ties = (not_higher - lower).saturating_sub(1);
+    // The shared averages can be older than this seed's games, so this seed is left out of them
+    // by name, and compared with its average now.
+    let (mut lower, mut ties, mut higher) = (0_usize, 0_usize, 0_usize);
+    for (_, other) in averages.iter().filter(|(other, _)| other != seed) {
+        match other.total_cmp(&average) {
+            std::cmp::Ordering::Less => lower += 1,
+            std::cmp::Ordering::Equal => ties += 1,
+            std::cmp::Ordering::Greater => higher += 1,
+        }
+    }
     let others = i64::try_from(lower + ties + higher)?;
     if others > 0 {
         // A seed is harder than each seed with a higher average and half as hard as each tie, as
@@ -489,14 +496,14 @@ async fn seed_stats(
     }
     Ok(Some(statistics))
 }
-/// The sorted average scores of the seeds with a prefix. A large variant has thousands of seeds,
-/// so the averages are shared for `SEED_AVERAGES_LIFETIME`.
+/// The average score of each seed with a prefix. A large variant has thousands of seeds, so the
+/// averages are shared for `SEED_AVERAGES_LIFETIME`.
 async fn seed_averages(
     state: &PublicState,
     prefix: String,
     variant: i16,
     num_players: i16,
-) -> Result<Arc<[f64]>> {
+) -> Result<Averages> {
     let entry = state
         .seed_averages
         .lock()
@@ -512,9 +519,9 @@ async fn seed_averages(
     }
     let mut transaction = scan(state).await?;
     // Dividing the integer sums as floats gives the same value as dividing them in Rust.
-    let averages: Arc<[f64]> = sqlx::query_scalar!(
-        "SELECT sum(score)::float8/count(*) AS \"average!\" FROM games
-         WHERE variant_id=$1 AND num_players=$2 AND seed LIKE $3 GROUP BY seed ORDER BY 1",
+    let averages: Averages = sqlx::query!(
+        "SELECT seed, sum(score)::float8/count(*) AS \"average!\" FROM games
+         WHERE variant_id=$1 AND num_players=$2 AND seed LIKE $3 GROUP BY seed",
         variant,
         num_players,
         format!("{prefix}%"),
@@ -522,7 +529,9 @@ async fn seed_averages(
     .fetch_all(&mut *transaction)
     .await
     .context(StatementLimit(AGGREGATE_STATEMENT_TIMEOUT))?
-    .into();
+    .into_iter()
+    .map(|row| (row.seed, row.average))
+    .collect();
     transaction.commit().await?;
     *cache = Some((std::time::Instant::now(), averages.clone()));
     Ok(averages)

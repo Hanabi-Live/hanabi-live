@@ -323,12 +323,12 @@ async fn login(
 }
 
 /// Reads the cookie that says that this browser signed in to the account before, with the password
-/// that the account has now.
+/// that the account has now (its password version).
 fn known_device(
     headers: &HeaderMap,
     secret: &str,
     id: i32,
-    password_hash: &str,
+    password_version: i32,
 ) -> Option<cookie::Device> {
     let name = cookie::device_name(id);
     let now = OffsetDateTime::now_utc().unix_timestamp();
@@ -339,7 +339,7 @@ fn known_device(
         .flat_map(|value| value.split(';'))
         .filter_map(|pair| pair.trim().split_once('='))
         .filter(|(cookie_name, _)| *cookie_name == name)
-        .filter_map(|(_, value)| cookie::decode_device(value, secret, now, password_hash).ok())
+        .filter_map(|(_, value)| cookie::decode_device(value, secret, now, password_version).ok())
         .find(|device| device.id == id)
 }
 
@@ -407,7 +407,7 @@ async fn login_inner(
         Err(wait) => return Ok(too_many_attempts(wait)),
     };
     let existing = sqlx::query!(
-        "SELECT id, password_hash AS \"password_hash?\", session_version FROM users
+        "SELECT id, password_hash AS \"password_hash?\", session_version, password_version FROM users
          WHERE username=$1",
         username
     )
@@ -416,12 +416,13 @@ async fn login_inner(
     let id: i32;
     // New accounts start at the column's default.
     let mut version = 0;
+    // The version of the password, which signs the device cookie.
+    let mut password_version = 0;
     let mut device = None;
-    // The password hash that the account has after this login, which signs the device cookie.
-    let mut password_hash: String;
     if let Some(user) = existing {
         id = user.id;
         version = user.session_version;
+        password_version = user.password_version;
         let Some(original) = user.password_hash else {
             let error = Notice {
                 code: Some(hanabi_protocol::NoticeCode::PasswordResetRequired),
@@ -432,7 +433,7 @@ async fn login_inner(
         // An account with too many failed logins checks no more passwords for a while, not even
         // the correct one. A browser that signed in to the account before has its own limit, so
         // that the guesses of others cannot lock the owner out (see `lockout`).
-        device = known_device(headers, &state.config.secret, id, &original);
+        device = known_device(headers, &state.config.secret, id, password_version);
         let wait = match device {
             Some(device) => state.limits.charge_device(device).err(),
             None => lockout::count_attempt(&state.pool, id).await?,
@@ -450,7 +451,6 @@ async fn login_inner(
             state.limits.refund_device(device);
         }
         lockout::clear(&state.pool, id).await?;
-        password_hash = original.clone();
         let automatic_upgrade =
             input.new_password.is_none() && crypto::password_needs_upgrade(&original)?;
         if input.new_password.is_some() || automatic_upgrade {
@@ -463,11 +463,12 @@ async fn login_inner(
                     .await?;
             match changed {
                 Some(changed) => {
-                    version = changed;
-                    password_hash = hash;
-                    // The device cookies of the old password are no longer valid.
-                    device = None;
+                    version = changed.session_version;
+                    password_version = changed.password_version;
+                    // A password change raises the password version, so the device cookies of the
+                    // old password are no longer valid. An automatic upgrade keeps them.
                     if !automatic_upgrade {
+                        device = None;
                         close_sessions(state, id).await?;
                     }
                 }
@@ -540,7 +541,6 @@ async fn login_inner(
         .fetch_one(&mut *transaction)
         .await?;
         transaction.commit().await?;
-        password_hash = hash;
     }
     let client = match input.client {
         ClientKind::Web => "",
@@ -558,7 +558,7 @@ async fn login_inner(
         }),
         &state.config.secret,
         now,
-        &password_hash,
+        password_version,
     )?;
     Ok(with_cookies(
         Json(hanabi_protocol::UserRef {
@@ -620,20 +620,30 @@ pub(crate) async fn backfill_lookalike_keys(pool: &PgPool) -> Result<()> {
     Ok(())
 }
 
-/// Returns the account's session version after the change, or `None` if the password changed
-/// concurrently. Ending the sessions increases the version, which signs out every other session.
+/// The versions of an account's sessions and password.
+#[derive(Debug, PartialEq, Eq)]
+struct Versions {
+    session_version: i32,
+    password_version: i32,
+}
+
+/// Returns the account's versions after the change, or `None` if the password changed
+/// concurrently. Ending the sessions increases both versions, which signs out every other session
+/// and ends the account's device cookies.
 async fn update_password_if_unchanged(
     pool: &PgPool,
     id: i32,
     hash: &str,
     original: &str,
     end_sessions: bool,
-) -> Result<Option<i32>> {
-    Ok(sqlx::query_scalar!(
+) -> Result<Option<Versions>> {
+    Ok(sqlx::query_as!(
+        Versions,
         "UPDATE users
-         SET password_hash=$2, session_version=session_version + CASE WHEN $4 THEN 1 ELSE 0 END
+         SET password_hash=$2, session_version=session_version + CASE WHEN $4 THEN 1 ELSE 0 END,
+           password_version=password_version + CASE WHEN $4 THEN 1 ELSE 0 END
          WHERE id=$1 AND password_hash=$3
-         RETURNING session_version",
+         RETURNING session_version, password_version",
         id,
         hash,
         original,
@@ -747,15 +757,18 @@ async fn logout(State(state): State<Arc<Accounts>>, uri: Uri, headers: HeaderMap
 /// its owner must not wait behind the failed logins of others when they sign in again (see
 /// `lockout`).
 async fn device_cookie(state: &Accounts, headers: &HeaderMap, id: i32) -> Result<Option<String>> {
-    let hash = sqlx::query_scalar!("SELECT password_hash FROM users WHERE id=$1", id)
-        .fetch_optional(&state.pool)
-        .await?
-        .flatten();
-    let Some(hash) = hash else {
+    // An account without a password cannot sign in.
+    let version = sqlx::query_scalar!(
+        "SELECT password_version FROM users WHERE id=$1 AND password_hash IS NOT NULL",
+        id
+    )
+    .fetch_optional(&state.pool)
+    .await?;
+    let Some(version) = version else {
         return Ok(None);
     };
     let secret = &state.config.secret;
-    if known_device(headers, secret, id, &hash).is_some() {
+    if known_device(headers, secret, id, version).is_some() {
         return Ok(None);
     }
     let device = cookie::Device {
@@ -763,7 +776,7 @@ async fn device_cookie(state: &Accounts, headers: &HeaderMap, id: i32) -> Result
         nonce: rand::random(),
     };
     let now = OffsetDateTime::now_utc().unix_timestamp();
-    let device = cookie::encode_device(device, secret, now, &hash)?;
+    let device = cookie::encode_device(device, secret, now, version)?;
     Ok(Some(cookie_header(
         &state.config,
         &cookie::device_name(id),

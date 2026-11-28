@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT seed, sum(score)::float8/count(*) AS \"average!\" FROM games\n         WHERE variant_id=$1 AND num_players=$2 AND seed LIKE $3 GROUP BY seed",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seed",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "seed"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "average!",
+        "type_info": "Float8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int2",
+        "Int2",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "0a2d72ab22ff41adb40ab6acc2c24ea4eb830a1fff784f264f003d42d7f142b3"
+}
