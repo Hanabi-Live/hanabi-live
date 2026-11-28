@@ -23,5 +23,8 @@ export function backToLobby(): void {
   lobbyGlobals.connection.send("tableUnattend", {
     tableId: lobbyGlobals.joinedTableId,
   });
+  // A message about the table can still be on its way, and must not put us back at it.
+  lobbyGlobals.leftTableId = lobbyGlobals.tableId;
+  lobbyGlobals.tableId = undefined;
   gameMain.hide();
 }

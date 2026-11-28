@@ -68,6 +68,7 @@ function init() {
       globals.connection.send("tableUnattend", {
         tableId: globals.joinedTableId,
       });
+      globals.leftTableId = globals.tableId;
       globals.tableId = undefined;
     }
 
