@@ -115,4 +115,41 @@ describe("cardPossibilitiesReducer", () => {
     // A card with positive red and negative one cannot be yellow.
     expect(possibleSuitIndexes.has(1)).toBe(false);
   });
+
+  test("records a positive clue on a card that the clues already pin down", () => {
+    // Negative clues pin the card down to the first suit and the first rank.
+    let card = DEFAULT_CARD;
+    for (const color of VARIANT.clueColors.slice(1)) {
+      card = cardPossibilitiesReducer(
+        card,
+        newColorClue(color),
+        false,
+        DEFAULT_METADATA,
+      );
+    }
+    for (const rank of VARIANT.clueRanks.slice(1)) {
+      card = cardPossibilitiesReducer(
+        card,
+        newRankClue(rank),
+        false,
+        DEFAULT_METADATA,
+      );
+    }
+    expect(card.possibleCardsFromClues).toHaveLength(1);
+
+    card = cardPossibilitiesReducer(
+      card,
+      newColorClue(FIRST_CLUE_COLOR),
+      true,
+      DEFAULT_METADATA,
+    );
+    card = cardPossibilitiesReducer(
+      card,
+      newRankClue(FIRST_CLUE_RANK),
+      true,
+      DEFAULT_METADATA,
+    );
+    expect(card.positiveColorClues).toEqual([FIRST_CLUE_COLOR]);
+    expect(card.positiveRankClues).toEqual([FIRST_CLUE_RANK]);
+  });
 });

@@ -16,26 +16,7 @@ export function cardPossibilitiesReducer(
   positive: boolean,
   metadata: GameMetadata,
 ): CardState {
-  if (state.possibleCardsFromClues.length === 1) {
-    // We already know all details about this card, no need to calculate.
-    return state;
-  }
-
   const variant = getVariantById(metadata.options.variantId);
-
-  // Apply the clue and check what is eliminated.
-  const possibleCardsFromClues = state.possibleCardsFromClues.filter(
-    ([suitIndex, rank]) =>
-      isCardTouchedByClue(variant, clue, suitIndex, rank) === positive,
-  );
-  const possibleCards = state.possibleCards.filter(
-    ([suitIndex, rank]) =>
-      isCardTouchedByClue(variant, clue, suitIndex, rank) === positive,
-  );
-  const possibleCardsForEmpathy = state.possibleCardsForEmpathy.filter(
-    ([suitIndex, rank]) =>
-      isCardTouchedByClue(variant, clue, suitIndex, rank) === positive,
-  );
 
   let { positiveColorClues } = state;
   if (
@@ -61,6 +42,29 @@ export function cardPossibilitiesReducer(
       positiveRankClues = [...positiveRankClues, clue.value];
     }
   }
+
+  if (state.possibleCardsFromClues.length === 1) {
+    // We already know all details about this card, so only the positive clues can change.
+    return {
+      ...state,
+      positiveColorClues,
+      positiveRankClues,
+    };
+  }
+
+  // Apply the clue and check what is eliminated.
+  const possibleCardsFromClues = state.possibleCardsFromClues.filter(
+    ([suitIndex, rank]) =>
+      isCardTouchedByClue(variant, clue, suitIndex, rank) === positive,
+  );
+  const possibleCards = state.possibleCards.filter(
+    ([suitIndex, rank]) =>
+      isCardTouchedByClue(variant, clue, suitIndex, rank) === positive,
+  );
+  const possibleCardsForEmpathy = state.possibleCardsForEmpathy.filter(
+    ([suitIndex, rank]) =>
+      isCardTouchedByClue(variant, clue, suitIndex, rank) === positive,
+  );
 
   const { suitIndex, rank, suitDetermined, rankDetermined, revealedToPlayer } =
     updateIdentity(state, possibleCardsFromClues);
