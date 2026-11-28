@@ -48,6 +48,23 @@ describe("getErrors", () => {
     ).toStrictEqual({});
   });
 
+  test("accepts a variant name in any case, and refuses an unknown one", () => {
+    expect(
+      getErrors({
+        ...defaultForm,
+        variantName: " rainbow (5 suits) ",
+      }),
+    ).toStrictEqual({});
+    expect(
+      Object.keys(
+        getErrors({
+          ...defaultForm,
+          variantName: "Not a variant",
+        }),
+      ),
+    ).toStrictEqual(["variantName"]);
+  });
+
   test("names each character that a seed cannot have once", () => {
     expect(
       getErrors({

@@ -5,17 +5,17 @@ import type { Settings } from "@hanabi-live/data";
 import {
   DEFAULT_BASE_SECONDS,
   DEFAULT_PER_TURN_SECONDS,
+  defaultSettings,
   MAX_BASE_SECONDS,
   MAX_PER_TURN_SECONDS,
   SECONDS_PER_MINUTE,
-  defaultSettings,
 } from "@hanabi-live/data";
 import type { GameOptions } from "@hanabi-live/game";
 import {
   DEFAULT_VARIANT_NAME,
-  doesVariantExist,
   getVariant,
   isValidNumPlayers,
+  VARIANT_NAMES,
 } from "@hanabi-live/game";
 import { parseFloatSafe, parseIntSafe } from "complete-common";
 
@@ -53,6 +53,16 @@ const SEED_CHARACTER_REGEX = /^[\d\-A-Za-z]$/u;
 /** The largest database ID, and the latest turn, that the server accepts. */
 const MAX_INTEGER_FIELD = 2_147_483_647;
 
+/** Each variant name by its lowercase spelling. */
+const VARIANT_NAMES_BY_LOWERCASE: ReadonlyMap<string, string> = new Map(
+  VARIANT_NAMES.map((name) => [name.toLowerCase(), name]),
+);
+
+/** The name of the variant that the text spells, ignoring case and spaces around it, if any. */
+export function findVariantName(text: string): string | undefined {
+  return VARIANT_NAMES_BY_LOWERCASE.get(text.trim().toLowerCase());
+}
+
 /** What the form shows. Text boxes keep their text, so that it can be invalid while it is typed. */
 export interface CreateGameForm {
   readonly name: string;
@@ -67,7 +77,8 @@ export interface CreateGameForm {
 }
 
 /** The text boxes that turn red and explain why while their value is invalid. */
-type CheckedField = "timeBaseMinutes" | "timePerTurnSeconds" | "seed";
+type CheckedField =
+  "variantName" | "timeBaseMinutes" | "timePerTurnSeconds" | "seed";
 
 /** Why each invalid text box is invalid. */
 export type FormErrors = Partial<Record<CheckedField, string>>;
@@ -100,6 +111,10 @@ function isTimed(form: CreateGameForm): boolean {
 
 export function getErrors(form: CreateGameForm): FormErrors {
   const errors: Record<CheckedField, string | undefined> = {
+    variantName:
+      findVariantName(form.variantName) === undefined
+        ? "There is no variant with this name."
+        : undefined,
     timeBaseMinutes: isTimed(form)
       ? getTimeBaseError(form.timeBaseMinutes)
       : undefined,
@@ -179,14 +194,13 @@ export function readTable(
   const minutes = parseFloatSafe(form.timeBaseMinutes.trim());
   const seconds = parseIntSafe(form.timePerTurnSeconds.trim());
   const maxPlayers = parseIntSafe(form.maxPlayers.trim());
-  const variantName = form.variantName.trim();
   return {
     maxPlayers: isValidNumPlayers(maxPlayers)
       ? maxPlayers
       : defaultSettings.createTable.maxPlayers,
     options: {
       variantId: getVariant(
-        doesVariantExist(variantName) ? variantName : DEFAULT_VARIANT_NAME,
+        findVariantName(form.variantName) ?? DEFAULT_VARIANT_NAME,
       ).id,
       ...(form.timed && {
         timeControl: {

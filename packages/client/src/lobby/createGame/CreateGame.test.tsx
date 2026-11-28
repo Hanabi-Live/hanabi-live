@@ -211,6 +211,50 @@ describe("CreateGame", () => {
     ).toBe(getVariant("6 Suits").id);
   });
 
+  test("a variant name in the wrong case becomes the variant's name", () => {
+    showPage();
+    fireEvent.change(getInput("create-game-variant-dropdown1"), {
+      target: {
+        value: "Search custom variants...",
+      },
+    });
+    const search = getInput("create-game-variant-dropdown2");
+    fireEvent.change(search, {
+      target: {
+        value: "rainbow (5 suits)",
+      },
+    });
+    fireEvent.blur(search);
+
+    expect(search.value).toBe("Rainbow (5 Suits)");
+    expect(
+      store.getState().session.settings.createTable.options.variantId,
+    ).toBe(getVariant("Rainbow (5 Suits)").id);
+  });
+
+  test("an unknown variant keeps the page open and explains why", () => {
+    showPage();
+    fireEvent.change(getInput("create-game-variant-dropdown1"), {
+      target: {
+        value: "Search custom variants...",
+      },
+    });
+    fireEvent.change(getInput("create-game-variant-dropdown2"), {
+      target: {
+        value: "Rainbow (5",
+      },
+    });
+    expect(openErrors.has("create-game-variant")).toBe(false);
+
+    click("create-game-submit");
+
+    expect(openErrors.get("create-game-variant")).toBe(
+      "There is no variant with this name.",
+    );
+    expect(send).not.toHaveBeenCalled();
+    expect(hide).not.toHaveBeenCalled();
+  });
+
   test("the variant search opens its list on a click, not when the page opens", () => {
     store.dispatch(
       settingsChanged({

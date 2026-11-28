@@ -17,6 +17,32 @@ export function CheckedInput({
 }): React.JSX.Element {
   const ownRef = useRef<HTMLInputElement>(null);
   const ref = givenRef ?? ownRef;
+  useErrorTooltip(ref, error);
+
+  return (
+    <input
+      {...props}
+      className={[
+        className,
+        error !== undefined
+          && "tw:border-2 tw:border-solid tw:border-(--error)",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      onChange={(event) => {
+        onChange(event.target.value);
+      }}
+      ref={ref}
+      type="text"
+    />
+  );
+}
+
+/** Explains an error in a tooltip at the element while there is one. */
+export function useErrorTooltip(
+  ref: React.RefObject<HTMLElement | null>,
+  error: string | undefined,
+): void {
   const tooltip = useRef<Tooltip>(undefined);
 
   useEffect(() => {
@@ -39,22 +65,4 @@ export function CheckedInput({
       shown.open();
     }
   });
-
-  return (
-    <input
-      {...props}
-      className={[
-        className,
-        error !== undefined
-          && "tw:border-2 tw:border-solid tw:border-(--error)",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      onChange={(event) => {
-        onChange(event.target.value);
-      }}
-      ref={ref}
-      type="text"
-    />
-  );
 }

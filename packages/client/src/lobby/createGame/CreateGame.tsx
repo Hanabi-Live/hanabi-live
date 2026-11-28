@@ -12,7 +12,6 @@ import {
   MAX_PLAYERS,
   MIN_PLAYERS,
   VARIANT_NAMES,
-  doesVariantExist,
   getVariantById,
   isValidNumPlayers,
 } from "@hanabi-live/game";
@@ -45,7 +44,7 @@ import { store } from "../../store.ts";
 import { SuggestBox, suggestVariants } from "../../SuggestBox.tsx";
 import { tooltipRef } from "../../tooltipRef.ts";
 import { WaitingLabel, getWaitingButtonClass } from "../../WaitingCard.tsx";
-import { CheckedInput } from "../CheckedInput.tsx";
+import { CheckedInput, useErrorTooltip } from "../CheckedInput.tsx";
 import { remember } from "../createGame.ts";
 import type {
   CreateGameForm,
@@ -54,6 +53,7 @@ import type {
 } from "../createGameForm.ts";
 import {
   DEFAULT_TIME_CONTROL,
+  findVariantName,
   formFromTable,
   getErrors,
   readFormSeedSuffix,
@@ -271,6 +271,8 @@ export function CreateGame(): React.JSX.Element {
     () => form.seed !== "" || Object.values(form.extraOptions).some(Boolean),
   );
   const errors = getErrors(form);
+  // A variant name is checked once the player leaves the search or submits, not while they type.
+  const [variantChecked, setVariantChecked] = useState(true);
   const fadeStyle = getFadeStyle(useReducedMotion());
   const timerGroupClass = useRevealClassName(!form.extraOptions.speedrun);
   const extraOptionsClass = useRevealClassName(extraOptionsShown);
@@ -317,12 +319,10 @@ export function CreateGame(): React.JSX.Element {
     // Leave the page open while any value is invalid, showing the extra options only when the
     // problem is among them.
     if (Object.keys(errors).length > 0) {
-      if (
-        errors.timeBaseMinutes === undefined
-        && errors.timePerTurnSeconds === undefined
-      ) {
+      if (Object.keys(errors).every((field) => field === "seed")) {
         setExtraOptionsShown(true);
       }
+      setVariantChecked(true);
       return;
     }
 
@@ -427,10 +427,15 @@ export function CreateGame(): React.JSX.Element {
               />
             </div>
             <VariantPicker
+              error={variantChecked ? errors.variantName : undefined}
               onChange={(variantName) => {
                 change({ variantName }, true);
               }}
+              onLeave={() => {
+                setVariantChecked(true);
+              }}
               onSearch={(variantName) => {
+                setVariantChecked(false);
                 change({ variantName }, false);
               }}
               variantName={form.variantName}
@@ -646,12 +651,18 @@ export function CreateGame(): React.JSX.Element {
  * that is not basic, and goes back to the dropdown when a basic variant is chosen.
  */
 function VariantPicker({
+  error,
   onChange,
+  onLeave,
   onSearch,
   variantName,
 }: {
+  /** Why the search is not a variant, if it is shown. */
+  readonly error: string | undefined;
   /** A variant was chosen, which the form remembers. */
   readonly onChange: (variantName: string) => void;
+  /** The search lost the focus. */
+  readonly onLeave: () => void;
   /** The search changed, which may not be a variant yet. */
   readonly onSearch: (variantName: string) => void;
   readonly variantName: string;
@@ -662,6 +673,8 @@ function VariantPicker({
   const [search, setSearch] = useState(variantName);
   const selectRef = useRef<HTMLSelectElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useErrorTooltip(boxRef, error);
 
   // The page starts with the focus on the variant, and it stays there when the search starts or
   // ends. The search is selected, so that typing replaces it. A text box scrolls to the end of what
@@ -687,18 +700,26 @@ function VariantPicker({
 
   return (
     <div className={`tw:flex tw:items-center tw:gap-[0.9em] ${FIELD_WIDTH}`}>
-      <div className="tw:relative tw:min-w-0 tw:flex-1">
+      <div
+        className="tw:relative tw:min-w-0 tw:flex-1"
+        id="create-game-variant"
+        ref={boxRef}
+      >
         {searching ? (
           <>
             <SuggestBox
-              className="tw:pr-[2.75em]"
+              className={`tw:pr-[2.75em]${error === undefined ? "" : " tw:border-2 tw:border-solid tw:border-(--error)"}`}
               id="create-game-variant-dropdown2"
               onBlur={(event) => {
                 // Show the start of a long name.
                 event.currentTarget.scrollLeft = 0;
-                if (doesVariantExist(search.trim())) {
-                  onChange(search.trim());
+                // A name in the wrong case becomes the variant's name.
+                const name = findVariantName(search);
+                if (name !== undefined) {
+                  setSearch(name);
+                  onChange(name);
                 }
+                onLeave();
               }}
               onPick={(name) => {
                 show(name);

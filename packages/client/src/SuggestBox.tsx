@@ -169,17 +169,17 @@ function Highlighted({
 
 /**
  * The variant names that contain the text, ignoring case, with the names that start with it first.
- * A name that the text already spells out in full is left out.
+ * A name that the text already spells out in full, in the same case, is left out.
  */
 export function suggestVariants(text: string): readonly string[] {
-  const lowercase = text.trim().toLowerCase();
+  const trimmed = text.trim();
+  const lowercase = trimmed.toLowerCase();
   if (lowercase === "") {
     return [];
   }
-  const matches = VARIANT_NAMES.filter((name) => {
-    const lowercaseName = name.toLowerCase();
-    return lowercaseName !== lowercase && lowercaseName.includes(lowercase);
-  });
+  const matches = VARIANT_NAMES.filter(
+    (name) => name !== trimmed && name.toLowerCase().includes(lowercase),
+  );
   const starts = matches.filter((name) =>
     name.toLowerCase().startsWith(lowercase),
   );
