@@ -15,7 +15,7 @@ use crate::{
     store::{Saved, Store},
     transport::{Frame, Session, frame},
 };
-use anyhow::{Context, Result};
+use anyhow::Result;
 use axum::http::StatusCode;
 use futures_util::FutureExt;
 use hanabi_protocol::PlayerIndex;
@@ -33,7 +33,7 @@ use tracing::Instrument;
 /// The commands the hub queues before senders wait.
 const HUB_QUEUE: usize = 512;
 /// The most tables open at once.
-const MAX_TABLES: usize = 256;
+pub(super) const MAX_TABLES: usize = 256;
 /// The tables that only pregames and games can use, so that replays cannot fill the server.
 const RESERVED_GAME_TABLES: usize = 64;
 /// The most replays open at once.
@@ -127,11 +127,17 @@ impl Hub {
             integrations,
         };
         for (table, saved) in restored {
-            let permit = hub
-                .capacity
-                .clone()
-                .try_acquire_owned()
-                .context("Recovery table capacity exhausted")?;
+            // A table whose task panicked keeps its checkpoint but frees its place, so the database
+            // can hold more tables than the limit. Every saved table comes back, and a table past
+            // the limit holds a place of its own. The server refuses new tables until the count is
+            // below the limit again.
+            let permit = hub.capacity.clone().try_acquire_owned().or_else(|_| {
+                tracing::warn!(
+                    "Table {} is restored past the limit of {MAX_TABLES} tables",
+                    table.id
+                );
+                Arc::new(Semaphore::new(1)).try_acquire_owned()
+            })?;
             let actor = TableActor::new(
                 table,
                 saved,

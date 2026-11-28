@@ -1149,6 +1149,41 @@ async fn canceled_reservations_and_uninstalled_tables_release_capacity_after_dur
     Ok(())
 }
 #[tokio::test]
+async fn startup_restores_more_saved_tables_than_the_limit() -> Result<()> {
+    let Some((db, store, _state)) = fixture_store().await? else {
+        return Ok(());
+    };
+    let result = async {
+        for _ in 0..=hub::MAX_TABLES {
+            store
+                .save_at(&pregame(store.allocate_table().await?), 0)
+                .await?;
+        }
+        let tasks = TaskTracker::new();
+        let (sender, _) = Hub::recover(
+            store.clone(),
+            tasks.clone(),
+            crate::server_info::test_info(),
+            crate::integrations::IntegrationSlot::default(),
+        )
+        .await?;
+        let (reply, replied) = oneshot::channel();
+        sender.send(HubCommand::Stop(reply)).await?;
+        replied.await?;
+        tasks.close();
+        tasks.wait().await;
+        ensure!(
+            store.recover().await?.tables.len() == hub::MAX_TABLES + 1,
+            "A saved table was lost"
+        );
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    store.close().await?;
+    db.close().await;
+    result
+}
+#[tokio::test]
 async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_effects() -> Result<()>
 {
     let Some((db, store, _state)) = fixture_store().await? else {
