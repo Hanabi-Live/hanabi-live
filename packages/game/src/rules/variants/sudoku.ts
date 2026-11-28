@@ -141,14 +141,11 @@ function assertFiveStackIndex(val: number): asserts val is FiveStackIndex {
  */
 function* eRange5(
   start: FiveStackIndex,
-  end: FiveStackIndex,
+  end: number,
 ): Generator<FiveStackIndex> {
-  let cur = start;
-  while (cur < end) {
+  for (let cur: number = start; cur < end; cur++) {
+    assertFiveStackIndex(cur);
     yield cur;
-    // Note this increment must be safe since start < end, so in particular, start + 1 is still at
-    // most 4.
-    cur = incrementFiveStackIndex(cur);
   }
 }
 
@@ -240,8 +237,8 @@ function isAssignmentBetter(
         valBestAssignment,
         "Failed to retrieve the currently best stored assignment entry.",
       );
-      if (val < valBestAssignment) {
-        return true;
+      if (val !== valBestAssignment) {
+        return val < valBestAssignment;
       }
     }
   }
@@ -263,7 +260,7 @@ function findNextAssignment(
 
     for (const nextAssignment of eRange5(
       firstStackStartToTry,
-      possibleStackStarts.length as FiveStackIndex,
+      possibleStackStarts.length,
     )) {
       if (!assignedStackStarts[nextAssignment]) {
         return nextAssignment;
@@ -410,7 +407,7 @@ export function sudokuGetMaxScorePerStack(
         // Reset all assignment of the higher-indexed suits.
         for (const higherLocalSuitIndex of eRange5(
           incrementFiveStackIndex(localSuitIndex),
-          unassignedSuits.length as FiveStackIndex,
+          unassignedSuits.length,
         )) {
           const assignment = curAssignment[higherLocalSuitIndex];
           if (assignment !== undefined) {
@@ -421,6 +418,9 @@ export function sudokuGetMaxScorePerStack(
         localSuitIndex = incrementFiveStackIndex(localSuitIndex);
       }
     } else if (localSuitIndex > 0) {
+      // This suit has no free stack start left. Forget its old start, which is free again, so that
+      // a later reset does not free the start that an earlier suit takes next.
+      curAssignment[localSuitIndex] = undefined;
       localSuitIndex = decrementFiveStackIndex(localSuitIndex);
     } else {
       break;

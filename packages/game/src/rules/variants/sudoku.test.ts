@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { getVariant } from "../../gameData.ts";
+import type { CardState } from "../../interfaces/CardState.ts";
 import type { Rank } from "../../types/Rank.ts";
-import { sudokuWalkUpAll } from "./sudoku.ts";
+import { sudokuGetMaxScorePerStack, sudokuWalkUpAll } from "./sudoku.ts";
 
 describe("sudokuWalkUpAll5", () => {
   const variant = getVariant("Sudoku (5 Suits)");
@@ -156,5 +157,32 @@ describe("sudokuWalkUpAll4", () => {
     );
     expect(allMax).toBe(false);
     expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([0, 0, 1, 0]);
+  });
+});
+
+describe("sudokuGetMaxScorePerStack", () => {
+  const variant = getVariant("Sudoku (5 Suits)");
+
+  test("Gives one stack start to only one suit", () => {
+    // Both red 4s and both yellow 4s are gone. Each suit would play 4 cards from a 5, but only one
+    // of them can start there.
+    const deck = [0, 1].flatMap((suitIndex) =>
+      [0, 1].map(
+        (copy) =>
+          ({
+            order: suitIndex * 2 + copy,
+            suitIndex,
+            rank: 4,
+            location: "discard",
+          }) as unknown as CardState,
+      ),
+    );
+    const maxScorePerStack = sudokuGetMaxScorePerStack(
+      deck,
+      [undefined, undefined, undefined, undefined, undefined],
+      variant,
+    );
+    const sum = maxScorePerStack.reduce((a, b) => a + b, 0);
+    expect(sum).toBe(22);
   });
 });

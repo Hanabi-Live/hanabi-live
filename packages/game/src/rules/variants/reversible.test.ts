@@ -103,6 +103,16 @@ describe("upOrDownDeadCardsDirectionUndecided", () => {
     );
     expect(ranks).toEqual(new Set([1, START_CARD_RANK]));
   });
+  test("Handles discard 2, which leaves only the way down", () => {
+    const allDiscardedSet = new Set<Rank>([2]);
+    const ranks = reversibleGetRanksUsefulForMaxScore(
+      undefined,
+      allDiscardedSet,
+      StackDirection.Undecided,
+      true,
+    );
+    expect(ranks).toEqual(new Set([3, 4, 5, START_CARD_RANK]));
+  });
 });
 
 describe("fixed reversed suits cannot start after their starting card is discarded", () => {

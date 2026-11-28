@@ -67,6 +67,16 @@ export function reversibleGetRanksUsefulForMaxScore(
       StackDirection.Down,
       upOrDown,
     );
+    // A card helps only in a direction that can still reach the most cards. Playing it in the other
+    // direction would lower the stack's maximum.
+    const up = walkLength(upSet, MIN_RANK);
+    const down = walkLength(downSet, MAX_RANK);
+    if (up > down) {
+      return upSet;
+    }
+    if (down > up) {
+      return downSet;
+    }
     return new Set<Rank>([...upSet, ...downSet]);
   }
   const ranksSet = new Set<Rank>();
@@ -125,6 +135,24 @@ export function reversibleGetRanksUsefulForMaxScore(
   }
 
   return ranksSet;
+}
+
+/**
+ * The number of cards that a direction can still play, from its useful ranks. The first card of an
+ * empty stack can be either the start rank or START, so the two count once. (After START, both
+ * directions count one card too many, which does not change which is longer.)
+ */
+function walkLength(usefulRanks: ReadonlySet<Rank>, startRank: Rank): number {
+  if (usefulRanks.size === 0) {
+    return 0;
+  }
+  let length = 1;
+  for (const rank of usefulRanks) {
+    if (rank !== startRank && rank !== START_CARD_RANK) {
+      length++;
+    }
+  }
+  return length;
 }
 
 /**
