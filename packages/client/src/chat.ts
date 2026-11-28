@@ -195,8 +195,8 @@ function input(element: HTMLInputElement, room: ChatRoom) {
     return;
   }
 
-  // /shrug
-  if (text === "/shrug") {
+  // /shrug, in any case, as with the other commands.
+  if (text.toLowerCase() === "/shrug") {
     // eslint-disable-next-line complete/require-ascii
     element.value = String.raw`¯\_(ツ)_/¯`;
     return;
