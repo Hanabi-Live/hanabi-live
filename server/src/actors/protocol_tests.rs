@@ -4422,3 +4422,77 @@ async fn actors_run_multiplayer_variants_and_recover_all_runtime_mutations() -> 
     h.close().await?;
     outcome
 }
+
+#[tokio::test]
+async fn a_table_prepared_while_the_hub_drains_recovers_after_the_restart() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        // Hold the checkpoint table so that preparing the new table waits to save it.
+        let mut blocker = h.db.pool.begin().await?;
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "test SQL that sets up database state or failures directly"
+        )]
+        sqlx::query("LOCK TABLE live_tables IN SHARE MODE")
+            .execute(&mut *blocker)
+            .await?;
+        let creating = h
+            .begin(0, "tableCreate", json!({"settings":{"name":"Drained"}}))
+            .await?;
+        tokio::time::timeout(Duration::from_secs(2), async {
+            loop {
+                #[expect(
+                    clippy::disallowed_methods,
+                    reason = "test SQL that sets up database state or failures directly"
+                )]
+                let waiting: bool = sqlx::query_scalar(
+                    "SELECT EXISTS(SELECT 1 FROM pg_stat_activity
+                     WHERE wait_event_type = 'Lock' AND query LIKE '%live_tables%')",
+                )
+                .fetch_one(&h.db.pool)
+                .await?;
+                if waiting {
+                    return Ok::<(), anyhow::Error>(());
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await??;
+        let (reply, replied) = oneshot::channel();
+        h.hub.send(HubCommand::Quiesce(reply)).await?;
+        ensure!(replied.await?.is_empty(), "The hub had a table to drain");
+        blocker.commit().await?;
+        let error = tokio::time::timeout(Duration::from_secs(10), creating)
+            .await??
+            .unwrap_err();
+        ensure!(
+            error.to_string().contains("will recover"),
+            "Unexpected refusal: {error}"
+        );
+        let (reply, replied) = oneshot::channel();
+        h.hub.send(HubCommand::Stop(reply)).await?;
+        replied.await?;
+        h.tasks.close();
+        h.tasks.wait().await;
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "test SQL that sets up database state or failures directly"
+        )]
+        let ids: Vec<i64> = sqlx::query_scalar("SELECT id FROM live_tables")
+            .fetch_all(&h.db.pool)
+            .await?;
+        h.start_hub().await?;
+        ensure!(ids.len() == 1, "The prepared table was not kept: {ids:?}");
+        let id = TableId::new(u64::try_from(ids[0])?).context("Invalid table ID")?;
+        ensure!(
+            h.snapshot(id).await?.0.name == "Drained",
+            "The prepared table did not recover"
+        );
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}

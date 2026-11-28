@@ -813,12 +813,14 @@ impl Hub {
                 HubCommand::Install {
                     table,
                     saved,
-                    allocation,
+                    mut allocation,
                     session,
                     warnings,
                     reply,
                 } => {
                     if self.closing {
+                        // The saved table recovers after the restart, so its row stays.
+                        allocation.preserve();
                         let _ = reply.send(Err(rejection!(
                             "Server draining; the prepared table will recover."
                         )));
@@ -1177,8 +1179,13 @@ impl Hub {
 /// saved table recovers on the next start.
 async fn send_install(hub: &mpsc::Sender<HubCommand>, install: HubCommand) {
     if let Err(error) = hub.send(install).await
-        && let HubCommand::Install { reply, .. } = error.0
+        && let HubCommand::Install {
+            reply,
+            mut allocation,
+            ..
+        } = error.0
     {
+        allocation.preserve();
         let _ = reply.send(Err(internal!("Coordinator stopped; table is recoverable.")));
     }
 }
