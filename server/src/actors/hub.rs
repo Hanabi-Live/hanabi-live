@@ -429,7 +429,8 @@ impl Hub {
         });
     }
     /// A shared replay of the same database game that a link to it should join. This is the one
-    /// that the user leads or watches (such as before a page refresh), or else the oldest one.
+    /// that the user leads or watches (such as before a page refresh), or else the oldest one. It
+    /// skips the replays that a block keeps the user out of, as the table would refuse them.
     fn existing_replay(
         &self,
         user: UserId,
@@ -447,9 +448,19 @@ impl Hub {
         else {
             return None;
         };
+        let blocks = self.blocks(user);
         let replays = || {
             self.tables.iter().filter(|(_, e)| {
-                e.view.replay && e.view.visible() && e.view.replay_game == Some(game)
+                e.view.replay
+                    && e.view.visible()
+                    && e.view.replay_game == Some(game)
+                    && (e.view.players.contains(&user)
+                        || !e
+                            .view
+                            .players
+                            .iter()
+                            .chain([&e.view.owner])
+                            .any(|other| blocks.contains(other)))
             })
         };
         replays()

@@ -200,6 +200,37 @@ impl Harness {
         .await?
     }
     /// Creates a table named `name`, with the other `settings` that are given.
+    /// Runs a lobby command that adds or removes a block and hands its effects to the hub, as the
+    /// web layer does.
+    async fn change_block(&self, index: usize, command: &str, name: &str) -> Result<()> {
+        let session = self.users[index].clone();
+        let caller = session.identity.clone();
+        let effects = crate::lobby::dispatch(
+            &self.store.primary,
+            "secret",
+            &caller,
+            &[],
+            None,
+            client_message(command, &json!({"username":name}))?,
+        )
+        .await?
+        .context("Missing lobby effects")?
+        .into_iter()
+        .map(|effect| match effect {
+            crate::lobby::Effect::Publish(publication) => Ok(publication),
+            other => Err(anyhow::anyhow!("Unexpected lobby effect: {other:?}")),
+        })
+        .collect::<Result<Vec<_>>>()?;
+        let (reply, replied) = oneshot::channel();
+        self.hub
+            .send(HubCommand::LobbyEffects {
+                session,
+                effects,
+                reply,
+            })
+            .await?;
+        Ok(replied.await??)
+    }
     async fn create(&mut self, index: usize, name: &str, mut settings: Value) -> Result<TableId> {
         settings["name"] = json!(name);
         self.send(index, "tableCreate", json!({ "settings": settings }))
@@ -1367,7 +1398,7 @@ async fn shared_replay_spectators_return_to_the_same_replay_after_a_restart() ->
 
 #[tokio::test]
 async fn shared_replay_links_join_an_existing_replay_of_the_same_game() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
+    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol", "Dave"]).await? else {
         return Ok(());
     };
     let outcome = async {
@@ -1416,6 +1447,12 @@ async fn shared_replay_links_join_an_existing_replay_of_the_same_game() -> Resul
         ensure!(
             open(&mut h, 2, request(json!({"type":"solo"}))).await? != existing,
             "A solo replay joined a shared one"
+        );
+        // A link skips a replay that a block keeps the user out of.
+        h.change_block(3, "blockAdd", "Alice").await?;
+        ensure!(
+            open(&mut h, 3, request(shared(true))).await? == newer,
+            "A link did not skip a replay whose leader the user blocked"
         );
         Ok(())
     }
@@ -1905,46 +1942,15 @@ async fn blocked_players_cannot_join_or_spectate_each_others_tables() -> Result<
                     Err(error) => Ok(error.to_string()),
                 }
             };
-        // Run the lobby command and hand its effects to the hub, as the web layer does.
-        let change = async |h: &Harness, index: usize, command: &str, name: &str| -> Result<()> {
-            let session = h.users[index].clone();
-            let caller = session.identity.clone();
-            let effects = crate::lobby::dispatch(
-                &h.store.primary,
-                "secret",
-                &caller,
-                &[],
-                None,
-                client_message(command, &json!({"username":name}))?,
-            )
-            .await?
-            .context("Missing lobby effects")?
-            .into_iter()
-            .map(|effect| match effect {
-                crate::lobby::Effect::Publish(publication) => Ok(publication),
-                other => Err(anyhow::anyhow!("Unexpected lobby effect: {other:?}")),
-            })
-            .collect::<Result<Vec<_>>>()?;
-            let (reply, replied) = oneshot::channel();
-            h.hub
-                .send(HubCommand::LobbyEffects {
-                    session,
-                    effects,
-                    reply,
-                })
-                .await?;
-            Ok(replied.await??)
-        };
-
         // Alice blocks Bob: Bob can neither join nor spectate Alice's table.
-        change(&h, 0, "blockAdd", "Bob").await?;
+        h.change_block(0, "blockAdd", "Bob").await?;
         let id = h.create(0, "Blocking", json!({})).await?;
         ensure!(refused(&h, 1, "tableJoin", id).await? == "You cannot join this table.");
         ensure!(refused(&h, 1, "tableSpectate", id).await? == "You cannot spectate this table.");
         h.send(2, "tableJoin", json!({"tableId":id})).await?;
 
         // Carol blocks Alice after sitting down; she can still return to her own seat.
-        change(&h, 2, "blockAdd", "Alice").await?;
+        h.change_block(2, "blockAdd", "Alice").await?;
         h.send(2, "tableReattend", json!({"tableId":id})).await?;
         h.start(0, id).await?;
         ensure!(refused(&h, 1, "tableSpectate", id).await? == "You cannot spectate this table.");
@@ -1954,7 +1960,7 @@ async fn blocked_players_cannot_join_or_spectate_each_others_tables() -> Result<
         ensure!(refused(&h, 0, "tableSpectate", replay).await? == "You cannot join this replay.");
 
         // Unblocking takes effect for both sessions right away.
-        change(&h, 0, "blockRemove", "Bob").await?;
+        h.change_block(0, "blockRemove", "Bob").await?;
         h.send(0, "tableSpectate", json!({"tableId":replay}))
             .await?;
         h.send(1, "tableSpectate", json!({"tableId":id})).await?;
