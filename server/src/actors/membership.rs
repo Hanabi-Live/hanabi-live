@@ -141,9 +141,9 @@ impl TableActor {
     /// can consider splitting into two tables.
     pub(super) async fn join_full(&mut self, session: &Arc<Session>) -> CommandResult<()> {
         if self.table.password_hash.is_some()
-            || !self
+            || self
                 .full_join_notices()
-                .is_some_and(|notices| notices.insert(session.user))
+                .is_none_or(|notices| notices.contains(&session.user))
         {
             reject!("This table is full.");
         }
@@ -153,6 +153,11 @@ impl TableActor {
             &format!("{} tried to join, but the table is full.", session.name),
         );
         self.persist(next).await?;
+        // The notice is used up only when it is saved, so that a failed save lets the user try
+        // again.
+        if let Some(notices) = self.full_join_notices() {
+            notices.insert(session.user);
+        }
         let mut e = self.effects();
         if let Some(message) = message {
             for attendee in self.audience() {

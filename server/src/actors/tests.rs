@@ -1163,6 +1163,51 @@ async fn a_failed_cleanup_save_still_replaces_a_departed_leader_on_retry() -> Re
     Ok(())
 }
 #[tokio::test]
+async fn a_failed_save_does_not_use_up_the_full_table_notice() -> Result<()> {
+    let Some((db, store, _state)) = fixture_store().await? else {
+        return Ok(());
+    };
+    let id = store.allocate_table().await?;
+    let table = pregame(id);
+    let revision = store.save_at(&table, 0).await?;
+    let (hub, _notifications) = mpsc::channel(32);
+    let capacity = Arc::new(Semaphore::new(1));
+    let saved = store.saved_at(table.id, revision).await?;
+    let mut actor = TableActor::new(
+        table,
+        saved,
+        store.clone(),
+        hub,
+        capacity.try_acquire_owned()?,
+        crate::server_info::test_info(),
+    );
+    let (bob, _frames) = Session::new(UserId::new(2).unwrap(), "Bob".into(), 1);
+    // Another save makes the first notice's save fail.
+    let newer = store.save_at(&actor.table, actor.saved.revision).await?;
+    let error = actor
+        .join_full(&bob)
+        .await
+        .err()
+        .context("The join succeeded")?;
+    ensure!(
+        matches!(error, CommandError::Internal(_)),
+        "The save did not fail"
+    );
+    actor.saved = store.saved_at(id, newer).await?;
+    let told = "This table is full. The players were told that you want to join.";
+    for expected in [told, "This table is full."] {
+        let error = actor
+            .join_full(&bob)
+            .await
+            .err()
+            .context("The join succeeded")?;
+        ensure!(error.to_string() == expected, "{error}");
+    }
+    store.close().await?;
+    db.close().await;
+    Ok(())
+}
+#[tokio::test]
 async fn canceled_reservations_and_uninstalled_tables_release_capacity_after_durable_cleanup()
 -> Result<()> {
     let Some((db, store, state)) = fixture_store().await? else {
