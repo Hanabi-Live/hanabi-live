@@ -146,8 +146,12 @@ pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
                             Clue::Color { color } => color.index() <= variant.clue_colors.len(),
                             Clue::Rank { .. } => true,
                         },
+                // A game that ends by a vote or for being idle does not name a player.
                 RecordedAction::GameOver(end) =>
-                    if end.end_condition == EndCondition::TerminatedByVote {
+                    if matches!(
+                        end.end_condition,
+                        EndCondition::TerminatedByVote | EndCondition::IdleTimeout
+                    ) {
                         end.player_index.is_none()
                     } else {
                         end.player_index.is_some_and(|p| p.index() < players.len())
@@ -257,6 +261,16 @@ mod tests {
         ] {
             assert!(import(&input).is_err(), "{input}");
         }
+    }
+
+    #[test]
+    fn imports_accept_a_game_that_ended_for_being_idle() {
+        let game_over = |end: Value| import(&json!({"seed": "p2v0s1", "actions": [end]}));
+        let imported =
+            game_over(json!({"type": "gameOver", "endCondition": "idleTimeout"})).unwrap();
+        assert!(imported.warnings.is_empty(), "{:?}", imported.warnings);
+        let named = json!({"type": "gameOver", "endCondition": "idleTimeout", "playerIndex": 0});
+        assert!(game_over(named).is_err());
     }
 
     #[test]
