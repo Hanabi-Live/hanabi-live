@@ -2475,6 +2475,9 @@ async fn pregame_announces_spectators() -> Result<()> {
         let history = h.receive(1, "chatList").await?;
         ensure!(history["messages"][1]["text"] == "Bob joined the game (as a spectator).");
         h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        // A reconnect does not announce the spectator again.
+        h.replace(1).await?;
+        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
         h.send(1, "tableUnattend", json!({"tableId":id})).await?;
         let notices = chat_messages(&h.frames(0))
             .into_iter()
