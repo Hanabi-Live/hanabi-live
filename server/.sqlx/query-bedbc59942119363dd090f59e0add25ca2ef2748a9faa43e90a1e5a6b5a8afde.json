@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"blocked!\" FROM pg_stat_activity a\n                     WHERE $1 = ANY(pg_blocking_pids(a.pid))\n                         AND EXISTS (\n                             SELECT 1 FROM pg_locks l\n                             WHERE l.pid = a.pid AND NOT l.granted\n                                 AND now() - l.waitstart > make_interval(secs => $2))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "blocked!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "bedbc59942119363dd090f59e0add25ca2ef2748a9faa43e90a1e5a6b5a8afde"
+}

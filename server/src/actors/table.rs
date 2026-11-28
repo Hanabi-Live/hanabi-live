@@ -161,10 +161,23 @@ impl TableActor {
                 (i32::from(replay.segment) * max_progress / s.game.turn.max(1))
                     .clamp(0, max_progress)
             } else {
-                s.game.score * max_progress
-                    / hanabi_engine::get_variant(&self.table.options.variant_name)
-                        .expect("variant")
-                        .max_score
+                let variant =
+                    hanabi_engine::get_variant(&self.table.options.variant_name).expect("variant");
+                // In "Throw It in a Hole", the players must not learn the score. So the lobby
+                // shows the cards that they played, whether or not a play failed.
+                let score = if variant.throw_it_in_a_hole {
+                    let played = s.game.events.iter().filter(|event| {
+                        matches!(
+                            event,
+                            hanabi_engine::EngineEvent::Play { .. }
+                                | hanabi_engine::EngineEvent::Discard { failed: true, .. }
+                        )
+                    });
+                    i32::try_from(played.count()).unwrap_or(i32::MAX)
+                } else {
+                    s.game.score
+                };
+                score.saturating_mul(max_progress) / variant.max_score
             }
         } else {
             0
@@ -1307,6 +1320,9 @@ impl TableActor {
                 }),
             )?;
             self.persist_turn(next, from).await?;
+            // The game is now a replay. When no one is at the table, the time that an empty replay
+            // stays open starts now. The cleanup above ran before the game ended.
+            self.cleanup(Instant::now()).await?;
         }
         Ok(())
     }

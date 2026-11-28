@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT username FROM users\n             WHERE normalized_username=ANY($1) OR lookalike_key=$2 LIMIT 1",
+  "query": "SELECT username FROM users\n         WHERE normalized_username=ANY($1) OR lookalike_key=$2 LIMIT 1",
   "describe": {
     "columns": [
       {
@@ -25,5 +25,5 @@
       false
     ]
   },
-  "hash": "356976f4907bdb6a43ed39de025bdbb8aa1c61f8b20544bb853db803fc35f628"
+  "hash": "fc8e5eccadfaebbcd68fd4bf36630885d40d5a0dba20f0cb98242b46eb1135d5"
 }

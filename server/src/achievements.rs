@@ -1169,6 +1169,14 @@ async fn write(
 pub(crate) async fn refresh(pool: &PgPool, users: &[i32]) -> Result<Vec<Unlocked>> {
     let rows = QueryRows::new()?;
     let mut transaction = pool.begin().await?;
+    // After a restart, a refresh can wait for the startup sync, which holds the lock for as long as
+    // it runs. So the wait gets the time that the sync can take.
+    sqlx::query_scalar!(
+        "SELECT set_config('statement_timeout',$1,true)",
+        SYNC_STATEMENT_TIMEOUT.as_millis().to_string()
+    )
+    .fetch_one(&mut *transaction)
+    .await?;
     // The lock keeps a refresh and the startup sync from writing a player's unlocks from older
     // wins after the other one wrote newer ones.
     advisory_lock(&mut transaction, LockSpace::Achievements, 0).await?;

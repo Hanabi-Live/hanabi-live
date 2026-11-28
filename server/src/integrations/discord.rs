@@ -352,7 +352,7 @@ impl Bridge {
     async fn render_inner(&self, text: &str) -> String {
         let mut result = String::new();
         let mut offset = 0;
-        for capture in regex!(r"<(@!?|@&|#)([0-9]+)>")
+        for capture in mention_pattern()
             .captures_iter(text)
             .take(MAX_RENDERED_MENTIONS)
         {
@@ -428,15 +428,15 @@ impl Bridge {
         let message: String = row.message.clone();
         let raw = supplied.unwrap_or(&message);
         if supplied.is_some() {
-            let rendered = if source == "user" {
-                self.render(raw).await
+            // The stored text of a user's message has names in place of its mentions. Discord is
+            // not asked for the names again: an answer that differs from the first one, such as
+            // after a failure, would stop the copy of a correct message.
+            let same = if source == "user" {
+                is_rendering_of(raw, &message)
             } else {
-                raw.to_owned()
+                raw == message
             };
-            ensure!(
-                rendered == message,
-                "Discord text differs from persisted public message"
-            );
+            ensure!(same, "Discord text differs from persisted public message");
         }
         if matches!(
             lobby::classify_chat(raw),
@@ -760,6 +760,36 @@ pub async fn link_copy(pool: &PgPool, chat_id: i32, id: &str) -> Result<bool> {
     Ok(deleted)
 }
 
+/// A mention of a user, a role, or a channel in the text of a Discord message.
+fn mention_pattern() -> &'static regex::Regex {
+    regex!(r"<(@!?|@&|#)([0-9]+)>")
+}
+
+/// Whether `rendered` is `raw` with other text in place of each mention, as `Discord::render`
+/// makes it. The text between the mentions must be the same, in the same order.
+fn is_rendering_of(raw: &str, rendered: &str) -> bool {
+    let mut rest = rendered;
+    let mut offset = 0;
+    for mention in mention_pattern().find_iter(raw) {
+        let literal = &raw[offset..mention.start()];
+        let found = if offset == 0 {
+            rest.strip_prefix(literal)
+        } else {
+            rest.find(literal).map(|at| &rest[at + literal.len()..])
+        };
+        let Some(after) = found else {
+            return false;
+        };
+        rest = after;
+        offset = mention.end();
+    }
+    if offset == 0 {
+        rest == raw
+    } else {
+        rest.ends_with(&raw[offset..])
+    }
+}
+
 /// A message as Discord shows it, after its author's name, if it has one.
 fn outbound_text(name: Option<&str>, text: &str) -> String {
     let content = text
@@ -770,7 +800,9 @@ fn outbound_text(name: Option<&str>, text: &str) -> String {
             {
                 format!("<{word}>")
             } else {
-                word.into()
+                // Discord shows "[text](address)" as a link that hides its address. A player could
+                // use it to post a link that looks like one to this site.
+                word.replace('[', "\\[").replace(']', "\\]")
             }
         })
         .collect::<Vec<_>>()
@@ -802,6 +834,24 @@ mod tests {
             outbound_text(Some("a*\\\nb"), "https://example.invalid/path"),
             "<**a\\*\\\\b**> <https://example.invalid/path>"
         );
+        // A link cannot hide its address.
+        assert_eq!(
+            outbound_text(
+                None,
+                "[hanab.live/reset](https://example.invalid/x) [a b](c)"
+            ),
+            "\\[hanab.live/reset\\](https://example.invalid/x) \\[a b\\](c)"
+        );
+        // The stored text has names in place of the mentions.
+        assert!(is_rendering_of(
+            "hi <@123> and <#456>!",
+            "hi @Alice and #general!"
+        ));
+        assert!(is_rendering_of("hi <@123>", "hi <@123>"));
+        assert!(is_rendering_of("plain", "plain"));
+        assert!(!is_rendering_of("plain", "other"));
+        assert!(!is_rendering_of("hi <@123> and you", "bye @Alice and you"));
+        assert!(!is_rendering_of("hi <@123> and you", "hi @Alice and me"));
         assert!(Configuration::read(&HashMap::new()).unwrap().is_none());
         assert!(
             Configuration::read(&HashMap::from([(

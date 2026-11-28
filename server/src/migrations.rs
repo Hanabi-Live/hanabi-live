@@ -183,9 +183,14 @@ async fn apply_watched(config: &Config, connection: &mut PgConnection) -> Result
             }
             _ = poll.tick() => {
                 let blocked = sqlx::query_scalar!(
-                    "SELECT count(*) AS \"blocked!\" FROM pg_stat_activity
-                     WHERE $1 = ANY(pg_blocking_pids(pid))
-                         AND now() - query_start > make_interval(secs => $2)",
+                    // `waitstart` is when the query began to wait for its lock. The start of the
+                    // query is not: a query can run for a long time before it waits.
+                    "SELECT count(*) AS \"blocked!\" FROM pg_stat_activity a
+                     WHERE $1 = ANY(pg_blocking_pids(a.pid))
+                         AND EXISTS (
+                             SELECT 1 FROM pg_locks l
+                             WHERE l.pid = a.pid AND NOT l.granted
+                                 AND now() - l.waitstart > make_interval(secs => $2))",
                     pid,
                     MAX_BLOCKED_WAIT.as_secs_f64()
                 )

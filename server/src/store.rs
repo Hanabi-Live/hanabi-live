@@ -60,6 +60,9 @@ pub(crate) enum LockSpace {
     LiveState = 17485,
     /// The `user_achievements` table, which one writer changes at a time. The key is always 0.
     Achievements = 17486,
+    /// The creation of an account, so that two new names that look alike cannot both pass the
+    /// check for similar names. The key is always 0.
+    NewAccount = 17487,
 }
 
 /// Holds the advisory lock on `key` in `space` until the transaction ends.
@@ -550,13 +553,11 @@ impl Store {
         if users.is_empty() {
             return;
         }
-        let Ok(permit) = self.stats_slots.clone().try_acquire_owned() else {
-            tracing::warn!("Derived statistics capacity exhausted; review time was not counted.");
-            return;
-        };
+        // This work takes no slot of `stats_slots`, so it is never dropped. A graceful stop credits
+        // the viewers of every replay at once, which can be more replays than there are slots.
+        // Each credit is small, and the replays that can be open limit how many wait.
         let store = self.clone();
         self.stats.spawn(async move {
-            let _permit = permit;
             let Ok(_running) = store.stats_running.acquire().await else {
                 return;
             };

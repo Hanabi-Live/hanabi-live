@@ -183,7 +183,8 @@ CREATE TABLE user_identity_tokens (
 
 /*
  * The failed logins of each account from clients that never signed in to it, and the time until
- * which the account accepts no login from such a client. A successful login removes the row.
+ * which the account accepts no login from such a client. Once that time has passed, it is the time
+ * of the last failed login. A successful login removes the row.
  */
 DROP TABLE IF EXISTS login_failures CASCADE;
 CREATE TABLE login_failures (

@@ -47,6 +47,23 @@ pub fn events_for_recipient(
         .iter()
         .cloned()
         .map(|mut event| {
+            // In "Throw It in a Hole", a player must not learn whether a play failed. So a failed
+            // play looks like any other play: the event has the same type and no identity.
+            if let EngineEvent::Discard {
+                player_index,
+                order,
+                failed: true,
+                ..
+            } = event
+                && variant_for(state).throw_it_in_a_hole
+            {
+                event = EngineEvent::Play {
+                    player_index,
+                    order,
+                    suit_index: None,
+                    rank: None,
+                };
+            }
             match &mut event {
                 EngineEvent::Clue {
                     clue: clue @ Some(_),
@@ -94,12 +111,6 @@ pub fn events_for_recipient(
                 }
                 EngineEvent::Play {
                     suit_index, rank, ..
-                }
-                | EngineEvent::Discard {
-                    suit_index,
-                    rank,
-                    failed: true,
-                    ..
                 } if variant_for(state).throw_it_in_a_hole => {
                     *suit_index = None;
                     *rank = None;

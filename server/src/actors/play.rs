@@ -535,7 +535,7 @@ impl TableActor {
         let a = self
             .attendance(&session)
             .or_reject("Reattend before requesting private game data.")?;
-        let s = self.table.game().context("No available game")?;
+        let s = self.table.game().or_reject("The game has not started.")?;
         let replay = matches!(self.table.phase, Phase::Replay { .. });
         let seat = s.players.iter().position(|p| p.is(session.user));
         let mut e = self.effects();

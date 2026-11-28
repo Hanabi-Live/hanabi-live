@@ -33,7 +33,9 @@ const DEVICE_NAME: &str = "hanabi.device";
 
 /// A browser that signed in to an account before. It gives no access to the account. A login from
 /// it is not held back by the failed logins of other clients, so that they cannot lock the owner
-/// out (see `accounts::lockout`).
+/// out (see `accounts::lockout`). Its cookie is signed together with the account's password hash,
+/// so a password change ends every device cookie of the account. Otherwise, someone who knew the
+/// old password could keep guessing at the new one outside the account's limit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Device {
     pub id: i32,
@@ -87,13 +89,20 @@ pub fn encode(session: Session, secret: &str, timestamp: i64) -> Result<String> 
     ))
 }
 
-/// Reads a device cookie in the form `{id}.{timestamp}.{nonce}.{signature}`.
-pub fn decode_device(encoded: &str, secret: &str, now: i64) -> Result<Device> {
+/// The text that the signature of a device cookie covers.
+fn device_signed(message: &str, password_hash: &str) -> String {
+    format!("{message}{SEPARATOR}{password_hash}")
+}
+
+/// Reads a device cookie in the form `{id}.{timestamp}.{nonce}.{signature}`. It is valid only for
+/// the password hash that the account had when the cookie was made.
+pub fn decode_device(encoded: &str, secret: &str, now: i64, password_hash: &str) -> Result<Device> {
     ensure!(encoded.len() <= MAX_ENCODED_LENGTH, "Oversized cookie");
     let Some((message, signature)) = encoded.rsplit_once(SEPARATOR) else {
         bail!("Invalid cookie")
     };
-    mac(secret, DEVICE_NAME, message)?.verify_slice(&URL_SAFE_NO_PAD.decode(signature)?)?;
+    mac(secret, DEVICE_NAME, &device_signed(message, password_hash))?
+        .verify_slice(&URL_SAFE_NO_PAD.decode(signature)?)?;
     let mut parts = message.split(SEPARATOR);
     let (Some(id), Some(timestamp), Some(nonce), None) =
         (parts.next(), parts.next(), parts.next(), parts.next())
@@ -107,10 +116,17 @@ pub fn decode_device(encoded: &str, secret: &str, now: i64) -> Result<Device> {
     })
 }
 
-pub fn encode_device(device: Device, secret: &str, timestamp: i64) -> Result<String> {
+pub fn encode_device(
+    device: Device,
+    secret: &str,
+    timestamp: i64,
+    password_hash: &str,
+) -> Result<String> {
     let Device { id, nonce } = device;
     let message = format!("{id}{SEPARATOR}{timestamp}{SEPARATOR}{nonce}");
-    let signature = mac(secret, DEVICE_NAME, &message)?.finalize().into_bytes();
+    let signature = mac(secret, DEVICE_NAME, &device_signed(&message, password_hash))?
+        .finalize()
+        .into_bytes();
     Ok(format!(
         "{message}{SEPARATOR}{}",
         URL_SAFE_NO_PAD.encode(signature)
@@ -152,16 +168,29 @@ mod tests {
             id: 7,
             nonce: u64::MAX,
         };
-        let encoded = encode_device(device, secret, 100).unwrap();
-        assert_eq!(decode_device(&encoded, secret, 100).unwrap(), device);
-        assert!(decode_device(&encoded, "incorrect-key", 100).is_err());
-        assert!(decode_device(&encoded, secret, 100 + MAX_AGE + 1).is_err());
+        let encoded = encode_device(device, secret, 100, "hash").unwrap();
+        assert_eq!(
+            decode_device(&encoded, secret, 100, "hash").unwrap(),
+            device
+        );
+        // A password change ends the cookie.
+        assert!(decode_device(&encoded, secret, 100, "new-hash").is_err());
+        assert!(decode_device(&encoded, "incorrect-key", 100, "hash").is_err());
+        assert!(decode_device(&encoded, secret, 100 + MAX_AGE + 1, "hash").is_err());
         let signature = encoded.rsplit_once(SEPARATOR).unwrap().1;
-        assert!(decode_device(&format!("8.100.{}.{signature}", u64::MAX), secret, 100).is_err());
+        assert!(
+            decode_device(
+                &format!("8.100.{}.{signature}", u64::MAX),
+                secret,
+                100,
+                "hash"
+            )
+            .is_err()
+        );
         // Neither kind of cookie is valid as the other kind.
         assert!(decode(&encoded, secret, 100).is_err());
         let session = encode(Session { id: 7, version: 1 }, secret, 100).unwrap();
-        assert!(decode_device(&session, secret, 100).is_err());
+        assert!(decode_device(&session, secret, 100, "hash").is_err());
     }
 
     #[test]

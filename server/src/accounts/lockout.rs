@@ -19,9 +19,12 @@ use std::time::Duration;
 const FAILURES_PER_WAIT: i32 = 10;
 /// The first wait. Each wait after it is twice as long as the one before.
 const FIRST_WAIT: Duration = Duration::from_mins(1);
-/// The longest wait. At this wait, an account lets through `FAILURES_PER_WAIT` guesses per day. An
-/// account with no failed login for this long starts again at the first wait.
+/// The longest wait. At this wait, an account lets through `FAILURES_PER_WAIT` guesses per day.
 const LONGEST_WAIT: Duration = Duration::from_hours(24);
+/// An account with no failed login for this long starts again at the first wait. It is much longer
+/// than the longest wait. Otherwise, a guesser who stops for a day after each series of short
+/// waits never reaches the longest wait, and gets several times its guesses per day.
+const FORGIVEN_AFTER: Duration = Duration::from_hours(14 * 24);
 /// The most times that the wait doubles. More would not change the wait, which `LONGEST_WAIT`
 /// limits, but the number would grow too large for the database to compute.
 const MOST_DOUBLINGS: i32 = 30;
@@ -32,24 +35,28 @@ const MOST_DOUBLINGS: i32 = 30;
 /// succeeds.
 pub(super) async fn count_attempt(pool: &PgPool, id: i32) -> Result<Option<Duration>> {
     let counted = sqlx::query_scalar!(
+        // While an account makes no client wait, `blocked_until` is the time of its last failed
+        // login, which `FORGIVEN_AFTER` counts from.
         "INSERT INTO login_failures AS f (user_id, failures, blocked_until) VALUES ($1, 1, NOW())
          ON CONFLICT (user_id) DO UPDATE SET
              failures = CASE
-                 WHEN f.blocked_until < NOW() - make_interval(secs => $4::float8) THEN 1
+                 WHEN f.blocked_until < NOW() - make_interval(secs => $6::float8) THEN 1
                  ELSE f.failures + 1 END,
              blocked_until = CASE
-                 WHEN f.blocked_until < NOW() - make_interval(secs => $4::float8) THEN NOW()
-                 WHEN (f.failures + 1) % $2::integer = 0 THEN NOW() + make_interval(secs => LEAST(
+                 WHEN f.blocked_until >= NOW() - make_interval(secs => $6::float8)
+                     AND (f.failures + 1) % $2::integer = 0
+                 THEN NOW() + make_interval(secs => LEAST(
                      $4::float8,
                      $3::float8 * power(2, LEAST((f.failures + 1) / $2::integer - 1, $5::integer))))
-                 ELSE f.blocked_until END
+                 ELSE NOW() END
          WHERE f.blocked_until <= NOW()
          RETURNING f.failures",
         id,
         FAILURES_PER_WAIT,
         FIRST_WAIT.as_secs_f64(),
         LONGEST_WAIT.as_secs_f64(),
-        MOST_DOUBLINGS
+        MOST_DOUBLINGS,
+        FORGIVEN_AFTER.as_secs_f64()
     )
     .fetch_optional(pool)
     .await?;

@@ -797,3 +797,53 @@ fn a_game_needs_cards_left_after_the_deal() {
         assert_eq!(create_game(setup(options, None)).is_ok(), works, "{recipe}");
     }
 }
+
+#[test]
+fn a_failed_play_looks_like_a_play_to_the_players_of_throw_it_in_a_hole() {
+    let options = Options {
+        variant_name: "Throw It in a Hole (6 Suits)".into(),
+        ..Options::default()
+    };
+    let mut state = create_game(setup(options, None)).unwrap();
+    // Each player plays the cards that they were dealt, oldest first, until a play fails.
+    let mut plays = 0;
+    while state.strikes == 0 {
+        let actor = state.active_player_index;
+        let order = i32::try_from(actor * 5 + plays / 2).unwrap();
+        state = applied(
+            &state,
+            actor,
+            action(RecordedActionType::Play, order, 0),
+            None,
+        )
+        .unwrap()
+        .state;
+        plays += 1;
+    }
+    let failed = |events: &[EngineEvent]| {
+        events
+            .iter()
+            .filter(|e| matches!(e, EngineEvent::Discard { failed: true, .. }))
+            .count()
+    };
+    assert_eq!(failed(&state.events), 1);
+    for player_index in 0..2 {
+        let visible =
+            events_for_recipient(&state, Recipient::Player { player_index }, None).unwrap();
+        assert_eq!(failed(&visible), 0);
+        let hidden_plays = visible
+            .iter()
+            .filter(|e| {
+                matches!(
+                    e,
+                    EngineEvent::Play {
+                        suit_index: None,
+                        rank: None,
+                        ..
+                    }
+                )
+            })
+            .count();
+        assert_eq!(hidden_plays, plays);
+    }
+}

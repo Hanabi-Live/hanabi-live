@@ -4,6 +4,7 @@ use super::{
     setup::{Creation, prepare_table},
 };
 use crate::errors::{CommandError, CommandResult, Report};
+use crate::model::Phase;
 use crate::{
     integrations::IntegrationSlot,
     lobby::{OnlineUser, Publication},
@@ -62,6 +63,13 @@ pub struct Hub {
     /// Where the hub sends alerts, once the integrations start.
     pub(super) integrations: IntegrationSlot,
 }
+/// The refusal of a request for a new table when every table is in use.
+fn table_limit_reached() -> CommandError {
+    rejection!(
+        "The server has reached its limit of {MAX_TABLES} open tables. Please try again later."
+    )
+}
+
 impl Hub {
     /// Starts the hub for tests, which do not alert.
     #[cfg(test)]
@@ -444,10 +452,9 @@ impl Hub {
             .max()
             .or_else(|| replays().map(|(id, _)| *id).min())
     }
-    /// Checks the replay limits before a user creates a replay, and closes the user's other solo
-    /// replays.
-    fn make_room_for_replay(
-        &mut self,
+    /// Checks the replay limits before a user creates a replay.
+    fn check_replay_limits(
+        &self,
         s: &Arc<Session>,
         r: &hanabi_protocol::ReplayCreateRequest,
     ) -> CommandResult<()> {
@@ -470,6 +477,11 @@ impl Hub {
                 "You cannot lead more than {MAX_SHARED_REPLAYS_PER_USER} shared replays at once. Leave one before you create another."
             );
         }
+        Ok(())
+    }
+    /// Closes the solo replays of a user who opens another replay. It runs once the new replay is
+    /// ready, so that a request that fails leaves the open replay alone.
+    fn close_solo_replays(&mut self, s: &Arc<Session>) {
         let solo: Vec<TableId> = self
             .tables
             .iter()
@@ -487,7 +499,6 @@ impl Hub {
             let leave = ClientRequest::TableUnattend(TableRef { table_id: id });
             self.route(s.clone(), id, Command::Client(Box::new(leave)), reply);
         }
-        Ok(())
     }
     fn create(&mut self, s: Arc<Session>, creation: Creation, reply: RequestReply) {
         if self.closing || !self.current(&s) {
@@ -500,7 +511,7 @@ impl Hub {
             return;
         }
         if let Creation::Replay(r) = &creation
-            && let Err(error) = self.make_room_for_replay(&s, r)
+            && let Err(error) = self.check_replay_limits(&s, r)
         {
             let _ = reply.send(Err(error));
             return;
@@ -508,9 +519,7 @@ impl Hub {
         // Take capacity first: a refused request then never holds a seat reservation, which would
         // otherwise end through the hub's own queue when dropped.
         let Ok(permit) = self.capacity.clone().try_acquire_owned() else {
-            let _ = reply.send(Err(rejection!(
-                "The server has reached its limit of {MAX_TABLES} open tables. Please try again later."
-            )));
+            let _ = reply.send(Err(table_limit_reached()));
             return;
         };
         let reservation = if matches!(creation, Creation::Table(_)) {
@@ -801,6 +810,9 @@ impl Hub {
                     } else if self.tables.contains_key(&table.id) || allocation.id != table.id {
                         let _ = reply.send(Err(internal!("Duplicate table installation.")));
                     } else {
+                        if matches!(table.phase, Phase::Replay { .. }) {
+                            self.close_solo_replays(&session);
+                        }
                         // The creator has seen the chat that preparing the table wrote.
                         let chat_read = HashMap::from([(table.owner.user_id, table.chat.len())]);
                         self.install(
@@ -987,7 +999,7 @@ impl Hub {
         self.tasks.spawn(async move {
             let result = async {
                 ensure_or_reject!(!closing, "Draining.");
-                let permit = permit?;
+                let permit = permit.map_err(|_| table_limit_reached())?;
                 let id = store.allocate_table().await?;
                 Ok(Allocation::new(id, permit, store, tasks, 0))
             }
@@ -1093,6 +1105,16 @@ impl Hub {
         let hidden = entry.view.visible() && !effects.view.visible();
         let changed = !entry.published || entry.view != effects.view;
         entry.view = effects.view;
+        // A user can disconnect while a table adds them. The hub then handled the logout before
+        // the table listed the user, so it did not wake the table (see `wake_tables_of`). It wakes
+        // the table now, so that the table removes the user.
+        let gone = effects
+            .attendees
+            .difference(&entry.attendees)
+            .any(|user| !self.sessions.contains_key(user));
+        if gone {
+            entry.handle.cleanup.notify_one();
+        }
         entry.attendees = effects.attendees;
         entry.published = true;
         if hidden {

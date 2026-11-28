@@ -322,8 +322,14 @@ async fn login(
     }
 }
 
-/// Reads the cookie that says that this browser signed in to the account before.
-fn known_device(headers: &HeaderMap, secret: &str, id: i32) -> Option<cookie::Device> {
+/// Reads the cookie that says that this browser signed in to the account before, with the password
+/// that the account has now.
+fn known_device(
+    headers: &HeaderMap,
+    secret: &str,
+    id: i32,
+    password_hash: &str,
+) -> Option<cookie::Device> {
     let name = cookie::device_name(id);
     let now = OffsetDateTime::now_utc().unix_timestamp();
     headers
@@ -333,8 +339,31 @@ fn known_device(headers: &HeaderMap, secret: &str, id: i32) -> Option<cookie::De
         .flat_map(|value| value.split(';'))
         .filter_map(|pair| pair.trim().split_once('='))
         .filter(|(cookie_name, _)| *cookie_name == name)
-        .filter_map(|(_, value)| cookie::decode_device(value, secret, now).ok())
+        .filter_map(|(_, value)| cookie::decode_device(value, secret, now, password_hash).ok())
         .find(|device| device.id == id)
+}
+
+/// The account whose name is the same as a new name after normalization, or looks like it.
+async fn similar_username(
+    executor: impl sqlx::PgExecutor<'_>,
+    keys: &[String],
+    key: &str,
+) -> Result<Option<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT username FROM users
+         WHERE normalized_username=ANY($1) OR lookalike_key=$2 LIMIT 1",
+        keys,
+        // Names that have no key do not look alike.
+        (!key.is_empty()).then_some(key)
+    )
+    .fetch_optional(executor)
+    .await?)
+}
+
+fn too_similar(similar: &str) -> String {
+    format!(
+        "That username is too similar to the existing user of \"{similar}\". If you are sure that this is your username, then please check to make sure that you are capitalized your username correctly. If you are logging on for the first time, then please choose a different username."
+    )
 }
 
 async fn login_inner(
@@ -388,6 +417,8 @@ async fn login_inner(
     // New accounts start at the column's default.
     let mut version = 0;
     let mut device = None;
+    // The password hash that the account has after this login, which signs the device cookie.
+    let mut password_hash: String;
     if let Some(user) = existing {
         id = user.id;
         version = user.session_version;
@@ -401,9 +432,9 @@ async fn login_inner(
         // An account with too many failed logins checks no more passwords for a while, not even
         // the correct one. A browser that signed in to the account before has its own limit, so
         // that the guesses of others cannot lock the owner out (see `lockout`).
-        device = known_device(headers, &state.config.secret, id);
+        device = known_device(headers, &state.config.secret, id, &original);
         let wait = match device {
-            Some(device) => state.limits.device_wait(device),
+            Some(device) => state.limits.charge_device(device).err(),
             None => lockout::count_attempt(&state.pool, id).await?,
         };
         if let Some(wait) = wait {
@@ -412,13 +443,14 @@ async fn login_inner(
         }
         if !verify_password(ip, input.password.clone(), original.clone()).await? {
             attempt.keep();
-            if let Some(device) = device {
-                state.limits.fail_device(device);
-            }
             tracing::warn!("Failed login for account {id} from IP: {ip}");
             return Ok(unauthorized("That is not the correct password."));
         }
+        if let Some(device) = device {
+            state.limits.refund_device(device);
+        }
         lockout::clear(&state.pool, id).await?;
+        password_hash = original.clone();
         let automatic_upgrade =
             input.new_password.is_none() && crypto::password_needs_upgrade(&original)?;
         if input.new_password.is_some() || automatic_upgrade {
@@ -432,6 +464,9 @@ async fn login_inner(
             match changed {
                 Some(changed) => {
                     version = changed;
+                    password_hash = hash;
+                    // The device cookies of the old password are no longer valid.
+                    device = None;
                     if !automatic_upgrade {
                         close_sessions(state, id).await?;
                     }
@@ -461,19 +496,9 @@ async fn login_inner(
         // `backfill_lookalike_keys`) is still found by its normalized name, as before the keys.
         let key = normalization::lookalike_key(username);
         let keys = [normalized.clone(), key.clone()];
-        let similar: Option<String> = sqlx::query_scalar!(
-            "SELECT username FROM users
-             WHERE normalized_username=ANY($1) OR lookalike_key=$2 LIMIT 1",
-            &keys,
-            // Names that have no key do not look alike.
-            (!key.is_empty()).then_some(&key)
-        )
-        .fetch_optional(&state.pool)
-        .await?;
+        let similar = similar_username(&state.pool, &keys, &key).await?;
         if let Some(similar) = similar {
-            return Ok(unauthorized(format!(
-                "That username is too similar to the existing user of \"{similar}\". If you are sure that this is your username, then please check to make sure that you are capitalized your username correctly. If you are logging on for the first time, then please choose a different username.",
-            )));
+            return Ok(unauthorized(too_similar(&similar)));
         }
         if let Err(message) = normalization::validate_new_username(username) {
             return Ok(unauthorized(message));
@@ -493,6 +518,14 @@ async fn login_inner(
         let hash = hash_password(ip, input.password).await?;
         // Creating an account costs as much as a guess, so it counts against the address.
         attempt.keep();
+        // Another account with a similar name can have been created since the check above. The
+        // lock makes the creations wait for each other, so that the second one sees the first.
+        let mut transaction = state.pool.begin().await?;
+        crate::store::advisory_lock(&mut transaction, crate::store::LockSpace::NewAccount, 0)
+            .await?;
+        if let Some(similar) = similar_username(&mut *transaction, &keys, &key).await? {
+            return Ok(unauthorized(too_similar(&similar)));
+        }
         id = sqlx::query_scalar!(
             "INSERT INTO users
              (username, normalized_username, lookalike_key, password_hash, last_ip, is_bot)
@@ -504,8 +537,10 @@ async fn login_inner(
             ip,
             input.client == ClientKind::Bot
         )
-        .fetch_one(&state.pool)
+        .fetch_one(&mut *transaction)
         .await?;
+        transaction.commit().await?;
+        password_hash = hash;
     }
     let client = match input.client {
         ClientKind::Web => "",
@@ -523,6 +558,7 @@ async fn login_inner(
         }),
         &state.config.secret,
         now,
+        &password_hash,
     )?;
     Ok(with_cookies(
         Json(hanabi_protocol::UserRef {
@@ -666,12 +702,19 @@ async fn logout(State(state): State<Arc<Accounts>>, uri: Uri, headers: HeaderMap
     };
     let latest = session(&headers, &state.config.secret, None).map(|session| session.id);
     let requested = requested_account(&query);
+    let mut device = None;
     if let Some(signed_in) = requested
         .or(latest)
         .and_then(|id| session(&headers, &state.config.secret, Some(id)))
-        && let Err(error) = end_sessions(&state, signed_in).await
     {
-        return account_failure("logout", &error);
+        match end_sessions(&state, signed_in).await {
+            Ok(true) => match device_cookie(&state, &headers, signed_in.id).await {
+                Ok(cookie) => device = cookie,
+                Err(error) => tracing::warn!("Device cookie failed at logout: {error:#}"),
+            },
+            Ok(false) => {}
+            Err(error) => return account_failure("logout", &error),
+        }
     }
     let mut cookies = Vec::new();
     if let Some(id) = requested.or(latest) {
@@ -685,6 +728,7 @@ async fn logout(State(state): State<Arc<Accounts>>, uri: Uri, headers: HeaderMap
     if requested.is_none() || requested == latest {
         cookies.push(cookie_header(&state.config, cookie::NAME, "", true));
     }
+    cookies.extend(device);
     with_cookies(
         (
             StatusCode::SEE_OTHER,
@@ -698,9 +742,39 @@ async fn logout(State(state): State<Arc<Accounts>>, uri: Uri, headers: HeaderMap
     )
 }
 
+/// The device cookie for a browser that signs out of a session and has none. The session shows that
+/// the browser signed in to the account before. A session from before device cookies has none, and
+/// its owner must not wait behind the failed logins of others when they sign in again (see
+/// `lockout`).
+async fn device_cookie(state: &Accounts, headers: &HeaderMap, id: i32) -> Result<Option<String>> {
+    let hash = sqlx::query_scalar!("SELECT password_hash FROM users WHERE id=$1", id)
+        .fetch_optional(&state.pool)
+        .await?
+        .flatten();
+    let Some(hash) = hash else {
+        return Ok(None);
+    };
+    let secret = &state.config.secret;
+    if known_device(headers, secret, id, &hash).is_some() {
+        return Ok(None);
+    }
+    let device = cookie::Device {
+        id,
+        nonce: rand::random(),
+    };
+    let now = OffsetDateTime::now_utc().unix_timestamp();
+    let device = cookie::encode_device(device, secret, now, &hash)?;
+    Ok(Some(cookie_header(
+        &state.config,
+        &cookie::device_name(id),
+        &device,
+        false,
+    )))
+}
+
 /// Ends every session of the cookie's account, unless they have already ended, and closes the
-/// account's connections.
-async fn end_sessions(state: &Accounts, session: cookie::Session) -> Result<()> {
+/// account's connections. Returns whether the cookie's session was still valid.
+async fn end_sessions(state: &Accounts, session: cookie::Session) -> Result<bool> {
     let ended = sqlx::query!(
         "UPDATE users SET session_version=session_version + 1 WHERE id=$1 AND session_version=$2",
         session.id,
@@ -713,7 +787,7 @@ async fn end_sessions(state: &Accounts, session: cookie::Session) -> Result<()> 
     if ended {
         close_sessions(state, session.id).await?;
     }
-    Ok(())
+    Ok(ended)
 }
 
 /// Closes the connections of an account whose sessions have ended, and deletes its identity token.

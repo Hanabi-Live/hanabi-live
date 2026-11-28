@@ -133,18 +133,6 @@ impl<K: Copy + Eq + Hash + Ord> Counter<K> {
         Ok(())
     }
 
-    /// How long to wait if the key has reached the limit. This records no attempt.
-    fn wait(&self, key: K, now: Instant) -> Option<Duration> {
-        let recent = self
-            .attempts
-            .get(&key)?
-            .iter()
-            .filter(|attempt| now.duration_since(**attempt) < self.window);
-        let oldest = *recent.clone().next()?;
-        (recent.count() >= self.limit)
-            .then(|| self.window.saturating_sub(now.duration_since(oldest)))
-    }
-
     fn refund(&mut self, key: K) {
         let Some(attempts) = self.attempts.get_mut(&key) else {
             return;
@@ -207,22 +195,23 @@ impl Default for LoginLimits {
 }
 
 impl LoginLimits {
-    /// How long a known browser must wait, if it has reached its limit of failed logins.
-    pub(super) fn device_wait(&self, device: crate::cookie::Device) -> Option<Duration> {
+    /// Counts a login from a known browser, before its password is checked, or returns how long
+    /// the browser must wait if it has reached its limit of failed logins. Counting first stops
+    /// parallel requests from slipping past the limit. `refund_device` takes the count back when
+    /// the password is correct.
+    pub(super) fn charge_device(&self, device: crate::cookie::Device) -> Result<(), Duration> {
         self.devices
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .wait(device, Instant::now())
+            .charge(device, Instant::now())
     }
 
-    /// Counts a wrong password from a known browser.
-    pub(super) fn fail_device(&self, device: crate::cookie::Device) {
-        // At the limit, `device_wait` refuses the next login.
-        let _ = self
-            .devices
+    /// Takes back the count of a login from a known browser, whose password was correct.
+    pub(super) fn refund_device(&self, device: crate::cookie::Device) {
+        self.devices
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .charge(device, Instant::now());
+            .refund(device);
     }
 
     /// Charging up front stops parallel requests from slipping past the limit. The charge is
@@ -358,10 +347,13 @@ mod tests {
         let limits = LoginLimits::default();
         let device = |nonce| crate::cookie::Device { id: 7, nonce };
         for _ in 0..DEVICE_LIMIT {
-            assert_eq!(limits.device_wait(device(1)), None);
-            limits.fail_device(device(1));
+            assert_eq!(limits.charge_device(device(1)), Ok(()));
         }
-        assert!(limits.device_wait(device(1)).is_some());
-        assert_eq!(limits.device_wait(device(2)), None);
+        assert!(limits.charge_device(device(1)).is_err());
+        assert_eq!(limits.charge_device(device(2)), Ok(()));
+        // A correct password takes its count back.
+        limits.refund_device(device(2));
+        limits.refund_device(device(1));
+        assert_eq!(limits.charge_device(device(1)), Ok(()));
     }
 }
