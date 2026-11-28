@@ -104,7 +104,11 @@ export function spectateGame(): void {
     return;
   }
 
-  globals.connection.send("tableLeave", { tableId: globals.joinedTableId });
+  // We stay on the pre-game screen, so the "tableLeft" that answers our leave must not hide it. The
+  // "tableJoined" that answers our spectate sets the table again.
+  globals.connection.send("tableLeave", { tableId: table.tableId });
+  globals.leftTableId = table.tableId;
+  globals.tableId = undefined;
   tableSpectate(table);
 }
 
