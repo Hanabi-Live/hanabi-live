@@ -387,8 +387,11 @@ gameCommands.set("gameState", (data) => {
     }
     serverUpdates.setConnections(phase.connections);
     clock.update(phase.clock);
-    // We may have missed the idle warning while we were away.
-    if (phase.idleRemainingMs !== undefined) {
+    // We may have missed the idle warning while we were away, or the move or "keep playing" that
+    // ended it.
+    if (phase.idleRemainingMs === undefined) {
+      modals.closeIdleWarning();
+    } else {
       showIdleWarning(phase.idleRemainingMs);
     }
   }
