@@ -42,10 +42,17 @@ export function parseAndGoto(
   data: ServerEventData["welcome"],
   onRefused: (refused: boolean) => void,
 ): boolean {
+  const requestedPath = globalThis.location.pathname;
   function onReply(reply: GotoReply) {
-    if (!reply.ok) {
-      onRefused(reply.refused);
+    if (reply.ok) {
+      return;
     }
+    // A refused URL leaves the address bar, so that a reconnect does not send it again. A request
+    // that did not reach the server keeps its URL, so that it goes again after the next reconnect.
+    if (reply.refused && globalThis.location.pathname === requestedPath) {
+      setBrowserAddressBarPath(PATH.LOBBY);
+    }
+    onRefused(reply.refused);
   }
 
   // A link to a specific game or replay takes precedence over returning to the table that we were

@@ -316,6 +316,27 @@ describe("table creation URL", () => {
     expect(data).toHaveProperty("settings.options.variantId", 3);
   });
 
+  test.each([
+    [true, ["/lobby"]],
+    [false, []],
+  ] as const)(
+    "leaves the URL only when the server refuses it (refused: %s)",
+    (refused, paths) => {
+      vi.spyOn(globals.connection, "send").mockImplementationOnce(
+        (_command, _data, onReply) => {
+          onReply?.({
+            ok: false,
+            refused,
+          });
+        },
+      );
+      visit("No Variant");
+      expect(
+        vi.mocked(setBrowserAddressBarPath).mock.calls.map(([path]) => path),
+      ).toStrictEqual(paths);
+    },
+  );
+
   test("warns about a variant that does not exist, with its name escaped", () => {
     const send = vi.spyOn(globals.connection, "send");
     visit("<img src=x onerror=alert(1)>");
