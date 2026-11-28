@@ -1,5 +1,6 @@
 import type {
   CardState,
+  GameState,
   LogEntry,
   NumPlayers,
   PlayerIndex,
@@ -20,6 +21,7 @@ import {
   OPEN_DURATION_IN_MILLISECONDS,
 } from "../../Tooltip.ts";
 import { tooltipRef } from "../../tooltipRef.ts";
+import type { State } from "../types/State.ts";
 import { CARD_HEIGHT_PER_WIDTH, CardFace } from "./Card.tsx";
 import type { ClueLogEntry } from "./ClueLog.tsx";
 import { ClueDisc, getClueText } from "./ClueLog.tsx";
@@ -67,11 +69,37 @@ export function getPlayerLog(
 }
 
 /**
+ * The states that the log on screen comes from, indexed by segment, for `getLogSegments`. In a
+ * hypothetical, they are the game's states up to the turn where it started, and then its own
+ * states. A hypothetical numbers its segments on from the turn where it started.
+ */
+export function getLogStates(
+  state: State,
+): ReadonlyArray<GameState | undefined> {
+  const { hypothetical } = state.replay;
+  const startSegment = hypothetical?.states[0]?.turn.segment;
+  if (hypothetical === undefined || startSegment === undefined) {
+    return state.replay.states;
+  }
+
+  const states: Array<GameState | undefined> = state.replay.states.slice(
+    0,
+    startSegment,
+  );
+  for (const hypotheticalState of hypothetical.states) {
+    const { segment } = hypotheticalState.turn;
+    if (segment !== undefined) {
+      states[segment] = hypotheticalState;
+    }
+  }
+  return states;
+}
+
+/**
  * For each line of the log, the segment that shows the game just after it: the first segment whose
  * log has the line. During the game, it is the turn of the line. At the end of the game, it can
  * differ: the score and the times of the players get segments without a new turn. `states` are the
- * states of the game by segment. A line that they do not have, such as a line of a hypothetical, is
- * not in the result.
+ * states by segment (see `getLogStates`). A line that they do not have is not in the result.
  */
 export function getLogSegments(
   log: readonly LogEntry[],

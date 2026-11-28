@@ -41,7 +41,7 @@ import * as notes from "../ui/notes.ts";
 import * as replay from "../ui/replay.ts";
 import type { ActionLogEntry, ClueLogEntry } from "./ClueLog.tsx";
 import type { HandView, Seat } from "./Hands.tsx";
-import { getLogSegments } from "./PlayerLog.tsx";
+import { getLogSegments, getLogStates } from "./PlayerLog.tsx";
 import type {
   DeckEmpathy,
   DiscardView,
@@ -565,7 +565,7 @@ export function getActionLogEntries(state: State): readonly ActionLogEntry[] {
     ),
   );
   const { log } = state.visibleState!;
-  const segments = getLogSegments(log, state.replay.states);
+  const segments = getLogSegments(log, getLogStates(state));
   return log.map((entry) =>
     goesFirstTexts.has(entry.text)
       ? {
@@ -574,7 +574,6 @@ export function getActionLogEntries(state: State): readonly ActionLogEntry[] {
           text: entry.text,
         }
       : {
-          // A line of a hypothetical has no segment of the game, so it keeps its turn.
           segment: segments.get(entry) ?? entry.turn,
           turn: entry.turn,
           text: entry.text,

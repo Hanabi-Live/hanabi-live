@@ -76,6 +76,7 @@ import { PausePanel } from "./PausePanel.tsx";
 import { PlayAgain } from "./PlayAgain.tsx";
 import {
   getLogSegments,
+  getLogStates,
   getPlayerActions,
   getPlayerLog,
   PlayerLog,
@@ -1802,7 +1803,7 @@ export function GameScreen(): React.JSX.Element {
             visibleState.deck,
             getClueLogEntries(state),
             variant,
-            getLogSegments(visibleState.log, state.replay.states),
+            getLogSegments(visibleState.log, getLogStates(state)),
             // The times show when the clocks do.
             metadata.options.timeControl !== undefined
               || settings.showTimerInUntimed

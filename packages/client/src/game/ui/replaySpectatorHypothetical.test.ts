@@ -21,6 +21,7 @@ const { globals } = await import("./UiGlobals.ts");
 const { store: appStore } = await import("../../store.ts");
 const { gameStarted, gameUpdated } = await import("../gameSlice.ts");
 const { newUiShownChanged } = await import("../newUi/newUiSlice.ts");
+const { getLogStates, getLogSegments } = await import("../newUi/PlayerLog.tsx");
 
 /** Starts a game with this state in the store, and reads and changes it like a store of its own. */
 function startGame(state: State) {
@@ -227,5 +228,43 @@ describe("a spectator's steps through a shared hypothetical in the New UI", () =
     const state = store.getState().replay;
     expect(state.shared?.hypotheticalIndex).toBeUndefined();
     expect(state.hypothetical).toBeUndefined();
+  });
+
+  test("a line of the hypothetical's log shows its move", () => {
+    const store = setupNewUi();
+    const state = store.getState();
+    const { log } = state.visibleState!;
+    const segments = getLogSegments(log, getLogStates(state));
+
+    // The hypothetical starts on segment 1, and each clue is a segment after it.
+    const secondClue = log.at(-2)!;
+    expect(segments.get(secondClue)).toBe(3);
+
+    replay.goToSegmentInHypothetical(3);
+    expect(shownMove(store)).toBe(2);
+  });
+
+  test("a line of the game before the hypothetical leaves it", () => {
+    const store = setupNewUi();
+
+    replay.goToSegmentInHypothetical(0);
+
+    const state = store.getState().replay;
+    expect(state.hypothetical).toBeUndefined();
+    expect(state.segment).toBe(0);
+  });
+});
+
+describe("a line of the log in a hypothetical that we control", () => {
+  test("does nothing", () => {
+    const store = setup(true);
+    appStore.dispatch(newUiShownChanged(true));
+    makeMoves(store, 3);
+
+    replay.goToSegmentInHypothetical(2);
+
+    const state = store.getState().replay;
+    expect(state.hypothetical?.states).toHaveLength(4);
+    expect(state.segment).toBe(1);
   });
 });

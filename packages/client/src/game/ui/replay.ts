@@ -208,6 +208,29 @@ export function goToSegment(
   }
 }
 
+/**
+ * Shows a segment of the leader's hypothetical, which numbers its segments on from the turn where
+ * it started. A segment before that turn is a turn of the game, so a spectator leaves the
+ * hypothetical for it. Only a spectator in the New UI moves through the hypothetical's states (see
+ * `getHypotheticalIndex`). Whoever controls a hypothetical can only go back by undoing its moves,
+ * so this does nothing for them.
+ */
+export function goToSegmentInHypothetical(segment: number): void {
+  const hypotheticalIndex = getHypotheticalIndex();
+  const states = globals.state.replay.shared?.hypothetical?.states;
+  if (hypotheticalIndex === undefined || states === undefined) {
+    return;
+  }
+
+  const startSegment = states[0]?.turn.segment;
+  const index = states.findIndex((state) => state.turn.segment === segment);
+  if (index !== -1) {
+    goToHypotheticalIndex(index, hypotheticalIndex);
+  } else if (startSegment !== undefined && segment < startSegment) {
+    goToSegment(segment, true);
+  }
+}
+
 export function goToSegmentAndIndicateCard(
   segment: number,
   order: CardOrder,
