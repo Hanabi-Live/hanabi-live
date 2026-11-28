@@ -143,7 +143,7 @@ pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
                 }) =>
                     target.index() < players.len()
                         && match clue {
-                            Clue::Color { color } => color.index() <= variant.clue_colors.len(),
+                            Clue::Color { color } => color.index() < variant.clue_colors.len(),
                             Clue::Rank { .. } => true,
                         },
                 // A game that ends by a vote or for being idle does not name a player.
@@ -271,6 +271,21 @@ mod tests {
         assert!(imported.warnings.is_empty(), "{:?}", imported.warnings);
         let named = json!({"type": "gameOver", "endCondition": "idleTimeout", "playerIndex": 0});
         assert!(game_over(named).is_err());
+    }
+
+    #[test]
+    fn imported_color_clues_name_one_of_the_variant_clue_colors() {
+        let clue = |color: usize| {
+            let action = json!({"type": "clue", "receiverIndex": 1, "clue": {"type": "color", "color": color}});
+            import(&json!({"seed": "p2v0s1", "actions": [action]}))
+        };
+        let variant = hanabi_engine::get_variant(hanabi_protocol::DEFAULT_VARIANT_NAME).unwrap();
+        let colors = variant.clue_colors.len();
+        assert!(clue(colors - 1).is_ok());
+        assert_eq!(
+            clue(colors).err().unwrap().to_string(),
+            "Invalid action at index: 0"
+        );
     }
 
     #[test]
