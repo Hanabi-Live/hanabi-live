@@ -156,7 +156,9 @@ const TRAILING_MARK_NOTES = new ReadonlySet<string>([
 
 /**
  * Splits a trailing question mark or exclamation mark off a keyword when the rest is a keyword on
- * its own. Keywords that are not recognized stay as they are, so prose does not change.
+ * its own. Keywords that are not recognized stay as they are, so prose does not change. A question
+ * mark after a card identity marks a guess, so the identity is dropped and the card face stays the
+ * same.
  */
 function splitTrailingMarks(
   variant: Variant,
@@ -167,13 +169,16 @@ function splitTrailingMarks(
   for (const keyword of keywords) {
     const mark = keyword.at(-1);
     const rest = keyword.slice(0, -1).trim();
-    if (
-      mark !== undefined
-      && TRAILING_MARK_NOTES.has(mark)
-      && (ALL_RESERVED_NOTES.has(rest)
-        || noteIdentity.isIdentityKeyword(variant, rest))
-    ) {
+    if (mark === undefined || !TRAILING_MARK_NOTES.has(mark)) {
+      splitKeywords.push(keyword);
+    } else if (ALL_RESERVED_NOTES.has(rest)) {
       splitKeywords.push(rest, mark);
+    } else if (noteIdentity.isIdentityKeyword(variant, rest)) {
+      splitKeywords.push(
+        ...(checkNoteKeywordsForMatch(QUESTION_MARK_NOTES, [mark])
+          ? [mark]
+          : [rest, mark]),
+      );
     } else {
       splitKeywords.push(keyword);
     }
