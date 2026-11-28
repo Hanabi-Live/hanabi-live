@@ -1109,6 +1109,60 @@ async fn abandoned_pregame_cleanup_does_not_override_newer_state() -> Result<()>
     Ok(())
 }
 #[tokio::test]
+async fn a_failed_cleanup_save_still_replaces_a_departed_leader_on_retry() -> Result<()> {
+    let Some((db, store, _state)) = fixture_store().await? else {
+        return Ok(());
+    };
+    let id = store.allocate_table().await?;
+    let mut table = review(id, EndCondition::TerminatedByPlayer)?;
+    table.visible = true;
+    let revision = store.save_at(&table, 0).await?;
+    let (hub, mut notifications) = mpsc::channel(32);
+    let capacity = Arc::new(Semaphore::new(1));
+    let saved = store.saved_at(table.id, revision).await?;
+    let mut actor = TableActor::new(
+        table.clone(),
+        saved,
+        store.clone(),
+        hub,
+        capacity.try_acquire_owned()?,
+        crate::server_info::test_info(),
+    );
+    let (leader, _leader_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
+    let (viewer, _viewer_frames) = Session::new(UserId::new(3).unwrap(), "Carol".into(), 1);
+    for session in [&leader, &viewer] {
+        actor
+            .reattend(session.clone(), &BTreeSet::new(), true, None)
+            .await?;
+    }
+    published(&mut notifications, "");
+    leader.cancel.cancel();
+    // Another save makes the cleanup's save fail.
+    let newer = store.save_at(&actor.table, actor.saved.revision).await?;
+    let now = Instant::now();
+    ensure!(
+        actor.cleanup(now).await.is_err(),
+        "The cleanup's save did not fail"
+    );
+    actor.saved = store.saved_at(id, newer).await?;
+    actor.cleanup(now).await?;
+    ensure!(
+        actor.table.owner.user_id == viewer.user,
+        "The departed leader still leads the replay"
+    );
+    ensure!(
+        published(
+            &mut notifications,
+            hanabi_protocol::event::TABLE_OWNER.name()
+        ) == 1,
+        "The viewer was not told of the new leader"
+    );
+    actor.retire().await?;
+    store.close().await?;
+    db.close().await;
+    Ok(())
+}
+#[tokio::test]
 async fn canceled_reservations_and_uninstalled_tables_release_capacity_after_durable_cleanup()
 -> Result<()> {
     let Some((db, store, state)) = fixture_store().await? else {

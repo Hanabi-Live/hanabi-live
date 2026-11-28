@@ -962,15 +962,15 @@ impl TableActor {
             .filter(|(_, a)| !a.session.active())
             .map(|(id, _)| *id)
             .collect::<Vec<_>>();
-        for id in departed {
-            if let Some(a) = self.attendees.remove(&id) {
-                self.credit_review([&a], now);
-            }
-        }
+        let departed = departed
+            .into_iter()
+            .filter_map(|id| self.attendees.remove(&id).map(|a| (id, a)))
+            .collect::<Vec<_>>();
         let empty = self.attendees.is_empty();
         if let Some(absent) = self.replay_absent() {
             if empty {
                 if now >= *absent.get_or_insert(now + REPLAY_RECONNECT_GRACE) {
+                    self.credit_review(departed.iter().map(|(_, a)| a), now);
                     return self.retire().await;
                 }
             } else {
@@ -981,10 +981,16 @@ impl TableActor {
         if before != self.attendees.len() {
             let mut next = self.candidate();
             leader = self.present_leader(&mut next, None);
-            if leader.is_some() {
-                self.persist(next).await?;
+            if leader.is_some()
+                && let Err(error) = self.persist(next).await
+            {
+                // The departed attendees stay until the save succeeds, so that the retry gives the
+                // replay a new leader and sends the messages about them.
+                self.attendees.extend(departed);
+                return Err(error);
             }
         }
+        self.credit_review(departed.iter().map(|(_, a)| a), now);
         if before != self.attendees.len() {
             let mut e = self.effects();
             if let Some(owner) = leader {
