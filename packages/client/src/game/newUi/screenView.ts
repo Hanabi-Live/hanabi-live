@@ -605,12 +605,13 @@ export function getClueLogEntries(state: State): readonly ClueLogEntry[] {
 /**
  * For each strike box, the segment of its strike, as the classic screen's strike boxes have them.
  * In a replay, the boxes also stand for the strikes that come later, except in a spoiler-free
- * review. The strikes are hidden from the players in "Throw It in a Hole" variants.
+ * review. The strikes are hidden from the players in "Throw It in a Hole" variants. A hypothetical
+ * has strikes of its own, which are on no turn of the game, so its boxes have no segments.
  */
 export function getStrikeSegments(
   state: State,
 ): ReadonlyArray<number | undefined> {
-  if (isScoreHidden(state)) {
+  if (isScoreHidden(state) || state.replay.hypothetical !== undefined) {
     return [];
   }
 
