@@ -268,6 +268,23 @@ describe("gameReducer", () => {
       expect(efficiency2).toBe(2.5); // 5 / 2 (because we wasted a clue)
     });
 
+    test("counts the clue lost by a discard at max clues in an inverted variant", () => {
+      for (const [variantName, clueValue] of [
+        ["Orange (6 Suits)", 1],
+        ["Clue Starved & Orange (6 Suits)", 0.5],
+      ] as const) {
+        const metadata = getDefaultMetadata(NUM_PLAYERS, variantName);
+        let state = getInitialGameStateTest(metadata);
+        state = gameReducer(state, draw(0, 0, 0, 1), "seat", metadata);
+        const before = state.stats.potentialCluesLost;
+
+        // Player 0 discards the red 1 at max clues, which gains no clue.
+        state = gameReducer(state, discard(0, 0, 0, 1), "seat", metadata);
+
+        expect(state.stats.potentialCluesLost).toBe(before + clueValue);
+      }
+    });
+
     describe("Clue Starved", () => {
       test("is decreased after a clue from playing a 5 is wasted", () => {
         let state = getInitialGameStateTest(CLUE_STARVED_METADATA);

@@ -79,6 +79,16 @@ function statsReducerFunction(
       break;
     }
 
+    case "discard": {
+      // In variants with an inverted suit, the team may discard at max clues. The clue is "wasted",
+      // as when a stack is finished at max clues.
+      if (previousGameState.clueTokens === gameState.clueTokens) {
+        statsState.potentialCluesLost += getDiscardClueTokenValue(variant);
+      }
+
+      break;
+    }
+
     case "misplay": {
       // A strike is equivalent to losing a clue. But do not reveal that a strike has happened to
       // players in an ongoing "Throw It in a Hole" game.
