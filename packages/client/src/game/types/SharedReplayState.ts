@@ -28,4 +28,11 @@ export interface SharedReplayState {
    * shared segments, so that it does not interrupt us while we look at other turns.
    */
   readonly hypothetical: HypotheticalState | undefined;
+
+  /**
+   * The state of the leader's hypothetical that we look at on our own, as an index of its states.
+   * We do not follow the leader then. Absent while we follow the leader or look at the game's
+   * turns.
+   */
+  readonly hypotheticalIndex: number | undefined;
 }

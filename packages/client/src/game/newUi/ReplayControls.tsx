@@ -129,15 +129,16 @@ const STEP_BUTTON_CLASS = "tw:group-data-panel/strip:@max-[22rem]/panel:flex-1";
 function Heading({
   icon,
   label,
+  className = "",
 }: {
   readonly icon: string;
   readonly label: string;
+  /** Classes for the heading's place among the controls. */
+  readonly className?: string;
 }): React.JSX.Element {
   return (
     <span
-      className={
-        "tw:mr-1 tw:flex tw:shrink-0 tw:items-center tw:gap-2 tw:text-[15px] tw:font-semibold tw:whitespace-nowrap tw:text-game-mode"
-      }
+      className={`tw:mr-1 tw:flex tw:shrink-0 tw:items-center tw:gap-2 tw:text-[15px] tw:font-semibold tw:whitespace-nowrap tw:text-game-mode ${className}`}
     >
       <i aria-hidden="true" className={`fas ${icon}`} />
       {label}
@@ -443,7 +444,9 @@ function FollowToggle({
   // The states are indexed by segment, and their turn numbers start at 0.
   const turnNum = states[shared.segment]?.turn.turnNum;
   let tooltip = `Follow ${shared.leader} again.`;
-  if (following) {
+  if (following && shared.hypothetical !== undefined) {
+    tooltip = `You follow ${shared.leader}. Stop following them, and look at the game's turns on your own.`;
+  } else if (following) {
     tooltip = `You follow ${shared.leader}. Stop following them, and move through the turns on your own.`;
   } else if (shared.hypothetical !== undefined) {
     tooltip = `Join ${shared.leader}'s hypothetical, and follow them again.`;
@@ -528,18 +531,65 @@ function ShareTurnsToggle({
 /**
  * A spectator's controls while the leader tries other moves. The leader's menu and the switch to
  * follow the leader are where the controls of the turns have them, so that they do not move when
- * the mode changes. The menu names who leads, so the heading does not.
+ * the mode changes. The menu names who leads, so the heading does not. The steps go through the
+ * moves of the hypothetical, so that a spectator can see again the moves that they missed. They
+ * stop following the leader, as a step through the turns does. They are where the steps through the
+ * turns are, and the heading is in the place of the timeline.
  */
 function SpectatorHypotheticalControls({
   state,
 }: {
   readonly state: State;
 }): React.JSX.Element {
+  const leaderHypothetical = state.replay.shared?.hypothetical;
+  const lastIndex = (leaderHypothetical?.states.length ?? 1) - 1;
+  const index = state.replay.shared?.hypotheticalIndex ?? lastIndex;
+  const atStart = index === 0;
+  const atEnd = index >= lastIndex;
+
   return (
     <Controls>
       <LeaderControls state={state} />
-      <div className={MIDDLE_CLASS}>
-        <Heading icon="fa-flask" label="Shared hypothetical" />
+      <div className={TURNS_MIDDLE_CLASS}>
+        <IconButton
+          className={STEP_BUTTON_CLASS}
+          disabled={atStart}
+          icon="fa-backward-step"
+          label="First move of the hypothetical"
+          onClick={replay.backFull}
+          size="jump"
+        />
+        <IconButton
+          className={STEP_BUTTON_CLASS}
+          disabled={atStart}
+          icon="fa-chevron-left"
+          label="Previous move of the hypothetical"
+          onClick={replay.back}
+          size="step"
+        />
+        <IconButton
+          className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
+          disabled={atEnd}
+          icon="fa-chevron-right"
+          label="Next move of the hypothetical"
+          onClick={replay.forward}
+          size="step"
+        />
+        <IconButton
+          className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
+          disabled={atEnd}
+          icon="fa-forward-step"
+          label="Last move of the hypothetical"
+          onClick={replay.forwardFull}
+          size="jump"
+        />
+        {/* On the narrowest windows, the heading has no room beside the steps. The color of the
+            bar still shows the mode. */}
+        <Heading
+          className="tw:narrow-410:hidden"
+          icon="fa-flask"
+          label="Shared hypothetical"
+        />
       </div>
     </Controls>
   );

@@ -83,6 +83,41 @@ export function isSpectatingHypothetical(): boolean {
   );
 }
 
+/**
+ * The state of the leader's hypothetical that a spectator looks at, as an index of its states. In
+ * the New UI, a spectator's steps through the turns go through the hypothetical's states. On the
+ * classic screen, they leave the hypothetical. Absent when we do not spectate a hypothetical in the
+ * New UI.
+ */
+function getHypotheticalIndex(): number | undefined {
+  const { shared } = globals.state.replay;
+  return !isSpectatingHypothetical()
+    || shared?.hypothetical === undefined
+    || !store.getState().newUi.shown
+    ? undefined
+    : (shared.hypotheticalIndex ?? shared.hypothetical.states.length - 1);
+}
+
+/** The index of the last state of the leader's hypothetical. */
+function getLastHypotheticalIndex(): number {
+  return (globals.state.replay.shared?.hypothetical?.states.length ?? 1) - 1;
+}
+
+/** Shows a state of the leader's hypothetical, and stops following the leader. */
+function goToHypotheticalIndex(index: number, currentIndex: number) {
+  const newIndex = clamp(index, 0, getLastHypotheticalIndex());
+  if (newIndex === currentIndex) {
+    return;
+  }
+
+  store.dispatch(
+    gameUpdated({
+      type: "replayHypotheticalIndex",
+      index: newIndex,
+    }),
+  );
+}
+
 function getCurrentReplaySegment() {
   return (
     globals.state.replay.segment ?? globals.state.ongoingGame.turn.segment!
@@ -105,7 +140,12 @@ export function goToSegment(
 
   // Validate the target segment. The target must be between 0 and the final replay segment.
   const newSegment = clamp(segment, 0, finalSegment);
-  if (currentSegment === newSegment) {
+
+  // A spectator who looks at a state of the leader's hypothetical leaves it for the turn, even when
+  // the hypothetical starts on that turn.
+  const inHypotheticalState =
+    breakFree && globals.state.replay.shared?.hypotheticalIndex !== undefined;
+  if (currentSegment === newSegment && !inHypotheticalState) {
     if (
       newSegment === finalSegment
       && globals.state.replay.hypothetical === undefined
@@ -186,27 +226,52 @@ export function goToSegmentAndIndicateCard(
 // Replay navigation functions
 // ---------------------------
 
+/**
+ * Moves through the turns by a number of steps. A spectator of the leader's hypothetical in the New
+ * UI moves through its states instead (see `getHypotheticalIndex`).
+ */
+function stepBy(steps: number) {
+  const hypotheticalIndex = getHypotheticalIndex();
+  if (hypotheticalIndex === undefined) {
+    goToSegment(getCurrentReplaySegment() + steps, true);
+  } else {
+    goToHypotheticalIndex(hypotheticalIndex + steps, hypotheticalIndex);
+  }
+}
+
 export function back(): void {
-  goToSegment(getCurrentReplaySegment() - 1, true);
+  stepBy(-1);
 }
 
 export function forward(): void {
-  goToSegment(getCurrentReplaySegment() + 1, true);
+  stepBy(1);
 }
 
 export function backRound(): void {
-  goToSegment(getCurrentReplaySegment() - globals.options.numPlayers, true);
+  stepBy(-globals.options.numPlayers);
 }
 
 export function forwardRound(): void {
-  goToSegment(getCurrentReplaySegment() + globals.options.numPlayers, true);
+  stepBy(globals.options.numPlayers);
 }
 
 export function backFull(): void {
-  goToSegment(0, true);
+  const hypotheticalIndex = getHypotheticalIndex();
+  if (hypotheticalIndex === undefined) {
+    goToSegment(0, true);
+  } else {
+    goToHypotheticalIndex(0, hypotheticalIndex);
+  }
 }
 
 export function forwardFull(): void {
+  // The moves of the leader's hypothetical are not spoilers: everyone has seen them.
+  const hypotheticalIndex = getHypotheticalIndex();
+  if (hypotheticalIndex !== undefined) {
+    goToHypotheticalIndex(getLastHypotheticalIndex(), hypotheticalIndex);
+    return;
+  }
+
   if (isSpoilerFree()) {
     return;
   }

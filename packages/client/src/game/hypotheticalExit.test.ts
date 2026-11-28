@@ -57,6 +57,7 @@ function startReplay(
               canPlayAgain: false,
               restartDeclined: [],
               hypothetical: undefined,
+              hypotheticalIndex: undefined,
             },
     },
   });

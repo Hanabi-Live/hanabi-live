@@ -34,6 +34,7 @@ export type ReplayAction =
   | ActionReplaySegment
   | ActionReplaySharedSegment
   | ActionReplayUseSharedSegments
+  | ActionReplayHypotheticalIndex
   | ActionReplayLeader
   | ActionRestartDeclined
   | HypotheticalAction;
@@ -175,6 +176,15 @@ interface ActionReplaySharedSegment {
 interface ActionReplayUseSharedSegments {
   readonly type: "replayUseSharedSegments";
   readonly useSharedSegments: boolean;
+}
+
+/**
+ * Shows a state of the leader's hypothetical on our own, as an index of its states. We stop
+ * following the leader.
+ */
+interface ActionReplayHypotheticalIndex {
+  readonly type: "replayHypotheticalIndex";
+  readonly index: number;
 }
 
 interface ActionReplayLeader {

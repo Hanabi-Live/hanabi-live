@@ -150,6 +150,7 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
           ),
         ),
         hypothetical: undefined,
+        hypotheticalIndex: undefined,
       };
 
       break;
@@ -197,6 +198,7 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
               canPlayAgain: mode.canPlayAgain,
               restartDeclined: [],
               hypothetical: undefined,
+              hypotheticalIndex: undefined,
             };
           }
           break;
@@ -231,6 +233,7 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
     case "replaySegment":
     case "replaySharedSegment":
     case "replayUseSharedSegments":
+    case "replayHypotheticalIndex":
     case "replayLeader":
     case "restartDeclined":
     case "hypotheticalStart":

@@ -9,7 +9,7 @@ import {
   hypotheticalStateReducer,
   initializeHypotheticalState,
 } from "@hanabi-live/game";
-import { assertDefined } from "complete-common";
+import { assertDefined, clamp } from "complete-common";
 import type { Draft } from "immer";
 import { castDraft, produce } from "immer";
 import type { ReplayState } from "../types/ReplayState.ts";
@@ -99,6 +99,11 @@ function replayReducerFunction(
       }
       state.segment = action.segment;
 
+      // We look at a turn of the game now, not at the leader's hypothetical.
+      if (state.shared !== undefined) {
+        state.shared.hypotheticalIndex = undefined;
+      }
+
       break;
     }
 
@@ -109,6 +114,9 @@ function replayReducerFunction(
       );
 
       state.shared.useSharedSegments = action.useSharedSegments;
+
+      // We follow the leader again, or we leave their hypothetical to look at the game's turns.
+      state.shared.hypotheticalIndex = undefined;
 
       // If we are the replay leader and we are re-enabling shared segments, we also want to update
       // the shared segment to our current segment.
@@ -122,6 +130,32 @@ function replayReducerFunction(
         state.ownHypothetical = undefined;
       }
 
+      break;
+    }
+
+    case "replayHypotheticalIndex": {
+      assertDefined(
+        state.shared,
+        `A "${action.type}" action was dispatched, but we are not in a shared replay.`,
+      );
+      const { hypothetical } = state.shared;
+      assertDefined(
+        hypothetical,
+        `A "${action.type}" action was dispatched, but the leader is not in a hypothetical.`,
+      );
+
+      if (!Number.isSafeInteger(action.index)) {
+        throw new TypeError(
+          `The "${action.type}" action index was not an integer.`,
+        );
+      }
+
+      state.shared.useSharedSegments = false;
+      state.shared.hypotheticalIndex = clamp(
+        action.index,
+        0,
+        hypothetical.states.length - 1,
+      );
       break;
     }
 
@@ -228,13 +262,27 @@ function replayReducerFunction(
     }
   }
 
-  // We show our own hypothetical first. We only show the leader's hypothetical while we use the
-  // shared segments.
   state.hypothetical =
-    state.ownHypothetical
-    ?? (state.shared?.useSharedSegments === true
-      ? state.shared.hypothetical
-      : undefined);
+    state.ownHypothetical ?? getSharedHypotheticalShown(state);
+}
+
+/**
+ * The leader's hypothetical, as we see it. We see it while we follow the leader, and while we look
+ * at its states on our own. We do not see it while we look at the game's turns.
+ */
+function getSharedHypotheticalShown(
+  state: Draft<ReplayState>,
+): Draft<HypotheticalState> | undefined {
+  const { shared } = state;
+  if (shared?.hypothetical === undefined) {
+    return undefined;
+  }
+  if (shared.useSharedSegments) {
+    return shared.hypothetical;
+  }
+  return shared.hypotheticalIndex === undefined
+    ? undefined
+    : getHypotheticalAt(shared.hypothetical, shared.hypotheticalIndex);
 }
 
 function getHypothetical(
@@ -267,4 +315,36 @@ function setHypothetical(
     "A shared hypothetical action was dispatched, but we are not in a shared replay.",
   );
   state.shared.hypothetical = hypothetical;
+
+  // When the leader starts or ends a hypothetical, we stop looking at the states of the one before.
+  // When they go back, a state that we look at can be gone, so we look at the last one that is
+  // left.
+  if (hypothetical === undefined) {
+    state.shared.hypotheticalIndex = undefined;
+  } else if (state.shared.hypotheticalIndex !== undefined) {
+    state.shared.hypotheticalIndex = Math.min(
+      state.shared.hypotheticalIndex,
+      hypothetical.states.length - 1,
+    );
+  }
+}
+
+/**
+ * The leader's hypothetical as it was at one of its states, with the moves after that state left
+ * out.
+ */
+function getHypotheticalAt(
+  hypothetical: Draft<HypotheticalState>,
+  index: number,
+): Draft<HypotheticalState> {
+  const ongoing = hypothetical.states[index];
+  assertDefined(
+    ongoing,
+    `Failed to get the state of the hypothetical at index: ${index}`,
+  );
+  return {
+    ...hypothetical,
+    ongoing,
+    states: hypothetical.states.slice(0, index + 1),
+  };
 }

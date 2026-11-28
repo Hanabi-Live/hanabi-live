@@ -1974,6 +1974,7 @@ function getStates(): readonly State[] {
       },
     },
     // Bob, who leads a five-player shared replay, starts a hypothetical that the account follows.
+    // He gives two clues in it, and the account steps back to the first one.
     {
       name: "new-ui-spectator-hypothetical",
       path: "/",
@@ -1984,8 +1985,23 @@ function getStates(): readonly State[] {
       },
       prepare: async (page, cast) => {
         await endBobsGame(page, cast);
+        // The game is over on its last turns, so the hypothetical starts on the first turn.
+        cast.bobsGame().showSegment(0);
         cast.bobsGame().startHypothetical();
-        await page.getByText("Shared hypothetical").waitFor();
+        await page
+          .getByRole("button", { name: "First move of the hypothetical" })
+          .waitFor();
+        cast.bobsGame().giveHypotheticalClue(0, 1, 1);
+        cast.bobsGame().giveHypotheticalClue(1, 2, 2);
+        // The account goes to the start of the hypothetical, and then one move forward. The step
+        // forward is enabled again only once the second clue has arrived.
+        function enabled(name: string) {
+          return page.locator(`button[aria-label="${name}"]:not([disabled])`);
+        }
+        await enabled("First move of the hypothetical").click();
+        await enabled("Next move of the hypothetical").click();
+        await enabled("Next move of the hypothetical").waitFor();
+        await enabled("Previous move of the hypothetical").waitFor();
       },
     },
     // The menu that views a five-player shared replay from another seat, with the pointer on the
@@ -2331,6 +2347,15 @@ interface BobsGame {
   readonly passLeader: () => void;
   /** Bob, who leads the shared replay, starts a hypothetical that everyone watches. */
   readonly startHypothetical: () => void;
+  /**
+   * Bob, who leads the shared replay, gives a clue in his hypothetical that touches no cards. The
+   * server does not check the moves of a hypothetical, so the clue does not need to be legal.
+   */
+  readonly giveHypotheticalClue: (
+    giver: PlayerIndex,
+    receiver: PlayerIndex,
+    turn: number,
+  ) => void;
   /** Bob, who leads the shared replay, takes everyone who follows him to a segment. */
   readonly showSegment: (segment: number) => void;
   /**
@@ -3502,6 +3527,34 @@ async function createCast(
             type: "hypothetical",
             control: {
               type: "start",
+            },
+          },
+        });
+      },
+      giveHypotheticalClue: (giver, receiver, turn) => {
+        bob.send("replayAction", {
+          tableId,
+          action: {
+            type: "hypothetical",
+            control: {
+              type: "events",
+              events: [
+                {
+                  type: "clue",
+                  clue: {
+                    type: "rank",
+                    rank: 1,
+                  },
+                  playerIndex: giver,
+                  receiverIndex: receiver,
+                  orders: [],
+                },
+                {
+                  type: "turn",
+                  turn,
+                  currentPlayerIndex: receiver,
+                },
+              ],
             },
           },
         });
