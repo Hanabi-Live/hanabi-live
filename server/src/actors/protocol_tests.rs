@@ -1178,6 +1178,29 @@ async fn a_typing_player_who_leaves_stops_typing() -> Result<()> {
 }
 
 #[tokio::test]
+async fn a_typing_spectator_who_joins_stops_typing() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        let id = h.create(0, "Typing", json!({})).await?;
+        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        h.send(1, "chatTyping", json!({"tableId":id})).await?;
+        ensure!(h.receive(0, "chatTyping").await?["typing"] == true);
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        h.barrier(0).await?;
+        let stopped = h.frames(0).into_iter().any(|(name, typing)| {
+            name == "chatTyping" && typing["username"] == "Bob" && typing["typing"] == false
+        });
+        ensure!(stopped, "Bob joined the table and is still shown as typing");
+        Ok(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn shared_review_hypothetical_actions_refresh_idle() -> Result<()> {
     let Some(h) = Harness::new(&["Alice"]).await? else {
         return Ok(());

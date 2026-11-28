@@ -236,7 +236,7 @@ impl TableActor {
             absent.remove(&session.user);
         }
         let reviewing_since = self.reviewing_since(session.user);
-        self.attendees.insert(
+        let replaced = self.attendees.insert(
             session.user,
             Attendance {
                 session: session.clone(),
@@ -252,6 +252,10 @@ impl TableActor {
             *absent = None;
         }
         let mut e = self.effects();
+        // The new attendance does not type yet, so the others stop showing that the user types.
+        if let Some(replaced) = &replaced {
+            self.departed_typing_messages(&mut e, replaced);
+        }
         if let Some(owner) = leader {
             self.leader_messages(&mut e, &owner, Some(session.user));
         }

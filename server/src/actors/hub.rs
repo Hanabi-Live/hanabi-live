@@ -1126,7 +1126,14 @@ impl Hub {
             ));
         }
         for (session, status, table) in effects.statuses {
-            if self.current(&session) {
+            // Tables publish on their own, so a user who left this table may already be at the
+            // next one. Leaving this table must not reset the status that the next table set.
+            let elsewhere = table.is_none()
+                && self
+                    .sessions
+                    .get(&session.user)
+                    .is_some_and(|p| p.table.is_some_and(|current| current != effects.table));
+            if self.current(&session) && !elsewhere {
                 self.update_user(session.user, |p| {
                     p.status = status;
                     p.table = table;

@@ -714,7 +714,7 @@ impl TableActor {
             self.persist(next).await?;
         }
         let reviewing_since = self.reviewing_since(s.user);
-        self.attendees.insert(
+        let replaced = self.attendees.insert(
             s.user,
             Attendance {
                 session: s.clone(),
@@ -730,6 +730,10 @@ impl TableActor {
             *absent = None;
         }
         let mut e = self.effects();
+        // The new attendance does not type yet, so the others stop showing that the user types.
+        if let Some(replaced) = &replaced {
+            self.departed_typing_messages(&mut e, replaced);
+        }
         if matches!(self.table.phase, Phase::Pregame { .. }) {
             e.statuses
                 .push((s.clone(), Status::Pregame, Some(self.table.id)));
