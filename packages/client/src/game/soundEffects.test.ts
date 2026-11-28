@@ -68,3 +68,32 @@ describe("sound on the first load", () => {
     expect(sounds.play).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("sound on a new turn", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test("plays while we explore a hypothetical in a game in progress", () => {
+    const inHypothetical = {
+      ...state,
+      replay: {
+        ...state.replay,
+        hypothetical: {},
+      },
+    } as unknown as State;
+    const secondTurn = {
+      gameState: {
+        turn: {
+          turnNum: 1,
+          currentPlayerIndex: 1,
+        },
+      } as GameState,
+      actions: [] as readonly GameAction[],
+    };
+
+    onNewSoundEffect(inHypothetical, secondTurn, firstTurn);
+
+    expect(sounds.play).toHaveBeenCalledTimes(1);
+  });
+});

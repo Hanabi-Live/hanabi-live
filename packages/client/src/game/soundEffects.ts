@@ -55,8 +55,8 @@ export function onNewSoundEffect(
     // Only make a sound when the game starts or when it is a new player's turn.
     || data.gameState.turn.currentPlayerIndex
       === previousData?.gameState.turn.currentPlayerIndex
-    // Do not play sounds in hypotheticals.
-    || state.replay.hypothetical !== undefined
+    // A player can explore a hypothetical while the game goes on. The sound comes from the real
+    // game, so its turns still play a sound, and the moves in the hypothetical do not.
     || state.finished
     // Do not play sounds if it is not the user's turn and the user only wants sounds on their own
     // moves.
