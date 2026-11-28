@@ -20,7 +20,10 @@ import { GAME_CHAT_INPUT_ID } from "../GameChatBox.tsx";
 import * as gameChat from "../chat.ts";
 import { getColorKeyIndex, getRankKeyIndex } from "../clueKeys.ts";
 import { confirmDiscard, confirmPlay } from "../confirmMove.ts";
-import { controlsHypothetical } from "../controlsHypothetical.ts";
+import {
+  controlsHypothetical,
+  movesInHypothetical,
+} from "../controlsHypothetical.ts";
 import * as hypothetical from "../hypothetical.ts";
 import { swapUi } from "../main.ts";
 import { isOurSeat } from "../ourSeat.ts";
@@ -351,7 +354,7 @@ function getNormalGameplayHotkeyFunction(
     && turn.canSendMove();
   // The hotkeys also act on a hypothetical that we control: our own, or the shared one as leader.
   const shouldHaveKeyboardHotkeysForActions =
-    ourTurnInOngoingGame || controlsHypothetical(globals.state);
+    ourTurnInOngoingGame || movesInHypothetical(globals.state);
   if (!shouldHaveKeyboardHotkeysForActions) {
     return undefined;
   }

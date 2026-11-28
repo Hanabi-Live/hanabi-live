@@ -13,10 +13,24 @@ export function controlsHypothetical(state: State): boolean {
   );
 }
 
+/**
+ * Whether we can change the hypothetical now: we control it, and it shows its newest move. The
+ * leader can show an earlier place on the timeline of the shared hypothetical (see
+ * "hypotheticalTimeline.ts"), where they cannot make moves or change cards.
+ */
+export function movesInHypothetical(state: State): boolean {
+  const { shared, ownHypothetical, hypothetical } = state.replay;
+  return (
+    controlsHypothetical(state)
+    && (hypothetical === ownHypothetical
+      || hypothetical === shared?.hypothetical)
+  );
+}
+
 /** Whether the player who controls the hypothetical can show or hide the cards drawn in it. */
 export function canToggleDrawnCards(state: State): boolean {
   return (
-    controlsHypothetical(state) && getDrawnCardsLockTurn(state) === undefined
+    movesInHypothetical(state) && getDrawnCardsLockTurn(state) === undefined
   );
 }
 

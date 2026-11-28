@@ -12,6 +12,10 @@ import {
 import { assertDefined, clamp } from "complete-common";
 import type { Draft } from "immer";
 import { castDraft, produce } from "immer";
+import {
+  getHypotheticalAt,
+  getLastHypotheticalPosition,
+} from "../hypotheticalTimeline.ts";
 import type { ReplayState } from "../types/ReplayState.ts";
 import type { ReplayAction } from "../types/actions.ts";
 import { snapshot } from "./stateReducerHelpers.ts";
@@ -101,7 +105,7 @@ function replayReducerFunction(
 
       // We look at a turn of the game now, not at the leader's hypothetical.
       if (state.shared !== undefined) {
-        state.shared.hypotheticalIndex = undefined;
+        state.shared.ownHypotheticalPosition = undefined;
       }
 
       break;
@@ -116,7 +120,7 @@ function replayReducerFunction(
       state.shared.useSharedSegments = action.useSharedSegments;
 
       // We follow the leader again, or we leave their hypothetical to look at the game's turns.
-      state.shared.hypotheticalIndex = undefined;
+      state.shared.ownHypotheticalPosition = undefined;
 
       // If we are the replay leader and we are re-enabling shared segments, we also want to update
       // the shared segment to our current segment.
@@ -133,7 +137,7 @@ function replayReducerFunction(
       break;
     }
 
-    case "replayHypotheticalIndex": {
+    case "replayHypotheticalPosition": {
       assertDefined(
         state.shared,
         `A "${action.type}" action was dispatched, but we are not in a shared replay.`,
@@ -144,17 +148,32 @@ function replayReducerFunction(
         `A "${action.type}" action was dispatched, but the leader is not in a hypothetical.`,
       );
 
-      if (!Number.isSafeInteger(action.index)) {
+      if (!Number.isSafeInteger(action.position)) {
         throw new TypeError(
-          `The "${action.type}" action index was not an integer.`,
+          `The "${action.type}" action position was not an integer.`,
         );
       }
 
       state.shared.useSharedSegments = false;
-      state.shared.hypotheticalIndex = clamp(
-        action.index,
+      state.shared.ownHypotheticalPosition = clamp(
+        action.position,
         0,
-        hypothetical.states.length - 1,
+        getLastHypotheticalPosition(hypothetical),
+      );
+      break;
+    }
+
+    case "hypotheticalShow": {
+      // The leader can show another place just after the hypothetical ends, before the end reaches
+      // us.
+      if (state.shared?.hypothetical === undefined) {
+        break;
+      }
+      const { hypothetical } = state.shared;
+
+      state.shared.hypotheticalPosition = getLeaderPosition(
+        hypothetical,
+        action.position,
       );
       break;
     }
@@ -258,6 +277,15 @@ function replayReducerFunction(
         );
       }
       setHypothetical(state, action.shared, castDraft(hypothetical));
+
+      // The leader moves and goes back only from the newest move, which everyone sees again.
+      if (
+        action.shared
+        && action.type !== "hypotheticalShowDrawnCards"
+        && state.shared !== undefined
+      ) {
+        state.shared.hypotheticalPosition = undefined;
+      }
       break;
     }
   }
@@ -267,8 +295,9 @@ function replayReducerFunction(
 }
 
 /**
- * The leader's hypothetical, as we see it. We see it while we follow the leader, and while we look
- * at its states on our own. We do not see it while we look at the game's turns.
+ * The leader's hypothetical, as we see it. We see it at the place on its timeline that the leader
+ * shows while we follow them, and at our own place while we look at it on our own. We do not see it
+ * while we look at the game's turns.
  */
 function getSharedHypotheticalShown(
   state: Draft<ReplayState>,
@@ -277,12 +306,31 @@ function getSharedHypotheticalShown(
   if (shared?.hypothetical === undefined) {
     return undefined;
   }
-  if (shared.useSharedSegments) {
-    return shared.hypothetical;
+
+  const position = shared.useSharedSegments
+    ? shared.hypotheticalPosition
+    : shared.ownHypotheticalPosition;
+  if (position === undefined) {
+    return shared.useSharedSegments ? shared.hypothetical : undefined;
   }
-  return shared.hypotheticalIndex === undefined
+
+  return castDraft(
+    getHypotheticalAt(shared.hypothetical, state.states, position),
+  );
+}
+
+/**
+ * The place that the leader shows, from a place that they asked for. Their newest move is
+ * undefined, because they can make moves only there.
+ */
+function getLeaderPosition(
+  hypothetical: HypotheticalState,
+  position: number | undefined,
+): number | undefined {
+  return position === undefined
+    || position >= getLastHypotheticalPosition(hypothetical)
     ? undefined
-    : getHypotheticalAt(shared.hypothetical, shared.hypotheticalIndex);
+    : Math.max(position, 0);
 }
 
 function getHypothetical(
@@ -316,35 +364,16 @@ function setHypothetical(
   );
   state.shared.hypothetical = hypothetical;
 
-  // When the leader starts or ends a hypothetical, we stop looking at the states of the one before.
-  // When they go back, a state that we look at can be gone, so we look at the last one that is
+  // When the leader starts or ends a hypothetical, we stop looking at the places of the one before.
+  // When they go back, a place that we look at can be gone, so we look at the last one that is
   // left.
   if (hypothetical === undefined) {
-    state.shared.hypotheticalIndex = undefined;
-  } else if (state.shared.hypotheticalIndex !== undefined) {
-    state.shared.hypotheticalIndex = Math.min(
-      state.shared.hypotheticalIndex,
-      hypothetical.states.length - 1,
+    state.shared.hypotheticalPosition = undefined;
+    state.shared.ownHypotheticalPosition = undefined;
+  } else if (state.shared.ownHypotheticalPosition !== undefined) {
+    state.shared.ownHypotheticalPosition = Math.min(
+      state.shared.ownHypotheticalPosition,
+      getLastHypotheticalPosition(hypothetical),
     );
   }
-}
-
-/**
- * The leader's hypothetical as it was at one of its states, with the moves after that state left
- * out.
- */
-function getHypotheticalAt(
-  hypothetical: Draft<HypotheticalState>,
-  index: number,
-): Draft<HypotheticalState> {
-  const ongoing = hypothetical.states[index];
-  assertDefined(
-    ongoing,
-    `Failed to get the state of the hypothetical at index: ${index}`,
-  );
-  return {
-    ...hypothetical,
-    ongoing,
-    states: hypothetical.states.slice(0, index + 1),
-  };
 }

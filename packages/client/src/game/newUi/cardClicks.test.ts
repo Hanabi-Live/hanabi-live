@@ -70,6 +70,12 @@ function context({
     clueTokens,
     clues: [],
   };
+  const ownHypothetical = hypothetical
+    ? {
+        ongoing: gameState,
+        states: [],
+      }
+    : undefined;
   return {
     state: {
       finished,
@@ -84,13 +90,9 @@ function context({
       visibleState: gameState,
       replay: {
         segment: undefined,
-        hypothetical: hypothetical
-          ? {
-              ongoing: gameState,
-              states: [],
-            }
-          : undefined,
-        ownHypothetical: hypothetical ? {} : undefined,
+        // Our own hypothetical is the one that the screen shows.
+        hypothetical: ownHypothetical,
+        ownHypothetical,
         shared: undefined,
       },
     } as unknown as State,

@@ -1,5 +1,5 @@
 import type { CardState } from "@hanabi-live/game";
-import { controlsHypothetical } from "../controlsHypothetical.ts";
+import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { isOurSeat } from "../ourSeat.ts";
 import type { State } from "../types/State.ts";
 import { globals } from "./UiGlobals.ts";
@@ -12,7 +12,7 @@ export function isOurTurn(): boolean {
   // In a hypothetical, it is always the turn of whoever controls the hypothetical.
   return globals.state.replay.hypothetical === undefined
     ? isOurTurnInOngoingGame()
-    : controlsHypothetical(globals.state);
+    : movesInHypothetical(globals.state);
 }
 
 /**

@@ -253,6 +253,7 @@ pub(super) fn replay_table(
                 hypothetical: false,
                 hypothetical_actions: vec![],
                 show_drawn_cards: false,
+                hypothetical_position: None,
                 spoiler_free,
                 restart_declined: vec![],
             },

@@ -318,4 +318,11 @@ pub enum HypotheticalControl {
     ShowDrawnCards {
         show: bool,
     },
+    /// Shows a place on the hypothetical's timeline to everyone who follows the leader, without
+    /// changing the hypothetical. Absent shows its newest move, the only place where the leader
+    /// can make moves.
+    Show {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        position: Option<HypotheticalPosition>,
+    },
 }

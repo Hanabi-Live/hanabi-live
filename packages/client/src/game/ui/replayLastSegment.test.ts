@@ -7,6 +7,14 @@ vi.mock("./UiGlobals.ts", () => ({
   globals: {},
 }));
 vi.mock("../../modals.ts", () => ({}));
+// The leader's steps through a hypothetical send the place that they show to the server.
+vi.mock("../../Globals.ts", () => ({
+  globals: {
+    connection: {
+      send: vi.fn(),
+    },
+  },
+}));
 vi.mock("./arrows.ts", () => ({}));
 vi.mock("./getCardOrStackBase.ts", () => ({}));
 vi.mock("./konvaHelpers.ts", () => ({}));

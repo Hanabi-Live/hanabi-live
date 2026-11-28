@@ -15,8 +15,10 @@ import {
   canToggleDrawnCards,
   controlsHypothetical,
   getDrawnCardsLockTurn,
+  movesInHypothetical,
 } from "../controlsHypothetical.ts";
 import * as hypothetical from "../hypothetical.ts";
+import { getLastHypotheticalPosition } from "../hypotheticalTimeline.ts";
 import type { State } from "../types/State.ts";
 import * as replay from "../ui/replay.ts";
 import { ChainIcon } from "./ChainIcon.tsx";
@@ -529,60 +531,106 @@ function ShareTurnsToggle({
 }
 
 /**
+ * The place on the timeline of the leader's hypothetical that we show, and the place of its newest
+ * move (see "hypotheticalTimeline.ts").
+ */
+function getTimelinePlaces(state: State): {
+  readonly position: number;
+  readonly lastPosition: number;
+} {
+  const { shared } = state.replay;
+  if (shared?.hypothetical === undefined) {
+    return {
+      position: 0,
+      lastPosition: 0,
+    };
+  }
+
+  const lastPosition = getLastHypotheticalPosition(shared.hypothetical);
+  const position =
+    shared.amLeader || shared.useSharedSegments
+      ? shared.hypotheticalPosition
+      : shared.ownHypotheticalPosition;
+  return {
+    position: position ?? lastPosition,
+    lastPosition,
+  };
+}
+
+/**
+ * The steps along the timeline of the leader's hypothetical: the game's turns before it started,
+ * and then its moves. They are where the steps through the turns are. The leader shows the place to
+ * everyone who follows them. A spectator looks at it on their own, and stops following the leader.
+ */
+function TimelineSteps({
+  state,
+}: {
+  readonly state: State;
+}): React.JSX.Element {
+  const { position, lastPosition } = getTimelinePlaces(state);
+  const atStart = position === 0;
+  const atEnd = position >= lastPosition;
+  const amLeader = state.replay.shared?.amLeader === true;
+  return (
+    <>
+      <IconButton
+        className={STEP_BUTTON_CLASS}
+        disabled={atStart}
+        icon="fa-backward-step"
+        label="First turn"
+        onClick={replay.backFull}
+        size="jump"
+        tooltip="First turn: go to the start of the game. The hypothetical stays."
+      />
+      <IconButton
+        className={STEP_BUTTON_CLASS}
+        disabled={atStart}
+        icon="fa-chevron-left"
+        label="Previous turn"
+        onClick={replay.back}
+        size="step"
+      />
+      <IconButton
+        className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
+        disabled={atEnd}
+        icon="fa-chevron-right"
+        label="Next turn"
+        onClick={replay.forward}
+        size="step"
+      />
+      <IconButton
+        className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
+        disabled={atEnd}
+        icon="fa-forward-step"
+        label="Newest move"
+        onClick={replay.forwardFull}
+        size="jump"
+        tooltip={
+          amLeader
+            ? "Newest move: go to the newest move of the hypothetical, where you can make moves."
+            : "Newest move: go to the newest move of the hypothetical."
+        }
+      />
+    </>
+  );
+}
+
+/**
  * A spectator's controls while the leader tries other moves. The leader's menu and the switch to
  * follow the leader are where the controls of the turns have them, so that they do not move when
- * the mode changes. The menu names who leads, so the heading does not. The steps go through the
- * moves of the hypothetical, so that a spectator can see again the moves that they missed. They
- * stop following the leader, as a step through the turns does. They are where the steps through the
- * turns are, and the heading is in the place of the timeline.
+ * the mode changes. The menu names who leads, so the heading does not. The steps let a spectator
+ * see again the moves that they missed. The heading is in the place of the timeline.
  */
 function SpectatorHypotheticalControls({
   state,
 }: {
   readonly state: State;
 }): React.JSX.Element {
-  const leaderHypothetical = state.replay.shared?.hypothetical;
-  const lastIndex = (leaderHypothetical?.states.length ?? 1) - 1;
-  const index = state.replay.shared?.hypotheticalIndex ?? lastIndex;
-  const atStart = index === 0;
-  const atEnd = index >= lastIndex;
-
   return (
     <Controls>
       <LeaderControls state={state} />
       <div className={TURNS_MIDDLE_CLASS}>
-        <IconButton
-          className={STEP_BUTTON_CLASS}
-          disabled={atStart}
-          icon="fa-backward-step"
-          label="First move of the hypothetical"
-          onClick={replay.backFull}
-          size="jump"
-        />
-        <IconButton
-          className={STEP_BUTTON_CLASS}
-          disabled={atStart}
-          icon="fa-chevron-left"
-          label="Previous move of the hypothetical"
-          onClick={replay.back}
-          size="step"
-        />
-        <IconButton
-          className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
-          disabled={atEnd}
-          icon="fa-chevron-right"
-          label="Next move of the hypothetical"
-          onClick={replay.forward}
-          size="step"
-        />
-        <IconButton
-          className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
-          disabled={atEnd}
-          icon="fa-forward-step"
-          label="Last move of the hypothetical"
-          onClick={replay.forwardFull}
-          size="jump"
-        />
+        <TimelineSteps state={state} />
         {/* On the narrowest windows, the heading has no room beside the steps. The color of the
             bar still shows the mode. */}
         <Heading
@@ -638,10 +686,11 @@ function IconToggle({
 }
 
 /**
- * The controls of a hypothetical that we control. Going back a turn and passing are where the steps
- * through the turns are. The other buttons are on the right. The last one is lit in the color of
- * the mode, and leaves the hypothetical. It is the size of the button that entered it, and in its
- * place.
+ * The controls of a hypothetical that we control. The leader of the shared hypothetical steps along
+ * its timeline where the steps through the turns are. Undoing the last move and passing come next.
+ * They and the buttons that change the hypothetical work only at its newest move. The other buttons
+ * are on the right. The last one is lit in the color of the mode, and leaves the hypothetical. It
+ * is the size of the button that entered it, and in its place.
  */
 function OwnHypotheticalControls({
   state,
@@ -654,27 +703,37 @@ function OwnHypotheticalControls({
 }): React.JSX.Element {
   const hypo = state.replay.hypothetical;
   const lockTurn = getDrawnCardsLockTurn(state);
+  const moves = movesInHypothetical(state);
 
   // A hypothetical in a shared replay is the leader's, like the replay around it, and here we lead.
-  const name =
+  const leads =
     state.replay.shared !== undefined
-    && state.replay.ownHypothetical === undefined
-      ? "the shared hypothetical, which you lead"
-      : "the hypothetical";
+    && state.replay.ownHypothetical === undefined;
+  const name = leads
+    ? "the shared hypothetical, which you lead"
+    : "the hypothetical";
+
+  // The leader can show an earlier turn to everyone. There, they cannot change the hypothetical.
+  const atNewestMove = moves
+    ? ""
+    : " Go to the newest move of the hypothetical first.";
 
   return (
     <Controls>
       <LeaderControls state={state} />
-      <div className={MIDDLE_CLASS}>
+      <div className={leads ? TURNS_MIDDLE_CLASS : MIDDLE_CLASS}>
+        {leads && <TimelineSteps state={state} />}
         <button
-          aria-label="Back a turn in the hypothetical"
+          aria-label="Undo the last move"
           className={HYPOTHETICAL_BUTTON_CLASS}
-          disabled={hypo === undefined || hypo.states.length <= 1}
+          disabled={!moves || hypo === undefined || hypo.states.length <= 1}
           onClick={hypothetical.sendHypotheticalBack}
-          ref={tooltipRef("Go back a turn in the hypothetical.")}
+          ref={tooltipRef(
+            `Undo the last move of the hypothetical.${atNewestMove}`,
+          )}
           type="button"
         >
-          <i aria-hidden="true" className="fas fa-chevron-left" />
+          <i aria-hidden="true" className="fas fa-rotate-left" />
         </button>
         <button
           aria-label="Pass"
@@ -682,7 +741,7 @@ function OwnHypotheticalControls({
           disabled={!hypothetical.canPassTurnInHypothetical(state)}
           onClick={hypothetical.sendHypotheticalPassTurn}
           ref={tooltipRef(
-            "Pass: spend a clue to pass the turn to the next player without giving a clue.",
+            `Pass: spend a clue to pass the turn to the next player without giving a clue.${atNewestMove}`,
           )}
           type="button"
         >
@@ -701,16 +760,17 @@ function OwnHypotheticalControls({
           pressed={hypo?.showDrawnCards === true}
           tooltip={
             lockTurn === undefined
-              ? "Show the faces of the cards drawn during the hypothetical."
+              ? `Show the faces of the cards drawn during the hypothetical.${atNewestMove}`
               : `Locked, because a card drawn during the hypothetical was played, discarded, or clued. Go back to before turn ${lockTurn} to unlock it.`
           }
         />
         <IconToggle
+          disabled={!moves}
           icon="fa-pen"
           label="Edit cards"
           onClick={onToggleEditCards}
           pressed={editingCards}
-          tooltip="While this is on, click a card in a hand to change it into another card."
+          tooltip={`While this is on, click a card in a hand to change it into another card.${atNewestMove}`}
         />
         <button
           aria-label="Exit hypothetical"

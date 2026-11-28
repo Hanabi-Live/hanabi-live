@@ -55,9 +55,14 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
         spectators: action.spectators,
       });
       if (action.hypothetical !== undefined) {
+        const { position, ...hypothetical } = action.hypothetical;
         stateReducerFunction(state, {
           type: "hypotheticalStart",
-          ...action.hypothetical,
+          ...hypothetical,
+        });
+        stateReducerFunction(state, {
+          type: "hypotheticalShow",
+          position,
         });
       }
       break;
@@ -150,7 +155,8 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
           ),
         ),
         hypothetical: undefined,
-        hypotheticalIndex: undefined,
+        hypotheticalPosition: undefined,
+        ownHypotheticalPosition: undefined,
       };
 
       break;
@@ -198,7 +204,8 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
               canPlayAgain: mode.canPlayAgain,
               restartDeclined: [],
               hypothetical: undefined,
-              hypotheticalIndex: undefined,
+              hypotheticalPosition: undefined,
+              ownHypotheticalPosition: undefined,
             };
           }
           break;
@@ -233,14 +240,15 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
     case "replaySegment":
     case "replaySharedSegment":
     case "replayUseSharedSegments":
-    case "replayHypotheticalIndex":
+    case "replayHypotheticalPosition":
     case "replayLeader":
     case "restartDeclined":
     case "hypotheticalStart":
     case "hypotheticalBack":
     case "hypotheticalEnd":
     case "hypotheticalActions":
-    case "hypotheticalShowDrawnCards": {
+    case "hypotheticalShowDrawnCards":
+    case "hypotheticalShow": {
       state.replay = castDraft(
         replayReducer(state.replay, action, state.metadata),
       );

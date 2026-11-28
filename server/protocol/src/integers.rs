@@ -240,6 +240,15 @@ wire_integer! {
     ColorIndex(pub(crate) u8), 0, MAX_SUIT_INDEX, values = up_to(MAX_SUIT_INDEX)
 }
 
+wire_integer! {
+    /// A place on a hypothetical's timeline, counting from 0. The timeline is the game's segments
+    /// before the segment where the hypothetical started, and then the hypothetical's states: the
+    /// state where it started, and the state after each of its moves. A hypothetical has fewer
+    /// moves than events, so the timeline is no longer than the game's actions and the
+    /// hypothetical's events.
+    HypotheticalPosition(pub(crate) u16), 0, MAX_GAME_ACTIONS + MAX_HYPOTHETICAL_ACTIONS
+}
+
 list_indexes!(Turn, PlayerIndex, CardOrder, SuitIndex, ColorIndex);
 
 wire_integer! {

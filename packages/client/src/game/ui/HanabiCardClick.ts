@@ -4,7 +4,7 @@ import { isCardDiscarded, isCardPlayed } from "@hanabi-live/game";
 import type Konva from "konva";
 import * as modals from "../../modals.ts";
 import { store } from "../../store.ts";
-import { controlsHypothetical } from "../controlsHypothetical.ts";
+import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { canDrawArrow } from "../highlightArrow.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
 import { globals } from "./UiGlobals.ts";
@@ -158,7 +158,7 @@ function clickRight(card: HanabiCard, event: MouseEvent) {
 
   // Alt + right-click is a card morph (in a hypothetical).
   if (
-    controlsHypothetical(globals.state)
+    movesInHypothetical(globals.state)
     && !event.ctrlKey
     && !event.shiftKey
     && event.altKey

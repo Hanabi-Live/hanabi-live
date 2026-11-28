@@ -1184,6 +1184,7 @@ mod tests {
                     hypothetical: false,
                     hypothetical_actions: vec![],
                     show_drawn_cards: false,
+                    hypothetical_position: None,
                     spoiler_free: false,
                     restart_declined: vec![],
                 }, runtime: crate::model::ReplayRuntime::default() };

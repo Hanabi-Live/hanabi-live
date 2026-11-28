@@ -921,6 +921,7 @@ pub(super) fn review(id: TableId, condition: EndCondition) -> Result<TableSnapsh
             hypothetical: false,
             hypothetical_actions: vec![],
             show_drawn_cards: false,
+            hypothetical_position: None,
             spoiler_free: false,
             restart_declined: vec![],
         },

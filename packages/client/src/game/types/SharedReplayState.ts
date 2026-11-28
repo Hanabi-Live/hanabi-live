@@ -30,9 +30,14 @@ export interface SharedReplayState {
   readonly hypothetical: HypotheticalState | undefined;
 
   /**
-   * The state of the leader's hypothetical that we look at on our own, as an index of its states.
-   * We do not follow the leader then. Absent while we follow the leader or look at the game's
-   * turns.
+   * The place on the timeline of the leader's hypothetical that the leader shows (see
+   * "hypotheticalTimeline.ts"). Absent while they show its newest move, where they can make moves.
    */
-  readonly hypotheticalIndex: number | undefined;
+  readonly hypotheticalPosition: number | undefined;
+
+  /**
+   * The place on the timeline of the leader's hypothetical that we look at on our own. We do not
+   * follow the leader then. Absent while we follow the leader or look at the game's turns.
+   */
+  readonly ownHypotheticalPosition: number | undefined;
 }

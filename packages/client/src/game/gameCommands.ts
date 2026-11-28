@@ -242,6 +242,21 @@ function onHypotheticalControl(control: HypotheticalControl) {
       );
       break;
     }
+
+    case "show": {
+      // The leader already shows the place that the server is broadcasting.
+      if (gameSession.currentState().replay.shared?.amLeader === true) {
+        return;
+      }
+
+      store.dispatch(
+        gameUpdated({
+          type: "hypotheticalShow",
+          position: control.position,
+        }),
+      );
+      break;
+    }
   }
 }
 
@@ -376,6 +391,7 @@ gameCommands.set("gameState", (data) => {
               shared: true,
               showDrawnCards: shared.hypothetical.showDrawnCards,
               actions: shared.hypothetical.events.map(toHypotheticalAction),
+              position: shared.hypothetical.position,
             },
     }),
   );

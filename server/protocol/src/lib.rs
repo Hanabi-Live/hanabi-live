@@ -180,6 +180,8 @@ constants! {
     @game pub const MAX_DECK_SIZE: usize = 60;
     /// The most actions a game can record.
     pub const MAX_GAME_ACTIONS: usize = 512;
+    /// The most events a shared replay's hypothetical can hold.
+    pub const MAX_HYPOTHETICAL_ACTIONS: usize = 4096;
     /// The longest seed that a table can request, in characters. The full seed also names the player count
     /// and variant, such as "p3v0s" before "123".
     @data pub const MAX_SEED_LENGTH: usize = 32;

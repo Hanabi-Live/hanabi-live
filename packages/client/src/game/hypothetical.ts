@@ -19,8 +19,9 @@ import { globals } from "../Globals.ts";
 import type { MorphTarget } from "../modals.ts";
 import { store } from "../store.ts";
 import { toWireHypotheticalAction } from "../wire.ts";
-import { controlsHypothetical } from "./controlsHypothetical.ts";
+import { movesInHypothetical } from "./controlsHypothetical.ts";
 import { gameUpdated } from "./gameSlice.ts";
+import { getLastHypotheticalPosition } from "./hypotheticalTimeline.ts";
 import { planClientHypotheticalAction } from "./planClientHypotheticalAction.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
@@ -148,7 +149,9 @@ export function finishHypothetical(): void {
 
 /** Makes a move in the hypothetical. Returns false if the move cannot be made there. */
 export function sendHypotheticalAction(hypoAction: ClientAction): boolean {
-  return planAndSendHypotheticalAction(hypoAction);
+  return (
+    movesInHypothetical(getState()) && planAndSendHypotheticalAction(hypoAction)
+  );
 }
 
 /** Spends a clue to give the turn to the next player, without giving a clue. */
@@ -165,7 +168,7 @@ export function canPassTurnInHypothetical(state: State): boolean {
   const { hypothetical } = state.replay;
   return (
     hypothetical !== undefined
-    && controlsHypothetical(state)
+    && movesInHypothetical(state)
     && hypothetical.ongoing.turn.currentPlayerIndex !== undefined
     && hypothetical.ongoing.clueTokens
       >= getClueCost(getVariantById(state.metadata.options.variantId))
@@ -282,8 +285,13 @@ function sendHypotheticalActionsToServer(
 }
 
 export function sendHypotheticalBack(): void {
-  const { shared, ownHypothetical, hypothetical } = getState().replay;
-  if (hypothetical === undefined || hypothetical.states.length <= 1) {
+  const state = getState();
+  const { shared, ownHypothetical, hypothetical } = state.replay;
+  if (
+    hypothetical === undefined
+    || hypothetical.states.length <= 1
+    || !movesInHypothetical(state)
+  ) {
     return;
   }
 
@@ -299,9 +307,37 @@ export function sendHypotheticalBack(): void {
   }
 }
 
-export function toggleRevealed(): void {
-  const { shared, ownHypothetical, hypothetical } = getState().replay;
+/**
+ * The leader shows a place on the timeline of the shared hypothetical to everyone who follows them
+ * (see "hypotheticalTimeline.ts"). The place of its newest move is sent as no place, because the
+ * leader can make moves only there.
+ */
+export function showHypotheticalPosition(position: number): void {
+  const hypothetical = getState().replay.shared?.hypothetical;
   if (hypothetical === undefined) {
+    return;
+  }
+
+  const shown =
+    position >= getLastHypotheticalPosition(hypothetical)
+      ? undefined
+      : position;
+  store.dispatch(
+    gameUpdated({
+      type: "hypotheticalShow",
+      position: shown,
+    }),
+  );
+  sendControl({
+    type: "show",
+    position: shown,
+  });
+}
+
+export function toggleRevealed(): void {
+  const state = getState();
+  const { shared, ownHypothetical, hypothetical } = state.replay;
+  if (hypothetical === undefined || !movesInHypothetical(state)) {
     return;
   }
 
@@ -326,6 +362,10 @@ export function morphCard(
   order: CardOrder,
   identity: CardIdentity | "original",
 ): void {
+  if (!movesInHypothetical(getState())) {
+    return;
+  }
+
   sendHypotheticalActionsToServer([
     identity === "original"
       ? {

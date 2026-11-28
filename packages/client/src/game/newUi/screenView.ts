@@ -28,7 +28,7 @@ import {
   getTurnTime,
   isLowOnTime,
 } from "../clock.ts";
-import { controlsHypothetical } from "../controlsHypothetical.ts";
+import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { getShownGameEnd } from "../gameEnd.ts";
 import { currentVariant } from "../gameSession.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
@@ -116,7 +116,7 @@ export function getSeats(
   const showClock = (timed || settings.showTimerInUntimed) && !state.finished;
   const gameEnd = getShownGameEnd(state);
   const hypo = state.replay.hypothetical;
-  const controlsHypo = controlsHypothetical(state);
+  const controlsHypo = movesInHypothetical(state);
   const identities = getShownIdentities(state);
   // As on the classic screen, the H-Group warnings show only to players who follow the conventions,
   // and real-life mode leaves them out, as it leaves out what the clue tokens allow.

@@ -517,6 +517,7 @@ impl TableActor {
                     .then(|| hanabi_protocol::ActiveHypothetical {
                         show_drawn_cards: replay.show_drawn_cards,
                         events: replay.hypothetical_actions.clone(),
+                        position: replay.hypothetical_position,
                     }),
             })
     }

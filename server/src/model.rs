@@ -151,6 +151,10 @@ pub struct ReplayState {
     pub hypothetical: bool,
     pub hypothetical_actions: Vec<HypotheticalEvent>,
     pub show_drawn_cards: bool,
+    /// The place on the hypothetical's timeline that the leader shows, or `None` for its newest
+    /// move.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hypothetical_position: Option<hanabi_protocol::HypotheticalPosition>,
     /// Whether the shared replay hides what happens later in the game.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub spoiler_free: bool,
@@ -338,6 +342,7 @@ impl TableSnapshot {
                 hypothetical: false,
                 hypothetical_actions: vec![],
                 show_drawn_cards: false,
+                hypothetical_position: None,
                 spoiler_free: false,
                 restart_declined: vec![],
             },
@@ -654,8 +659,7 @@ impl ScoreModifier {
 /// The most messages a table's chat can hold. A table drops its oldest messages long before this,
 /// once `chat_log` holds them.
 pub const MAX_TABLE_CHAT: usize = 4096;
-/// The most moves a shared replay's hypothetical can hold.
-pub const MAX_HYPOTHETICAL_ACTIONS: usize = 4096;
+pub use hanabi_protocol::MAX_HYPOTHETICAL_ACTIONS;
 /// The most bytes that a shared replay's hypothetical moves can hold together. They are stored in
 /// the table's checkpoint, so they can be no larger than it.
 pub const MAX_HYPOTHETICAL_BYTES: usize = crate::state::MAX_CHECKPOINT_BYTES;
@@ -793,6 +797,20 @@ mod tests {
             [HypotheticalEvent::Unmorph(hanabi_protocol::TargetCard {
                 order: hanabi_protocol::CardOrder::new(3).unwrap()
             })]
+        );
+        assert_eq!(serde_json::to_value(&replay).unwrap(), stored);
+    }
+
+    #[test]
+    fn checkpoints_store_the_place_that_the_leader_shows_in_a_hypothetical() {
+        let stored = serde_json::json!({
+            "leader": 1, "segment": 0, "efficiencyModifier": 0, "hypothetical": true,
+            "hypotheticalActions": [], "showDrawnCards": false, "hypotheticalPosition": 2
+        });
+        let replay: ReplayState = serde_json::from_value(stored.clone()).unwrap();
+        assert_eq!(
+            replay.hypothetical_position,
+            hanabi_protocol::HypotheticalPosition::new(2)
         );
         assert_eq!(serde_json::to_value(&replay).unwrap(), stored);
     }

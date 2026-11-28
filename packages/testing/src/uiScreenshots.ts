@@ -1988,9 +1988,7 @@ function getStates(): readonly State[] {
         // The game is over on its last turns, so the hypothetical starts on the first turn.
         cast.bobsGame().showSegment(0);
         cast.bobsGame().startHypothetical();
-        await page
-          .getByRole("button", { name: "First move of the hypothetical" })
-          .waitFor();
+        await page.getByRole("button", { name: "First turn" }).waitFor();
         cast.bobsGame().giveHypotheticalClue(0, 1, 1);
         cast.bobsGame().giveHypotheticalClue(1, 2, 2);
         // The account goes to the start of the hypothetical, and then one move forward. The step
@@ -1998,10 +1996,10 @@ function getStates(): readonly State[] {
         function enabled(name: string) {
           return page.locator(`button[aria-label="${name}"]:not([disabled])`);
         }
-        await enabled("First move of the hypothetical").click();
-        await enabled("Next move of the hypothetical").click();
-        await enabled("Next move of the hypothetical").waitFor();
-        await enabled("Previous move of the hypothetical").waitFor();
+        await enabled("First turn").click();
+        await enabled("Next turn").click();
+        await enabled("Next turn").waitFor();
+        await enabled("Previous turn").waitFor();
       },
     },
     // The menu that views a five-player shared replay from another seat, with the pointer on the

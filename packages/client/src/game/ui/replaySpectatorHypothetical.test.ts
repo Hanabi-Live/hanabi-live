@@ -7,6 +7,15 @@ vi.mock("./UiGlobals.ts", () => ({
   globals: {},
 }));
 vi.mock("../../modals.ts", () => ({}));
+// The leader's steps through a hypothetical send the place that they show to the server.
+const send = vi.hoisted(() => vi.fn());
+vi.mock("../../Globals.ts", () => ({
+  globals: {
+    connection: {
+      send,
+    },
+  },
+}));
 vi.mock("./arrows.ts", () => ({}));
 vi.mock("./getCardOrStackBase.ts", () => ({}));
 vi.mock("./konvaHelpers.ts", () => ({}));
@@ -22,6 +31,7 @@ const { store: appStore } = await import("../../store.ts");
 const { gameStarted, gameUpdated } = await import("../gameSlice.ts");
 const { newUiShownChanged } = await import("../newUi/newUiSlice.ts");
 const { getLogStates, getLogSegments } = await import("../newUi/PlayerLog.tsx");
+const { movesInHypothetical } = await import("../controlsHypothetical.ts");
 
 /** Starts a game with this state in the store, and reads and changes it like a store of its own. */
 function startGame(state: State) {
@@ -63,7 +73,8 @@ function setup(amLeader: boolean) {
         canPlayAgain: false,
         restartDeclined: [],
         hypothetical: undefined,
-        hypotheticalIndex: undefined,
+        hypotheticalPosition: undefined,
+        ownHypotheticalPosition: undefined,
       },
     },
   });
@@ -129,19 +140,25 @@ describe("replay navigation during a shared hypothetical", () => {
   });
 });
 
-/** A spectator who follows the leader in the New UI, after the leader made three moves. */
-function setupNewUi() {
-  const store = setup(false);
+/** The leader's hypothetical in the New UI, after the leader made three moves. */
+function setupNewUi(amLeader = false) {
+  const store = setup(amLeader);
   appStore.dispatch(newUiShownChanged(true));
   makeMoves(store, 3);
   return store;
 }
 
-/** The state of the hypothetical that the screen shows, as an index of its states. */
+/**
+ * The state of the leader's hypothetical that the screen shows, as an index of its states, or -1
+ * for a state of the game.
+ */
 function shownMove(store: ReturnType<typeof setup>) {
   const { visibleState, replay: replayState } = store.getState();
   return replayState.shared!.hypothetical!.states.indexOf(visibleState!);
 }
+
+// The hypothetical starts on segment 1, so its timeline is segment 0 of the game, and then the
+// hypothetical's four states.
 
 describe("a spectator's steps through a shared hypothetical in the New UI", () => {
   test("a step back shows the move before, and stops following the leader", () => {
@@ -154,30 +171,41 @@ describe("a spectator's steps through a shared hypothetical in the New UI", () =
 
     const state = store.getState().replay;
     expect(state.shared?.useSharedSegments).toBe(false);
-    expect(state.shared?.hypotheticalIndex).toBe(2);
+    expect(state.shared?.ownHypotheticalPosition).toBe(3);
     expect(state.hypothetical?.states).toHaveLength(3);
     expect(shownMove(store)).toBe(2);
     expect(state.segment).toBe(1);
-
-    replay.backFull();
-    expect(shownMove(store)).toBe(0);
 
     replay.forwardFull();
     expect(shownMove(store)).toBe(3);
   });
 
+  test("a step back past the start shows the game, and stays in the hypothetical", () => {
+    const store = setupNewUi();
+
+    replay.backFull();
+
+    const { visibleState, replay: state } = store.getState();
+    expect(state.shared?.ownHypotheticalPosition).toBe(0);
+    expect(state.hypothetical).not.toBeUndefined();
+    expect(visibleState).toBe(state.states[0]);
+
+    replay.forward();
+    expect(shownMove(store)).toBe(0);
+  });
+
   test("the leader's new moves do not move the spectator", () => {
     const store = setupNewUi();
-    replay.backFull();
+    replay.back();
 
     makeMoves(store, 1);
 
-    expect(shownMove(store)).toBe(0);
+    expect(shownMove(store)).toBe(2);
     replay.forwardFull();
     expect(shownMove(store)).toBe(4);
   });
 
-  test("the leader's step back moves a spectator who is past it", () => {
+  test("the leader's undo moves a spectator who is past it", () => {
     const store = setupNewUi();
     replay.back();
     store.dispatch({
@@ -189,11 +217,11 @@ describe("a spectator's steps through a shared hypothetical in the New UI", () =
       shared: true,
     });
 
-    expect(store.getState().replay.shared?.hypotheticalIndex).toBe(1);
+    expect(store.getState().replay.shared?.ownHypotheticalPosition).toBe(2);
     expect(shownMove(store)).toBe(1);
   });
 
-  test("following the leader again shows their last move", () => {
+  test("following the leader again shows what they show", () => {
     const store = setupNewUi();
     replay.backFull();
 
@@ -201,8 +229,19 @@ describe("a spectator's steps through a shared hypothetical in the New UI", () =
 
     const state = store.getState().replay;
     expect(state.shared?.useSharedSegments).toBe(true);
-    expect(state.shared?.hypotheticalIndex).toBeUndefined();
+    expect(state.shared?.ownHypotheticalPosition).toBeUndefined();
     expect(shownMove(store)).toBe(3);
+  });
+
+  test("a follower sees the place that the leader shows", () => {
+    const store = setupNewUi();
+
+    store.dispatch({
+      type: "hypotheticalShow",
+      position: 2,
+    });
+
+    expect(shownMove(store)).toBe(1);
   });
 
   test("a turn of the game leaves the hypothetical, even the turn that it starts on", () => {
@@ -226,7 +265,7 @@ describe("a spectator's steps through a shared hypothetical in the New UI", () =
     });
 
     const state = store.getState().replay;
-    expect(state.shared?.hypotheticalIndex).toBeUndefined();
+    expect(state.shared?.ownHypotheticalPosition).toBeUndefined();
     expect(state.hypothetical).toBeUndefined();
   });
 
@@ -236,7 +275,7 @@ describe("a spectator's steps through a shared hypothetical in the New UI", () =
     const { log } = state.visibleState!;
     const segments = getLogSegments(log, getLogStates(state));
 
-    // The hypothetical starts on segment 1, and each clue is a segment after it.
+    // Each clue is a segment after the start.
     const secondClue = log.at(-2)!;
     expect(segments.get(secondClue)).toBe(3);
 
@@ -244,27 +283,67 @@ describe("a spectator's steps through a shared hypothetical in the New UI", () =
     expect(shownMove(store)).toBe(2);
   });
 
-  test("a line of the game before the hypothetical leaves it", () => {
+  test("a line of the game before the hypothetical shows that turn in it", () => {
     const store = setupNewUi();
 
     replay.goToSegmentInHypothetical(0);
 
-    const state = store.getState().replay;
-    expect(state.hypothetical).toBeUndefined();
-    expect(state.segment).toBe(0);
+    const { visibleState, replay: state } = store.getState();
+    expect(state.hypothetical).not.toBeUndefined();
+    expect(visibleState).toBe(state.states[0]);
   });
 });
 
-describe("a line of the log in a hypothetical that we control", () => {
-  test("does nothing", () => {
-    const store = setup(true);
-    appStore.dispatch(newUiShownChanged(true));
-    makeMoves(store, 3);
+describe("the leader's steps through a shared hypothetical in the New UI", () => {
+  test("show earlier places to everyone, where the leader cannot make moves", () => {
+    const store = setupNewUi(true);
+
+    replay.back();
+
+    let state = store.getState();
+    expect(state.replay.shared?.hypotheticalPosition).toBe(3);
+    expect(shownMove(store)).toBe(2);
+    expect(movesInHypothetical(state)).toBe(false);
+    expect(send).toHaveBeenLastCalledWith("replayAction", {
+      tableId: undefined,
+      action: {
+        type: "hypothetical",
+        control: {
+          type: "show",
+          position: 3,
+        },
+      },
+    });
+
+    replay.backFull();
+    state = store.getState();
+    expect(state.replay.hypothetical).not.toBeUndefined();
+    expect(state.visibleState).toBe(state.replay.states[0]);
+
+    replay.forwardFull();
+    state = store.getState();
+    expect(state.replay.shared?.hypotheticalPosition).toBeUndefined();
+    expect(movesInHypothetical(state)).toBe(true);
+  });
+
+  test("a new move shows the newest move again", () => {
+    const store = setupNewUi(true);
+    replay.back();
+
+    makeMoves(store, 1);
+
+    expect(
+      store.getState().replay.shared?.hypotheticalPosition,
+    ).toBeUndefined();
+    expect(shownMove(store)).toBe(4);
+  });
+
+  test("a line of the log shows its move", () => {
+    const store = setupNewUi(true);
 
     replay.goToSegmentInHypothetical(2);
 
-    const state = store.getState().replay;
-    expect(state.hypothetical?.states).toHaveLength(4);
-    expect(state.segment).toBe(1);
+    expect(store.getState().replay.shared?.hypotheticalPosition).toBe(2);
+    expect(shownMove(store)).toBe(1);
   });
 });

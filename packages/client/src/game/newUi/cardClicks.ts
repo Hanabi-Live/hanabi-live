@@ -19,7 +19,7 @@ import {
   newColorClue,
   newRankClue,
 } from "@hanabi-live/game";
-import { controlsHypothetical } from "../controlsHypothetical.ts";
+import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { isClueTypeAllowed } from "../isClueAllowed.ts";
 import {
   getColorForSpeedrunClue,
@@ -223,7 +223,7 @@ export function getCardClickCommand(
   }
 
   if (click.button === RIGHT_MOUSE_BUTTON) {
-    return isOnlyAlt(click) && controlsHypothetical(state)
+    return isOnlyAlt(click) && movesInHypothetical(state)
       ? { type: "morph" }
       : undefined;
   }

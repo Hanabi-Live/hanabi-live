@@ -2,6 +2,7 @@ import { MIN_PLAYERS } from "@hanabi-live/game";
 import {
   canToggleDrawnCards,
   controlsHypothetical,
+  movesInHypothetical,
 } from "../../../controlsHypothetical.ts";
 import type { State } from "../../../types/State.ts";
 import { globals } from "../../UiGlobals.ts";
@@ -140,7 +141,7 @@ export function onStatesLengthChanged(): void {
 
 export function shouldShowHypoBackButton(state: State): boolean {
   return (
-    controlsHypothetical(state)
+    movesInHypothetical(state)
     && state.replay.hypothetical !== undefined
     && state.replay.hypothetical.states.length > 1
   );

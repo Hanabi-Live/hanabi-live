@@ -1,6 +1,6 @@
 import type { PlayerIndex } from "@hanabi-live/game";
 import { store } from "../../../../store.ts";
-import { controlsHypothetical } from "../../../controlsHypothetical.ts";
+import { movesInHypothetical } from "../../../controlsHypothetical.ts";
 import { isOurSeat } from "../../../ourSeat.ts";
 import type { State } from "../../../types/State.ts";
 import { globals } from "../../UiGlobals.ts";
@@ -9,7 +9,7 @@ import { globals } from "../../UiGlobals.ts";
 export function draggablePlayerIndex(state: State): PlayerIndex | undefined {
   // In a hypothetical, whoever controls it drags the cards of whoever's turn it is.
   if (state.replay.hypothetical !== undefined) {
-    return controlsHypothetical(state)
+    return movesInHypothetical(state)
       ? (state.visibleState?.turn.currentPlayerIndex ?? undefined)
       : undefined;
   }

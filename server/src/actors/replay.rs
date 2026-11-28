@@ -296,11 +296,11 @@ impl TableActor {
         else {
             bail_internal!("A replay command ran outside a replay.");
         };
-        // The leader can undo a turn or show the drawn cards just after the hypothetical ends, before
-        // the end reaches them. There is nothing to change, and the clients have no hypothetical to
-        // change, so the server ignores it.
+        // The leader can undo a turn, show the drawn cards, or show another place on the timeline
+        // just after the hypothetical ends, before the end reaches them. There is nothing to change,
+        // and the clients have no hypothetical to change, so the server ignores it.
         if let R::Hypothetical {
-            control: H::Back {} | H::ShowDrawnCards { .. },
+            control: H::Back {} | H::ShowDrawnCards { .. } | H::Show { .. },
         } = &r.action
             && !replay.hypothetical
         {
@@ -317,11 +317,13 @@ impl TableActor {
                     ensure_or_reject!(!replay.hypothetical, "Already hypothetical.");
                     replay.hypothetical = true;
                     replay.show_drawn_cards = false;
+                    replay.hypothetical_position = None;
                 }
                 H::End {} => {
                     ensure_or_reject!(replay.hypothetical, "Not hypothetical.");
                     replay.hypothetical = false;
                     replay.hypothetical_actions.clear();
+                    replay.hypothetical_position = None;
                 }
                 H::Events { events } => {
                     ensure_or_reject!(replay.hypothetical, "Not hypothetical.");
@@ -339,9 +341,15 @@ impl TableActor {
                         "Too many hypothetical actions."
                     );
                     replay.hypothetical_actions.extend(events.iter().cloned());
+                    // The leader moves only from the newest move, which everyone sees again.
+                    replay.hypothetical_position = None;
                 }
-                H::Back {} => undo_hypothetical_turn(&mut replay.hypothetical_actions),
+                H::Back {} => {
+                    undo_hypothetical_turn(&mut replay.hypothetical_actions);
+                    replay.hypothetical_position = None;
+                }
                 H::ShowDrawnCards { show } => replay.show_drawn_cards = *show,
+                H::Show { position } => replay.hypothetical_position = *position,
             },
         }
         let message = Outgoing::new(hanabi_protocol::event::REPLAY_ACTION, r.clone());

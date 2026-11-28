@@ -21,7 +21,7 @@ import * as sounds from "../../sounds.ts";
 import { store, useAppSelector } from "../../store.ts";
 import * as gameChat from "../chat.ts";
 import { getFinishedTurnTime } from "../clock.ts";
-import { controlsHypothetical } from "../controlsHypothetical.ts";
+import { movesInHypothetical } from "../controlsHypothetical.ts";
 import {
   formatEfficiency,
   getEfficiencyStats,
@@ -417,7 +417,7 @@ export function GameScreen(): React.JSX.Element {
   }, [inHypothetical]);
 
   // Editing cards ends with the hypothetical, or when another player takes the lead in it.
-  const canEditCards = state !== undefined && controlsHypothetical(state);
+  const canEditCards = state !== undefined && movesInHypothetical(state);
   // Gate on control too, so that no render shows edit buttons before the effect runs.
   const editingCards = editingCardsOn && canEditCards;
   useEffect(() => {
@@ -595,7 +595,7 @@ export function GameScreen(): React.JSX.Element {
   const zen = zenOn && !state.finished;
   const hypo = state.replay.hypothetical;
   // In a hypothetical that the viewer controls, they make every player's moves in turn.
-  const controlsHypo = controlsHypothetical(state);
+  const controlsHypo = movesInHypothetical(state);
   const actionState = getActionState(state);
   const actingPlayerIndex =
     hypo === undefined

@@ -449,6 +449,15 @@ export const gameEventMessageSchema = z
   .readonly();
 
 /**
+ * A place on a hypothetical's timeline, counting from 0. The timeline is the game's segments
+ * before the segment where the hypothetical started, and then the hypothetical's states: the
+ * state where it started, and the state after each of its moves. A hypothetical has fewer
+ * moves than events, so the timeline is no longer than the game's actions and the
+ * hypothetical's events.
+ */
+const hypotheticalPositionSchema = z.number().int().min(0).max(4608);
+
+/**
  * The hypothetical that a shared replay plays through.
  */
 const activeHypotheticalSchema = z
@@ -457,6 +466,11 @@ const activeHypotheticalSchema = z
      * The hypothetical's events so far, in order.
      */
     events: z.array(hypotheticalEventSchema).readonly(),
+    /**
+     * The place on the hypothetical's timeline that the leader shows. Absent while the leader
+     * shows its newest move.
+     */
+    position: hypotheticalPositionSchema.optional(),
     showDrawnCards: z.boolean(),
   })
   .readonly();
@@ -1554,6 +1568,12 @@ const hypotheticalControlSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("back") }).readonly(),
   z
     .strictObject({ show: z.boolean(), type: z.literal("showDrawnCards") })
+    .readonly(),
+  z
+    .strictObject({
+      position: hypotheticalPositionSchema.optional(),
+      type: z.literal("show"),
+    })
     .readonly(),
 ]);
 

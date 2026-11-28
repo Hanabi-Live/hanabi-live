@@ -173,6 +173,10 @@ pub struct ActiveHypothetical {
     pub show_drawn_cards: bool,
     /// The hypothetical's events so far, in order.
     pub events: Vec<HypotheticalEvent>,
+    /// The place on the hypothetical's timeline that the leader shows. Absent while the leader
+    /// shows its newest move.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<HypotheticalPosition>,
 }
 
 /// A card that a hypothetical shows as another identity.

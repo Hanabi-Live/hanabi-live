@@ -34,7 +34,7 @@ export type ReplayAction =
   | ActionReplaySegment
   | ActionReplaySharedSegment
   | ActionReplayUseSharedSegments
-  | ActionReplayHypotheticalIndex
+  | ActionReplayHypotheticalPosition
   | ActionReplayLeader
   | ActionRestartDeclined
   | HypotheticalAction;
@@ -44,7 +44,8 @@ type HypotheticalAction =
   | ActionHypotheticalEnd
   | ActionHypotheticalActions
   | ActionHypotheticalBack
-  | ActionHypotheticalShowDrawnCards;
+  | ActionHypotheticalShowDrawnCards
+  | ActionHypotheticalShow;
 
 // ----------------------
 // Initialization actions
@@ -74,8 +75,15 @@ interface ActionGameStateLoaded {
   /** Whether the game is paused, in a game in progress. */
   readonly pause: Omit<ActionPause, "type"> | undefined;
   readonly spectators: readonly Spectator[];
-  /** The shared replay's hypothetical, if it has one, which we join. */
-  readonly hypothetical: Omit<ActionHypotheticalStart, "type"> | undefined;
+  /**
+   * The shared replay's hypothetical, if it has one, which we join, and the place on its timeline
+   * that the leader shows.
+   */
+  readonly hypothetical:
+    | (Omit<ActionHypotheticalStart, "type"> & {
+        readonly position: number | undefined;
+      })
+    | undefined;
 }
 
 // ---------------------
@@ -179,12 +187,12 @@ interface ActionReplayUseSharedSegments {
 }
 
 /**
- * Shows a state of the leader's hypothetical on our own, as an index of its states. We stop
- * following the leader.
+ * Shows a place on the timeline of the leader's hypothetical on our own (see
+ * "hypotheticalTimeline.ts"). We stop following the leader.
  */
-interface ActionReplayHypotheticalIndex {
-  readonly type: "replayHypotheticalIndex";
-  readonly index: number;
+interface ActionReplayHypotheticalPosition {
+  readonly type: "replayHypotheticalPosition";
+  readonly position: number;
 }
 
 interface ActionReplayLeader {
@@ -235,4 +243,13 @@ interface ActionHypotheticalShowDrawnCards {
   /** Whether this is for the shared replay's hypothetical, rather than our own. */
   readonly shared: boolean;
   readonly showDrawnCards: boolean;
+}
+
+/**
+ * The place on the timeline of the shared hypothetical that the leader shows (see
+ * "hypotheticalTimeline.ts"). Undefined shows its newest move.
+ */
+interface ActionHypotheticalShow {
+  readonly type: "hypotheticalShow";
+  readonly position: number | undefined;
 }

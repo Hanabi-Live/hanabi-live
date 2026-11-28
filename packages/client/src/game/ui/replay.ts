@@ -6,6 +6,11 @@ import Konva from "konva";
 import { showPrompt } from "../../modals.ts";
 import { store } from "../../store.ts";
 import { gameUpdated } from "../gameSlice.ts";
+import { showHypotheticalPosition } from "../hypothetical.ts";
+import {
+  getHypotheticalPositionOfSegment,
+  getLastHypotheticalPosition,
+} from "../hypotheticalTimeline.ts";
 import type { State } from "../types/State.ts";
 import { globals } from "./UiGlobals.ts";
 import * as arrows from "./arrows.ts";
@@ -84,38 +89,62 @@ export function isSpectatingHypothetical(): boolean {
 }
 
 /**
- * The state of the leader's hypothetical that a spectator looks at, as an index of its states. In
- * the New UI, a spectator's steps through the turns go through the hypothetical's states. On the
- * classic screen, they leave the hypothetical. Absent when we do not spectate a hypothetical in the
- * New UI.
+ * The place on the timeline of the leader's hypothetical that we show (see
+ * "hypotheticalTimeline.ts"). In the New UI, the steps through the turns of the leader and of a
+ * spectator who watches the hypothetical move along it. On the classic screen, the leader cannot
+ * step, and a spectator's step leaves the hypothetical. Absent when we do not show the leader's
+ * hypothetical in the New UI.
  */
-function getHypotheticalIndex(): number | undefined {
-  const { shared } = globals.state.replay;
-  return !isSpectatingHypothetical()
-    || shared?.hypothetical === undefined
+function getHypotheticalPosition(): number | undefined {
+  const { shared, ownHypothetical } = globals.state.replay;
+  const hypothetical = shared?.hypothetical;
+  if (
+    shared === undefined
+    || hypothetical === undefined
+    || ownHypothetical !== undefined
     || !store.getState().newUi.shown
-    ? undefined
-    : (shared.hypotheticalIndex ?? shared.hypothetical.states.length - 1);
+    || (!shared.amLeader && !isSpectatingHypothetical())
+  ) {
+    return undefined;
+  }
+
+  const position =
+    shared.amLeader || shared.useSharedSegments
+      ? shared.hypotheticalPosition
+      : shared.ownHypotheticalPosition;
+  return position ?? getLastHypotheticalPosition(hypothetical);
 }
 
-/** The index of the last state of the leader's hypothetical. */
-function getLastHypotheticalIndex(): number {
-  return (globals.state.replay.shared?.hypothetical?.states.length ?? 1) - 1;
-}
-
-/** Shows a state of the leader's hypothetical, and stops following the leader. */
-function goToHypotheticalIndex(index: number, currentIndex: number) {
-  const newIndex = clamp(index, 0, getLastHypotheticalIndex());
-  if (newIndex === currentIndex) {
+/**
+ * Shows a place on the timeline of the leader's hypothetical. The leader shows it to everyone who
+ * follows them. A spectator looks at it on their own, and stops following the leader.
+ */
+function goToHypotheticalPosition(position: number, currentPosition: number) {
+  const { shared } = globals.state.replay;
+  const hypothetical = shared?.hypothetical;
+  if (shared === undefined || hypothetical === undefined) {
     return;
   }
 
-  store.dispatch(
-    gameUpdated({
-      type: "replayHypotheticalIndex",
-      index: newIndex,
-    }),
+  const newPosition = clamp(
+    position,
+    0,
+    getLastHypotheticalPosition(hypothetical),
   );
+  if (newPosition === currentPosition) {
+    return;
+  }
+
+  if (shared.amLeader) {
+    showHypotheticalPosition(newPosition);
+  } else {
+    store.dispatch(
+      gameUpdated({
+        type: "replayHypotheticalPosition",
+        position: newPosition,
+      }),
+    );
+  }
 }
 
 function getCurrentReplaySegment() {
@@ -141,10 +170,11 @@ export function goToSegment(
   // Validate the target segment. The target must be between 0 and the final replay segment.
   const newSegment = clamp(segment, 0, finalSegment);
 
-  // A spectator who looks at a state of the leader's hypothetical leaves it for the turn, even when
-  // the hypothetical starts on that turn.
+  // A spectator who looks at a place of the leader's hypothetical on their own leaves it for the
+  // turn, even when the hypothetical starts on that turn.
   const inHypotheticalState =
-    breakFree && globals.state.replay.shared?.hypotheticalIndex !== undefined;
+    breakFree
+    && globals.state.replay.shared?.ownHypotheticalPosition !== undefined;
   if (currentSegment === newSegment && !inHypotheticalState) {
     if (
       newSegment === finalSegment
@@ -209,25 +239,20 @@ export function goToSegment(
 }
 
 /**
- * Shows a segment of the leader's hypothetical, which numbers its segments on from the turn where
- * it started. A segment before that turn is a turn of the game, so a spectator leaves the
- * hypothetical for it. Only a spectator in the New UI moves through the hypothetical's states (see
- * `getHypotheticalIndex`). Whoever controls a hypothetical can only go back by undoing its moves,
- * so this does nothing for them.
+ * Shows the place on the timeline of the leader's hypothetical of a segment, such as the segment of
+ * a line of its log (see `getHypotheticalPositionOfSegment`). It does nothing on the classic
+ * screen, and in a hypothetical that is not the leader's.
  */
 export function goToSegmentInHypothetical(segment: number): void {
-  const hypotheticalIndex = getHypotheticalIndex();
-  const states = globals.state.replay.shared?.hypothetical?.states;
-  if (hypotheticalIndex === undefined || states === undefined) {
+  const currentPosition = getHypotheticalPosition();
+  const hypothetical = globals.state.replay.shared?.hypothetical;
+  if (currentPosition === undefined || hypothetical === undefined) {
     return;
   }
 
-  const startSegment = states[0]?.turn.segment;
-  const index = states.findIndex((state) => state.turn.segment === segment);
-  if (index !== -1) {
-    goToHypotheticalIndex(index, hypotheticalIndex);
-  } else if (startSegment !== undefined && segment < startSegment) {
-    goToSegment(segment, true);
+  const position = getHypotheticalPositionOfSegment(hypothetical, segment);
+  if (position !== undefined) {
+    goToHypotheticalPosition(position, currentPosition);
   }
 }
 
@@ -250,15 +275,15 @@ export function goToSegmentAndIndicateCard(
 // ---------------------------
 
 /**
- * Moves through the turns by a number of steps. A spectator of the leader's hypothetical in the New
- * UI moves through its states instead (see `getHypotheticalIndex`).
+ * Moves through the turns by a number of steps. In the leader's hypothetical in the New UI, the
+ * leader and its spectators move along its timeline instead (see `getHypotheticalPosition`).
  */
 function stepBy(steps: number) {
-  const hypotheticalIndex = getHypotheticalIndex();
-  if (hypotheticalIndex === undefined) {
+  const position = getHypotheticalPosition();
+  if (position === undefined) {
     goToSegment(getCurrentReplaySegment() + steps, true);
   } else {
-    goToHypotheticalIndex(hypotheticalIndex + steps, hypotheticalIndex);
+    goToHypotheticalPosition(position + steps, position);
   }
 }
 
@@ -279,19 +304,19 @@ export function forwardRound(): void {
 }
 
 export function backFull(): void {
-  const hypotheticalIndex = getHypotheticalIndex();
-  if (hypotheticalIndex === undefined) {
+  const position = getHypotheticalPosition();
+  if (position === undefined) {
     goToSegment(0, true);
   } else {
-    goToHypotheticalIndex(0, hypotheticalIndex);
+    goToHypotheticalPosition(0, position);
   }
 }
 
 export function forwardFull(): void {
   // The moves of the leader's hypothetical are not spoilers: everyone has seen them.
-  const hypotheticalIndex = getHypotheticalIndex();
-  if (hypotheticalIndex !== undefined) {
-    goToHypotheticalIndex(getLastHypotheticalIndex(), hypotheticalIndex);
+  const position = getHypotheticalPosition();
+  if (position !== undefined) {
+    goToHypotheticalPosition(Infinity, position);
     return;
   }
 

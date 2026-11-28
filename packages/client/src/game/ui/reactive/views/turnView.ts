@@ -1,6 +1,6 @@
 import type { ClueType } from "@hanabi-live/game";
 import { getClueCost } from "@hanabi-live/game";
-import { controlsHypothetical } from "../../../controlsHypothetical.ts";
+import { movesInHypothetical } from "../../../controlsHypothetical.ts";
 import { isOurSeat } from "../../../ourSeat.ts";
 import type { State } from "../../../types/State.ts";
 import { globals } from "../../UiGlobals.ts";
@@ -22,7 +22,7 @@ export function shouldShowYourTurnIndicatorChanged(shouldShow: boolean): void {
 
 export function shouldShowTurnUi(state: State): boolean {
   return (
-    controlsHypothetical(state)
+    movesInHypothetical(state)
     || (state.playing
       && state.replay.segment === undefined
       && isOurSeat(state.ongoingGame.turn.currentPlayerIndex, state.metadata))
@@ -35,7 +35,7 @@ export function shouldShowTurnUi(state: State): boolean {
  */
 function isOurTurnToMove(state: State): boolean {
   return (
-    controlsHypothetical(state)
+    movesInHypothetical(state)
     || (state.playing
       && isOurSeat(state.ongoingGame.turn.currentPlayerIndex, state.metadata))
   );

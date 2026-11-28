@@ -294,7 +294,8 @@ describe("replayReducer", () => {
           canPlayAgain: false,
           restartDeclined: [],
           hypothetical: undefined,
-          hypotheticalIndex: undefined,
+          hypotheticalPosition: undefined,
+          ownHypotheticalPosition: undefined,
         },
       };
 
@@ -343,7 +344,8 @@ describe("replayReducer", () => {
           canPlayAgain: false,
           restartDeclined: [],
           hypothetical: undefined,
-          hypotheticalIndex: undefined,
+          hypotheticalPosition: undefined,
+          ownHypotheticalPosition: undefined,
         },
       };
       state = replayReducer(
@@ -390,7 +392,8 @@ describe("replayReducer", () => {
           canPlayAgain: false,
           restartDeclined: [],
           hypothetical: undefined,
-          hypotheticalIndex: undefined,
+          hypotheticalPosition: undefined,
+          ownHypotheticalPosition: undefined,
         },
       };
       state = replayReducer(state, hypoStart(), metadata);
@@ -433,7 +436,8 @@ describe("replayReducer", () => {
           canPlayAgain: false,
           restartDeclined: [],
           hypothetical: undefined,
-          hypotheticalIndex: undefined,
+          hypotheticalPosition: undefined,
+          ownHypotheticalPosition: undefined,
         },
       },
       {
