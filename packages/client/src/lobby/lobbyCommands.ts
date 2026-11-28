@@ -2,10 +2,11 @@
 
 import type { TableId } from "@hanabi-live/data";
 import { setTabAccount } from "@hanabi-live/data";
-import { globals } from "../Globals.ts";
+import { PATH } from "../constants.ts";
 import * as gameMain from "../game/main.ts";
 import { SoundType } from "../game/types/SoundType.ts";
 import * as spectatorsView from "../game/ui/reactive/views/spectatorsView.ts";
+import { globals } from "../Globals.ts";
 import * as modals from "../modals.ts";
 import { noticeHtml } from "../notice.ts";
 import { ServerHandlers } from "../serverHandlers.ts";
@@ -20,6 +21,7 @@ import * as sounds from "../sounds.ts";
 import * as startupScreen from "../startupScreen.ts";
 import { store } from "../store.ts";
 import * as theme from "../theme.ts";
+import { setBrowserAddressBarPath } from "../utils.ts";
 import { lobbyChatIntroEnded } from "./chat/lobbyChatSlice.ts";
 import * as lobbyLogin from "./login.ts";
 import { shouldPlayJoinSound } from "./pregame/joinSound.ts";
@@ -137,6 +139,8 @@ lobbyCommands.set("tableLeft", (data) => {
   if (store.getState().session.screen === Screen.PreGame) {
     pregame.hide();
   } else if (store.getState().session.screen === Screen.Game) {
+    // The URL of the game must not stay, or the next reconnect or refresh opens it again.
+    setBrowserAddressBarPath(PATH.LOBBY);
     gameMain.hide();
   }
   globals.tableId = undefined;

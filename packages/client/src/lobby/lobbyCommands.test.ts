@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { ServerEventData } from "@hanabi-live/data";
 import { tableIdSchema } from "@hanabi-live/data";
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -56,6 +57,16 @@ describe('the "tableLeft" command', () => {
       expect(globals.tableId).toBeUndefined();
     },
   );
+
+  test("leaves the URL of a game that the server closes", () => {
+    store.dispatch(screenChanged(Screen.Game));
+    globalThis.history.replaceState(undefined, "", "/replay/123#5");
+
+    lobbyCommands.get("tableLeft")?.({ tableId: TABLE_ID });
+
+    expect(globalThis.location.pathname).toBe("/lobby");
+    expect(globalThis.location.hash).toBe("");
+  });
 
   test("ignores a table that we are not at", () => {
     store.dispatch(screenChanged(Screen.Game));

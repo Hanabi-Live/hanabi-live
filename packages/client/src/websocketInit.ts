@@ -6,6 +6,7 @@ import { VERSION, errorDetails, withTabAccount } from "@hanabi-live/data";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { commands } from "./commands.ts";
 import { Connection } from "./Connection.ts";
+import { PATH } from "./constants.ts";
 import { sendErrorReports } from "./errors.ts";
 import { gameCommands } from "./game/gameCommands.ts";
 import * as gameSession from "./game/gameSession.ts";
@@ -30,7 +31,7 @@ import {
 import * as sounds from "./sounds.ts";
 import { store } from "./store.ts";
 import * as theme from "./theme.ts";
-import { escapeHtml, textToHtml } from "./utils.ts";
+import { escapeHtml, setBrowserAddressBarPath, textToHtml } from "./utils.ts";
 
 const reconnectBackoff = new ReconnectBackoff();
 const CONNECT_TIMEOUT_MS = 15 * SECOND_IN_MILLISECONDS;
@@ -373,6 +374,8 @@ function openConnection(isReconnect: boolean) {
             }
             // The table is gone, so the server describes no game. Go back to the lobby.
             if (store.getState().session.screen === Screen.Game) {
+              // The URL of the game must not stay, or the next reconnect opens it again.
+              setBrowserAddressBarPath(PATH.LOBBY);
               gameMain.hide();
             }
             globals.tableId = undefined;
