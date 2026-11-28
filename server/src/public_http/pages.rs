@@ -242,7 +242,7 @@ pub(super) async fn page(
             let seed = params
                 .get("seed")
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| HttpError::not_found("You must specify a seed."))?;
+                .ok_or_else(|| HttpError::bad("You must specify a seed."))?;
             let api = format!("{API_PREFIX}/seed/{}", encoded(seed));
             if api_redirect {
                 return Ok(Redirect::permanent(&api).into_response());
@@ -265,8 +265,8 @@ pub(super) async fn page(
             let raw = params
                 .get("tag")
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| HttpError::not_found("You must specify a tag."))?;
-            let tag = crate::model::normalize_tag(raw).map_err(HttpError::not_found)?;
+                .ok_or_else(|| HttpError::bad("You must specify a tag."))?;
+            let tag = crate::model::normalize_tag(raw).map_err(HttpError::bad)?;
             if api_redirect {
                 return Ok(
                     Redirect::permanent(&format!("{API_PREFIX}/tag/{}", encoded(&tag)))

@@ -188,7 +188,7 @@ pub(super) async fn selection(state: &PublicState, p: &Params, mode: &str) -> Re
         "seed" => {
             s.seed = p.get("seed").filter(|v| !v.is_empty()).cloned();
             if s.seed.is_none() {
-                return Err(HttpError::not_found("You must specify a seed."));
+                return Err(HttpError::bad("You must specify a seed."));
             }
         }
         "tags" => s.tag_user = Some(players(state, p, false).await?[0].0),
@@ -196,8 +196,8 @@ pub(super) async fn selection(state: &PublicState, p: &Params, mode: &str) -> Re
             let tag = p
                 .get("tag")
                 .filter(|v| !v.is_empty())
-                .ok_or_else(|| HttpError::not_found("You must specify a tag."))?;
-            s.tag = Some(crate::model::normalize_tag(tag).map_err(HttpError::not_found)?);
+                .ok_or_else(|| HttpError::bad("You must specify a tag."))?;
+            s.tag = Some(crate::model::normalize_tag(tag).map_err(HttpError::bad)?);
         }
     }
     Ok(s)

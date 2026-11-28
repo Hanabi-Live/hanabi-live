@@ -19,7 +19,7 @@ pub(super) async fn export(
     let raw = params
         .get("databaseId")
         .filter(|v| !v.is_empty())
-        .ok_or_else(|| HttpError::not_found("You must specify a database game ID."))?;
+        .ok_or_else(|| HttpError::bad("You must specify a database game ID."))?;
     let id = integer(raw).ok_or_else(|| HttpError::bad("That is not a valid database game ID."))?;
     let Some(game_id) = i32::try_from(id).ok().filter(|id| *id >= 1) else {
         return Err(HttpError::not_found(

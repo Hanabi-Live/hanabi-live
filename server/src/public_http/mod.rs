@@ -307,7 +307,7 @@ async fn api_response(
         let seed = params
             .get("seed")
             .filter(|s| !s.is_empty())
-            .ok_or_else(|| HttpError::not_found("You must specify a seed."))?;
+            .ok_or_else(|| HttpError::bad("You must specify a seed."))?;
         let statistics = pages::seed_statistics(state, seed)
             .await?
             .ok_or_else(|| HttpError::not_found("That seed has no games."))?;

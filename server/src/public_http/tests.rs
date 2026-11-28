@@ -762,7 +762,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         ("/api/v1/history-full/Alice", 404, ""),
         // A profile was at "/scores" before.
         ("/scores/Alice", 404, ""),
-        ("/export", 404, "specify a database"),
+        ("/export", 400, "specify a database"),
         ("/export/no", 400, "not a valid database"),
         ("/export/99999", 404, "does not exist"),
         ("/shared-missing-scores/2/Alice", 400, "specify at least"),
@@ -776,7 +776,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
             400,
             "minimum efficiency",
         ),
-        ("/api/v1/tag/%20", 404, "cannot be blank"),
+        ("/api/v1/tag/%20", 400, "cannot be blank"),
     ] {
         let (actual, body) = request(app.clone(), path).await;
         assert_eq!(actual.as_u16(), status, "{path}: {body}");
