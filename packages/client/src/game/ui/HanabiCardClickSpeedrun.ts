@@ -1,6 +1,6 @@
 // Speedrun click functions for the HanabiCard object.
 
-import type { ClueRank, Color } from "@hanabi-live/game";
+import type { ClueRank, Color, GameState } from "@hanabi-live/game";
 import {
   START_CARD_RANK,
   getClueCost,
@@ -131,9 +131,7 @@ function clickRight(card: HanabiCard, event: MouseEvent) {
     && !event.metaKey
   ) {
     // Prevent discarding while at the maximum amount of clues.
-    if (
-      isAtMaxClueTokens(globals.state.ongoingGame.clueTokens, globals.variant)
-    ) {
+    if (isAtMaxClueTokens(getActionState().clueTokens, globals.variant)) {
       rejectClueTokenAction();
       return;
     }
@@ -187,8 +185,15 @@ function clickRight(card: HanabiCard, event: MouseEvent) {
   clickRightCheckAddNote(event, card, true);
 }
 
+/** The state that a click changes: the hypothetical's, or else the game's. */
+function getActionState(): GameState {
+  return (
+    globals.state.replay.hypothetical?.ongoing ?? globals.state.ongoingGame
+  );
+}
+
 function isClueTokenAvailable(): boolean {
-  return globals.state.ongoingGame.clueTokens >= getClueCost(globals.variant);
+  return getActionState().clueTokens >= getClueCost(globals.variant);
 }
 
 /** Buzz and flash the clue count when the clue tokens do not allow an action. */

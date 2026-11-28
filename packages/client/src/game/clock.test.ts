@@ -81,6 +81,6 @@ test("the clocks do not count while the game is paused", () => {
     turnTimesMs: [],
   });
   vi.advanceTimersByTime(3000);
-  expect(clock.getActivePlayerIndex()).toBeUndefined();
-  expect(clock.getPlayerTimes()).toEqual([]);
+  // The clocks show, such as after a reload during a pause, but they do not count.
+  expect(clock.getPlayerTimes()).toEqual([5000, 0]);
 });

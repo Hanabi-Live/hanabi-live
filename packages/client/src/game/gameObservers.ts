@@ -8,7 +8,7 @@ import * as startupScreen from "../startupScreen.ts";
 import { setBrowserAddressBarPath } from "../utils.ts";
 import * as gameSession from "./gameSession.ts";
 import { gameStateSource } from "./gameStateSource.ts";
-import { onOurTurn } from "./ourTurn.ts";
+import { dropQueuedMove, onOurTurn, sendQueuedMove } from "./ourTurn.ts";
 import type { SoundData } from "./soundEffects.ts";
 import { onNewSoundEffect } from "./soundEffects.ts";
 import type { State } from "./types/State.ts";
@@ -67,14 +67,19 @@ interface OngoingTurn {
 
 /**
  * When it becomes our turn, we get a notification and our premove is sent. Not while the game
- * loads, or when we catch up on several moves at once, such as after a reconnection.
+ * loads, or when we catch up on several moves at once, such as after a reconnection. Then, the
+ * premove is dropped: we queued it before the moves that we missed.
  */
 function onOngoingTurnChanged(
   state: State,
   data: OngoingTurn,
   previousData: OngoingTurn | undefined,
 ) {
-  if (previousData === undefined || gameSession.isLoading()) {
+  if (
+    previousData === undefined
+    || gameSession.isLoading()
+    || !isOurTurnInOngoingGame()
+  ) {
     return;
   }
 
@@ -82,8 +87,21 @@ function onOngoingTurnChanged(
     data.segment !== undefined
     && previousData.segment !== undefined
     && Math.abs(data.segment - previousData.segment) >= 2;
-  if (!jumped && isOurTurnInOngoingGame()) {
+  if (jumped) {
+    dropQueuedMove();
+  } else {
     onOurTurn(state);
+  }
+}
+
+/** A queued move waits while the game is paused. It is sent when the game is unpaused. */
+function onPausedChanged(
+  state: State,
+  paused: boolean,
+  previousPaused: boolean | undefined,
+) {
+  if (previousPaused === true && !paused && !gameSession.isLoading()) {
+    sendQueuedMove(state);
   }
 }
 
@@ -179,6 +197,11 @@ const subscriptions: Array<Subscription<State, any>> = [
       currentPlayerIndex: s.ongoingGame.turn.currentPlayerIndex,
     }),
     onOngoingTurnChanged,
+  ),
+
+  subAfterInit(
+    (s): boolean => s.pause.pausingPlayerIndex !== undefined,
+    onPausedChanged,
   ),
 
   {

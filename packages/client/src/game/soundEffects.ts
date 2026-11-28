@@ -107,16 +107,16 @@ function getAdjustedSoundType(
 ): SoundType {
   const standardSoundType = getStandardSoundType(ourTurn);
 
-  return (
-    // Disable special sounds in "Throw It in a Hole" variants because they leak information.
-    !throwItInAHole
-      // Only play certain sound effects for people in the H-Group.
-      && (soundType === SoundType.OrderChopMove
-        || soundType === SoundType.DiscardClued
-        || soundType === SoundType.DoubleDiscard
-        || soundType === SoundType.DoubleDiscardCause)
-      && !store.getState().session.settings.hGroupConventions
-      ? standardSoundType
-      : soundType
-  );
+  // Certain sound effects are only for people in the H-Group.
+  const hGroupSound =
+    soundType === SoundType.OrderChopMove
+    || soundType === SoundType.DiscardClued
+    || soundType === SoundType.DoubleDiscard
+    || soundType === SoundType.DoubleDiscardCause;
+
+  // They are also off in "Throw It in a Hole" variants, because they leak information.
+  return hGroupSound
+    && (throwItInAHole || !store.getState().session.settings.hGroupConventions)
+    ? standardSoundType
+    : soundType;
 }

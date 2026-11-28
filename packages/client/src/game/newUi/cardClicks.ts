@@ -121,11 +121,9 @@ export function getSpeedrunCommand(
   { state, variant, identities, chosenClue }: CardClickContext,
 ): CardCommand | undefined {
   const { ongoingGame, metadata } = state;
-  if (
-    hasModifier(click)
-    || state.replay.segment !== undefined
-    || state.replay.hypothetical !== undefined
-  ) {
+  // In the in-game replay, a click still makes a move, as on the classic screen. The location below
+  // is from the game as it stands, so a card that has left its hand since makes none.
+  if (hasModifier(click) || state.replay.hypothetical !== undefined) {
     return undefined;
   }
 

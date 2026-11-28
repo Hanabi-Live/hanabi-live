@@ -19,7 +19,7 @@ vi.mock("./ui/isOurTurn.ts", () => ({
 }));
 const { initialState } =
   await import("./reducers/initialStates/initialState.ts");
-const { onOurTurn } = await import("./ourTurn.ts");
+const { onOurTurn, sendQueuedMove } = await import("./ourTurn.ts");
 const { store } = await import("../store.ts");
 const { gameStarted } = await import("./gameSlice.ts");
 
@@ -77,4 +77,36 @@ test("our turn drops a queued discard at the maximum number of clues", () => {
   expect(store.getState().game.current?.premove).toBeUndefined();
   expect(send).not.toHaveBeenCalled();
   expect(store.getState().newUi.sentMove).toBeUndefined();
+});
+
+test("a queued move waits for our queued pause, and is sent when the game is unpaused", () => {
+  const base = initialState(getDefaultMetadata(2));
+  const state: State = {
+    ...base,
+    premove: {
+      type: "play",
+      order: 3 as CardOrder,
+    },
+    pause: {
+      ...base.pause,
+      queued: true,
+    },
+  };
+  store.dispatch(gameStarted(state));
+
+  // Our turn starts, and the server is about to pause the game.
+  onOurTurn(state);
+  vi.runAllTimers();
+  expect(store.getState().game.current?.premove).toEqual(state.premove);
+  expect(send).not.toHaveBeenCalled();
+
+  // The game was paused and then unpaused.
+  sendQueuedMove({
+    ...state,
+    pause: {
+      ...base.pause,
+      queued: false,
+    },
+  });
+  expect(store.getState().game.current?.premove).toBeUndefined();
 });

@@ -249,13 +249,12 @@ export function getDiscardText(
   const variant = getVariantById(metadata.options.variantId);
   const playerName = getPlayerName(action.playerIndex, metadata);
 
-  const cardIsHidden =
+  // A discarded card is face up, also in "Throw It in a Hole" variants. (A failed play there is a
+  // play, not a discard.)
+  const cardName =
     action.identity === undefined
-    || (variant.throwItInAHole && perspective === "seat");
-
-  const cardName = cardIsHidden
-    ? "a card"
-    : getCardName(action.identity.suitIndex, action.identity.rank, variant);
+      ? "a card"
+      : getCardName(action.identity.suitIndex, action.identity.rank, variant);
 
   const location = slot === undefined ? "the deck" : `slot #${slot}`;
   const suffix = getDiscardTextSuffix(touched, critical);

@@ -29,6 +29,18 @@ export function shouldShowTurnUi(state: State): boolean {
   );
 }
 
+/**
+ * Whether we can make a move now. Unlike `shouldShowTurnUi`, this is also true in the in-game
+ * replay, where the player can still make a move with a card or with the deck.
+ */
+function isOurTurnToMove(state: State): boolean {
+  return (
+    controlsHypothetical(state)
+    || (state.playing
+      && isOurSeat(state.ongoingGame.turn.currentPlayerIndex, state.metadata))
+  );
+}
+
 export function shouldShowTurnUiChanged(shouldShow: boolean): void {
   globals.elements.clueArea?.visible(shouldShow);
 
@@ -56,8 +68,11 @@ export function shouldIndicateNoCluesChanged(shouldIndicate: boolean): void {
 export function shouldEnableBottomDeckBlindPlay(state: State): boolean {
   return (
     state.metadata.options.deckPlays
-    && shouldShowTurnUi(state)
+    && isOurTurnToMove(state)
     && state.visibleState!.cardsRemainingInTheDeck === 1
+    // An old turn of the game can show one card in the deck when the deck is empty now.
+    && (state.replay.hypothetical !== undefined
+      || state.ongoingGame.cardsRemainingInTheDeck === 1)
   );
 }
 

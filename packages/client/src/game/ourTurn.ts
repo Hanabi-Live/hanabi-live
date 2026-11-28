@@ -1,5 +1,12 @@
 // When it becomes our turn in a game in progress, we get a desktop notification, and the move that
-// we queued (a premove) is sent.
+// we queued (a premove) is sent. Every kind of queued move (a play, a discard, or a clue) follows
+// the same rules, and this file is the only place that sends or drops one:
+// - It waits while it is another player's turn.
+// - It waits while the game is paused, or while our queued pause is about to pause it. It is sent
+//   when the game is unpaused on our turn.
+// - It is dropped when we arrive at our turn after we missed moves, such as after a reconnection.
+//   We queued it for a game that we no longer know.
+// - It is dropped when the game no longer allows it.
 
 import {
   getClueCost,
@@ -23,16 +30,36 @@ export function onOurTurn(state: State): void {
     notifications.send("It is your turn.", "turn");
   }
 
-  handlePremove(state);
+  sendQueuedMove(state);
+}
+
+/** Drops the move that we queued, if there is one. */
+export function dropQueuedMove(): void {
+  store.dispatch(
+    gameUpdated({
+      type: "premove",
+      premove: undefined,
+    }),
+  );
+}
+
+/** Whether the game is paused, or our queued pause is about to pause it on our turn. */
+function isPausedOrAboutToPause(state: State): boolean {
+  return state.pause.pausingPlayerIndex !== undefined || state.pause.queued;
 }
 
 /**
- * Sends the move that we queued while it was another player's turn. A move that the game no longer
- * allows is dropped instead.
+ * Sends the move that we queued while it was another player's turn. Call it when our turn starts,
+ * and when the game is unpaused. It does nothing when the move must wait (see the top of this
+ * file). A move that the game no longer allows is dropped instead.
  */
-function handlePremove(state: State) {
+export function sendQueuedMove(state: State): void {
   const { premove } = state;
-  if (premove === undefined) {
+  if (
+    premove === undefined
+    || !isOurTurnInOngoingGame()
+    || isPausedOrAboutToPause(state)
+  ) {
     return;
   }
 
@@ -53,13 +80,7 @@ function handlePremove(state: State) {
     );
   }
 
-  // Clear the premove action.
-  store.dispatch(
-    gameUpdated({
-      type: "premove",
-      premove: undefined,
-    }),
-  );
+  dropQueuedMove();
 
   if (!allowed) {
     return;
@@ -74,8 +95,14 @@ function handlePremove(state: State) {
 
   // We do not want to send the action right away, or else it introduces bugs.
   setTimeout(() => {
-    // As a sanity check, ensure that it is still our turn.
-    if (!isOurTurnInOngoingGame()) {
+    // As a sanity check, ensure that it is still our turn, and that the game was not paused in the
+    // meantime. (The server refuses a move in a paused game.)
+    const { current } = store.getState().game;
+    if (
+      current === undefined
+      || !isOurTurnInOngoingGame()
+      || isPausedOrAboutToPause(current)
+    ) {
       clearSentMove();
       return;
     }

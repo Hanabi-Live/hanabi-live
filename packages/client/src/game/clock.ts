@@ -112,12 +112,6 @@ export function update(data: Omit<ServerEventData["clock"], "tableId">): void {
   stop();
   turnTimes = data.turnTimesMs;
 
-  // The clocks do not count while the game is paused. (The server sends another "clock" message
-  // when the game is unpaused.)
-  if (store.getState().game.current?.pause.pausingPlayerIndex !== undefined) {
-    return;
-  }
-
   playerTimes = [...data.playerTimesMs];
   ({ currentPlayerIndex: activePlayerIndex, turnElapsedMs } = data);
   startingTurnTime =
@@ -125,8 +119,12 @@ export function update(data: Omit<ServerEventData["clock"], "tableId">): void {
   lastTickMs = Date.now();
   notify({ type: "update" });
 
-  // The server sends no active player when the game is over.
-  if (activePlayerIndex !== undefined) {
+  // The clocks show while the game is paused, such as after a reload, but they do not count. (The
+  // server sends another "clock" message when the game is unpaused.) The server sends no active
+  // player when the game is over.
+  const paused =
+    store.getState().game.current?.pause.pausingPlayerIndex !== undefined;
+  if (activePlayerIndex !== undefined && !paused) {
     intervalId = setInterval(tick, TICK_MILLISECONDS);
   }
 }
