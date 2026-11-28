@@ -21,6 +21,17 @@ export function resetSelectedClue(): void {
 }
 
 /**
+ * Whether the server takes a move in the game now. It refuses one while the game is paused, and a
+ * move cannot reach it while we reconnect. (A hypothetical goes on while the game is paused.)
+ */
+export function canSendMove(): boolean {
+  return (
+    globals.state.pause.pausingPlayerIndex === undefined
+    && !store.getState().session.reconnecting
+  );
+}
+
+/**
  * Makes the move in the game, or in the hypothetical when there is one. When it is not our turn,
  * the move is queued instead, if the player allows that. `onNotDone` is called when the move is
  * neither made nor queued, or when the server refuses it. A dragged card uses it to go back.
@@ -44,7 +55,10 @@ export function end(clientAction: ClientAction, onNotDone?: () => void): void {
   if (isOurSeat(currentPlayerIndex, globals.metadata)) {
     // Until the server answers the move that we sent on this turn, a second move would be refused.
     // This stops a fast double click in a speedrun.
-    if (store.getState().newUi.sentMove?.turnNum === turnNum) {
+    if (
+      store.getState().newUi.sentMove?.turnNum === turnNum
+      || !canSendMove()
+    ) {
       onNotDone?.();
       return;
     }

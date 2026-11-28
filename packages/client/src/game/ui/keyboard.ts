@@ -347,7 +347,8 @@ function getNormalGameplayHotkeyFunction(
   const ourTurnInOngoingGame =
     globals.state.playing
     && globals.state.replay.segment === undefined
-    && isOurSeat(currentPlayerIndex, globals.metadata);
+    && isOurSeat(currentPlayerIndex, globals.metadata)
+    && turn.canSendMove();
   // The hotkeys also act on a hypothetical that we control: our own, or the shared one as leader.
   const shouldHaveKeyboardHotkeysForActions =
     ourTurnInOngoingGame || controlsHypothetical(globals.state);
