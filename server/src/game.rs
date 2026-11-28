@@ -13,6 +13,9 @@ use std::ops::Deref;
 pub struct Game {
     state: EngineState,
     log: GameLog,
+    /// How long each turn took, in milliseconds, by turn. It comes from the steps. A turn whose step
+    /// has no time, such as one from before the server recorded times, has 0.
+    turn_times: Vec<i64>,
 }
 
 /// What a game started from and what happened in it.
@@ -36,6 +39,10 @@ enum GameStep {
         action: PlayerAction,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         timing: Option<CompletionTiming>,
+        /// How long the actor took on the turn, in milliseconds. Absent for an action that the
+        /// server did not time.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        elapsed: Option<i64>,
     },
     Termination {
         termination: Termination,
@@ -103,6 +110,7 @@ impl Game {
                 setup,
                 steps: vec![],
             },
+            turn_times: vec![],
         })
     }
     /// Replays a stored game through the engine.
@@ -124,8 +132,17 @@ impl Game {
                 actor,
                 action,
                 timing,
+                elapsed,
             } => {
+                let turn = usize::try_from(self.state.turn)?;
                 hanabi_engine::apply_action(&mut self.state, *actor, action, timing.clone())?;
+                if let Some(elapsed) = *elapsed {
+                    if self.turn_times.len() <= turn {
+                        self.turn_times.resize(turn + 1, 0);
+                    }
+                    // A character can take two actions in one turn, so the turn's time adds up.
+                    self.turn_times[turn] = self.turn_times[turn].saturating_add(elapsed);
+                }
             }
             GameStep::Termination {
                 termination,
@@ -185,19 +202,27 @@ impl Game {
         })
     }
     pub fn apply(&mut self, actor: usize, action: PlayerAction) -> Result<()> {
-        self.apply_timed(actor, action, None)
+        self.apply_timed(actor, action, None, None)
     }
+    /// Applies an action that the actor took `elapsed` milliseconds to choose.
     pub fn apply_timed(
         &mut self,
         actor: usize,
         action: PlayerAction,
         timing: Option<CompletionTiming>,
+        elapsed: Option<i64>,
     ) -> Result<()> {
         self.step(GameStep::Action {
             actor,
             action,
             timing,
+            elapsed,
         })
+    }
+    /// How long each turn took, in milliseconds, by turn. A turn without a time has 0, and the list
+    /// can end before the last turn.
+    pub fn turn_times(&self) -> &[i64] {
+        &self.turn_times
     }
     pub fn terminate(
         &mut self,
@@ -362,6 +387,23 @@ mod tests {
         let restored: Game = serde_json::from_value(stored.clone()).unwrap();
         assert_eq!(restored.state(), game.state());
         assert_eq!(serde_json::to_value(&restored).unwrap(), stored);
+    }
+
+    #[test]
+    fn games_keep_the_time_of_each_turn() {
+        let mut game = Game::new(standard_deck("p2v0s1").unwrap()).unwrap();
+        for elapsed in [Some(4000), None, Some(2500)] {
+            let active = game.active_player_index;
+            let card = game.players[active].hand[0];
+            let play = PlayerAction::Play(hanabi_protocol::TargetCard {
+                order: hanabi_protocol::CardOrder::new(card).unwrap(),
+            });
+            game.apply_timed(active, play, None, elapsed).unwrap();
+        }
+        assert_eq!(game.turn_times(), [4000, 0, 2500]);
+
+        let restored: Game = serde_json::from_value(serde_json::to_value(&game).unwrap()).unwrap();
+        assert_eq!(restored.turn_times(), game.turn_times());
     }
 
     #[test]

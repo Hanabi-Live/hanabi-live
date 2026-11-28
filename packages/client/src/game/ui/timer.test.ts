@@ -108,6 +108,7 @@ test("untimed games without timers still update the player time tooltips", () =>
     playerTimesMs: [5000, 0],
     currentPlayerIndex: 0,
     turnElapsedMs: 0,
+    turnTimesMs: [],
   });
   expect(tooltips.setContent).toHaveBeenCalledWith(
     "player-0",

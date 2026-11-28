@@ -43,6 +43,9 @@ let playerTimes: number[] = [];
  */
 let activePlayerIndex: PlayerIndex | undefined;
 
+/** How long each turn took, by turn. A turn whose time the server did not record has 0. */
+let turnTimes: readonly number[] = [];
+
 /** The time that had passed in this turn when the "clock" message was sent. */
 let turnElapsedMs = 0;
 
@@ -75,6 +78,15 @@ export function getPlayerTimes(): readonly number[] {
   return playerTimes;
 }
 
+/**
+ * How long a finished turn took, in milliseconds. `turn` counts from 0. It is undefined when the
+ * server did not record it.
+ */
+export function getFinishedTurnTime(turn: number): number | undefined {
+  const time = turnTimes[turn];
+  return time === undefined || time === 0 ? undefined : time;
+}
+
 export function getActivePlayerIndex(): PlayerIndex | undefined {
   return activePlayerIndex;
 }
@@ -98,6 +110,7 @@ export function getTurnTime(): number | undefined {
 /** Handles the server's "clock" message, and starts counting the active player's clock. */
 export function update(data: Omit<ServerEventData["clock"], "tableId">): void {
   stop();
+  turnTimes = data.turnTimesMs;
 
   // The clocks do not count while the game is paused. (The server sends another "clock" message
   // when the game is unpaused.)
@@ -182,6 +195,7 @@ export function finish(): void {
 export function reset(): void {
   stop();
   playerTimes = [];
+  turnTimes = [];
   activePlayerIndex = undefined;
   turnElapsedMs = 0;
   startingTurnTime = 0;

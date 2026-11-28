@@ -1444,7 +1444,8 @@
       "tableId": 3,
       "playerTimesMs": [1000, -2000],
       "currentPlayerIndex": 1,
-      "turnElapsedMs": 500
+      "turnElapsedMs": 500,
+      "turnTimesMs": [4000, 0, 2500]
     },
     "valid": true
   },
@@ -1456,6 +1457,7 @@
       "tableId": 3,
       "playerTimesMs": [1000, -2000],
       "turnElapsedMs": 500,
+      "turnTimesMs": [],
       "timeTakenMs": 500
     },
     "valid": false

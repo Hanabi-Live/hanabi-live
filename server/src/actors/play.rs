@@ -91,7 +91,8 @@ impl TableActor {
             player_times: s.clocks.clone(),
             duration: s.duration,
         };
-        s.game.apply_timed(seat, a, Some(timing))?;
+        s.game
+            .apply_timed(seat, a, Some(timing), Some(s.turn_elapsed))?;
         s.timer_started = true;
         s.turn_elapsed = 0;
         s.idle_remaining = IDLE_TIMEOUT_MS;
@@ -337,9 +338,6 @@ impl TableActor {
             PauseChange::Queued(queued) => s.queued_pauses[seat] = queued,
             PauseChange::Paused(paused) => {
                 s.paused_by = if paused { PlayerIndex::new(seat) } else { None };
-                if !s.paused() {
-                    s.turn_elapsed = 0;
-                }
                 let paused = s.paused();
                 notice = self.pause_notice(&mut next, &session.name, paused);
             }

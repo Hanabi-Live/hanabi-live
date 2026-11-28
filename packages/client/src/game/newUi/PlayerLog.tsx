@@ -7,13 +7,19 @@ import type {
   SuitIndex,
   Variant,
 } from "@hanabi-live/game";
-import { getCardName, getGoesFirstText, HYPO_PREFIX } from "@hanabi-live/game";
+import {
+  getCardName,
+  getGoesFirstText,
+  HYPO_PREFIX,
+  millisecondsToClockString,
+} from "@hanabi-live/game";
 import type { Tuple } from "complete-common";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
 } from "../../Tooltip.ts";
+import { tooltipRef } from "../../tooltipRef.ts";
 import { CARD_HEIGHT_PER_WIDTH, CardFace } from "./Card.tsx";
 import type { ClueLogEntry } from "./ClueLog.tsx";
 import { ClueDisc, getClueText } from "./ClueLog.tsx";
@@ -119,6 +125,8 @@ export interface PlayerActionEntry {
   /** The segment that shows the game just after the action. */
   readonly segment: number;
   readonly action: PlayerAction;
+  /** How long the player took on the turn, in milliseconds, if it is known. */
+  readonly time: number | undefined;
 }
 
 /** The words of the log for each way that a card leaves a hand. */
@@ -139,7 +147,8 @@ const CARD_MOVE_PATTERN =
  * Reads a player's lines of the log (from `getPlayerLog`) as actions. The words of a line say what
  * the player did and what the viewer may know. The state of the game supplies the card or the clue
  * that a line names. A line that does not match them stays as text. `segments` has the segment of
- * each line (see `getLogSegments`). Without it, the segment of a line is its turn.
+ * each line (see `getLogSegments`). Without it, the segment of a line is its turn. `getTurnTime`
+ * gives how long a turn took, from 0. A line of a hypothetical gets no time.
  */
 export function getPlayerActions(
   entries: readonly LogEntry[],
@@ -148,19 +157,22 @@ export function getPlayerActions(
   clues: readonly ClueLogEntry[],
   variant: Variant,
   segments: ReadonlyMap<LogEntry, number> = new Map(),
+  getTurnTime: (turn: number) => number | undefined = () => undefined,
 ): readonly PlayerActionEntry[] {
   return entries.map((entry) => {
-    const shown = {
-      turn: entry.turn,
-      segment: segments.get(entry) ?? entry.turn,
-    };
     // A line of a hypothetical has a prefix before the name.
-    const line = entry.text.startsWith(HYPO_PREFIX)
+    const hypothetical = entry.text.startsWith(HYPO_PREFIX);
+    const line = hypothetical
       ? entry.text.slice(HYPO_PREFIX.length)
       : entry.text;
     const rest = line.slice(name.length);
     // The segment of an action is one less than the turn that the log gives it.
     const segment = entry.turn - 1;
+    const shown = {
+      turn: entry.turn,
+      segment: segments.get(entry) ?? entry.turn,
+      time: hypothetical ? undefined : getTurnTime(segment),
+    };
 
     const match = CARD_MOVE_PATTERN.exec(rest);
     if (match?.groups !== undefined) {
@@ -376,6 +388,8 @@ export function PlayerLog({
   }, [reducedMotion]);
 
   const tally = getTally(entries);
+  // The times have a column only when an action has one.
+  const timed = entries.some((entry) => entry.time !== undefined);
 
   return (
     <div
@@ -423,7 +437,7 @@ export function PlayerLog({
           <ol
             // The rows sit in a well, like the clue log, so that they read as a record and not as a
             // menu of choices.
-            className="tw:m-0 tw:mx-3 tw:mb-3 tw:grid tw:min-h-0 tw:list-none tw:grid-cols-[auto_auto_minmax(0,1fr)] tw:content-start tw:gap-y-px tw:overflow-y-auto tw:rounded-game-control tw:bg-game-well tw:p-1.5 tw:[scrollbar-color:var(--game-screen-line)_transparent] tw:[scrollbar-width:thin]"
+            className={`tw:m-0 tw:mx-3 tw:mb-3 tw:grid tw:min-h-0 tw:list-none ${timed ? "tw:grid-cols-[auto_auto_minmax(0,1fr)_auto]" : "tw:grid-cols-[auto_auto_minmax(0,1fr)]"} tw:content-start tw:gap-y-px tw:overflow-y-auto tw:rounded-game-control tw:bg-game-well tw:p-1.5 tw:[scrollbar-color:var(--game-screen-line)_transparent] tw:[scrollbar-width:thin]`}
             ref={listRef}
           >
             {entries.map((entry, i) => (
@@ -447,6 +461,20 @@ export function PlayerLog({
                     variant={variant}
                   />
                   <ActionText action={entry.action} variant={variant} />
+                  {timed && (
+                    <span
+                      className="tw:text-right tw:text-[13px] tw:text-game-muted tw:tabular-nums"
+                      ref={tooltipRef(
+                        entry.time === undefined
+                          ? undefined
+                          : "Time taken on this turn",
+                      )}
+                    >
+                      {entry.time === undefined
+                        ? ""
+                        : millisecondsToClockString(entry.time)}
+                    </span>
+                  )}
                 </button>
               </li>
             ))}

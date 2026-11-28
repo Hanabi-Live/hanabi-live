@@ -20,6 +20,7 @@ import { pauseHoverTooltips } from "../../Tooltip.ts";
 import * as sounds from "../../sounds.ts";
 import { store, useAppSelector } from "../../store.ts";
 import * as gameChat from "../chat.ts";
+import { getFinishedTurnTime } from "../clock.ts";
 import { controlsHypothetical } from "../controlsHypothetical.ts";
 import {
   formatEfficiency,
@@ -1795,6 +1796,11 @@ export function GameScreen(): React.JSX.Element {
             getClueLogEntries(state),
             variant,
             getLogSegments(visibleState.log, state.replay.states),
+            // The times show when the clocks do.
+            metadata.options.timeControl !== undefined
+              || settings.showTimerInUntimed
+              ? getFinishedTurnTime
+              : undefined,
           )}
           name={metadata.playerNames[logSeat] ?? ""}
           onClose={closePlayerLog}

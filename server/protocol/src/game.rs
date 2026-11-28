@@ -31,6 +31,10 @@ pub struct ClockState {
     /// How long the current turn has taken. 0 when no turn is running, such as while the game is
     /// paused.
     pub turn_elapsed_ms: Milliseconds,
+    /// How long each turn took, by turn, starting at turn 0. A turn whose time the server did not
+    /// record has 0. The list can end before the current turn.
+    #[schemars(length(max = MAX_GAME_ACTIONS))]
+    pub turn_times_ms: Vec<Milliseconds>,
 }
 
 /// Whether each player has loaded the game, in seat order. Only a game in progress sends it.

@@ -1089,6 +1089,12 @@ impl TableActor {
                         now.turn_elapsed
                     },
                 ),
+                turn_times_ms: s
+                    .game
+                    .turn_times()
+                    .iter()
+                    .map(|&time| hanabi_protocol::Milliseconds::saturating(time))
+                    .collect(),
             },
         })
     }

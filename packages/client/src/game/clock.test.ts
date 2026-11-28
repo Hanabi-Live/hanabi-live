@@ -45,6 +45,7 @@ test("an untimed game's active clock counts up and tells the listeners", () => {
     playerTimesMs: [5000, 0],
     currentPlayerIndex: 0,
     turnElapsedMs: 0,
+    turnTimesMs: [],
   });
   expect(listener).toHaveBeenLastCalledWith({ type: "update" });
 
@@ -63,6 +64,7 @@ test("finishing a game stops the clocks", () => {
     playerTimesMs: [5000, 0],
     currentPlayerIndex: 0,
     turnElapsedMs: 0,
+    turnTimesMs: [],
   });
   clock.finish();
   vi.advanceTimersByTime(3000);
@@ -76,6 +78,7 @@ test("the clocks do not count while the game is paused", () => {
     playerTimesMs: [5000, 0],
     currentPlayerIndex: 0,
     turnElapsedMs: 0,
+    turnTimesMs: [],
   });
   vi.advanceTimersByTime(3000);
   expect(clock.getActivePlayerIndex()).toBeUndefined();

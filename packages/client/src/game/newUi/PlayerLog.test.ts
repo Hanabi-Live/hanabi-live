@@ -164,6 +164,33 @@ describe("getPlayerActions", () => {
     ]);
   });
 
+  test("gives each action the time of its turn, but not in a hypothetical", () => {
+    const times = [4000, 0, 2500];
+    const actions = getPlayerActions(
+      [
+        {
+          turn: 1,
+          text: "Alice plays Red 1 from slot #1",
+        },
+        {
+          turn: 3,
+          text: "Alice tells Bob about one red",
+        },
+        {
+          turn: 4,
+          text: "[Hypo] Alice discards Green 2 from slot #3",
+        },
+      ],
+      "Alice",
+      deck,
+      [clue],
+      variant,
+      new Map(),
+      (turn) => times[turn],
+    );
+    expect(actions.map((entry) => entry.time)).toEqual([4000, 2500, undefined]);
+  });
+
   test("reads the lines of a hypothetical", () => {
     const actions = getPlayerActions(
       [

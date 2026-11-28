@@ -410,6 +410,11 @@ export const clockSchema = z
      * paused.
      */
     turnElapsedMs: millisecondsSchema,
+    /**
+     * How long each turn took, by turn, starting at turn 0. A turn whose time the server did not
+     * record has 0. The list can end before the current turn.
+     */
+    turnTimesMs: z.array(millisecondsSchema).max(512).readonly(),
   })
   .readonly();
 const playerConnectionsSchema = z.array(z.boolean()).min(2).max(6).readonly();
@@ -790,6 +795,11 @@ const clockStateSchema = z
      * paused.
      */
     turnElapsedMs: millisecondsSchema,
+    /**
+     * How long each turn took, by turn, starting at turn 0. A turn whose time the server did not
+     * record has 0. The list can end before the current turn.
+     */
+    turnTimesMs: z.array(millisecondsSchema).max(512).readonly(),
   })
   .readonly();
 

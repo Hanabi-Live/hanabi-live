@@ -1407,14 +1407,16 @@ function getStates(): readonly State[] {
       },
     },
     // After every player has discarded cards, a click on the third player's name lists their
-    // actions: clues and discards.
+    // actions: clues and discards. The account shows the clocks, so each action shows its time.
     {
       name: "new-ui-player-log",
       path: "/",
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5);
+        const game = await cast.startBobsGame(5, undefined, {
+          showClocks: true,
+        });
         await game.discardTurns(15);
       },
       prepare: async (page) => {
