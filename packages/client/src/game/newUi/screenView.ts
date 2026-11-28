@@ -422,6 +422,9 @@ export function getDiscardRows(
 ): ReadonlyArray<readonly DiscardView[]> {
   const visibleState = state.visibleState!;
   const identities = getShownIdentities(state);
+  // In a hypothetical, only the cards that the game discarded before it began have a turn to show.
+  const gameDiscards =
+    state.replay.hypothetical?.states[0]?.discardStacks.flat();
   return visibleState.discardStacks
     .map((stack) =>
       stack
@@ -431,6 +434,7 @@ export function getDiscardRows(
             order,
             suitIndex: identity?.suitIndex,
             rank: identity?.rank,
+            linked: gameDiscards?.includes(order) ?? true,
           };
         })
         .toSorted(compareDiscards),

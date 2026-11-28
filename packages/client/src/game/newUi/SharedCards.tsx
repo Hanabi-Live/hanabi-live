@@ -280,6 +280,12 @@ export interface DiscardView {
   readonly order: CardOrder;
   readonly suitIndex: SuitIndex | undefined;
   readonly rank: Rank | undefined;
+
+  /**
+   * Whether a click shows the turn of the game on which the card was discarded. A card that was
+   * discarded in a hypothetical left its hand on no turn of the game.
+   */
+  readonly linked: boolean;
 }
 
 /**
@@ -1871,12 +1877,24 @@ export function DiscardPile({
                     }}
                   >
                     <button
-                      aria-label={`${describeCard(variant, card.suitIndex, card.rank)}. Show the turn it was discarded`}
-                      className={`tw:relative tw:block tw:cursor-pointer tw:border-0 tw:bg-transparent tw:p-0 tw:transition-transform ${HOVER_CLASS} tw:hover:-translate-y-1.5 tw:focus-visible:-translate-y-1.5`}
+                      // Not "disabled", so that the card still shows the tooltip of its notes.
+                      aria-disabled={!card.linked}
+                      aria-label={
+                        card.linked
+                          ? `${describeCard(variant, card.suitIndex, card.rank)}. Show the turn it was discarded`
+                          : describeCard(variant, card.suitIndex, card.rank)
+                      }
+                      className={
+                        card.linked
+                          ? `tw:relative tw:block tw:cursor-pointer tw:border-0 tw:bg-transparent tw:p-0 tw:transition-transform ${HOVER_CLASS} tw:hover:-translate-y-1.5 tw:focus-visible:-translate-y-1.5`
+                          : "tw:relative tw:block tw:border-0 tw:bg-transparent tw:p-0"
+                      }
                       data-card-order={card.order}
                       data-card-place={`${DISCARD_PLACE_PREFIX}${rowIndex}-${i}`}
                       onClick={() => {
-                        onShowDiscard(card.order);
+                        if (card.linked) {
+                          onShowDiscard(card.order);
+                        }
                       }}
                       style={{
                         borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
