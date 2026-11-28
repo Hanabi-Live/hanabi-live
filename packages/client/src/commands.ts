@@ -108,6 +108,10 @@ function acknowledgeChatRead(
 
 // Received by the client when someone either starts or stops typing.
 commands.set("chatTyping", (data) => {
+  // A message from a table that we just left must not show its players as typing at the next one.
+  if (data.tableId !== globals.tableId) {
+    return;
+  }
   store.dispatch(
     data.typing ? typingStarted(data.username) : typingStopped(data.username),
   );
