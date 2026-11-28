@@ -202,6 +202,7 @@ gameCommands.set("replayAction", ({ action: leaderAction }) => {
 function onHypotheticalControl(control: HypotheticalControl) {
   switch (control.type) {
     case "start": {
+      hypothetical.resetHypotheticalShows();
       hypothetical.startSharedHypothetical();
       break;
     }
@@ -244,8 +245,10 @@ function onHypotheticalControl(control: HypotheticalControl) {
     }
 
     case "show": {
-      // The leader already shows the place that the server is broadcasting.
-      if (gameSession.currentState().replay.shared?.amLeader === true) {
+      if (
+        gameSession.currentState().replay.shared?.amLeader === true
+        && !hypothetical.confirmHypotheticalShow()
+      ) {
         return;
       }
 
@@ -496,6 +499,7 @@ gameCommands.set("tableOwner", (data) => {
     return;
   }
 
+  hypothetical.resetHypotheticalShows();
   store.dispatch(
     gameUpdated({
       type: "replayLeader",

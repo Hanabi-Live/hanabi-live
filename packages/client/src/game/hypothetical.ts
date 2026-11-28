@@ -308,6 +308,13 @@ export function sendHypotheticalBack(): void {
 }
 
 /**
+ * The places that the leader showed, which the server has not sent back yet. The leader shows a
+ * place at once, but the server can apply one of their moves before it: the move shows the newest
+ * move to everyone, and then the place applies to it.
+ */
+let unconfirmedShows = 0;
+
+/**
  * The leader shows a place on the timeline of the shared hypothetical to everyone who follows them
  * (see "hypotheticalTimeline.ts"). The place of its newest move is sent as no place, because the
  * leader can make moves only there.
@@ -328,10 +335,25 @@ export function showHypotheticalPosition(position: number): void {
       position: shown,
     }),
   );
+  unconfirmedShows++;
   sendControl({
     type: "show",
     position: shown,
   });
+}
+
+/**
+ * Whether the leader shows a place that the server sent back. The leader already shows the places
+ * that they sent, so they show only the last one, which is where the server and the followers are.
+ */
+export function confirmHypotheticalShow(): boolean {
+  unconfirmedShows = Math.max(unconfirmedShows - 1, 0);
+  return unconfirmedShows === 0;
+}
+
+/** A new hypothetical or a new leader has no places waiting for the server. */
+export function resetHypotheticalShows(): void {
+  unconfirmedShows = 0;
 }
 
 export function toggleRevealed(): void {

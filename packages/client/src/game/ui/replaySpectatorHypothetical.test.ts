@@ -32,6 +32,8 @@ const { gameStarted, gameUpdated } = await import("../gameSlice.ts");
 const { newUiShownChanged } = await import("../newUi/newUiSlice.ts");
 const { getLogStates, getLogSegments } = await import("../newUi/PlayerLog.tsx");
 const { movesInHypothetical } = await import("../controlsHypothetical.ts");
+const { confirmHypotheticalShow, resetHypotheticalShows } =
+  await import("../hypothetical.ts");
 
 /** Starts a game with this state in the store, and reads and changes it like a store of its own. */
 function startGame(state: State) {
@@ -381,5 +383,35 @@ describe("a new leader of a shared hypothetical", () => {
       store.getState().replay.shared?.hypotheticalPosition,
     ).toBeUndefined();
     expect(shownMove(store)).toBe(3);
+  });
+});
+
+describe("the server's echo of the leader's steps", () => {
+  test("puts the leader where the followers are after a move that was in flight", () => {
+    const leader = setupNewUi(true);
+    resetHypotheticalShows();
+    // The leader steps back before the server sends back the move that they made.
+    replay.back();
+    // It shows the place before the newest move (see the tests above).
+    const sent = 3;
+    makeMoves(leader, 1);
+
+    // The server applied the move, and then the step, as the followers do.
+    expect(confirmHypotheticalShow()).toBe(true);
+    leader.dispatch({
+      type: "hypotheticalShow",
+      position: sent,
+    });
+    expect(leader.getState().replay.shared?.hypotheticalPosition).toBe(sent);
+  });
+
+  test("shows only the last of several steps", () => {
+    setupNewUi(true);
+    resetHypotheticalShows();
+    replay.back();
+    replay.back();
+
+    expect(confirmHypotheticalShow()).toBe(false);
+    expect(confirmHypotheticalShow()).toBe(true);
   });
 });
