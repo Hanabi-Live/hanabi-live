@@ -854,6 +854,43 @@ pub(crate) async fn played_games(
     .await?)
 }
 
+/// The games of the players in `users` that `records_of` needs to give the same records as
+/// `played_games`, in the same order: every game that could count in a streak variant, and every
+/// other win that could count. A refresh reads them after each game, because a player can have
+/// many more games than these.
+async fn counted_games(
+    connection: &mut PgConnection,
+    rows: &QueryRows,
+    users: &[i32],
+) -> Result<Vec<PlayedGame>> {
+    let normal_end = crate::archive::end_condition_to_db(EndCondition::Normal);
+    let streak_variant_ids = streaks()
+        .into_keys()
+        .map(|variant| Ok(variant.find()?.0))
+        .collect::<Result<Vec<_>>>()?;
+    Ok(sqlx::query_as!(
+        PlayedGame,
+        "SELECT p.user_id,g.variant_id,g.num_players,g.score,
+           g.end_condition=$2 AS \"ended_normally!\",FALSE AS \"has_option!\",
+           g.datetime_started AS started,g.datetime_finished AS finished
+         FROM game_participants p JOIN games g ON g.id=p.game_id
+         WHERE p.user_id=ANY($1) AND g.num_players>=$3
+         AND NOT (g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card
+           OR g.all_or_nothing OR g.detrimental_characters)
+         AND (g.variant_id=ANY($4) OR (g.end_condition=$2 AND (g.variant_id,g.score) IN
+           (SELECT v.id,v.max_score FROM unnest($5::smallint[],$6::smallint[]) AS v(id,max_score))))
+         ORDER BY p.user_id,g.datetime_finished,g.id",
+        users,
+        normal_end,
+        i16::from(MIN_ACHIEVEMENT_PLAYERS),
+        &streak_variant_ids,
+        &rows.variant_ids,
+        &rows.max_scores,
+    )
+    .fetch_all(connection)
+    .await?)
+}
+
 /// The max score of each variant in the catalog, by ID.
 fn max_scores() -> HashMap<i16, i16> {
     hanabi_engine::variants()
@@ -1189,7 +1226,7 @@ pub(crate) async fn refresh(pool: &PgPool, users: &[i32]) -> Result<Vec<Unlocked
     .into_iter()
     .map(|row| (row.user_id, row.achievement))
     .collect();
-    let games = played_games(&mut transaction, users).await?;
+    let games = counted_games(&mut transaction, &rows, users).await?;
     let records = records_of(&rows, &games)?;
     let unlocked = write(&mut transaction, &rows, Some(users), &records).await?;
     transaction.commit().await?;
@@ -1235,6 +1272,9 @@ pub(crate) async fn assert_both_ways_agree(connection: &mut PgConnection) {
     let all = all_records(connection, &rows).await.unwrap();
     let games = played_games(connection, &users).await.unwrap();
     let each = records_of(&rows, &games).unwrap();
+    // A refresh reads only the games that can change the records.
+    let counted = counted_games(connection, &rows, &users).await.unwrap();
+    let refreshed = records_of(&rows, &counted).unwrap();
     let standings = |records: &Records| {
         users
             .iter()
@@ -1247,6 +1287,7 @@ pub(crate) async fn assert_both_ways_agree(connection: &mut PgConnection) {
             .collect::<Vec<_>>()
     };
     assert_eq!(standings(&all), standings(&each));
+    assert_eq!(standings(&all), standings(&refreshed));
 }
 
 #[cfg(test)]
@@ -1466,6 +1507,45 @@ mod tests {
         let achievement = streak(&achievements_of(&mut connection, 1).await.unwrap());
         assert_eq!(achievement.progress.get(), 4);
         assert!(achievement.date_unlocked.is_none());
+        // A refresh leaves out a game with 2 players, and a loss in a variant without a streak, but
+        // it keeps a win in that variant.
+        let rows = QueryRows::new().unwrap();
+        let (variant, max_score) = rows
+            .variant_ids
+            .iter()
+            .zip(&rows.max_scores)
+            .find(|(variant, _)| **variant != 0)
+            .unwrap();
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "test SQL that sets up database state directly"
+        )]
+        sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+            "INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,
+              speedrun,deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
+              detrimental_characters,seed,score,num_turns,end_condition,datetime_started,
+              datetime_finished)
+            VALUES(11,'test',2,0,false,NULL,NULL,false,false,false,false,false,false,false,'s11',
+              20,10,1,'2026-01-12T00:00:00Z','2026-01-12T01:00:00Z'),
+            (12,'test',3,{variant},false,NULL,NULL,false,false,false,false,false,false,false,
+              's12',{max_score},10,1,'2026-01-13T00:00:00Z','2026-01-13T01:00:00Z'),
+            (13,'test',3,{variant},false,NULL,NULL,false,false,false,false,false,false,false,
+              's13',0,10,2,'2026-01-14T00:00:00Z','2026-01-14T01:00:00Z');
+            INSERT INTO game_participants(game_id,user_id,seat)
+            SELECT id,1,0 FROM generate_series(11,13) id;"
+        )))
+        .execute(pool)
+        .await
+        .unwrap();
+        let counted = counted_games(&mut connection, &rows, &[1]).await.unwrap();
+        assert_eq!(
+            counted
+                .iter()
+                .filter(|game| game.variant_id == *variant)
+                .count(),
+            1
+        );
+        assert!(counted.iter().all(|game| game.num_players >= 3));
         assert_both_ways_agree(&mut connection).await;
         drop(connection);
         db.close().await;
