@@ -115,7 +115,18 @@ export function createJsonFromReplay(tableId: TableId | undefined): void {
   const { replay } = currentState();
   const actions = [...getGameActionsFromState(replay, segment)];
   if (replay.hypothetical !== undefined) {
-    actions.push(...getGameActionsFromLog(replay.hypothetical.states));
+    const hypotheticalActions = getGameActionsFromLog(
+      replay.hypothetical.states,
+    );
+    if (hypotheticalActions === undefined) {
+      sendSelfPmFromServer(
+        "This hypothetical has a move that cannot be copied, such as a pass of the turn without a clue.",
+        tableId,
+        SelfChatMessageType.Error,
+      );
+      return;
+    }
+    actions.push(...hypotheticalActions);
   }
 
   // Anonymize the players
@@ -265,11 +276,12 @@ function getGameActionsFromState(
 /**
  * Reads the moves of a hypothetical from the log. Each move adds one state and one line to the log,
  * so the lines after those of the first state are the moves, and each move starts from the state
- * with its number.
+ * with its number. Returns undefined if a move cannot be read, such as a pass of the turn without a
+ * clue, which a game cannot make.
  */
-function getGameActionsFromLog(
+export function getGameActionsFromLog(
   states: readonly GameState[],
-): readonly ClientAction[] {
+): readonly ClientAction[] | undefined {
   const firstState = states[0];
   const lastState = states.at(-1);
   if (firstState === undefined || lastState === undefined) {
@@ -286,9 +298,10 @@ function getGameActionsFromLog(
         ? undefined
         : getActionFromLogEntry(stateBefore, stateAfter, logEntry);
 
-    if (action !== undefined) {
-      actions.push(action);
+    if (action === undefined) {
+      return undefined;
     }
+    actions.push(action);
   }
 
   return actions;

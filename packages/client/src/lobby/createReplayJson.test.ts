@@ -12,8 +12,12 @@ vi.mock("../chat.ts", () => ({
 }));
 vi.mock("../game/gameSession.ts", () => ({}));
 vi.mock("../store.ts", () => ({}));
-const { getReplayOptions, getCardOrderInSlot, getClueAction } =
-  await import("./createReplayJson.ts");
+const {
+  getReplayOptions,
+  getCardOrderInSlot,
+  getGameActionsFromLog,
+  getClueAction,
+} = await import("./createReplayJson.ts");
 
 test("finds the card of a slot in a full hand and in a short hand", () => {
   const hand = [10, 11, 12, 13] as CardOrder[];
@@ -65,4 +69,22 @@ test("reads a hypothetical clue from the state, not from the log text", () => {
   });
   // A play or a discard adds no clue.
   expect(getClueAction(after, after)).toBeUndefined();
+});
+
+test("a hypothetical that passes the turn cannot be copied", () => {
+  const start = {
+    clues: [],
+    log: [],
+  } as unknown as GameState;
+  const passed = {
+    clues: [],
+    log: [
+      {
+        turn: 1,
+        text: "[Hypo] Alice passes the turn",
+      },
+    ],
+  } as unknown as GameState;
+  expect(getGameActionsFromLog([start])).toStrictEqual([]);
+  expect(getGameActionsFromLog([start, passed])).toBeUndefined();
 });
