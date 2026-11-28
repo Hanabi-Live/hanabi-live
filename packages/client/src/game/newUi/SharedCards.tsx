@@ -1946,7 +1946,10 @@ export function DiscardPile({
           mode" leaves it out. */}
       {showNoDiscard && <NoDiscardOutline reducedMotion={reducedMotion} />}
       {showDoubleDiscard && (
-        <DoubleDiscardOutline reducedMotion={reducedMotion} />
+        <DoubleDiscardOutline
+          hovered={zoneState === "hovered"}
+          reducedMotion={reducedMotion}
+        />
       )}
     </section>
   );
@@ -2035,11 +2038,14 @@ const NO_DISCARD_PULSE_MILLISECONDS = 900;
 
 /**
  * In a "Double Discard" situation, a yellow border warns the next player before they discard. It
- * fades in and out.
+ * fades in and out. It also fades out while the held card is over the discard box, so that only the
+ * ring of the box shows where the card drops.
  */
 function DoubleDiscardOutline({
+  hovered,
   reducedMotion,
 }: {
+  readonly hovered: boolean;
   readonly reducedMotion: boolean;
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
@@ -2050,6 +2056,10 @@ function DoubleDiscardOutline({
       className="tw:pointer-events-none tw:absolute tw:inset-0 tw:rounded-[inherit] tw:outline-2 tw:-outline-offset-2 tw:outline-game-caution/80 tw:outline-solid"
       data-double-discard
       ref={ref}
+      style={{
+        opacity: hovered ? 0 : 1,
+        transition: reducedMotion ? undefined : getOpacityTransition(!hovered),
+      }}
     />
   );
 }
