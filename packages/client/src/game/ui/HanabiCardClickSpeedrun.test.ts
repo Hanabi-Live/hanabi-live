@@ -89,6 +89,7 @@ describe("speedrun clue clicks", () => {
       state: {
         ongoingGame: {
           clueTokens: 1,
+          clues: [],
         },
         replay: {
           segment: undefined,
@@ -113,6 +114,7 @@ describe("speedrun clue clicks", () => {
         state: {
           ongoingGame: {
             clueTokens: 1,
+            clues: [],
             deck: {
               [teammateCard.state.order]: {
                 location: teammateCard.state.location,
@@ -142,6 +144,7 @@ describe("speedrun clue clicks", () => {
         state: {
           ongoingGame: {
             clueTokens: 1,
+            clues: [],
             deck: {
               [teammateCard.state.order]: {
                 location: "discard",

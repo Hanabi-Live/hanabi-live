@@ -14,7 +14,7 @@ export function clickRightCheckAddNote(
   isSpeedrun: boolean,
 ): void {
   // Note hotkeys should only work in ongoing games.
-  if (globals.state.finished) {
+  if (!notes.canEditNote(card)) {
     return;
   }
 
@@ -30,7 +30,11 @@ export function clickRightCheckAddNote(
     }
 
     case "repeatLast": {
-      card.setNote(gameSession.getLastNote());
+      // Repeating no note would erase this one.
+      const lastNote = gameSession.getLastNote();
+      if (lastNote !== "") {
+        card.setNote(lastNote);
+      }
       break;
     }
 

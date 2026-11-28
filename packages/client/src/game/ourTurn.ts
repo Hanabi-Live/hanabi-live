@@ -11,13 +11,16 @@
 import {
   getClueCost,
   getVariantById,
+  isCardTouchedByClue,
   isDiscardAllowed,
+  msgClueToClue,
 } from "@hanabi-live/game";
 import { globals } from "../Globals.ts";
 import * as notifications from "../notifications.ts";
 import { store } from "../store.ts";
 import { toWireAction } from "../wire.ts";
 import { gameUpdated } from "./gameSlice.ts";
+import { isClueAllowed } from "./isClueAllowed.ts";
 import { newUiMoveSent, newUiSentMoveCleared } from "./newUi/newUiSlice.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
@@ -124,12 +127,38 @@ export function sendQueuedMove(state: State): void {
 
 /** Whether the game still allows the move that we queued. */
 function isPremoveAllowed(state: State, premove: ClientAction): boolean {
-  const { clueTokens } = state.ongoingGame;
-  const variant = getVariantById(state.metadata.options.variantId);
+  const { clueTokens, hands, clues } = state.ongoingGame;
+  const { metadata } = state;
+  const variant = getVariantById(metadata.options.variantId);
   switch (premove.type) {
-    // Prevent pre-cluing if there is not a clue available.
+    // Prevent pre-cluing if there is not a clue available, or if the clue now breaks a rule, such
+    // as when the cards that it touched have left the hand.
     case "clue": {
-      return clueTokens >= getClueCost(variant);
+      if (clueTokens < getClueCost(variant)) {
+        return false;
+      }
+      const clue = msgClueToClue(premove.clue, variant);
+      const hand = hands[premove.receiverIndex] ?? [];
+      const numTouched = hand.filter((order) => {
+        const { suitIndex, rank } = state.cardIdentities[order] ?? {};
+        return (
+          suitIndex !== undefined
+          && rank !== undefined
+          && isCardTouchedByClue(variant, clue, suitIndex, rank)
+        );
+      }).length;
+      return isClueAllowed(
+        {
+          clue,
+          numTouched,
+          giverIndex: metadata.ourPlayerIndex,
+          receiverIndex: premove.receiverIndex,
+          lastClueType: clues.at(-1)?.type,
+        },
+        variant,
+        metadata.options,
+        metadata.characterAssignments,
+      );
     }
 
     // Prevent discarding if the team is at the maximum amount of clues.

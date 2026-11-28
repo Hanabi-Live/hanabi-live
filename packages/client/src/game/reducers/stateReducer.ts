@@ -317,8 +317,9 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
         ),
       );
 
-      if (state.playing && !state.finished) {
-        // Recompute efficiency since it could change.
+      if (!state.finished) {
+        // Recompute efficiency since it could change. (A spectator's efficiency counts their own
+        // notes too.)
         state.ongoingGame = castDraft(
           gameReducer(
             snapshot(state.ongoingGame),

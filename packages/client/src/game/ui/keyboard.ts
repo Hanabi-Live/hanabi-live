@@ -30,6 +30,7 @@ import { globals } from "./UiGlobals.ts";
 import * as arrows from "./arrows.ts";
 import { backToLobby } from "./backToLobby.ts";
 import * as clues from "./clues.ts";
+import * as notes from "./notes.ts";
 import * as replay from "./replay.ts";
 import { setGlobalEmpathy } from "./setGlobalEmpathy.ts";
 import * as turn from "./turn.ts";
@@ -91,8 +92,9 @@ function keydown(event: KeyboardEvent) {
       return;
     }
 
-    if (globals.state.replay.hypothetical !== undefined) {
-      // Escape = If in a hypothetical, exit back to the replay.
+    if (controlsHypothetical(globals.state)) {
+      // Escape = If in a hypothetical that we control, exit back to the replay. (A follower who
+      // watches the leader's hypothetical leaves the replay instead.)
       hypothetical.endHypothetical();
       return;
     }
@@ -209,7 +211,9 @@ function keydown(event: KeyboardEvent) {
     && globals.activeHover instanceof HanabiCard
   ) {
     const card: HanabiCard = globals.activeHover;
-    card.setNote("");
+    if (notes.canEditNote(card)) {
+      card.setNote("");
+    }
     return;
   }
 

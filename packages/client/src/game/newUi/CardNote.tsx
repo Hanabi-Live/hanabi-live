@@ -96,7 +96,11 @@ export function rightClickNote(
     }
 
     case "repeatLast": {
-      notes.set(order, getLastNote());
+      // Repeating no note would erase this one.
+      const lastNote = getLastNote();
+      if (lastNote !== "") {
+        notes.set(order, lastNote);
+      }
       return false;
     }
 

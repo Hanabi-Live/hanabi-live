@@ -1,6 +1,7 @@
-import { getDefaultVariant } from "@hanabi-live/game";
+import type { CardOrder } from "@hanabi-live/game";
+import { getDefaultMetadata, getDefaultVariant } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
-import { parseNote } from "./notesReducer.ts";
+import { notesReducer, parseNote } from "./notesReducer.ts";
 
 function noteWithoutText(note: ReturnType<typeof parseNote>) {
   return {
@@ -78,5 +79,36 @@ describe("parseNote", () => {
   test("handles a long unterminated bracket sequence", () => {
     const text = "[".repeat(100_000);
     expect(parseNote(VARIANT, text).chopMoved).toBe(false);
+  });
+});
+
+describe("editNote", () => {
+  test("adds a spectator's first note to the notes of everyone", () => {
+    const metadata = {
+      ...getDefaultMetadata(2),
+      ourUsername: "Spectator",
+    };
+    const state = notesReducer(
+      {
+        ourNotes: [],
+        allNotes: [[]],
+        efficiencyModifier: 0,
+      },
+      {
+        type: "editNote",
+        order: 0 as CardOrder,
+        text: "r1",
+      },
+      metadata,
+      false,
+      false,
+    );
+    expect(state.allNotes[0]).toEqual([
+      {
+        username: "Spectator",
+        text: "r1",
+        spectator: true,
+      },
+    ]);
   });
 });

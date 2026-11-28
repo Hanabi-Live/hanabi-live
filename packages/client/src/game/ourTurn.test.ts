@@ -110,3 +110,25 @@ test("a queued move waits for our queued pause, and is sent when the game is unp
   });
   expect(store.getState().game.current?.premove).toBeUndefined();
 });
+
+test("our turn drops a queued clue that no longer touches a card", () => {
+  // The other player's hand is empty, so a clue to them touches nothing.
+  const state: State = {
+    ...initialState(getDefaultMetadata(2)),
+    premove: {
+      type: "clue",
+      receiverIndex: 1,
+      clue: {
+        type: "rank",
+        rank: 1,
+      },
+    },
+  };
+  store.dispatch(gameStarted(state));
+
+  onOurTurn(state);
+  vi.runAllTimers();
+
+  expect(store.getState().game.current?.premove).toBeUndefined();
+  expect(send).not.toHaveBeenCalled();
+});

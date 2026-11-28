@@ -217,14 +217,18 @@ export function show(card: HanabiCard): void {
   tooltips.open(tooltip);
 }
 
-export function openEditTooltip(card: HanabiCard, isDesktop = true): void {
-  // Do not edit any notes in dedicated replays.
-  if (globals.state.finished) {
-    return;
-  }
+/** Whether we can write a note on the card. */
+export function canEditNote(card: HanabiCard): boolean {
+  // Do not edit any notes in dedicated replays. Disable making notes on the stack bases outside of
+  // special variants.
+  return (
+    !globals.state.finished
+    && (!card.isStackBase || globals.variant.throwItInAHole)
+  );
+}
 
-  // Disable making notes on the stack bases outside of special variants.
-  if (card.isStackBase && !globals.variant.throwItInAHole) {
+export function openEditTooltip(card: HanabiCard, isDesktop = true): void {
+  if (!canEditNote(card)) {
     return;
   }
 

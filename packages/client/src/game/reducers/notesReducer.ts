@@ -48,14 +48,24 @@ function notesReducerFunction(
       const newNote = parseNote(variant, action.text);
       notes.ourNotes[action.order] = castDraft(newNote);
 
+      // A spectator sees the notes of everyone, which include their own. The server does not send
+      // our own note back to us, so replace it here, or add it if we had none.
       if (!playing) {
-        const spectatorNotes = notes.allNotes[action.order];
-        if (spectatorNotes !== undefined) {
-          for (const spectatorNote of spectatorNotes) {
-            if (spectatorNote.username === metadata.ourUsername) {
-              spectatorNote.text = action.text;
-            }
-          }
+        const cardNotes = notes.allNotes[action.order];
+        const existing = cardNotes?.find(
+          (note) => note.username === metadata.ourUsername,
+        );
+        const note = {
+          username: metadata.ourUsername,
+          text: action.text,
+          spectator: true,
+        };
+        if (existing !== undefined) {
+          existing.text = action.text;
+        } else if (cardNotes === undefined) {
+          notes.allNotes[action.order] = [note];
+        } else {
+          cardNotes.push(note);
         }
       }
 

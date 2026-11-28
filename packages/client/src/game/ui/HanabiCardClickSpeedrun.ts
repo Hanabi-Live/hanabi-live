@@ -1,6 +1,6 @@
 // Speedrun click functions for the HanabiCard object.
 
-import type { ClueRank, Color, GameState } from "@hanabi-live/game";
+import type { ClueRank, ClueType, Color, GameState } from "@hanabi-live/game";
 import {
   START_CARD_RANK,
   getClueCost,
@@ -8,6 +8,7 @@ import {
   isCardInPlayerHand,
 } from "@hanabi-live/game";
 import * as sounds from "../../sounds.ts";
+import { isClueTypeAllowed } from "../isClueAllowed.ts";
 import {
   getColorForSpeedrunClue,
   getRankForSpeedrunClue,
@@ -86,6 +87,10 @@ function clickLeft(card: HanabiCard, event: MouseEvent) {
     rejectClueTokenAction();
     return;
   }
+  if (!isClueTypeAvailable("color")) {
+    sounds.play(SoundType.Error);
+    return;
+  }
 
   const clueColor = getColorForSpeedrunClue(
     globals.variant,
@@ -160,6 +165,10 @@ function clickRight(card: HanabiCard, event: MouseEvent) {
       rejectClueTokenAction();
       return;
     }
+    if (!isClueTypeAvailable("rank")) {
+      sounds.play(SoundType.Error);
+      return;
+    }
 
     const clueRank = getRankForSpeedrunClue(
       globals.variant,
@@ -197,6 +206,15 @@ function isClueTokenAvailable(): boolean {
 }
 
 /** Buzz and flash the clue count when the clue tokens do not allow an action. */
+/** In "Alternating Clues" variants, a clue cannot have the same type as the last clue. */
+function isClueTypeAvailable(clueType: ClueType): boolean {
+  return isClueTypeAllowed(
+    clueType,
+    getActionState().clues.at(-1)?.type,
+    globals.variant,
+  );
+}
+
 function rejectClueTokenAction() {
   sounds.play(SoundType.Error);
   globals.elements.cluesNumberLabelPulse!.play();
