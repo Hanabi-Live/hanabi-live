@@ -136,20 +136,20 @@ pub fn validate_username(input: &str) -> Result<&str, String> {
             "Usernames cannot contain more than {MAX_CONSECUTIVE_MARKS} consecutive diacritics."
         ));
     }
-    if matches!(
-        normalize_string(name).as_str(),
-        "hanab live"
-            | "hanab"
-            | "hanabi"
-            | "live"
-            | "hlive"
-            | "hanablive"
-            | "hanabilive"
-            | "nabilive"
-    ) {
-        return Err("That username is reserved. Please choose a different one.".into());
+    if is_reserved_username(&normalize_string(name)) {
+        return Err(RESERVED_USERNAME.into());
     }
     Ok(name)
+}
+
+const RESERVED_USERNAME: &str = "That username is reserved. Please choose a different one.";
+
+/// Whether a normalized username names the site.
+fn is_reserved_username(normalized: &str) -> bool {
+    matches!(
+        normalized,
+        "hanab" | "hanabi" | "live" | "hlive" | "hanablive" | "hanabilive" | "nabilive"
+    )
 }
 
 /// Matches characters that draw nothing or change how nearby text draws: control, format, and
@@ -164,6 +164,14 @@ pub fn validate_new_username(input: &str) -> Result<&str, String> {
     let name = validate_username(input)?;
     if has_invisible_characters(name) {
         return Err("Usernames cannot contain invisible or blank characters.".into());
+    }
+    // A period, hyphen, or underscore between the words still names the site, such as "Hanab.Live".
+    let without_punctuation: String = normalize_string(name)
+        .chars()
+        .filter(|ch| !ch.is_ascii_punctuation())
+        .collect();
+    if is_reserved_username(&without_punctuation) {
+        return Err(RESERVED_USERNAME.into());
     }
     Ok(name)
 }
@@ -250,5 +258,15 @@ mod tests {
         assert_eq!(validate_new_username(" Alice_1.-é "), Ok("Alice_1.-é"));
         // Older accounts with such names can still sign in.
         assert!(validate_username("\u{202E}Alice").is_ok());
+    }
+
+    #[test]
+    fn new_usernames_cannot_name_the_site_with_punctuation() {
+        for name in ["Hanab.Live", "hanab-live", "Hanab_Live", "HanabLive"] {
+            assert!(validate_new_username(name).is_err(), "{name:?}");
+        }
+        assert_eq!(validate_new_username("Hanab.Fan"), Ok("Hanab.Fan"));
+        // Older accounts with such names can still sign in.
+        assert!(validate_username("Hanab.Live").is_ok());
     }
 }
