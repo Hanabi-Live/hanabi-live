@@ -25,28 +25,40 @@ export function hide(): void {
 }
 
 /**
- * Whether the other scores came from our past games with a new entry in the browser history, so
- * that leaving them goes back to that entry.
+ * The state of the browser history entry that `showOtherScoresFromHistory` adds, so that leaving
+ * the other scores goes back to the past games before it. Other entries that show the other scores,
+ * such as the one that a replay opened from them leaves behind, do not have it.
  */
+const PUSHED_OTHER_SCORES_STATE = "pushedOtherScores";
+
+/** Whether this page added an entry with `PUSHED_OTHER_SCORES_STATE`, since a reload. */
 let otherScoresPushed = false;
 
 /** Shows the other games on the seed of one of our games. */
 export function showOtherScoresFromHistory(seed: string): void {
   showOtherScores(seed);
+  const { href } = globalThis.location;
   setBrowserAddressBarPath(PATH.LOBBY, getOtherScoresHash(seed), "push");
+  if (globalThis.location.href === href) {
+    return;
+  }
+  globalThis.history.replaceState(PUSHED_OTHER_SCORES_STATE, "");
   otherScoresPushed = true;
 }
 
 export function showOtherScores(seed: string): void {
-  otherScoresPushed = false;
   store.dispatch(otherScoresShown(seed));
   store.dispatch(screenChanged(Screen.HistoryOtherScores));
 }
 
 export function hideOtherScores(): void {
   store.dispatch(screenChanged(Screen.History));
-  // A new entry would make the browser's Back button open the other scores again.
-  if (otherScoresPushed) {
+  // A new entry would make the browser's Back button open the other scores again. (After a reload,
+  // the entry before belongs to the old page, and going back to it would load the page again.)
+  if (
+    otherScoresPushed
+    && globalThis.history.state === PUSHED_OTHER_SCORES_STATE
+  ) {
     otherScoresPushed = false;
     globalThis.history.back();
   } else {
