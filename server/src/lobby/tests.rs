@@ -666,6 +666,17 @@ async fn lobby_directed_linked_seeds_postgres() {
             .unwrap()
             .ends_with(&ga.to_string())
     );
+    let unused = run(&db.pool, &who, &[], "tagSearch", json!({"tag":"unused"})).await;
+    assert_eq!(
+        self_data(&unused, "chat")["text"],
+        "No games are tagged \"unused\"."
+    );
+    for blank in ["", "   "] {
+        assert_eq!(
+            refusal(&db.pool, &who, &[], "tagSearch", json!({"tag": blank})).await,
+            "Tags cannot be blank."
+        );
+    }
     assert_eq!(
         sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM users")
             .fetch_one(&db.pool)

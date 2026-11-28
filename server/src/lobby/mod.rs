@@ -223,15 +223,17 @@ pub async fn dispatch(
             )
             .fetch_all(pool)
             .await?;
-            let list = ids
-                .iter()
-                .map(i32::to_string)
-                .collect::<Vec<_>>()
-                .join(", ");
-            vec![notice(
-                &caller.name,
-                &format!("Games matching \"{tag}\": {list}"),
-            )]
+            let message = if ids.is_empty() {
+                format!("No games are tagged \"{tag}\".")
+            } else {
+                let list = ids
+                    .iter()
+                    .map(i32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("Games matching \"{tag}\": {list}")
+            };
+            vec![notice(&caller.name, &message)]
         }
     };
     Ok(Some(effects))
