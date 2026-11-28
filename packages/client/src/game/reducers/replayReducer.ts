@@ -184,8 +184,19 @@ function replayReducerFunction(
         `A "${action.type}" action was dispatched, but we are not in a shared replay.`,
       );
 
+      const changed = state.shared.leader !== action.username;
       state.shared.leader = action.username;
       state.shared.amLeader = action.username === metadata.ourUsername;
+
+      // A new leader shows the newest move of the hypothetical, where they can make moves. They
+      // follow the hypothetical's timeline again, so that they show what the others see.
+      if (changed && state.shared.hypothetical !== undefined) {
+        state.shared.hypotheticalPosition = undefined;
+        if (state.shared.amLeader) {
+          state.shared.useSharedSegments = true;
+          state.shared.ownHypotheticalPosition = undefined;
+        }
+      }
       break;
     }
 

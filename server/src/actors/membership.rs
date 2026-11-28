@@ -362,7 +362,7 @@ impl TableActor {
         {
             next.owner = a.session.user_ref();
             if let Phase::Replay { replay, .. } = &mut next.phase {
-                replay.leader = next.owner.user_id;
+                replay.set_leader(next.owner.user_id);
             }
             successor = Some(next.owner.clone());
         }

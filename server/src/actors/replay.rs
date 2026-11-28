@@ -247,7 +247,7 @@ impl TableActor {
             players.swap(0, seat);
         }
         if let Phase::Replay { replay, .. } = &mut next.phase {
-            replay.leader = target.0;
+            replay.set_leader(target.0);
         }
         let notice = if target.0 == session.user {
             format!("{} has taken table ownership", session.name)

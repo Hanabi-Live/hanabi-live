@@ -162,6 +162,16 @@ pub struct ReplayState {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub restart_declined: Vec<UserId>,
 }
+impl ReplayState {
+    /// Gives the replay a new leader, who shows the newest move of the hypothetical, where they can
+    /// make moves.
+    pub fn set_leader(&mut self, leader: UserId) {
+        if self.leader != leader {
+            self.leader = leader;
+            self.hypothetical_position = None;
+        }
+    }
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "phase", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Phase {

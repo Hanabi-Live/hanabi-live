@@ -347,3 +347,39 @@ describe("the leader's steps through a shared hypothetical in the New UI", () =>
     expect(shownMove(store)).toBe(1);
   });
 });
+
+describe("a new leader of a shared hypothetical", () => {
+  test("shows its newest move, where they can make moves", () => {
+    const store = setupNewUi();
+    // The follower looks at an earlier move on their own.
+    replay.back();
+    expect(store.getState().replay.shared?.ownHypotheticalPosition).toBe(3);
+
+    store.dispatch({
+      type: "replayLeader",
+      username: store.getState().metadata.ourUsername,
+    });
+
+    const state = store.getState();
+    expect(state.replay.shared?.useSharedSegments).toBe(true);
+    expect(state.replay.shared?.ownHypotheticalPosition).toBeUndefined();
+    expect(state.replay.shared?.hypotheticalPosition).toBeUndefined();
+    expect(movesInHypothetical(state)).toBe(true);
+  });
+
+  test("shows the newest move to the followers", () => {
+    const store = setupNewUi(true);
+    // The old leader shows an earlier move.
+    replay.back();
+
+    store.dispatch({
+      type: "replayLeader",
+      username: "leader",
+    });
+
+    expect(
+      store.getState().replay.shared?.hypotheticalPosition,
+    ).toBeUndefined();
+    expect(shownMove(store)).toBe(3);
+  });
+});

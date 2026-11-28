@@ -1291,6 +1291,51 @@ async fn shared_review_hypothetical_actions_refresh_idle() -> Result<()> {
 }
 
 #[tokio::test]
+async fn a_new_leader_shows_the_newest_move_of_the_hypothetical() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        let id = h.replay(0).await?;
+        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        h.receive_game(1).await?;
+        let control = |control: Value| {
+            json!({"tableId":id,"action":{"type":"hypothetical","control":control}})
+        };
+        let event = json!({"type":"turn","turn":1,"currentPlayerIndex":1});
+        for request in [
+            json!({"type":"start"}),
+            json!({"type":"events","events":[event]}),
+            json!({"type":"show","position":0}),
+        ] {
+            h.send(0, "replayAction", control(request)).await?;
+        }
+        let position = |snapshot: &TableSnapshot| match &snapshot.phase {
+            Phase::Replay { replay, .. } => replay.hypothetical_position,
+            _ => None,
+        };
+        ensure!(
+            position(&h.snapshot(id).await?.0).is_some(),
+            "The leader did not show an earlier move"
+        );
+        h.send(
+            0,
+            "tableSetOwner",
+            json!({"tableId":id,"userId":h.users[1].user}),
+        )
+        .await?;
+        ensure!(
+            position(&h.snapshot(id).await?.0).is_none(),
+            "The new leader shows a move where they cannot make moves"
+        );
+        Ok(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn hypothetical_controls_after_the_end_do_not_reach_spectators() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());

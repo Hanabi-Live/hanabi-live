@@ -316,7 +316,7 @@ impl TableActor {
             .chain(joining)
             .map(|session| session.user_ref())
             .next()?;
-        replay.leader = successor.user_id;
+        replay.set_leader(successor.user_id);
         next.owner = successor.clone();
         Some(successor)
     }
