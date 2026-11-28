@@ -2,21 +2,15 @@ import type { TableId } from "@hanabi-live/data";
 import { SITE_URL } from "@hanabi-live/data";
 import type {
   CardOrder,
-  ColorIndex,
   GameState,
   LogEntry,
   Options,
   PlayerIndex,
-  Variant,
 } from "@hanabi-live/game";
-import {
-  DEFAULT_PLAYER_NAMES,
-  EVEN_RANK_CLUE,
-  ODD_RANK_CLUE,
-} from "@hanabi-live/game";
-import { assertDefined, includes, parseIntSafe } from "complete-common";
+import { DEFAULT_PLAYER_NAMES } from "@hanabi-live/game";
+import { assertDefined, parseIntSafe } from "complete-common";
 import { SelfChatMessageType, sendSelfPmFromServer } from "../chat.ts";
-import { currentState, currentVariant } from "../game/gameSession.ts";
+import { currentState } from "../game/gameSession.ts";
 import type {
   ClientAction,
   ClientActionClue,
@@ -30,8 +24,6 @@ const PLAY_REGEX =
   /^(?:\[Hypo\] )?(?<playerName>.*)(?: fails to play | plays ).* from slot #(?<slot>\d).*$/u;
 const DISCARD_REGEX =
   /^(?:\[Hypo\] )?(?<playerName>.*) discards .* slot #(?<slot>\d).*$/u;
-const CLUE_REGEX =
-  /^.+ tells (?<playerName>.*) about \w+ (?<clueWord>[A-Za-z]+|\d)s?$/u;
 
 /**
  * The options that change how a game plays, which a copied game keeps. For example, "One Extra
@@ -288,10 +280,11 @@ function getGameActionsFromLog(
   const moves = lastState.log.slice(firstState.log.length);
   for (const [i, logEntry] of moves.entries()) {
     const stateBefore = states[i];
+    const stateAfter = states[i + 1];
     const action =
-      stateBefore === undefined
+      stateBefore === undefined || stateAfter === undefined
         ? undefined
-        : getActionFromLogEntry(stateBefore, logEntry);
+        : getActionFromLogEntry(stateBefore, stateAfter, logEntry);
 
     if (action !== undefined) {
       actions.push(action);
@@ -303,6 +296,7 @@ function getGameActionsFromLog(
 
 function getActionFromLogEntry(
   stateBefore: GameState,
+  stateAfter: GameState,
   logEntry: LogEntry,
 ): ClientAction | undefined {
   const foundPlay = PLAY_REGEX.exec(logEntry.text);
@@ -337,15 +331,7 @@ function getActionFromLogEntry(
     }
   }
 
-  const foundClue = CLUE_REGEX.exec(logEntry.text);
-  if (foundClue?.groups !== undefined) {
-    const { playerName, clueWord } = foundClue.groups;
-    if (playerName !== undefined && clueWord !== undefined) {
-      return getActionFromHypoClue(playerName, clueWord);
-    }
-  }
-
-  return undefined;
+  return getClueAction(stateBefore, stateAfter);
 }
 
 function getActionFromHypoPlayOrDiscard(
@@ -376,58 +362,51 @@ function getActionFromHypoPlayOrDiscard(
   };
 }
 
-function getActionFromHypoClue(
-  playerName: string,
-  clueWord: string,
-): ClientActionClue {
-  const playerIndex = getPlayerIndexFromPlayerName(playerName);
-  assertDefined(
-    playerIndex,
-    `Failed to find the player index corresponding to: ${playerName}`,
-  );
-
-  let clueNumber = parseIntSafe(clueWord);
-
-  // "Odds and Evens" give "Odd" or "Even" as rank clues.
-  if (clueWord === "Odd") {
-    clueNumber = ODD_RANK_CLUE;
-  } else if (clueWord === "Even") {
-    clueNumber = EVEN_RANK_CLUE;
+/**
+ * Finds the clue that a move of a hypothetical gives, from the clue that it adds to the state. The
+ * log text cannot give it: a clue that touches several cards says "Odds", and a clue in "Duck" or
+ * "Cow & Pig" does not say its value.
+ */
+export function getClueAction(
+  stateBefore: GameState,
+  stateAfter: GameState,
+): ClientActionClue | undefined {
+  if (stateAfter.clues.length <= stateBefore.clues.length) {
+    return undefined;
   }
 
-  if (clueNumber === undefined) {
-    // It is a color clue.
-    const colorIndex = getColorIndexFromColorName(clueWord, currentVariant());
-    assertDefined(
-      colorIndex,
-      `The clue color name of ${clueWord} is not valid for this variant.`,
-    );
-
-    return {
-      type: "clue",
-      receiverIndex: playerIndex,
-      clue: {
-        type: "color",
-        color: colorIndex,
-      },
-    };
+  const clue = stateAfter.clues.at(-1);
+  if (clue === undefined) {
+    return undefined;
   }
 
-  if (!includes(currentVariant().clueRanks, clueNumber)) {
-    throw new Error(
-      `The clue rank of ${clueNumber} is not valid for this variant.`,
-    );
-  }
+  switch (clue.type) {
+    case undefined: {
+      throw new Error("Cannot export a replay with concealed clue identities.");
+    }
 
-  // It is a rank clue.
-  return {
-    type: "clue",
-    receiverIndex: playerIndex,
-    clue: {
-      type: "rank",
-      rank: clueNumber,
-    },
-  };
+    case "color": {
+      return {
+        type: "clue",
+        receiverIndex: clue.target,
+        clue: {
+          type: "color",
+          color: clue.color,
+        },
+      };
+    }
+
+    case "rank": {
+      return {
+        type: "clue",
+        receiverIndex: clue.target,
+        clue: {
+          type: "rank",
+          rank: clue.rank,
+        },
+      };
+    }
+  }
 }
 
 function getPlayerIndexFromPlayerName(
@@ -435,15 +414,4 @@ function getPlayerIndexFromPlayerName(
 ): PlayerIndex | undefined {
   const playerIndex = currentState().metadata.playerNames.indexOf(playerName);
   return playerIndex === -1 ? undefined : (playerIndex as PlayerIndex);
-}
-
-function getColorIndexFromColorName(
-  colorName: string,
-  variant: Variant,
-): ColorIndex | undefined {
-  const colorIndex = variant.clueColors.findIndex((clueColor) =>
-    colorName.startsWith(clueColor.name),
-  );
-
-  return colorIndex === -1 ? undefined : (colorIndex as ColorIndex);
 }

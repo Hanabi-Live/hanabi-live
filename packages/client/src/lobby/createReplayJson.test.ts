@@ -1,5 +1,10 @@
-import type { CardOrder } from "@hanabi-live/game";
-import { defaultOptions } from "@hanabi-live/game";
+import type {
+  CardOrder,
+  GameState,
+  PlayerIndex,
+  StateClue,
+} from "@hanabi-live/game";
+import { defaultOptions, ODD_RANK_CLUE } from "@hanabi-live/game";
 import { expect, test, vi } from "vitest";
 
 vi.mock("../chat.ts", () => ({
@@ -7,7 +12,7 @@ vi.mock("../chat.ts", () => ({
 }));
 vi.mock("../game/gameSession.ts", () => ({}));
 vi.mock("../store.ts", () => ({}));
-const { getReplayOptions, getCardOrderInSlot } =
+const { getReplayOptions, getCardOrderInSlot, getClueAction } =
   await import("./createReplayJson.ts");
 
 test("finds the card of a slot in a full hand and in a short hand", () => {
@@ -35,4 +40,29 @@ test("a copied game keeps the options that change how it plays", () => {
     oneLessCard: false,
     allOrNothing: true,
   });
+});
+
+test("reads a hypothetical clue from the state, not from the log text", () => {
+  const before = { clues: [] } as unknown as GameState;
+  // The log says "Odds" for an odd clue that touches 2 cards, and Duck does not say the clue.
+  const oddClue = {
+    type: "rank",
+    rank: ODD_RANK_CLUE,
+    giver: 0 as PlayerIndex,
+    target: 1 as PlayerIndex,
+    segment: 3,
+    list: [10, 11] as CardOrder[],
+    negativeList: [],
+  } as StateClue;
+  const after = { clues: [oddClue] } as unknown as GameState;
+  expect(getClueAction(before, after)).toStrictEqual({
+    type: "clue",
+    receiverIndex: 1,
+    clue: {
+      type: "rank",
+      rank: ODD_RANK_CLUE,
+    },
+  });
+  // A play or a discard adds no clue.
+  expect(getClueAction(after, after)).toBeUndefined();
 });
