@@ -81,7 +81,7 @@ export function SettingsPage(): React.JSX.Element {
             Show turn timers in untimed games
           </CheckboxRow>
           <CheckboxRow icon="fa-wind" setting="reducedMotion">
-            Reduced motion (less animations)
+            Reduced motion (fewer animations)
           </CheckboxRow>
         </ul>
       </div>
