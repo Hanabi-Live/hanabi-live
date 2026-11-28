@@ -676,7 +676,7 @@ async fn missing(
     q: &Query,
 ) -> Result<Response> {
     if users.len() < hanabi_protocol::MIN_PLAYERS {
-        return Err(HttpError::not_found(format!(
+        return Err(HttpError::bad(format!(
             "You must specify at least {} players.",
             hanabi_protocol::MIN_PLAYERS
         )));

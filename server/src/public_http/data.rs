@@ -147,15 +147,13 @@ pub(super) async fn players(
     } {
         let Some(name) = params.get(&format!("player{i}")).filter(|n| !n.is_empty()) else {
             if i == 1 {
-                return Err(HttpError::not_found("You must specify a player."));
+                return Err(HttpError::bad("You must specify a player."));
             }
             break;
         };
         let normalized = crate::accounts::normalize_string(name);
         if !seen.insert(normalized.clone()) {
-            return Err(HttpError::not_found(
-                "You can not specify the same player twice.",
-            ));
+            return Err(HttpError::bad("You can not specify the same player twice."));
         }
         let user = sqlx::query!(
             "SELECT id, username FROM users WHERE normalized_username = $1",

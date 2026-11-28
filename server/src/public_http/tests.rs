@@ -690,9 +690,9 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     .await;
     assert!(missing_variants(&body).contains(&json!("No Variant")));
     for (path, status, text) in [
-        ("/profile", 404, "specify a player"),
+        ("/profile", 400, "specify a player"),
         ("/history/Missing/Alice/alice", 404, "No player is named"),
-        ("/api/v1/history/Alice/alice", 404, "same player twice"),
+        ("/api/v1/history/Alice/alice", 400, "same player twice"),
         (
             "/api/v1/history/Alice?filter[score]=no",
             400,
@@ -765,7 +765,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         ("/export", 404, "specify a database"),
         ("/export/no", 400, "not a valid database"),
         ("/export/99999", 404, "does not exist"),
-        ("/shared-missing-scores/2/Alice", 404, "specify at least"),
+        ("/shared-missing-scores/2/Alice", 400, "specify at least"),
         (
             "/shared-missing-scores/2/Alice/Bob?excludePlayers=Alice,Bob",
             400,
