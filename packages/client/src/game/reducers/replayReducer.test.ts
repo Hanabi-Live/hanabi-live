@@ -375,6 +375,36 @@ describe("replayReducer", () => {
       expect(state.hypothetical).toBe(state.shared?.hypothetical);
     });
 
+    test("a follower leaves their own hypothetical when they follow the leader again", () => {
+      let state: ReplayState = {
+        ...testState.replay,
+        shared: {
+          segment: 1,
+          useSharedSegments: false,
+          leader: "leader",
+          amLeader: false,
+          replayStartedAt: "2026-01-01T00:00:00.000Z",
+          spoilerFree: false,
+          canPlayAgain: false,
+          restartDeclined: [],
+          hypothetical: undefined,
+        },
+      };
+      state = replayReducer(state, hypoStart(), metadata);
+      expect(state.hypothetical).toBe(state.ownHypothetical);
+
+      state = replayReducer(
+        state,
+        {
+          type: "replayUseSharedSegments",
+          useSharedSegments: true,
+        },
+        metadata,
+      );
+      expect(state.ownHypothetical).toBeUndefined();
+      expect(state.hypothetical).toBeUndefined();
+    });
+
     test("can end hypothetical after giving a clue", () => {
       let state = replayReducer(testState.replay, hypoStart(), metadata);
 

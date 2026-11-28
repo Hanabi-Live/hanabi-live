@@ -116,6 +116,12 @@ function replayReducerFunction(
         state.shared.segment = segment;
       }
 
+      // A follower who follows the leader again leaves their own hypothetical, so that they see
+      // what the leader shows. Only the leader's hypothetical involves the server.
+      if (!state.shared.amLeader && state.shared.useSharedSegments) {
+        state.ownHypothetical = undefined;
+      }
+
       break;
     }
 
