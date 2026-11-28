@@ -143,9 +143,12 @@ export function init(): void {
 /** Sets the text of a chat input, if it is on the page. */
 export function setChatInputText(id: string, text: string): void {
   const element = document.querySelector<HTMLInputElement>(`#${id}`);
-  if (element !== null) {
-    element.value = text;
+  if (element === null) {
+    return;
   }
+
+  element.value = text;
+  tabResetAutoCompleteList();
 }
 
 /** Handles a change to a chat input's text. */
@@ -162,6 +165,16 @@ export function onChatKeyDown(
   room: ChatRoom,
   event: KeyboardEvent,
 ): void {
+  // Sending and the history change the text without an "input" event, so they start a new
+  // completion.
+  if (
+    event.key === "Enter"
+    || event.key === "ArrowUp"
+    || event.key === "ArrowDown"
+  ) {
+    tabResetAutoCompleteList();
+  }
+
   // Enter also ends the composition of an input method, which must not send the message.
   if (event.key === "Enter" && !event.isComposing) {
     // Sending can open a modal, which focuses its button. Without this, the key press that follows
