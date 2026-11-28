@@ -2,6 +2,7 @@ import type { CardState, SuitRankTuple } from "@hanabi-live/game";
 import {
   CardStatus,
   MAX_STRIKES,
+  isCardPotentiallyNextOnPlayStack,
   isCardPotentiallyPlayable,
 } from "@hanabi-live/game";
 import { askForConfirmation } from "../modals.ts";
@@ -80,7 +81,8 @@ export function confirmPlay(
 }
 
 /**
- * Discards a card, first asking the user for confirmation if the card is known to be critical.
+ * Discards a card, first asking the user for confirmation if the card is known to be critical or if
+ * the hand has a card that is known to be playable.
  *
  * @param cardState The state of the card being discarded.
  * @param discard Called if the discard should proceed.
@@ -95,28 +97,83 @@ export function confirmDiscard(
   const { cardStatus } = state.ongoingGame;
 
   const shouldWarn =
-    state.replay.hypothetical === undefined
-    && !state.metadata.options.speedrun
-    && cardState.possibleCards.length > 0
-    && cardState.possibleCards.every(
-      ([suitIndex, rank]) =>
-        cardStatus[suitIndex][rank] === CardStatus.Critical,
-    );
+    state.replay.hypothetical === undefined && !state.metadata.options.speedrun;
   if (!shouldWarn) {
     discard();
     return;
   }
 
-  askForConfirmation(
-    {
-      title: "This card is critical.",
-      description:
-        "The clues on it and the cards that you can see show that it is the last copy of a card that the team still needs.",
-      confirmText: "Discard anyway",
-    },
-    discard,
-    cancel,
-  );
+  const isKnownCritical =
+    cardState.possibleCards.length > 0
+    && cardState.possibleCards.every(
+      ([suitIndex, rank]) =>
+        cardStatus[suitIndex][rank] === CardStatus.Critical,
+    );
+  if (isKnownCritical) {
+    askForConfirmation(
+      {
+        title: "This card is critical.",
+        description:
+          "The clues on it and the cards that you can see show that it is the last copy of a card that the team still needs.",
+        confirmText: "Discard anyway",
+      },
+      discard,
+      cancel,
+    );
+    return;
+  }
+
+  if (handHasKnownPlayableCard(cardState)) {
+    askForConfirmation(
+      {
+        title: "You have a playable card.",
+        description:
+          "The clues and the cards that you can see show that a card in your hand can be played now.",
+        confirmText: "Discard anyway",
+      },
+      discard,
+      cancel,
+    );
+    return;
+  }
+
+  discard();
+}
+
+/**
+ * Whether the hand that holds the card has another card whose every possible identity can be played
+ * now. The play stacks are hidden in "Throw It in a Hole" variants, so no card is known to be
+ * playable there.
+ */
+function handHasKnownPlayableCard(cardState: CardState): boolean {
+  const { ongoingGame } = currentState();
+  const { location } = cardState;
+  if (typeof location !== "number" || currentVariant().throwItInAHole) {
+    return false;
+  }
+
+  const hand = ongoingGame.hands[location] ?? [];
+  return hand.some((order) => {
+    const card = ongoingGame.deck[order];
+    return (
+      order !== cardState.order
+      && card !== undefined
+      && card.possibleCards.length > 0
+      && card.possibleCards.every((possibleCard) =>
+        isCardPotentiallyNextOnPlayStack(
+          {
+            ...card,
+            possibleCards: [possibleCard],
+          },
+          ongoingGame.deck,
+          ongoingGame.playStacks,
+          ongoingGame.playStackDirections,
+          ongoingGame.playStackStarts,
+          currentVariant(),
+        ),
+      )
+    );
+  });
 }
 
 function isPlayable(

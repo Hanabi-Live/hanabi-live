@@ -109,7 +109,10 @@ describe("confirmPlay with an identity note", () => {
   );
 });
 
-function discard(possibleCards: readonly SuitRankTuple[]) {
+function discard(
+  possibleCards: readonly SuitRankTuple[],
+  otherCardPossibleCards: readonly SuitRankTuple[] = allCards,
+) {
   // Only red 5 is critical.
   const cardStatus = Array.from({ length: NUM_SUITS }, (_, suitIndex) =>
     Object.fromEntries(
@@ -133,6 +136,25 @@ function discard(possibleCards: readonly SuitRankTuple[]) {
       },
       ongoingGame: {
         cardStatus,
+        hands: [[0, 1]],
+        deck: [
+          {
+            order: 0,
+            location: 0,
+            possibleCards,
+          },
+          {
+            order: 1,
+            location: 0,
+            possibleCards: otherCardPossibleCards,
+          },
+        ],
+        playStacks: Array.from({ length: NUM_SUITS }, () => []),
+        playStackDirections: Array.from(
+          { length: NUM_SUITS },
+          () => StackDirection.Up,
+        ),
+        playStackStarts: Array.from({ length: NUM_SUITS }, () => undefined),
       },
     },
   });
@@ -140,6 +162,7 @@ function discard(possibleCards: readonly SuitRankTuple[]) {
   confirmDiscard(
     {
       order: 0,
+      location: 0,
       possibleCards,
     } as unknown as Parameters<typeof confirmDiscard>[0],
     send,
@@ -150,6 +173,7 @@ function discard(possibleCards: readonly SuitRankTuple[]) {
 describe("confirmDiscard", () => {
   beforeEach(() => {
     askForConfirmation.mockClear();
+    globals.variant = getVariant("No Variant");
   });
 
   test("warns when the card is known to be critical", () => {
@@ -167,6 +191,33 @@ describe("confirmDiscard", () => {
 
   test("discards without a warning when the card may not be critical", () => {
     const send = discard([tuple(RED, 5), tuple(BLUE, 5)]);
+
+    expect(askForConfirmation).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalled();
+  });
+
+  test("warns when the hand has a known playable card", () => {
+    const send = discard([tuple(BLUE, 3)], [tuple(RED, 1), tuple(BLUE, 1)]);
+
+    expect(askForConfirmation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "You have a playable card.",
+      }),
+      send,
+      undefined,
+    );
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  test("discards a known playable card without a warning", () => {
+    const send = discard([tuple(RED, 1)], [tuple(RED, 1), tuple(RED, 2)]);
+
+    expect(askForConfirmation).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalled();
+  });
+
+  test("discards without a warning when no card is known to be playable", () => {
+    const send = discard([tuple(BLUE, 3)], [tuple(RED, 1), tuple(RED, 2)]);
 
     expect(askForConfirmation).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalled();

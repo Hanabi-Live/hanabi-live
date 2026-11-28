@@ -11,6 +11,8 @@ of the repository.
 
 - The link that `/copy` makes now keeps the options of the game that change how
   it plays, such as "One Extra Card".
+- If you try to discard a card while you know that another card in your hand is
+  playable, the game now asks you to confirm.
 
 ## November 27th, 2026
 
