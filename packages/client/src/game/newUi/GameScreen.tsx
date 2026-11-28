@@ -616,17 +616,17 @@ export function GameScreen(): React.JSX.Element {
       : metadata.playerNames[state.pause.pausingPlayerIndex];
   // A hypothetical goes on while the game is paused.
   const paused = hypo === undefined && pausedBy !== undefined;
+  // Whether a move can go to the server now.
+  const canSendMove = !paused && sendingMove === undefined && !reconnecting;
   // A queued move must be canceled before another card moves. In the in-game replay, the player can
   // still play or discard a card from their hand, as on the classic screen. The move ends the
   // replay.
   const canMoveCards =
     hypo === undefined
       ? state.playing
-        && !paused
+        && canSendMove
         && !speedrunClicks
         && state.premove === undefined
-        && sendingMove === undefined
-        && !reconnecting
         && (ongoingGame.turn.currentPlayerIndex === metadata.ourPlayerIndex
           || settings.preplay)
       : ourTurn && !editingCards;
@@ -643,12 +643,7 @@ export function GameScreen(): React.JSX.Element {
   const clueAvailable = actionState.clueTokens >= getClueCost(variant);
   // At 0 clues, the clue buttons still show, crossed out, so that the viewer sees that they cannot
   // clue.
-  const couldClue =
-    ourTurn
-    && !editingCards
-    && !paused
-    && sendingMove === undefined
-    && !reconnecting;
+  const couldClue = ourTurn && !editingCards && canSendMove;
   const canClue = couldClue && clueAvailable;
   const onlyOtherPlayer =
     actingPlayerIndex !== undefined && metadata.playerNames.length === 2
@@ -912,6 +907,10 @@ export function GameScreen(): React.JSX.Element {
 
         case "play":
         case "discard": {
+          if (!canSendMove) {
+            sounds.play(SoundType.Error);
+            break;
+          }
           sendAction({
             type: command.type,
             order,
@@ -920,6 +919,10 @@ export function GameScreen(): React.JSX.Element {
         }
 
         case "clue": {
+          if (!canSendMove) {
+            sounds.play(SoundType.Error);
+            break;
+          }
           sendAction(
             getClueAction(command.receiverIndex, command.clue, variant),
           );
@@ -1126,7 +1129,7 @@ export function GameScreen(): React.JSX.Element {
     options.deckPlays
     && ourTurn
     && !editingCards
-    && !paused
+    && canSendMove
     && actionState.cardsRemainingInTheDeck === 1;
   const scoreHidden = isScoreHidden(state);
   // The move that the viewer queued shows only in the game as it stands, not in a replay of it.

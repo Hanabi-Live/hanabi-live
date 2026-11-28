@@ -95,6 +95,9 @@ export function useCardInput(
   const lastTapRef = useRef<{ order: CardOrder; time: number }>(undefined);
   // A right-click that made a speedrun move must not also edit the card's note.
   const speedrunRightClickRef = useRef(false);
+  // The context as the press began. A press outside the clue menu closes it before "mousedown", and
+  // a speedrun click must still give the clue that was chosen in it.
+  const pressContextRef = useRef<CardClickContext>(undefined);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -150,6 +153,7 @@ export function useCardInput(
 
   return {
     onPointerDownCapture: (event) => {
+      pressContextRef.current = input.current?.context;
       pointerTypeRef.current = event.pointerType;
       if (event.pointerType === "touch") {
         touchTimeRef.current = event.timeStamp;
@@ -162,6 +166,8 @@ export function useCardInput(
 
     onMouseDownCapture: (event) => {
       speedrunRightClickRef.current = false;
+      const pressContext = pressContextRef.current;
+      pressContextRef.current = undefined;
       const order = getCardAt(event.target);
       const { current } = input;
       if (order === undefined || current === undefined) {
@@ -178,7 +184,10 @@ export function useCardInput(
         return;
       }
       // Speedrun moves happen as the button goes down, so that they are as fast as they can be.
-      const ran = run(event, getSpeedrunCommand(event, order, current.context));
+      const ran = run(
+        event,
+        getSpeedrunCommand(event, order, pressContext ?? current.context),
+      );
       if (ran && event.button === RIGHT_MOUSE_BUTTON) {
         speedrunRightClickRef.current = true;
       }

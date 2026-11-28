@@ -39,10 +39,12 @@ import { getClueForTurn } from "./screenView.ts";
  * Returns what the cards did on a move from one state to the next: the cards that were misplayed,
  * and whether plays and misplays show in full. They show only in a game in progress, as on the
  * classic screen, and not when the viewer steps through a replay, unless the `animations()` console
- * command is on.
+ * command is on. Leaving the in-game replay at the turn before the latest is a step, not a new
+ * move.
  */
 function getMoveEffects(
   state: State,
+  wasInReplay: boolean,
   before: GameState,
   after: GameState,
   segmentChange: number,
@@ -65,7 +67,8 @@ function getMoveEffects(
   return {
     // A play or a misplay comes a moment before its turn, so the segment does not change yet.
     live:
-      (state.replay.segment === undefined || areReplayAnimationsOn())
+      ((state.replay.segment === undefined && !wasInReplay)
+        || areReplayAnimationsOn())
       && segmentChange >= 0,
     misplays,
   };
@@ -205,11 +208,14 @@ export function useCardMotion(
     /** The clue whose markers show, so that they fly in only once. */
     readonly shownClue: StateClue | undefined;
     readonly finished: boolean;
+    /** Whether the state showed a turn of the replay. */
+    readonly inReplay: boolean;
   }>({
     settledPositions: new Map(),
     shownState: undefined,
     shownClue: undefined,
     finished: false,
+    inReplay: false,
   });
   // Some effects of a move are outside of the game screen, on the page itself, such as the sparks
   // of a misplay. When the screen goes away, such as when the player leaves for the lobby, they
@@ -238,6 +244,7 @@ export function useCardMotion(
         shownState,
         shownClue: getClueForTurn(shownState),
         finished: state.finished,
+        inReplay: state.replay.segment !== undefined,
       };
       return;
     }
@@ -303,6 +310,7 @@ export function useCardMotion(
     if (animated) {
       const effects = getMoveEffects(
         state,
+        previous.inReplay,
         previous.shownState,
         shownState,
         segmentChange,
@@ -342,6 +350,7 @@ export function useCardMotion(
       shownState,
       shownClue: newClue,
       finished: state.finished,
+      inReplay: state.replay.segment !== undefined,
     };
   });
 
