@@ -146,11 +146,19 @@ const RESERVED_USERNAME: &str = "That username is reserved. Please choose a diff
 
 /// Whether a normalized username names the site.
 fn is_reserved_username(normalized: &str) -> bool {
-    matches!(
-        normalized,
-        "hanab" | "hanabi" | "live" | "hlive" | "hanablive" | "hanabilive" | "nabilive"
-    )
+    RESERVED_NAMES.contains(&normalized)
 }
+
+/// The normalized names that name the site.
+const RESERVED_NAMES: [&str; 7] = [
+    "hanab",
+    "hanabi",
+    "live",
+    "hlive",
+    "hanablive",
+    "hanabilive",
+    "nabilive",
+];
 
 /// Matches characters that draw nothing or change how nearby text draws: control, format, and
 /// space characters, characters that fonts ignore, and blank glyphs such as the braille blank.
@@ -166,11 +174,18 @@ pub fn validate_new_username(input: &str) -> Result<&str, String> {
         return Err("Usernames cannot contain invisible or blank characters.".into());
     }
     // A period, hyphen, or underscore between the words still names the site, such as "Hanab.Live".
-    let without_punctuation: String = normalize_string(name)
-        .chars()
-        .filter(|ch| !ch.is_ascii_punctuation())
-        .collect();
-    if is_reserved_username(&without_punctuation) {
+    // A lookalike of the site's name, such as "HanabLive" with a capital i for the L, also names it.
+    let without_punctuation = |key: String| -> String {
+        key.chars()
+            .filter(|ch| !ch.is_ascii_punctuation())
+            .collect()
+    };
+    let lookalike = without_punctuation(lookalike_key(name));
+    if is_reserved_username(&without_punctuation(normalize_string(name)))
+        || RESERVED_NAMES
+            .iter()
+            .any(|reserved| lookalike_key(reserved) == lookalike)
+    {
         return Err(RESERVED_USERNAME.into());
     }
     Ok(name)
@@ -268,5 +283,20 @@ mod tests {
         assert_eq!(validate_new_username("Hanab.Fan"), Ok("Hanab.Fan"));
         // Older accounts with such names can still sign in.
         assert!(validate_username("Hanab.Live").is_ok());
+    }
+
+    #[test]
+    fn new_usernames_cannot_name_the_site_with_lookalikes() {
+        for name in [
+            // A capital i, or a one, for the l.
+            "Hanab\u{49}ive",
+            "Hanab1ive",
+            "Hanab.\u{49}ive",
+            // Cyrillic letters.
+            "\u{41D}\u{430}n\u{430}b",
+        ] {
+            assert!(validate_new_username(name).is_err(), "{name:?}");
+        }
+        assert_eq!(validate_new_username("Hanabi.Fan"), Ok("Hanabi.Fan"));
     }
 }
