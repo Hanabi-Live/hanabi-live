@@ -104,33 +104,24 @@ impl TableActor {
             s.paused_by = PlayerIndex::new(active);
             paused_by = Some(s.players[active].name.clone());
         }
-        let notice = paused_by.and_then(|name| self.pause_notice(&mut next, &name, true));
+        let notice = paused_by.and_then(|name| pause_notice(&mut next, &name, true));
         self.persist_turn(next, from).await?;
         if let Some(notice) = notice {
+            self.read_pause_notice(&notice);
             let mut e = self.effects();
-            self.add_chat(&mut e, &notice);
+            self.add_chat(&mut e, &notice.chat);
             self.publish(e).await?;
         }
         Ok(())
     }
-    /// Posts that a player paused or unpaused the game. Users who had read all of the chat also
-    /// read the notice, since the game already shows the pause.
-    fn pause_notice(&mut self, next: &mut TableSnapshot, name: &str, paused: bool) -> Option<Chat> {
-        let read_all = next.chat.len();
-        let notice = table_notice(
-            next,
-            &format!(
-                "{} {}paused the game.",
-                name,
-                if paused { "" } else { "un" }
-            ),
-        )?;
+    /// Marks a saved pause notice as read for the users who had read all of the chat before it,
+    /// since the game already shows the pause.
+    fn read_pause_notice(&mut self, notice: &PauseNotice) {
         for read in self.chat_read.values_mut() {
-            if *read == read_all {
-                *read = next.chat.len();
+            if *read == notice.read_all {
+                *read = notice.chat_len;
             }
         }
-        Some(notice)
     }
     /// Sends the game's events from position `from` on.
     pub(super) async fn transitions(&self, from: usize) -> CommandResult<()> {
@@ -339,10 +330,13 @@ impl TableActor {
             PauseChange::Paused(paused) => {
                 s.paused_by = if paused { PlayerIndex::new(seat) } else { None };
                 let paused = s.paused();
-                notice = self.pause_notice(&mut next, &session.name, paused);
+                notice = pause_notice(&mut next, &session.name, paused);
             }
         }
         self.persist(next).await?;
+        if let Some(notice) = &notice {
+            self.read_pause_notice(notice);
+        }
         let s = self.live()?;
         let mut e = self.effects();
         if matches!(change, PauseChange::Paused(_)) {
@@ -353,7 +347,7 @@ impl TableActor {
                 .push((session.clone(), self.pause_message(s, &session)));
         }
         if let Some(notice) = notice {
-            self.add_chat(&mut e, &notice);
+            self.add_chat(&mut e, &notice.chat);
         }
         self.publish(e).await
     }
@@ -693,5 +687,32 @@ fn seat_votes(s: &Snapshot, seat: usize) -> anyhow::Result<hanabi_protocol::Vote
         voted: s.votes[seat],
         num_votes_needed: hanabi_protocol::VoteCount::new(votes_needed(s.players.len()))
             .context("Too many votes needed")?,
+    })
+}
+
+/// A notice that a player paused or unpaused the game.
+struct PauseNotice {
+    chat: Chat,
+    /// The length of the chat before the notice.
+    read_all: usize,
+    /// The length of the chat with the notice.
+    chat_len: usize,
+}
+
+/// Posts that a player paused or unpaused the game.
+fn pause_notice(next: &mut TableSnapshot, name: &str, paused: bool) -> Option<PauseNotice> {
+    let read_all = next.chat.len();
+    let chat = table_notice(
+        next,
+        &format!(
+            "{} {}paused the game.",
+            name,
+            if paused { "" } else { "un" }
+        ),
+    )?;
+    Some(PauseNotice {
+        chat,
+        read_all,
+        chat_len: next.chat.len(),
     })
 }
