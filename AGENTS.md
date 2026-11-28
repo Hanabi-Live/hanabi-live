@@ -183,6 +183,11 @@ After making changes, complete the required checks, commit, and push
 automatically to the "main" branch. Always rebase local commits onto upstream
 changes instead of creating merge commits.
 
+Each commit does one thing. Put each bug fix in its own commit, even when one
+task, such as an audit, finds many bugs. Do not group fixes by area or by
+package. A commit that needs "and" or a list in its subject does more than one
+thing; split it. Put a fix's test in the same commit as the fix.
+
 Use Conventional Commits for commit messages:
 `type(optional-scope): description`, for example
 `fix(client): clear stale spectators` or `docs: update setup instructions`.
