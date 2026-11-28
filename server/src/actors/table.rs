@@ -144,6 +144,7 @@ impl TableActor {
             store,
             hub,
             anchor: Instant::now(),
+            candidate_at: std::sync::Mutex::new(None),
             timer_retry: None,
             chat_limit: crate::accounts::Counter::new(TABLE_CHAT_LIMIT, TABLE_CHAT_WINDOW),
             chat_bytes: super::chat::ChatBytes::default(),
@@ -453,7 +454,11 @@ impl TableActor {
     }
     /// The milliseconds since the stored timers were last brought up to date.
     fn elapsed_ms(&self) -> i64 {
-        i64::try_from(self.anchor.elapsed().as_millis())
+        self.elapsed_ms_at(Instant::now())
+    }
+    /// The milliseconds from when the stored timers were last brought up to date to `now`.
+    fn elapsed_ms_at(&self, now: Instant) -> i64 {
+        i64::try_from(now.saturating_duration_since(self.anchor).as_millis())
             .unwrap_or(i64::MAX)
             .min(hanabi_protocol::MAX_SAFE_INTEGER)
     }
@@ -559,7 +564,12 @@ impl TableActor {
     pub(super) fn candidate(&self) -> TableSnapshot {
         let mut next = self.table.clone();
         let live = matches!(next.phase, Phase::Live { .. });
-        let elapsed = self.elapsed_ms();
+        let now = Instant::now();
+        let elapsed = self.elapsed_ms_at(now);
+        *self
+            .candidate_at
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(now);
         if let Some(s) = next.game_mut() {
             let timers = Timers::of(s, live, elapsed);
             s.idle_remaining = timers.idle_remaining;
@@ -569,12 +579,18 @@ impl TableActor {
         }
         next
     }
-    /// Makes `next` the table's state, with its timers up to date as of now. A turn or an idle
-    /// reset that restarts the idle timer lets the idle warning be sent again.
+    /// Makes `next`, the last candidate, the table's state, with its timers up to date as of when
+    /// the candidate was taken. A turn or an idle reset that restarts the idle timer lets the idle
+    /// warning be sent again.
     fn install(&mut self, next: TableSnapshot) {
         let was_replay = matches!(self.table.phase, Phase::Replay { .. });
         self.table = next;
-        self.anchor = Instant::now();
+        self.anchor = self
+            .candidate_at
+            .get_mut()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+            .unwrap_or_else(Instant::now);
         // Review time starts when a game becomes a replay, and ends when a replay is restarted.
         let replay = matches!(self.table.phase, Phase::Replay { .. });
         if replay != was_replay {

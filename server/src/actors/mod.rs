@@ -443,6 +443,9 @@ struct TableActor {
     store: Store,
     hub: mpsc::Sender<HubCommand>,
     anchor: Instant,
+    /// When the last candidate brought its timers up to date. Installing that candidate makes this
+    /// the anchor, so that the time a save takes still counts.
+    candidate_at: std::sync::Mutex<Option<Instant>>,
     /// When the table may retry timed work that failed.
     timer_retry: Option<Instant>,
     /// Each player's recent table chat. Kept in memory: a restart forgives it.
