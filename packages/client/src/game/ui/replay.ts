@@ -116,6 +116,14 @@ function getHypotheticalPosition(): number | undefined {
 }
 
 /**
+ * Whether the steps through the turns move along the timeline of the leader's hypothetical (see
+ * `getHypotheticalPosition`).
+ */
+export function stepsAlongHypothetical(): boolean {
+  return getHypotheticalPosition() !== undefined;
+}
+
+/**
  * Shows a place on the timeline of the leader's hypothetical. The leader shows it to everyone who
  * follows them. A spectator looks at it on their own, and stops following the leader.
  */

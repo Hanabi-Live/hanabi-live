@@ -248,10 +248,15 @@ function keydown(event: KeyboardEvent) {
     return;
   }
 
-  // Replay hotkeys
+  // Replay hotkeys. In the leader's hypothetical in the New UI, they move along its timeline, for
+  // the leader too.
+  const { shared } = globals.state.replay;
+  const leadsHypothetical =
+    shared?.amLeader === true && shared.hypothetical !== undefined;
   if (
     globals.state.replay.hypothetical === undefined
     || replay.isSpectatingHypothetical()
+    || replay.stepsAlongHypothetical()
   ) {
     // The brackets count by where the keys are, to the right of P, because many keyboards need
     // AltGr to type "[" and "]".
@@ -289,7 +294,11 @@ function keydown(event: KeyboardEvent) {
 
       case "ArrowUp":
       case "ArrowDown": {
-        if (globals.state.replay.shared !== undefined) {
+        // The leader always shares their hypothetical.
+        if (leadsHypothetical) {
+          return;
+        }
+        if (shared !== undefined) {
           event.preventDefault();
           replay.toggleSharedSegments();
         } else if (!globals.state.finished) {

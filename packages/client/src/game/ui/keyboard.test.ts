@@ -16,10 +16,18 @@ vi.mock("./arrows.ts", () => ({}));
 vi.mock("./clues.ts", () => ({}));
 vi.mock("./cursor.ts", () => ({}));
 vi.mock("./notes.ts", () => ({}));
-vi.mock("./replay.ts", () => ({}));
+vi.mock("./replay.ts", () => ({
+  back: vi.fn(),
+  forward: vi.fn(),
+  isSpectatingHypothetical: () => false,
+  stepsAlongHypothetical: vi.fn(() => false),
+}));
 vi.mock("./turn.ts", () => ({}));
 vi.mock("../chat.ts", () => ({}));
-vi.mock("../hypothetical.ts", () => ({}));
+vi.mock("../hypothetical.ts", () => ({
+  sendHypotheticalBack: vi.fn(),
+  sendHypotheticalPassTurn: vi.fn(),
+}));
 vi.mock("../main.ts", () => ({ swapUi: vi.fn() }));
 const { GAME_CHAT_INPUT_ID } = await import("../GameChatBox.tsx");
 const { Screen } = await import("../../lobby/types/Screen.ts");
@@ -27,6 +35,8 @@ const { screenChanged } = await import("../../sessionSlice.ts");
 const { store } = await import("../../store.ts");
 const { backToLobby } = await import("./backToLobby.ts");
 const { globals } = await import("./UiGlobals.ts");
+const replay = await import("./replay.ts");
+const hypothetical = await import("../hypothetical.ts");
 const keyboard = await import("./keyboard.ts");
 
 /** Presses Alt + L, which goes back to the lobby. On macOS, Option + L types a "not" sign. */
@@ -77,5 +87,45 @@ describe("Alt hotkeys", () => {
 
     pressAltL(input);
     expect(backToLobby).not.toHaveBeenCalled();
+  });
+});
+
+/** Shows a game in a hypothetical that we control, and presses a key. */
+function pressInHypothetical(key: string, stepsAlongHypothetical: boolean) {
+  showGame();
+  Object.assign(globals.state, {
+    replay: {
+      hypothetical: {},
+    },
+  });
+  vi.mocked(replay.stepsAlongHypothetical).mockReturnValue(
+    stepsAlongHypothetical,
+  );
+  document.body.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      bubbles: true,
+      key,
+    }),
+  );
+}
+
+describe("arrow keys in a hypothetical that we control", () => {
+  test("step along the timeline of the leader's hypothetical", () => {
+    pressInHypothetical("ArrowLeft", true);
+    expect(replay.back).toHaveBeenCalledOnce();
+    expect(hypothetical.sendHypotheticalBack).not.toHaveBeenCalled();
+
+    pressInHypothetical("ArrowRight", true);
+    expect(replay.forward).toHaveBeenCalledOnce();
+    expect(hypothetical.sendHypotheticalPassTurn).not.toHaveBeenCalled();
+  });
+
+  test("undo and pass in a hypothetical without a timeline", () => {
+    pressInHypothetical("ArrowLeft", false);
+    expect(hypothetical.sendHypotheticalBack).toHaveBeenCalledOnce();
+
+    pressInHypothetical("ArrowRight", false);
+    expect(hypothetical.sendHypotheticalPassTurn).toHaveBeenCalledOnce();
+    expect(replay.back).not.toHaveBeenCalled();
   });
 });
