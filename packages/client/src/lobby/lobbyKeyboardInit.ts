@@ -61,7 +61,9 @@ export function lobbyKeyboardInit(): void {
         submitButton.click();
       } else if (
         event.key === "Escape"
-        || (event.altKey && getHotkeyLetter(event) === "r")
+        || (event.altKey
+          && !typesInTextField(event)
+          && getHotkeyLetter(event) === "r")
       ) {
         lobbyPage.hide();
       }
@@ -84,7 +86,7 @@ export function lobbyKeyboardInit(): void {
       return;
     }
 
-    if (!event.altKey) {
+    if (!event.altKey || typesInTextField(event)) {
       return;
     }
 
@@ -195,6 +197,33 @@ export function lobbyKeyboardInit(): void {
       }
     }
   });
+}
+
+/** The kinds of `input` that take no typed text. */
+const NON_TEXT_INPUT_TYPES: ReadonlySet<string> = new Set([
+  "button",
+  "checkbox",
+  "color",
+  "file",
+  "radio",
+  "range",
+  "reset",
+  "submit",
+]);
+
+/**
+ * Whether the key press types a character into a text field. On macOS, Option + a letter types a
+ * symbol, such as a slashed o for O, so it is not a hotkey there. Elsewhere, Alt + a letter types
+ * nothing.
+ */
+function typesInTextField(event: KeyboardEvent): boolean {
+  const { target } = event;
+  const isTextField =
+    (target instanceof HTMLInputElement
+      && !NON_TEXT_INPUT_TYPES.has(target.type))
+    || target instanceof HTMLTextAreaElement
+    || (target instanceof HTMLElement && target.isContentEditable);
+  return isTextField && !/^[a-z]$/iu.test(event.key);
 }
 
 /** Returns to the lobby from the pregame screen or from a history screen. */
