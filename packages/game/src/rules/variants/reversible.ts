@@ -93,8 +93,11 @@ export function reversibleGetRanksUsefulForMaxScore(
     }
     let nextToPlay = MIN_RANK + 1;
     if (lastPlayed === undefined) {
-      ranksSet.add(MIN_RANK);
-      if (upOrDown) {
+      // A card whose every copy is gone cannot start the stack. The other card still can.
+      if (!allDiscardedSet.has(MIN_RANK)) {
+        ranksSet.add(MIN_RANK);
+      }
+      if (upOrDown && !allDiscardedSet.has(START_CARD_RANK)) {
         ranksSet.add(START_CARD_RANK);
       }
     } else if (lastPlayed !== START_CARD_RANK) {
@@ -119,8 +122,11 @@ export function reversibleGetRanksUsefulForMaxScore(
     }
     let nextToPlay = MAX_RANK - 1;
     if (lastPlayed === undefined) {
-      ranksSet.add(MAX_RANK);
-      if (upOrDown) {
+      // A card whose every copy is gone cannot start the stack. The other card still can.
+      if (!allDiscardedSet.has(MAX_RANK)) {
+        ranksSet.add(MAX_RANK);
+      }
+      if (upOrDown && !allDiscardedSet.has(START_CARD_RANK)) {
         ranksSet.add(START_CARD_RANK);
       }
     } else if (lastPlayed !== START_CARD_RANK) {

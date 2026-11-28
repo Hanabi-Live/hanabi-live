@@ -30,7 +30,9 @@ describe("upOrDownDeadCardsDirectionUndecided", () => {
         StackDirection.Undecided,
         true,
       );
-      expect(ranks).toEqual(new Set([1, 2, 3, 4, 5, START_CARD_RANK]));
+      const expected = new Set<Rank>([1, 2, 3, 4, 5, START_CARD_RANK]);
+      expected.delete(discardedRank as Rank);
+      expect(ranks).toEqual(expected);
     }
   });
   test("Handles play 1, 2, 3", () => {
@@ -101,7 +103,7 @@ describe("upOrDownDeadCardsDirectionUndecided", () => {
       StackDirection.Undecided,
       true,
     );
-    expect(ranks).toEqual(new Set([1, START_CARD_RANK]));
+    expect(ranks).toEqual(new Set([1]));
   });
   test("Handles discard 2, which leaves only the way down", () => {
     const allDiscardedSet = new Set<Rank>([2]);
@@ -178,5 +180,51 @@ describe("Dark Prism Reversed card status (#3047)", () => {
         ),
       ).toBe(CardStatus.Trash);
     }
+  });
+});
+
+describe("Up or Down card status on an empty stack", () => {
+  test("a discarded START is trash", () => {
+    const variant = getVariant("Up or Down (5 Suits)");
+    const suitIndex = 0 as SuitIndex;
+    const playStacks = variant.suits.map(
+      () => [],
+    ) as unknown as GameState["playStacks"];
+    const directions = variant.suits.map(
+      () => StackDirection.Undecided,
+    ) as unknown as GameState["playStackDirections"];
+    const starts = variant.suits.map(
+      () => undefined,
+    ) as unknown as GameState["playStackStarts"];
+    const discardedStart = {
+      order: 0,
+      suitIndex,
+      rank: START_CARD_RANK,
+      location: "discard",
+    } as unknown as CardState;
+    const deck = [discardedStart];
+
+    expect(
+      getCardStatus(
+        suitIndex,
+        START_CARD_RANK,
+        deck,
+        playStacks,
+        directions,
+        starts,
+        variant,
+      ),
+    ).toBe(CardStatus.Trash);
+    expect(
+      getCardStatus(
+        suitIndex,
+        1,
+        deck,
+        playStacks,
+        directions,
+        starts,
+        variant,
+      ),
+    ).not.toBe(CardStatus.Trash);
   });
 });
