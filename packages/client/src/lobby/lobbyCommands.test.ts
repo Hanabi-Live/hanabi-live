@@ -26,7 +26,8 @@ const { globals } = await import("../Globals.ts");
 const gameMain = await import("../game/main.ts");
 const pregame = await import("./pregame/pregame.ts");
 const url = await import("./url.ts");
-const { lobbyCommands } = await import("./lobbyCommands.ts");
+const { welcomeAfterReconnect, lobbyCommands } =
+  await import("./lobbyCommands.ts");
 
 const TABLE_ID = tableIdSchema.parse(1);
 
@@ -85,6 +86,8 @@ describe('the "welcome" command after a reconnect', () => {
     blocked: [],
     users: [],
     tables: [],
+    playingAtTables: [],
+    spectatingAtTables: [],
   } as unknown as ServerEventData["welcome"];
 
   beforeEach(() => {
@@ -99,7 +102,7 @@ describe('the "welcome" command after a reconnect', () => {
       return true;
     });
 
-    lobbyCommands.get("welcome")?.(welcome);
+    welcomeAfterReconnect(welcome);
 
     expect(pregame.hide).toHaveBeenCalledTimes(1);
     expect(globals.tableId).toBeUndefined();
@@ -111,9 +114,39 @@ describe('the "welcome" command after a reconnect', () => {
       return true;
     });
 
-    lobbyCommands.get("welcome")?.(welcome);
+    welcomeAfterReconnect(welcome);
 
     expect(pregame.hide).not.toHaveBeenCalled();
     expect(globals.tableId).toBe(TABLE_ID);
+  });
+
+  test("goes back only to the pre-game that we still show", () => {
+    vi.mocked(url.parseAndGoto).mockReturnValue(true);
+    const otherTableId = tableIdSchema.parse(2);
+
+    welcomeAfterReconnect({
+      ...welcome,
+      playingAtTables: [otherTableId, TABLE_ID],
+    });
+
+    expect(
+      vi.mocked(url.parseAndGoto).mock.lastCall?.[0].playingAtTables,
+    ).toEqual([TABLE_ID]);
+  });
+
+  test("stays in the lobby, away from a table that we left", () => {
+    vi.mocked(url.parseAndGoto).mockReturnValue(false);
+    store.dispatch(screenChanged(Screen.Lobby));
+    globals.tableId = undefined;
+
+    welcomeAfterReconnect({
+      ...welcome,
+      playingAtTables: [TABLE_ID],
+      spectatingAtTables: [{ tableId: TABLE_ID }],
+    });
+
+    const data = vi.mocked(url.parseAndGoto).mock.lastCall?.[0];
+    expect(data?.playingAtTables).toEqual([]);
+    expect(data?.spectatingAtTables).toEqual([]);
   });
 });

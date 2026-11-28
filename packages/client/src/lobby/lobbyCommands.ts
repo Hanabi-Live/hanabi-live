@@ -1,6 +1,6 @@
 // We will receive WebSocket messages / commands from the server that tell us to do things.
 
-import type { TableId } from "@hanabi-live/data";
+import type { ServerEventData, TableId } from "@hanabi-live/data";
 import { setTabAccount } from "@hanabi-live/data";
 import { PATH } from "../constants.ts";
 import * as gameMain from "../game/main.ts";
@@ -182,6 +182,19 @@ lobbyCommands.set("userRemoved", (data) => {
 
 // Received by the client upon first connecting.
 lobbyCommands.set("welcome", (data) => {
+  welcome(data, false);
+});
+
+/**
+ * Handles the "welcome" of a connection that came back while we were not on the game screen. We
+ * stay where we were: a short drop is no reason to go back to a table that we left for the lobby.
+ * Only the pre-game that we still show goes on.
+ */
+export function welcomeAfterReconnect(data: ServerEventData["welcome"]): void {
+  welcome(data, true);
+}
+
+function welcome(data: ServerEventData["welcome"], reconnect: boolean) {
   // Store some variables (mostly relating to our user account).
   store.dispatch(userIdChanged(data.userId));
   setTabAccount(data.userId);
@@ -217,10 +230,21 @@ lobbyCommands.set("welcome", (data) => {
 
   // Go to the table that we were at before we disconnected, or somewhere specific if we have
   // entered a specific URL. If the server refuses, we stay in the lobby.
-  if (!url.parseAndGoto(data, stayInLobby)) {
+  const goto = reconnect
+    ? {
+        ...data,
+        playingAtTables: data.playingAtTables.filter(
+          (tableId) => tableId === pregameTableId,
+        ),
+        spectatingAtTables: data.spectatingAtTables.filter(
+          (table) => table.tableId === pregameTableId,
+        ),
+      }
+    : data;
+  if (!url.parseAndGoto(goto, stayInLobby)) {
     stayInLobby(true);
   }
-});
+}
 
 /**
  * Leaves the pre-game screen of a table that the server did not take us back to, such as when its

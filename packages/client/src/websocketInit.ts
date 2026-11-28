@@ -13,7 +13,7 @@ import * as gameSession from "./game/gameSession.ts";
 import * as gameMain from "./game/main.ts";
 import { SoundType } from "./game/types/SoundType.ts";
 import { globals } from "./Globals.ts";
-import { lobbyCommands } from "./lobby/lobbyCommands.ts";
+import { lobbyCommands, welcomeAfterReconnect } from "./lobby/lobbyCommands.ts";
 import { loginFailed, loginStageChanged } from "./lobby/login/loginSlice.ts";
 import { returnedTableIdChanged } from "./lobby/pregame/pregameSlice.ts";
 import { tablesListed } from "./lobby/tables/tablesSlice.ts";
@@ -387,7 +387,7 @@ function openConnection(isReconnect: boolean) {
       } else {
         gameMain.closeGame();
         finishReconnecting(conn);
-        lobbyCommands.get("welcome")?.(data);
+        welcomeAfterReconnect(data);
       }
     });
     conn.on("error", errorCallback(conn));

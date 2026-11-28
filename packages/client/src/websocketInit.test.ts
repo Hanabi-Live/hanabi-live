@@ -18,6 +18,7 @@ vi.mock("./commands.ts", () => ({
 }));
 vi.mock("./lobby/lobbyCommands.ts", () => ({
   lobbyCommands: new Map([["welcome", vi.fn()]]),
+  welcomeAfterReconnect: vi.fn(),
 }));
 vi.mock("./game/gameCommands.ts", () => ({
   gameCommands: new Map(),
