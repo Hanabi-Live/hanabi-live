@@ -224,6 +224,22 @@ function send(room: ChatRoom, element: HTMLInputElement) {
     return;
   }
 
+  if (msg === "") {
+    element.value = "";
+    return;
+  }
+
+  // Keep a message that cannot go now, so that the player can send it again. This includes the
+  // commands that the client runs, such as "/pm".
+  if (globals.muted) {
+    modals.showWarning("You have been muted by an administrator.");
+    return;
+  }
+  if (!globals.connection.canSend()) {
+    showNotSent(room === "table" ? globals.tableId : undefined);
+    return;
+  }
+
   // Clear the chat box. A message that does not reach the server comes back, so that the player can
   // send it again.
   element.value = "";
@@ -232,12 +248,16 @@ function send(room: ChatRoom, element: HTMLInputElement) {
     if (element.value === "") {
       element.value = msg;
     }
-    sendSelfPmFromServer(
-      "Your message was not sent, because you are not connected to the server.",
-      tableId,
-      SelfChatMessageType.Error,
-    );
+    showNotSent(tableId);
   });
+}
+
+function showNotSent(tableId: TableId | undefined) {
+  sendSelfPmFromServer(
+    "Your message was not sent, because you are not connected to the server.",
+    tableId,
+    SelfChatMessageType.Error,
+  );
 }
 
 function sendText(
@@ -245,16 +265,6 @@ function sendText(
   msgRaw: string,
   onNotSent: (tableId: TableId | undefined) => void,
 ) {
-  // Validate that they did not send an empty message.
-  if (msgRaw === "") {
-    return;
-  }
-
-  if (globals.muted) {
-    modals.showWarning("You have been muted by an administrator.");
-    return;
-  }
-
   // Emojis are normally replaced before the user presses enter. However, if they tab-complete an
   // emoji and then press enter before entering in any other keystrokes, then the non-replaced emoji
   // will be sent over the wire. Replace any non-replaced emoji before that happens.
@@ -776,9 +786,8 @@ export function fillEmojis(message: string): string {
   // Search through the text for each emoji.
   for (const [emojiName, emoji] of Object.entries(emojis)) {
     const emojiTag = `:${emojiName}:`;
-    const index = message.indexOf(emojiTag);
-    if (index !== -1) {
-      filledMessage = filledMessage.replace(emojiTag, emoji);
+    if (message.includes(emojiTag)) {
+      filledMessage = filledMessage.replaceAll(emojiTag, emoji);
     }
   }
 
@@ -791,16 +800,16 @@ export function substituteEmoji(text: string): string | undefined {
     return undefined;
   }
 
+  let newText = text;
   for (const match of matches) {
     const emojiName = match.slice(1, -1); // Strip off the colons
     const emoji = emojiMap.get(emojiName);
     if (emoji !== undefined) {
-      const newText = text.replace(match, emoji);
-      return newText;
+      newText = newText.replaceAll(match, emoji);
     }
   }
 
-  return undefined;
+  return newText === text ? undefined : newText;
 }
 
 /** Shows a private notice that the client writes itself, as if the server sent it. */

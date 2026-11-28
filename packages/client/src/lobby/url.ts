@@ -1,4 +1,4 @@
-import type { ServerEventData } from "@hanabi-live/data";
+import type { ServerEventData, TableId } from "@hanabi-live/data";
 import { DEFAULT_MAX_PLAYERS, tableIdSchema } from "@hanabi-live/data";
 import type { PlayerIndex } from "@hanabi-live/game";
 import {
@@ -172,10 +172,10 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
     globalThis.location.pathname,
   )?.groups?.["tableId"];
   if (preGameTableId !== undefined) {
-    const tableId = parseIntSafe(preGameTableId);
-    if (tableId !== undefined && tableId > 0) {
-      if (data.playingAtTables.includes(tableIdSchema.parse(tableId))) {
-        store.dispatch(returnedTableIdChanged(tableIdSchema.parse(tableId)));
+    const tableId = parseTableId(preGameTableId);
+    if (tableId !== undefined) {
+      if (data.playingAtTables.includes(tableId)) {
+        store.dispatch(returnedTableIdChanged(tableId));
         globals.connection.send("tableReattend", { tableId }, onReply);
         return true;
       }
@@ -211,10 +211,10 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
     globalThis.location.pathname,
   )?.groups?.["tableId"];
   if (gameTableId !== undefined) {
-    const tableId = parseIntSafe(gameTableId);
-    if (tableId !== undefined && tableId > 0) {
-      if (data.playingAtTables.includes(tableIdSchema.parse(tableId))) {
-        store.dispatch(returnedTableIdChanged(tableIdSchema.parse(tableId)));
+    const tableId = parseTableId(gameTableId);
+    if (tableId !== undefined) {
+      if (data.playingAtTables.includes(tableId)) {
+        store.dispatch(returnedTableIdChanged(tableId));
         globals.connection.send("tableReattend", { tableId }, onReply);
         return true;
       }
@@ -312,6 +312,12 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
   }
 
   return false;
+}
+
+/** The table that a link names, or `undefined` when its number cannot be a table's ID. */
+function parseTableId(text: string): TableId | undefined {
+  const result = tableIdSchema.safeParse(parseIntSafe(text));
+  return result.success ? result.data : undefined;
 }
 
 /** Replaces a "/game/123" or "/pre-game/123" path for the given table with the lobby path. */

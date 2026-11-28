@@ -88,7 +88,11 @@ lobbyCommands.set("pregame", (data) => {
     sounds.play(SoundType.SomeoneJoined);
   }
   store.dispatch(gameChanged(data));
-  globals.tableId = data.tableId;
+  // A message about the table that we just left can still be on its way. It must not put us back at
+  // that table. (When we join it again, "tableJoined" records it.)
+  if (data.tableId !== globals.leftTableId) {
+    globals.tableId = data.tableId;
+  }
   if (previousPlayers?.length === data.players.length) {
     return;
   }
@@ -104,6 +108,7 @@ lobbyCommands.set("pregame", (data) => {
 lobbyCommands.set("tableJoined", (data) => {
   // Record the table ID for later.
   globals.tableId = data.tableId;
+  globals.leftTableId = undefined;
 
   // Transition between screens.
   if (data.stage === "pregame") {

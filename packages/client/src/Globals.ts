@@ -23,6 +23,12 @@ class Globals {
   /** The table we are joined to, if any. */
   tableId: TableId | undefined = undefined;
 
+  /**
+   * The table that we returned to the lobby from, until we join a table again. A message about it
+   * can arrive after we left.
+   */
+  leftTableId: TableId | undefined = undefined;
+
   // ------------
   // UI variables
   // ------------

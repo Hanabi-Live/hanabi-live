@@ -51,6 +51,11 @@ const loginSlice = createSlice({
     },
     loginStageChanged(state, action: PayloadAction<LoginStage>) {
       state.stage = action.payload;
+      // The server can refuse the session of a login that succeeded. Then, the form must work
+      // again.
+      if (action.payload === "signIn") {
+        state.busy = false;
+      }
     },
     loginStarted(state) {
       state.busy = true;

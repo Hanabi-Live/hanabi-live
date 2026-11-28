@@ -2,6 +2,7 @@ import { replayGameSchema } from "@hanabi-live/data";
 import type { EndCondition } from "@hanabi-live/game";
 import {
   DEFAULT_PLAYER_NAMES,
+  doesVariantIdExist,
   endConditionSchema,
   getVariantById,
   MAX_PLAYERS,
@@ -194,7 +195,8 @@ export function expand(data: string): string | undefined {
   }
 
   const variantId = parseIntSafe(variantIdString);
-  if (variantId === undefined) {
+  // A link can name a variant that this client does not have.
+  if (variantId === undefined || !doesVariantIdExist(variantId)) {
     return undefined;
   }
   const variant = getVariantById(variantId);

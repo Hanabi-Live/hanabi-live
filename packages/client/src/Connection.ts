@@ -271,6 +271,11 @@ export class Connection {
     console.log(data);
   }
 
+  /** Whether a request would go to the server now. */
+  canSend(): boolean {
+    return this.ws.readyState === WebSocket.OPEN && this.ready;
+  }
+
   close(): void {
     this.ws.close();
   }

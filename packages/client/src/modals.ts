@@ -376,6 +376,9 @@ function showMessageModal(modal: MessageModal, allowClose = true) {
 }
 
 function showModal(selector: string, allowClose: boolean, ready?: () => void) {
+  // A new modal replaces the one before it, even one that the player cannot close, such as the
+  // prompt for a card's identity. Otherwise, that one would stay in the dialog beside the new one.
+  allowCloseModal = true;
   closeModals();
 
   const element = getHtmlElement(selector);

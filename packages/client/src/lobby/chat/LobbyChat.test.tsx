@@ -201,7 +201,10 @@ describe("LobbyChat", () => {
     const send = vi.fn();
     // The test page cannot animate the line that shows the error.
     Element.prototype.animate = vi.fn();
-    globals.conn = { send } as unknown as NonNullable<typeof globals.conn>;
+    globals.conn = {
+      send,
+      canSend: () => true,
+    } as unknown as NonNullable<typeof globals.conn>;
     const input =
       document.querySelector<HTMLInputElement>("#lobby-chat-input")!;
 
@@ -241,7 +244,10 @@ describe("LobbyChat", () => {
       },
     );
     Element.prototype.animate = vi.fn();
-    globals.conn = { send } as unknown as NonNullable<typeof globals.conn>;
+    globals.conn = {
+      send,
+      canSend: () => true,
+    } as unknown as NonNullable<typeof globals.conn>;
     const input =
       document.querySelector<HTMLInputElement>("#lobby-chat-input")!;
 
@@ -252,6 +258,29 @@ describe("LobbyChat", () => {
     });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(input.value).toBe("hello");
+    expect(lineTexts().at(-1)).toContain(
+      "Your message was not sent, because you are not connected to the server.",
+    );
+  });
+
+  test("keeps a command that the client runs while it is not connected", () => {
+    const send = vi.fn();
+    Element.prototype.animate = vi.fn();
+    globals.conn = {
+      send,
+      canSend: () => false,
+    } as unknown as NonNullable<typeof globals.conn>;
+    const input =
+      document.querySelector<HTMLInputElement>("#lobby-chat-input")!;
+
+    fireEvent.input(input, {
+      target: {
+        value: "/pm Bob hello",
+      },
+    });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(input.value).toBe("/pm Bob hello");
+    expect(send).not.toHaveBeenCalled();
     expect(lineTexts().at(-1)).toContain(
       "Your message was not sent, because you are not connected to the server.",
     );
