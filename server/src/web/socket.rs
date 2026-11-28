@@ -424,7 +424,9 @@ pub(super) async fn websocket(
                             .await
                         }
                         Err(message) => {
-                            tracing::warn!(
+                            // After a deployment, browsers run the older client until they
+                            // reload. They reload on this error, so it is not a problem.
+                            tracing::info!(
                                 "Rejected websocket for account {id} from {ip} with version: {:?}",
                                 version
                                     .chars()
