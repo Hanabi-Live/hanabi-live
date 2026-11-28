@@ -516,9 +516,20 @@ impl TableActor {
             Ok(()) => self.timer_retry = None,
             Err(error) => {
                 tracing::error!("Table timer: {error}");
-                self.timer_retry = Some(Instant::now() + TIMER_RETRY);
+                self.retry_timers();
             }
         }
+    }
+    /// Removes the attendees who left, retrying after `TIMER_RETRY` if it fails.
+    pub(super) async fn run_cleanup(&mut self) {
+        if let Err(error) = self.cleanup(Instant::now()).await {
+            tracing::error!("Table cleanup: {error}");
+            self.retry_timers();
+        }
+    }
+    /// Runs the timed work again after `TIMER_RETRY`, after work that failed.
+    pub(super) fn retry_timers(&mut self) {
+        self.timer_retry = Some(Instant::now() + TIMER_RETRY);
     }
     /// When each absent pregame player loses their seat. `None` outside a pregame.
     pub(super) fn absent_players(&mut self) -> Option<&mut HashMap<UserId, Instant>> {
@@ -860,9 +871,7 @@ impl TableActor {
                     }
                 },
                 () = self.cleanup.notified() => {
-                    if let Err(e) = self.cleanup(Instant::now()).await {
-                        tracing::error!("Table cleanup: {e}");
-                    }
+                    self.run_cleanup().await;
                 }
                 () = async { tokio::time::sleep_until(timer.expect("scheduled timer").into()).await }, if timer.is_some() => {
                     self.run_timers().await;

@@ -397,8 +397,13 @@ impl TableActor {
         }
         self.spectator_messages(&mut e);
         self.publish(e).await?;
-        if matches!(self.table.phase, Phase::Replay { .. }) && self.attendees.is_empty() {
-            self.retire().await?;
+        if matches!(self.table.phase, Phase::Replay { .. })
+            && self.attendees.is_empty()
+            && let Err(error) = self.retire().await
+        {
+            // The timed work retires the empty replay later.
+            self.retry_timers();
+            return Err(error);
         }
         Ok(())
     }

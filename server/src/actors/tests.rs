@@ -1141,9 +1141,10 @@ async fn a_failed_cleanup_save_still_replaces_a_departed_leader_on_retry() -> Re
     // Another save makes the cleanup's save fail.
     let newer = store.save_at(&actor.table, actor.saved.revision).await?;
     let now = Instant::now();
+    actor.run_cleanup().await;
     ensure!(
-        actor.cleanup(now).await.is_err(),
-        "The cleanup's save did not fail"
+        actor.timer_retry.is_some(),
+        "The failed cleanup is not retried"
     );
     actor.saved = store.saved_at(id, newer).await?;
     actor.cleanup(now).await?;
