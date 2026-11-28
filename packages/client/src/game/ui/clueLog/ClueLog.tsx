@@ -168,6 +168,9 @@ function ClueEntry({
   readonly height: number;
 }) {
   const [hovered, setHovered] = useState(false);
+  const inHypothetical = useAppSelector(
+    (state) => state.game.current?.replay.hypothetical !== undefined,
+  );
 
   const fontSize = FONT_SIZE * height;
   const playerNameWidth = COLUMN.PLAYER_NAME_W * width;
@@ -180,7 +183,11 @@ function ClueEntry({
     <div
       className="tw:relative tw:shrink-0 tw:text-white"
       onClick={() => {
-        // Go to the turn in the replay where this clue was given.
+        // Go to the turn in the replay where this clue was given. A clue of a hypothetical is on no
+        // turn of the game.
+        if (inHypothetical) {
+          return;
+        }
         replay.goToSegment(clue.segment + 1, true);
       }}
       // Touch screens show no hover highlight.

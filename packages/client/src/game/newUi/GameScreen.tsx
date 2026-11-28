@@ -146,6 +146,7 @@ import {
   showClue,
   showDiscard,
   showDraw,
+  showLogSegment,
   showReplayTurn,
   showStrike,
   showTurnAndIndicateCard,
@@ -1258,7 +1259,7 @@ export function GameScreen(): React.JSX.Element {
       // card below it.
       hoveredCard={held === undefined ? getHoveredCardInPlace() : undefined}
       onShowClue={showClue}
-      onShowSegment={showReplayTurn}
+      onShowSegment={showLogSegment}
       onTab={setLogTab}
       reducedMotion={settings.reducedMotion}
       screenScrolls={stacked}
@@ -1812,7 +1813,7 @@ export function GameScreen(): React.JSX.Element {
           onClose={closePlayerLog}
           onShowSegment={(segment) => {
             closePlayerLog();
-            showReplayTurn(segment);
+            showLogSegment(segment);
           }}
           reducedMotion={settings.reducedMotion}
           variant={variant}

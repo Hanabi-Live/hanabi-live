@@ -141,9 +141,24 @@ function getStackBaseMorphTarget(
   };
 }
 
-/** Shows the turn just after a clue, in the in-game replay. */
+/**
+ * Shows the turn just after a clue, in the in-game replay. A hypothetical numbers its turns on from
+ * the turn where it started, so the clues in its log are on no turn of the game, and a click does
+ * nothing.
+ */
 export function showClue(segment: number): void {
+  if (currentState().replay.hypothetical !== undefined) {
+    return;
+  }
   replay.goToSegment(segment + 1, true);
+}
+
+/** Shows the turn of a line of a log, in the in-game replay. It does nothing in a hypothetical. */
+export function showLogSegment(segment: number): void {
+  if (currentState().replay.hypothetical !== undefined) {
+    return;
+  }
+  showReplayTurn(segment);
 }
 
 /**

@@ -39,11 +39,18 @@ function clue(
 
 function renderLog(
   clues: readonly StateClue[],
-  options: { hoveredCardOrder?: number; colorblindMode?: boolean } = {},
+  options: {
+    hoveredCardOrder?: number;
+    colorblindMode?: boolean;
+    hypothetical?: boolean;
+  } = {},
 ) {
   const state = {
     visibleState: {
       clues,
+    },
+    replay: {
+      hypothetical: options.hypothetical === true ? {} : undefined,
     },
     metadata: {
       playerNames: ["Alice", "Bob"],
@@ -89,6 +96,14 @@ describe("ClueLog", () => {
     expect(entries()).toHaveLength(MAX_ENTRIES);
     fireEvent.click(entries()[0]!);
     expect(goToSegment).toHaveBeenCalledWith(4, true);
+  });
+
+  test("does not go to a turn of the game from a clue of a hypothetical", () => {
+    vi.mocked(goToSegment).mockClear();
+    renderLog([clue(12, [], [])], { hypothetical: true });
+
+    fireEvent.click(entries()[0]!);
+    expect(goToSegment).not.toHaveBeenCalled();
   });
 
   test("highlights the clues that touched or missed the card under the mouse", () => {
