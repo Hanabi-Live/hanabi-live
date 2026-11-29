@@ -38,9 +38,11 @@ export function viewAs(playerIndex: PlayerIndex | undefined): void {
   // An ongoing game: watch it again, shadowing the player.
   if (!globals.state.finished) {
     setTimeout(() => {
+      // Going back to the lobby clears the table ID.
+      const tableId = lobbyGlobals.joinedTableId;
       backToLobby();
       lobbyGlobals.connection.send("tableSpectate", {
-        tableId: lobbyGlobals.joinedTableId,
+        tableId,
         shadowingPlayerIndex: playerIndex,
       });
     }, 0);
