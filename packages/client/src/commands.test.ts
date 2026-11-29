@@ -19,6 +19,9 @@ const state = {
     unread: 0,
     zen: false,
   },
+  newUi: {
+    shown: true,
+  },
 };
 
 vi.mock("./Globals.ts", () => ({
@@ -45,6 +48,9 @@ vi.mock("./game/chat.ts", () => ({
 }));
 const { commands } = await import("./commands.ts");
 
+let windowIsNarrow = false;
+vi.stubGlobal("matchMedia", () => ({ matches: windowIsNarrow }));
+
 /** A spectator receives a chat message at the table while the chat is closed. */
 function receiveTableMessage() {
   commands.get("chat")?.({
@@ -65,6 +71,7 @@ describe("a table message for a spectator", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     state.gameChat.zen = false;
+    windowIsNarrow = false;
   });
 
   test("opens the chat", () => {
@@ -74,6 +81,13 @@ describe("a table message for a spectator", () => {
 
   test("keeps the chat closed in zen mode", () => {
     state.gameChat.zen = true;
+    receiveTableMessage();
+    expect(show).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  test("keeps the chat closed when it would cover the table", () => {
+    windowIsNarrow = true;
     receiveTableMessage();
     expect(show).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();

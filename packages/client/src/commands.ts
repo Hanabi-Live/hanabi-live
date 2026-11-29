@@ -6,6 +6,7 @@ import { chatRecipient } from "./chatKind.ts";
 import * as gameChat from "./game/chat.ts";
 import { gameChatUnreadChanged } from "./game/gameChatSlice.ts";
 import * as gameSession from "./game/gameSession.ts";
+import { CHAT_OVERLAY_WIDTH_QUERY } from "./game/newUi/hooks.ts";
 import { globals } from "./Globals.ts";
 import { typingStarted, typingStopped } from "./lobby/pregame/pregameSlice.ts";
 import { Screen } from "./lobby/types/Screen.ts";
@@ -90,9 +91,12 @@ function acknowledgeChatRead(
     }
 
     // The chat window was not open. For spectators, pop it open every time, unless zen mode hides
-    // it.
+    // it or it would cover the table.
+    const { gameChat: chatState, newUi } = store.getState();
     const isSpectator = !state.playing && !state.finished;
-    if (isSpectator && !store.getState().gameChat.zen) {
+    const chatCoversTable =
+      newUi.shown && matchMedia(CHAT_OVERLAY_WIDTH_QUERY).matches;
+    if (isSpectator && !chatCoversTable && !chatState.zen) {
       gameChat.toggle(false);
       globals.connection.send("chatRead", {
         tableId: globals.joinedTableId,
@@ -100,9 +104,7 @@ function acknowledgeChatRead(
     } else {
       // Keep it closed. Change the "Chat" button to say "Chat (1)" (or "Chat (2)", if they have
       // multiple unread messages).
-      store.dispatch(
-        gameChatUnreadChanged(store.getState().gameChat.unread + 1),
-      );
+      store.dispatch(gameChatUnreadChanged(chatState.unread + 1));
       globals.ui?.updateChatLabel();
     }
   }
