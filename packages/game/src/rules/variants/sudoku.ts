@@ -8,7 +8,10 @@ import type { Rank } from "../../types/Rank.ts";
 import type { SuitIndex } from "../../types/SuitIndex.ts";
 import { getAllDiscardedSetForSuit } from "../deck.ts";
 
-/** Check if the card can still be played in a Sudoku variant. */
+/**
+ * Check if the card can still be played in a Sudoku variant. A stack without a start can start at
+ * any unused rank, but only a start that still lets the game reach its max score counts.
+ */
 export function sudokuIsCardNeededForMaxScore(
   suitIndex: SuitIndex,
   rank: Rank,
@@ -16,33 +19,77 @@ export function sudokuIsCardNeededForMaxScore(
   playStackStarts: GameState["playStackStarts"],
   variant: Variant,
 ): boolean {
-  const allDiscardedSet = getAllDiscardedSetForSuit(variant, deck, suitIndex);
-  const { maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-    allDiscardedSet,
-    variant,
-  );
+  function maxScoresOfSuit(i: SuitIndex) {
+    return sudokuWalkUpAll(getAllDiscardedSetForSuit(variant, deck, i), variant)
+      .maxScoresForEachStartingValueOfSuit;
+  }
+  const maxScores = maxScoresOfSuit(suitIndex);
+
+  // Here, we check if we can play the specified card if we start the stack at `stackStart`. For
+  // this, note that we can compare the difference of our card and the start with the longest play
+  // sequence starting at the start, thereby checking if the specified rank is included.
+  function isReached(stackStart: Rank) {
+    const longestSequence =
+      (rank - stackStart + variant.stackSize) % variant.stackSize;
+    const score = maxScores[stackStart - 1];
+    assertDefined(
+      score,
+      `Failed to find the max score for starting suit index ${suitIndex} at start rank: ${stackStart}`,
+    );
+    return score > longestSequence;
+  }
 
   // Undefined until the suit's first card decides where the stack starts.
   const playStackStart = playStackStarts[suitIndex];
-  const possibleStackStartRanks =
-    playStackStart === undefined
-      ? sudokuGetUnusedStackStartRanks(playStackStarts, variant)
-      : [playStackStart];
+  if (playStackStart !== undefined) {
+    return isReached(playStackStart);
+  }
 
-  // Here, we check if we can play the specified card if we start the stack at `playStackStart`. For
-  // this, note that we can compare the difference of our card and the start with the longest play
-  // sequence starting at the start, thereby checking if the specified rank is included.
-  return possibleStackStartRanks.some((possibleStackStartRank) => {
-    const longestSequence =
-      (rank - possibleStackStartRank + variant.stackSize) % variant.stackSize;
+  // The other stacks without a start share the unused starts with this one.
+  const otherMaxScores: Array<readonly number[]> = [];
+  for (const [i, stackStart] of playStackStarts.entries()) {
+    if (i !== suitIndex && stackStart === undefined) {
+      otherMaxScores.push(maxScoresOfSuit(i as SuitIndex));
+    }
+  }
+  const unusedStarts = sudokuGetUnusedStackStartRanks(playStackStarts, variant);
+  const scores = unusedStarts.map(
+    (stackStart) =>
+      (maxScores[stackStart - 1] ?? 0)
+      + bestAssignmentScore(
+        otherMaxScores,
+        unusedStarts.filter((start) => start !== stackStart),
+      ),
+  );
+  const maxScore = Math.max(...scores);
+
+  return unusedStarts.some(
+    (stackStart, i) => isReached(stackStart) && scores[i] === maxScore,
+  );
+}
+
+/** The highest total score of the stacks, with each stack at a different one of the starts. */
+function bestAssignmentScore(
+  maxScoresPerStack: ReadonlyArray<readonly number[]>,
+  starts: readonly Rank[],
+): number {
+  const [first, ...rest] = maxScoresPerStack;
+  if (first === undefined) {
+    return 0;
+  }
+
+  let best = 0;
+  for (const start of starts) {
     const score =
-      maxScoresForEachStartingValueOfSuit[possibleStackStartRank - 1];
-    assertDefined(
-      score,
-      `Failed to find the max score for starting suit index ${suitIndex} at start rank: ${possibleStackStartRank}`,
-    );
-    return score > longestSequence;
-  });
+      (first[start - 1] ?? 0)
+      + bestAssignmentScore(
+        rest,
+        starts.filter((other) => other !== start),
+      );
+    best = Math.max(best, score);
+  }
+
+  return best;
 }
 
 /**

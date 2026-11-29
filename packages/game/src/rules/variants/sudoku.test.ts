@@ -2,7 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { getVariant } from "../../gameData.ts";
 import type { CardState } from "../../interfaces/CardState.ts";
 import type { Rank } from "../../types/Rank.ts";
-import { sudokuGetMaxScorePerStack, sudokuWalkUpAll } from "./sudoku.ts";
+import {
+  sudokuGetMaxScorePerStack,
+  sudokuIsCardNeededForMaxScore,
+  sudokuWalkUpAll,
+} from "./sudoku.ts";
 
 describe("sudokuWalkUpAll5", () => {
   const variant = getVariant("Sudoku (5 Suits)");
@@ -184,5 +188,35 @@ describe("sudokuGetMaxScorePerStack", () => {
     );
     const sum = maxScorePerStack.reduce((a, b) => a + b, 0);
     expect(sum).toBe(22);
+  });
+});
+
+describe("sudokuIsCardNeededForMaxScore", () => {
+  const variant = getVariant("Sudoku (5 Suits)");
+
+  test("Needs only the cards of a start that reaches the max score", () => {
+    // Both red 2s and both red 4s are gone. Red reaches its max of 2 only from a 5, by playing the
+    // 5 and then the 1. Starting at the 3 would give red 1 point and lower the max score.
+    const deck = [2, 4].flatMap((rank) =>
+      [0, 1].map(
+        (copy) =>
+          ({
+            order: rank * 2 + copy,
+            suitIndex: 0,
+            rank,
+            location: "discard",
+          }) as unknown as CardState,
+      ),
+    );
+    const needed = ([1, 3, 5] as const).map((rank) =>
+      sudokuIsCardNeededForMaxScore(
+        0,
+        rank,
+        deck,
+        [undefined, undefined, undefined, undefined, undefined],
+        variant,
+      ),
+    );
+    expect(needed).toStrictEqual([true, false, true]);
   });
 });
