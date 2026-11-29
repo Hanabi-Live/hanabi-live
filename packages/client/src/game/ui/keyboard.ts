@@ -4,7 +4,7 @@ import type { CardOrder } from "@hanabi-live/game";
 import {
   getClueCost,
   getTotalCardsInDeck,
-  isAtMaxClueTokens,
+  isDiscardAllowed,
 } from "@hanabi-live/game";
 import { parseIntSafe } from "complete-common";
 import type Konva from "konva";
@@ -383,13 +383,9 @@ function getNormalGameplayHotkeyFunction(
     }
   }
 
-  const atMaxClueTokens = isAtMaxClueTokens(
-    ongoingGameState.clueTokens,
-    globals.variant,
-  );
   // "a" and "d", and "+" and "-" on the number pad.
   if (
-    !atMaxClueTokens
+    isDiscardAllowed(ongoingGameState.clueTokens, globals.variant)
     && (getHotkeyLetter(event) === "d" || event.code === "NumpadSubtract")
   ) {
     return discard;

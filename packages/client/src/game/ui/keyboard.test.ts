@@ -29,6 +29,10 @@ vi.mock("../hypothetical.ts", () => ({
   sendHypotheticalPassTurn: vi.fn(),
 }));
 vi.mock("../main.ts", () => ({ swapUi: vi.fn() }));
+vi.mock("../controlsHypothetical.ts", () => ({
+  controlsHypothetical: () => false,
+  movesInHypothetical: vi.fn(() => false),
+}));
 const { GAME_CHAT_INPUT_ID } = await import("../GameChatBox.tsx");
 const { Screen } = await import("../../lobby/types/Screen.ts");
 const { screenChanged } = await import("../../sessionSlice.ts");
@@ -37,6 +41,8 @@ const { backToLobby } = await import("./backToLobby.ts");
 const { globals } = await import("./UiGlobals.ts");
 const replay = await import("./replay.ts");
 const hypothetical = await import("../hypothetical.ts");
+const { movesInHypothetical } = await import("../controlsHypothetical.ts");
+const { showPrompt } = await import("../../modals.ts");
 const keyboard = await import("./keyboard.ts");
 
 /** Presses Alt + L, which goes back to the lobby. On macOS, Option + L types a "not" sign. */
@@ -127,5 +133,46 @@ describe("arrow keys in a hypothetical that we control", () => {
     pressInHypothetical("ArrowRight", false);
     expect(hypothetical.sendHypotheticalPassTurn).toHaveBeenCalledOnce();
     expect(replay.back).not.toHaveBeenCalled();
+  });
+});
+
+describe("the discard hotkey", () => {
+  test("works at the maximum clues in a variant with a reversed suit", () => {
+    showGame();
+    Object.assign(globals, {
+      variant: {
+        clueStarved: false,
+        hasInverted: true,
+      },
+    });
+    Object.assign(globals.state, {
+      ongoingGame: {
+        turn: {
+          currentPlayerIndex: 0,
+        },
+      },
+      playing: false,
+      replay: {
+        hypothetical: {
+          ongoing: {
+            clueTokens: 8,
+            hands: [[0, 1, 2, 3]],
+            turn: {
+              currentPlayerIndex: 0,
+            },
+          },
+        },
+      },
+    });
+    vi.mocked(movesInHypothetical).mockReturnValueOnce(true);
+
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        code: "KeyD",
+        key: "d",
+      }),
+    );
+    expect(showPrompt).toHaveBeenCalledOnce();
   });
 });
