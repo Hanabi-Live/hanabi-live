@@ -99,9 +99,12 @@ export function openEmojiPicker(inputId: string): void {
 }
 
 /** Adds a picked symbol to the chat input, and closes the picker. */
-function pick(inputId: string, text: string) {
+function pick(inputId: string, symbol: ChatSymbol) {
   const input = getHtmlInputElement(`#${inputId}`);
-  input.value += text;
+  // An emote shows only as a whole word, so it cannot touch the word before it.
+  const isEmote = symbol.imagePath !== undefined;
+  const space = isEmote && /\S$/u.test(input.value) ? " " : "";
+  input.value += `${space}${symbol.text}`;
   // The page cannot take the focus while the picker is open.
   closeModals();
   input.focus();
@@ -169,7 +172,7 @@ export function EmojiPicker({
               className={BUTTON_CLASS_NAME}
               key={symbol.title}
               onClick={() => {
-                pick(inputId, symbol.text);
+                pick(inputId, symbol);
               }}
               ref={tooltipRef(symbol.title)}
               type="button"
