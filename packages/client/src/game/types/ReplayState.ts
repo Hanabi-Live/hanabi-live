@@ -1,9 +1,16 @@
 import type {
+  ActionIncludingHypothetical,
   GameAction,
   GameState,
   HypotheticalState,
 } from "@hanabi-live/game";
 import type { SharedReplayState } from "./SharedReplayState.ts";
+
+interface OwnHypotheticalLog {
+  /** The segment of the game that the hypothetical started on. */
+  readonly segment: number;
+  readonly actions: readonly ActionIncludingHypothetical[];
+}
 
 export interface ReplayState {
   /** The segment that the replay shows. Absent when we are not in a replay. */
@@ -23,6 +30,12 @@ export interface ReplayState {
    * replay. It can also be one that we were in when our game ended.
    */
   readonly ownHypothetical: HypotheticalState | undefined;
+
+  /**
+   * Where our own hypothetical started and the actions that it has now. If we become the leader of
+   * the shared replay, the others get the hypothetical from these.
+   */
+  readonly ownHypotheticalLog: OwnHypotheticalLog | undefined;
 
   /**
    * The hypothetical that we show: our own, or else the leader's while we use the shared segments.

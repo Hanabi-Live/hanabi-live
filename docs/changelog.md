@@ -7,6 +7,11 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## November 29th, 2026
+
+- If you are in your own hypothetical when you become the leader of a shared
+  replay, it becomes the hypothetical that everyone sees.
+
 ## November 28th, 2026
 
 - The link that `/copy` makes now keeps the options of the game that change how

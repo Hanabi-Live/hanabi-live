@@ -15,8 +15,12 @@ vi.mock("../Globals.ts", () => ({
 }));
 const { initialState } =
   await import("./reducers/initialStates/initialState.ts");
-const { startHypothetical, endHypothetical, finishHypothetical } =
-  await import("./hypothetical.ts");
+const {
+  startHypothetical,
+  shareOwnHypothetical,
+  endHypothetical,
+  finishHypothetical,
+} = await import("./hypothetical.ts");
 const { store: appStore } = await import("../store.ts");
 const { gameStarted, gameUpdated } = await import("./gameSlice.ts");
 
@@ -187,5 +191,79 @@ describe("hypothetical start", () => {
     expect(replay.hypothetical).toBe(replay.ownHypothetical);
     expect(replay.shared?.hypothetical).toBeUndefined();
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+/** The arguments of the request that sends a change to the shared hypothetical. */
+function control(type: string, fields: object = {}): readonly unknown[] {
+  return [
+    "replayAction",
+    {
+      tableId: 42,
+      action: {
+        type: "hypothetical",
+        control: {
+          type,
+          ...fields,
+        },
+      },
+    },
+  ];
+}
+
+describe("a new leader's own hypothetical", () => {
+  const morph = {
+    type: "morph",
+    order: 0 as CardOrder,
+    identity: {
+      suitIndex: 0,
+      rank: 1,
+    },
+  } as const;
+
+  test("becomes the shared hypothetical", () => {
+    const store = startReplay({
+      amLeader: false,
+      useSharedSegments: true,
+    });
+    startHypothetical();
+    store.dispatch({
+      type: "hypotheticalActions",
+      shared: false,
+      actions: [morph],
+    });
+    expect(store.getState().replay.ownHypotheticalLog?.actions).toEqual([
+      morph,
+    ]);
+
+    store.dispatch({
+      type: "replayLeader",
+      username: store.getState().metadata.ourUsername,
+    });
+    shareOwnHypothetical();
+
+    expect(send.mock.calls).toEqual([
+      control("start"),
+      control("events", { events: [morph] }),
+    ]);
+    const { replay } = store.getState();
+    expect(replay.ownHypothetical).toBeUndefined();
+    expect(replay.shared?.useSharedSegments).toBe(true);
+    // The moves come back from the server, as the moves of a leader do.
+    expect(replay.hypothetical).toBe(replay.shared?.hypothetical);
+    expect(replay.hypothetical?.morphedIdentities).toEqual([]);
+  });
+
+  test("is left alone while another player leads", () => {
+    const store = startReplay({
+      amLeader: false,
+      useSharedSegments: true,
+    });
+    startHypothetical();
+
+    shareOwnHypothetical();
+
+    expect(send).not.toHaveBeenCalled();
+    expect(store.getState().replay.ownHypothetical).not.toBeUndefined();
   });
 });

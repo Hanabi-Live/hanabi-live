@@ -60,6 +60,7 @@ function hypotheticalState({
       ? {
           hypothetical,
           ownHypothetical: undefined,
+          ownHypotheticalLog: undefined,
           shared: {
             amLeader: true,
             hypothetical,
@@ -68,6 +69,7 @@ function hypotheticalState({
       : {
           hypothetical,
           ownHypothetical: hypothetical,
+          ownHypotheticalLog: undefined,
           shared: undefined,
         },
   } as unknown as State;

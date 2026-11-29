@@ -495,9 +495,12 @@ function setVotes(votes: Votes) {
 
 // The table's owner leads its shared replay.
 gameCommands.set("tableOwner", (data) => {
-  if (gameSession.currentState().replay.shared === undefined) {
+  const { shared } = gameSession.currentState().replay;
+  if (shared === undefined) {
     return;
   }
+  // The first leader of a shared replay takes the lead from no one.
+  const hadOtherLeader = shared.leader !== "" && !shared.amLeader;
 
   hypothetical.resetHypotheticalShows();
   store.dispatch(
@@ -506,6 +509,9 @@ gameCommands.set("tableOwner", (data) => {
       username: data.owner.username,
     }),
   );
+  if (hadOtherLeader) {
+    hypothetical.shareOwnHypothetical();
+  }
 });
 
 // This is used in shared replays to specify which players will not play again.

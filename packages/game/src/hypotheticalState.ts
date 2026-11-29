@@ -76,6 +76,36 @@ export type HypotheticalStateAction =
   | { readonly type: "back" }
   | { readonly type: "showDrawnCards"; readonly showDrawnCards: boolean };
 
+/**
+ * Returns the actions of a hypothetical without the moves of its last turn, which is what going
+ * back removes. Changed identities stay, because going back keeps them. The server does the same to
+ * the shared hypothetical (`undo_hypothetical_turn`).
+ */
+export function undoHypotheticalTurn(
+  actions: readonly ActionIncludingHypothetical[],
+): readonly ActionIncludingHypothetical[] {
+  // The turns of the hypothetical, from the newest one.
+  const turns: number[] = [];
+  for (let i = actions.length - 1; i >= 0 && turns.length < 2; i--) {
+    if (actions[i]?.type === "turn") {
+      turns.push(i);
+    }
+  }
+  const [lastTurn, turnBefore] = turns;
+  if (lastTurn === undefined) {
+    return actions;
+  }
+
+  const start = turnBefore === undefined ? 0 : turnBefore + 1;
+  return actions.filter(
+    (action, i) =>
+      i < start
+      || i > lastTurn
+      || action.type === "morph"
+      || action.type === "unmorph",
+  );
+}
+
 /** Starts from the game state selected by the caller, then applies any initial actions in order. */
 export function initializeHypotheticalState(
   ongoing: GameState,

@@ -117,6 +117,7 @@ function soloHypothetical(ongoing: GameState) {
   } as unknown as HypotheticalState;
   return {
     ownHypothetical: hypothetical,
+    ownHypotheticalLog: undefined,
     hypothetical,
   };
 }

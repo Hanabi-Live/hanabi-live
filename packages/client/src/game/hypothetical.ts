@@ -111,6 +111,60 @@ export function startSharedHypothetical(): void {
   );
 }
 
+/**
+ * We became the leader of the shared replay while we were in our own hypothetical, and the replay
+ * has no hypothetical. A leader's hypothetical is the shared one, so ours becomes it: the others go
+ * to the turn that it started on, and get its moves.
+ */
+export function shareOwnHypothetical(): void {
+  const { shared, ownHypothetical, ownHypotheticalLog } = getState().replay;
+  if (
+    shared === undefined
+    || ownHypothetical === undefined
+    || ownHypotheticalLog === undefined
+    || !shared.amLeader
+    || shared.hypothetical !== undefined
+  ) {
+    return;
+  }
+
+  // We lead from the turn that our hypothetical started on. The observer of the shared turn sends
+  // it to the server before the hypothetical starts there.
+  store.dispatch(
+    gameUpdated({
+      type: "hypotheticalEnd",
+      shared: false,
+    }),
+  );
+  store.dispatch(
+    gameUpdated({
+      type: "replaySegment",
+      segment: ownHypotheticalLog.segment,
+    }),
+  );
+  store.dispatch(
+    gameUpdated({
+      type: "replayUseSharedSegments",
+      useSharedSegments: true,
+    }),
+  );
+
+  sendControl({ type: "start" });
+  startSharedHypothetical();
+  if (ownHypothetical.showDrawnCards) {
+    sendControl({
+      type: "showDrawnCards",
+      show: true,
+    });
+  }
+  if (ownHypotheticalLog.actions.length > 0) {
+    sendControl({
+      type: "events",
+      events: ownHypotheticalLog.actions.map(toWireHypotheticalAction),
+    });
+  }
+}
+
 export function endHypothetical(): void {
   const { shared, ownHypothetical, hypothetical } = getState().replay;
   if (hypothetical === undefined) {

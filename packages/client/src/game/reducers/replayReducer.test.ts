@@ -410,8 +410,50 @@ describe("replayReducer", () => {
         metadata,
       );
       expect(state.ownHypothetical).toBeUndefined();
+      expect(state.ownHypotheticalLog).toBeUndefined();
       expect(state.segment).toBe(1);
       expect(state.hypothetical).toBe(state.shared?.hypothetical);
+    });
+
+    test("our own hypothetical keeps the actions that it has now", () => {
+      const clue = rankClue(3, 0, [], 1);
+      const turn = {
+        type: "turn",
+        turn: 1,
+        currentPlayerIndex: 1,
+      } as const;
+      const morph = {
+        type: "morph",
+        order: 0 as CardOrder,
+        identity: {
+          suitIndex: 0,
+          rank: 1,
+        },
+      } as const;
+      let state = replayReducer(testState.replay, hypoStart(), metadata);
+      expect(state.ownHypotheticalLog).toEqual({
+        segment: testState.replay.segment,
+        actions: [],
+      });
+
+      state = replayReducer(state, hypoAction(morph), metadata);
+      state = replayReducer(
+        state,
+        {
+          type: "hypotheticalActions",
+          shared: false,
+          actions: [clue, turn],
+        },
+        metadata,
+      );
+      expect(state.ownHypotheticalLog?.actions).toEqual([morph, clue, turn]);
+
+      // Going back keeps the changed card.
+      state = replayReducer(state, hypoBack(), metadata);
+      expect(state.ownHypotheticalLog?.actions).toEqual([morph]);
+
+      state = replayReducer(state, hypoEnd(), metadata);
+      expect(state.ownHypotheticalLog).toBeUndefined();
     });
 
     test("a follower leaves their own hypothetical when they follow the leader again", () => {

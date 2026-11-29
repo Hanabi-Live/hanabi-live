@@ -1,8 +1,10 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { MAX_STRIKES } from "./generated/protocol.ts";
+import type { ActionIncludingHypothetical } from "./hypotheticalState.ts";
 import {
   hypotheticalStateReducer,
   initializeHypotheticalState,
+  undoHypotheticalTurn,
 } from "./hypotheticalState.ts";
 import { getDefaultMetadata } from "./metadata.ts";
 import * as gameReducerModule from "./reducers/gameReducer.ts";
@@ -698,4 +700,54 @@ describe("hypothetical state", () => {
       expect(state.ongoing.turn.currentPlayerIndex).toBe(ends ? undefined : 1);
     },
   );
+
+  // The server's `undo_hypothetical_turn` has the same test.
+  test("going back removes the last turn's moves and keeps changed cards", () => {
+    const identity = {
+      suitIndex: 0,
+      rank: 1,
+    } as const;
+    function card(
+      type: "play" | "discard",
+      order: number,
+    ): ActionIncludingHypothetical {
+      return {
+        type,
+        playerIndex: 0,
+        order: order as CardOrder,
+        identity,
+      };
+    }
+
+    function turn(turnNum: number): ActionIncludingHypothetical {
+      return {
+        type: "turn",
+        turn: turnNum,
+        currentPlayerIndex: 0,
+      };
+    }
+    const morph: ActionIncludingHypothetical = {
+      type: "morph",
+      order: 2 as CardOrder,
+      identity,
+    };
+    const unmorph: ActionIncludingHypothetical = {
+      type: "unmorph",
+      order: 6 as CardOrder,
+    };
+
+    const first = [card("play", 0), turn(1)];
+    const actions = [
+      ...first,
+      morph,
+      card("discard", 3),
+      card("play", 4),
+      turn(5),
+      unmorph,
+    ];
+    const undone = undoHypotheticalTurn(actions);
+    expect(undone).toEqual([...first, morph, unmorph]);
+    expect(undoHypotheticalTurn(undone)).toEqual([morph, unmorph]);
+    expect(undoHypotheticalTurn([morph])).toEqual([morph]);
+  });
 });

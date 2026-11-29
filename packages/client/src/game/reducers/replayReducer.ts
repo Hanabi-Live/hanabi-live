@@ -8,6 +8,7 @@ import type {
 import {
   hypotheticalStateReducer,
   initializeHypotheticalState,
+  undoHypotheticalTurn,
 } from "@hanabi-live/game";
 import { assertDefined, clamp } from "complete-common";
 import type { Draft } from "immer";
@@ -189,8 +190,8 @@ function replayReducerFunction(
       state.shared.amLeader = action.username === metadata.ourUsername;
 
       // A new leader shows the newest move of the hypothetical, where they can make moves. They
-      // follow the hypothetical's timeline again, so that they show what the others see. Thus,
-      // they leave the turn that they looked at and their own hypothetical, as a follower does who
+      // follow the hypothetical's timeline again, so that they show what the others see. Thus, they
+      // leave the turn that they looked at and their own hypothetical, as a follower does who
       // follows the leader again.
       if (changed && state.shared.hypothetical !== undefined) {
         state.shared.hypotheticalPosition = undefined;
@@ -247,6 +248,12 @@ function replayReducerFunction(
         metadata,
       );
       setHypothetical(state, action.shared, castDraft(hypothetical));
+      if (!action.shared) {
+        state.ownHypotheticalLog = {
+          segment: startSegment,
+          actions: castDraft(action.actions),
+        };
+      }
 
       break;
     }
@@ -292,6 +299,16 @@ function replayReducerFunction(
         );
       }
       setHypothetical(state, action.shared, castDraft(hypothetical));
+      if (!action.shared && state.ownHypotheticalLog !== undefined) {
+        const { actions } = state.ownHypotheticalLog;
+        if (action.type === "hypotheticalActions") {
+          actions.push(...castDraft(action.actions));
+        } else if (action.type === "hypotheticalBack") {
+          state.ownHypotheticalLog.actions = castDraft(
+            undoHypotheticalTurn(snapshot(actions)),
+          );
+        }
+      }
 
       // The leader moves and goes back only from the newest move, which everyone sees again.
       if (
@@ -305,6 +322,9 @@ function replayReducerFunction(
     }
   }
 
+  if (state.ownHypothetical === undefined) {
+    state.ownHypotheticalLog = undefined;
+  }
   state.hypothetical =
     state.ownHypothetical ?? getSharedHypotheticalShown(state);
 }
