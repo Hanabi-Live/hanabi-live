@@ -75,6 +75,44 @@ describe("stateReducer", () => {
     expect(state.ongoingGame.deck).toHaveLength(2);
     expect(state.replay.shared?.leader).toBe("alice");
   });
+  test("loading the game's state again replaces the leader's hypothetical", () => {
+    const sharedReplay = {
+      turn: 0,
+      efficiencyModifier: 0,
+      restartDecliners: [],
+      leader: "alice",
+    };
+    const hypothetical = {
+      shared: true,
+      showDrawnCards: false,
+      actions: [],
+      position: undefined,
+    };
+    const joined = stateReducer(initialState(defaultMetadata), init());
+    const loaded = stateReducer(
+      joined,
+      gameStateLoaded({
+        sharedReplay,
+        hypothetical,
+      }),
+    );
+    expect(loaded.replay.shared?.hypothetical).toBeDefined();
+
+    // The leader still plays through the hypothetical after we reconnect.
+    const reloaded = stateReducer(
+      loaded,
+      gameStateLoaded({
+        sharedReplay,
+        hypothetical,
+      }),
+    );
+    expect(reloaded.replay.shared?.hypothetical).toBeDefined();
+
+    // The leader ended the hypothetical while we were away.
+    const ended = stateReducer(loaded, gameStateLoaded({ sharedReplay }));
+    expect(ended.replay.shared?.hypothetical).toBeUndefined();
+    expect(ended.replay.hypothetical).toBeUndefined();
+  });
   test("joining a shared replay applies its efficiency modifier", () => {
     const joined = stateReducer(initialState(defaultMetadata), init());
     const state = stateReducer(joined, {

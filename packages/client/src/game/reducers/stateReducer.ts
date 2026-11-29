@@ -54,6 +54,14 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
         type: "spectators",
         spectators: action.spectators,
       });
+      // After a reconnect, the leader's hypothetical that we had is stale. The server sends the one
+      // that goes on, if any.
+      if (state.replay.shared?.hypothetical !== undefined) {
+        stateReducerFunction(state, {
+          type: "hypotheticalEnd",
+          shared: true,
+        });
+      }
       if (action.hypothetical !== undefined) {
         const { position, ...hypothetical } = action.hypothetical;
         stateReducerFunction(state, {
