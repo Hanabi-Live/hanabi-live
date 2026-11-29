@@ -795,7 +795,10 @@ fn outbound_text(name: Option<&str>, text: &str) -> String {
     let content = text
         .split(' ')
         .map(|word| {
+            // Discord ends "<address>" at the first ">", so the rest of such a word would be
+            // formatted.
             if word.contains("://")
+                && !word.contains(['<', '>', '[', ']'])
                 && url::Url::parse(word).is_ok_and(|url| url.host_str().is_some())
             {
                 format!("<{word}>")
@@ -848,6 +851,10 @@ mod tests {
         assert_eq!(
             outbound_text(None, "\\[a b\\](https://example.invalid/x)"),
             "\\\\\\[a b\\\\\\](https://example.invalid/x)"
+        );
+        assert_eq!(
+            outbound_text(None, "https://a.example/>[b](https://example.invalid/x)"),
+            "https://a.example/>\\[b\\](https://example.invalid/x)"
         );
         // The stored text has names in place of the mentions.
         assert!(is_rendering_of(
