@@ -50,7 +50,17 @@ use crate::query::Query;
 
 /// Parses a request's query string, rejecting any parameter that the URL does not take.
 fn strict_query(raw: Option<&str>, accepted: &[&str]) -> Result<Query> {
-    Query::parse(raw, accepted).map_err(HttpError::bad)
+    let query = Query::parse(raw, accepted).map_err(HttpError::bad)?;
+    refuse_nul(query.values())?;
+    Ok(query)
+}
+
+/// Rejects a request whose path or query has a NUL character, which PostgreSQL text cannot hold.
+fn refuse_nul<'a>(values: impl IntoIterator<Item = &'a str>) -> Result<()> {
+    if values.into_iter().any(|value| value.contains('\0')) {
+        return Err(HttpError::bad("The URL cannot have a NUL character."));
+    }
+    Ok(())
 }
 
 pub(super) use hanabi_protocol::DEFAULT_PAGE_LIMIT;
@@ -287,6 +297,7 @@ async fn api_response(
     params: &Params,
     raw: Option<String>,
 ) -> Result<Response> {
+    refuse_nul(params.values().map(String::as_str))?;
     let mut segments = uri
         .path()
         .strip_prefix(API_PREFIX)

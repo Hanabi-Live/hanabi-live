@@ -777,6 +777,14 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
             "minimum efficiency",
         ),
         ("/api/v1/tag/%20", 400, "cannot be blank"),
+        // PostgreSQL text cannot hold a NUL character.
+        ("/seed/%00", 400, "NUL character"),
+        ("/api/v1/seed/a%00b/stats", 400, "NUL character"),
+        (
+            "/api/v1/history/Alice?filter[player]=%00",
+            400,
+            "NUL character",
+        ),
     ] {
         let (actual, body) = request(app.clone(), path).await;
         assert_eq!(actual.as_u16(), status, "{path}: {body}");

@@ -36,6 +36,11 @@ impl Query {
         Ok(Self(parameters))
     }
 
+    /// The values of the parameters.
+    pub fn values(&self) -> impl Iterator<Item = &str> {
+        self.0.iter().map(|(_, value)| value.as_str())
+    }
+
     pub fn get(&self, name: &str) -> Option<&str> {
         self.0
             .iter()

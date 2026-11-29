@@ -1,7 +1,7 @@
 use super::{
     AGGREGATE_STATEMENT_TIMEOUT, API_PREFIX, HashMap, HttpError, IntoResponse, Json, Params, Path,
     PublicState, Query, RawQuery, Response, Result, State, Value, catalog, data, encoded, integer,
-    json, replay, scan, strict_query,
+    json, refuse_nul, replay, scan, strict_query,
 };
 use crate::errors::StatementLimit;
 use anyhow::Context as _;
@@ -115,6 +115,14 @@ pub(super) async fn page(
     RawQuery(raw): RawQuery,
 ) -> Result<Response> {
     let mode = uri.path().split('/').nth(1).unwrap_or("");
+    if let Err(error) = refuse_nul(params.values().map(String::as_str)) {
+        // The replay export is JSON.
+        return if mode == "export" {
+            Ok(error.json())
+        } else {
+            Err(error)
+        };
+    }
     let accepted: &[&str] = match mode {
         "history" | "tags" | "seed" | "tag" | "profile" => &["api"],
         "shared-missing-scores" => &[
