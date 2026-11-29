@@ -382,7 +382,13 @@ impl Store {
                 table.game_mut().context("Missing tagged replay")?.tags =
                     apply_tag(&mut transaction, edit).await?;
             }
-            let (encoded, parts) = crate::checkpoint::encode(table, &saved.parts)?;
+            // A retired table's row is deleted, so it is not encoded. A pregame that a split
+            // empties would fail validation, because its owner left with the others.
+            let encoded = if work.retire {
+                None
+            } else {
+                Some(crate::checkpoint::encode(table, &saved.parts)?)
+            };
             archive_chat(
                 &mut transaction,
                 new_chat.iter().map(|&index| &table.chat[index]),
@@ -396,13 +402,7 @@ impl Store {
                 .await?;
             }
             let mut written = 0;
-            let after = if work.retire {
-                crate::state::remove_in(&mut transaction, table.id, saved.revision).await?;
-                Saved {
-                    revision: saved.revision,
-                    parts: SavedParts::default(),
-                }
-            } else {
+            let after = if let Some((encoded, parts)) = encoded {
                 written += written_bytes(&encoded.head, &encoded.changes);
                 let revision = crate::state::save_in(
                     &mut transaction,
@@ -413,6 +413,12 @@ impl Store {
                 )
                 .await?;
                 Saved { revision, parts }
+            } else {
+                crate::state::remove_in(&mut transaction, table.id, saved.revision).await?;
+                Saved {
+                    revision: saved.revision,
+                    parts: SavedParts::default(),
+                }
             };
             let spawn = match work.spawn {
                 Some(spawn) => {

@@ -1599,6 +1599,40 @@ fn notices(table: &TableSnapshot) -> Vec<String> {
 }
 
 #[tokio::test]
+async fn a_split_of_every_player_moves_them_and_retires_the_lobby() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        let id = h.create(0, "Everyone", json!({})).await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        h.send(0, "chat", json!({"tableId":id,"text":"/split Alice Bob"}))
+            .await?;
+        h.barrier(0).await?;
+        let tables = h.store.load().await?;
+        ensure!(
+            tables.iter().all(|(table, _)| table.id != id),
+            "The emptied lobby was not retired"
+        );
+        let split = tables
+            .iter()
+            .map(|(table, _)| table)
+            .find(|table| table.name == "Everyone (split)")
+            .context("Missing the split table")?;
+        let names = split
+            .players()
+            .iter()
+            .map(|p| p.name.as_str())
+            .collect::<Vec<_>>();
+        ensure!(names == ["Alice", "Bob"], "Wrong split players: {names:?}");
+        Ok(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn pregame_changes_announce_new_owners_and_splits() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol", "Dave"]).await? else {
         return Ok(());
