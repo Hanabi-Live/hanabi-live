@@ -1263,6 +1263,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     }
   }
 
+  /** Warns about the note that we just wrote, then draws it. */
   checkSpecialNote(): void {
     const note = globals.state.notes.ourNotes[this.order]!;
     checkNoteImpossibility(
@@ -1272,7 +1273,14 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
       this.isStackBase,
       globals.metadata.ourPlayerIndex,
     );
+    this.drawNote();
+  }
 
+  /**
+   * Draws what our note changes on the card. This does not warn, because we draw every note again
+   * when the notes arrive, such as after a reload or at the end of the game.
+   */
+  drawNote(): void {
     // Morph the card if it has an "exact" card note. (Or clear the bare image if the note was
     // deleted/changed.)
     this.setBareImage();

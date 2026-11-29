@@ -76,12 +76,12 @@ export function drawAllNotes(): void {
       continue;
     }
 
-    card.checkSpecialNote();
+    card.drawNote();
     card.setRaiseAndShadowOffset();
   }
 
   for (const stackBase of globals.stackBases) {
-    stackBase.checkSpecialNote();
+    stackBase.drawNote();
   }
 }
 
