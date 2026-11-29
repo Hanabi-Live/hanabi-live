@@ -246,6 +246,7 @@ function gameReducerFunction(
           action.identity?.rank,
           gameState.deck,
           gameState.playStackDirections,
+          gameState.playStackStarts,
           variant,
         )
         && isCardNeededForMaxScore(

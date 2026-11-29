@@ -17,7 +17,10 @@ import {
   reversibleIsCardCritical,
   reversibleIsCardNeededForMaxScore,
 } from "./variants/reversible.ts";
-import { sudokuIsCardNeededForMaxScore } from "./variants/sudoku.ts";
+import {
+  sudokuIsCardCritical,
+  sudokuIsCardNeededForMaxScore,
+} from "./variants/sudoku.ts";
 import { hasReversedSuits } from "./variants/variantIdentity.ts";
 
 export function getCardName(
@@ -120,7 +123,14 @@ export function getCardStatus(
   );
 
   if (cardNeedsToBePlayed) {
-    return isCardCritical(suitIndex, rank, deck, playStackDirections, variant)
+    return isCardCritical(
+      suitIndex,
+      rank,
+      deck,
+      playStackDirections,
+      playStackStarts,
+      variant,
+    )
       ? CardStatus.Critical
       : CardStatus.NeedsToBePlayed;
   }
@@ -134,10 +144,21 @@ export function isCardCritical(
   rank: Rank | undefined,
   deck: readonly CardState[],
   playStackDirections: GameState["playStackDirections"],
+  playStackStarts: GameState["playStackStarts"],
   variant: Variant,
 ): boolean {
   if (suitIndex === undefined || rank === undefined) {
     return false;
+  }
+
+  if (variant.sudoku) {
+    return sudokuIsCardCritical(
+      suitIndex,
+      rank,
+      deck,
+      playStackStarts,
+      variant,
+    );
   }
 
   // "Up or Down" has some special cases for critical cards.

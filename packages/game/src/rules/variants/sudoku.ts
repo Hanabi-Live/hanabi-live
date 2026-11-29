@@ -6,7 +6,7 @@ import type { Variant } from "../../interfaces/Variant.ts";
 import type { NumSuits } from "../../types/NumSuits.ts";
 import type { Rank } from "../../types/Rank.ts";
 import type { SuitIndex } from "../../types/SuitIndex.ts";
-import { getAllDiscardedSetForSuit } from "../deck.ts";
+import { getAllDiscardedSetForSuit, getDiscardHelpers } from "../deck.ts";
 
 /**
  * Check if the card can still be played in a Sudoku variant. A stack without a start can start at
@@ -66,6 +66,52 @@ export function sudokuIsCardNeededForMaxScore(
   return unusedStarts.some(
     (stackStart, i) => isReached(stackStart) && scores[i] === maxScore,
   );
+}
+
+/**
+ * Whether a card is critical in a Sudoku variant: it is the last copy, and losing it lowers the max
+ * score. A stack without a start can start at any unused rank. When two starts give the same max
+ * score, losing a card that only one of them needs does not lower it.
+ */
+export function sudokuIsCardCritical(
+  suitIndex: SuitIndex,
+  rank: Rank,
+  deck: readonly CardState[],
+  playStackStarts: GameState["playStackStarts"],
+  variant: Variant,
+): boolean {
+  const { isLastCopy } = getDiscardHelpers(variant, deck);
+  if (!isLastCopy(suitIndex, rank)) {
+    return false;
+  }
+
+  if (playStackStarts[suitIndex] !== undefined) {
+    return true;
+  }
+
+  // The stacks without a start share the unused starts.
+  const unusedStarts = sudokuGetUnusedStackStartRanks(playStackStarts, variant);
+  function bestScore(discardedSetOfSuit: ReadonlySet<Rank>) {
+    const maxScoresPerStack: Array<readonly number[]> = [];
+    for (const [i, stackStart] of playStackStarts.entries()) {
+      if (stackStart !== undefined) {
+        continue;
+      }
+      const discardedSet =
+        i === suitIndex
+          ? discardedSetOfSuit
+          : getAllDiscardedSetForSuit(variant, deck, i as SuitIndex);
+      maxScoresPerStack.push(
+        sudokuWalkUpAll(discardedSet, variant)
+          .maxScoresForEachStartingValueOfSuit,
+      );
+    }
+    return bestAssignmentScore(maxScoresPerStack, unusedStarts);
+  }
+
+  const allDiscardedSet = getAllDiscardedSetForSuit(variant, deck, suitIndex);
+  const withCard = new Set([...allDiscardedSet, rank]);
+  return bestScore(withCard) < bestScore(allDiscardedSet);
 }
 
 /** The highest total score of the stacks, with each stack at a different one of the starts. */

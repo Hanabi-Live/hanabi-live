@@ -4,6 +4,7 @@ import type { CardState } from "../../interfaces/CardState.ts";
 import type { Rank } from "../../types/Rank.ts";
 import {
   sudokuGetMaxScorePerStack,
+  sudokuIsCardCritical,
   sudokuIsCardNeededForMaxScore,
   sudokuWalkUpAll,
 } from "./sudoku.ts";
@@ -218,5 +219,59 @@ describe("sudokuIsCardNeededForMaxScore", () => {
       ),
     );
     expect(needed).toStrictEqual([true, false, true]);
+  });
+});
+
+/** A deck with the discarded red cards: each rank, and how many of its copies. */
+function redDiscards(
+  copies: ReadonlyArray<readonly [rank: number, numCopies: number]>,
+): readonly CardState[] {
+  return copies.flatMap(([rank, numCopies]) =>
+    Array.from(
+      { length: numCopies },
+      (_, copy) =>
+        ({
+          order: rank * 2 + copy,
+          suitIndex: 0,
+          rank,
+          location: "discard",
+        }) as unknown as CardState,
+    ),
+  );
+}
+
+describe("sudokuIsCardCritical", () => {
+  const variant = getVariant("Sudoku (5 Suits)");
+  const starts = [
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ] as const;
+
+  test("Does not mark a last copy that another start can do without", () => {
+    // All red 1s, 3s, and 5s are gone, and one red 2 and one red 4. Red can play 1 card from the 2
+    // or from the 4, so losing one of them does not lower the max score.
+    const deck = redDiscards([
+      [1, 2],
+      [2, 1],
+      [3, 2],
+      [4, 1],
+      [5, 2],
+    ]);
+    expect(sudokuIsCardCritical(0, 2, deck, starts, variant)).toBe(false);
+    expect(sudokuIsCardCritical(0, 4, deck, starts, variant)).toBe(false);
+  });
+
+  test("Marks a last copy that every best start needs", () => {
+    const deck = redDiscards([
+      [1, 2],
+      [2, 1],
+      [3, 2],
+      [4, 2],
+      [5, 2],
+    ]);
+    expect(sudokuIsCardCritical(0, 2, deck, starts, variant)).toBe(true);
   });
 });
