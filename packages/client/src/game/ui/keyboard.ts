@@ -214,9 +214,12 @@ function keydown(event: KeyboardEvent) {
     return;
   }
 
-  // Delete = Delete the note from the card that we are currently hovering-over, if any.
+  // Delete = Delete the note from the card that we are currently hovering-over, if any. The New UI
+  // handles Delete itself. The classic card that we hovered last stays in `activeHover` after a
+  // switch to it, because the hidden screen sends no "mouseleave".
   if (
     event.key === "Delete"
+    && !store.getState().newUi.shown
     && globals.activeHover !== undefined
     && globals.activeHover instanceof HanabiCard
   ) {

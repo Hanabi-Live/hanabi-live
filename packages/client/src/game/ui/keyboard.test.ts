@@ -15,7 +15,7 @@ vi.mock("./HanabiCard.ts", () => ({ HanabiCard: vi.fn() }));
 vi.mock("./arrows.ts", () => ({}));
 vi.mock("./clues.ts", () => ({}));
 vi.mock("./cursor.ts", () => ({}));
-vi.mock("./notes.ts", () => ({}));
+vi.mock("./notes.ts", () => ({ canEditNote: () => true }));
 vi.mock("./replay.ts", () => ({
   back: vi.fn(),
   forward: vi.fn(),
@@ -43,6 +43,8 @@ const replay = await import("./replay.ts");
 const hypothetical = await import("../hypothetical.ts");
 const { movesInHypothetical } = await import("../controlsHypothetical.ts");
 const { showPrompt } = await import("../../modals.ts");
+const { HanabiCard } = await import("./HanabiCard.ts");
+const { newUiShownChanged } = await import("../newUi/newUiSlice.ts");
 const keyboard = await import("./keyboard.ts");
 
 /** Presses Alt + L, which goes back to the lobby. On macOS, Option + L types a "not" sign. */
@@ -174,5 +176,37 @@ describe("the discard hotkey", () => {
       }),
     );
     expect(showPrompt).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the Delete hotkey", () => {
+  test("leaves the classic card that we hovered last after a switch to the New UI", () => {
+    showGame();
+    const setNote = vi.fn();
+    Object.assign(globals, {
+      activeHover: Object.assign(
+        Object.create(HanabiCard.prototype) as object,
+        { setNote },
+      ),
+    });
+    Object.assign(globals.state, {
+      ongoingGame: {
+        turn: {
+          currentPlayerIndex: 0,
+        },
+      },
+      playing: false,
+      replay: {},
+    });
+    store.dispatch(newUiShownChanged(true));
+
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        key: "Delete",
+      }),
+    );
+    store.dispatch(newUiShownChanged(false));
+    expect(setNote).not.toHaveBeenCalled();
   });
 });
