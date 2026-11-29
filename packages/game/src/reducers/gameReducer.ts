@@ -469,8 +469,9 @@ function gameReducerFunction(
     }
   }
 
-  if (action.type === "noteList" || action.type === "receiveNote") {
-    // This has no effect, so do not bother computing anything.
+  // Another user's note has no effect, so do not bother computing anything. (A list of notes can
+  // hold a spectator's own notes, which count toward their efficiency.)
+  if (action.type === "receiveNote") {
     return;
   }
 

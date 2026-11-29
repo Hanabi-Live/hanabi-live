@@ -113,6 +113,35 @@ describe("stateReducer", () => {
     expect(ended.replay.shared?.hypothetical).toBeUndefined();
     expect(ended.replay.hypothetical).toBeUndefined();
   });
+  test("a spectator's own notes count toward efficiency when the game loads", () => {
+    const metadata = {
+      ...defaultMetadata,
+      ourUsername: "spectator",
+      ourPlayerIndex: undefined,
+    };
+    const spectating = stateReducer(initialState(metadata), {
+      type: "init",
+      startedAt: new Date(0).toString(),
+      finishedAt: undefined,
+      mode: {
+        type: "spectating",
+      },
+    });
+    const state = stateReducer(
+      spectating,
+      gameStateLoaded({
+        actions: [draw(0, 0, 0, 1), draw(1, 1, 0, 2)],
+        notes: [
+          {
+            username: "spectator",
+            notes: ["f", "f"],
+            spectator: true,
+          },
+        ],
+      }),
+    );
+    expect(state.ongoingGame.stats.cardsGottenByNotes).toBe(2);
+  });
   test("joining a shared replay applies its efficiency modifier", () => {
     const joined = stateReducer(initialState(defaultMetadata), init());
     const state = stateReducer(joined, {
