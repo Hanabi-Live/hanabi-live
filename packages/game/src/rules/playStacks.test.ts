@@ -123,6 +123,50 @@ describe("direction", () => {
       expect(playStackDirection).toBe(StackDirection.Up);
     });
 
+    // In a hypothetical, a stack base can stand in for the START card, so the first card of the
+    // stack is a 2 or a 4.
+    test.each([
+      {
+        ranks: [redTwo],
+        direction: StackDirection.Up,
+      },
+      {
+        ranks: [redTwo, redThree],
+        direction: StackDirection.Up,
+      },
+      {
+        ranks: [redTwo, redThree, redFour],
+        direction: StackDirection.Up,
+      },
+      {
+        ranks: [redTwo, redThree, redFour, redFive],
+        direction: StackDirection.Finished,
+      },
+      {
+        ranks: [redFour],
+        direction: StackDirection.Down,
+      },
+      {
+        ranks: [redFour, redThree],
+        direction: StackDirection.Down,
+      },
+      {
+        ranks: [redFour, redThree, redTwo, redOne],
+        direction: StackDirection.Finished,
+      },
+    ])(
+      "returns $direction for Up or Down, $ranks.length cards on a stack base shown as START",
+      ({ ranks, direction }) => {
+        const playStackDirection = getStackDirection(
+          0,
+          ranks.map((_card, order) => order),
+          ranks,
+          UP_OR_DOWN_VARIANT,
+        );
+        expect(playStackDirection).toBe(direction);
+      },
+    );
+
     test("returns Down for Up or Down, 5 played", () => {
       const playStackDirection = getStackDirection(
         0,

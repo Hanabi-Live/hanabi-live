@@ -99,13 +99,32 @@ export function getLastPlayedRank(
   return card === undefined ? undefined : card.rank;
 }
 
+/** @returns `undefined` if there are no cards played on the stack. */
+function getFirstPlayedRank(
+  playStack: readonly number[],
+  deck: readonly CardState[],
+): Rank | undefined {
+  const orderOfFirstCard = playStack[0];
+  return orderOfFirstCard === undefined
+    ? undefined
+    : deck[orderOfFirstCard]?.rank;
+}
+
 export function getStackDirection(
   suitIndex: SuitIndex,
   playStack: readonly number[],
   deck: readonly CardState[],
   variant: Variant,
 ): StackDirection {
-  if (playStack.length === variant.stackSize) {
+  // In a hypothetical of an Up or Down game, a stack base can stand in for the START card. The
+  // first card of its stack is then a 2 or a 4, which no stack of a real game starts with. Such a
+  // stack counts the START card that is not on it.
+  const firstRank = getFirstPlayedRank(playStack, deck);
+  const startIsImplied =
+    variant.upOrDown && (firstRank === 2 || firstRank === 4);
+  const numPlayed = playStack.length + (startIsImplied ? 1 : 0);
+
+  if (numPlayed === variant.stackSize) {
     return StackDirection.Finished;
   }
 
@@ -128,7 +147,7 @@ export function getStackDirection(
   }
 
   // For example, if top is 4 and there are 2 cards on the stack, it's going down.
-  if (top !== playStack.length) {
+  if (top !== numPlayed) {
     return StackDirection.Down;
   }
 
@@ -137,7 +156,7 @@ export function getStackDirection(
   }
 
   // The only remaining case is if the top is 3, in which case there will always be 3 cards.
-  const secondCardOrder = playStack[1];
+  const secondCardOrder = playStack[startIsImplied ? 0 : 1];
   if (secondCardOrder === undefined) {
     return StackDirection.Up;
   }
