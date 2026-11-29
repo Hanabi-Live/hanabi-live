@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("./signOut.ts", () => ({ signOut: vi.fn() }));
 vi.mock("./createGame.ts", () => ({ showCreateGame: vi.fn() }));
-vi.mock("./history.ts", () => ({}));
+vi.mock("./history.ts", () => ({ hide: vi.fn() }));
 vi.mock("./lobbyPage.ts", () => ({ isShown: () => false }));
 vi.mock("./nav/navActions.ts", () => ({}));
 vi.mock("./tables/tableActions.ts", () => ({}));
@@ -13,6 +13,7 @@ const { Screen } = await import("./types/Screen.ts");
 const { screenChanged } = await import("../sessionSlice.ts");
 const { store } = await import("../store.ts");
 const { signOut } = await import("./signOut.ts");
+const history = await import("./history.ts");
 const { lobbyKeyboardInit } = await import("./lobbyKeyboardInit.ts");
 
 store.dispatch(screenChanged(Screen.Lobby));
@@ -53,5 +54,33 @@ describe("Alt hotkeys in the lobby", () => {
     document.body.append(input);
     pressAltO(input, "o");
     expect(signOut).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Escape on the history screen", () => {
+  test("only closes a list that uses it", () => {
+    store.dispatch(screenChanged(Screen.History));
+    const input = document.createElement("input");
+    input.addEventListener("keydown", (event) => {
+      event.preventDefault();
+    });
+    document.body.append(input);
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        cancelable: true,
+        key: "Escape",
+      }),
+    );
+    expect(history.hide).not.toHaveBeenCalled();
+
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        key: "Escape",
+      }),
+    );
+    expect(history.hide).toHaveBeenCalledOnce();
+    store.dispatch(screenChanged(Screen.Lobby));
   });
 });
