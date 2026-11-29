@@ -281,14 +281,14 @@ describe("a spectator's steps through a shared hypothetical in the New UI", () =
     const secondClue = log.at(-2)!;
     expect(segments.get(secondClue)).toBe(3);
 
-    replay.goToSegmentInHypothetical(3);
+    replay.goToTurn(3);
     expect(shownMove(store)).toBe(2);
   });
 
   test("a line of the game before the hypothetical shows that turn in it", () => {
     const store = setupNewUi();
 
-    replay.goToSegmentInHypothetical(0);
+    replay.goToTurn(0);
 
     const { visibleState, replay: state } = store.getState();
     expect(state.hypothetical).not.toBeUndefined();
@@ -343,7 +343,7 @@ describe("the leader's steps through a shared hypothetical in the New UI", () =>
   test("a line of the log shows its move", () => {
     const store = setupNewUi(true);
 
-    replay.goToSegmentInHypothetical(2);
+    replay.goToTurn(2);
 
     expect(store.getState().replay.shared?.hypotheticalPosition).toBe(2);
     expect(shownMove(store)).toBe(1);

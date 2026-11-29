@@ -144,20 +144,15 @@ function getStackBaseMorphTarget(
 
 /** Shows the turn just after a clue, in the in-game replay or in a hypothetical. */
 export function showClue(segment: number): void {
-  showLogSegment(segment + 1);
+  showTurn(segment + 1);
 }
 
 /**
- * Shows the turn of a line of a log, a card, or a strike, in the in-game replay. In a hypothetical,
- * it shows the place of the turn on the hypothetical's timeline (see
- * `replay.goToSegmentInHypothetical`).
+ * Shows the turn of a line of a log, a card, or a strike. Every click that shows a turn goes
+ * through this function (see `replay.goToTurn`).
  */
-export function showLogSegment(segment: number): void {
-  if (currentState().replay.hypothetical === undefined) {
-    showReplayTurn(segment);
-  } else {
-    replay.goToSegmentInHypothetical(segment);
-  }
+export function showTurn(segment: number): void {
+  replay.goToTurn(segment);
 }
 
 /**
@@ -177,7 +172,7 @@ export function showStrike(segment: number): void {
     (stateStrike) => stateStrike.segment === segment,
   );
   if (strike === undefined) {
-    showLogSegment(segment);
+    showTurn(segment);
   } else {
     showTurnAndIndicateCard(segment, strike.order);
   }
@@ -188,7 +183,7 @@ export function showTurnAndIndicateCard(
   segment: number,
   order: CardOrder,
 ): void {
-  showLogSegment(segment);
+  showTurn(segment);
   toggleArrow(order, true);
 }
 
@@ -205,18 +200,9 @@ function newestState(): GameState {
 export function showDraw(segment: number, order: CardOrder): void {
   // The screen must render the first turn, so that the card moves on the next one.
   flushSync(() => {
-    showLogSegment(segment);
+    showTurn(segment);
   });
   showTurnAndIndicateCard(segment + 1, order);
-}
-
-/** Shows a turn in the in-game replay. */
-function showReplayTurn(segment: number) {
-  if (currentState().replay.segment === undefined) {
-    replay.enter(segment);
-  } else {
-    replay.goToSegment(segment, true);
-  }
 }
 
 /**

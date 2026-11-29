@@ -211,7 +211,7 @@ function Timeline({
     // As on the classic screen, the timeline only moves the knob. Asking for the last turn while it
     // is on screen would exit the in-game replay.
     if (target !== segment) {
-      replay.goToSegment(target, true);
+      replay.goToTurn(target);
     }
   }
 
@@ -289,13 +289,7 @@ function LeaderMark({
     <button
       aria-label={leader.amLeader ? "Everyone's turn" : `${leader.name}'s turn`}
       className="tw:group/leader tw:absolute tw:-inset-y-1.5 tw:flex tw:w-5 tw:-translate-x-1/2 tw:cursor-pointer tw:items-center tw:justify-center tw:border-0 tw:bg-transparent tw:p-0"
-      onClick={() => {
-        // The leader goes back to the turn that everyone sees, and takes them along again.
-        if (leader.amLeader) {
-          replay.goToSegment(leader.segment);
-        }
-        replay.toggleSharedSegments();
-      }}
+      onClick={replay.followSharedTurn}
       onPointerDown={(event) => {
         // The timeline would show the turn under the pointer instead.
         event.stopPropagation();

@@ -184,6 +184,10 @@ function getCurrentReplaySegment() {
   );
 }
 
+/**
+ * Shows a turn of the game. It does nothing in a hypothetical that we control. The New UI calls
+ * `goToTurn` instead, which also works in a hypothetical.
+ */
 export function goToSegment(
   segment: number,
   breakFree = false,
@@ -270,10 +274,23 @@ export function goToSegment(
 }
 
 /**
- * Shows the place on the timeline of a hypothetical of a segment, such as the segment of a line of
- * its log (see `getHypotheticalPositionOfSegment`). It does nothing on the classic screen.
+ * Shows a turn, from a click on something that happened on it: a line of a log, a card, a strike,
+ * or a place on the turn slider. The New UI shows every turn with this function, so that each
+ * element does not choose how to move. Outside a hypothetical, it shows the turn of the game, and
+ * enters the in-game replay first if needed. In a hypothetical, it shows the place of the turn on
+ * the hypothetical's timeline (see `getHypotheticalPositionOfSegment`), and the hypothetical keeps
+ * its moves. In a hypothetical on the classic screen, which has no timeline, it does nothing.
  */
-export function goToSegmentInHypothetical(segment: number): void {
+export function goToTurn(segment: number): void {
+  if (globals.state.replay.hypothetical === undefined) {
+    if (globals.state.replay.segment === undefined) {
+      enter(segment);
+    } else {
+      goToSegment(segment, true);
+    }
+    return;
+  }
+
   const currentPosition = getHypotheticalPosition();
   const hypothetical = getTimelineHypothetical();
   if (currentPosition === undefined || hypothetical === undefined) {
@@ -284,6 +301,22 @@ export function goToSegmentInHypothetical(segment: number): void {
   if (position !== undefined) {
     goToHypotheticalPosition(position, currentPosition);
   }
+}
+
+/**
+ * Follows the shared replay leader again. The leader goes back to the turn that everyone sees, and
+ * takes them along again.
+ */
+export function followSharedTurn(): void {
+  const { shared } = globals.state.replay;
+  if (shared === undefined) {
+    return;
+  }
+
+  if (shared.amLeader) {
+    goToSegment(shared.segment);
+  }
+  toggleSharedSegments();
 }
 
 export function goToSegmentAndIndicateCard(

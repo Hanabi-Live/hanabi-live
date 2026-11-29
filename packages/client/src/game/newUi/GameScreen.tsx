@@ -147,8 +147,8 @@ import {
   showClue,
   showDiscard,
   showDraw,
-  showLogSegment,
   showStrike,
+  showTurn,
   showTurnAndIndicateCard,
   toggleReplay,
 } from "./screenActions.ts";
@@ -895,7 +895,7 @@ export function GameScreen(): React.JSX.Element {
         }
 
         case "showSegment": {
-          showLogSegment(command.segment);
+          showTurn(command.segment);
           break;
         }
 
@@ -1259,7 +1259,7 @@ export function GameScreen(): React.JSX.Element {
       // card below it.
       hoveredCard={held === undefined ? getHoveredCardInPlace() : undefined}
       onShowClue={showClue}
-      onShowSegment={showLogSegment}
+      onShowSegment={showTurn}
       onTab={setLogTab}
       reducedMotion={settings.reducedMotion}
       screenScrolls={stacked}
@@ -1814,7 +1814,7 @@ export function GameScreen(): React.JSX.Element {
           onClose={closePlayerLog}
           onShowSegment={(segment) => {
             closePlayerLog();
-            showLogSegment(segment);
+            showTurn(segment);
           }}
           reducedMotion={settings.reducedMotion}
           variant={variant}
