@@ -155,6 +155,18 @@ impl TableActor {
             info,
         }
     }
+    /// Counts the chat of a restored table as read by its players and spectators. The server keeps
+    /// who read what only in memory, so without this, all of the chat would be unread.
+    pub(super) fn restore_chat_read(&mut self) {
+        let read = self.table.chat.len();
+        let members = self.table.players().iter().filter_map(|p| p.id);
+        for user in members
+            .chain(self.table.shadows.keys().copied())
+            .collect::<Vec<_>>()
+        {
+            self.chat_read.insert(user, read);
+        }
+    }
     pub(super) fn view(&self) -> TableView {
         let replay = matches!(self.table.phase, Phase::Replay { .. });
         let max_progress = i32::from(hanabi_protocol::MAX_PROGRESS);

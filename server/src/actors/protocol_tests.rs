@@ -2527,6 +2527,38 @@ async fn chat_read_positions_survive_game_start_reconnect_and_remake() -> Result
 }
 
 #[tokio::test]
+async fn a_server_restart_keeps_chat_read() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let result = async {
+        let id = h.create(0, "Read restart", json!({})).await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        h.start(0, id).await?;
+        h.send(
+            0,
+            "chat",
+            json!({"tableId":id,"text":"A message that we read"}),
+        )
+        .await?;
+        h.send(0, "chatRead", json!({"tableId":id})).await?;
+        h.restart().await?;
+        h.send(0, "tableReattend", json!({"tableId":id})).await?;
+        h.send(0, "gameStateLoad", json!({"tableId":id})).await?;
+        let history = h.receive(0, "chatList").await?;
+        ensure!(
+            history["table"]["numUnread"] == 0,
+            "The restart made the chat unread: {history}"
+        );
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    let cleanup = h.close().await;
+    result?;
+    cleanup
+}
+
+#[tokio::test]
 async fn replay_spectators_stay_spectators_of_the_restarted_pregame_after_a_server_restart()
 -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {

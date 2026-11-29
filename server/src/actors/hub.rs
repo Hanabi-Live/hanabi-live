@@ -138,7 +138,7 @@ impl Hub {
                 );
                 Arc::new(Semaphore::new(1)).try_acquire_owned()
             })?;
-            let actor = TableActor::new(
+            let mut actor = TableActor::new(
                 table,
                 saved,
                 hub.store.clone(),
@@ -146,6 +146,7 @@ impl Hub {
                 permit,
                 hub.info.clone(),
             );
+            actor.restore_chat_read();
             let id = actor.table.id;
             let view = actor.view();
             let handle = hub.spawn(actor, None);
