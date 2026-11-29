@@ -390,7 +390,6 @@ pub async fn private_message(
         Effect::to_self(Outgoing::new(hanabi_protocol::event::CHAT, data.clone())),
         Publication::ToUser {
             id: target.identity.user,
-            generation: target.generation,
             message: Outgoing::new(hanabi_protocol::event::CHAT, data),
         }
         .into(),

@@ -600,16 +600,8 @@ impl Hub {
             match effect {
                 Publication::Broadcast(message) => self.broadcast(message.frame()),
                 Publication::ToSelf(message) => session.emit(message.frame()),
-                Publication::ToUser {
-                    id,
-                    generation,
-                    message,
-                } => {
-                    if let Some(p) = self
-                        .sessions
-                        .get(&id)
-                        .filter(|p| p.session.generation == generation && p.session.active())
-                    {
+                Publication::ToUser { id, message } => {
+                    if let Some(p) = self.sessions.get(&id).filter(|p| p.session.active()) {
                         p.session.emit(message.frame());
                     }
                 }
@@ -989,7 +981,6 @@ impl Hub {
             .filter(|p| p.session.active())
             .map(|p| OnlineUser {
                 identity: p.session.identity.clone(),
-                generation: p.session.generation,
             })
             .collect())
     }

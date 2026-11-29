@@ -1,5 +1,5 @@
 //! Actor-independent commands. Apply every `ToSelf` effect only to the caller's
-//! captured generation; apply `ToUser` only if its captured generation still lives.
+//! captured generation; apply `ToUser` to the recipient's current session.
 mod chat;
 mod relationships;
 mod seeds;
@@ -32,7 +32,6 @@ use sqlx::PgPool;
 #[derive(Clone, Debug)]
 pub struct OnlineUser {
     pub identity: Arc<Identity>,
-    pub generation: u64,
 }
 
 /// A change that the hub makes for a lobby command: a message to send, or an update to a connected
@@ -40,9 +39,10 @@ pub struct OnlineUser {
 #[derive(Clone, Debug)]
 pub enum Publication {
     ToSelf(Outgoing),
+    /// A message to a user's current session. It goes to a session that replaced the one that the
+    /// command found, so that a reconnect does not lose the message.
     ToUser {
         id: UserId,
-        generation: u64,
         message: Outgoing,
     },
     Broadcast(Outgoing),

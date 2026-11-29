@@ -320,7 +320,6 @@ async fn blocked_players_cannot_message_each_other_postgres() {
     let bob = caller(b, "Bob");
     let online_user = |id, name: &str| OnlineUser {
         identity: Arc::new(caller(id, name)),
-        generation: 1,
     };
     let online = vec![online_user(a, "Alice"), online_user(b, "Bob")];
     let notice_of = |effects: &[Effect]| {
@@ -392,7 +391,6 @@ async fn lobby_private_messages_and_command_privacy_postgres() {
     let who = caller(a, "Alice");
     let target = OnlineUser {
         identity: Arc::new(caller(b, "Bob")),
-        generation: 29,
     };
     let online = vec![target];
     let effects = run(
@@ -414,7 +412,7 @@ async fn lobby_private_messages_and_command_privacy_postgres() {
         _ => false,
     }));
     assert!(effects.iter().any(
-        |e| matches!(e,Effect::Publish(Publication::ToUser {id,generation:29,..}) if *id==UserId::new(b).unwrap())
+        |e| matches!(e,Effect::Publish(Publication::ToUser {id,..}) if *id==UserId::new(b).unwrap())
     ));
     let stored = sqlx::query!("SELECT datetime_sent FROM chat_log_pm")
         .fetch_one(&db.pool)

@@ -666,6 +666,7 @@ async fn native_browser_login_ws_bootstrap_and_command_routing_postgres() {
         1,
     )
     .0;
+    // A private message that the command addressed to the old connection reaches the new one.
     let (reply, received) = oneshot::channel();
     fixture
         .app
@@ -674,11 +675,10 @@ async fn native_browser_login_ws_bootstrap_and_command_routing_postgres() {
             session: alice_generation,
             effects: vec![Publication::ToUser {
                 id: UserId::new(bob_welcome["userId"].as_i64().unwrap()).unwrap(),
-                generation: 2,
                 message: Outgoing::new(
                     hanabi_protocol::event::CHAT,
                     hanabi_protocol::Chat::from(hanabi_protocol::ChatMessage::server(
-                        "must not reroute to replacement",
+                        "reaches the replacement",
                         time::OffsetDateTime::from_unix_timestamp(1_794_009_600).unwrap(),
                     )),
                 ),
@@ -688,19 +688,10 @@ async fn native_browser_login_ws_bootstrap_and_command_routing_postgres() {
         .await
         .unwrap();
     received.await.unwrap().unwrap();
-    assert!(
-        tokio::time::timeout(Duration::from_millis(50), async {
-            while let Some(Ok(WireMessage::Text(text))) = replacement.next().await {
-                assert!(
-                    !text.contains("must not reroute"),
-                    "Private reply leaked to replacement session"
-                );
-            }
-        })
-        .await
-        .is_err()
+    assert_eq!(
+        receive(&mut replacement, "chat").await["text"],
+        "reaches the replacement"
     );
-    // Effects captured for the old recipient generation must never reach replacement.
     let (reply, received) = oneshot::channel();
     fixture
         .app
