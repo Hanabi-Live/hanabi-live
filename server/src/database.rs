@@ -178,4 +178,93 @@ mod tests {
         assert_eq!(all_counts(&db, &ids).await, [2, 0, 0]);
         db.close().await;
     }
+
+    /// A game count, and a best score with its modifier and game.
+    type Stats = (i32, Option<i16>, Option<i16>, Option<i32>);
+
+    #[tokio::test]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test SQL that sets up statistics as the server saves them"
+    )]
+    async fn deleting_a_game_takes_it_out_of_variant_stats_postgres() {
+        let Some(db) = TestDb::create().await else {
+            return;
+        };
+        let (alice, bob) = (db.user("Alice").await, db.user("Bob").await);
+        let mut games = vec![];
+        for (score, one_extra_card) in [(20, false), (25, true), (22, false)] {
+            let id: i32 = sqlx::query_scalar(
+                "INSERT INTO games(name,num_players,variant_id,timed,time_base,time_per_turn,
+                 speedrun,deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
+                 detrimental_characters,seed,score,num_turns,end_condition,datetime_started,
+                 datetime_finished)
+                 VALUES('Stats',2,0,false,NULL,NULL,false,false,false,$1,false,false,false,
+                 'stats-seed',$2,1,1,NOW(),NOW()) RETURNING id",
+            )
+            .bind(one_extra_card)
+            .bind(score)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+            for (seat, player) in [alice, bob].into_iter().enumerate() {
+                sqlx::query("INSERT INTO game_participants(game_id,user_id,seat) VALUES($1,$2,$3)")
+                    .bind(id)
+                    .bind(player)
+                    .bind(i16::try_from(seat).unwrap())
+                    .execute(&db.pool)
+                    .await
+                    .unwrap();
+            }
+            games.push(id);
+        }
+        sqlx::query("INSERT INTO seeds(seed,num_games) VALUES('stats-seed',3)")
+            .execute(&db.pool)
+            .await
+            .unwrap();
+        // The 25 with One Extra Card is the best score of both players.
+        sqlx::query(
+            "INSERT INTO user_stats(user_id,variant_id,num_games,best_score2,best_score2_mod,
+             best_score2_game_id) SELECT u,0,3,25,4,$1 FROM UNNEST($2::integer[]) u",
+        )
+        .bind(games[1])
+        .bind([alice, bob])
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+        sqlx::query("DELETE FROM games WHERE id=$1")
+            .bind(games[1])
+            .execute(&db.pool)
+            .await
+            .unwrap();
+        let stats: Vec<Stats> = sqlx::query_as(
+            "SELECT num_games,best_score2,best_score2_mod,best_score2_game_id FROM user_stats
+             ORDER BY user_id",
+        )
+        .fetch_all(&db.pool)
+        .await
+        .unwrap();
+        assert_eq!(stats, [(2, Some(22), Some(0), Some(games[2])); 2]);
+        let seed: i32 = sqlx::query_scalar("SELECT num_games FROM seeds WHERE seed='stats-seed'")
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+        assert_eq!(seed, 2);
+
+        // Without another game, the best score becomes empty.
+        sqlx::query("DELETE FROM games WHERE id=ANY($1)")
+            .bind([games[0], games[2]])
+            .execute(&db.pool)
+            .await
+            .unwrap();
+        let stats: Vec<(i32, Option<i16>, Option<i32>)> = sqlx::query_as(
+            "SELECT num_games,best_score2,best_score2_game_id FROM user_stats ORDER BY user_id",
+        )
+        .fetch_all(&db.pool)
+        .await
+        .unwrap();
+        assert_eq!(stats, [(0, None, None); 2]);
+        db.close().await;
+    }
 }
