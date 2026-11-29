@@ -132,7 +132,7 @@ describe('the "welcome" command after a reconnect', () => {
     });
 
     expect(
-      vi.mocked(url.parseAndGoto).mock.lastCall?.[0].playingAtTables,
+      vi.mocked(url.parseAndGoto).mock.lastCall?.[2]?.playingAtTables,
     ).toEqual([TABLE_ID]);
   });
 
@@ -147,9 +147,13 @@ describe('the "welcome" command after a reconnect', () => {
       spectatingAtTables: [{ tableId: TABLE_ID }],
     });
 
-    const data = vi.mocked(url.parseAndGoto).mock.lastCall?.[0];
-    expect(data?.playingAtTables).toEqual([]);
-    expect(data?.spectatingAtTables).toEqual([]);
+    // A URL that names the table can still take us there.
+    expect(
+      vi.mocked(url.parseAndGoto).mock.lastCall?.[0].playingAtTables,
+    ).toEqual([TABLE_ID]);
+    const returnTo = vi.mocked(url.parseAndGoto).mock.lastCall?.[2];
+    expect(returnTo?.playingAtTables).toEqual([]);
+    expect(returnTo?.spectatingAtTables).toEqual([]);
   });
 
   test("keeps the tutorial open", () => {

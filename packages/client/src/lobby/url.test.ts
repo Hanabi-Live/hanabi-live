@@ -371,6 +371,22 @@ describe("going back to a table", () => {
     expect(onRefused).toHaveBeenCalledTimes(1);
   });
 
+  test("goes back to the game in the URL that we did not get to before a reconnect", () => {
+    const send = vi.spyOn(globals.connection, "send");
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: new URL(`https://hanab.live/game/${tableId}`),
+    });
+
+    parseAndGoto(
+      welcome({ playingAtTables: [tableId] }),
+      vi.fn<() => void>(),
+      welcome(),
+    );
+
+    expect(send.mock.lastCall?.[0]).toBe("tableReattend");
+  });
+
   test("reports that we stay in the lobby", () => {
     Object.defineProperty(globalThis, "location", {
       configurable: true,

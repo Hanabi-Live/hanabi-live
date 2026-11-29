@@ -36,11 +36,13 @@ type OnReply = (reply: GotoReply) => void;
 /**
  * Goes to the table or screen that the URL or the server names. Returns whether we asked the server
  * to take us to a table. `onRefused` runs if the server does not take us there. It gets whether the
- * server refused, rather than the request not reaching the server.
+ * server refused, rather than the request not reaching the server. Without a URL, we go back only
+ * to the tables in `returnTo`.
  */
 export function parseAndGoto(
   data: ServerEventData["welcome"],
   onRefused: (refused: boolean) => void,
+  returnTo: ServerEventData["welcome"] = data,
 ): boolean {
   const requestedPath = globalThis.location.pathname;
   function onReply(reply: GotoReply) {
@@ -63,7 +65,7 @@ export function parseAndGoto(
 
   // Otherwise, go back to the table that we were at. Do nothing else when we restore a lobby
   // history view.
-  if (reconnectToTable(data, onReply)) {
+  if (reconnectToTable(returnTo, onReply)) {
     return true;
   }
   if (!data.firstTimeUser && restoreLobbyHistoryView()) {

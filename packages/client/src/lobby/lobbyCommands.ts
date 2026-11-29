@@ -230,8 +230,9 @@ function welcome(data: ServerEventData["welcome"], reconnect: boolean) {
   }
 
   // Go to the table that we were at before we disconnected, or somewhere specific if we have
-  // entered a specific URL. If the server refuses, we stay in the lobby.
-  const goto = reconnect
+  // entered a specific URL. If the server refuses, we stay in the lobby. A URL that still names a
+  // table is one that we did not get to yet, such as when the connection closed first.
+  const returnTo = reconnect
     ? {
         ...data,
         playingAtTables: data.playingAtTables.filter(
@@ -242,7 +243,7 @@ function welcome(data: ServerEventData["welcome"], reconnect: boolean) {
         ),
       }
     : data;
-  if (!url.parseAndGoto(goto, stayInLobby)) {
+  if (!url.parseAndGoto(data, stayInLobby, returnTo)) {
     stayInLobby(true);
   }
 }
