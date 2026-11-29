@@ -45,6 +45,7 @@ describe("parseNote", () => {
     ["spook", true],
     ["[Spook]", true],
     ["boo [spook]", true],
+    ["spk", true],
     ["spooky", false],
   ])("parses the spook keyword in %j", (text, expected) => {
     expect(parseNote(VARIANT, text).spook).toBe(expected);

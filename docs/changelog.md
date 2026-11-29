@@ -13,6 +13,7 @@ of the repository.
   it plays, such as "One Extra Card".
 - If you try to discard a card while you know that another card in your hand is
   playable, the game now asks you to confirm.
+- A note of "spk" now marks a card as spooked, the same as "spook".
 
 ## November 27th, 2026
 

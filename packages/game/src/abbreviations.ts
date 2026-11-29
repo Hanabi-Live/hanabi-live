@@ -5,7 +5,7 @@ import type { Variant } from "./interfaces/Variant.ts";
 export const KNOWN_TRASH_NOTES = ["kt", "trash", "stale", "bad"] as const;
 export const QUESTION_MARK_NOTES = ["?"] as const;
 export const EXCLAMATION_MARK_NOTES = ["!"] as const;
-export const SPOOK_NOTES = ["spook"] as const;
+export const SPOOK_NOTES = ["spook", "spk"] as const;
 
 export const CHOP_MOVED_NOTES = [
   "cm",
