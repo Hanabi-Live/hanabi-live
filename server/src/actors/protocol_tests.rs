@@ -2714,6 +2714,46 @@ async fn spectator_notices_count_toward_the_chat_limit() -> Result<()> {
 }
 
 #[tokio::test]
+async fn player_and_option_notices_count_toward_the_chat_limit() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let result = async {
+        let id = h.create(0, "Player flood", json!({})).await?;
+        let before = h.snapshot(id).await?.0.chat.len();
+        // Each visit posts two notices. The visits past the limit still happen, without notices.
+        for _ in 0..TABLE_CHAT_LIMIT {
+            h.send(1, "tableJoin", json!({"tableId":id})).await?;
+            h.send(1, "tableLeave", json!({"tableId":id})).await?;
+            // A full outgoing queue would close the connections.
+            h.frames(0);
+            h.frames(1);
+        }
+        ensure!(h.snapshot(id).await?.0.chat.len() == before + TABLE_CHAT_LIMIT);
+        let before = h.snapshot(id).await?.0.chat.len();
+        for i in 0..=TABLE_CHAT_LIMIT {
+            let name = if i % 2 == 0 { "Name A" } else { "Name B" };
+            h.send(
+                0,
+                "tableUpdate",
+                json!({"tableId":id,"settings":{"name":name}}),
+            )
+            .await?;
+            h.frames(0);
+            h.frames(1);
+        }
+        let (table, _) = h.snapshot(id).await?;
+        ensure!(table.chat.len() == before + TABLE_CHAT_LIMIT);
+        ensure!(table.name == "Name A");
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    let cleanup = h.close().await;
+    result?;
+    cleanup
+}
+
+#[tokio::test]
 async fn spectators_can_join_after_leaving_a_pregame_they_returned_to_the_lobby_from() -> Result<()>
 {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
@@ -3308,8 +3348,8 @@ async fn table_chat_is_rate_limited_and_drops_its_oldest_messages() -> Result<()
         let id = h.create(0, "Original", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         let proposal = json!({"tableId":id,"settings":{"name":"Proposal"}});
-        // Proposals count like chat messages.
-        for _ in 0..TABLE_CHAT_LIMIT {
+        // Proposals count like chat messages, as does the notice that Bob joined.
+        for _ in 1..TABLE_CHAT_LIMIT {
             h.send(1, "tableUpdate", proposal.clone()).await?;
         }
         let refused = h

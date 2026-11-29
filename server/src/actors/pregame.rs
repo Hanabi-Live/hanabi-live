@@ -35,9 +35,11 @@ pub(super) fn new_owner_notice(table: &mut TableSnapshot, name: &str) -> Option<
     table_notice(table, &format!("{name} is the new table owner."))
 }
 
+/// Removes players from a pregame. With `announce`, posts that they left, and who the new owner is.
 pub(super) fn remove_pregame_players(
     table: &mut TableSnapshot,
     removed: &HashSet<UserId>,
+    announce: bool,
 ) -> Vec<Chat> {
     let Phase::Pregame { players, .. } = &mut table.phase else {
         return vec![];
@@ -60,6 +62,9 @@ pub(super) fn remove_pregame_players(
     }
     for id in removed {
         table.shadows.remove(id);
+    }
+    if !announce {
+        return vec![];
     }
     let mut notices = names
         .into_iter()
@@ -164,15 +169,20 @@ impl TableActor {
         if changes.is_empty() {
             return Ok(());
         }
+        let announce = self.charge_notice(session.user);
         let mut next = self.candidate();
         next.name = name;
         next.options = options;
         next.max_players = max_players;
         next.extra = extra;
-        let message = table_notice(
-            &mut next,
-            &format!("{} has changed game options.", session.name),
-        );
+        let message = if announce {
+            table_notice(
+                &mut next,
+                &format!("{} has changed game options.", session.name),
+            )
+        } else {
+            None
+        };
         // The owner sits first, so the players past the new limit never include them.
         let removed = next
             .players()
@@ -180,7 +190,7 @@ impl TableActor {
             .skip(max_players)
             .filter_map(|p| p.id)
             .collect::<HashSet<_>>();
-        let notices = remove_pregame_players(&mut next, &removed);
+        let notices = remove_pregame_players(&mut next, &removed, announce);
         let Phase::Pregame { players, .. } = &mut next.phase else {
             bail_internal!("A pregame command ran outside a pregame.");
         };

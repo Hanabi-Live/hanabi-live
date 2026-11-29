@@ -121,7 +121,11 @@ impl TableActor {
             players.push(player);
         }
         next.shadows.remove(&session.user);
-        let message = table_notice(&mut next, &format!("{} joined the game.", session.name));
+        let message = if self.charge_notice(session.user) {
+            table_notice(&mut next, &format!("{} joined the game.", session.name))
+        } else {
+            None
+        };
         self.persist(next).await?;
         self.initialize(session.clone(), vec![]).await?;
         let mut e = self.effects();
@@ -361,7 +365,9 @@ impl TableActor {
                     ));
                 }
             } else if remove {
-                notices = remove_pregame_players(&mut next, &HashSet::from([session.user]));
+                let announce = self.charge_notice(session.user);
+                notices =
+                    remove_pregame_players(&mut next, &HashSet::from([session.user]), announce);
                 if next.players().is_empty() {
                     return self.retire().await;
                 }

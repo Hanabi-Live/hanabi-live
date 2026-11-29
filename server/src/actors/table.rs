@@ -1079,7 +1079,7 @@ impl TableActor {
             return Ok(());
         }
         let mut next = self.candidate();
-        let notices = remove_pregame_players(&mut next, &removed);
+        let notices = remove_pregame_players(&mut next, &removed, true);
         if next.players().is_empty() {
             return self.retire().await;
         }
