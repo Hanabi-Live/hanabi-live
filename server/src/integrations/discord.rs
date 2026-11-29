@@ -801,8 +801,11 @@ fn outbound_text(name: Option<&str>, text: &str) -> String {
                 format!("<{word}>")
             } else {
                 // Discord shows "[text](address)" as a link that hides its address. A player could
-                // use it to post a link that looks like one to this site.
-                word.replace('[', "\\[").replace(']', "\\]")
+                // use it to post a link that looks like one to this site. A backslash that the
+                // player typed would undo the escape, so it is escaped first.
+                word.replace('\\', "\\\\")
+                    .replace('[', "\\[")
+                    .replace(']', "\\]")
             }
         })
         .collect::<Vec<_>>()
@@ -841,6 +844,10 @@ mod tests {
                 "[hanab.live/reset](https://example.invalid/x) [a b](c)"
             ),
             "\\[hanab.live/reset\\](https://example.invalid/x) \\[a b\\](c)"
+        );
+        assert_eq!(
+            outbound_text(None, "\\[a b\\](https://example.invalid/x)"),
+            "\\\\\\[a b\\\\\\](https://example.invalid/x)"
         );
         // The stored text has names in place of the mentions.
         assert!(is_rendering_of(
