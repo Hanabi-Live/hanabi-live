@@ -682,14 +682,18 @@ const MAX_KICKED_PLAYERS: usize = 4096;
 const MAX_SHADOWS: usize = 4096;
 
 /// Normalizes the text of a tag: whitespace becomes spaces, the ends are trimmed, and the case is
-/// folded. Returns the message for a tag that is too long or blank.
+/// folded. Returns the message for a tag that is too long or blank. The limit also holds for the
+/// normalized tag, which can be longer than the text that the player typed: the tag's page looks it
+/// up by its normalized text.
 pub fn normalize_tag(raw: &str) -> Result<String, String> {
+    let too_long = || format!("Tags cannot be longer than {MAX_TAG_LENGTH} characters.");
     if raw.chars().count() > MAX_TAG_LENGTH {
-        return Err(format!(
-            "Tags cannot be longer than {MAX_TAG_LENGTH} characters."
-        ));
+        return Err(too_long());
     }
     let tag = crate::accounts::normalize_string(raw).trim().to_owned();
+    if tag.chars().count() > MAX_TAG_LENGTH {
+        return Err(too_long());
+    }
     if tag.is_empty() {
         return Err("Tags cannot be blank.".into());
     }
@@ -775,6 +779,24 @@ pub(crate) fn engine_options(options: &hanabi_protocol::GameOptions) -> Result<O
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tag_is_refused_when_its_normalized_text_is_too_long() {
+        // Each of these characters becomes several characters.
+        let raw = "\u{4E2D}".repeat(MAX_TAG_LENGTH / 2);
+        assert!(
+            crate::accounts::normalize_string(&raw)
+                .trim()
+                .chars()
+                .count()
+                > MAX_TAG_LENGTH
+        );
+        assert!(normalize_tag(&raw).is_err());
+
+        // The page of a tag normalizes the stored text again.
+        let tag = normalize_tag(&"A".repeat(MAX_TAG_LENGTH)).unwrap();
+        assert_eq!(normalize_tag(&tag), Ok(tag.clone()));
+    }
 
     #[test]
     fn score_modifiers_keep_the_stored_bits_and_name_the_highest_ranked_option() {
