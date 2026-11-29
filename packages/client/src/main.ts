@@ -65,11 +65,7 @@ function init() {
       setBrowserAddressBarPath(PATH.LOBBY, hash);
     } else if (store.getState().session.screen === Screen.PreGame) {
       lobbyPregame.hide(false);
-      globals.connection.send("tableUnattend", {
-        tableId: globals.joinedTableId,
-      });
-      globals.leftTableId = globals.tableId;
-      globals.tableId = undefined;
+      globals.unattendTable();
     }
 
     if (hash.startsWith(HISTORY_HASH)) {

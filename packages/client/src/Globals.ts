@@ -60,6 +60,19 @@ class Globals {
     assertDefined(this.tableId, "We are not joined to a table.");
     return this.tableId;
   }
+
+  /**
+   * Tells the server that we no longer look at our table, and forgets the table. Every way that we
+   * leave a table ourselves goes through here. After it, `joinedTableId` throws, so a caller that
+   * still needs the table must read it first.
+   */
+  unattendTable(): void {
+    const tableId = this.joinedTableId;
+    this.connection.send("tableUnattend", { tableId });
+    // A message about the table can still be on its way, and must not put us back at it.
+    this.leftTableId = tableId;
+    this.tableId = undefined;
+  }
 }
 
 export const globals = new Globals();

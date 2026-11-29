@@ -114,9 +114,7 @@ export function spectateGame(): void {
 
 export function returnToLobby(): void {
   pregame.hide();
-  globals.connection.send("tableUnattend", { tableId: globals.joinedTableId });
-  globals.leftTableId = globals.tableId;
-  globals.tableId = undefined;
+  globals.unattendTable();
 }
 
 export function leaveGame(): void {
