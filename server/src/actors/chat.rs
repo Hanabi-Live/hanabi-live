@@ -173,6 +173,11 @@ impl TableActor {
         }
         Ok(())
     }
+    /// Charges a player for a notice that they cause in the table's chat, as for a message. Returns
+    /// false when they caused too many, so that the change happens without its notice.
+    pub(super) fn charge_notice(&mut self, user: UserId) -> bool {
+        self.chat_limit.charge(user.get(), Instant::now()).is_ok()
+    }
     /// The reply to `/seed` or `/id`.
     fn game_detail(&self, command: TableChatCommand) -> String {
         let Some(game) = self.table.game() else {

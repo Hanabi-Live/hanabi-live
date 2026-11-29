@@ -322,6 +322,7 @@ impl TableActor {
             },
             "Pause setting already applied."
         );
+        let charged = matches!(change, PauseChange::Paused(_)) && self.charge_notice(session.user);
         let mut next = self.candidate();
         let s = game_mut(&mut next)?;
         let mut notice = None;
@@ -330,7 +331,9 @@ impl TableActor {
             PauseChange::Paused(paused) => {
                 s.paused_by = if paused { PlayerIndex::new(seat) } else { None };
                 let paused = s.paused();
-                notice = pause_notice(&mut next, &session.name, paused);
+                if charged {
+                    notice = pause_notice(&mut next, &session.name, paused);
+                }
             }
         }
         self.persist(next).await?;

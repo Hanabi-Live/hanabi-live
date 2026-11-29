@@ -226,7 +226,11 @@ impl TableActor {
         let leader = self.present_leader(&mut next, Some(&session));
         // A spectator who comes back after a reconnect keeps their saved shadow, and was not
         // announced as leaving.
-        let notice = if pregame && spectating && !self.table.shadows.contains_key(&session.user) {
+        let notice = if pregame
+            && spectating
+            && !self.table.shadows.contains_key(&session.user)
+            && self.charge_notice(session.user)
+        {
             table_notice(
                 &mut next,
                 &format!("{} joined the game (as a spectator).", session.name),
@@ -350,10 +354,12 @@ impl TableActor {
         self.seated_in_lobby.remove(&session.user);
         if matches!(next.phase, Phase::Pregame { .. }) {
             if self.spectating(session.user) {
-                notices.extend(table_notice(
-                    &mut next,
-                    &format!("{} left the game (as a spectator).", session.name),
-                ));
+                if self.charge_notice(session.user) {
+                    notices.extend(table_notice(
+                        &mut next,
+                        &format!("{} left the game (as a spectator).", session.name),
+                    ));
+                }
             } else if remove {
                 notices = remove_pregame_players(&mut next, &HashSet::from([session.user]));
                 if next.players().is_empty() {

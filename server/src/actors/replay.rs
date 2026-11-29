@@ -257,7 +257,11 @@ impl TableActor {
                 session.name, target.1
             )
         };
-        let message = table_notice(&mut next, &notice);
+        let message = if self.charge_notice(session.user) {
+            table_notice(&mut next, &notice)
+        } else {
+            None
+        };
         self.persist(next).await?;
         let mut e = self.effects();
         if let Some(message) = message {
