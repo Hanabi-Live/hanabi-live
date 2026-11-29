@@ -152,7 +152,7 @@ export function sudokuWalkUpAll(
   maxScoresForEachStartingValueOfSuit: Tuple<number, Rank>;
 } {
   const maxScoresForEachStartingValueOfSuit = newArray(
-    variant.suits.length,
+    variant.stackSize,
     variant.stackSize,
   ) as Tuple<number, Rank>;
   let lastDead = 0;
@@ -180,7 +180,7 @@ export function sudokuWalkUpAll(
     };
   }
 
-  if (lastDead !== 5) {
+  if (lastDead !== variant.stackSize) {
     // Here, we still need to write all "higher" values, adding the longest sequence starting at 1
     // to them.
     for (const writeRank of iRange(lastDead + 1, variant.stackSize)) {

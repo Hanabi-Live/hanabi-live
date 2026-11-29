@@ -90,6 +90,18 @@ describe("sudokuWalkUpAll5", () => {
     expect(allMax).toBe(false);
     expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([0, 0, 2, 1, 0]);
   });
+
+  test("Gives a score for each rank when there are fewer suits than ranks", () => {
+    const fourSuits = {
+      ...variant,
+      suits: variant.suits.slice(0, 4),
+    };
+    const { maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
+      new Set<Rank>(),
+      fourSuits,
+    );
+    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([5, 5, 5, 5, 5]);
+  });
 });
 
 describe("sudokuWalkUpAll4", () => {
