@@ -429,7 +429,14 @@ export function ClueMenu({
     function onPointerDown(event: PointerEvent) {
       const { target } = event;
       const menu = ref.current;
-      if (menu !== null && target instanceof Node && !menu.contains(target)) {
+      // A press on another player's clue button opens that player's menu, which keeps the chosen
+      // clue. Closing this menu first would clear the clue.
+      if (
+        menu !== null
+        && target instanceof Element
+        && !menu.contains(target)
+        && target.closest("[data-clue-button]") === null
+      ) {
         onClose();
       }
     }

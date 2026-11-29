@@ -93,3 +93,49 @@ test.each([
     });
   },
 );
+
+test("a press on another player's clue button leaves the menu to that button", () => {
+  Element.prototype.getAnimations = () => [];
+  Element.prototype.scrollIntoView = vi.fn<() => void>();
+  const onClose = vi.fn<() => void>();
+  const { container } = render(
+    <main>
+      <div>
+        <ClueMenu
+          below={false}
+          canGive={false}
+          clue={undefined}
+          cluePreview={false}
+          colorblindMode={false}
+          isAllowed={() => true}
+          name="Alice"
+          onChooseClue={vi.fn<() => void>()}
+          onClose={onClose}
+          onGive={vi.fn<() => void>()}
+          onShowActions={vi.fn<() => void>()}
+          onToggleCluePreview={vi.fn<() => void>()}
+          openedItself={false}
+          reducedMotion
+          variant={getVariant("No Variant")}
+        />
+      </div>
+      <div data-clue-button>
+        <button id="other-clue-button" type="button" />
+      </div>
+      <button id="elsewhere" type="button" />
+    </main>,
+  );
+  function press(id: string) {
+    container
+      .querySelector(`#${id}`)!
+      .dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+  }
+
+  // The button's click opens the other menu, which keeps the chosen clue. Closing this menu first
+  // would clear the clue.
+  press("other-clue-button");
+  expect(onClose).not.toHaveBeenCalled();
+
+  press("elsewhere");
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
