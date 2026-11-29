@@ -760,7 +760,10 @@ async fn apply_tag(
     .await?;
     match &edit.edit {
         TagEdit::Add(tag) => {
-            sqlx::query!("INSERT INTO game_tags(game_id,user_id,tag) SELECT $1,$2,$3 WHERE NOT EXISTS(SELECT 1 FROM game_tags WHERE game_id=$1 AND user_id=$2 AND tag=$3)", edit.game_id.get(), edit.user_id.get(), tag).execute(&mut **transaction).await?;
+            // Another table of the game can add a tag after this table checked the limit, so the
+            // limit holds here too.
+            let limit = i64::try_from(hanabi_protocol::MAX_TAGS_PER_PLAYER)?;
+            sqlx::query!("INSERT INTO game_tags(game_id,user_id,tag) SELECT $1,$2,$3 WHERE NOT EXISTS(SELECT 1 FROM game_tags WHERE game_id=$1 AND user_id=$2 AND tag=$3) AND (SELECT COUNT(*) FROM game_tags WHERE game_id=$1 AND user_id=$2)<$4", edit.game_id.get(), edit.user_id.get(), tag, limit).execute(&mut **transaction).await?;
         }
         TagEdit::Delete(tag) => {
             sqlx::query!(
@@ -1700,6 +1703,39 @@ mod tests {
                     .any(|t| t.tag == "added")
                     && store.load().await?[0].0.game().unwrap().tags.len() == 2,
                 "The tag was not saved with the table"
+            );
+
+            // Another table of the game can add tags after this table checked the limit.
+            #[expect(
+                clippy::disallowed_methods,
+                reason = "test SQL that sets up tags from another table"
+            )]
+            sqlx::query(
+                "INSERT INTO game_tags(game_id,user_id,tag) \
+                 SELECT 1,1,'other '||n FROM generate_series(1,$1) n",
+            )
+            .bind(i32::try_from(hanabi_protocol::MAX_TAGS_PER_PLAYER)? - 2)
+            .execute(&pool)
+            .await?;
+            let over = PendingTag {
+                edit: TagEdit::Add("over the limit".into()),
+                ..edit
+            };
+            store
+                .commit_at(
+                    &mut replay_table,
+                    4,
+                    Commit {
+                        tag: Some(&over),
+                        ..Commit::default()
+                    },
+                )
+                .await?;
+            let tags = replay_table.game().unwrap().tags.clone();
+            ensure!(
+                tags.len() == hanabi_protocol::MAX_TAGS_PER_PLAYER
+                    && !tags.iter().any(|t| t.tag == "over the limit"),
+                "A tag past the limit was added: {tags:?}"
             );
             Ok::<(), anyhow::Error>(())
         }
