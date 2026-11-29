@@ -16,7 +16,7 @@ import {
 } from "../../rules/clueTokens.ts";
 import { getTotalCardsInDeck } from "../../rules/deck.ts";
 import { getCardsPerHand } from "../../rules/hand.ts";
-import { getStackDirection } from "../../rules/playStacks.ts";
+import { getInitialStackDirection } from "../../rules/playStacks.ts";
 import {
   getCluesStillUsableNotRounded,
   getPaceRisk,
@@ -42,7 +42,7 @@ export function getInitialGameState(metadata: GameMetadata): GameState {
   ) as Tuple<readonly CardOrder[], NumSuits>;
   const suitIndexes = [...variant.suits.keys()] as SuitIndex[];
   const playStackDirections = suitIndexes.map((suitIndex) =>
-    getStackDirection(suitIndex, [], [], variant),
+    getInitialStackDirection(suitIndex, variant),
   ) as Tuple<StackDirection, NumSuits>;
   const playStackStarts = newArray(variant.suits.length, undefined) as Tuple<
     Rank | undefined,

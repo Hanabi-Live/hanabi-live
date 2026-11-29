@@ -1,11 +1,10 @@
 import { StackDirection } from "../enums/StackDirection.ts";
-import { START_CARD_RANK } from "../generated/protocol.ts";
+import { MAX_RANK, MIN_RANK, START_CARD_RANK } from "../generated/protocol.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import type { Variant } from "../interfaces/Variant.ts";
 import type { Rank } from "../types/Rank.ts";
 import type { SuitIndex } from "../types/SuitIndex.ts";
-import { hasReversedSuits } from "./variants/variantIdentity.ts";
 
 /**
  * Returns an array since it is possible in some variants to have two or more possible cards that
@@ -99,74 +98,73 @@ export function getLastPlayedRank(
   return card === undefined ? undefined : card.rank;
 }
 
-/** @returns `undefined` if there are no cards played on the stack. */
-function getFirstPlayedRank(
-  playStack: readonly number[],
-  deck: readonly CardState[],
-): Rank | undefined {
-  const orderOfFirstCard = playStack[0];
-  return orderOfFirstCard === undefined
-    ? undefined
-    : deck[orderOfFirstCard]?.rank;
-}
-
-export function getStackDirection(
+/** The direction of a play stack before any card is played on it. */
+export function getInitialStackDirection(
   suitIndex: SuitIndex,
-  playStack: readonly number[],
-  deck: readonly CardState[],
   variant: Variant,
 ): StackDirection {
-  // In a hypothetical of an Up or Down game, a stack base can stand in for the START card. The
-  // first card of its stack is then a 2 or a 4, which no stack of a real game starts with. Such a
-  // stack counts the START card that is not on it.
-  const firstRank = getFirstPlayedRank(playStack, deck);
-  const startIsImplied =
-    variant.upOrDown && (firstRank === 2 || firstRank === 4);
-  const numPlayed = playStack.length + (startIsImplied ? 1 : 0);
-
-  if (numPlayed === variant.stackSize) {
-    return StackDirection.Finished;
-  }
-
-  if (!hasReversedSuits(variant)) {
-    return StackDirection.Up;
-  }
-
-  if (!variant.upOrDown) {
-    const suit = variant.suits[suitIndex];
-    if (suit === undefined) {
-      return StackDirection.Up;
-    }
-
-    return suit.reversed ? StackDirection.Down : StackDirection.Up;
-  }
-
-  const top = getLastPlayedRank(playStack, deck);
-  if (top === undefined || top === START_CARD_RANK) {
+  if (variant.upOrDown) {
     return StackDirection.Undecided;
   }
 
-  // For example, if top is 4 and there are 2 cards on the stack, it's going down.
-  if (top !== numPlayed) {
-    return StackDirection.Down;
+  return variant.suits[suitIndex]?.reversed === true
+    ? StackDirection.Down
+    : StackDirection.Up;
+}
+
+/**
+ * The direction of a play stack after a card is played on it. It depends only on the direction
+ * before the play and on the played card, not on the cards that are on the stack. Thus, it also
+ * works in a hypothetical where a stack base stands in for cards that are not on the stack.
+ *
+ * In Sudoku variants, `playStackStart` is the rank that the stack starts with, which counts the
+ * played card.
+ */
+export function getStackDirectionAfterPlay(
+  direction: StackDirection,
+  playedRank: Rank,
+  playStackStart: Rank | undefined,
+  variant: Variant,
+): StackDirection {
+  if (variant.sudoku) {
+    return playStackStart !== undefined
+      && playedRank === getPreviousSudokuRank(playStackStart, variant)
+      ? StackDirection.Finished
+      : direction;
   }
 
-  if (top !== 3) {
-    return StackDirection.Up;
-  }
+  switch (direction) {
+    case StackDirection.Undecided: {
+      if (playedRank === MIN_RANK || playedRank === MIN_RANK + 1) {
+        return StackDirection.Up;
+      }
+      if (playedRank === MAX_RANK || playedRank === MAX_RANK - 1) {
+        return StackDirection.Down;
+      }
+      return StackDirection.Undecided;
+    }
 
-  // The only remaining case is if the top is 3, in which case there will always be 3 cards.
-  const secondCardOrder = playStack[startIsImplied ? 0 : 1];
-  if (secondCardOrder === undefined) {
-    return StackDirection.Up;
-  }
+    case StackDirection.Up: {
+      return playedRank === MAX_RANK
+        ? StackDirection.Finished
+        : StackDirection.Up;
+    }
 
-  const secondCard = deck[secondCardOrder];
-  if (secondCard === undefined) {
-    return StackDirection.Up;
-  }
+    case StackDirection.Down: {
+      return playedRank === MIN_RANK
+        ? StackDirection.Finished
+        : StackDirection.Down;
+    }
 
-  return secondCard.rank === 2 ? StackDirection.Up : StackDirection.Down;
+    case StackDirection.Finished: {
+      return StackDirection.Finished;
+    }
+  }
+}
+
+/** The rank before the given rank in a Sudoku stack, which wraps around from 1 to the top rank. */
+function getPreviousSudokuRank(rank: Rank, variant: Variant): Rank {
+  return rank === MIN_RANK ? variant.stackSize : ((rank - 1) as Rank);
 }
 
 /** Returns the rank of the bottom card of the stack. */

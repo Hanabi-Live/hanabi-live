@@ -4,16 +4,22 @@ import { eRange, newArray } from "complete-common";
 import { StackDirection } from "../enums/StackDirection.ts";
 import { getDefaultVariant, getVariant } from "../gameData.ts";
 import { START_CARD_RANK } from "../generated/protocol.ts";
+import type { Variant } from "../interfaces/Variant.ts";
 import { getInitialCardState } from "../reducers/initialStates/initialCardState.ts";
 import type { CardOrder } from "../types/CardOrder.ts";
 import type { NumSuits } from "../types/NumSuits.ts";
 import type { Rank } from "../types/Rank.ts";
-import { getNextPlayableRanks, getStackDirection } from "./playStacks.ts";
+import {
+  getInitialStackDirection,
+  getNextPlayableRanks,
+  getStackDirectionAfterPlay,
+} from "./playStacks.ts";
 
 const NUM_PLAYERS = 2;
 const DEFAULT_VARIANT = getDefaultVariant();
 const UP_OR_DOWN_VARIANT = getVariant("Up or Down (6 Suits)");
 const REVERSED_VARIANT = getVariant("Reversed (6 Suits)");
+const SUDOKU_VARIANT = getVariant("Sudoku (5 Suits)");
 
 const DEFAULT_PLAY_STACK_STARTS = newArray(
   DEFAULT_VARIANT.suits.length,
@@ -24,199 +30,160 @@ const DEFAULT_PLAY_STACK_STARTS_REVERSED = newArray(
   undefined,
 ) as Tuple<Rank | undefined, NumSuits>;
 
-describe("direction", () => {
-  test("returns Up for No Variant, not finished", () => {
-    const playStackDirection = getStackDirection(0, [], [], DEFAULT_VARIANT);
-    expect(playStackDirection).toBe(StackDirection.Up);
+describe("initial direction", () => {
+  test("returns Up for No Variant", () => {
+    expect(getInitialStackDirection(0, DEFAULT_VARIANT)).toBe(
+      StackDirection.Up,
+    );
   });
 
   test("returns Down for the reversed suit", () => {
-    const playStackDirection = getStackDirection(5, [], [], REVERSED_VARIANT);
-    expect(playStackDirection).toBe(StackDirection.Down);
+    expect(getInitialStackDirection(5, REVERSED_VARIANT)).toBe(
+      StackDirection.Down,
+    );
   });
 
   test("returns Up for the non-reversed suits in Reversed", () => {
-    const playStackDirection = getStackDirection(0, [], [], REVERSED_VARIANT);
-    expect(playStackDirection).toBe(StackDirection.Up);
-  });
-
-  test("returns Finished for No Variant, 5 cards played", () => {
-    const playStackDirection = getStackDirection(
-      0,
-      [1, 2, 3, 4, 5],
-      [],
-      DEFAULT_VARIANT,
+    expect(getInitialStackDirection(0, REVERSED_VARIANT)).toBe(
+      StackDirection.Up,
     );
-    expect(playStackDirection).toBe(StackDirection.Finished);
   });
 
-  describe("Up or Down", () => {
-    // Cards for Up or Down tests.
-    const redStart = {
-      ...getInitialCardState(0 as CardOrder, UP_OR_DOWN_VARIANT, NUM_PLAYERS),
-      rank: START_CARD_RANK,
-      suitIndex: 0,
-    } as const;
-    const redOne = {
-      ...getInitialCardState(0 as CardOrder, UP_OR_DOWN_VARIANT, NUM_PLAYERS),
-      rank: 1,
-      suitIndex: 0,
-    } as const;
-    const redTwo = {
-      ...getInitialCardState(0 as CardOrder, UP_OR_DOWN_VARIANT, NUM_PLAYERS),
-      rank: 2,
-      suitIndex: 0,
-    } as const;
-    const redThree = {
-      ...getInitialCardState(0 as CardOrder, UP_OR_DOWN_VARIANT, NUM_PLAYERS),
-      rank: 3,
-      suitIndex: 0,
-    } as const;
-    const redFour = {
-      ...getInitialCardState(0 as CardOrder, UP_OR_DOWN_VARIANT, NUM_PLAYERS),
-      rank: 4,
-      suitIndex: 0,
-    } as const;
-    const redFive = {
-      ...getInitialCardState(0 as CardOrder, UP_OR_DOWN_VARIANT, NUM_PLAYERS),
-      rank: 5,
-      suitIndex: 0,
-    } as const;
+  test("returns Undecided for Up or Down", () => {
+    expect(getInitialStackDirection(0, UP_OR_DOWN_VARIANT)).toBe(
+      StackDirection.Undecided,
+    );
+  });
+});
 
-    test("returns Finished for Up or Down, 5 cards played", () => {
-      const playStackDirection = getStackDirection(
-        0,
-        [1, 2, 3, 4, 5],
-        [],
-        UP_OR_DOWN_VARIANT,
+describe("direction after plays", () => {
+  /** The direction of a stack after the given ranks are played on it, one at a time. */
+  function getDirectionAfterPlays(
+    initialDirection: StackDirection,
+    ranks: readonly Rank[],
+    variant: Variant,
+  ): StackDirection {
+    let direction = initialDirection;
+    for (const rank of ranks) {
+      direction = getStackDirectionAfterPlay(
+        direction,
+        rank,
+        ranks[0],
+        variant,
       );
-      expect(playStackDirection).toBe(StackDirection.Finished);
-    });
+    }
+    return direction;
+  }
 
-    test("returns Undecided for Up or Down, no cards played", () => {
-      const playStackDirection = getStackDirection(
-        0,
-        [],
-        [],
-        UP_OR_DOWN_VARIANT,
-      );
-      expect(playStackDirection).toBe(StackDirection.Undecided);
-    });
-
-    test("returns Undecided for Up or Down, START played", () => {
-      const playStackDirection = getStackDirection(
-        0,
-        [0],
-        [redStart],
-        UP_OR_DOWN_VARIANT,
-      );
-      expect(playStackDirection).toBe(StackDirection.Undecided);
-    });
-
-    test("returns Up for Up or Down, 1 played", () => {
-      const playStackDirection = getStackDirection(
-        0,
-        [0],
-        [redOne],
-        UP_OR_DOWN_VARIANT,
-      );
-      expect(playStackDirection).toBe(StackDirection.Up);
-    });
-
-    // In a hypothetical, a stack base can stand in for the START card, so the first card of the
+  test.each([
+    {
+      ranks: [START_CARD_RANK],
+      direction: StackDirection.Undecided,
+    },
+    {
+      ranks: [1],
+      direction: StackDirection.Up,
+    },
+    {
+      ranks: [5],
+      direction: StackDirection.Down,
+    },
+    {
+      ranks: [START_CARD_RANK, 2],
+      direction: StackDirection.Up,
+    },
+    {
+      ranks: [START_CARD_RANK, 4],
+      direction: StackDirection.Down,
+    },
+    {
+      ranks: [START_CARD_RANK, 2, 3],
+      direction: StackDirection.Up,
+    },
+    {
+      ranks: [START_CARD_RANK, 4, 3],
+      direction: StackDirection.Down,
+    },
+    {
+      ranks: [START_CARD_RANK, 2, 3, 4, 5],
+      direction: StackDirection.Finished,
+    },
+    {
+      ranks: [5, 4, 3, 2, 1],
+      direction: StackDirection.Finished,
+    },
+    // In a hypothetical, a stack base can stand in for the START card, so the first card on the
     // stack is a 2 or a 4.
-    test.each([
-      {
-        ranks: [redTwo],
-        direction: StackDirection.Up,
-      },
-      {
-        ranks: [redTwo, redThree],
-        direction: StackDirection.Up,
-      },
-      {
-        ranks: [redTwo, redThree, redFour],
-        direction: StackDirection.Up,
-      },
-      {
-        ranks: [redTwo, redThree, redFour, redFive],
-        direction: StackDirection.Finished,
-      },
-      {
-        ranks: [redFour],
-        direction: StackDirection.Down,
-      },
-      {
-        ranks: [redFour, redThree],
-        direction: StackDirection.Down,
-      },
-      {
-        ranks: [redFour, redThree, redTwo, redOne],
-        direction: StackDirection.Finished,
-      },
-    ])(
-      "returns $direction for Up or Down, $ranks.length cards on a stack base shown as START",
-      ({ ranks, direction }) => {
-        const playStackDirection = getStackDirection(
-          0,
-          ranks.map((_card, order) => order),
+    {
+      ranks: [2],
+      direction: StackDirection.Up,
+    },
+    {
+      ranks: [2, 3, 4, 5],
+      direction: StackDirection.Finished,
+    },
+    {
+      ranks: [4, 3],
+      direction: StackDirection.Down,
+    },
+    {
+      ranks: [4, 3, 2, 1],
+      direction: StackDirection.Finished,
+    },
+  ] as const)(
+    "returns $direction for Up or Down after $ranks",
+    ({ ranks, direction }) => {
+      expect(
+        getDirectionAfterPlays(
+          StackDirection.Undecided,
           ranks,
           UP_OR_DOWN_VARIANT,
-        );
-        expect(playStackDirection).toBe(direction);
-      },
-    );
+        ),
+      ).toBe(direction);
+    },
+  );
 
-    test("returns Down for Up or Down, 5 played", () => {
-      const playStackDirection = getStackDirection(
-        0,
-        [0],
-        [redFive],
-        UP_OR_DOWN_VARIANT,
-      );
-      expect(playStackDirection).toBe(StackDirection.Down);
-    });
-
-    test("returns Up for Up or Down, Start then 2 played", () => {
-      const playStackDirection = getStackDirection(
-        0,
-        [0, 1],
-        [redStart, redTwo],
-        UP_OR_DOWN_VARIANT,
-      );
-      expect(playStackDirection).toBe(StackDirection.Up);
-    });
-
-    test("returns Down for Up or Down, Start then 4 played", () => {
-      const playStackDirection = getStackDirection(
-        0,
-        [0, 1],
-        [redStart, redFour],
-        UP_OR_DOWN_VARIANT,
-      );
-      expect(playStackDirection).toBe(StackDirection.Down);
-    });
-
-    test("returns Up for Up or Down, Start-2-3 played", () => {
-      const stackDirection = getStackDirection(
-        0,
-        [0, 1, 2],
-        [redStart, redTwo, redThree],
-        UP_OR_DOWN_VARIANT,
-      );
-      expect(stackDirection).toBe(StackDirection.Up);
-    });
-
-    test("returns Down for Up or Down, Start-4-3 played", () => {
-      const stackDirection = getStackDirection(
-        0,
-        [0, 1, 2],
-        [redStart, redFour, redThree],
-        UP_OR_DOWN_VARIANT,
-      );
-      expect(stackDirection).toBe(StackDirection.Down);
-    });
+  test("returns Finished for the reversed suit after the 1", () => {
+    expect(
+      getDirectionAfterPlays(
+        StackDirection.Down,
+        [5, 4, 3, 2, 1],
+        REVERSED_VARIANT,
+      ),
+    ).toBe(StackDirection.Finished);
   });
+
+  test("returns Down for the reversed suit before the 1", () => {
+    expect(
+      getDirectionAfterPlays(
+        StackDirection.Down,
+        [5, 4, 3, 2],
+        REVERSED_VARIANT,
+      ),
+    ).toBe(StackDirection.Down);
+  });
+
+  test.each([
+    {
+      ranks: [3, 4, 5, 1],
+      direction: StackDirection.Up,
+    },
+    {
+      ranks: [3, 4, 5, 1, 2],
+      direction: StackDirection.Finished,
+    },
+    {
+      ranks: [1, 2, 3, 4, 5],
+      direction: StackDirection.Finished,
+    },
+  ] as const)(
+    "returns $direction for Sudoku after $ranks",
+    ({ ranks, direction }) => {
+      expect(
+        getDirectionAfterPlays(StackDirection.Up, ranks, SUDOKU_VARIANT),
+      ).toBe(direction);
+    },
+  );
 });
 
 describe("nextRanks", () => {

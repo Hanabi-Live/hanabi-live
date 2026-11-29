@@ -23,7 +23,10 @@ import {
   getNewClueTokensAfterAction,
 } from "../rules/clueTokens.ts";
 import { isInitialDealFinished } from "../rules/deck.ts";
-import { getStackDirection, getStackStartRank } from "../rules/playStacks.ts";
+import {
+  getStackDirectionAfterPlay,
+  getStackStartRank,
+} from "../rules/playStacks.ts";
 import {
   getClueText,
   getDiscardText,
@@ -482,46 +485,36 @@ function gameReducerFunction(
     cardsReducer(originalDeck, action, gameState, metadata),
   );
 
-  // Resolve the stack direction.
+  // Resolve the stack start in Sudoku variants and the stack direction. We have to wait until the
+  // deck is updated with the information of the card that we played.
   if (action.type === "play" && (hasReversedSuits(variant) || variant.sudoku)) {
-    const suitIndex =
-      action.identity?.suitIndex ?? gameState.deck[action.order]?.suitIndex;
+    const playedCard = gameState.deck[action.order];
+    const suitIndex = action.identity?.suitIndex ?? playedCard?.suitIndex;
+    const rank = action.identity?.rank ?? playedCard?.rank;
 
     if (suitIndex !== undefined) {
-      // We have to wait until the deck is updated with the information of the card that we played
-      // before the `direction` function will work.
-      const playStack = gameState.playStacks[suitIndex];
-      assertDefined(
-        playStack,
-        `Failed to find the play stack at index: ${suitIndex}`,
-      );
+      if (variant.sudoku) {
+        const playStack = gameState.playStacks[suitIndex];
+        assertDefined(
+          playStack,
+          `Failed to find the play stack at index: ${suitIndex}`,
+        );
 
-      const direction = getStackDirection(
-        suitIndex,
-        playStack,
-        gameState.deck,
-        variant,
-      );
-      gameState.playStackDirections[suitIndex] = direction;
-    }
-  }
+        gameState.playStackStarts[suitIndex] = getStackStartRank(
+          playStack,
+          gameState.deck,
+        );
+      }
 
-  // In Sudoku variants, resolve the stack starting value.
-  if (action.type === "play" && variant.sudoku) {
-    const suitIndex =
-      action.identity?.suitIndex ?? gameState.deck[action.order]?.suitIndex;
-
-    if (suitIndex !== undefined) {
-      const playStack = gameState.playStacks[suitIndex];
-      assertDefined(
-        playStack,
-        `Failed to find the play stack at index: ${suitIndex}`,
-      );
-
-      gameState.playStackStarts[suitIndex] = getStackStartRank(
-        playStack,
-        gameState.deck,
-      );
+      const direction = gameState.playStackDirections[suitIndex];
+      if (direction !== undefined && rank !== undefined) {
+        gameState.playStackDirections[suitIndex] = getStackDirectionAfterPlay(
+          direction,
+          rank,
+          gameState.playStackStarts[suitIndex],
+          variant,
+        );
+      }
     }
   }
 
