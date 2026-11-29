@@ -7,8 +7,8 @@
 
 use anyhow::Context;
 use hanabi_engine::{
-    EngineState, GameSetup, Options, PlayerAction, StackDirection, apply_action, create_game,
-    create_shuffled_deck, validate_action, variants, wire_event,
+    EngineCard, EngineState, GameSetup, Options, PlayerAction, StackDirection, apply_action,
+    create_game, create_shuffled_deck, validate_action, variants, wire_event,
 };
 use hanabi_protocol::{
     CardOrder, Clue, ClueRank, ClueTurn, ColorIndex, MAX_PLAYERS, MIN_PLAYERS, PlayerIndex,
@@ -85,6 +85,15 @@ struct Checkpoint {
     strikes: i32,
     cards_remaining_in_the_deck: usize,
     stack_directions: Vec<StackDirection>,
+    stack_starts: Vec<Option<i32>>,
+    turns_inverted: bool,
+    end_turn: Option<i32>,
+    /// The card orders in each hand, from the oldest card to the newest.
+    hands: Vec<Vec<usize>>,
+    /// The orders of the cards played on each suit, from the lowest order.
+    played_orders: Vec<Vec<usize>>,
+    /// The orders of the cards discarded or misplayed in each suit, from the lowest order.
+    discarded_orders: Vec<Vec<usize>>,
 }
 
 /// A small, seeded random number generator, so that every run plays the same games.
@@ -122,7 +131,26 @@ fn checkpoint(state: &EngineState) -> Checkpoint {
         strikes: state.strikes,
         cards_remaining_in_the_deck: state.deck.len() - state.deck_index,
         stack_directions: state.play_stack_directions.clone(),
+        stack_starts: state.stack_starts.clone(),
+        turns_inverted: state.turns_inverted,
+        end_turn: state.end_turn,
+        hands: state
+            .players
+            .iter()
+            .map(|player| player.hand.clone())
+            .collect(),
+        played_orders: orders_by_suit(state, |card| card.played),
+        discarded_orders: orders_by_suit(state, |card| card.discarded),
     }
+}
+
+/// The orders of the cards that match, grouped by suit, from the lowest order.
+fn orders_by_suit(state: &EngineState, matches: impl Fn(&EngineCard) -> bool) -> Vec<Vec<usize>> {
+    let mut orders = vec![Vec::new(); state.stacks.len()];
+    for card in state.deck.iter().filter(|card| matches(card)) {
+        orders[card.suit_index].push(card.order);
+    }
+    orders
 }
 
 fn card(order: usize) -> TargetCard {
