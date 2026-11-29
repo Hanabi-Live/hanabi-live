@@ -228,3 +228,52 @@ describe("Up or Down card status on an empty stack", () => {
     ).not.toBe(CardStatus.Trash);
   });
 });
+
+describe("Up or Down critical cards on an empty stack", () => {
+  const variant = getVariant("Up or Down (5 Suits)");
+  const suitIndex = 0 as SuitIndex;
+  const playStacks = variant.suits.map(
+    () => [],
+  ) as unknown as GameState["playStacks"];
+  const directions = variant.suits.map(
+    () => StackDirection.Undecided,
+  ) as unknown as GameState["playStackDirections"];
+  const starts = variant.suits.map(
+    () => undefined,
+  ) as unknown as GameState["playStackStarts"];
+  function discarded(ranks: readonly Rank[]): readonly CardState[] {
+    return ranks.map(
+      (rank, order) =>
+        ({
+          order,
+          suitIndex,
+          rank,
+          location: "discard",
+        }) as unknown as CardState,
+    );
+  }
+
+  function status(rank: Rank, deck: readonly CardState[]) {
+    return getCardStatus(
+      suitIndex,
+      rank,
+      deck,
+      playStacks,
+      directions,
+      starts,
+      variant,
+    );
+  }
+
+  test("a 1 is critical when only the way down can still reach it", () => {
+    expect(status(1, discarded([START_CARD_RANK]))).toBe(CardStatus.Critical);
+  });
+
+  test("no card is critical while both directions reach the same maximum", () => {
+    // Without the 3s, 1-2 goes up and 5-4 goes down. Either one reaches 2.
+    const deck = discarded([START_CARD_RANK, 3, 3]);
+    for (const rank of [1, 2, 4, 5] as const) {
+      expect(status(rank, deck)).toBe(CardStatus.NeedsToBePlayed);
+    }
+  });
+});

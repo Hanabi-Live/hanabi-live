@@ -282,7 +282,7 @@ export function reversibleIsCardCritical(
   playStackDirections: GameState["playStackDirections"],
   variant: Variant,
 ): boolean {
-  const { isLastCopy, isAllDiscarded } = getDiscardHelpers(variant, deck);
+  const { isLastCopy } = getDiscardHelpers(variant, deck);
 
   const lastCopy = isLastCopy(suitIndex, rank);
   if (!variant.upOrDown) {
@@ -296,16 +296,18 @@ export function reversibleIsCardCritical(
 
   const direction = playStackDirections[suitIndex];
 
-  // The START, 1's and 5's are critical if all copies of either of the other two cards are
-  // discarded in an Undecided direction.
-  if (
-    (rank === MIN_RANK || rank === MAX_RANK || rank === START_CARD_RANK)
-    && direction === StackDirection.Undecided
-  ) {
+  // A stack without a direction can still go either way. The card is critical only if the loss of
+  // it lowers the stack's maximum. When both directions reach the same maximum, the loss of a card
+  // from one of them does not.
+  if (direction === StackDirection.Undecided) {
+    const allDiscardedSet = getAllDiscardedSetForSuit(variant, deck, suitIndex);
+    const withCard = new Set([...allDiscardedSet, rank]);
     return (
-      isAllDiscarded(suitIndex, START_CARD_RANK)
-      || isAllDiscarded(suitIndex, MIN_RANK)
-      || isAllDiscarded(suitIndex, MAX_RANK)
+      Math.max(walkUp(withCard, variant), walkDown(withCard, variant))
+      < Math.max(
+        walkUp(allDiscardedSet, variant),
+        walkDown(allDiscardedSet, variant),
+      )
     );
   }
 
