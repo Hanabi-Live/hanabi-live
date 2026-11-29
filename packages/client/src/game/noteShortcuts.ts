@@ -184,7 +184,7 @@ export function prependTurnToNote(
     variant,
     existingNote,
     `#${turn}`,
-    (last, word) => `${word} ${last.replace(/^#\d+ /u, "")}`,
+    (last, word) => `${word} ${last.replace(/^#\d+(?:\s+|$)/u, "")}`,
     false,
     false,
   );

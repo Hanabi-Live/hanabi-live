@@ -87,4 +87,9 @@ describe("prependTurnToNote", () => {
   test("replaces the turn number of the last part", () => {
     expect(prependTurnToNote(variant, "#3 r1", 7)).toBe("#7 r1");
   });
+
+  test("replaces a turn number that is all of the last part", () => {
+    expect(prependTurnToNote(variant, "#5", 7)).toBe("#7 ");
+    expect(prependTurnToNote(variant, "r1 | #3", 7)).toBe("r1 | #7 ");
+  });
 });
