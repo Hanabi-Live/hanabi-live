@@ -104,7 +104,8 @@ impl TableActor {
             s.paused_by = PlayerIndex::new(active);
             paused_by = Some(s.players[active].name.clone());
         }
-        let notice = paused_by.and_then(|name| pause_notice(&mut next, &name, true));
+        let dropped = self.chat_dropped;
+        let notice = paused_by.and_then(|name| pause_notice(&mut next, &name, true, dropped));
         self.persist_turn(next, from).await?;
         if let Some(notice) = notice {
             self.read_pause_notice(&notice);
@@ -117,9 +118,17 @@ impl TableActor {
     /// Marks a saved pause notice as read for the users who had read all of the chat before it,
     /// since the game already shows the pause.
     fn read_pause_notice(&mut self, notice: &PauseNotice) {
+        // The save can drop the oldest messages, which moves the chat positions.
+        let dropped = self.chat_dropped - notice.dropped;
+        let (Some(read_all), Some(chat_len)) = (
+            notice.read_all.checked_sub(dropped),
+            notice.chat_len.checked_sub(dropped),
+        ) else {
+            return;
+        };
         for read in self.chat_read.values_mut() {
-            if *read == notice.read_all {
-                *read = notice.chat_len;
+            if *read == read_all {
+                *read = chat_len;
             }
         }
     }
@@ -332,7 +341,7 @@ impl TableActor {
                 s.paused_by = if paused { PlayerIndex::new(seat) } else { None };
                 let paused = s.paused();
                 if charged {
-                    notice = pause_notice(&mut next, &session.name, paused);
+                    notice = pause_notice(&mut next, &session.name, paused, self.chat_dropped);
                 }
             }
         }
@@ -700,10 +709,18 @@ struct PauseNotice {
     read_all: usize,
     /// The length of the chat with the notice.
     chat_len: usize,
+    /// How many messages the saves had dropped before the notice (see `TableActor::chat_dropped`).
+    dropped: usize,
 }
 
-/// Posts that a player paused or unpaused the game.
-fn pause_notice(next: &mut TableSnapshot, name: &str, paused: bool) -> Option<PauseNotice> {
+/// Posts that a player paused or unpaused the game. `dropped` is how many messages the saves had
+/// dropped so far.
+fn pause_notice(
+    next: &mut TableSnapshot,
+    name: &str,
+    paused: bool,
+    dropped: usize,
+) -> Option<PauseNotice> {
     let read_all = next.chat.len();
     let chat = table_notice(
         next,
@@ -717,5 +734,6 @@ fn pause_notice(next: &mut TableSnapshot, name: &str, paused: bool) -> Option<Pa
         chat,
         read_all,
         chat_len: next.chat.len(),
+        dropped,
     })
 }

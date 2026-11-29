@@ -455,6 +455,9 @@ struct TableActor {
     chat_limit: crate::accounts::Counter<i32>,
     /// The serialized size of the table's chat, to keep only its newest messages.
     chat_bytes: chat::ChatBytes,
+    /// How many of the oldest chat messages the saves dropped in all. It moves a chat position from
+    /// before a save to after it.
+    chat_dropped: usize,
     /// Whether a variant search is pending. A table runs one at a time.
     discovering: bool,
     /// The achievements of saved games, which the background statistics work sends, with the

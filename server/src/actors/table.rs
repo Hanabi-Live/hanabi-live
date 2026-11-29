@@ -148,6 +148,7 @@ impl TableActor {
             timer_retry: None,
             chat_limit: crate::accounts::Counter::new(TABLE_CHAT_LIMIT, TABLE_CHAT_WINDOW),
             chat_bytes: super::chat::ChatBytes::default(),
+            chat_dropped: 0,
             discovering: false,
             queued_achievements: Vec::new(),
             _permit: permit,
@@ -699,6 +700,7 @@ impl TableActor {
                 return Err(error.into());
             }
         };
+        self.chat_dropped += dropped;
         for read in self.chat_read.values_mut() {
             *read = read.saturating_sub(dropped);
         }
