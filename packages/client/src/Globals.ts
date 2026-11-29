@@ -29,6 +29,12 @@ class Globals {
    */
   leftTableId: TableId | undefined = undefined;
 
+  /**
+   * The pre-game table that we leave as a player to spectate it instead. The "tableLeft" that
+   * answers the leave must not hide the pre-game, because we stay at the table.
+   */
+  spectatingInsteadTableId: TableId | undefined = undefined;
+
   // ------------
   // UI variables
   // ------------

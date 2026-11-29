@@ -100,15 +100,15 @@ export function joinGame(): void {
 
 export function spectateGame(): void {
   const table = selectTable(store.getState(), globals.joinedTableId);
-  if (table === undefined) {
+  // The connection drops a request that it cannot send.
+  if (table === undefined || !globals.connection.canSend()) {
     return;
   }
 
   // We stay on the pre-game screen, so the "tableLeft" that answers our leave must not hide it. The
-  // "tableJoined" that answers our spectate sets the table again.
+  // table stays ours, because the buttons and the chat of the pre-game still use it.
   globals.connection.send("tableLeave", { tableId: table.tableId });
-  globals.leftTableId = table.tableId;
-  globals.tableId = undefined;
+  globals.spectatingInsteadTableId = table.tableId;
   tableSpectate(table);
 }
 

@@ -9,9 +9,11 @@ vi.mock("../../Globals.ts", () => ({
   globals: {
     connection: {
       send,
+      canSend: () => true,
     },
     tableId: undefined,
     leftTableId: undefined,
+    spectatingInsteadTableId: undefined,
     joinedTableId: TABLE_ID,
   },
 }));
@@ -35,7 +37,8 @@ test("spectating instead of playing ignores the reply to our leave", () => {
     tableId: TABLE_ID,
   });
   expect(tableSpectate).toHaveBeenCalledWith(TABLE);
-  // "tableLeft" then does not hide the pre-game, and "tableJoined" sets the table again.
-  expect(globals.tableId).toBeUndefined();
-  expect(globals.leftTableId).toBe(TABLE_ID);
+  // "tableLeft" then does not hide the pre-game. The table stays ours, so that the pre-game's
+  // buttons and chat still work before "tableJoined" arrives.
+  expect(globals.tableId).toBe(TABLE_ID);
+  expect(globals.spectatingInsteadTableId).toBe(TABLE_ID);
 });

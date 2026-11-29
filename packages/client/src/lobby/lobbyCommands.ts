@@ -111,6 +111,7 @@ lobbyCommands.set("tableJoined", (data) => {
   // Record the table ID for later.
   globals.tableId = data.tableId;
   globals.leftTableId = undefined;
+  globals.spectatingInsteadTableId = undefined;
 
   // Transition between screens.
   if (data.stage === "pregame") {
@@ -131,6 +132,11 @@ lobbyCommands.set("tableJoined", (data) => {
 // Received when we leave a table, or when the server takes us out of one, such as when the owner
 // kicks us or the table fails.
 lobbyCommands.set("tableLeft", (data) => {
+  // We left the table as a player to spectate it, so we stay on its pre-game screen.
+  if (data.tableId === globals.spectatingInsteadTableId) {
+    globals.spectatingInsteadTableId = undefined;
+    return;
+  }
   // After we leave a table ourselves, we have already returned to the lobby or a history screen,
   // and we may have joined another table since.
   if (data.tableId !== globals.tableId) {
