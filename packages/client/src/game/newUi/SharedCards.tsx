@@ -282,8 +282,8 @@ export interface DiscardView {
   readonly rank: Rank | undefined;
 
   /**
-   * Whether a click shows the turn of the game on which the card was discarded. A card that was
-   * discarded in a hypothetical left its hand on no turn of the game.
+   * Whether a click shows the turn on which the card was discarded. Our own hypothetical has no
+   * timeline, so it has no turn to show.
    */
   readonly linked: boolean;
 }

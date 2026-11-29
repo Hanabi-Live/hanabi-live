@@ -33,36 +33,65 @@ function withDiscards(
   };
 }
 
-describe("getDiscardRows", () => {
-  test("links only the cards that the game discarded before a hypothetical", () => {
-    const initial = initialState(getDefaultMetadata(5));
-    const start = withDiscards(initial.ongoingGame, [0]);
-    const shown = withDiscards(initial.ongoingGame, [0, 1]);
-    const state: State = {
-      ...initial,
-      visibleState: shown,
-      replay: {
-        ...initial.replay,
-        hypothetical: {
-          ongoing: shown,
-          states: [start, shown],
-          showDrawnCards: false,
-          drawnCardsInHypothetical: [],
-          morphedIdentities: [],
-          startingPlayerIndex: undefined,
-          deducedFromShownIdentities: false,
-        },
+function withHypothetical(own: boolean): State {
+  const initial = initialState(getDefaultMetadata(5));
+  const start = withDiscards(initial.ongoingGame, [0]);
+  const shown = withDiscards(initial.ongoingGame, [0, 1]);
+  const hypothetical = {
+    ongoing: shown,
+    states: [start, shown],
+    showDrawnCards: false,
+    drawnCardsInHypothetical: [],
+    morphedIdentities: [],
+    startingPlayerIndex: undefined,
+    deducedFromShownIdentities: false,
+  };
+  return {
+    ...initial,
+    visibleState: shown,
+    replay: {
+      ...initial.replay,
+      hypothetical,
+      ownHypothetical: own ? hypothetical : undefined,
+      shared: {
+        segment: 0,
+        useSharedSegments: true,
+        leader: "leader",
+        amLeader: !own,
+        replayStartedAt: "2026-01-01T00:00:00.000Z",
+        spoilerFree: false,
+        canPlayAgain: false,
+        restartDeclined: [],
+        hypothetical: own ? undefined : hypothetical,
+        hypotheticalPosition: undefined,
+        ownHypotheticalPosition: undefined,
       },
-    };
+    },
+  };
+}
 
-    const linked = new Map(
-      getDiscardRows(state)
-        .flat()
-        .map((card) => [card.order, card.linked]),
-    );
-    expect(linked).toEqual(
+function linkedCards(state: State): ReadonlyMap<number, boolean> {
+  return new Map(
+    getDiscardRows(state)
+      .flat()
+      .map((card) => [card.order, card.linked]),
+  );
+}
+
+describe("getDiscardRows", () => {
+  test("links every card in the leader's hypothetical, which has a timeline", () => {
+    expect(linkedCards(withHypothetical(false))).toEqual(
       new Map([
         [0, true],
+        [1, true],
+      ]),
+    );
+  });
+
+  test("links no card in our own hypothetical, which has no timeline", () => {
+    expect(linkedCards(withHypothetical(true))).toEqual(
+      new Map([
+        [0, false],
         [1, false],
       ]),
     );

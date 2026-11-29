@@ -422,9 +422,12 @@ export function getDiscardRows(
 ): ReadonlyArray<readonly DiscardView[]> {
   const visibleState = state.visibleState!;
   const identities = getShownIdentities(state);
-  // In a hypothetical, only the cards that the game discarded before it began have a turn to show.
-  const gameDiscards =
-    state.replay.hypothetical?.states[0]?.discardStacks.flat();
+  // The leader's hypothetical has a timeline: the game's turns, and then its own moves. So each
+  // card has a turn to show. Our own hypothetical has no timeline, so no card does.
+  const { shared, ownHypothetical, hypothetical } = state.replay;
+  const linked =
+    hypothetical === undefined
+    || (ownHypothetical === undefined && shared?.hypothetical !== undefined);
   return visibleState.discardStacks
     .map((stack) =>
       stack
@@ -434,7 +437,7 @@ export function getDiscardRows(
             order,
             suitIndex: identity?.suitIndex,
             rank: identity?.rank,
-            linked: gameDiscards?.includes(order) ?? true,
+            linked,
           };
         })
         .toSorted(compareDiscards),

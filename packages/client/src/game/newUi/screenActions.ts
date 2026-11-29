@@ -160,13 +160,29 @@ export function showLogSegment(segment: number): void {
 
 /**
  * Shows the turn on which a discarded card left its hand, in the in-game replay. The arrow points
- * at the card, so that it is easy to find.
+ * at the card, so that it is easy to find. In the leader's hypothetical, the turn is a place on the
+ * hypothetical's timeline, which also has the cards that the hypothetical discarded. Our own
+ * hypothetical has no timeline, so it has no turn to show.
  */
 export function showDiscard(order: CardOrder): void {
-  const segment = currentState().ongoingGame.deck[order]?.segmentDiscarded;
-  if (segment !== undefined) {
-    showTurnAndIndicateCard(segment, order);
+  const state = currentState();
+  if (state.replay.hypothetical === undefined) {
+    const segment = state.ongoingGame.deck[order]?.segmentDiscarded;
+    if (segment !== undefined) {
+      showTurnAndIndicateCard(segment, order);
+    }
+    return;
   }
+
+  const card = state.replay.shared?.hypothetical?.ongoing.deck[order];
+  if (
+    card?.segmentDiscarded === undefined
+    || !replay.stepsAlongHypothetical()
+  ) {
+    return;
+  }
+  replay.goToSegmentInHypothetical(card.segmentDiscarded);
+  toggleArrow(order, true);
 }
 
 /** Shows the turn of a strike. The arrow points at the card that caused it. */
