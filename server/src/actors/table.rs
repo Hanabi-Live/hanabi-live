@@ -441,6 +441,8 @@ impl TableActor {
             e.messages.push((a.session.clone(), pregame.clone()));
         }
     }
+    /// Sends the table's chat to a session that just came to the table: its messages, and who types
+    /// now. (A client that reconnects forgets who typed, because it can miss that they stopped.)
     pub(super) fn chat_history(
         &self,
         e: &mut Effects,
@@ -463,6 +465,22 @@ impl TableActor {
                 ),
             ),
         ));
+        for a in self
+            .audience()
+            .filter(|a| a.session.user != session.user && a.typing_until.is_some())
+        {
+            e.messages.push((
+                session.clone(),
+                frame(
+                    hanabi_protocol::event::CHAT_TYPING,
+                    ChatTyping {
+                        table_id: self.table.id,
+                        username: a.session.name.clone().into(),
+                        typing: true,
+                    },
+                ),
+            ));
+        }
         Ok(())
     }
     /// The milliseconds since the stored timers were last brought up to date.

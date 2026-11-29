@@ -1232,6 +1232,29 @@ async fn a_typing_spectator_who_joins_stops_typing() -> Result<()> {
 }
 
 #[tokio::test]
+async fn a_player_who_reconnects_to_a_pregame_sees_who_types() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        let id = h.create(0, "Typing", json!({})).await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        h.send(0, "chatTyping", json!({"tableId":id})).await?;
+        ensure!(h.receive(1, "chatTyping").await?["typing"] == true);
+        h.replace(1).await?;
+        h.send(1, "tableReattend", json!({"tableId":id})).await?;
+        let typing = h.frames(1).into_iter().any(|(name, typing)| {
+            name == "chatTyping" && typing["username"] == "Alice" && typing["typing"] == true
+        });
+        ensure!(typing, "Bob reconnected and was not told that Alice types");
+        Ok(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn shared_review_hypothetical_actions_refresh_idle() -> Result<()> {
     let Some(h) = Harness::new(&["Alice"]).await? else {
         return Ok(());

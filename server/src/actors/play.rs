@@ -18,7 +18,7 @@ use hanabi_engine::PlayerAction;
 use hanabi_engine::{CompletionTiming, EndCondition, Recipient};
 use hanabi_protocol::MAX_NOTE_LENGTH;
 use hanabi_protocol::ReplyData;
-use hanabi_protocol::{CardOrder, Chat, ChatTyping, MIN_PLAYERS, TableRef, ViewMode};
+use hanabi_protocol::{CardOrder, Chat, MIN_PLAYERS, TableRef, ViewMode};
 use hanabi_protocol::{PlayerIndex, UserId};
 use std::sync::Arc;
 
@@ -649,22 +649,6 @@ impl TableActor {
                 frame(hanabi_protocol::event::GAME_STATE, state),
             ));
             self.chat_history(&mut e, &session)?;
-            for a in self
-                .audience()
-                .filter(|a| a.session.user != session.user && a.typing_until.is_some())
-            {
-                e.messages.push((
-                    session.clone(),
-                    frame(
-                        hanabi_protocol::event::CHAT_TYPING,
-                        ChatTyping {
-                            table_id: self.table.id,
-                            username: a.session.name.clone().into(),
-                            typing: true,
-                        },
-                    ),
-                ));
-            }
             None
         };
         self.publish(e).await?;

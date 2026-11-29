@@ -15,7 +15,10 @@ import { SoundType } from "./game/types/SoundType.ts";
 import { globals } from "./Globals.ts";
 import { lobbyCommands, welcomeAfterReconnect } from "./lobby/lobbyCommands.ts";
 import { loginFailed, loginStageChanged } from "./lobby/login/loginSlice.ts";
-import { returnedTableIdChanged } from "./lobby/pregame/pregameSlice.ts";
+import {
+  returnedTableIdChanged,
+  typingCleared,
+} from "./lobby/pregame/pregameSlice.ts";
 import { tablesListed } from "./lobby/tables/tablesSlice.ts";
 import { Screen } from "./lobby/types/Screen.ts";
 import { usersListed } from "./lobby/users/usersSlice.ts";
@@ -284,6 +287,8 @@ function openConnection(isReconnect: boolean) {
       welcomed = true;
       setRecovering(false);
       globals.conn = conn;
+      // We may have missed that someone stopped typing. The server tells us again who types now.
+      store.dispatch(typingCleared());
       store.dispatch(usersListed(data.users));
       store.dispatch(tablesListed(data.tables));
       if (
