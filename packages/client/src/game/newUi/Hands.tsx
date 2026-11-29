@@ -1902,10 +1902,13 @@ function Hand({
         onPointerCancel={endHold}
         onPointerDown={(event) => {
           // A click with Ctrl, Shift, Alt, or Meta does something else, such as Ctrl + click
-          // editing the note, so it does not show the view.
+          // editing the note, so it does not show the view. Neither does a click in a card's note
+          // box, which is inside the hand.
           if (
             !empathyHold
             || event.button !== 0
+            || (event.target instanceof Element
+              && event.target.closest("[data-note-editor]") !== null)
             || event.ctrlKey
             || event.shiftKey
             || event.altKey

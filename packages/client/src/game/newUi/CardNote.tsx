@@ -417,7 +417,7 @@ function NoteEditor({
 
   // The pointer stays at the middle of the card when the box moves sideways.
   return (
-    <div className={MENU_LAYER_CLASS} ref={layerRef}>
+    <div className={MENU_LAYER_CLASS} data-note-editor ref={layerRef}>
       <div
         className={`tw:absolute tw:left-1/2 tw:-translate-x-1/2 ${NOTE_EDITOR_SIDE_CLASS[side]} tw:rounded-game-panel tw:bg-white tw:p-1.5 tw:shadow-lg tw:ring-1 tw:ring-game-line`}
         ref={boxRef}
