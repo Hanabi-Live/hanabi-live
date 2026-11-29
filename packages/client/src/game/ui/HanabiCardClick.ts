@@ -133,9 +133,11 @@ function clickMiddle(card: HanabiCard, event: MouseEvent) {
     return;
   }
 
-  // Middle clicking on a card goes to the turn it was first clued.
+  // Middle clicking on a card goes to the turn it was first clued. (No replay actions should happen
+  // in a hypothetical.)
   if (
     card.state.segmentFirstClued !== undefined
+    && globals.state.replay.hypothetical === undefined
     && !card.isStackBase // Disable this functionality for the stack base
   ) {
     // We add one to the segment so that the clue is visible. (If we go to the turn that the card
