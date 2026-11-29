@@ -542,9 +542,10 @@ function GameRow({
         </div>
         {context.list !== "seed" && (
           <div className="tw:min-w-0 tw:break-words tw:text-[0.9em] tw:leading-snug tw:narrow-640:max-w-full">
-            {teammates.length < game.playerNames.length && (
-              <span className="tw:text-text-label">with </span>
-            )}
+            {teammates.length > 0
+              && teammates.length < game.playerNames.length && (
+                <span className="tw:text-text-label">with </span>
+              )}
             <PlayerLinks
               inLobby={context.actions !== undefined}
               names={teammates}
