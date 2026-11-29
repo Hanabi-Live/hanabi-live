@@ -1923,6 +1923,58 @@ async fn players_who_return_to_the_lobby_keep_their_seat_while_connected() -> Re
 }
 
 #[tokio::test]
+async fn players_in_the_lobby_keep_their_seat_after_a_reconnect() -> Result<()> {
+    let Some(h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        let id = h.store.allocate_table().await?;
+        let mut table = tests::pregame(id);
+        if let Phase::Pregame { players, .. } = &mut table.phase {
+            players.push(Player {
+                id: Some(h.users[1].user),
+                name: h.users[1].name.clone(),
+                bot: false,
+                stats: crate::stats::zero_stats(),
+            });
+        }
+        let revision = h.store.save_at(&table, 0).await?;
+        let capacity = Arc::new(Semaphore::new(1));
+        let (hub, _notifications) = mpsc::channel(64);
+        let saved = h.store.saved_at(table.id, revision).await?;
+        let mut actor = TableActor::new(
+            table,
+            saved,
+            h.store.clone(),
+            hub,
+            capacity.try_acquire_owned()?,
+            crate::server_info::test_info(),
+        );
+        for user in &h.users[..2] {
+            actor.initialize(user.clone(), vec![]).await?;
+        }
+        actor.leave(h.users[1].clone(), false).await?;
+        // Bob's connection drops, and a new one replaces it. The client stays in the lobby.
+        h.users[1].supersede();
+        let old = &h.users[1];
+        let (session, _outgoing) = test_session(old.user.get(), &old.name, old.generation + 1);
+        actor.keep_lobby_seat(session);
+        let now = Instant::now();
+        actor.cleanup(now).await?;
+        actor.cleanup(now + PREGAME_RECONNECT_GRACE).await?;
+        ensure!(
+            actor.table.players().len() == 2,
+            "A player who reconnected in the lobby lost their seat"
+        );
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    let cleanup = h.close().await;
+    outcome?;
+    cleanup
+}
+
+#[tokio::test]
 async fn trying_to_join_a_full_table_tells_its_players_once() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
         return Ok(());

@@ -343,6 +343,9 @@ pub enum Command {
         spectate: bool,
         shadow: Option<PlayerIndex>,
     },
+    /// Tells a pre-game that one of its players connected again. The player keeps their seat
+    /// while they stay in the lobby.
+    Reconnected,
 }
 pub enum TableCommand {
     Client {

@@ -1199,6 +1199,10 @@ impl TableActor {
                     .await
                     .map(|()| None);
             }
+            Command::Reconnected => {
+                self.keep_lobby_seat(session);
+                return Ok(None);
+            }
         };
         let Some((_, request)) = route(&message).table() else {
             bail_internal!("Unsupported table command: {}", message.name());

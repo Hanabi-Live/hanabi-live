@@ -908,6 +908,19 @@ impl Hub {
         if let Some(old) = self.sessions.remove(&session.user) {
             old.session.supersede();
         }
+        // The client shows the lobby after a reconnect, so a pre-game where the user sits keeps
+        // their seat for the new connection.
+        for entry in self.tables.values() {
+            if !entry.view.replay && entry.view.players.contains(&session.user) {
+                let (reply, _) = oneshot::channel();
+                let _ = entry.handle.sender.try_send(TableCommand::Client {
+                    blocks: Arc::new(blocks.clone()),
+                    session: session.clone(),
+                    command: Command::Reconnected,
+                    reply,
+                });
+            }
+        }
         self.wake_tables_of(session.user);
         welcome.playing_at_tables = self
             .tables

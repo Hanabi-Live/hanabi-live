@@ -325,6 +325,15 @@ impl TableActor {
         self.spectator_messages(&mut e);
         self.publish(e).await
     }
+    /// Keeps the seat of a pre-game player who connected again, while they stay in the lobby. A
+    /// player who comes back to the pre-game attends it as well.
+    pub(super) fn keep_lobby_seat(&mut self, session: Arc<Session>) {
+        if matches!(self.table.phase, Phase::Pregame { .. })
+            && self.table.players().iter().any(|p| p.is(session.user))
+        {
+            self.seated_in_lobby.insert(session.user, session);
+        }
+    }
     pub(super) async fn leave(&mut self, session: Arc<Session>, remove: bool) -> CommandResult<()> {
         // Players can leave a pregame that they returned to the lobby from, such as to join another.
         let attending = self.attending(&session);
