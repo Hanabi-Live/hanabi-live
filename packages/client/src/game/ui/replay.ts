@@ -583,9 +583,21 @@ export function adjustShuttles(fast: boolean): void {
 // Right-clicking the turn count
 // -----------------------------
 
+/**
+ * Asks which turn to go to. In a hypothetical in the New UI, the turns are the places on its
+ * timeline (see `getHypotheticalPosition`).
+ */
 export function promptTurn(): void {
-  const finalSegment = globals.state.ongoingGame.turn.segment! + 1;
-  const currentSegment = getCurrentReplaySegment() + 1;
+  const position = getHypotheticalPosition();
+  const hypothetical = getTimelineHypothetical();
+  const inHypothetical = position !== undefined && hypothetical !== undefined;
+
+  // The moves of a hypothetical are not spoilers: everyone has seen them.
+  const last = inHypothetical
+    ? getLastHypotheticalPosition(hypothetical)
+    : globals.state.ongoingGame.turn.segment!;
+  const current = inHypothetical ? position : getCurrentReplaySegment();
+  const hideLast = !inHypothetical && isSpoilerFree();
 
   showPrompt(
     {
@@ -594,14 +606,21 @@ export function promptTurn(): void {
       description: undefined,
       current: undefined,
       label: "Turn:",
-      value: currentSegment.toString(),
+      value: (current + 1).toString(),
       min: "1",
       // The maximum turn would show how long the game lasts.
-      max: isSpoilerFree()
-        ? undefined
-        : Math.max(finalSegment, currentSegment).toString(),
+      max: hideLast ? undefined : (Math.max(last, current) + 1).toString(),
     },
-    goTo,
+    inHypothetical
+      ? (turnString) => {
+          // The hypothetical can change or end while the prompt is open.
+          const turn = parseIntSafe(turnString);
+          const positionNow = getHypotheticalPosition();
+          if (turn !== undefined && positionNow !== undefined) {
+            goToHypotheticalPosition(turn - 1, positionNow);
+          }
+        }
+      : goTo,
   );
 }
 

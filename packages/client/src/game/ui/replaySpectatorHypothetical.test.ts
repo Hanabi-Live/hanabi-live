@@ -1,12 +1,16 @@
 import { getDefaultMetadata } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
+import type { PromptModal } from "../../promptModalSlice.ts";
 import type { State } from "../types/State.ts";
 import type { Action } from "../types/actions.ts";
 
 vi.mock("./UiGlobals.ts", () => ({
   globals: {},
 }));
-vi.mock("../../modals.ts", () => ({}));
+const showPrompt = vi.hoisted(() =>
+  vi.fn<(prompt: PromptModal, onSubmit: (answer: string) => void) => void>(),
+);
+vi.mock("../../modals.ts", () => ({ showPrompt }));
 // The leader's steps through a hypothetical send the place that they show to the server.
 const send = vi.hoisted(() => vi.fn());
 vi.mock("../../Globals.ts", () => ({
@@ -344,6 +348,23 @@ describe("the leader's steps through a shared hypothetical in the New UI", () =>
     const store = setupNewUi(true);
 
     replay.goToTurn(2);
+
+    expect(store.getState().replay.shared?.hypotheticalPosition).toBe(2);
+    expect(shownMove(store)).toBe(1);
+  });
+
+  test("the turn prompt shows a place on the timeline", () => {
+    const store = setupNewUi(true);
+
+    replay.promptTurn();
+
+    const [prompt, onSubmit] = showPrompt.mock.lastCall!;
+    expect(prompt).toMatchObject({
+      value: "5",
+      max: "5",
+    });
+
+    onSubmit("3");
 
     expect(store.getState().replay.shared?.hypotheticalPosition).toBe(2);
     expect(shownMove(store)).toBe(1);
