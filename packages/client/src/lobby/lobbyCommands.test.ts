@@ -23,6 +23,8 @@ vi.mock("./pregame/pregame.ts", () => ({ hide: vi.fn() }));
 vi.mock("./url.ts", () => ({ parseAndGoto: vi.fn() }));
 vi.mock("../theme.ts", () => ({ setDarkMode: vi.fn() }));
 const { globals } = await import("../Globals.ts");
+const lobbyLogin = await import("./login.ts");
+const { loginPageChanged } = await import("./login/loginSlice.ts");
 const gameMain = await import("../game/main.ts");
 const pregame = await import("./pregame/pregame.ts");
 const url = await import("./url.ts");
@@ -148,5 +150,16 @@ describe('the "welcome" command after a reconnect', () => {
     const data = vi.mocked(url.parseAndGoto).mock.lastCall?.[0];
     expect(data?.playingAtTables).toEqual([]);
     expect(data?.spectatingAtTables).toEqual([]);
+  });
+
+  test("keeps the tutorial open", () => {
+    vi.mocked(url.parseAndGoto).mockReturnValue(false);
+    vi.mocked(lobbyLogin.hide).mockClear();
+    store.dispatch(screenChanged(Screen.Login));
+    store.dispatch(loginPageChanged("tutorial"));
+
+    welcomeAfterReconnect(welcome);
+
+    expect(lobbyLogin.hide).not.toHaveBeenCalled();
   });
 });
