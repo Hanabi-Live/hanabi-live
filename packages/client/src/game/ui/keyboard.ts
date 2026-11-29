@@ -132,6 +132,7 @@ function keydown(event: KeyboardEvent) {
     && !event.metaKey
     && event.key === "Enter"
     && !store.getState().newUi.shown
+    && !isGameChatInputFocused()
   ) {
     clues.give(); // This function has validation inside of it
     return;
