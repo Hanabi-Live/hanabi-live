@@ -379,6 +379,41 @@ describe("replayReducer", () => {
       expect(state.hypothetical).toBe(state.shared?.hypothetical);
     });
 
+    test("a new leader leaves their own turn and hypothetical for the shared hypothetical", () => {
+      let state: ReplayState = {
+        ...testState.replay,
+        segment: 0,
+        shared: {
+          segment: 1,
+          useSharedSegments: false,
+          leader: "leader",
+          amLeader: false,
+          replayStartedAt: "2026-01-01T00:00:00.000Z",
+          spoilerFree: false,
+          canPlayAgain: false,
+          restartDeclined: [],
+          hypothetical: undefined,
+          hypotheticalPosition: undefined,
+          ownHypotheticalPosition: undefined,
+        },
+      };
+      state = replayReducer(state, hypoStart(), metadata);
+      state = replayReducer(state, hypoStart(true), metadata);
+      expect(state.hypothetical).toBe(state.ownHypothetical);
+
+      state = replayReducer(
+        state,
+        {
+          type: "replayLeader",
+          username: metadata.ourUsername,
+        },
+        metadata,
+      );
+      expect(state.ownHypothetical).toBeUndefined();
+      expect(state.segment).toBe(1);
+      expect(state.hypothetical).toBe(state.shared?.hypothetical);
+    });
+
     test("a follower leaves their own hypothetical when they follow the leader again", () => {
       let state: ReplayState = {
         ...testState.replay,

@@ -189,12 +189,16 @@ function replayReducerFunction(
       state.shared.amLeader = action.username === metadata.ourUsername;
 
       // A new leader shows the newest move of the hypothetical, where they can make moves. They
-      // follow the hypothetical's timeline again, so that they show what the others see.
+      // follow the hypothetical's timeline again, so that they show what the others see. Thus,
+      // they leave the turn that they looked at and their own hypothetical, as a follower does who
+      // follows the leader again.
       if (changed && state.shared.hypothetical !== undefined) {
         state.shared.hypotheticalPosition = undefined;
         if (state.shared.amLeader) {
           state.shared.useSharedSegments = true;
           state.shared.ownHypotheticalPosition = undefined;
+          state.segment = state.shared.segment;
+          state.ownHypothetical = undefined;
         }
       }
       break;
