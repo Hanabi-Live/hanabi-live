@@ -89,19 +89,21 @@ function acknowledgeChatRead(
       return;
     }
 
-    if (state.playing || state.finished) {
-      // The chat window was not open; by default, keep it closed. Change the "Chat" button to say
-      // "Chat (1)" (or "Chat (2)", if they have multiple unread messages).
-      store.dispatch(
-        gameChatUnreadChanged(store.getState().gameChat.unread + 1),
-      );
-      globals.ui?.updateChatLabel();
-    } else {
-      // The chat window was not open; pop open the chat window every time for spectators.
+    // The chat window was not open. For spectators, pop it open every time, unless zen mode hides
+    // it.
+    const isSpectator = !state.playing && !state.finished;
+    if (isSpectator && !store.getState().gameChat.zen) {
       gameChat.toggle(false);
       globals.connection.send("chatRead", {
         tableId: globals.joinedTableId,
       });
+    } else {
+      // Keep it closed. Change the "Chat" button to say "Chat (1)" (or "Chat (2)", if they have
+      // multiple unread messages).
+      store.dispatch(
+        gameChatUnreadChanged(store.getState().gameChat.unread + 1),
+      );
+      globals.ui?.updateChatLabel();
     }
   }
 }
