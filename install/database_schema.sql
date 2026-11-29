@@ -484,7 +484,8 @@ CREATE TABLE chat_log_pm (
     message        TEXT         NOT NULL,
     recipient_id   INTEGER      NOT NULL,
     datetime_sent  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
-    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    FOREIGN KEY (recipient_id) REFERENCES users (id) ON DELETE CASCADE
 );
 CREATE INDEX chat_log_pm_index_user_id          ON chat_log_pm (user_id);
 CREATE INDEX chat_log_pm_index_recipient_id     ON chat_log_pm (recipient_id);
