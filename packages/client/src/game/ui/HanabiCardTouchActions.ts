@@ -2,6 +2,7 @@
 
 import { isCardDiscarded, isCardPlayed } from "@hanabi-live/game";
 import type { HanabiCard } from "./HanabiCard.ts";
+import { globals } from "./UiGlobals.ts";
 import { DOUBLE_TAP_DELAY_MILLISECONDS } from "./constants.ts";
 import * as notes from "./notes.ts";
 import * as replay from "./replay.ts";
@@ -31,8 +32,9 @@ export function HanabiCardTap(this: HanabiCard): void {
 }
 
 function HanabiCardTapAction(this: HanabiCard) {
-  // Disable all click events if the card is tweening.
-  if (this.tweening) {
+  // Disable all click events if the card is tweening. Also, no replay actions should happen in a
+  // hypothetical.
+  if (this.tweening || globals.state.replay.hypothetical !== undefined) {
     return;
   }
 

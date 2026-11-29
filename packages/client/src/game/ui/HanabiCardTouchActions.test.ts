@@ -4,6 +4,7 @@ import { DOUBLE_TAP_DELAY_MILLISECONDS } from "./constants.ts";
 
 vi.mock("./notes.ts", () => ({}));
 vi.mock("./replay.ts", () => ({}));
+vi.mock("./UiGlobals.ts", () => ({}));
 const { HanabiCardTap } = await import("./HanabiCardTouchActions.ts");
 
 afterEach(() => {
