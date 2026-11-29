@@ -8,7 +8,7 @@ import { getDefaultMetadata } from "./metadata.ts";
 import * as gameReducerModule from "./reducers/gameReducer.ts";
 import { gameReducer } from "./reducers/gameReducer.ts";
 import { getInitialGameState } from "./reducers/initialStates/initialGameState.ts";
-import { draw, rankClue } from "./testActions.ts";
+import { draw, misplay, rankClue } from "./testActions.ts";
 import type { CardOrder } from "./types/CardOrder.ts";
 import type { PlayerIndex } from "./types/PlayerIndex.ts";
 import type { SuitRankTuple } from "./types/SuitRankTuple.ts";
@@ -629,6 +629,35 @@ describe("hypothetical state", () => {
       metadata,
     );
     expect(next.ongoing).toBe(ended.ongoing);
+  });
+
+  test("saves a move that ends the hypothetical with cards left in the deck", () => {
+    const twoStrikes = {
+      ...startingState,
+      turn: {
+        ...startingState.turn,
+        segment: 0,
+      },
+      strikes: Array.from({ length: MAX_STRIKES - 1 }, (_, i) => ({
+        order: i as CardOrder,
+        segment: 0,
+      })),
+    };
+    const started = initializeHypotheticalState(
+      twoStrikes,
+      false,
+      [],
+      metadata,
+    );
+    const ended = hypotheticalStateReducer(
+      started,
+      misplay(0, 0, 0, 5),
+      metadata,
+    );
+    expect(ended.ongoing.turn.currentPlayerIndex).toBeUndefined();
+    expect(ended.states).toHaveLength(2);
+    expect(ended.states[1]).toBe(ended.ongoing);
+    expect(ended.ongoing.turn.segment).toBe(1);
   });
 
   test.each([

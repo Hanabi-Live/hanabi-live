@@ -252,13 +252,19 @@ function hypotheticalStateReducerFunction(
   const newState = gameReducer(state.ongoing, action, "hypothetical", metadata);
   state.ongoing = castDraft(newState);
 
-  if (isHypotheticalOver(state, newState, metadata)) {
+  const over = isHypotheticalOver(state, newState, metadata);
+  if (over) {
     state.ongoing.turn.currentPlayerIndex = undefined;
   }
 
   if (oldSegment !== newState.turn.segment) {
     // Save the new segment in case we want to go backwards.
     state.states.push(castDraft(newState));
+  } else if (over && oldSegment !== undefined) {
+    // With cards left in the deck, the draw after a move ends its segment. No draw follows the move
+    // that ends the hypothetical, so the segment ends here.
+    state.ongoing.turn.segment = oldSegment + 1;
+    state.states.push(state.ongoing);
   }
 }
 
