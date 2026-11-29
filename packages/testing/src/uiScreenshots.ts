@@ -1105,6 +1105,25 @@ function getStates(): readonly State[] {
       },
       cleanup: leaveTable,
     },
+    // The account watches the pregame that it sat at. On the way, it goes back to the lobby with
+    // the browser's back button and returns, and it presses "Spectate" twice before the server
+    // answers. A page error on one of these steps fails the run.
+    {
+      name: "pregame-spectator",
+      path: "/",
+      loggedIn: true,
+      prepare: async (page) => {
+        const pregame = page.locator("#lobby-pregame");
+        await joinTable(page);
+        await page.goBack();
+        await pregame.waitFor({ state: "hidden" });
+        await joinTable(page);
+        await page.evaluate(pressSpectateTwice);
+        await page.locator("#nav-buttons-pregame-join").waitFor();
+        await settle(page);
+      },
+      cleanup: leaveTable,
+    },
     // Bob's game: Bob and the account play at a table that four accounts watch. If Bob goes first,
     // he clues the account's newest card.
     {
@@ -1950,6 +1969,25 @@ function getStates(): readonly State[] {
           .waitFor();
       },
     },
+    // The account watches a five-player game from the first player's seat, so that player's cards
+    // are hidden. To change the seat, the page leaves the game and watches it again.
+    {
+      name: "new-ui-shadowing",
+      path: "/",
+      loggedIn: true,
+      isolated: true,
+      setup: async (cast) => {
+        await cast.startWatchedGame();
+      },
+      prepare: async (page) => {
+        const hand = page.locator("#game-new-ui [data-hand]").first();
+        await hand.waitFor();
+        await openMenu(page.getByRole("button", { name: "View as" }));
+        await page.getByRole("menu").locator("button").first().click();
+        await page.getByRole("button", { name: /^Viewing as /u }).waitFor();
+        await hand.waitFor();
+      },
+    },
     // Bob, who leads a five-player shared replay, goes back to the first turn. The account follows
     // him, so a large "<<" flashes over the table. The flash is held at its peak.
     {
@@ -2159,6 +2197,18 @@ async function endBobsGame(page: Page, cast: Cast) {
   await page.locator('#game-new-ui [aria-label="Hands"]').waitFor();
   await cast.bobsGame().end();
   await page.getByRole("button", { name: "Ready" }).waitFor();
+}
+
+/**
+ * Runs in the page. Presses the "Spectate" button of the pregame screen twice in a row, so that the
+ * second press comes before the server answers the first.
+ */
+function pressSpectateTwice() {
+  const button = document.querySelector<HTMLElement>(
+    "#nav-buttons-pregame-spectate",
+  );
+  button?.click();
+  button?.click();
 }
 
 /** Leaves the table of the pregame screen. */

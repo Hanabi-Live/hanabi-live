@@ -270,8 +270,16 @@ const SUITES = [
  * layout, that the bar along the bottom keeps one row, and that no element sticks out of its box.
  * The games have two and five players, one is a replay, and one is a shared replay, which has the
  * most controls. The smallest width (360px) has the least room.
+ *
+ * The suite also runs the states that move between the lobby and a table ("pregame-spectator" and
+ * "new-ui-shadowing"). "ui-screenshots" fails when a page throws an error, so they fail when one of
+ * these moves breaks.
  */
 const UI_LAYOUT_ARGS = [
+  "--state",
+  "pregame-spectator",
+  "--state",
+  "new-ui-shadowing",
   "--state",
   "new-ui-game",
   "--state",
