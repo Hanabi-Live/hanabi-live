@@ -267,6 +267,40 @@ describe("replayReducer", () => {
       expect(state.hypothetical?.ongoing.clueTokens).toBe(expectedClues);
     });
 
+    test("shows an earlier place of our own hypothetical without changing it", () => {
+      let state = replayReducer(testState.replay, hypoStart(), metadata);
+      state = replayReducer(state, hypoAction(rankClue(3, 0, [], 1)), metadata);
+      const own = state.ownHypothetical;
+      assertDefined(own, "Failed to start our own hypothetical.");
+      expect(state.hypothetical).toBe(own);
+      const startSegment = own.states[0]!.turn.segment!;
+
+      // The place where the hypothetical started: the clue is not on screen, but it is not undone.
+      state = replayReducer(
+        state,
+        {
+          type: "replayOwnHypotheticalPosition",
+          position: startSegment,
+        },
+        metadata,
+      );
+      expect(state.ownTimelinePosition).toBe(startSegment);
+      expect(state.ownHypothetical).toBe(own);
+      expect(state.hypothetical?.ongoing).toBe(own.states[0]);
+
+      // The newest move is where we make moves, so it is not a place of its own.
+      state = replayReducer(
+        state,
+        {
+          type: "replayOwnHypotheticalPosition",
+          position: startSegment + 1,
+        },
+        metadata,
+      );
+      expect(state.ownTimelinePosition).toBeUndefined();
+      expect(state.hypothetical).toBe(own);
+    });
+
     test("can go back on a hypothetical after giving a clue", () => {
       let state = replayReducer(testState.replay, hypoStart(), metadata);
 

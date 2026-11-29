@@ -183,30 +183,20 @@ describe("getCardClickCommand", () => {
     });
   });
 
-  test("no click goes to another turn in our own hypothetical", () => {
-    expect(
-      getCardClickCommand(
-        click(LEFT),
-        PLAYED_CARD,
-        context({ hypothetical: true }),
-        false,
-      ),
-    ).toBeUndefined();
-  });
-
-  test("a click shows the card's turn in the leader's hypothetical, which has a timeline", () => {
-    expect(
-      getCardClickCommand(
-        click(LEFT),
-        PLAYED_CARD,
-        context({ leadersHypothetical: true }),
-        false,
-      ),
-    ).toEqual({
-      type: "showCard",
-      segment: 8,
-    });
-  });
+  test.each([
+    ["our own hypothetical", { hypothetical: true }],
+    ["the leader's hypothetical", { leadersHypothetical: true }],
+  ])(
+    "a click shows the card's turn in %s, which has a timeline",
+    (_name, options) => {
+      expect(
+        getCardClickCommand(click(LEFT), PLAYED_CARD, context(options), false),
+      ).toEqual({
+        type: "showCard",
+        segment: 8,
+      });
+    },
+  );
 
   test("Alt + right-click changes a card in our hypothetical", () => {
     expect(

@@ -19,7 +19,7 @@ vi.mock("../../utils.ts", () => ({
 }));
 const { initialState } =
   await import("../reducers/initialStates/initialState.ts");
-const { getDiscardRows, getStrikeSegments } = await import("./screenView.ts");
+const { getStrikeSegments } = await import("./screenView.ts");
 const { globals: uiGlobals } = await import("../ui/UiGlobals.ts");
 
 function withDiscards(
@@ -71,34 +71,6 @@ function withHypothetical(own: boolean): State {
   };
 }
 
-function linkedCards(state: State): ReadonlyMap<number, boolean> {
-  return new Map(
-    getDiscardRows(state)
-      .flat()
-      .map((card) => [card.order, card.linked]),
-  );
-}
-
-describe("getDiscardRows", () => {
-  test("links every card in the leader's hypothetical, which has a timeline", () => {
-    expect(linkedCards(withHypothetical(false))).toEqual(
-      new Map([
-        [0, true],
-        [1, true],
-      ]),
-    );
-  });
-
-  test("links no card in our own hypothetical, which has no timeline", () => {
-    expect(linkedCards(withHypothetical(true))).toEqual(
-      new Map([
-        [0, false],
-        [1, false],
-      ]),
-    );
-  });
-});
-
 function withStrike(own: boolean): State {
   const state = withHypothetical(own);
   const { hypothetical } = state.replay;
@@ -136,11 +108,10 @@ function strikeSegments(state: State): ReadonlyArray<number | undefined> {
 }
 
 describe("getStrikeSegments", () => {
-  test("has the strikes of the leader's hypothetical, which has a timeline", () => {
-    expect(strikeSegments(withStrike(false))).toEqual([3]);
-  });
-
-  test("has no strikes in our own hypothetical, which has no timeline", () => {
-    expect(strikeSegments(withStrike(true))).toEqual([]);
+  test.each([
+    ["the leader's hypothetical", false],
+    ["our own hypothetical", true],
+  ])("has the strikes of %s, which are on its timeline", (_name, own) => {
+    expect(strikeSegments(withStrike(own))).toEqual([3]);
   });
 });

@@ -20,7 +20,6 @@ import {
   newRankClue,
 } from "@hanabi-live/game";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
-import { canShowTurns } from "../hypotheticalTimeline.ts";
 import { isClueTypeAllowed } from "../isClueAllowed.ts";
 import {
   getColorForSpeedrunClue,
@@ -229,9 +228,8 @@ export function getCardClickCommand(
       : undefined;
   }
 
-  // Our own hypothetical has no turn to show. The leader's hypothetical has a timeline.
   const cardState = state.visibleState?.deck[order];
-  if (stackBase || cardState === undefined || !canShowTurns(state.replay)) {
+  if (stackBase || cardState === undefined) {
     return undefined;
   }
 

@@ -32,6 +32,12 @@ export interface ReplayState {
   readonly ownHypothetical: HypotheticalState | undefined;
 
   /**
+   * The place on the timeline of our own hypothetical that we show (see "hypotheticalTimeline.ts").
+   * Absent while we show its newest move, where we can make moves.
+   */
+  readonly ownTimelinePosition: number | undefined;
+
+  /**
    * Where our own hypothetical started and the actions that it has now. If we become the leader of
    * the shared replay, the others get the hypothetical from these.
    */
@@ -39,6 +45,7 @@ export interface ReplayState {
 
   /**
    * The hypothetical that we show: our own, or else the leader's while we use the shared segments.
+   * At an earlier place on its timeline, it is a copy without the moves after that place.
    */
   readonly hypothetical: HypotheticalState | undefined;
 }

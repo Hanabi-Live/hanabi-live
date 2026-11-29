@@ -531,14 +531,21 @@ function ShareTurnsToggle({
 }
 
 /**
- * The place on the timeline of the leader's hypothetical that we show, and the place of its newest
- * move (see "hypotheticalTimeline.ts").
+ * The place on the timeline of the hypothetical that we show, and the place of its newest move (see
+ * "hypotheticalTimeline.ts"). The hypothetical is our own, or else the leader's.
  */
 function getTimelinePlaces(state: State): {
   readonly position: number;
   readonly lastPosition: number;
 } {
-  const { shared } = state.replay;
+  const { shared, ownHypothetical, ownTimelinePosition } = state.replay;
+  if (ownHypothetical !== undefined) {
+    const lastPosition = getLastHypotheticalPosition(ownHypothetical);
+    return {
+      position: ownTimelinePosition ?? lastPosition,
+      lastPosition,
+    };
+  }
   if (shared?.hypothetical === undefined) {
     return {
       position: 0,
@@ -558,9 +565,10 @@ function getTimelinePlaces(state: State): {
 }
 
 /**
- * The steps along the timeline of the leader's hypothetical: the game's turns before it started,
- * and then its moves. They are where the steps through the turns are. The leader shows the place to
- * everyone who follows them. A spectator looks at it on their own, and stops following the leader.
+ * The steps along the timeline of a hypothetical: the game's turns before it started, and then its
+ * moves. They are where the steps through the turns are. We show a place of our own hypothetical
+ * only to ourselves. The leader shows a place of the shared one to everyone who follows them. A
+ * spectator looks at it on their own, and stops following the leader.
  */
 function TimelineSteps({
   state,
@@ -570,7 +578,7 @@ function TimelineSteps({
   const { position, lastPosition } = getTimelinePlaces(state);
   const atStart = position === 0;
   const atEnd = position >= lastPosition;
-  const amLeader = state.replay.shared?.amLeader === true;
+  const controls = controlsHypothetical(state);
   return (
     <>
       <IconButton
@@ -606,7 +614,7 @@ function TimelineSteps({
         onClick={replay.forwardFull}
         size="jump"
         tooltip={
-          amLeader
+          controls
             ? "Newest move: go to the newest move of the hypothetical, where you can make moves."
             : "Newest move: go to the newest move of the hypothetical."
         }
@@ -686,11 +694,11 @@ function IconToggle({
 }
 
 /**
- * The controls of a hypothetical that we control. The leader of the shared hypothetical steps along
- * its timeline where the steps through the turns are. Undoing the last move and passing come next.
- * They and the buttons that change the hypothetical work only at its newest move. The other buttons
- * are on the right. The last one is lit in the color of the mode, and leaves the hypothetical. It
- * is the size of the button that entered it, and in its place.
+ * The controls of a hypothetical that we control. The steps along its timeline are where the steps
+ * through the turns are. Undoing the last move and passing come next. They and the buttons that
+ * change the hypothetical work only at its newest move. The other buttons are on the right. The
+ * last one is lit in the color of the mode, and leaves the hypothetical. It is the size of the
+ * button that entered it, and in its place.
  */
 function OwnHypotheticalControls({
   state,
@@ -713,7 +721,7 @@ function OwnHypotheticalControls({
     ? "the shared hypothetical, which you lead"
     : "the hypothetical";
 
-  // The leader can show an earlier turn to everyone. There, they cannot change the hypothetical.
+  // At an earlier place on the timeline, the hypothetical cannot change.
   const atNewestMove = moves
     ? ""
     : " Go to the newest move of the hypothetical first.";
@@ -721,8 +729,8 @@ function OwnHypotheticalControls({
   return (
     <Controls>
       <LeaderControls state={state} />
-      <div className={leads ? TURNS_MIDDLE_CLASS : MIDDLE_CLASS}>
-        {leads && <TimelineSteps state={state} />}
+      <div className={TURNS_MIDDLE_CLASS}>
+        <TimelineSteps state={state} />
         <button
           aria-label="Undo the last move"
           className={HYPOTHETICAL_BUTTON_CLASS}

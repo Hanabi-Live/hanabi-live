@@ -35,6 +35,7 @@ export type ReplayAction =
   | ActionReplaySharedSegment
   | ActionReplayUseSharedSegments
   | ActionReplayHypotheticalPosition
+  | ActionReplayOwnHypotheticalPosition
   | ActionReplayLeader
   | ActionRestartDeclined
   | HypotheticalAction;
@@ -192,6 +193,15 @@ interface ActionReplayUseSharedSegments {
  */
 interface ActionReplayHypotheticalPosition {
   readonly type: "replayHypotheticalPosition";
+  readonly position: number;
+}
+
+/**
+ * Shows a place on the timeline of our own hypothetical (see "hypotheticalTimeline.ts"). The
+ * hypothetical stays as it is.
+ */
+interface ActionReplayOwnHypotheticalPosition {
+  readonly type: "replayOwnHypotheticalPosition";
   readonly position: number;
 }
 

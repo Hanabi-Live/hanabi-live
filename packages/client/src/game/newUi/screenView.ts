@@ -31,7 +31,7 @@ import {
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { getShownGameEnd } from "../gameEnd.ts";
 import { currentVariant } from "../gameSession.ts";
-import { canShowTurns, getNewestState } from "../hypotheticalTimeline.ts";
+import { getNewestState } from "../hypotheticalTimeline.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
 import {
   getStackDirectionLabel,
@@ -423,9 +423,6 @@ export function getDiscardRows(
 ): ReadonlyArray<readonly DiscardView[]> {
   const visibleState = state.visibleState!;
   const identities = getShownIdentities(state);
-  // The leader's hypothetical has a timeline: the game's turns, and then its own moves. So each
-  // card has a turn to show. Our own hypothetical has no timeline, so no card does.
-  const linked = canShowTurns(state.replay);
   return visibleState.discardStacks
     .map((stack) =>
       stack
@@ -435,7 +432,6 @@ export function getDiscardRows(
             order,
             suitIndex: identity?.suitIndex,
             rank: identity?.rank,
-            linked,
           };
         })
         .toSorted(compareDiscards),
@@ -609,14 +605,13 @@ export function getClueLogEntries(state: State): readonly ClueLogEntry[] {
 /**
  * For each strike box, the segment of its strike, as the classic screen's strike boxes have them.
  * In a replay, the boxes also stand for the strikes that come later, except in a spoiler-free
- * review. The strikes are hidden from the players in "Throw It in a Hole" variants. The leader's
- * hypothetical has a timeline, so its boxes stand for its own strikes. Our own hypothetical has no
- * timeline, so its boxes have no segments.
+ * review. The strikes are hidden from the players in "Throw It in a Hole" variants. A hypothetical
+ * has a timeline, so its boxes stand for its own strikes.
  */
 export function getStrikeSegments(
   state: State,
 ): ReadonlyArray<number | undefined> {
-  if (isScoreHidden(state) || !canShowTurns(state.replay)) {
+  if (isScoreHidden(state)) {
     return [];
   }
 

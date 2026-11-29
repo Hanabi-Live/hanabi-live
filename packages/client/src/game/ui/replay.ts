@@ -1,6 +1,6 @@
 // Functions for progressing forward and backward through time.
 
-import type { CardOrder } from "@hanabi-live/game";
+import type { CardOrder, HypotheticalState } from "@hanabi-live/game";
 import { clamp, parseIntSafe } from "complete-common";
 import Konva from "konva";
 import { showPrompt } from "../../modals.ts";
@@ -89,20 +89,26 @@ export function isSpectatingHypothetical(): boolean {
 }
 
 /**
- * The place on the timeline of the leader's hypothetical that we show (see
- * "hypotheticalTimeline.ts"). In the New UI, the steps through the turns of the leader and of a
- * spectator who watches the hypothetical move along it. On the classic screen, the leader cannot
- * step, and a spectator's step leaves the hypothetical. Absent when we do not show the leader's
- * hypothetical in the New UI.
+ * The place on the timeline of the hypothetical that we show (see "hypotheticalTimeline.ts"). In
+ * the New UI, the steps through the turns move along it: for our own hypothetical, for the leader
+ * of the shared one, and for a spectator who watches the shared one. On the classic screen, the
+ * player who controls a hypothetical cannot step, and a spectator's step leaves the hypothetical.
+ * Absent when we do not show a hypothetical in the New UI.
  */
 function getHypotheticalPosition(): number | undefined {
-  const { shared, ownHypothetical } = globals.state.replay;
+  if (!store.getState().newUi.shown) {
+    return undefined;
+  }
+
+  const { shared, ownHypothetical, ownTimelinePosition } = globals.state.replay;
+  if (ownHypothetical !== undefined) {
+    return ownTimelinePosition ?? getLastHypotheticalPosition(ownHypothetical);
+  }
+
   const hypothetical = shared?.hypothetical;
   if (
     shared === undefined
     || hypothetical === undefined
-    || ownHypothetical !== undefined
-    || !store.getState().newUi.shown
     || (!shared.amLeader && !isSpectatingHypothetical())
   ) {
     return undefined;
@@ -116,7 +122,7 @@ function getHypotheticalPosition(): number | undefined {
 }
 
 /**
- * Whether the steps through the turns move along the timeline of the leader's hypothetical (see
+ * Whether the steps through the turns move along the timeline of a hypothetical (see
  * `getHypotheticalPosition`).
  */
 export function stepsAlongHypothetical(): boolean {
@@ -124,13 +130,23 @@ export function stepsAlongHypothetical(): boolean {
 }
 
 /**
- * Shows a place on the timeline of the leader's hypothetical. The leader shows it to everyone who
- * follows them. A spectator looks at it on their own, and stops following the leader.
+ * The hypothetical whose timeline the steps through the turns move along: our own, or else the
+ * leader's.
+ */
+function getTimelineHypothetical(): HypotheticalState | undefined {
+  const { shared, ownHypothetical } = globals.state.replay;
+  return ownHypothetical ?? shared?.hypothetical;
+}
+
+/**
+ * Shows a place on the timeline of a hypothetical. We show a place of our own hypothetical only to
+ * ourselves. The leader shows a place of the shared one to everyone who follows them. A spectator
+ * looks at it on their own, and stops following the leader.
  */
 function goToHypotheticalPosition(position: number, currentPosition: number) {
-  const { shared } = globals.state.replay;
-  const hypothetical = shared?.hypothetical;
-  if (shared === undefined || hypothetical === undefined) {
+  const { shared, ownHypothetical } = globals.state.replay;
+  const hypothetical = getTimelineHypothetical();
+  if (hypothetical === undefined) {
     return;
   }
 
@@ -143,7 +159,14 @@ function goToHypotheticalPosition(position: number, currentPosition: number) {
     return;
   }
 
-  if (shared.amLeader) {
+  if (ownHypothetical !== undefined) {
+    store.dispatch(
+      gameUpdated({
+        type: "replayOwnHypotheticalPosition",
+        position: newPosition,
+      }),
+    );
+  } else if (shared?.amLeader === true) {
     showHypotheticalPosition(newPosition);
   } else {
     store.dispatch(
@@ -247,13 +270,12 @@ export function goToSegment(
 }
 
 /**
- * Shows the place on the timeline of the leader's hypothetical of a segment, such as the segment of
- * a line of its log (see `getHypotheticalPositionOfSegment`). It does nothing on the classic
- * screen, and in a hypothetical that is not the leader's.
+ * Shows the place on the timeline of a hypothetical of a segment, such as the segment of a line of
+ * its log (see `getHypotheticalPositionOfSegment`). It does nothing on the classic screen.
  */
 export function goToSegmentInHypothetical(segment: number): void {
   const currentPosition = getHypotheticalPosition();
-  const hypothetical = globals.state.replay.shared?.hypothetical;
+  const hypothetical = getTimelineHypothetical();
   if (currentPosition === undefined || hypothetical === undefined) {
     return;
   }

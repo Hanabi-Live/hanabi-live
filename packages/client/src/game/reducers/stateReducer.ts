@@ -249,6 +249,7 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
     case "replaySharedSegment":
     case "replayUseSharedSegments":
     case "replayHypotheticalPosition":
+    case "replayOwnHypotheticalPosition":
     case "replayLeader":
     case "restartDeclined":
     case "hypotheticalStart":

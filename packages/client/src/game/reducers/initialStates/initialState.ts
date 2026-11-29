@@ -27,6 +27,7 @@ export function initialState(metadata: GameMetadata): State {
       gameId: undefined,
       shared: undefined,
       ownHypothetical: undefined,
+      ownTimelinePosition: undefined,
       ownHypotheticalLog: undefined,
       hypothetical: undefined,
     },

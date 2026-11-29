@@ -1,42 +1,26 @@
-// A shared hypothetical's timeline: the game's segments before the segment where the hypothetical
-// started, and then the hypothetical's states. The leader and the players who follow them can show
-// any place on it, without changing the hypothetical. The leader makes moves only from its newest
-// move. The server calls a place on it a "position".
+// A hypothetical's timeline: the game's segments before the segment where the hypothetical started,
+// and then the hypothetical's states. The player who controls the hypothetical can show any place
+// on it, without changing the hypothetical, and makes moves only from its newest move. So can the
+// players who follow the leader of a shared hypothetical. The server calls a place on the timeline
+// of a shared hypothetical a "position".
 
 import type { GameState, HypotheticalState } from "@hanabi-live/game";
 import type { ReplayState } from "./types/ReplayState.ts";
 
 /**
- * Whether the screen shows the leader's hypothetical, which has a timeline. Our own hypothetical
- * has none.
- */
-function showsHypotheticalTimeline(replay: ReplayState): boolean {
-  return (
-    replay.hypothetical !== undefined
-    && replay.ownHypothetical === undefined
-    && replay.shared?.hypothetical !== undefined
-  );
-}
-
-/**
- * Whether a click on a card, a strike, or a line of a log can show its turn: a turn of the game, or
- * a place on the timeline of the leader's hypothetical. Our own hypothetical has no turn to show.
- */
-export function canShowTurns(replay: ReplayState): boolean {
-  return replay.hypothetical === undefined || showsHypotheticalTimeline(replay);
-}
-
-/**
- * The newest state that a click can show a turn of: the newest move of the leader's hypothetical,
- * or the newest turn of the game.
+ * The newest state that a click can show a turn of: the newest move of the hypothetical that the
+ * screen shows, or the newest turn of the game. A hypothetical has discards and strikes of its own,
+ * which are on its timeline.
  */
 export function getNewestState(
   replay: ReplayState,
   ongoingGame: GameState,
 ): GameState {
-  return showsHypotheticalTimeline(replay)
-    ? (replay.shared?.hypothetical?.ongoing ?? ongoingGame)
-    : ongoingGame;
+  if (replay.hypothetical === undefined) {
+    return ongoingGame;
+  }
+  const hypothetical = replay.ownHypothetical ?? replay.shared?.hypothetical;
+  return hypothetical?.ongoing ?? ongoingGame;
 }
 
 /** The segment of the game where a hypothetical started. */

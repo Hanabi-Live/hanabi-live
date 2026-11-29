@@ -1582,6 +1582,45 @@ function getStates(): readonly State[] {
         await settle(page);
       },
     },
+    // In the in-game replay of a five-player game, the account starts a hypothetical of its own and
+    // plays a card in it. Then it clicks a card in the discard pile, which shows the turn of that
+    // discard on the hypothetical's timeline. The hypothetical keeps its move.
+    {
+      name: "new-ui-own-hypothetical",
+      path: "/",
+      loggedIn: true,
+      isolated: true,
+      setup: async (cast) => {
+        const game = await cast.startBobsGame(5);
+        await game.discardTurns(15);
+      },
+      prepare: async (page) => {
+        await page.getByRole("button", { name: "Replay" }).click();
+        await page.getByRole("button", { name: "Enter hypothetical" }).click();
+        const undo = page.getByRole("button", { name: "Undo the last move" });
+        await playCard(
+          page,
+          page
+            .locator(
+              '#game-new-ui button[aria-label*="to the play stacks or the discard pile"]',
+            )
+            .first(),
+        );
+        await undo.and(page.locator(":enabled")).waitFor();
+        // The next card in the row covers the rest of the card.
+        await page
+          .locator(DISCARD_CARD_SELECTOR)
+          .first()
+          .click({
+            position: {
+              x: 5,
+              y: 5,
+            },
+          });
+        await page.locator(ARROW_SELECTOR).waitFor();
+        await settle(page);
+      },
+    },
     // After Bob clues the account twice, with the account's discard between the clues. The mouse
     // button is held down on the card that the first clue touched and the second missed, so the
     // clue log shows only those two clues.

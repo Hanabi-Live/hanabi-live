@@ -13,7 +13,7 @@ import { store } from "../../store.ts";
 import { confirmDiscard, confirmPlay } from "../confirmMove.ts";
 import { currentState, currentVariant } from "../gameSession.ts";
 import * as hypothetical from "../hypothetical.ts";
-import { canShowTurns, getNewestState } from "../hypotheticalTimeline.ts";
+import { getNewestState } from "../hypotheticalTimeline.ts";
 import type { ClientAction } from "../types/ClientAction.ts";
 import type { State } from "../types/State.ts";
 import * as replay from "../ui/replay.ts";
@@ -148,9 +148,9 @@ export function showClue(segment: number): void {
 }
 
 /**
- * Shows the turn of a line of a log, a card, or a strike, in the in-game replay. In the leader's
- * hypothetical, it shows the place of the turn on the hypothetical's timeline (see
- * `replay.goToSegmentInHypothetical`). It does nothing in our own hypothetical.
+ * Shows the turn of a line of a log, a card, or a strike, in the in-game replay. In a hypothetical,
+ * it shows the place of the turn on the hypothetical's timeline (see
+ * `replay.goToSegmentInHypothetical`).
  */
 export function showLogSegment(segment: number): void {
   if (currentState().replay.hypothetical === undefined) {
@@ -183,25 +183,16 @@ export function showStrike(segment: number): void {
   }
 }
 
-/**
- * Shows a turn, and points the arrow at a card on it, so that the card is easy to find. It does
- * nothing in our own hypothetical, which has no turn to show.
- */
+/** Shows a turn, and points the arrow at a card on it, so that the card is easy to find. */
 export function showTurnAndIndicateCard(
   segment: number,
   order: CardOrder,
 ): void {
-  if (!canShowTurns(currentState().replay)) {
-    return;
-  }
   showLogSegment(segment);
   toggleArrow(order, true);
 }
 
-/**
- * The newest state that a click can show a turn of. The leader's hypothetical has its own discards
- * and strikes, which are on its timeline.
- */
+/** The newest state that a click can show a turn of. */
 function newestState(): GameState {
   const state = currentState();
   return getNewestState(state.replay, state.ongoingGame);

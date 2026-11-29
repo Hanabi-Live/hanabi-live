@@ -164,6 +164,25 @@ function replayReducerFunction(
       break;
     }
 
+    case "replayOwnHypotheticalPosition": {
+      assertDefined(
+        state.ownHypothetical,
+        `A "${action.type}" action was dispatched, but we are not in our own hypothetical.`,
+      );
+
+      if (!Number.isSafeInteger(action.position)) {
+        throw new TypeError(
+          `The "${action.type}" action position was not an integer.`,
+        );
+      }
+
+      state.ownTimelinePosition = getShownPosition(
+        snapshot(state.ownHypothetical),
+        action.position,
+      );
+      break;
+    }
+
     case "hypotheticalShow": {
       // The leader can show another place just after the hypothetical ends, before the end reaches
       // us.
@@ -172,7 +191,7 @@ function replayReducerFunction(
       }
       const { hypothetical } = state.shared;
 
-      state.shared.hypotheticalPosition = getLeaderPosition(
+      state.shared.hypotheticalPosition = getShownPosition(
         hypothetical,
         action.position,
       );
@@ -324,9 +343,25 @@ function replayReducerFunction(
 
   if (state.ownHypothetical === undefined) {
     state.ownHypotheticalLog = undefined;
+    state.ownTimelinePosition = undefined;
   }
   state.hypothetical =
-    state.ownHypothetical ?? getSharedHypotheticalShown(state);
+    getOwnHypotheticalShown(state) ?? getSharedHypotheticalShown(state);
+}
+
+/**
+ * Our own hypothetical, as we see it: at the place on its timeline that we show, or at its newest
+ * move.
+ */
+function getOwnHypotheticalShown(
+  state: Draft<ReplayState>,
+): Draft<HypotheticalState> | undefined {
+  const { ownHypothetical, ownTimelinePosition } = state;
+  return ownHypothetical === undefined || ownTimelinePosition === undefined
+    ? ownHypothetical
+    : castDraft(
+        getHypotheticalAt(ownHypothetical, state.states, ownTimelinePosition),
+      );
 }
 
 /**
@@ -355,10 +390,10 @@ function getSharedHypotheticalShown(
 }
 
 /**
- * The place that the leader shows, from a place that they asked for. Their newest move is
- * undefined, because they can make moves only there.
+ * The place that the player who controls a hypothetical shows, from a place that they asked for.
+ * The newest move is undefined, because they can make moves only there.
  */
-function getLeaderPosition(
+function getShownPosition(
   hypothetical: HypotheticalState,
   position: number | undefined,
 ): number | undefined {
@@ -389,7 +424,9 @@ function setHypothetical(
   hypothetical: Draft<HypotheticalState> | undefined,
 ) {
   if (!shared) {
+    // We move and go back only from the newest move, and a new hypothetical shows its only place.
     state.ownHypothetical = hypothetical;
+    state.ownTimelinePosition = undefined;
     return;
   }
 
