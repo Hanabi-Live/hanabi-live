@@ -127,8 +127,9 @@ impl TableActor {
                     "You have already tagged this game with \"{}\".",
                     tag
                 );
+                // In a live game, a user who adds a tag again keeps one copy of it.
                 if !replay {
-                    s.tags.retain(|t| t.tag != *tag);
+                    s.tags.retain(|t| t.tag != *tag || t.user != session.user);
                 }
                 // Spectators can tag a live game too, so a cap keeps tags from filling its
                 // checkpoint.
@@ -149,8 +150,7 @@ impl TableActor {
                     "The tag of \"{}\" does not exist on this game yet.",
                     tag
                 );
-                s.tags
-                    .retain(|t| t.tag != *tag || (replay && t.user != session.user));
+                s.tags.retain(|t| t.tag != *tag || t.user != session.user);
             }
         }
         let name = &session.name;

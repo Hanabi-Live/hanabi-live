@@ -3644,6 +3644,23 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
                 .is_err(),
             "Another author deleted a live tag"
         );
+        // Each user has their own tags, so a second user's tag does not take over the first's.
+        h.send(1, "tagAdd", json!({"tableId":id,"tag":"alpha <b>"}))
+            .await?;
+        ensure!(
+            h.snapshot(id).await?.0.game().unwrap().tags.len() == 2,
+            "A second author's live tag replaced the first author's"
+        );
+        h.send(1, "tagRemove", json!({"tableId":id,"tag":"alpha <b>"}))
+            .await?;
+        h.send(0, "tagRemove", json!({"tableId":id,"tag":"alpha <b>"}))
+            .await
+            .context("The first author lost their live tag")?;
+        h.send(0, "tagAdd", json!({"tableId":id,"tag":"alpha <b>"}))
+            .await?;
+        h.barrier(0).await?;
+        h.frames(0);
+        h.frames(1);
         h.send(0, "tableTerminate", json!({"tableId":id})).await?;
         h.barrier(0).await?;
         h.frames(0);
