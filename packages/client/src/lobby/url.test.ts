@@ -379,4 +379,18 @@ describe("going back to a table", () => {
 
     expect(parseAndGoto(welcome(), vi.fn<() => void>())).toBe(false);
   });
+
+  test("a first time user leaves the link that they came from", () => {
+    const send = vi.spyOn(globals.connection, "send");
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: new URL("https://hanab.live/pre-game/5"),
+    });
+
+    expect(
+      parseAndGoto(welcome({ firstTimeUser: true }), vi.fn<() => void>()),
+    ).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+    expect(setBrowserAddressBarPath).toHaveBeenCalledWith("/lobby");
+  });
 });

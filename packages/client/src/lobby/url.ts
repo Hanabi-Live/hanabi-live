@@ -61,12 +61,12 @@ export function parseAndGoto(
     return true;
   }
 
-  // Otherwise, go back to the table that we were at. Do nothing else for first time users or when
-  // we restore a lobby history view.
+  // Otherwise, go back to the table that we were at. Do nothing else when we restore a lobby
+  // history view.
   if (reconnectToTable(data, onReply)) {
     return true;
   }
-  if (data.firstTimeUser || restoreLobbyHistoryView()) {
+  if (!data.firstTimeUser && restoreLobbyHistoryView()) {
     return false;
   }
 
