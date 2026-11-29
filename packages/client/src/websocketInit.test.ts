@@ -26,6 +26,8 @@ vi.mock("./game/gameCommands.ts", () => ({
 vi.mock("./modals.ts", () => ({ showError: vi.fn() }));
 vi.mock("./game/main.ts", () => ({ closeGame: vi.fn() }));
 const { globals } = await import("./Globals.ts");
+const { welcomeAfterReconnect, lobbyCommands } =
+  await import("./lobby/lobbyCommands.ts");
 const { commands } = await import("./commands.ts");
 const { Connection } = await import("./Connection.ts");
 const { websocketInit } = await import("./websocketInit.ts");
@@ -243,6 +245,33 @@ describe("initial WebSocket handshake watchdog", () => {
     reconnected?.callbacks.get("welcome")?.({} as never);
     expect(reload).toHaveBeenCalledTimes(1);
     on.mockRestore();
+  });
+
+  test("loads the page as usual when a retry gets the first welcome", async () => {
+    const connections: Array<InstanceType<typeof Connection>> = [];
+    const on = vi.spyOn(Connection.prototype, "on");
+    on.mockImplementation(function recordConnection(
+      this: InstanceType<typeof Connection>,
+      name,
+      callback,
+    ) {
+      if (!connections.includes(this)) {
+        connections.push(this);
+      }
+      this.callbacks.set(name, callback);
+    });
+    websocketInit();
+    sockets[0]?.emit("close");
+    await clock.tickAsync(1000);
+    sockets[1]?.emit("open");
+    connections[1]?.callbacks.get("welcome")?.({
+      users: [],
+      tables: [],
+    } as never);
+    on.mockRestore();
+
+    expect(lobbyCommands.get("welcome")).toHaveBeenCalledTimes(1);
+    expect(welcomeAfterReconnect).not.toHaveBeenCalled();
   });
 
   test("recovers a socket opened without a welcome", async () => {

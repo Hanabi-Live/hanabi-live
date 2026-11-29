@@ -279,6 +279,8 @@ function openConnection(isReconnect: boolean) {
       }
       clearWelcomeTimer();
       reconnectBackoff.reset();
+      // A retry before the server first welcomed the page goes on with the page's first load.
+      const firstWelcome = !welcomed;
       welcomed = true;
       setRecovering(false);
       globals.conn = conn;
@@ -387,7 +389,11 @@ function openConnection(isReconnect: boolean) {
       } else {
         gameMain.closeGame();
         finishReconnecting(conn);
-        welcomeAfterReconnect(data);
+        if (firstWelcome) {
+          lobbyCommands.get("welcome")?.(data);
+        } else {
+          welcomeAfterReconnect(data);
+        }
       }
     });
     conn.on("error", errorCallback(conn));
