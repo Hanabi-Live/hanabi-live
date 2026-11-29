@@ -173,6 +173,10 @@ pub fn validate_new_username(input: &str) -> Result<&str, String> {
     if has_invisible_characters(name) {
         return Err("Usernames cannot contain invisible or blank characters.".into());
     }
+    // A browser removes ".." from the path of a URL, so it cannot open that user's pages.
+    if name == ".." {
+        return Err(RESERVED_USERNAME.into());
+    }
     // A period, hyphen, or underscore between the words still names the site, such as "Hanab.Live".
     // A lookalike of the site's name, such as "HanabLive" with a capital i for the L, also names it.
     let without_punctuation = |key: String| -> String {
@@ -267,6 +271,7 @@ mod tests {
             "Al\u{3164}ice",
             "Al\u{8}ice",
             "Al\u{2028}ice",
+            "..",
         ] {
             assert!(validate_new_username(name).is_err(), "{name:?}");
         }
