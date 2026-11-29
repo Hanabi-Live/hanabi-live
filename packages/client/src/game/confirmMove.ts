@@ -82,7 +82,8 @@ export function confirmPlay(
 
 /**
  * Discards a card, first asking the user for confirmation if the card is known to be critical or if
- * the hand has a card that is known to be playable.
+ * the hand has a card that is known to be playable. The second warning does not appear when the
+ * card could be of an inverted suit (such as orange), since discarding such a card can play it.
  *
  * @param cardState The state of the card being discarded.
  * @param discard Called if the discard should proceed.
@@ -123,7 +124,7 @@ export function confirmDiscard(
     return;
   }
 
-  if (handHasKnownPlayableCard(cardState)) {
+  if (!couldBeInverted(cardState) && handHasKnownPlayableCard(cardState)) {
     askForConfirmation(
       {
         title: "You have a playable card.",
@@ -174,6 +175,13 @@ function handHasKnownPlayableCard(cardState: CardState): boolean {
       )
     );
   });
+}
+
+function couldBeInverted(cardState: CardState): boolean {
+  const { suits } = currentVariant();
+  return cardState.possibleCards.some(
+    ([suitIndex]) => suits[suitIndex]?.inverted === true,
+  );
 }
 
 function isPlayable(

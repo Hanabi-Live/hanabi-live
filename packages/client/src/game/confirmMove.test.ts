@@ -209,6 +209,18 @@ describe("confirmDiscard", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  test("discards without a warning when the card could be orange", () => {
+    globals.variant = getVariant("Orange (5 Suits)");
+    const ORANGE = 4;
+    const send = discard(
+      [tuple(BLUE, 3), tuple(ORANGE, 3)],
+      [tuple(RED, 1), tuple(BLUE, 1)],
+    );
+
+    expect(askForConfirmation).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalled();
+  });
+
   test("discards a known playable card without a warning", () => {
     const send = discard([tuple(RED, 1)], [tuple(RED, 1), tuple(RED, 2)]);
 
