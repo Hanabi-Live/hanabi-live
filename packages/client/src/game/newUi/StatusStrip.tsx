@@ -65,9 +65,9 @@ interface StatusStripProps {
 
   /**
    * The HTML of the tooltip of the turn's information icon: the most turns and rounds that are
-   * left.
+   * left. The icon is hidden when the game has no such limit.
    */
-  readonly turnTooltip: string;
+  readonly turnTooltip: string | undefined;
 
   /** Asks which turn to go to. */
   readonly onTurnClick: () => void;
@@ -1222,11 +1222,13 @@ export function StatusStrip({
         label={
           <>
             Turn
-            <HelpIcon
-              icon="fa-circle-info"
-              label="About the turns: how many turns and rounds are left at most."
-              tooltip={turnTooltip}
-            />
+            {turnTooltip !== undefined && (
+              <HelpIcon
+                icon="fa-circle-info"
+                label="About the turns: how many turns and rounds are left at most."
+                tooltip={turnTooltip}
+              />
+            )}
           </>
         }
       >

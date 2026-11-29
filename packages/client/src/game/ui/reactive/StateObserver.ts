@@ -168,6 +168,7 @@ const visibleStateObservers: Subscriptions = [
         turnNum: s.visibleState.turn.turnNum,
         endTurnNum: s.visibleState.turn.endTurnNum,
         numPlayers: s.metadata.options.numPlayers,
+        allOrNothing: s.metadata.options.allOrNothing,
       };
     }
     return SKIP;

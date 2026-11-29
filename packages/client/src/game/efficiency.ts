@@ -133,7 +133,8 @@ export interface MaxTurns {
 /**
  * The most turns that the game can last: each card left to play, each discard that pace allows, and
  * each clue that can still be given takes one turn. Once the deck runs out, the game ends on its
- * last turn.
+ * last turn. An All or Nothing game has no last turn, and pace does not apply to it, so it has no
+ * such limit.
  */
 export function getMaxTurns(
   stats: StatsState,
@@ -141,7 +142,12 @@ export function getMaxTurns(
   turnNum: number,
   endTurnNum: number | undefined,
   numPlayers: NumPlayers,
-): MaxTurns {
+  allOrNothing: boolean,
+): MaxTurns | undefined {
+  if (allOrNothing) {
+    return undefined;
+  }
+
   const { pace } = stats;
   let turnsLeft: number;
   if (pace === undefined) {
@@ -161,11 +167,18 @@ export function getMaxTurns(
   };
 }
 
-/** The HTML of the tooltip on the turn. `turnNum` counts the turns so far, from 0. */
+/**
+ * The HTML of the tooltip on the turn, or `undefined` when the game has no limit to show. `turnNum`
+ * counts the turns so far, from 0.
+ */
 export function getMaxTurnsTooltip(
-  maxTurns: MaxTurns,
+  maxTurns: MaxTurns | undefined,
   turnNum: number,
-): string {
+): string | undefined {
+  if (maxTurns === undefined) {
+    return undefined;
+  }
+
   return `<span class="turns-description">Rounds left (max):</span> <strong>${maxTurns.roundsLeft}</strong><br />
 <span class="turns-description">Turns left (max):</span> <strong>${maxTurns.turnsLeft}</strong><br />
 <span class="turns-description">Total turns:</span> <strong>${turnNum}</strong>/<strong>${maxTurns.totalTurns}</strong>`;

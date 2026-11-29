@@ -63,6 +63,7 @@ describe("getMaxTurns", () => {
       12,
       undefined,
       NUM_PLAYERS,
+      false,
     );
     // 20 cards to play, 4 discards, and 10 clues.
     expect(maxTurns).toStrictEqual({
@@ -82,8 +83,21 @@ describe("getMaxTurns", () => {
       40,
       undefined,
       NUM_PLAYERS,
+      false,
     );
-    expect(maxTurns.turnsLeft).toBe(3 + 3);
+    expect(maxTurns?.turnsLeft).toBe(3 + 3);
+  });
+
+  test("has no limit in All or Nothing, which has no final round", () => {
+    const maxTurns = getMaxTurns(
+      getStats({ pace: undefined }),
+      20,
+      50,
+      undefined,
+      NUM_PLAYERS,
+      true,
+    );
+    expect(maxTurns).toBeUndefined();
   });
 
   test("ends on the last turn once the deck is empty", () => {
@@ -93,6 +107,7 @@ describe("getMaxTurns", () => {
       40,
       42,
       NUM_PLAYERS,
+      false,
     );
     expect(maxTurns).toStrictEqual({
       roundsLeft: 1,
