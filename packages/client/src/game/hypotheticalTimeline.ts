@@ -4,6 +4,40 @@
 // move. The server calls a place on it a "position".
 
 import type { GameState, HypotheticalState } from "@hanabi-live/game";
+import type { ReplayState } from "./types/ReplayState.ts";
+
+/**
+ * Whether the screen shows the leader's hypothetical, which has a timeline. Our own hypothetical
+ * has none.
+ */
+function showsHypotheticalTimeline(replay: ReplayState): boolean {
+  return (
+    replay.hypothetical !== undefined
+    && replay.ownHypothetical === undefined
+    && replay.shared?.hypothetical !== undefined
+  );
+}
+
+/**
+ * Whether a click on a card, a strike, or a line of a log can show its turn: a turn of the game, or
+ * a place on the timeline of the leader's hypothetical. Our own hypothetical has no turn to show.
+ */
+export function canShowTurns(replay: ReplayState): boolean {
+  return replay.hypothetical === undefined || showsHypotheticalTimeline(replay);
+}
+
+/**
+ * The newest state that a click can show a turn of: the newest move of the leader's hypothetical,
+ * or the newest turn of the game.
+ */
+export function getNewestState(
+  replay: ReplayState,
+  ongoingGame: GameState,
+): GameState {
+  return showsHypotheticalTimeline(replay)
+    ? (replay.shared?.hypothetical?.ongoing ?? ongoingGame)
+    : ongoingGame;
+}
 
 /** The segment of the game where a hypothetical started. */
 function getHypotheticalStartSegment(hypothetical: HypotheticalState): number {

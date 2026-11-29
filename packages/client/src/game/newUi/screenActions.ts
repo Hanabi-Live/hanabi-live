@@ -13,6 +13,7 @@ import { store } from "../../store.ts";
 import { confirmDiscard, confirmPlay } from "../confirmMove.ts";
 import { currentState, currentVariant } from "../gameSession.ts";
 import * as hypothetical from "../hypothetical.ts";
+import { canShowTurns, getNewestState } from "../hypotheticalTimeline.ts";
 import type { ClientAction } from "../types/ClientAction.ts";
 import type { State } from "../types/State.ts";
 import * as replay from "../ui/replay.ts";
@@ -147,8 +148,9 @@ export function showClue(segment: number): void {
 }
 
 /**
- * Shows the turn of a line of a log, in the in-game replay. In a hypothetical, a line of the
- * hypothetical shows its move (see `replay.goToSegmentInHypothetical`).
+ * Shows the turn of a line of a log, a card, or a strike, in the in-game replay. In the leader's
+ * hypothetical, it shows the place of the turn on the hypothetical's timeline (see
+ * `replay.goToSegmentInHypothetical`). It does nothing in our own hypothetical.
  */
 export function showLogSegment(segment: number): void {
   if (currentState().replay.hypothetical === undefined) {
@@ -159,51 +161,50 @@ export function showLogSegment(segment: number): void {
 }
 
 /**
- * Shows the turn on which a discarded card left its hand, in the in-game replay. The arrow points
- * at the card, so that it is easy to find. In the leader's hypothetical, the turn is a place on the
- * hypothetical's timeline, which also has the cards that the hypothetical discarded. Our own
- * hypothetical has no timeline, so it has no turn to show.
+ * Shows the turn on which a discarded card left its hand. The arrow points at the card, so that it
+ * is easy to find.
  */
 export function showDiscard(order: CardOrder): void {
-  const state = currentState();
-  if (state.replay.hypothetical === undefined) {
-    const segment = state.ongoingGame.deck[order]?.segmentDiscarded;
-    if (segment !== undefined) {
-      showTurnAndIndicateCard(segment, order);
-    }
-    return;
+  const segment = newestState().deck[order]?.segmentDiscarded;
+  if (segment !== undefined) {
+    showTurnAndIndicateCard(segment, order);
   }
-
-  const card = state.replay.shared?.hypothetical?.ongoing.deck[order];
-  if (
-    card?.segmentDiscarded === undefined
-    || !replay.stepsAlongHypothetical()
-  ) {
-    return;
-  }
-  replay.goToSegmentInHypothetical(card.segmentDiscarded);
-  toggleArrow(order, true);
 }
 
 /** Shows the turn of a strike. The arrow points at the card that caused it. */
 export function showStrike(segment: number): void {
-  const strike = currentState().ongoingGame.strikes.find(
+  const strike = newestState().strikes.find(
     (stateStrike) => stateStrike.segment === segment,
   );
   if (strike === undefined) {
-    showReplayTurn(segment);
+    showLogSegment(segment);
   } else {
     showTurnAndIndicateCard(segment, strike.order);
   }
 }
 
-/** Shows a turn, and points the arrow at a card on it, so that the card is easy to find. */
+/**
+ * Shows a turn, and points the arrow at a card on it, so that the card is easy to find. It does
+ * nothing in our own hypothetical, which has no turn to show.
+ */
 export function showTurnAndIndicateCard(
   segment: number,
   order: CardOrder,
 ): void {
-  showReplayTurn(segment);
+  if (!canShowTurns(currentState().replay)) {
+    return;
+  }
+  showLogSegment(segment);
   toggleArrow(order, true);
+}
+
+/**
+ * The newest state that a click can show a turn of. The leader's hypothetical has its own discards
+ * and strikes, which are on its timeline.
+ */
+function newestState(): GameState {
+  const state = currentState();
+  return getNewestState(state.replay, state.ongoingGame);
 }
 
 /**
@@ -213,13 +214,13 @@ export function showTurnAndIndicateCard(
 export function showDraw(segment: number, order: CardOrder): void {
   // The screen must render the first turn, so that the card moves on the next one.
   flushSync(() => {
-    showReplayTurn(segment);
+    showLogSegment(segment);
   });
   showTurnAndIndicateCard(segment + 1, order);
 }
 
 /** Shows a turn in the in-game replay. */
-export function showReplayTurn(segment: number): void {
+function showReplayTurn(segment: number) {
   if (currentState().replay.segment === undefined) {
     replay.enter(segment);
   } else {

@@ -31,6 +31,7 @@ import {
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { getShownGameEnd } from "../gameEnd.ts";
 import { currentVariant } from "../gameSession.ts";
+import { canShowTurns, getNewestState } from "../hypotheticalTimeline.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
 import {
   getStackDirectionLabel,
@@ -424,10 +425,7 @@ export function getDiscardRows(
   const identities = getShownIdentities(state);
   // The leader's hypothetical has a timeline: the game's turns, and then its own moves. So each
   // card has a turn to show. Our own hypothetical has no timeline, so no card does.
-  const { shared, ownHypothetical, hypothetical } = state.replay;
-  const linked =
-    hypothetical === undefined
-    || (ownHypothetical === undefined && shared?.hypothetical !== undefined);
+  const linked = canShowTurns(state.replay);
   return visibleState.discardStacks
     .map((stack) =>
       stack
@@ -611,19 +609,20 @@ export function getClueLogEntries(state: State): readonly ClueLogEntry[] {
 /**
  * For each strike box, the segment of its strike, as the classic screen's strike boxes have them.
  * In a replay, the boxes also stand for the strikes that come later, except in a spoiler-free
- * review. The strikes are hidden from the players in "Throw It in a Hole" variants. A hypothetical
- * has strikes of its own, which are on no turn of the game, so its boxes have no segments.
+ * review. The strikes are hidden from the players in "Throw It in a Hole" variants. The leader's
+ * hypothetical has a timeline, so its boxes stand for its own strikes. Our own hypothetical has no
+ * timeline, so its boxes have no segments.
  */
 export function getStrikeSegments(
   state: State,
 ): ReadonlyArray<number | undefined> {
-  if (isScoreHidden(state) || state.replay.hypothetical !== undefined) {
+  if (isScoreHidden(state) || !canShowTurns(state.replay)) {
     return [];
   }
 
   const { strikes } = replay.isSpoilerFree()
     ? state.visibleState!
-    : state.ongoingGame;
+    : getNewestState(state.replay, state.ongoingGame);
   return strikes.map((strike) => strike.segment);
 }
 

@@ -59,10 +59,12 @@ const DECK = [
 function context({
   finished = false,
   hypothetical = false,
+  leadersHypothetical = false,
   clueTokens = 8,
 }: {
   finished?: boolean;
   hypothetical?: boolean;
+  leadersHypothetical?: boolean;
   clueTokens?: number;
 } = {}): CardClickContext {
   const gameState = {
@@ -70,12 +72,14 @@ function context({
     clueTokens,
     clues: [],
   };
-  const ownHypothetical = hypothetical
-    ? {
-        ongoing: gameState,
-        states: [],
-      }
-    : undefined;
+  const shownHypothetical =
+    hypothetical || leadersHypothetical
+      ? {
+          ongoing: gameState,
+          states: [],
+        }
+      : undefined;
+  const ownHypothetical = hypothetical ? shownHypothetical : undefined;
   return {
     state: {
       finished,
@@ -90,10 +94,12 @@ function context({
       visibleState: gameState,
       replay: {
         segment: undefined,
-        // Our own hypothetical is the one that the screen shows.
-        hypothetical: ownHypothetical,
+        // Our own hypothetical is the one that the screen shows, if we have one.
+        hypothetical: shownHypothetical,
         ownHypothetical,
-        shared: undefined,
+        shared: leadersHypothetical
+          ? { hypothetical: shownHypothetical }
+          : undefined,
       },
     } as unknown as State,
     variant: VARIANT,
@@ -177,7 +183,7 @@ describe("getCardClickCommand", () => {
     });
   });
 
-  test("no click goes to another turn in a hypothetical", () => {
+  test("no click goes to another turn in our own hypothetical", () => {
     expect(
       getCardClickCommand(
         click(LEFT),
@@ -186,6 +192,20 @@ describe("getCardClickCommand", () => {
         false,
       ),
     ).toBeUndefined();
+  });
+
+  test("a click shows the card's turn in the leader's hypothetical, which has a timeline", () => {
+    expect(
+      getCardClickCommand(
+        click(LEFT),
+        PLAYED_CARD,
+        context({ leadersHypothetical: true }),
+        false,
+      ),
+    ).toEqual({
+      type: "showCard",
+      segment: 8,
+    });
   });
 
   test("Alt + right-click changes a card in our hypothetical", () => {

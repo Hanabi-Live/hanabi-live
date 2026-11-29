@@ -19,7 +19,8 @@ vi.mock("../../utils.ts", () => ({
 }));
 const { initialState } =
   await import("../reducers/initialStates/initialState.ts");
-const { getDiscardRows } = await import("./screenView.ts");
+const { getDiscardRows, getStrikeSegments } = await import("./screenView.ts");
+const { globals: uiGlobals } = await import("../ui/UiGlobals.ts");
 
 function withDiscards(
   gameState: GameState,
@@ -95,5 +96,51 @@ describe("getDiscardRows", () => {
         [1, false],
       ]),
     );
+  });
+});
+
+function withStrike(own: boolean): State {
+  const state = withHypothetical(own);
+  const { hypothetical } = state.replay;
+  const struck = {
+    ...hypothetical!.ongoing,
+    strikes: [
+      {
+        order: 1 as CardOrder,
+        segment: 3,
+      },
+    ],
+  };
+  const withStrikes = {
+    ...hypothetical!,
+    ongoing: struck,
+  };
+  return {
+    ...state,
+    replay: {
+      ...state.replay,
+      hypothetical: withStrikes,
+      ownHypothetical: own ? withStrikes : undefined,
+      shared: {
+        ...state.replay.shared!,
+        hypothetical: own ? undefined : withStrikes,
+      },
+    },
+  };
+}
+
+/** The strike boxes of a state that is also the state of the game screen. */
+function strikeSegments(state: State): ReadonlyArray<number | undefined> {
+  (uiGlobals as { state: State }).state = state;
+  return getStrikeSegments(state);
+}
+
+describe("getStrikeSegments", () => {
+  test("has the strikes of the leader's hypothetical, which has a timeline", () => {
+    expect(strikeSegments(withStrike(false))).toEqual([3]);
+  });
+
+  test("has no strikes in our own hypothetical, which has no timeline", () => {
+    expect(strikeSegments(withStrike(true))).toEqual([]);
   });
 });

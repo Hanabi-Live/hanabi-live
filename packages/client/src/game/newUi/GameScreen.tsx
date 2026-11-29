@@ -148,7 +148,6 @@ import {
   showDiscard,
   showDraw,
   showLogSegment,
-  showReplayTurn,
   showStrike,
   showTurnAndIndicateCard,
   toggleReplay,
@@ -896,7 +895,7 @@ export function GameScreen(): React.JSX.Element {
         }
 
         case "showSegment": {
-          showReplayTurn(command.segment);
+          showLogSegment(command.segment);
           break;
         }
 
