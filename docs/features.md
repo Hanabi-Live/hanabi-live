@@ -226,9 +226,6 @@ that have not been played yet and have only one copy remaining.)
 - When a hypothetical is active, other players can pause the shared turns, but
   cannot go back to previous turns. While the leader is in a hypothetical, the
   "Use Shared Turns" button says "Join Hypothetical".
-- A player who becomes the leader while they are in a hypothetical of their own
-  shares it: it becomes the hypothetical of the shared replay. If the replay
-  already has a hypothetical, the new leader joins that one instead.
 - The leader can Alt + right-click on a card to morph it into an arbitrary card.
   (Or, check "Edit Cards" and then left-click on the card.) This can be useful
   for showing how players have to account for different kinds of situations or
