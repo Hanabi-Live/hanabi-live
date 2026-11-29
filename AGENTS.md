@@ -113,6 +113,20 @@ regardless of language. Use existing linters and direct checks instead.
 Add application tests only for meaningful behavior changes or bug fixes. Keep
 them focused and avoid redundant coverage.
 
+## Fixing bugs
+
+Before you fix a bug, show that it happens. Write a test that fails, or see the
+bug in the running site with `bun run ui-screenshots`. In an audit, fix only the
+bugs that you showed in one of these ways. Report the other findings, and do not
+fix them: a fix that nobody ran can add a worse bug than the one it removes.
+
+When a fix changes when a shared value is set or cleared, such as
+`globals.tableId`, find every place that reads the value and check each one.
+Name them in the commit message.
+
+After a client fix, run the changed screen with `bun run ui-screenshots`. It
+fails when a page throws an error.
+
 ## Browser testing
 
 Chromium is the only supported browser and browser-test target. Do not add tests
@@ -213,8 +227,9 @@ integration tests against the compiled server), `test-critical-css` (fails when
 `public/css/critical.min.css` is out of date; regenerate it with
 `bun run build-critical-css`), and `test-ui-layout` (runs `ui-screenshots` on
 New UI games, which fails when their hands, play stacks, and discard pile do not
-line up at the top). Run one with `bun run <suite>`; arguments to `test-bun` go
-to the Bun test runner (such as `-t <pattern>`). The Rust and Bun suites each
+line up at the top, and on moves between the lobby and a table, which fails when
+a page throws an error). Run one with `bun run <suite>`; arguments to `test-bun`
+go to the Bun test runner (such as `-t <pattern>`). The Rust and Bun suites each
 start a disposable PostgreSQL server, which needs `initdb` and `postgres` on
 `PATH` (or set `HANABI_TEST_DATABASE_URL` to one). Keep automatic `.env` loading
 disabled in `bunfig.toml`; applications and build scripts manage their own
