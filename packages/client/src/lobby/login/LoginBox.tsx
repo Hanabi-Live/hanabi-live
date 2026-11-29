@@ -180,7 +180,11 @@ function SignIn() {
       <form
         id="login-form"
         onKeyDown={(event) => {
-          if (event.key !== "Enter") {
+          // Enter on a link or a button of the form does what that link or button does.
+          if (
+            event.key !== "Enter"
+            || !(event.target instanceof HTMLInputElement)
+          ) {
             return;
           }
 
