@@ -18,7 +18,9 @@ vi.mock("./cursor.ts", () => ({}));
 vi.mock("./notes.ts", () => ({ canEditNote: () => true }));
 vi.mock("./replay.ts", () => ({
   back: vi.fn(),
+  exit: vi.fn(),
   forward: vi.fn(),
+  toggleSharedSegments: vi.fn(),
   isSpectatingHypothetical: () => false,
   stepsAlongHypothetical: vi.fn(() => false),
 }));
@@ -135,6 +137,53 @@ describe("arrow keys in a hypothetical that we control", () => {
     pressInHypothetical("ArrowRight", false);
     expect(hypothetical.sendHypotheticalPassTurn).toHaveBeenCalledOnce();
     expect(replay.back).not.toHaveBeenCalled();
+  });
+});
+
+describe("the up and down arrow keys in our own hypothetical", () => {
+  test("do not leave the in-game replay under the hypothetical", () => {
+    showGame();
+    Object.assign(globals.state, {
+      finished: false,
+      replay: {
+        hypothetical: {},
+        ownHypothetical: {},
+        segment: 3,
+        shared: undefined,
+      },
+    });
+    vi.mocked(replay.stepsAlongHypothetical).mockReturnValue(true);
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        key: "ArrowUp",
+      }),
+    );
+    expect(replay.exit).not.toHaveBeenCalled();
+  });
+
+  test("do not share the turns of a replay", () => {
+    showGame();
+    Object.assign(globals.state, {
+      finished: true,
+      replay: {
+        hypothetical: {},
+        ownHypothetical: {},
+        segment: 3,
+        shared: {
+          amLeader: true,
+          hypothetical: undefined,
+        },
+      },
+    });
+    vi.mocked(replay.stepsAlongHypothetical).mockReturnValue(true);
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        key: "ArrowDown",
+      }),
+    );
+    expect(replay.toggleSharedSegments).not.toHaveBeenCalled();
   });
 });
 
