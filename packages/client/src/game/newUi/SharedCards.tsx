@@ -1719,6 +1719,16 @@ function DeckResult({
 }
 
 /**
+ * A key for a row of the discard pile that stays the same while the row has cards. The first card
+ * of the row does not work: the row is in order of rank, so a lower card that joins the row would
+ * change the key. Then React would make every card of the row again, which ends its animation and
+ * loses a note that the viewer is typing.
+ */
+function getDiscardRowKey(row: readonly DiscardView[]): number {
+  return Math.min(...row.map((card) => card.order));
+}
+
+/**
  * The discarded cards, one row for each suit, where the player drops a card to discard it. Each
  * card is a button that shows the turn on which it was discarded. The pile keeps room for a row of
  * every suit, so that it stays the same size as cards are discarded. A row that would be wider than
@@ -1844,7 +1854,7 @@ export function DiscardPile({
           {rows.map((row, rowIndex) => (
             <div
               className="tw:flex"
-              key={row[0]?.order}
+              key={getDiscardRowKey(row)}
               style={{
                 marginTop: rowIndex === 0 ? 0 : rowStep - height,
               }}
@@ -1987,7 +1997,7 @@ function DiscardRowLetters({
         return (
           <div
             className="tw:flex tw:shrink-0 tw:items-center tw:justify-center tw:leading-none tw:font-bold tw:text-game-text"
-            key={row[0]?.order}
+            key={getDiscardRowKey(row)}
             style={{
               height: rankHeight,
               marginTop: rankTop,
