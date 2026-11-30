@@ -3,7 +3,6 @@
 
 import type { Color, SuitIndex, Variant } from "@hanabi-live/game";
 import {
-  DEFAULT_CARD_RANKS,
   START_CARD_RANK,
   getColorForPrismCard,
   getSuitAbbreviationForVariant,
@@ -52,9 +51,11 @@ function getSuitRuleLines(
   }
 
   if (suit.prism) {
-    const ranks = variant.upOrDown
-      ? [START_CARD_RANK, ...DEFAULT_CARD_RANKS]
-      : DEFAULT_CARD_RANKS;
+    // The START card of "Up or Down" comes first.
+    const ranks = [
+      ...variant.ranks.filter((rank) => rank === START_CARD_RANK),
+      ...variant.ranks.filter((rank) => rank !== START_CARD_RANK),
+    ];
     const cards = ranks.map((rank) => {
       const rankName = rank === START_CARD_RANK ? "START" : rank.toString();
       return `${rankName} is ${getPrismColorHtml(variant, rank)}`;
