@@ -10,6 +10,7 @@ import {
   getDefaultVariant,
   getInitialCardState,
   getInitialGameState,
+  getVariant,
   newColorClue,
   newRankClue,
 } from "@hanabi-live/game";
@@ -694,5 +695,15 @@ describe("getTurnWarning", () => {
     expect(
       getTurnWarning(withHand(2, { clueTokens: initial.clueTokens }), VARIANT),
     ).toBeUndefined();
+  });
+
+  test("warns at the maximum clues in a variant with an inverted suit", () => {
+    // The rules allow a discard at 8 clues there, because a discard can play an orange card.
+    expect(
+      getTurnWarning(
+        withHand(2, { clueTokens: initial.clueTokens }),
+        getVariant("Orange (6 Suits)"),
+      ),
+    ).toBe("locked");
   });
 });

@@ -25,10 +25,10 @@ import {
   getCardIdentityToShow,
   getCardPipPresentation,
   getClueCost,
-  isAtMaxClueTokens,
   isCardClued,
   isCardIdentityFromNote,
   isCardTouchedByClue,
+  isDiscardAllowed,
   isHandLocked,
 } from "@hanabi-live/game";
 
@@ -680,7 +680,7 @@ export function getTurnWarning(
   if (
     hand === undefined
     || gameState.clueTokens < getClueCost(variant)
-    || isAtMaxClueTokens(gameState.clueTokens, variant)
+    || !isDiscardAllowed(gameState.clueTokens, variant)
   ) {
     return undefined;
   }
