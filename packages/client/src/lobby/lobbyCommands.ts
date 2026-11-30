@@ -30,6 +30,7 @@ import {
   gameChanged,
   returnedTableIdChanged,
   startGameCooldownChanged,
+  typingCleared,
 } from "./pregame/pregameSlice.ts";
 import { tableChanged, tableGone, tablesListed } from "./tables/tablesSlice.ts";
 import { Screen } from "./types/Screen.ts";
@@ -158,6 +159,8 @@ lobbyCommands.set("tableLeft", (data) => {
     // The URL of the game must not stay, or the next reconnect or refresh opens it again.
     setBrowserAddressBarPath(PATH.LOBBY);
     gameMain.hide();
+    // The server does not say that the people at the table stopped typing.
+    store.dispatch(typingCleared());
   }
   globals.tableId = undefined;
   store.dispatch(returnedTableIdChanged(undefined));
