@@ -3488,6 +3488,36 @@ async fn findvariant_delivers_owner_button_and_guards_the_start_action() -> Resu
 }
 
 #[tokio::test]
+async fn findvariant_does_not_count_a_max_score_with_an_easier_option() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        mark_complete(&h, 2, None).await?;
+        // Both players have the max score of this variant, but with "One Extra Card".
+        sqlx::query!("UPDATE user_stats SET best_score2_mod=4 WHERE variant_id=16")
+            .execute(&h.store.primary)
+            .await?;
+        let id = h.create(0, "Team discovery", json!({})).await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        h.barrier(0).await?;
+        h.frames(1);
+        h.send(1, "chat", json!({"tableId":id,"text":"/findvariant"})).await?;
+        h.barrier(0).await?;
+        let bob = h.frames(1);
+        ensure!(
+            chat_messages(&bob).iter().any(|v| v["text"]
+                == "Here is a random variant that everyone needs the 2-player max score in: Rainbow (5 Suits)"),
+            "A max score with an easier option counted: {bob:?}"
+        );
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_commands() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob", "Cathy"]).await? else {
         return Ok(());

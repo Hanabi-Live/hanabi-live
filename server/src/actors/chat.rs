@@ -247,8 +247,10 @@ impl TableActor {
         let query = async move {
             let rows = sqlx::query!(
                 r#"SELECT variant_id,CASE $2::smallint WHEN 2 THEN best_score2 WHEN 3 THEN best_score3
-                   WHEN 4 THEN best_score4 WHEN 5 THEN best_score5 ELSE best_score6 END AS score
-                   FROM user_stats WHERE user_id=ANY($1)"#,
+                   WHEN 4 THEN best_score4 WHEN 5 THEN best_score5 ELSE best_score6 END AS score,
+                   CASE $2::smallint WHEN 2 THEN best_score2_mod WHEN 3 THEN best_score3_mod
+                   WHEN 4 THEN best_score4_mod WHEN 5 THEN best_score5_mod ELSE best_score6_mod END
+                   AS modifier FROM user_stats WHERE user_id=ANY($1)"#,
                 &ids,
                 i16::try_from(count)?,
             )
@@ -257,7 +259,9 @@ impl TableActor {
             let mut completed = HashSet::new();
             for row in rows {
                 let id = u32::try_from(row.variant_id)?;
+                // A score with an option that makes the game easier is not a max score.
                 if row.score.map(i32::from) == Some(hanabi_engine::get_variant_by_id(id)?.max_score)
+                    && row.modifier == Some(0)
                 {
                     completed.insert(id);
                 }
