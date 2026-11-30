@@ -190,6 +190,11 @@ function hypotheticalStateReducerFunction(
 ) {
   switch (action.type) {
     case "back": {
+      // The server also sends a Back that has no move to undo, such as a second one that the leader
+      // sent before the first came back. The starting state stays.
+      if (state.states.length <= 1) {
+        return;
+      }
       state.states.pop();
       const lastState = state.states.at(-1);
       if (lastState !== undefined) {

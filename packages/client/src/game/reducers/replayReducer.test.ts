@@ -252,7 +252,7 @@ describe("replayReducer", () => {
       state = replayReducer(state, hypoBack(), metadata);
       expect(state.hypothetical?.ongoing).toBe(startingState);
       state = replayReducer(state, hypoBack(), metadata);
-      expect(state.hypothetical?.states).toEqual([]);
+      expect(state.hypothetical?.states).toEqual([startingState]);
       expect(state.hypothetical?.ongoing).toBe(startingState);
     });
 

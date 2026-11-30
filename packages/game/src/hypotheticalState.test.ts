@@ -444,11 +444,15 @@ describe("hypothetical state", () => {
     expect(state.states).toHaveLength(2);
     state = hypotheticalStateReducer(state, { type: "back" }, metadata);
     expect(state.ongoing).toBe(startingState);
+  });
+
+  test("a Back with no move to undo keeps the starting state", () => {
+    let state = initializeHypotheticalState(startingState, false, [], metadata);
     state = hypotheticalStateReducer(state, { type: "back" }, metadata);
-    expect(state.states).toEqual([]);
-    expect(state.ongoing).toBe(startingState);
+    expect(state.states).toEqual([startingState]);
+    state = hypotheticalStateReducer(state, rankClue(3, 0, [], 1), metadata);
+    expect(state.states).toHaveLength(2);
     state = hypotheticalStateReducer(state, { type: "back" }, metadata);
-    expect(state.states).toEqual([]);
     expect(state.ongoing).toBe(startingState);
   });
 
