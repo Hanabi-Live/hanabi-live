@@ -221,16 +221,16 @@ export function onPlayStacksChanged(
   globals.layers.card.batchDraw();
 }
 
-export function onHoleChanged(
-  hole: readonly CardOrder[],
-  previousHole: readonly CardOrder[] | undefined,
-): void {
-  if (previousHole === undefined) {
+export function onHoleChanged(hole: readonly CardOrder[]): void {
+  // Only a "Throw It in a Hole" variant has the hole. The first call, when the screen is drawn,
+  // must put the cards in it too. Otherwise, the next play would move each of them there again.
+  const holeStack = globals.elements.playStacks.get("hole");
+  if (holeStack === undefined) {
     return;
   }
   syncChildren(
     [hole],
-    () => globals.elements.playStacks.get("hole") as unknown as Konva.Container,
+    () => holeStack,
     (card) => {
       card.animateToHole();
     },
