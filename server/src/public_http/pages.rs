@@ -635,6 +635,12 @@ async fn best_scores(state: &PublicState, id: i32) -> Result<Vec<VariantBestScor
     Ok(rows)
 }
 
+/// Whether a best score and its modifier are a max score. A score with an option that makes the
+/// game easier is never one.
+fn is_max_score((score, modifier): (i16, i16), max: i64) -> bool {
+    i64::from(score) == max && modifier == 0
+}
+
 /// A player's count of max scores at each player count.
 async fn score_summary(state: &PublicState, id: i32) -> Result<MaxScoreSummary> {
     let statistics = user_stats(state, id).await?;
@@ -646,7 +652,7 @@ async fn score_summary(state: &PublicState, id: i32) -> Result<MaxScoreSummary> 
         };
         let max = i64::from(variant.max_score);
         for (total, score) in totals.iter_mut().zip(row.best_scores()) {
-            if score.is_some_and(|(score, _)| i64::from(score) == max) {
+            if score.is_some_and(|score| is_max_score(score, max)) {
                 *total += 1;
             }
         }
@@ -764,7 +770,7 @@ async fn missing(
                 best = Some(score);
             }
         }
-        if best.is_some_and(|(score, modifier)| i64::from(score) == max && modifier == 0) {
+        if best.is_some_and(|best| is_max_score(best, max)) {
             continue;
         }
         let cards = i64::try_from(hanabi_engine::create_deck(variant).len())?;

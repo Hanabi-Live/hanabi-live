@@ -596,6 +596,10 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     let row = missing_no_variant().await.unwrap();
     assert_eq!(row["score"], row["maxScore"], "{row}");
     assert_eq!(row["modifier"], "oneExtraCard", "{row}");
+    // A max score with such an option is not a max score in the player's counts.
+    let (_, body) = request(app.clone(), "/api/v1/scores/Alice").await;
+    let scores = serde_json::from_str::<Value>(&body).unwrap();
+    assert_eq!(scores["maxScores"]["total"], 0);
     // The "Best scores" tab lists each played variant by its recipe, with each player count, and
     // the game that set each score.
     #[expect(
