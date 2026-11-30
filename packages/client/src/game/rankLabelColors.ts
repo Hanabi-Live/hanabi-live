@@ -115,11 +115,25 @@ export function getDeceptiveRank(
   suitIndex: number,
   rank: Rank | undefined,
 ): Rank | undefined {
+  return rank === variant.specialRank
+    ? getDeceptiveRankOfSuit(variant, suitIndex)
+    : undefined;
+}
+
+/**
+ * Returns the rank that the card of the special rank pretends to be in a suit of a "Deceptive"
+ * variant. Returns `undefined` for a suit whose own rule decides which rank clues touch it, such as
+ * Pink or Brown.
+ */
+export function getDeceptiveRankOfSuit(
+  variant: Variant,
+  suitIndex: number,
+): Rank | undefined {
   const suit = variant.suits[suitIndex];
   const deceptive =
     variant.specialRankDeceptive
     && suit !== undefined
-    && rank === variant.specialRank
+    && !suit.allClueRanks
     && !suit.noClueRanks;
   return deceptive
     ? variant.clueRanks[suitIndex % variant.clueRanks.length]

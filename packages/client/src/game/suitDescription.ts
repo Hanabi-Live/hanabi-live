@@ -8,6 +8,7 @@ import {
   getColorForPrismCard,
   getSuitAbbreviationForVariant,
 } from "@hanabi-live/game";
+import { getDeceptiveRankOfSuit } from "./rankLabelColors.ts";
 
 function getColorHtml(color: Color): string {
   return `<span style="color: ${color.fillColorblind}">${color.name}</span>`;
@@ -61,9 +62,8 @@ function getSuitRuleLines(
     lines.push("Not touched by any number clue.");
   }
 
-  if (variant.specialRankDeceptive && !suit.noClueRanks) {
-    const deceptiveRank =
-      variant.clueRanks[suitIndex % variant.clueRanks.length];
+  const deceptiveRank = getDeceptiveRankOfSuit(variant, suitIndex);
+  if (deceptiveRank !== undefined) {
     lines.push(
       `Deceptive: ${variant.specialRank} is touched by number ${deceptiveRank} clue.`,
     );
