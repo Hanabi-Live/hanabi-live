@@ -53,7 +53,7 @@ export default defineConfig(({ command, mode }) => ({
     sourcemap: true,
     modulePreload: false,
     // The client ships as a single bundle.
-    chunkSizeWarningLimit: 2000,
+    chunkSizeWarningLimit: 3000,
     rolldownOptions: {
       input: path.join(
         import.meta.dirname,
