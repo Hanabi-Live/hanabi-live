@@ -21,6 +21,7 @@ import {
   OPEN_DURATION_IN_MILLISECONDS,
 } from "../../Tooltip.ts";
 import { tooltipRef } from "../../tooltipRef.ts";
+import { getLogLinePlayerIndex } from "../logLinePlayer.ts";
 import type { State } from "../types/State.ts";
 import { CARD_HEIGHT_PER_WIDTH, CardFace } from "./Card.tsx";
 import type { ClueLogEntry } from "./ClueLog.tsx";
@@ -35,11 +36,8 @@ const ROW_CARD_WIDTH = 30;
 const ROW_DISC_SIZE = 22;
 
 /**
- * The lines of the action log that a player's actions wrote. Each line starts with the name of the
- * player who acted. When one name starts with another (such as "Al" and "Alice"), the line belongs
- * to the longer name that it starts with. The line that says who goes first is not an action, so
- * the list leaves it out. So is the line of a vote by several players, which starts with a list of
- * names.
+ * The lines of the action log that a player's actions wrote (see `getLogLinePlayerIndex`). The line
+ * that says who goes first is not an action, so the list leaves it out.
  */
 export function getPlayerLog(
   log: readonly LogEntry[],
@@ -47,31 +45,11 @@ export function getPlayerLog(
   playerIndex: PlayerIndex,
 ): readonly LogEntry[] {
   const goesFirstText = getGoesFirstText(playerIndex, playerNames);
-  return log.filter((entry) => {
-    if (entry.text === goesFirstText) {
-      return false;
-    }
-
-    // A line of a hypothetical has a prefix before the name.
-    const text = entry.text.startsWith(HYPO_PREFIX)
-      ? entry.text.slice(HYPO_PREFIX.length)
-      : entry.text;
-    let longest: number | undefined;
-    for (const [i, name] of playerNames.entries()) {
-      if (
-        text.startsWith(name)
-        && (longest === undefined || name.length > playerNames[longest]!.length)
-      ) {
-        longest = i;
-      }
-    }
-    if (longest !== playerIndex) {
-      return false;
-    }
-
-    const rest = text.slice(playerNames[longest]!.length);
-    return !rest.startsWith(",") && !rest.startsWith(" and ");
-  });
+  return log.filter(
+    (entry) =>
+      entry.text !== goesFirstText
+      && getLogLinePlayerIndex(entry.text, playerNames) === playerIndex,
+  );
 }
 
 /**

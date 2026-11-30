@@ -28,4 +28,11 @@ describe("getLogLinePlayerIndex", () => {
       undefined,
     );
   });
+
+  test.each([
+    "Bob and Cathy voted to terminate the game!",
+    "Bob, Bobby, and Cathy voted to terminate the game!",
+  ])("gives the line of a vote by several players to no one: %s", (text) => {
+    expect(getLogLinePlayerIndex(text, playerNames)).toBe(undefined);
+  });
 });

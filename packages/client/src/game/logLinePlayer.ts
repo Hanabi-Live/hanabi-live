@@ -4,7 +4,8 @@ import { HYPO_PREFIX } from "@hanabi-live/game";
 /**
  * The player whose action wrote a line of the action log, if any. Each such line starts with the
  * name of the player who acted. When one name starts with another (such as "Al" and "Alice"), the
- * line belongs to the longer name that it starts with.
+ * line belongs to the longer name that it starts with. The line of a vote by several players
+ * starts with a list of names, so it belongs to no one.
  */
 export function getLogLinePlayerIndex(
   text: string,
@@ -25,5 +26,12 @@ export function getLogLinePlayerIndex(
     }
   }
 
-  return longest as PlayerIndex | undefined;
+  if (longest === undefined) {
+    return undefined;
+  }
+
+  const rest = line.slice(playerNames[longest]!.length);
+  return rest.startsWith(",") || rest.startsWith(" and ")
+    ? undefined
+    : (longest as PlayerIndex);
 }
