@@ -5,6 +5,7 @@ import { Screen } from "../../lobby/types/Screen.ts";
 import { store } from "../../store.ts";
 import * as tooltips from "../../tooltips.ts";
 import * as gameSession from "../gameSession.ts";
+import { getChatButtonText } from "../zen.ts";
 import { unmountClueLog } from "./clueLog/mountClueLog.tsx";
 import * as cluePreview from "./cluePreview.ts";
 import { STAGE_ASPECT_RATIO } from "./constants.ts";
@@ -202,18 +203,7 @@ export class HanabiUi {
       return;
     }
 
-    let text = "";
-    if (store.getState().gameChat.zen) {
-      // eslint-disable-next-line complete/require-ascii
-      text += "☯️";
-    } else {
-      // eslint-disable-next-line complete/require-ascii
-      text += "💬";
-      const { unread } = store.getState().gameChat;
-      if (unread > 0) {
-        text += ` (${unread})`;
-      }
-    }
+    const text = getChatButtonText(globals.state.finished);
 
     globals.elements.chatButton.text(text);
     globals.layers.UI.batchDraw();

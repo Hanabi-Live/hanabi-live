@@ -20,3 +20,16 @@ export function toggleZen(): void {
 export function isZenShown(finished: boolean): boolean {
   return !finished && store.getState().gameChat.zen;
 }
+
+/** The text of the classic screen's chat button, with the number of unread messages. */
+export function getChatButtonText(finished: boolean): string {
+  if (isZenShown(finished)) {
+    // eslint-disable-next-line complete/require-ascii
+    return "☯️";
+  }
+
+  // eslint-disable-next-line complete/require-ascii
+  const text = "💬";
+  const { unread } = store.getState().gameChat;
+  return unread > 0 ? `${text} (${unread})` : text;
+}
