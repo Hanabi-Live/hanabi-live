@@ -220,3 +220,28 @@ describe('a "tableJoined" that the server sent before it read our "tableUnattend
     expect(globals.tableId).toBeUndefined();
   });
 });
+
+describe('a "pregame" that the server sent before it read our "tableUnattend"', () => {
+  test("does not replace the pre-game of the table that we joined after", () => {
+    const otherTableId = tableIdSchema.parse(2);
+    // We left table 1 and joined table 2. The server has not answered that we left table 1.
+    lobbyCommands.get("pregame")?.({
+      tableId: otherTableId,
+      players: [],
+    } as unknown as ServerEventData["pregame"]);
+    store.dispatch(screenChanged(Screen.PreGame));
+    Object.assign(globals, {
+      tableId: otherTableId,
+      leftTableId: TABLE_ID,
+    });
+
+    // Someone joined table 1 before the server read our request, so it also told us.
+    lobbyCommands.get("pregame")?.({
+      tableId: TABLE_ID,
+      players: [],
+    } as unknown as ServerEventData["pregame"]);
+
+    expect(store.getState().pregame.game?.tableId).toBe(otherTableId);
+    expect(globals.tableId).toBe(otherTableId);
+  });
+});

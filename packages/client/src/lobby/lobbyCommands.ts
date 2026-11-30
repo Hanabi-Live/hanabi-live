@@ -78,6 +78,12 @@ lobbyCommands.set("friends", (data) => {
 });
 
 lobbyCommands.set("pregame", (data) => {
+  // A message about the table that we just left can still be on its way. It must not put us back at
+  // that table, or replace the pre-game of the table that we joined after it.
+  if (data.tableId === globals.leftTableId) {
+    return;
+  }
+
   const previous = store.getState().pregame.game;
   const previousPlayers = previous?.players;
   if (
@@ -91,11 +97,7 @@ lobbyCommands.set("pregame", (data) => {
     sounds.play(SoundType.SomeoneJoined);
   }
   store.dispatch(gameChanged(data));
-  // A message about the table that we just left can still be on its way. It must not put us back at
-  // that table. (When we join it again, "tableJoined" records it.)
-  if (data.tableId !== globals.leftTableId) {
-    globals.tableId = data.tableId;
-  }
+  globals.tableId = data.tableId;
   if (previousPlayers?.length === data.players.length) {
     return;
   }
