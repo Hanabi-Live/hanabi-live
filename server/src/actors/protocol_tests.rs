@@ -4852,3 +4852,69 @@ async fn a_table_prepared_while_the_hub_drains_recovers_after_the_restart() -> R
     h.close().await?;
     outcome
 }
+
+#[tokio::test]
+async fn a_shadowing_spectator_who_returns_after_the_game_gets_every_note() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob", "Observer", "Shadow"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        let id = h.create(0, "Notes after the game", json!({})).await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        h.start(0, id).await?;
+        h.send(2, "tableSpectate", json!({"tableId":id})).await?;
+        h.send(
+            3,
+            "tableSpectate",
+            json!({"tableId":id,"shadowingPlayerIndex":0}),
+        )
+        .await?;
+        for index in 0..4 {
+            h.send(index, "gameLoaded", json!({"tableId":id})).await?;
+        }
+        h.send(2, "note", json!({"tableId":id,"order":1,"text":"observer"}))
+            .await?;
+        // The shadow loses its connection, and the game ends while it is away.
+        h.hub.send(HubCommand::Logout(h.users[3].clone())).await?;
+        h.barrier(0).await?;
+        h.send(0, "tableTerminate", json!({"tableId":id})).await?;
+        h.receive(1, "gameFinished").await?;
+        // The shadow connects again. The server sends it back to the table, which is now a replay.
+        h.replace(3).await?;
+        let welcome = h.receive(3, "welcome").await?;
+        let back = welcome["spectatingAtTables"][0].clone();
+        ensure!(
+            back["tableId"] == json!(id),
+            "The shadow was not sent back to the replay: {welcome}"
+        );
+        h.send(3, "tableSpectate", back).await?;
+        let authors = |state: &Value| {
+            state["notes"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|notes| notes["notes"][1] == "observer")
+                .map(|notes| notes["username"].as_str().unwrap_or_default().to_owned())
+                .collect::<Vec<_>>()
+        };
+        // A viewer who stayed gets the observer's note in the replay.
+        h.send(1, "gameStateLoad", json!({"tableId":id})).await?;
+        let stayed = h.receive(1, "gameState").await?;
+        ensure!(
+            authors(&stayed) == ["Observer"],
+            "A viewer of the replay did not get the observer's note: {stayed}"
+        );
+        h.send(3, "gameStateLoad", json!({"tableId":id})).await?;
+        let returned = h.receive(3, "gameState").await?;
+        ensure!(
+            authors(&returned) == ["Observer"],
+            "A spectator who shadowed a player and came back after the game did not get the \
+             observer's note in the replay: {}",
+            returned["notes"]
+        );
+        Ok(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}

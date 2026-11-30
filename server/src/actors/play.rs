@@ -426,7 +426,7 @@ impl TableActor {
             a.spectator
                 && a.session.user != session.user
                 && seat.map_or_else(
-                    || Self::sees_spectator_notes(a, session.user),
+                    || self.sees_spectator_notes(a, session.user),
                     |seat| self.sees_player_notes(a, seat),
                 )
         }) {
@@ -439,9 +439,12 @@ impl TableActor {
         a.shadow.is_none_or(|shadow| shadow.index() == seat)
             || matches!(self.table.phase, Phase::Replay { .. })
     }
-    /// Whether `a` may see the notes of the spectator `user`.
-    fn sees_spectator_notes(a: &Attendance, user: UserId) -> bool {
-        user == a.session.user || a.shadow.is_none()
+    /// Whether `a` may see the notes of the spectator `user`. A replay shows every note, also to a
+    /// spectator who shadowed a player and came back after the game ended.
+    fn sees_spectator_notes(&self, a: &Attendance, user: UserId) -> bool {
+        user == a.session.user
+            || a.shadow.is_none()
+            || matches!(self.table.phase, Phase::Replay { .. })
     }
     pub(super) fn observer_notes(&self, a: &Attendance) -> Vec<hanabi_protocol::AuthorNotes> {
         let Some(s) = self.table.game() else {
@@ -458,7 +461,7 @@ impl TableActor {
             }
         }
         for (id, n) in &s.spectator_notes {
-            if Self::sees_spectator_notes(a, *id) {
+            if self.sees_spectator_notes(a, *id) {
                 notes.push(hanabi_protocol::AuthorNotes {
                     username: n.name.clone().into(),
                     notes: n.notes.clone(),
@@ -470,7 +473,7 @@ impl TableActor {
             .audience()
             .filter(|p| p.spectator && !s.spectator_notes.contains_key(&p.session.user))
         {
-            if a.shadow.is_none() || spectator.session.user == a.session.user {
+            if self.sees_spectator_notes(a, spectator.session.user) {
                 notes.push(hanabi_protocol::AuthorNotes {
                     username: spectator.session.name.clone().into(),
                     notes: vec![String::new(); s.game.deck.len() + s.game.stacks.len()],
