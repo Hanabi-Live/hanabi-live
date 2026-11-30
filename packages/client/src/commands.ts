@@ -136,7 +136,24 @@ commands.set("chatList", (data) => {
         })),
     table === undefined,
   );
-  if (table === undefined || !gameSession.isOpen() || gameChat.isOpen()) {
+  if (table === undefined) {
+    return;
+  }
+
+  // The chat shows the messages now, so tell the server that we have read them. Otherwise, it
+  // counts them as unread the next time that it sends the list.
+  const chatShown =
+    store.getState().session.screen === Screen.PreGame
+    || (gameSession.isOpen() && gameChat.isOpen());
+  if (chatShown) {
+    if (table.numUnread > 0 && table.tableId === globals.tableId) {
+      globals.connection.send("chatRead", {
+        tableId: table.tableId,
+      });
+    }
+    return;
+  }
+  if (!gameSession.isOpen()) {
     return;
   }
 
