@@ -226,8 +226,14 @@ function isOrderChopMove(
   const variant = getVariantById(metadata.options.variantId);
 
   // Do not bother trying to see if this is an Order Chop Move in certain variants, as the logic
-  // could be extremely complicated.
-  if (variant.upOrDown || variant.sudoku) {
+  // could be extremely complicated. In "Odds and Evens" and "Chimneys", a rank 1 clue also touches
+  // cards that are not a 1, so it does not say that a card is a 1.
+  if (
+    variant.upOrDown
+    || variant.sudoku
+    || variant.oddsAndEvens
+    || variant.chimneys
+  ) {
     return false;
   }
 

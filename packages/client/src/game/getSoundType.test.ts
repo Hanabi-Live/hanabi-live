@@ -75,6 +75,7 @@ function soundAfterPlayingCluedOne(
   actualRank: 1 | 3,
   chopFocused: boolean,
   startingHand = false,
+  gameMetadata = metadata,
 ): SoundType {
   const stillUnplayed = regularSuitIndexes.slice(0, unplayedOneSuits);
   const playedSuitIndex = actualRank === 3 ? omniSuitIndex : stillUnplayed[0]!;
@@ -85,7 +86,7 @@ function soundAfterPlayingCluedOne(
     }
     return stillUnplayed.includes(index as SuitIndex) ? [] : [50 as CardOrder];
   }) as unknown as GameState["playStacks"];
-  const startingState = getInitialGameState(metadata);
+  const startingState = getInitialGameState(gameMetadata);
   const previousGameState: GameState = {
     ...startingState,
     deck: [
@@ -140,7 +141,7 @@ function soundAfterPlayingCluedOne(
       rank: actualRank,
     },
   };
-  return getSoundType(previousGameState, gameState, action, metadata);
+  return getSoundType(previousGameState, gameState, action, gameMetadata);
 }
 
 describe("Order Chop Move sound", () => {
@@ -168,6 +169,22 @@ describe("Order Chop Move sound", () => {
     "with only one open 1 stack, the sound is independent of whether the card is rank %s",
     (rank) => {
       expect(soundAfterPlayingCluedOne(1, rank, false)).toBe(SoundType.Us);
+    },
+  );
+
+  // A rank 1 clue there also touches cards that are not a 1, so it does not say that a card is a 1.
+  test.each(["Odds and Evens (5 Suits)", "Chimneys (5 Suits)"])(
+    "is not made in %s",
+    (variantName) => {
+      expect(
+        soundAfterPlayingCluedOne(
+          2,
+          1,
+          false,
+          false,
+          getDefaultMetadata(2, variantName),
+        ),
+      ).toBe(SoundType.Us);
     },
   );
 });
