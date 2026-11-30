@@ -6,8 +6,6 @@ import * as modals from "../../modals.ts";
 import { store } from "../../store.ts";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { canDrawArrow } from "../highlightArrow.ts";
-import type { HanabiCard } from "./HanabiCard.ts";
-import { globals } from "./UiGlobals.ts";
 import * as arrows from "./arrows.ts";
 import { clickRightCheckAddNote } from "./clickNotes.ts";
 import {
@@ -15,8 +13,11 @@ import {
   MIDDLE_MOUSE_BUTTON,
   RIGHT_MOUSE_BUTTON,
 } from "./constants.ts";
+import { isEditingCards } from "./editCards.ts";
+import type { HanabiCard } from "./HanabiCard.ts";
 import * as notes from "./notes.ts";
 import * as replay from "./replay.ts";
+import { globals } from "./UiGlobals.ts";
 
 export function HanabiCardClick(
   this: HanabiCard,
@@ -65,11 +66,7 @@ function clickLeft(card: HanabiCard, event: MouseEvent) {
   // The "Empathy" feature is handled elsewhere, so we do not have to worry about it here.
 
   // If we are in "edit cards" mode, left clicking a card morphs it.
-  if (
-    globals.elements.editCardsCheckbox !== undefined
-    && globals.elements.editCardsCheckbox.checked
-    && globals.state.replay.hypothetical !== undefined
-  ) {
+  if (isEditingCards()) {
     clickMorph(card);
     return;
   }

@@ -2,12 +2,6 @@ import { isCardDiscarded, isCardPlayed } from "@hanabi-live/game";
 import type Konva from "konva";
 import { store } from "../../store.ts";
 import * as tooltips from "../../tooltips.ts";
-import type { HanabiCard } from "./HanabiCard.ts";
-import { HanabiCardClick } from "./HanabiCardClick.ts";
-import { mouseDownSpeedrun } from "./HanabiCardClickSpeedrun.ts";
-import { HanabiCardDblTap, HanabiCardTap } from "./HanabiCardTouchActions.ts";
-import type { LayoutChild } from "./LayoutChild.ts";
-import { globals } from "./UiGlobals.ts";
 import * as arrows from "./arrows.ts";
 import { showClueMatches } from "./clueLog/mountClueLog.tsx";
 import {
@@ -15,8 +9,15 @@ import {
   LEFT_MOUSE_BUTTON_HELD,
 } from "./constants.ts";
 import * as cursor from "./cursor.ts";
+import { isEditingCards } from "./editCards.ts";
+import type { HanabiCard } from "./HanabiCard.ts";
+import { HanabiCardClick } from "./HanabiCardClick.ts";
+import { mouseDownSpeedrun } from "./HanabiCardClickSpeedrun.ts";
+import { HanabiCardDblTap, HanabiCardTap } from "./HanabiCardTouchActions.ts";
 import * as konvaTooltips from "./konvaTooltips.ts";
+import type { LayoutChild } from "./LayoutChild.ts";
 import * as notes from "./notes.ts";
+import { globals } from "./UiGlobals.ts";
 
 export function registerMouseHandlers(this: HanabiCard): void {
   // https://konvajs.org/docs/events/Binding_Events.html
@@ -125,10 +126,7 @@ function mouseDown(
     return;
   }
 
-  const editMode =
-    globals.elements.editCardsCheckbox !== undefined
-    && globals.elements.editCardsCheckbox.checked
-    && globals.state.replay.hypothetical !== undefined;
+  const editMode = isEditingCards();
   // Empathy
   if (
     !editMode
@@ -197,11 +195,7 @@ function getCursorType(card: HanabiCard) {
     return "dragging";
   }
 
-  if (
-    globals.elements.editCardsCheckbox !== undefined
-    && globals.elements.editCardsCheckbox.checked
-    && globals.state.replay.hypothetical !== undefined
-  ) {
+  if (isEditingCards()) {
     return "edit";
   }
 

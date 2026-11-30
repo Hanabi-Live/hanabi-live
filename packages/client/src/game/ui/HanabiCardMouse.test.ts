@@ -157,6 +157,66 @@ describe("hypothetical empathy mouse handling", () => {
   });
 });
 
+describe('the "Edit cards" box of a hypothetical', () => {
+  test("does not turn off empathy for a player who only watches the hypothetical", () => {
+    const setEmpathy = vi.fn();
+    const handlers = new Map<string, (event: unknown) => void>();
+    const card = {
+      _id: 42,
+      state: {
+        location: 1,
+      },
+      layout: {
+        parent: null as unknown,
+        draggable: () => false,
+      },
+      on: vi.fn((event: string, handler: (event: unknown) => void) => {
+        handlers.set(event, handler);
+      }),
+    } as unknown as HanabiCard;
+    const hand = {
+      children: [{ card }],
+      setEmpathy,
+    };
+    Object.assign(card.layout, { parent: hand });
+    // The leader's hypothetical, which we follow. We checked the box in a hypothetical of our own.
+    const hypothetical = {
+      startingPlayerIndex: 0,
+    };
+    Object.assign(globals, {
+      globalEmpathyEnabled: false,
+      state: {
+        replay: {
+          hypothetical,
+          ownHypothetical: undefined,
+          shared: {
+            amLeader: false,
+            hypothetical,
+          },
+        },
+      },
+      options: {
+        speedrun: false,
+      },
+      elements: {
+        editCardsCheckbox: {
+          checked: true,
+        },
+        playerHands: [{ children: [] }, hand],
+      },
+    });
+
+    registerMouseHandlers.call(card);
+    handlers.get("mousedown")?.call(card, {
+      evt: {
+        buttons: 1,
+      },
+    });
+
+    expect(setEmpathy).toHaveBeenCalledWith(true);
+  });
+});
+
 function pressCard() {
   // Stand in for the browser window, which receives the pointer release.
   const window = new EventTarget();
