@@ -4,6 +4,7 @@ import {
   getClueCost,
   getUnadjustedClueTokens,
   isAtMaxClueTokens,
+  isDiscardAllowed,
 } from "@hanabi-live/game";
 import { eRange } from "complete-common";
 import { store } from "../../../../store.ts";
@@ -194,7 +195,7 @@ export function onClueTokensOrDoubleDiscardChanged(data: {
     return;
   }
 
-  const noDiscard = isAtMaxClueTokens(data.clueTokens, globals.variant);
+  const noDiscard = !isDiscardAllowed(data.clueTokens, globals.variant);
 
   // Show the red border around the discard pile (to reinforce that the current player cannot
   // discard).
