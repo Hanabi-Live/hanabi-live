@@ -1123,6 +1123,13 @@ impl Hub {
     }
     /// Records a table's new view, updates its users' statuses, and sends its messages.
     fn publish_table(&mut self, effects: Effects) {
+        // The sessions that the table puts at itself, and that are not the user's connection now.
+        let replaced = effects
+            .statuses
+            .iter()
+            .filter(|(session, _, table)| table.is_some() && !self.current(session))
+            .map(|(session, ..)| session.user)
+            .collect::<BTreeSet<_>>();
         let Some(entry) = self.tables.get_mut(&effects.table) else {
             return;
         };
@@ -1131,11 +1138,12 @@ impl Hub {
         entry.view = effects.view;
         // A user can disconnect while a table adds them. The hub then handled the logout before
         // the table listed the user, so it did not wake the table (see `wake_tables_of`). It wakes
-        // the table now, so that the table removes the user.
+        // the table now, so that the table removes the user. The same holds for a user whose
+        // connection was replaced: the new connection is not at the table.
         let gone = effects
             .attendees
             .difference(&entry.attendees)
-            .any(|user| !self.sessions.contains_key(user));
+            .any(|user| !self.sessions.contains_key(user) || replaced.contains(user));
         if gone {
             entry.handle.cleanup.notify_one();
         }

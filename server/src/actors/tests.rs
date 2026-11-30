@@ -1761,3 +1761,107 @@ async fn unlocked_achievements_reach_the_table_chat_and_the_player() -> Result<(
     db.close().await;
     Ok(())
 }
+
+#[tokio::test]
+async fn a_table_that_adds_a_replaced_connection_is_woken_to_remove_it() -> Result<()> {
+    let Some((db, store, _state)) = fixture_store().await? else {
+        return Ok(());
+    };
+    let (sender, receiver) = mpsc::channel(16);
+    let alice = UserId::new(1).unwrap();
+    let table = TableId::new(42).unwrap();
+    let (old, _old_frames) = Session::new(alice, "Alice".into(), 1);
+    let (table_sender, _table_receiver) = mpsc::channel(1);
+    let cleanup = Arc::new(Notify::new());
+    let view = TableView {
+        players: vec![UserId::new(2).unwrap()],
+        owner: UserId::new(2).unwrap(),
+        replay: false,
+        replay_game: None,
+        listing: None,
+        reconnects: BTreeMap::new(),
+    };
+    let mut hub = Hub {
+        receiver,
+        sender: sender.clone(),
+        sessions: HashMap::new(),
+        tables: HashMap::new(),
+        closing: false,
+        store: store.clone(),
+        tasks: TaskTracker::new(),
+        capacity: Arc::new(Semaphore::new(1)),
+        reservations: HashMap::new(),
+        next_reservation: 0,
+        info: crate::server_info::test_info(),
+        integrations: crate::integrations::IntegrationSlot::default(),
+    };
+    hub.sessions.insert(
+        alice,
+        Presence::new(
+            old.clone(),
+            &hanabi_protocol::Settings::default(),
+            Blocks::default(),
+        ),
+    );
+    hub.tables.insert(
+        table,
+        Entry {
+            handle: TableHandle {
+                sender: table_sender,
+                cleanup: cleanup.clone(),
+            },
+            view: view.clone(),
+            attendees: BTreeSet::new(),
+            published: true,
+        },
+    );
+    let task = tokio::spawn(hub.run());
+    // Alice asked to spectate the table. Her connection is replaced before the hub hears that
+    // the table added her, so the hub does not wake the table for the new connection.
+    let (new, _new_frames) = Session::new(alice, "Alice".into(), 2);
+    let (reply, replied) = oneshot::channel();
+    sender
+        .send(HubCommand::Register {
+            session: new.clone(),
+            blocks: BTreeSet::new(),
+            welcome: test_welcome(),
+            initial: vec![],
+            reply,
+        })
+        .await?;
+    replied.await??;
+    ensure!(!old.active(), "The replacement did not end the old session");
+    // The table checked the old connection while it was still open, and added it.
+    sender
+        .send(HubCommand::Effects(Effects {
+            table,
+            view,
+            attendees: BTreeSet::from([alice]),
+            statuses: vec![(old.clone(), Status::Spectating, Some(table))],
+            messages: vec![],
+        }))
+        .await?;
+    let (reply, replied) = oneshot::channel();
+    sender
+        .send(HubCommand::Reply {
+            session: new.clone(),
+            frame: "reply".into(),
+            reply,
+        })
+        .await?;
+    replied.await??;
+    let woken = tokio::time::timeout(Duration::from_millis(100), cleanup.notified())
+        .await
+        .is_ok();
+    let (reply, replied) = oneshot::channel();
+    sender.send(HubCommand::Stop(reply)).await?;
+    replied.await?;
+    task.await?;
+    store.close().await?;
+    db.close().await;
+    ensure!(
+        woken,
+        "The table keeps a connection that was replaced, and nothing wakes its cleanup"
+    );
+    Ok(())
+}
