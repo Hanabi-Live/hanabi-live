@@ -456,6 +456,28 @@ describe("hypothetical state", () => {
     expect(state.ongoing).toBe(startingState);
   });
 
+  test("a morph that contradicts a clue keeps the empathy of the other cards", () => {
+    let state = initializeHypotheticalState(startingState, false, [], metadata);
+    // Bob has no 3. Then his first card becomes a 3 and gets a 3 clue.
+    state = hypotheticalStateReducer(state, rankClue(3, 0, [], 1), metadata);
+    state = hypotheticalStateReducer(
+      state,
+      {
+        type: "morph",
+        order: 5 as CardOrder,
+        identity: {
+          suitIndex: 0,
+          rank: 3,
+        },
+      },
+      metadata,
+    );
+    state = hypotheticalStateReducer(state, rankClue(3, 0, [5], 1), metadata);
+    const neighbor = state.ongoing.deck[6];
+    expect(neighbor?.possibleCardsForEmpathy.length).toBeGreaterThan(0);
+    expect(neighbor?.possibleCards.length).toBeGreaterThan(0);
+  });
+
   test("uses the real game reducer from the hypothetical perspective", () => {
     const initial = initializeHypotheticalState(
       startingState,

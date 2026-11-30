@@ -525,6 +525,12 @@ function isPossibleCard(
   possibilities: readonly SuitRankTuple[],
   cardCountMap: readonly number[][],
 ): boolean {
+  // A morph can contradict the clues of a card, which leaves the card with no possibilities. No
+  // deck can hold such a card, so it must not take away the possibilities of the other cards.
+  if (possibilities.length === 0) {
+    return false;
+  }
+
   // We know the card.
   if (possibilities.length === 1) {
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
