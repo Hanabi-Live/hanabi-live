@@ -178,6 +178,17 @@ function goToHypotheticalPosition(position: number, currentPosition: number) {
   }
 }
 
+/**
+ * Shows a place on the timeline of the hypothetical that the screen shows (see
+ * `goToHypotheticalPosition`), for the New UI's timeline.
+ */
+export function goToHypotheticalPlace(position: number): void {
+  const currentPosition = getHypotheticalPosition();
+  if (currentPosition !== undefined) {
+    goToHypotheticalPosition(position, currentPosition);
+  }
+}
+
 function getCurrentReplaySegment() {
   return (
     globals.state.replay.segment ?? globals.state.ongoingGame.turn.segment!

@@ -18,7 +18,10 @@ import {
   movesInHypothetical,
 } from "../controlsHypothetical.ts";
 import * as hypothetical from "../hypothetical.ts";
-import { getLastHypotheticalPosition } from "../hypotheticalTimeline.ts";
+import {
+  getHypotheticalStartSegment,
+  getLastHypotheticalPosition,
+} from "../hypotheticalTimeline.ts";
 import type { State } from "../types/State.ts";
 import * as replay from "../ui/replay.ts";
 import { ChainIcon } from "./ChainIcon.tsx";
@@ -87,22 +90,36 @@ function Controls({
 /**
  * The middle of the controls. In the phone layout, it shares the row of the leader's controls and
  * the buttons on the right when the window has room for all of them, so that the bar does not take
- * a row for a few buttons. On a narrower window, it has the last row of the controls to itself. The
- * steps through the turns and the timeline need more room than the buttons of a hypothetical, so
- * they get a row of their own on wider windows (see `TURNS_MIDDLE_CLASS`). Without leader's
- * controls, the middle always shares its row with the right of the controls, so that the buttons on
- * the right do not take a row of their own. It starts from no width there, so that the timeline
- * gets shorter before the buttons wrap. On the narrowest screens, the gaps get smaller too, so that
- * the buttons on the right still fit. In the panel of the wide layout (see "StatusStrip.tsx"), the
- * middle's parts wrap with the rest of the controls, so that the buttons on the right share their
- * row (see `AFTER_TIMELINE_CLASS`).
+ * a row for a few buttons. On a narrower window, it has the last row of the controls to itself (see
+ * `TURNS_MIDDLE_CLASS` and `OWN_HYPOTHETICAL_ROW_CLASS`). Without leader's controls, the middle
+ * always shares its row with the right of the controls, so that the buttons on the right do not
+ * take a row of their own. It starts from no width there, so that the timeline gets shorter before
+ * the buttons wrap. On the narrowest screens, the gaps get smaller too, so that the buttons on the
+ * right still fit. In the panel of the wide layout (see "StatusStrip.tsx"), the middle's parts wrap
+ * with the rest of the controls, so that the buttons on the right share their row (see
+ * `AFTER_TIMELINE_CLASS`).
  */
-const MIDDLE_CLASS = `tw:flex tw:grow tw:items-center tw:gap-2 tw:narrow-410:gap-1.5 tw:phone:basis-0 tw:phone:narrow-410:group-has-[[data-leader-controls]:not(:empty)]/controls:order-last tw:phone:narrow-410:group-has-[[data-leader-controls]:not(:empty)]/controls:basis-full ${STEP_HEIGHT_CLASS} tw:group-data-panel/strip:contents`;
+const MIDDLE_CLASS = `tw:flex tw:grow tw:items-center tw:gap-2 tw:narrow-410:gap-1.5 tw:phone:basis-0 ${STEP_HEIGHT_CLASS} tw:group-data-panel/strip:contents`;
 
 /**
- * The middle of the controls of the turns, which needs room for the timeline (see `MIDDLE_CLASS`).
+ * The middle of the controls that only move through the turns. On a narrow window, it has the last
+ * row of the controls to itself when there are leader's controls (see `MIDDLE_CLASS`).
  */
 const TURNS_MIDDLE_CLASS = `${MIDDLE_CLASS} tw:phone:narrow-640:group-has-[[data-leader-controls]:not(:empty)]/controls:order-last tw:phone:narrow-640:group-has-[[data-leader-controls]:not(:empty)]/controls:basis-full`;
+
+/**
+ * The middle of the controls of a hypothetical that we control, and the buttons that undo a move
+ * and pass the turn. They are parts of the controls on their own, so that the two buttons wrap onto
+ * the row of the buttons on the right when a phone has no room for them beside the timeline. With
+ * leader's controls, the two parts need more room than the middle of the turns, so they get the
+ * last row of the controls together on wider windows.
+ */
+const OWN_HYPOTHETICAL_ROW_CLASS =
+  "tw:contents tw:phone:narrow-840:group-has-[[data-leader-controls]:not(:empty)]/controls:order-last tw:phone:narrow-840:group-has-[[data-leader-controls]:not(:empty)]/controls:flex tw:phone:narrow-840:group-has-[[data-leader-controls]:not(:empty)]/controls:basis-full tw:phone:narrow-840:group-has-[[data-leader-controls]:not(:empty)]/controls:items-center tw:phone:narrow-840:group-has-[[data-leader-controls]:not(:empty)]/controls:gap-x-4 tw:phone:narrow-410:group-has-[[data-leader-controls]:not(:empty)]/controls:gap-x-3";
+
+/** The buttons that undo a move of a hypothetical and pass the turn in it. */
+const MOVES_CLASS =
+  "tw:flex tw:shrink-0 tw:items-center tw:gap-2 tw:narrow-410:gap-1.5 tw:group-data-panel/strip:contents";
 
 /**
  * The steps forward. In the panel (see "StatusStrip.tsx"), they come after the timeline, so that it
@@ -125,30 +142,6 @@ const RIGHT_CLASS =
 const STEP_BUTTON_CLASS = "tw:group-data-panel/strip:@max-[22rem]/panel:flex-1";
 
 /**
- * The mode's icon and name. The turn on screen is in the bar, with the other numbers about the
- * game.
- */
-function Heading({
-  icon,
-  label,
-  className = "",
-}: {
-  readonly icon: string;
-  readonly label: string;
-  /** Classes for the heading's place among the controls. */
-  readonly className?: string;
-}): React.JSX.Element {
-  return (
-    <span
-      className={`tw:mr-1 tw:flex tw:shrink-0 tw:items-center tw:gap-2 tw:text-[15px] tw:font-semibold tw:whitespace-nowrap tw:text-game-mode ${className}`}
-    >
-      <i aria-hidden="true" className={`fas ${icon}`} />
-      {label}
-    </span>
-  );
-}
-
-/**
  * How far the knob's center stays from each end of the timeline. It is half the knob, with its
  * ring, when the pointer is over it, so that the knob stays inside the timeline.
  */
@@ -165,21 +158,55 @@ interface TimelineLeader {
 }
 
 /**
+ * The place of the timeline of the turns. In a narrow panel, it is on the row after the steps,
+ * where it fills the room that the button on its right leaves. That button is on this row only when
+ * there are no leader's controls (see `Controls`).
+ */
+const TURNS_TIMELINE_CLASS =
+  "tw:group-data-panel/strip:min-w-[96px] tw:group-data-panel/strip:@max-[22rem]/panel:order-1 tw:group-data-panel/strip:@max-[22rem]/panel:min-w-[calc(100%-2.75rem-0.375rem)]";
+
+/**
+ * The place of the timeline of a hypothetical that we control, which has more buttons beside it. In
+ * the panel, it fills the row of the four steps, so that the buttons of the moves wrap onto the
+ * next row. In the bar along the bottom, it is hidden when its slot has no room for it (see
+ * `OWN_HYPOTHETICAL_TIMELINE_SLOT_CLASS`). On a phone with leader's controls, its row also has the
+ * buttons of the moves, which leave it no room, so it is hidden.
+ */
+const OWN_HYPOTHETICAL_TIMELINE_CLASS =
+  "tw:group-data-panel/strip:min-w-[calc(100%-11rem-1.5rem)] tw:@max-[6rem]/timeline:hidden tw:phone:narrow-530:group-has-[[data-leader-controls]:not(:empty)]/controls:hidden";
+
+/**
+ * The room for the timeline of a hypothetical that we control, in the bar along the bottom. The bar
+ * must keep one row (see `BAR_ONE_ROW_WIDTH` in "GameScreen.tsx"), and these controls are the
+ * widest. So the slot has no smallest width, and the timeline is hidden when the slot is narrower
+ * than the smallest timeline. In the phone layout and in the panel, the controls wrap, so the slot
+ * is not a box there.
+ */
+const OWN_HYPOTHETICAL_TIMELINE_SLOT_CLASS =
+  "tw:@container/timeline tw:min-w-0 tw:flex-1 tw:phone:contents tw:group-data-panel/strip:contents";
+
+/**
  * A line from the first turn to the last, with a knob on the turn on screen. Clicking it, dragging
  * along it, or turning the mouse wheel over it shows another turn. On a phone, it gets shorter, so
- * that its row fits beside the four buttons that step through the turns. In a narrow panel, it is
- * on the next row, and it fills the room that the button on its right leaves. That button is on
- * this row only when there are no leader's controls (see `Controls`). Otherwise, the timeline fits
- * beside the buttons, and only the button on its right wraps.
+ * that its row fits beside the four buttons that step through the turns. In a wide panel, it fits
+ * between the steps back and the steps forward, and the buttons after them wrap. In a hypothetical,
+ * the line is the hypothetical's timeline (see "hypotheticalTimeline.ts"), and the turns are the
+ * places on it.
  */
 function Timeline({
   segment,
   lastSegment,
+  hypotheticalStart,
   leader,
   slide,
+  className = TURNS_TIMELINE_CLASS,
+  onShow,
 }: {
   readonly segment: number;
   readonly lastSegment: number;
+
+  /** The place where the hypothetical starts, in a hypothetical. A mark shows it. */
+  readonly hypotheticalStart?: number;
 
   /**
    * The shared replay leader and the turn that they show, while we look at other turns on our own.
@@ -190,6 +217,12 @@ function Timeline({
 
   /** Whether the knob slides to a new turn instead of moving at once, for a leader's moves. */
   readonly slide: boolean;
+
+  /** Classes for the timeline's place among the controls. */
+  readonly className?: string;
+
+  /** Shows a turn, or a place on the timeline of a hypothetical. */
+  readonly onShow: (segment: number) => void;
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
   const knobLeft = timelineLeft(segment, lastSegment);
@@ -211,7 +244,7 @@ function Timeline({
     // As on the classic screen, the timeline only moves the knob. Asking for the last turn while it
     // is on screen would exit the in-game replay.
     if (target !== segment) {
-      replay.goToTurn(target);
+      onShow(target);
     }
   }
 
@@ -221,7 +254,7 @@ function Timeline({
       aria-valuemax={lastSegment + 1}
       aria-valuemin={1}
       aria-valuenow={segment + 1}
-      className={`tw:group tw:relative tw:min-w-24 tw:flex-1 tw:group-data-panel/strip:min-w-[96px] tw:group-data-panel/strip:@max-[22rem]/panel:order-1 tw:group-data-panel/strip:@max-[22rem]/panel:min-w-[calc(100%-2.75rem-0.375rem)] tw:narrow-530:min-w-20 tw:narrow-410:min-w-12 tw:cursor-pointer tw:touch-none ${STEP_HEIGHT_CLASS}`}
+      className={`tw:group tw:relative tw:min-w-24 tw:flex-1 tw:narrow-530:min-w-20 tw:narrow-410:min-w-12 tw:cursor-pointer tw:touch-none ${STEP_HEIGHT_CLASS} ${className}`}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         showTurnAt(event.clientX);
@@ -253,6 +286,12 @@ function Timeline({
             : undefined,
         }}
       />
+      {hypotheticalStart !== undefined && (
+        <HypotheticalStartMark
+          lastSegment={lastSegment}
+          segment={hypotheticalStart}
+        />
+      )}
       {leader !== undefined && (
         <LeaderMark lastSegment={lastSegment} leader={leader} />
       )}
@@ -266,6 +305,31 @@ function Timeline({
         }}
       />
     </div>
+  );
+}
+
+/**
+ * The place on the timeline where the hypothetical starts: the turns on its left are the game's,
+ * and the turns on its right are the hypothetical's moves. It is a thin line across the timeline,
+ * under the knob. It is not a button: a click on it goes to the timeline, which shows that turn.
+ * Its box is wider than the line, so that the pointer finds its tooltip.
+ */
+function HypotheticalStartMark({
+  segment,
+  lastSegment,
+}: {
+  readonly segment: number;
+  readonly lastSegment: number;
+}): React.JSX.Element {
+  return (
+    <span
+      className="tw:absolute tw:top-1/2 tw:flex tw:h-6 tw:w-3 tw:-translate-1/2 tw:justify-center"
+      data-hypothetical-start
+      ref={tooltipRef("The hypothetical starts on this turn.")}
+      style={{ left: timelineLeft(segment, lastSegment) }}
+    >
+      <span className="tw:h-full tw:w-1 tw:rounded-full tw:bg-game-text" />
+    </span>
   );
 }
 
@@ -525,12 +589,14 @@ function ShareTurnsToggle({
 }
 
 /**
- * The place on the timeline of the hypothetical that we show, and the place of its newest move (see
- * "hypotheticalTimeline.ts"). The hypothetical is our own, or else the leader's.
+ * The place on the timeline of the hypothetical that we show, the place of its newest move, and the
+ * place where it starts (see "hypotheticalTimeline.ts"). The hypothetical is our own, or else the
+ * leader's.
  */
 function getTimelinePlaces(state: State): {
   readonly position: number;
   readonly lastPosition: number;
+  readonly startPosition: number;
 } {
   const { shared, ownHypothetical, ownTimelinePosition } = state.replay;
   if (ownHypothetical !== undefined) {
@@ -538,12 +604,14 @@ function getTimelinePlaces(state: State): {
     return {
       position: ownTimelinePosition ?? lastPosition,
       lastPosition,
+      startPosition: getHypotheticalStartSegment(ownHypothetical),
     };
   }
   if (shared?.hypothetical === undefined) {
     return {
       position: 0,
       lastPosition: 0,
+      startPosition: 0,
     };
   }
 
@@ -555,7 +623,44 @@ function getTimelinePlaces(state: State): {
   return {
     position: position ?? lastPosition,
     lastPosition,
+    startPosition: getHypotheticalStartSegment(shared.hypothetical),
   };
+}
+
+/**
+ * The timeline of the hypothetical that we show, with a mark where the hypothetical starts. While a
+ * spectator looks at a place on their own, it also marks the place that the leader shows.
+ */
+function HypotheticalTimeline({
+  state,
+  className,
+}: {
+  readonly state: State;
+  readonly className?: string;
+}): React.JSX.Element {
+  const { position, lastPosition, startPosition } = getTimelinePlaces(state);
+  const { shared, ownHypothetical } = state.replay;
+  const spectates = ownHypothetical === undefined && shared?.amLeader === false;
+  const leaderMark =
+    spectates && !shared.useSharedSegments
+      ? {
+          name: shared.leader,
+          amLeader: false,
+          segment: shared.hypotheticalPosition ?? lastPosition,
+          turn: undefined,
+        }
+      : undefined;
+  return (
+    <Timeline
+      className={className}
+      hypotheticalStart={startPosition}
+      lastSegment={lastPosition}
+      leader={leaderMark}
+      onShow={replay.goToHypotheticalPlace}
+      segment={position}
+      slide={spectates && shared.useSharedSegments}
+    />
+  );
 }
 
 /**
@@ -620,8 +725,8 @@ function TimelineSteps({
 /**
  * A spectator's controls while the leader tries other moves. The leader's menu and the switch to
  * follow the leader are where the controls of the turns have them, so that they do not move when
- * the mode changes. The menu names who leads, so the heading does not. The steps let a spectator
- * see again the moves that they missed. The heading is in the place of the timeline.
+ * the mode changes. The steps and the timeline let a spectator see again the moves that they
+ * missed. The controls have no heading: their color shows the mode, and the menu names who leads.
  */
 function SpectatorHypotheticalControls({
   state,
@@ -633,13 +738,7 @@ function SpectatorHypotheticalControls({
       <LeaderControls state={state} />
       <div className={TURNS_MIDDLE_CLASS}>
         <TimelineSteps state={state} />
-        {/* On the narrowest windows, the heading has no room beside the steps. The color of the
-            bar still shows the mode. */}
-        <Heading
-          className="tw:narrow-410:hidden"
-          icon="fa-flask"
-          label="Shared hypothetical"
-        />
+        <HypotheticalTimeline state={state} />
       </div>
     </Controls>
   );
@@ -688,11 +787,11 @@ function IconToggle({
 }
 
 /**
- * The controls of a hypothetical that we control. The steps along its timeline are where the steps
- * through the turns are. Undoing the last move and passing come next. They and the buttons that
- * change the hypothetical work only at its newest move. The other buttons are on the right. The
- * last one is lit in the color of the mode, and leaves the hypothetical. It is the size of the
- * button that entered it, and in its place.
+ * The controls of a hypothetical that we control. The steps along its timeline and the timeline are
+ * where the controls of the turns have theirs. Undoing the last move and passing come next. They
+ * and the buttons that change the hypothetical work only at its newest move. The other buttons are
+ * on the right. The last one is lit in the color of the mode, and leaves the hypothetical. It is
+ * the size of the button that entered it, and in its place.
  */
 function OwnHypotheticalControls({
   state,
@@ -723,34 +822,44 @@ function OwnHypotheticalControls({
   return (
     <Controls>
       <LeaderControls state={state} />
-      <div className={TURNS_MIDDLE_CLASS}>
-        <TimelineSteps state={state} />
-        <button
-          aria-label="Undo the last move"
-          className={HYPOTHETICAL_BUTTON_CLASS}
-          disabled={!moves || hypo === undefined || hypo.states.length <= 1}
-          onClick={hypothetical.sendHypotheticalBack}
-          ref={tooltipRef(
-            `Undo the last move of the hypothetical.${atNewestMove}`,
-          )}
-          type="button"
-        >
-          <i aria-hidden="true" className="fas fa-rotate-left" />
-        </button>
-        <button
-          aria-label="Pass"
-          className={HYPOTHETICAL_BUTTON_CLASS}
-          disabled={!hypothetical.canPassTurnInHypothetical(state)}
-          onClick={hypothetical.sendHypotheticalPassTurn}
-          ref={tooltipRef(
-            `Pass: spend a clue to pass the turn to the next player without giving a clue.${atNewestMove}`,
-          )}
-          type="button"
-        >
-          {/* A hand that points to the next player. An arrow would look like a step through the
+      <div className={OWN_HYPOTHETICAL_ROW_CLASS}>
+        <div className={MIDDLE_CLASS}>
+          <TimelineSteps state={state} />
+          <div className={OWN_HYPOTHETICAL_TIMELINE_SLOT_CLASS}>
+            <HypotheticalTimeline
+              className={OWN_HYPOTHETICAL_TIMELINE_CLASS}
+              state={state}
+            />
+          </div>
+        </div>
+        <div className={MOVES_CLASS}>
+          <button
+            aria-label="Undo the last move"
+            className={`${AFTER_TIMELINE_CLASS} ${HYPOTHETICAL_BUTTON_CLASS}`}
+            disabled={!moves || hypo === undefined || hypo.states.length <= 1}
+            onClick={hypothetical.sendHypotheticalBack}
+            ref={tooltipRef(
+              `Undo the last move of the hypothetical.${atNewestMove}`,
+            )}
+            type="button"
+          >
+            <i aria-hidden="true" className="fas fa-rotate-left" />
+          </button>
+          <button
+            aria-label="Pass"
+            className={`${AFTER_TIMELINE_CLASS} ${HYPOTHETICAL_BUTTON_CLASS}`}
+            disabled={!hypothetical.canPassTurnInHypothetical(state)}
+            onClick={hypothetical.sendHypotheticalPassTurn}
+            ref={tooltipRef(
+              `Pass: spend a clue to pass the turn to the next player without giving a clue.${atNewestMove}`,
+            )}
+            type="button"
+          >
+            {/* A hand that points to the next player. An arrow would look like a step through the
               replay's turns, and the flat hand is the icon of the "Real life mode" setting. */}
-          <i aria-hidden="true" className="fas fa-hand-point-right" />
-        </button>
+            <i aria-hidden="true" className="fas fa-hand-point-right" />
+          </button>
+        </div>
       </div>
       <div className={RIGHT_CLASS}>
         <IconToggle
@@ -959,6 +1068,7 @@ function TurnsControls({
           <Timeline
             lastSegment={lastSegment}
             leader={leaderMark}
+            onShow={replay.goToTurn}
             segment={segment}
             slide={following}
           />

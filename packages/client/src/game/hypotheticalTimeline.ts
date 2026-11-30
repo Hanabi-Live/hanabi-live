@@ -24,7 +24,9 @@ export function getNewestState(
 }
 
 /** The segment of the game where a hypothetical started. */
-function getHypotheticalStartSegment(hypothetical: HypotheticalState): number {
+export function getHypotheticalStartSegment(
+  hypothetical: HypotheticalState,
+): number {
   return hypothetical.states[0]?.turn.segment ?? 0;
 }
 
