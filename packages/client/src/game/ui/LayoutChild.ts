@@ -183,6 +183,13 @@ export class LayoutChild extends Konva.Group {
       }
     };
 
+    // The in-game replay shows a past turn, but the move is made on the turn that is played now.
+    const actionState =
+      globals.state.replay.hypothetical === undefined
+        ? globals.state.ongoingGame
+        : globals.state.replay.hypothetical.ongoing;
+    const cardState = actionState.deck[this.card.order] ?? this.card.state;
+
     switch (draggedTo) {
       case undefined: {
         // The card was dragged to an invalid location; tween it back to the hand.
@@ -194,7 +201,7 @@ export class LayoutChild extends Konva.Group {
         // Before we play a card, ensure that it is actually playable to prevent silly mistakes from
         // players. (But this is disabled in speedruns, hypotheticals and certain variants.)
         confirmPlay(
-          this.card.state,
+          cardState,
           () => {
             turn.end(
               {
@@ -212,7 +219,7 @@ export class LayoutChild extends Konva.Group {
       case "discardArea": {
         // Before we discard a card, ensure that it is not known to be critical.
         confirmDiscard(
-          this.card.state,
+          cardState,
           () => {
             turn.end(
               {

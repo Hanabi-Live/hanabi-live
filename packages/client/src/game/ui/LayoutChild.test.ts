@@ -18,6 +18,7 @@ vi.mock("./reactive/views/draggableView.ts", () => ({
 }));
 vi.mock("./turn.ts", () => ({}));
 const { LayoutChild } = await import("./LayoutChild.ts");
+const { confirmPlay, confirmDiscard } = await import("../confirmMove.ts");
 const { globals } = await import("./UiGlobals.ts");
 
 describe("LayoutChild initialization without a pointer", () => {
@@ -104,5 +105,36 @@ describe("a drag to the discard pile", () => {
     vi.unstubAllGlobals();
 
     expect(continueDragAction).toHaveBeenCalledWith("discardArea");
+  });
+});
+
+describe("a drag from a turn of the in-game replay", () => {
+  test.each([
+    ["playArea", confirmPlay],
+    ["discardArea", confirmDiscard],
+  ] as const)("checks the card of the current turn for %s", (area, confirm) => {
+    const oldCard = { order: 3 };
+    const currentCard = { order: 3 };
+    const child = {
+      parent: {},
+      card: {
+        order: 3,
+        state: oldCard,
+      },
+    } as unknown as InstanceType<typeof LayoutChild>;
+    Object.assign(globals, {
+      state: {
+        ongoingGame: {
+          deck: [undefined, undefined, undefined, currentCard],
+        },
+        replay: {
+          hypothetical: undefined,
+        },
+      },
+    });
+
+    LayoutChild.prototype.continueDragAction.call(child, area);
+
+    expect(vi.mocked(confirm).mock.lastCall?.[0]).toBe(currentCard);
   });
 });
