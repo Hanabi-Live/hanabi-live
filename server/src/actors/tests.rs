@@ -1865,3 +1865,59 @@ async fn a_table_that_adds_a_replaced_connection_is_woken_to_remove_it() -> Resu
     );
     Ok(())
 }
+
+#[tokio::test]
+async fn a_failed_leave_keeps_the_seat_of_a_player_in_the_lobby() -> Result<()> {
+    let Some((db, store, _state)) = fixture_store().await? else {
+        return Ok(());
+    };
+    let id = store.allocate_table().await?;
+    let mut table = pregame(id);
+    let bob_id = UserId::new(2).unwrap();
+    if let Phase::Pregame { players, .. } = &mut table.phase {
+        players.push(Player {
+            id: Some(bob_id),
+            name: "Bob".into(),
+            bot: false,
+            stats: crate::stats::zero_stats(),
+        });
+    }
+    let revision = store.save_at(&table, 0).await?;
+    let (hub, _notifications) = mpsc::channel(32);
+    let capacity = Arc::new(Semaphore::new(1));
+    let saved = store.saved_at(table.id, revision).await?;
+    let mut actor = TableActor::new(
+        table,
+        saved,
+        store.clone(),
+        hub,
+        capacity.try_acquire_owned()?,
+        crate::server_info::test_info(),
+    );
+    // Bob returned to the lobby and kept his seat.
+    let (bob, _frames) = Session::new(bob_id, "Bob".into(), 1);
+    actor.keep_lobby_seat(bob.clone());
+    // Another save makes the save of his leave fail.
+    store.save_at(&actor.table, actor.saved.revision).await?;
+    let error = actor
+        .leave(bob, true)
+        .await
+        .err()
+        .context("The leave succeeded")?;
+    ensure!(
+        matches!(error, CommandError::Internal(_)),
+        "The save did not fail"
+    );
+    ensure!(
+        actor.table.players().iter().any(|p| p.is(bob_id)),
+        "Bob is not a player any more"
+    );
+    let kept = actor.seated_in_lobby.contains_key(&bob_id);
+    store.close().await?;
+    db.close().await;
+    ensure!(
+        kept,
+        "Bob is still a player, but the failed leave took the seat that he kept in the lobby"
+    );
+    Ok(())
+}

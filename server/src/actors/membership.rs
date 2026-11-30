@@ -356,7 +356,9 @@ impl TableActor {
         let mut next = self.candidate();
         let mut notices = vec![];
         next.shadows.remove(&session.user);
-        self.seated_in_lobby.remove(&session.user);
+        // Whether the user keeps a seat while they are in the lobby. It changes only after the
+        // save, so that a failed leave changes nothing.
+        let mut seated_in_lobby = false;
         if matches!(next.phase, Phase::Pregame { .. }) {
             if self.spectating(session.user) {
                 if self.charge_notice(session.user) {
@@ -373,7 +375,7 @@ impl TableActor {
                     return self.retire().await;
                 }
             } else if attending && next.players().iter().any(|p| p.is(session.user)) {
-                self.seated_in_lobby.insert(session.user, session.clone());
+                seated_in_lobby = true;
             }
         }
         // A replay's leader who leaves passes the lead to someone who stays.
@@ -389,6 +391,11 @@ impl TableActor {
             successor = Some(next.owner.clone());
         }
         self.persist(next).await?;
+        if seated_in_lobby {
+            self.seated_in_lobby.insert(session.user, session.clone());
+        } else {
+            self.seated_in_lobby.remove(&session.user);
+        }
         let mut e = if attending {
             let departed = self.attendees.remove(&session.user);
             let mut e = self.effects();
