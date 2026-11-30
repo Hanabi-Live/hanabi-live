@@ -32,9 +32,10 @@ export function lobbyKeyboardInit(): void {
       return;
     }
 
-    // Escape in the open list of a dropdown only closes the list.
+    // In the open list of a dropdown, Escape only closes the list, and Enter only chooses an
+    // option.
     if (
-      event.key === "Escape"
+      (event.key === "Escape" || event.key === "Enter")
       && event.target instanceof Element
       && event.target.closest("select")?.matches(":open") === true
     ) {
