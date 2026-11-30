@@ -178,7 +178,10 @@ export function update(card: HanabiCard, text: string): void {
 
   // Update the card indicator.
   const visibleOld = card.noteIndicator.visible();
-  const visibleNew = text !== "";
+  const visibleNew =
+    text !== ""
+    // A spectator also sees the notes of the other people on the card.
+    || (!globals.state.playing && card.shouldShowNoteIndicator());
   if (visibleOld === visibleNew) {
     return;
   }
