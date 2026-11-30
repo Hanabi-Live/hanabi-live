@@ -10,14 +10,15 @@ import {
   MAX_PER_TURN_SECONDS,
   SECONDS_PER_MINUTE,
 } from "@hanabi-live/data";
-import type { GameOptions } from "@hanabi-live/game";
+import type { GameOptions, NumPlayers } from "@hanabi-live/game";
 import {
   DEFAULT_VARIANT_NAME,
   getVariant,
-  isValidNumPlayers,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
   VARIANT_NAMES,
 } from "@hanabi-live/game";
-import { parseFloatSafe, parseIntSafe } from "complete-common";
+import { clamp, parseFloatSafe, parseIntSafe } from "complete-common";
 
 /** The table that the form starts from: the last one that we created, which our settings keep. */
 export type CreateTable = Settings["createTable"];
@@ -184,6 +185,17 @@ function toSeconds(minutes: number): number {
 }
 
 /**
+ * Reads the "Max Players" box. A number out of range becomes the nearest allowed one, and text that
+ * is not a number becomes the default.
+ */
+export function readMaxPlayers(text: string): NumPlayers {
+  const maxPlayers = parseIntSafe(text.trim());
+  return maxPlayers === undefined
+    ? defaultSettings.createTable.maxPlayers
+    : (clamp(maxPlayers, MIN_PLAYERS, MAX_PLAYERS) as NumPlayers);
+}
+
+/**
  * Reads the table that the form shows, with a clock only when it is timed. An invalid time keeps
  * the one in `remembered`, and an invalid player count or variant becomes the default.
  */
@@ -193,11 +205,8 @@ export function readTable(
 ): CreateTable {
   const minutes = parseFloatSafe(form.timeBaseMinutes.trim());
   const seconds = parseIntSafe(form.timePerTurnSeconds.trim());
-  const maxPlayers = parseIntSafe(form.maxPlayers.trim());
   return {
-    maxPlayers: isValidNumPlayers(maxPlayers)
-      ? maxPlayers
-      : defaultSettings.createTable.maxPlayers,
+    maxPlayers: readMaxPlayers(form.maxPlayers),
     options: {
       variantId: getVariant(
         findVariantName(form.variantName) ?? DEFAULT_VARIANT_NAME,

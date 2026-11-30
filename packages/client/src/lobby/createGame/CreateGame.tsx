@@ -15,11 +15,7 @@ import {
   getVariantById,
   isValidNumPlayers,
 } from "@hanabi-live/game";
-import {
-  ReadonlySet,
-  getRandomArrayElement,
-  parseIntSafe,
-} from "complete-common";
+import { ReadonlySet, getRandomArrayElement } from "complete-common";
 import equal from "fast-deep-equal";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -57,6 +53,7 @@ import {
   formFromTable,
   getErrors,
   readFormSeedSuffix,
+  readMaxPlayers,
   readTable,
 } from "../createGameForm.ts";
 import * as lobbyPage from "../lobbyPage.ts";
@@ -449,17 +446,12 @@ export function CreateGame(): React.JSX.Element {
               id="createTableMaxPlayers"
               max={MAX_PLAYERS}
               min={MIN_PLAYERS}
-              // An invalid value goes back to the default when the box loses the focus.
+              // The box shows the number that the table will use when it loses the focus.
               onBlur={() => {
-                if (!isValidNumPlayers(parseIntSafe(form.maxPlayers))) {
-                  change(
-                    {
-                      maxPlayers:
-                        defaultSettings.createTable.maxPlayers.toString(),
-                    },
-                    false,
-                  );
-                }
+                change(
+                  { maxPlayers: readMaxPlayers(form.maxPlayers).toString() },
+                  false,
+                );
               }}
               onChange={(event) => {
                 change({ maxPlayers: event.target.value }, false);
