@@ -115,6 +115,11 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
       state.finished = true;
       state.finishedAt = action.finishedAt;
 
+      // A paused game can end, such as when a player terminates it. The server sends no pause
+      // message for that.
+      state.pause.pausingPlayerIndex = undefined;
+      state.pause.queued = false;
+
       // A game in progress hides its seed, so it arrives now.
       state.metadata.seed = action.seed;
 

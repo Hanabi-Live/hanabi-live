@@ -1,3 +1,4 @@
+import { userIdSchema } from "@hanabi-live/data";
 import { draw, getDefaultMetadata } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import type { Action } from "../types/actions.ts";
@@ -168,6 +169,50 @@ describe("stateReducer", () => {
     expect(paused.pause).toMatchObject({
       pausingPlayerIndex: 1,
       queued: true,
+    });
+  });
+  test("a game that ends while it is paused is no longer paused", () => {
+    const started = initialState(defaultMetadata);
+    const paused = stateReducer(
+      {
+        ...started,
+        // A spectator, whose game is not computed again from the actions.
+        playing: false,
+        ongoingGame: {
+          ...started.ongoingGame,
+          turn: {
+            ...started.ongoingGame.turn,
+            segment: 1,
+          },
+        },
+      },
+      {
+        type: "pause",
+        pausingPlayerIndex: 1,
+        queued: true,
+      },
+    );
+    const finished = stateReducer(paused, {
+      type: "gameFinished",
+      actions: [],
+      finishedAt: new Date(0).toString(),
+      leader: "alice",
+      seed: undefined,
+      view: init().mode as Extract<Action, { type: "gameFinished" }>["view"],
+      sharedReplay: {
+        turn: 0,
+        efficiencyModifier: 0,
+        restartDecliners: [],
+        owner: {
+          userId: userIdSchema.parse(1),
+          username: "alice",
+        },
+      },
+    });
+    expect(finished.finished).toBe(true);
+    expect(finished.pause).toEqual({
+      pausingPlayerIndex: undefined,
+      queued: false,
     });
   });
   test("choosing a seat in a replay computes its steps again from that seat", () => {
