@@ -20,12 +20,19 @@ import {
   typingCleared,
 } from "./pregameSlice.ts";
 
-export function show(): void {
-  lobbyPage.hide();
-  store.dispatch(screenChanged(Screen.PreGame));
+/**
+ * Shows the pre-game screen. With `stillShown`, we already show this pre-game, and the server took
+ * us back to it after a reconnect. Then the page that is open over it, such as "Change Game
+ * Options", and the panel of a small screen stay as they are.
+ */
+export function show(stillShown = false): void {
+  if (!stillShown) {
+    lobbyPage.hide();
+    store.dispatch(screenChanged(Screen.PreGame));
 
-  // Small screens show the table first.
-  store.dispatch(lobbyPanelChanged("tables"));
+    // Small screens show the table first.
+    store.dispatch(lobbyPanelChanged("tables"));
+  }
 
   // Clear the pregame chat box of any previous content.
   store.dispatch(pregameChatCleared());

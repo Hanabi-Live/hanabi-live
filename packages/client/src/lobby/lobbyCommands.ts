@@ -108,6 +108,11 @@ lobbyCommands.set("pregame", (data) => {
 });
 
 lobbyCommands.set("tableJoined", (data) => {
+  // After a reconnect, the server takes us back to the pre-game that we still show.
+  const stillShown =
+    store.getState().session.screen === Screen.PreGame
+    && globals.tableId === data.tableId;
+
   // Record the table ID for later.
   globals.tableId = data.tableId;
   globals.leftTableId = undefined;
@@ -116,7 +121,7 @@ lobbyCommands.set("tableJoined", (data) => {
   // Transition between screens.
   if (data.stage === "pregame") {
     startupScreen.leave();
-    pregame.show();
+    pregame.show(stillShown);
     return;
   }
   if (

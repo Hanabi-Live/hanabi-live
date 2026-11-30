@@ -2,7 +2,11 @@
 import type { ServerEventData } from "@hanabi-live/data";
 import { tableIdSchema } from "@hanabi-live/data";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { screenChanged } from "../sessionSlice.ts";
+import {
+  lobbyPageChanged,
+  lobbyPanelChanged,
+  screenChanged,
+} from "../sessionSlice.ts";
 import { store } from "../store.ts";
 import { Screen } from "./types/Screen.ts";
 
@@ -19,7 +23,10 @@ vi.mock("../sounds.ts", () => ({}));
 vi.mock("./history.ts", () => ({}));
 vi.mock("./login.ts", () => ({ hide: vi.fn() }));
 vi.mock("./playerSettings.ts", () => ({}));
-vi.mock("./pregame/pregame.ts", () => ({ hide: vi.fn() }));
+vi.mock(import("./pregame/pregame.ts"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  hide: vi.fn<() => void>(),
+}));
 vi.mock("./url.ts", () => ({ parseAndGoto: vi.fn() }));
 vi.mock("../theme.ts", () => ({ setDarkMode: vi.fn() }));
 const { globals } = await import("../Globals.ts");
@@ -165,5 +172,23 @@ describe('the "welcome" command after a reconnect', () => {
     welcomeAfterReconnect(welcome);
 
     expect(lobbyLogin.hide).not.toHaveBeenCalled();
+  });
+});
+
+describe('the "tableJoined" command', () => {
+  test("keeps the page and the panel of a pre-game that we still show", () => {
+    globals.tableId = TABLE_ID;
+    store.dispatch(screenChanged(Screen.PreGame));
+    store.dispatch(lobbyPageChanged("createGame"));
+    store.dispatch(lobbyPanelChanged("gameChat"));
+
+    // The server sends this again after a reconnect.
+    lobbyCommands.get("tableJoined")?.({
+      tableId: TABLE_ID,
+      stage: "pregame",
+    });
+
+    expect(store.getState().session.lobbyPage).toBe("createGame");
+    expect(store.getState().session.lobbyPanel).toBe("gameChat");
   });
 });
