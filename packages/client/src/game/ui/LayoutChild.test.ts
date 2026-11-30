@@ -1,15 +1,18 @@
+import { getVariant } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
 
 vi.mock("./UiGlobals.ts", () => ({
   globals: {},
 }));
 vi.mock("../../modals.ts", () => ({}));
-vi.mock("../../sounds.ts", () => ({}));
+vi.mock("../../sounds.ts", () => ({ play: vi.fn() }));
 vi.mock("../confirmMove.ts", () => ({
   confirmDiscard: vi.fn(),
   confirmPlay: vi.fn(),
 }));
-vi.mock("./cursor.ts", () => ({}));
+vi.mock("./cursor.ts", () => ({
+  getElementDragLocation: () => "discardArea",
+}));
 vi.mock("./reactive/views/draggableView.ts", () => ({
   draggablePlayerIndex: () => 0,
 }));
@@ -67,5 +70,39 @@ describe("LayoutChild initialization without a pointer", () => {
       expect(getIntersection).toHaveBeenCalledWith(pointer);
       expect(setCursor).toHaveBeenCalledTimes(1);
     }
+  });
+});
+
+describe("a drag to the discard pile", () => {
+  test("discards at the maximum clues in a variant with an inverted suit", () => {
+    vi.stubGlobal("MouseEvent", vi.fn());
+    const continueDragAction = vi.fn();
+    const child = {
+      parent: {},
+      card: {
+        dispatchEvent: vi.fn(),
+      },
+      draggable: vi.fn(),
+      off: vi.fn(),
+      continueDragAction,
+    } as unknown as InstanceType<typeof LayoutChild>;
+    Object.assign(globals, {
+      variant: getVariant("Orange (6 Suits)"),
+      state: {
+        ongoingGame: {
+          clueTokens: 8,
+        },
+        replay: {
+          hypothetical: undefined,
+        },
+      },
+      elements: {},
+    });
+
+    LayoutChild.prototype.dragEnd.call(child);
+
+    vi.unstubAllGlobals();
+
+    expect(continueDragAction).toHaveBeenCalledWith("discardArea");
   });
 });

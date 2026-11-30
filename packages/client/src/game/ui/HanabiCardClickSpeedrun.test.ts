@@ -163,4 +163,42 @@ describe("speedrun clue clicks", () => {
       expect(end).not.toHaveBeenCalled();
     },
   );
+
+  test("a right-click discards at the maximum clues in a variant with an inverted suit", () => {
+    const ourCard = {
+      order: 5,
+      state: {
+        ...teammateCard.state,
+        location: 0,
+      },
+      layout: teammateCard.layout,
+      tweening: false,
+    } as unknown as HanabiCard;
+    Object.assign(globals, {
+      variant: getVariant("Orange (6 Suits)"),
+      state: {
+        ongoingGame: {
+          clueTokens: 8,
+        },
+        replay: {
+          segment: undefined,
+          hypothetical: undefined,
+        },
+      },
+    });
+
+    mouseDownSpeedrun(ourCard, {
+      button: 2,
+      ctrlKey: false,
+      shiftKey: false,
+      altKey: false,
+      metaKey: false,
+    } as MouseEvent);
+
+    expect(play).not.toHaveBeenCalled();
+    expect(end).toHaveBeenCalledWith({
+      type: "discard",
+      order: 5,
+    });
+  });
 });

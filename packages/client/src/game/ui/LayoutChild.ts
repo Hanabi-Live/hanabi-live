@@ -1,5 +1,5 @@
 import type { PlayerIndex } from "@hanabi-live/game";
-import { isAtMaxClueTokens } from "@hanabi-live/game";
+import { isDiscardAllowed } from "@hanabi-live/game";
 import Konva from "konva";
 import * as modals from "../../modals.ts";
 import * as sounds from "../../sounds.ts";
@@ -142,7 +142,7 @@ export class LayoutChild extends Konva.Group {
     let draggedTo = cursor.getElementDragLocation(this);
     if (
       draggedTo === "discardArea"
-      && isAtMaxClueTokens(ongoingGameState.clueTokens, globals.variant)
+      && !isDiscardAllowed(ongoingGameState.clueTokens, globals.variant)
     ) {
       sounds.play(SoundType.Error);
       globals.elements.cluesNumberLabelPulse?.play();

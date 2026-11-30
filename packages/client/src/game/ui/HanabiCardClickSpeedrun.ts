@@ -4,8 +4,8 @@ import type { ClueRank, ClueType, Color, GameState } from "@hanabi-live/game";
 import {
   START_CARD_RANK,
   getClueCost,
-  isAtMaxClueTokens,
   isCardInPlayerHand,
+  isDiscardAllowed,
 } from "@hanabi-live/game";
 import * as sounds from "../../sounds.ts";
 import { isClueTypeAllowed } from "../isClueAllowed.ts";
@@ -135,8 +135,8 @@ function clickRight(card: HanabiCard, event: MouseEvent) {
     && !event.altKey
     && !event.metaKey
   ) {
-    // Prevent discarding while at the maximum amount of clues.
-    if (isAtMaxClueTokens(getActionState().clueTokens, globals.variant)) {
+    // Prevent a discard that the rules do not allow, such as at the maximum amount of clues.
+    if (!isDiscardAllowed(getActionState().clueTokens, globals.variant)) {
       rejectClueTokenAction();
       return;
     }
