@@ -82,8 +82,9 @@ function makeDeductions(
 
 /**
  * Recalculates the possibilities of every card in a hand from its clues, as if each card with a
- * full identity in `identities` had that identity. (A hypothetical can show a card as another card,
- * and empathy should match what is shown.) The cards keep their real identities.
+ * full identity in `identities` had that identity, and as if no one knew a card with another entry
+ * there. (A hypothetical can show a card as another card or hide it, and empathy should match what
+ * is shown.) The cards keep their real identities.
  */
 export function recalculateDeductions(
   deck: readonly CardState[],
@@ -108,6 +109,18 @@ export function recalculateDeductions(
         suitIndex,
         rank,
         possibleCards: [shownIdentity],
+        possibleCardsForEmpathy: card.possibleCardsFromClues,
+      };
+    }
+
+    // A card that is shown without a full identity is hidden, such as a card that is drawn in a
+    // hypothetical. Its real identity must not show in what the other cards can be.
+    if (identities[card.order] !== undefined) {
+      return {
+        ...card,
+        suitIndex: undefined,
+        rank: undefined,
+        possibleCards: card.possibleCardsFromClues,
         possibleCardsForEmpathy: card.possibleCardsFromClues,
       };
     }
@@ -175,7 +188,7 @@ export function recalculateDeductions(
 
     // A shown identity only changes what the players see, so keep what we know about the card.
     const possibleCards =
-      getFullIdentity(identities[card.order]) === undefined
+      identities[card.order] === undefined
         ? workingCard.possibleCards
         : card.possibleCards;
     const { possibleCardsForEmpathy } = workingCard;

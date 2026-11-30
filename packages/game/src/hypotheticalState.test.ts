@@ -513,6 +513,19 @@ describe("hypothetical state", () => {
     expect(hasYellow5()).toBe(true);
   });
 
+  test("a hidden drawn card does not show in the empathy of the other cards", () => {
+    const order = startingState.deck.length as CardOrder;
+    let state = initializeHypotheticalState(startingState, false, [], metadata);
+    // Alice draws the only red 5, which is hidden.
+    state = hypotheticalStateReducer(state, draw(0, order, 0, 5), metadata);
+    const bobsCard = state.ongoing.deck[5];
+    expect(
+      bobsCard?.possibleCardsForEmpathy.some(
+        ([suitIndex, rank]) => suitIndex === 0 && rank === 5,
+      ),
+    ).toBe(true);
+  });
+
   test("uses the real game reducer from the hypothetical perspective", () => {
     const initial = initializeHypotheticalState(
       startingState,

@@ -147,8 +147,6 @@ export function hypotheticalStateReducer(
   const showsOtherIdentities = shownIdentities.some(
     (identity, order) =>
       identity !== undefined
-      && identity.suitIndex !== undefined
-      && identity.rank !== undefined
       && typeof ongoing.deck[order]?.location === "number",
   );
   const shownIdentitiesChanged =
@@ -170,6 +168,10 @@ export function hypotheticalStateReducer(
     shownIdentities,
     metadata,
   );
+  if (deck === ongoing.deck && newState.deducedFromShownIdentities) {
+    return newState;
+  }
+
   return {
     ...newState,
     ongoing:

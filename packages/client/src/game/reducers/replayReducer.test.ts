@@ -227,7 +227,8 @@ describe("replayReducer", () => {
         suitIndex: 1,
         rank: 2,
       });
-      expect(state.hypothetical?.ongoing).toBe(afterDraw);
+      // Hiding the cards changes only what the other cards can be.
+      expect(state.hypothetical?.ongoing.hands).toBe(afterDraw?.hands);
       expect(state.hypothetical?.drawnCardsInHypothetical).toEqual([
         order,
         order + 1,
