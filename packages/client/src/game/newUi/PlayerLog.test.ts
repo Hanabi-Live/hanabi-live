@@ -45,6 +45,26 @@ describe("getPlayerLog", () => {
     ).toEqual([3]);
   });
 
+  test.each([
+    "Alice and Bob voted to terminate the game!",
+    "Al, Alice, and Bob voted to terminate the game!",
+  ])("leaves out the line of a vote by several players: %s", (text) => {
+    const voteLog = [
+      ...log,
+      {
+        turn: 5,
+        text,
+      },
+    ];
+    for (const playerIndex of [0, 1, 2] as const) {
+      expect(
+        getPlayerLog(voteLog, playerNames, playerIndex).map(
+          (entry) => entry.turn,
+        ),
+      ).not.toContain(5);
+    }
+  });
+
   test("includes the lines of a hypothetical", () => {
     const hypoLog = [
       ...log,

@@ -38,7 +38,8 @@ const ROW_DISC_SIZE = 22;
  * The lines of the action log that a player's actions wrote. Each line starts with the name of the
  * player who acted. When one name starts with another (such as "Al" and "Alice"), the line belongs
  * to the longer name that it starts with. The line that says who goes first is not an action, so
- * the list leaves it out.
+ * the list leaves it out. So is the line of a vote by several players, which starts with a list of
+ * names.
  */
 export function getPlayerLog(
   log: readonly LogEntry[],
@@ -64,7 +65,12 @@ export function getPlayerLog(
         longest = i;
       }
     }
-    return longest === playerIndex;
+    if (longest !== playerIndex) {
+      return false;
+    }
+
+    const rest = text.slice(playerNames[longest]!.length);
+    return !rest.startsWith(",") && !rest.startsWith(" and ");
   });
 }
 
