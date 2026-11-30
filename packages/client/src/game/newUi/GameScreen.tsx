@@ -1771,7 +1771,17 @@ export function GameScreen(): React.JSX.Element {
             railHidden={panel}
             reducedMotion={settings.reducedMotion}
             spectators={
-              zen ? [] : spectators.map((spectator) => spectator.username)
+              zen
+                ? []
+                : spectators.map((spectator) => ({
+                    username: spectator.username,
+                    // Perspective shifts in replays are inconsequential, as in the tooltip.
+                    shadowing:
+                      state.finished
+                      || spectator.shadowingPlayerIndex === undefined
+                        ? undefined
+                        : metadata.playerNames[spectator.shadowingPlayerIndex],
+                  }))
             }
             spectatorsTooltip={getSpectatorsTooltip(
               spectators,

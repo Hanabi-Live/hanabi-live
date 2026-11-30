@@ -149,6 +149,12 @@ function setUpChatWindow(chatWindow: Window): () => void {
   };
 }
 
+/** A person watching the game, and the player whom they shadow, if any. */
+interface ChatSpectator {
+  readonly username: string;
+  readonly shadowing: string | undefined;
+}
+
 /** The width of the thin rail of the collapsed chat. */
 export const CHAT_RAIL_WIDTH = 56;
 
@@ -212,16 +218,19 @@ export function ChatPanel({
   readonly overlay: boolean;
   readonly unread: number;
 
-  /** The names of the people watching the game. */
-  readonly spectators: readonly string[];
+  /**
+   * The people watching the game. In an ongoing game, a spectator who shadows a player has the
+   * player's name.
+   */
+  readonly spectators: readonly ChatSpectator[];
 
-  /** Our own name, which the list of spectators shows in our color, as the tooltip does. */
+  /** Our own name, which the list of spectators shows in our color. */
   readonly ourUsername: string;
 
   /** Our friends' names, which the list of spectators shows in the friend color. */
   readonly friends: readonly string[];
 
-  /** The tooltip of the spectator count, which lists the people watching, one per line. */
+  /** The tooltip of the rail's spectator count, which lists the people watching, one per line. */
   readonly spectatorsTooltip: string;
   readonly reducedMotion: boolean;
 }): React.JSX.Element {
@@ -311,33 +320,32 @@ export function ChatPanel({
   return (
     <OpenChat overlay={overlay} reducedMotion={reducedMotion}>
       <header className="tw:flex tw:items-start tw:gap-2 tw:border-b tw:border-game-zone tw:py-3.5 tw:pr-2 tw:pl-5 tw:text-sm tw:text-game-muted">
-        {/* With no one watching, the header stays blank. It names everyone, and wraps when the
-            names need more than one line. Its tooltip also says whom each person shadows. */}
-        <div
-          className="tw:min-w-0 tw:flex-1 tw:leading-relaxed"
-          ref={
-            spectators.length > 0
-              ? tooltipRefHtml(spectatorsTooltip, { instant: true })
-              : undefined
-          }
-        >
+        {/* With no one watching, the header stays blank. It names everyone and whom each person
+            shadows, and wraps when the names need more than one line. */}
+        <div className="tw:min-w-0 tw:flex-1 tw:leading-relaxed">
           {spectators.length > 0 && (
             <>
               <SpectatorsIcon className="tw:mr-1.5" />
               Watching ({spectators.length}):{" "}
               <span className="tw:text-game-text">
-                {spectators.map((spectator, i) => (
-                  <Fragment key={spectator}>
+                {spectators.map(({ username, shadowing }, i) => (
+                  <Fragment key={username}>
                     {i > 0 && ", "}
                     <span
                       className={getSpectatorClassName(
-                        spectator,
+                        username,
                         ourUsername,
                         friends,
                       )}
                     >
-                      {spectator}
+                      {username}
                     </span>
+                    {shadowing !== undefined && (
+                      <>
+                        {" ("}
+                        <SpectatorsIcon /> <em>{shadowing}</em>)
+                      </>
+                    )}
                   </Fragment>
                 ))}
               </span>
