@@ -12,6 +12,7 @@ import {
   onChatInput,
   onChatKeyDown,
 } from "../../chat.ts";
+import { globals } from "../../Globals.ts";
 import { screenChanged, usernameChanged } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
 import { acceptOptionsFromGuest } from "../createGame.ts";
@@ -51,6 +52,7 @@ function message(
 }
 
 beforeEach(() => {
+  globals.tableId = TABLE_ID;
   store.dispatch(usernameChanged("me"));
   store.dispatch(screenChanged(Screen.PreGame));
   store.dispatch(pregameChatCleared());
@@ -139,6 +141,7 @@ describe("PregameChat", () => {
 
   // The hidden input can keep the focus after we leave the table.
   test("ignores what is typed after we leave the table", () => {
+    globals.tableId = undefined;
     const input = screen.getByPlaceholderText<HTMLInputElement>("Chat");
     input.value = "hello";
     expect(() => {

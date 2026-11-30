@@ -30,6 +30,7 @@ vi.mock("./Globals.ts", () => ({
       send,
     },
     joinedTableId: 1,
+    tableId: 1,
   },
 }));
 vi.mock("./store.ts", () => ({

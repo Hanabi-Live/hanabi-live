@@ -44,6 +44,10 @@ commands.set("error", (data) => {
 // Received by the client when a new chat message arrives.
 commands.set("chat", (data) => {
   chat.add(data, false); // The second argument is "fast".
+  // The chat does not show a message from a table that we just left, so we did not read it.
+  if (data.tableId !== undefined && data.tableId !== globals.tableId) {
+    return;
+  }
   acknowledgeChatRead(data.tableId, chatRecipient(data));
 });
 

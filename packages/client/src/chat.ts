@@ -790,6 +790,11 @@ function getChatBox(data: ChatData): "lobby" | "pregame" | "game" | undefined {
     return "lobby";
   }
 
+  // A message from a table that we just left must not show in the chat of the next one.
+  if (data.tableId !== undefined && data.tableId !== globals.tableId) {
+    return undefined;
+  }
+
   if (store.getState().session.screen === Screen.PreGame) {
     return "pregame";
   }

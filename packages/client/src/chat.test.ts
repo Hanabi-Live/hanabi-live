@@ -17,7 +17,10 @@ vi.mock("./modals.ts", () => ({}));
 vi.mock("./lobby/createGame.ts", () => ({}));
 vi.mock("./lobby/createReplayJson.ts", () => ({}));
 const { store } = await import("./store.ts");
-const { onChatInput, onChatKeyDown } = await import("./chat.ts");
+const { onChatInput, onChatKeyDown, add } = await import("./chat.ts");
+const { globals } = await import("./Globals.ts");
+const { Screen } = await import("./lobby/types/Screen.ts");
+const { screenChanged } = await import("./sessionSlice.ts");
 
 beforeEach(() => {
   send.mockClear();
@@ -51,4 +54,28 @@ test('"/shrug" with a space or text after it is a command that the website runs'
   expect(localLines()).not.toContain(
     "The chat command of /shrug is not valid. Use /commands to get a list of available commands.",
   );
+});
+
+test("a message of a table that we left does not show in the chat of the next table", () => {
+  // We left table 1 for table 2. Table 1 sent the message before the server read that we left.
+  store.dispatch(screenChanged(Screen.PreGame));
+  Object.assign(globals, { tableId: 2 });
+
+  add(
+    {
+      text: "hello",
+      sentAt: "2026-11-30T00:00:00.000Z",
+      tableId: 1,
+      kind: {
+        type: "public",
+        author: {
+          type: "user",
+          username: "Alice",
+        },
+      },
+    } as unknown as Parameters<typeof add>[0],
+    false,
+  );
+
+  expect(store.getState().pregame.chatLines).toEqual([]);
 });
