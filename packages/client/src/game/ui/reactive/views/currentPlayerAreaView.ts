@@ -2,7 +2,7 @@ import type { PlayerIndex } from "@hanabi-live/game";
 import {
   getClueCost,
   getUnadjustedClueTokens,
-  isAtMaxClueTokens,
+  isDiscardAllowed,
   isHandLocked,
 } from "@hanabi-live/game";
 import { assertDefined, eRange } from "complete-common";
@@ -111,7 +111,7 @@ export function onChanged(
     if (clueTokens < getClueCost(globals.variant)) {
       specialText = `(cannot clue; ${cluesTokensText} clues left)`;
       text3.fill(NO_CLUES_COLOR);
-    } else if (isAtMaxClueTokens(clueTokens, globals.variant)) {
+    } else if (!isDiscardAllowed(clueTokens, globals.variant)) {
       specialText = `(cannot discard; at ${cluesTokensText} clues)`;
       text3.fill(LABEL_COLOR);
     } else if (
