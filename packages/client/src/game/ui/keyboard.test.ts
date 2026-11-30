@@ -259,3 +259,53 @@ describe("the Delete hotkey", () => {
     expect(setNote).not.toHaveBeenCalled();
   });
 });
+
+describe("the rank clue hotkeys", () => {
+  test("choose the rank of the key in a variant without a rank 1 clue", async () => {
+    const { getVariant, newRankClue } = await import("@hanabi-live/game");
+    const variant = getVariant("Pink-Ones (6 Suits)");
+    showGame();
+    // "Pink-Ones" has the rank clues 2, 3, 4, and 5.
+    const rankClueButtons = variant.clueRanks.map((rank) => ({
+      clue: newRankClue(rank),
+      dispatchEvent: vi.fn(),
+    }));
+    Object.assign(globals, {
+      variant,
+      elements: {
+        rankClueButtons,
+        colorClueButtons: [],
+      },
+    });
+    Object.assign(globals.state, {
+      ongoingGame: {
+        turn: {
+          currentPlayerIndex: 0,
+        },
+      },
+      playing: false,
+      replay: {
+        hypothetical: {
+          ongoing: {
+            clueTokens: 8,
+          },
+        },
+      },
+    });
+    vi.mocked(movesInHypothetical).mockReturnValue(true);
+
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        code: "Digit2",
+        key: "2",
+      }),
+    );
+    vi.mocked(movesInHypothetical).mockReturnValue(false);
+
+    const clicked = rankClueButtons
+      .filter((button) => button.dispatchEvent.mock.calls.length > 0)
+      .map((button) => button.clue.value);
+    expect(clicked).toEqual([2]);
+  });
+});

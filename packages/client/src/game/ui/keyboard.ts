@@ -18,7 +18,7 @@ import { store } from "../../store.ts";
 import { getHtmlElement } from "../../utils.ts";
 import { GAME_CHAT_INPUT_ID } from "../GameChatBox.tsx";
 import * as gameChat from "../chat.ts";
-import { getColorKeyIndex, getRankKeyIndex } from "../clueKeys.ts";
+import { getColorKeyIndex, getRankKeyRank } from "../clueKeys.ts";
 import { confirmDiscard, confirmPlay } from "../confirmMove.ts";
 import {
   controlsHypothetical,
@@ -406,7 +406,7 @@ function getNormalGameplayHotkeyFunction(
 }
 
 /**
- * Tab and ";" select the next player. "1" to "5" select a rank (see `getRankKeyIndex`). "q" to "y"
+ * Tab and ";" select the next player. "1" to "5" select a rank (see `getRankKeyRank`). "q" to "y"
  * select a color (see `getColorKeyIndex`). We use "qwerty" because these keys are next to the
  * number keys, and because the clue colors change between variants.
  */
@@ -415,9 +415,11 @@ function getClueHotkeyFunction(event: KeyboardEvent): Callback | undefined {
     return selectNextPlayerTarget;
   }
 
-  const rankIndex = getRankKeyIndex(event);
-  if (rankIndex !== undefined) {
-    const button = globals.elements.rankClueButtons[rankIndex];
+  const rank = getRankKeyRank(event);
+  if (rank !== undefined) {
+    const button = globals.elements.rankClueButtons.find(
+      (rankButton) => rankButton.clue.value === rank,
+    );
     return button === undefined ? undefined : click(button);
   }
 

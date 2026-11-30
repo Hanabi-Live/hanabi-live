@@ -1,35 +1,35 @@
 import { expect, test } from "vitest";
-import { getRankKeyIndex } from "./clueKeys.ts";
+import { getRankKeyRank } from "./clueKeys.ts";
 
 test("a number key chooses a rank by where it is", () => {
   expect(
-    getRankKeyIndex({
+    getRankKeyRank({
       code: "Digit1",
       key: "1",
     }),
-  ).toBe(0);
+  ).toBe(1);
   // On a French keyboard, the key types "&" without Shift.
   expect(
-    getRankKeyIndex({
+    getRankKeyRank({
       code: "Digit1",
       key: "&",
     }),
-  ).toBe(0);
+  ).toBe(1);
   expect(
-    getRankKeyIndex({
+    getRankKeyRank({
       code: "Numpad5",
       key: "5",
     }),
-  ).toBe(4);
+  ).toBe(5);
   // Without Num Lock, the key is End.
   expect(
-    getRankKeyIndex({
+    getRankKeyRank({
       code: "Numpad1",
       key: "End",
     }),
   ).toBeUndefined();
   expect(
-    getRankKeyIndex({
+    getRankKeyRank({
       code: "KeyQ",
       key: "q",
     }),

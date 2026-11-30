@@ -12,19 +12,19 @@ const COLOR_CLUE_KEYS = ["q", "w", "e", "r", "t", "y"] as const;
 const RANK_KEY_CODE = /^(?:Digit|Numpad)(?<digit>[1-9])$/u;
 
 /**
- * The index of the rank that a number key chooses, if it is one. The top row counts by where the
- * key is, as on the classic screen, so that it works on keyboards that need Shift for the digits,
- * such as French ones. A number pad key counts only while it types a digit: without Num Lock, it is
- * an arrow or Home or End.
+ * The rank that a number key chooses, if it is one: the "2" key chooses the rank 2, also in a
+ * variant with no rank 1 clue. The top row counts by where the key is, as on the classic screen, so
+ * that it works on keyboards that need Shift for the digits, such as French ones. A number pad key
+ * counts only while it types a digit: without Num Lock, it is an arrow or Home or End.
  */
-export function getRankKeyIndex(
+export function getRankKeyRank(
   event: Pick<KeyboardEvent, "code" | "key">,
 ): number | undefined {
   const digit = RANK_KEY_CODE.exec(event.code)?.groups?.["digit"];
   return digit === undefined
     || (event.code.startsWith("Numpad") && !/^\d$/u.test(event.key))
     ? undefined
-    : Number(digit) - 1;
+    : Number(digit);
 }
 
 /** The index of the color that a letter key chooses, if it is one (see `COLOR_CLUE_KEYS`). */

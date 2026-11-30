@@ -5,7 +5,7 @@ import { newColorClue, newRankClue } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useEffect, useState } from "react";
 import { isModalVisible } from "../../modals.ts";
-import { getColorKeyIndex, getRankKeyIndex } from "../clueKeys.ts";
+import { getColorKeyIndex, getRankKeyRank } from "../clueKeys.ts";
 
 /** Whether a key press goes into a text box, such as the chat, rather than to the game. */
 function isTyping(target: EventTarget | null): boolean {
@@ -80,7 +80,7 @@ export interface ClueHotkeys {
 
 /**
  * The clue hotkeys of the classic screen: Tab or ";" picks the next player, "1" to "5" pick a rank
- * (see `getRankKeyIndex`), "q" to "y" pick a color (see `getColorKeyIndex`), and Ctrl + Enter gives
+ * (see `getRankKeyRank`), "q" to "y" pick a color (see `getColorKeyIndex`), and Ctrl + Enter gives
  * the clue. The listener stays the same, so it reads the latest screen from `hotkeys`, which each
  * render of the screen replaces. They do nothing while it is empty.
  */
@@ -127,9 +127,8 @@ function onClueKey(event: KeyboardEvent, hotkeys: ClueHotkeys) {
     return;
   }
 
-  const rankIndex = getRankKeyIndex(event);
-  const rank =
-    rankIndex === undefined ? undefined : variant.clueRanks[rankIndex];
+  const keyRank = getRankKeyRank(event);
+  const rank = variant.clueRanks.find((clueRank) => clueRank === keyRank);
   if (rank !== undefined) {
     hotkeys.onChooseClue(newRankClue(rank));
     return;
