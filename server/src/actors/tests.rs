@@ -40,6 +40,9 @@ fn table_names_allow_owner_defaults_but_reject_markup_and_blanks() {
     for name in ["<script>", "unsafe\nname", "\"attribute\"", " "] {
         assert!(table_name(name).is_err(), "{name}");
     }
+    let marks = |count| format!("Z{}", "\u{301}".repeat(count));
+    assert!(table_name(&marks(crate::accounts::MAX_CONSECUTIVE_MARKS)).is_ok());
+    assert!(table_name(&marks(crate::accounts::MAX_CONSECUTIVE_MARKS + 1)).is_err());
 }
 
 #[test]

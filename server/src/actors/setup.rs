@@ -53,6 +53,11 @@ fn validate_table_name(name: &str) -> CommandResult<()> {
             || " _!#$'()+,-.:;=?@".contains(c)),
         "Invalid table name."
     );
+    ensure_or_reject!(
+        crate::accounts::max_consecutive_marks(name) <= crate::accounts::MAX_CONSECUTIVE_MARKS,
+        "Table names cannot contain more than {} consecutive diacritics.",
+        crate::accounts::MAX_CONSECUTIVE_MARKS
+    );
     Ok(())
 }
 
