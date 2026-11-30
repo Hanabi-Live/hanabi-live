@@ -61,4 +61,18 @@ describe("getSuitDescriptionHtml", () => {
       "Not touched by any color clue.",
     );
   });
+
+  // In "Rainbow-Ones" variants, every color clue touches a prism 1, as it touches every
+  // other 1. The tooltip says "1 is Red".
+  test("does not give one color to a prism card of the special rank", () => {
+    const variant = getVariant("Rainbow-Ones & Prism (5 Suits)");
+    const prism = suitIndexOf(variant, "Prism");
+    expect(touchingColors(variant, prism, 1)).toEqual(
+      variant.clueColors.map((color) => color.name),
+    );
+
+    expect(getSuitDescriptionHtml(variant, prism)).not.toMatch(
+      /1 is <span[^>]*>Red<\/span>/u,
+    );
+  });
 });

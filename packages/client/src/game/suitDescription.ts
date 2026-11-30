@@ -14,6 +14,23 @@ function getColorHtml(color: Color): string {
   return `<span style="color: ${color.fillColorblind}">${color.name}</span>`;
 }
 
+/**
+ * The color that touches a prism card of a rank, as HTML. The rule of the variant's special rank
+ * wins over the color of the prism card.
+ */
+function getPrismColorHtml(variant: Variant, rank: number): string {
+  if (rank === variant.specialRank) {
+    if (variant.specialRankAllClueColors) {
+      return "every color";
+    }
+    if (variant.specialRankNoClueColors) {
+      return "no color";
+    }
+  }
+
+  return getColorHtml(getColorForPrismCard(variant, rank));
+}
+
 /** The lines that describe what makes a suit special, as HTML. A plain suit has none. */
 function getSuitRuleLines(
   variant: Variant,
@@ -40,8 +57,7 @@ function getSuitRuleLines(
       : DEFAULT_CARD_RANKS;
     const cards = ranks.map((rank) => {
       const rankName = rank === START_CARD_RANK ? "START" : rank.toString();
-      const colorHtml = getColorHtml(getColorForPrismCard(variant, rank));
-      return `${rankName} is ${colorHtml}`;
+      return `${rankName} is ${getPrismColorHtml(variant, rank)}`;
     });
     lines.push(`Colors: ${cards.join(", ")}`);
   }
