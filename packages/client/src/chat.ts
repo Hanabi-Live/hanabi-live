@@ -151,6 +151,14 @@ export function setChatInputText(id: string, text: string): void {
   tabResetAutoCompleteList();
 }
 
+const SHRUG_COMMAND = "/shrug";
+
+/** The "/shrug" command at the start of a message, in any case. */
+const SHRUG_COMMAND_AT_START = /^\/shrug(?=\s|$)/iu;
+
+// eslint-disable-next-line complete/require-ascii
+const SHRUG = String.raw`¯\_(ツ)_/¯`;
+
 /** Handles a change to a chat input's text. */
 export function onChatInput(element: HTMLInputElement, room: ChatRoom): void {
   // We have typed something new, so reset the tab-complete variables.
@@ -209,9 +217,8 @@ function input(element: HTMLInputElement, room: ChatRoom) {
   }
 
   // /shrug, in any case, as with the other commands.
-  if (text.toLowerCase() === "/shrug") {
-    // eslint-disable-next-line complete/require-ascii
-    element.value = String.raw`¯\_(ツ)_/¯`;
+  if (text.toLowerCase() === SHRUG_COMMAND) {
+    element.value = SHRUG;
     return;
   }
 
@@ -280,8 +287,10 @@ function sendText(
 ) {
   // Emojis are normally replaced before the user presses enter. However, if they tab-complete an
   // emoji and then press enter before entering in any other keystrokes, then the non-replaced emoji
-  // will be sent over the wire. Replace any non-replaced emoji before that happens.
-  const msg = fillEmojis(msgRaw);
+  // will be sent over the wire. Replace any non-replaced emoji before that happens. In the same
+  // way, the chat box replaces "/shrug" as the user types it. It does not see the command when a
+  // phone keyboard adds a space after it, or when a paste has text after it, so replace it here.
+  const msg = fillEmojis(msgRaw).replace(SHRUG_COMMAND_AT_START, SHRUG);
 
   const tableId = room === "table" ? globals.joinedTableId : undefined;
 
