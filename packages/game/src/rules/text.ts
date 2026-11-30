@@ -135,6 +135,28 @@ function getClueActionName(
   return characterName === "Quacker" || variant.duck ? "quacks" : "clues";
 }
 
+/** The subject of a line of the action log about the whole team. */
+const TEAM = "Players";
+
+/** The voters of a game that the players voted to end, when they are not known. */
+const UNKNOWN_VOTERS = "The players";
+
+/** How each line about the whole team starts. No line about one player starts like this. */
+const TEAM_TEXT_STARTS = [
+  `${TEAM} score `,
+  `${TEAM} were idle `,
+  `${TEAM} lose!`,
+  `${UNKNOWN_VOTERS} voted `,
+] as const;
+
+/**
+ * Whether a line of the action log is about the whole team (see `getGameOverText`), and not about
+ * the action of one player. A player can have a name that starts such a line, such as "Players".
+ */
+export function isTeamLogText(text: string): boolean {
+  return TEAM_TEXT_STARTS.some((start) => text.startsWith(start));
+}
+
 export function getGameOverText(
   endCondition: EndCondition,
   playerIndex: PlayerIndex | undefined,
@@ -146,7 +168,7 @@ export function getGameOverText(
 
   switch (endCondition) {
     case "normal": {
-      return `Players score ${score} points.`;
+      return `${TEAM} score ${score} points.`;
     }
 
     case "strikeout": {
@@ -171,7 +193,7 @@ export function getGameOverText(
     }
 
     case "idleTimeout": {
-      return "Players were idle for too long.";
+      return `${TEAM} were idle for too long.`;
     }
 
     case "characterSoftlock": {
@@ -187,7 +209,7 @@ export function getGameOverText(
     }
   }
 
-  return "Players lose!";
+  return `${TEAM} lose!`;
 }
 
 /** Returns the names of the players in order, such as "Alice, Bob, and Carol". */
@@ -197,7 +219,7 @@ export function getPlayerNames(
 ): string {
   // A replay does not know who voted.
   if (playerIndices.length === 0) {
-    return "The players";
+    return UNKNOWN_VOTERS;
   }
 
   const playerNames = playerIndices.map((i) => getPlayerName(i, metadata));

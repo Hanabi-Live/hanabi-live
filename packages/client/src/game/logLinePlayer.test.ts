@@ -35,4 +35,16 @@ describe("getLogLinePlayerIndex", () => {
   ])("gives the line of a vote by several players to no one: %s", (text) => {
     expect(getLogLinePlayerIndex(text, playerNames)).toBe(undefined);
   });
+
+  test("gives a line about all players to no one, when a name starts the word", () => {
+    expect(
+      getLogLinePlayerIndex("Players score 25 points.", ["Player", "Cathy"]),
+    ).toBe(undefined);
+    expect(
+      getLogLinePlayerIndex("The players voted to terminate the game!", [
+        "The",
+        "Cathy",
+      ]),
+    ).toBe(undefined);
+  });
 });

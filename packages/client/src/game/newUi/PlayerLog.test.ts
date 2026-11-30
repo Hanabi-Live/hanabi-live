@@ -65,6 +65,16 @@ describe("getPlayerLog", () => {
     }
   });
 
+  test("leaves out a line about all players, when a name starts it", () => {
+    const teamLog = [
+      {
+        turn: 1,
+        text: "Players score 25 points.",
+      },
+    ];
+    expect(getPlayerLog(teamLog, ["Players", "Bob"], 0)).toEqual([]);
+  });
+
   test("includes the lines of a hypothetical", () => {
     const hypoLog = [
       ...log,

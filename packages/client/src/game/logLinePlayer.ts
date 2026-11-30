@@ -1,11 +1,12 @@
 import type { PlayerIndex } from "@hanabi-live/game";
-import { HYPO_PREFIX } from "@hanabi-live/game";
+import { HYPO_PREFIX, isTeamLogText } from "@hanabi-live/game";
 
 /**
  * The player whose action wrote a line of the action log, if any. Each such line starts with the
  * name of the player who acted. When one name starts with another (such as "Al" and "Alice"), the
- * line belongs to the longer name that it starts with. The line of a vote by several players
- * starts with a list of names, so it belongs to no one.
+ * line belongs to the longer name that it starts with. The line of a vote by several players starts
+ * with a list of names, so it belongs to no one. So does a line about the whole team, even when a
+ * name starts it (such as "Player").
  */
 export function getLogLinePlayerIndex(
   text: string,
@@ -15,6 +16,10 @@ export function getLogLinePlayerIndex(
   const line = text.startsWith(HYPO_PREFIX)
     ? text.slice(HYPO_PREFIX.length)
     : text;
+
+  if (isTeamLogText(line)) {
+    return undefined;
+  }
 
   let longest: number | undefined;
   for (const [i, name] of playerNames.entries()) {
