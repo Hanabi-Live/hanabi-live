@@ -263,6 +263,7 @@ impl TableActor {
                 reviewing_since,
             },
         );
+        self.wake_cleanup_for(&session);
         if let Some(absent) = self.replay_absent() {
             *absent = None;
         }

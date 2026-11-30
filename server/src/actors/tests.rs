@@ -1071,6 +1071,46 @@ async fn restored_pregames_allow_reconnects_and_keep_connected_afk_players() -> 
 }
 
 #[tokio::test]
+async fn a_join_whose_session_was_replaced_during_the_save_wakes_the_cleanup() -> Result<()> {
+    let Some((db, store, _state)) = fixture_store().await? else {
+        return Ok(());
+    };
+    let id = store.allocate_table().await?;
+    let table = pregame(id);
+    let revision = store.save_at(&table, 0).await?;
+    let (hub, _notifications) = mpsc::channel(32);
+    let capacity = Arc::new(Semaphore::new(1));
+    let saved = store.saved_at(table.id, revision).await?;
+    let mut actor = TableActor::new(
+        table,
+        saved,
+        store.clone(),
+        hub,
+        capacity.try_acquire_owned()?,
+        crate::server_info::test_info(),
+    );
+    // The player connected again while the table saved the join. The hub did not tell the table,
+    // because the table did not list the player yet.
+    let (replaced, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
+    replaced.cancel.cancel();
+    actor.initialize(replaced, vec![]).await?;
+    ensure!(
+        tokio::time::timeout(Duration::from_secs(1), actor.cleanup.notified())
+            .await
+            .is_ok(),
+        "The table kept an attendance with a replaced session and did not wake its cleanup"
+    );
+    let now = Instant::now();
+    actor.cleanup(now).await?;
+    ensure!(!actor.retired, "The player lost the reconnect grace period");
+    actor.cleanup(now + PREGAME_RECONNECT_GRACE).await?;
+    ensure!(actor.retired, "The player kept the seat with no timer");
+    store.close().await?;
+    db.close().await;
+    Ok(())
+}
+
+#[tokio::test]
 async fn abandoned_pregame_cleanup_does_not_override_newer_state() -> Result<()> {
     let Some((db, store, state)) = fixture_store().await? else {
         return Ok(());

@@ -758,6 +758,15 @@ impl TableActor {
         }
         Ok(outcome)
     }
+    /// Wakes the cleanup when a session that the table just added is not active any more. The
+    /// user's connection can be replaced while the table saves the join. The hub did not tell the
+    /// table about the new connection, because the table did not list the user yet. Without the
+    /// cleanup, the user would keep the seat with no time limit.
+    pub(super) fn wake_cleanup_for(&self, session: &Session) {
+        if !session.active() {
+            self.cleanup.notify_one();
+        }
+    }
     pub(super) async fn initialize(
         &mut self,
         s: Arc<Session>,
@@ -785,6 +794,7 @@ impl TableActor {
                 reviewing_since,
             },
         );
+        self.wake_cleanup_for(&s);
         if let Some(absent) = self.replay_absent() {
             *absent = None;
         }
