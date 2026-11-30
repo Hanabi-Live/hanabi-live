@@ -14,6 +14,7 @@ import type { Connection } from "../../Connection.ts";
 import { globals } from "../../Globals.ts";
 import { settingsChanged } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
+import * as theme from "../../theme.ts";
 import { SAVED_STATUS_MILLISECONDS, SettingsPage } from "./SettingsPage.tsx";
 
 vi.mock("../../theme.ts", () => ({ setDarkMode: vi.fn() }));
@@ -157,5 +158,14 @@ describe("SettingsPage", () => {
     });
     expect(store.getState().session.settings.colorblindMode).toBe(false);
     expect(screen.getByRole("status").textContent).toBe("Not saved");
+  });
+
+  test("the theme changes back when a dark mode change is not sent", () => {
+    replyOk = false;
+    act(() => {
+      getInput("darkMode")!.click();
+    });
+    expect(store.getState().session.settings.darkMode).toBe(false);
+    expect(vi.mocked(theme.setDarkMode)).toHaveBeenLastCalledWith(false);
   });
 });

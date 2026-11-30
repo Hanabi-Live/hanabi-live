@@ -138,6 +138,11 @@ function CheckboxRow({
           id={setting}
           onChange={(event) => {
             const value = event.target.checked;
+            // Apply the theme first: a change that cannot be sent replies at once, and its undo
+            // must come last.
+            if (setting === "darkMode") {
+              theme.setDarkMode(value);
+            }
             changeSetting({ [setting]: value }, (saved) => {
               showSaved(saved);
               if (!saved && setting === "darkMode") {
@@ -146,8 +151,6 @@ function CheckboxRow({
             });
             if (setting === "desktopNotification" && value) {
               notifications.test();
-            } else if (setting === "darkMode") {
-              theme.setDarkMode(value);
             }
           }}
           type="checkbox"
