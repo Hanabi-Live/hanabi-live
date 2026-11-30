@@ -1,8 +1,8 @@
 // A hypothetical's timeline: the game's segments before the segment where the hypothetical started,
 // and then the hypothetical's states. The player who controls the hypothetical can show any place
-// on it, without changing the hypothetical, and makes moves only from its newest move. So can the
-// players who follow the leader of a shared hypothetical. The server calls a place on the timeline
-// of a shared hypothetical a "position".
+// on it, without changing the hypothetical. So can the players who follow the leader of a shared
+// hypothetical. A move at an earlier move of the hypothetical undoes the moves after it first. The
+// server calls a place on the timeline of a shared hypothetical a "position".
 
 import type { GameState, HypotheticalState } from "@hanabi-live/game";
 import type { ReplayState } from "./types/ReplayState.ts";

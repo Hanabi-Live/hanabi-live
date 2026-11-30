@@ -317,7 +317,12 @@ function replayReducerFunction(
           metadata,
         );
       }
-      setHypothetical(state, action.shared, castDraft(hypothetical));
+      setHypothetical(
+        state,
+        action.shared,
+        castDraft(hypothetical),
+        action.type === "hypotheticalBack",
+      );
       if (!action.shared && state.ownHypotheticalLog !== undefined) {
         const { actions } = state.ownHypotheticalLog;
         if (action.type === "hypotheticalActions") {
@@ -329,13 +334,17 @@ function replayReducerFunction(
         }
       }
 
-      // The leader moves and goes back only from the newest move, which everyone sees again.
-      if (
-        action.shared
-        && action.type !== "hypotheticalShowDrawnCards"
-        && state.shared !== undefined
-      ) {
-        state.shared.hypotheticalPosition = undefined;
+      // A move shows the newest move to everyone again. A change at an earlier place undoes the
+      // moves after it first, and the place stays on the screen until it is the newest move.
+      if (action.shared && state.shared !== undefined) {
+        if (action.type === "hypotheticalActions") {
+          state.shared.hypotheticalPosition = undefined;
+        } else if (action.type === "hypotheticalBack") {
+          state.shared.hypotheticalPosition = getShownPosition(
+            hypothetical,
+            state.shared.hypotheticalPosition,
+          );
+        }
       }
       break;
     }
@@ -422,11 +431,16 @@ function setHypothetical(
   state: Draft<ReplayState>,
   shared: boolean,
   hypothetical: Draft<HypotheticalState> | undefined,
+  wentBack = false,
 ) {
   if (!shared) {
-    // We move and go back only from the newest move, and a new hypothetical shows its only place.
+    // A move shows the newest move, and a new hypothetical shows its only place. Going back keeps
+    // an earlier place that is still there, since a change there goes back to it first.
     state.ownHypothetical = hypothetical;
-    state.ownTimelinePosition = undefined;
+    state.ownTimelinePosition =
+      wentBack && hypothetical !== undefined
+        ? getShownPosition(snapshot(hypothetical), state.ownTimelinePosition)
+        : undefined;
     return;
   }
 

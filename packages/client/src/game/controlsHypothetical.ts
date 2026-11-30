@@ -1,5 +1,9 @@
 import type { CardOrder } from "@hanabi-live/game";
 import { isCardClued } from "@hanabi-live/game";
+import {
+  getHypotheticalStartSegment,
+  getLastHypotheticalPosition,
+} from "./hypotheticalTimeline.ts";
 import type { State } from "./types/State.ts";
 
 /**
@@ -14,17 +18,50 @@ export function controlsHypothetical(state: State): boolean {
 }
 
 /**
- * Whether we can change the hypothetical now: we control it, and it shows its newest move. The
- * leader can show an earlier place on the timeline of the shared hypothetical (see
- * "hypotheticalTimeline.ts"), where they cannot make moves or change cards.
+ * The number of moves of the hypothetical that we control after the place on its timeline that we
+ * show (see "hypotheticalTimeline.ts"). A change at an earlier place first undoes these moves, so
+ * that the hypothetical goes on from there. Undefined if we cannot change the hypothetical: we do
+ * not control it, or we show a turn of the game before it started.
+ */
+export function getMovesAfterShownPlace(state: State): number | undefined {
+  if (!controlsHypothetical(state)) {
+    return undefined;
+  }
+
+  const { shared, ownHypothetical, ownTimelinePosition } = state.replay;
+  const hypothetical = ownHypothetical ?? shared?.hypothetical;
+  if (hypothetical === undefined) {
+    return undefined;
+  }
+
+  let position: number | undefined;
+  if (ownHypothetical !== undefined) {
+    position = ownTimelinePosition;
+  } else if (shared !== undefined) {
+    position = shared.useSharedSegments
+      ? shared.hypotheticalPosition
+      : shared.ownHypotheticalPosition;
+  }
+  if (position === undefined) {
+    return 0;
+  }
+  if (position < getHypotheticalStartSegment(hypothetical)) {
+    return undefined;
+  }
+  return Math.max(getLastHypotheticalPosition(hypothetical) - position, 0);
+}
+
+/**
+ * Whether we can change the hypothetical now: we control it, and it shows one of its moves, or the
+ * place where it started. It cannot change at a turn of the game before it started.
  */
 export function movesInHypothetical(state: State): boolean {
-  const { shared, ownHypothetical, hypothetical } = state.replay;
-  return (
-    controlsHypothetical(state)
-    && (hypothetical === ownHypothetical
-      || hypothetical === shared?.hypothetical)
-  );
+  return getMovesAfterShownPlace(state) !== undefined;
+}
+
+/** Whether we control the hypothetical and show its newest move, where we can undo it. */
+export function showsNewestHypotheticalMove(state: State): boolean {
+  return getMovesAfterShownPlace(state) === 0;
 }
 
 /** Whether the player who controls the hypothetical can show or hide the cards drawn in it. */

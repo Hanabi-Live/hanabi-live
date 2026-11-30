@@ -20,7 +20,11 @@ import { globals } from "../Globals.ts";
 import type { MorphTarget } from "../modals.ts";
 import { store } from "../store.ts";
 import { toWireHypotheticalAction } from "../wire.ts";
-import { movesInHypothetical } from "./controlsHypothetical.ts";
+import {
+  getMovesAfterShownPlace,
+  movesInHypothetical,
+  showsNewestHypotheticalMove,
+} from "./controlsHypothetical.ts";
 import { gameUpdated } from "./gameSlice.ts";
 import { getLastHypotheticalPosition } from "./hypotheticalTimeline.ts";
 import { planClientHypotheticalAction } from "./planClientHypotheticalAction.ts";
@@ -355,10 +359,54 @@ function planAndSendHypotheticalAction(
   return true;
 }
 
-/** Applies the actions of one move, or one changed card, in one message or store update. */
+/**
+ * The Backs that the leader sent, which the server has not sent back yet. Until it does, the shared
+ * hypothetical still has the moves that they undo.
+ */
+let unconfirmedBacks = 0;
+
+function sendBack() {
+  unconfirmedBacks++;
+  sendControl({ type: "back" });
+}
+
+/** Counts a Back that the server sent back. */
+export function confirmHypotheticalBack(): void {
+  unconfirmedBacks = Math.max(unconfirmedBacks - 1, 0);
+}
+
+/**
+ * Undoes the moves of the hypothetical after the place that we show, so that a change there goes on
+ * from that place.
+ */
+function undoMovesAfterShownPlace() {
+  const state = getState();
+  const moves = getMovesAfterShownPlace(state) ?? 0;
+  if (state.replay.ownHypothetical !== undefined) {
+    for (let i = 0; i < moves; i++) {
+      store.dispatch(
+        gameUpdated({
+          type: "hypotheticalBack",
+          shared: false,
+        }),
+      );
+    }
+    return;
+  }
+
+  for (let i = unconfirmedBacks; i < moves; i++) {
+    sendBack();
+  }
+}
+
+/**
+ * Applies the actions of one move, or one changed card, in one message or store update. At an
+ * earlier place of the hypothetical, the moves after it are undone first.
+ */
 function sendHypotheticalActionsToServer(
   hypoActions: readonly ActionIncludingHypothetical[],
 ) {
+  undoMovesAfterShownPlace();
   if (getState().replay.ownHypothetical === undefined) {
     sendControl({
       type: "events",
@@ -381,7 +429,7 @@ export function sendHypotheticalBack(): void {
   if (
     hypothetical === undefined
     || hypothetical.states.length <= 1
-    || !movesInHypothetical(state)
+    || !showsNewestHypotheticalMove(state)
   ) {
     return;
   }
@@ -394,7 +442,7 @@ export function sendHypotheticalBack(): void {
       }),
     );
   } else if (shared?.amLeader === true) {
-    sendControl({ type: "back" });
+    sendBack();
   }
 }
 
@@ -442,9 +490,10 @@ export function confirmHypotheticalShow(): boolean {
   return unconfirmedShows === 0;
 }
 
-/** A new hypothetical or a new leader has no places waiting for the server. */
+/** A new hypothetical or a new leader has no places or Backs waiting for the server. */
 export function resetHypotheticalShows(): void {
   unconfirmedShows = 0;
+  unconfirmedBacks = 0;
 }
 
 export function toggleRevealed(): void {
@@ -454,6 +503,7 @@ export function toggleRevealed(): void {
     return;
   }
 
+  undoMovesAfterShownPlace();
   if (ownHypothetical !== undefined) {
     store.dispatch(
       gameUpdated({

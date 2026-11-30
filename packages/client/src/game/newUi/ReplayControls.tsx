@@ -16,6 +16,7 @@ import {
   controlsHypothetical,
   getDrawnCardsLockTurn,
   movesInHypothetical,
+  showsNewestHypotheticalMove,
 } from "../controlsHypothetical.ts";
 import * as hypothetical from "../hypothetical.ts";
 import {
@@ -788,10 +789,10 @@ function IconToggle({
 
 /**
  * The controls of a hypothetical that we control. The steps along its timeline and the timeline are
- * where the controls of the turns have theirs. Undoing the last move and passing come next. They
- * and the buttons that change the hypothetical work only at its newest move. The other buttons are
- * on the right. The last one is lit in the color of the mode, and leaves the hypothetical. It is
- * the size of the button that entered it, and in its place.
+ * where the controls of the turns have theirs. Undoing the last move and passing come next. Undoing
+ * works only at the newest move. A change at an earlier move undoes the moves after it first. The
+ * other buttons are on the right. The last one is lit in the color of the mode, and leaves the
+ * hypothetical. It is the size of the button that entered it, and in its place.
  */
 function OwnHypotheticalControls({
   state,
@@ -814,10 +815,15 @@ function OwnHypotheticalControls({
     ? "the shared hypothetical, which you lead"
     : "the hypothetical";
 
-  // At an earlier place on the timeline, the hypothetical cannot change.
-  const atNewestMove = moves
+  // A change at an earlier move of the hypothetical undoes the moves after it first. At a turn
+  // before the hypothetical started, it cannot change.
+  const atNewestMove = showsNewestHypotheticalMove(state);
+  const newestMoveFirst = atNewestMove
     ? ""
     : " Go to the newest move of the hypothetical first.";
+  const inHypothetical = moves
+    ? ""
+    : " Go to a move of the hypothetical first.";
 
   return (
     <Controls>
@@ -836,10 +842,12 @@ function OwnHypotheticalControls({
           <button
             aria-label="Undo the last move"
             className={`${AFTER_TIMELINE_CLASS} ${HYPOTHETICAL_BUTTON_CLASS}`}
-            disabled={!moves || hypo === undefined || hypo.states.length <= 1}
+            disabled={
+              !atNewestMove || hypo === undefined || hypo.states.length <= 1
+            }
             onClick={hypothetical.sendHypotheticalBack}
             ref={tooltipRef(
-              `Undo the last move of the hypothetical.${atNewestMove}`,
+              `Undo the last move of the hypothetical.${newestMoveFirst}`,
             )}
             type="button"
           >
@@ -851,7 +859,7 @@ function OwnHypotheticalControls({
             disabled={!hypothetical.canPassTurnInHypothetical(state)}
             onClick={hypothetical.sendHypotheticalPassTurn}
             ref={tooltipRef(
-              `Pass: spend a clue to pass the turn to the next player without giving a clue.${atNewestMove}`,
+              `Pass: spend a clue to pass the turn to the next player without giving a clue.${inHypothetical}`,
             )}
             type="button"
           >
@@ -871,7 +879,7 @@ function OwnHypotheticalControls({
           pressed={hypo?.showDrawnCards === true}
           tooltip={
             lockTurn === undefined
-              ? `Show the faces of the cards drawn during the hypothetical.${atNewestMove}`
+              ? `Show the faces of the cards drawn during the hypothetical.${inHypothetical}`
               : `Locked, because a card drawn during the hypothetical was played, discarded, or clued. Go back to before turn ${lockTurn} to unlock it.`
           }
         />
@@ -881,7 +889,7 @@ function OwnHypotheticalControls({
           label="Edit cards"
           onClick={onToggleEditCards}
           pressed={editingCards}
-          tooltip={`While this is on, click a card in a hand to change it into another card.${atNewestMove}`}
+          tooltip={`While this is on, click a card in a hand to change it into another card.${inHypothetical}`}
         />
         <button
           aria-label="Exit hypothetical"

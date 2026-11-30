@@ -224,6 +224,9 @@ function onHypotheticalControl(control: HypotheticalControl) {
     }
 
     case "back": {
+      if (gameSession.currentState().replay.shared?.amLeader === true) {
+        hypothetical.confirmHypotheticalBack();
+      }
       store.dispatch(
         gameUpdated({
           type: "hypotheticalBack",

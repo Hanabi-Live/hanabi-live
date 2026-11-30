@@ -4,6 +4,7 @@ import {
   gameReducer,
   getDefaultMetadata,
   getInitialGameState,
+  toHypotheticalAction,
 } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
 import type { State } from "./types/State.ts";
@@ -26,6 +27,9 @@ const {
   endHypothetical,
   finishHypothetical,
   sendHypotheticalAction,
+  sendHypotheticalPassTurn,
+  confirmHypotheticalBack,
+  showHypotheticalPosition,
   morphCard,
 } = await import("./hypothetical.ts");
 const { store: appStore } = await import("../store.ts");
@@ -275,34 +279,178 @@ describe("a new leader's own hypothetical", () => {
   });
 });
 
-describe("the leader of a shared hypothetical", () => {
-  test("can move a card right after they choose what it is", () => {
-    // A game with its hands dealt, in which we do not know the cards.
-    const metadata = getDefaultMetadata(2);
-    let dealt = getInitialGameState(metadata);
-    for (let order = 0; order < 10; order++) {
-      dealt = gameReducer(
-        dealt,
-        draw(order < 5 ? 0 : 1, order),
-        "hypothetical",
-        metadata,
-      );
-    }
-    const store = startReplay({
+/** Starts a replay of a game with its hands dealt, in which we do not know the cards. */
+function startDealtReplay(
+  shared: { amLeader: boolean; useSharedSegments: boolean } | undefined,
+) {
+  const metadata = getDefaultMetadata(2);
+  let dealt = getInitialGameState(metadata);
+  for (let order = 0; order < 10; order++) {
+    dealt = gameReducer(
+      dealt,
+      draw(order < 5 ? 0 : 1, order),
+      "hypothetical",
+      metadata,
+    );
+  }
+  const store = startReplay(shared);
+  appStore.dispatch(
+    gameStarted({
+      ...store.getState(),
+      ongoingGame: dealt,
+      visibleState: dealt,
+      replay: {
+        ...store.getState().replay,
+        states: [dealt],
+      },
+    }),
+  );
+  return store;
+}
+
+/** Applies the change to the shared hypothetical that the server sends back for a request. */
+function echo(call: readonly unknown[]) {
+  const { control: sent } = (
+    call[1] as { action: { control: { type: string; events?: [] } } }
+  ).action;
+  if (sent.type === "back") {
+    confirmHypotheticalBack();
+  }
+  appStore.dispatch(
+    gameUpdated(
+      sent.type === "back"
+        ? {
+            type: "hypotheticalBack",
+            shared: true,
+          }
+        : {
+            type: "hypotheticalActions",
+            shared: true,
+            actions: (sent.events ?? []).map(toHypotheticalAction),
+          },
+    ),
+  );
+}
+
+describe("a move at an earlier place of a hypothetical", () => {
+  test("replaces the later moves of our own hypothetical", () => {
+    const store = startDealtReplay(undefined);
+    startHypothetical();
+    sendHypotheticalPassTurn();
+    sendHypotheticalPassTurn();
+    const passed = store.getState().replay.ownHypothetical;
+    expect(passed?.states).toHaveLength(3);
+
+    // Go back to the first pass, and pass from there instead.
+    store.dispatch({
+      type: "replayOwnHypotheticalPosition",
+      position: 1,
+    });
+    sendHypotheticalPassTurn();
+
+    const { replay } = store.getState();
+    expect(replay.ownTimelinePosition).toBeUndefined();
+    expect(replay.hypothetical).toBe(replay.ownHypothetical);
+    expect(replay.ownHypothetical?.states).toHaveLength(3);
+    expect(replay.ownHypothetical?.states[1]).toBe(passed?.states[1]);
+    expect(replay.ownHypothetical?.states[2]).not.toBe(passed?.states[2]);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  test("replaces the later moves of the shared hypothetical", () => {
+    const store = startDealtReplay({
       amLeader: true,
       useSharedSegments: true,
     });
-    appStore.dispatch(
-      gameStarted({
-        ...store.getState(),
-        ongoingGame: dealt,
-        visibleState: dealt,
-        replay: {
-          ...store.getState().replay,
-          states: [dealt],
-        },
-      }),
+    store.dispatch({
+      type: "hypotheticalStart",
+      shared: true,
+      showDrawnCards: false,
+      actions: [],
+    });
+    for (let i = 0; i < 3; i++) {
+      send.mockClear();
+      sendHypotheticalPassTurn();
+      echo(send.mock.calls[0]!);
+    }
+    const passed = store.getState().replay.shared?.hypothetical;
+    expect(passed?.states).toHaveLength(4);
+
+    // Go back to the first pass, and pass from there instead.
+    showHypotheticalPosition(1);
+    send.mockClear();
+    sendHypotheticalPassTurn();
+    expect(send.mock.calls.map((call) => getControlType(call))).toEqual([
+      "back",
+      "back",
+      "events",
+    ]);
+
+    // While the server sends the moves back, the place stays on the screen.
+    echo(send.mock.calls[0]!);
+    expect(store.getState().replay.hypothetical?.ongoing).toBe(
+      passed?.states[1],
     );
+    echo(send.mock.calls[1]!);
+    expect(store.getState().replay.hypothetical?.ongoing).toBe(
+      passed?.states[1],
+    );
+    echo(send.mock.calls[2]!);
+    const { replay } = store.getState();
+    expect(replay.shared?.hypotheticalPosition).toBeUndefined();
+    expect(replay.hypothetical).toBe(replay.shared?.hypothetical);
+    expect(replay.hypothetical?.states).toHaveLength(3);
+  });
+
+  test("does not go back twice before the server sends the moves back", () => {
+    const store = startDealtReplay({
+      amLeader: true,
+      useSharedSegments: true,
+    });
+    store.dispatch({
+      type: "hypotheticalStart",
+      shared: true,
+      showDrawnCards: false,
+      actions: [],
+    });
+    for (let i = 0; i < 2; i++) {
+      send.mockClear();
+      sendHypotheticalPassTurn();
+      echo(send.mock.calls[0]!);
+    }
+
+    // After the first pass, the second player plays a card that the leader changes first.
+    showHypotheticalPosition(1);
+    send.mockClear();
+    morphCard(5 as CardOrder, {
+      suitIndex: 0,
+      rank: 1,
+    });
+    expect(
+      sendHypotheticalAction({
+        type: "play",
+        order: 5 as CardOrder,
+      }),
+    ).toBe(true);
+    expect(send.mock.calls.map((call) => getControlType(call))).toEqual([
+      "back",
+      "events",
+      "events",
+    ]);
+  });
+});
+
+function getControlType(call: readonly unknown[]): string {
+  return (call[1] as { action: { control: { type: string } } }).action.control
+    .type;
+}
+
+describe("the leader of a shared hypothetical", () => {
+  test("can move a card right after they choose what it is", () => {
+    const store = startDealtReplay({
+      amLeader: true,
+      useSharedSegments: true,
+    });
     store.dispatch({
       type: "hypotheticalStart",
       shared: true,

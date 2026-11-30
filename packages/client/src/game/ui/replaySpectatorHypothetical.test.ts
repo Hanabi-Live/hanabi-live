@@ -35,7 +35,8 @@ const { store: appStore } = await import("../../store.ts");
 const { gameStarted, gameUpdated } = await import("../gameSlice.ts");
 const { newUiShownChanged } = await import("../newUi/newUiSlice.ts");
 const { getLogStates, getLogSegments } = await import("../newUi/PlayerLog.tsx");
-const { movesInHypothetical } = await import("../controlsHypothetical.ts");
+const { movesInHypothetical, showsNewestHypotheticalMove } =
+  await import("../controlsHypothetical.ts");
 const { confirmHypotheticalShow, resetHypotheticalShows } =
   await import("../hypothetical.ts");
 
@@ -301,7 +302,7 @@ describe("a spectator's steps through a shared hypothetical in the New UI", () =
 });
 
 describe("the leader's steps through a shared hypothetical in the New UI", () => {
-  test("show earlier places to everyone, where the leader cannot make moves", () => {
+  test("show earlier places to everyone, where the leader cannot undo moves", () => {
     const store = setupNewUi(true);
 
     replay.back();
@@ -309,7 +310,8 @@ describe("the leader's steps through a shared hypothetical in the New UI", () =>
     let state = store.getState();
     expect(state.replay.shared?.hypotheticalPosition).toBe(3);
     expect(shownMove(store)).toBe(2);
-    expect(movesInHypothetical(state)).toBe(false);
+    expect(movesInHypothetical(state)).toBe(true);
+    expect(showsNewestHypotheticalMove(state)).toBe(false);
     expect(send).toHaveBeenLastCalledWith("replayAction", {
       tableId: undefined,
       action: {
@@ -321,15 +323,17 @@ describe("the leader's steps through a shared hypothetical in the New UI", () =>
       },
     });
 
+    // Before the hypothetical started, the leader cannot make moves.
     replay.backFull();
     state = store.getState();
     expect(state.replay.hypothetical).not.toBeUndefined();
     expect(state.visibleState).toBe(state.replay.states[0]);
+    expect(movesInHypothetical(state)).toBe(false);
 
     replay.forwardFull();
     state = store.getState();
     expect(state.replay.shared?.hypotheticalPosition).toBeUndefined();
-    expect(movesInHypothetical(state)).toBe(true);
+    expect(showsNewestHypotheticalMove(state)).toBe(true);
   });
 
   test("a new move shows the newest move again", () => {
