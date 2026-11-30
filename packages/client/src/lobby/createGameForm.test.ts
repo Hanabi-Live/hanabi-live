@@ -1,5 +1,5 @@
 import { defaultSettings } from "@hanabi-live/data";
-import { getVariant, MAX_PLAYERS, MIN_PLAYERS } from "@hanabi-live/game";
+import { getVariant } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import type { CreateGameForm } from "./createGameForm.ts";
 import {
@@ -120,37 +120,14 @@ describe("readTable", () => {
     expect(table.options.timeControl).toBeUndefined();
   });
 
-  test("uses the defaults for an unknown variant and a player count that is not a number", () => {
+  test("uses the default for an unknown variant", () => {
     const table = readTable(
       {
         ...defaultForm,
         variantName: "Not a variant",
-        maxPlayers: "many",
       },
       DEFAULT_TIME_CONTROL,
     );
     expect(table.options.variantId).toBe(getVariant("No Variant").id);
-    expect(table.maxPlayers).toBe(defaultSettings.createTable.maxPlayers);
-  });
-
-  test("limits the player count to the allowed range", () => {
-    expect(
-      readTable(
-        {
-          ...defaultForm,
-          maxPlayers: "99",
-        },
-        DEFAULT_TIME_CONTROL,
-      ).maxPlayers,
-    ).toBe(MAX_PLAYERS);
-    expect(
-      readTable(
-        {
-          ...defaultForm,
-          maxPlayers: "1",
-        },
-        DEFAULT_TIME_CONTROL,
-      ).maxPlayers,
-    ).toBe(MIN_PLAYERS);
   });
 });

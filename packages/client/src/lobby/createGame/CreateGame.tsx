@@ -9,8 +9,7 @@ import {
 import type { GameOptions } from "@hanabi-live/game";
 import {
   DEFAULT_VARIANT_NAME,
-  MAX_PLAYERS,
-  MIN_PLAYERS,
+  VALID_NUM_PLAYERS,
   VARIANT_NAMES,
   getVariantById,
   isValidNumPlayers,
@@ -53,11 +52,11 @@ import {
   formFromTable,
   getErrors,
   readFormSeedSuffix,
-  readMaxPlayers,
   readTable,
 } from "../createGameForm.ts";
 import * as lobbyPage from "../lobbyPage.ts";
 import { PageTitle } from "../PageTitle.tsx";
+import { Segmented } from "../Segmented.tsx";
 import { Screen } from "../types/Screen.ts";
 
 /**
@@ -439,25 +438,21 @@ export function CreateGame(): React.JSX.Element {
             />
           </li>
           <li className="lobby-row">
-            <RowLabel htmlFor="createTableMaxPlayers" icon="fa-users">
+            <span className="lobby-row-text" id="createTableMaxPlayersLabel">
+              <i className="fas fa-users fa-fw" />
               Max Players
-            </RowLabel>
-            <input
-              id="createTableMaxPlayers"
-              max={MAX_PLAYERS}
-              min={MIN_PLAYERS}
-              // The box shows the number that the table will use when it loses the focus.
-              onBlur={() => {
-                change(
-                  { maxPlayers: readMaxPlayers(form.maxPlayers).toString() },
-                  false,
-                );
+            </span>
+            {/* As wide as the text fields, so that their edges line up. */}
+            <Segmented
+              className="tw:w-[20em] tw:narrow-640:w-auto tw:[&>label]:flex-1"
+              labelId="createTableMaxPlayersLabel"
+              name="createTableMaxPlayers"
+              onChange={(maxPlayers) => {
+                change({ maxPlayers }, true);
               }}
-              onChange={(event) => {
-                change({ maxPlayers: event.target.value }, false);
-              }}
-              placeholder={defaultSettings.createTable.maxPlayers.toString()}
-              type="number"
+              options={VALID_NUM_PLAYERS.map(
+                (numPlayers) => [numPlayers, numPlayers.toString()] as const,
+              )}
               value={form.maxPlayers}
             />
           </li>

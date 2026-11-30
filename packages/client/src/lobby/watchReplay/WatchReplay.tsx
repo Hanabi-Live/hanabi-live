@@ -1,7 +1,7 @@
 // The "Watch Specific Replay" page. It starts with what was used last time.
 
 import { parseIntSafe } from "complete-common";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LOCAL_STORAGE_KEY } from "../../constants.ts";
 import {
   FADE_IN_CLASS,
@@ -18,6 +18,7 @@ import { parseGameJson } from "../gameJson.ts";
 import * as lobbyPage from "../lobbyPage.ts";
 import { PageTitle } from "../PageTitle.tsx";
 import { replayVisibility } from "../replayVisibility.ts";
+import { Segmented } from "../Segmented.tsx";
 
 export function show(): void {
   lobbyPage.show("watchReplay");
@@ -252,41 +253,5 @@ export function WatchReplay(): React.JSX.Element {
         Watch
       </button>
     </>
-  );
-}
-
-/** A choice between a few options, shown as joined buttons. */
-function Segmented<T extends string>({
-  name,
-  onChange,
-  options,
-  value,
-}: {
-  readonly name: string;
-  readonly onChange: (value: T) => void;
-  readonly options: ReadonlyArray<readonly [T, string]>;
-  readonly value: T;
-}) {
-  return (
-    <span className="lobby-segmented">
-      {options.map(([option, label]) => {
-        const id = `${name}-${option}`;
-        return (
-          <Fragment key={option}>
-            <input
-              checked={value === option}
-              id={id}
-              name={name}
-              onChange={() => {
-                onChange(option);
-              }}
-              type="radio"
-              value={option}
-            />
-            <label htmlFor={id}>{label}</label>
-          </Fragment>
-        );
-      })}
-    </span>
   );
 }

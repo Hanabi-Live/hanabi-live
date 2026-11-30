@@ -5,7 +5,6 @@ import type { Settings } from "@hanabi-live/data";
 import {
   DEFAULT_BASE_SECONDS,
   DEFAULT_PER_TURN_SECONDS,
-  defaultSettings,
   MAX_BASE_SECONDS,
   MAX_PER_TURN_SECONDS,
   SECONDS_PER_MINUTE,
@@ -14,11 +13,9 @@ import type { GameOptions, NumPlayers } from "@hanabi-live/game";
 import {
   DEFAULT_VARIANT_NAME,
   getVariant,
-  MAX_PLAYERS,
-  MIN_PLAYERS,
   VARIANT_NAMES,
 } from "@hanabi-live/game";
-import { clamp, parseFloatSafe, parseIntSafe } from "complete-common";
+import { parseFloatSafe, parseIntSafe } from "complete-common";
 
 /** The table that the form starts from: the last one that we created, which our settings keep. */
 export type CreateTable = Settings["createTable"];
@@ -68,7 +65,7 @@ export function findVariantName(text: string): string | undefined {
 export interface CreateGameForm {
   readonly name: string;
   readonly variantName: string;
-  readonly maxPlayers: string;
+  readonly maxPlayers: NumPlayers;
   readonly password: string;
   readonly timed: boolean;
   readonly timeBaseMinutes: string;
@@ -95,7 +92,7 @@ export function formFromTable(
   const timeControl = options.timeControl ?? DEFAULT_TIME_CONTROL;
   return {
     variantName,
-    maxPlayers: maxPlayers.toString(),
+    maxPlayers,
     timed: options.timeControl !== undefined,
     timeBaseMinutes: (timeControl.baseSeconds / SECONDS_PER_MINUTE).toString(),
     timePerTurnSeconds: timeControl.perTurnSeconds.toString(),
@@ -185,19 +182,8 @@ function toSeconds(minutes: number): number {
 }
 
 /**
- * Reads the "Max Players" box. A number out of range becomes the nearest allowed one, and text that
- * is not a number becomes the default.
- */
-export function readMaxPlayers(text: string): NumPlayers {
-  const maxPlayers = parseIntSafe(text.trim());
-  return maxPlayers === undefined
-    ? defaultSettings.createTable.maxPlayers
-    : (clamp(maxPlayers, MIN_PLAYERS, MAX_PLAYERS) as NumPlayers);
-}
-
-/**
  * Reads the table that the form shows, with a clock only when it is timed. An invalid time keeps
- * the one in `remembered`, and an invalid player count or variant becomes the default.
+ * the one in `remembered`, and an unknown variant becomes the default.
  */
 export function readTable(
   form: CreateGameForm,
@@ -206,7 +192,7 @@ export function readTable(
   const minutes = parseFloatSafe(form.timeBaseMinutes.trim());
   const seconds = parseIntSafe(form.timePerTurnSeconds.trim());
   return {
-    maxPlayers: readMaxPlayers(form.maxPlayers),
+    maxPlayers: form.maxPlayers,
     options: {
       variantId: getVariant(
         findVariantName(form.variantName) ?? DEFAULT_VARIANT_NAME,

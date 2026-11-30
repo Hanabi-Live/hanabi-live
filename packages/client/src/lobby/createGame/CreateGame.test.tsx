@@ -130,6 +130,24 @@ describe("CreateGame", () => {
     expect(localStorage.getItem("createTablePassword")).toBe("secret");
   });
 
+  test("creates a table with the chosen number of players", () => {
+    showPage();
+    click("createTableMaxPlayers-6");
+    click("create-game-submit");
+
+    expect(send).toHaveBeenCalledWith(
+      "tableCreate",
+      {
+        settings: {
+          name: "Alice's table",
+          maxPlayers: 6,
+          options: defaultSettings.createTable.options,
+        },
+      },
+      expect.any(Function),
+    );
+  });
+
   test("the page waits for the server, and a refusal keeps it open", () => {
     showPage();
     click("create-game-submit");
