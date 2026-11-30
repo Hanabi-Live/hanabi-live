@@ -5,7 +5,7 @@ import { isOurSeat } from "../../../ourSeat.ts";
 import type { State } from "../../../types/State.ts";
 import { globals } from "../../UiGlobals.ts";
 import { DISABLED_OPACITY } from "../../constants.ts";
-import { isOurTurn } from "../../isOurTurn.ts";
+import { isOurTurnInOngoingGame } from "../../isOurTurn.ts";
 import * as turn from "../../turn.ts";
 
 export function shouldShowYourTurnIndicator(state: State): boolean {
@@ -130,9 +130,13 @@ export function onLastClueTypeChanged(
 
 /**
  * On our turn, the clue buttons start again from nothing. ("../../../ourTurn.ts" sends a premove.)
+ * A hypothetical keeps the clue that we choose in it while the game goes on.
  */
 export function onOngoingTurnChanged(): void {
-  if (isOurTurn()) {
+  if (
+    globals.state.replay.hypothetical === undefined
+    && isOurTurnInOngoingGame()
+  ) {
     turn.resetSelectedClue();
   }
 }
