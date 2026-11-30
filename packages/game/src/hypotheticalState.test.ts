@@ -478,6 +478,41 @@ describe("hypothetical state", () => {
     expect(neighbor?.possibleCards.length).toBeGreaterThan(0);
   });
 
+  test("showing drawn cards removes their morphs from the empathy", () => {
+    const order = startingState.deck.length as CardOrder;
+    let state = initializeHypotheticalState(startingState, false, [], metadata);
+    state = hypotheticalStateReducer(state, draw(0, order, 0, 1), metadata);
+    function hasYellow5() {
+      return state.ongoing.deck[5]?.possibleCardsForEmpathy.some(
+        ([suitIndex, rank]) => suitIndex === 1 && rank === 5,
+      );
+    }
+    expect(hasYellow5()).toBe(true);
+    state = hypotheticalStateReducer(
+      state,
+      {
+        type: "morph",
+        order,
+        identity: {
+          suitIndex: 1,
+          rank: 5,
+        },
+      },
+      metadata,
+    );
+    expect(hasYellow5()).toBe(false);
+    state = hypotheticalStateReducer(
+      state,
+      {
+        type: "showDrawnCards",
+        showDrawnCards: true,
+      },
+      metadata,
+    );
+    expect(state.morphedIdentities[order]).toBeUndefined();
+    expect(hasYellow5()).toBe(true);
+  });
+
   test("uses the real game reducer from the hypothetical perspective", () => {
     const initial = initializeHypotheticalState(
       startingState,

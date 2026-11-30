@@ -154,7 +154,9 @@ export function hypotheticalStateReducer(
   const shownIdentitiesChanged =
     action.type === "morph"
     || action.type === "unmorph"
-    || action.type === "back";
+    || action.type === "back"
+    // Showing or hiding the drawn cards removes or replaces their morphs.
+    || action.type === "showDrawnCards";
   if (
     !showsOtherIdentities
     && !(shownIdentitiesChanged && newState.deducedFromShownIdentities)
