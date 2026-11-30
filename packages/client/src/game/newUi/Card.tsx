@@ -455,10 +455,10 @@ export function getClueMarkerColor(marker: ClueMarkerView): string {
 }
 
 /**
- * The size of the animal on a clue token or disc, per the token's width. It is smaller than a
- * number, since an emoji fills its whole box, and it must fit inside the white ring.
+ * The size of the animal on a clue token, per the token's width. It is smaller than a number, since
+ * an emoji fills its whole box, and it must fit inside the white ring.
  */
-export const CLUE_EMOJI_FONT_PER_SIZE = 0.55;
+const CLUE_EMOJI_FONT_PER_SIZE = 0.55;
 
 /**
  * The text on a clue token: the clue's number, the animal of a hidden clue, and none for a color.

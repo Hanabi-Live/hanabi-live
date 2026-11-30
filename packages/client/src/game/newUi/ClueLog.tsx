@@ -4,7 +4,6 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { tooltipRef } from "../../tooltipRef.ts";
 import type { ClueMarkerView } from "./Card.tsx";
 import {
-  CLUE_EMOJI_FONT_PER_SIZE,
   COLOR_SYMBOL_PER_SIZE,
   ColorSymbolView,
   getClueMarkerColor,
@@ -25,6 +24,12 @@ const DISC_FONT_SIZE_PER_SIZE = 0.8;
 
 /** The size of a color's pip on a clue disc, as a fraction of the disc's size. */
 const DISC_PIP_PER_SIZE = 0.8;
+
+/**
+ * The size of an animal, per the size of a disc. An animal has no disc, since a yellow duck or a
+ * white cow is hard to see on a white disc. Without the ring, it can be larger than the disc's box.
+ */
+const ANIMAL_FONT_SIZE_PER_SIZE = 1.15;
 
 /**
  * How close to the bottom of the log, in CSS pixels, the viewer must scroll for the log to stay on
@@ -510,9 +515,9 @@ function Name({ name }: { readonly name: string }): React.JSX.Element {
 
 /**
  * The clue as a small disc, like the tokens on the cards: the clue's color, or a white disc with
- * the token's label. In colorblind mode, a color is a white disc with the color's symbol in that
- * color, which is easier to read than a white symbol on the color. Its label also says whether the
- * clue touched the card under the mouse.
+ * the token's number. An animal shows alone, with no disc. In colorblind mode, a color is a white
+ * disc with the color's symbol in that color, which is easier to read than a white symbol on the
+ * color. Its label also says whether the clue touched the card under the mouse.
  */
 export function ClueDisc({
   marker,
@@ -527,6 +532,22 @@ export function ClueDisc({
   readonly size?: number;
 }): React.JSX.Element {
   const label = `${clueName}${MATCH_LABEL_SUFFIX[match]}`;
+  if (marker.type === "sound") {
+    return (
+      <span
+        aria-label={label}
+        className="tw:flex tw:shrink-0 tw:items-center tw:justify-center tw:leading-none"
+        role="img"
+        style={{
+          width: size,
+          height: size,
+          fontSize: size * ANIMAL_FONT_SIZE_PER_SIZE,
+        }}
+      >
+        {marker.emoji}
+      </span>
+    );
+  }
   const colorSymbol = marker.type === "color" ? marker.symbol : undefined;
   return (
     <span
@@ -559,14 +580,6 @@ export function ClueDisc({
           }
           symbol={colorSymbol}
         />
-      )}
-      {marker.type === "sound" && (
-        <span
-          className="tw:block tw:leading-none"
-          style={{ fontSize: size * CLUE_EMOJI_FONT_PER_SIZE }}
-        >
-          {marker.emoji}
-        </span>
       )}
     </span>
   );
