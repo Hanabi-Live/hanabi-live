@@ -1,4 +1,11 @@
-import type { CardIdentity } from "@hanabi-live/game";
+import type { CardIdentity, CardNote, CardOrder } from "@hanabi-live/game";
+import {
+  CardStatus,
+  draw,
+  gameReducer,
+  getDefaultMetadata,
+  getInitialGameState,
+} from "@hanabi-live/game";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const setBareImage = vi.fn();
@@ -19,7 +26,10 @@ vi.mock("../../UiGlobals.ts", () => ({
     },
   },
 }));
-const { onMorphedIdentitiesChanged } = await import("./cardsView.ts");
+const { onMorphedIdentitiesChanged, getShownCardStatus } =
+  await import("./cardsView.ts");
+const { initialState } =
+  await import("../../../reducers/initialStates/initialState.ts");
 
 describe("onMorphedIdentitiesChanged", () => {
   beforeEach(() => {
@@ -45,5 +55,43 @@ describe("onMorphedIdentitiesChanged", () => {
     );
 
     expect(setBareImage).toHaveBeenCalledOnce();
+  });
+});
+
+describe("getShownCardStatus", () => {
+  test("is the status of the identity that our note gives a card", () => {
+    // We do not know our first card, and our note says that it is the red 5, which is critical.
+    const metadata = getDefaultMetadata(2);
+    let game = getInitialGameState(metadata);
+    for (let order = 0; order < 10; order++) {
+      game = gameReducer(
+        game,
+        draw(order < 5 ? 0 : 1, order),
+        "hypothetical",
+        metadata,
+      );
+    }
+    const initial = initialState(metadata);
+    const order = 0 as CardOrder;
+    const ourNotes = [...initial.notes.ourNotes];
+    ourNotes[order] = {
+      ...ourNotes[order]!,
+      possibilities: [[0, 5]],
+    } satisfies CardNote;
+
+    const status = getShownCardStatus(
+      {
+        ...initial,
+        visibleState: game,
+        notes: {
+          ...initial.notes,
+          ourNotes,
+        },
+      },
+      order,
+    );
+
+    expect(game.cardStatus[0][5]).toBe(CardStatus.Critical);
+    expect(status).toBe(CardStatus.Critical);
   });
 });

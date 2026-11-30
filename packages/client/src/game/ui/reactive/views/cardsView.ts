@@ -1,5 +1,10 @@
-import type { CardIdentity, CardOrder, CardState } from "@hanabi-live/game";
-import { getTotalCardsInDeck } from "@hanabi-live/game";
+import type {
+  CardIdentity,
+  CardOrder,
+  CardState,
+  CardStatus,
+} from "@hanabi-live/game";
+import { getCardIdentityToShow, getTotalCardsInDeck } from "@hanabi-live/game";
 import { eRange } from "complete-common";
 import { gameStateSource } from "../../../gameStateSource.ts";
 import type { State } from "../../../types/State.ts";
@@ -155,25 +160,8 @@ function subscribeToCardChanges(order: CardOrder) {
   subFullState(
     (s) => {
       const card = s.visibleState!.deck[order]!;
-      const morphedIdentity = s.replay.hypothetical?.morphedIdentities[order];
-      const identity =
-        morphedIdentity
-        ?? (card.suitIndex === undefined || card.rank === undefined
-          ? s.cardIdentities[order]
-          : {
-              suitIndex: card.suitIndex,
-              rank: card.rank,
-            });
-
-      const status =
-        identity === undefined
-        || identity.suitIndex === undefined
-        || identity.rank === undefined
-          ? undefined
-          : s.visibleState!.cardStatus[identity.suitIndex][identity.rank];
-
       return {
-        status,
+        status: getShownCardStatus(s, order),
         clued: card.numPositiveClues >= 1,
         location: card.location,
         doubleDiscard: card.inDoubleDiscard,
@@ -291,4 +279,44 @@ function updateCardStatus(order: CardOrder) {
 
   card.setStatus();
   globals.layers.card.batchDraw();
+}
+
+/**
+ * The status of the identity that a card shows, such as whether it is critical, which decides its
+ * fade and its critical indicator. Absent when the card does not show a full identity.
+ */
+export function getShownCardStatus(
+  s: State,
+  order: CardOrder,
+): CardStatus | undefined {
+  const card = s.visibleState!.deck[order]!;
+  const morphedIdentity = s.replay.hypothetical?.morphedIdentities[order];
+  const cardIdentity =
+    card.suitIndex === undefined || card.rank === undefined
+      ? s.cardIdentities[order]
+      : {
+          suitIndex: card.suitIndex,
+          rank: card.rank,
+        };
+  const note = s.notes.ourNotes[order];
+  // Our note can give an identity to a card that we do not know, and the card shows it.
+  const identity =
+    morphedIdentity
+    ?? (cardIdentity === undefined || note === undefined
+      ? cardIdentity
+      : getCardIdentityToShow({
+          cardIdentity,
+          state: card,
+          note,
+          empathy: false,
+          morphedIdentity: undefined,
+          isStackBase: false,
+          finished: s.finished,
+        }));
+
+  return identity === undefined
+    || identity.suitIndex === undefined
+    || identity.rank === undefined
+    ? undefined
+    : s.visibleState!.cardStatus[identity.suitIndex][identity.rank];
 }
