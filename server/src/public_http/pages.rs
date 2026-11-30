@@ -458,11 +458,15 @@ async fn seed_stats(
         .map(|row| i64::from(row.score.get()) * row.num_games.get())
         .sum();
     let average = float(total) / float(games);
-    let max_scores: i64 = frequencies
-        .iter()
-        .filter(|row| i64::from(row.score.get()) == i64::from(variant.max_score))
-        .map(|row| row.num_games.get())
-        .sum();
+    // A game with an option that makes it easier does not count as a max score.
+    let max_scores = sqlx::query_scalar!(
+        "SELECT count(*) AS \"count!\" FROM games WHERE seed=$1 AND score=$2
+         AND NOT (deck_plays OR empty_clues OR one_extra_card OR one_less_card OR all_or_nothing)",
+        seed,
+        i16::try_from(variant.max_score)?,
+    )
+    .fetch_one(&state.pool)
+    .await?;
     let mut statistics = SeedStatistics {
         variant_id: VariantId::try_from(game.variant_id)?,
         num_players: NumPlayers::try_from(game.num_players)?,

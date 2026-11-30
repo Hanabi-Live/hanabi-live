@@ -520,6 +520,20 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert_eq!(seed["averageScore"], 20.0);
     assert_eq!(seed["maxScore"], 25);
     assert!(seed.get("difficulty").is_none());
+    // A max score with an option that makes the game easier is not a max score.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test SQL that sets up database state directly"
+    )]
+    for (update, max_scores) in [
+        ("UPDATE games SET one_extra_card=true WHERE id=1", 0),
+        ("UPDATE games SET one_extra_card=false WHERE id=1", 1),
+    ] {
+        sqlx::raw_sql(update).execute(&db.pool).await.unwrap();
+        let (_, body) = request(app.clone(), "/api/v1/seed/same/stats").await;
+        let seed = serde_json::from_str::<Value>(&body).unwrap();
+        assert_eq!(seed["numMaxScores"], max_scores, "{seed}");
+    }
     // A seed named "stats" is a game list, not the statistics route.
     let (status, body) = request(app.clone(), "/api/v1/seed/stats").await;
     assert_eq!(status, StatusCode::OK, "{body}");

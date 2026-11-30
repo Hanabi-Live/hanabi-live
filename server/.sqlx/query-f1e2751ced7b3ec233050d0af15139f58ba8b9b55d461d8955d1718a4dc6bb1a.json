@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"count!\" FROM games WHERE seed=$1 AND score=$2\n         AND NOT (deck_plays OR empty_clues OR one_extra_card OR one_less_card OR all_or_nothing)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "f1e2751ced7b3ec233050d0af15139f58ba8b9b55d461d8955d1718a4dc6bb1a"
+}
