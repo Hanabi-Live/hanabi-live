@@ -93,10 +93,14 @@ export function isSpectatingHypothetical(): boolean {
  * the New UI, the steps through the turns move along it: for our own hypothetical, for the leader
  * of the shared one, and for a spectator who watches the shared one. On the classic screen, the
  * player who controls a hypothetical cannot step, and a spectator's step leaves the hypothetical.
- * Absent when we do not show a hypothetical in the New UI.
+ * Absent when we do not show a hypothetical in the New UI, and when we left the replay (such as
+ * with Escape), where no timeline moves.
  */
 function getHypotheticalPosition(): number | undefined {
-  if (!store.getState().newUi.shown) {
+  if (
+    !store.getState().newUi.shown
+    || globals.state.replay.segment === undefined
+  ) {
     return undefined;
   }
 
