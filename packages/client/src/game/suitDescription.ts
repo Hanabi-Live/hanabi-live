@@ -51,7 +51,12 @@ function getSuitRuleLines(
   }
 
   if (suit.noClueColors) {
-    lines.push("Not touched by any color clue.");
+    // In a Synesthesia variant, a rank also has a color, which touches the card.
+    lines.push(
+      variant.synesthesia && !suit.noClueRanks
+        ? "Touched only by the color clue of its number."
+        : "Not touched by any color clue.",
+    );
   }
 
   if (suit.allClueRanks) {

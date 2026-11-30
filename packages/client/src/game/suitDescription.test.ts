@@ -49,4 +49,16 @@ describe("getSuitDescriptionHtml", () => {
 
     expect(getSuitDescriptionHtml(variant, pink)).not.toContain("Deceptive");
   });
+
+  // In "Synesthesia" variants, the color of its rank touches a white card (see the comment
+  // in `isCardTouchedByClueColor`). The tooltip says "Not touched by any color clue.".
+  test("does not say that no color clue touches the white suit in a Synesthesia variant", () => {
+    const variant = getVariant("Synesthesia & White (5 Suits)");
+    const white = suitIndexOf(variant, "White");
+    expect(touchingColors(variant, white, 1)).toHaveLength(1);
+
+    expect(getSuitDescriptionHtml(variant, white)).not.toContain(
+      "Not touched by any color clue.",
+    );
+  });
 });
