@@ -37,6 +37,7 @@ import {
   CARD_W,
 } from "../ui/constants.ts";
 import { RANK_PATHS } from "../ui/drawStylizedRank.ts";
+import { AnimalEmoji } from "./AnimalEmoji.tsx";
 import { fadeOutCopy, getOpacityTransition, useFade } from "./motion.ts";
 import { Pip } from "./Pip.tsx";
 import { getScreenScale } from "./screenScale.ts";
@@ -648,12 +649,16 @@ export function ClueToken({
       </svg>
       <span
         className="tw:absolute tw:inset-0 tw:flex tw:items-center tw:justify-center tw:font-extrabold tw:leading-none tw:text-card-ink"
-        style={{
-          fontSize:
-            size * (marker.type === "sound" ? CLUE_EMOJI_FONT_PER_SIZE : 0.66),
-        }}
+        style={{ fontSize: size * 0.66 }}
       >
-        {label}
+        {marker.type === "sound" ? (
+          <AnimalEmoji
+            emoji={marker.emoji}
+            fontSize={size * CLUE_EMOJI_FONT_PER_SIZE}
+          />
+        ) : (
+          label
+        )}
         {marker.type === "color" && marker.symbol !== undefined && (
           <ColorSymbolView
             size={(size * PIN_DISC_RADIUS) / PIN_RADIUS}

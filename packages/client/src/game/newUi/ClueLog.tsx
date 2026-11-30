@@ -2,6 +2,7 @@ import type { CardOrder } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { tooltipRef } from "../../tooltipRef.ts";
+import { AnimalEmoji } from "./AnimalEmoji.tsx";
 import type { ClueMarkerView } from "./Card.tsx";
 import {
   COLOR_SYMBOL_PER_SIZE,
@@ -536,15 +537,17 @@ export function ClueDisc({
     return (
       <span
         aria-label={label}
-        className="tw:flex tw:shrink-0 tw:items-center tw:justify-center tw:leading-none"
+        className="tw:flex tw:shrink-0 tw:items-center tw:justify-center"
         role="img"
         style={{
           width: size,
           height: size,
-          fontSize: size * ANIMAL_FONT_SIZE_PER_SIZE,
         }}
       >
-        {marker.emoji}
+        <AnimalEmoji
+          emoji={marker.emoji}
+          fontSize={size * ANIMAL_FONT_SIZE_PER_SIZE}
+        />
       </span>
     );
   }
