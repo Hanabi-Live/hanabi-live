@@ -7,6 +7,7 @@ import type {
   CardOrder,
   HypotheticalActionIntent,
   HypotheticalCardView,
+  HypotheticalState,
 } from "@hanabi-live/game";
 import {
   getCardIdentityToShow,
@@ -263,10 +264,46 @@ function getCardView(
   };
 }
 
+/**
+ * The morphs that we sent for the shared hypothetical and that the server has not sent back. The
+ * shared hypothetical changes only when the server sends a change back. But a card of unknown
+ * identity is moved right after the player chooses what it is, so the move must see that morph. The
+ * morphs count only while the hypothetical is the same as when we sent them.
+ */
+let sentMorphs:
+  | {
+      readonly hypothetical: HypotheticalState;
+      readonly identities: Map<CardOrder, CardIdentity>;
+    }
+  | undefined;
+
+/** The state with the morphs that are on their way to the server (see `sentMorphs`). */
+function withSentMorphs(state: State): State {
+  const { hypothetical } = state.replay;
+  if (hypothetical === undefined || sentMorphs?.hypothetical !== hypothetical) {
+    return state;
+  }
+
+  const morphedIdentities = [...hypothetical.morphedIdentities];
+  for (const [order, identity] of sentMorphs.identities) {
+    morphedIdentities[order] = identity;
+  }
+  return {
+    ...state,
+    replay: {
+      ...state.replay,
+      hypothetical: {
+        ...hypothetical,
+        morphedIdentities,
+      },
+    },
+  };
+}
+
 function planAndSendHypotheticalAction(
   intent: HypotheticalActionIntent,
 ): boolean {
-  const state = getState();
+  const state = withSentMorphs(getState());
   const { hypothetical } = state.replay;
   assertDefined(hypothetical, "There is no hypothetical.");
   const gameState = hypothetical.ongoing;
@@ -438,8 +475,24 @@ export function morphCard(
   order: CardOrder,
   identity: CardIdentity | "original",
 ): void {
-  if (!movesInHypothetical(getState())) {
+  const state = getState();
+  if (!movesInHypothetical(state)) {
     return;
+  }
+
+  const { ownHypothetical, hypothetical } = state.replay;
+  if (
+    identity !== "original"
+    && hypothetical !== undefined
+    && ownHypothetical === undefined
+  ) {
+    if (sentMorphs?.hypothetical !== hypothetical) {
+      sentMorphs = {
+        hypothetical,
+        identities: new Map(),
+      };
+    }
+    sentMorphs.identities.set(order, identity);
   }
 
   sendHypotheticalActionsToServer([

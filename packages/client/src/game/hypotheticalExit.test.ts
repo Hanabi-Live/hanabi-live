@@ -1,5 +1,10 @@
 import type { CardOrder } from "@hanabi-live/game";
-import { getDefaultMetadata } from "@hanabi-live/game";
+import {
+  draw,
+  gameReducer,
+  getDefaultMetadata,
+  getInitialGameState,
+} from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
 import type { State } from "./types/State.ts";
 import type { Action } from "./types/actions.ts";
@@ -20,6 +25,8 @@ const {
   shareOwnHypothetical,
   endHypothetical,
   finishHypothetical,
+  sendHypotheticalAction,
+  morphCard,
 } = await import("./hypothetical.ts");
 const { store: appStore } = await import("../store.ts");
 const { gameStarted, gameUpdated } = await import("./gameSlice.ts");
@@ -265,5 +272,59 @@ describe("a new leader's own hypothetical", () => {
 
     expect(send).not.toHaveBeenCalled();
     expect(store.getState().replay.ownHypothetical).not.toBeUndefined();
+  });
+});
+
+describe("the leader of a shared hypothetical", () => {
+  test("can move a card right after they choose what it is", () => {
+    // A game with its hands dealt, in which we do not know the cards.
+    const metadata = getDefaultMetadata(2);
+    let dealt = getInitialGameState(metadata);
+    for (let order = 0; order < 10; order++) {
+      dealt = gameReducer(
+        dealt,
+        draw(order < 5 ? 0 : 1, order),
+        "hypothetical",
+        metadata,
+      );
+    }
+    const store = startReplay({
+      amLeader: true,
+      useSharedSegments: true,
+    });
+    appStore.dispatch(
+      gameStarted({
+        ...store.getState(),
+        ongoingGame: dealt,
+        visibleState: dealt,
+        replay: {
+          ...store.getState().replay,
+          states: [dealt],
+        },
+      }),
+    );
+    store.dispatch({
+      type: "hypotheticalStart",
+      shared: true,
+      showDrawnCards: false,
+      actions: [],
+    });
+    send.mockClear();
+
+    // The morph changes the hypothetical only when the server sends it back.
+    const order = 0 as CardOrder;
+    morphCard(order, {
+      suitIndex: 0,
+      rank: 1,
+    });
+    expect(store.getState().replay.hypothetical?.morphedIdentities).toEqual([]);
+
+    expect(
+      sendHypotheticalAction({
+        type: "play",
+        order,
+      }),
+    ).toBe(true);
+    expect(send).toHaveBeenCalledTimes(2);
   });
 });
