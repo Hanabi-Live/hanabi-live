@@ -24,8 +24,8 @@ class Globals {
   tableId: TableId | undefined = undefined;
 
   /**
-   * The table that we returned to the lobby from, until we join a table again. A message about it
-   * can arrive after we left.
+   * The table that we returned to the lobby from, until the server answers that we left it. A
+   * message about it that the server sent before can arrive after we left.
    */
   leftTableId: TableId | undefined = undefined;
 
@@ -68,10 +68,15 @@ class Globals {
    */
   unattendTable(): void {
     const tableId = this.joinedTableId;
-    this.connection.send("tableUnattend", { tableId });
-    // A message about the table can still be on its way, and must not put us back at it.
+    // A message about the table can still be on its way, and must not put us back at it. The server
+    // sends its answer after every such message.
     this.leftTableId = tableId;
     this.tableId = undefined;
+    this.connection.send("tableUnattend", { tableId }, () => {
+      if (this.leftTableId === tableId) {
+        this.leftTableId = undefined;
+      }
+    });
   }
 }
 

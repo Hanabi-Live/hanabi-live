@@ -192,3 +192,31 @@ describe('the "tableJoined" command', () => {
     expect(store.getState().session.lobbyPanel).toBe("gameChat");
   });
 });
+
+describe('a "tableJoined" that the server sent before it read our "tableUnattend"', () => {
+  test("does not take us back to the table that we just left for the lobby", () => {
+    // We were at the table, and pressed "Return to Lobby": `globals.unattendTable` sent
+    // "tableUnattend", forgot the table, and recorded it as the table that we left.
+    store.dispatch(screenChanged(Screen.Lobby));
+    Object.assign(globals, {
+      tableId: undefined,
+      leftTableId: TABLE_ID,
+    });
+
+    // Before the server read our request, the players of the replay started a new pre-game (or the
+    // owner of the pre-game started the game). The server sent this to everyone at the table, which
+    // still included us. After it, the server reads "tableUnattend" and takes us out.
+    lobbyCommands.get("pregame")?.({
+      tableId: TABLE_ID,
+      players: [],
+    } as unknown as ServerEventData["pregame"]);
+    lobbyCommands.get("tableJoined")?.({
+      tableId: TABLE_ID,
+      stage: "pregame",
+    });
+
+    // We stay in the lobby, where we asked to go. The server no longer sends us this table.
+    expect(store.getState().session.screen).toBe(Screen.Lobby);
+    expect(globals.tableId).toBeUndefined();
+  });
+});

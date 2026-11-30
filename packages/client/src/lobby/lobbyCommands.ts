@@ -108,6 +108,12 @@ lobbyCommands.set("pregame", (data) => {
 });
 
 lobbyCommands.set("tableJoined", (data) => {
+  // The server sent this to everyone at the table before it read that we left, such as when the
+  // game started. It must not take us back to the table.
+  if (data.tableId === globals.leftTableId) {
+    return;
+  }
+
   // After a reconnect, the server takes us back to the pre-game that we still show.
   const stillShown =
     store.getState().session.screen === Screen.PreGame
@@ -115,7 +121,6 @@ lobbyCommands.set("tableJoined", (data) => {
 
   // Record the table ID for later.
   globals.tableId = data.tableId;
-  globals.leftTableId = undefined;
   globals.spectatingInsteadTableId = undefined;
 
   // Transition between screens.
