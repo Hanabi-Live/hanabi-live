@@ -97,9 +97,9 @@ function protectNote(variant: Variant, text: string): string {
  * [r4]".
  */
 function stripProse(text: string): string {
-  // Consume an unterminated suffix instead of retrying at each opening bracket.
-  const brackets = text.match(/\[[^\]]*\]?/gu) ?? [];
-  return brackets.filter((bracket) => bracket.endsWith("]")).join(" ");
+  // A bracket that is not closed is prose. It must not take the text up to the end of the next
+  // bracket with it.
+  return (text.match(/\[[^[\]]*\]/gu) ?? []).join(" ");
 }
 
 /** Whether a note changes the border of a card: chop moved, finessed, or permission to discard. */

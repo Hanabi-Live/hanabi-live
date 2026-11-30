@@ -5,6 +5,7 @@ import {
   getRightClickNoteAction,
   prependTurnToNote,
 } from "./noteShortcuts.ts";
+import { parseNote } from "./reducers/notesReducer.ts";
 
 const variant = getDefaultVariant();
 const NO_KEYS = {
@@ -81,6 +82,20 @@ describe("appendToNote", () => {
   test("replaces a word that changes the border", () => {
     expect(appendToNote(variant, "[cm]", "f")).toBe("[cm] | [f]");
   });
+
+  // A note with an opening bracket that is never closed, such as a typo, makes every note shortcut
+  // (Shift, Alt, Shift + Alt, and Ctrl + Shift + Alt with a right-click) do nothing. `stripProse`
+  // takes the text from the stray bracket to the closing bracket of the new word as one bracket
+  // ("[r1 [f]"), so the new word is lost, and the note does not change.
+  test.each(["[r1", "r1 [f", "maybe [b", "["])(
+    'adds the word to the note "%s", which has a bracket that is not closed',
+    (existingNote) => {
+      const note = appendToNote(variant, existingNote, "f");
+
+      expect(note).toBeDefined();
+      expect(parseNote(variant, note!).finessed).toBe(true);
+    },
+  );
 });
 
 describe("prependTurnToNote", () => {
