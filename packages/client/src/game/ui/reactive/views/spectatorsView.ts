@@ -23,7 +23,11 @@ export function onSpectatorsChanged(data: {
       data.spectators.length.toString(),
     );
 
-    const content = getSpectatorsTooltip(data.spectators, data.finished);
+    const content = getSpectatorsTooltip(
+      data.spectators,
+      data.finished,
+      data.finished ? "Shared Replay Viewers" : "Spectators",
+    );
     tooltips.setContent("spectators", content);
   } else {
     tooltips.close("spectators");

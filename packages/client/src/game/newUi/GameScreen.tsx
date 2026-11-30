@@ -1773,7 +1773,11 @@ export function GameScreen(): React.JSX.Element {
             spectators={
               zen ? [] : spectators.map((spectator) => spectator.username)
             }
-            spectatorsTooltip={getSpectatorsTooltip(spectators, state.finished)}
+            spectatorsTooltip={getSpectatorsTooltip(
+              spectators,
+              state.finished,
+              "Watching",
+            )}
             unread={zen ? 0 : chatUnread}
             zen={zen}
             zenAvailable={!state.finished}

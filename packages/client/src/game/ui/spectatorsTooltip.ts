@@ -8,11 +8,13 @@ import { globals } from "./UiGlobals.ts";
 /**
  * The tooltip that lists the people watching a game, one per line. Our own name and our friends'
  * names have their colors. In an ongoing game, a spectator who shadows a player has the player's
- * name beside theirs. (Perspective shifts in replays are inconsequential.)
+ * name beside theirs. (Perspective shifts in replays are inconsequential.) The title leads the
+ * list, so that it uses the same word as the element that shows the tooltip.
  */
 export function getSpectatorsTooltip(
   spectators: readonly Spectator[],
   finished: boolean,
+  title: string,
 ): string {
   let nameEntries = "";
   for (const spectator of spectators) {
@@ -41,6 +43,5 @@ export function getSpectatorsTooltip(
     nameEntries += nameEntry;
   }
 
-  const title = finished ? "Shared Replay Viewers" : "Spectators";
   return `<strong>${title}:</strong><ol class="game-tooltips-ol">${nameEntries}</ol>`;
 }
