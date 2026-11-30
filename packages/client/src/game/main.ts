@@ -57,13 +57,18 @@ function preventContextMenu(event: MouseEvent) {
 }
 
 export function show(justStarted: boolean): void {
-  const { hash, pathname } = globalThis.location;
-  historyHash =
-    pathname === PATH.LOBBY && hash.startsWith(HISTORY_HASH) ? hash : "";
+  // After a reconnect, the game opens again while its screen still shows. Then the screen to return
+  // to stays the same.
+  const { screen } = store.getState().session;
+  if (screen !== Screen.Game) {
+    const { hash, pathname } = globalThis.location;
+    historyHash =
+      pathname === PATH.LOBBY && hash.startsWith(HISTORY_HASH) ? hash : "";
+    screenBeforeGame = screen;
+  }
 
   tooltips.clearPlayerTimeTooltips();
   lobbyPage.hide();
-  screenBeforeGame = store.getState().session.screen;
   store.dispatch(screenChanged(Screen.Game));
   document.body.dataset["screen"] = "game";
   // When the page loads, the login screen's wait stays up while the game draws itself out of sight.

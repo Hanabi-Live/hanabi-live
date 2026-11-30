@@ -1,0 +1,103 @@
+// @vitest-environment jsdom
+
+// After a reconnect in a replay that was opened from a history screen, leaving the replay goes to
+// the lobby, not back to the history screen. The server keeps a replay for a short time after its
+// viewer disconnects, so the reconnect gets "tableJoined" with the stage "replay". Then
+// "websocketInit.ts" calls `closeGame()` and the "tableJoined" handler, which calls `show()` while
+// the game screen is still shown. `show()` then records the game screen itself as the screen to
+// return to, and loses the history screen.
+
+import { beforeEach, expect, test, vi } from "vitest";
+import { HISTORY_HASH, PATH } from "../constants.ts";
+import { Screen } from "../lobby/types/Screen.ts";
+import { screenChanged } from "../sessionSlice.ts";
+import { store } from "../store.ts";
+
+vi.mock("../chat.ts", () => ({ setChatInputText: vi.fn() }));
+vi.mock("../elementVisibility.ts", () => ({
+  fadeIn: vi.fn(),
+  hideElement: vi.fn(),
+  holdElement: vi.fn(),
+  releaseElement: vi.fn(),
+  revealElement: vi.fn(),
+}));
+vi.mock("../Globals.ts", () => ({
+  globals: {
+    connection: {},
+    joinedTableId: 1,
+    ui: undefined,
+  },
+}));
+vi.mock("../lobby/chat/LobbyChat.tsx", () => ({
+  scrollLobbyChatToBottom: vi.fn(),
+}));
+vi.mock("../modals.ts", () => ({ closeIdleWarning: vi.fn() }));
+vi.mock("../startupScreen.ts", () => ({
+  isWaiting: () => false,
+  leave: vi.fn(),
+}));
+vi.mock("../tooltips.ts", () => ({
+  clearPlayerTimeTooltips: vi.fn(),
+  closeAllTooltips: vi.fn(),
+}));
+vi.mock(import("../utils.ts"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  getHtmlElement: () => document.createElement("div"),
+}));
+vi.mock("./clock.ts", () => ({ reset: vi.fn() }));
+vi.mock("./GameChatBox.tsx", () => ({ GAME_CHAT_INPUT_ID: "game-chat-input" }));
+vi.mock("./gameCommands.ts", () => ({ loadGameInit: vi.fn() }));
+vi.mock("./gameObservers.ts", () => ({ releaseGameObservers: vi.fn() }));
+vi.mock("./newUi/newUi.ts", () => ({
+  mount: vi.fn(),
+  unmount: vi.fn(),
+  switchToClassic: vi.fn(),
+}));
+vi.mock("./soundEffects.ts", () => ({ setPlayStartSound: vi.fn() }));
+vi.mock("./ui/fireworks.ts", () => ({ abortEffectTimelines: vi.fn() }));
+vi.mock("./ui/HanabiUi.ts", () => ({
+  HanabiUi: class {
+    destroy = vi.fn();
+  },
+}));
+vi.mock("./ui/keyboard.ts", () => ({ destroy: vi.fn() }));
+vi.mock("./ui/reactive/StateObserver.ts", () => ({ StateObserver: vi.fn() }));
+vi.mock("./ui/UiGlobals.ts", () => ({
+  resetGlobals: vi.fn(),
+  globals: {},
+}));
+vi.mock("./ui/uiInit.ts", () => ({ uiInit: vi.fn() }));
+const gameMain = await import("./main.ts");
+
+beforeEach(() => {
+  globalThis.history.replaceState(null, "", `${PATH.LOBBY}${HISTORY_HASH}`);
+  store.dispatch(screenChanged(Screen.History));
+});
+
+test("leaving a replay that was opened from the history goes back to the history", () => {
+  gameMain.show(false);
+  globalThis.history.replaceState(null, "", `${PATH.REPLAY}/123`);
+  expect(store.getState().session.screen).toBe(Screen.Game);
+
+  // "backToLobby" sets the address before it hides the game.
+  globalThis.history.replaceState(null, "", PATH.LOBBY);
+  gameMain.hide();
+
+  expect(store.getState().session.screen).toBe(Screen.History);
+});
+
+test("leaving that replay after a reconnect also goes back to the history", () => {
+  gameMain.show(false);
+  globalThis.history.replaceState(null, "", `${PATH.REPLAY}/123`);
+
+  // The connection drops and comes back. The server answers our "tableSpectate" with "tableJoined"
+  // for the replay, and "websocketInit.ts" closes the game and opens it again.
+  gameMain.closeGame();
+  gameMain.show(false);
+  expect(store.getState().session.screen).toBe(Screen.Game);
+
+  globalThis.history.replaceState(null, "", PATH.LOBBY);
+  gameMain.hide();
+
+  expect(store.getState().session.screen).toBe(Screen.History);
+});
