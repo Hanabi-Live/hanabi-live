@@ -9,7 +9,6 @@ import type {
   Variant,
 } from "@hanabi-live/game";
 import {
-  getColorForPrismCard,
   isCardTouchedByClueColor,
   isCardTouchedByClueRank,
   isValidClueRank,
@@ -41,21 +40,11 @@ export function getColorForSpeedrunClue(
     return chosenColor;
   }
 
-  // Otherwise, assume that they want to use the first possible color of the card.
-  const firstClueColor = suit.clueColors[0];
-  if (firstClueColor !== undefined) {
-    return firstClueColor;
-  }
-
-  // Handle the cases where the "suit.clueColors" array is empty.
-  if (suit.allClueColors) {
-    return variant.clueColors[0];
-  }
-  if (suit.prism) {
-    return getColorForPrismCard(variant, rank);
-  }
-
-  return undefined;
+  // Otherwise, assume that they want to use the first color of the suit that touches the card. A
+  // special rank can change which colors touch it, and a suit can have no color of its own.
+  return [...suit.clueColors, ...variant.clueColors].find((color) =>
+    isCardTouchedByClueColor(variant, color, suit, rank),
+  );
 }
 
 /**

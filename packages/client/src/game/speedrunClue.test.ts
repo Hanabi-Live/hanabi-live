@@ -45,6 +45,25 @@ describe("getColorForSpeedrunClue", () => {
     ).toBe(firstColor);
   });
 
+  test("gives no color clue for a card that its own color does not touch", () => {
+    const variant = getVariant("White-Ones (6 Suits)");
+    expect(getColorForSpeedrunClue(variant, 0, 1, undefined)).toBeUndefined();
+    expect(getColorForSpeedrunClue(variant, 0, 2, undefined)).toBe(
+      variant.clueColors[0],
+    );
+  });
+
+  test("uses a color that touches a card of a suit with no color", () => {
+    const variant = getVariant("Synesthesia & White (6 Suits)");
+    const whiteSuitIndex = suitIndexOf(
+      variant,
+      (i) => variant.suits[i]!.name === "White",
+    );
+    expect(getColorForSpeedrunClue(variant, whiteSuitIndex, 2, undefined)).toBe(
+      variant.clueColors[1],
+    );
+  });
+
   test("uses the color that touches a prism card of its rank", () => {
     const prismSuitIndex = suitIndexOf(PRISM, (i) => PRISM.suits[i]!.prism);
     expect(getColorForSpeedrunClue(PRISM, prismSuitIndex, 2, undefined)).toBe(
