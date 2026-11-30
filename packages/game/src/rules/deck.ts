@@ -9,7 +9,7 @@ import type { Suit } from "../interfaces/Suit.ts";
 import type { Variant } from "../interfaces/Variant.ts";
 import type { Rank } from "../types/Rank.ts";
 import type { SuitIndex } from "../types/SuitIndex.ts";
-import { isCardDiscarded } from "./cardState.ts";
+import { isCardDiscarded, isCardPlayed } from "./cardState.ts";
 import { getCardsPerHand } from "./hand.ts";
 
 export function getTotalCardsInDeck(variant: Variant): number {
@@ -141,9 +141,19 @@ export function getDiscardHelpers(
   const isLastCopy = (suitIndex: SuitIndex, rank: Rank) =>
     total(suitIndex, rank) === discarded(suitIndex, rank) + 1;
 
+  // In a hypothetical, a card can be shown as another card, so a card can have more copies than the
+  // variant gives it. Then one copy can be played while as many as the variant has are discarded.
   // eslint-disable-next-line func-style
   const isAllDiscarded = (suitIndex: SuitIndex, rank: Rank) =>
-    total(suitIndex, rank) === discarded(suitIndex, rank);
+    discarded(suitIndex, rank) >= total(suitIndex, rank)
+    && deck.every(
+      (cardState) =>
+        !(
+          cardState.suitIndex === suitIndex
+          && cardState.rank === rank
+          && isCardPlayed(cardState)
+        ),
+    );
 
   return {
     isLastCopy,
