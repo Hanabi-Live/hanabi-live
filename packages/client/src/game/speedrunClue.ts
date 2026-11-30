@@ -75,6 +75,7 @@ export function getRankForSpeedrunClue(
 
   // Otherwise, assume that they want to use the real rank of the card. In some variants, that rank
   // is not a clue (such as a 3 in "Odds and Evens"), so use the first rank that touches the card.
+  // No rank touches some cards, such as a brown card.
   const ownRank =
     isValidClueRank(rank) && variant.clueRanks.includes(rank)
       ? rank
@@ -82,7 +83,7 @@ export function getRankForSpeedrunClue(
   return ownRank !== undefined
     && isCardTouchedByClueRank(variant, ownRank, suitIndex, suit, rank)
     ? ownRank
-    : (variant.clueRanks.find((clueRank) =>
+    : variant.clueRanks.find((clueRank) =>
         isCardTouchedByClueRank(variant, clueRank, suitIndex, suit, rank),
-      ) ?? ownRank);
+      );
 }

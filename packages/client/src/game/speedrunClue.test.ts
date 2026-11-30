@@ -92,4 +92,15 @@ describe("getRankForSpeedrunClue", () => {
     expect(getRankForSpeedrunClue(oddsAndEvens, 0, 3, undefined)).toBe(1);
     expect(getRankForSpeedrunClue(oddsAndEvens, 0, 4, undefined)).toBe(2);
   });
+
+  test("gives no rank clue for a card that no rank touches", () => {
+    const variant = getVariant("Brown (6 Suits)");
+    const brownSuitIndex = suitIndexOf(
+      variant,
+      (i) => variant.suits[i]!.name === "Brown",
+    );
+    expect(
+      getRankForSpeedrunClue(variant, brownSuitIndex, 3, undefined),
+    ).toBeUndefined();
+  });
 });
