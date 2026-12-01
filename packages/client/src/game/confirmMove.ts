@@ -10,8 +10,9 @@ import { currentState, currentVariant } from "./gameSession.ts";
 import { isOurSeat } from "./ourSeat.ts";
 
 /**
- * Plays a card, first asking the user for confirmation if the card is known to be unplayable or if
- * the identities written in our note on it are all unplayable.
+ * Plays a card, first asking the user for confirmation if the card is known to be unplayable, if
+ * the identities written in our note on it are all unplayable, or if the play is known to discard a
+ * critical card (a play discards a card of an inverted suit, such as orange).
  *
  * @param cardState The state of the card being played.
  * @param play Called if the play should proceed.
@@ -35,6 +36,20 @@ export function confirmPlay(
       || ongoingGame.strikes.length === MAX_STRIKES - 1);
   if (!shouldWarn) {
     play();
+    return;
+  }
+
+  if (playDiscardsCriticalCard(cardState)) {
+    askForConfirmation(
+      {
+        title: "This card is critical.",
+        description:
+          "A play discards a card of this suit. The clues on it and the cards that you can see show that it is the last copy of a card that the team still needs.",
+        confirmText: "Play anyway",
+      },
+      play,
+      cancel,
+    );
     return;
   }
 
@@ -97,7 +112,6 @@ export function confirmDiscard(
   cancel?: () => void,
 ): void {
   const state = currentState();
-  const { cardStatus } = state.ongoingGame;
 
   const shouldWarn =
     state.replay.hypothetical === undefined && !state.metadata.options.speedrun;
@@ -106,13 +120,7 @@ export function confirmDiscard(
     return;
   }
 
-  const isKnownCritical =
-    cardState.possibleCards.length > 0
-    && cardState.possibleCards.every(
-      ([suitIndex, rank]) =>
-        cardStatus[suitIndex][rank] === CardStatus.Critical,
-    );
-  if (isKnownCritical && !discardCouldPlayCard(cardState)) {
+  if (isKnownCritical(cardState) && !discardCouldPlayCard(cardState)) {
     askForConfirmation(
       {
         title: "This card is critical.",
@@ -200,6 +208,32 @@ function discardCouldPlayCard(cardState: CardState): boolean {
         ongoingGame.playStackStarts,
         variant,
       ),
+  );
+}
+
+/** Whether every possible identity of the card is critical. */
+function isKnownCritical(cardState: CardState): boolean {
+  const { cardStatus } = currentState().ongoingGame;
+  return (
+    cardState.possibleCards.length > 0
+    && cardState.possibleCards.every(
+      ([suitIndex, rank]) =>
+        cardStatus[suitIndex][rank] === CardStatus.Critical,
+    )
+  );
+}
+
+/**
+ * Whether the play is known to discard a critical card: its every possible identity is critical and
+ * of an inverted suit (such as orange), which a play discards.
+ */
+function playDiscardsCriticalCard(cardState: CardState): boolean {
+  const { suits } = currentVariant();
+  return (
+    isKnownCritical(cardState)
+    && cardState.possibleCards.every(
+      ([suitIndex]) => suits[suitIndex]?.inverted === true,
+    )
   );
 }
 

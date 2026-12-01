@@ -130,6 +130,39 @@ describe("confirmPlay with an identity note", () => {
   );
 });
 
+describe("confirmPlay with an orange card", () => {
+  const ORANGE = 4;
+
+  beforeEach(() => {
+    askForConfirmation.mockClear();
+    globals.variant = getVariant("Dark Orange (5 Suits)");
+  });
+
+  test("warns when the play discards a known critical card", () => {
+    const play = playWithNote([], [tuple(ORANGE, 5)], [tuple(ORANGE, 5)]);
+
+    expect(askForConfirmation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "This card is critical.",
+      }),
+      play,
+      undefined,
+    );
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  test("plays without a warning when the card may not be orange", () => {
+    const play = playWithNote(
+      [],
+      [tuple(ORANGE, 5), tuple(RED, 1)],
+      [tuple(ORANGE, 5)],
+    );
+
+    expect(askForConfirmation).not.toHaveBeenCalled();
+    expect(play).toHaveBeenCalled();
+  });
+});
+
 function discard(
   possibleCards: readonly SuitRankTuple[],
   otherCardPossibleCards: readonly SuitRankTuple[] = allCards,
