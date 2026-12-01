@@ -84,7 +84,8 @@ export function confirmPlay(
  * Discards a card, first asking the user for confirmation if the card is known to be critical or if
  * the hand has a card that is known to be playable. The second warning does not appear when the
  * card could be of an inverted suit (such as orange), since discarding such a card can play it. The
- * first does not appear when the discard is known to play the card.
+ * first does not appear when the discard could play the card, as a play warns only when the card is
+ * known to be unplayable.
  *
  * @param cardState The state of the card being discarded.
  * @param discard Called if the discard should proceed.
@@ -111,7 +112,7 @@ export function confirmDiscard(
       ([suitIndex, rank]) =>
         cardStatus[suitIndex][rank] === CardStatus.Critical,
     );
-  if (isKnownCritical && !discardPlaysCard(cardState)) {
+  if (isKnownCritical && !discardCouldPlayCard(cardState)) {
     askForConfirmation(
       {
         title: "This card is critical.",
@@ -179,13 +180,13 @@ function handHasKnownPlayableCard(cardState: CardState): boolean {
 }
 
 /**
- * Whether the discard is known to play the card: its every possible identity is of an inverted suit
+ * Whether the discard could play the card: one of its possible identities is of an inverted suit
  * (such as orange) and can be played now.
  */
-function discardPlaysCard(cardState: CardState): boolean {
+function discardCouldPlayCard(cardState: CardState): boolean {
   const { ongoingGame } = currentState();
   const variant = currentVariant();
-  return cardState.possibleCards.every(
+  return cardState.possibleCards.some(
     (possibleCard) =>
       variant.suits[possibleCard[0]]?.inverted === true
       && isCardPotentiallyNextOnPlayStack(

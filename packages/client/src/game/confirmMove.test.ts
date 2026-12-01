@@ -27,9 +27,29 @@ function tuple(suitIndex: number, rank: number) {
   return [suitIndex, rank] as unknown as SuitRankTuple;
 }
 
+/** The status of each card, where only the given cards are critical. */
+function cardStatusWithCritical(
+  critical: readonly SuitRankTuple[],
+): ReadonlyArray<Record<number, CardStatus>> {
+  return Array.from({ length: NUM_SUITS }, (_, suitIndex) =>
+    Object.fromEntries(
+      [1, 2, 3, 4, 5].map((rank) => [
+        rank,
+        critical.some(
+          ([criticalSuitIndex, criticalRank]) =>
+            criticalSuitIndex === suitIndex && criticalRank === rank,
+        )
+          ? CardStatus.Critical
+          : CardStatus.NeedsToBePlayed,
+      ]),
+    ),
+  );
+}
+
 function playWithNote(
   possibilities: readonly SuitRankTuple[],
   possibleCards: readonly SuitRankTuple[] = allCards,
+  critical: readonly SuitRankTuple[] = [],
 ) {
   Object.assign(globals, {
     state: {
@@ -50,6 +70,7 @@ function playWithNote(
           currentPlayerIndex: 0,
         },
         strikes: [],
+        cardStatus: cardStatusWithCritical(critical),
         deck: [],
         playStacks: Array.from({ length: NUM_SUITS }, () => []),
         playStackDirections: Array.from(
@@ -112,19 +133,10 @@ describe("confirmPlay with an identity note", () => {
 function discard(
   possibleCards: readonly SuitRankTuple[],
   otherCardPossibleCards: readonly SuitRankTuple[] = allCards,
-  critical: SuitRankTuple = tuple(RED, 5),
+  critical: readonly SuitRankTuple[] = [tuple(RED, 5)],
 ) {
-  // Only one card is critical: red 5, unless the test names another.
-  const cardStatus = Array.from({ length: NUM_SUITS }, (_, suitIndex) =>
-    Object.fromEntries(
-      [1, 2, 3, 4, 5].map((rank) => [
-        rank,
-        suitIndex === critical[0] && rank === critical[1]
-          ? CardStatus.Critical
-          : CardStatus.NeedsToBePlayed,
-      ]),
-    ),
-  );
+  // Only red 5 is critical, unless the test names other cards.
+  const cardStatus = cardStatusWithCritical(critical);
   Object.assign(globals, {
     state: {
       metadata: {
@@ -225,7 +237,7 @@ describe("confirmDiscard", () => {
   test("discards without a warning a critical orange card that the discard plays", () => {
     globals.variant = getVariant("Orange (5 Suits)");
     const ORANGE = 4;
-    const send = discard([tuple(ORANGE, 1)], allCards, tuple(ORANGE, 1));
+    const send = discard([tuple(ORANGE, 1)], allCards, [tuple(ORANGE, 1)]);
 
     expect(askForConfirmation).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalled();
@@ -234,7 +246,7 @@ describe("confirmDiscard", () => {
   test("warns for a critical orange card that the discard misplays", () => {
     globals.variant = getVariant("Orange (5 Suits)");
     const ORANGE = 4;
-    const send = discard([tuple(ORANGE, 5)], allCards, tuple(ORANGE, 5));
+    const send = discard([tuple(ORANGE, 5)], allCards, [tuple(ORANGE, 5)]);
 
     expect(askForConfirmation).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -243,6 +255,16 @@ describe("confirmDiscard", () => {
       send,
       undefined,
     );
+  });
+
+  test("discards without a warning a critical orange card that the discard may play", () => {
+    globals.variant = getVariant("Dark Orange (5 Suits)");
+    const ORANGE = 4;
+    const orangeCards = [1, 2, 3, 4, 5].map((rank) => tuple(ORANGE, rank));
+    const send = discard(orangeCards, allCards, orangeCards);
+
+    expect(askForConfirmation).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalled();
   });
 
   test("discards a known playable card without a warning", () => {
