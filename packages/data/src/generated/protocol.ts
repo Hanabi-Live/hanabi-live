@@ -54,6 +54,7 @@ export const WEBSITE_CHAT_COMMANDS = [
   "w",
 ] as const;
 export const SERVER_CHAT_COMMANDS = [
+  "autosplit",
   "findvariant",
   "fv",
   "id",

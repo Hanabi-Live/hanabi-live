@@ -49,7 +49,7 @@ If you need general help with the website, then read the
 | `/kick [username]`                         | Remove a player from the table                                                                                                |
 | `/setvariant [variant]` or `/sv [variant]` | Change the variant of the current game                                                                                        |
 | `/split [username1] [username2] ...`       | Move specified players to a new lobby with the same settings. The first player in the list becomes the owner of the new lobby |
-| `/splitauto` or `/sa`                      | Automatically split players into two lobbies based on total game count                                                        |
+| `/splitauto`, `/autosplit`, or `/sa`       | Automatically split players into two lobbies based on total game count                                                        |
 
 ## Pre-game, Game, and Replay Commands
 

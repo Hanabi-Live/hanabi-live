@@ -104,6 +104,7 @@ const TABLE_COMMANDS: &[(&str, TableChatCommand)] = &[
     ("fv", TableChatCommand::FindVariant),
     ("tags", TableChatCommand::Tags),
     ("sa", TableChatCommand::Split { automatic: true }),
+    ("autosplit", TableChatCommand::Split { automatic: true }),
     ("split", TableChatCommand::Split { automatic: false }),
     ("splitauto", TableChatCommand::Split { automatic: true }),
     ("kick", TableChatCommand::Kick),

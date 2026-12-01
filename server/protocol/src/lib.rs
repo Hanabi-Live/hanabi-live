@@ -220,6 +220,7 @@ constants! {
     /// "chatReplyCommands.json". The website refuses any other command that the website does not
     /// run itself.
     @data pub const SERVER_CHAT_COMMANDS: &[&str] = &[
+        "autosplit",
         "findvariant",
         "fv",
         "id",

@@ -7,6 +7,10 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## December 1st, 2026
+
+- `/autosplit` now works the same as `/splitauto`.
+
 ## November 29th, 2026
 
 - If you are in your own hypothetical when you become the leader of a shared
