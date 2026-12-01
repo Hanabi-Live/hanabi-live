@@ -1071,6 +1071,7 @@ function OwnCard({
       colorblindMode={colorblindMode}
       critical={card.critical}
       doubleDiscard={card.doubleDiscard}
+      hidden={card.hidden}
       identityFromNote={card.identityFromNote}
       note={props.notes.notesHtml.has(card.order)}
       noteBorder={card.noteBorder}
@@ -1415,6 +1416,7 @@ function EditableCard({
         colorblindMode={props.colorblindMode}
         critical={card.critical}
         doubleDiscard={card.doubleDiscard}
+        hidden={card.hidden}
         identityFromNote={card.identityFromNote}
         note={props.notes.notesHtml.has(card.order)}
         noteBorder={card.noteBorder}
@@ -1496,6 +1498,7 @@ function HandCard({
       colorblindMode={props.colorblindMode}
       critical={card.critical}
       doubleDiscard={card.doubleDiscard}
+      hidden={card.hidden}
       highlighted={props.touchedCards.has(card.order)}
       identityFromNote={card.identityFromNote}
       note={props.notes.notesHtml.has(card.order)}

@@ -1185,6 +1185,7 @@ export function GameScreen(): React.JSX.Element {
             colorblindMode={settings.colorblindMode}
             critical={queuedView.critical}
             doubleDiscard={queuedView.doubleDiscard}
+            hidden={queuedView.hidden}
             identityFromNote={queuedView.identityFromNote}
             noteBorder={queuedView.noteBorder}
             noteMarks={queuedView.noteMarks}
@@ -1890,6 +1891,7 @@ export function GameScreen(): React.JSX.Element {
             colorblindMode={settings.colorblindMode}
             critical={heldView.critical}
             doubleDiscard={heldView.doubleDiscard}
+            hidden={heldView.hidden}
             identityFromNote={heldView.identityFromNote}
             noteBorder={heldView.noteBorder}
             noteMarks={heldView.noteMarks}

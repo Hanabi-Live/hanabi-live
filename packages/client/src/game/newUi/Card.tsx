@@ -16,7 +16,7 @@ import {
 } from "@hanabi-live/game";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CARD_BACK_STYLE } from "../../cardBack.ts";
+import { HAND_CARD_BACK_STYLE } from "../../cardBack.ts";
 import { START_CARD_RANK_LABEL } from "../../constants.ts";
 import { useReducedMotion } from "../../fade.ts";
 import { store } from "../../store.ts";
@@ -417,6 +417,12 @@ export interface CardFaceProps {
 
   /** Whether a "blank" note makes the card look like the back of a card. */
   readonly blank?: boolean;
+
+  /**
+   * Whether the viewer cannot see the card, such as a card drawn in a hypothetical that hides the
+   * drawn cards. It shows its back.
+   */
+  readonly hidden?: boolean;
 
   /** Whether the card shows the H-Group's question mark for a double discard. */
   readonly doubleDiscard?: boolean;
@@ -2858,6 +2864,7 @@ export function CardFace({
   tapOpensPossibleCards = false,
   openPossibleCards = false,
   blank = false,
+  hidden = false,
   doubleDiscard = false,
   suitLetterHidden = false,
   stackDirection,
@@ -2938,10 +2945,11 @@ export function CardFace({
   } else if (noteBorder !== undefined) {
     border = NOTE_BORDER_CLASSES[noteBorder];
   }
-  // A card with a "blank" note shows its back, as on the classic screen, with a frame inside its
-  // edge like the deck's.
-  const surface = blank
-    ? "tw:shadow-[inset_0_0_0_3px_var(--card-ink),inset_0_0_0_4px_rgb(255_255_255/18%),0_3px_8px_rgb(0_0_0/35%)]"
+  // A card with a "blank" note, and a card that the viewer cannot see, show their back, as on the
+  // classic screen.
+  const showsBack = blank || hidden;
+  const surface = showsBack
+    ? "tw:shadow-[0_3px_8px_rgb(0_0_0/35%)]"
     : `tw:shadow-[0_3px_8px_rgb(0_0_0/35%)] ${faceColors.className}`;
 
   const face = (
@@ -2987,8 +2995,8 @@ export function CardFace({
         width,
         height,
         borderRadius: width * CARD_CORNER_PER_WIDTH,
-        ...(blank
-          ? CARD_BACK_STYLE
+        ...(showsBack
+          ? HAND_CARD_BACK_STYLE
           : {
               background: faceColors.background,
               color: faceColors.ink,

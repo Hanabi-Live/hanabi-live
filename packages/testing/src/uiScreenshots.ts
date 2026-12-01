@@ -2179,8 +2179,9 @@ function getStates(): readonly State[] {
         );
       },
     },
-    // A hypothetical that the account leads in a five-player game, from the first turn, after a
-    // player plays a card in it.
+    // A hypothetical that the account leads in a five-player game, from the first turn, after the
+    // first two players play a card in it. The second player draws a card that the hypothetical
+    // hides.
     {
       name: "new-ui-hypothetical",
       path: "/",
@@ -2201,18 +2202,22 @@ function getStates(): readonly State[] {
           .locator('#game-new-ui button[aria-label="First turn"]:disabled')
           .waitFor();
         await page.getByRole("button", { name: "Enter hypothetical" }).click();
-        // Whoever goes first plays the first card in their hand.
-        await playCard(
-          page,
-          page
-            .locator(
-              '#game-new-ui button[aria-label*="to the play stacks or the discard pile"]',
-            )
-            .first(),
-        );
-        await page
-          .locator("#game-new-ui [data-turn]", { hasText: /^2$/u })
-          .waitFor();
+        // Each of the first two players plays the first card in their hand.
+        for (const nextTurn of [2, 3]) {
+          await playCard(
+            page,
+            page
+              .locator(
+                '#game-new-ui button[aria-label*="to the play stacks or the discard pile"]',
+              )
+              .first(),
+          );
+          await page
+            .locator("#game-new-ui [data-turn]", {
+              hasText: new RegExp(`^${nextTurn}$`, "u"),
+            })
+            .waitFor();
+        }
         await settle(page);
       },
     },

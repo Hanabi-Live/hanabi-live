@@ -106,6 +106,12 @@ export interface CardView {
   readonly blank: boolean;
 
   /**
+   * Whether the viewer cannot see a card that is not in an empathy view, such as a card drawn in a
+   * hypothetical that hides the drawn cards. It shows its back.
+   */
+  readonly hidden: boolean;
+
+  /**
    * Whether the card shows a question mark, because discarding it now would discard the second copy
    * of a card that the team still needs (the H-Group's "double discard avoidance").
    */
@@ -271,6 +277,8 @@ export function getCardView({
         }
       : shownIdentity;
   const { suitIndex, rank } = identity;
+  const hidden =
+    !empathy && !blank && suitIndex === undefined && rank === undefined;
 
   const status =
     suitIndex === undefined || rank === undefined
@@ -324,6 +332,7 @@ export function getCardView({
     identityFromNote:
       identity === shownIdentity && isCardIdentityFromNote(identityOptions),
     blank,
+    hidden,
     // As on the classic screen, the question mark leaves out the cards that already show a reason
     // to keep or discard them.
     doubleDiscard:
