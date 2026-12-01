@@ -297,11 +297,11 @@ function getScrollArea(element: HTMLElement): HTMLElement | undefined {
 }
 
 /**
- * The box to type a note in, above its card, with a pointer at the card. It is below the card when
- * there is no room above it, such as for the hand at the top of the screen, so that the player can
- * see what they type. It prefers the same side as the card's note tooltip, so that the note does
- * not jump to the other side of the card when the player edits it. Enter saves the note. Escape, or
- * a click elsewhere, closes the box without saving it, as on the classic screen.
+ * The box to type a note in, beside its card, with a pointer at the card. It goes on the same side
+ * as the card's note tooltip, so that the note does not jump to the other side of the card when the
+ * player edits it. It goes on the other side when there is no room, so that the player can see what
+ * they type. Enter saves the note. Escape, or a click elsewhere, closes the box without saving it,
+ * as on the classic screen.
  */
 function NoteEditor({
   order,
@@ -356,10 +356,10 @@ function NoteEditor({
     // after this runs when the window changes size.
     const scale = rect.width / NOTE_EDITOR_WIDTH;
 
-    // The box goes above the card if it fits there, as the note's tooltip does.
+    // The box goes on the side of the note's tooltip if it fits there.
     const nextSide = getSideWithRoom(
       card,
-      "above",
+      getNoteSide(card) === "top" ? "above" : "below",
       rect.height + (NOTE_EDITOR_GAP + NOTE_EDITOR_WINDOW_MARGIN) * scale,
     );
     if (nextSide !== side) {
