@@ -14,16 +14,16 @@ import { confirmDiscard, confirmPlay } from "../confirmMove.ts";
 import { currentState, currentVariant } from "../gameSession.ts";
 import * as hypothetical from "../hypothetical.ts";
 import { getNewestState } from "../hypotheticalTimeline.ts";
+import { sendMove } from "../sendMove.ts";
 import type { ClientAction } from "../types/ClientAction.ts";
 import type { State } from "../types/State.ts";
 import * as replay from "../ui/replay.ts";
-import * as turn from "../ui/turn.ts";
 import { toggleArrow } from "./arrow.ts";
 
 /** Plays the move in the game, or in the hypothetical when there is one. */
 export function sendAction(action: ClientAction): void {
   if (currentState().replay.hypothetical === undefined) {
-    turn.end(action);
+    sendMove(action);
   } else {
     hypothetical.sendHypotheticalAction(action);
   }

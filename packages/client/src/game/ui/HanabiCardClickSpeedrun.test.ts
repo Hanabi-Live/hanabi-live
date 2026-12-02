@@ -11,7 +11,7 @@ vi.mock("./UiGlobals.ts", () => ({
   globals: {},
 }));
 vi.mock("../../sounds.ts", () => ({ play }));
-vi.mock("./turn.ts", () => ({ end }));
+vi.mock("../sendMove.ts", () => ({ sendMove: end }));
 vi.mock("./clickNotes.ts", () => ({ clickRightCheckAddNote: vi.fn() }));
 const { mouseDownSpeedrun } = await import("./HanabiCardClickSpeedrun.ts");
 const { globals } = await import("./UiGlobals.ts");

@@ -10,6 +10,7 @@ import {
 import * as sounds from "../../sounds.ts";
 import { LEFT_MOUSE_BUTTON, RIGHT_MOUSE_BUTTON } from "../constants.ts";
 import { isClueTypeAllowed } from "../isClueAllowed.ts";
+import { sendMove } from "../sendMove.ts";
 import {
   getColorForSpeedrunClue,
   getRankForSpeedrunClue,
@@ -22,7 +23,6 @@ import { globals } from "./UiGlobals.ts";
 import { clickRightCheckAddNote } from "./clickNotes.ts";
 import { colorToColorIndex } from "./convert.ts";
 import { hasLeftItsHand } from "./isOurTurn.ts";
-import * as turn from "./turn.ts";
 
 export function mouseDownSpeedrun(card: HanabiCard, event: MouseEvent): void {
   if (
@@ -63,7 +63,7 @@ function clickLeft(card: HanabiCard, event: MouseEvent) {
     && !event.altKey
     && !event.metaKey
   ) {
-    turn.end({
+    sendMove({
       type: "play",
       order: card.order,
     });
@@ -107,7 +107,7 @@ function clickLeft(card: HanabiCard, event: MouseEvent) {
     return;
   }
 
-  turn.end({
+  sendMove({
     type: "clue",
     receiverIndex: card.state.location,
     clue: {
@@ -141,7 +141,7 @@ function clickRight(card: HanabiCard, event: MouseEvent) {
       return;
     }
 
-    turn.end({
+    sendMove({
       type: "discard",
       order: card.order,
     });
@@ -180,7 +180,7 @@ function clickRight(card: HanabiCard, event: MouseEvent) {
       return;
     }
 
-    turn.end({
+    sendMove({
       type: "clue",
       receiverIndex: card.state.location,
       clue: {

@@ -28,6 +28,7 @@ import {
 import * as hypothetical from "../hypothetical.ts";
 import { swapUi } from "../main.ts";
 import { isOurSeat } from "../ourSeat.ts";
+import { canSendMove, sendMove } from "../sendMove.ts";
 import { SoundType } from "../types/SoundType.ts";
 import { HanabiCard } from "./HanabiCard.ts";
 import { globals } from "./UiGlobals.ts";
@@ -36,7 +37,6 @@ import * as clues from "./clues.ts";
 import * as notes from "./notes.ts";
 import * as replay from "./replay.ts";
 import { setGlobalEmpathy } from "./setGlobalEmpathy.ts";
-import * as turn from "./turn.ts";
 
 type Callback = () => void;
 
@@ -368,7 +368,7 @@ function getNormalGameplayHotkeyFunction(
     globals.state.playing
     && globals.state.replay.segment === undefined
     && isOurSeat(currentPlayerIndex, globals.metadata)
-    && turn.canSendMove();
+    && canSendMove();
   // The hotkeys also act on a hypothetical that we control: our own, or the shared one as leader.
   const shouldHaveKeyboardHotkeysForActions =
     ourTurnInOngoingGame || movesInHypothetical(globals.state);
@@ -557,7 +557,7 @@ function performAction(actionType: PlayOrDiscard, order: CardOrder) {
 
 function sendAction(actionType: PlayOrDiscard, order: CardOrder) {
   // This shows that the move waits for the server, as a move made with the mouse does.
-  turn.end({
+  sendMove({
     type: actionType,
     order,
   });

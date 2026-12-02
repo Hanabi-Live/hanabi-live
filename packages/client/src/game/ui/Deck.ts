@@ -15,6 +15,7 @@ import {
   EMPTY_DECK_COLOR,
   LEFT_MOUSE_BUTTON_HELD,
 } from "../constants.ts";
+import { sendMove } from "../sendMove.ts";
 import type { Pips } from "../types/Pips.ts";
 import * as arrows from "./arrows.ts";
 import { FONT_FAMILY, STROKE_WIDTH_UNIT } from "./constants.ts";
@@ -25,7 +26,6 @@ import { updatePip } from "./HanabiCard.ts";
 import * as HanabiCardInit from "./HanabiCardInit.ts";
 import { isOurTurn } from "./isOurTurn.ts";
 import * as konvaTooltips from "./konvaTooltips.ts";
-import * as turn from "./turn.ts";
 import { globals } from "./UiGlobals.ts";
 
 /** The size of the count of cards left in the deck, as a fraction of the deck's height. */
@@ -155,7 +155,7 @@ export class Deck extends Konva.Group {
       // Card orders start at 0, so the final card order is the length of the deck - 1.
       const totalCardsInDeck = getTotalCardsInDeck(globals.variant);
       const cardOrder = (totalCardsInDeck - 1) as CardOrder;
-      turn.end(
+      sendMove(
         {
           type: "play",
           order: cardOrder,
@@ -166,7 +166,7 @@ export class Deck extends Konva.Group {
       // Inverted suit needs discard whenever play is available.
       const totalCardsInDeck = getTotalCardsInDeck(globals.variant);
       const cardOrder = (totalCardsInDeck - 1) as CardOrder;
-      turn.end(
+      sendMove(
         {
           type: "discard",
           order: cardOrder,

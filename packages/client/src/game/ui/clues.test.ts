@@ -9,7 +9,7 @@ vi.mock("./arrows.ts", () => ({
   set: vi.fn(),
   isPotentialClueShown: vi.fn(),
 }));
-vi.mock("./turn.ts", () => ({ end: vi.fn() }));
+vi.mock("../sendMove.ts", () => ({ sendMove: vi.fn() }));
 vi.mock("./cluePreview.ts", () => ({
   setPotentialClue: vi.fn(),
   hide: vi.fn(),
@@ -18,7 +18,7 @@ vi.mock("./reactive/views/cluesView.ts", () => ({}));
 const { globals } = await import("./UiGlobals.ts");
 const arrows = await import("./arrows.ts");
 const cluePreview = await import("./cluePreview.ts");
-const turn = await import("./turn.ts");
+const { sendMove } = await import("../sendMove.ts");
 const { checkLegal, give } = await import("./clues.ts");
 
 describe("hypothetical clue matching", () => {
@@ -122,12 +122,12 @@ describe("giving a clue", () => {
         },
       },
     });
-    vi.mocked(turn.end).mockImplementation(() => {
+    vi.mocked(sendMove).mockImplementation(() => {
       expect(cluePreview.hide).toHaveBeenCalled();
     });
 
     give();
 
-    expect(turn.end).toHaveBeenCalledOnce();
+    expect(sendMove).toHaveBeenCalledOnce();
   });
 });

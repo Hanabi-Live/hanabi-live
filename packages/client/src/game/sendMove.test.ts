@@ -1,64 +1,63 @@
 import type { CardOrder, PlayerIndex } from "@hanabi-live/game";
 import { getDefaultMetadata } from "@hanabi-live/game";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import type { State } from "./types/State.ts";
 
-vi.mock("./UiGlobals.ts", () => ({
-  globals: {},
-}));
-vi.mock("../../Globals.ts", () => ({
+vi.mock("../Globals.ts", () => ({
   globals: {
     connection: {
       send: vi.fn(),
     },
   },
 }));
-vi.mock("./arrows.ts", () => ({ hideAll: vi.fn() }));
-vi.mock("./cluePreview.ts", () => ({}));
-vi.mock("./replay.ts", () => ({ exit: vi.fn() }));
-vi.mock("../hypothetical.ts", () => ({}));
-const { globals: lobbyGlobals } = await import("../../Globals.ts");
-const { sentMoveCleared } = await import("../gameSlice.ts");
-const { reconnectingChanged } = await import("../../sessionSlice.ts");
-const { store } = await import("../../store.ts");
-const { globals } = await import("./UiGlobals.ts");
-const turn = await import("./turn.ts");
+vi.mock("./ui/arrows.ts", () => ({ hideAll: vi.fn() }));
+vi.mock("./ui/replay.ts", () => ({ exit: vi.fn() }));
+vi.mock("./ui/turn.ts", () => ({
+  showWaitingOnServer: vi.fn(),
+  hideWaitingOnServer: vi.fn(),
+}));
+vi.mock("./hypothetical.ts", () => ({}));
+const { globals: lobbyGlobals } = await import("../Globals.ts");
+const { gameStarted, gameCleared } = await import("./gameSlice.ts");
+const { reconnectingChanged } = await import("../sessionSlice.ts");
+const { store } = await import("../store.ts");
+const { sendMove } = await import("./sendMove.ts");
 
 const OUR_PLAYER_INDEX = 0 as PlayerIndex;
 
 /** Shows a game where it is our turn, paused by the seat given. */
 function showOurTurn(pausingPlayerIndex: PlayerIndex | undefined) {
-  Object.assign(globals, {
-    elements: {},
+  const state = {
     metadata: {
       ...getDefaultMetadata(2),
       ourPlayerIndex: OUR_PLAYER_INDEX,
     },
-    state: {
-      ongoingGame: {
-        turn: {
-          currentPlayerIndex: OUR_PLAYER_INDEX,
-          turnNum: 0,
-        },
-      },
-      pause: {
-        pausingPlayerIndex,
-        queued: false,
-      },
-      playing: true,
-      replay: {
-        hypothetical: undefined,
+    ongoingGame: {
+      turn: {
+        currentPlayerIndex: OUR_PLAYER_INDEX,
+        turnNum: 0,
       },
     },
-  });
+    pause: {
+      pausingPlayerIndex,
+      queued: false,
+    },
+    playing: true,
+    premove: undefined,
+    replay: {
+      hypothetical: undefined,
+    },
+  };
+  store.dispatch(gameStarted(state as unknown as State));
 }
 
 afterEach(() => {
   store.dispatch(reconnectingChanged(false));
-  store.dispatch(sentMoveCleared());
+  store.dispatch(gameCleared());
   vi.clearAllMocks();
 });
 
-describe("end", () => {
+describe("sendMove", () => {
   const play = {
     type: "play",
     order: 0 as CardOrder,
@@ -67,7 +66,7 @@ describe("end", () => {
   test("sends a move on our turn", () => {
     showOurTurn(undefined);
     const send = vi.spyOn(lobbyGlobals.connection, "send");
-    turn.end(play);
+    sendMove(play);
     expect(send).toHaveBeenCalledOnce();
   });
 
@@ -75,7 +74,7 @@ describe("end", () => {
     showOurTurn(1);
     const onNotDone = vi.fn<() => void>();
     const send = vi.spyOn(lobbyGlobals.connection, "send");
-    turn.end(play, onNotDone);
+    sendMove(play, onNotDone);
     expect(send).not.toHaveBeenCalled();
     expect(onNotDone).toHaveBeenCalledOnce();
   });
@@ -85,8 +84,18 @@ describe("end", () => {
     store.dispatch(reconnectingChanged(true));
     const onNotDone = vi.fn<() => void>();
     const send = vi.spyOn(lobbyGlobals.connection, "send");
-    turn.end(play, onNotDone);
+    sendMove(play, onNotDone);
     expect(send).not.toHaveBeenCalled();
+    expect(onNotDone).toHaveBeenCalledOnce();
+  });
+
+  test("refuses a second move on the same turn", () => {
+    showOurTurn(undefined);
+    const send = vi.spyOn(lobbyGlobals.connection, "send");
+    sendMove(play);
+    const onNotDone = vi.fn<() => void>();
+    sendMove(play, onNotDone);
+    expect(send).toHaveBeenCalledOnce();
     expect(onNotDone).toHaveBeenCalledOnce();
   });
 });

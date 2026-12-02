@@ -24,7 +24,7 @@ vi.mock("./replay.ts", () => ({
   isSpectatingHypothetical: () => false,
   stepsAlongHypothetical: vi.fn(() => false),
 }));
-vi.mock("./turn.ts", () => ({}));
+vi.mock("../sendMove.ts", () => ({}));
 vi.mock("../chat.ts", () => ({}));
 vi.mock("../hypothetical.ts", () => ({
   sendHypotheticalBack: vi.fn(),

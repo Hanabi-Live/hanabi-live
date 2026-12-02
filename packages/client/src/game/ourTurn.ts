@@ -71,7 +71,7 @@ export function sendQueuedMove(state: State): void {
   const allowed = isPremoveAllowed(state, oldPremove);
 
   // Until the server answers, the move counts as sent, so that we cannot make a second move on this
-  // turn, and so that the New UI shows that the queued move is on its way (see "ui/turn.ts" and
+  // turn, and so that the New UI shows that the queued move is on its way (see "sendMove.ts" and
   // "newUi/useQueuedMove.ts"). A move that is dropped does not count as sent.
   if (allowed) {
     store.dispatch(

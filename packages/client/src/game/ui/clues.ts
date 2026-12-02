@@ -3,6 +3,7 @@ import { getClueCost, isCardTouchedByClue } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS, assertDefined, eRange } from "complete-common";
 import { isClueAllowed } from "../isClueAllowed.ts";
 import { isOurSeat } from "../ourSeat.ts";
+import { sendMove } from "../sendMove.ts";
 import type { ClientActionClue } from "../types/ClientAction.ts";
 import type { ColorButton } from "./ColorButton.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
@@ -14,7 +15,6 @@ import * as cluePreview from "./cluePreview.ts";
 import type { PlayerButton } from "./controls/PlayerButton.ts";
 import { colorToColorIndex } from "./convert.ts";
 import * as cluesView from "./reactive/views/cluesView.ts";
-import * as turn from "./turn.ts";
 
 /**
  * How long after a click elsewhere in the UI (such as on the "Exit Replay" button) a clue cannot be
@@ -165,7 +165,7 @@ export function give(): void {
           color: colorIndex,
         },
       };
-      turn.end(clientActionClue);
+      sendMove(clientActionClue);
 
       break;
     }
@@ -179,7 +179,7 @@ export function give(): void {
           rank: clueOrRankButton.clue.value,
         },
       };
-      turn.end(clientActionClue);
+      sendMove(clientActionClue);
 
       break;
     }

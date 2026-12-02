@@ -4,6 +4,7 @@ import Konva from "konva";
 import * as modals from "../../modals.ts";
 import * as sounds from "../../sounds.ts";
 import { confirmDiscard, confirmPlay } from "../confirmMove.ts";
+import { sendMove } from "../sendMove.ts";
 import { SoundType } from "../types/SoundType.ts";
 import type { CardLayout } from "./CardLayout.ts";
 import * as cursor from "./cursor.ts";
@@ -13,7 +14,6 @@ import type { MisplayAnimation } from "./misplayAnimation.ts";
 import type { PlayStack } from "./PlayStack.ts";
 import { draggablePlayerIndex } from "./reactive/views/draggableView.ts";
 import type { StackCompleteAnimation } from "./stackCompleteAnimation.ts";
-import * as turn from "./turn.ts";
 import { globals } from "./UiGlobals.ts";
 
 /** Parent of a `HanabiCard`. It has a `CardLayout` or `PlayStack` parent. */
@@ -203,7 +203,7 @@ export class LayoutChild extends Konva.Group {
         confirmPlay(
           cardState,
           () => {
-            turn.end(
+            sendMove(
               {
                 type: "play",
                 order: this.card.order,
@@ -221,7 +221,7 @@ export class LayoutChild extends Konva.Group {
         confirmDiscard(
           cardState,
           () => {
-            turn.end(
+            sendMove(
               {
                 type: "discard",
                 order: this.card.order,

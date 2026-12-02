@@ -16,7 +16,7 @@ vi.mock("./cursor.ts", () => ({
 vi.mock("./reactive/views/draggableView.ts", () => ({
   draggablePlayerIndex: () => 0,
 }));
-vi.mock("./turn.ts", () => ({}));
+vi.mock("../sendMove.ts", () => ({}));
 const { LayoutChild } = await import("./LayoutChild.ts");
 const { confirmPlay, confirmDiscard } = await import("../confirmMove.ts");
 const { globals } = await import("./UiGlobals.ts");
