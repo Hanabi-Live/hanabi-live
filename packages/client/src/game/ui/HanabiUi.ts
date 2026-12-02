@@ -4,6 +4,7 @@
 import { Screen } from "../../lobby/types/Screen.ts";
 import { store } from "../../store.ts";
 import * as tooltips from "../../tooltips.ts";
+import type { ClassicScreen } from "../ClassicScreen.ts";
 import * as gameSession from "../gameSession.ts";
 import { getChatButtonText } from "../zen.ts";
 import { unmountClueLog } from "./clueLog/mountClueLog.tsx";
@@ -21,7 +22,7 @@ import * as timer from "./timer.ts";
 import { globals, releaseSubscriptions } from "./UiGlobals.ts";
 import { stopWaitingForImages } from "./uiInit.ts";
 
-export class HanabiUi {
+export class HanabiUi implements ClassicScreen {
   private readonly resizeHandler: () => void;
   private resizeRequestAnimationFrame: number | undefined = undefined;
   private resizeFrame = 0;

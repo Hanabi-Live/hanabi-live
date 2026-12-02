@@ -4,7 +4,7 @@ import type { TableId } from "@hanabi-live/data";
 import { assertDefined } from "complete-common";
 import type { Connection } from "./Connection.ts";
 import type { Loader } from "./Loader.ts";
-import type { HanabiUi } from "./game/ui/HanabiUi.ts";
+import type { ClassicScreen } from "./game/ClassicScreen.ts";
 
 class Globals {
   /** The WebSocket connection (set in "websocketInit.ts"). */
@@ -41,7 +41,7 @@ class Globals {
 
   /** Preloads the game screen's images (set in "main.ts"). */
   loader: Loader | undefined = undefined;
-  ui: HanabiUi | undefined = undefined;
+  ui: ClassicScreen | undefined = undefined;
 
   /** The WebSocket connection, for code that only runs once the client has connected. */
   get connection(): Connection {
