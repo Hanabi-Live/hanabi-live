@@ -16,6 +16,12 @@ export const CARD_IMAGE_SHADOW_COLOR = "rgba(0, 0, 0, 0.9)";
  */
 export const CARD_FACE_SHADOW_BLUR = 10;
 
+/** A full circle, for the canvas functions that take an angle. */
+export const FULL_CIRCLE_RADIANS = 2 * Math.PI;
+
+/** Turns off a canvas shadow. */
+export const NO_SHADOW_COLOR = "rgba(0, 0, 0, 0)";
+
 // ---------
 // Rotations
 // ---------

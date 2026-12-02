@@ -73,12 +73,6 @@ export const DRAGGED_CARD_SHADOW_OFFSET = Math.floor(0.12 * CARD_W);
  */
 export const CORNER_ELEMENT_OFFSET = 0.05;
 
-/** A full circle, for the canvas functions that take an angle. */
-export const FULL_CIRCLE_RADIANS = 2 * Math.PI;
-
-/** Turns off a canvas shadow. */
-export const NO_SHADOW_COLOR = "rgba(0, 0, 0, 0)";
-
 // ------
 // Colors
 // ------
