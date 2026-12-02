@@ -21,23 +21,9 @@ pub async fn get_settings(pool: &PgPool, id: UserId) -> Result<Settings> {
         .fetch_optional(pool)
         .await?
         .unwrap_or_else(|| Value::Object(serde_json::Map::new()));
-    Ok(from_stored(stored))
-}
-
-/// Keeps only the stored values that pass the wire contract. Unknown names (from a removed setting)
-/// and values that are no longer valid (such as an empty variant name) fall back to their defaults
-/// instead of reaching clients that would reject them.
-fn from_stored(stored: Value) -> Settings {
-    let Value::Object(stored) = stored else {
-        return Settings::default();
-    };
-    let valid = stored
-        .into_iter()
-        .filter(|(name, value)| {
-            hanabi_protocol::validate::<Settings>(&serde_json::json!({ name: value })).is_ok()
-        })
-        .collect();
-    serde_json::from_value(Value::Object(valid)).unwrap_or_default()
+    // A change that removes a setting or makes a value invalid also migrates the stored settings.
+    hanabi_protocol::validate::<Settings>(&stored)?;
+    Ok(serde_json::from_value(stored)?)
 }
 
 /// Stores a change to a user's settings in one statement. A setting changed to its default, and an

@@ -758,7 +758,7 @@ async fn every_setting_round_trips_and_only_changes_are_stored_postgres() {
 }
 
 #[tokio::test]
-async fn settings_outside_the_wire_contract_are_not_sent_or_saved_postgres() {
+async fn settings_outside_the_wire_contract_are_refused_postgres() {
     let Some(db) = TestDb::create().await else {
         return;
     };
@@ -771,14 +771,11 @@ async fn settings_outside_the_wire_contract_are_not_sent_or_saved_postgres() {
     .execute(&db.pool)
     .await
     .unwrap();
-    let settings = get_settings(&db.pool, UserId::new(id).unwrap())
-        .await
-        .unwrap();
-    assert_eq!(
-        settings.create_table,
-        hanabi_protocol::CreateTableSettings::default()
+    assert!(
+        get_settings(&db.pool, UserId::new(id).unwrap())
+            .await
+            .is_err()
     );
-    assert_eq!(settings.volume, hanabi_protocol::Volume::new(70).unwrap());
     for (name, value) in [
         ("createTable", json!({"maxPlayers": 7})),
         ("soundMove", json!(2)),
