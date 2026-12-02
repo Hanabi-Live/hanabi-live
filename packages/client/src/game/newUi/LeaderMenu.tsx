@@ -4,7 +4,7 @@ import { FitText } from "../../FitText.tsx";
 import { store } from "../../store.ts";
 import { tooltipRefHtml } from "../../tooltipRef.ts";
 import { escapeHtml } from "../../utils.ts";
-import { setLeader } from "../ui/leader.ts";
+import { setLeader } from "../leader.ts";
 import { useCloseOnOutsideClick } from "./hooks.ts";
 import { Menu, MENU_BUTTON_CLASS, MenuCaret } from "./Menu.tsx";
 import {

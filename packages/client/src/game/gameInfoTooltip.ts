@@ -5,19 +5,20 @@ import {
   millisecondsToClockString,
   secondsToClockString,
 } from "@hanabi-live/game";
-import { OptionIcons } from "../../enums/OptionIcons.ts";
-import { globals as lobbyGlobals } from "../../Globals.ts";
-import { selectTable } from "../../lobby/tables/tablesSlice.ts";
-import { selectHGroupLevel } from "../../lobby/users/usersSlice.ts";
-import { store } from "../../store.ts";
-import { dateTimeFormatter, escapeHtml } from "../../utils.ts";
-import { globals } from "./UiGlobals.ts";
+import { OptionIcons } from "../enums/OptionIcons.ts";
+import { globals as lobbyGlobals } from "../Globals.ts";
+import { selectTable } from "../lobby/tables/tablesSlice.ts";
+import { selectHGroupLevel } from "../lobby/users/usersSlice.ts";
+import { store } from "../store.ts";
+import { dateTimeFormatter, escapeHtml } from "../utils.ts";
+import { currentState, currentVariant } from "./gameSession.ts";
 
 /**
  * The HTML of a tooltip about the game: its table, seed, variant, options, and how long the game
  * and the shared replay have lasted.
  */
 export function getGameInfoTooltip(): string {
+  const state = currentState();
   let content = "<strong>Game Info:</strong>";
   content += '<ul class="game-tooltips-ul">';
 
@@ -39,16 +40,16 @@ export function getGameInfoTooltip(): string {
     );
   }
 
-  if (globals.state.finished && globals.state.replay.gameId !== undefined) {
+  if (state.finished && state.replay.gameId !== undefined) {
     content += tooltipField(
       "fas fa-fingerprint",
       "Database ID",
-      `<strong>${globals.state.replay.gameId}</strong>`,
+      `<strong>${state.replay.gameId}</strong>`,
     );
   }
 
-  if (globals.state.finished || globals.metadata.customDeal) {
-    const { seed } = globals.metadata;
+  if (state.finished || state.metadata.customDeal) {
+    const { seed } = state.metadata;
     const suffix = seed === undefined ? " (JSON game)" : "";
     content += tooltipField(
       "fas fa-seedling",
@@ -57,8 +58,8 @@ export function getGameInfoTooltip(): string {
     );
   }
 
-  if (globals.state.finished && globals.state.finishedAt !== undefined) {
-    const finishedDate = new Date(globals.state.finishedAt);
+  if (state.finished && state.finishedAt !== undefined) {
+    const finishedDate = new Date(state.finishedAt);
     const formattedFinishedAt = dateTimeFormatter.format(finishedDate);
     content += tooltipField(
       "fas fa-calendar",
@@ -68,7 +69,7 @@ export function getGameInfoTooltip(): string {
   }
 
   // An ongoing game has no "finishedAt", so its length runs until now.
-  const { startedAt, finishedAt } = globals.state;
+  const { startedAt, finishedAt } = state;
   if (startedAt !== undefined) {
     const startedDate = new Date(startedAt);
     const finishedDate =
@@ -86,7 +87,7 @@ export function getGameInfoTooltip(): string {
     );
   }
 
-  const sharedReplay = globals.state.replay.shared;
+  const sharedReplay = state.replay.shared;
   if (sharedReplay !== undefined) {
     const startedDate = new Date(sharedReplay.replayStartedAt);
     const elapsedMilliseconds = Date.now() - startedDate.getTime();
@@ -101,7 +102,7 @@ export function getGameInfoTooltip(): string {
   content += tooltipField(
     "fas fa-palette",
     "Variant",
-    `<strong>${globals.variant.name}</strong>`,
+    `<strong>${currentVariant().name}</strong>`,
   );
 
   const hGroupLevel = getLowestHGroupLevel();
@@ -113,7 +114,7 @@ export function getGameInfoTooltip(): string {
     );
   }
 
-  const { timeControl } = globals.options;
+  const { timeControl } = state.metadata.options;
   if (timeControl !== undefined) {
     const timeBase = secondsToClockString(timeControl.baseSeconds);
     const timePerTurn = secondsToClockString(timeControl.perTurnSeconds);
@@ -123,23 +124,23 @@ export function getGameInfoTooltip(): string {
     );
   }
 
-  if (globals.options.deckPlays) {
+  if (state.metadata.options.deckPlays) {
     content += tooltipItem(OptionIcons.DeckPlays, "Bottom-Deck Blind Plays");
   }
 
-  if (globals.options.emptyClues) {
+  if (state.metadata.options.emptyClues) {
     content += tooltipItem(OptionIcons.EmptyClues, "Empty Clues");
   }
 
-  if (globals.options.oneExtraCard) {
+  if (state.metadata.options.oneExtraCard) {
     content += tooltipItem(OptionIcons.OneExtraCard, "One Extra Card");
   }
 
-  if (globals.options.oneLessCard) {
+  if (state.metadata.options.oneLessCard) {
     content += tooltipItem(OptionIcons.OneLessCard, "One Less Card");
   }
 
-  if (globals.options.allOrNothing) {
+  if (state.metadata.options.allOrNothing) {
     content += tooltipItem(OptionIcons.AllOrNothing, "All or Nothing");
   }
 
@@ -155,7 +156,7 @@ export function getGameInfoTooltip(): string {
 function getLowestHGroupLevel(): number | undefined {
   const state = store.getState();
   let lowestLevel: number | undefined;
-  for (const playerName of globals.metadata.playerNames) {
+  for (const playerName of currentState().metadata.playerNames) {
     const level = selectHGroupLevel(state, playerName);
     if (level === undefined) {
       return undefined;

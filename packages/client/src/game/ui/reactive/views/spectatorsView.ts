@@ -1,8 +1,8 @@
 import type { Spectator } from "@hanabi-live/data";
 import * as tooltips from "../../../../tooltips.ts";
+import { getSpectatorsTooltip } from "../../../spectatorsTooltip.ts";
 import { isZenShown } from "../../../zen.ts";
 import { globals } from "../../UiGlobals.ts";
-import { getSpectatorsTooltip } from "../../spectatorsTooltip.ts";
 
 export function onSpectatorsChanged(data: {
   spectators: Spectator[];

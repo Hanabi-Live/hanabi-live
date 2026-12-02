@@ -3,27 +3,28 @@
 // which hand is first and what we deduce about each card.
 
 import type { PlayerIndex } from "@hanabi-live/game";
-import { globals as lobbyGlobals } from "../../Globals.ts";
-import { store } from "../../store.ts";
-import { backToLobby } from "../backToLobby.ts";
-import { gameUpdated } from "../gameSlice.ts";
-import { globals } from "./UiGlobals.ts";
+import { globals as lobbyGlobals } from "../Globals.ts";
+import { store } from "../store.ts";
+import { backToLobby } from "./backToLobby.ts";
+import { currentState } from "./gameSession.ts";
+import { gameUpdated } from "./gameSlice.ts";
 
 /** The seat that we view the game from, or `undefined` when we do not view it from a seat. */
 export function getViewedSeat(): PlayerIndex | undefined {
-  if (globals.state.playing || globals.state.finished) {
-    return globals.metadata.ourPlayerIndex;
+  const state = currentState();
+  if (state.playing || state.finished) {
+    return state.metadata.ourPlayerIndex;
   }
 
-  const ourSpectator = globals.state.spectators.find(
-    (spectator) => spectator.username === globals.metadata.ourUsername,
+  const ourSpectator = state.spectators.find(
+    (spectator) => spectator.username === state.metadata.ourUsername,
   );
   return ourSpectator?.shadowingPlayerIndex;
 }
 
 /** Whether we can choose the seat that we view the game from. Players have their own seat. */
 export function canChooseSeat(): boolean {
-  return !globals.state.playing;
+  return !currentState().playing;
 }
 
 /**
@@ -36,7 +37,7 @@ export function viewAs(playerIndex: PlayerIndex | undefined): void {
   }
 
   // An ongoing game: watch it again, shadowing the player.
-  if (!globals.state.finished) {
+  if (!currentState().finished) {
     setTimeout(() => {
       // Going back to the lobby clears the table ID.
       const tableId = lobbyGlobals.joinedTableId;

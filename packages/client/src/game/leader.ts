@@ -1,25 +1,26 @@
 // Passing the lead of a shared replay to someone else.
 
 import type { UserId } from "@hanabi-live/data";
-import { globals as lobbyGlobals } from "../../Globals.ts";
-import * as modals from "../../modals.ts";
-import { globals } from "./UiGlobals.ts";
+import { globals as lobbyGlobals } from "../Globals.ts";
+import * as modals from "../modals.ts";
+import { currentState } from "./gameSession.ts";
 
 /** Asks who should lead the shared replay, with a button for each other person in it. */
 export function showPassLeaderDialog(): void {
-  if (globals.state.replay.shared === undefined) {
+  const state = currentState();
+  if (state.replay.shared === undefined) {
     return;
   }
 
-  if (globals.state.spectators.length === 1) {
+  if (state.spectators.length === 1) {
     modals.showWarning(
       "You are the only person in the shared replay, so you cannot pass the leader to someone else.",
     );
     return;
   }
 
-  const { leader } = globals.state.replay.shared;
-  const others = globals.state.spectators.filter(
+  const { leader } = state.replay.shared;
+  const others = state.spectators.filter(
     (spectator) => spectator.username !== leader,
   );
 

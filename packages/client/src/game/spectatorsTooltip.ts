@@ -1,9 +1,9 @@
 import type { Spectator } from "@hanabi-live/data";
 import { assertDefined } from "complete-common";
-import { spectatorsIconHtml } from "../../SpectatorsIcon.tsx";
-import { store } from "../../store.ts";
-import { escapeHtml } from "../../utils.ts";
-import { globals } from "./UiGlobals.ts";
+import { spectatorsIconHtml } from "../SpectatorsIcon.tsx";
+import { store } from "../store.ts";
+import { escapeHtml } from "../utils.ts";
+import { currentState } from "./gameSession.ts";
 
 /**
  * The tooltip that lists the people watching a game, one per line. Our own name and our friends'
@@ -16,9 +16,10 @@ export function getSpectatorsTooltip(
   finished: boolean,
   title: string,
 ): string {
+  const state = currentState();
   let nameEntries = "";
   for (const spectator of spectators) {
-    const us = spectator.username === globals.metadata.ourUsername;
+    const us = spectator.username === state.metadata.ourUsername;
     const name = escapeHtml(spectator.username);
     let nameEntry = "<li>";
     if (us) {
@@ -31,7 +32,7 @@ export function getSpectatorsTooltip(
 
     if (!finished && spectator.shadowingPlayerIndex !== undefined) {
       const playerName =
-        globals.metadata.playerNames[spectator.shadowingPlayerIndex];
+        state.metadata.playerNames[spectator.shadowingPlayerIndex];
       assertDefined(
         playerName,
         `Failed to find the player name at index: ${spectator.shadowingPlayerIndex}`,
