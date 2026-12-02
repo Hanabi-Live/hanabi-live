@@ -10,6 +10,8 @@
 // - `--width <pixels>`: Only this width. Repeat it for more than one.
 // - `--dark`: Show the dark theme, which the "Dark mode" setting turns on. The screenshots end in
 //   "-dark.png".
+// - `--webkit`: Use WebKit, the engine of Safari, instead of Chromium, to reproduce a bug that a
+//   player reports in Safari. The screenshots end in "-webkit.png".
 // - `--compare <git ref>`: Also report every computed style that differs from the stylesheets of
 //   that ref, and take a screenshot with them wherever a difference shows.
 
@@ -59,10 +61,18 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises";
+import type { Socket } from "node:net";
+import { createConnection, createServer } from "node:net";
 import path from "node:path";
 import { parseArgs, promisify } from "node:util";
-import type { BrowserContext, Locator, Page, WebSocketRoute } from "playwright";
-import { chromium } from "playwright";
+import type {
+  Browser,
+  BrowserContext,
+  Locator,
+  Page,
+  WebSocketRoute,
+} from "playwright";
+import { chromium, webkit } from "playwright";
 import type * as z from "zod";
 import { evaluationDatabase } from "./database.ts";
 import {
@@ -3899,6 +3909,7 @@ interface Options {
   readonly states: readonly string[];
   readonly widths: readonly number[];
   readonly dark: boolean;
+  readonly webkit: boolean;
   readonly compare: string | undefined;
 }
 
@@ -3914,6 +3925,9 @@ function parseOptions(): Options {
         multiple: true,
       },
       dark: {
+        type: "boolean",
+      },
+      webkit: {
         type: "boolean",
       },
       compare: {
@@ -3932,6 +3946,7 @@ function parseOptions(): Options {
     states: values.state ?? [],
     widths,
     dark: values.dark ?? false,
+    webkit: values.webkit ?? false,
     compare: values.compare,
   };
 }
@@ -4310,7 +4325,7 @@ async function captureState(
       await settle(page);
       const file = path.join(
         OUTPUT_DIRECTORY,
-        `${state.name}-${size.width}${options.dark ? "-dark" : ""}`,
+        `${state.name}-${size.width}${options.dark ? "-dark" : ""}${options.webkit ? "-webkit" : ""}`,
       );
       // Animations that never end, such as a pulse, show their first frame.
       await page.screenshot({
@@ -4529,6 +4544,86 @@ async function withTimeout<T>(
   }
 }
 
+/**
+ * Starts an HTTP proxy that sends every connection to the server, whatever host it names. WebKit
+ * cannot map a domain to an address, as Chromium does with "--host-resolver-rules", so it reaches
+ * `DOMAIN` through this proxy. The browser opens a WebSocket with a CONNECT request, and sends a
+ * plain request in full, which the server reads as it is.
+ */
+async function startProxy(
+  port: number,
+): Promise<AsyncDisposable & { port: number }> {
+  /** The open connections, which the proxy closes when it stops. Otherwise, it waits for them. */
+  const sockets = new Set<Socket>();
+  function track(socket: Socket) {
+    sockets.add(socket);
+    socket.on("close", () => {
+      sockets.delete(socket);
+    });
+  }
+  const proxy = createServer((client) => {
+    track(client);
+    client.once("data", (head) => {
+      const server = createConnection(port, "127.0.0.1");
+      track(server);
+      server.on("error", () => {
+        client.destroy();
+      });
+      client.on("error", () => {
+        server.destroy();
+      });
+      if (head.toString("latin1").startsWith("CONNECT ")) {
+        client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+      } else {
+        server.write(head);
+      }
+      client.pipe(server).pipe(client);
+    });
+  });
+  await new Promise<void>((resolve) => {
+    proxy.listen(0, "127.0.0.1", resolve);
+  });
+  const address = proxy.address();
+  if (address === null || typeof address === "string") {
+    throw new TypeError("The proxy does not listen on a TCP port.");
+  }
+  return {
+    port: address.port,
+    [Symbol.asyncDispose]: async () => {
+      for (const socket of sockets) {
+        socket.destroy();
+      }
+      await new Promise((resolve) => {
+        proxy.close(resolve);
+      });
+    },
+  };
+}
+
+/**
+ * Launches the browser that takes the screenshots. WebKit reaches the server through the proxy at
+ * `proxyPort` (see `startProxy`).
+ */
+async function launchBrowser(proxyPort: number | undefined): Promise<Browser> {
+  await run(process.execPath, [
+    "x",
+    "--bun",
+    "--no-install",
+    "playwright",
+    "install",
+    ...(proxyPort === undefined ? ["--only-shell", "chromium"] : ["webkit"]),
+  ]);
+  return proxyPort === undefined
+    ? await chromium.launch({
+        args: ["--mute-audio", `--host-resolver-rules=MAP ${DOMAIN} 127.0.0.1`],
+      })
+    : await webkit.launch({
+        proxy: {
+          server: `http://127.0.0.1:${proxyPort}`,
+        },
+      });
+}
+
 async function main() {
   const options = parseOptions();
   await rm(OUTPUT_DIRECTORY, {
@@ -4598,18 +4693,10 @@ async function main() {
       await withTimeout("Preparing the database", prepareDatabase(sql));
     }
 
-    await run(process.execPath, [
-      "x",
-      "--bun",
-      "--no-install",
-      "playwright",
-      "install",
-      "--only-shell",
-      "chromium",
-    ]);
-    await using browser = await chromium.launch({
-      args: ["--mute-audio", `--host-resolver-rules=MAP ${DOMAIN} 127.0.0.1`],
-    });
+    await using proxy = options.webkit
+      ? await startProxy(Number(port))
+      : undefined;
+    await using browser = await launchBrowser(proxy?.port);
     /** A browser context that is signed in with a session cookie, or signed out. */
     async function newContext(cookie: string | undefined) {
       // Without the permission, the lobby shows a modal that asks for it.
