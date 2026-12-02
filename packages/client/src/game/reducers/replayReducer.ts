@@ -1,18 +1,18 @@
 // The reducer for replays and hypotheticals.
 
+import type { GameMetadata } from "@hanabi-live/game";
+import { assertDefined, clamp } from "complete-common";
+import type { Draft } from "immer";
+import { castDraft, produce } from "immer";
 import type {
-  GameMetadata,
   HypotheticalState,
   HypotheticalStateAction,
-} from "@hanabi-live/game";
+} from "../hypotheticalState.ts";
 import {
   hypotheticalStateReducer,
   initializeHypotheticalState,
   undoHypotheticalTurn,
-} from "@hanabi-live/game";
-import { assertDefined, clamp } from "complete-common";
-import type { Draft } from "immer";
-import { castDraft, produce } from "immer";
+} from "../hypotheticalState.ts";
 import {
   getHypotheticalAt,
   getLastHypotheticalPosition,

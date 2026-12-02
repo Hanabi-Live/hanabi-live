@@ -1,19 +1,29 @@
-import { describe, expect, spyOn, test } from "bun:test";
-import { MAX_STRIKES } from "./generated/protocol.ts";
+import type * as Game from "@hanabi-live/game";
+import type { CardOrder, PlayerIndex, SuitRankTuple } from "@hanabi-live/game";
+import {
+  MAX_STRIKES,
+  draw,
+  gameReducer,
+  getDefaultMetadata,
+  getInitialGameState,
+  misplay,
+  rankClue,
+} from "@hanabi-live/game";
+import { describe, expect, test, vi } from "vitest";
 import type { ActionIncludingHypothetical } from "./hypotheticalState.ts";
 import {
   hypotheticalStateReducer,
   initializeHypotheticalState,
   undoHypotheticalTurn,
 } from "./hypotheticalState.ts";
-import { getDefaultMetadata } from "./metadata.ts";
-import * as gameReducerModule from "./reducers/gameReducer.ts";
-import { gameReducer } from "./reducers/gameReducer.ts";
-import { getInitialGameState } from "./reducers/initialStates/initialGameState.ts";
-import { draw, misplay, rankClue } from "./testActions.ts";
-import type { CardOrder } from "./types/CardOrder.ts";
-import type { PlayerIndex } from "./types/PlayerIndex.ts";
-import type { SuitRankTuple } from "./types/SuitRankTuple.ts";
+
+vi.mock("@hanabi-live/game", async (importOriginal) => {
+  const original = await importOriginal<typeof Game>();
+  return {
+    ...original,
+    gameReducer: vi.fn(original.gameReducer),
+  };
+});
 
 const metadata = getDefaultMetadata(2);
 let startingState = getInitialGameState(metadata);
@@ -533,7 +543,8 @@ describe("hypothetical state", () => {
       [],
       metadata,
     );
-    const reducer = spyOn(gameReducerModule, "gameReducer");
+    const reducer = vi.mocked(gameReducer);
+    reducer.mockClear();
     try {
       let state = hypotheticalStateReducer(
         initial,
@@ -566,7 +577,7 @@ describe("hypothetical state", () => {
         metadata,
       ]);
     } finally {
-      reducer.mockRestore();
+      reducer.mockClear();
     }
   });
 

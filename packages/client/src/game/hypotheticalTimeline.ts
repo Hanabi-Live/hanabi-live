@@ -4,7 +4,8 @@
 // hypothetical. A move at an earlier move of the hypothetical undoes the moves after it first. The
 // server calls a place on the timeline of a shared hypothetical a "position".
 
-import type { GameState, HypotheticalState } from "@hanabi-live/game";
+import type { GameState } from "@hanabi-live/game";
+import type { HypotheticalState } from "./hypotheticalState.ts";
 import type { ReplayState } from "./types/ReplayState.ts";
 
 /**

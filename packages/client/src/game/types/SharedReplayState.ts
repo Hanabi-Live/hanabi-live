@@ -1,4 +1,4 @@
-import type { HypotheticalState } from "@hanabi-live/game";
+import type { HypotheticalState } from "../hypotheticalState.ts";
 
 export interface SharedReplayState {
   readonly segment: number;

@@ -4,12 +4,12 @@
 
 import type { ReplyData, ServerEventData, Spectator } from "@hanabi-live/data";
 import type {
-  ActionIncludingHypothetical,
   AuthorNotes,
   CardIdentity,
   GameAction,
   PlayerIndex,
 } from "@hanabi-live/game";
+import type { ActionIncludingHypothetical } from "../hypotheticalState.ts";
 import type { ClientAction } from "./ClientAction.ts";
 
 export type Action =
@@ -26,7 +26,7 @@ export type Action =
   | ActionGameFinished
   | ActionSharedReplayState;
 
-export type { ActionIncludingHypothetical } from "@hanabi-live/game";
+export type { ActionIncludingHypothetical } from "../hypotheticalState.ts";
 
 export type ReplayAction =
   | ActionReplayEnter

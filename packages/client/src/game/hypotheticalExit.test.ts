@@ -4,9 +4,9 @@ import {
   gameReducer,
   getDefaultMetadata,
   getInitialGameState,
-  toHypotheticalAction,
 } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
+import { toHypotheticalAction } from "./hypotheticalState.ts";
 import type { State } from "./types/State.ts";
 import type { Action } from "./types/actions.ts";
 

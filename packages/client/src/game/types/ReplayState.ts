@@ -1,9 +1,8 @@
+import type { GameAction, GameState } from "@hanabi-live/game";
 import type {
   ActionIncludingHypothetical,
-  GameAction,
-  GameState,
   HypotheticalState,
-} from "@hanabi-live/game";
+} from "../hypotheticalState.ts";
 import type { SharedReplayState } from "./SharedReplayState.ts";
 
 interface OwnHypotheticalLog {

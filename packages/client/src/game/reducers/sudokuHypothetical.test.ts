@@ -3,18 +3,18 @@ import type {
   CardOrder,
   CardState,
   GameState,
-  PlanHypotheticalActionContext,
 } from "@hanabi-live/game";
-import {
-  getVariantById,
-  hypotheticalStateReducer,
-  initializeHypotheticalState,
-  planHypotheticalAction,
-} from "@hanabi-live/game";
+import { getVariantById } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { describe, expect, test } from "vitest";
 import { loadGameJson } from "../../../test/loadGameJson.ts";
 import sudokuGame from "../../../test_data/sudoku_hypothetical_1663033.json";
+import type { PlanHypotheticalActionContext } from "../hypotheticalPlanning.ts";
+import { planHypotheticalAction } from "../hypotheticalPlanning.ts";
+import {
+  hypotheticalStateReducer,
+  initializeHypotheticalState,
+} from "../hypotheticalState.ts";
 import { initialState } from "./initialStates/initialState.ts";
 
 const replay = loadGameJson(sudokuGame);

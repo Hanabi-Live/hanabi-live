@@ -1,17 +1,3 @@
-/* eslint-disable no-param-reassign */
-
-import type { Draft } from "immer";
-import { castDraft, produce } from "immer";
-import { getVariantById } from "./gameData.ts";
-import type { CardIdentity } from "./interfaces/CardIdentity.ts";
-import type { GameMetadata } from "./interfaces/GameMetadata.ts";
-import type { GameState } from "./interfaces/GameState.ts";
-import { recalculateDeductions } from "./reducers/cardDeductionReducer.ts";
-import { gameReducer } from "./reducers/gameReducer.ts";
-import { isCardPotentiallyNextOnPlayStack } from "./rules/card.ts";
-import { getTotalCardsInDeck } from "./rules/deck.ts";
-import { isGameOver } from "./rules/gameOver.ts";
-import type { PlayerIndex } from "./types/PlayerIndex.ts";
 import type {
   ActionClue,
   ActionDiscard,
@@ -19,8 +5,25 @@ import type {
   ActionMisplay,
   ActionPlay,
   ActionTurn,
+  CardIdentity,
+  GameMetadata,
+  GameState,
+  hypotheticalEventSchema,
   HypotheticalWireEvent,
-} from "./types/gameActions.ts";
+  PlayerIndex,
+} from "@hanabi-live/game";
+import {
+  eventClueToClue,
+  gameReducer,
+  getTotalCardsInDeck,
+  getVariantById,
+  isCardPotentiallyNextOnPlayStack,
+  isGameOver,
+  recalculateDeductions,
+} from "@hanabi-live/game";
+import type { Draft } from "immer";
+import { castDraft, produce } from "immer";
+import type { z } from "zod";
 
 export interface HypotheticalState {
   readonly ongoing: GameState;
@@ -49,12 +52,12 @@ export interface HypotheticalState {
 }
 
 /** Shows a card as another identity, or as blank when its suit and rank are absent. */
-export type ActionHypotheticalMorph = Readonly<
+type ActionHypotheticalMorph = Readonly<
   Extract<HypotheticalWireEvent, { type: "morph" }>
 >;
 
 /** Shows a morphed card as its original identity again. */
-export type ActionHypotheticalUnmorph = Readonly<
+type ActionHypotheticalUnmorph = Readonly<
   Extract<HypotheticalWireEvent, { type: "unmorph" }>
 >;
 
@@ -368,4 +371,18 @@ function isHypotheticalOver(
       variant,
     );
   });
+}
+
+/** Converts a hypothetical event into the action that the game state applies. */
+export function toHypotheticalAction(
+  event: z.output<typeof hypotheticalEventSchema>,
+): ActionIncludingHypothetical {
+  if (event.type !== "clue") {
+    return event;
+  }
+  const { clue, ...rest } = event;
+  return {
+    ...rest,
+    clue: eventClueToClue(clue),
+  };
 }

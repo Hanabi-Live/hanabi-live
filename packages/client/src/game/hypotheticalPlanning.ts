@@ -1,28 +1,31 @@
-import { assertDefined } from "complete-common";
-import { identityField } from "./cardEventIdentity.ts";
-import { possibleCardsFromNoteAndClues } from "./cardPresentation.ts";
-import { StackDirection } from "./enums/StackDirection.ts";
-import { START_CARD_RANK } from "./generated/protocol.ts";
-import type { HypotheticalGameAction } from "./hypotheticalState.ts";
-import type { CardIdentity } from "./interfaces/CardIdentity.ts";
-import type { CardNote } from "./interfaces/CardNote.ts";
-import type { CardState } from "./interfaces/CardState.ts";
-import type { GameMetadata } from "./interfaces/GameMetadata.ts";
-import type { GameState } from "./interfaces/GameState.ts";
-import type { Variant } from "./interfaces/Variant.ts";
-import { isCardTouchedByClue, msgClueToClue } from "./rules/clues.ts";
-import { getTotalCardsInDeck } from "./rules/deck.ts";
+import type {
+  ActionDraw,
+  CardIdentity,
+  CardNote,
+  CardOrder,
+  CardState,
+  GameMetadata,
+  GameState,
+  MsgClue,
+  PlayerIndex,
+  Rank,
+  SuitIndex,
+  SuitRankTuple,
+  Variant,
+} from "@hanabi-live/game";
 import {
+  START_CARD_RANK,
+  StackDirection,
   getNextPlayableRanks,
   getNextPlayableRanksAfter,
-} from "./rules/playStacks.ts";
-import type { CardOrder } from "./types/CardOrder.ts";
-import type { ActionDraw } from "./types/gameActions.ts";
-import type { MsgClue } from "./types/MsgClue.ts";
-import type { PlayerIndex } from "./types/PlayerIndex.ts";
-import type { Rank } from "./types/Rank.ts";
-import type { SuitIndex } from "./types/SuitIndex.ts";
-import type { SuitRankTuple } from "./types/SuitRankTuple.ts";
+  getTotalCardsInDeck,
+  identityField,
+  isCardTouchedByClue,
+  msgClueToClue,
+  possibleCardsFromNoteAndClues,
+} from "@hanabi-live/game";
+import { assertDefined } from "complete-common";
+import type { HypotheticalGameAction } from "./hypotheticalState.ts";
 
 export type HypotheticalActionIntent =
   | { readonly type: "play"; readonly order: CardOrder }

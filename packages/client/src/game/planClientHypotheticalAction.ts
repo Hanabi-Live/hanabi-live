@@ -1,9 +1,10 @@
+import { getInitialCardState } from "@hanabi-live/game";
 import type {
   HypotheticalActionIntent,
-  HypotheticalGameAction,
   PlanHypotheticalActionContext,
-} from "@hanabi-live/game";
-import { getInitialCardState, planHypotheticalAction } from "@hanabi-live/game";
+} from "./hypotheticalPlanning.ts";
+import { planHypotheticalAction } from "./hypotheticalPlanning.ts";
+import type { HypotheticalGameAction } from "./hypotheticalState.ts";
 
 /** Adapts the client's available card views to the hypothetical planner. */
 export function planClientHypotheticalAction(

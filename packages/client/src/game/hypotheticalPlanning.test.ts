@@ -1,9 +1,29 @@
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
-
-import { describe, expect, test } from "bun:test";
-import { StackDirection } from "./enums/StackDirection.ts";
-import { getDefaultVariant, getVariant, VARIANT_NAMES } from "./gameData.ts";
-import { START_CARD_RANK } from "./generated/protocol.ts";
+import type {
+  CardIdentity,
+  CardNote,
+  CardOrder,
+  CardState,
+  ClueRank,
+  ColorIndex,
+  GameAction,
+  GameState,
+  PlayerIndex,
+  SuitIndex,
+  Variant,
+} from "@hanabi-live/game";
+import {
+  START_CARD_RANK,
+  StackDirection,
+  VARIANT_NAMES,
+  gameReducer,
+  getDefaultMetadata,
+  getDefaultVariant,
+  getInitialCardState,
+  getInitialGameStateTest,
+  getTotalCardsInDeck,
+  getVariant,
+} from "@hanabi-live/game";
+import { describe, expect, test } from "vitest";
 import type {
   HypotheticalCardInput,
   HypotheticalCardView,
@@ -14,22 +34,6 @@ import {
   getHypotheticalTouchedCards,
   planHypotheticalAction,
 } from "./hypotheticalPlanning.ts";
-import type { CardIdentity } from "./interfaces/CardIdentity.ts";
-import type { CardNote } from "./interfaces/CardNote.ts";
-import type { CardState } from "./interfaces/CardState.ts";
-import type { GameState } from "./interfaces/GameState.ts";
-import type { Variant } from "./interfaces/Variant.ts";
-import { getDefaultMetadata } from "./metadata.ts";
-import { gameReducer } from "./reducers/gameReducer.ts";
-import { getInitialCardState } from "./reducers/initialStates/initialCardState.ts";
-import { getInitialGameStateTest } from "./reducers/initialStates/initialGameStateTest.ts";
-import { getTotalCardsInDeck } from "./rules/deck.ts";
-import type { CardOrder } from "./types/CardOrder.ts";
-import type { ClueRank } from "./types/ClueRank.ts";
-import type { ColorIndex } from "./types/ColorIndex.ts";
-import type { PlayerIndex } from "./types/PlayerIndex.ts";
-import type { SuitIndex } from "./types/SuitIndex.ts";
-import type { GameAction } from "./types/gameActions.ts";
 
 const variant = getDefaultVariant();
 const metadata = getDefaultMetadata(2);

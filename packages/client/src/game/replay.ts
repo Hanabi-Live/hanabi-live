@@ -1,13 +1,13 @@
 // Functions for progressing forward and backward through time, on both game screens. The classic
 // screen's replay bar and shuttles are in "ui/replay.ts".
 
-import type { HypotheticalState } from "@hanabi-live/game";
 import { clamp, parseIntSafe } from "complete-common";
 import { showPrompt } from "../modals.ts";
 import { store } from "../store.ts";
 import { currentState } from "./gameSession.ts";
 import { gameUpdated } from "./gameSlice.ts";
 import { showHypotheticalPosition } from "./hypothetical.ts";
+import type { HypotheticalState } from "./hypotheticalState.ts";
 import {
   getHypotheticalPositionOfSegment,
   getLastHypotheticalPosition,

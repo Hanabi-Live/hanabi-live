@@ -3,22 +3,20 @@
 import type { z } from "zod";
 import type {
   gameEventSchema,
-  hypotheticalEventSchema,
   visibleClueSchema,
 } from "./generated/protocol.ts";
-import type { ActionIncludingHypothetical } from "./hypotheticalState.ts";
 import type { GameAction } from "./types/gameActions.ts";
 import type { HiddenClue } from "./types/HiddenClue.ts";
 import type { MsgClue } from "./types/MsgClue.ts";
 
 type GameEvent = z.output<typeof gameEventSchema>;
-type HypotheticalEvent = z.output<typeof hypotheticalEventSchema>;
 
 /**
- * The server omits a clue that the recipient may not see, and the clue's value when the recipient
- * may see only its type. The game state keeps its giver.
+ * Converts the clue of a game event into the clue that the game state keeps. The server omits a
+ * clue that the recipient may not see, and the clue's value when the recipient may see only its
+ * type. The game state keeps its giver.
  */
-function toClue(
+export function eventClueToClue(
   clue: z.output<typeof visibleClueSchema> | undefined,
 ): HiddenClue | MsgClue {
   if (clue === undefined) {
@@ -65,21 +63,7 @@ export function toGameAction(event: GameEvent): GameAction {
   const { clue, ...rest } = event;
   return {
     ...rest,
-    clue: toClue(clue),
+    clue: eventClueToClue(clue),
     ignoreNegative: false,
-  };
-}
-
-/** Converts a hypothetical event into the action that the game state applies. */
-export function toHypotheticalAction(
-  event: HypotheticalEvent,
-): ActionIncludingHypothetical {
-  if (event.type !== "clue") {
-    return event;
-  }
-  const { clue, ...rest } = event;
-  return {
-    ...rest,
-    clue: toClue(clue),
   };
 }

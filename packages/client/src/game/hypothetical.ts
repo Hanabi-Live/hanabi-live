@@ -2,17 +2,10 @@
 // would happen. Both game screens start, play, and end hypotheticals with these functions.
 
 import type { ClientRequestData } from "@hanabi-live/data";
-import type {
-  CardIdentity,
-  CardOrder,
-  HypotheticalActionIntent,
-  HypotheticalCardView,
-  HypotheticalState,
-} from "@hanabi-live/game";
+import type { CardIdentity, CardOrder } from "@hanabi-live/game";
 import {
   getCardIdentityToShow,
   getClueCost,
-  getHypotheticalCard,
   getVariantById,
 } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
@@ -26,6 +19,12 @@ import {
   showsNewestHypotheticalMove,
 } from "./controlsHypothetical.ts";
 import { gameUpdated } from "./gameSlice.ts";
+import type {
+  HypotheticalActionIntent,
+  HypotheticalCardView,
+} from "./hypotheticalPlanning.ts";
+import { getHypotheticalCard } from "./hypotheticalPlanning.ts";
+import type { HypotheticalState } from "./hypotheticalState.ts";
 import { getLastHypotheticalPosition } from "./hypotheticalTimeline.ts";
 import { planClientHypotheticalAction } from "./planClientHypotheticalAction.ts";
 import type { ClientAction } from "./types/ClientAction.ts";

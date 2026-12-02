@@ -12,7 +12,6 @@ import {
   getVariantById,
   isHardVariant,
   toGameAction,
-  toHypotheticalAction,
 } from "@hanabi-live/game";
 import type { Connection } from "../Connection.ts";
 import { globals as lobbyGlobals } from "../Globals.ts";
@@ -33,6 +32,7 @@ import type { Votes } from "./gameSlice.ts";
 import { gameStarted, gameUpdated, votesChanged } from "./gameSlice.ts";
 import { fromWireArrowTarget } from "./highlightArrow.ts";
 import * as hypothetical from "./hypothetical.ts";
+import { toHypotheticalAction } from "./hypotheticalState.ts";
 import { showArrow } from "./newUi/arrow.ts";
 import { newUiNoteUnread } from "./newUi/newUiSlice.ts";
 import { initialState } from "./reducers/initialStates/initialState.ts";

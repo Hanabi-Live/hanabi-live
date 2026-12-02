@@ -1,10 +1,7 @@
 import type {
-  ActionIncludingHypothetical,
   CardOrder,
   GameAction,
   GameState,
-  HypotheticalState,
-  PlanHypotheticalActionContext,
   PlayerIndex,
   Rank,
 } from "@hanabi-live/game";
@@ -13,9 +10,14 @@ import {
   getDefaultMetadata,
   getDefaultVariant,
   getInitialCardState,
-  planHypotheticalAction,
 } from "@hanabi-live/game";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import type { PlanHypotheticalActionContext } from "./hypotheticalPlanning.ts";
+import { planHypotheticalAction } from "./hypotheticalPlanning.ts";
+import type {
+  ActionIncludingHypothetical,
+  HypotheticalState,
+} from "./hypotheticalState.ts";
 
 vi.mock("../Globals.ts", () => ({
   globals: {},

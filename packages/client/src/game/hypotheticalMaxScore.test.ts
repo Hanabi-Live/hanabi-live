@@ -1,6 +1,20 @@
-import { expect, test } from "bun:test";
+import type {
+  CardIdentity,
+  CardNote,
+  CardOrder,
+  CardState,
+} from "@hanabi-live/game";
+import {
+  discard,
+  draw,
+  gameReducer,
+  getDefaultMetadata,
+  getInitialGameState,
+  getVariant,
+  play,
+} from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
-import { getVariant } from "./gameData.ts";
+import { expect, test } from "vitest";
 import type { HypotheticalCardView } from "./hypotheticalPlanning.ts";
 import { planHypotheticalAction } from "./hypotheticalPlanning.ts";
 import type { HypotheticalState } from "./hypotheticalState.ts";
@@ -8,14 +22,6 @@ import {
   hypotheticalStateReducer,
   initializeHypotheticalState,
 } from "./hypotheticalState.ts";
-import type { CardIdentity } from "./interfaces/CardIdentity.ts";
-import type { CardNote } from "./interfaces/CardNote.ts";
-import type { CardState } from "./interfaces/CardState.ts";
-import { getDefaultMetadata } from "./metadata.ts";
-import { gameReducer } from "./reducers/gameReducer.ts";
-import { getInitialGameState } from "./reducers/initialStates/initialGameState.ts";
-import { discard, draw, play } from "./testActions.ts";
-import type { CardOrder } from "./types/CardOrder.ts";
 
 const NOTE = {
   possibilities: [],

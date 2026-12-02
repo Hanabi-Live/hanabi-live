@@ -7,14 +7,11 @@ import type {
   playerActionRequestSchema,
   ServerEventData,
 } from "@hanabi-live/data";
-import type {
-  ActionIncludingHypothetical,
-  CardIdentity,
-  NumPlayers,
-} from "@hanabi-live/game";
+import type { CardIdentity, NumPlayers } from "@hanabi-live/game";
 import { isValidNumPlayers } from "@hanabi-live/game";
 import type { Tuple } from "complete-common";
 import type { z } from "zod";
+import type { ActionIncludingHypothetical } from "./game/hypotheticalState.ts";
 import type { ClientAction } from "./game/types/ClientAction.ts";
 import { SoundType } from "./game/types/SoundType.ts";
 

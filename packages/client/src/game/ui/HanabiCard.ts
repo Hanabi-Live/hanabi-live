@@ -19,7 +19,6 @@ import {
   getCardBorderPresentation,
   getCardIdentityToShow,
   getCardPipPresentation,
-  getIdentityFromNote,
   getInitialCardState,
   getSuit,
   hasReversedSuits,
@@ -43,6 +42,7 @@ import {
   VORTEX_TURNS,
 } from "../constants.ts";
 import { shouldFadeTrash } from "../fadeTrash.ts";
+import { getIdentityFromNote } from "../hypotheticalPlanning.ts";
 import {
   checkNoteImpossibility,
   possibleCardsFromNoteAndClues,
