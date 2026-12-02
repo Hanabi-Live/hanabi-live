@@ -16,7 +16,6 @@ of the repository.
   setting "Enable speedrun controls" still gives the speedrun controls in every
   game.
 - The old domain, hanabi.live, no longer works. Use https://hanab.live.
-- Firefox users no longer see a warning before they sign in.
 
 ## December 1st, 2026
 
