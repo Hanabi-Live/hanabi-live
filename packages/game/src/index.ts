@@ -71,4 +71,5 @@ export type * from "./types/SuitIndex.ts";
 export type * from "./types/SuitRankMap.ts";
 export type * from "./types/SuitRankTuple.ts";
 export type * from "./types/VariantId.ts";
+export * from "./recipeDeck.ts";
 export { createVariant } from "./variantsInit.ts";

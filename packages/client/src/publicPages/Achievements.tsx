@@ -4,7 +4,7 @@
 import type { publicPageTableSchema } from "@hanabi-live/data";
 import { MIN_ACHIEVEMENT_PLAYERS } from "@hanabi-live/data";
 import type { Variant } from "@hanabi-live/game";
-import { getVariant } from "@hanabi-live/game";
+import { getRecipeDeck } from "@hanabi-live/game";
 import type * as z from "zod";
 import {
   CARD_CORNER_PER_WIDTH,
@@ -20,134 +20,134 @@ type ProfileTable = Extract<
 type Achievement = ProfileTable["achievements"][number];
 
 /**
- * What each achievement shows: the suits of a variant (every suit of it, or only its last suit),
- * one person for each player, a card of the last suit of a variant with a rank on it instead of a
- * pip, for a special rank, or a card with an icon, for a rule such as Up or Down. Deceptive ranks
- * have no suit of their own, so they show a "?".
+ * What each achievement shows: the suits of a variant's recipe (every suit of it, or only its last
+ * suit), one person for each player, a card of the last suit of a recipe with a rank on it instead
+ * of a pip, for a special rank, or a card with an icon, for a rule such as Up or Down. Deceptive
+ * ranks have no suit of their own, so they show a "?".
  */
 const ACHIEVEMENT_CARDS = {
   noVariant10Wins: {
-    variant: "No Variant",
+    recipe: "r-y-g-b-p", // No Variant
     allSuits: true,
   },
   noVariant100Wins: {
-    variant: "No Variant",
+    recipe: "r-y-g-b-p", // No Variant
     allSuits: true,
   },
   black10Wins: {
-    variant: "Black (6 Suits)",
+    recipe: "r-y-g-b-p-bk", // Black (6 Suits)
     allSuits: false,
   },
   rainbow10Wins: {
-    variant: "Rainbow (5 Suits)",
+    recipe: "r-y-g-b-ra", // Rainbow (5 Suits)
     allSuits: false,
   },
   pink10Wins: {
-    variant: "Pink (5 Suits)",
+    recipe: "r-y-g-b-pi", // Pink (5 Suits)
     allSuits: false,
   },
   white10Wins: {
-    variant: "White (5 Suits)",
+    recipe: "r-y-g-b-wh", // White (5 Suits)
     allSuits: false,
   },
   brown10Wins: {
-    variant: "Brown (5 Suits)",
+    recipe: "r-y-g-b-br", // Brown (5 Suits)
     allSuits: false,
   },
   omni10Wins: {
-    variant: "Omni (5 Suits)",
+    recipe: "r-y-g-b-om", // Omni (5 Suits)
     allSuits: false,
   },
   null10Wins: {
-    variant: "Null (5 Suits)",
+    recipe: "r-y-g-b-nu", // Null (5 Suits)
     allSuits: false,
   },
   muddyRainbow10Wins: {
-    variant: "Muddy Rainbow (5 Suits)",
+    recipe: "r-y-g-b-brra", // Muddy Rainbow (5 Suits)
     allSuits: false,
   },
   lightPink10Wins: {
-    variant: "Light Pink (5 Suits)",
+    recipe: "r-y-g-b-whpi", // Light Pink (5 Suits)
     allSuits: false,
   },
   prism10Wins: {
-    variant: "Prism (5 Suits)",
+    recipe: "r-y-g-b-pr", // Prism (5 Suits)
     allSuits: false,
   },
   orange10Wins: {
-    variant: "Orange (5 Suits)",
+    recipe: "r-y-g-b-or", // Orange (5 Suits)
     allSuits: false,
   },
   darkSuitsWins: {
-    variant: "Black (6 Suits)",
+    recipe: "r-y-g-b-p-bk", // Black (6 Suits)
     allSuits: false,
   },
   rainbowRank10Wins: {
-    rankOf: "Rainbow (5 Suits)",
+    rankOf: "r-y-g-b-ra", // Rainbow (5 Suits)
     label: "1",
   },
   pinkRank10Wins: {
-    rankOf: "Pink (5 Suits)",
+    rankOf: "r-y-g-b-pi", // Pink (5 Suits)
     label: "1",
   },
   whiteRank10Wins: {
-    rankOf: "White (5 Suits)",
+    rankOf: "r-y-g-b-wh", // White (5 Suits)
     label: "1",
   },
   brownRank10Wins: {
-    rankOf: "Brown (5 Suits)",
+    rankOf: "r-y-g-b-br", // Brown (5 Suits)
     label: "1",
   },
   omniRank10Wins: {
-    rankOf: "Omni (5 Suits)",
+    rankOf: "r-y-g-b-om", // Omni (5 Suits)
     label: "1",
   },
   nullRank10Wins: {
-    rankOf: "Null (5 Suits)",
+    rankOf: "r-y-g-b-nu", // Null (5 Suits)
     label: "1",
   },
   muddyRainbowRank10Wins: {
-    rankOf: "Muddy Rainbow (5 Suits)",
+    rankOf: "r-y-g-b-brra", // Muddy Rainbow (5 Suits)
     label: "1",
   },
   lightPinkRank10Wins: {
-    rankOf: "Light Pink (5 Suits)",
+    rankOf: "r-y-g-b-whpi", // Light Pink (5 Suits)
     label: "1",
   },
   deceptiveRank10Wins: {
-    rankOf: "No Variant",
+    rankOf: "r-y-g-b-p", // No Variant
     label: "?",
   },
   ambiguous10Wins: {
-    variant: "Ambiguous (6 Suits)",
+    recipe: "tomato-mahogany-emerald-olive-berry-navy", // Ambiguous (6 Suits)
     allSuits: true,
   },
   veryAmbiguous10Wins: {
-    variant: "Very Ambiguous (6 Suits)",
+    recipe: "tomato-mahogany-carrot-berry-navy-sky", // Very Ambiguous (6 Suits)
     allSuits: true,
   },
   extremelyAmbiguous10Wins: {
-    variant: "Extremely Ambiguous (6 Suits)",
+    recipe: "iceea-aquaea-skyea-berryea-navyea-oceanea", // Extremely Ambiguous (6 Suits)
     allSuits: true,
   },
   dualColor5Suits10Wins: {
-    variant: "Dual-Color (5 Suits)",
+    recipe: "tangerine-lime-cyan-indigo-cardinal", // Dual-Color (5 Suits)
     allSuits: true,
   },
   dualColor6Suits10Wins: {
-    variant: "Dual-Color (6 Suits)",
+    recipe: "tangerine-violet-maroon-jade-tan-cobalt", // Dual-Color (6 Suits)
     allSuits: true,
   },
   criticalTwos10Wins: {
-    rankOf: "Black (5 Suits)",
+    rankOf: "r-y-g-b-bk", // Black (5 Suits)
     label: "2",
   },
   criticalThrees10Wins: {
-    rankOf: "Black (5 Suits)",
+    rankOf: "r-y-g-b-bk", // Black (5 Suits)
     label: "3",
   },
   criticalFours10Wins: {
-    rankOf: "Black (5 Suits)",
+    rankOf: "r-y-g-b-bk", // Black (5 Suits)
     label: "4",
   },
   scarceOnes10Wins: {
@@ -208,19 +208,19 @@ const ACHIEVEMENT_CARDS = {
     players: 5,
   },
   noVariant5Streak: {
-    variant: "No Variant",
+    recipe: "r-y-g-b-p", // No Variant
     allSuits: true,
   },
 } as const satisfies Record<
   Achievement["id"],
-  | { readonly variant: string; readonly allSuits: boolean }
+  | { readonly recipe: string; readonly allSuits: boolean }
   | { readonly players: number }
   | { readonly rankOf: string; readonly label: string }
   | { readonly icon: string; readonly suitIndex: number }
 >;
 
-/** The variant whose suits give the colors of the cards with an icon, for a rule. */
-const ICON_CARD_VARIANT = "6 Suits";
+/** The recipe whose suits give the colors of the cards with an icon, for a rule: 6 Suits. */
+const ICON_CARD_RECIPE = "r-y-g-b-p-t";
 
 /** The most people in a row of an achievement's players. */
 const MAX_PLAYERS_PER_ROW = 3;
@@ -373,7 +373,7 @@ export function AchievementArt({
   if ("rankOf" in art) {
     return (
       <div aria-hidden="true" className={artClassName} style={artStyle}>
-        <LabelCard variant={getVariant(art.rankOf)}>{art.label}</LabelCard>
+        <LabelCard variant={getRecipeDeck(art.rankOf)}>{art.label}</LabelCard>
       </div>
     );
   }
@@ -382,7 +382,7 @@ export function AchievementArt({
       <div aria-hidden="true" className={artClassName} style={artStyle}>
         <LabelCard
           suitIndex={art.suitIndex}
-          variant={getVariant(ICON_CARD_VARIANT)}
+          variant={getRecipeDeck(ICON_CARD_RECIPE)}
         >
           <i className={`fas ${art.icon} tw:text-[0.75em]`} />
         </LabelCard>
@@ -396,8 +396,8 @@ export function AchievementArt({
       </div>
     );
   }
-  const { variant: variantName, allSuits } = art;
-  const variant = getVariant(variantName);
+  const { recipe, allSuits } = art;
+  const variant = getRecipeDeck(recipe);
   const suitIndexes = allSuits
     ? variant.suits.map((_suit, index) => index)
     : [variant.suits.length - 1];
