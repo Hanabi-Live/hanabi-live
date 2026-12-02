@@ -3,6 +3,7 @@
 
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
+import { addSlice } from "../../store.ts";
 
 interface HistoryState {
   readonly otherScoresSeed: string | undefined;
@@ -23,4 +24,12 @@ const historySlice = createSlice({
 });
 
 export const { otherScoresShown } = historySlice.actions;
-export const historyReducer = historySlice.reducer;
+const historyReducer = historySlice.reducer;
+
+declare module "../../store.ts" {
+  interface AddedSlices {
+    history: ReturnType<typeof historyReducer>;
+  }
+}
+
+addSlice("history", historyReducer);

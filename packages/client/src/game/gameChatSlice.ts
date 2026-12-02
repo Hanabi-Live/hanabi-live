@@ -5,6 +5,7 @@ import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
 import { castDraft } from "immer";
 import type { ChatLine } from "../lobby/chat/ChatBox.tsx";
+import { addSlice } from "../store.ts";
 
 interface GameChatState {
   readonly lines: readonly ChatLine[];
@@ -49,4 +50,12 @@ export const {
   gameChatUnreadChanged,
   gameChatZenChanged,
 } = gameChatSlice.actions;
-export const gameChatReducer = gameChatSlice.reducer;
+const gameChatReducer = gameChatSlice.reducer;
+
+declare module "../store.ts" {
+  interface AddedSlices {
+    gameChat: ReturnType<typeof gameChatReducer>;
+  }
+}
+
+addSlice("gameChat", gameChatReducer);

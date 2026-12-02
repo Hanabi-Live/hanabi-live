@@ -4,6 +4,7 @@
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
 import { castDraft } from "immer";
+import { addSlice } from "../../store.ts";
 import type { ChatLine } from "./ChatBox.tsx";
 
 interface LobbyChatState {
@@ -67,3 +68,11 @@ export const {
   lobbyChatLineDeleted,
 } = lobbyChatSlice.actions;
 export const lobbyChatReducer = lobbyChatSlice.reducer;
+
+declare module "../../store.ts" {
+  interface AddedSlices {
+    lobbyChat: ReturnType<typeof lobbyChatReducer>;
+  }
+}
+
+addSlice("lobbyChat", lobbyChatReducer);

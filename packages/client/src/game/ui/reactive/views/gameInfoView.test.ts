@@ -5,6 +5,7 @@ vi.mock("../../UiGlobals.ts", () => ({
   globals: {},
 }));
 vi.mock("../../../../store.ts", () => ({
+  addSlice: vi.fn(),
   store: {
     getState: () => ({
       session: {

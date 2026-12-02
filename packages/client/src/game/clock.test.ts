@@ -22,6 +22,7 @@ const storeState = {
   },
 };
 vi.mock("../store.ts", () => ({
+  addSlice: vi.fn(),
   store: {
     getState: () => storeState,
   },

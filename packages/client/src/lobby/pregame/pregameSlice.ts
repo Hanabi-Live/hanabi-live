@@ -5,6 +5,7 @@ import type { ServerEventData, TableId } from "@hanabi-live/data";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
 import { castDraft } from "immer";
+import { addSlice } from "../../store.ts";
 import type { ChatLine } from "../chat/ChatBox.tsx";
 
 export type Game = ServerEventData["pregame"];
@@ -89,4 +90,12 @@ export const {
   startGameCooldownChanged,
   returnedTableIdChanged,
 } = pregameSlice.actions;
-export const pregameReducer = pregameSlice.reducer;
+const pregameReducer = pregameSlice.reducer;
+
+declare module "../../store.ts" {
+  interface AddedSlices {
+    pregame: ReturnType<typeof pregameReducer>;
+  }
+}
+
+addSlice("pregame", pregameReducer);

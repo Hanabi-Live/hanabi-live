@@ -2,6 +2,7 @@
 
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
+import { addSlice } from "../../store.ts";
 
 /** What the login box shows: a wait or the form. */
 type LoginStage = "loading" | "signIn";
@@ -103,4 +104,12 @@ export const {
   noAccountFound,
   confirmingUsernameCleared,
 } = loginSlice.actions;
-export const loginReducer = loginSlice.reducer;
+const loginReducer = loginSlice.reducer;
+
+declare module "../../store.ts" {
+  interface AddedSlices {
+    login: ReturnType<typeof loginReducer>;
+  }
+}
+
+addSlice("login", loginReducer);

@@ -11,7 +11,7 @@ vi.mock("../chat.ts", () => ({
   SelfChatMessageType: {},
 }));
 vi.mock("../game/gameSession.ts", () => ({}));
-vi.mock("../store.ts", () => ({}));
+vi.mock("../store.ts", () => ({ addSlice: vi.fn() }));
 const {
   getReplayOptions,
   getCardOrderInSlot,

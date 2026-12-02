@@ -9,6 +9,7 @@ import {
   createSlice,
 } from "@reduxjs/toolkit";
 import type { RootState } from "../../store.ts";
+import { addSlice } from "../../store.ts";
 
 type User = ServerEventData["user"];
 
@@ -56,7 +57,7 @@ const usersSlice = createSlice({
 
 export const { userChanged, usersListed, userLeft, botsShownChanged } =
   usersSlice.actions;
-export const usersReducer = usersSlice.reducer;
+const usersReducer = usersSlice.reducer;
 
 const usersSelectors = usersAdapter.getSelectors(
   (state: RootState) => state.users,
@@ -138,3 +139,11 @@ export function selectHGroupLevel(
     .find((loopUser) => loopUser.username === username);
   return user?.hGroupConventions === true ? user.hGroupLevel : undefined;
 }
+
+declare module "../../store.ts" {
+  interface AddedSlices {
+    users: ReturnType<typeof usersReducer>;
+  }
+}
+
+addSlice("users", usersReducer);

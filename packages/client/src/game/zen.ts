@@ -8,7 +8,7 @@ import { gameChatZenChanged } from "./gameChatSlice.ts";
 
 /** Turns zen mode on or off. A finished game has no players to distract, so it turns it off. */
 export function toggleZen(): void {
-  const { game, gameChat: chat } = store.getState();
+  const { gameChat: chat, game } = store.getState();
   const zen = game.current?.finished === false && !chat.zen;
   store.dispatch(gameChatZenChanged(zen));
   if (zen) {

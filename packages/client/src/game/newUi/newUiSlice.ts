@@ -3,6 +3,7 @@
 import type { CardOrder } from "@hanabi-live/game";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
+import { addSlice } from "../../store.ts";
 import { gameCleared, gameStarted } from "../gameSlice.ts";
 import type { ArrowTarget } from "../highlightArrow.ts";
 
@@ -85,4 +86,12 @@ export const {
   newUiNoteRead,
   newUiArrowChanged,
 } = newUiSlice.actions;
-export const newUiReducer = newUiSlice.reducer;
+const newUiReducer = newUiSlice.reducer;
+
+declare module "../../store.ts" {
+  interface AddedSlices {
+    newUi: ReturnType<typeof newUiReducer>;
+  }
+}
+
+addSlice("newUi", newUiReducer);

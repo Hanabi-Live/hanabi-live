@@ -1,59 +1,84 @@
-import { configureStore } from "@reduxjs/toolkit";
+import type { Reducer } from "@reduxjs/toolkit";
+import { combineSlices, configureStore, createAction } from "@reduxjs/toolkit";
 import { useSelector } from "react-redux";
 import { achievementToastReducer } from "./achievementToastSlice.ts";
 import { emojiPickerReducer } from "./emojiPickerSlice.ts";
-import { gameChatReducer } from "./game/gameChatSlice.ts";
-import {
-  gameSliceReducer,
-  gameStarted,
-  gameUpdated,
-} from "./game/gameSlice.ts";
-import { newUiReducer } from "./game/newUi/newUiSlice.ts";
-import { lobbyChatReducer } from "./lobby/chat/lobbyChatSlice.ts";
-import { historyReducer } from "./lobby/gameHistory/historySlice.ts";
-import { loginReducer } from "./lobby/login/loginSlice.ts";
-import { pregameReducer } from "./lobby/pregame/pregameSlice.ts";
-import { tablesReducer } from "./lobby/tables/tablesSlice.ts";
-import { usersReducer } from "./lobby/users/usersSlice.ts";
 import { messageModalReducer } from "./messageModalSlice.ts";
 import { promptModalReducer } from "./promptModalSlice.ts";
 import { sessionReducer } from "./sessionSlice.ts";
 
-export const store = configureStore({
-  reducer: {
-    achievementToast: achievementToastReducer,
-    emojiPicker: emojiPickerReducer,
-    game: gameSliceReducer,
-    gameChat: gameChatReducer,
-    history: historyReducer,
-    lobbyChat: lobbyChatReducer,
-    login: loginReducer,
-    messageModal: messageModalReducer,
-    newUi: newUiReducer,
-    pregame: pregameReducer,
-    promptModal: promptModalReducer,
-    session: sessionReducer,
-    tables: tablesReducer,
-    users: usersReducer,
-  },
-  // In development, these checks walk the state after every action. The game's state keeps a whole
-  // game state for each turn of a replay, so they skip it. Its reducers use Immer, which freezes
-  // it. They do not warn about their own run time: it depends on the speed of the machine, and the
-  // browser tests fail on every warning.
+/**
+ * The state of the slices that the lobby and the game add to the store with `addSlice`. Each one
+ * adds its entry with declaration merging, so that the core of the client does not import them.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-interface, @typescript-eslint/no-empty-object-type
+export interface AddedSlices {}
+
+const rootReducer = combineSlices({
+  achievementToast: achievementToastReducer,
+  emojiPicker: emojiPickerReducer,
+  messageModal: messageModalReducer,
+  promptModal: promptModalReducer,
+  session: sessionReducer,
+}).withLazyLoadedSlices<AddedSlices>();
+
+// In development, these checks walk the state after every action. A slice can ask them to skip it
+// and some of its actions (see `addSlice`), since they would be slow. They do not warn about their
+// own run time: it depends on the speed of the machine, and the browser tests fail on every
+// warning. The checks read these lists on every action, so they see the slices that come later.
+const uncheckedPaths: string[] = [];
+const uncheckedActionTypes: string[] = [];
+
+const configuredStore = configureStore({
+  reducer: rootReducer,
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
       immutableCheck: {
-        ignoredPaths: ["game"],
+        ignoredPaths: uncheckedPaths,
         warnAfter: Infinity,
       },
       serializableCheck: {
-        ignoredPaths: ["game"],
+        ignoredPaths: uncheckedPaths,
         warnAfter: Infinity,
-        ignoredActions: [gameStarted.type, gameUpdated.type],
+        ignoredActions: uncheckedActionTypes,
       },
     }),
 });
 
-export type RootState = ReturnType<typeof store.getState>;
+/** The state of the store, with every slice that the lobby and the game add. */
+export type RootState = ReturnType<typeof rootReducer> & AddedSlices;
+
+/** The store, whose state has every slice that the lobby and the game add (see `addSlice`). */
+export const store = configuredStore as Omit<
+  typeof configuredStore,
+  "getState"
+> & {
+  getState: () => RootState;
+};
 
 export const useAppSelector = useSelector.withTypes<RootState>();
+
+/** A slice was added to the store, which gives it its initial state. */
+const sliceAdded = createAction<string>("store/sliceAdded");
+
+/**
+ * Adds a slice of the lobby or the game to the store. Call it when its module loads, and add its
+ * state to `AddedSlices`. `unchecked` asks the development checks to skip the slice and the actions
+ * that it names, such as the game, whose state keeps a whole game state for each turn.
+ */
+export function addSlice<Path extends keyof AddedSlices>(
+  reducerPath: Path,
+  reducer: Reducer<AddedSlices[Path]>,
+  unchecked?: { readonly actionTypes: readonly string[] },
+): void {
+  // The types of `inject` check one slice at a time, so they cannot take a generic path.
+  rootReducer.inject({
+    reducerPath,
+    reducer,
+  } as never);
+  if (unchecked !== undefined) {
+    uncheckedPaths.push(reducerPath);
+    uncheckedActionTypes.push(...unchecked.actionTypes);
+  }
+  store.dispatch(sliceAdded(reducerPath));
+}

@@ -10,6 +10,7 @@ vi.mock("../../Globals.ts", () => ({
   },
 }));
 vi.mock("../../store.ts", () => ({
+  addSlice: vi.fn(),
   store: {
     getState: () => ({
       game: {

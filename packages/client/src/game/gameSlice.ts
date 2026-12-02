@@ -3,6 +3,7 @@
 import type { ServerEventData } from "@hanabi-live/data";
 import type { UnknownAction } from "@reduxjs/toolkit";
 import { createAction } from "@reduxjs/toolkit";
+import { addSlice } from "../store.ts";
 import { stateReducer } from "./reducers/stateReducer.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
@@ -68,7 +69,7 @@ export const sentMoveCleared = createAction("game/sentMoveCleared");
  * The game's state is not a slice from `createSlice`: the game's own reducers already use Immer,
  * and they handle the game's actions, whose types come from the server's messages.
  */
-export function gameSliceReducer(
+function gameSliceReducer(
   previousState: GameSliceState | undefined,
   action: UnknownAction,
 ): GameSliceState {
@@ -134,3 +135,13 @@ export function gameSliceReducer(
 
   return state;
 }
+
+declare module "../store.ts" {
+  interface AddedSlices {
+    game: GameSliceState;
+  }
+}
+
+addSlice("game", gameSliceReducer, {
+  actionTypes: [gameStarted.type, gameUpdated.type],
+});

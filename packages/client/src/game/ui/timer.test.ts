@@ -4,6 +4,7 @@ vi.mock("../../tooltips.ts", () => ({ setContent: vi.fn() }));
 vi.mock("./konvaHelpers.ts", () => ({ drawLayer: vi.fn() }));
 vi.mock("../../sounds.ts", () => ({ play: vi.fn() }));
 vi.mock("../../store.ts", () => ({
+  addSlice: vi.fn(),
   store: {
     getState: () => ({
       game: {
