@@ -20,9 +20,8 @@ import * as notifications from "../notifications.ts";
 import { store } from "../store.ts";
 import { toWireAction } from "../wire.ts";
 import { PREPLAY_DELAY_MILLISECONDS } from "./constants.ts";
-import { gameUpdated } from "./gameSlice.ts";
+import { gameUpdated, moveSent, sentMoveCleared } from "./gameSlice.ts";
 import { isClueAllowed } from "./isClueAllowed.ts";
-import { newUiMoveSent, newUiSentMoveCleared } from "./newUi/newUiSlice.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
 import * as arrows from "./ui/arrows.ts";
@@ -76,7 +75,7 @@ export function sendQueuedMove(state: State): void {
   // "newUi/useQueuedMove.ts"). A move that is dropped does not count as sent.
   if (allowed) {
     store.dispatch(
-      newUiMoveSent({
+      moveSent({
         move: oldPremove,
         turnNum,
       }),
@@ -91,8 +90,8 @@ export function sendQueuedMove(state: State): void {
 
   /** The move was not sent, or the server refused it, so it no longer waits. */
   function clearSentMove() {
-    if (store.getState().newUi.sentMove?.turnNum === turnNum) {
-      store.dispatch(newUiSentMoveCleared());
+    if (store.getState().game.sentMove?.turnNum === turnNum) {
+      store.dispatch(sentMoveCleared());
     }
   }
 

@@ -262,7 +262,7 @@ export function GameScreen(): React.JSX.Element {
   const zenOn = useAppSelector((root) => root.gameChat.zen);
   const unreadNotes = useAppSelector((root) => root.newUi.unreadNotes);
   const arrow = useAppSelector((root) => root.newUi.arrow);
-  const sentMove = useAppSelector((root) => root.newUi.sentMove);
+  const sentMove = useAppSelector((root) => root.game.sentMove);
   const settings = useAppSelector((root) => root.session.settings);
   const chatOverlay = useMediaQuery(CHAT_OVERLAY_WIDTH_QUERY);
   const narrowWindow = useMediaQuery(STACKED_WIDTH_QUERY);

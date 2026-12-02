@@ -4,8 +4,15 @@ import type { ServerEventData } from "@hanabi-live/data";
 import type { UnknownAction } from "@reduxjs/toolkit";
 import { createAction } from "@reduxjs/toolkit";
 import { stateReducer } from "./reducers/stateReducer.ts";
+import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
 import type { Action } from "./types/actions.ts";
+
+/** A move that the player sent to the server, and the turn that it was sent on. */
+export interface SentMove {
+  readonly move: ClientAction;
+  readonly turnNum: number;
+}
 
 /** Who voted to end the game, and how many votes it needs. */
 export type Votes = Omit<ServerEventData["votes"], "tableId">;
@@ -20,12 +27,19 @@ interface GameSliceState {
 
   /** Whether each player is connected, from the last "connections" message. */
   readonly connections: readonly boolean[];
+
+  /**
+   * The move that the player sent on their turn, until the server refuses it. It waits only on the
+   * turn that it was sent on, since the move ends that turn when it arrives.
+   */
+  readonly sentMove: SentMove | undefined;
 }
 
 const initialState: GameSliceState = {
   current: undefined,
   votes: undefined,
   connections: [],
+  sentMove: undefined,
 };
 
 /** The server described the game, so its state starts. */
@@ -43,6 +57,11 @@ export const connectionsChanged = createAction<readonly boolean[]>(
   "game/connectionsChanged",
 );
 
+export const moveSent = createAction<SentMove>("game/moveSent");
+
+/** The server refused the move that the player sent, or it never reached the server. */
+export const sentMoveCleared = createAction("game/sentMoveCleared");
+
 /**
  * The game's state is not a slice from `createSlice`: the game's own reducers already use Immer,
  * and they handle the game's actions, whose types come from the server's messages.
@@ -53,12 +72,14 @@ export function gameSliceReducer(
 ): GameSliceState {
   const state = previousState ?? initialState;
 
-  // A reconnection can describe the game again, so the previous connections go too.
+  // A reconnection can describe the game again, so the previous connections and the sent move go
+  // too.
   if (gameStarted.match(action)) {
     return {
       ...state,
       current: action.payload,
       connections: [],
+      sentMove: undefined,
     };
   }
 
@@ -85,6 +106,20 @@ export function gameSliceReducer(
     return {
       ...state,
       connections: action.payload,
+    };
+  }
+
+  if (moveSent.match(action)) {
+    return {
+      ...state,
+      sentMove: action.payload,
+    };
+  }
+
+  if (sentMoveCleared.match(action)) {
+    return {
+      ...state,
+      sentMove: undefined,
     };
   }
 

@@ -17,7 +17,7 @@ vi.mock("./cluePreview.ts", () => ({}));
 vi.mock("./replay.ts", () => ({ exit: vi.fn() }));
 vi.mock("../hypothetical.ts", () => ({}));
 const { globals: lobbyGlobals } = await import("../../Globals.ts");
-const { newUiSentMoveCleared } = await import("../newUi/newUiSlice.ts");
+const { sentMoveCleared } = await import("../gameSlice.ts");
 const { reconnectingChanged } = await import("../../sessionSlice.ts");
 const { store } = await import("../../store.ts");
 const { globals } = await import("./UiGlobals.ts");
@@ -54,7 +54,7 @@ function showOurTurn(pausingPlayerIndex: PlayerIndex | undefined) {
 
 afterEach(() => {
   store.dispatch(reconnectingChanged(false));
-  store.dispatch(newUiSentMoveCleared());
+  store.dispatch(sentMoveCleared());
   vi.clearAllMocks();
 });
 

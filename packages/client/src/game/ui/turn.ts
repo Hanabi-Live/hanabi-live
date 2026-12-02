@@ -2,9 +2,8 @@ import { globals as lobbyGlobals } from "../../Globals.ts";
 import { store } from "../../store.ts";
 import { toWireAction } from "../../wire.ts";
 import * as gameSession from "../gameSession.ts";
-import { gameUpdated } from "../gameSlice.ts";
+import { gameUpdated, moveSent, sentMoveCleared } from "../gameSlice.ts";
 import * as hypothetical from "../hypothetical.ts";
-import { newUiMoveSent, newUiSentMoveCleared } from "../newUi/newUiSlice.ts";
 import { isOurSeat } from "../ourSeat.ts";
 import type { ClientAction } from "../types/ClientAction.ts";
 import { globals } from "./UiGlobals.ts";
@@ -55,10 +54,7 @@ export function end(clientAction: ClientAction, onNotDone?: () => void): void {
   if (isOurSeat(currentPlayerIndex, globals.metadata)) {
     // Until the server answers the move that we sent on this turn, a second move would be refused.
     // This stops a fast double click with the speedrun controls.
-    if (
-      store.getState().newUi.sentMove?.turnNum === turnNum
-      || !canSendMove()
-    ) {
+    if (store.getState().game.sentMove?.turnNum === turnNum || !canSendMove()) {
       onNotDone?.();
       return;
     }
@@ -76,11 +72,11 @@ export function end(clientAction: ClientAction, onNotDone?: () => void): void {
         }
 
         onNotDone?.();
-        if (store.getState().newUi.sentMove?.turnNum !== turnNum) {
+        if (store.getState().game.sentMove?.turnNum !== turnNum) {
           return;
         }
 
-        store.dispatch(newUiSentMoveCleared());
+        store.dispatch(sentMoveCleared());
         hideWaitingOnServer();
       },
     );
@@ -113,7 +109,7 @@ function showWaitingOnServer(clientAction: ClientAction) {
   globals.elements.waitingOnServerAnimation?.start();
 
   store.dispatch(
-    newUiMoveSent({
+    moveSent({
       move: clientAction,
       turnNum: globals.state.ongoingGame.turn.turnNum,
     }),

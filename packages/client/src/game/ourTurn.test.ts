@@ -58,7 +58,7 @@ test("our turn sends the move that we queued, and clears it", () => {
     expect.any(Function),
   );
   // The move counts as sent, so that a second move must wait for the server's answer.
-  expect(store.getState().newUi.sentMove?.move).toEqual(state.premove);
+  expect(store.getState().game.sentMove?.move).toEqual(state.premove);
 });
 
 test("our turn drops a queued discard at the maximum number of clues", () => {
@@ -76,7 +76,7 @@ test("our turn drops a queued discard at the maximum number of clues", () => {
 
   expect(store.getState().game.current?.premove).toBeUndefined();
   expect(send).not.toHaveBeenCalled();
-  expect(store.getState().newUi.sentMove).toBeUndefined();
+  expect(store.getState().game.sentMove).toBeUndefined();
 });
 
 test("a queued move waits for our queued pause, and is sent when the game is unpaused", () => {
