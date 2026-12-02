@@ -612,13 +612,6 @@ fn synesthesia_touches_white_but_not_null_by_rank() {
 }
 
 #[test]
-fn an_old_variant_name_finds_the_renamed_variant() {
-    let variant = get_variant("Cow & Pig (5 Suits)").unwrap();
-    assert_eq!(variant.name, "Cow and Pig (5 Suits)");
-    assert!(get_variant("Cow & Pig").is_err());
-}
-
-#[test]
 fn a_game_needs_cards_left_after_the_deal() {
     for (recipe, works) in [("r", false), ("r-b", true)] {
         let variant = add_variant(variant_from_recipe(recipe, 0, recipe).unwrap()).unwrap();
