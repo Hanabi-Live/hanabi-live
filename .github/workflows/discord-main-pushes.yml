@@ -1,6 +1,6 @@
 name: Post main pushes to Discord
 
-# The repository webhook to the #website-development channel does not send pushes, because it cannot
+# The repository webhook to the #website-github channel does not send pushes, because it cannot
 # be limited to one branch. Post pushes to main from here instead. Discord's GitHub format shows only
 # 5 commits of a push, so build the message here and list every commit. Leave out the commits of
 # merged pull requests, because the repository webhook already posts those pull requests.
