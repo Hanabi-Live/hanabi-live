@@ -11,12 +11,12 @@ import {
 } from "@hanabi-live/data";
 import { flushSync } from "react-dom";
 import type { z } from "zod";
+import { websocketInit } from "../app/websocketInit.ts";
 import { reloadOutdatedClient } from "../outdatedClient.ts";
 import { screenChanged } from "../sessionSlice.ts";
 import { store } from "../store.ts";
 import { Screen } from "../types/Screen.ts";
 import { getUrlFromPath } from "../utils.ts";
-import { websocketInit } from "../websocketInit.ts";
 import {
   loginAlertCleared,
   loginFailed,

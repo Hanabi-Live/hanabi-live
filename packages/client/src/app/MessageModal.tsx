@@ -4,13 +4,16 @@
 import { IDLE_WARNING_MS, SECONDS_PER_MINUTE } from "@hanabi-live/data";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { LOCAL_STORAGE_KEY } from "./constants.ts";
-import { useReducedMotion } from "./fade.ts";
-import { millisecondsToClockString } from "./game/logText.ts";
-import { BREATHE_MILLISECONDS } from "./game/newUi/ReconnectingPanel.tsx";
-import { globals } from "./Globals.ts";
-import { signOut } from "./lobby/signOut.ts";
-import type { ErrorCause, MessageModal as Modal } from "./messageModalSlice.ts";
+import { LOCAL_STORAGE_KEY } from "../constants.ts";
+import { useReducedMotion } from "../fade.ts";
+import { millisecondsToClockString } from "../game/logText.ts";
+import { BREATHE_MILLISECONDS } from "../game/newUi/ReconnectingPanel.tsx";
+import { globals } from "../Globals.ts";
+import { signOut } from "../lobby/signOut.ts";
+import type {
+  ErrorCause,
+  MessageModal as Modal,
+} from "../messageModalSlice.ts";
 import {
   ModalButton as Button,
   MODAL_ACTIONS_CLASS_NAME,
@@ -18,9 +21,9 @@ import {
   MODAL_DESCRIPTION_CLASS_NAME,
   MODAL_TITLE_CLASS_NAME,
   ModalIcon,
-} from "./ModalParts.tsx";
-import { closeModals, confirm, keepPlaying } from "./modals.ts";
-import { useAppSelector } from "./store.ts";
+} from "../ModalParts.tsx";
+import { closeModals, confirm, keepPlaying } from "../modals.ts";
+import { useAppSelector } from "../store.ts";
 
 /**
  * The text of a warning or an error. A list in it (such as the versions of an outdated client) has

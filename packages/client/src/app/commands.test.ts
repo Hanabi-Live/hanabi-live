@@ -1,6 +1,6 @@
 import type { ServerEventData } from "@hanabi-live/data";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { Screen } from "./types/Screen.ts";
+import { Screen } from "../types/Screen.ts";
 
 const send = vi.fn();
 const show = vi.fn();
@@ -24,7 +24,7 @@ const state = {
   },
 };
 
-vi.mock("./Globals.ts", () => ({
+vi.mock("../Globals.ts", () => ({
   globals: {
     connection: {
       send,
@@ -33,17 +33,17 @@ vi.mock("./Globals.ts", () => ({
     tableId: 1,
   },
 }));
-vi.mock("./store.ts", () => ({
+vi.mock("../store.ts", () => ({
   store: {
     getState: () => state,
     dispatch,
   },
 }));
-vi.mock("./chat.ts", () => ({ add: vi.fn() }));
-vi.mock("./modals.ts", () => ({}));
-vi.mock("./notice.ts", () => ({}));
-vi.mock("./game/gameSession.ts", () => ({ isOpen: () => true }));
-vi.mock("./game/chat.ts", () => ({
+vi.mock("../chat.ts", () => ({ add: vi.fn() }));
+vi.mock("../modals.ts", () => ({}));
+vi.mock("../notice.ts", () => ({}));
+vi.mock("../game/gameSession.ts", () => ({ isOpen: () => true }));
+vi.mock("../game/chat.ts", () => ({
   isOpen: () => false,
   toggle: show,
 }));

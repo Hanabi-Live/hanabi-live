@@ -6,17 +6,17 @@ import type { Rank } from "@hanabi-live/game";
 import { getVariantById, START_CARD_RANK } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { useState } from "react";
-import { START_CARD_RANK_LABEL } from "./constants.ts";
-import { getCardImages } from "./game/cardImages.ts";
+import { START_CARD_RANK_LABEL } from "../constants.ts";
+import { getCardImages } from "../game/cardImages.ts";
 import {
   MODAL_ACTIONS_CLASS_NAME,
   MODAL_COLUMN_CLASS_NAME,
   MODAL_DESCRIPTION_CLASS_NAME,
   ModalButton,
-} from "./ModalParts.tsx";
-import { cancelPrompt, submitPrompt } from "./modals.ts";
-import type { PromptModal as Prompt } from "./promptModalSlice.ts";
-import { useAppSelector } from "./store.ts";
+} from "../ModalParts.tsx";
+import { cancelPrompt, submitPrompt } from "../modals.ts";
+import type { PromptModal as Prompt } from "../promptModalSlice.ts";
+import { useAppSelector } from "../store.ts";
 
 /** The title of a prompt, which has no icon above it. */
 const PROMPT_TITLE_CLASS_NAME = "tw:mt-0 tw:mb-[0.25em] tw:text-balance";

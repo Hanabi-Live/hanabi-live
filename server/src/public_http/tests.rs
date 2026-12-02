@@ -107,7 +107,7 @@ async fn rendered_shell_preserves_modal_and_game_container_nesting() {
             assert_eq!(parents[id].as_deref(), Some("modals-container"));
         }
         assert!(body.contains(if development {
-            "http://localhost:5173/src/main.ts"
+            "http://localhost:5173/src/app/main.ts"
         } else {
             "/public/js/bundles/main.test-version.min.js"
         }));

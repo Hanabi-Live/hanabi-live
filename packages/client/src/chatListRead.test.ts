@@ -58,7 +58,7 @@ vi.mock("./game/chat.ts", () => ({
   isOpen: () => chatOpen,
   toggle: vi.fn(),
 }));
-const { commands } = await import("./commands.ts");
+const { commands } = await import("./app/commands.ts");
 
 /** The server sends the past messages of table 1, of which we have read none. */
 function receiveTableChatList() {

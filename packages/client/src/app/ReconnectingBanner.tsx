@@ -2,13 +2,13 @@
 // New UI, which shows its own panel over the hands (see "game/newUi/ReconnectingPanel.tsx").
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { OPEN_DURATION_IN_MILLISECONDS } from "./Tooltip.ts";
-import { useReducedMotion } from "./fade.ts";
+import { OPEN_DURATION_IN_MILLISECONDS } from "../Tooltip.ts";
+import { useReducedMotion } from "../fade.ts";
 import {
   SHOW_DELAY_MILLISECONDS,
   useOnline,
-} from "./game/newUi/ReconnectingPanel.tsx";
-import { useAppSelector } from "./store.ts";
+} from "../game/newUi/ReconnectingPanel.tsx";
+import { useAppSelector } from "../store.ts";
 
 export function ReconnectingBanner(): React.JSX.Element | undefined {
   const reconnecting = useAppSelector((state) => state.session.reconnecting);

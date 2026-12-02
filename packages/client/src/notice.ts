@@ -6,7 +6,7 @@ import { escapeHtml, textToHtml } from "./utils.ts";
 
 /**
  * The HTML of a notice. An outdated client lists its release and the server's. After maintenance,
- * the page reloads by itself (see "websocketInit.ts"), so the notice says so.
+ * the page reloads by itself (see "app/websocketInit.ts"), so the notice says so.
  */
 export function noticeHtml(notice: ServerEventData["warning"]): string {
   if (notice.code === "maintenance") {

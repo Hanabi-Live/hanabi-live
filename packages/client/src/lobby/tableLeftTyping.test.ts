@@ -29,7 +29,7 @@ vi.mock("./url.ts", () => ({ parseAndGoto: vi.fn() }));
 vi.mock("../theme.ts", () => ({ setDarkMode: vi.fn() }));
 const { globals } = await import("../Globals.ts");
 const gameMain = await import("../game/main.ts");
-const { commands } = await import("../commands.ts");
+const { commands } = await import("../app/commands.ts");
 const { lobbyCommands } = await import("./lobbyCommands.ts");
 
 const TABLE_ID = tableIdSchema.parse(1);

@@ -2,9 +2,9 @@ import { markTabSignedOut } from "@hanabi-live/data";
 import { afterEach, expect, test, vi } from "vitest";
 import { store } from "../store.ts";
 
-vi.mock("../websocketInit.ts", () => ({ websocketInit: vi.fn() }));
+vi.mock("../app/websocketInit.ts", () => ({ websocketInit: vi.fn() }));
 const { automaticLogin } = await import("./login.ts");
-const { websocketInit } = await import("../websocketInit.ts");
+const { websocketInit } = await import("../app/websocketInit.ts");
 
 function memoryStorage(): Storage {
   const items = new Map<string, string>();

@@ -4,37 +4,40 @@
 import type { ServerEvent, ServerEventData } from "@hanabi-live/data";
 import { VERSION, errorDetails, withTabAccount } from "@hanabi-live/data";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
-import { commands } from "./commands.ts";
-import { Connection } from "./Connection.ts";
-import { PATH } from "./constants.ts";
-import { sendErrorReports } from "./errors.ts";
-import { gameCommands } from "./game/gameCommands.ts";
-import * as gameSession from "./game/gameSession.ts";
-import * as gameMain from "./game/main.ts";
-import { globals } from "./Globals.ts";
-import { lobbyCommands, welcomeAfterReconnect } from "./lobby/lobbyCommands.ts";
-import { loginFailed, loginStageChanged } from "./lobby/login/loginSlice.ts";
+import { Connection } from "../Connection.ts";
+import { PATH } from "../constants.ts";
+import { sendErrorReports } from "../errors.ts";
+import { gameCommands } from "../game/gameCommands.ts";
+import * as gameSession from "../game/gameSession.ts";
+import * as gameMain from "../game/main.ts";
+import { globals } from "../Globals.ts";
+import {
+  lobbyCommands,
+  welcomeAfterReconnect,
+} from "../lobby/lobbyCommands.ts";
+import { loginFailed, loginStageChanged } from "../lobby/login/loginSlice.ts";
 import {
   returnedTableIdChanged,
   typingCleared,
-} from "./lobby/pregame/pregameSlice.ts";
-import { tablesListed } from "./lobby/tables/tablesSlice.ts";
-import { usersListed } from "./lobby/users/usersSlice.ts";
-import * as modals from "./modals.ts";
-import { reloadOutdatedClient } from "./outdatedClient.ts";
-import { ReconnectBackoff } from "./reconnect.ts";
+} from "../lobby/pregame/pregameSlice.ts";
+import { tablesListed } from "../lobby/tables/tablesSlice.ts";
+import { usersListed } from "../lobby/users/usersSlice.ts";
+import * as modals from "../modals.ts";
+import { reloadOutdatedClient } from "../outdatedClient.ts";
+import { ReconnectBackoff } from "../reconnect.ts";
 import {
   blockedChanged,
   friendsChanged,
   reconnectingChanged,
   settingsChanged,
-} from "./sessionSlice.ts";
-import * as sounds from "./sounds.ts";
-import { SoundType } from "./SoundType.ts";
-import { store } from "./store.ts";
-import * as theme from "./theme.ts";
-import { Screen } from "./types/Screen.ts";
-import { escapeHtml, setBrowserAddressBarPath, textToHtml } from "./utils.ts";
+} from "../sessionSlice.ts";
+import * as sounds from "../sounds.ts";
+import { SoundType } from "../SoundType.ts";
+import { store } from "../store.ts";
+import * as theme from "../theme.ts";
+import { Screen } from "../types/Screen.ts";
+import { escapeHtml, setBrowserAddressBarPath, textToHtml } from "../utils.ts";
+import { commands } from "./commands.ts";
 
 const reconnectBackoff = new ReconnectBackoff();
 const CONNECT_TIMEOUT_MS = 15 * SECOND_IN_MILLISECONDS;

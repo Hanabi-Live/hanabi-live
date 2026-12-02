@@ -2,11 +2,11 @@ import { VERSION } from "@hanabi-live/data";
 import type { Clock } from "@sinonjs/fake-timers";
 import { install } from "@sinonjs/fake-timers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { LocalStorageStub } from "./testLocalStorage.ts";
+import { LocalStorageStub } from "../testLocalStorage.ts";
 
 let clock: Clock;
 
-vi.mock("./Globals.ts", () => ({
+vi.mock("../Globals.ts", () => ({
   globals: {
     conn: undefined,
     currentScreen: "Login",
@@ -16,22 +16,22 @@ vi.mock("./Globals.ts", () => ({
 vi.mock("./commands.ts", () => ({
   commands: new Map([["error", vi.fn()]]),
 }));
-vi.mock("./lobby/lobbyCommands.ts", () => ({
+vi.mock("../lobby/lobbyCommands.ts", () => ({
   lobbyCommands: new Map([["welcome", vi.fn()]]),
   welcomeAfterReconnect: vi.fn(),
 }));
-vi.mock("./game/gameCommands.ts", () => ({
+vi.mock("../game/gameCommands.ts", () => ({
   gameCommands: new Map(),
 }));
-vi.mock("./modals.ts", () => ({ showError: vi.fn() }));
-vi.mock("./game/main.ts", () => ({ closeGame: vi.fn() }));
-const { globals } = await import("./Globals.ts");
+vi.mock("../modals.ts", () => ({ showError: vi.fn() }));
+vi.mock("../game/main.ts", () => ({ closeGame: vi.fn() }));
+const { globals } = await import("../Globals.ts");
 const { welcomeAfterReconnect, lobbyCommands } =
-  await import("./lobby/lobbyCommands.ts");
+  await import("../lobby/lobbyCommands.ts");
 const { commands } = await import("./commands.ts");
-const { Connection } = await import("./Connection.ts");
+const { Connection } = await import("../Connection.ts");
 const { websocketInit } = await import("./websocketInit.ts");
-const { store } = await import("./store.ts");
+const { store } = await import("../store.ts");
 
 interface FakeSocket {
   url: string;

@@ -7,7 +7,7 @@ import type { Connection } from "./Connection.ts";
 import type { Loader } from "./Loader.ts";
 
 class Globals {
-  /** The WebSocket connection (set in "websocketInit.ts"). */
+  /** The WebSocket connection (set in "app/websocketInit.ts"). */
   conn: Connection | undefined = undefined;
 
   // ----------------------------------------

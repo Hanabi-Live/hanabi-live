@@ -1,38 +1,38 @@
 // This is the main entry point for the client code. The client code is split up into multiple files
 // and then bundled together as a single JavaScript file to serve to end-users.
 
-import "./zodConfig.ts"; // eslint-disable-line import-x/no-unassigned-import
+import "../zodConfig.ts"; // eslint-disable-line import-x/no-unassigned-import
 
-import { mountApp } from "./App.tsx";
-import { globals } from "./Globals.ts";
-import { Loader } from "./Loader.ts";
-import * as chat from "./chat.ts";
-import { HISTORY_HASH, PATH } from "./constants.ts";
-import { initErrorListener } from "./errors.ts";
-import { backToLobby } from "./game/backToLobby.ts";
-import * as gameChat from "./game/chat.ts";
-import * as game from "./game/main.ts";
-import { replayActivityInit } from "./game/replayActivity.ts";
-import * as lobbyHistory from "./lobby/history.ts";
-import { getOtherScoresSeed } from "./lobby/historyHash.ts";
-import { lobbyIdleInit } from "./lobby/lobbyIdleInit.ts";
-import { lobbyKeyboardInit } from "./lobby/lobbyKeyboardInit.ts";
-import * as lobbyLogin from "./lobby/login.ts";
-import * as lobbyPregame from "./lobby/pregame/pregame.ts";
-import * as modals from "./modals.ts";
+import { globals } from "../Globals.ts";
+import { Loader } from "../Loader.ts";
+import * as chat from "../chat.ts";
+import { HISTORY_HASH, PATH } from "../constants.ts";
+import { initErrorListener } from "../errors.ts";
+import { backToLobby } from "../game/backToLobby.ts";
+import * as gameChat from "../game/chat.ts";
+import * as game from "../game/main.ts";
+import { replayActivityInit } from "../game/replayActivity.ts";
+import * as lobbyHistory from "../lobby/history.ts";
+import { getOtherScoresSeed } from "../lobby/historyHash.ts";
+import { lobbyIdleInit } from "../lobby/lobbyIdleInit.ts";
+import { lobbyKeyboardInit } from "../lobby/lobbyKeyboardInit.ts";
+import * as lobbyLogin from "../lobby/login.ts";
+import * as lobbyPregame from "../lobby/pregame/pregame.ts";
+import * as modals from "../modals.ts";
 import {
   cacheReducedMotion,
   loadCachedReducedMotion,
-} from "./reducedMotionCache.ts";
-import * as sounds from "./sounds.ts";
-import { store } from "./store.ts";
-import * as tooltips from "./tooltips.ts";
-import { allowTranslators } from "./translators.ts";
-import { Screen } from "./types/Screen.ts";
-import { setBrowserAddressBarPath } from "./utils.ts";
+} from "../reducedMotionCache.ts";
+import * as sounds from "../sounds.ts";
+import { store } from "../store.ts";
+import * as tooltips from "../tooltips.ts";
+import { allowTranslators } from "../translators.ts";
+import { Screen } from "../types/Screen.ts";
+import { setBrowserAddressBarPath } from "../utils.ts";
+import { mountApp } from "./App.tsx";
 
 // Console commands for development.
-import "./lobby/users/fakeBot.ts"; // eslint-disable-line import-x/no-unassigned-import
+import "../lobby/users/fakeBot.ts"; // eslint-disable-line import-x/no-unassigned-import
 
 initErrorListener();
 allowTranslators();

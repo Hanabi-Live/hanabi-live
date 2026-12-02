@@ -10,20 +10,20 @@ import {
 import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Connection } from "./Connection.ts";
-import { globals } from "./Globals.ts";
+import type { Connection } from "../Connection.ts";
+import { globals } from "../Globals.ts";
+import type { MessageModal as Modal } from "../messageModalSlice.ts";
+import { messageModalClosed, messageModalShown } from "../messageModalSlice.ts";
+import { closeModals, keepPlaying } from "../modals.ts";
+import { store } from "../store.ts";
 import { MessageModal } from "./MessageModal.tsx";
-import type { MessageModal as Modal } from "./messageModalSlice.ts";
-import { messageModalClosed, messageModalShown } from "./messageModalSlice.ts";
-import { closeModals, keepPlaying } from "./modals.ts";
-import { store } from "./store.ts";
 
-vi.mock("./modals.ts", () => ({
+vi.mock("../modals.ts", () => ({
   closeModals: vi.fn(),
   confirm: vi.fn(),
   keepPlaying: vi.fn(),
 }));
-vi.mock("./lobby/signOut.ts", () => ({ signOut: vi.fn() }));
+vi.mock("../lobby/signOut.ts", () => ({ signOut: vi.fn() }));
 
 const send = vi.fn();
 

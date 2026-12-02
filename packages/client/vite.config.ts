@@ -64,7 +64,7 @@ export default defineConfig(({ command, mode }) => ({
         import.meta.dirname,
         mode === PUBLIC_PAGES_MODE
           ? "src/publicPages/index.tsx"
-          : "src/main.ts",
+          : "src/app/main.ts",
       ),
       output: {
         // The server templates load the scripts as classic scripts.
