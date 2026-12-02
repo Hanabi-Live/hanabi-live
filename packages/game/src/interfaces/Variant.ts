@@ -30,8 +30,6 @@ export interface Variant extends VariantJsonModified {
   readonly pips: readonly Pip[];
   readonly maxScore: number;
   readonly offsetCornerElements: boolean;
-  readonly suitAbbreviations: readonly string[];
   readonly showSuitNames: boolean;
-  readonly identityNotePattern: string;
   readonly hasInverted: boolean;
 }

@@ -1,6 +1,5 @@
+import type { Suit, Variant } from "@hanabi-live/game";
 import { ReadonlySet, trimPrefix } from "complete-common";
-import type { Suit } from "./interfaces/Suit.ts";
-import type { Variant } from "./interfaces/Variant.ts";
 
 export const KNOWN_TRASH_NOTES = ["kt", "trash", "stale", "bad"] as const;
 export const QUESTION_MARK_NOTES = ["?"] as const;
@@ -72,7 +71,7 @@ export const ALL_RESERVED_NOTES = new ReadonlySet<string>([
  * Note that we cannot simply hard-code an alternate abbreviation in the "suits.json" file because
  * there are too many overlapping possibilities.
  */
-export function getUppercaseSuitAbbreviationsForVariant(
+function getUppercaseSuitAbbreviationsForVariant(
   variantName: string,
   suits: readonly Suit[],
 ): readonly string[] {
@@ -140,6 +139,22 @@ function getLowercaseSuitAbbreviationToUse(
   );
 }
 
+/** The suit abbreviations of each variant, made when they are first needed. */
+const suitAbbreviations = new WeakMap<Variant, readonly string[]>();
+
+/** The uppercase abbreviation of each suit of the variant, in the order of its suits. */
+export function getSuitAbbreviations(variant: Variant): readonly string[] {
+  let abbreviations = suitAbbreviations.get(variant);
+  if (abbreviations === undefined) {
+    abbreviations = getUppercaseSuitAbbreviationsForVariant(
+      variant.name,
+      variant.suits,
+    );
+    suitAbbreviations.set(variant, abbreviations);
+  }
+  return abbreviations;
+}
+
 /**
  * Given an existing variant, find the suit abbreviation for a suit. (Suit abbreviations are dynamic
  * and depend on the specific variant.)
@@ -159,6 +174,6 @@ export function getSuitAbbreviationForVariant(
     return "?";
   }
 
-  const suitAbbreviation = variant.suitAbbreviations[suitIndex];
+  const suitAbbreviation = getSuitAbbreviations(variant)[suitIndex];
   return suitAbbreviation ?? "?";
 }

@@ -1,4 +1,3 @@
-export * from "./abbreviations.ts";
 export * from "./cardEventIdentity.ts";
 export * from "./constants.ts";
 export * from "./enums/CardStatus.ts";
@@ -27,7 +26,6 @@ export type * from "./interfaces/VariantDescription.ts";
 export type * from "./interfaces/VariantJson.ts";
 export type * from "./interfaces/VariantRules.ts";
 export * from "./metadata.ts";
-export * from "./notes.ts";
 export * from "./reducers/cardDeductionReducer.ts";
 export * from "./reducers/cardPossibilitiesReducer.ts";
 export * from "./reducers/cardsReducer.ts";

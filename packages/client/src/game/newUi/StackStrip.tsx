@@ -1,6 +1,6 @@
 import type { Variant } from "@hanabi-live/game";
-import { getSuitAbbreviationForVariant } from "@hanabi-live/game";
 import { useEffect, useRef, useState } from "react";
+import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
 import { getFaceColors, getRankLabel } from "./Card.tsx";
 import { getOpacityTransition } from "./motion.ts";
 import { Pip } from "./Pip.tsx";

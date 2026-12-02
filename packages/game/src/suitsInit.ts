@@ -1,5 +1,4 @@
 import { assertDefined, assertEnumValue } from "complete-common";
-import { ALL_RESERVED_NOTES } from "./abbreviations.ts";
 import { Pip } from "./enums/Pip.ts";
 import { SUIT_REVERSED_SUFFIX } from "./generated/protocol.ts";
 import type { Color } from "./interfaces/Color.ts";
@@ -42,11 +41,6 @@ export function suitsInit(
     if (abbreviation !== abbreviation.toUpperCase()) {
       throw new Error(
         `The "${suitJson.name}" suit has an abbreviation of "${abbreviation}" that is not an uppercase letter.`,
-      );
-    }
-    if (ALL_RESERVED_NOTES.has(abbreviation.toLowerCase())) {
-      throw new Error(
-        `The "${suitJson.name}" suit has an abbreviation of "${abbreviation}" that conflicts with a reserved note word.`,
       );
     }
 

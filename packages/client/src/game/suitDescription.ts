@@ -2,11 +2,8 @@
 // that make it special.
 
 import type { Color, SuitIndex, Variant } from "@hanabi-live/game";
-import {
-  START_CARD_RANK,
-  getColorForPrismCard,
-  getSuitAbbreviationForVariant,
-} from "@hanabi-live/game";
+import { START_CARD_RANK, getColorForPrismCard } from "@hanabi-live/game";
+import { getSuitAbbreviationForVariant } from "./abbreviations.ts";
 import { getDeceptiveRankOfSuit } from "./rankLabelColors.ts";
 
 function getColorHtml(color: Color): string {

@@ -9,10 +9,10 @@ import {
   UNKNOWN_SUIT_NAME,
   getColorForPrismCard,
   getSuit,
-  getSuitAbbreviationForVariant,
 } from "@hanabi-live/game";
 import { assertDefined, assertNotNull } from "complete-common";
 import { START_CARD_RANK_LABEL } from "../../constants.ts";
+import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
 import {
   CARD_FACE_SHADOW_BLUR,
   CARD_H,

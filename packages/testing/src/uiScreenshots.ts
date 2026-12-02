@@ -3612,8 +3612,9 @@ async function createCast(
         const cards = await hand("account");
         const card = cards.find((other) => other.order === order);
         assertDefined(card, `The card ${order} is not in the account's hand.`);
+        // No two suits of this variant share an abbreviation, so each keeps its own.
         const abbreviation =
-          getVariant(LONG_VARIANT_NAME).suitAbbreviations[card.suitIndex];
+          getVariant(LONG_VARIANT_NAME).suits[card.suitIndex]?.abbreviation;
         assertDefined(
           abbreviation,
           `The suit ${card.suitIndex} has no abbreviation.`,

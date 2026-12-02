@@ -1,4 +1,9 @@
 import type { GameMetadata, Variant } from "@hanabi-live/game";
+import { getVariantById } from "@hanabi-live/game";
+import { assertDefined, ReadonlySet } from "complete-common";
+import equal from "fast-deep-equal";
+import type { Draft } from "immer";
+import { castDraft, produce } from "immer";
 import {
   ALL_RESERVED_NOTES,
   BLANK_NOTES,
@@ -7,17 +12,12 @@ import {
   DISCARD_PERMISSION_NOTES,
   EXCLAMATION_MARK_NOTES,
   FINESSED_NOTES,
-  getVariantById,
   KNOWN_TRASH_NOTES,
   NEEDS_FIX_NOTES,
   QUESTION_MARK_NOTES,
   SPOOK_NOTES,
   UNCLUED_NOTES,
-} from "@hanabi-live/game";
-import { assertDefined, ReadonlySet } from "complete-common";
-import equal from "fast-deep-equal";
-import type { Draft } from "immer";
-import { castDraft, produce } from "immer";
+} from "../abbreviations.ts";
 import type { NoteAction } from "../types/actions.ts";
 import type { CardNote } from "../types/CardNote.ts";
 import type { NotesState } from "../types/NotesState.ts";

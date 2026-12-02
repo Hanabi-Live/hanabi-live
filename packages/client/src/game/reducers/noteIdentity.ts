@@ -5,16 +5,16 @@ import type {
   SuitRankTuple,
   Variant,
 } from "@hanabi-live/game";
-import {
-  ALL_RESERVED_NOTES,
-  DEFAULT_CARD_RANKS,
-  RANK_GROUP_NAMES,
-  SQUISH_GROUP_NAME,
-  START_CARD_RANK,
-  SUIT_GROUP_NAMES,
-} from "@hanabi-live/game";
+import { DEFAULT_CARD_RANKS, START_CARD_RANK } from "@hanabi-live/game";
 import { eRange, newArray } from "complete-common";
 import { START_CARD_RANK_LABEL } from "../../constants.ts";
+import { ALL_RESERVED_NOTES, getSuitAbbreviations } from "../abbreviations.ts";
+import {
+  RANK_GROUP_NAMES,
+  SQUISH_GROUP_NAME,
+  SUIT_GROUP_NAMES,
+  getIdentityNotePattern,
+} from "../identityNotePattern.ts";
 
 /**
  * Represents the card identities that a card could possibly be.
@@ -36,7 +36,7 @@ interface CardIdentities {
 }
 
 function parseSuit(variant: Variant, suitText: string): SuitIndex | undefined {
-  const suitAbbreviationIndex = variant.suitAbbreviations.findIndex(
+  const suitAbbreviationIndex = getSuitAbbreviations(variant).findIndex(
     (abbreviation) => abbreviation.toLowerCase() === suitText,
   );
   if (suitAbbreviationIndex !== -1) {
@@ -103,7 +103,7 @@ export function parseIdentity(
   }
 
   const identityMatch = identityPattern(
-    variant.identityNotePattern.toLowerCase(),
+    getIdentityNotePattern(variant).toLowerCase(),
   ).exec(keyword.toLowerCase());
 
   if (identityMatch !== null) {
@@ -121,7 +121,7 @@ export function parseIdentity(
 }
 
 function parseIdentities(variant: Variant, keyword: string): CardIdentities {
-  const identityMatch = identityPattern(variant.identityNotePattern).exec(
+  const identityMatch = identityPattern(getIdentityNotePattern(variant)).exec(
     keyword,
   );
   let suitIndex: SuitIndex | undefined;
@@ -169,7 +169,7 @@ function parseIdentities(variant: Variant, keyword: string): CardIdentities {
  * already be lowercase.
  */
 export function isIdentityKeyword(variant: Variant, keyword: string): boolean {
-  const pattern = identityPattern(variant.identityNotePattern);
+  const pattern = identityPattern(getIdentityNotePattern(variant));
   return keyword.split(",").every((segmentRaw) => {
     const segment = segmentRaw.trim();
     const positiveSegment = segment.startsWith("!")

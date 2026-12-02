@@ -1,5 +1,4 @@
 import { assertDefined } from "complete-common";
-import { getUppercaseSuitAbbreviationsForVariant } from "./abbreviations.ts";
 import {
   DEFAULT_CLUE_RANKS,
   DEFAULT_FINISHED_STACK_LENGTH,
@@ -17,7 +16,6 @@ import type { Variant } from "./interfaces/Variant.ts";
 import type { VariantDescription } from "./interfaces/VariantDescription.ts";
 import type { VariantJson } from "./interfaces/VariantJson.ts";
 import variantsJson from "./json/variants.json" with { type: "json" };
-import { getIdentityNotePatternForVariant } from "./notes.ts";
 import type { Rank } from "./types/Rank.ts";
 import type { VariantId } from "./types/VariantId.ts";
 
@@ -248,20 +246,7 @@ export function createVariant(
     (suit: Suit) => suit.clueColors.length > 1,
   );
 
-  const suitAbbreviations = getUppercaseSuitAbbreviationsForVariant(
-    name,
-    suits,
-  );
-
   const showSuitNames = getVariantShowSuitNames(suits, upOrDown, sudoku);
-
-  // Use the variant metadata, not its name, to enable Up or Down note shorthands.
-  const identityNotePattern = getIdentityNotePatternForVariant(
-    suits,
-    ranks,
-    suitAbbreviations,
-    upOrDown,
-  );
 
   const hasInverted = suits.some((suit: Suit) => suit.inverted);
 
@@ -305,9 +290,7 @@ export function createVariant(
 
     maxScore,
     offsetCornerElements,
-    suitAbbreviations,
     showSuitNames,
-    identityNotePattern,
   };
 
   return variant;

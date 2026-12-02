@@ -1,5 +1,6 @@
+import type { Suit, Variant } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
-import type { Suit } from "./interfaces/Suit.ts";
+import { getSuitAbbreviations } from "./abbreviations.ts";
 
 /**
  * The names of the groups in an identity note pattern that capture a suit, one for each alternative
@@ -15,11 +16,29 @@ export const RANK_GROUP_NAMES = ["rank1", "rank2", "rank3"] as const;
  */
 export const SQUISH_GROUP_NAME = "squish";
 
+/** The identity note pattern of each variant, made when it is first needed. */
+const identityNotePatterns = new WeakMap<Variant, string>();
+
 /**
- * This function generates a regular expression that is used to detect "identity notes" (notes about
- * the possible identities of a card, such as `this is a [red 1]`).
+ * The regular expression that detects "identity notes" in a variant: notes about the possible
+ * identities of a card, such as `this is a [red 1]`. The variant's metadata, not its name, turns on
+ * the Up or Down shorthands.
  */
-export function getIdentityNotePatternForVariant(
+export function getIdentityNotePattern(variant: Variant): string {
+  let pattern = identityNotePatterns.get(variant);
+  if (pattern === undefined) {
+    pattern = createIdentityNotePattern(
+      variant.suits,
+      variant.ranks,
+      getSuitAbbreviations(variant),
+      variant.upOrDown,
+    );
+    identityNotePatterns.set(variant, pattern);
+  }
+  return pattern;
+}
+
+function createIdentityNotePattern(
   suits: readonly Suit[],
   ranks: readonly number[],
   suitAbbreviations: readonly string[],

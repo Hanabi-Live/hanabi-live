@@ -8,7 +8,6 @@ import type {
 } from "@hanabi-live/game";
 import {
   getNumCopiesOfCard,
-  getSuitAbbreviationForVariant,
   getTotalCardsInDeck,
   MAX_CLUES,
   MAX_STRIKES,
@@ -29,6 +28,10 @@ import {
 } from "../../Tooltip.ts";
 import { tooltipRef, tooltipRefHtml } from "../../tooltipRef.ts";
 import { escapeHtml } from "../../utils.ts";
+import {
+  getSuitAbbreviationForVariant,
+  getSuitAbbreviations,
+} from "../abbreviations.ts";
 import type { GameEnd } from "../gameEnd.ts";
 import { getGameEndTooltipHtml } from "../gameEnd.ts";
 import { PACE_HIGH_RISK_COLOR } from "../paceRiskColor.ts";
@@ -812,7 +815,8 @@ export function PlayArea({
                   />
                 );
 
-              const abbreviation = variant.suitAbbreviations[stack.suitIndex];
+              const abbreviation =
+                getSuitAbbreviations(variant)[stack.suitIndex];
               const topNotesHtml =
                 stack.topOrder === undefined
                   ? undefined

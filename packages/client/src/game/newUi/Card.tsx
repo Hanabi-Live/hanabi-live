@@ -11,7 +11,6 @@ import {
   START_CARD_RANK,
   StackDirection,
   getColorForPrismCard,
-  getSuitAbbreviationForVariant,
   hasReversedSuits,
 } from "@hanabi-live/game";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
@@ -28,6 +27,7 @@ import {
 } from "../../Tooltip.ts";
 import { tooltipRef } from "../../tooltipRef.ts";
 import { getVisibleEdge } from "../../visibleEdge.ts";
+import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
 import {
   ARROW_COLOR,
   CARD_FACE_SHADOW_BLUR,
