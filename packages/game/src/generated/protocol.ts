@@ -558,6 +558,11 @@ export const hypotheticalEventSchema = z.discriminatedUnion("type", [
 ]);
 
 /**
+ * A number of players.
+ */
+export const numPlayersSchema = z.literal([2, 3, 4, 5]);
+
+/**
  * A modifier of a variant that takes no rank, in the order that a recipe writes them.
  */
 export const recipeFlagSchema = z.enum([

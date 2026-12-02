@@ -134,8 +134,8 @@ macro_rules! game_library_types {
     ($apply:ident) => {
         $apply! {
             AuthorNote, AuthorNotes, CatalogColor, CatalogSuit, CatalogVariant,
-            CardOrder, Clue, GameEvent, GameOptions, HypotheticalEvent, RecipeFlag,
-            SuitFlag, VariantId,
+            CardOrder, Clue, GameEvent, GameOptions, HypotheticalEvent, NumPlayers,
+            PlayerIndex, RecipeFlag, SuitFlag, VariantId,
         }
     };
 }

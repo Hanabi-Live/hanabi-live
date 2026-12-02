@@ -2,6 +2,8 @@ import {
   DEFAULT_CARD_RANKS,
   MAX_RANK,
   START_CARD_RANK,
+  numPlayersSchema,
+  playerIndexSchema,
 } from "./generated/protocol.ts";
 
 /** The suit used to draw cards whose suit is not known. */
@@ -32,10 +34,11 @@ export const EVEN_CARD_RANKS: ReadonlyArray<
  */
 export const DEFAULT_FINISHED_STACK_LENGTH = MAX_RANK;
 
-/** The valid amount of players that can be in a game. */
-export const VALID_NUM_PLAYERS = [2, 3, 4, 5] as const;
+/** The valid amount of players that can be in a game, from fewest to most. */
+export const VALID_NUM_PLAYERS = [...numPlayersSchema.values] as const;
 
-export const VALID_PLAYER_INDEXES = [0, 1, 2, 3, 4] as const;
+/** The seat index of each player in the largest game, from first to last. */
+export const VALID_PLAYER_INDEXES = [...playerIndexSchema.values] as const;
 
 export const VALID_SUIT_INDEXES = [0, 1, 2, 3, 4, 5] as const;
 

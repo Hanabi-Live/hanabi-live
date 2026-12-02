@@ -14,6 +14,7 @@ import {
   hypotheticalEventSchema,
   millisecondsSchema,
   notesSchema,
+  numPlayersSchema,
   playerClockSchema,
   playerIndexSchema,
   turnSchema,
@@ -188,11 +189,6 @@ export const activitySchema = z.discriminatedUnion("type", [
  * A number of things, such as games or unread messages, or a position in a list of them.
  */
 const countSchema = z.number().int().min(0).max(9_007_199_254_740_991);
-
-/**
- * A number of players.
- */
-const numPlayersSchema = z.literal([2, 3, 4, 5]);
 
 /**
  * A player's longest run of max scores in a row, in one variant with one number of players. It
