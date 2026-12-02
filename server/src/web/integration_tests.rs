@@ -1,4 +1,4 @@
-use super::socket::{Account, bootstrap, load_lobby};
+use super::socket::{Account, MAX_USER_AGENT_CHARS, bootstrap, load_lobby};
 use super::*;
 use crate::transport::test_frame;
 use crate::{
@@ -169,6 +169,36 @@ async fn connect_query(fixture: &test_support::Fixture, cookie: &str, query: &st
         .headers_mut()
         .insert(header::ORIGIN, HeaderValue::from_str(&fixture.url).unwrap());
     connect_async(request).await.unwrap().0
+}
+
+#[tokio::test]
+async fn websocket_records_the_user_agent_postgres() {
+    let Some(fixture) = test_support::Fixture::start().await else {
+        return;
+    };
+    let cookie = login(&fixture, "UserAgent").await;
+    let user_agent = format!("Mozilla/5.0 {}", "x".repeat(MAX_USER_AGENT_CHARS));
+    let mut request = format!("ws://{}/ws?version=42", fixture.address)
+        .into_client_request()
+        .unwrap();
+    let headers = request.headers_mut();
+    headers.insert(header::COOKIE, HeaderValue::from_str(&cookie).unwrap());
+    headers.insert(header::ORIGIN, HeaderValue::from_str(&fixture.url).unwrap());
+    headers.insert(
+        header::USER_AGENT,
+        HeaderValue::from_str(&user_agent).unwrap(),
+    );
+    let (mut socket, _) = connect_async(request).await.unwrap();
+    receive(&mut socket, "welcome").await;
+    let stored =
+        sqlx::query_scalar!("SELECT last_user_agent FROM users WHERE username='UserAgent'")
+            .fetch_one(&fixture.app.store.primary)
+            .await
+            .unwrap();
+    let expected: String = user_agent.chars().take(MAX_USER_AGENT_CHARS).collect();
+    assert_eq!(stored.as_deref(), Some(expected.as_str()));
+    socket.close(None).await.unwrap();
+    fixture.close().await;
 }
 
 #[tokio::test]
@@ -815,6 +845,7 @@ async fn game_archive_locks_do_not_block_authentication_and_deferred_errors_are_
             &fixture.app,
             test_account(&fixture, user).await,
             "127.0.0.1",
+            None,
         ),
     )
     .await

@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT last_user_agent FROM users WHERE username='UserAgent'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "last_user_agent",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "last_user_agent"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "73efe12a962d5f66e9bba6a53cc33766d757d991da15a51e8b64f1c64165f400"
+}

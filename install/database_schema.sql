@@ -44,6 +44,7 @@ CREATE TABLE users (
     password_hash        TEXT         NULL, /* An Argon2id hash; NULL requires a password reset. */
 
     last_ip              TEXT         NOT NULL,
+    last_user_agent      TEXT         NULL, /* The User-Agent header of the latest connection. */
     datetime_created     TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
     datetime_last_login  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
 

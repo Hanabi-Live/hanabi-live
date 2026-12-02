@@ -37,6 +37,9 @@ const LOBBY_LOAD_DEADLINE: Duration = Duration::from_secs(10);
 const FIRST_TIME_USER_WINDOW: time::Duration = time::Duration::seconds(10);
 /// The lobby chat messages sent to a user who connects.
 const LOBBY_HISTORY_MESSAGES: i64 = 50;
+/// The most characters of a connection's User-Agent header that `users.last_user_agent` keeps. A
+/// browser sends far fewer, so only a client that sends junk loses any.
+pub(super) const MAX_USER_AGENT_CHARS: usize = 512;
 /// How long sending an error to a rejected or failed connection may take.
 const ERROR_SEND_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long writing one frame to a connection may take before it is dropped.
@@ -123,7 +126,18 @@ pub(super) struct Bootstrap {
     pub(super) initial: Vec<Frame>,
 }
 
-pub(super) async fn bootstrap(app: &App, account: Account, ip: &str) -> Result<Bootstrap> {
+/// The User-Agent header of a request, cut to `MAX_USER_AGENT_CHARS`, if it has one that is text.
+fn user_agent(headers: &HeaderMap) -> Option<String> {
+    let value = headers.get(axum::http::header::USER_AGENT)?.to_str().ok()?;
+    Some(value.chars().take(MAX_USER_AGENT_CHARS).collect())
+}
+
+pub(super) async fn bootstrap(
+    app: &App,
+    account: Account,
+    ip: &str,
+    user_agent: Option<&str>,
+) -> Result<Bootstrap> {
     let pool = &app.store.primary;
     let Account {
         id,
@@ -156,9 +170,10 @@ pub(super) async fn bootstrap(app: &App, account: Account, ip: &str) -> Result<B
         tables: vec![],
     };
     sqlx::query!(
-        "UPDATE users SET datetime_last_login=NOW(),last_ip=$2 WHERE id=$1",
+        "UPDATE users SET datetime_last_login=NOW(),last_ip=$2,last_user_agent=$3 WHERE id=$1",
         id.get(),
-        ip
+        ip,
+        user_agent
     )
     .execute(pool)
     .await?;
@@ -307,6 +322,7 @@ pub(super) async fn websocket(
     let client = query.client;
     let bot = client == ClientKind::Bot;
     let ip = address.ip();
+    let user_agent = user_agent(&headers);
     let requested = query.account.map(UserId::get);
     let session = accounts::session(&headers, &app.public.session_secret, requested);
     let Some((id, session_version)) =
@@ -420,6 +436,7 @@ pub(super) async fn websocket(
                                 account,
                                 generation,
                                 address.ip().to_string(),
+                                user_agent,
                             )
                             .await
                         }
@@ -536,6 +553,7 @@ async fn connection(
     account: Account,
     generation: u64,
     ip: String,
+    user_agent: Option<String>,
 ) -> Result<()> {
     let id = account.id;
     let session_version = account.session_version;
@@ -544,7 +562,7 @@ async fn connection(
         .admit()
         .await
         .map_err(|refusal| anyhow::anyhow!("Server unavailable: {refusal:?}"))?;
-    let data = match bootstrap(&app, account, &ip).await {
+    let data = match bootstrap(&app, account, &ip, user_agent.as_deref()).await {
         Ok(data) => data,
         Err(error) => {
             let _ = tokio::time::timeout(
