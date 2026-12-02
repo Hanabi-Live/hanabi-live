@@ -1307,10 +1307,10 @@ mod tests {
             reason = "test SQL that sets up database state directly"
         )]
         sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
-            "INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,
+            "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
               deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
               score,num_turns,end_condition,datetime_started,datetime_finished)
-            SELECT id,'test',3,0,false,NULL,NULL,false,false,false,false,false,'s'||id,25,10,1,
+            SELECT id,'test',3,0,NULL,NULL,false,false,false,false,false,'s'||id,25,10,1,
               '2026-01-01T00:00:00Z'::timestamptz+make_interval(days=>id),
               '2026-01-01T01:00:00Z'::timestamptz+make_interval(days=>id)
             FROM generate_series({first},{last}) id;
@@ -1453,10 +1453,10 @@ mod tests {
         sqlx::raw_sql(
             "INSERT INTO users(id,username,normalized_username,password_hash,last_ip)
               VALUES(1,'Alice','alice','test','127.0.0.1');
-            INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,
+            INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
               deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
               score,num_turns,end_condition,datetime_started,datetime_finished)
-            SELECT id,'test',CASE WHEN id=6 THEN 4 ELSE 3 END,0,false,NULL,NULL,false,
+            SELECT id,'test',CASE WHEN id=6 THEN 4 ELSE 3 END,0,NULL,NULL,false,
               false,id=7,false,false,'s'||id,CASE WHEN id IN (3,6,7) THEN 20 ELSE 25 END,
               10,1,'2026-01-01T00:00:00Z'::timestamptz+make_interval(days=>id),
               '2026-01-01T01:00:00Z'::timestamptz+make_interval(days=>id)
@@ -1518,14 +1518,14 @@ mod tests {
             reason = "test SQL that sets up database state directly"
         )]
         sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
-            "INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,
+            "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
               deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
               score,num_turns,end_condition,datetime_started,datetime_finished)
-            VALUES(11,'test',2,0,false,NULL,NULL,false,false,false,false,false,'s11',
+            VALUES(11,'test',2,0,NULL,NULL,false,false,false,false,false,'s11',
               20,10,1,'2026-01-12T00:00:00Z','2026-01-12T01:00:00Z'),
-            (12,'test',3,{variant},false,NULL,NULL,false,false,false,false,false,
+            (12,'test',3,{variant},NULL,NULL,false,false,false,false,false,
               's12',{max_score},10,1,'2026-01-13T00:00:00Z','2026-01-13T01:00:00Z'),
-            (13,'test',3,{variant},false,NULL,NULL,false,false,false,false,false,
+            (13,'test',3,{variant},NULL,NULL,false,false,false,false,false,
               's13',0,10,2,'2026-01-14T00:00:00Z','2026-01-14T01:00:00Z');
             INSERT INTO game_participants(game_id,user_id,seat)
             SELECT id,1,0 FROM generate_series(11,13) id;"

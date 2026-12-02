@@ -1194,10 +1194,10 @@ mod tests {
         let state = LiveState::for_test(&pool).await?;
         let store = Store::fixture(pool, state.clone());
         let result = async {
-            sqlx::query!("INSERT INTO games(name,num_players,variant_id,timed,time_base,time_per_turn,
+            sqlx::query!("INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
                  deck_plays,empty_clues,one_extra_card,one_less_card,
                  all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-                 SELECT 'Recovery stats',2,0,false,NULL,NULL,false,false,false,false,
+                 SELECT 'Recovery stats',2,0,NULL,NULL,false,false,false,false,
                  false,'recovery-'||n,0,30,CASE n WHEN 1 THEN 1 ELSE 4 END,NOW(),NOW()
                  FROM generate_series(1,2) n")
             .execute(&store.primary)
@@ -1538,10 +1538,10 @@ mod tests {
                 reason = "test SQL that sets up database state or failures directly"
             )]
             sqlx::raw_sql(
-                "INSERT INTO games(id,name,num_players,variant_id,timed,deck_plays,
+                "INSERT INTO games(id,name,num_players,variant_id,deck_plays,
                  empty_clues,one_extra_card,one_less_card,all_or_nothing,
                  seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-                 SELECT n,'Seeds',2,0,false,false,false,false,false,false,
+                 SELECT n,'Seeds',2,0,false,false,false,false,false,
                  'p2v0s'||n,0,30,1,NOW(),NOW() FROM generate_series(1,2) n;
                  INSERT INTO game_participants(game_id,user_id,seat) VALUES(1,1,0),(2,2,0);",
             )

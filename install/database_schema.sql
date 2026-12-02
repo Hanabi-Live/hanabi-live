@@ -205,7 +205,7 @@ CREATE TABLE games (
     /* The ID for a particular variant can be found in the "variants" table. */
     variant_id              SMALLINT     NOT NULL,
 
-    timed                   BOOLEAN      NOT NULL,
+    timed                   BOOLEAN      NULL, /* Unused; to be dropped. */
     /* In seconds. NULL when the game is untimed. */
     time_base               INTEGER      NULL,
     time_per_turn           INTEGER      NULL,
@@ -226,8 +226,7 @@ CREATE TABLE games (
     datetime_started        TIMESTAMPTZ  NOT NULL,
     datetime_finished       TIMESTAMPTZ  NOT NULL,
     CONSTRAINT games_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES variants (id),
-    CONSTRAINT games_time_base_check CHECK (timed = (time_base IS NOT NULL)),
-    CONSTRAINT games_time_per_turn_check CHECK (timed = (time_per_turn IS NOT NULL))
+    CONSTRAINT games_time_control_check CHECK ((time_base IS NULL) = (time_per_turn IS NULL))
 );
 CREATE INDEX games_index_num_players ON games (num_players);
 CREATE INDEX games_index_seed        ON games (seed);

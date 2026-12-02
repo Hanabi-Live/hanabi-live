@@ -4472,10 +4472,10 @@ async function prepareDatabase(
       CROSS JOIN (VALUES (3), (4), (5)) AS n(num_players)
       WHERE users.username = ${BEST_SCORES_USERNAME}
     ), added AS (
-      INSERT INTO games (name, num_players, variant_id, timed, deck_plays, empty_clues,
+      INSERT INTO games (name, num_players, variant_id, deck_plays, empty_clues,
         one_extra_card, one_less_card, all_or_nothing, seed, score, num_turns, end_condition,
         datetime_started, datetime_finished)
-      SELECT 'Best scores', num_players, variant_id, false, false, false, modifier = 4,
+      SELECT 'Best scores', num_players, variant_id, false, false, modifier = 4,
         false, false, 'p' || num_players || 'v' || variant_id || 'best-scores', score, 40, 1,
         now() - interval '2 days', now() - interval '2 days'
       FROM cells

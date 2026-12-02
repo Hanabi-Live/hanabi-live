@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,\n         deck_plays,empty_clues,one_extra_card,one_less_card,\n         all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished)\n         VALUES('Authored history',3,1,180,30,false,true,false,false,false,'p3v1s42',30,40,1,NOW(),NOW()) RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "58cc3ae6266f4172f903b7951ab9eddf777755c8c4a84b2c0c9b6546b725dba4"
+}
