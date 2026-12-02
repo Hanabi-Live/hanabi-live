@@ -4704,6 +4704,18 @@ async function main() {
         colorScheme: "light",
         permissions: cookie === undefined ? [] : ["notifications"],
       });
+      // WebKit has no flag like Chromium's `--mute-audio`. The client makes each sound with
+      // `new Audio`, so make that start muted.
+      await context.addInitScript(() => {
+        Object.defineProperty(globalThis, "Audio", {
+          value: class MutedAudio extends Audio {
+            constructor(source?: string) {
+              super(source);
+              this.muted = true;
+            }
+          },
+        });
+      });
       if (cookie !== undefined) {
         const [name = "", value] = cookie.split("=", 2);
         assertDefined(value, "The session cookie has no value.");
