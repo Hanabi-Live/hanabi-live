@@ -9,8 +9,6 @@ import * as hypothetical from "./hypothetical.ts";
 import { isOurSeat } from "./ourSeat.ts";
 import * as replay from "./replay.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
-import * as arrows from "./ui/arrows.ts";
-import * as turn from "./ui/turn.ts";
 
 /**
  * Whether the server takes a move in the game now. It refuses one while the game is paused, and a
@@ -57,15 +55,15 @@ export function sendMove(
       return;
     }
     replay.exit(); // Close the in-game replay in case we preplayed a card in the replay.
-    arrows.hideAll();
 
     // Until the server's answer arrives, the classic screen shows an animation in place of the clue
-    // area, and the New UI marks the place where the player acted (see "newUi/SendingMark.tsx").
-    turn.showWaitingOnServer();
+    // area (see "ui/turn.ts"), and the New UI marks the place where the player acted (see
+    // "newUi/SendingMark.tsx").
     store.dispatch(
       moveSent({
         move: clientAction,
         turnNum,
+        queued: false,
       }),
     );
 
@@ -85,7 +83,6 @@ export function sendMove(
         }
 
         store.dispatch(sentMoveCleared());
-        turn.hideWaitingOnServer();
       },
     );
     return;

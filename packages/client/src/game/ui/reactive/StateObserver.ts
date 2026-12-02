@@ -4,6 +4,7 @@ import { gameStateSource } from "../../gameStateSource.ts";
 import { canPassTurnInHypothetical } from "../../hypothetical.ts";
 import type { State } from "../../types/State.ts";
 import { globals } from "../UiGlobals.ts";
+import * as turn from "../turn.ts";
 import type { Listener, Selector, Subscription } from "./observeStore.ts";
 import { observeStore, SKIP } from "./observeStore.ts";
 import * as animateFastView from "./views/animateFastView.ts";
@@ -29,6 +30,7 @@ type Subscriptions = Array<Subscription<State, any>>;
 
 export class StateObserver {
   private unsubscribe: (() => void) | undefined = undefined;
+  private unsubscribeOthers: ReadonlyArray<() => void> = [];
 
   constructor() {
     this.registerObservers();
@@ -49,9 +51,17 @@ export class StateObserver {
     ];
 
     this.unsubscribe = observeStore(gameStateSource, subscriptions);
+
+    // What the classic screen shows of the parts of the page's state that are not the game's.
+    this.unsubscribeOthers = [turn.observeSentMove()];
   }
 
   unregisterObservers(): void {
+    for (const unsubscribe of this.unsubscribeOthers) {
+      unsubscribe();
+    }
+    this.unsubscribeOthers = [];
+
     if (this.unsubscribe === undefined) {
       return;
     }

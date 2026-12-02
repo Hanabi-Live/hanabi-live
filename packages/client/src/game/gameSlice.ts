@@ -12,6 +12,8 @@ import type { Action } from "./types/actions.ts";
 export interface SentMove {
   readonly move: ClientAction;
   readonly turnNum: number;
+  /** Whether we queued the move on another player's turn, and it was sent when our turn came. */
+  readonly queued: boolean;
 }
 
 /** Who voted to end the game, and how many votes it needs. */

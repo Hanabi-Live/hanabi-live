@@ -78,6 +78,7 @@ export function sendQueuedMove(state: State): void {
       moveSent({
         move: oldPremove,
         turnNum,
+        queued: true,
       }),
     );
   }

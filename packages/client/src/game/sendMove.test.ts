@@ -10,12 +10,7 @@ vi.mock("../Globals.ts", () => ({
     },
   },
 }));
-vi.mock("./ui/arrows.ts", () => ({ hideAll: vi.fn() }));
 vi.mock("./replay.ts", () => ({ exit: vi.fn() }));
-vi.mock("./ui/turn.ts", () => ({
-  showWaitingOnServer: vi.fn(),
-  hideWaitingOnServer: vi.fn(),
-}));
 vi.mock("./hypothetical.ts", () => ({}));
 const { globals: lobbyGlobals } = await import("../Globals.ts");
 const { gameStarted, gameCleared } = await import("./gameSlice.ts");
