@@ -2,9 +2,9 @@
 
 import type { TableId } from "@hanabi-live/data";
 import { assertDefined } from "complete-common";
+import type { ClassicScreen } from "./ClassicScreen.ts";
 import type { Connection } from "./Connection.ts";
 import type { Loader } from "./Loader.ts";
-import type { ClassicScreen } from "./game/ClassicScreen.ts";
 
 class Globals {
   /** The WebSocket connection (set in "websocketInit.ts"). */

@@ -1,10 +1,10 @@
 // The object that comprises the entire game UI. It is re-created every time when going into a new
 // game (and destroyed when going to the lobby).
 
+import type { ClassicScreen } from "../../ClassicScreen.ts";
 import { store } from "../../store.ts";
 import * as tooltips from "../../tooltips.ts";
 import { Screen } from "../../types/Screen.ts";
-import type { ClassicScreen } from "../ClassicScreen.ts";
 import * as gameSession from "../gameSession.ts";
 import { getChatButtonText } from "../zen.ts";
 import { unmountClueLog } from "./clueLog/mountClueLog.tsx";
