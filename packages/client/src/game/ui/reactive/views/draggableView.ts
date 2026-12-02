@@ -14,7 +14,7 @@ export function draggablePlayerIndex(state: State): PlayerIndex | undefined {
       : undefined;
   }
 
-  const { options, ourPlayerIndex } = state.metadata;
+  const { ourPlayerIndex } = state.metadata;
   const { preplay, speedrunFeatures } = store.getState().session.settings;
   const ourTurn = isOurSeat(
     state.ongoingGame.turn.currentPlayerIndex,
@@ -22,9 +22,8 @@ export function draggablePlayerIndex(state: State): PlayerIndex | undefined {
   );
 
   return (
-    // Speedrunning uses clicks instead of dragging.
+    // The speedrun controls use clicks instead of dragging.
     !speedrunFeatures
-      && !options.speedrun
       // Spectators and replays cannot drag cards.
       && state.playing
       // Our cards can only be dragged on our turn, unless pre-playing is enabled.

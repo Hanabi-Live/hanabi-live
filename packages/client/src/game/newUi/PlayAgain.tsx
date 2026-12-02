@@ -30,23 +30,15 @@ export function PlayAgain({
   shared,
   ourUsername,
   playerNames,
-  speedrun,
 }: {
   readonly shared: SharedReplayState;
   readonly ourUsername: string;
   readonly playerNames: readonly string[];
-  readonly speedrun: boolean;
 }): React.JSX.Element {
-  if (!shared.amLeader) {
-    return <ReadyToggle ourUsername={ourUsername} shared={shared} />;
-  }
-
-  return (
-    <PlayAgainMenu
-      playerNames={playerNames}
-      shared={shared}
-      speedrun={speedrun}
-    />
+  return shared.amLeader ? (
+    <PlayAgainMenu playerNames={playerNames} shared={shared} />
+  ) : (
+    <ReadyToggle ourUsername={ourUsername} shared={shared} />
   );
 }
 
@@ -82,11 +74,9 @@ function ReadyToggle({
 function PlayAgainMenu({
   shared,
   playerNames,
-  speedrun,
 }: {
   readonly shared: SharedReplayState;
   readonly playerNames: readonly string[];
-  readonly speedrun: boolean;
 }): React.JSX.Element {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -138,12 +128,7 @@ function PlayAgainMenu({
         aria-haspopup="menu"
         className={BUTTON_CLASS}
         onClick={() => {
-          // In a speedrun, when everyone will play again, there is nothing to choose.
-          if (speedrun && declined.length === 0) {
-            restart.request(true);
-          } else {
-            setOpen(!open);
-          }
+          setOpen(!open);
         }}
         type="button"
       >

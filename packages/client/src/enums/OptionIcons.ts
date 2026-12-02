@@ -2,7 +2,6 @@
 
 export enum OptionIcons {
   Timed = "fas fa-clock",
-  Speedrun = "fas fa-person-running",
   DeckPlays = "fas fa-person-walking-with-cane",
   EmptyClues = "fas fa-expand",
   OneExtraCard = "fas fa-circle-plus",

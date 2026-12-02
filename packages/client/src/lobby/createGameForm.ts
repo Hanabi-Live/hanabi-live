@@ -20,13 +20,10 @@ import { parseFloatSafe, parseIntSafe } from "complete-common";
 /** The table that the form starts from: the last one that we created, which our settings keep. */
 export type CreateTable = Settings["createTable"];
 
-/**
- * The options that a checkbox under "Extra Options" sets. Old games can be speedruns, but new
- * tables cannot.
- */
+/** The options that a checkbox under "Extra Options" sets. */
 export type ExtraOption = Exclude<
   keyof GameOptions,
-  "variantId" | "timeControl" | "speedrun"
+  "variantId" | "timeControl"
 >;
 
 type TimeControl = NonNullable<GameOptions["timeControl"]>;
@@ -214,7 +211,6 @@ export function readTable(
               : seconds,
         },
       }),
-      speedrun: false,
       ...form.extraOptions,
     },
   };

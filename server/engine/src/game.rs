@@ -1,7 +1,7 @@
 use crate::{
-    ActionRejected, Clue, ClueType, CompletionTiming, EndCondition, EngineCard, EngineEvent,
-    EnginePlayer, EngineState, GameSetup, Interpretation, Options, PlayerAction, RecordedAction,
-    StackDirection, Termination, create_shuffled_deck, get_variant, index, int,
+    Clue, ClueType, CompletionTiming, EndCondition, EngineCard, EngineEvent, EnginePlayer,
+    EngineState, GameSetup, Interpretation, Options, PlayerAction, RecordedAction, StackDirection,
+    Termination, create_shuffled_deck, get_variant, index, int,
     rules::{
         calculate_max_score, clue_cost, clue_cost_for, draw_card, has_remaining_play, remove_card,
         touched_by, try_play, variant_for,
@@ -248,11 +248,7 @@ pub fn validate_action(state: &EngineState, actor: usize, action: &PlayerAction)
                     ClueType::Rank => variant.rank_clues_touch_nothing,
                 };
             if touched_by(state, target, clue).is_empty() && !may_touch_nothing {
-                return Err(ActionRejected {
-                    message: "You cannot give a clue that touches 0 cards in the hand.".into(),
-                    silent: state.options.speedrun,
-                }
-                .into());
+                return reject("You cannot give a clue that touches 0 cards in the hand.");
             }
         }
     }
@@ -368,8 +364,8 @@ fn has_legal_action(state: &EngineState) -> bool {
 
 fn check_end(state: &mut EngineState) -> bool {
     use EndCondition::{
-        AllOrNothingFail, AllOrNothingSoftlock, IdleTimeout, Normal, SpeedrunFail, Strikeout,
-        TerminatedByPlayer, TerminatedByVote, Timeout,
+        AllOrNothingFail, AllOrNothingSoftlock, IdleTimeout, Normal, Strikeout, TerminatedByPlayer,
+        TerminatedByVote, Timeout,
     };
     if state.end.is_some_and(|end| {
         matches!(
@@ -382,8 +378,6 @@ fn check_end(state: &mut EngineState) -> bool {
     let v = variant_for(state);
     let (condition, player) = if state.strikes == MAX_STRIKES {
         (Strikeout, None)
-    } else if state.options.speedrun && state.max_score < v.max_score {
-        (SpeedrunFail, None)
     } else if state.options.all_or_nothing && state.max_score < v.max_score {
         (AllOrNothingFail, None)
     } else if state.score == state.max_score {
@@ -522,10 +516,9 @@ pub fn terminate_game(
         | EndCondition::TerminatedByPlayer
         | EndCondition::TerminatedByVote
         | EndCondition::Timeout => true,
-        EndCondition::Normal
-        | EndCondition::Strikeout
-        | EndCondition::SpeedrunFail
-        | EndCondition::AllOrNothingSoftlock => false,
+        EndCondition::Normal | EndCondition::Strikeout | EndCondition::AllOrNothingSoftlock => {
+            false
+        }
     };
     if !valid {
         return reject("That is not a valid value for the end game action.");

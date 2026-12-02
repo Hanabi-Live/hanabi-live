@@ -197,7 +197,7 @@ settings! {
         volume: Volume = Volume(DEFAULT_VOLUME),
         /// Lets a player choose a play or a discard before their turn comes.
         preplay: bool = false,
-        /// Uses the speedrun controls in games that are not speedruns.
+        /// Uses the speedrun controls: a click on a card makes a move at once.
         speedrun_features: bool = false,
         h_group_conventions: bool = false,
         create_table: CreateTableSettings = CreateTableSettings::default(),
@@ -253,7 +253,6 @@ pub struct GameOptions {
     /// The clock of a timed game. Absent when the game is untimed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub time_control: Option<TimeControl>,
-    pub speedrun: bool,
     pub deck_plays: bool,
     pub empty_clues: bool,
     pub one_extra_card: bool,
@@ -267,7 +266,6 @@ impl Default for GameOptions {
         Self {
             variant_id: DEFAULT_VARIANT_ID,
             time_control: None,
-            speedrun: false,
             deck_plays: false,
             empty_clues: false,
             one_extra_card: false,
@@ -487,8 +485,8 @@ named_enum! {
         // A command that failed for a reason the server did not anticipate. Its report keeps the
         // server's own description, so the player can pass it on with the reference.
         CommandFailed => "commandFailed",
-        // A command that no longer applies, such as a move that a speedrun refuses, or a command
-        // for a table that has ended. The client shows nothing.
+        // A command that no longer applies, such as one for a table that has ended. The client
+        // shows nothing.
         CommandIgnored => "commandIgnored",
         ConnectionLimit => "connectionLimit",
         DatabaseConnectionFailed => "databaseConnectionFailed",

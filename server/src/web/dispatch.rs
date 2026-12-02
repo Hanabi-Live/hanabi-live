@@ -19,7 +19,7 @@ use tokio::sync::mpsc;
 /// What a player is told about a command that failed, and the report of a failure.
 pub(super) struct CommandFailure {
     pub(super) notice: hanabi_protocol::Notice,
-    /// Whether the client shows nothing, as for a move that a speedrun refuses.
+    /// Whether the client shows nothing, as for a command for a table that has ended.
     pub(super) silent: bool,
     /// Absent for a rejection, which is the server working as intended.
     pub(super) report: Option<crate::errors::Report>,

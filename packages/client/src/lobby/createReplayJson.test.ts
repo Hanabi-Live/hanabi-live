@@ -34,7 +34,6 @@ test("a copied game keeps the options that change how it plays", () => {
       ...defaultOptions,
       oneExtraCard: true,
       allOrNothing: true,
-      speedrun: true,
     }),
   ).toStrictEqual({
     variantId: defaultOptions.variantId,

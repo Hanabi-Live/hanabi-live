@@ -676,12 +676,6 @@ async function clickCanvasElement(
   await settle(page);
 }
 
-/**
- * The options of Bob's game for a state that presses or right-clicks the cards of a game. In a
- * speedrun, those clicks make moves instead.
- */
-const NO_SPEEDRUN = { speedrun: false } as const;
-
 /** How many moves a drag takes, so that the game screen sees the pointer travel. */
 const DRAG_STEPS = 10;
 
@@ -1226,10 +1220,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        // A speedrun plays a card without asking.
-        const game = await cast.startBobsGame(5, undefined, {
-          speedrun: false,
-        });
+        const game = await cast.startBobsGame(5);
         await game.discardUntilAccountsTurn();
         // No card of 5 can be played at the start.
         await game.noteHand("r5");
@@ -1387,7 +1378,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        await cast.startBobsGame(5, HOLE_VARIANT_NAME, NO_SPEEDRUN);
+        await cast.startBobsGame(5, HOLE_VARIANT_NAME);
       },
       prepare: async (page) => {
         await writeNote(
@@ -1542,7 +1533,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, undefined, NO_SPEEDRUN);
+        const game = await cast.startBobsGame(5, undefined);
         await game.discardUntilAccountsTurn();
       },
       prepare: async (page) => {
@@ -1570,14 +1561,14 @@ function getStates(): readonly State[] {
       },
     },
     // The account drags a card, so that the play stacks and the discard pile show that it can drop
-    // the card on them. A speedrun has no dragging.
+    // the card on them.
     {
       name: "new-ui-drag",
       path: "/",
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, undefined, NO_SPEEDRUN);
+        const game = await cast.startBobsGame(5, undefined);
         await game.discardUntilAccountsTurn();
       },
       hover: async (page) => {
@@ -1674,7 +1665,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(2, undefined, NO_SPEEDRUN);
+        const game = await cast.startBobsGame(2, undefined);
         await game.clueTwice();
       },
       hover: async (page, cast) => {
@@ -1729,7 +1720,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        await cast.startBobsGame(5, undefined, NO_SPEEDRUN);
+        await cast.startBobsGame(5, undefined);
       },
       prepare: async (page) => {
         await page
@@ -1754,7 +1745,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, undefined, NO_SPEEDRUN);
+        const game = await cast.startBobsGame(5, undefined);
         await game.discardTurns(15);
       },
       prepare: async (page, cast) => {
@@ -1803,7 +1794,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, undefined, NO_SPEEDRUN);
+        const game = await cast.startBobsGame(5, undefined);
         await game.discardTurns(15, { mixClueTypes: true });
       },
       prepare: async (page) => {
@@ -2159,8 +2150,7 @@ function getStates(): readonly State[] {
         await page
           .getByRole("button", { name: `Leader: ${USERNAME}` })
           .waitFor();
-        // Bob's table is a speedrun, where "Play again" restarts the game at once when everyone is
-        // ready. Bob is not, so that the button opens its menu instead.
+        // Bob is not ready, so that the menu shows who is not ready.
         await game.setReady(false);
       },
       hover: async (page) => {
@@ -2536,7 +2526,6 @@ interface Cast {
       readonly showClocks?: boolean;
       readonly colorblindMode?: boolean;
       readonly timed?: boolean;
-      readonly speedrun?: boolean;
       /** Whether every player chooses an H-Group level, and Bob's is the lowest. */
       readonly hGroupLevels?: boolean;
     },
@@ -2769,9 +2758,8 @@ async function seedLobbyGames(address: string): Promise<readonly Peer[]> {
 }
 
 /**
- * Bob creates his table: a speedrun of a variant with a long name and six suits, so that the
- * screens show how they fit both, unless a state asks for another variant or no speedrun. In a
- * speedrun, a click on a card plays it, so the cards cannot be dragged. Returns the table.
+ * Bob creates his table: a game of a variant with a long name and six suits, so that the screens
+ * show how they fit both, unless a state asks for another variant. Returns the table.
  */
 async function createBobsTable(
   bob: Peer,
@@ -2779,7 +2767,6 @@ async function createBobsTable(
   seedSuffix?: string,
   variantName = LONG_VARIANT_NAME,
   timed = false,
-  speedrun = true,
 ): Promise<number> {
   bob.send("settings", {
     settings: {
@@ -2792,8 +2779,6 @@ async function createBobsTable(
       name,
       maxPlayers: DEFAULT_MAX_PLAYERS,
       options: {
-        // A speedrun has no clock, so a timed game is not one.
-        speedrun: speedrun && !timed,
         deckPlays: true,
         variantId: getVariant(variantName).id,
         ...(timed && { timeControl: TIME_CONTROL }),
@@ -3027,13 +3012,11 @@ async function createCast(
       showClocks = false,
       colorblindMode = false,
       timed = false,
-      speedrun = true,
       hGroupLevels = false,
     }: {
       readonly showClocks?: boolean;
       readonly colorblindMode?: boolean;
       readonly timed?: boolean;
-      readonly speedrun?: boolean;
       readonly hGroupLevels?: boolean;
     } = {},
   ): Promise<BobsGame> {
@@ -3057,7 +3040,6 @@ async function createCast(
       BOBS_GAME_SEED_SUFFIX,
       variantName,
       timed,
-      speedrun,
     );
     const spectators = await spectate(
       address,
@@ -3376,9 +3358,9 @@ async function createCast(
           - events.filter((event) => event.type === "clue").length
           + events.filter((event) => event.type === "discard").length;
 
-        // Bob's table is a speedrun, which ends once the team cannot get a perfect score. So the
-        // player keeps 5s and cards that have a copy in the discard pile. They also keep cards of
-        // an inverted suit, such as orange, whose 1s are critical.
+        // The team keeps a perfect score possible, so that the game goes on as a good team would
+        // play it. So the player keeps 5s and cards that have a copy in the discard pile. They also
+        // keep cards of an inverted suit, such as orange, whose 1s are critical.
         const discarded = new Set<string>();
         for (const event of events) {
           if (event.type === "discard" && event.identity !== undefined) {
@@ -3470,8 +3452,8 @@ async function createCast(
           continue;
         }
 
-        // Bob's table is a speedrun, which ends once the team cannot get a perfect score. So the
-        // player keeps the last copy of each card that is still to be played.
+        // The team keeps a perfect score possible, so that the game goes on as a good team would
+        // play it. So the player keeps the last copy of each card that is still to be played.
         const expendable = cards.find((card) => {
           const suit = variant.suits[card.suitIndex];
           assertDefined(suit, `There is no suit ${card.suitIndex}.`);
@@ -4490,10 +4472,10 @@ async function prepareDatabase(
       CROSS JOIN (VALUES (3), (4), (5)) AS n(num_players)
       WHERE users.username = ${BEST_SCORES_USERNAME}
     ), added AS (
-      INSERT INTO games (name, num_players, variant_id, timed, speedrun, deck_plays, empty_clues,
+      INSERT INTO games (name, num_players, variant_id, timed, deck_plays, empty_clues,
         one_extra_card, one_less_card, all_or_nothing, seed, score, num_turns, end_condition,
         datetime_started, datetime_finished)
-      SELECT 'Best scores', num_players, variant_id, false, false, false, false, modifier = 4,
+      SELECT 'Best scores', num_players, variant_id, false, false, false, modifier = 4,
         false, false, 'p' || num_players || 'v' || variant_id || 'best-scores', score, 40, 1,
         now() - interval '2 days', now() - interval '2 days'
       FROM cells

@@ -306,11 +306,11 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         "INSERT INTO users(id,username,normalized_username,password_hash,last_ip) VALUES
         (1,'Alice','alice','test','127.0.0.1'),(2,'Bob','bob','test','127.0.0.1'),
         (3,'<script>alert(1)</script>','<script>alert(1)</script>','test','127.0.0.1');
-        INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,speedrun,
+        INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,
           deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
           seed,score,num_turns,end_condition,datetime_started,datetime_finished)
         SELECT id,'test',2,CASE WHEN id=3 THEN 1 ELSE 0 END,id=3,
-          CASE WHEN id=3 THEN 120 END,CASE WHEN id=3 THEN 20 END,id=3,
+          CASE WHEN id=3 THEN 120 END,CASE WHEN id=3 THEN 20 END,
           id=3,id=3,id=3,id=3,id=3,
           CASE WHEN id=3 THEN 'custom-seed' ELSE 'same' END,
           CASE WHEN id=1 THEN 25 WHEN id=2 THEN 15 ELSE 0 END,10,CASE WHEN id=2 THEN 2 ELSE 1 END,
@@ -470,7 +470,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert_eq!(serde_json::from_str::<Value>(&body).unwrap()["total"], 2);
     assert!(full[0]["options"]["timeControl"].is_object());
     for key in [
-        "speedrun",
         "deckPlays",
         "emptyClues",
         "oneExtraCard",
@@ -504,7 +503,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     let scores = serde_json::from_str::<Value>(&body).unwrap();
     hanabi_protocol::validate::<hanabi_protocol::PlayerScores>(&scores).unwrap();
     assert_eq!(scores["name"], "Alice");
-    // Speedruns count with the other games. Game 2 ended with a strikeout.
+    // Game 2 ended with a strikeout.
     assert_eq!(scores["statistics"]["numGames"], 3);
     assert_eq!(scores["statistics"]["numGamesNormal"], 2);
     assert_eq!(scores["statistics"]["timePlayedSeconds"], 3 * 60 * 60);
@@ -864,10 +863,10 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         "INSERT INTO users(id,username,normalized_username,password_hash,last_ip)
         SELECT id,'Player'||id,'player'||id,'test','127.0.0.1' FROM generate_series(4,7) id;
         INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,
-        speedrun,deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
+        deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
         seed,score,num_turns,end_condition,datetime_started,datetime_finished)
         SELECT 4,name,5,variant_id,timed,time_base,time_per_turn,
-        speedrun,deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
+        deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
         'five-player',score,num_turns,end_condition,datetime_started,datetime_finished
         FROM games WHERE id=1;
         INSERT INTO game_participants(game_id,user_id,seat)
@@ -921,10 +920,10 @@ async fn seed_page_ranks_the_seed_among_seeds_with_its_prefix() {
         reason = "test SQL that sets up database state directly"
     )]
     sqlx::raw_sql(
-        "INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,speedrun,
+        "INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,
           deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
           seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-        SELECT id,'test',2,0,false,NULL,NULL,false,false,false,false,false,false,seed,score,10,1,
+        SELECT id,'test',2,0,false,NULL,NULL,false,false,false,false,false,seed,score,10,1,
           '2026-01-01T00:00:00Z','2026-01-01T01:00:00Z'
         FROM (VALUES(1,'p2v0s1',25),(2,'p2v0s2',15),(3,'p2v0s2',25),(4,'p2v0s3',20),(5,'p2v0s4',10),
           (6,'p2v0e1',0)) AS g(id,seed,score);",
@@ -971,10 +970,10 @@ async fn profile_counts_wins_toward_achievements() {
     sqlx::raw_sql(
         "INSERT INTO users(id,username,normalized_username,password_hash,last_ip)
           VALUES(1,'Alice','alice','test','127.0.0.1');
-        INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,speedrun,
+        INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,
           deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
           score,num_turns,end_condition,datetime_started,datetime_finished)
-        SELECT id,'test',CASE id WHEN 20 THEN 2 WHEN 19 THEN 4 ELSE 3 END,variant,false,NULL,NULL,false,false,false,id=10,
+        SELECT id,'test',CASE id WHEN 20 THEN 2 WHEN 19 THEN 4 ELSE 3 END,variant,false,NULL,NULL,false,false,id=10,
           false,id=11,
           's'||id,score,10,1,
           '2026-01-01T00:00:00Z'::timestamptz+make_interval(days=>id),
@@ -1038,10 +1037,10 @@ async fn profile_counts_wins_toward_achievements() {
         reason = "test SQL that sets up database state directly"
     )]
     sqlx::raw_sql(
-        "INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,speedrun,
+        "INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,
           deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
           score,num_turns,end_condition,datetime_started,datetime_finished)
-        SELECT id,'test',3,0,false,NULL,NULL,false,false,false,false,false,false,'s'||id,25,10,
+        SELECT id,'test',3,0,false,NULL,NULL,false,false,false,false,false,'s'||id,25,10,
           1,'2026-02-01T00:00:00Z'::timestamptz+make_interval(days=>id),
           '2026-02-01T01:00:00Z'::timestamptz+make_interval(days=>id)
         FROM generate_series(17,18) id;
@@ -1076,10 +1075,10 @@ async fn profile_counts_wins_toward_achievements() {
         reason = "test SQL that sets up database state directly"
     )]
     sqlx::raw_sql(
-        "INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,speedrun,
+        "INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,
           deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
           score,num_turns,end_condition,datetime_started,datetime_finished)
-        VALUES(99,'test',4,0,false,NULL,NULL,false,false,false,false,false,false,'s99',0,10,
+        VALUES(99,'test',4,0,false,NULL,NULL,false,false,false,false,false,'s99',0,10,
           2,'2026-01-05T12:00:00Z','2026-01-05T13:00:00Z');
         INSERT INTO game_participants(game_id,user_id,seat) VALUES(99,1,0);",
     )
@@ -1132,10 +1131,10 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
             .collect::<Vec<_>>()
             .join(",");
         format!(
-            "INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,speedrun,
+            "INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,
               deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
               score,num_turns,end_condition,datetime_started,datetime_finished)
-            SELECT id,'test',3,variant,false,NULL,NULL,false,false,false,false,false,false,
+            SELECT id,'test',3,variant,false,NULL,NULL,false,false,false,false,false,
               's'||id,30,10,1,'2026-01-01T00:00:00Z'::timestamptz+make_interval(days=>id),
               '2026-01-01T01:00:00Z'::timestamptz+make_interval(days=>id)
             FROM (VALUES{values}) AS g(id,variant);

@@ -1241,15 +1241,8 @@ function drawBottomLeftButtons() {
   });
   globals.layers.UI.add(restartButton);
   restartButton.on("click tap", () => {
-    const { shared } = globals.state.replay;
-    const everyoneWilling =
-      shared !== undefined && restart.declinedPlayers(shared).length === 0;
-    if (everyoneWilling && globals.options.speedrun) {
-      restart.request(true);
-    } else {
-      globals.elements.restartArea?.visible(true);
-      globals.layers.UI2.batchDraw();
-    }
+    globals.elements.restartArea?.visible(true);
+    globals.layers.UI2.batchDraw();
   });
   restartButton.tooltipName = "restart";
   restartButton.tooltipContent =

@@ -16,8 +16,10 @@ of the repository.
 ## December 2nd, 2026
 
 - Games now have at most 5 players.
-- The "Speedrun" option was removed. The setting "Enable speedrun controls"
-  still gives the speedrun controls in every game.
+- Speedruns were removed. Old speedruns that failed now end as terminated by
+  their first player, and the other old speedruns count as normal games. The
+  setting "Enable speedrun controls" still gives the speedrun controls in every
+  game.
 
 ## December 1st, 2026
 

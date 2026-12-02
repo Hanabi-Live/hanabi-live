@@ -146,7 +146,6 @@ export class NameFrame extends Konva.Group {
       // Do not do anything if the tooltip is currently disabled.
       if (
         store.getState().session.settings.speedrunFeatures
-        || globals.options.speedrun
         || clock.getPlayerTime(this.playerIndex) === undefined
         || globals.state.finished
         || globals.editingNote !== undefined

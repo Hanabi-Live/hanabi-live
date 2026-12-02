@@ -4,7 +4,7 @@ use serde::Serialize;
 use sqlx::PgPool;
 use std::collections::BTreeMap;
 
-/// The counts of games that ended normally, without speedruns, as pregame statistics show them.
+/// The counts of games that ended normally, as pregame statistics show them.
 pub(crate) async fn normal_game_counts(
     pool: &PgPool,
     ids: &[UserId],
@@ -78,15 +78,14 @@ mod tests {
     use super::{UserId, game_count, normal_game_counts};
     use crate::accounts::test_support::TestDb;
 
-    async fn game(db: &TestDb, end_condition: i16, speedrun: bool, players: &[i32]) -> i32 {
+    async fn game(db: &TestDb, end_condition: i16, players: &[i32]) -> i32 {
         let id = sqlx::query_scalar!(
-            "INSERT INTO games(name,num_players,variant_id,timed,time_base,time_per_turn,speedrun,
+            "INSERT INTO games(name,num_players,variant_id,timed,time_base,time_per_turn,
              deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
              seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-             VALUES('Counts',$1,0,false,NULL,NULL,$2,false,false,false,false,false,
-             'counts-'||gen_random_uuid(),0,1,$3,NOW(),NOW()) RETURNING id",
+             VALUES('Counts',$1,0,false,NULL,NULL,false,false,false,false,false,
+             'counts-'||gen_random_uuid(),0,1,$2,NOW(),NOW()) RETURNING id",
             i16::try_from(players.len()).unwrap(),
-            speedrun,
             end_condition,
         )
         .fetch_one(&db.pool)
@@ -110,7 +109,7 @@ mod tests {
         sqlx::query_scalar!(
             "SELECT NOT EXISTS(SELECT 1 FROM users u LEFT JOIN (
                SELECT p.user_id, count(*) AS all_games,
-                      count(*) FILTER (WHERE g.end_condition = 1 AND NOT g.speedrun) AS normal
+                      count(*) FILTER (WHERE g.end_condition = 1) AS normal
                FROM game_participants p JOIN games g ON g.id = p.game_id
                GROUP BY p.user_id) c ON c.user_id = u.id
              WHERE u.num_games <> COALESCE(c.all_games, 0)
@@ -139,11 +138,11 @@ mod tests {
             db.user("Bob").await,
             db.user("Carol").await,
         );
-        let shared = game(&db, 1, false, &[alice, bob]).await;
-        game(&db, 1, true, &[alice]).await;
-        game(&db, 4, false, &[alice]).await;
-        game(&db, 1, false, &[bob, carol]).await;
-        let ended_early = game(&db, 4, false, &[bob]).await;
+        let shared = game(&db, 1, &[alice, bob]).await;
+        game(&db, 2, &[alice]).await;
+        game(&db, 4, &[alice]).await;
+        game(&db, 1, &[bob, carol]).await;
+        let ended_early = game(&db, 4, &[bob]).await;
         assert!(stored_counts_match_a_recount(&db).await);
         let ids = [alice, bob, carol].map(|id| UserId::new(id).unwrap());
         let normal = normal_game_counts(&db.pool, &ids).await.unwrap();
@@ -192,9 +191,9 @@ mod tests {
         for (score, one_extra_card) in [(20, false), (25, true), (22, false)] {
             let id: i32 = sqlx::query_scalar(
                 "INSERT INTO games(name,num_players,variant_id,timed,time_base,time_per_turn,
-                 speedrun,deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
+                 deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
                  seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-                 VALUES('Stats',2,0,false,NULL,NULL,false,false,false,$1,false,false,
+                 VALUES('Stats',2,0,false,NULL,NULL,false,false,$1,false,false,
                  'stats-seed',$2,1,1,NOW(),NOW()) RETURNING id",
             )
             .bind(one_extra_card)

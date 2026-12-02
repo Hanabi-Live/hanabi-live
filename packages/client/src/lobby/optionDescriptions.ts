@@ -37,14 +37,6 @@ export function getOptionDescriptions(
     });
   }
 
-  if (options.speedrun) {
-    descriptions.push({
-      name: "speedrun",
-      icon: OptionIcons.Speedrun,
-      tooltip: "This is a <strong>Speedrun</strong>.",
-    });
-  }
-
   if (options.deckPlays) {
     descriptions.push({
       name: "deck-plays",

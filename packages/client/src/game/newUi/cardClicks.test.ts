@@ -86,9 +86,7 @@ function context({
       playing: !finished,
       metadata: {
         ourPlayerIndex: 0,
-        options: {
-          speedrun: true,
-        },
+        options: {},
       },
       ongoingGame: gameState,
       visibleState: gameState,

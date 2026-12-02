@@ -17,7 +17,7 @@ use std::{
 };
 use time::OffsetDateTime;
 
-pub const FORMAT: &str = "hanabi-live-23";
+pub const FORMAT: &str = "hanabi-live-24";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -717,7 +717,6 @@ pub(crate) fn wire_options(options: &Options) -> hanabi_protocol::GameOptions {
         // The catalog gives the ID of the variant that the name identifies.
         variant_id: _,
         time_control,
-        speedrun,
         deck_plays,
         empty_clues,
         one_extra_card,
@@ -733,7 +732,6 @@ pub(crate) fn wire_options(options: &Options) -> hanabi_protocol::GameOptions {
         variant_id: hanabi_protocol::VariantId::new(variant.id)
             .expect("catalog variant IDs fit the wire"),
         time_control: *time_control,
-        speedrun: *speedrun,
         deck_plays: *deck_plays,
         empty_clues: *empty_clues,
         one_extra_card: *one_extra_card,
@@ -747,7 +745,6 @@ pub(crate) fn engine_options(options: &hanabi_protocol::GameOptions) -> Result<O
     let hanabi_protocol::GameOptions {
         variant_id,
         time_control,
-        speedrun,
         deck_plays,
         empty_clues,
         one_extra_card,
@@ -761,7 +758,6 @@ pub(crate) fn engine_options(options: &hanabi_protocol::GameOptions) -> Result<O
         variant_name: variant.name.clone(),
         variant_id: Some(variant.id),
         time_control: *time_control,
-        speedrun: *speedrun,
         deck_plays: *deck_plays,
         empty_clues: *empty_clues,
         one_extra_card: *one_extra_card,

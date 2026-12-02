@@ -199,7 +199,7 @@ export class LayoutChild extends Konva.Group {
 
       case "playArea": {
         // Before we play a card, ensure that it is actually playable to prevent silly mistakes from
-        // players. (But this is disabled in speedruns, hypotheticals and certain variants.)
+        // players. (But this is disabled in hypotheticals and certain variants.)
         confirmPlay(
           cardState,
           () => {

@@ -80,8 +80,9 @@ export function rightClickNote(
   event: React.MouseEvent,
   order: CardOrder,
 ): boolean {
-  // Both a plain right-click and Ctrl + right-click (the way to edit a note in speedruns on the
-  // classic screen) edit the note, since a right-click does nothing else on this screen.
+  // Both a plain right-click and Ctrl + right-click (the way to edit a note with the speedrun
+  // controls on the classic screen) edit the note, since a right-click does nothing else on this
+  // screen.
   const action =
     getRightClickNoteAction(event, false)
     ?? getRightClickNoteAction(event, true);

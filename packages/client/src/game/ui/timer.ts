@@ -116,11 +116,8 @@ function updateTimerDisplays(
 
 /** Update the tooltip that appears when you hover over a player's name. */
 function setPlayerNameTooltip(playerIndex: PlayerIndex) {
-  // This tooltip is disabled in speedrun mode.
-  if (
-    store.getState().session.settings.speedrunFeatures
-    || globals.options.speedrun
-  ) {
+  // This tooltip is disabled with the speedrun controls.
+  if (store.getState().session.settings.speedrunFeatures) {
     return;
   }
 

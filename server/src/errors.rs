@@ -196,7 +196,7 @@ impl From<anyhow::Error> for CommandError {
             Ok(rejected) => {
                 return Self::Rejected {
                     message: rejected.message,
-                    silent: rejected.silent,
+                    silent: false,
                 };
             }
             Err(error) => error,

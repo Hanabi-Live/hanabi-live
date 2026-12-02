@@ -55,9 +55,7 @@ function playWithNote(
     state: {
       metadata: {
         ourPlayerIndex: 0,
-        options: {
-          speedrun: false,
-        },
+        options: {},
       },
       replay: {
         hypothetical: undefined,
@@ -173,9 +171,7 @@ function discard(
   Object.assign(globals, {
     state: {
       metadata: {
-        options: {
-          speedrun: false,
-        },
+        options: {},
       },
       replay: {
         hypothetical: undefined,

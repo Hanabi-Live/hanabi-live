@@ -16,7 +16,7 @@ const NO_KEYS = {
 } as const;
 
 describe("getRightClickNoteAction", () => {
-  test("a plain right-click edits the note, except in speedruns", () => {
+  test("a plain right-click edits the note, except with the speedrun controls", () => {
     expect(getRightClickNoteAction(NO_KEYS, false)).toEqual({ type: "edit" });
     expect(getRightClickNoteAction(NO_KEYS, true)).toBeUndefined();
     expect(

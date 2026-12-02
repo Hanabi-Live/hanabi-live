@@ -618,7 +618,7 @@ export function GameScreen(): React.JSX.Element {
     hypo === undefined && sentMove?.turnNum === ongoingGame.turn.turnNum
       ? sentMove.move
       : undefined;
-  // Speedruns use clicks instead of dragging.
+  // The speedrun controls use clicks instead of dragging.
   const speedrunClicks = usesSpeedrunClicks(state, settings.speedrunFeatures);
   const pausedBy =
     state.pause.pausingPlayerIndex === undefined
@@ -1379,7 +1379,6 @@ export function GameScreen(): React.JSX.Element {
               ourUsername={metadata.ourUsername}
               playerNames={metadata.playerNames}
               shared={state.replay.shared}
-              speedrun={metadata.options.speedrun}
             />
           )
         )

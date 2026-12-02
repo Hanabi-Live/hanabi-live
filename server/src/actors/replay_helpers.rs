@@ -220,7 +220,7 @@ mod tests {
             json!({"seed":"p2v0s1","actions":[{"type":"gameOver","endCondition":"terminatedByVote","turn":1}]}),
             json!({"seed":"p2v0s1","options":{"tableName":"x"}}),
             json!({"seed":"p2v0s1","playerNames":null}),
-            json!({"seed":"p2v0s1","options":{"speedrun":null}}),
+            json!({"seed":"p2v0s1","options":{"speedrun":true}}),
             json!({"seed":"p2v0s1","notes":[[null,"a"],[]]}),
         ] {
             assert!(import(&input).is_err(), "{input}");

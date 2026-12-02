@@ -54,7 +54,7 @@ export function end(clientAction: ClientAction, onNotDone?: () => void): void {
 
   if (isOurSeat(currentPlayerIndex, globals.metadata)) {
     // Until the server answers the move that we sent on this turn, a second move would be refused.
-    // This stops a fast double click in a speedrun.
+    // This stops a fast double click with the speedrun controls.
     if (
       store.getState().newUi.sentMove?.turnNum === turnNum
       || !canSendMove()

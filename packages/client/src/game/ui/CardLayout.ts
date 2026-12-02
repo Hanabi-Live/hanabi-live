@@ -163,7 +163,7 @@ export class CardLayout extends Konva.Group {
               layoutChild.checkSetDraggable();
             },
           },
-          !globals.options.speedrun,
+          true,
         );
       };
 

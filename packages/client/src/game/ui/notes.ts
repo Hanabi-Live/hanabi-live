@@ -371,8 +371,8 @@ export function openEditTooltip(card: HanabiCard, isDesktop = true): void {
     shouldRemovePipe = false;
   });
 
-  // Automatically focus the new text input box. (This will not work properly in speedrun mode
-  // unless we put it in a callback.)
+  // Automatically focus the new text input box. (This will not work properly with the speedrun
+  // controls unless we put it in a callback.)
   requestAnimationFrame(() => {
     inputElement.focus();
 

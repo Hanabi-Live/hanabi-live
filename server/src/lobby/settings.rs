@@ -33,6 +33,7 @@ fn from_stored(stored: Value) -> Settings {
     };
     variant_id_from_name(&mut stored);
     untimed_without_clock(&mut stored);
+    without_speedrun(&mut stored);
     let valid = stored
         .into_iter()
         .filter(|(name, value)| {
@@ -71,6 +72,18 @@ fn untimed_without_clock(stored: &mut serde_json::Map<String, Value>) {
         && let Some(options) = table.get_mut("options").and_then(Value::as_object_mut)
     {
         options.remove("timeControl");
+    }
+}
+
+/// Settings that older servers stored keep the Speedrun option of `createTable`, which was removed.
+/// This drops it, so that the rest of the table stays valid.
+fn without_speedrun(stored: &mut serde_json::Map<String, Value>) {
+    if let Some(options) = stored
+        .get_mut("createTable")
+        .and_then(|table| table.get_mut("options"))
+        .and_then(Value::as_object_mut)
+    {
+        options.remove("speedrun");
     }
 }
 

@@ -46,7 +46,6 @@ vi.mock("./UiGlobals.ts", () => ({
       },
     },
     options: {
-      speedrun: false,
       timeControl: undefined,
     },
     metadata: {

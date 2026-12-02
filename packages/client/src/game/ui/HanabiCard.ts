@@ -876,7 +876,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     }
 
     // Show or hide the shadow on the card.
-    this.bare.shadowEnabled(!this.isStackBase && !globals.options.speedrun);
+    this.bare.shadowEnabled(!this.isStackBase);
   }
 
   // Show or hide the direction arrow (for specific variants).

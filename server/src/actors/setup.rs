@@ -17,12 +17,9 @@ use time::OffsetDateTime;
 /// The longest table password, in bytes.
 const MAX_TABLE_PASSWORD_BYTES: usize = 1024;
 
-/// Clears the clock of a speedrun game and the hand-size options when both are set, then checks
-/// that a timed game is within the clock limits.
+/// Clears the hand-size options when both are set, then checks that a timed game is within the
+/// clock limits.
 pub(super) fn normalize_options(options: &mut Options) -> CommandResult<()> {
-    if options.speedrun {
-        options.time_control = None;
-    }
     if options.one_extra_card && options.one_less_card {
         options.one_extra_card = false;
         options.one_less_card = false;
@@ -178,7 +175,6 @@ pub(super) fn option_changes(
         }
     }
     for (label, proposed, previous) in [
-        ("Speedrun", options.speedrun, current.speedrun),
         ("Bottom-Deck", options.deck_plays, current.deck_plays),
         ("Empty Clues", options.empty_clues, current.empty_clues),
         (

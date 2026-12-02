@@ -373,6 +373,7 @@ type Upgrade = fn(&mut Value, &mut [(String, String)]) -> Result<()>;
 const UPGRADES: &[(&str, &str, Upgrade)] = &[
     ("hanabi-live-21", "hanabi-live-22", no_replay_deal),
     ("hanabi-live-22", "hanabi-live-23", format_23),
+    ("hanabi-live-23", "hanabi-live-24", without_speedrun),
 ];
 
 /// Format 21 let a table replay the deal of a finished game, with the game in `extra.replay` and
@@ -441,6 +442,26 @@ fn without_characters(head: &mut Value, _: &mut [(String, String)]) -> Result<()
         );
     }
     Ok(())
+}
+
+/// Format 23 kept the Speedrun option. The server no longer has its rules, so a speedrun table
+/// cannot be read.
+fn without_speedrun(head: &mut Value, _: &mut [(String, String)]) -> Result<()> {
+    match head {
+        Value::Object(fields) => {
+            ensure!(
+                fields.remove("speedrun").is_none_or(|on| on == false),
+                "Speedruns were removed"
+            );
+            fields
+                .values_mut()
+                .try_for_each(|value| without_speedrun(value, &mut []))
+        }
+        Value::Array(items) => items
+            .iter_mut()
+            .try_for_each(|value| without_speedrun(value, &mut [])),
+        _ => Ok(()),
+    }
 }
 
 /// Rewrites a table that an older server saved, one format at a time, into the current format.

@@ -14,7 +14,7 @@ const HOURS_PER_DAY = 24;
 const SECONDS_PER_HOUR = HOUR_IN_MILLISECONDS / SECOND_IN_MILLISECONDS;
 const SECONDS_PER_DAY = HOURS_PER_DAY * SECONDS_PER_HOUR;
 
-/** A value that is zero, such as no time spent in speedruns. */
+/** A value that is zero, such as no time spent in replays. */
 const NONE = "\u{2013}";
 
 /** A time in its two largest units, such as "38d 20h" or "16h 39m". */

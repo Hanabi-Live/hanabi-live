@@ -39,8 +39,7 @@ export function isGameOver(
 
   if (
     gameState.strikes.length >= MAX_STRIKES
-    || ((options.speedrun || options.allOrNothing)
-      && gameState.stats.maxScore < variant.maxScore)
+    || (options.allOrNothing && gameState.stats.maxScore < variant.maxScore)
     || (options.allOrNothing
       && gameState.hands[currentPlayerIndex]?.length === 0
       && !hasLegalClue(gameState, metadata, currentPlayerIndex))

@@ -317,7 +317,6 @@
         "maxPlayers": 5,
         "options": {
           "variantId": 0,
-          "speedrun": false,
           "deckPlays": false,
           "emptyClues": false,
           "oneExtraCard": false,
@@ -546,7 +545,6 @@
           "maxPlayers": 5,
           "options": {
             "variantId": 0,
-            "speedrun": false,
             "deckPlays": false,
             "emptyClues": false,
             "oneExtraCard": false,
@@ -617,7 +615,6 @@
           "maxPlayers": 5,
           "options": {
             "variantId": 0,
-            "speedrun": false,
             "deckPlays": true,
             "emptyClues": false,
             "oneExtraCard": false,
@@ -672,7 +669,6 @@
         "maxPlayers": 5,
         "options": {
           "variantId": 0,
-          "speedrun": false,
           "deckPlays": false,
           "emptyClues": false,
           "oneExtraCard": false,
@@ -735,7 +731,6 @@
           "playerNames": ["Alice", "Bob"],
           "options": {
             "variantId": 1,
-            "speedrun": false,
             "deckPlays": false,
             "emptyClues": false,
             "oneExtraCard": false,
@@ -908,7 +903,7 @@
         "game": {
           "seed": "p2v0s1",
           "options": {
-            "speedrun": null
+            "deckPlays": null
           }
         }
       },
@@ -940,7 +935,6 @@
         "maxPlayers": 5,
         "options": {
           "variantId": 0,
-          "speedrun": false,
           "deckPlays": false,
           "emptyClues": false,
           "oneExtraCard": false,

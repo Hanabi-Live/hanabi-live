@@ -1471,9 +1471,9 @@ async fn shared_replay_links_join_an_existing_replay_of_the_same_game() -> Resul
     };
     let outcome = async {
         let game: i32 = sqlx::query_scalar!("INSERT INTO games(name,num_players,variant_id,timed,time_base,time_per_turn,
-             speedrun,deck_plays,empty_clues,one_extra_card,one_less_card,
+             deck_plays,empty_clues,one_extra_card,one_less_card,
              all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-             VALUES('Linked game',2,0,false,NULL,NULL,false,false,false,false,false,false,'p2v0s1',0,1,4,NOW(),NOW())
+             VALUES('Linked game',2,0,false,NULL,NULL,false,false,false,false,false,'p2v0s1',0,1,4,NOW(),NOW())
              RETURNING id")
         .fetch_one(&h.store.primary)
         .await?;
@@ -3225,20 +3225,20 @@ async fn mark_complete(h: &Harness, user: i32, except: Option<&str>) -> Result<(
 }
 
 #[tokio::test]
-async fn pregame_total_counts_only_normal_non_speedrun_games() -> Result<()> {
+async fn pregame_total_counts_only_normal_games() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());
     };
     let outcome = async {
         let games: Vec<i32> = sqlx::query_scalar!("INSERT INTO games(name,num_players,variant_id,timed,time_base,time_per_turn,
-             speedrun,deck_plays,empty_clues,one_extra_card,one_less_card,
+             deck_plays,empty_clues,one_extra_card,one_less_card,
              all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished)
              SELECT 'Stats fixture',2,CASE WHEN n=2 THEN 1 ELSE 0 END,false,NULL,NULL,
-             n IN (8,9),false,false,false,false,false,
-             'stats-'||n,CASE WHEN n IN (1,8) THEN 25 ELSE 0 END,30,
+             false,false,false,false,false,
+             'stats-'||n,CASE WHEN n=1 THEN 25 ELSE 0 END,30,
              CASE n WHEN 3 THEN 2 WHEN 4 THEN 3 WHEN 5 THEN 4 WHEN 6 THEN 6
-                    WHEN 7 THEN 10 WHEN 9 THEN 5 ELSE 1 END,NOW(),NOW()
-             FROM generate_series(1,9) n ORDER BY n RETURNING id")
+                    WHEN 7 THEN 10 ELSE 1 END,NOW(),NOW()
+             FROM generate_series(1,7) n ORDER BY n RETURNING id")
         .fetch_all(&h.store.primary)
         .await?;
         sqlx::query!("INSERT INTO game_participants(game_id,user_id,seat)
@@ -3251,14 +3251,14 @@ async fn pregame_total_counts_only_normal_non_speedrun_games() -> Result<()> {
         let players = snapshot.players();
         ensure!(
             players.iter().find(|player| player.is(UserId::new(1).unwrap())).context("Missing Alice")?.stats.num_games == hanabi_protocol::Count::new(2).unwrap(),
-            "Pregame total must count normal non-speedrun games across variants, including zero-score normal finishes"
+            "Pregame total must count normal games across variants, including zero-score normal finishes"
         );
         ensure!(
             players.iter().find(|player| player.is(UserId::new(2).unwrap())).context("Missing Bob")?.stats.num_games == hanabi_protocol::Count::new(0).unwrap(),
             "Another player's history must not affect the total"
         );
         ensure!(
-            crate::database::game_count(&h.store.primary, UserId::new(1).unwrap()).await? == 9,
+            crate::database::game_count(&h.store.primary, UserId::new(1).unwrap()).await? == 7,
             "Welcome/history totals must count every game, however it ended"
         );
         Ok::<(), anyhow::Error>(())
@@ -3358,7 +3358,7 @@ async fn option_proposals_publish_changed_values_but_keep_apply_button_private()
             for expected in ["Bob<&> proposes the following options:", "\nTable Name: Proposal", "\nVariant: 6 Suits", "\nTimed: 120 / 20", "\nMax Players: 2", "\nEmpty Clues: Yes", "Players above the new limit will be removed."] {
                 ensure!(text.contains(expected), "Missing proposal detail: {expected}");
             }
-            ensure!(!text.contains("Speedrun:") && !text.contains("Bottom-Deck:"));
+            ensure!(!text.contains("Bottom-Deck:"));
             let suggestions = suggestions(&frames);
             if index == 0 {
                 let suggestion = suggestions.first().context("Owner is missing the apply button")?;

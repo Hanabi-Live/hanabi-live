@@ -32,7 +32,6 @@ pub(crate) const fn end_condition_to_db(condition: EndCondition) -> i16 {
         EndCondition::Strikeout => 2,
         EndCondition::Timeout => 3,
         EndCondition::TerminatedByPlayer => 4,
-        EndCondition::SpeedrunFail => 5,
         EndCondition::IdleTimeout => 6,
         EndCondition::AllOrNothingFail => 8,
         EndCondition::AllOrNothingSoftlock => 9,
@@ -47,7 +46,6 @@ pub(crate) fn end_condition_from_db(value: i32) -> Result<EndCondition> {
         2 => EndCondition::Strikeout,
         3 => EndCondition::Timeout,
         4 => EndCondition::TerminatedByPlayer,
-        5 => EndCondition::SpeedrunFail,
         6 => EndCondition::IdleTimeout,
         8 => EndCondition::AllOrNothingFail,
         9 => EndCondition::AllOrNothingSoftlock,
@@ -154,7 +152,6 @@ pub struct GameRecord {
     pub time_base: Option<i32>,
     /// NULL when the game is untimed.
     pub time_per_turn: Option<i32>,
-    pub speedrun: bool,
     pub deck_plays: bool,
     pub empty_clues: bool,
     pub one_extra_card: bool,
@@ -358,7 +355,7 @@ pub(crate) async fn insert(
     let o = &s.game.options;
     let variant = hanabi_engine::get_variant(&o.variant_name)?;
     let tx = transaction;
-    sqlx::query!("INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,speedrun,deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)", id.get(), &s.name, i16::try_from(o.num_players)?, i16::try_from(variant.id)?, o.time_control.is_some(), o.time_control.map(|t| i32::try_from(t.base_seconds.get())).transpose()?, o.time_control.map(|t| i32::try_from(t.per_turn_seconds.get())).transpose()?, o.speedrun, o.deck_plays, o.empty_clues, o.one_extra_card, o.one_less_card, o.all_or_nothing, seed, i16::try_from(s.game.score)?, i16::try_from(s.game.turn)?, end_condition_to_db(end.condition), s.started, finished).execute(&mut **tx).await?;
+    sqlx::query!("INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)", id.get(), &s.name, i16::try_from(o.num_players)?, i16::try_from(variant.id)?, o.time_control.is_some(), o.time_control.map(|t| i32::try_from(t.base_seconds.get())).transpose()?, o.time_control.map(|t| i32::try_from(t.per_turn_seconds.get())).transpose()?, o.deck_plays, o.empty_clues, o.one_extra_card, o.one_less_card, o.all_or_nothing, seed, i16::try_from(s.game.score)?, i16::try_from(s.game.turn)?, end_condition_to_db(end.condition), s.started, finished).execute(&mut **tx).await?;
     let mut users = vec![];
     let mut seats = vec![];
     for (seat, p) in s.players.iter().enumerate() {
@@ -428,7 +425,7 @@ pub(crate) async fn insert(
     .await?;
     // Pregame statistics compare this count with the player's total, which `users.num_normal_games`
     // holds, so it counts the same games.
-    if !o.speedrun && end.condition == EndCondition::Normal {
+    if end.condition == EndCondition::Normal {
         count_game(tx, variant, users).await?;
     }
     Ok(())
@@ -478,7 +475,6 @@ pub fn options(row: &GameRecord) -> Result<Options> {
         variant_name: variant.name.clone(),
         variant_id: Some(variant.id),
         time_control: row.time_control()?,
-        speedrun: row.speedrun,
         deck_plays: row.deck_plays,
         empty_clues: row.empty_clues,
         one_extra_card: row.one_extra_card,

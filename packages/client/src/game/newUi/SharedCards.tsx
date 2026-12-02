@@ -1593,10 +1593,6 @@ const RESULT_FACES = {
     icon: "fa-check-to-slot",
     caption: ["Ended", "by vote"],
   },
-  speedrunFail: {
-    icon: "fa-bolt",
-    caption: ["Speedrun", "failed"],
-  },
   idleTimeout: {
     icon: "fa-bed",
     caption: ["Idle"],

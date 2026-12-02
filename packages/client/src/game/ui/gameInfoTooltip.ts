@@ -123,10 +123,6 @@ export function getGameInfoTooltip(): string {
     );
   }
 
-  if (globals.options.speedrun) {
-    content += tooltipItem(OptionIcons.Speedrun, "Speedrun");
-  }
-
   if (globals.options.deckPlays) {
     content += tooltipItem(OptionIcons.DeckPlays, "Bottom-Deck Blind Plays");
   }

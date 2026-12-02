@@ -14,7 +14,6 @@ pub struct Options {
     pub variant_id: Option<u32>,
     /// The clock of a timed game. `None` when the game is untimed.
     pub time_control: Option<TimeControl>,
-    pub speedrun: bool,
     pub deck_plays: bool,
     pub empty_clues: bool,
     pub one_extra_card: bool,
@@ -34,7 +33,6 @@ impl Default for Options {
             variant_name: DEFAULT_VARIANT_NAME.into(),
             variant_id: None,
             time_control: None,
-            speedrun: false,
             deck_plays: false,
             empty_clues: false,
             one_extra_card: false,
@@ -371,7 +369,6 @@ pub struct Termination {
 #[derive(Debug)]
 pub struct ActionRejected {
     pub message: String,
-    pub silent: bool,
 }
 impl std::fmt::Display for ActionRejected {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -382,7 +379,6 @@ impl std::error::Error for ActionRejected {}
 pub(crate) fn reject<T>(message: impl Into<String>) -> anyhow::Result<T> {
     Err(ActionRejected {
         message: message.into(),
-        silent: false,
     }
     .into())
 }

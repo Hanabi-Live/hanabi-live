@@ -576,11 +576,18 @@ async fn lobby_private_messages_and_command_privacy_postgres() {
 }
 
 async fn game(db: &TestDb, user: i32, seed: &str, score: i16) -> i32 {
-    let id = sqlx::query_scalar!("INSERT INTO games(name,num_players,variant_id,timed,time_base,time_per_turn,
-            speedrun,deck_plays,empty_clues,one_extra_card,one_less_card,
+    let id = sqlx::query_scalar!(
+        "INSERT INTO games(name,num_players,variant_id,timed,time_base,time_per_turn,
+            deck_plays,empty_clues,one_extra_card,one_less_card,
             all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-         VALUES('test',2,0,false,NULL,NULL,false,false,false,false,false,false,$1,$2,30,1,NOW(),NOW())
-         RETURNING id", seed, score).fetch_one(&db.pool).await.unwrap();
+         VALUES('test',2,0,false,NULL,NULL,false,false,false,false,false,$1,$2,30,1,NOW(),NOW())
+         RETURNING id",
+        seed,
+        score
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
     sqlx::query!(
         "INSERT INTO game_participants(game_id,user_id,seat)
          VALUES($1,$2,0)",
@@ -784,12 +791,13 @@ async fn settings_outside_the_wire_contract_are_not_sent_or_saved_postgres() {
         hanabi_protocol::CreateTableSettings::default()
     );
     assert_eq!(settings.volume, hanabi_protocol::Volume::new(70).unwrap());
-    // Older servers named the variant of the table that the form starts from.
+    // Older servers named the variant of the table that the form starts from, and kept the removed
+    // Speedrun option.
     for (name, variant) in [("Rainbow (6 Suits)", Some(3)), ("Removed Variant", None)] {
         sqlx::query!(
             "UPDATE users SET settings=$2 WHERE id=$1",
             id,
-            json!({"createTable":{"options":{"variantName":name,"speedrun":true}}})
+            json!({"createTable":{"options":{"variantName":name,"speedrun":true,"deckPlays":true}}})
         )
         .execute(&db.pool)
         .await
@@ -799,7 +807,7 @@ async fn settings_outside_the_wire_contract_are_not_sent_or_saved_postgres() {
             .unwrap()
             .create_table
             .options;
-        assert!(options.speedrun);
+        assert!(options.deck_plays);
         assert_eq!(
             options.variant_id,
             variant.map_or(hanabi_protocol::DEFAULT_VARIANT_ID, |id| {

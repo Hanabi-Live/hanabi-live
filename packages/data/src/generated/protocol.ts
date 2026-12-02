@@ -1770,7 +1770,6 @@ const createTableSettingsSchema = z
       emptyClues: false,
       oneExtraCard: false,
       oneLessCard: false,
-      speedrun: false,
       variantId: 0,
     }),
   })
@@ -1806,7 +1805,6 @@ export const settingsSchema = z
         emptyClues: false,
         oneExtraCard: false,
         oneLessCard: false,
-        speedrun: false,
         variantId: 0,
       },
     }),
@@ -1840,7 +1838,7 @@ export const settingsSchema = z
     soundMove: soundMoveSchema.prefault("all"),
     soundTimer: z.boolean().prefault(true),
     /**
-     * Uses the speedrun controls in games that are not speedruns.
+     * Uses the speedrun controls: a click on a card makes a move at once.
      */
     speedrunFeatures: z.boolean().prefault(false),
     styleNumbers: z.boolean().prefault(false),
@@ -1890,7 +1888,7 @@ const settingsChangeSchema = z
     soundMove: soundMoveSchema.optional(),
     soundTimer: z.boolean().optional(),
     /**
-     * Uses the speedrun controls in games that are not speedruns.
+     * Uses the speedrun controls: a click on a card makes a move at once.
      */
     speedrunFeatures: z.boolean().optional(),
     styleNumbers: z.boolean().optional(),

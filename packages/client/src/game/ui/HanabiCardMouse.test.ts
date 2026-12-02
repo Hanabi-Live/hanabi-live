@@ -140,9 +140,7 @@ describe("hypothetical empathy mouse handling", () => {
           },
         },
       },
-      options: {
-        speedrun: false,
-      },
+      options: {},
       elements: {
         playerHands: [hand],
       },
@@ -195,9 +193,7 @@ describe('the "Edit cards" box of a hypothetical', () => {
           },
         },
       },
-      options: {
-        speedrun: false,
-      },
+      options: {},
       elements: {
         editCardsCheckbox: {
           checked: true,
@@ -279,9 +275,7 @@ function pressCard() {
         },
       },
     },
-    options: {
-      speedrun: false,
-    },
+    options: {},
     elements: {
       editCardsCheckbox: undefined,
       playerHands: [],

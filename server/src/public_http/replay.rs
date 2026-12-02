@@ -75,7 +75,6 @@ pub(super) async fn export(
     let options = hanabi_protocol::GameOptions {
         variant_id: hanabi_protocol::VariantId::try_from(variant.id)?,
         time_control: row.time_control()?,
-        speedrun: row.speedrun,
         deck_plays: row.deck_plays,
         empty_clues: row.empty_clues,
         one_extra_card: row.one_extra_card,

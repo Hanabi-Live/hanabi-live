@@ -90,7 +90,6 @@ const MAIN_PAGE_PARAMETERS: &[&str] = &[
     "oneExtraCard",
     "oneLessCard",
     "password",
-    "speedrun",
     "timeBaseSeconds",
     "timed",
     "timePerTurnSeconds",

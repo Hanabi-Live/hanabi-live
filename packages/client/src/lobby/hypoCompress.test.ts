@@ -96,6 +96,15 @@ describe("replay URL actions", () => {
     expect(expandGame(compressed!)).toEqual(game);
   });
 
+  test("reads a game over from a link made before speedruns were removed", () => {
+    // The end condition after the removed speedrun fail keeps its place in the list.
+    const game: unknown = JSON.parse(expand("215abcde,04abNa,0,")!);
+    expect(replayGameSchema.parse(game).actions).toContainEqual({
+      type: "gameOver",
+      endCondition: "terminatedByVote",
+    });
+  });
+
   test.each(["terminatedByVote", "idleTimeout"])(
     "round-trips a %s game over without a player",
     (endCondition) => {
@@ -159,7 +168,10 @@ describe("replay URL options", () => {
           ...game,
           options: {
             ...game.options,
-            speedrun: true,
+            timeControl: {
+              baseSeconds: 120,
+              perTurnSeconds: 20,
+            },
           },
         }),
       ),

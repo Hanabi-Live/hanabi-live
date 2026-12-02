@@ -63,17 +63,14 @@ export function toggleArrow(target: ArrowTarget, alwaysShow = false): void {
 }
 
 /**
- * Whether a right-click with these keys held down draws an arrow on this screen. In a speedrun,
- * Ctrl + right-click edits a card's note instead, as on the classic screen.
+ * Whether a right-click with these keys held down draws an arrow on this screen. With the speedrun
+ * controls, Ctrl + right-click edits a card's note instead, as on the classic screen.
  */
 export function canDrawArrowNow(keys: ModifierKeys): boolean {
   const state = store.getState().game.current;
-  if (state === undefined || !canDrawArrow(state, keys)) {
-    return false;
-  }
-
-  const speedrun =
-    state.metadata.options.speedrun
-    || store.getState().session.settings.speedrunFeatures;
-  return state.finished || !speedrun;
+  return (
+    state !== undefined
+    && canDrawArrow(state, keys)
+    && (state.finished || !store.getState().session.settings.speedrunFeatures)
+  );
 }

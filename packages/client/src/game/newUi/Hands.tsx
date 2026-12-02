@@ -220,8 +220,8 @@ interface HandsProps {
   readonly sendingClueTarget?: PlayerIndex;
 
   /**
-   * Whether clicks on cards make moves at once, as in speedruns (see "cardClicks.ts"). Then holding
-   * the pointer down on a hand does not show its player's view.
+   * Whether clicks on cards make moves at once, as with the speedrun controls (see
+   * "cardClicks.ts"). Then holding the pointer down on a hand does not show its player's view.
    */
   readonly speedrunClicks: boolean;
 

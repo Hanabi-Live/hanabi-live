@@ -148,7 +148,7 @@ const PIP_OUTLINE_WIDTH = 6;
 /** The outline around a rank pip's digit. */
 const RANK_PIP_OUTLINE_WIDTH = 3;
 
-/** The drop shadow under a rank pip, which is omitted in speedrun games. */
+/** The drop shadow under a rank pip. */
 const RANK_PIP_SHADOW = {
   shadowColor: "black",
   shadowOffsetX: 5,
@@ -160,7 +160,7 @@ const RANK_PIP_SHADOW = {
 /** The outline around a suit pip. */
 const SUIT_PIP_STROKE_WIDTH = 5;
 
-/** The drop shadow under a suit pip, which is omitted in speedrun games. */
+/** The drop shadow under a suit pip. */
 const SUIT_PIP_SHADOW = {
   shadowColor: "black",
   shadowOffsetX: 15,
@@ -293,9 +293,8 @@ export function directionArrow(
   };
 }
 
-// Cache the pip objects to save time on the multiple cards. Speedruns draw them without shadows.
+// Cache the pip objects to save time on the multiple cards.
 let cachedVariant: Variant | undefined;
-let cachedSpeedrun: boolean | undefined;
 let cachedPips: {
   suitPipsMap: Map<number, Konva.Shape>;
   suitPipsPositiveMap: Map<number, Konva.Shape>;
@@ -400,7 +399,6 @@ function makeCachedPips(variant: Variant) {
       fill: "white",
       stroke: "black",
       strokeWidth: RANK_PIP_OUTLINE_WIDTH,
-      shadowEnabled: !globals.options.speedrun,
       ...RANK_PIP_SHADOW,
       listening: false,
     });
@@ -440,14 +438,10 @@ function makeCachedPips(variant: Variant) {
   };
 
   cachedVariant = variant;
-  cachedSpeedrun = globals.options.speedrun;
 }
 
 export function pips(variant: Variant): Pips {
-  if (
-    cachedVariant !== variant
-    || cachedSpeedrun !== globals.options.speedrun
-  ) {
+  if (cachedVariant !== variant) {
     makeCachedPips(variant);
   }
 
@@ -552,7 +546,6 @@ export function note(
     width: SMALL_ICON_SIZE,
     height: SMALL_ICON_SIZE,
     rotation: HALF_TURN_DEGREES,
-    shadowEnabled: !globals.options.speedrun,
     ...TEXT_SHADOW,
     visible: shouldShowIndicator(),
     listening: false,
@@ -574,7 +567,6 @@ export function criticalIndicator(offsetCornerElements: boolean): Konva.Image {
     width: SMALL_ICON_SIZE,
     height: SMALL_ICON_SIZE,
     rotation: HALF_TURN_DEGREES,
-    shadowEnabled: !globals.options.speedrun,
     ...TEXT_SHADOW,
     visible: false,
     listening: false,
@@ -836,7 +828,6 @@ function getNewColorPip(
     offset,
     stroke: "black",
     strokeWidth: SUIT_PIP_STROKE_WIDTH,
-    shadowEnabled: !globals.options.speedrun,
     ...SUIT_PIP_SHADOW,
     sceneFunc: (ctx: KonvaContext.Context, shape: Konva.Shape) => {
       drawWithKonva3Shadow(shape, ctx, () => {

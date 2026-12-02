@@ -484,7 +484,6 @@ pub enum EndCondition {
     Strikeout,
     Timeout,
     TerminatedByPlayer,
-    SpeedrunFail,
     IdleTimeout,
     AllOrNothingFail,
     AllOrNothingSoftlock,

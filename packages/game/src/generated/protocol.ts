@@ -247,7 +247,6 @@ export const endConditionSchema = z.enum([
   "strikeout",
   "timeout",
   "terminatedByPlayer",
-  "speedrunFail",
   "idleTimeout",
   "allOrNothingFail",
   "allOrNothingSoftlock",
@@ -442,7 +441,6 @@ export const gameOptionsSchema = z
     emptyClues: z.boolean().prefault(false),
     oneExtraCard: z.boolean().prefault(false),
     oneLessCard: z.boolean().prefault(false),
-    speedrun: z.boolean().prefault(false),
     /**
      * The clock of a timed game. Absent when the game is untimed.
      */

@@ -32,9 +32,7 @@ function makeState({
     premove,
     metadata: {
       ourPlayerIndex: OUR_PLAYER_INDEX,
-      options: {
-        speedrun: false,
-      },
+      options: {},
     },
     ongoingGame: {
       turn: {

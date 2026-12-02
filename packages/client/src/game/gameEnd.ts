@@ -123,10 +123,6 @@ function getGameOverSummary(
       return "Ended by a vote";
     }
 
-    case "speedrunFail": {
-      return "Speedrun failed";
-    }
-
     case "idleTimeout": {
       return "Idle for too long";
     }
@@ -173,10 +169,6 @@ function getGameOverDescription(
 
     case "terminatedByVote": {
       return `${getPlayerNames(voters, metadata)} voted to terminate the game.`;
-    }
-
-    case "speedrunFail": {
-      return "A perfect score was not attained.";
     }
 
     case "idleTimeout": {

@@ -35,7 +35,6 @@ export const END_CONDITION_TEXT = {
   timeout: "Ran out of time",
   terminatedByPlayer: "Terminated",
   terminatedByVote: "Terminated by vote",
-  speedrunFail: "Speedrun failed",
   idleTimeout: "Idle too long",
   allOrNothingFail: "Failed",
   allOrNothingSoftlock: "Stuck",
@@ -169,12 +168,6 @@ function getOptionItems(
     items.push({
       icon: OptionIcons.Timed,
       text: `Timed (<strong>${secondsToClockString(timeControl.baseSeconds)}</strong> + <strong>${secondsToClockString(timeControl.perTurnSeconds)}</strong>)`,
-    });
-  }
-  if (options.speedrun) {
-    items.push({
-      icon: OptionIcons.Speedrun,
-      text: "Speedrun",
     });
   }
   if (options.deckPlays) {

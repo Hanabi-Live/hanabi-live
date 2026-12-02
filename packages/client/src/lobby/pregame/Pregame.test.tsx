@@ -51,7 +51,7 @@ const game: Game = {
     maxPlayers: 5,
     options: {
       ...defaultOptions,
-      speedrun: true,
+      deckPlays: true,
     },
   },
   owner: {
@@ -126,7 +126,7 @@ function getOurBox(): HTMLElement {
 describe("Pregame", () => {
   test("shows the table, its players, and its spectators", () => {
     expect(screen.getByText("my table")).toBeTruthy();
-    // The password and the speedrun option.
+    // The password and the Bottom-Deck Blind Plays option.
     expect(
       document.querySelectorAll("#lobby-pregame-options > li"),
     ).toHaveLength(2);

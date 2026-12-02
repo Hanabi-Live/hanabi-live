@@ -95,15 +95,15 @@ function isOnlyAlt(click: CardClick): boolean {
 }
 
 /**
- * Whether clicks on cards make moves at once, as in speedruns: a left-click plays our card or gives
- * a teammate a color clue, and a right-click discards our card or gives a teammate a rank clue. It
- * applies only to the players of a game.
+ * Whether clicks on cards make moves at once, as the speedrun controls do: a left-click plays our
+ * card or gives a teammate a color clue, and a right-click discards our card or gives a teammate a
+ * rank clue. It applies only to the players of a game.
  */
 export function usesSpeedrunClicks(
   state: State,
   speedrunFeatures: boolean,
 ): boolean {
-  return (state.metadata.options.speedrun || speedrunFeatures) && state.playing;
+  return speedrunFeatures && state.playing;
 }
 
 /** Stack bases use the orders after the final card in the deck. */

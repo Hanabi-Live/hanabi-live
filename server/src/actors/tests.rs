@@ -278,7 +278,6 @@ fn option_summaries_include_only_changes_and_escape_values() {
     options.one_extra_card = true;
     options.one_less_card = true;
     options.all_or_nothing = true;
-    options.speedrun = true;
     let extra = ExtraOptions {
         set_seed_suffix: Some("match-1".into()),
         ..ExtraOptions::default()
@@ -294,7 +293,6 @@ fn option_summaries_include_only_changes_and_escape_values() {
         "One Extra Card",
         "One Less Card",
         "All or Nothing",
-        "Speedrun",
     ] {
         assert!(summary.contains(&format!("\n{label}: Yes")));
     }

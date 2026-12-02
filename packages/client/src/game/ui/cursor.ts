@@ -37,10 +37,9 @@ export function set(cursorType: CursorType): void {
     return;
   }
 
-  // Do not show any custom cursors if we are an active player in a speedrun.
+  // Do not show any custom cursors if we are an active player with the speedrun controls.
   if (
-    (globals.options.speedrun
-      || store.getState().session.settings.speedrunFeatures)
+    store.getState().session.settings.speedrunFeatures
     && globals.state.playing
   ) {
     return;

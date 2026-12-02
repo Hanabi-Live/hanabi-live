@@ -177,10 +177,6 @@ export function getGameOverText(
       return `${playerNames} voted to terminate the game!`;
     }
 
-    case "speedrunFail": {
-      break;
-    }
-
     case "idleTimeout": {
       return `${TEAM} were idle for too long.`;
     }

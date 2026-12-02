@@ -23,11 +23,10 @@ export function HanabiCardClick(
   this: HanabiCard,
   event: Konva.KonvaEventObject<MouseEvent>,
 ): void {
-  // Speedrunning overrides the normal card clicking behavior. (But only use the speedrunning
-  // behavior if we are an active player.)
+  // The speedrun controls override the normal card clicking behavior. (But only if we are an active
+  // player.)
   if (
-    (globals.options.speedrun
-      || store.getState().session.settings.speedrunFeatures)
+    store.getState().session.settings.speedrunFeatures
     && globals.state.playing
   ) {
     return;

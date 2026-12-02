@@ -27,8 +27,8 @@ export interface ModifierKeys {
 }
 
 /**
- * Returns what a right-click does with the keys that are held down. In speedruns, a plain
- * right-click does something else, so Ctrl + right-click edits the note instead.
+ * Returns what a right-click does with the keys that are held down. With the speedrun controls, a
+ * plain right-click does something else, so Ctrl + right-click edits the note instead.
  */
 export function getRightClickNoteAction(
   { ctrlKey, shiftKey, altKey, metaKey }: ModifierKeys,

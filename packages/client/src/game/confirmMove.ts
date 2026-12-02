@@ -29,7 +29,6 @@ export function confirmPlay(
 
   const shouldWarn =
     state.replay.hypothetical === undefined
-    && !metadata.options.speedrun
     && !currentVariant().throwItInAHole
     // Do not use warnings for preplays unless the next strike would end the game.
     && (isOurSeat(currentPlayerIndex, metadata)
@@ -113,9 +112,7 @@ export function confirmDiscard(
 ): void {
   const state = currentState();
 
-  const shouldWarn =
-    state.replay.hypothetical === undefined && !state.metadata.options.speedrun;
-  if (!shouldWarn) {
+  if (state.replay.hypothetical !== undefined) {
     discard();
     return;
   }

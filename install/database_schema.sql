@@ -50,7 +50,7 @@ CREATE TABLE users (
 
     /* Counts of games, kept by the "count_games_of_participant" triggers. */
     num_games         INTEGER  NOT NULL  DEFAULT 0, /* However each game ended. */
-    num_normal_games  INTEGER  NOT NULL  DEFAULT 0, /* Games that ended normally, not speedruns. */
+    num_normal_games  INTEGER  NOT NULL  DEFAULT 0, /* Games that ended normally. */
 
     /* The time spent in solo and shared replays. */
     seconds_reviewing          BIGINT   NOT NULL  DEFAULT 0,
@@ -107,7 +107,7 @@ DROP TABLE IF EXISTS user_stats CASCADE;
 CREATE TABLE user_stats (
     user_id          INTEGER   NOT NULL,
     variant_id       SMALLINT  NOT NULL,
-    /* Their games on this variant that ended normally, without speedruns. */
+    /* Their games on this variant that ended normally. */
     num_games        INTEGER   NOT NULL  DEFAULT 0,
     /* Their best score for 2-player games on this variant. NULL when they have played none. */
     best_score2      SMALLINT  NULL,
@@ -214,7 +214,7 @@ CREATE TABLE games (
     /* In seconds. NULL when the game is untimed. */
     time_base               INTEGER      NULL,
     time_per_turn           INTEGER      NULL,
-    speedrun                BOOLEAN      NOT NULL,
+    speedrun                BOOLEAN      NOT NULL  DEFAULT FALSE, /* Unused; to be dropped. */
     deck_plays              BOOLEAN      NOT NULL,
     empty_clues             BOOLEAN      NOT NULL,
     one_extra_card          BOOLEAN      NOT NULL,
@@ -284,7 +284,7 @@ BEGIN
     UPDATE users SET
         num_games = num_games + change,
         num_normal_games = num_normal_games
-            + CASE WHEN games.end_condition = 1 AND NOT games.speedrun THEN change ELSE 0 END
+            + CASE WHEN games.end_condition = 1 THEN change ELSE 0 END
     FROM games
     WHERE users.id = participant.user_id AND games.id = participant.game_id;
     RETURN NULL;
@@ -299,7 +299,7 @@ EXECUTE PROCEDURE count_game_of_participant();
 DROP FUNCTION IF EXISTS uncount_game;
 CREATE FUNCTION uncount_game() RETURNS TRIGGER AS $_$
 DECLARE
-    normal INTEGER := CASE WHEN OLD.end_condition = 1 AND NOT OLD.speedrun THEN 1 ELSE 0 END;
+    normal INTEGER := CASE WHEN OLD.end_condition = 1 THEN 1 ELSE 0 END;
 BEGIN
     UPDATE users SET
         num_games = num_games - 1,

@@ -3,7 +3,6 @@ import type { EndCondition } from "@hanabi-live/game";
 import {
   DEFAULT_PLAYER_NAMES,
   doesVariantIdExist,
-  endConditionSchema,
   getVariantById,
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -86,8 +85,22 @@ const COMPRESSED_ACTION_LENGTH = 2;
 
 const BASE62 = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-/** A compressed game over stores its end condition as its position in this list. */
-const END_CONDITIONS: readonly EndCondition[] = endConditionSchema.options;
+/**
+ * A compressed game over stores its end condition as its position in this list. Thus, add a new end
+ * condition at the end, and keep the place of a removed one, such as the speedrun fail, so that the
+ * links that use the later ones still work.
+ */
+const END_CONDITIONS = [
+  "normal",
+  "strikeout",
+  "timeout",
+  "terminatedByPlayer",
+  undefined,
+  "idleTimeout",
+  "allOrNothingFail",
+  "allOrNothingSoftlock",
+  "terminatedByVote",
+] as const satisfies ReadonlyArray<EndCondition | undefined>;
 
 /** The end condition that a compressed action names, or undefined when it names none. */
 function endCondition(index: number | undefined): EndCondition | undefined {
