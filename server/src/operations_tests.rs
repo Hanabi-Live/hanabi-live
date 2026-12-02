@@ -393,3 +393,60 @@ async fn metrics_report_actual_primary_and_archive_connection_budgets() -> anyho
     db.close().await;
     result
 }
+#[tokio::test]
+async fn rename_follows_the_rules_of_new_names_postgres() {
+    let Some(db) = crate::accounts::test_support::TestDb::create().await else {
+        return;
+    };
+    let alice = db.user("Alice").await;
+    db.user("Bob").await;
+    let h = Harness::new(db.pool.clone());
+    let app = router(h.control.clone());
+    let rename = |body: &'static str| request(app.clone(), "/rename", Some(body));
+    assert_eq!(
+        rename("username=alice&newUsername=Alicia").await.1,
+        "success\n"
+    );
+    let renamed = sqlx::query!(
+        "SELECT username,normalized_username,lookalike_key FROM users WHERE id=$1",
+        alice
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        (
+            renamed.username.as_str(),
+            renamed.normalized_username.as_str()
+        ),
+        ("Alicia", "alicia")
+    );
+    assert!(renamed.lookalike_key.is_some());
+    // A new capitalization of the same name is not too similar to itself.
+    assert_eq!(
+        rename("username=Alicia&newUsername=ALICIA").await.1,
+        "success\n"
+    );
+    // Another account cannot take a name that differs only in its capitalization.
+    assert!(
+        rename("username=Bob&newUsername=alicia")
+            .await
+            .1
+            .contains("too similar")
+    );
+    assert!(
+        rename("username=Bob&newUsername=..")
+            .await
+            .1
+            .contains("reserved")
+    );
+    assert!(
+        rename("username=Missing&newUsername=Carol")
+            .await
+            .1
+            .contains("does not exist")
+    );
+    assert_eq!(rename("username=Bob").await.0, StatusCode::BAD_REQUEST);
+    h.close().await;
+    db.close().await;
+}

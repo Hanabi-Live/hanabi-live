@@ -36,8 +36,8 @@ CREATE TABLE users (
      * Transliteration does not catch every lookalike, such as "Modern" next to "Modem", or "AIice" with
      * a capital i next to "Alice". Thus, we also store the key that such usernames share (see
      * "lookalike_key" in "server/src/accounts/normalization.rs"), and a new username must not have
-     * the key of an existing one. Older accounts can share a key. It is NULL until the server
-     * computes it, which it does for such users after it starts.
+     * the key of an existing one. Older accounts can share a key. The server computes it, so a
+     * rename goes through the server (see "scripts/localhost/rename.sh").
      */
     lookalike_key        TEXT         NULL,
 

@@ -46,6 +46,7 @@ enum Restriction {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Command {
     Restrict(Restriction),
+    Rename,
     GracefulRestart,
     GracefulStop,
     Metrics,
@@ -53,9 +54,10 @@ enum Command {
 }
 
 impl Command {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 7] = [
         Self::Restrict(Restriction::Ban),
         Self::Restrict(Restriction::Mute),
+        Self::Rename,
         Self::GracefulRestart,
         Self::GracefulStop,
         Self::Metrics,
@@ -66,6 +68,7 @@ impl Command {
         match self {
             Self::Restrict(Restriction::Ban) => "/ban",
             Self::Restrict(Restriction::Mute) => "/mute",
+            Self::Rename => "/rename",
             Self::GracefulRestart => "/gracefulRestart",
             Self::GracefulStop => "/gracefulStop",
             Self::Metrics => "/metrics",
@@ -85,7 +88,7 @@ impl Command {
     /// Whether the command waits for the lifecycle to admit it. A graceful restart checks the
     /// lifecycle itself.
     const fn admitted(self) -> bool {
-        matches!(self, Self::Restrict(_) | Self::GracefulStop)
+        matches!(self, Self::Restrict(_) | Self::Rename | Self::GracefulStop)
     }
 
     /// The query parameters that the command takes, and the fields of its form body, if it takes
@@ -93,6 +96,7 @@ impl Command {
     const fn accepted(self) -> (&'static [&'static str], Option<&'static [&'static str]>) {
         match self {
             Self::Restrict(_) => (&[], Some(&["username"])),
+            Self::Rename => (&[], Some(&["username", "newUsername"])),
             Self::GracefulRestart | Self::GracefulStop => (&["message"], None),
             Self::Metrics | Self::Version => (&[], None),
         }
@@ -237,6 +241,19 @@ async fn handle(State(control): State<Arc<Control>>, request: Request) -> Result
     };
     match command {
         Command::Restrict(restriction) => return restrict(&control, restriction, &body).await,
+        Command::Rename => {
+            let name = |field| {
+                body.get(field)
+                    .filter(|value| !value.is_empty())
+                    .ok_or_else(|| bad(&format!("You must specify \"{field}\".")))
+            };
+            if let Err(message) =
+                crate::accounts::rename(&control.pool, name("username")?, name("newUsername")?)
+                    .await?
+            {
+                return Ok(format!("{message}\n").into_response());
+            }
+        }
         Command::GracefulRestart => {
             if control.lifecycle.phase() == Phase::Starting {
                 return Err(HttpError::Refused(

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT username FROM users\n         WHERE normalized_username=ANY($1) OR lookalike_key=$2 LIMIT 1",
+  "query": "SELECT username FROM users\n         WHERE (normalized_username=ANY($1) OR lookalike_key=$2) AND id IS DISTINCT FROM $3\n         LIMIT 1",
   "describe": {
     "columns": [
       {
@@ -18,12 +18,13 @@
     "parameters": {
       "Left": [
         "TextArray",
-        "Text"
+        "Text",
+        "Int4"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "fc8e5eccadfaebbcd68fd4bf36630885d40d5a0dba20f0cb98242b46eb1135d5"
+  "hash": "19495c949cf2e0f3aa099faa08841066375894b727c3fb927a78a531d56bb5d4"
 }

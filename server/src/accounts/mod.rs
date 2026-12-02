@@ -348,13 +348,16 @@ async fn similar_username(
     executor: impl sqlx::PgExecutor<'_>,
     keys: &[String],
     key: &str,
+    except: Option<i32>,
 ) -> Result<Option<String>> {
     Ok(sqlx::query_scalar!(
         "SELECT username FROM users
-         WHERE normalized_username=ANY($1) OR lookalike_key=$2 LIMIT 1",
+         WHERE (normalized_username=ANY($1) OR lookalike_key=$2) AND id IS DISTINCT FROM $3
+         LIMIT 1",
         keys,
         // Names that have no key do not look alike.
-        (!key.is_empty()).then_some(key)
+        (!key.is_empty()).then_some(key),
+        except
     )
     .fetch_optional(executor)
     .await?)
@@ -493,11 +496,10 @@ async fn login_inner(
             ));
         }
         // A new name must also not look like an existing one, such as "AIice" (with a capital i)
-        // next to "Alice", or "Modern" next to "Modem". An account that has no key yet (see
-        // `backfill_lookalike_keys`) is still found by its normalized name, as before the keys.
+        // next to "Alice", or "Modern" next to "Modem".
         let key = normalization::lookalike_key(username);
         let keys = [normalized.clone(), key.clone()];
-        let similar = similar_username(&state.pool, &keys, &key).await?;
+        let similar = similar_username(&state.pool, &keys, &key, None).await?;
         if let Some(similar) = similar {
             return Ok(unauthorized(too_similar(&similar)));
         }
@@ -521,7 +523,7 @@ async fn login_inner(
         let mut transaction = state.pool.begin().await?;
         crate::store::advisory_lock(&mut transaction, crate::store::LockSpace::NewAccount, 0)
             .await?;
-        if let Some(similar) = similar_username(&mut *transaction, &keys, &key).await? {
+        if let Some(similar) = similar_username(&mut *transaction, &keys, &key, None).await? {
             return Ok(unauthorized(too_similar(&similar)));
         }
         id = sqlx::query_scalar!(
@@ -571,50 +573,56 @@ async fn login_inner(
     ))
 }
 
-/// The accounts whose lookalike key one transaction of `backfill_lookalike_keys` fills in.
-const LOOKALIKE_BATCH_SIZE: i64 = 500;
-
-/// Fills in the lookalike key of each account that has none: an account from before the keys, or
-/// one that an administrator renamed. SQL cannot compute the key, so the server does. Each batch
-/// commits by itself, so the work can stop at any time, and the next start continues it.
-pub(crate) async fn backfill_lookalike_keys(pool: &PgPool) -> Result<()> {
-    let mut last_id = 0;
-    let mut filled = 0;
-    loop {
-        let mut transaction = pool.begin().await?;
-        // Other transactions lock several accounts in the order of their IDs, such as the one that
-        // saves a game. Locking in the same order here cannot deadlock with them.
-        let accounts = sqlx::query!(
-            "SELECT id, username FROM users WHERE lookalike_key IS NULL AND id>$1
-             ORDER BY id LIMIT $2 FOR NO KEY UPDATE",
-            last_id,
-            LOOKALIKE_BATCH_SIZE
-        )
-        .fetch_all(&mut *transaction)
-        .await?;
-        let Some(last) = accounts.last() else {
-            break;
-        };
-        last_id = last.id;
-        let (ids, keys): (Vec<i32>, Vec<String>) = accounts
-            .iter()
-            .map(|account| (account.id, normalization::lookalike_key(&account.username)))
-            .unzip();
-        filled += sqlx::query!(
-            "UPDATE users SET lookalike_key=k.key
-             FROM UNNEST($1::integer[],$2::text[]) AS k(id,key) WHERE users.id=k.id",
-            &ids,
-            &keys
-        )
-        .execute(&mut *transaction)
-        .await?
-        .rows_affected();
-        transaction.commit().await?;
+/// Renames the account named `username`, for an administrator. The new name follows the rules of a
+/// new account's name. Returns why the account cannot be renamed, if it cannot.
+pub(crate) async fn rename(
+    pool: &PgPool,
+    username: &str,
+    new_username: &str,
+) -> Result<std::result::Result<(), String>> {
+    let new_username = match validate_username(new_username) {
+        Ok(name) => name,
+        Err(message) => return Ok(Err(message)),
+    };
+    let normalized = normalize_string(new_username);
+    if normalized.is_empty() {
+        return Ok(Err(
+            "That username cannot be transliterated to ASCII.".into()
+        ));
     }
-    if filled > 0 {
-        tracing::info!("Filled in the lookalike keys of {filled} accounts.");
+    let key = normalization::lookalike_key(new_username);
+    let keys = [normalized.clone(), key.clone()];
+    // The lock makes a rename and the creation of an account wait for each other, so that the
+    // second one sees the first.
+    let mut transaction = pool.begin().await?;
+    crate::store::advisory_lock(&mut transaction, crate::store::LockSpace::NewAccount, 0).await?;
+    let Some(id) = sqlx::query_scalar!(
+        "SELECT id FROM users WHERE normalized_username=$1",
+        normalize_string(username)
+    )
+    .fetch_optional(&mut *transaction)
+    .await?
+    else {
+        return Ok(Err(format!(
+            "User \"{username}\" does not exist in the database."
+        )));
+    };
+    if let Some(similar) = similar_username(&mut *transaction, &keys, &key, Some(id)).await? {
+        return Ok(Err(format!(
+            "The username of \"{new_username}\" is too similar to the existing user of \"{similar}\"."
+        )));
     }
-    Ok(())
+    sqlx::query!(
+        "UPDATE users SET username=$2, normalized_username=$3, lookalike_key=$4 WHERE id=$1",
+        id,
+        new_username,
+        normalized,
+        key
+    )
+    .execute(&mut *transaction)
+    .await?;
+    transaction.commit().await?;
+    Ok(Ok(()))
 }
 
 /// The versions of an account's sessions and password.

@@ -863,11 +863,11 @@ async fn a_new_username_cannot_look_like_an_existing_one_postgres() {
         assert!(body.contains("too similar"), "{lookalike}: {body}");
     }
     // The existing name is the one that changes when its lookalike characters are replaced: "m"
-    // looks like "rn". "Com" is an account from before the keys, which the server fills in.
-    let (status, _, _) = request(&app, "POST", "/login", &register("Modem"), None, false).await;
-    assert_eq!(status, StatusCode::OK);
-    db.user("Com").await;
-    backfill_lookalike_keys(&db.pool).await.unwrap();
+    // looks like "rn".
+    for name in ["Modem", "Com"] {
+        let (status, _, _) = request(&app, "POST", "/login", &register(name), None, false).await;
+        assert_eq!(status, StatusCode::OK, "{name}");
+    }
     for lookalike in ["Modern", "Corn"] {
         let (status, _, body) =
             request(&app, "POST", "/login", &register(lookalike), None, false).await;

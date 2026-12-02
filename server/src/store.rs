@@ -247,19 +247,6 @@ impl Store {
             stats_running: Arc::new(Semaphore::new(STATS_RUNNING)),
             closing: CancellationToken::new(),
         };
-        // This can take a while on the first start after the keys were added, so the server does
-        // not wait for it.
-        let (pool, closing) = (store.primary.clone(), store.closing.clone());
-        store.stats.spawn(async move {
-            tokio::select! {
-                () = closing.cancelled() => {}
-                result = crate::accounts::backfill_lookalike_keys(&pool) => {
-                    if let Err(error) = result {
-                        tracing::error!("Filling in the lookalike keys failed: {error:#}");
-                    }
-                }
-            }
-        });
         Ok(store)
     }
     pub fn check_state(&self) -> Result<()> {
