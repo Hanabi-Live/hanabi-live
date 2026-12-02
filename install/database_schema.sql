@@ -205,7 +205,6 @@ CREATE TABLE games (
     /* The ID for a particular variant can be found in the "variants" table. */
     variant_id              SMALLINT     NOT NULL,
 
-    timed                   BOOLEAN      NULL, /* Unused; to be dropped. */
     /* In seconds. NULL when the game is untimed. */
     time_base               INTEGER      NULL,
     time_per_turn           INTEGER      NULL,
