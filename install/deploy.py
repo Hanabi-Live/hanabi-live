@@ -381,6 +381,8 @@ def deploy(root, archive, check, apply_migrations):
             if pending:
                 phase("migrating")
                 subprocess.run([str(staged / "hanabi-live"), "migrate", "apply"], check=True)
+                # The startup check reads the live tables only once no migration is pending.
+                subprocess.run([str(staged / "hanabi-live"), "--check-startup"], cwd=staged, check=True)
             phase("publishing")
             # The release holds the built files; post-merge dependency/build hooks must not run here.
             subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "merge", "--ff-only", revision],

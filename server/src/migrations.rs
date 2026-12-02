@@ -218,6 +218,12 @@ async fn apply_watched(config: &Config, connection: &mut PgConnection) -> Result
 }
 
 /// Refuses to serve a database that is not exactly at `SCHEMA_VERSION`.
+/// Whether this release has migrations to apply. A database that this release cannot use is an
+/// error.
+pub(crate) async fn has_pending(connection: &mut PgConnection) -> Result<bool> {
+    Ok(!pending(&inspect(connection).await?, &migrator()).is_empty())
+}
+
 pub(crate) async fn require_current(connection: &mut PgConnection) -> Result<()> {
     let state = inspect(connection).await?;
     ensure!(

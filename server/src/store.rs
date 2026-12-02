@@ -90,6 +90,34 @@ async fn pool(options: PgConnectOptions, max: u32) -> Result<PgPool> {
         .await?)
 }
 
+/// Checks that this release can read every saved live table, and returns how many there are.
+async fn check_saved(connection: &mut sqlx::PgConnection) -> Result<usize> {
+    let tables = crate::state::saved(connection).await?;
+    let unreadable: Vec<_> = tables
+        .iter()
+        .filter_map(|stored| {
+            read(stored)
+                .err()
+                .map(|error| format!("Table {}: {error:#}", stored.id))
+        })
+        .collect();
+    ensure!(
+        unreadable.is_empty(),
+        "This release cannot read {} of the {} live tables, so a restart would not restore them:\n{}",
+        unreadable.len(),
+        tables.len(),
+        unreadable.join("\n")
+    );
+    Ok(tables.len())
+}
+
+/// Reads a saved live table from its checkpoint.
+fn read(stored: &crate::state::StoredState) -> Result<TableSnapshot> {
+    let table = crate::checkpoint::decode(&stored.payload, &stored.parts)?;
+    ensure!(table.id == stored.id, "Live-table identity mismatch");
+    Ok(table)
+}
+
 /// Adds the catalog's new variants to the `variants` table, records the name of each, and checks
 /// that each variant ID keeps its recipe. Games name their variant by ID, so a new recipe for an ID
 /// would change the rules of its old games. A name can change, so the catalog's name replaces the
@@ -326,11 +354,7 @@ impl Store {
     pub async fn recover(&self) -> Result<Recovered> {
         let mut recovered = Recovered::default();
         for stored in self.state.load().await? {
-            let read =
-                crate::checkpoint::decode(&stored.payload, &stored.parts).and_then(|table| {
-                    ensure!(table.id == stored.id, "Live-table identity mismatch");
-                    Ok(table)
-                });
+            let read = read(&stored);
             // An upgraded table saves every part again, as if the database held none of their
             // contents.
             let saved = if crate::checkpoint::is_outdated(&stored.payload) {
@@ -349,6 +373,32 @@ impl Store {
             }
         }
         Ok(recovered)
+    }
+    /// Checks that this release can read every saved live table, so that a restart into it restores
+    /// them all. It reads them without owning them, while the running server owns them. Before
+    /// migrations are applied, the tables may need them, so the check waits for the check that
+    /// runs after them.
+    pub async fn check_live_tables(config: &crate::config::Config) -> Result<()> {
+        let options = config.database_options().options([
+            (
+                "statement_timeout",
+                DATABASE_TIMEOUT.as_millis().to_string(),
+            ),
+            ("default_transaction_read_only", "on".to_owned()),
+        ]);
+        let mut connection = tokio::time::timeout(
+            DATABASE_TIMEOUT,
+            <sqlx::PgConnection as sqlx::Connection>::connect_with(&options),
+        )
+        .await
+        .context("Timed out connecting to PostgreSQL")??;
+        if crate::migrations::has_pending(&mut connection).await? {
+            println!("The live tables are checked after the pending migrations.");
+            return Ok(());
+        }
+        let count = check_saved(&mut connection).await?;
+        println!("This release reads all {count} live tables.");
+        Ok(())
     }
     /// The saved live tables, for tests, which fail if any table cannot be read.
     #[cfg(test)]
@@ -1186,6 +1236,34 @@ mod tests {
                 variant.name
             );
         }
+        Ok(())
+    }
+    #[tokio::test]
+    async fn the_startup_check_names_each_live_table_that_cannot_be_read() -> Result<()> {
+        let Some((_db, pool)) = database().await? else {
+            return Ok(());
+        };
+        let state = LiveState::for_test(&pool).await?;
+        let store = Store::fixture(pool.clone(), state);
+        store
+            .save_at(&pregame(store.allocate_table().await?), 0)
+            .await?;
+        let mut connection = pool.acquire().await?;
+        ensure!(check_saved(&mut connection).await? == 1);
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "test SQL that saves a checkpoint that no release can read"
+        )]
+        sqlx::raw_sql(
+            "INSERT INTO live_tables(id,revision,payload) VALUES(99,1,'{\"format\":\"hanabi-live-0\"}')",
+        )
+        .execute(&pool)
+        .await?;
+        let error = check_saved(&mut connection).await.unwrap_err().to_string();
+        ensure!(
+            error.contains("cannot read 1 of the 2 live tables") && error.contains("Table 99:"),
+            "{error}"
+        );
         Ok(())
     }
     #[tokio::test]

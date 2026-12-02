@@ -71,7 +71,10 @@ pub fn main() -> Result<()> {
     let replace = if arguments.is_empty() {
         runtime.block_on(run(config, version))?
     } else {
-        runtime.block_on(tls::configuration(&config))?;
+        runtime.block_on(async {
+            tls::configuration(&config).await?;
+            Store::check_live_tables(&config).await
+        })?;
         None
     };
     drop(runtime);

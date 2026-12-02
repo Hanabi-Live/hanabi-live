@@ -99,6 +99,23 @@ pub async fn save_in(
 /// Groups the rows of a query that joins each table's head to its parts, ordered by table, into
 /// stored tables. Reading heads and parts in one statement sees one snapshot, so a table's parts
 /// always belong to its head.
+/// The saved tables, read without owning them. A release's startup check reads them while the
+/// running server owns them.
+pub async fn saved(connection: &mut PgConnection) -> Result<Vec<StoredState>> {
+    let rows = sqlx::query!(
+        r#"SELECT t.id, t.revision, t.payload AS "payload!", p.part AS "part?",
+                      p.value AS "value?"
+               FROM live_tables t LEFT JOIN live_table_parts p ON p.table_id = t.id
+               WHERE t.payload IS NOT NULL ORDER BY t.id"#
+    )
+    .fetch_all(connection)
+    .await?;
+    stored(
+        rows.into_iter()
+            .map(|row| (row.id, row.revision, row.payload, row.part, row.value)),
+    )
+}
+
 fn stored(
     rows: impl IntoIterator<Item = (i64, i64, String, Option<String>, Option<String>)>,
 ) -> Result<Vec<StoredState>> {
@@ -327,19 +344,9 @@ impl LiveState {
     /// The saved tables.
     pub async fn load(&self) -> Result<Vec<StoredState>> {
         let mut transaction = self.begin().await?;
-        let rows = sqlx::query!(
-            r#"SELECT t.id, t.revision, t.payload AS "payload!", p.part AS "part?",
-                      p.value AS "value?"
-               FROM live_tables t LEFT JOIN live_table_parts p ON p.table_id = t.id
-               WHERE t.payload IS NOT NULL ORDER BY t.id"#
-        )
-        .fetch_all(&mut *transaction)
-        .await?;
+        let tables = saved(&mut transaction).await?;
         self.commit(transaction).await?;
-        stored(
-            rows.into_iter()
-                .map(|row| (row.id, row.revision, row.payload, row.part, row.value)),
-        )
+        Ok(tables)
     }
 
     /// Takes ownership of a test database's live tables.
