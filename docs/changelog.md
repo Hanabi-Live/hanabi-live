@@ -372,8 +372,6 @@ of the repository.
   the middle of the play stacks.
 - Going to `/test` (such as https://hanab.live/test) logs you in as the shared
   "test" account.
-- Replay JSON links made before September 18th, 2026 no longer open.
-- Everyone must sign in again once, because the session cookie format changed.
 - Click the selected player, color, or number in the clue area again to deselect
   it.
 - Completing a play stack now sets off a firework. When the team gets a clue
