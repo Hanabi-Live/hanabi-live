@@ -53,6 +53,7 @@
       "prettier": "3.10.1",
       "prettier-plugin-sh": "0.20.2",
       "prettier-plugin-toml": "4.1.0",
+      "purgecss": "8.0.0",
       "react": "19.3.1",
       "react-dom": "19.3.1",
       "react-redux": "9.3.1",

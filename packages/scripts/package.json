@@ -14,6 +14,7 @@
     "fast-png": "catalog:",
     "lightningcss": "catalog:",
     "prettier": "catalog:",
+    "purgecss": "catalog:",
     "subset-font": "catalog:"
   },
   "devDependencies": {

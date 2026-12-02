@@ -54,3 +54,6 @@ if grep -nE "(^|[^:]):(before|after|first-line|first-letter)\b" "${STYLESHEETS[@
   echo 'Error: Write pseudo-elements with two colons, such as "::before".' >&2
   exit 1
 fi
+
+# Every selector names only classes that the code uses.
+bun "$REPO_ROOT/packages/scripts/src/checkUnusedCss.ts"

@@ -25,6 +25,7 @@
         "package.json",
         "packages/client/src/**",
         "packages/scripts/src/buildCss.ts",
+        "packages/scripts/src/checkUnusedCss.ts",
         "packages/scripts/src/fontAwesome.ts",
         "public/css/**",
         "!public/css/main.*.min.css",

@@ -694,6 +694,9 @@ input[type="button"]:hover,
       .disabled,
       :disabled
     ):hover {
+    /* PurgeCSS reports this selector as unused, which is wrong. It does not handle a ":where()" list
+       that mixes an attribute selector and a class. */
+    /* purgecss ignore current */
     box-shadow: var(--button-key-hover-shadow);
     translate: 0 -1px;
   }
