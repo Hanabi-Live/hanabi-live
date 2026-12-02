@@ -218,6 +218,7 @@ impl TableActor {
             listing: self.table.visible.then(|| hanabi_protocol::Table {
                 table_id: self.table.id,
                 settings: self.settings(),
+                variant_name: self.table.options.variant_name.clone(),
                 owner: self.table.owner.clone(),
                 password_protected: self.table.password_hash.is_some(),
                 player_names: self
@@ -432,6 +433,9 @@ impl TableActor {
             hanabi_protocol::Pregame {
                 table_id: self.table.id,
                 settings: self.settings(),
+                variant: hanabi_engine::get_variant(&self.table.options.variant_name)
+                    .and_then(hanabi_engine::variant_rules)
+                    .expect("the server holds only tables whose variant it knows"),
                 owner: self.table.owner.clone(),
                 players,
                 password_protected: self.table.password_hash.is_some(),

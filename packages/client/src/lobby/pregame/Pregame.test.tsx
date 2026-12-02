@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
 import { tableIdSchema, userIdSchema } from "@hanabi-live/data";
-import { defaultOptions } from "@hanabi-live/game";
+import { DEFAULT_VARIANT_NAME, defaultOptions } from "@hanabi-live/game";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { getVariantRules } from "../../../test/variantRules.ts";
 import type { Connection } from "../../Connection.ts";
 import { globals } from "../../Globals.ts";
 import { friendsChanged, usernameChanged } from "../../sessionSlice.ts";
@@ -54,6 +55,7 @@ const game: Game = {
       deckPlays: true,
     },
   },
+  variant: getVariantRules(DEFAULT_VARIANT_NAME),
   owner: {
     userId: userIdSchema.parse(1),
     username: "alice",

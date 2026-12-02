@@ -5,7 +5,6 @@ import type {
   scoreFrequencySchema,
   seedStatisticsSchema,
 } from "@hanabi-live/data";
-import { getVariantById } from "@hanabi-live/game";
 import { iRange } from "complete-common";
 import type * as z from "zod";
 import { tooltipRefHtml } from "../tooltipRef.ts";
@@ -44,11 +43,10 @@ export function SeedSummary({
     );
   }
 
-  const variant = getVariantById(statistics.variantId);
   return (
     <>
       <div className="tw:text-center">
-        <h2 className="tw:mb-1">{variant.name}</h2>
+        <h2 className="tw:mb-1">{statistics.variantName}</h2>
         <p className="tw:m-0 tw:text-text-label">
           {statistics.numPlayers} players, seed {seed}
         </p>

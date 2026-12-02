@@ -2,6 +2,7 @@
 
 import type { ServerEventData, TableId } from "@hanabi-live/data";
 import { setTabAccount } from "@hanabi-live/data";
+import { addVariant } from "@hanabi-live/game";
 import { PATH } from "../constants.ts";
 import * as gameMain from "../game/main.ts";
 import { SoundType } from "../game/types/SoundType.ts";
@@ -83,6 +84,10 @@ lobbyCommands.set("pregame", (data) => {
   if (data.tableId === globals.leftTableId) {
     return;
   }
+
+  // The pre-game screen reads the variant by its ID, and a variant that the server created is not
+  // in the catalog.
+  addVariant(data.variant);
 
   const previous = store.getState().pregame.game;
   const previousPlayers = previous?.players;

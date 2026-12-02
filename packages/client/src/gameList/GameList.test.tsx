@@ -19,6 +19,8 @@ const fetchMock = vi.fn<typeof fetch>();
 const GAME = gameSummarySchema.parse({
   gameId: 7,
   options: {},
+  variantName: "No Variant",
+  maxScore: 25,
   seed: "p2v0s1",
   score: 20,
   numTurns: 30,

@@ -199,6 +199,7 @@ export const bestStreakSchema = z
     length: countSchema,
     numPlayers: numPlayersSchema,
     variantId: variantIdSchema,
+    variantName: z.string().min(1),
   })
   .readonly();
 
@@ -725,6 +726,10 @@ export const gameSummarySchema = z
     finishedAt: z.iso.datetime({ precision: 3 }),
     gameId: gameIdSchema,
     /**
+     * The max score of the variant of `options`.
+     */
+    maxScore: scoreSchema,
+    /**
      * How many games used this seed.
      */
     numGamesOnSeed: countSchema,
@@ -741,6 +746,10 @@ export const gameSummarySchema = z
      * The game's tags, in alphabetical order.
      */
     tags: z.array(z.string()).readonly(),
+    /**
+     * The name of the variant of `options`.
+     */
+    variantName: z.string().min(1),
   })
   .readonly();
 
@@ -1311,6 +1320,10 @@ export const pregameSchema = z
     players: z.array(pregamePlayerSchema).max(5).readonly(),
     settings: tableSettingsSchema,
     tableId: tableIdSchema,
+    /**
+     * The rules of the variant of `settings`, as `GameInit` sends them.
+     */
+    variant: variantRulesSchema,
   })
   .readonly();
 
@@ -1425,6 +1438,7 @@ export const seedStatisticsSchema = z
     numMaxScores: countSchema,
     numPlayers: numPlayersSchema,
     variantId: variantIdSchema,
+    variantName: z.string().min(1),
   })
   .readonly();
 
@@ -1954,6 +1968,11 @@ export const tableSchema = z
     settings: tableSettingsSchema,
     spectators: z.array(spectatorSchema).readonly(),
     tableId: tableIdSchema,
+    /**
+     * The name of the variant of `settings`, which a client does not know for a variant that the
+     * server created.
+     */
+    variantName: z.string().min(1),
   })
   .readonly();
 export const tableCreateRequestSchema = z

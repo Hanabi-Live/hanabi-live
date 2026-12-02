@@ -176,6 +176,8 @@ named_enum! {
 pub struct BestStreak {
     pub length: Count,
     pub variant_id: VariantId,
+    #[schemars(length(min = 1))]
+    pub variant_name: String,
     pub num_players: NumPlayers,
 }
 
@@ -328,6 +330,8 @@ pub struct SeedDifficulty {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SeedStatistics {
     pub variant_id: VariantId,
+    #[schemars(length(min = 1))]
+    pub variant_name: String,
     pub num_players: NumPlayers,
     pub num_games: Count,
     pub num_max_scores: Count,

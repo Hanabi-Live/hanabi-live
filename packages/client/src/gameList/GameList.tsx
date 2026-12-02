@@ -12,7 +12,6 @@ import { errorDetails, gamePageSchema, httpError } from "@hanabi-live/data";
 import type { Variant } from "@hanabi-live/game";
 import {
   getVariant,
-  getVariantById,
   MAX_PLAYERS,
   MIN_PLAYERS,
   VARIANT_NAMES,
@@ -496,7 +495,6 @@ function GameRow({
   readonly game: GameSummary;
   readonly context: RowContext;
 }) {
-  const variant = getVariantById(game.options.variantId);
   const teammates = game.playerNames.filter(
     (name) => !context.owners.has(name),
   );
@@ -506,7 +504,7 @@ function GameRow({
 
   return (
     <li className="tw:flex tw:items-center tw:gap-5 tw:border-b tw:border-border tw:px-3 tw:py-3 tw:hover:bg-[var(--row-hover-bg)] tw:narrow-640:flex-wrap tw:narrow-640:items-start tw:narrow-640:gap-x-4 tw:narrow-640:gap-y-2 tw:narrow-640:px-1">
-      <Score max={variant.maxScore} score={game.score} />
+      <Score max={game.maxScore} score={game.score} />
       <div
         className={`tw:grid tw:min-w-0 tw:flex-1 tw:items-center tw:gap-x-6 ${context.list === "seed" ? "tw:grid-cols-[minmax(0,1fr)_max-content_5.5em] tw:narrow-840:grid-cols-[minmax(0,1fr)_max-content]" : "tw:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_max-content]"} tw:narrow-640:flex tw:narrow-640:flex-wrap tw:narrow-640:gap-x-3 tw:narrow-640:gap-y-0.5`}
       >
@@ -522,9 +520,9 @@ function GameRow({
           ) : (
             <div
               className="tw:truncate"
-              ref={tooltipRef(variant.name, { onlyWhenTruncated: true })}
+              ref={tooltipRef(game.variantName, { onlyWhenTruncated: true })}
             >
-              {variant.name}
+              {game.variantName}
             </div>
           )}
           <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-x-3 tw:text-[0.8em] tw:text-text-label">

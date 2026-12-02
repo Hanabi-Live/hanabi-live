@@ -380,6 +380,7 @@ pub(crate) fn test_table() -> hanabi_protocol::Table {
     hanabi_protocol::Table {
         table_id: TableId::new(1).unwrap(),
         settings: hanabi_protocol::TableSettings::named("test"),
+        variant_name: hanabi_protocol::DEFAULT_VARIANT_NAME.into(),
         owner: hanabi_protocol::UserRef {
             user_id: UserId::new(1).unwrap(),
             username: "test".into(),

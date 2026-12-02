@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import type { ServerEventData } from "@hanabi-live/data";
 import { tableIdSchema } from "@hanabi-live/data";
+import { DEFAULT_VARIANT_NAME } from "@hanabi-live/game";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { getVariantRules } from "../../test/variantRules.ts";
 import {
   lobbyPageChanged,
   lobbyPanelChanged,
@@ -227,6 +229,7 @@ describe('a "pregame" that the server sent before it read our "tableUnattend"', 
     // We left table 1 and joined table 2. The server has not answered that we left table 1.
     lobbyCommands.get("pregame")?.({
       tableId: otherTableId,
+      variant: getVariantRules(DEFAULT_VARIANT_NAME),
       players: [],
     } as unknown as ServerEventData["pregame"]);
     store.dispatch(screenChanged(Screen.PreGame));

@@ -362,6 +362,11 @@ async fn profile(
                 Ok(BestStreak {
                     length: Count::try_from(streak.length)?,
                     variant_id: VariantId::try_from(streak.variant_id)?,
+                    variant_name: hanabi_engine::get_variant_by_id(u32::try_from(
+                        streak.variant_id,
+                    )?)?
+                    .name
+                    .clone(),
                     num_players: NumPlayers::try_from(streak.num_players)?,
                 })
             })
@@ -467,6 +472,7 @@ async fn seed_stats(
     .await?;
     let mut statistics = SeedStatistics {
         variant_id: VariantId::try_from(game.variant_id)?,
+        variant_name: variant.name.clone(),
         num_players: NumPlayers::try_from(game.num_players)?,
         num_games: Count::try_from(games)?,
         num_max_scores: Count::try_from(max_scores)?,

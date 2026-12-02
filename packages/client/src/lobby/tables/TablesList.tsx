@@ -1,10 +1,6 @@
 // The lobby area that shows all of the current tables.
 
-import {
-  getVariantById,
-  isValidPlayerIndex,
-  MAX_PLAYERS,
-} from "@hanabi-live/game";
+import { isValidPlayerIndex, MAX_PLAYERS } from "@hanabi-live/game";
 import { Fragment, useLayoutEffect, useRef } from "react";
 import { PATH } from "../../constants.ts";
 import { store, useAppSelector } from "../../store.ts";
@@ -192,9 +188,7 @@ function TableRowView({
           numTaken={table.playerNames.length}
         />
       </td>
-      <td className={COLUMNS.variant.className}>
-        {getVariantById(table.settings.options.variantId).name}
-      </td>
+      <td className={COLUMNS.variant.className}>{table.variantName}</td>
       {/* The icons stay on one line when the table is narrow. */}
       <td className={`tw:whitespace-nowrap ${COLUMNS.options.className}`}>
         {getOptionDescriptions(table.settings).map((description) => (

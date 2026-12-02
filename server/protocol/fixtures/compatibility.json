@@ -919,6 +919,7 @@
     "command": "table",
     "input": {
       "tableId": 3,
+      "variantName": "No Variant",
       "owner": { "userId": 7, "username": "Alice" },
       "passwordProtected": false,
       "playerNames": ["Alice"],
@@ -951,6 +952,7 @@
     "command": "table",
     "input": {
       "tableId": 3,
+      "variantName": "No Variant",
       "owner": { "userId": 7, "username": "Alice" },
       "passwordProtected": false,
       "playerNames": ["Alice"],

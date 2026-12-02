@@ -3,7 +3,6 @@
 
 import type { playerStatisticsSchema } from "@hanabi-live/data";
 import { MIN_ACHIEVEMENT_PLAYERS, SECONDS_PER_MINUTE } from "@hanabi-live/data";
-import { getVariantById } from "@hanabi-live/game";
 import { HOUR_IN_MILLISECONDS, SECOND_IN_MILLISECONDS } from "complete-common";
 import type * as z from "zod";
 import { tooltipRef } from "../tooltipRef.ts";
@@ -54,10 +53,9 @@ function StreakDetail({
 }: {
   readonly streak: NonNullable<PlayerStatistics["bestStreak"]>;
 }): React.JSX.Element {
-  const variant = getVariantById(streak.variantId);
   return (
     <span>
-      {variant.name}, {streak.numPlayers} players
+      {streak.variantName}, {streak.numPlayers} players
     </span>
   );
 }

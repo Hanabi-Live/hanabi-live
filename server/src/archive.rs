@@ -179,9 +179,13 @@ impl GameRecord {
         tags: Vec<String>,
         num_games_on_seed: i32,
     ) -> Result<hanabi_protocol::GameSummary> {
+        let options = options(&self)?;
+        let variant = hanabi_engine::get_variant(&options.variant_name)?;
         Ok(hanabi_protocol::GameSummary {
             game_id: GameId::try_from(self.id)?,
-            options: crate::model::wire_options(&options(&self)?),
+            variant_name: variant.name.clone(),
+            max_score: hanabi_protocol::Score::try_from(variant.max_score)?,
+            options: crate::model::wire_options(&options),
             score: hanabi_protocol::Score::try_from(self.score)?,
             num_turns: self.turn_count()?,
             end_condition: end_condition_from_db(i32::from(self.end_condition))?,

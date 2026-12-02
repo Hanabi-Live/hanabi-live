@@ -369,6 +369,10 @@ pub struct Spectators {
 pub struct Table {
     pub table_id: TableId,
     pub settings: TableSettings,
+    /// The name of the variant of `settings`, which a client does not know for a variant that the
+    /// server created.
+    #[schemars(length(min = 1))]
+    pub variant_name: String,
     pub owner: UserRef,
     pub password_protected: bool,
     #[schemars(length(max = MAX_PLAYERS))]
@@ -409,6 +413,11 @@ pub enum TablePhase {
 pub struct GameSummary {
     pub game_id: GameId,
     pub options: GameOptions,
+    /// The name of the variant of `options`.
+    #[schemars(length(min = 1))]
+    pub variant_name: String,
+    /// The max score of the variant of `options`.
+    pub max_score: Score,
     pub seed: Seed,
     pub score: Score,
     pub num_turns: Turn,
@@ -477,6 +486,8 @@ pub struct PregamePlayer {
 pub struct Pregame {
     pub table_id: TableId,
     pub settings: TableSettings,
+    /// The rules of the variant of `settings`, as `GameInit` sends them.
+    pub variant: VariantRules,
     pub owner: UserRef,
     #[schemars(length(max = MAX_PLAYERS))]
     pub players: Vec<PregamePlayer>,

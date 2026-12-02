@@ -1,6 +1,7 @@
 import { tableIdSchema, userIdSchema } from "@hanabi-live/data";
-import { defaultOptions } from "@hanabi-live/game";
+import { DEFAULT_VARIANT_NAME, defaultOptions } from "@hanabi-live/game";
 import { expect, test } from "vitest";
+import { getVariantRules } from "../../../test/variantRules.ts";
 import { shouldPlayJoinSound } from "./joinSound.ts";
 import type { Game } from "./pregameSlice.ts";
 
@@ -14,6 +15,7 @@ function pregame(tableId: number, userIds: readonly number[]): Game {
       maxPlayers: 5,
       options: defaultOptions,
     },
+    variant: getVariantRules(DEFAULT_VARIANT_NAME),
     owner: {
       userId: ALICE,
       username: "alice",
