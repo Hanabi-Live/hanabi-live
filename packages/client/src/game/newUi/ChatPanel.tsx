@@ -1,4 +1,9 @@
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  FADE_LAYER_PARENT_CLASS,
+  FadeLayer,
+  getButtonTextColorStyle,
+} from "../../FadeLayer.tsx";
 import { SpectatorsIcon } from "../../SpectatorsIcon.tsx";
 import { CHAT_WINDOW_ID } from "../../Tooltip.ts";
 import { useReducedMotion } from "../../fade.ts";
@@ -6,11 +11,6 @@ import { tooltipRef, tooltipRefHtml } from "../../tooltipRef.ts";
 import { GAME_CHAT_TEXT_ID } from "../GameChatBox.tsx";
 import * as gameChat from "../chat.ts";
 import { toggleZen } from "../zen.ts";
-import {
-  FADE_LAYER_PARENT_CLASS,
-  FadeLayer,
-  getButtonTextColorStyle,
-} from "./FadeLayer.tsx";
 import {
   chatWindowClosed,
   dockChat,

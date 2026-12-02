@@ -1,9 +1,9 @@
 import type { CardOrder } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { ZoneState } from "./SharedCards.tsx";
-import { getOpacityTransition } from "./motion.ts";
+import { getOpacityTransition } from "../../FadeLayer.tsx";
 import { measure } from "./screenScale.ts";
+import type { ZoneState } from "./SharedCards.tsx";
 import { DROP_ZONE_CLASS, WELL_SHADOW_CLASS } from "./surfaces.ts";
 
 /**

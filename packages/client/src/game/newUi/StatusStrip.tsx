@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { FadeInLabel } from "../../FadeLayer.tsx";
 import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
@@ -17,7 +18,6 @@ import {
 } from "../efficiency.ts";
 import type { LogTab } from "./ClueLog.tsx";
 import { ACTION_LOG_TAB, CLUE_LOG_TAB, getClueLogHeight } from "./ClueLog.tsx";
-import { FadeInLabel } from "./FadeLayer.tsx";
 import { useElementSize } from "./hooks.ts";
 import {
   getVisibilityTransition,

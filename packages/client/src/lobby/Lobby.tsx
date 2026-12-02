@@ -4,10 +4,7 @@
 
 import { useEffect } from "react";
 import { useReducedMotion } from "../fade.ts";
-import {
-  FADE_LAYER_PARENT_CLASS,
-  FadeLayer,
-} from "../game/newUi/FadeLayer.tsx";
+import { FADE_LAYER_PARENT_CLASS, FadeLayer } from "../FadeLayer.tsx";
 import { lobbyPanelChanged } from "../sessionSlice.ts";
 import type { RootState } from "../store.ts";
 import { store, useAppSelector } from "../store.ts";

@@ -10,6 +10,12 @@
 import { clamp } from "complete-common";
 import { useRef } from "react";
 import { useReducedMotion } from "../../fade.ts";
+import {
+  FADE_LAYER_PARENT_CLASS,
+  FadeLayer,
+  getButtonTextColorStyle,
+  getOpacityTransition,
+} from "../../FadeLayer.tsx";
 import { tooltipRef, tooltipRefHtml } from "../../tooltipRef.ts";
 import { escapeHtml } from "../../utils.ts";
 import {
@@ -27,13 +33,8 @@ import {
 import * as replay from "../replay.ts";
 import type { State } from "../types/State.ts";
 import { ChainIcon } from "./ChainIcon.tsx";
-import {
-  FADE_LAYER_PARENT_CLASS,
-  FadeLayer,
-  getButtonTextColorStyle,
-} from "./FadeLayer.tsx";
 import { LeaderMenu } from "./LeaderMenu.tsx";
-import { getOpacityTransition, SLIDE, useFade } from "./motion.ts";
+import { SLIDE, useFade } from "./motion.ts";
 import {
   HOVER_CLASS,
   HOVER_MILLISECONDS,

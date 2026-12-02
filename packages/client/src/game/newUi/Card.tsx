@@ -18,6 +18,7 @@ import { createPortal } from "react-dom";
 import { HAND_CARD_BACK_STYLE } from "../../cardBack.ts";
 import { START_CARD_RANK_LABEL } from "../../constants.ts";
 import { useReducedMotion } from "../../fade.ts";
+import { getOpacityTransition } from "../../FadeLayer.tsx";
 import { store } from "../../store.ts";
 import {
   ARROW_SIZE_IN_PIXELS,
@@ -38,7 +39,7 @@ import {
 import { RANK_PATHS } from "../drawStylizedRank.ts";
 import { getDeceptiveRank, getRankLabelFill } from "../rankLabelColors.ts";
 import { AnimalEmoji } from "./AnimalEmoji.tsx";
-import { fadeOutCopy, getOpacityTransition, useFade } from "./motion.ts";
+import { fadeOutCopy, useFade } from "./motion.ts";
 import { Pip } from "./Pip.tsx";
 import { getScreenScale } from "./screenScale.ts";
 import type {

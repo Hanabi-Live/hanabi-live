@@ -2,8 +2,27 @@ import { useState } from "react";
 import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
-} from "../../Tooltip.ts";
-import { getOpacityTransition } from "./motion.ts";
+} from "./Tooltip.ts";
+
+/**
+ * The CSS transition of the opacity of an element that shows or hides, as fast as a tooltip opens
+ * or closes. Only the opacity changes, never a color (see `useModeFade` in "StatusStrip.tsx").
+ */
+export function getOpacityTransition(shown: boolean): string {
+  return shown
+    ? `opacity ${OPEN_DURATION_IN_MILLISECONDS}ms ease-out`
+    : `opacity ${CLOSE_DURATION_IN_MILLISECONDS}ms ease-in`;
+}
+
+/**
+ * The CSS transition of the color of a text that changes with a color behind it that fades in or
+ * out (see `FadeLayer`), as fast. A text color is not a background color, so it may animate.
+ */
+export function getColorTransition(shown: boolean): string {
+  return shown
+    ? `color ${OPEN_DURATION_IN_MILLISECONDS}ms ease-out`
+    : `color ${CLOSE_DURATION_IN_MILLISECONDS}ms ease-in`;
+}
 
 /**
  * Lets a button or a box take a color that fades in and out, such as the light color of a pressed

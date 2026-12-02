@@ -1,12 +1,12 @@
 import type { ServerEventData } from "@hanabi-live/data";
 import { useRef, useState } from "react";
 import { useReducedMotion } from "../../fade.ts";
-import { endNow, setVote, votersText } from "../terminationVotes.ts";
 import {
   FADE_LAYER_PARENT_CLASS,
   FadeInLabel,
   FadeLayer,
-} from "./FadeLayer.tsx";
+} from "../../FadeLayer.tsx";
+import { endNow, setVote, votersText } from "../terminationVotes.ts";
 import { useCloseOnOutsideClick } from "./hooks.ts";
 import { Menu, MENU_BUTTON_CLASS, MenuCaret } from "./Menu.tsx";
 import {

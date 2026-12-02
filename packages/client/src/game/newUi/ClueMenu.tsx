@@ -1,19 +1,17 @@
 import type { Clue, Variant } from "@hanabi-live/game";
 import { newColorClue, newRankClue } from "@hanabi-live/game";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  FADE_LAYER_PARENT_CLASS,
+  FadeLayer,
+  getOpacityTransition,
+} from "../../FadeLayer.tsx";
 import { tooltipRef } from "../../tooltipRef.ts";
 import { ColorSymbolView, getRankClueLabel } from "./Card.tsx";
 import { getColorSymbol } from "./clueMarkers.ts";
 import { ClueTokenIcon } from "./ClueTokenIcon.tsx";
 import { onEscapeKey } from "./escapeKey.ts";
-import { FADE_LAYER_PARENT_CLASS, FadeLayer } from "./FadeLayer.tsx";
-import {
-  fadeOutCopy,
-  getOpacityTransition,
-  SLIDE,
-  SLIDE_BACK,
-  useFade,
-} from "./motion.ts";
+import { fadeOutCopy, SLIDE, SLIDE_BACK, useFade } from "./motion.ts";
 import { measure } from "./screenScale.ts";
 import { HOVER_CLASS, RAISED_BUTTON_CLASS, WELL_CLASS } from "./surfaces.ts";
 

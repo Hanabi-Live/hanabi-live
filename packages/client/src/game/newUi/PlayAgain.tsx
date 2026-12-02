@@ -1,12 +1,12 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useReducedMotion } from "../../fade.ts";
+import { getOpacityTransition } from "../../FadeLayer.tsx";
 import { tooltipRef } from "../../tooltipRef.ts";
 import * as gameSession from "../gameSession.ts";
 import * as restart from "../restart.ts";
 import type { SharedReplayState } from "../types/SharedReplayState.ts";
 import { useCloseOnOutsideClick } from "./hooks.ts";
 import { Menu, MENU_BUTTON_CLASS, MenuCaret } from "./Menu.tsx";
-import { getOpacityTransition } from "./motion.ts";
 import { Checkbox } from "./ReplayControls.tsx";
 import {
   BOTTOM_BAR_BUTTON_CLASS,

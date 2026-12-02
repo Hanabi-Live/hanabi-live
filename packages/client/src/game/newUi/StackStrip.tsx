@@ -1,8 +1,8 @@
 import type { Variant } from "@hanabi-live/game";
 import { useEffect, useRef, useState } from "react";
+import { getOpacityTransition } from "../../FadeLayer.tsx";
 import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
 import { getFaceColors, getRankLabel } from "./Card.tsx";
-import { getOpacityTransition } from "./motion.ts";
 import { Pip } from "./Pip.tsx";
 import type { StackView } from "./SharedCards.tsx";
 

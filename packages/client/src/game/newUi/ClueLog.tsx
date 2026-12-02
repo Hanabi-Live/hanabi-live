@@ -1,6 +1,7 @@
 import type { CardOrder } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { getOpacityTransition } from "../../FadeLayer.tsx";
 import { tooltipRefHtml } from "../../tooltipRef.ts";
 import { AnimalEmoji } from "./AnimalEmoji.tsx";
 import type { ClueMarkerView } from "./Card.tsx";
@@ -10,7 +11,6 @@ import {
   getClueMarkerColor,
   getClueMarkerLabel,
 } from "./Card.tsx";
-import { getOpacityTransition } from "./motion.ts";
 import { WELL_CLASS } from "./surfaces.ts";
 import { getTabPanelStyle, Tabs, TABS_HEIGHT } from "./Tabs.tsx";
 

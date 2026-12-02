@@ -7,6 +7,11 @@ import {
   useRef,
   useState,
 } from "react";
+import {
+  FADE_LAYER_PARENT_CLASS,
+  FadeLayer,
+  getButtonTextColorStyle,
+} from "../../FadeLayer.tsx";
 import { FitText } from "../../FitText.tsx";
 import { store } from "../../store.ts";
 import {
@@ -40,11 +45,6 @@ import {
   ClueButton,
   ClueHandLayer,
 } from "./ClueMenu.tsx";
-import {
-  FADE_LAYER_PARENT_CLASS,
-  FadeLayer,
-  getButtonTextColorStyle,
-} from "./FadeLayer.tsx";
 import { useCloseOnOutsideClick } from "./hooks.ts";
 import { Menu, MENU_BUTTON_CLASS } from "./Menu.tsx";
 import { getVisibilityTransition } from "./motion.ts";
