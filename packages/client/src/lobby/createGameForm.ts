@@ -10,12 +10,9 @@ import {
   SECONDS_PER_MINUTE,
 } from "@hanabi-live/data";
 import type { GameOptions, NumPlayers } from "@hanabi-live/game";
-import {
-  DEFAULT_VARIANT_NAME,
-  getVariant,
-  VARIANT_NAMES,
-} from "@hanabi-live/game";
+import { DEFAULT_VARIANT_ID } from "@hanabi-live/game";
 import { parseFloatSafe, parseIntSafe } from "complete-common";
+import { findVariant } from "../variantNames.ts";
 
 /** The table that the form starts from: the last one that we created, which our settings keep. */
 export type CreateTable = Settings["createTable"];
@@ -49,14 +46,9 @@ const SEED_CHARACTER_REGEX = /^[\d\-A-Za-z]$/u;
 /** The largest database ID, and the latest turn, that the server accepts. */
 const MAX_INTEGER_FIELD = 2_147_483_647;
 
-/** Each variant name by its lowercase spelling. */
-const VARIANT_NAMES_BY_LOWERCASE: ReadonlyMap<string, string> = new Map(
-  VARIANT_NAMES.map((name) => [name.toLowerCase(), name]),
-);
-
 /** The name of the variant that the text spells, ignoring case and spaces around it, if any. */
 export function findVariantName(text: string): string | undefined {
-  return VARIANT_NAMES_BY_LOWERCASE.get(text.trim().toLowerCase());
+  return findVariant(text)?.name;
 }
 
 /** What the form shows. Text boxes keep their text, so that it can be invalid while it is typed. */
@@ -194,9 +186,7 @@ export function readTable(
   return {
     maxPlayers: form.maxPlayers,
     options: {
-      variantId: getVariant(
-        findVariantName(form.variantName) ?? DEFAULT_VARIANT_NAME,
-      ).id,
+      variantId: findVariant(form.variantName)?.id ?? DEFAULT_VARIANT_ID,
       ...(form.timed && {
         timeControl: {
           baseSeconds:

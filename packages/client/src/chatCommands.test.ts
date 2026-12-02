@@ -21,14 +21,9 @@ vi.mock("./lobby/createReplayJson.ts", () => ({
 const { getLastPrivateMessageSender, sendSelfPmFromServer } =
   await import("./chat.ts");
 const { globals } = await import("./Globals.ts");
-const {
-  parsePmHistoryCommandArgs,
-  getVariantFromArgs,
-  getVariantNameFromPartial,
-  chatCommands,
-} = await import("./chatCommands.ts");
+const { parsePmHistoryCommandArgs, getVariantFromArgs, chatCommands } =
+  await import("./chatCommands.ts");
 
-const brownFives = "Brown-Fives (6 Suits)";
 const brownFivesPrism6Suits = "Brown-Fives & Prism (6 Suits)";
 
 describe("functions", () => {
@@ -61,73 +56,21 @@ describe("functions", () => {
     });
   });
 
+  // The server finds the variant that the text names, ignoring case, or the first one that starts
+  // with it.
   describe("parsing variant from input", () => {
-    describe("normal input", () => {
-      test("is valid", () => {
-        const partial = getVariantFromArgs(
-          "Brown-Fives & Prism (6 Suits)".split(" "),
-        );
-        expect(getVariantNameFromPartial(partial)).toBe(brownFivesPrism6Suits);
-      });
+    test.each([
+      ["Brown-Fives & Prism (6 Suits)", brownFivesPrism6Suits],
+      ["Brown-Fives & Pri", "Brown-Fives & Pri"],
+      ["   Brown-Fives   &  Prism   (6   Suits)    ", brownFivesPrism6Suits],
+      ["   Brown -Fives& Prism(  6 Suits   )  ", brownFivesPrism6Suits],
+      ["  bROWN -FivES   &prism(6 suits )", brownFivesPrism6Suits],
+      ["rgb mix (6", "Rgb Mix (6"],
+    ])("cleans up the spaces and case of %j", (input, expected) => {
+      expect(getVariantFromArgs(input.split(" "))).toBe(expected);
     });
-    describe("partial input", () => {
-      test("is valid", () => {
-        const partial = getVariantFromArgs("Brown-Fives & Pri".split(" "));
-        expect(getVariantNameFromPartial(partial)).toBe(brownFivesPrism6Suits);
-      });
-      test("is valid", () => {
-        const partial = getVariantFromArgs("Brown-Fives".split(" "));
-        expect(getVariantNameFromPartial(partial)).toBe(brownFives);
-      });
-    });
-    describe("double spaces", () => {
-      test("is valid", () => {
-        const partial = getVariantFromArgs(
-          "   Brown-Fives   &  Prism   (6   Suits)    ".split(" "),
-        );
-        expect(getVariantNameFromPartial(partial)).toBe(brownFivesPrism6Suits);
-      });
-    });
-    describe("spaces before or after -, &, (, )", () => {
-      test("is valid", () => {
-        const partial = getVariantFromArgs(
-          "   Brown -Fives& Prism(  6 Suits   )  ".split(" "),
-        );
-        expect(getVariantNameFromPartial(partial)).toBe(brownFivesPrism6Suits);
-      });
-    });
-    describe("capitalize", () => {
-      test("is valid", () => {
-        const partial = getVariantFromArgs(
-          "bROWN-FivES & prism (6 SUITS)".split(" "),
-        );
-        expect(getVariantNameFromPartial(partial)).toBe(brownFivesPrism6Suits);
-      });
-    });
-    describe("all possible cases", () => {
-      test("is valid", () => {
-        const partial = getVariantFromArgs(
-          "  bROWN -FivES   &prism(6 suits )".split(" "),
-        );
-        expect(getVariantNameFromPartial(partial)).toBe(brownFivesPrism6Suits);
-      });
-    });
-    describe("names with lowercase or uppercase words", () => {
-      test("is valid", () => {
-        const partial = getVariantFromArgs("cow and pig (5 suits)".split(" "));
-        expect(getVariantNameFromPartial(partial)).toBe(
-          "Cow and Pig (5 Suits)",
-        );
-      });
-      test("is valid", () => {
-        const partial = getVariantFromArgs("rgb mix (6".split(" "));
-        expect(getVariantNameFromPartial(partial)).toBe("RGB Mix (6 Suits)");
-      });
-    });
-    describe("no input", () => {
-      test("is not valid", () => {
-        expect(getVariantNameFromPartial(getVariantFromArgs([]))).toBe("");
-      });
+    test("is empty without input", () => {
+      expect(getVariantFromArgs([])).toBe("");
     });
   });
 });

@@ -1,12 +1,7 @@
 import type { ServerEventData, TableId } from "@hanabi-live/data";
 import { DEFAULT_MAX_PLAYERS, tableIdSchema } from "@hanabi-live/data";
 import type { PlayerIndex } from "@hanabi-live/game";
-import {
-  DEFAULT_VARIANT_NAME,
-  doesVariantExist,
-  getVariant,
-  isValidPlayerIndex,
-} from "@hanabi-live/game";
+import { DEFAULT_VARIANT_NAME, isValidPlayerIndex } from "@hanabi-live/game";
 import { parseIntSafe } from "complete-common";
 import {
   DEFAULT_TABLE_NAME_SUFFIX,
@@ -119,13 +114,6 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
         : nameParam;
     // The URL names its variant, as people write it.
     const variantName = urlParams.get("variantName") ?? DEFAULT_VARIANT_NAME;
-    if (!doesVariantExist(variantName)) {
-      // The warning is HTML, and the name comes from the URL.
-      modals.showWarning(
-        `The variant of "${escapeHtml(variantName)}" does not exist.`,
-      );
-      return false;
-    }
     const timeControl =
       urlParams.get("timed") === "true"
         ? {
@@ -146,26 +134,55 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
     // A blank seed deals one that none of the players have played.
     const seedSuffix = urlParams.get("seed") ?? "";
 
+    // The server knows every variant, including the ones that it created. The link must name one in
+    // full, in any case.
     globals.connection.send(
-      "tableCreate",
+      "variantPreview",
       {
-        settings: {
-          name,
-          maxPlayers: DEFAULT_MAX_PLAYERS,
-          options: {
-            variantId: getVariant(variantName).id,
-            timeControl,
-            deckPlays,
-            emptyClues,
-            oneExtraCard,
-            oneLessCard,
-            allOrNothing,
-          },
-          ...(seedSuffix !== "" && { seedSuffix }),
-        },
-        ...(password !== "" && { password }),
+        type: "name",
+        name: variantName,
       },
-      onReply,
+      (preview) => {
+        const variantId =
+          preview.ok
+          && preview.data.name.toLowerCase()
+            === variantName.trim().toLowerCase()
+            ? preview.data.variantId
+            : undefined;
+        if (variantId === undefined) {
+          // The warning is HTML, and the name comes from the URL.
+          modals.showWarning(
+            `The variant of "${escapeHtml(variantName)}" does not exist.`,
+          );
+          // The link is refused, like a table that the server refuses.
+          onReply({
+            ok: false,
+            refused: true,
+          });
+          return;
+        }
+        globals.connection.send(
+          "tableCreate",
+          {
+            settings: {
+              name,
+              maxPlayers: DEFAULT_MAX_PLAYERS,
+              options: {
+                variantId,
+                timeControl,
+                deckPlays,
+                emptyClues,
+                oneExtraCard,
+                oneLessCard,
+                allOrNothing,
+              },
+              ...(seedSuffix !== "" && { seedSuffix }),
+            },
+            ...(password !== "" && { password }),
+          },
+          onReply,
+        );
+      },
     );
     return true;
   }

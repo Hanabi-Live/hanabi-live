@@ -1,9 +1,9 @@
 // A text box that suggests names in a list under it as the player types, such as variant names. The
 // page draws the list, so that it matches the site, unlike the browser's list of a `<datalist>`.
 
-import { VARIANT_NAMES } from "@hanabi-live/game";
 import type { ComponentProps } from "react";
 import { useId, useState } from "react";
+import { getVariantNames } from "./variantNames.ts";
 
 /** The most names that the list suggests at once, so that it does not cover what is under it. */
 const MAX_SUGGESTIONS = 8;
@@ -177,7 +177,7 @@ export function suggestVariants(text: string): readonly string[] {
   if (lowercase === "") {
     return [];
   }
-  const matches = VARIANT_NAMES.filter(
+  const matches = getVariantNames().filter(
     (name) => name !== trimmed && name.toLowerCase().includes(lowercase),
   );
   const starts = matches.filter((name) =>

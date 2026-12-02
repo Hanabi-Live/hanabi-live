@@ -10,8 +10,6 @@ import type { GameOptions } from "@hanabi-live/game";
 import {
   DEFAULT_VARIANT_NAME,
   VALID_NUM_PLAYERS,
-  VARIANT_NAMES,
-  getVariantById,
   isValidNumPlayers,
 } from "@hanabi-live/game";
 import { ReadonlySet, getRandomArrayElement } from "complete-common";
@@ -38,6 +36,7 @@ import { creatingTableChanged } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
 import { SuggestBox, suggestVariants } from "../../SuggestBox.tsx";
 import { tooltipRef } from "../../tooltipRef.ts";
+import { getVariantName, getVariantNames } from "../../variantNames.ts";
 import { WaitingLabel, getWaitingButtonClass } from "../../WaitingCard.tsx";
 import { CheckedInput, useErrorTooltip } from "../CheckedInput.tsx";
 import { remember } from "../createGame.ts";
@@ -204,7 +203,7 @@ function getInitialForm(mode: Mode): CreateGameForm {
       seed: "",
       ...formFromTable(
         createTable,
-        getVariantById(createTable.options.variantId).name,
+        getVariantName(createTable.options.variantId) ?? DEFAULT_VARIANT_NAME,
       ),
     };
   }
@@ -222,7 +221,8 @@ function getInitialForm(mode: Mode): CreateGameForm {
           : defaultSettings.createTable.maxPlayers,
         options,
       },
-      getVariantById(options.variantId).name,
+      // The pre-game has the rules of its variant, which name it.
+      game.variant.variant.name,
     ),
   };
 }
@@ -746,7 +746,7 @@ function VariantPicker({
           aria-label="Choose a random variant"
           className="tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-0 tw:text-[1.2em] tw:text-green-text tw:hover:text-(--dice-hover)"
           onClick={() => {
-            const name = getRandomArrayElement(VARIANT_NAMES);
+            const name = getRandomArrayElement(getVariantNames());
             show(name);
             onChange(name);
           }}

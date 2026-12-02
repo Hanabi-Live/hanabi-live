@@ -1,6 +1,7 @@
 import { defaultSettings } from "@hanabi-live/data";
 import { getVariant } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
+import { setCatalogVariantNames } from "../../test/variantNames.ts";
 import type { CreateGameForm } from "./createGameForm.ts";
 import {
   DEFAULT_TIME_CONTROL,
@@ -8,6 +9,9 @@ import {
   getErrors,
   readTable,
 } from "./createGameForm.ts";
+
+// The server sends the names of the variants.
+setCatalogVariantNames();
 
 const defaultForm: CreateGameForm = {
   name: "",

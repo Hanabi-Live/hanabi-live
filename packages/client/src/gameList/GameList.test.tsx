@@ -11,8 +11,12 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { setCatalogVariantNames } from "../../test/variantNames.ts";
 import type { GameActions } from "./GameList.tsx";
 import { GameList } from "./GameList.tsx";
+
+// The server sends the names of the variants.
+setCatalogVariantNames();
 
 const fetchMock = vi.fn<typeof fetch>();
 

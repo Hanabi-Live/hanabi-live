@@ -9,13 +9,8 @@ import type {
   scoreFrequencySchema,
 } from "@hanabi-live/data";
 import { errorDetails, gamePageSchema, httpError } from "@hanabi-live/data";
-import type { Variant } from "@hanabi-live/game";
-import {
-  getVariant,
-  MAX_PLAYERS,
-  MIN_PLAYERS,
-  VARIANT_NAMES,
-} from "@hanabi-live/game";
+import type { VariantId } from "@hanabi-live/game";
+import { MAX_PLAYERS, MIN_PLAYERS } from "@hanabi-live/game";
 import { iRange } from "complete-common";
 import { useEffect, useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -28,6 +23,11 @@ import { store } from "../store.ts";
 import { suggestVariants } from "../SuggestBox.tsx";
 import { tooltipRef } from "../tooltipRef.ts";
 import { useDelayedCallback } from "../useDelayedCallback.ts";
+import {
+  findVariant,
+  getVariantNames,
+  useVariantNames,
+} from "../variantNames.ts";
 import { WaitingCard } from "../WaitingCard.tsx";
 import {
   END_CONDITION_TEXT,
@@ -102,6 +102,8 @@ export function GameList({
   readonly table: GameListData;
   readonly actions?: GameActions;
 }): React.JSX.Element {
+  // The variant filter suggests names and finds the one that the text names.
+  useVariantNames();
   const seed = table.list === "seed";
   const [sortIndex, setSortIndex] = useState(seed ? 2 : 0);
   const [variant, setVariant] = useState("");
@@ -356,18 +358,17 @@ export function GameList({
  * The variant that the text names in full, ignoring case, if the names of other variants also
  * contain the text.
  */
-function findContainedVariant(text: string): Variant | undefined {
+function findContainedVariant(
+  text: string,
+): { readonly id: VariantId; readonly name: string } | undefined {
   const lowercase = text.trim().toLowerCase();
   if (lowercase === "") {
     return undefined;
   }
-  const matches = VARIANT_NAMES.filter((name) =>
+  const matches = getVariantNames().filter((name) =>
     name.toLowerCase().includes(lowercase),
   );
-  const named = matches.find((name) => name.toLowerCase() === lowercase);
-  return named === undefined || matches.length === 1
-    ? undefined
-    : getVariant(named);
+  return matches.length === 1 ? undefined : findVariant(text);
 }
 
 /** Whether the list leaves out the variants whose names only contain the name in the box. */

@@ -2,11 +2,10 @@ import { replayGameSchema } from "@hanabi-live/data";
 import type { EndCondition } from "@hanabi-live/game";
 import {
   DEFAULT_PLAYER_NAMES,
-  doesVariantIdExist,
   endConditionSchema,
-  getVariantById,
   MAX_PLAYERS,
   MIN_PLAYERS,
+  variantIdSchema,
 } from "@hanabi-live/game";
 import { assertDefined, parseIntSafe } from "complete-common";
 import equal from "fast-deep-equal";
@@ -194,19 +193,18 @@ export function expand(data: string): string | undefined {
     return undefined;
   }
 
-  const variantId = parseIntSafe(variantIdString);
-  // A link can name a variant that this client does not have.
-  if (variantId === undefined || !doesVariantIdExist(variantId)) {
+  // The server checks that the variant exists when it creates the replay.
+  const variantId = variantIdSchema.safeParse(parseIntSafe(variantIdString));
+  if (!variantId.success) {
     return undefined;
   }
-  const variant = getVariantById(variantId);
 
   const original: GameJson = {
     playerNames: [...players],
     deck: [...deck],
     actions: [...actions],
     options: {
-      variantId: variant.id,
+      variantId: variantId.data,
       ...options,
     },
     notes: [],

@@ -1,6 +1,5 @@
 import type { TableId } from "@hanabi-live/data";
 import { MAX_PAGE_LIMIT } from "@hanabi-live/data";
-import { getVariant, VARIANT_NAMES } from "@hanabi-live/game";
 import { parseIntSafe } from "complete-common";
 import { globals } from "./Globals.ts";
 import {
@@ -281,10 +280,7 @@ function setVariant(tableId: TableId | undefined, args: readonly string[]) {
     return;
   }
 
-  // Sanitize the variant name.
-  let variantName = getVariantFromArgs(args);
-  // Get the first match.
-  variantName = getVariantNameFromPartial(variantName);
+  const variantName = getVariantFromArgs(args);
   if (variantName === "") {
     sendSelfPmFromServer(
       `The variant of "${args.join(" ")}" is not valid.`,
@@ -307,23 +303,39 @@ function setVariant(tableId: TableId | undefined, args: readonly string[]) {
     );
     return;
   }
+  const joinedTableId = globals.tableId;
+  // The server finds the variant that the name, or the start of it, names. It explains a name that
+  // names none.
   globals.connection.send(
-    "tableUpdate",
+    "variantPreview",
     {
-      tableId: globals.tableId,
-      settings: {
-        ...game.settings,
-        options: {
-          ...game.settings.options,
-          variantId: getVariant(variantName).id,
-        },
-      },
+      type: "name",
+      name: variantName,
     },
-    (reply) => {
-      // Update our stored create table setting to be equal to this variant.
-      if (reply.ok) {
-        rememberVariant(variantName);
+    (preview) => {
+      const variantId = preview.ok ? preview.data.variantId : undefined;
+      if (variantId === undefined) {
+        return;
       }
+      globals.connection.send(
+        "tableUpdate",
+        {
+          tableId: joinedTableId,
+          settings: {
+            ...game.settings,
+            options: {
+              ...game.settings.options,
+              variantId,
+            },
+          },
+        },
+        (reply) => {
+          // Update our stored create table setting to be equal to this variant.
+          if (reply.ok) {
+            rememberVariant(variantId);
+          }
+        },
+      );
     },
   );
 }
@@ -423,26 +435,4 @@ export function getVariantFromArgs(args: readonly string[]): string {
 function capitalize(input: string) {
   const pattern = /(?:^|[ &()-])\w/gu;
   return input.toLowerCase().replaceAll(pattern, (x) => x.toUpperCase());
-}
-
-/**
- * Returns the variant named by the search, ignoring case, or else the first one that starts with
- * it. Returns an empty string if none matches.
- */
-export function getVariantNameFromPartial(search: string): string {
-  if (search === "") {
-    return "";
-  }
-
-  const lowercaseSearch = search.toLowerCase();
-  const exactMatch = VARIANT_NAMES.find(
-    (variantName) => variantName.toLowerCase() === lowercaseSearch,
-  );
-  const firstVariant =
-    exactMatch
-    ?? VARIANT_NAMES.find((variantName) =>
-      variantName.toLowerCase().startsWith(lowercaseSearch),
-    );
-
-  return firstVariant ?? "";
 }

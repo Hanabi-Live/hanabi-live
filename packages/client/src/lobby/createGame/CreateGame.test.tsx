@@ -2,7 +2,7 @@
 
 import type { TableId, UserId } from "@hanabi-live/data";
 import { defaultSettings } from "@hanabi-live/data";
-import { getVariant } from "@hanabi-live/game";
+import { DEFAULT_VARIANT_NAME, getVariant } from "@hanabi-live/game";
 import {
   act,
   cleanup,
@@ -12,6 +12,8 @@ import {
 } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { setCatalogVariantNames } from "../../../test/variantNames.ts";
+import { getVariantRules } from "../../../test/variantRules.ts";
 import type { Connection } from "../../Connection.ts";
 import { globals } from "../../Globals.ts";
 import {
@@ -25,6 +27,9 @@ import type { Game } from "../pregame/pregameSlice.ts";
 import { gameChanged } from "../pregame/pregameSlice.ts";
 import { Screen } from "../types/Screen.ts";
 import { CreateGame } from "./CreateGame.tsx";
+
+// The server sends the names of the variants.
+setCatalogVariantNames();
 
 const hide = vi.fn();
 vi.mock("../lobbyPage.ts", () => ({
@@ -339,6 +344,7 @@ describe("CreateGame", () => {
           },
           seedSuffix: "abc",
         },
+        variant: getVariantRules(DEFAULT_VARIANT_NAME),
       } as unknown as Game),
     );
     showPage();

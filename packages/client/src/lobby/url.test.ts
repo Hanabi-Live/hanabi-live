@@ -283,6 +283,47 @@ describe("replay URL loading", () => {
   });
 });
 
+type Answer =
+  { readonly ok: true } | { readonly ok: false; readonly refused: boolean };
+
+/** The server's answer to the request for the variant of a link: this variant, or a refusal. */
+function previewAnswer(
+  variant: { readonly id: number; readonly name: string } | undefined,
+) {
+  if (variant === undefined) {
+    return {
+      ok: false,
+      refused: true,
+    };
+  }
+  return {
+    ok: true,
+    data: {
+      variantId: variant.id,
+      name: variant.name,
+      recipe: "r-y-g-b-p",
+      maxScore: 25,
+    },
+  };
+}
+
+/**
+ * Answers the request for the variant of a link as the server does, and each other request with the
+ * reply. Returns the mock of `send`.
+ */
+function answer(
+  variant: { readonly id: number; readonly name: string } | undefined,
+  reply: Answer,
+) {
+  return vi
+    .spyOn(globals.connection, "send")
+    .mockImplementation((command, _data, onReply) => {
+      const answered =
+        command === "variantPreview" ? previewAnswer(variant) : reply;
+      (onReply as ((reply: unknown) => void) | undefined)?.(answered);
+    });
+}
+
 describe("table creation URL", () => {
   const locationDescriptor = Object.getOwnPropertyDescriptor(
     globalThis,
@@ -309,11 +350,22 @@ describe("table creation URL", () => {
   }
 
   test("names the variant by its ID", () => {
-    const send = vi.spyOn(globals.connection, "send");
-    visit("Rainbow (6 Suits)");
-    const [command, data] = send.mock.calls[0] ?? [];
-    expect(command).toBe("tableCreate");
-    expect(data).toHaveProperty("settings.options.variantId", 3);
+    const send = answer(
+      {
+        id: 3,
+        name: "Rainbow (6 Suits)",
+      },
+      { ok: true },
+    );
+    visit("rainbow (6 suits)");
+    expect(send.mock.calls.map(([command]) => command)).toStrictEqual([
+      "variantPreview",
+      "tableCreate",
+    ]);
+    expect(send.mock.calls[1]?.[1]).toHaveProperty(
+      "settings.options.variantId",
+      3,
+    );
   });
 
   test.each([
@@ -322,12 +374,14 @@ describe("table creation URL", () => {
   ] as const)(
     "leaves the URL only when the server refuses it (refused: %s)",
     (refused, paths) => {
-      vi.spyOn(globals.connection, "send").mockImplementationOnce(
-        (_command, _data, onReply) => {
-          onReply?.({
-            ok: false,
-            refused,
-          });
+      answer(
+        {
+          id: 0,
+          name: "No Variant",
+        },
+        {
+          ok: false,
+          refused,
         },
       );
       visit("No Variant");
@@ -338,12 +392,25 @@ describe("table creation URL", () => {
   );
 
   test("warns about a variant that does not exist, with its name escaped", () => {
-    const send = vi.spyOn(globals.connection, "send");
-    visit("<img src=x onerror=alert(1)>");
-    expect(send).not.toHaveBeenCalled();
-    expect(modals.showWarning).toHaveBeenCalledWith(
-      'The variant of "&lt;img src=x onerror=alert(1)&gt;" does not exist.',
-    );
+    // The server names the first variant whose name starts with the text, which a link must name in
+    // full.
+    for (const found of [
+      undefined,
+      {
+        id: 0,
+        name: "No Variant",
+      },
+    ]) {
+      const send = answer(found, { ok: true });
+      visit("<img src=x onerror=alert(1)>");
+      expect(send.mock.calls.map(([command]) => command)).toStrictEqual([
+        "variantPreview",
+      ]);
+      expect(modals.showWarning).toHaveBeenCalledWith(
+        'The variant of "&lt;img src=x onerror=alert(1)&gt;" does not exist.',
+      );
+      vi.clearAllMocks();
+    }
   });
 });
 
