@@ -103,7 +103,8 @@
   position: relative;
 }
 
-.lobby-row:has(> .lobby-row-checkbox):hover {
+/* A disabled box takes no click, so its row does not invite one. */
+.lobby-row:has(> .lobby-row-checkbox > input:enabled):hover {
   background-color: var(--row-hover-bg);
 }
 
@@ -117,8 +118,10 @@
   border-bottom-right-radius: inherit;
 }
 
-.lobby-row:has(> .lobby-row-checkbox) > label,
-.lobby-row:has(> .lobby-row-checkbox) > .lobby-row-label > label {
+.lobby-row:has(> .lobby-row-checkbox > input:enabled) > label,
+.lobby-row:has(> .lobby-row-checkbox > input:enabled)
+  > .lobby-row-label
+  > label {
   cursor: pointer;
 }
 
