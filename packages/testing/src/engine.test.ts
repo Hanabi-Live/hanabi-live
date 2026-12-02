@@ -44,7 +44,6 @@ const checkpointSchema = z.strictObject({
   cardsRemainingInTheDeck: z.number(),
   stackDirections: z.array(z.enum(StackDirection)),
   stackStarts: z.array(z.number().nullable()),
-  turnsInverted: z.boolean(),
   endTurn: z.number().nullable(),
   hands: z.array(ordersSchema),
   playedOrders: z.array(ordersSchema),
@@ -103,7 +102,6 @@ function libraryCheckpoint(state: GameState, numEvents: number): Checkpoint {
     stackDirections: [...state.playStackDirections],
     // eslint-disable-next-line unicorn/no-null -- The engine writes an absent start as JSON null.
     stackStarts: state.playStackStarts.map((rank) => rank ?? null),
-    turnsInverted: state.turn.playOrderInverted,
     // eslint-disable-next-line unicorn/no-null -- The engine writes an absent turn as JSON null.
     endTurn: state.turn.endTurnNum ?? null,
     hands: state.hands.map((hand) => [...hand]),

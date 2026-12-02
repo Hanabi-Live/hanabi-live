@@ -103,7 +103,7 @@ const rustProgressPhaseSchema = z.discriminatedUnion("phase", [
 ]);
 
 export const rustProgressTableSchema = z.object({
-  format: z.literal("hanabi-live-22"),
+  format: z.literal("hanabi-live-23"),
   phase: rustProgressPhaseSchema,
 });
 

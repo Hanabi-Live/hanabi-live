@@ -139,7 +139,6 @@ export function createJsonFromReplay(tableId: TableId | undefined): void {
     actions,
     options: getReplayOptions(currentState().metadata.options),
     notes: [],
-    characters: [],
     ...(unchanged
       && currentState().metadata.seed !== undefined && {
         seed: currentState().metadata.seed,

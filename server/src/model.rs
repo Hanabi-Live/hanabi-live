@@ -17,7 +17,7 @@ use std::{
 };
 use time::OffsetDateTime;
 
-pub const FORMAT: &str = "hanabi-live-22";
+pub const FORMAT: &str = "hanabi-live-23";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -723,7 +723,6 @@ pub(crate) fn wire_options(options: &Options) -> hanabi_protocol::GameOptions {
         one_extra_card,
         one_less_card,
         all_or_nothing,
-        detrimental_characters,
         // Tables report their name and player limit apart from their options.
         table_name: _,
         max_players: _,
@@ -740,7 +739,6 @@ pub(crate) fn wire_options(options: &Options) -> hanabi_protocol::GameOptions {
         one_extra_card: *one_extra_card,
         one_less_card: *one_less_card,
         all_or_nothing: *all_or_nothing,
-        detrimental_characters: *detrimental_characters,
     }
 }
 
@@ -755,7 +753,6 @@ pub(crate) fn engine_options(options: &hanabi_protocol::GameOptions) -> Result<O
         one_extra_card,
         one_less_card,
         all_or_nothing,
-        detrimental_characters,
     } = options;
     let variant = hanabi_engine::get_variant_by_id(variant_id.get())?;
     Ok(Options {
@@ -770,7 +767,6 @@ pub(crate) fn engine_options(options: &hanabi_protocol::GameOptions) -> Result<O
         one_extra_card: *one_extra_card,
         one_less_card: *one_less_card,
         all_or_nothing: *all_or_nothing,
-        detrimental_characters: *detrimental_characters,
         table_name: None,
         max_players: None,
     })

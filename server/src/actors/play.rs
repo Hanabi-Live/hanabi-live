@@ -582,20 +582,6 @@ impl TableActor {
                 variant: hanabi_engine::variant_rules(hanabi_engine::get_variant(
                     &s.game.options.variant_name,
                 )?)?,
-                characters: if s.game.options.detrimental_characters {
-                    s.game
-                        .players
-                        .iter()
-                        .map(|p| {
-                            crate::game::character_assignment(
-                                p.character().context("A player has no character")?,
-                                p.assigned_value(),
-                            )
-                        })
-                        .collect::<anyhow::Result<_>>()?
-                } else {
-                    vec![]
-                },
             };
             Some(hanabi_protocol::reply::GAME_INIT.data(init))
         } else {

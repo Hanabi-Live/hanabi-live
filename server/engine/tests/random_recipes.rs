@@ -165,7 +165,6 @@ fn play(random: &mut Random, variant: &'static Variant, num_players: usize, seed
         options,
         seed: Some(seed.to_owned()),
         deck: None,
-        characters: None,
         interpretation: Interpretation::Live,
     };
     let needed = num_players * normal_hand_size(num_players);
