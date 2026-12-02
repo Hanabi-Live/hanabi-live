@@ -3,7 +3,6 @@ import {
   replayGameSchema,
   validationErrorDetails,
 } from "@hanabi-live/data";
-import { isObject } from "complete-common";
 import type { z } from "zod";
 
 export type GameJson = z.output<typeof replayGameSchema>;
@@ -19,25 +18,8 @@ export function parseGameJson(text: string): ParsedGameJson {
   } catch (error) {
     return { error: errorDetails(error, "Parsing game JSON") };
   }
-  const result = replayGameSchema.safeParse(withoutSpeedrunOption(value));
+  const result = replayGameSchema.safeParse(value);
   return result.success
     ? { gameJson: result.data }
     : { error: `Invalid game JSON: ${validationErrorDetails(result.error)}` };
-}
-
-/**
- * Games that were exported before speedruns were removed have the Speedrun option. Remove it from a
- * game that was not a speedrun, so that the game still loads.
- */
-function withoutSpeedrunOption(value: unknown): unknown {
-  if (!isObject(value) || !isObject(value["options"])) {
-    return value;
-  }
-  const { speedrun, ...options } = value["options"];
-  return speedrun === false
-    ? {
-        ...value,
-        options,
-      }
-    : value;
 }
