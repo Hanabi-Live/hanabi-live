@@ -1,7 +1,8 @@
 name: Post main pushes to Discord
 
 # The repository webhook to the #website-development channel does not send pushes, because it cannot
-# be limited to one branch. Forward pushes to main in the same GitHub format instead.
+# be limited to one branch. Post pushes to main from here instead. Discord's GitHub format shows only
+# 5 commits of a push, so build the message here and list every commit.
 on:
   push:
     branches: [main]
@@ -10,18 +11,51 @@ permissions: {}
 
 jobs:
   post:
+    if: ${{ !github.event.deleted && github.event.commits[0] }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Forward the push event to the Discord webhook
+      - name: Post the pushed commits to the Discord webhook
         env:
           WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_WEBSITE_DEVELOPMENT }}
           EVENT: ${{ toJSON(github.event) }}
         run: |
+          set -o pipefail
           if [[ -z "$WEBHOOK_URL" ]]; then
-            echo "Set DISCORD_WEBHOOK_WEBSITE_DEVELOPMENT to the channel's GitHub-format webhook URL (ending in /github)." >&2
+            echo "Set DISCORD_WEBHOOK_WEBSITE_DEVELOPMENT to the channel's webhook URL." >&2
             exit 1
           fi
-          printf '%s' "$EVENT" | curl --silent --show-error --fail --max-time 15 \
-            --header "Content-Type: application/json" --header "X-GitHub-Event: push" \
-            --data-binary @- "$WEBHOOK_URL"
+          # The secret can still hold the GitHub-format URL. The plain URL takes Discord's own format.
+          WEBHOOK_URL="${WEBHOOK_URL%/github}"
+
+          # Discord allows at most 4096 characters in an embed description, so split long lists
+          # over several messages.
+          MAX_DESCRIPTION_LENGTH=4096
+          printf '%s' "$EVENT" | jq --compact-output --argjson max "$MAX_DESCRIPTION_LENGTH" '
+            def escape: gsub("(?<c>[\\\\*_~`|<>\\[\\]])"; "\\\(.c)");
+            . as $event
+            | [$event.commits[]
+                | "[`\(.id[0:7])`](\(.url)) \(.message | split("\n")[0] | escape) - \(.author.username // .author.name | escape)"]
+            | reduce .[] as $line ([];
+                if length > 0 and (.[-1] | length) + 1 + ($line | length) <= $max
+                then .[-1] += "\n" + $line
+                else . + [$line]
+                end)
+            | to_entries[]
+            | {
+                username: "GitHub",
+                avatar_url: "https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png",
+                embeds: [{
+                  author: {name: $event.sender.login, url: $event.sender.html_url, icon_url: $event.sender.avatar_url},
+                  title: "[\($event.repository.name):\($event.ref | ltrimstr("refs/heads/"))] \($event.commits | length) new commit\(if ($event.commits | length) == 1 then "" else "s" end)\(if .key > 0 then " (continued)" else "" end)",
+                  url: $event.compare,
+                  description: .value,
+                  color: 7506394
+                }]
+              }
+          ' | while IFS= read -r message; do
+            printf '%s' "$message" | curl --silent --show-error --fail --max-time 15 \
+              --header "Content-Type: application/json" --data-binary @- "$WEBHOOK_URL"
+            # Stay under Discord's webhook rate limit.
+            sleep 1
+          done
