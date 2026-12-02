@@ -8,7 +8,7 @@ import {
 import { Fragment, useLayoutEffect, useRef } from "react";
 import { PATH } from "../../constants.ts";
 import { store, useAppSelector } from "../../store.ts";
-import { tooltipRef } from "../../tooltipRef.ts";
+import { tooltipRefHtml } from "../../tooltipRef.ts";
 import * as tooltips from "../../tooltips.ts";
 import { copyStringToClipboard, getUrlFromPath } from "../../utils.ts";
 import { OptionIcon } from "../OptionIcon.tsx";
@@ -298,12 +298,13 @@ function SeatPips({
   readonly numTaken: number;
 }) {
   const label = `${numTaken} of ${numSeats} seats are taken.`;
+  const tooltip = `<strong>${numTaken}</strong> of <strong>${numSeats}</strong> seats are taken.`;
 
   return (
     <span
       aria-label={label}
       className="tw:inline-flex tw:items-center tw:gap-[0.35em] tw:align-middle tw:text-(--row-mark)"
-      ref={tooltipRef(label)}
+      ref={tooltipRefHtml(tooltip)}
       role="img"
     >
       {Array.from({ length: numSeats }, (_, i) => (

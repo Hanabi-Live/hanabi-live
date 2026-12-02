@@ -168,7 +168,7 @@ function SuitLabel({
       data-suit-label
       ref={tooltipRefHtml(
         showTooltip
-          ? `${descriptionHtml}<div>In notes, write "${escapeHtml(abbreviation.toLowerCase())}".</div>`
+          ? `${descriptionHtml}<div>In notes, write "<strong>${escapeHtml(abbreviation.toLowerCase())}</strong>".</div>`
           : undefined,
       )}
       role="note"
@@ -633,17 +633,20 @@ function Hole({
 }): React.JSX.Element {
   const size = cardWidth * HOLE_SIZE_PER_WIDTH;
   const { count, topOrder } = hole;
+  const cards = `${count === 1 ? "card" : "cards"} in the hole, as far as you know. In this variant, the players cannot see the score or the strikes.`;
   const description =
     count === undefined
       ? "The hole. Played cards go into it."
-      : `${count} ${count === 1 ? "card" : "cards"} in the hole, as far as you know. In this variant, the players cannot see the score or the strikes.`;
+      : `${count} ${cards}`;
+  const descriptionHtml =
+    count === undefined ? description : `<strong>${count}</strong> ${cards}`;
   return (
     <div className="tw:pointer-events-none tw:absolute tw:inset-0 tw:z-10 tw:flex tw:items-center tw:justify-center">
       <div
         aria-label={description}
         className="tw:pointer-events-auto tw:relative tw:flex tw:shrink-0 tw:items-center tw:justify-center tw:rounded-full"
         data-hole
-        ref={tooltipRef(description)}
+        ref={tooltipRefHtml(descriptionHtml)}
         role="img"
         style={{
           width: size,
@@ -2332,7 +2335,7 @@ function getClueTokensTooltipHtml(
   oneClueLeft: boolean,
   realLifeMode: boolean,
 ): string {
-  const lines = [`Clue tokens: ${clues} / ${MAX_CLUES}`];
+  const lines = [`Clue tokens: <strong>${clues}</strong> / ${MAX_CLUES}`];
   if (!realLifeMode) {
     if (outOfClues) {
       lines.push("No one can give a clue.");
@@ -2506,7 +2509,7 @@ export function TableTokens({
           ref={tooltipRefHtml(
             strikesHidden
               ? "Strikes<br>In this variant, the players cannot see them."
-              : `Strikes: ${strikes} / ${MAX_STRIKES}<br>The game ends at ${MAX_STRIKES} strikes.`,
+              : `Strikes: <strong>${strikes}</strong> / ${MAX_STRIKES}<br>The game ends at ${MAX_STRIKES} strikes.`,
           )}
           role="group"
         >
@@ -2563,11 +2566,11 @@ export function TableTokens({
                 onClick={() => {
                   onShowStrike(segment);
                 }}
-                ref={tooltipRef(
+                ref={tooltipRefHtml(
                   // A turn is one more than its segment, as in the clue log.
                   upcoming
-                    ? `A strike happens later in the game, on turn ${segment + 1}. Click to go to it.`
-                    : `This strike happened on turn ${segment + 1}. Click to go to it.`,
+                    ? `A strike happens later in the game, on turn <strong>${segment + 1}</strong>. Click to go to it.`
+                    : `This strike happened on turn <strong>${segment + 1}</strong>. Click to go to it.`,
                 )}
                 type="button"
               >

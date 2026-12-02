@@ -10,7 +10,8 @@
 import { clamp } from "complete-common";
 import { useRef } from "react";
 import { useReducedMotion } from "../../fade.ts";
-import { tooltipRef } from "../../tooltipRef.ts";
+import { tooltipRef, tooltipRefHtml } from "../../tooltipRef.ts";
+import { escapeHtml } from "../../utils.ts";
 import {
   canToggleDrawnCards,
   controlsHypothetical,
@@ -349,7 +350,7 @@ function LeaderMark({
 }): React.JSX.Element {
   const ref = useRef<HTMLButtonElement | null>(null);
   useFade(ref, useReducedMotion());
-  const tooltip = tooltipRef(leaderMarkTooltip(leader));
+  const tooltip = tooltipRefHtml(leaderMarkTooltip(leader));
   return (
     <button
       aria-label={leader.amLeader ? "Everyone's turn" : `${leader.name}'s turn`}
@@ -379,10 +380,13 @@ function leaderMarkTooltip(leader: {
   readonly amLeader: boolean;
   readonly turn: number | undefined;
 }): string {
-  const turn = leader.turn === undefined ? "this turn" : `turn ${leader.turn}`;
+  const turn =
+    leader.turn === undefined
+      ? "this turn"
+      : `turn <strong>${leader.turn}</strong>`;
   return leader.amLeader
     ? `Everyone else sees ${turn}. Go back to it, and take everyone along again.`
-    : `Follow ${leader.name} again, from ${turn}.`;
+    : `Follow <strong>${escapeHtml(leader.name)}</strong> again, from ${turn}.`;
 }
 
 /** Where a turn is along the timeline, as a CSS length from its left end. */
@@ -504,15 +508,16 @@ function FollowToggle({
 
   // The states are indexed by segment, and their turn numbers start at 0.
   const turnNum = states[shared.segment]?.turn.turnNum;
-  let tooltip = `Follow ${shared.leader} again.`;
+  const leader = `<strong>${escapeHtml(shared.leader)}</strong>`;
+  let tooltip = `Follow ${leader} again.`;
   if (following && shared.hypothetical !== undefined) {
-    tooltip = `You follow ${shared.leader}. Stop following them, and look at the game's turns on your own.`;
+    tooltip = `You follow ${leader}. Stop following them, and look at the game's turns on your own.`;
   } else if (following) {
-    tooltip = `You follow ${shared.leader}. Stop following them, and move through the turns on your own.`;
+    tooltip = `You follow ${leader}. Stop following them, and move through the turns on your own.`;
   } else if (shared.hypothetical !== undefined) {
-    tooltip = `Join ${shared.leader}'s hypothetical, and follow them again.`;
+    tooltip = `Join ${leader}'s hypothetical, and follow them again.`;
   } else if (turnNum !== undefined) {
-    tooltip = `Go to turn ${turnNum + 1} with ${shared.leader}, and follow them again.`;
+    tooltip = `Go to turn <strong>${turnNum + 1}</strong> with ${leader}, and follow them again.`;
   }
 
   return (
@@ -523,7 +528,7 @@ function FollowToggle({
         following ? "tw:text-card-ink" : "tw:text-game-mode"
       }`}
       onClick={replay.toggleSharedSegments}
-      ref={tooltipRef(tooltip)}
+      ref={tooltipRefHtml(tooltip)}
       style={getButtonTextColorStyle(following, reducedMotion)}
       type="button"
     >
@@ -563,11 +568,11 @@ function ShareTurnsToggle({
     const others =
       sharedTurnNum === undefined
         ? "You look at turns on your own."
-        : `You look at turns on your own, and everyone else stays on turn ${sharedTurnNum + 1}.`;
+        : `You look at turns on your own, and everyone else stays on turn <strong>${sharedTurnNum + 1}</strong>.`;
     const take =
       ourTurnNum === undefined
         ? "Take everyone to the turn that you show."
-        : `Take everyone to turn ${ourTurnNum + 1}.`;
+        : `Take everyone to turn <strong>${ourTurnNum + 1}</strong>.`;
     tooltip = `${others} ${take}`;
   }
 
@@ -579,7 +584,7 @@ function ShareTurnsToggle({
         sharing ? "tw:text-card-ink" : "tw:text-game-mode"
       }`}
       onClick={replay.toggleSharedSegments}
-      ref={tooltipRef(tooltip)}
+      ref={tooltipRefHtml(tooltip)}
       style={getButtonTextColorStyle(sharing, reducedMotion)}
       type="button"
     >
@@ -763,7 +768,7 @@ function IconToggle({
   readonly icon: string;
   readonly pressed: boolean;
   readonly disabled?: boolean;
-  /** What the button does, in the site's tooltip. */
+  /** What the button does, as HTML in the site's tooltip. */
   readonly tooltip: string;
   readonly onClick: () => void;
 }): React.JSX.Element {
@@ -777,7 +782,7 @@ function IconToggle({
       }`}
       disabled={disabled}
       onClick={onClick}
-      ref={tooltipRef(`${label}: ${tooltip}`)}
+      ref={tooltipRefHtml(`${escapeHtml(label)}: ${tooltip}`)}
       style={getButtonTextColorStyle(pressed, reducedMotion)}
       type="button"
     >
@@ -880,7 +885,7 @@ function OwnHypotheticalControls({
           tooltip={
             lockTurn === undefined
               ? `Show the faces of the cards drawn during the hypothetical.${inHypothetical}`
-              : `Locked, because a card drawn during the hypothetical was played, discarded, or clued. Go back to before turn ${lockTurn} to unlock it.`
+              : `Locked, because a card drawn during the hypothetical was played, discarded, or clued. Go back to before turn <strong>${lockTurn}</strong> to unlock it.`
           }
         />
         <IconToggle

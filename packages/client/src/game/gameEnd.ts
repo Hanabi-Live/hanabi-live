@@ -213,7 +213,7 @@ export function getGameEndTooltipHtml(gameEnd: GameEnd): string {
   }
   if (gameEnd.durationMs !== undefined) {
     lines.push(
-      `The game took: ${millisecondsToClockString(gameEnd.durationMs)}`,
+      `The game took: <strong>${millisecondsToClockString(gameEnd.durationMs)}</strong>`,
     );
   }
   return lines.join("<br />");

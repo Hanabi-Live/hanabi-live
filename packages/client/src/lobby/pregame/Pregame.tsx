@@ -21,7 +21,8 @@ import { FADE_IN_CLASS, getFadeStyle, useReducedMotion } from "../../fade.ts";
 import { formatEfficiency } from "../../game/efficiency.ts";
 import { formatPace } from "../../game/newUi/tableView.ts";
 import { useAppSelector } from "../../store.ts";
-import { tooltipRef } from "../../tooltipRef.ts";
+import { tooltipRef, tooltipRefHtml } from "../../tooltipRef.ts";
+import { escapeHtml } from "../../utils.ts";
 import { OptionIcon } from "../OptionIcon.tsx";
 import { SHADOW_NAME, UN_SHADOW_NAME } from "../cursorClasses.ts";
 import { getOptionDescriptions } from "../optionDescriptions.ts";
@@ -240,13 +241,17 @@ function StartingStats({
   return (
     <span className="tw:tabular-nums" id="lobby-pregame-starting-stats">
       {numPlayers}p:{" "}
-      <span ref={tooltipRef(`Starting pace with ${numPlayers} players`)}>
+      <span
+        ref={tooltipRefHtml(
+          `Starting pace with <strong>${numPlayers}</strong> players`,
+        )}
+      >
         {formatPace(pace, false, options.allOrNothing)}
       </span>
       ,{" "}
       <span
-        ref={tooltipRef(
-          `Future required efficiency with ${numPlayers} players`,
+        ref={tooltipRefHtml(
+          `Future required efficiency with <strong>${numPlayers}</strong> players`,
         )}
       >
         {formatEfficiency(efficiency)}
@@ -371,7 +376,9 @@ function SpectatorChip({
       {shadowedName !== undefined && (
         <span
           className="tw:rounded-full tw:border tw:border-solid tw:border-border tw:px-[0.6em] tw:text-[0.8em]"
-          ref={tooltipRef(`${name} views the game as ${shadowedName}.`)}
+          ref={tooltipRefHtml(
+            `<strong>${escapeHtml(name)}</strong> views the game as <strong>${escapeHtml(shadowedName)}</strong>.`,
+          )}
         >
           {shadowedName}
         </span>
@@ -541,8 +548,8 @@ function HGroupLevelBadge({ name }: { readonly name: string }) {
         "tw:whitespace-nowrap tw:text-inherit tw:no-underline tw:hover:underline",
       ].join(" ")}
       href={`${H_GROUP_LEVEL_URL_PREFIX}${level}`}
-      ref={tooltipRef(
-        `This player wants to play with H-Group conventions up to level ${level}.`,
+      ref={tooltipRefHtml(
+        `This player wants to play with H-Group conventions up to level <strong>${level}</strong>.`,
       )}
       rel="noopener noreferrer"
       target="_blank"

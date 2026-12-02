@@ -2,7 +2,8 @@ import type { Spectator } from "@hanabi-live/data";
 import { useLayoutEffect, useRef, useState } from "react";
 import { FitText } from "../../FitText.tsx";
 import { store } from "../../store.ts";
-import { tooltipRef } from "../../tooltipRef.ts";
+import { tooltipRefHtml } from "../../tooltipRef.ts";
+import { escapeHtml } from "../../utils.ts";
 import { setLeader } from "../ui/leader.ts";
 import { useCloseOnOutsideClick } from "./hooks.ts";
 import { Menu, MENU_BUTTON_CLASS, MenuCaret } from "./Menu.tsx";
@@ -85,7 +86,7 @@ export function LeaderMenu({
   );
   const tooltip = amLeader
     ? "You lead the shared replay. Set someone else as the new leader."
-    : `${leader} leads the shared replay. Set a new leader, such as yourself.`;
+    : `<strong>${escapeHtml(leader)}</strong> leads the shared replay. Set a new leader, such as yourself.`;
 
   return (
     <div className="tw:relative tw:flex tw:min-w-0" ref={containerRef}>
@@ -100,7 +101,7 @@ export function LeaderMenu({
           setOpen(!open);
         }}
         // The tooltip would cover the open menu, so it closes when the menu opens.
-        ref={tooltipRef(open ? undefined : tooltip)}
+        ref={tooltipRefHtml(open ? undefined : tooltip)}
         type="button"
       >
         <i

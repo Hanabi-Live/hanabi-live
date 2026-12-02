@@ -1,7 +1,7 @@
 import type { CardOrder } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { tooltipRef } from "../../tooltipRef.ts";
+import { tooltipRefHtml } from "../../tooltipRef.ts";
 import { AnimalEmoji } from "./AnimalEmoji.tsx";
 import type { ClueMarkerView } from "./Card.tsx";
 import {
@@ -378,8 +378,8 @@ function ClueList({
               onClick={() => {
                 onShowClue(entry.segment);
               }}
-              ref={tooltipRef(
-                `This clue was given on turn ${entry.turn}. Click to go to it.`,
+              ref={tooltipRefHtml(
+                `This clue was given on turn <strong>${entry.turn}</strong>. Click to go to it.`,
               )}
               style={{ lineHeight: `${ROW_LINE_HEIGHT}px` }}
               type="button"
@@ -480,10 +480,10 @@ function ActionList({
               onClick={() => {
                 onShowSegment(entry.segment);
               }}
-              ref={tooltipRef(
+              ref={tooltipRefHtml(
                 entry.turn === undefined
                   ? "This happened at the start of the game. Click to go to it."
-                  : `This happened on turn ${entry.turn}. Click to go to it.`,
+                  : `This happened on turn <strong>${entry.turn}</strong>. Click to go to it.`,
               )}
               style={{ lineHeight: `${ROW_LINE_HEIGHT}px` }}
               type="button"

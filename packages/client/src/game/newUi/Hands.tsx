@@ -13,7 +13,8 @@ import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
 } from "../../Tooltip.ts";
-import { tooltipRef } from "../../tooltipRef.ts";
+import { tooltipRef, tooltipRefHtml } from "../../tooltipRef.ts";
+import { escapeHtml } from "../../utils.ts";
 import type { PauseAction } from "../pause.ts";
 import type { CardClueMarker, CardFaceProps, ClueMarkerView } from "./Card.tsx";
 import {
@@ -100,7 +101,7 @@ export interface Seat {
    */
   readonly clockRunning: boolean;
 
-  /** The clock's tooltip, if it has one. */
+  /** The clock's tooltip, as HTML, if it has one. */
   readonly clockTooltip: string | undefined;
 
   /** Whether the player left the game, so that the others wait for them to come back. */
@@ -630,8 +631,8 @@ function NameChip({ seat }: { readonly seat: Seat }): React.JSX.Element {
       aria-label={`${seat.name} is disconnected`}
       className="tw:absolute tw:-top-2.5 tw:-right-2.5 tw:flex tw:size-6 tw:items-center tw:justify-center tw:rounded-full tw:bg-game-error tw:text-xs tw:text-card-ink tw:shadow-[0_1px_3px_rgb(0_0_0/50%)]"
       data-disconnected
-      ref={tooltipRef(
-        `${seat.name} is disconnected. The game waits for them to come back.`,
+      ref={tooltipRefHtml(
+        `<strong>${escapeHtml(seat.name)}</strong> is disconnected. The game waits for them to come back.`,
       )}
       role="img"
     >
@@ -698,7 +699,7 @@ function PlayerClock({
     >
       <span
         className={`tw:relative tw:text-sm tw:tabular-nums ${clockClass}`}
-        ref={tooltipRef(seat.clockTooltip)}
+        ref={tooltipRefHtml(seat.clockTooltip)}
       >
         {seat.lowTime && <LowTimeFlash reducedMotion={reducedMotion} />}
         <span className="tw:relative">{seat.clock}</span>

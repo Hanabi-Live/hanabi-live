@@ -7,7 +7,7 @@ import { ReadonlyMap } from "complete-common";
 import type * as z from "zod";
 import { PATH } from "../constants.ts";
 import { CURATED_VARIANT_GROUPS, getCuratedLabel } from "../curatedVariants.ts";
-import { tooltipRef } from "../tooltipRef.ts";
+import { tooltipRefHtml } from "../tooltipRef.ts";
 import { ModifierIcon } from "./MissingScoresTable.tsx";
 
 type PublicPageTable = z.infer<typeof publicPageTableSchema>;
@@ -91,11 +91,11 @@ function ScoreCell({
   const className = max
     ? "tw:inline-block tw:min-w-[2.2em] tw:rounded-full tw:bg-green tw:px-1.5 tw:font-semibold tw:text-text-on-accent"
     : "";
-  const tooltip = `${score.score} of ${maxScore}.`;
+  const tooltip = `<strong>${score.score}</strong> of ${maxScore}.`;
   return (
     <span className="tw:inline-flex tw:items-center tw:gap-1">
       {score.gameId === undefined ? (
-        <span className={className} ref={tooltipRef(tooltip)}>
+        <span className={className} ref={tooltipRefHtml(tooltip)}>
           {score.score}
         </span>
       ) : (
@@ -104,8 +104,8 @@ function ScoreCell({
         <a
           className={`${className} tw:no-underline tw:hover:underline ${max ? "" : "tw:text-inherit"}`}
           href={`${PATH.REPLAY}/${score.gameId}`}
-          ref={tooltipRef(
-            `${tooltip} Click to show game ${score.gameId} (the first game with this score).`,
+          ref={tooltipRefHtml(
+            `${tooltip} Click to show game <strong>${score.gameId}</strong> (the first game with this score).`,
           )}
         >
           {score.score}
@@ -150,8 +150,8 @@ export function BestScoresTable({
                 <span className="tw:block">{numPlayers}p</span>
                 <span
                   className="tw:block tw:text-[0.8em] tw:font-normal tw:whitespace-nowrap tw:text-text-label tw:tabular-nums"
-                  ref={tooltipRef(
-                    `Max scores with ${numPlayers} players: ${maxScores} of ${allRows.length}`,
+                  ref={tooltipRefHtml(
+                    `Max scores with <strong>${numPlayers}</strong> players: <strong>${maxScores}</strong> of ${allRows.length}`,
                   )}
                 >
                   {maxScores}/{allRows.length}

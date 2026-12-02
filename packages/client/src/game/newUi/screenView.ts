@@ -235,7 +235,7 @@ export function getSeats(
         : "Time taken in the whole game";
     }
     if (turnTime !== undefined) {
-      clockTooltip = `Time taken on this turn: ${millisecondsToClockString(turnTime)}`;
+      clockTooltip = `Time taken on this turn: <strong>${millisecondsToClockString(turnTime)}</strong>`;
     }
     // In a speedrun, the players move fast, so the tooltips would only get in their way, as on the
     // classic screen.

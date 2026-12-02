@@ -169,7 +169,7 @@ function getOptionItems(
   if (timeControl !== undefined) {
     items.push({
       icon: OptionIcons.Timed,
-      text: `Timed (${secondsToClockString(timeControl.baseSeconds)} + ${secondsToClockString(timeControl.perTurnSeconds)})`,
+      text: `Timed (<strong>${secondsToClockString(timeControl.baseSeconds)}</strong> + <strong>${secondsToClockString(timeControl.perTurnSeconds)}</strong>)`,
     });
   }
   if (options.speedrun) {

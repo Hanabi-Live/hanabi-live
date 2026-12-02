@@ -29,13 +29,13 @@ export function getGameInfoTooltip(): string {
     content += tooltipField(
       "fas fa-signature",
       "Table name",
-      escapeHtml(currentTable.settings.name),
+      `<strong>${escapeHtml(currentTable.settings.name)}</strong>`,
     );
 
     content += tooltipField(
       "fas fa-crown",
       "Owner",
-      escapeHtml(currentTable.owner.username),
+      `<strong>${escapeHtml(currentTable.owner.username)}</strong>`,
     );
   }
 
@@ -119,7 +119,7 @@ export function getGameInfoTooltip(): string {
     const timePerTurn = secondsToClockString(timeControl.perTurnSeconds);
     content += tooltipItem(
       OptionIcons.Timed,
-      `Timed: ${timeBase} + ${timePerTurn}`,
+      `Timed: <strong>${timeBase}</strong> + <strong>${timePerTurn}</strong>`,
     );
   }
 

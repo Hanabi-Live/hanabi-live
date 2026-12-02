@@ -8,7 +8,7 @@ import type {
 import { getVariantById } from "@hanabi-live/game";
 import { iRange } from "complete-common";
 import type * as z from "zod";
-import { tooltipRef } from "../tooltipRef.ts";
+import { tooltipRefHtml } from "../tooltipRef.ts";
 
 type ScoreFrequency = z.infer<typeof scoreFrequencySchema>;
 type SeedStatistics = z.infer<typeof seedStatisticsSchema>;
@@ -204,12 +204,13 @@ function ScoreBar({
   // The count and the bar dim, but not the average's line.
   const dim = dimmed ? "tw:opacity-35" : "";
   const label = `${games} scored ${score}.`;
+  const tooltip = `<strong>${count}</strong> ${count === 1 ? "game" : "games"} scored <strong>${score}</strong>.`;
   if (count === 0) {
     return (
       <div
         aria-label={label}
         className="tw:flex-1"
-        ref={tooltipRef(label)}
+        ref={tooltipRefHtml(tooltip)}
         role="img"
       />
     );
@@ -220,7 +221,7 @@ function ScoreBar({
       aria-pressed={selected}
       className="tw:group tw:relative tw:flex tw:h-full tw:flex-1 tw:cursor-pointer tw:flex-col tw:items-stretch tw:justify-end tw:border-0 tw:bg-transparent tw:px-px tw:pt-5 tw:pb-0 tw:text-inherit tw:[font:inherit]"
       onClick={onSelect}
-      ref={tooltipRef(label)}
+      ref={tooltipRefHtml(tooltip)}
       type="button"
     >
       {averageOffset !== undefined && (

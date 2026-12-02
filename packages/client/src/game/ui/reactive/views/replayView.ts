@@ -340,7 +340,7 @@ export function onLeaderChanged(leader: string | undefined): void {
 
   tooltips.setContent(
     "leader",
-    `<strong>Leader:</strong> ${escapeHtml(leader)}`,
+    `Leader: <strong>${escapeHtml(leader)}</strong>`,
   );
 }
 
