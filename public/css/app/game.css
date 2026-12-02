@@ -15,23 +15,32 @@
 }
 
 .game-tooltips-ul {
+  --game-tooltips-icon-width: 1.25em;
+  --game-tooltips-icon-gap: 0.4em;
   list-style-type: none;
   margin-top: 0.5em;
   margin-bottom: 0;
+  padding-left: 0;
 }
 
 /* A hanging indent: the icon sits left of the text, so that a wrapped line lines up with the text
-   above it, not with the icon. */
+   above it, not with the icon. The icons start at the left edge of the title above the list. */
 .game-tooltips-ul > li {
   margin-bottom: 0.1em;
-  padding-left: 0.4em;
-  text-indent: -0.9em;
+  padding-left: calc(
+    var(--game-tooltips-icon-width) + var(--game-tooltips-icon-gap)
+  );
+  text-indent: calc(
+    -1 * (var(--game-tooltips-icon-width) + var(--game-tooltips-icon-gap))
+  );
 }
 
+/* Each icon is centered in a column of the same width, so that the text after it lines up. */
 .game-tooltips-icon {
   display: inline-block;
-  width: 0.5em;
-  margin-right: 0.4em;
+  width: var(--game-tooltips-icon-width);
+  margin-right: var(--game-tooltips-icon-gap);
+  text-indent: 0;
   text-align: center;
 }
 
