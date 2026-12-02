@@ -26,11 +26,11 @@ import { EFFICIENCY_DECIMAL_PLACES } from "../constants.ts";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import {
   formatEfficiency,
+  getCardsGottenByNotes,
   getEfficiencyStats,
   getMaxTurns,
   getMaxTurnsTooltip,
   isLowScorePhase,
-  shouldModifyEfficiency,
 } from "../efficiency.ts";
 import { askForEfficiency } from "../efficiencyModifier.ts";
 import { getShownGameEnd } from "../gameEnd.ts";
@@ -1214,7 +1214,7 @@ export function GameScreen(): React.JSX.Element {
   const efficiencyStats = getEfficiencyStats(
     visibleState.stats,
     state.notes.efficiencyModifier,
-    shouldModifyEfficiency(state),
+    getCardsGottenByNotes(state),
   );
 
   const tokensProps = {

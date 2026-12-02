@@ -7,7 +7,6 @@ import { sumArray } from "complete-common";
 import type { Draft } from "immer";
 import { produce } from "immer";
 import { getVariantById } from "../gameData.ts";
-import type { CardNote } from "../interfaces/CardNote.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import type { StatsState } from "../interfaces/StatsState.ts";
@@ -20,7 +19,6 @@ import {
 } from "../rules/clueTokens.ts";
 import {
   getCardsGotten,
-  getCardsGottenByNotes,
   getCluesStillUsable,
   getCluesStillUsableNotRounded,
   getDoubleDiscardCard,
@@ -39,7 +37,6 @@ export function statsReducer(
   gameState: GameState,
   perspective: Perspective,
   metadata: GameMetadata,
-  ourNotes: readonly CardNote[] | undefined,
 ): StatsState {
   return produce(statsState, (draft) => {
     statsReducerFunction(
@@ -49,7 +46,6 @@ export function statsReducer(
       gameState,
       perspective,
       metadata,
-      ourNotes,
     );
   });
 }
@@ -61,7 +57,6 @@ function statsReducerFunction(
   gameState: GameState,
   perspective: Perspective,
   metadata: GameMetadata,
-  ourNotes: readonly CardNote[] | undefined,
 ) {
   const variant = getVariantById(metadata.options.variantId);
 
@@ -174,17 +169,6 @@ function statsReducerFunction(
     statsState.maxScore,
     variant,
   );
-  statsState.cardsGottenByNotes =
-    ourNotes === undefined
-      ? undefined
-      : getCardsGottenByNotes(
-          gameState.deck,
-          gameState.playStacks,
-          gameState.playStackDirections,
-          gameState.playStackStarts,
-          variant,
-          ourNotes,
-        );
 
   // Handle future efficiency calculation.
   const scorePerStack = gameState.playStacks.map(

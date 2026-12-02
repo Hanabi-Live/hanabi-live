@@ -225,11 +225,6 @@ export function cardsReducer(
     }
 
     // Some actions do not affect the card state.
-    case "setEfficiencyModifier":
-    case "editNote":
-    case "noteList":
-    case "noteListPlayer":
-    case "receiveNote":
     case "gameOver":
     case "playerTimes":
     case "turn": {

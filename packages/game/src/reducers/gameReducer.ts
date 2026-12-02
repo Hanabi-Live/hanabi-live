@@ -7,7 +7,6 @@ import type { Draft } from "immer";
 import { castDraft, current, original, produce } from "immer";
 import { VALID_PLAYER_INDEXES } from "../constants.ts";
 import { getVariantById } from "../gameData.ts";
-import type { CardNote } from "../interfaces/CardNote.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import type { Variant } from "../interfaces/Variant.ts";
@@ -57,10 +56,9 @@ export function gameReducer(
   action: GameAction,
   perspective: Perspective,
   metadata: GameMetadata,
-  ourNotes?: readonly CardNote[],
 ): GameState {
   return produce(gameState, (draft) => {
-    gameReducerFunction(draft, action, perspective, metadata, ourNotes);
+    gameReducerFunction(draft, action, perspective, metadata);
   });
 }
 
@@ -69,7 +67,6 @@ function gameReducerFunction(
   action: GameAction,
   perspective: Perspective,
   metadata: GameMetadata,
-  ourNotes?: readonly CardNote[],
 ) {
   const variant = getVariantById(metadata.options.variantId);
 
@@ -462,20 +459,9 @@ function gameReducerFunction(
     }
 
     // Some actions do not affect the main state or are handled by another reducer.
-    case "setEfficiencyModifier":
-    case "editNote":
-    case "noteList":
-    case "noteListPlayer":
-    case "receiveNote":
     case "turn": {
       break;
     }
-  }
-
-  // Another user's note has no effect, so do not bother computing anything. (A list of notes can
-  // hold a spectator's own notes, which count toward their efficiency.)
-  if (action.type === "receiveNote") {
-    return;
   }
 
   // Use a sub-reducer to calculate changes on cards.
@@ -562,7 +548,6 @@ function gameReducerFunction(
       gameState,
       perspective,
       metadata,
-      ourNotes ?? undefined,
     ),
   );
 

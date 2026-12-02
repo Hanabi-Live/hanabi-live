@@ -1,7 +1,6 @@
 import type {
   ActionDraw,
   CardIdentity,
-  CardNote,
   CardOrder,
   CardState,
   GameMetadata,
@@ -26,6 +25,7 @@ import {
 import { assertDefined } from "complete-common";
 import { possibleCardsFromNoteAndClues } from "./cardPresentation.ts";
 import type { HypotheticalGameAction } from "./hypotheticalState.ts";
+import type { CardNote } from "./types/CardNote.ts";
 
 export type HypotheticalActionIntent =
   | { readonly type: "play"; readonly order: CardOrder }

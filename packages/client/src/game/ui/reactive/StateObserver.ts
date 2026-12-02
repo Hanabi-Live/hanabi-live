@@ -1,5 +1,5 @@
 import type { GameState } from "@hanabi-live/game";
-import { shouldModifyEfficiency } from "../../efficiency.ts";
+import { getCardsGottenByNotes } from "../../efficiency.ts";
 import { gameStateSource } from "../../gameStateSource.ts";
 import { canPassTurnInHypothetical } from "../../hypothetical.ts";
 import type { State } from "../../types/State.ts";
@@ -168,7 +168,7 @@ const visibleStateObservers: Subscriptions = [
     (s) => ({
       stats: s.visibleState!.stats,
       efficiencyModifier: s.notes.efficiencyModifier,
-      modify: shouldModifyEfficiency(s),
+      cardsGottenByNotes: getCardsGottenByNotes(s),
     }),
     statsView.onEfficiencyChanged,
   ),

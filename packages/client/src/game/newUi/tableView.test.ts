@@ -1,6 +1,5 @@
 import type {
   CardIdentity,
-  CardNote,
   CardOrder,
   GameState,
   SuitIndex,
@@ -16,6 +15,7 @@ import {
 } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { parseNote } from "../reducers/notesReducer.ts";
+import type { CardNote } from "../types/CardNote.ts";
 import {
   BLANK_NOTE,
   getCardView,

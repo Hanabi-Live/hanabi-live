@@ -1,6 +1,5 @@
 import type {
   CardIdentity,
-  CardNote,
   CardState,
   Rank,
   SuitIndex,
@@ -8,6 +7,7 @@ import type {
   Variant,
 } from "@hanabi-live/game";
 import { isCardClued, isCardDiscarded, isCardPlayed } from "@hanabi-live/game";
+import type { CardNote } from "./types/CardNote.ts";
 
 export enum PipState {
   Hidden = "Hidden",

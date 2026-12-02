@@ -17,7 +17,7 @@ import { setKonvaTooltipContent } from "../../konvaTooltips.ts";
 export function onEfficiencyChanged(data: {
   stats: StatsState;
   efficiencyModifier: number;
-  modify: boolean;
+  cardsGottenByNotes: number | undefined;
 }): void {
   const effLabel = globals.elements.efficiencyNumberLabel!;
   const effPipeLabel = globals.elements.efficiencyPipeLabel!;
@@ -26,7 +26,7 @@ export function onEfficiencyChanged(data: {
   const stats = getEfficiencyStats(
     data.stats,
     data.efficiencyModifier,
-    data.modify,
+    data.cardsGottenByNotes,
   );
 
   // There is no efficiency when there are 0 possible clues remaining or the game has ended.

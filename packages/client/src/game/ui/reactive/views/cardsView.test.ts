@@ -1,4 +1,4 @@
-import type { CardIdentity, CardNote, CardOrder } from "@hanabi-live/game";
+import type { CardIdentity, CardOrder } from "@hanabi-live/game";
 import {
   CardStatus,
   draw,
@@ -7,6 +7,7 @@ import {
   getInitialGameState,
 } from "@hanabi-live/game";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { CardNote } from "../../../types/CardNote.ts";
 
 const setBareImage = vi.fn();
 

@@ -1,7 +1,6 @@
 // Warns the player when a note that they wrote names only cards that the card cannot be.
 
 import type {
-  CardNote,
   CardOrder,
   CardState,
   PlayerIndex,
@@ -15,6 +14,7 @@ import {
 } from "@hanabi-live/game";
 import * as modals from "../modals.ts";
 import { currentState, currentVariant } from "./gameSession.ts";
+import type { CardNote } from "./types/CardNote.ts";
 
 export { possibleCardsFromNoteAndClues } from "./cardPresentation.ts";
 

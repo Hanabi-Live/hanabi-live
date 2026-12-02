@@ -1,5 +1,5 @@
-import type { CardNote } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
+import type { CardNote } from "../types/CardNote.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
 
 vi.mock("./UiGlobals.ts", () => ({

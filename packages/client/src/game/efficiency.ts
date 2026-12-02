@@ -1,9 +1,23 @@
 // The numbers about efficiency and the length of the game that both game screens show, and the HTML
 // of their tooltips.
 
-import type { NumPlayers, StatsState } from "@hanabi-live/game";
-import { getEfficiency } from "@hanabi-live/game";
+import type {
+  CardOrder,
+  CardState,
+  GameState,
+  NumPlayers,
+  StatsState,
+  Variant,
+} from "@hanabi-live/game";
+import {
+  getEfficiency,
+  getVariantById,
+  isAllCardPossibilitiesTrash,
+  isCardClued,
+  isCardInPlayerHand,
+} from "@hanabi-live/game";
 import { EFFICIENCY_DECIMAL_PLACES } from "./constants.ts";
+import type { CardNote } from "./types/CardNote.ts";
 import type { State } from "./types/State.ts";
 
 /** The H-Group's "Low Score Phase" lasts until the score reaches this many cards for each suit. */
@@ -19,7 +33,7 @@ export function isLowScorePhase(score: number, numSuits: number): boolean {
  * a finished game, only the shared replay's turns use them, since the leader sets the modifier for
  * their turn. In an ongoing game, the in-game replay does not use them.
  */
-export function shouldModifyEfficiency(state: State): boolean {
+function shouldModifyEfficiency(state: State): boolean {
   return state.finished
     ? state.replay.shared !== undefined && state.replay.shared.useSharedSegments
     : state.visibleState === state.ongoingGame;
@@ -49,13 +63,17 @@ export interface EfficiencyStats {
   readonly spareClues: number | undefined;
 }
 
+/**
+ * The efficiency numbers of a game state. `cardsGottenByNotes` is `undefined` when the efficiency
+ * counts neither the notes nor the modifier (see `getCardsGottenByNotes`).
+ */
 export function getEfficiencyStats(
   stats: StatsState,
   efficiencyModifier: number,
-  modify: boolean,
+  cardsGottenByNotes: number | undefined,
 ): EfficiencyStats {
-  const cardsGottenByNotes = modify ? stats.cardsGottenByNotes : undefined;
-  const modifier = modify ? efficiencyModifier : undefined;
+  const modifier =
+    cardsGottenByNotes === undefined ? undefined : efficiencyModifier;
   const cardsGotten =
     stats.cardsGotten + (modifier ?? 0) + (cardsGottenByNotes ?? 0);
   const cardsNotGotten = Math.max(stats.maxScore - cardsGotten, 0);
@@ -84,6 +102,88 @@ export function getEfficiencyStats(
         ? undefined
         : cluesStillUsable - cardsNotGotten,
   };
+}
+
+/**
+ * The cards that our notes mark as gotten in the state that the screen shows, or `undefined` when
+ * the efficiency does not count the notes and the modifier (see `shouldModifyEfficiency`). A
+ * spectator's own notes count too.
+ */
+export function getCardsGottenByNotes(state: State): number | undefined {
+  const { visibleState } = state;
+  return visibleState === undefined || !shouldModifyEfficiency(state)
+    ? undefined
+    : countCardsGottenByNotes(
+        visibleState.deck,
+        visibleState.playStacks,
+        visibleState.playStackDirections,
+        visibleState.playStackStarts,
+        getVariantById(state.metadata.options.variantId),
+        state.notes.ourNotes,
+      );
+}
+
+/** The number of cards that only notes, not real clues, mark as gotten. */
+function countCardsGottenByNotes(
+  deck: readonly CardState[],
+  playStacks: GameState["playStacks"],
+  playStackDirections: GameState["playStackDirections"],
+  playStackStarts: GameState["playStackStarts"],
+  variant: Variant,
+  notes: readonly CardNote[],
+): number {
+  let numCardsGottenByNotes = 0;
+
+  for (const [i, cardState] of deck.entries()) {
+    if (
+      !isCardInPlayerHand(cardState)
+      || isAllCardPossibilitiesTrash(
+        cardState,
+        deck,
+        playStacks,
+        playStackDirections,
+        playStackStarts,
+        variant,
+        false,
+      )
+    ) {
+      continue;
+    }
+
+    const order = i as CardOrder;
+    const adjustmentFromThisCard = getCardsGottenByNotesAdjustment(
+      notes,
+      order,
+      cardState,
+    );
+    numCardsGottenByNotes += adjustmentFromThisCard;
+  }
+
+  return numCardsGottenByNotes;
+}
+
+function getCardsGottenByNotesAdjustment(
+  notes: readonly CardNote[],
+  order: CardOrder,
+  cardState: CardState,
+): number {
+  const note = notes[order];
+  if (!note) {
+    return 0;
+  }
+
+  const isCluedForReal = isCardClued(cardState);
+  if (isCluedForReal && (note.unclued || note.knownTrash)) {
+    return -1;
+  }
+
+  if (isCluedForReal) {
+    return 0;
+  }
+
+  const isCluedByNotes =
+    (note.clued || note.finessed) && !note.unclued && !note.knownTrash;
+  return isCluedByNotes ? 1 : 0;
 }
 
 /** Returns an efficiency with its decimal places, or "-" when there is none. */

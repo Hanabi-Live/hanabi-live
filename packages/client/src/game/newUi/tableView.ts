@@ -3,7 +3,6 @@
 
 import type {
   CardIdentity,
-  CardNote,
   CardOrder,
   CardState,
   Clue,
@@ -34,6 +33,7 @@ import {
   isCardIdentityFromNote,
 } from "../cardPresentation.ts";
 import { shouldFadeTrash } from "../fadeTrash.ts";
+import type { CardNote } from "../types/CardNote.ts";
 
 /**
  * A large mark over a card, from a keyword in the viewer's note, as on the classic screen. A note

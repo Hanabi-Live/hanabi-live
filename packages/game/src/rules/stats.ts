@@ -4,7 +4,6 @@ import type { Tuple } from "complete-common";
 import { assertDefined, newArray, sumArray } from "complete-common";
 import { PaceRisk } from "../enums/PaceRisk.ts";
 import { MAX_CLUES } from "../generated/protocol.ts";
-import type { CardNote } from "../interfaces/CardNote.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import type { Variant } from "../interfaces/Variant.ts";
@@ -194,69 +193,6 @@ export function getCardsGotten(
   }
 
   return currentCardsGotten;
-}
-
-/** @returns The number of cards that are only gotten by notes and are not gotten by real clues. */
-export function getCardsGottenByNotes(
-  deck: readonly CardState[],
-  playStacks: GameState["playStacks"],
-  playStackDirections: GameState["playStackDirections"],
-  playStackStarts: GameState["playStackStarts"],
-  variant: Variant,
-  notes: readonly CardNote[],
-): number {
-  let numCardsGottenByNotes = 0;
-
-  for (const [i, cardState] of deck.entries()) {
-    if (
-      !isCardInPlayerHand(cardState)
-      || isAllCardPossibilitiesTrash(
-        cardState,
-        deck,
-        playStacks,
-        playStackDirections,
-        playStackStarts,
-        variant,
-        false,
-      )
-    ) {
-      continue;
-    }
-
-    const order = i as CardOrder;
-    const adjustmentFromThisCard = getCardsGottenByNotesAdjustment(
-      notes,
-      order,
-      cardState,
-    );
-    numCardsGottenByNotes += adjustmentFromThisCard;
-  }
-
-  return numCardsGottenByNotes;
-}
-
-function getCardsGottenByNotesAdjustment(
-  notes: readonly CardNote[],
-  order: CardOrder,
-  cardState: CardState,
-): number {
-  const note = notes[order];
-  if (!note) {
-    return 0;
-  }
-
-  const isCluedForReal = isCardClued(cardState);
-  if (isCluedForReal && (note.unclued || note.knownTrash)) {
-    return -1;
-  }
-
-  if (isCluedForReal) {
-    return 0;
-  }
-
-  const isCluedByNotes =
-    (note.clued || note.finessed) && !note.unclued && !note.knownTrash;
-  return isCluedByNotes ? 1 : 0;
 }
 
 /** @returns The minimum amount of efficiency needed in order to win this variant. */

@@ -1,8 +1,6 @@
 // The main reducer for the game mode, contemplating replays and game actions.
 
 import type {
-  ActionNoteList,
-  ActionNoteListPlayer,
   AuthorNotes,
   CardIdentity,
   GameAction,
@@ -15,7 +13,11 @@ import { assertDefined } from "complete-common";
 import type { Draft } from "immer";
 import { castDraft, produce } from "immer";
 import type { State } from "../types/State.ts";
-import type { Action } from "../types/actions.ts";
+import type {
+  Action,
+  ActionNoteList,
+  ActionNoteListPlayer,
+} from "../types/actions.ts";
 import { notesReducer } from "./notesReducer.ts";
 import { replayReducer } from "./replayReducer.ts";
 import {
@@ -341,20 +343,6 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
           state.finished,
         ),
       );
-
-      if (!state.finished) {
-        // Recompute efficiency since it could change. (A spectator's efficiency counts their own
-        // notes too.)
-        state.ongoingGame = castDraft(
-          gameReducer(
-            snapshot(state.ongoingGame),
-            action,
-            getPerspective(state),
-            state.metadata,
-            state.notes.ourNotes,
-          ),
-        );
-      }
       break;
     }
 
@@ -367,7 +355,6 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
           action,
           getPerspective(state),
           state.metadata,
-          state.notes.ourNotes,
         ),
       );
 

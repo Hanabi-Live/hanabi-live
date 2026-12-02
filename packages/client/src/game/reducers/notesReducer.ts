@@ -1,9 +1,4 @@
-import type {
-  CardNote,
-  GameMetadata,
-  NoteAction,
-  Variant,
-} from "@hanabi-live/game";
+import type { GameMetadata, Variant } from "@hanabi-live/game";
 import {
   ALL_RESERVED_NOTES,
   BLANK_NOTES,
@@ -23,6 +18,8 @@ import { assertDefined, ReadonlySet } from "complete-common";
 import equal from "fast-deep-equal";
 import type { Draft } from "immer";
 import { castDraft, produce } from "immer";
+import type { NoteAction } from "../types/actions.ts";
+import type { CardNote } from "../types/CardNote.ts";
 import type { NotesState } from "../types/NotesState.ts";
 import * as noteIdentity from "./noteIdentity.ts";
 

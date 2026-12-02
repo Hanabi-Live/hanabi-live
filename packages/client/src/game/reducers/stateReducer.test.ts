@@ -1,6 +1,7 @@
 import { userIdSchema } from "@hanabi-live/data";
 import { draw, getDefaultMetadata } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
+import { getCardsGottenByNotes } from "../efficiency.ts";
 import type { Action } from "../types/actions.ts";
 
 const { replayEnter, init } = await import("../../../test/testActions.ts");
@@ -141,7 +142,7 @@ describe("stateReducer", () => {
         ],
       }),
     );
-    expect(state.ongoingGame.stats.cardsGottenByNotes).toBe(2);
+    expect(getCardsGottenByNotes(state)).toBe(2);
   });
   test("joining a shared replay applies its efficiency modifier", () => {
     const joined = stateReducer(initialState(defaultMetadata), init());

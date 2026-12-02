@@ -1,4 +1,4 @@
-import type { CardNote } from "@hanabi-live/game";
+import type { CardNote } from "./types/CardNote.ts";
 
 /**
  * Whether a trash card in a hand shows faded, on both game screens. A card that shows the wrench

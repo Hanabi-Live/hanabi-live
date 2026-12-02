@@ -1,6 +1,5 @@
 import type {
   CardIdentity,
-  CardNote,
   CardOrder,
   CardState,
   ClueRank,
@@ -34,6 +33,7 @@ import {
   getHypotheticalTouchedCards,
   planHypotheticalAction,
 } from "./hypotheticalPlanning.ts";
+import type { CardNote } from "./types/CardNote.ts";
 
 const variant = getDefaultVariant();
 const metadata = getDefaultMetadata(2);

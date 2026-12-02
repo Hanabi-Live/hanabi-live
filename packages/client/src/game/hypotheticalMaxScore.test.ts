@@ -1,9 +1,4 @@
-import type {
-  CardIdentity,
-  CardNote,
-  CardOrder,
-  CardState,
-} from "@hanabi-live/game";
+import type { CardIdentity, CardOrder, CardState } from "@hanabi-live/game";
 import {
   discard,
   draw,
@@ -22,6 +17,7 @@ import {
   hypotheticalStateReducer,
   initializeHypotheticalState,
 } from "./hypotheticalState.ts";
+import type { CardNote } from "./types/CardNote.ts";
 
 const NOTE = {
   possibilities: [],

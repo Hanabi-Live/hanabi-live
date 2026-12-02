@@ -1,6 +1,5 @@
 import type {
   CardIdentity,
-  CardNote,
   CardOrder,
   CardState,
   SuitIndex,
@@ -15,6 +14,7 @@ import {
   getCardPipPresentation,
   isCardIdentityFromNote,
 } from "./cardPresentation.ts";
+import type { CardNote } from "./types/CardNote.ts";
 
 const variant = getDefaultVariant();
 const baseCard = getInitialCardState(0 as CardOrder, variant, 2);

@@ -1,6 +1,5 @@
 import type {
   CardIdentity,
-  CardNote,
   CardOrder,
   CardState,
   NumPlayers,
@@ -52,6 +51,7 @@ import {
 import * as sharedNotes from "../notes.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
 import { getSuitDescriptionHtml } from "../suitDescription.ts";
+import type { CardNote } from "../types/CardNote.ts";
 import * as HanabiCardInit from "./HanabiCardInit.ts";
 import * as HanabiCardMouse from "./HanabiCardMouse.ts";
 import { LayoutChild } from "./LayoutChild.ts";

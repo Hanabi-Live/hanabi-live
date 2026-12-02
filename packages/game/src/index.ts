@@ -11,7 +11,6 @@ export * from "./generated/protocol.ts";
 export type * from "./interfaces/AuthorNote.ts";
 export type * from "./interfaces/AuthorNotes.ts";
 export type * from "./interfaces/CardIdentity.ts";
-export type * from "./interfaces/CardNote.ts";
 export type * from "./interfaces/CardState.ts";
 export type * from "./interfaces/Color.ts";
 export type * from "./interfaces/GameMetadata.ts";

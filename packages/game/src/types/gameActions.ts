@@ -3,9 +3,6 @@ import type {
   gameEventSchema,
   hypotheticalEventSchema,
 } from "../generated/protocol.ts";
-import type { AuthorNote } from "../interfaces/AuthorNote.ts";
-import type { AuthorNotes } from "../interfaces/AuthorNotes.ts";
-import type { CardOrder } from "./CardOrder.ts";
 import type { HiddenClue } from "./HiddenClue.ts";
 import type { MsgClue } from "./MsgClue.ts";
 
@@ -22,15 +19,7 @@ export type GameAction =
   | ActionMisplay
   | ActionPlay
   | ActionPlayerTimes
-  | ActionTurn
-  | NoteAction;
-
-export type NoteAction =
-  | ActionEditNote
-  | ActionNoteList
-  | ActionNoteListPlayer
-  | ActionReceiveNote
-  | ActionSetEfficiencyModifier;
+  | ActionTurn;
 
 // ------------
 // Game actions
@@ -79,34 +68,3 @@ export type ActionClue = Readonly<
 > & {
   readonly clue: MsgClue | HiddenClue;
 };
-
-// ------------
-// Note actions
-// ------------
-
-export interface ActionEditNote {
-  readonly type: "editNote";
-  readonly order: CardOrder;
-  readonly text: string;
-}
-
-export interface ActionReceiveNote {
-  readonly type: "receiveNote";
-  readonly order: CardOrder;
-  readonly note: AuthorNote;
-}
-
-export interface ActionNoteListPlayer {
-  readonly type: "noteListPlayer";
-  readonly texts: readonly string[];
-}
-
-export interface ActionNoteList {
-  readonly type: "noteList";
-  readonly notes: readonly AuthorNotes[];
-}
-
-export interface ActionSetEfficiencyModifier {
-  readonly type: "setEfficiencyModifier";
-  readonly efficiencyModifier: number;
-}

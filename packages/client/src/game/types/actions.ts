@@ -4,8 +4,10 @@
 
 import type { ReplyData, ServerEventData, Spectator } from "@hanabi-live/data";
 import type {
+  AuthorNote,
   AuthorNotes,
   CardIdentity,
+  CardOrder,
   GameAction,
   PlayerIndex,
 } from "@hanabi-live/game";
@@ -16,6 +18,7 @@ export type Action =
   | ActionInit
   | ActionGameStateLoaded
   | GameAction
+  | NoteAction
   | ReplayAction
   | ActionCardIdentities
   | ActionPremove
@@ -27,6 +30,14 @@ export type Action =
   | ActionSharedReplayState;
 
 export type { ActionIncludingHypothetical } from "../hypotheticalState.ts";
+
+/** The actions that change the notes. The game's own state does not use the notes. */
+export type NoteAction =
+  | ActionEditNote
+  | ActionNoteList
+  | ActionNoteListPlayer
+  | ActionReceiveNote
+  | ActionSetEfficiencyModifier;
 
 export type ReplayAction =
   | ActionReplayEnter
@@ -262,4 +273,35 @@ interface ActionHypotheticalShowDrawnCards {
 interface ActionHypotheticalShow {
   readonly type: "hypotheticalShow";
   readonly position: number | undefined;
+}
+
+// ------------
+// Note actions
+// ------------
+
+interface ActionEditNote {
+  readonly type: "editNote";
+  readonly order: CardOrder;
+  readonly text: string;
+}
+
+interface ActionReceiveNote {
+  readonly type: "receiveNote";
+  readonly order: CardOrder;
+  readonly note: AuthorNote;
+}
+
+export interface ActionNoteListPlayer {
+  readonly type: "noteListPlayer";
+  readonly texts: readonly string[];
+}
+
+export interface ActionNoteList {
+  readonly type: "noteList";
+  readonly notes: readonly AuthorNotes[];
+}
+
+interface ActionSetEfficiencyModifier {
+  readonly type: "setEfficiencyModifier";
+  readonly efficiencyModifier: number;
 }

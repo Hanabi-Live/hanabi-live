@@ -17,13 +17,12 @@ function getStats(stats: Partial<StatsState>): StatsState {
 describe("getEfficiencyStats", () => {
   const stats = getStats({
     cardsGotten: 6,
-    cardsGottenByNotes: 2,
     potentialCluesLost: 5,
     cluesStillUsableNotRounded: 12.5,
   });
 
   test("counts the notes and the modifier in the game as it stands", () => {
-    const efficiency = getEfficiencyStats(stats, 1, true);
+    const efficiency = getEfficiencyStats(stats, 1, 2);
     // 25 - (6 + 2 + 1) cards left for 12 clues.
     expect(efficiency.cardsNotGotten).toBe(16);
     expect(efficiency.futureEfficiency).toBeCloseTo(16 / 12);
@@ -33,7 +32,7 @@ describe("getEfficiencyStats", () => {
   });
 
   test("leaves out the notes and the modifier in a replay", () => {
-    const efficiency = getEfficiencyStats(stats, 1, false);
+    const efficiency = getEfficiencyStats(stats, 1, undefined);
     expect(efficiency.cardsNotGotten).toBe(19);
     expect(efficiency.futureEfficiency).toBeCloseTo(19 / 12);
     expect(efficiency.cardsGottenByNotes).toBeUndefined();
@@ -45,7 +44,7 @@ describe("getEfficiencyStats", () => {
     const efficiency = getEfficiencyStats(
       getStats({ cluesStillUsableNotRounded: undefined }),
       0,
-      true,
+      0,
     );
     expect(efficiency.futureEfficiency).toBeUndefined();
     expect(efficiency.spareClues).toBeUndefined();

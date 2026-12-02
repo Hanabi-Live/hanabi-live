@@ -1,4 +1,5 @@
-import type { AuthorNote, CardNote } from "@hanabi-live/game";
+import type { AuthorNote } from "@hanabi-live/game";
+import type { CardNote } from "./CardNote.ts";
 
 export interface NotesState {
   /** A sparse array indexed by card order. */

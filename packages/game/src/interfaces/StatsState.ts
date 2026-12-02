@@ -21,7 +21,6 @@ export interface StatsState {
   // For future efficiency.
   readonly cluesStillUsable: number | undefined;
   readonly cluesStillUsableNotRounded: number | undefined;
-  readonly cardsGottenByNotes: number | undefined;
   // - `cardsNotGotten` is simply "maxScore - cardsGotten".
   // - Future efficiency is simply "cardsNotGotten / cluesStillUsable".
 
