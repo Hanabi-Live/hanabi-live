@@ -1,0 +1,127 @@
+//! The names that the server gives variants that the catalog does not have.
+
+use crate::catalog::catalog_suits;
+use anyhow::{Context, Result};
+use hanabi_protocol::{RankRule, Recipe, RecipeFlag, SuitFlag};
+
+/// The suits that fill a deck beside its other suits. A name leaves them out, unless they are
+/// reversed.
+const NORMAL_SUIT_IDS: [&str; 6] = ["r", "y", "g", "b", "p", "t"];
+
+/// The words for the ranks in a name, such as "Ones" in "Pink-Ones".
+const RANK_WORDS: [&str; 5] = ["Ones", "Twos", "Threes", "Fours", "Fives"];
+
+fn rank_word(rank: i32) -> String {
+    usize::try_from(rank - 1)
+        .ok()
+        .and_then(|index| RANK_WORDS.get(index))
+        .map_or_else(|| format!("{rank}s"), |word| (*word).to_owned())
+}
+
+const fn flag_name(flag: RecipeFlag) -> &'static str {
+    match flag {
+        RecipeFlag::ClueStarved => "Clue Starved",
+        RecipeFlag::ColorBlind => "Color Blind",
+        RecipeFlag::NumberBlind => "Number Blind",
+        RecipeFlag::ColorMute => "Color Mute",
+        RecipeFlag::NumberMute => "Number Mute",
+        RecipeFlag::AlternatingClues => "Alternating Clues",
+        RecipeFlag::CowAndPig => "Cow and Pig",
+        RecipeFlag::Duck => "Duck",
+        RecipeFlag::OddsAndEvens => "Odds and Evens",
+        RecipeFlag::Synesthesia => "Synesthesia",
+        RecipeFlag::UpOrDown => "Up or Down",
+        RecipeFlag::ThrowItInAHole => "Throw It in a Hole",
+        RecipeFlag::Funnels => "Funnels",
+        RecipeFlag::Chimneys => "Chimneys",
+        RecipeFlag::Sudoku => "Sudoku",
+    }
+}
+
+/// The name of a suit as a game shows it, by its ID in `suits.json`, such as "Ice" for `iceea` or
+/// "Dark Rainbow" for `ra.dark`.
+fn suit_name(id: &str) -> Result<&'static str> {
+    let suit = catalog_suits()
+        .iter()
+        .find(|suit| suit.id == id)
+        .with_context(|| format!("There is no suit with the ID {id}"))?;
+    Ok(suit.display_name.as_deref().unwrap_or(&suit.name))
+}
+
+/// The name of the variant that a recipe describes, for a variant that the catalog does not have.
+/// It names the rank rules, then the other rules in the order of the recipe, then each suit other
+/// than the normal ones, then the number of suits, such as "Pink-Ones & Throw It in a Hole & Black
+/// & Rainbow (6 Suits)". A reversed suit is named even when it is a normal one, such as "Purple
+/// Reversed".
+pub fn recipe_name(recipe: &str) -> Result<String> {
+    let recipe: Recipe = recipe.parse()?;
+    let mut names = Vec::new();
+    for modifier in &recipe.ranks {
+        let word = rank_word(modifier.rank);
+        names.push(match &modifier.rule {
+            RankRule::Suit(id) => format!("{}-{word}", suit_name(id)?.replace(' ', "-")),
+            RankRule::Deceptive => format!("Deceptive-{word}"),
+            RankRule::Critical => format!("Critical {word}"),
+            RankRule::Scarce => format!("Scarce {word}"),
+        });
+    }
+    names.extend(recipe.flags.iter().map(|flag| flag_name(*flag).to_owned()));
+    for suit in &recipe.suits {
+        let reversed = suit.flags.contains(&SuitFlag::Reversed);
+        if !reversed && NORMAL_SUIT_IDS.contains(&suit.id.as_str()) {
+            continue;
+        }
+        let id = if suit.flags.contains(&SuitFlag::Dark) {
+            format!(
+                "{}{}{}",
+                suit.id,
+                hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR,
+                SuitFlag::Dark.name()
+            )
+        } else {
+            suit.id.clone()
+        };
+        let name = suit_name(&id)?;
+        names.push(if reversed {
+            format!("{name}{}", hanabi_protocol::SUIT_REVERSED_SUFFIX)
+        } else {
+            name.to_owned()
+        });
+    }
+    let count = recipe.suits.len();
+    let suits = format!("{count} {}", if count == 1 { "Suit" } else { "Suits" });
+    Ok(if names.is_empty() {
+        suits
+    } else {
+        format!("{} ({suits})", names.join(" & "))
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_each_rule_then_each_suit_that_is_not_normal() {
+        for (recipe, name) in [
+            ("r-y-g-b-p", "5 Suits"),
+            ("r", "1 Suit"),
+            ("r-y-g-b-p-bk", "Black (6 Suits)"),
+            ("r-y-g-b-ra.dark", "Dark Rainbow (5 Suits)"),
+            ("r-y-g-b-p.rev", "Purple Reversed (5 Suits)"),
+            ("r-y-g-b-iceea", "Ice (5 Suits)"),
+            (
+                "r-y-g-b-bk-ra_1pi_hole",
+                "Pink-Ones & Throw It in a Hole & Black & Rainbow (6 Suits)",
+            ),
+            ("r-y-g-b-p_2crit", "Critical Twos (5 Suits)"),
+            (
+                "r-y-g-b-p_1scarce_cb",
+                "Scarce Ones & Color Blind (5 Suits)",
+            ),
+            ("r-y-g-b-p_5de", "Deceptive-Fives (5 Suits)"),
+        ] {
+            assert_eq!(recipe_name(recipe).unwrap(), name, "{recipe}");
+        }
+    }
+}

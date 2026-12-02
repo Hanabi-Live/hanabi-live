@@ -207,7 +207,7 @@ fn catalog_colors() -> &'static [CatalogColor] {
     })
 }
 
-fn catalog_suits() -> &'static [CatalogSuit] {
+pub(crate) fn catalog_suits() -> &'static [CatalogSuit] {
     static DATA: OnceLock<Vec<CatalogSuit>> = OnceLock::new();
     DATA.get_or_init(|| {
         catalog(

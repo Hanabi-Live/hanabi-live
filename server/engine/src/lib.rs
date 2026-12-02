@@ -18,6 +18,7 @@
 //! public replay-import validator may impose stricter import requirements).
 mod catalog;
 mod game;
+mod naming;
 mod recipe;
 mod rules;
 mod setup;
@@ -30,6 +31,7 @@ mod random;
 pub use anyhow::Result;
 pub use catalog::*;
 pub use game::*;
+pub use naming::recipe_name;
 pub use rules::{
     calculate_max_score, clue_cost, clue_cost_for, has_remaining_play, touched_orders,
 };
