@@ -4,10 +4,11 @@ import {
   DEFAULT_VARIANT_ID,
   getVariant,
   SUITS_MAP,
-  VARIANT_NAMES,
   variantIdSchema,
 } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
+// eslint-disable-next-line import-x/no-relative-packages -- The game library has no catalog.
+import { VARIANT_NAMES } from "../../../game/test/catalog.ts";
 import { ALL_RESERVED_NOTES, getSuitAbbreviations } from "./abbreviations.ts";
 import { getIdentityNotePattern } from "./identityNotePattern.ts";
 

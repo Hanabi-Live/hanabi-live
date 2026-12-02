@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { eRange } from "complete-common";
-import { getDefaultVariant, getVariant } from "../gameData.ts";
+import { getVariant } from "../gameData.ts";
 import { MAX_CLUES } from "../generated/protocol.ts";
+import { getDefaultVariant } from "../recipeDeck.ts";
 import { discard, play } from "../testActions.ts";
 import { getNewClueTokensAfterAction } from "./clueTokens.ts";
 

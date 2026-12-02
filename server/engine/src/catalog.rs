@@ -317,25 +317,22 @@ pub fn variants() -> &'static [Variant] {
     DATA.get_or_init(|| {
         let data = recipe_data();
         let mut recipes = HashSet::new();
-        catalog::<CatalogVariant>(
-            "variants.json",
-            include_str!("../../../packages/game/src/json/variants.json"),
-        )
-        .into_iter()
-        .map(|entry| {
-            check_recipe(&entry, &data.by_id);
-            assert!(
-                recipes.insert(entry.recipe.clone()),
-                "variants.json: two variants have the recipe \"{}\"",
-                entry.recipe
-            );
-            let (id, name) = (entry.id.get(), entry.name.clone());
-            let variant = variant(entry, &data.by_name);
-            recipe::check_rules(&variant, |other| build_variant(other, id, &name))
-                .unwrap_or_else(|error| panic!("variants.json: {name}: {error:#}"));
-            variant
-        })
-        .collect()
+        catalog::<CatalogVariant>("variants.json", include_str!("../data/variants.json"))
+            .into_iter()
+            .map(|entry| {
+                check_recipe(&entry, &data.by_id);
+                assert!(
+                    recipes.insert(entry.recipe.clone()),
+                    "variants.json: two variants have the recipe \"{}\"",
+                    entry.recipe
+                );
+                let (id, name) = (entry.id.get(), entry.name.clone());
+                let variant = variant(entry, &data.by_name);
+                recipe::check_rules(&variant, |other| build_variant(other, id, &name))
+                    .unwrap_or_else(|error| panic!("variants.json: {name}: {error:#}"));
+                variant
+            })
+            .collect()
     })
 }
 

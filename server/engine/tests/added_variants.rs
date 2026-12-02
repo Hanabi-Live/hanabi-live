@@ -31,3 +31,10 @@ fn an_added_variant_is_found_by_its_id_and_by_its_suits() {
     assert!(add_variant(reordered).is_err());
     assert!(get_variant_by_id(30_001).is_err());
 }
+
+#[test]
+fn the_default_variant_is_the_one_that_the_protocol_names() {
+    let variant = get_variant_by_id(hanabi_protocol::DEFAULT_VARIANT_ID.get()).unwrap();
+    assert_eq!(variant.name, hanabi_protocol::DEFAULT_VARIANT_NAME);
+    assert_eq!(variant.recipe, hanabi_protocol::DEFAULT_VARIANT_RECIPE);
+}

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { getDefaultVariant, getVariant } from "../../gameData.ts";
+import { getVariant } from "../../gameData.ts";
+import { getDefaultVariant } from "../../recipeDeck.ts";
 import { hasReversedSuits } from "./variantIdentity.ts";
 
 const DEFAULT_VARIANT = getDefaultVariant();

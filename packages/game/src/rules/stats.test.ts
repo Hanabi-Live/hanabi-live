@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { PaceRisk } from "../enums/PaceRisk.ts";
-import { getDefaultVariant, getVariant } from "../gameData.ts";
+import { getVariant } from "../gameData.ts";
+import { getDefaultVariant } from "../recipeDeck.ts";
 import {
   getCluesStillUsable,
   getMinEfficiency,

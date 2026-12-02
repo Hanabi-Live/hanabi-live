@@ -1,10 +1,12 @@
 import { gameInitSchema } from "@hanabi-live/data";
-import { addVariant, getVariant, VARIANT_NAMES } from "@hanabi-live/game";
+import { addVariant, getVariant } from "@hanabi-live/game";
 import { expect, test } from "bun:test";
 import { isArray } from "complete-common";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { z } from "zod";
+// eslint-disable-next-line import-x/no-relative-packages -- The game library has no catalog.
+import { VARIANT_NAMES } from "../../game/test/catalog.ts";
 import { ROOT } from "./mainProcessSupport.ts";
 
 /** Prints the server's variants as JSON. "runTests.ts" builds it. */

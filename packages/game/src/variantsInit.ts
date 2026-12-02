@@ -14,8 +14,6 @@ import type { Color } from "./interfaces/Color.ts";
 import type { Suit } from "./interfaces/Suit.ts";
 import type { Variant } from "./interfaces/Variant.ts";
 import type { VariantDescription } from "./interfaces/VariantDescription.ts";
-import type { VariantJson } from "./interfaces/VariantJson.ts";
-import variantsJson from "./json/variants.json" with { type: "json" };
 import type { Rank } from "./types/Rank.ts";
 import type { VariantId } from "./types/VariantId.ts";
 
@@ -27,23 +25,6 @@ const AUTO_PIP_PRIORITY = [
   Pip.hanabiWhite5,
   Pip.hanabiAltWhite6,
 ] as const;
-
-export function variantsInit(
-  colorsMap: ReadonlyMap<string, Color>,
-  suitsMap: ReadonlyMap<string, Suit>,
-): ReadonlyMap<string, Variant> {
-  const variants = new Map<string, Variant>();
-
-  // A test validates the file against the server's catalog contract.
-  for (const variantJson of variantsJson as readonly VariantJson[]) {
-    const { id, recipe } = variantJson;
-    const variant = createVariant(colorsMap, suitsMap, variantJson, id, recipe);
-
-    variants.set(variantJson.name, variant);
-  }
-
-  return variants;
-}
 
 export function createVariant(
   colorsMap: ReadonlyMap<string, Color>,

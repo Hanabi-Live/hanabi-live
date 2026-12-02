@@ -137,6 +137,9 @@ constants! {
     @game pub const DEFAULT_VARIANT_NAME: &str = "No Variant";
     /// The ID of `DEFAULT_VARIANT_NAME` in `variants.json`.
     @game pub const DEFAULT_VARIANT_ID: VariantId = VariantId(0);
+    /// The recipe of `DEFAULT_VARIANT_NAME`, from which a client builds the variant before the
+    /// server sends one.
+    @game pub const DEFAULT_VARIANT_RECIPE: &str = "r-y-g-b-p";
     /// The most suits a variant can have.
     @game pub const MAX_SUITS: usize = 6;
     /// Ends the name of a suit that plays from 5 down to 1, such as "Purple Reversed".

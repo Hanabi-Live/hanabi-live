@@ -81,6 +81,8 @@ export default defineConfig(({ command, mode }) => ({
   },
   test: {
     include: ["src/**/*.test.{ts,tsx}"],
+    // The tests read the catalog's variants, which the game library does not have.
+    setupFiles: [path.join(REPO_ROOT, "packages/game/test/catalog.ts")],
     // Vitest's default pool, "forks", does not start under Bun, which lacks "channel.unref":
     // https://github.com/oven-sh/bun/issues/33593
     pool: "threads",

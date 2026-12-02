@@ -13,7 +13,6 @@ import type {
 import {
   START_CARD_RANK,
   StackDirection,
-  VARIANT_NAMES,
   gameReducer,
   getDefaultMetadata,
   getDefaultVariant,
@@ -23,6 +22,8 @@ import {
 } from "@hanabi-live/game";
 import { getInitialGameStateTest } from "@hanabi-live/game/testing";
 import { describe, expect, test } from "vitest";
+// eslint-disable-next-line import-x/no-relative-packages -- The game library has no catalog.
+import { VARIANT_NAMES } from "../../../game/test/catalog.ts";
 import type {
   HypotheticalCardInput,
   HypotheticalCardView,

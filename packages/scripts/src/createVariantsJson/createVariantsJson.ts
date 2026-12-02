@@ -82,7 +82,14 @@ function getPaths(): {
     "json",
   );
   const suitsPath = path.join(jsonDirectoryPath, "suits.json");
-  const variantsPath = path.join(jsonDirectoryPath, "variants.json");
+  // Only the server reads the catalog of variants.
+  const variantsPath = path.join(
+    REPO_ROOT,
+    "server",
+    "engine",
+    "data",
+    "variants.json",
+  );
   const textPath = path.join(REPO_ROOT, "misc", "variants.txt");
 
   return {
