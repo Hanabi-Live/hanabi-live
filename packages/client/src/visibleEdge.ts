@@ -34,7 +34,25 @@ export function getVisibleEdge(element: Element): number {
     );
   }
   // The lengths are in the element's CSS pixels, which a zoomed screen makes larger.
-  return edge === 0 ? 0 : edge * element.currentCSSZoom;
+  return edge === 0 ? 0 : edge * getZoom(element);
+}
+
+/**
+ * Returns how much larger the CSS "zoom" property draws an element. Safari does not have
+ * `currentCSSZoom`. There, the zoom is how much wider the element is drawn than its layout box. A
+ * transform also changes that width, but the elements with an edge do not have one.
+ */
+function getZoom(element: Element): number {
+  // The types say that every browser has these properties.
+  const { currentCSSZoom } = element as { readonly currentCSSZoom?: number };
+  if (currentCSSZoom !== undefined) {
+    return currentCSSZoom;
+  }
+  // An SVG element has no layout box.
+  const { offsetWidth } = element as { readonly offsetWidth?: number };
+  return offsetWidth === undefined || offsetWidth === 0
+    ? 1
+    : element.getBoundingClientRect().width / offsetWidth;
 }
 
 /**
