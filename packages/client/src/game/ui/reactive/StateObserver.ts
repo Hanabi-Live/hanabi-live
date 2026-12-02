@@ -4,6 +4,7 @@ import { gameStateSource } from "../../gameStateSource.ts";
 import { canPassTurnInHypothetical } from "../../hypothetical.ts";
 import type { State } from "../../types/State.ts";
 import { globals } from "../UiGlobals.ts";
+import * as notes from "../notes.ts";
 import * as restart from "../restart.ts";
 import * as turn from "../turn.ts";
 import type { Listener, Selector, Subscription } from "./observeStore.ts";
@@ -458,6 +459,9 @@ const otherObservers = [
     premoveView.shouldShowCancelButtonChanged,
   ),
   subAfterInit((s) => s.premove, premoveView.onChanged),
+
+  // Notes
+  subAfterInit((s) => s.notes.ourNotes, notes.onOurNotesChanged),
 
   // Card dragging
   subAfterInit(

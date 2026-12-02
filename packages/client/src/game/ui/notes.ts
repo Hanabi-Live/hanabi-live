@@ -18,6 +18,7 @@ import {
   savedNote,
   set,
 } from "../notes.ts";
+import type { State } from "../types/State.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
 import { globals } from "./UiGlobals.ts";
 import { getCardOrStackBase } from "./getCardOrStackBase.ts";
@@ -45,19 +46,28 @@ function unmountNoteCounter(tooltip?: GameTooltipName) {
   noteCounter = undefined;
 }
 
-/**
- * Draws the change to our note on the classic screen's card. Returns false when the classic screen
- * has no card for the order, such as when the New UI is shown.
- */
-export function showNoteChange(order: CardOrder): boolean {
-  const card = getCardOrStackBase(order);
-  if (card === undefined) {
-    return false;
+/** Draws on the classic screen's cards each change to our notes. */
+export function onOurNotesChanged(
+  ourNotes: State["notes"]["ourNotes"],
+  previousNotes: State["notes"]["ourNotes"] | undefined,
+): void {
+  if (previousNotes === undefined) {
+    return;
   }
 
-  card.checkSpecialNote();
-  card.setRaiseAndShadowOffset();
-  return true;
+  for (const [order, note] of ourNotes.entries()) {
+    if (note === previousNotes[order]) {
+      continue;
+    }
+
+    const card = getCardOrStackBase(order as CardOrder);
+    if (card === undefined) {
+      continue;
+    }
+
+    card.drawNote();
+    card.setRaiseAndShadowOffset();
+  }
 }
 
 export function update(card: HanabiCard, text: string): void {

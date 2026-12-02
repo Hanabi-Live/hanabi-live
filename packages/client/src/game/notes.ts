@@ -15,7 +15,6 @@ import * as gameSession from "./gameSession.ts";
 import { currentState } from "./gameSession.ts";
 import { gameUpdated } from "./gameSlice.ts";
 import { checkOurNote } from "./noteCheckImpossibility.ts";
-import * as classicNotes from "./ui/notes.ts";
 
 /** The keys that remove the separator that editing adds, when they are the first key pressed. */
 export const REMOVE_PIPE_KEYS = new ReadonlySet([
@@ -124,8 +123,6 @@ export function set(order: CardOrder, text: string): void {
     }),
   );
 
-  // The New UI draws no cards of its own here.
-  if (!classicNotes.showNoteChange(order)) {
-    checkOurNote(order);
-  }
+  // The classic screen draws the note on its card (see "ui/notes.ts").
+  checkOurNote(order);
 }

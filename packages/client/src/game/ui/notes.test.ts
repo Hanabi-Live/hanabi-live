@@ -1,3 +1,4 @@
+import type { CardNote } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
 import type { HanabiCard } from "./HanabiCard.ts";
 
@@ -15,7 +16,8 @@ vi.mock("../../store.ts", () => ({}));
 vi.mock("../../utils.ts", () => ({}));
 vi.mock("../gameSession.ts", () => ({}));
 vi.mock("../noteCheckImpossibility.ts", () => ({}));
-vi.mock("./getCardOrStackBase.ts", () => ({}));
+const getCardOrStackBase = vi.hoisted(() => vi.fn());
+vi.mock("./getCardOrStackBase.ts", () => ({ getCardOrStackBase }));
 const notes = await import("./notes.ts");
 const { globals } = await import("./UiGlobals.ts");
 
@@ -44,5 +46,30 @@ describe("update", () => {
     notes.update(card, "");
 
     expect(visible).not.toHaveBeenCalledWith(false);
+  });
+});
+
+function note(text: string) {
+  return { text } as unknown as CardNote;
+}
+
+describe("onOurNotesChanged", () => {
+  test("draws only the notes that changed", () => {
+    const drawNote = vi.fn();
+    getCardOrStackBase.mockReturnValue({
+      drawNote,
+      setRaiseAndShadowOffset: vi.fn(),
+    });
+    const kept = note("r1");
+    notes.onOurNotesChanged([kept, note("b2")], [kept, note("")]);
+    expect(getCardOrStackBase).toHaveBeenCalledOnce();
+    expect(getCardOrStackBase).toHaveBeenCalledWith(1);
+    expect(drawNote).toHaveBeenCalledOnce();
+  });
+
+  test("draws nothing while the notes first arrive", () => {
+    getCardOrStackBase.mockClear();
+    notes.onOurNotesChanged([note("r1")], undefined);
+    expect(getCardOrStackBase).not.toHaveBeenCalled();
   });
 });
