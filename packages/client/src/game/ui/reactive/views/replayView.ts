@@ -1,10 +1,10 @@
 import Konva from "konva";
 import * as tooltips from "../../../../tooltips.ts";
 import { escapeHtml } from "../../../../utils.ts";
+import * as restart from "../../../restart.ts";
 import type { SharedReplayState } from "../../../types/SharedReplayState.ts";
 import type { State } from "../../../types/State.ts";
 import * as replay from "../../replay.ts";
-import * as restart from "../../restart.ts";
 import { globals } from "../../UiGlobals.ts";
 import { toggleZen } from "../../zen.ts";
 import * as cluesView from "./cluesView.ts";

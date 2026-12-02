@@ -16,7 +16,7 @@ const start = vi.fn();
 const stop = vi.fn();
 const show = vi.fn();
 
-vi.mock("../../Globals.ts", () => ({
+vi.mock("../Globals.ts", () => ({
   globals: {
     joinedTableId: 42,
     connection: {
@@ -24,7 +24,7 @@ vi.mock("../../Globals.ts", () => ({
     },
   },
 }));
-vi.mock("./UiGlobals.ts", () => ({
+vi.mock("./ui/UiGlobals.ts", () => ({
   globals: {
     elements: {
       restartButton: {
@@ -51,8 +51,9 @@ vi.mock("./UiGlobals.ts", () => ({
     },
   },
 }));
-const gameSession = await import("../gameSession.ts");
-const { request, setPending } = await import("./restart.ts");
+const gameSession = await import("./gameSession.ts");
+const { request } = await import("./restart.ts");
+const { showPending } = await import("./ui/restart.ts");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -122,7 +123,7 @@ test("rebuilding the pending UI does not allow another restart", () => {
   request(false);
   vi.clearAllMocks();
 
-  setPending(gameSession.isRestartPending());
+  showPending(gameSession.isRestartPending());
   request(true);
 
   expect(contentsVisible).toHaveBeenCalledWith(false);

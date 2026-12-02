@@ -46,6 +46,7 @@ import * as hypothetical from "../hypothetical.ts";
 import { showPassLeaderDialog } from "../leader.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
 import { pause, unpause } from "../pause.ts";
+import * as restart from "../restart.ts";
 import { ActionLog } from "./ActionLog.ts";
 import { ButtonGroup } from "./ButtonGroup.ts";
 import { CardLayout } from "./CardLayout.ts";
@@ -105,7 +106,7 @@ import { getCardOrStackBase } from "./getCardOrStackBase.ts";
 import { initKonvaTooltips } from "./konvaTooltips.ts";
 import { getGameIdLabel } from "./reactive/views/replayView.ts";
 import * as replay from "./replay.ts";
-import * as restart from "./restart.ts";
+import * as classicRestart from "./restart.ts";
 import * as stats from "./stats.ts";
 import { toggleZen } from "./zen.ts";
 
@@ -3134,7 +3135,7 @@ function drawRestartArea() {
   globals.elements.restartWaitingOnServer = waitingOnServer;
   globals.elements.restartWaitingOnServerAnimation =
     createWaitingOnServerAnimation(waitingOnServer, globals.layers.UI2);
-  restart.setPending(gameSession.isRestartPending());
+  classicRestart.showPending(gameSession.isRestartPending());
 }
 
 function drawTerminateMenu() {
