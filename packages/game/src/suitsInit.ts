@@ -1,7 +1,7 @@
 import { assertDefined, assertEnumValue } from "complete-common";
 import { ALL_RESERVED_NOTES } from "./abbreviations.ts";
-import { SUIT_REVERSED_SUFFIX } from "./constants.ts";
 import { Pip } from "./enums/Pip.ts";
+import { SUIT_REVERSED_SUFFIX } from "./generated/protocol.ts";
 import type { Color } from "./interfaces/Color.ts";
 import type { Suit, SuitFill } from "./interfaces/Suit.ts";
 import type { SuitJson } from "./interfaces/SuitJson.ts";

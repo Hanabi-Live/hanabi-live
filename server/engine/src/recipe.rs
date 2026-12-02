@@ -116,7 +116,7 @@ impl RecipeSuits {
             .get(&key)
             .ok_or_else(|| anyhow!("There is no suit {key}"))?;
         Ok(if reversed {
-            format!("{name} Reversed")
+            format!("{name}{}", hanabi_protocol::SUIT_REVERSED_SUFFIX)
         } else {
             name.clone()
         })

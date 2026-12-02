@@ -6,6 +6,7 @@ export const MAX_PLAYERS = 5;
 export const DEFAULT_VARIANT_NAME = "No Variant";
 export const DEFAULT_VARIANT_ID = 0 as z.output<typeof variantIdSchema>;
 export const MAX_SUITS = 6;
+export const SUIT_REVERSED_SUFFIX = " Reversed";
 export const RECIPE_SUIT_SEPARATOR = "-";
 export const RECIPE_SUIT_FLAG_SEPARATOR = ".";
 export const RECIPE_MODIFIER_SEPARATOR = "_";

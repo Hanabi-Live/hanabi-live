@@ -134,6 +134,8 @@ constants! {
     @game pub const DEFAULT_VARIANT_ID: VariantId = VariantId(0);
     /// The most suits a variant can have.
     @game pub const MAX_SUITS: usize = 6;
+    /// Ends the name of a suit that plays from 5 down to 1, such as "Purple Reversed".
+    @game pub const SUIT_REVERSED_SUFFIX: &str = " Reversed";
     /// Separates the suits of a variant's recipe, such as `r-y-g`.
     @game pub const RECIPE_SUIT_SEPARATOR: &str = "-";
     /// Separates a suit ID from its flags in a recipe, such as `ra.dark`.

@@ -242,7 +242,10 @@ fn recipe_data() -> &'static RecipeData {
         for (_, mut suit) in suits_by_id {
             by_name.insert(suit.name.clone(), suit.clone());
             suit.reversed = true;
-            by_name.insert(format!("{} Reversed", suit.name), suit);
+            by_name.insert(
+                format!("{}{}", suit.name, hanabi_protocol::SUIT_REVERSED_SUFFIX),
+                suit,
+            );
         }
         RecipeData { by_name, by_id }
     })

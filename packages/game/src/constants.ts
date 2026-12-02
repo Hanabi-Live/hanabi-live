@@ -54,5 +54,3 @@ export const DEFAULT_PLAYER_NAMES = [
   "Emily",
   "Frank",
 ] as const;
-
-export const SUIT_REVERSED_SUFFIX = " Reversed";
