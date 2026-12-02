@@ -38,3 +38,14 @@ fn the_default_variant_is_the_one_that_the_protocol_names() {
     assert_eq!(variant.name, hanabi_protocol::DEFAULT_VARIANT_NAME);
     assert_eq!(variant.recipe, hanabi_protocol::DEFAULT_VARIANT_RECIPE);
 }
+
+#[test]
+fn a_canonical_recipe_puts_normal_then_shared_color_then_special_then_dark_suits() {
+    for (recipe, canonical) in [
+        ("bk-tomato-r", "r-tomato-bk"),
+        ("ra.dark-wh.rev-y-r_1pi", "r-y-wh.rev-ra.dark_1pi"),
+        ("whpi-r-g-wh-sky-navy", "r-g-navy-sky-wh-whpi"),
+    ] {
+        assert_eq!(hanabi_engine::canonical_recipe(recipe).unwrap(), canonical);
+    }
+}

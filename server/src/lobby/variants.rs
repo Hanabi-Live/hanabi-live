@@ -48,8 +48,10 @@ fn look_up(request: &VariantPreviewRequest) -> Result<Result<VariantPreview, Str
             } else {
                 // A recipe that no variant has. Its variant is created when a table uses it, so
                 // it has no ID yet.
-                let built = hanabi_engine::recipe_name(recipe)
-                    .and_then(|name| hanabi_engine::variant_from_recipe(recipe, 0, &name));
+                let built = hanabi_engine::canonical_recipe(recipe).and_then(|recipe| {
+                    let name = hanabi_engine::recipe_name(&recipe)?;
+                    hanabi_engine::variant_from_recipe(&recipe, 0, &name)
+                });
                 return Ok(match built {
                     Ok(variant) => Ok(preview_of(&variant, None)?),
                     Err(error) => Err(format!("{error:#}")),
@@ -113,7 +115,7 @@ mod tests {
         assert_eq!(new.variant_id, None);
         assert_eq!(
             new.name,
-            "Critical Twos & Number Blind & White & Rainbow (6 Suits)"
+            "Critical Twos & Number Blind & Rainbow & White (6 Suits)"
         );
     }
 

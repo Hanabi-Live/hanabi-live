@@ -16,6 +16,9 @@ of the repository.
   setting "Enable speedrun controls" still gives the speedrun controls in every
   game.
 - The old domain, hanabi.live, no longer works. Use https://hanab.live.
+- The suits of Ambiguous Mix, Candy Corn Mix, Holiday Mix, Valentine Mix (6
+  Suits), RGB Mix, and White Reversed & Rainbow are in a new order, which deals
+  other decks. Their old games were deleted.
 
 ## December 1st, 2026
 

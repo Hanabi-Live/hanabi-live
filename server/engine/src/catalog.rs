@@ -3,7 +3,7 @@ use crate::{ClueType, int};
 use anyhow::{Result, anyhow, ensure};
 use hanabi_protocol::{
     CatalogColor, CatalogSuit, CatalogVariant, EVEN_RANK_CLUE, MAX_RANK, MIN_RANK, ODD_RANK_CLUE,
-    Recipe, START_CARD_RANK, VariantRules,
+    Recipe, START_CARD_RANK, SuitFlag, VariantRules,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -322,6 +322,11 @@ pub fn variants() -> &'static [Variant] {
             .map(|entry| {
                 check_recipe(&entry, &data.by_id);
                 assert!(
+                    canonical_recipe(&entry.recipe).ok().as_deref() == Some(entry.recipe.as_str()),
+                    "variants.json: the suits of \"{}\" are not in the canonical order",
+                    entry.recipe
+                );
+                assert!(
                     recipes.insert(entry.recipe.clone()),
                     "variants.json: two variants have the recipe \"{}\"",
                     entry.recipe
@@ -346,19 +351,56 @@ fn catalog_index<K: std::hash::Hash + Eq>(
         .collect()
 }
 
-/// A variant's recipe with its suits in a fixed order. Two recipes with the same key have the same
-/// suits and rules, and differ only in the order of their suits, so they are the same variant.
-pub fn suit_order_key(recipe: &str) -> Result<String> {
-    let mut recipe: Recipe = recipe.parse()?;
-    recipe.suits.sort_by_cached_key(|suit| {
-        let flags: Vec<_> = suit.flags.iter().map(|flag| flag.name()).collect();
-        (suit.id.clone(), flags)
-    });
-    Ok(recipe.to_string())
+/// The groups of suits in the canonical order of a recipe: normal suits, then the suits that share
+/// clue colors (such as the Ambiguous, Dual-Color, and Matryoshka suits), then special suits, then
+/// dark suits.
+fn suit_group(suit: &CatalogSuit, dark: bool) -> u8 {
+    if dark {
+        3
+    } else if suit.one_of_each
+        || suit.all_clue_colors
+        || suit.no_clue_colors
+        || suit.all_clue_ranks
+        || suit.no_clue_ranks
+        || suit.prism
+        || suit.inverted
+    {
+        2
+    } else {
+        // The suits that share clue colors list them, and normal suits do not.
+        u8::from(suit.clue_colors.is_some())
+    }
 }
 
-fn catalog_key(variant: &Variant) -> String {
-    suit_order_key(&variant.recipe).expect("the catalog's recipes are valid")
+/// A recipe with its suits in the canonical order: by `suit_group`, and in each group in the order
+/// of `suits.json`. Every variant's recipe is canonical, so the recipes with the same suits in any
+/// order are the same variant.
+pub fn canonical_recipe(recipe: &str) -> Result<String> {
+    let mut recipe: Recipe = recipe.parse()?;
+    let mut keys = Vec::with_capacity(recipe.suits.len());
+    for suit in &recipe.suits {
+        let dark = suit.flags.contains(&SuitFlag::Dark);
+        let id = if dark {
+            format!(
+                "{}{}{}",
+                suit.id,
+                hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR,
+                SuitFlag::Dark.name()
+            )
+        } else {
+            suit.id.clone()
+        };
+        let (position, entry) = catalog_suits()
+            .iter()
+            .enumerate()
+            .find(|(_, entry)| entry.id == id)
+            .ok_or_else(|| anyhow!("There is no suit with the ID {id}"))?;
+        keys.push((suit_group(entry, dark), position));
+    }
+    let mut suits: Vec<_> = keys.into_iter().zip(recipe.suits).collect();
+    suits.sort_by_key(|(key, _)| *key);
+    recipe.suits = suits.into_iter().map(|(_, suit)| suit).collect();
+    Ok(recipe.to_string())
 }
 
 fn catalog_by_name(name: &str) -> Option<&'static Variant> {
@@ -377,11 +419,11 @@ fn catalog_by_id(id: u32) -> Option<&'static Variant> {
         .copied()
 }
 
-fn catalog_by_key(key: &str) -> Option<&'static Variant> {
-    static INDEX: OnceLock<HashMap<String, &'static Variant>> = OnceLock::new();
+fn catalog_by_recipe(recipe: &str) -> Option<&'static Variant> {
+    static INDEX: OnceLock<HashMap<&'static str, &'static Variant>> = OnceLock::new();
     INDEX
-        .get_or_init(|| catalog_index(catalog_key))
-        .get(key)
+        .get_or_init(|| catalog_index(|variant| variant.recipe.as_str()))
+        .get(recipe)
         .copied()
 }
 
@@ -397,11 +439,12 @@ pub fn get_variant_by_id(id: u32) -> Result<&'static Variant> {
         .ok_or_else(|| anyhow!("Unknown game variant ID: {id}"))
 }
 
-/// The variant of a recipe, in the catalog or added: the one with this recipe, or with the same
-/// suits in another order. See `suit_order_key`.
+/// The variant of a recipe, in the catalog or added, whose suits can be in any order. See
+/// `canonical_recipe`.
 pub fn find_variant_by_recipe(recipe: &str) -> Result<Option<&'static Variant>> {
-    let key = suit_order_key(recipe)?;
-    Ok(catalog_by_key(&key).or_else(|| added_variants().read().ok()?.keys.get(&key).copied()))
+    let recipe = canonical_recipe(recipe)?;
+    Ok(catalog_by_recipe(&recipe)
+        .or_else(|| added_variants().read().ok()?.recipes.get(&recipe).copied()))
 }
 
 /// The variants outside the catalog that `add_variant` added.
@@ -409,8 +452,7 @@ pub fn find_variant_by_recipe(recipe: &str) -> Result<Option<&'static Variant>> 
 struct Added {
     names: HashMap<String, &'static Variant>,
     ids: HashMap<u32, &'static Variant>,
-    /// By `suit_order_key`.
-    keys: HashMap<String, &'static Variant>,
+    recipes: HashMap<String, &'static Variant>,
 }
 
 fn added_variants() -> &'static RwLock<Added> {
@@ -422,14 +464,18 @@ fn added_variants() -> &'static RwLock<Added> {
 /// use it by name and by ID. Adding the same variant again does nothing. It fails for a name or an
 /// ID that another variant has, or for the suits and rules of another variant.
 pub fn add_variant(variant: Variant) -> Result<&'static Variant> {
-    let key = suit_order_key(&variant.recipe)?;
+    ensure!(
+        canonical_recipe(&variant.recipe)? == variant.recipe,
+        "The suits of the recipe \"{}\" are not in the canonical order",
+        variant.recipe
+    );
     let mut added = added_variants()
         .write()
         .map_err(|_| anyhow!("The added variants are poisoned"))?;
     let existing = [
         catalog_by_name(&variant.name).or_else(|| added.names.get(&variant.name).copied()),
         catalog_by_id(variant.id).or_else(|| added.ids.get(&variant.id).copied()),
-        catalog_by_key(&key).or_else(|| added.keys.get(&key).copied()),
+        catalog_by_recipe(&variant.recipe).or_else(|| added.recipes.get(&variant.recipe).copied()),
     ];
     if let Some(existing) = existing.into_iter().flatten().next() {
         ensure!(
@@ -449,7 +495,7 @@ pub fn add_variant(variant: Variant) -> Result<&'static Variant> {
     let leaked: &'static Variant = Box::leak(Box::new(variant));
     added.names.insert(leaked.name.clone(), leaked);
     added.ids.insert(leaked.id, leaked);
-    added.keys.insert(key, leaked);
+    added.recipes.insert(leaked.recipe.clone(), leaked);
     Ok(leaked)
 }
 

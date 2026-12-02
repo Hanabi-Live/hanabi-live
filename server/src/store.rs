@@ -211,6 +211,9 @@ pub(crate) async fn variant_for_recipe(
     {
         return Ok(variant);
     }
+    // The variant stores its suits in the canonical order.
+    let recipe = &hanabi_engine::canonical_recipe(recipe)
+        .map_err(|error| CommandError::rejected(format!("{error:#}")))?;
     let generated = hanabi_engine::recipe_name(recipe)
         .map_err(|error| CommandError::rejected(format!("{error:#}")))?;
     hanabi_engine::variant_from_recipe(recipe, 0, &generated)
@@ -1261,7 +1264,7 @@ mod tests {
             return Ok(());
         };
         let id = FIRST_CREATED_VARIANT_ID + 500;
-        let recipe = "r-y-g-b-wh-ra_2crit_cb";
+        let recipe = "r-y-g-b-ra-wh_2crit_cb";
         let name = hanabi_engine::recipe_name(recipe)?;
         sqlx::query!(
             "INSERT INTO variants (id, recipe, name) VALUES ($1, $2, $3)",
@@ -1281,7 +1284,7 @@ mod tests {
         let Some(db) = TestDb::create().await else {
             return Ok(());
         };
-        let recipe = "r-y-g-b-wh-bk_3crit_alt";
+        let recipe = "r-y-g-b-bk-wh_3crit_alt";
         let created = variant_for_recipe(&db.pool, recipe).await?;
         ensure!(i16::try_from(created.id)? >= FIRST_CREATED_VARIANT_ID);
         ensure!(created.name == hanabi_engine::recipe_name(recipe)?);

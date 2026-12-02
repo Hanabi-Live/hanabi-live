@@ -413,7 +413,7 @@ mod tests {
 
     #[test]
     fn the_variant_filter_finds_a_variant_that_the_server_created() {
-        let recipe = "r-y-g-b-wh-ra_4crit_funnels";
+        let recipe = "r-y-g-b-ra-wh_4crit_funnels";
         let name = hanabi_engine::recipe_name(recipe).unwrap();
         let variant = hanabi_engine::add_variant(
             hanabi_engine::variant_from_recipe(recipe, 20_000, &name).unwrap(),

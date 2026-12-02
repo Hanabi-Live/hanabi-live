@@ -690,7 +690,7 @@ function getMixVariants(): readonly VariantDescription[] {
     },
     {
       name: "Ambiguous Mix",
-      suits: ["Tomato", "Mahogany", "Sky", "Navy", "Black", "White"],
+      suits: ["Tomato", "Mahogany", "Navy", "Sky", "Black", "White"],
     },
     {
       name: "Dual-Color Mix",
@@ -702,19 +702,19 @@ function getMixVariants(): readonly VariantDescription[] {
     },
     {
       name: "Candy Corn Mix (5 Suits)",
-      suits: ["Red", "Tangerine", "Yellow", "White", "Brown"],
+      suits: ["Red", "Yellow", "Tangerine", "White", "Brown"],
     },
     {
       name: "Candy Corn Mix (6 Suits)",
-      suits: ["Red", "Tangerine", "Yellow", "White", "Brown", "Cocoa Rainbow"],
+      suits: ["Red", "Yellow", "Tangerine", "White", "Brown", "Cocoa Rainbow"],
     },
     {
       name: "Holiday Mix (5 Suits)",
-      suits: ["Dark Pink", "Green", "White", "Sky", "Navy"],
+      suits: ["Green", "Navy", "Sky", "White", "Dark Pink"],
     },
     {
       name: "Holiday Mix (6 Suits)",
-      suits: ["Light Pink", "Red", "Green", "White", "Sky", "Navy"],
+      suits: ["Red", "Green", "Navy", "Sky", "White", "Light Pink"],
     },
     {
       name: "Valentine Mix (5 Suits)",
@@ -722,11 +722,11 @@ function getMixVariants(): readonly VariantDescription[] {
     },
     {
       name: "Valentine Mix (6 Suits)",
-      suits: ["Red", "Pink", "White", "Light Pink", "Cocoa Rainbow", "Null"],
+      suits: ["Red", "Pink", "White", "Null", "Light Pink", "Cocoa Rainbow"],
     },
     {
       name: "RGB Mix (6 Suits)",
-      suits: ["Red", "Gold", "Green", "Cyan", "Blue", "Violet"],
+      suits: ["Red", "Green", "Blue", "Gold", "Violet", "Cyan"],
     },
   ];
 }
@@ -1103,15 +1103,15 @@ function getWhiteReversedAndRainbowVariants(): readonly VariantDescription[] {
   return [
     {
       name: "White Reversed & Rainbow (6 Suits)",
-      suits: ["Red", "Yellow", "Green", "Blue", "White Reversed", "Rainbow"],
+      suits: ["Red", "Yellow", "Green", "Blue", "Rainbow", "White Reversed"],
     },
     {
       name: "White Reversed & Rainbow (5 Suits)",
-      suits: ["Red", "Green", "Blue", "White Reversed", "Rainbow"],
+      suits: ["Red", "Green", "Blue", "Rainbow", "White Reversed"],
     },
     {
       name: "White Reversed & Rainbow (4 Suits)",
-      suits: ["Red", "Blue", "White Reversed", "Rainbow"],
+      suits: ["Red", "Blue", "Rainbow", "White Reversed"],
     },
   ];
 }

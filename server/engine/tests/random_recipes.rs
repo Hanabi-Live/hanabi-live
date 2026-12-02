@@ -232,7 +232,10 @@ fn games_on_random_recipes_keep_the_rules() {
     let mut random = Random(0x9e37_79b9_7f4a_7c15);
     let mut played = 0;
     for _ in 0..RECIPES {
-        let recipe = random_recipe(&mut random, &parts);
+        // Every variant's recipe has its suits in the canonical order.
+        let Ok(recipe) = canonical_recipe(&random_recipe(&mut random, &parts)) else {
+            continue;
+        };
         // A recipe that a variant already has, in any order of its suits, plays as that variant.
         let variant = if let Some(existing) = find_variant_by_recipe(&recipe).unwrap() {
             existing
