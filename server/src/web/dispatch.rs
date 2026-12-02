@@ -1,14 +1,13 @@
 //! Runs a connection's commands: it routes each one, runs lobby commands, and tells the player
 //! about failures.
 
-use super::{App, client_errors, protocol, socket::load_lobby, user};
+use super::{App, client_errors, protocol, user};
 use crate::{
     accounts,
     actors::{HubCommand, request},
     errors::{CommandError, CommandResult},
     lifecycle::Refusal,
     lobby::{self, Effect, Publication},
-    routing::Route,
     transport::{Session, frame},
 };
 use axum::http::StatusCode;
@@ -241,15 +240,6 @@ pub(super) async fn dispatch(
         "This session was replaced or disconnected. Reconnect before sending commands."
     );
     let mut measurement = crate::metrics::COMMAND_METRICS.start(message.name());
-    if matches!(route, Route::Connection) {
-        session.emit(&frame(
-            hanabi_protocol::event::LOBBY_STATUS,
-            hanabi_protocol::LobbyStatus::Loading {},
-        ));
-        load_lobby(app.clone(), session);
-        measurement.success();
-        return Ok(None);
-    }
     // A new tag is announced in the table's chat, which a muted user cannot write to.
     if matches!(message, ClientRequest::TagAdd(_)) {
         ensure_or_reject!(

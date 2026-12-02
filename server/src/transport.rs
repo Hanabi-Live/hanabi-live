@@ -99,7 +99,6 @@ pub struct Session {
     /// Cancelled when the connection must stop: it was closed or replaced, the server lost
     /// ownership of the live tables, or the server is shutting down.
     pub cancel: CancellationToken,
-    pub lobby_load: Arc<Semaphore>,
     closing: AtomicBool,
     superseded: AtomicBool,
     outbound: mpsc::Sender<Outbound>,
@@ -166,7 +165,6 @@ impl Session {
                 closing: AtomicBool::new(false),
                 superseded: AtomicBool::new(false),
                 cancel,
-                lobby_load: Arc::new(Semaphore::new(1)),
                 outbound,
                 bytes: Arc::new(Semaphore::new(SESSION_OUTPUT_BYTES)),
                 reserved_bytes: Arc::new(Semaphore::new(SESSION_RESERVED_OUTPUT_BYTES)),

@@ -23,7 +23,6 @@ use std::{
 macro_rules! request_contracts {
     ($apply:ident) => {
         $apply! {
-            LobbyLoad "lobbyLoad" => Empty;
             Chat "chat" => ChatRequest;
             ChatPm "chatPm" => ChatPmRequest;
             ChatPmHistory "chatPmHistory" => ChatPmHistoryRequest, reply CHAT_PM_HISTORY: ChatPmHistory;

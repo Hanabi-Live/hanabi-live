@@ -2212,7 +2212,6 @@ export const CLIENT_REQUEST_SCHEMAS = {
   linkAdd: relationshipRequestSchema,
   linkList: emptySchema,
   linkRemove: relationshipRequestSchema,
-  lobbyLoad: emptySchema,
   note: noteRequestSchema,
   pause: pauseRequestSchema,
   pauseQueue: pauseQueueRequestSchema,

@@ -138,7 +138,7 @@ mod tests {
                 "tableRestart" => json!({"tableId":1,"startNow":false}),
                 "tableStart" => json!({"tableId":1,"intendedPlayerIds":[1]}),
                 "chatPmHistory" => json!({"limit":10}),
-                "lobbyLoad" | "linkList" => json!({}),
+                "linkList" => json!({}),
                 _ => json!({"tableId":1}),
             };
             request(command, &value).unwrap_or_else(|e| panic!("{command}: {e}"));

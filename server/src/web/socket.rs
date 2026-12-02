@@ -222,20 +222,12 @@ async fn lobby_initial(app: &App) -> Result<Vec<Frame>> {
 }
 
 pub(super) fn load_lobby(app: Arc<App>, session: Arc<Session>) {
-    let Ok(session_slot) = session.lobby_load.clone().try_acquire_owned() else {
-        session.emit(&frame(
-            hanabi_protocol::event::LOBBY_STATUS,
-            hanabi_protocol::LobbyStatus::Loading {},
-        ));
-        return;
-    };
     let slot = app.lobby_slots.clone().try_acquire_owned();
     let tracker = app.background.clone();
     tracker.spawn(async move {
-        let _session_slot = session_slot;
         let result = async {
             let _slot = slot.map_err(|_| crate::errors::Fault::new(
-                hanabi_protocol::NoticeCode::LobbyQueueFull, "The lobby read queue is full. Please retry statistics shortly.",
+                hanabi_protocol::NoticeCode::LobbyQueueFull, "The lobby read queue is full. Reload the page in a moment.",
                 StatusCode::SERVICE_UNAVAILABLE))?;
             tokio::time::timeout(
                 LOBBY_LOAD_DEADLINE,
@@ -245,7 +237,7 @@ pub(super) fn load_lobby(app: Arc<App>, session: Arc<Session>) {
             .map_err(|_| crate::errors::Fault::new(
                 hanabi_protocol::NoticeCode::LobbyLoadTimeout,
                 format!(
-                    "Loading lobby statistics exceeded the {}-second deadline. Please retry statistics.",
+                    "Loading lobby statistics exceeded the {}-second deadline. Reload the page to try again.",
                     LOBBY_LOAD_DEADLINE.as_secs()
                 ),
                 StatusCode::GATEWAY_TIMEOUT))?

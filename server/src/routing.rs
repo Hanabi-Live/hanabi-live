@@ -10,8 +10,6 @@ use hanabi_protocol::{
 
 #[derive(Clone, Copy, Debug)]
 pub enum Route<'a> {
-    /// The connection reloads its own lobby statistics.
-    Connection,
     /// The lobby runs the command against the database. This includes the lobby's chat.
     Lobby(LobbyRequest<'a>),
     /// A table's chat. The lobby checks it and runs chat commands first, then the rest continues to
@@ -98,7 +96,7 @@ impl<'a> Route<'a> {
         match self {
             Route::Lobby(request) => Some(request),
             Route::TableChat(_, request) => Some(LobbyRequest::Chat(request)),
-            Route::Connection | Route::Hub | Route::Table(..) | Route::ClientError => None,
+            Route::Hub | Route::Table(..) | Route::ClientError => None,
         }
     }
 
@@ -107,7 +105,7 @@ impl<'a> Route<'a> {
         match self {
             Route::Table(id, request) => Some((id, request)),
             Route::TableChat(id, request) => Some((id, TableRequest::Chat(request))),
-            Route::Connection | Route::Hub | Route::Lobby(_) | Route::ClientError => None,
+            Route::Hub | Route::Lobby(_) | Route::ClientError => None,
         }
     }
 }
@@ -118,7 +116,6 @@ pub fn route(message: &ClientRequest) -> Route<'_> {
     use PhaseRequest as P;
     use TableRequest as T;
     match message {
-        M::LobbyLoad(_) => Route::Connection,
         M::ClientError(_) => Route::ClientError,
         M::TableCreate(_) | M::ReplayCreate(_) => Route::Hub,
         M::Settings(r) => Route::Lobby(L::Settings(r)),
