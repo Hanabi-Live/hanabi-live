@@ -14,6 +14,7 @@ import type { z } from "zod";
 import { reloadOutdatedClient } from "../outdatedClient.ts";
 import { screenChanged } from "../sessionSlice.ts";
 import { store } from "../store.ts";
+import { Screen } from "../types/Screen.ts";
 import { getUrlFromPath } from "../utils.ts";
 import { websocketInit } from "../websocketInit.ts";
 import {
@@ -25,7 +26,6 @@ import {
   noAccountFound,
 } from "./login/loginSlice.ts";
 import { loginRequestBody } from "./loginRequestBody.ts";
-import { Screen } from "./types/Screen.ts";
 
 /** Checks our saved session again, after the check failed. */
 export function retryAutomaticLogin(): void {

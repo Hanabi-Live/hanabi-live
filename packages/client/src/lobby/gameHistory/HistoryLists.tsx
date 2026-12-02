@@ -7,10 +7,10 @@ import type { GameActions } from "../../gameList/GameList.tsx";
 import { GameList } from "../../gameList/GameList.tsx";
 import { globals } from "../../Globals.ts";
 import { useAppSelector } from "../../store.ts";
+import { Screen } from "../../types/Screen.ts";
 import { hide, showOtherScoresFromHistory } from "../history.ts";
 import { TITLE_TEXT } from "../PageTitle.tsx";
 import { replayVisibility } from "../replayVisibility.ts";
-import { Screen } from "../types/Screen.ts";
 
 /** The lobby opens a replay through its connection, so that the site does not load again. */
 const LOBBY_ACTIONS = {

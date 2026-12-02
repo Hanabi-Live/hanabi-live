@@ -147,7 +147,7 @@ describe("/setvariant", () => {
 
     // In the pre-game, the command asks the server.
     const { screenChanged } = await import("./sessionSlice.ts");
-    const { Screen } = await import("./lobby/types/Screen.ts");
+    const { Screen } = await import("./types/Screen.ts");
     store.dispatch(screenChanged(Screen.PreGame));
     chatCommands.get("sv")?.(undefined, ["Rainbow", "(6", "Suits)"]);
     expect(send).toHaveBeenCalledTimes(1);

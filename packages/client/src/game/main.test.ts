@@ -10,9 +10,9 @@
 import { assertDefined } from "complete-common";
 import { beforeEach, expect, test, vi } from "vitest";
 import { HISTORY_HASH, PATH } from "../constants.ts";
-import { Screen } from "../lobby/types/Screen.ts";
 import { screenChanged } from "../sessionSlice.ts";
 import { store } from "../store.ts";
+import { Screen } from "../types/Screen.ts";
 
 vi.mock("../chat.ts", () => ({ setChatInputText: vi.fn() }));
 vi.mock("../elementVisibility.ts", () => ({

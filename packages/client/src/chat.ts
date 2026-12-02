@@ -31,10 +31,10 @@ import {
   pregameChatLineAdded,
   typingStopped,
 } from "./lobby/pregame/pregameSlice.ts";
-import { Screen } from "./lobby/types/Screen.ts";
 import * as modals from "./modals.ts";
 import { getOnlineUsernames } from "./onlineUsers.ts";
 import { store } from "./store.ts";
+import { Screen } from "./types/Screen.ts";
 
 /** Formats chat timestamps as 24-hour "HH:MM" regardless of the browser's locale. */
 const chatTimeFormatter = new Intl.DateTimeFormat("en-US", {

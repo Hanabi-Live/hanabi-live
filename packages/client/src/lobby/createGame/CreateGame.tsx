@@ -36,6 +36,7 @@ import { creatingTableChanged } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
 import { SuggestBox, suggestVariants } from "../../SuggestBox.tsx";
 import { tooltipRef } from "../../tooltipRef.ts";
+import { Screen } from "../../types/Screen.ts";
 import { getVariantName, getVariantNames } from "../../variantNames.ts";
 import { WaitingLabel, getWaitingButtonClass } from "../../WaitingCard.tsx";
 import { CheckedInput, useErrorTooltip } from "../CheckedInput.tsx";
@@ -56,7 +57,6 @@ import {
 import * as lobbyPage from "../lobbyPage.ts";
 import { PageTitle } from "../PageTitle.tsx";
 import { Segmented } from "../Segmented.tsx";
-import { Screen } from "../types/Screen.ts";
 
 /**
  * The website offers over 1000 variants. To prevent confusion, the first dropdown only shows the

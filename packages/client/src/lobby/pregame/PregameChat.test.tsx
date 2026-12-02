@@ -15,8 +15,8 @@ import {
 import { globals } from "../../Globals.ts";
 import { screenChanged, usernameChanged } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
+import { Screen } from "../../types/Screen.ts";
 import { acceptOptionsFromGuest } from "../createGame.ts";
-import { Screen } from "../types/Screen.ts";
 import { PregameChat } from "./PregameChat.tsx";
 import { pregameChatCleared, typingStarted } from "./pregameSlice.ts";
 

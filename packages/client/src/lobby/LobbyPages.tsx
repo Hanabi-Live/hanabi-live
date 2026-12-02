@@ -2,10 +2,10 @@
 // that it shows.
 
 import { useAppSelector } from "../store.ts";
+import type { LobbyPage } from "../types/LobbyPage.ts";
 import { CreateGame } from "./createGame/CreateGame.tsx";
 import { Resources } from "./resources/Resources.tsx";
 import { SettingsPage } from "./settings/SettingsPage.tsx";
-import type { LobbyPage } from "./types/LobbyPage.ts";
 import { WatchReplay } from "./watchReplay/WatchReplay.tsx";
 
 /** The width of a page of rows. The resources are a grid, which has more room. */

@@ -1,9 +1,9 @@
 import { assertDefined } from "complete-common";
 import Konva from "konva";
-import { Screen } from "../../lobby/types/Screen.ts";
 import { store } from "../../store.ts";
 import { TOOLTIP_DELAY_IN_MILLISECONDS } from "../../Tooltip.ts";
 import * as tooltips from "../../tooltips.ts";
+import { Screen } from "../../types/Screen.ts";
 import type { NodeWithTooltip } from "./controls/NodeWithTooltip.ts";
 import type { TextWithTooltip } from "./controls/TextWithTooltip.ts";
 import { globals } from "./UiGlobals.ts";

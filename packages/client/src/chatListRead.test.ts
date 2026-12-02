@@ -7,7 +7,7 @@
 
 import type { ServerEventData } from "@hanabi-live/data";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { Screen } from "./lobby/types/Screen.ts";
+import { Screen } from "./types/Screen.ts";
 
 const send = vi.fn();
 const dispatch = vi.fn();

@@ -6,9 +6,9 @@ import { FADE_IN_CLASS, getFadeStyle, useReducedMotion } from "../../fade.ts";
 import { store, useAppSelector } from "../../store.ts";
 import { getTabClassName } from "../../tabClassName.ts";
 import { tooltipRef } from "../../tooltipRef.ts";
+import { Screen } from "../../types/Screen.ts";
 import { goToTable } from "../tables/goToTable.ts";
 import { selectTable } from "../tables/tablesSlice.ts";
-import { Screen } from "../types/Screen.ts";
 import { UserLink } from "./UserMenu.tsx";
 import type { UserRow } from "./usersSlice.ts";
 import {

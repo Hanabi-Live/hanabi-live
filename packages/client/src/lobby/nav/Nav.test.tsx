@@ -12,9 +12,9 @@ import {
   usernameChanged,
 } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
+import { Screen } from "../../types/Screen.ts";
 import type { Game } from "../pregame/pregameSlice.ts";
 import { gameChanged } from "../pregame/pregameSlice.ts";
-import { Screen } from "../types/Screen.ts";
 import { Nav } from "./Nav.tsx";
 
 vi.mock("../../modals.ts", () => ({ showWarning: vi.fn() }));

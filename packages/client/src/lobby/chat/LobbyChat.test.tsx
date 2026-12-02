@@ -15,7 +15,7 @@ import { globals } from "../../Globals.ts";
 import { add, addList, removeDeletedLobbyMessage } from "../../chat.ts";
 import { screenChanged, usernameChanged } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
-import { Screen } from "../types/Screen.ts";
+import { Screen } from "../../types/Screen.ts";
 import { LobbyChat } from "./LobbyChat.tsx";
 
 vi.mock("../../chatCommands.ts", () => ({ chatCommands: new Map() }));

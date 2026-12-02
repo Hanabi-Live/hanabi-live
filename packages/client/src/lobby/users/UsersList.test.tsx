@@ -20,8 +20,8 @@ import {
   usernameChanged,
 } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
+import { Screen } from "../../types/Screen.ts";
 import { tablesListed } from "../tables/tablesSlice.ts";
-import { Screen } from "../types/Screen.ts";
 import { UsersList, UsersTitle } from "./UsersList.tsx";
 import {
   botsShownChanged,

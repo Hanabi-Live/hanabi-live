@@ -11,6 +11,8 @@ import {
 import { lobbyPanelChanged } from "../sessionSlice.ts";
 import type { RootState } from "../store.ts";
 import { store, useAppSelector } from "../store.ts";
+import type { LobbyPanel } from "../types/LobbyPanel.ts";
+import { Screen } from "../types/Screen.ts";
 import { getHtmlInputElement } from "../utils.ts";
 import { LobbyChat, scrollLobbyChatToBottom } from "./chat/LobbyChat.tsx";
 import { HistoryList, OtherScoresList } from "./gameHistory/HistoryLists.tsx";
@@ -18,8 +20,6 @@ import { LobbyPages } from "./LobbyPages.tsx";
 import { Pregame } from "./pregame/Pregame.tsx";
 import { PREGAME_CHAT_INPUT_ID, PregameChat } from "./pregame/PregameChat.tsx";
 import { TablesList } from "./tables/TablesList.tsx";
-import type { LobbyPanel } from "./types/LobbyPanel.ts";
-import { Screen } from "./types/Screen.ts";
 import { UsersList, UsersTitle } from "./users/UsersList.tsx";
 import { selectUserCount } from "./users/usersSlice.ts";
 

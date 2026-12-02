@@ -22,12 +22,12 @@ import { formatEfficiency } from "../../game/efficiency.ts";
 import { formatPace } from "../../game/newUi/tableView.ts";
 import { useAppSelector } from "../../store.ts";
 import { tooltipRef, tooltipRefHtml } from "../../tooltipRef.ts";
+import { Screen } from "../../types/Screen.ts";
 import { escapeHtml } from "../../utils.ts";
 import { OptionIcon } from "../OptionIcon.tsx";
 import { SHADOW_NAME, UN_SHADOW_NAME } from "../cursorClasses.ts";
 import { getOptionDescriptions } from "../optionDescriptions.ts";
 import { selectTable } from "../tables/tablesSlice.ts";
-import { Screen } from "../types/Screen.ts";
 import { selectHGroupLevel } from "../users/usersSlice.ts";
 import type { Game } from "./pregameSlice.ts";
 

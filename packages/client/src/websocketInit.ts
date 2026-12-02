@@ -20,7 +20,6 @@ import {
   typingCleared,
 } from "./lobby/pregame/pregameSlice.ts";
 import { tablesListed } from "./lobby/tables/tablesSlice.ts";
-import { Screen } from "./lobby/types/Screen.ts";
 import { usersListed } from "./lobby/users/usersSlice.ts";
 import * as modals from "./modals.ts";
 import { reloadOutdatedClient } from "./outdatedClient.ts";
@@ -34,6 +33,7 @@ import {
 import * as sounds from "./sounds.ts";
 import { store } from "./store.ts";
 import * as theme from "./theme.ts";
+import { Screen } from "./types/Screen.ts";
 import { escapeHtml, setBrowserAddressBarPath, textToHtml } from "./utils.ts";
 
 const reconnectBackoff = new ReconnectBackoff();

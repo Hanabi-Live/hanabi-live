@@ -11,8 +11,8 @@ import { tableIdSchema } from "@hanabi-live/data";
 import { beforeEach, expect, test, vi } from "vitest";
 import { screenChanged } from "../sessionSlice.ts";
 import { store } from "../store.ts";
+import { Screen } from "../types/Screen.ts";
 import { typingCleared } from "./pregame/pregameSlice.ts";
-import { Screen } from "./types/Screen.ts";
 
 vi.mock("../Globals.ts", () => ({
   globals: {

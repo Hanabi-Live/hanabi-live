@@ -10,9 +10,9 @@ import {
   screenChanged,
 } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
+import { Screen } from "../../types/Screen.ts";
 import { setBrowserAddressBarPath } from "../../utils.ts";
 import * as lobbyPage from "../lobbyPage.ts";
-import { Screen } from "../types/Screen.ts";
 import { PREGAME_CHAT_INPUT_ID } from "./PregameChat.tsx";
 import {
   gameChanged,

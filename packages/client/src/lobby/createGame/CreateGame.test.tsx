@@ -23,9 +23,9 @@ import {
   usernameChanged,
 } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
+import { Screen } from "../../types/Screen.ts";
 import type { Game } from "../pregame/pregameSlice.ts";
 import { gameChanged } from "../pregame/pregameSlice.ts";
-import { Screen } from "../types/Screen.ts";
 import { CreateGame } from "./CreateGame.tsx";
 
 // The server sends the names of the variants.

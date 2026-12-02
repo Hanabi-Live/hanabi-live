@@ -10,9 +10,9 @@ import {
 } from "./chat.ts";
 import { rememberVariant } from "./lobby/createGame.ts";
 import { createJsonFromReplay } from "./lobby/createReplayJson.ts";
-import { Screen } from "./lobby/types/Screen.ts";
 import { findOnlineUser, getOnlineUserId } from "./onlineUsers.ts";
 import { store } from "./store.ts";
+import { Screen } from "./types/Screen.ts";
 
 /**
  * Runs a chat command. A notice that it writes goes to the chat of the table, or to the lobby chat

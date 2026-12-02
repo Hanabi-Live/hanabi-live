@@ -5,9 +5,9 @@ import type { Settings, UserId } from "@hanabi-live/data";
 import { defaultSettings } from "@hanabi-live/data";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
-import type { LobbyPage } from "./lobby/types/LobbyPage.ts";
-import type { LobbyPanel } from "./lobby/types/LobbyPanel.ts";
-import { Screen } from "./lobby/types/Screen.ts";
+import type { LobbyPage } from "./types/LobbyPage.ts";
+import type { LobbyPanel } from "./types/LobbyPanel.ts";
+import { Screen } from "./types/Screen.ts";
 
 interface SessionState {
   /** `undefined` until the server's "welcome" message arrives. */

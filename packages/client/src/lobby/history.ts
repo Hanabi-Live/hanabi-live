@@ -3,10 +3,10 @@
 import { HISTORY_HASH, PATH } from "../constants.ts";
 import { screenChanged } from "../sessionSlice.ts";
 import { store } from "../store.ts";
+import { Screen } from "../types/Screen.ts";
 import { setBrowserAddressBarPath } from "../utils.ts";
 import { otherScoresShown } from "./gameHistory/historySlice.ts";
 import { getOtherScoresHash } from "./historyHash.ts";
-import { Screen } from "./types/Screen.ts";
 
 /** Shows our past games. The list loads when the screen opens. */
 export function show(): void {

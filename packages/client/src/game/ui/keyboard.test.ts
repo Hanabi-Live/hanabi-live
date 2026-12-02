@@ -36,7 +36,7 @@ vi.mock("../controlsHypothetical.ts", () => ({
   movesInHypothetical: vi.fn(() => false),
 }));
 const { GAME_CHAT_INPUT_ID } = await import("../GameChatBox.tsx");
-const { Screen } = await import("../../lobby/types/Screen.ts");
+const { Screen } = await import("../../types/Screen.ts");
 const { screenChanged } = await import("../../sessionSlice.ts");
 const { store } = await import("../../store.ts");
 const { backToLobby } = await import("../backToLobby.ts");

@@ -13,7 +13,7 @@ vi.mock("./nav/navActions.ts", () => ({}));
 vi.mock("./tables/tableActions.ts", () => ({}));
 vi.mock("./watchReplay/WatchReplay.tsx", () => ({}));
 vi.mock("../modals.ts", () => ({ isModalVisible: () => false }));
-const { Screen } = await import("./types/Screen.ts");
+const { Screen } = await import("../types/Screen.ts");
 const { screenChanged } = await import("../sessionSlice.ts");
 const { store } = await import("../store.ts");
 const { signOut } = await import("./signOut.ts");

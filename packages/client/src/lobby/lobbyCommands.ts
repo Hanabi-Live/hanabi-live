@@ -22,6 +22,7 @@ import * as sounds from "../sounds.ts";
 import * as startupScreen from "../startupScreen.ts";
 import { store } from "../store.ts";
 import * as theme from "../theme.ts";
+import { Screen } from "../types/Screen.ts";
 import { setBrowserAddressBarPath } from "../utils.ts";
 import { lobbyChatIntroEnded } from "./chat/lobbyChatSlice.ts";
 import * as lobbyLogin from "./login.ts";
@@ -34,7 +35,6 @@ import {
   typingCleared,
 } from "./pregame/pregameSlice.ts";
 import { tableChanged, tableGone, tablesListed } from "./tables/tablesSlice.ts";
-import { Screen } from "./types/Screen.ts";
 import * as url from "./url.ts";
 import { userChanged, userLeft, usersListed } from "./users/usersSlice.ts";
 

@@ -3,6 +3,7 @@
 import { getHotkeyLetter, loadKeyboardLayout } from "../hotkeyLetter.ts";
 import { isModalVisible } from "../modals.ts";
 import { store } from "../store.ts";
+import { Screen } from "../types/Screen.ts";
 import { showCreateGame } from "./createGame.ts";
 import * as history from "./history.ts";
 import * as lobbyPage from "./lobbyPage.ts";
@@ -21,7 +22,6 @@ import {
   selectIsPlayingAtTable,
   selectTableRows,
 } from "./tables/tablesSlice.ts";
-import { Screen } from "./types/Screen.ts";
 import * as watchReplay from "./watchReplay/WatchReplay.tsx";
 
 export function lobbyKeyboardInit(): void {

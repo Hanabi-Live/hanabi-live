@@ -19,7 +19,6 @@ import { lobbyIdleInit } from "./lobby/lobbyIdleInit.ts";
 import { lobbyKeyboardInit } from "./lobby/lobbyKeyboardInit.ts";
 import * as lobbyLogin from "./lobby/login.ts";
 import * as lobbyPregame from "./lobby/pregame/pregame.ts";
-import { Screen } from "./lobby/types/Screen.ts";
 import * as modals from "./modals.ts";
 import {
   cacheReducedMotion,
@@ -29,6 +28,7 @@ import * as sounds from "./sounds.ts";
 import { store } from "./store.ts";
 import * as tooltips from "./tooltips.ts";
 import { allowTranslators } from "./translators.ts";
+import { Screen } from "./types/Screen.ts";
 import { setBrowserAddressBarPath } from "./utils.ts";
 
 // Console commands for development.

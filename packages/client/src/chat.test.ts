@@ -19,7 +19,7 @@ vi.mock("./lobby/createReplayJson.ts", () => ({}));
 const { store } = await import("./store.ts");
 const { onChatInput, onChatKeyDown, add } = await import("./chat.ts");
 const { globals } = await import("./Globals.ts");
-const { Screen } = await import("./lobby/types/Screen.ts");
+const { Screen } = await import("./types/Screen.ts");
 const { screenChanged } = await import("./sessionSlice.ts");
 
 beforeEach(() => {

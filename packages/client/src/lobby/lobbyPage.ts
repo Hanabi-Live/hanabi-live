@@ -3,7 +3,7 @@
 
 import { lobbyPageChanged } from "../sessionSlice.ts";
 import { store } from "../store.ts";
-import type { LobbyPage } from "./types/LobbyPage.ts";
+import type { LobbyPage } from "../types/LobbyPage.ts";
 
 /** Shows a page from the lobby or from the pre-game screen, which it returns to. */
 export function show(page: LobbyPage): void {

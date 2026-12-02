@@ -6,12 +6,12 @@ import { SpectatorsIcon } from "../../SpectatorsIcon.tsx";
 import type { RootState } from "../../store.ts";
 import { useAppSelector } from "../../store.ts";
 import { tooltipRef } from "../../tooltipRef.ts";
+import { Screen } from "../../types/Screen.ts";
 import { showCreateGame } from "../createGame.ts";
 import * as history from "../history.ts";
 import * as lobbyPage from "../lobbyPage.ts";
 import { signOut } from "../signOut.ts";
 import { selectIsPlayingAtTable } from "../tables/tablesSlice.ts";
-import { Screen } from "../types/Screen.ts";
 import * as watchReplay from "../watchReplay/WatchReplay.tsx";
 import {
   joinGame,

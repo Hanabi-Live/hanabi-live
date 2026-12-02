@@ -9,11 +9,11 @@ import * as gameSession from "./game/gameSession.ts";
 import { CHAT_OVERLAY_WIDTH_QUERY } from "./game/newUi/hooks.ts";
 import { globals } from "./Globals.ts";
 import { typingStarted, typingStopped } from "./lobby/pregame/pregameSlice.ts";
-import { Screen } from "./lobby/types/Screen.ts";
 import * as modals from "./modals.ts";
 import { noticeHtml } from "./notice.ts";
 import { ServerHandlers } from "./serverHandlers.ts";
 import { store } from "./store.ts";
+import { Screen } from "./types/Screen.ts";
 
 // Define a command handler map.
 export const commands = new ServerHandlers();

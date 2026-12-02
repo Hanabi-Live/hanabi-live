@@ -10,7 +10,7 @@ import {
   screenChanged,
 } from "../sessionSlice.ts";
 import { store } from "../store.ts";
-import { Screen } from "./types/Screen.ts";
+import { Screen } from "../types/Screen.ts";
 
 vi.mock("../Globals.ts", () => ({
   globals: {

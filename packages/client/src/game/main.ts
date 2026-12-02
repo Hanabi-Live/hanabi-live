@@ -13,12 +13,12 @@ import {
 import { globals } from "../Globals.ts";
 import { scrollLobbyChatToBottom } from "../lobby/chat/LobbyChat.tsx";
 import * as lobbyPage from "../lobby/lobbyPage.ts";
-import { Screen } from "../lobby/types/Screen.ts";
 import * as modals from "../modals.ts";
 import { screenChanged } from "../sessionSlice.ts";
 import * as startupScreen from "../startupScreen.ts";
 import { store } from "../store.ts";
 import * as tooltips from "../tooltips.ts";
+import { Screen } from "../types/Screen.ts";
 import { getHtmlElement, setBrowserAddressBarPath } from "../utils.ts";
 import { setHideGameScreen } from "./backToLobby.ts";
 import * as clock from "./clock.ts";
