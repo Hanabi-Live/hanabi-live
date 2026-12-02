@@ -3,7 +3,6 @@
 import { MAX_DECK_SIZE, MAX_PLAYERS, MAX_SUITS } from "@hanabi-live/game";
 import { eRange, SECOND_IN_MILLISECONDS } from "complete-common";
 import { Tooltip } from "./Tooltip.ts";
-import { globals } from "./game/ui/UiGlobals.ts";
 import { getHtmlElement } from "./utils.ts";
 
 /** How long the tooltip that confirms a copied URL stays open. */
@@ -42,6 +41,20 @@ export type GameTooltipName =
 /** The in-game tooltips, which last for the whole session. */
 const gameTooltips = new Map<GameTooltipName, GameTooltip>();
 
+/**
+ * The tooltip of the card whose note the player edits on the classic screen, if one is open.
+ * Players edit one note at a time, to prevent bugs. Closing the tooltip ends the edit.
+ */
+let editingNote: GameTooltipName | undefined;
+
+export function getEditingNote(): GameTooltipName | undefined {
+  return editingNote;
+}
+
+export function setEditingNote(name: GameTooltipName | undefined): void {
+  editingNote = name;
+}
+
 interface GameTooltip {
   readonly anchor: HTMLElement;
   readonly tooltip: Tooltip;
@@ -77,15 +90,15 @@ export function open(name: GameTooltipName): void {
 }
 
 export function close(name: GameTooltipName): void {
-  if (globals.editingNote === name) {
-    globals.editingNote = undefined;
+  if (editingNote === name) {
+    editingNote = undefined;
   }
 
   gameTooltips.get(name)?.tooltip.close();
 }
 
 export function closeAllTooltips(): void {
-  globals.editingNote = undefined;
+  editingNote = undefined;
 
   for (const { tooltip } of gameTooltips.values()) {
     tooltip.close();

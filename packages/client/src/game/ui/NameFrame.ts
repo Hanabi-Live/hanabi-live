@@ -150,7 +150,7 @@ export class NameFrame extends Konva.Group {
         store.getState().session.settings.speedrunFeatures
         || clock.getPlayerTime(this.playerIndex) === undefined
         || globals.state.finished
-        || globals.editingNote !== undefined
+        || tooltips.getEditingNote() !== undefined
       ) {
         return;
       }

@@ -7,7 +7,10 @@ import type { HanabiCard } from "./HanabiCard.ts";
 vi.mock("./UiGlobals.ts", () => ({
   globals: {},
 }));
-vi.mock("../../tooltips.ts", () => ({ close: vi.fn() }));
+vi.mock("../../tooltips.ts", () => ({
+  close: vi.fn(),
+  getEditingNote: () => undefined,
+}));
 vi.mock("./HanabiCardClick.ts", () => ({ HanabiCardClick: vi.fn() }));
 vi.mock("./HanabiCardClickSpeedrun.ts", () => ({
   mouseDownSpeedrun: vi.fn(),
@@ -363,7 +366,6 @@ describe("touching a card", () => {
       }),
     } as unknown as HanabiCard;
     Object.assign(globals, {
-      editingNote: undefined,
       globalEmpathyEnabled: true,
       state: {
         replay: {

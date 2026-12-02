@@ -65,7 +65,7 @@ export function update(card: HanabiCard, text: string): void {
   if (text === "" || globals.activeHover !== card) {
     tooltips.close(card.tooltipName);
   } else {
-    globals.editingNote = undefined;
+    tooltips.setEditingNote(undefined);
     show(card);
   }
 
@@ -139,7 +139,7 @@ export function openEditTooltip(card: HanabiCard, isDesktop = true): void {
 
   show(card);
 
-  globals.editingNote = tooltip;
+  tooltips.setEditingNote(tooltip);
   const note = getOurNote(card.order);
 
   const input = document.createElement("input");

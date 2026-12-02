@@ -64,7 +64,6 @@ function pressAltL(target: EventTarget) {
 /** Shows a game, with the focus in the page, and turns on its hotkeys. */
 function showGame() {
   Object.assign(globals, {
-    editingNote: undefined,
     elements: {},
     state: {
       visibleState: {},

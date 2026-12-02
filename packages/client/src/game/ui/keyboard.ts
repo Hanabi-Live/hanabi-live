@@ -15,6 +15,7 @@ import { Screen } from "../../lobby/types/Screen.ts";
 import { isModalVisible, showPrompt } from "../../modals.ts";
 import * as sounds from "../../sounds.ts";
 import { store } from "../../store.ts";
+import * as tooltips from "../../tooltips.ts";
 import { getHtmlElement } from "../../utils.ts";
 import { GAME_CHAT_INPUT_ID } from "../GameChatBox.tsx";
 import { backToLobby } from "../backToLobby.ts";
@@ -67,7 +68,7 @@ function keydown(event: KeyboardEvent) {
   if (
     store.getState().session.screen !== Screen.Game
     || globals.state.visibleState === undefined
-    || globals.editingNote !== undefined
+    || tooltips.getEditingNote() !== undefined
     || isModalVisible()
   ) {
     return;

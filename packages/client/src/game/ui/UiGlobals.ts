@@ -2,7 +2,6 @@ import type { GameMetadata, Options, Variant } from "@hanabi-live/game";
 import { ReadonlyMap } from "complete-common";
 import Konva from "konva";
 import { store } from "../../store.ts";
-import type { GameTooltipName } from "../../tooltips.ts";
 import { currentState, currentVariant } from "../gameSession.ts";
 import { gameCleared } from "../gameSlice.ts";
 import type { State } from "../types/State.ts";
@@ -35,12 +34,6 @@ class UiGlobals {
 
   cardImages = new ReadonlyMap<string, HTMLCanvasElement>();
   scaledCardImages = new Map<string, HTMLCanvasElement[]>();
-
-  /**
-   * Used to keep track of which card the user is editing. Users can only update one note at a time
-   * to prevent bugs. Equal to the name of the card's tooltip or undefined.
-   */
-  editingNote: GameTooltipName | undefined = undefined;
 
   // Miscellaneous
   animateFast = true;

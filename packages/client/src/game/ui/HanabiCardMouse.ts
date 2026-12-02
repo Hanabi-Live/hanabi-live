@@ -83,11 +83,12 @@ function touchStart(
     // it will appear like the second tap of a double tap. Do not worry about this if we actually
     // double-tapped.
     this.wasRecentlyTapped = true;
-    if (globals.editingNote === undefined) {
+    const editingNote = tooltips.getEditingNote();
+    if (editingNote === undefined) {
       return;
     }
 
-    tooltips.close(globals.editingNote);
+    tooltips.close(editingNote);
     tooltips.close(this.tooltipName);
   }, DOUBLE_TAP_DELAY_MILLISECONDS);
 
@@ -163,7 +164,7 @@ function mouseUp(this: HanabiCard) {
 // -----------
 
 function checkShowNoteTooltip(card: HanabiCard) {
-  if (globals.editingNote !== undefined) {
+  if (tooltips.getEditingNote() !== undefined) {
     // Do not open any more note tooltips if the user is currently editing a note
     return;
   }
@@ -253,7 +254,7 @@ function checkHideNoteTooltip(card: HanabiCard) {
   const tooltip = card.tooltipName;
 
   // Do not close the tooltip if we are currently editing a note.
-  if (globals.editingNote === tooltip) {
+  if (tooltips.getEditingNote() === tooltip) {
     return;
   }
 
