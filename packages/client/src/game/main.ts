@@ -27,7 +27,6 @@ import { releaseGameObservers } from "./gameObservers.ts";
 import * as gameSession from "./gameSession.ts";
 import * as newUi from "./newUi/newUi.ts";
 import { setPlayStartSound } from "./soundEffects.ts";
-import { abortEffectTimelines } from "./ui/fireworks.ts";
 import { HanabiUi } from "./ui/HanabiUi.ts";
 import * as keyboard from "./ui/keyboard.ts";
 import { StateObserver } from "./ui/reactive/StateObserver.ts";
@@ -57,6 +56,13 @@ function preventContextMenu(event: MouseEvent) {
 }
 
 export function show(justStarted: boolean): void {
+  // A new table can open while the previous game is still open, such as when a replay's leader
+  // returns the table to its pre-game and starts a new game. Until the new classic screen draws its
+  // canvas, the old canvas stays on the page, and its cards read the new game's state.
+  if (gameSession.isOpen()) {
+    closeGame();
+  }
+
   // After a reconnect, the game opens again while its screen still shows. Then the screen to return
   // to stays the same.
   const { screen } = store.getState().session;
@@ -84,8 +90,6 @@ export function show(justStarted: boolean): void {
   gameSession.openGame();
   clock.reset();
   setPlayStartSound(justStarted);
-  // A new table can open without closing the previous game, whose effects would outlive its state.
-  abortEffectTimelines();
   resetGlobals();
   if (store.getState().session.settings.newUi) {
     newUi.mount();

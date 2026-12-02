@@ -7,6 +7,7 @@
 // the game screen is still shown. `show()` then records the game screen itself as the screen to
 // return to, and loses the history screen.
 
+import { assertDefined } from "complete-common";
 import { beforeEach, expect, test, vi } from "vitest";
 import { HISTORY_HASH, PATH } from "../constants.ts";
 import { Screen } from "../lobby/types/Screen.ts";
@@ -54,7 +55,6 @@ vi.mock("./newUi/newUi.ts", () => ({
   switchToClassic: vi.fn(),
 }));
 vi.mock("./soundEffects.ts", () => ({ setPlayStartSound: vi.fn() }));
-vi.mock("./ui/fireworks.ts", () => ({ abortEffectTimelines: vi.fn() }));
 vi.mock("./ui/HanabiUi.ts", () => ({
   HanabiUi: class {
     destroy = vi.fn();
@@ -100,4 +100,19 @@ test("leaving that replay after a reconnect also goes back to the history", () =
   gameMain.hide();
 
   expect(store.getState().session.screen).toBe(Screen.History);
+});
+
+test("opening a game while another is open destroys the old classic screen", async () => {
+  const { globals } = await import("../Globals.ts");
+  gameMain.show(false);
+  const oldUi = globals.ui;
+  assertDefined(oldUi, "The classic screen was not built.");
+  const destroy = vi.spyOn(oldUi, "destroy");
+
+  // A replay's leader returned the table to its pre-game, and then started a new game, maybe in a
+  // variant with fewer cards. The old screen's cards must not keep reading the new game's state.
+  gameMain.show(true);
+
+  expect(destroy).toHaveBeenCalled();
+  expect(globals.ui).not.toBe(oldUi);
 });
