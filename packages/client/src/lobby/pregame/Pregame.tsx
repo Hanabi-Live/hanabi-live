@@ -227,8 +227,7 @@ function StartingStats({
     return undefined;
   }
 
-  // The server only assigns the characters when the game starts.
-  const endGameLength = getEndGameLength(fullOptions, []);
+  const endGameLength = getEndGameLength(fullOptions);
   const pace = getStartingPace(deckSize, variant.maxScore, endGameLength);
   // No clue has been given yet, so the future required efficiency is the minimum one.
   const efficiency = getMinEfficiency(

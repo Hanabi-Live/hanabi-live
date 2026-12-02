@@ -562,7 +562,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
     600_000,
   );
 
-  test("preserves full-table variants, characters, and shadow privacy through replay imports", async () => {
+  test("preserves full-table variants and shadow privacy through replay imports", async () => {
     const database = await evaluationDatabase();
     const sql = database.connect();
     await mkdir(path.join(ROOT, "dist"), { recursive: true });
@@ -597,7 +597,6 @@ databaseDescribe("compiled application entry point (rust)", () => {
           maxPlayers: MAX_PLAYERS,
           options: {
             variantId: getVariant("Rainbow (6 Suits)").id,
-            detrimentalCharacters: true,
             oneLessCard: true,
             emptyClues: true,
           },
@@ -648,11 +647,9 @@ databaseDescribe("compiled application entry point (rust)", () => {
         expect(game.init.playerNames).toHaveLength(MAX_PLAYERS);
         expect(game.init.options).toMatchObject({
           variantId: getVariant("Rainbow (6 Suits)").id,
-          detrimentalCharacters: true,
           oneLessCard: true,
           emptyClues: true,
         });
-        expect(game.init.characters).toHaveLength(MAX_PLAYERS);
         const hand = game.history.events.filter(
           (event) =>
             event.type === "draw"
@@ -759,7 +756,6 @@ databaseDescribe("compiled application entry point (rust)", () => {
         const original = games[0];
         assertDefined(original, "Missing original player bootstrap.");
         expect(imported.init.options).toMatchObject(original.init.options);
-        expect(imported.init.characters).toEqual(original.init.characters);
         expect(
           imported.history.events
             .filter((event) => event.type === "draw")
@@ -847,7 +843,6 @@ databaseDescribe("compiled application entry point (rust)", () => {
               turn: importedPhase.sharedReplay.turn,
             },
           });
-          expect(recovered.init.characters).toEqual(imported.init.characters);
           expect(recovered.history.events).toEqual(imported.history.events);
           returningObserver.send("tableLeave", {
             tableId: pending.tableId,

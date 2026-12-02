@@ -86,7 +86,6 @@ struct Checkpoint {
     cards_remaining_in_the_deck: usize,
     stack_directions: Vec<StackDirection>,
     stack_starts: Vec<Option<i32>>,
-    turns_inverted: bool,
     end_turn: Option<i32>,
     /// The card orders in each hand, from the oldest card to the newest.
     hands: Vec<Vec<usize>>,
@@ -132,7 +131,6 @@ fn checkpoint(state: &EngineState) -> Checkpoint {
         cards_remaining_in_the_deck: state.deck.len() - state.deck_index,
         stack_directions: state.play_stack_directions.clone(),
         stack_starts: state.stack_starts.clone(),
-        turns_inverted: state.turns_inverted,
         end_turn: state.end_turn,
         hands: state
             .players
@@ -253,7 +251,6 @@ fn play_game(index: usize, variant_name: &str) -> anyhow::Result<Game> {
             .collect(),
         seed: Some(seed.clone()),
         deck: Some(create_shuffled_deck(variant, &seed)),
-        characters: None,
         interpretation: hanabi_engine::Interpretation::Live,
         options: options.clone(),
     })?;

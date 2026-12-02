@@ -151,13 +151,10 @@ function isPremoveAllowed(state: State, premove: ClientAction): boolean {
         {
           clue,
           numTouched,
-          giverIndex: metadata.ourPlayerIndex,
-          receiverIndex: premove.receiverIndex,
           lastClueType: clues.at(-1)?.type,
         },
         variant,
         metadata.options,
-        metadata.characterAssignments,
       );
     }
 

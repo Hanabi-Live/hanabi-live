@@ -653,7 +653,7 @@ struct Record {
 type Records = HashMap<i32, Record>;
 
 /// A win is a game that reached the max score without an option that changes the game, such as
-/// "One Extra Card" or detrimental characters, and with at least `MIN_ACHIEVEMENT_PLAYERS`
+/// "One Extra Card", and with at least `MIN_ACHIEVEMENT_PLAYERS`
 /// players. Speedruns and timed games count.
 pub(crate) fn counts(s: &Snapshot) -> bool {
     let o = &s.game.options;
@@ -669,8 +669,7 @@ pub(crate) fn counts(s: &Snapshot) -> bool {
             || o.empty_clues
             || o.one_extra_card
             || o.one_less_card
-            || o.all_or_nothing
-            || o.detrimental_characters)
+            || o.all_or_nothing)
 }
 
 /// Each player's wins from the rows of a query: the player, the row, the row's count of wins, a
@@ -714,7 +713,7 @@ async fn all_wins(
            JOIN game_participants p ON p.game_id=g.id
            WHERE g.end_condition=$5 AND g.num_players>=$6
            AND NOT (g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card
-             OR g.all_or_nothing OR g.detrimental_characters)
+             OR g.all_or_nothing)
          ) x JOIN unnest($7::bigint[],$8::bigint[]) AS t(row,n) ON t.row=x.row AND t.n=x.n",
         &rows.variant_ids,
         &rows.max_scores,
@@ -771,7 +770,7 @@ async fn all_streaks(
            FROM games g JOIN game_participants p ON p.game_id=g.id
            WHERE g.variant_id=$1 AND g.num_players>=$4
            AND NOT (g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card
-             OR g.all_or_nothing OR g.detrimental_characters)
+             OR g.all_or_nothing)
          ), islands AS (
            SELECT user_id,num_players,id,datetime_finished,win,
              row_number() OVER (PARTITION BY user_id,num_players ORDER BY datetime_finished,id)
@@ -843,7 +842,7 @@ pub(crate) async fn played_games(
         "SELECT p.user_id,g.variant_id,g.num_players,g.score,
            g.end_condition=$2 AS \"ended_normally!\",
            (g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card
-             OR g.all_or_nothing OR g.detrimental_characters) AS \"has_option!\",
+             OR g.all_or_nothing) AS \"has_option!\",
            g.datetime_started AS started,g.datetime_finished AS finished
          FROM game_participants p JOIN games g ON g.id=p.game_id
          WHERE p.user_id=ANY($1) ORDER BY p.user_id,g.datetime_finished,g.id",
@@ -876,7 +875,7 @@ async fn counted_games(
          FROM game_participants p JOIN games g ON g.id=p.game_id
          WHERE p.user_id=ANY($1) AND g.num_players>=$3
          AND NOT (g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card
-           OR g.all_or_nothing OR g.detrimental_characters)
+           OR g.all_or_nothing)
          AND (g.variant_id=ANY($4) OR (g.end_condition=$2 AND (g.variant_id,g.score) IN
            (SELECT v.id,v.max_score FROM unnest($5::smallint[],$6::smallint[]) AS v(id,max_score))))
          ORDER BY p.user_id,g.datetime_finished,g.id",
@@ -1309,11 +1308,10 @@ mod tests {
         )]
         sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
             "INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,speedrun,
-              deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
-              detrimental_characters,seed,score,num_turns,end_condition,datetime_started,
-              datetime_finished)
-            SELECT id,'test',3,0,false,NULL,NULL,false,false,false,false,false,false,false,
-              's'||id,25,10,1,'2026-01-01T00:00:00Z'::timestamptz+make_interval(days=>id),
+              deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
+              score,num_turns,end_condition,datetime_started,datetime_finished)
+            SELECT id,'test',3,0,false,NULL,NULL,false,false,false,false,false,false,'s'||id,25,10,1,
+              '2026-01-01T00:00:00Z'::timestamptz+make_interval(days=>id),
               '2026-01-01T01:00:00Z'::timestamptz+make_interval(days=>id)
             FROM generate_series({first},{last}) id;
             INSERT INTO game_participants(game_id,user_id,seat)
@@ -1456,11 +1454,10 @@ mod tests {
             "INSERT INTO users(id,username,normalized_username,password_hash,last_ip)
               VALUES(1,'Alice','alice','test','127.0.0.1');
             INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,
-              speedrun,deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
-              detrimental_characters,seed,score,num_turns,end_condition,datetime_started,
-              datetime_finished)
+              speedrun,deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
+              score,num_turns,end_condition,datetime_started,datetime_finished)
             SELECT id,'test',CASE WHEN id=6 THEN 4 ELSE 3 END,0,false,NULL,NULL,false,false,
-              false,id=7,false,false,false,'s'||id,CASE WHEN id IN (3,6,7) THEN 20 ELSE 25 END,
+              false,id=7,false,false,'s'||id,CASE WHEN id IN (3,6,7) THEN 20 ELSE 25 END,
               10,1,'2026-01-01T00:00:00Z'::timestamptz+make_interval(days=>id),
               '2026-01-01T01:00:00Z'::timestamptz+make_interval(days=>id)
             FROM generate_series(1,10) id;
@@ -1522,14 +1519,13 @@ mod tests {
         )]
         sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
             "INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,
-              speedrun,deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
-              detrimental_characters,seed,score,num_turns,end_condition,datetime_started,
-              datetime_finished)
-            VALUES(11,'test',2,0,false,NULL,NULL,false,false,false,false,false,false,false,'s11',
+              speedrun,deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
+              score,num_turns,end_condition,datetime_started,datetime_finished)
+            VALUES(11,'test',2,0,false,NULL,NULL,false,false,false,false,false,false,'s11',
               20,10,1,'2026-01-12T00:00:00Z','2026-01-12T01:00:00Z'),
-            (12,'test',3,{variant},false,NULL,NULL,false,false,false,false,false,false,false,
+            (12,'test',3,{variant},false,NULL,NULL,false,false,false,false,false,false,
               's12',{max_score},10,1,'2026-01-13T00:00:00Z','2026-01-13T01:00:00Z'),
-            (13,'test',3,{variant},false,NULL,NULL,false,false,false,false,false,false,false,
+            (13,'test',3,{variant},false,NULL,NULL,false,false,false,false,false,false,
               's13',0,10,2,'2026-01-14T00:00:00Z','2026-01-14T01:00:00Z');
             INSERT INTO game_participants(game_id,user_id,seat)
             SELECT id,1,0 FROM generate_series(11,13) id;"

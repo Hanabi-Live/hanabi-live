@@ -196,11 +196,6 @@ pub(super) fn option_changes(
             options.all_or_nothing,
             current.all_or_nothing,
         ),
-        (
-            "Detrimental Characters",
-            options.detrimental_characters,
-            current.detrimental_characters,
-        ),
     ] {
         if proposed != previous {
             add(label, if proposed { "Yes" } else { "No" });

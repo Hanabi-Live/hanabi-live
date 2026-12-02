@@ -209,7 +209,6 @@ export function expand(data: string): string | undefined {
       variantId: variant.id,
       ...options,
     },
-    characters: [],
     notes: [],
     ...(seed !== "" && { seed }),
   };
