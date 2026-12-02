@@ -366,17 +366,24 @@ async fn websocket_checks_client_version_with_existing_cookie_postgres() {
     };
     assert_eq!(event, "error");
     assert_eq!(data["code"], "signInRequired");
-    assert_eq!(data["message"], accounts::BOT_ON_WEBSITE);
-    for (query, bot) in [("client=app", false), ("client=bot", true)] {
-        let mut socket = connect_query(&fixture, &cookie, query).await;
-        receive(&mut socket, "welcome").await;
-        assert_eq!(
-            receive(&mut socket, "user").await["bot"],
-            bot,
-            "only a bot's own connection to a bot account is a bot: {query}"
-        );
-        socket.close(None).await.unwrap();
-    }
+    assert_eq!(data["message"], accounts::BOT_ACCOUNT);
+    // Other clients get the HTTP error.
+    let mut app_request = format!("ws://{}/ws?client=app", fixture.address)
+        .into_client_request()
+        .unwrap();
+    app_request
+        .headers_mut()
+        .insert(header::COOKIE, HeaderValue::from_str(&cookie).unwrap());
+    let tokio_tungstenite::tungstenite::Error::Http(response) =
+        connect_async(app_request).await.unwrap_err()
+    else {
+        panic!("Expected an HTTP refusal of an app on a bot account");
+    };
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    let mut socket = connect_query(&fixture, &cookie, "client=bot").await;
+    receive(&mut socket, "welcome").await;
+    assert_eq!(receive(&mut socket, "user").await["bot"], true);
+    socket.close(None).await.unwrap();
     fixture.close().await;
 }
 

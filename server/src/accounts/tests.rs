@@ -299,12 +299,12 @@ async fn login_requires_matching_release_sha_or_bot_postgres() {
     let alice = format!("username=Alice&password=test&version={version}");
     let (status, headers, body) = request(&app, "POST", "/login", &alice, None, false).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    assert!(body.contains(BOT_ON_WEBSITE), "{body}");
+    assert!(body.contains(BOT_ACCOUNT), "{body}");
     assert!(
         headers.get(header::SET_COOKIE).is_none(),
         "a refused login gets no session"
     );
-    let (status, _, _) = request(
+    let (status, headers, body) = request(
         &app,
         "POST",
         "/login",
@@ -313,11 +313,13 @@ async fn login_requires_matching_release_sha_or_bot_postgres() {
         false,
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "an app can sign in to a bot");
-    assert!(
-        is_bot("Alice").await.unwrap(),
-        "an app login keeps the bot flag"
+    assert_eq!(
+        status,
+        StatusCode::UNAUTHORIZED,
+        "an app cannot sign in to a bot"
     );
+    assert!(body.contains(BOT_ACCOUNT), "{body}");
+    assert!(headers.get(header::SET_COOKIE).is_none());
     let dana = "username=Dana&password=test&client=app&createAccount=true";
     let (status, _, _) = request(&app, "POST", "/login", dana, None, false).await;
     assert_eq!(status, StatusCode::OK, "an app sends no version");

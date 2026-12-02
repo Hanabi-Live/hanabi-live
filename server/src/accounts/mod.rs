@@ -246,9 +246,10 @@ pub async fn mark_bot(pool: &PgPool, id: i32) -> Result<()> {
     Ok(())
 }
 
-/// The website refuses a bot's account, so that a person cannot play on it by mistake, such as with
-/// a session that the bot's login left in the browser. A bot or an app can still sign in to it.
-pub const BOT_ON_WEBSITE: &str = "This is a bot account. You cannot sign in to it on the website.";
+/// Only a bot can sign in to a bot's account, so that a person cannot play on it, such as with a
+/// session that the bot's login left in the browser. A person's games on it would count toward its
+/// statistics, but a bot's games do not.
+pub const BOT_ACCOUNT: &str = "This is a bot account. Only a bot can sign in to it.";
 
 /// Rejects a client from a different release. Current clients reload the page instead of showing
 /// this explanation, so players only see it when the reload served the same client again, such as
@@ -449,9 +450,11 @@ async fn login_inner(
             state.limits.refund_device(device);
         }
         lockout::clear(&state.pool, id).await?;
-        if user.is_bot && input.client == ClientKind::Web {
-            tracing::warn!("Refused a website login for bot account {id} from IP: {ip}");
-            return Ok(unauthorized(BOT_ON_WEBSITE));
+        if user.is_bot && input.client != ClientKind::Bot {
+            tracing::warn!(
+                "Refused a login without the bot client for bot account {id} from IP: {ip}"
+            );
+            return Ok(unauthorized(BOT_ACCOUNT));
         }
         let automatic_upgrade =
             input.new_password.is_none() && crypto::password_needs_upgrade(&original)?;

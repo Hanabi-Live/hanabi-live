@@ -335,13 +335,14 @@ pub(super) async fn websocket(
         }
     }
     let account = match Account::read(&app.store.primary, id).await {
-        Ok(Some(account)) if account.bot && client == ClientKind::Web => {
-            tracing::warn!("Rejected website websocket for bot account {id} from IP: {ip}");
-            return refuse_session(&app, client, upgrade, accounts::BOT_ON_WEBSITE);
+        Ok(Some(account)) if account.bot && client != ClientKind::Bot => {
+            tracing::warn!(
+                "Rejected a websocket without the bot client for bot account {id} from IP: {ip}"
+            );
+            return refuse_session(&app, client, upgrade, accounts::BOT_ACCOUNT);
         }
         // Only a bot's own connection gets the privileges of a bot, such as a seat at several
-        // tables. An app that a person uses on a bot's account does not. The flag of the account
-        // only keeps the website out.
+        // tables. The first one also flags the account below.
         Ok(Some(account)) => Account { bot, ..account },
         Ok(None) => {
             tracing::warn!("Rejected websocket for deleted account {id} from IP: {ip}");
