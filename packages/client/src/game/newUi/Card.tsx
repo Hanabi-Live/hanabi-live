@@ -2227,7 +2227,7 @@ function rankColumnOrder(rank: Rank): number {
  * Returns the colors of a card face for a suit, or the colors of an unknown card. The colors that
  * come from the theme are classes, since the theme does not define them as CSS variables.
  */
-function getFaceColors(
+export function getFaceColors(
   variant: Variant,
   suit: Suit | undefined,
   rank: Rank | undefined,
@@ -2270,7 +2270,7 @@ function getFaceColors(
   };
 }
 
-function getRankLabel(rank: Rank): string {
+export function getRankLabel(rank: Rank): string {
   return rank === START_CARD_RANK ? START_CARD_RANK_LABEL : rank.toString();
 }
 

@@ -249,6 +249,26 @@ async function pointAtNextPlayersClueButton(page: Page) {
  * Opens the New UI's clue menu on the next player's hand, and chooses the first clue that the rules
  * allow, so that its cards show which ones it would touch.
  */
+/**
+ * Scrolls the New UI's table to its bottom, which shows the discard pile in the phone layout. It
+ * runs at each size, since the table scrolls only in the phone layout.
+ */
+async function scrollTableToBottom(page: Page) {
+  await page.evaluate(scrollToBottom);
+  await settle(page);
+}
+
+/** Runs in the page. Scrolls each scrolling element of the New UI's table to its bottom. */
+function scrollToBottom() {
+  for (const element of document.querySelectorAll("#game-new-ui main *")) {
+    const { overflowY } = getComputedStyle(element);
+    if (overflowY !== "auto" && overflowY !== "scroll") {
+      continue;
+    }
+    element.scrollTop = element.scrollHeight;
+  }
+}
+
 async function chooseClueForNextPlayer(page: Page) {
   await page
     .locator("#game-new-ui [data-hand]")
@@ -1377,6 +1397,20 @@ function getStates(): readonly State[] {
         const game = await cast.startBobsGame(5);
         await game.discardTurns(15);
       },
+    },
+    // In a five-player game where the players played cards until the deck ran out, the page is
+    // scrolled to the discard pile. In the phone layout, the strip at the top shows the play
+    // stacks.
+    {
+      name: "new-ui-stack-strip",
+      path: "/",
+      loggedIn: true,
+      isolated: true,
+      setup: async (cast) => {
+        const game = await cast.startBobsGame(5);
+        await game.emptyDeck();
+      },
+      hover: scrollTableToBottom,
     },
     // After every player has discarded cards in a "Cow and Pig" game, so that the clue log and the
     // clue tokens show the animal of each clue instead of its color or number.

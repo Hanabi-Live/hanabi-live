@@ -94,6 +94,7 @@ import {
   PlayArea,
   TableTokens,
 } from "./SharedCards.tsx";
+import { StackStrip, useStacksOutOfView } from "./StackStrip.tsx";
 import { BAR_HEIGHT, StatusStrip } from "./StatusStrip.tsx";
 import { ViewAsMenu } from "./ViewAsMenu.tsx";
 import {
@@ -321,6 +322,11 @@ export function GameScreen(): React.JSX.Element {
   const handsSize = useElementSize(handsElement);
   const tableSize = useElementSize(tableElement);
   const playAreaSize = useElementSize(playAreaElement);
+  const stacksOutOfView = useStacksOutOfView(
+    tableElement,
+    playAreaElement,
+    stacked,
+  );
   const [nameWidth, setNameWidth] = useState(0);
   const [nameHeight, setNameHeight] = useState(0);
   const [nameStackHeight, setNameStackHeight] = useState(0);
@@ -1457,6 +1463,21 @@ export function GameScreen(): React.JSX.Element {
           reducedMotion={settings.reducedMotion}
         />
         <main className="tw:relative tw:flex tw:min-w-0 tw:flex-1 tw:flex-col">
+          {stacked && (
+            <StackStrip
+              colorblindMode={settings.colorblindMode}
+              onShowStacks={() => {
+                tableElement?.scrollTo({
+                  top: 0,
+                  behavior: settings.reducedMotion ? "instant" : "smooth",
+                });
+              }}
+              reducedMotion={settings.reducedMotion}
+              shown={stacksOutOfView}
+              stacks={stacks}
+              variant={variant}
+            />
+          )}
           <div
             className="tw:relative tw:flex tw:min-h-0 tw:flex-1 tw:justify-center tw:pb-5 tw:phone:flex-col tw:phone:justify-start tw:phone:overflow-y-auto tw:phone:px-(--phone-side-padding)"
             ref={setTableElement}
