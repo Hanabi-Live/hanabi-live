@@ -220,9 +220,10 @@ export function CardNote({
   }, [touchNoteShown, unread, order]);
 
   return (
-    // The note box shows above the clue buttons of the other hands, which use `tw:z-20`.
+    // The note box shows above the clue buttons of the other hands (`tw:z-20`) and above a clue
+    // menu (`tw:z-30`), which can open over the box when the player's turn starts.
     <div
-      className={`tw:relative ${editing ? "tw:z-30" : ""} ${className}`}
+      className={`tw:relative ${editing ? "tw:z-40" : ""} ${className}`}
       data-card-note
       onContextMenu={
         onRightClickCard === undefined
