@@ -1063,7 +1063,11 @@ export function CardBack({
 /** The size of the count of cards in the deck, in card widths. */
 const CARDS_LEFT_SIZE = 0.5;
 
-/** The size of the turns left on the empty deck, and of its caption, in card widths. */
+/**
+ * The size of the empty count of cards and of the turns left on the empty deck, and of their
+ * captions, in card widths.
+ */
+const EMPTY_CARDS_LEFT_SIZE = 0.3;
 const TURNS_LEFT_SIZE = 0.4;
 const TURNS_LEFT_CAPTION_SIZE = 0.17;
 
@@ -1172,8 +1176,9 @@ function getDeckTooltip(
 
 /**
  * The deck: a pile of face-down cards with the number left on top, which gets thinner as it runs
- * low. Once it is empty, it is an empty slot, like an empty play stack, that shows the turns left
- * in the game, as on the classic screen. New cards are drawn from it (see "cardMotion.ts").
+ * low. Once it is empty, it is an empty slot, like an empty play stack, that shows 0 cards and the
+ * turns left in the game, as on the classic screen. New cards are drawn from it (see
+ * "cardMotion.ts").
  *
  * Held down, it shows which cards can still be in it. When the player can play its last card, it
  * glows in the color of the player's turn, and the player drags it to the play stacks.
@@ -1336,15 +1341,25 @@ function Deck({
 
   let face: React.ReactNode;
   if (finalRound) {
-    // Smaller than the count of cards, and always with its caption, so that it does not read as
-    // cards left.
+    // The empty count stays on top, so that the turns left below it do not read as cards left. The
+    // turns left are smaller than the count of cards, and always have their caption.
     face = (
       <span
         className="tw:flex tw:flex-col tw:items-center tw:leading-none tw:font-extrabold"
         data-deck-count
         style={{ color: PACE_HIGH_RISK_COLOR }}
       >
-        <span style={{ fontSize: cardWidth * TURNS_LEFT_SIZE }}>
+        <span
+          className="tw:flex tw:items-baseline tw:gap-[0.25em] tw:text-game-muted"
+          style={{ fontSize: cardWidth * TURNS_LEFT_CAPTION_SIZE }}
+        >
+          <span style={{ fontSize: cardWidth * EMPTY_CARDS_LEFT_SIZE }}>0</span>
+          <span className="tw:font-bold tw:uppercase">cards</span>
+        </span>
+        <span
+          className="tw:mt-[0.25em]"
+          style={{ fontSize: cardWidth * TURNS_LEFT_SIZE }}
+        >
           {turnsLeft}
         </span>
         <span
@@ -1395,7 +1410,7 @@ function Deck({
     <div
       aria-label={
         finalRound
-          ? `${turnsLeft} ${turns} left. Then the game ends.`
+          ? `0 cards in the deck. ${turnsLeft} ${turns} left. Then the game ends.`
           : `${cardsInDeck} cards in the deck`
       }
       className="tw:flex tw:flex-col tw:items-center tw:gap-1.5"
