@@ -123,8 +123,13 @@ constants! {
     @game pub const MAX_PLAYERS: usize = 5;
     /// The highest seat index.
     pub(crate) const MAX_SEAT: usize = MAX_PLAYERS - 1;
-    /// The player limit of a table whose creator did not choose one.
-    @data pub const DEFAULT_MAX_PLAYERS: u8 = 5;
+    /// The player limit of a table whose creator did not choose one: the most players a game can
+    /// have.
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "the most players is far below u8::MAX"
+    )]
+    @data pub const DEFAULT_MAX_PLAYERS: u8 = MAX_PLAYERS as u8;
     /// The fewest players that a game needs to count toward an achievement. Games with 2 players are
     /// too easy.
     @data pub const MIN_ACHIEVEMENT_PLAYERS: u8 = 3;
