@@ -29,6 +29,7 @@ import Konva from "konva";
 import { globals as lobbyGlobals } from "../../Globals.ts";
 import { getCanvasColors } from "../../canvasColors.ts";
 import { store } from "../../store.ts";
+import { backToLobby } from "../backToLobby.ts";
 import * as gameChat from "../chat.ts";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
@@ -57,7 +58,6 @@ import { RankButton } from "./RankButton.ts";
 import { TerminateMenu } from "./TerminateMenu.ts";
 import { globals } from "./UiGlobals.ts";
 import * as arrows from "./arrows.ts";
-import { backToLobby } from "./backToLobby.ts";
 import { drawClueLog } from "./clueLog/mountClueLog.tsx";
 import * as cluePreview from "./cluePreview.ts";
 import * as clues from "./clues.ts";

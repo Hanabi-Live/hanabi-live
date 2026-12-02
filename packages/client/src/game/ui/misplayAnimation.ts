@@ -12,19 +12,6 @@ import {
   HALF_TURN_DEGREES,
   QUARTER_TURN_DEGREES,
 } from "../constants.ts";
-import type { Point } from "../motion.ts";
-import {
-  bezier,
-  easeIn,
-  easeOut,
-  interpolate,
-  randomBetween,
-} from "../motion.ts";
-import { areReplayAnimationsOn } from "../replayAnimations.ts";
-import { CARD_CORNER_ROUNDNESS } from "./drawCards.ts";
-import { EffectTimeline, absoluteCenter } from "./fireworks.ts";
-import { degreesToRadians } from "./konvaHelpers.ts";
-import type { LayoutChild } from "./LayoutChild.ts";
 import {
   EMBER_COLORS,
   EXPLODED_SCORCH_OPACITY,
@@ -62,7 +49,20 @@ import {
   STRIKE_POP_SECONDS,
   TRAIL_COLORS,
   TRAIL_SPARK_INTERVAL,
-} from "./misplayConfig.ts";
+} from "../misplayConfig.ts";
+import type { Point } from "../motion.ts";
+import {
+  bezier,
+  easeIn,
+  easeOut,
+  interpolate,
+  randomBetween,
+} from "../motion.ts";
+import { areReplayAnimationsOn } from "../replayAnimations.ts";
+import { CARD_CORNER_ROUNDNESS } from "./drawCards.ts";
+import { EffectTimeline, absoluteCenter } from "./fireworks.ts";
+import { degreesToRadians } from "./konvaHelpers.ts";
+import type { LayoutChild } from "./LayoutChild.ts";
 import {
   areStrikesHidden,
   onOngoingOrVisibleStrikesChanged,

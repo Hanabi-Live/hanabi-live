@@ -1,7 +1,7 @@
 import type { ServerEventData } from "@hanabi-live/data";
 import { useRef, useState } from "react";
 import { useReducedMotion } from "../../fade.ts";
-import { endNow, setVote, votersText } from "../ui/terminationVotes.ts";
+import { endNow, setVote, votersText } from "../terminationVotes.ts";
 import {
   FADE_LAYER_PARENT_CLASS,
   FadeInLabel,

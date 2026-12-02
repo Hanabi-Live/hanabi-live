@@ -35,8 +35,8 @@ import {
   CARD_IMAGE_SHADOW_COLOR,
   CARD_W,
 } from "../constants.ts";
+import { RANK_PATHS } from "../drawStylizedRank.ts";
 import { getDeceptiveRank, getRankLabelFill } from "../rankLabelColors.ts";
-import { RANK_PATHS } from "../ui/drawStylizedRank.ts";
 import { AnimalEmoji } from "./AnimalEmoji.tsx";
 import { fadeOutCopy, getOpacityTransition, useFade } from "./motion.ts";
 import { Pip } from "./Pip.tsx";

@@ -4,6 +4,7 @@ import Konva from "konva";
 import { getCanvasColors } from "../../canvasColors.ts";
 import { store } from "../../store.ts";
 import * as tooltips from "../../tooltips.ts";
+import * as terminationVotes from "../terminationVotes.ts";
 import { globals } from "./UiGlobals.ts";
 import {
   DIALOG_CORNER_RADIUS,
@@ -13,7 +14,6 @@ import {
 } from "./constants.ts";
 import { Button } from "./controls/Button.ts";
 import { resetActiveHover } from "./konvaTooltips.ts";
-import * as terminationVotes from "./terminationVotes.ts";
 /** Sizes as fractions of the stage width (`w`) or height (everything else). */
 const MENU = {
   w: 0.25,

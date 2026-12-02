@@ -19,6 +19,13 @@ import {
   CARD_IMAGE_SHADOW_COLOR,
   CARD_W,
 } from "../constants.ts";
+import {
+  FACE_PIP_SCALE,
+  SUIT_PIP_SCALE,
+  drawPip,
+  getSuitPipRingPosition,
+} from "../drawPip.ts";
+import { drawStylizedRank } from "../drawStylizedRank.ts";
 import { getDeceptiveRank, getRankLabelFill } from "../rankLabelColors.ts";
 import {
   CARD_CENTER,
@@ -26,13 +33,6 @@ import {
   NO_SHADOW_COLOR,
   RANK_FONT_FAMILY,
 } from "./constants.ts";
-import {
-  FACE_PIP_SCALE,
-  SUIT_PIP_SCALE,
-  drawPip,
-  getSuitPipRingPosition,
-} from "./drawPip.ts";
-import { drawStylizedRank } from "./drawStylizedRank.ts";
 
 enum CardArea {
   Number = "Number",

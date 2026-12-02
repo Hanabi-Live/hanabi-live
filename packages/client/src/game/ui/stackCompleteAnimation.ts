@@ -9,15 +9,7 @@
 
 import Konva from "konva";
 import { PLAY_ANIMATION_SECONDS } from "../constants.ts";
-import type { Point } from "../motion.ts";
-import {
-  bezier,
-  easeInOut,
-  easeOut,
-  interpolate,
-  randomBetween,
-} from "../motion.ts";
-import type { BurstConfig } from "./effectConfig.ts";
+import type { BurstConfig } from "../effectConfig.ts";
 import {
   BURST,
   BURST_HEIGHT,
@@ -76,7 +68,15 @@ import {
   WHITE_HOT,
   burstColors,
   suitColors,
-} from "./effectConfig.ts";
+} from "../effectConfig.ts";
+import type { Point } from "../motion.ts";
+import {
+  bezier,
+  easeInOut,
+  easeOut,
+  interpolate,
+  randomBetween,
+} from "../motion.ts";
 import {
   EffectTimeline,
   absoluteCenter,

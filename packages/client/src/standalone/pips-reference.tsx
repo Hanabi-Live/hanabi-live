@@ -5,7 +5,7 @@ import { Pip, SUITS_MAP } from "@hanabi-live/game";
 import { assertNotNull, getEnumValues } from "complete-common";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { drawPip } from "../game/ui/drawPip.ts";
+import { drawPip } from "../game/drawPip.ts";
 
 /** The width and height of each pip's canvas, in pixels. */
 const PIP_CANVAS_SIZE = 200;

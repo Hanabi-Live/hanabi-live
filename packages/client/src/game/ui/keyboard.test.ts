@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 vi.mock("./UiGlobals.ts", () => ({
   globals: {},
 }));
-vi.mock("./backToLobby.ts", () => ({
+vi.mock("../backToLobby.ts", () => ({
   backToLobby: vi.fn(),
 }));
 vi.mock("../../modals.ts", () => ({
@@ -39,7 +39,7 @@ const { GAME_CHAT_INPUT_ID } = await import("../GameChatBox.tsx");
 const { Screen } = await import("../../lobby/types/Screen.ts");
 const { screenChanged } = await import("../../sessionSlice.ts");
 const { store } = await import("../../store.ts");
-const { backToLobby } = await import("./backToLobby.ts");
+const { backToLobby } = await import("../backToLobby.ts");
 const { globals } = await import("./UiGlobals.ts");
 const replay = await import("./replay.ts");
 const hypothetical = await import("../hypothetical.ts");

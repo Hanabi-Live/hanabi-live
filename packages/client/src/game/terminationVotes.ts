@@ -2,7 +2,7 @@
 // screen's "End game" menu.
 
 import { MIN_PLAYERS } from "@hanabi-live/game";
-import { globals as lobbyGlobals } from "../../Globals.ts";
+import { globals as lobbyGlobals } from "../Globals.ts";
 
 /** Casts our vote to end the game, or takes it back. */
 export function setVote(voted: boolean): void {

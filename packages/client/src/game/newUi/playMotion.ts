@@ -10,21 +10,11 @@
 import { MAX_STRIKES } from "@hanabi-live/game";
 import { clamp } from "complete-common";
 import { QUARTER_TURN_DEGREES, WARNING_COLOR } from "../constants.ts";
-import type { Point } from "../motion.ts";
-import {
-  bezier,
-  cubicBezier,
-  easeIn,
-  easeOut,
-  interpolate,
-  randomBetween,
-  rectCenter,
-} from "../motion.ts";
 import {
   FLASH_START_RADIUS,
   RING_START_RADIUS,
   RING_STROKE,
-} from "../ui/effectConfig.ts";
+} from "../effectConfig.ts";
 import {
   EMBER_COLORS,
   EXPLODED_SCORCH_OPACITY,
@@ -66,7 +56,17 @@ import {
   STRIKE_POP_SECONDS,
   TRAIL_COLORS,
   TRAIL_SPARK_INTERVAL,
-} from "../ui/misplayConfig.ts";
+} from "../misplayConfig.ts";
+import type { Point } from "../motion.ts";
+import {
+  bezier,
+  cubicBezier,
+  easeIn,
+  easeOut,
+  interpolate,
+  randomBetween,
+  rectCenter,
+} from "../motion.ts";
 import { CARD_CORNER_PER_WIDTH } from "./Card.tsx";
 import { getScreenScale, measure } from "./screenScale.ts";
 

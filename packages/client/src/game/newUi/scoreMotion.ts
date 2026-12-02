@@ -24,16 +24,7 @@ import {
   EMPTY_DECK_COLOR,
   WARNING_COLOR,
 } from "../constants.ts";
-import type { Point } from "../motion.ts";
-import {
-  bezier,
-  easeInOut,
-  easeOut,
-  interpolate,
-  randomBetween,
-  rectCenter,
-} from "../motion.ts";
-import type { BurstConfig } from "../ui/effectConfig.ts";
+import type { BurstConfig } from "../effectConfig.ts";
 import {
   BURST,
   BURST_HEIGHT,
@@ -109,7 +100,16 @@ import {
   WHITE_HOT,
   burstColors,
   suitColors,
-} from "../ui/effectConfig.ts";
+} from "../effectConfig.ts";
+import type { Point } from "../motion.ts";
+import {
+  bezier,
+  easeInOut,
+  easeOut,
+  interpolate,
+  randomBetween,
+  rectCenter,
+} from "../motion.ts";
 import { CARD_CORNER_PER_WIDTH } from "./Card.tsx";
 import { getPlayLandingSeconds } from "./cardMotion.ts";
 import {

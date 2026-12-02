@@ -3,7 +3,6 @@
 
 import Konva from "konva";
 import { EMPTY_DECK_COLOR, WARNING_COLOR } from "../constants.ts";
-import { interpolate } from "../motion.ts";
 import {
   DROPPED_CARD_GLOW_SECONDS,
   EMPTY_DECK_POP_SCALE,
@@ -16,7 +15,16 @@ import {
   MAX_SCORE_RED_SECONDS,
   MAX_SCORE_RING_RADIUS,
   MAX_SCORE_RING_SECONDS,
-} from "./effectConfig.ts";
+} from "../effectConfig.ts";
+import {
+  STRIKEOUT_FLASHES,
+  STRIKEOUT_GLOW,
+  STRIKEOUT_OPACITY,
+  STRIKEOUT_RING_RADIUS,
+  STRIKEOUT_RING_SECONDS,
+  STRIKEOUT_SECONDS,
+} from "../misplayConfig.ts";
+import { interpolate } from "../motion.ts";
 import {
   EffectTimeline,
   absoluteCenter,
@@ -26,14 +34,6 @@ import {
   textCenter,
 } from "./fireworks.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
-import {
-  STRIKEOUT_FLASHES,
-  STRIKEOUT_GLOW,
-  STRIKEOUT_OPACITY,
-  STRIKEOUT_RING_RADIUS,
-  STRIKEOUT_RING_SECONDS,
-  STRIKEOUT_SECONDS,
-} from "./misplayConfig.ts";
 import { onScoreOrMaxScoreChanged } from "./reactive/views/gameInfoView.ts";
 import { globals } from "./UiGlobals.ts";
 

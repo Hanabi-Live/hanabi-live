@@ -14,6 +14,7 @@ import type { RectConfig } from "konva/lib/shapes/Rect";
 import { globals as lobbyGlobals } from "../../Globals.ts";
 import { START_CARD_RANK_LABEL } from "../../constants.ts";
 import { CARD_H, CARD_W, HALF_TURN_DEGREES } from "../constants.ts";
+import { SUIT_PIP_SCALE, drawPip, getSuitPipRingPosition } from "../drawPip.ts";
 import type { Pips } from "../types/Pips.ts";
 import { globals } from "./UiGlobals.ts";
 import {
@@ -38,7 +39,6 @@ import { NoteIndicator } from "./controls/NoteIndicator.ts";
 import { RankPip } from "./controls/RankPip.ts";
 import { drawWithKonva3Shadow } from "./controls/konva3Shadow.ts";
 import { outlinedArrow } from "./controls/outlinedArrow.ts";
-import { SUIT_PIP_SCALE, drawPip, getSuitPipRingPosition } from "./drawPip.ts";
 
 /** The opacity of the shadow under a card and under the pips drawn on it. */
 const CARD_SHADOW_OPACITY = 0.4;

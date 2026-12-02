@@ -20,6 +20,7 @@ import {
   HALF_TURN_DEGREES,
   RIGHT_MOUSE_BUTTON,
 } from "../constants.ts";
+import { drawPip } from "../drawPip.ts";
 import type { ArrowTarget } from "../highlightArrow.ts";
 import { canDrawArrow, getToggledArrow, sendArrow } from "../highlightArrow.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
@@ -34,7 +35,6 @@ import {
 import type { Arrow } from "./controls/Arrow.ts";
 import type { NodeWithTooltip } from "./controls/NodeWithTooltip.ts";
 import { StrikeSquare } from "./controls/StrikeSquare.ts";
-import { drawPip } from "./drawPip.ts";
 import { getCardOrStackBase } from "./getCardOrStackBase.ts";
 import * as konvaHelpers from "./konvaHelpers.ts";
 

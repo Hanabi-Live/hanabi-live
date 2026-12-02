@@ -8,10 +8,10 @@ import {
   getMaxTurns,
   getMaxTurnsTooltip,
 } from "../../../efficiency.ts";
+import { getPaceRiskColor } from "../../../paceRiskColor.ts";
 import { globals } from "../../UiGlobals.ts";
 import { LABEL_COLOR } from "../../constants.ts";
 import { setKonvaTooltipContent } from "../../konvaTooltips.ts";
-import { getPaceRiskColor } from "../../paceRiskColor.ts";
 
 /** Updates the labels on the right-hand side of the screen. */
 export function onEfficiencyChanged(data: {

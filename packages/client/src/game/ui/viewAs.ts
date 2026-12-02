@@ -5,9 +5,9 @@
 import type { PlayerIndex } from "@hanabi-live/game";
 import { globals as lobbyGlobals } from "../../Globals.ts";
 import { store } from "../../store.ts";
+import { backToLobby } from "../backToLobby.ts";
 import { gameUpdated } from "../gameSlice.ts";
 import { globals } from "./UiGlobals.ts";
-import { backToLobby } from "./backToLobby.ts";
 
 /** The seat that we view the game from, or `undefined` when we do not view it from a seat. */
 export function getViewedSeat(): PlayerIndex | undefined {

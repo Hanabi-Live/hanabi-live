@@ -31,8 +31,8 @@ import { tooltipRef, tooltipRefHtml } from "../../tooltipRef.ts";
 import { escapeHtml } from "../../utils.ts";
 import type { GameEnd } from "../gameEnd.ts";
 import { getGameEndTooltipHtml } from "../gameEnd.ts";
+import { PACE_HIGH_RISK_COLOR } from "../paceRiskColor.ts";
 import { getSuitDescriptionHtml } from "../suitDescription.ts";
-import { PACE_HIGH_RISK_COLOR } from "../ui/paceRiskColor.ts";
 import {
   CARD_CORNER_PER_WIDTH,
   CARD_HEIGHT_PER_WIDTH,

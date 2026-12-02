@@ -3,6 +3,7 @@ import { isDualColor } from "@hanabi-live/game";
 import Konva from "konva";
 import type * as KonvaContext from "konva/lib/Context";
 import { store } from "../../store.ts";
+import { drawPip } from "../drawPip.ts";
 import { globals } from "./UiGlobals.ts";
 import {
   BUTTON_CORNER_RADIUS,
@@ -14,7 +15,6 @@ import {
   FONT_FAMILY,
   STROKE_WIDTH_UNIT,
 } from "./constants.ts";
-import { drawPip } from "./drawPip.ts";
 import { drawLayer } from "./konvaHelpers.ts";
 
 /** The opacity of the color swatch that fills the button. */
