@@ -7,6 +7,7 @@ import {
   isCardInPlayerHand,
   isDiscardAllowed,
 } from "@hanabi-live/game";
+import { SoundType } from "../../SoundType.ts";
 import * as sounds from "../../sounds.ts";
 import { LEFT_MOUSE_BUTTON, RIGHT_MOUSE_BUTTON } from "../constants.ts";
 import { isClueTypeAllowed } from "../isClueAllowed.ts";
@@ -15,7 +16,6 @@ import {
   getColorForSpeedrunClue,
   getRankForSpeedrunClue,
 } from "../speedrunClue.ts";
-import { SoundType } from "../types/SoundType.ts";
 import { ColorButton } from "./ColorButton.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
 import { RankButton } from "./RankButton.ts";

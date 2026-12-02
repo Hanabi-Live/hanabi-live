@@ -10,12 +10,12 @@ import { iRange, parseIntSafe } from "complete-common";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { globals } from "../../Globals.ts";
 import { Select } from "../../Select.tsx";
+import { SoundType } from "../../SoundType.ts";
 import {
   getFadeStyle,
   useReducedMotion,
   useRevealClassName,
 } from "../../fade.ts";
-import { SoundType } from "../../game/types/SoundType.ts";
 import * as notifications from "../../notifications.ts";
 import { settingsChanged } from "../../sessionSlice.ts";
 import { SOUNDS_PATH } from "../../sounds.ts";

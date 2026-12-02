@@ -9,6 +9,7 @@ import {
 import { parseIntSafe } from "complete-common";
 import type Konva from "konva";
 import { globals as lobbyGlobals } from "../../Globals.ts";
+import { SoundType } from "../../SoundType.ts";
 import { isElementShown } from "../../elementVisibility.ts";
 import { getHotkeyLetter } from "../../hotkeyLetter.ts";
 import { isModalVisible, showPrompt } from "../../modals.ts";
@@ -31,7 +32,6 @@ import { swapUi } from "../main.ts";
 import { isOurSeat } from "../ourSeat.ts";
 import * as replay from "../replay.ts";
 import { canSendMove, sendMove } from "../sendMove.ts";
-import { SoundType } from "../types/SoundType.ts";
 import { HanabiCard } from "./HanabiCard.ts";
 import { globals } from "./UiGlobals.ts";
 import * as arrows from "./arrows.ts";

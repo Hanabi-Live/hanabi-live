@@ -5,7 +5,6 @@ import { setTabAccount } from "@hanabi-live/data";
 import { addVariant } from "@hanabi-live/game";
 import { PATH } from "../constants.ts";
 import * as gameMain from "../game/main.ts";
-import { SoundType } from "../game/types/SoundType.ts";
 import * as spectatorsView from "../game/ui/reactive/views/spectatorsView.ts";
 import { globals } from "../Globals.ts";
 import * as modals from "../modals.ts";
@@ -19,6 +18,7 @@ import {
   usernameChanged,
 } from "../sessionSlice.ts";
 import * as sounds from "../sounds.ts";
+import { SoundType } from "../SoundType.ts";
 import * as startupScreen from "../startupScreen.ts";
 import { store } from "../store.ts";
 import * as theme from "../theme.ts";

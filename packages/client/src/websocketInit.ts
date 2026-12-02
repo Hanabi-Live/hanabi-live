@@ -11,7 +11,6 @@ import { sendErrorReports } from "./errors.ts";
 import { gameCommands } from "./game/gameCommands.ts";
 import * as gameSession from "./game/gameSession.ts";
 import * as gameMain from "./game/main.ts";
-import { SoundType } from "./game/types/SoundType.ts";
 import { globals } from "./Globals.ts";
 import { lobbyCommands, welcomeAfterReconnect } from "./lobby/lobbyCommands.ts";
 import { loginFailed, loginStageChanged } from "./lobby/login/loginSlice.ts";
@@ -31,6 +30,7 @@ import {
   settingsChanged,
 } from "./sessionSlice.ts";
 import * as sounds from "./sounds.ts";
+import { SoundType } from "./SoundType.ts";
 import { store } from "./store.ts";
 import * as theme from "./theme.ts";
 import { Screen } from "./types/Screen.ts";

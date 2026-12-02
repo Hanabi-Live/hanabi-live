@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { SoundType } from "../../SoundType.ts";
 import { pauseHoverTooltips } from "../../Tooltip.ts";
 import * as sounds from "../../sounds.ts";
 import { store, useAppSelector } from "../../store.ts";
@@ -45,7 +46,6 @@ import { getPauseAction, pause, unpause } from "../pause.ts";
 import * as replay from "../replay.ts";
 import { getSpectatorsTooltip } from "../spectatorsTooltip.ts";
 import type { ClientAction, ClientClue } from "../types/ClientAction.ts";
-import { SoundType } from "../types/SoundType.ts";
 import { canChooseSeat, getViewedSeat, viewAs } from "../viewAs.ts";
 import type { CardClueMarker } from "./Card.tsx";
 import { CARD_CORNER_PER_WIDTH, CardFace } from "./Card.tsx";

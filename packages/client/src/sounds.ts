@@ -1,7 +1,7 @@
 // In-game sounds.
 
 import { defaultSettings, MAX_VOLUME } from "@hanabi-live/data";
-import { SoundType } from "./game/types/SoundType.ts";
+import { SoundType } from "./SoundType.ts";
 import { store } from "./store.ts";
 
 export const SOUNDS_PATH = "/public/sounds";

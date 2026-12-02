@@ -6,8 +6,8 @@ import type { ServerEventData } from "@hanabi-live/data";
 import type { PlayerIndex } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
 import * as sounds from "../sounds.ts";
+import { SoundType } from "../SoundType.ts";
 import { store } from "../store.ts";
-import { SoundType } from "./types/SoundType.ts";
 
 /** How often the local clock counts. */
 const TICK_MILLISECONDS = SECOND_IN_MILLISECONDS;

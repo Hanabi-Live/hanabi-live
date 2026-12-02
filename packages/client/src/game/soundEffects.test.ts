@@ -1,6 +1,6 @@
 import type { GameAction, GameState } from "@hanabi-live/game";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { SoundType } from "./types/SoundType.ts";
+import { SoundType } from "../SoundType.ts";
 import type { State } from "./types/State.ts";
 
 vi.mock("../sounds.ts", () => ({ play: vi.fn() }));

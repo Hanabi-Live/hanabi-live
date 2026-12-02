@@ -13,7 +13,7 @@ import type { Tuple } from "complete-common";
 import type { z } from "zod";
 import type { ActionIncludingHypothetical } from "./game/hypotheticalState.ts";
 import type { ClientAction } from "./game/types/ClientAction.ts";
-import { SoundType } from "./game/types/SoundType.ts";
+import { SoundType } from "./SoundType.ts";
 
 type WireCardIdentity = ServerEventData["gameFinished"]["deck"][number];
 

@@ -1,6 +1,6 @@
 import { getVariant } from "@hanabi-live/game";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { SoundType } from "../types/SoundType.ts";
+import { SoundType } from "../../SoundType.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
 
 const play = vi.fn();

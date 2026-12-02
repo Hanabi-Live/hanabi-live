@@ -15,6 +15,7 @@ import {
 } from "@hanabi-live/game";
 import type { Connection } from "../Connection.ts";
 import { globals as lobbyGlobals } from "../Globals.ts";
+import { SoundType } from "../SoundType.ts";
 import { PATH } from "../constants.ts";
 import { selectTables, sharedReplayPath } from "../lobby/tables/tablesSlice.ts";
 import * as modals from "../modals.ts";
@@ -39,7 +40,6 @@ import { initialState } from "./reducers/initialStates/initialState.ts";
 import { getNotesAction } from "./reducers/stateReducer.ts";
 import { playerNamesAt } from "./reducers/stateReducerHelpers.ts";
 import * as replay from "./replay.ts";
-import { SoundType } from "./types/SoundType.ts";
 import type { State } from "./types/State.ts";
 import { globals, releaseSubscriptions } from "./ui/UiGlobals.ts";
 import * as keyboard from "./ui/keyboard.ts";

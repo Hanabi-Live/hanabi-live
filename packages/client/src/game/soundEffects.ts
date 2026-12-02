@@ -4,6 +4,7 @@ import type { GameAction, GameState } from "@hanabi-live/game";
 import { getVariantById } from "@hanabi-live/game";
 import { includes } from "complete-common";
 import * as sounds from "../sounds.ts";
+import { SoundType } from "../SoundType.ts";
 import { store } from "../store.ts";
 import {
   SOUND_TYPE_ACTIONS,
@@ -11,7 +12,6 @@ import {
   getStandardSoundType,
 } from "./getSoundType.ts";
 import { isOurSeat } from "./ourSeat.ts";
-import { SoundType } from "./types/SoundType.ts";
 import type { State } from "./types/State.ts";
 
 /** Whether the game that is opening started just now, so that its first turn plays a sound. */
