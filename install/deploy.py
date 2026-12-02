@@ -107,7 +107,7 @@ def await_approved_run(github, revision):
                 require(run["status"] != "completed",
                         f"CI finished without the jobs: {', '.join(missing)}\n{detail}")
             else:
-                detail = (f"No CI run found for main {revision}; no older release was selected. Check "
+                detail = (f"No CI run found for main {revision}. Check "
                           f"https://github.com/{REPOSITORY}/actions/workflows/ci.yml")
             if detail != last:
                 print(f"Waiting for CI (5-minute limit).\n{detail}", flush=True)
@@ -355,8 +355,18 @@ def running_server(root):
 def deploy(root, archive, check, apply_migrations):
     port, running = running_server(root)
     github = GitHub()
-    revision = github.json("/commits/main")["sha"]
-    require(re.fullmatch(r"[a-f0-9]{40}", revision), "Invalid main revision.")
+    named = re.fullmatch(r"hanabi-live-([a-f0-9]{40})-linux-amd64\.tar\.gz", archive.name)
+    require(named, f"The uploaded release is not named after a revision: {archive.name}")
+    revision = named[1]
+    # Main can move on while the release builds and CI runs. The release still deploys, if its
+    # revision is on main.
+    command(root, "git", "fetch", "--quiet", "origin", "main")
+    main = command(root, "git", "rev-parse", "FETCH_HEAD")
+    require(subprocess.run(["git", "merge-base", "--is-ancestor", revision, main],
+                           cwd=root, check=False).returncode == 0,
+            f"The release's revision {revision} is not on main.")
+    if revision != main:
+        print(f"Main moved on to {main}; deploying the built revision {revision}.", flush=True)
     run = await_approved_run(github, revision)
     print(f"Approved main revision {revision}, CI run {run['id']}", flush=True)
     if running == revision:
