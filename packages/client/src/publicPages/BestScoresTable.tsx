@@ -95,23 +95,17 @@ function ScoreCell({
   const tooltip = `<strong>${score.score}</strong> of ${maxScore}.`;
   return (
     <span className="tw:inline-flex tw:items-center tw:gap-1">
-      {score.gameId === undefined ? (
-        <span className={className} ref={tooltipRefHtml(tooltip)}>
-          {score.score}
-        </span>
-      ) : (
-        // The link keeps the look of the score, so that the table stays calm. The tooltip and the
-        // underline on hover show that it opens the game.
-        <a
-          className={`${className} tw:no-underline tw:hover:underline ${max ? "" : "tw:text-inherit"}`}
-          href={`${PATH.REPLAY}/${score.gameId}`}
-          ref={tooltipRefHtml(
-            `${tooltip} Click to show game <strong>${score.gameId}</strong> (the first game with this score).`,
-          )}
-        >
-          {score.score}
-        </a>
-      )}
+      {/* The link keeps the look of the score, so that the table stays calm. The tooltip and the
+          underline on hover show that it opens the game. */}
+      <a
+        className={`${className} tw:no-underline tw:hover:underline ${max ? "" : "tw:text-inherit"}`}
+        href={`${PATH.REPLAY}/${score.gameId}`}
+        ref={tooltipRefHtml(
+          `${tooltip} Click to show game <strong>${score.gameId}</strong> (the first game with this score).`,
+        )}
+      >
+        {score.score}
+      </a>
       {score.modifier !== undefined && (
         <ModifierIcon modifier={score.modifier} />
       )}

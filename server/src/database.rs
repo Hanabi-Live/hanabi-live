@@ -57,6 +57,10 @@ pub(crate) struct UserStats {
     pub best_score4_mod: Option<i16>,
     pub best_score5: Option<i16>,
     pub best_score5_mod: Option<i16>,
+    pub best_score2_game_id: Option<i32>,
+    pub best_score3_game_id: Option<i32>,
+    pub best_score4_game_id: Option<i32>,
+    pub best_score5_game_id: Option<i32>,
 }
 
 impl UserStats {
@@ -70,6 +74,16 @@ impl UserStats {
             (self.best_score5, self.best_score5_mod),
         ]
         .map(|(score, modifier)| score.zip(modifier))
+    }
+
+    /// The game that set each best score, in the order of `best_scores`.
+    pub const fn best_score_game_ids(&self) -> [Option<i32>; PLAYER_COUNTS] {
+        [
+            self.best_score2_game_id,
+            self.best_score3_game_id,
+            self.best_score4_game_id,
+            self.best_score5_game_id,
+        ]
     }
 }
 

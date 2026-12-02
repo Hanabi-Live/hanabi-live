@@ -1651,7 +1651,8 @@ mod tests {
                 "INSERT INTO users(id,username,normalized_username,password_hash,last_ip)
                  VALUES(9001,'Carol','carol','test','127.0.0.1');
                  INSERT INTO user_stats(user_id,variant_id,num_games,best_score2,best_score2_mod,
-                 best_score3,best_score3_mod) VALUES(9001,0,2,25,4,20,0);",
+                 best_score2_game_id,best_score3,best_score3_mod,best_score3_game_id)
+                 VALUES(9001,0,2,25,4,1,20,0,2);",
             )
             .execute(&store.primary)
             .await?;

@@ -124,8 +124,8 @@ CREATE TABLE user_stats (
     best_score5_mod  SMALLINT  NULL,
     /*
      * The game that set each best score: the first game with that score and modifier. NULL when
-     * it is not known. They are not foreign keys, so that deleting a game does not search this
-     * table. A reader checks that the game still exists and has the score.
+     * there is no best score. They are not foreign keys, so that deleting a game does not search
+     * this table. When a game is deleted, "uncount_game" moves its best scores to other games.
      */
     best_score2_game_id  INTEGER  NULL,
     best_score3_game_id  INTEGER  NULL,
@@ -140,7 +140,15 @@ CREATE TABLE user_stats (
     CONSTRAINT user_stats_best_score4_mod_check
         CHECK ((best_score4 IS NULL) = (best_score4_mod IS NULL)),
     CONSTRAINT user_stats_best_score5_mod_check
-        CHECK ((best_score5 IS NULL) = (best_score5_mod IS NULL))
+        CHECK ((best_score5 IS NULL) = (best_score5_mod IS NULL)),
+    CONSTRAINT user_stats_best_score2_game_check
+        CHECK ((best_score2 IS NULL) = (best_score2_game_id IS NULL)),
+    CONSTRAINT user_stats_best_score3_game_check
+        CHECK ((best_score3 IS NULL) = (best_score3_game_id IS NULL)),
+    CONSTRAINT user_stats_best_score4_game_check
+        CHECK ((best_score4 IS NULL) = (best_score4_game_id IS NULL)),
+    CONSTRAINT user_stats_best_score5_game_check
+        CHECK ((best_score5 IS NULL) = (best_score5_game_id IS NULL))
 );
 
 DROP TABLE IF EXISTS user_friends CASCADE;

@@ -322,7 +322,8 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         INSERT INTO game_actions(game_id,turn,type,target,value) VALUES(3,0,0,4,NULL),(3,1,4,0,1);
         INSERT INTO game_participant_notes(game_participant_id,card_order,note)
           SELECT id,0,'<note>' FROM game_participants WHERE game_id=3 AND user_id=1;
-        INSERT INTO user_stats(user_id,variant_id,num_games,best_score2,best_score2_mod) VALUES(1,0,2,25,0);")
+        INSERT INTO user_stats(user_id,variant_id,num_games,best_score2,best_score2_mod,best_score2_game_id)
+          VALUES(1,0,2,25,0,1);")
         .execute(&db.pool).await.unwrap();
     sqlx::query!("UPDATE games SET datetime_started='2026-01-01T00:00:00.12345Z' WHERE id=3")
         .execute(&db.pool)
@@ -610,14 +611,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert_eq!(scores["maxScores"]["total"], 0);
     // The "Best scores" tab lists each played variant by its recipe, with each player count, and
     // the game that set each score.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "test SQL that sets up database state or failures directly"
-    )]
-    sqlx::raw_sql("UPDATE user_stats SET best_score2_game_id=1 WHERE user_id=1")
-        .execute(&db.pool)
-        .await
-        .unwrap();
     let (status, body) = request(app.clone(), "/best-scores/Alice").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let rows = page_table(&body)["rows"].clone();

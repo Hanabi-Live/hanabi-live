@@ -6,7 +6,7 @@ use crate::{
     transport::Identity,
 };
 use anyhow::{Context, Result};
-use hanabi_protocol::{GameId, PregameStats, UserId};
+use hanabi_protocol::{PregameStats, UserId};
 use sqlx::PgPool;
 use std::collections::BTreeMap;
 
@@ -56,7 +56,8 @@ pub(crate) async fn pregame_stats_of(
     let rows = sqlx::query_as!(
         crate::database::UserStats,
         "SELECT user_id,variant_id,num_games,best_score2,best_score2_mod,best_score3,best_score3_mod,
-         best_score4,best_score4_mod,best_score5,best_score5_mod
+         best_score4,best_score4_mod,best_score5,best_score5_mod,best_score2_game_id,
+         best_score3_game_id,best_score4_game_id,best_score5_game_id
          FROM user_stats WHERE user_id=ANY($1) AND variant_id=$2",
         &raw_ids,
         i16::try_from(variant)?
@@ -114,7 +115,7 @@ pub(crate) async fn refresh(pool: &PgPool, s: &Snapshot) -> Result<()> {
             i16::try_from(s.game.score)?,
             modifier.bits(),
             players,
-            s.game_id.map(GameId::get),
+            s.game_id.context("A saved game has an ID")?.get(),
         )
         .execute(&mut *tx)
         .await?;
@@ -178,6 +179,10 @@ mod tests {
             best_score4_mod: None,
             best_score5: Some(0),
             best_score5_mod: Some(0),
+            best_score2_game_id: Some(1),
+            best_score3_game_id: Some(2),
+            best_score4_game_id: None,
+            best_score5_game_id: Some(3),
         };
         let stats = serde_json::to_value(player_stats(12, Some(&row)).unwrap()).unwrap();
         hanabi_protocol::validate::<PregameStats>(&stats).unwrap();

@@ -26,6 +26,7 @@ test("a max score stands out, and a score with an option does not count", () => 
               {
                 numPlayers: 4,
                 score: 21,
+                gameId: gameIdSchema.parse(124),
               },
             ],
           },
@@ -38,6 +39,7 @@ test("a max score stands out, and a score with an option does not count", () => 
                 numPlayers: 3,
                 score: 30,
                 modifier: "oneExtraCard",
+                gameId: gameIdSchema.parse(125),
               },
             ],
           },
@@ -55,11 +57,10 @@ test("a max score stands out, and a score with an option does not count", () => 
     "\u{2013}",
   ]);
   expect(cells[1]?.querySelector(".tw\\:bg-green")).not.toBe(null);
-  // A score links to the game that set it, when the server knows it.
+  // A score links to the game that set it.
   expect(cells[1]?.querySelector("a")?.getAttribute("href")).toBe(
     "/replay/123",
   );
-  expect(cells[2]?.querySelector("a")).toBe(null);
   expect(cells[2]?.querySelector(".tw\\:bg-green")).toBe(null);
 
   const black = screen.getByRole("row", { name: /^Black/u });
