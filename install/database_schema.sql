@@ -214,13 +214,11 @@ CREATE TABLE games (
     /* In seconds. NULL when the game is untimed. */
     time_base               INTEGER      NULL,
     time_per_turn           INTEGER      NULL,
-    speedrun                BOOLEAN      NOT NULL  DEFAULT FALSE, /* Unused; to be dropped. */
     deck_plays              BOOLEAN      NOT NULL,
     empty_clues             BOOLEAN      NOT NULL,
     one_extra_card          BOOLEAN      NOT NULL,
     one_less_card           BOOLEAN      NOT NULL,
     all_or_nothing          BOOLEAN      NOT NULL,
-    detrimental_characters  BOOLEAN      NOT NULL  DEFAULT FALSE, /* Unused; to be dropped. */
 
     /* For example, "p2v0s1". */
     seed                    TEXT         NOT NULL,
