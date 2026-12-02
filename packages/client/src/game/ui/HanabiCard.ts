@@ -42,7 +42,7 @@ import {
   HALF_TURN_DEGREES,
   VORTEX_TURNS,
 } from "../constants.ts";
-import { shouldFadeTrash } from "../newUi/tableView.ts";
+import { shouldFadeTrash } from "../fadeTrash.ts";
 import {
   checkNoteImpossibility,
   possibleCardsFromNoteAndClues,
