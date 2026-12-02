@@ -136,7 +136,26 @@ pub fn validate_username(input: &str) -> Result<&str, String> {
             "Usernames cannot contain more than {MAX_CONSECUTIVE_MARKS} consecutive diacritics."
         ));
     }
-    if is_reserved_username(&normalize_string(name)) {
+    if has_invisible_characters(name) {
+        return Err("Usernames cannot contain invisible or blank characters.".into());
+    }
+    // A browser removes ".." from the path of a URL, so it cannot open that user's pages.
+    if name == ".." {
+        return Err(RESERVED_USERNAME.into());
+    }
+    // A period, hyphen, or underscore between the words still names the site, such as "Hanab.Live".
+    // A lookalike of the site's name, such as "HanabLive" with a capital i for the L, also names it.
+    let without_punctuation = |key: String| -> String {
+        key.chars()
+            .filter(|ch| !ch.is_ascii_punctuation())
+            .collect()
+    };
+    let lookalike = without_punctuation(lookalike_key(name));
+    if is_reserved_username(&without_punctuation(normalize_string(name)))
+        || RESERVED_NAMES
+            .iter()
+            .any(|reserved| lookalike_key(reserved) == lookalike)
+    {
         return Err(RESERVED_USERNAME.into());
     }
     Ok(name)
@@ -164,35 +183,6 @@ const RESERVED_NAMES: [&str; 7] = [
 /// space characters, characters that fonts ignore, and blank glyphs such as the braille blank.
 fn has_invisible_characters(input: &str) -> bool {
     regex!(r"[\p{Cc}\p{Cf}\p{Z}\p{Default_Ignorable_Code_Point}\x{2800}]").is_match(input)
-}
-
-/// Validates the name of a new account. It is stricter than `validate_username`, which still lets
-/// older accounts with such names sign in.
-pub fn validate_new_username(input: &str) -> Result<&str, String> {
-    let name = validate_username(input)?;
-    if has_invisible_characters(name) {
-        return Err("Usernames cannot contain invisible or blank characters.".into());
-    }
-    // A browser removes ".." from the path of a URL, so it cannot open that user's pages.
-    if name == ".." {
-        return Err(RESERVED_USERNAME.into());
-    }
-    // A period, hyphen, or underscore between the words still names the site, such as "Hanab.Live".
-    // A lookalike of the site's name, such as "HanabLive" with a capital i for the L, also names it.
-    let without_punctuation = |key: String| -> String {
-        key.chars()
-            .filter(|ch| !ch.is_ascii_punctuation())
-            .collect()
-    };
-    let lookalike = without_punctuation(lookalike_key(name));
-    if is_reserved_username(&without_punctuation(normalize_string(name)))
-        || RESERVED_NAMES
-            .iter()
-            .any(|reserved| lookalike_key(reserved) == lookalike)
-    {
-        return Err(RESERVED_USERNAME.into());
-    }
-    Ok(name)
 }
 
 #[cfg(test)]
@@ -261,7 +251,7 @@ mod tests {
     }
 
     #[test]
-    fn new_usernames_cannot_contain_invisible_characters() {
+    fn usernames_cannot_contain_invisible_characters() {
         for name in [
             "Alice\u{200B}",
             "Al\u{180E}ice",
@@ -273,25 +263,21 @@ mod tests {
             "Al\u{2028}ice",
             "..",
         ] {
-            assert!(validate_new_username(name).is_err(), "{name:?}");
+            assert!(validate_username(name).is_err(), "{name:?}");
         }
-        assert_eq!(validate_new_username(" Alice_1.-é "), Ok("Alice_1.-é"));
-        // Older accounts with such names can still sign in.
-        assert!(validate_username("\u{202E}Alice").is_ok());
+        assert_eq!(validate_username(" Alice_1.-é "), Ok("Alice_1.-é"));
     }
 
     #[test]
-    fn new_usernames_cannot_name_the_site_with_punctuation() {
+    fn usernames_cannot_name_the_site_with_punctuation() {
         for name in ["Hanab.Live", "hanab-live", "Hanab_Live", "HanabLive"] {
-            assert!(validate_new_username(name).is_err(), "{name:?}");
+            assert!(validate_username(name).is_err(), "{name:?}");
         }
-        assert_eq!(validate_new_username("Hanab.Fan"), Ok("Hanab.Fan"));
-        // Older accounts with such names can still sign in.
-        assert!(validate_username("Hanab.Live").is_ok());
+        assert_eq!(validate_username("Hanab.Fan"), Ok("Hanab.Fan"));
     }
 
     #[test]
-    fn new_usernames_cannot_name_the_site_with_lookalikes() {
+    fn usernames_cannot_name_the_site_with_lookalikes() {
         for name in [
             // A capital i, or a one, for the l.
             "Hanab\u{49}ive",
@@ -300,8 +286,8 @@ mod tests {
             // Cyrillic letters.
             "\u{41D}\u{430}n\u{430}b",
         ] {
-            assert!(validate_new_username(name).is_err(), "{name:?}");
+            assert!(validate_username(name).is_err(), "{name:?}");
         }
-        assert_eq!(validate_new_username("Hanabi.Fan"), Ok("Hanabi.Fan"));
+        assert_eq!(validate_username("Hanabi.Fan"), Ok("Hanabi.Fan"));
     }
 }

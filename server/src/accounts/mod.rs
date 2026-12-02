@@ -501,9 +501,6 @@ async fn login_inner(
         if let Some(similar) = similar {
             return Ok(unauthorized(too_similar(&similar)));
         }
-        if let Err(message) = normalization::validate_new_username(username) {
-            return Ok(unauthorized(message));
-        }
         if !input.create_account {
             let error = Notice {
                 code: Some(hanabi_protocol::NoticeCode::NoAccount),
