@@ -1190,7 +1190,7 @@ mod tests {
         let Some(db) = TestDb::create().await else {
             return Ok(None);
         };
-        sqlx::query!("INSERT INTO users(id,username,normalized_username,password_hash,last_ip) VALUES(1,'Alice','alice','test','127.0.0.1'),(2,'Bob','bob','test','127.0.0.1'),(3,'Cathy','cathy','test','127.0.0.1')").execute(&db.pool).await?;
+        sqlx::query!("INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip) VALUES(1,'Alice','alice','alice','test','127.0.0.1'),(2,'Bob','bob','bob','test','127.0.0.1'),(3,'Cathy','cathy','cathy','test','127.0.0.1')").execute(&db.pool).await?;
         let pool = db.pool.clone();
         Ok(Some((db, pool)))
     }
@@ -1569,8 +1569,8 @@ mod tests {
         let store = Store::fixture(pool, state);
         let result = async {
             sqlx::query!(
-                "INSERT INTO users(id,username,normalized_username,password_hash,last_ip)
-                 SELECT n,'Player'||n,'player'||n,'test','127.0.0.1' FROM generate_series(4,5) n"
+                "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
+                 SELECT n,'Player'||n,'player'||n,'player'||n,'test','127.0.0.1' FROM generate_series(4,5) n"
             )
             .execute(&store.primary)
             .await?;
@@ -1648,8 +1648,8 @@ mod tests {
                 reason = "test SQL that sets up database state or failures directly"
             )]
             sqlx::raw_sql(
-                "INSERT INTO users(id,username,normalized_username,password_hash,last_ip)
-                 VALUES(9001,'Carol','carol','test','127.0.0.1');
+                "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
+                 VALUES(9001,'Carol','carol','carol','test','127.0.0.1');
                  INSERT INTO user_stats(user_id,variant_id,num_games,best_score2,best_score2_mod,
                  best_score2_game_id,best_score3,best_score3_mod,best_score3_game_id)
                  VALUES(9001,0,2,25,4,1,20,0,2);",

@@ -303,9 +303,9 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     let app = router(db.pool.clone(), &config());
     #[expect(clippy::disallowed_methods, reason = "test SQL that sets up database state or failures directly")]
     sqlx::raw_sql(
-        "INSERT INTO users(id,username,normalized_username,password_hash,last_ip) VALUES
-        (1,'Alice','alice','test','127.0.0.1'),(2,'Bob','bob','test','127.0.0.1'),
-        (3,'<script>alert(1)</script>','<script>alert(1)</script>','test','127.0.0.1');
+        "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip) VALUES
+        (1,'Alice','alice','alice','test','127.0.0.1'),(2,'Bob','bob','bob','test','127.0.0.1'),
+        (3,'<script>alert(1)</script>','<script>alert(1)</script>','<script>alert(1)</script>','test','127.0.0.1');
         INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
           deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
           seed,score,num_turns,end_condition,datetime_started,datetime_finished)
@@ -839,8 +839,8 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         reason = "test SQL that sets up database state or failures directly"
     )]
     sqlx::raw_sql(
-        "INSERT INTO users(id,username,normalized_username,password_hash,last_ip)
-        SELECT id,'Player'||id,'player'||id,'test','127.0.0.1' FROM generate_series(4,7) id;
+        "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
+        SELECT id,'Player'||id,'player'||id,'player'||id,'test','127.0.0.1' FROM generate_series(4,7) id;
         INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
         deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
         seed,score,num_turns,end_condition,datetime_started,datetime_finished)
@@ -947,8 +947,8 @@ async fn profile_counts_wins_toward_achievements() {
         reason = "test SQL that sets up database state directly"
     )]
     sqlx::raw_sql(
-        "INSERT INTO users(id,username,normalized_username,password_hash,last_ip)
-          VALUES(1,'Alice','alice','test','127.0.0.1');
+        "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
+          VALUES(1,'Alice','alice','alice','test','127.0.0.1');
         INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
           deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
           score,num_turns,end_condition,datetime_started,datetime_finished)
@@ -1132,8 +1132,8 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
         reason = "test SQL that sets up database state directly"
     )]
     sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
-        "INSERT INTO users(id,username,normalized_username,password_hash,last_ip)
-          VALUES(1,'Alice','alice','test','127.0.0.1');
+        "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
+          VALUES(1,'Alice','alice','alice','test','127.0.0.1');
         {}",
         games(&first)
     )))

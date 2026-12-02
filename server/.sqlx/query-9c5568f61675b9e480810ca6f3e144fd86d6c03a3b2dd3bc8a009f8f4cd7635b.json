@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)\n                 SELECT n,'Player'||n,'player'||n,'player'||n,'test','127.0.0.1' FROM generate_series(4,5) n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "9c5568f61675b9e480810ca6f3e144fd86d6c03a3b2dd3bc8a009f8f4cd7635b"
+}

@@ -61,7 +61,7 @@ impl Harness {
         };
         let pool = db.pool.clone();
         for (index, name) in names.iter().enumerate() {
-            sqlx::query!("INSERT INTO users(id,username,normalized_username,password_hash,last_ip,is_bot) VALUES($1,$2,$3,'fixture','127.0.0.1',$4)", hanabi_engine::int(index)+1, name, crate::accounts::normalize_username(name), is_test_bot(name)).execute(&pool).await?;
+            sqlx::query!("INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip,is_bot) VALUES($1,$2,$3,$3,'fixture','127.0.0.1',$4)", hanabi_engine::int(index)+1, name, crate::accounts::normalize_username(name), is_test_bot(name)).execute(&pool).await?;
         }
         let state = LiveState::for_test(&pool).await?;
         let store = Store::fixture(pool, state.clone());

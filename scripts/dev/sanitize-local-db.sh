@@ -34,7 +34,7 @@ TRUNCATE
 UPDATE users SET
   username = CONCAT('anon_user_', id),
   normalized_username = CONCAT('anon_user_', id),
-  lookalike_key = NULL,
+  lookalike_key = CONCAT('anon_user_', TRANSLATE(id::TEXT, '10', 'lo')),
   password_hash = NULL,
   last_ip = '',
   datetime_created = NOW(),

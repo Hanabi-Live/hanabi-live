@@ -417,11 +417,11 @@ async fn rename_follows_the_rules_of_new_names_postgres() {
     assert_eq!(
         (
             renamed.username.as_str(),
-            renamed.normalized_username.as_str()
+            renamed.normalized_username.as_str(),
+            renamed.lookalike_key.as_str()
         ),
-        ("Alicia", "alicia")
+        ("Alicia", "alicia", "alicia")
     );
-    assert!(renamed.lookalike_key.is_some());
     // A new capitalization of the same name is not too similar to itself.
     assert_eq!(
         rename("username=Alicia&newUsername=ALICIA").await.1,

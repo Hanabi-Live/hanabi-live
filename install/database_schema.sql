@@ -39,7 +39,7 @@ CREATE TABLE users (
      * the key of an existing one. Older accounts can share a key. The server computes it, so a
      * rename goes through the server (see "scripts/localhost/rename.sh").
      */
-    lookalike_key        TEXT         NULL,
+    lookalike_key        TEXT         NOT NULL,
 
     password_hash        TEXT         NULL, /* An Argon2id hash; NULL requires a password reset. */
 

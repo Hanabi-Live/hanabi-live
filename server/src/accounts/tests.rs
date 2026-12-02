@@ -915,8 +915,8 @@ async fn a_site_can_check_tokens_after_its_address_used_up_its_password_work_pos
     // no other test uses.
     let id = 77_000_001;
     sqlx::query!(
-        "INSERT INTO users(id,username,normalized_username,password_hash,last_ip)
-         VALUES($1,'Alice','alice','test-password-hash','127.0.0.1')",
+        "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
+         VALUES($1,'Alice','alice','alice','test-password-hash','127.0.0.1')",
         id
     )
     .execute(&db.pool)

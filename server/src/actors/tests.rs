@@ -486,8 +486,8 @@ async fn replay_viewers_get_review_time_without_the_idle_time() -> Result<()> {
         return Ok(());
     };
     sqlx::query!(
-        "INSERT INTO users(id,username,normalized_username,password_hash,last_ip)
-         VALUES(1,'Alice','alice','test','127.0.0.1'),(3,'Cathy','cathy','test','127.0.0.1')"
+        "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
+         VALUES(1,'Alice','alice','alice','test','127.0.0.1'),(3,'Cathy','cathy','cathy','test','127.0.0.1')"
     )
     .execute(&db.pool)
     .await?;

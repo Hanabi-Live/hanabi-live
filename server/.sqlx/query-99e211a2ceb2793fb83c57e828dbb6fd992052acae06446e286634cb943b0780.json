@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)\n         VALUES($1,'Alice','alice','alice','test-password-hash','127.0.0.1')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "99e211a2ceb2793fb83c57e828dbb6fd992052acae06446e286634cb943b0780"
+}

@@ -60,8 +60,8 @@ impl TestDb {
 
     pub async fn user(&self, name: &str) -> i32 {
         sqlx::query_scalar!(
-            "INSERT INTO users(username,normalized_username,password_hash,last_ip)
-             VALUES($1,$2,'test-password-hash','127.0.0.1') RETURNING id",
+            "INSERT INTO users(username,normalized_username,lookalike_key,password_hash,last_ip)
+             VALUES($1,$2,$2,'test-password-hash','127.0.0.1') RETURNING id",
             name,
             super::normalize_username(name)
         )
