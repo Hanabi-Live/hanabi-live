@@ -24,8 +24,8 @@ use time::OffsetDateTime;
 mod tests;
 
 /// The number that the database stores for an end condition, in `games.end_condition` and as a game
-/// over's value in `game_actions`. Changing a number requires a migration. 7 was the softlock of a
-/// Detrimental Characters game.
+/// over's value in `game_actions`. Changing a number requires a migration. 5 was a failed speedrun,
+/// and 7 was the softlock of a Detrimental Characters game.
 pub(crate) const fn end_condition_to_db(condition: EndCondition) -> i16 {
     match condition {
         EndCondition::Normal => 1,
