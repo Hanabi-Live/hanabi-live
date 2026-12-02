@@ -129,8 +129,10 @@ fails when a page throws an error.
 
 ## Browser testing
 
-Chromium is the only supported browser and browser-test target. Do not add tests
-or audit requirements for Firefox, WebKit, or other browsers.
+Chromium is the browser-test target. Do not add tests or audit requirements for
+Firefox, WebKit, or other browsers. Fix a Safari bug only when a player reports
+it and `bun run ui-screenshots --webkit` shows it. Every browser on an iPhone
+uses WebKit.
 
 To see or check the site's screens, use `bun run ui-screenshots`. Do not write a
 separate browser script. The command starts this checkout's server with a
