@@ -270,13 +270,6 @@ impl TableChat {
         crate::clock::parse_rfc3339(self.message.message.sent_at.as_str())
             .ok_or_else(|| anyhow::anyhow!("Invalid checkpoint chat timestamp"))
     }
-    /// The message as the wire carries it. Checkpoints keep each message's timestamp as it was
-    /// archived, which messages from before timestamps had one form may write with microseconds.
-    pub fn wire_message(&self) -> Result<Chat> {
-        let mut chat = self.message.clone();
-        chat.message.sent_at = hanabi_protocol::Timestamp::from(self.sent()?);
-        Ok(chat)
-    }
 }
 /// The serialized size of a hypothetical's actions, which checkpoints store as JSON text.
 pub fn hypothetical_bytes(actions: &[HypotheticalEvent]) -> Result<usize> {
@@ -837,27 +830,6 @@ mod tests {
             hanabi_protocol::HypotheticalPosition::new(2)
         );
         assert_eq!(serde_json::to_value(&replay).unwrap(), stored);
-    }
-
-    #[test]
-    fn checkpoint_chat_keeps_its_archived_timestamp_but_sends_the_wire_form() {
-        let chat = TableChat {
-            id: Some(1),
-            user: Some(UserId::new(1).unwrap()),
-            message: serde_json::from_value(serde_json::json!(
-                {"text": "hi", "sentAt": "2026-11-02T20:00:00.123456Z",
-                 "kind": {"type": "public", "author": {"type": "user", "username": "Alice"}}}
-            ))
-            .unwrap(),
-        };
-        assert_eq!(
-            chat.wire_message().unwrap().message.sent_at.as_str(),
-            "2026-11-02T20:00:00.123Z"
-        );
-        assert_eq!(
-            chat.message.message.sent_at.as_str(),
-            "2026-11-02T20:00:00.123456Z"
-        );
     }
 
     #[test]

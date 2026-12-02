@@ -15,7 +15,7 @@ jsonschema = { version = "0.63", default-features = false }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
-time = { version = "0.3", features = ["formatting", "macros"] }
+time = { version = "0.3", features = ["formatting", "macros", "parsing"] }
 
 [lints]
 workspace = true

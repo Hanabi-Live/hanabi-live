@@ -477,10 +477,21 @@ impl JsonSchema for PlayerConnections {
 
 /// A timestamp on the wire: RFC 3339 in UTC, with milliseconds, such as
 /// "2026-01-01T12:00:00.000Z". Both the server's and the clients' schemas accept only this form.
-/// Checkpoints can hold the forms that older servers wrote, so reading one does not check it.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(transparent)]
 pub struct Timestamp(String);
+
+impl<'de> Deserialize<'de> for Timestamp {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        time::PrimitiveDateTime::parse(&text, TIMESTAMP_FORMAT).map_err(|_| {
+            serde::de::Error::custom(format!(
+                "Invalid timestamp, which must be in the form \"2026-01-01T12:00:00.000Z\": {text}"
+            ))
+        })?;
+        Ok(Self(text))
+    }
+}
 
 impl Timestamp {
     pub fn as_str(&self) -> &str {
@@ -572,6 +583,20 @@ mod tests {
         assert_eq!(Timestamp::from(time).as_str(), "2026-01-01T12:00:00.123Z");
         let whole = time::OffsetDateTime::from_unix_timestamp(1_767_268_800).unwrap();
         assert_eq!(Timestamp::from(whole).as_str(), "2026-01-01T12:00:00.000Z");
+    }
+
+    #[test]
+    fn timestamps_in_other_forms_are_refused() {
+        let read = |text: &str| serde_json::from_value::<Timestamp>(serde_json::json!(text));
+        assert!(read("2026-01-01T12:00:00.123Z").is_ok());
+        for text in [
+            "2026-01-01T12:00:00.123456Z",
+            "2026-01-01T12:00:00Z",
+            "2026-01-01T12:00:00.123+00:00",
+            "yesterday",
+        ] {
+            assert!(read(text).is_err(), "{text}");
+        }
     }
 
     #[test]

@@ -459,8 +459,8 @@ impl TableActor {
                         .chat
                         .iter()
                         // The list names its table once, not in each message.
-                        .map(|chat| chat.wire_message().map(|chat| chat.message))
-                        .collect::<Result<_>>()?,
+                        .map(|chat| chat.message.message.clone())
+                        .collect(),
                     hanabi_protocol::Count::try_from(self.table.chat.len().saturating_sub(read))?,
                 ),
             ),

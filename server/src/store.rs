@@ -735,7 +735,6 @@ async fn reserve_chat(
     );
     for (&index, id) in pending.iter().zip(ids) {
         let chat = &mut table.chat[index];
-        chat.message.message.sent_at = hanabi_protocol::Timestamp::from(chat.sent()?);
         chat.id = Some(i32::try_from(id)?);
     }
     Ok(pending)
@@ -1580,7 +1579,7 @@ mod tests {
             id: None,
             user: Some(UserId::new(1).unwrap()),
             message: serde_json::from_value(json!({
-                "text": text, "tableId": id, "sentAt": "2026-11-02T20:00:00.123456Z",
+                "text": text, "tableId": id, "sentAt": "2026-11-02T20:00:00.123Z",
                 "kind": {"type": "public", "author": {"type": "user", "username": "Alice"}},
             }))?,
         })
@@ -1829,9 +1828,8 @@ mod tests {
                 .await?
                 .revision;
             ensure!(
-                table.chat.iter().all(|chat| chat.id.is_some())
-                    && table.chat[0].message.message.sent_at.as_str() == "2026-11-02T20:00:00.123Z",
-                "Archived messages lack their identities or stored timestamps"
+                table.chat.iter().all(|chat| chat.id.is_some()),
+                "Archived messages lack their identities"
             );
             store
                 .commit_at(&mut table, revision, Commit::default())
