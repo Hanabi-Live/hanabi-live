@@ -105,10 +105,7 @@ export function formFromTable(
 
 export function getErrors(form: CreateGameForm): FormErrors {
   const errors: Record<CheckedField, string | undefined> = {
-    variantName:
-      findVariantName(form.variantName) === undefined
-        ? "There is no variant with this name."
-        : undefined,
+    variantName: getVariantNameError(form.variantName),
     timeBaseMinutes: form.timed
       ? getTimeBaseError(form.timeBaseMinutes)
       : undefined,
@@ -120,6 +117,16 @@ export function getErrors(form: CreateGameForm): FormErrors {
   return Object.fromEntries(
     Object.entries(errors).filter(([, error]) => error !== undefined),
   );
+}
+
+function getVariantNameError(text: string): string | undefined {
+  if (text.trim() === "") {
+    return 'The variant name cannot be empty. Use "No Variant" if you do not want to play a variant.';
+  }
+  if (findVariantName(text) === undefined) {
+    return "There is no variant with this name.";
+  }
+  return undefined;
 }
 
 function getTimeBaseError(text: string): string | undefined {

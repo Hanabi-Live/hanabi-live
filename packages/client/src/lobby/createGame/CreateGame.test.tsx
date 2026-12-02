@@ -273,6 +273,33 @@ describe("CreateGame", () => {
     expect(hide).not.toHaveBeenCalled();
   });
 
+  test("an empty variant explains how to play without one", () => {
+    showPage();
+    fireEvent.change(getInput("create-game-variant-dropdown1"), {
+      target: {
+        value: "Search custom variants...",
+      },
+    });
+    const search = getInput("create-game-variant-dropdown2");
+    fireEvent.change(search, {
+      target: {
+        value: "R",
+      },
+    });
+    fireEvent.change(search, {
+      target: {
+        value: "",
+      },
+    });
+
+    click("create-game-submit");
+
+    expect(openErrors.get("create-game-variant")).toBe(
+      "The variant name cannot be empty. Use &quot;No Variant&quot; if you do not want to play a variant.",
+    );
+    expect(send).not.toHaveBeenCalled();
+  });
+
   test("the variant search opens its list on a click, not when the page opens", () => {
     store.dispatch(
       settingsChanged({
