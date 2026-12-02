@@ -15,6 +15,7 @@ of the repository.
   their first player, and the other old speedruns count as normal games. The
   setting "Enable speedrun controls" still gives the speedrun controls in every
   game.
+- The old domain, hanabi.live, no longer works. Use https://hanab.live.
 
 ## December 1st, 2026
 

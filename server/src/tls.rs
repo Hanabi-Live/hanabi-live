@@ -3,19 +3,15 @@ use anyhow::{Context, Result, ensure};
 use axum::{
     Router,
     extract::{Path, Request, State},
-    http::{Method, StatusCode, Uri, header, uri::Authority},
+    http::{StatusCode, Uri, header, uri::Authority},
     middleware::{self, Next},
     response::{IntoResponse, Redirect, Response},
     routing::get,
 };
 use std::{collections::HashSet, path::PathBuf, sync::Arc};
 
-pub(crate) const SITE_HOSTS: [&str; 4] = [
-    "hanab.live",
-    "hanabi.live",
-    "www.hanab.live",
-    "www.hanabi.live",
-];
+/// The host that redirects to the site's domain.
+const WWW_HOST: &str = "www.hanab.live";
 
 pub async fn configuration(
     config: &Config,
@@ -105,17 +101,6 @@ pub fn canonical_host_router(router: Router, domain: &str, https_port: u16) -> R
 }
 
 async fn canonical_host(State(origin): State<Arc<str>>, request: Request, next: Next) -> Response {
-    let path = request.uri().path();
-    // Keep existing alias tabs' sockets and background requests working. New page requests
-    // move to the cookie domain before either client attempts to sign in or connect.
-    let navigation = matches!(*request.method(), Method::GET | Method::HEAD)
-        && path != "/ws"
-        && !path.starts_with("/api/")
-        && !request.headers().contains_key(header::UPGRADE)
-        && request
-            .headers()
-            .get("sec-fetch-mode")
-            .is_none_or(|mode| mode == "navigate");
     let authority = request.uri().authority().cloned().or_else(|| {
         request
             .headers()
@@ -123,16 +108,8 @@ async fn canonical_host(State(origin): State<Arc<str>>, request: Request, next: 
             .and_then(|host| host.to_str().ok())
             .and_then(|host| host.parse::<Authority>().ok())
     });
-    if navigation
-        && authority.is_some_and(|authority| {
-            let host = authority.host();
-            !host.eq_ignore_ascii_case("hanab.live")
-                && SITE_HOSTS
-                    .iter()
-                    .any(|alias| host.eq_ignore_ascii_case(alias))
-        })
-    {
-        let mut response = Redirect::permanent(&format!(
+    if authority.is_some_and(|authority| authority.host().eq_ignore_ascii_case(WWW_HOST)) {
+        return Redirect::permanent(&format!(
             "{origin}{}",
             request
                 .uri()
@@ -140,11 +117,6 @@ async fn canonical_host(State(origin): State<Arc<str>>, request: Request, next: 
                 .map_or("/", |path| path.as_str())
         ))
         .into_response();
-        response.headers_mut().insert(
-            header::VARY,
-            axum::http::HeaderValue::from_static("Sec-Fetch-Mode, Upgrade"),
-        );
-        return response;
     }
     next.run(request).await
 }
@@ -213,7 +185,7 @@ mod tests {
     use super::*;
     use axum::{
         body::{Body, to_bytes},
-        http::Request,
+        http::{Method, Request},
     };
     use tower::ServiceExt;
 
@@ -226,13 +198,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn alias_navigation_redirects_before_login_over_http1_and_http2() -> Result<()> {
-        for host in [
-            "hanabi.live",
-            "www.hanab.live",
-            "www.hanabi.live",
-            "HANABI.LIVE",
-        ] {
+    async fn www_requests_redirect_over_http1_and_http2() -> Result<()> {
+        for host in ["www.hanab.live", "WWW.HANAB.LIVE"] {
             for http2 in [false, true] {
                 let path = "/lobby/table/12?name=a%2Fb&return=%2F12";
                 let request = if http2 {
@@ -258,8 +225,7 @@ mod tests {
                 Request::builder()
                     .method(Method::HEAD)
                     .uri("/game/12")
-                    .header(header::HOST, "hanabi.live:8443")
-                    .header("sec-fetch-mode", "navigate")
+                    .header(header::HOST, "www.hanab.live:8443")
                     .body(Body::empty())?,
             )
             .await?;
@@ -272,20 +238,14 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn canonical_redirect_preserves_existing_alias_connections_and_requests() -> Result<()> {
+    async fn www_sockets_and_background_requests_also_redirect() -> Result<()> {
         for request in [
             Request::builder().uri("/ws?version=42"),
-            Request::builder()
-                .method(Method::CONNECT)
-                .uri("https://hanabi.live/ws"),
             Request::builder().uri("/api/v1/identity/token"),
             Request::builder().method(Method::POST).uri("/login"),
             Request::builder()
                 .uri("/public/main.js")
                 .header("sec-fetch-mode", "no-cors"),
-            Request::builder()
-                .uri("/lobby")
-                .header("sec-fetch-mode", "cors"),
             Request::builder()
                 .uri("/")
                 .header(header::UPGRADE, "websocket"),
@@ -293,12 +253,11 @@ mod tests {
             let response = canonical_router("hanab.live", 443)
                 .oneshot(
                     request
-                        .header(header::HOST, "hanabi.live")
+                        .header(header::HOST, "www.hanab.live")
                         .body(Body::empty())?,
                 )
                 .await?;
-            assert_eq!(response.status(), StatusCode::OK);
-            assert!(!response.headers().contains_key(header::LOCATION));
+            assert_eq!(response.status(), StatusCode::PERMANENT_REDIRECT);
         }
         Ok(())
     }
@@ -310,8 +269,8 @@ mod tests {
             ("hanab.live", "hanab.live"),
             ("hanab.live", "hanab.live:443"),
             ("hanab.live", "evil.invalid"),
-            ("hanab.live", "hanabi.live.evil.invalid"),
-            ("localhost", "hanabi.live"),
+            ("hanab.live", "www.hanab.live.evil.invalid"),
+            ("localhost", "www.hanab.live"),
             ("example.invalid", "www.hanab.live"),
         ] {
             let response = canonical_router(domain, 443)

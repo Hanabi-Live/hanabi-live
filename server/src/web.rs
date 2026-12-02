@@ -248,8 +248,6 @@ async fn alert_server_errors(
 }
 
 fn origin_allowed(headers: &HeaderMap, uri: &Uri, domain: &str, use_tls: bool) -> bool {
-    use crate::tls::SITE_HOSTS;
-
     let Some(origin) = headers.get(header::ORIGIN) else {
         return true;
     };
@@ -306,14 +304,7 @@ fn origin_allowed(headers: &HeaderMap, uri: &Uri, domain: &str, use_tls: bool) -
             return false;
         }
     }
-    let configured_host = origin.host_str() == configured.host_str()
-        || (configured
-            .host_str()
-            .is_some_and(|host| SITE_HOSTS.contains(&host))
-            && origin
-                .host_str()
-                .is_some_and(|host| SITE_HOSTS.contains(&host)));
-    configured_host
+    origin.host_str() == configured.host_str()
         && origin.host_str() == host.host_str()
         && origin.port_or_known_default() == host.port_or_known_default()
         && (configured.port().is_none()
@@ -396,42 +387,31 @@ mod tests {
     }
 
     #[test]
-    fn origins_support_http2_and_site_aliases_without_allowing_cross_origin_requests() {
-        for host in [
+    fn origins_support_http2_without_allowing_other_hosts() {
+        let mut headers = HeaderMap::new();
+        headers.insert(header::ORIGIN, "https://hanab.live".parse().unwrap());
+        let uri = Uri::from_static("https://hanab.live/login");
+        assert!(origin_allowed(&headers, &uri, "hanab.live", true));
+        assert!(!origin_allowed(&headers, &uri, "example.invalid", true));
+        headers.insert(header::HOST, "hanab.live".parse().unwrap());
+        assert!(origin_allowed(
+            &headers,
+            &Uri::from_static("/login"),
             "hanab.live",
-            "hanabi.live",
-            "www.hanab.live",
-            "www.hanabi.live",
-        ] {
+            true
+        ));
+        headers.insert(header::HOST, "evil.invalid".parse().unwrap());
+        assert!(!origin_allowed(&headers, &uri, "hanab.live", true));
+        // The www host redirects before a page loads, so its pages never send requests.
+        for host in ["www.hanab.live", "evil.invalid"] {
             let mut headers = HeaderMap::new();
             headers.insert(header::ORIGIN, format!("https://{host}").parse().unwrap());
-            let uri: Uri = format!("https://{host}/login").parse().unwrap();
-            assert!(origin_allowed(&headers, &uri, "hanab.live", true));
-            assert!(!origin_allowed(&headers, &uri, "example.invalid", true));
-            headers.insert(header::HOST, host.parse().unwrap());
-            assert!(origin_allowed(
+            assert!(!origin_allowed(
                 &headers,
-                &Uri::from_static("/login"),
+                &format!("https://{host}/login").parse().unwrap(),
                 "hanab.live",
                 true
             ));
-            headers.insert(header::HOST, "evil.invalid".parse().unwrap());
-            assert!(!origin_allowed(&headers, &uri, "hanab.live", true));
         }
-        let mut headers = HeaderMap::new();
-        headers.insert(header::ORIGIN, "https://hanabi.live".parse().unwrap());
-        assert!(!origin_allowed(
-            &headers,
-            &Uri::from_static("https://hanab.live/login"),
-            "hanab.live",
-            true
-        ));
-        headers.insert(header::ORIGIN, "https://evil.invalid".parse().unwrap());
-        assert!(!origin_allowed(
-            &headers,
-            &Uri::from_static("https://evil.invalid/login"),
-            "hanab.live",
-            true
-        ));
     }
 }
