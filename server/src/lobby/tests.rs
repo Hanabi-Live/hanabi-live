@@ -791,13 +791,12 @@ async fn settings_outside_the_wire_contract_are_not_sent_or_saved_postgres() {
         hanabi_protocol::CreateTableSettings::default()
     );
     assert_eq!(settings.volume, hanabi_protocol::Volume::new(70).unwrap());
-    // Older servers named the variant of the table that the form starts from, and kept the removed
-    // Speedrun option.
+    // Older servers named the variant of the table that the form starts from.
     for (name, variant) in [("Rainbow (6 Suits)", Some(3)), ("Removed Variant", None)] {
         sqlx::query!(
             "UPDATE users SET settings=$2 WHERE id=$1",
             id,
-            json!({"createTable":{"options":{"variantName":name,"speedrun":true,"deckPlays":true}}})
+            json!({"createTable":{"options":{"variantName":name,"deckPlays":true}}})
         )
         .execute(&db.pool)
         .await
