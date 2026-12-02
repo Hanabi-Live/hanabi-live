@@ -820,7 +820,7 @@ mod tests {
             },
             visible: true,
             options: Options::default(),
-            max_players: 6,
+            max_players: 5,
             password_hash: None,
             extra: ExtraOptions::default(),
             created: OffsetDateTime::now_utc(),
@@ -1382,7 +1382,7 @@ mod tests {
         let result = async {
             sqlx::query!(
                 "INSERT INTO users(id,username,normalized_username,password_hash,last_ip)
-                 SELECT n,'Player'||n,'player'||n,'test','127.0.0.1' FROM generate_series(4,6) n"
+                 SELECT n,'Player'||n,'player'||n,'test','127.0.0.1' FROM generate_series(4,5) n"
             )
             .execute(&store.primary)
             .await?;
@@ -1390,8 +1390,8 @@ mod tests {
             terminal(&mut table)?;
             let template = table.game().unwrap().clone();
             // A player count without a game has no best score, and no game that set it.
-            let mut expected = [None::<i16>; 5];
-            let mut expected_games = [None::<i32>; 5];
+            let mut expected = [None::<i16>; crate::database::PLAYER_COUNTS];
+            let mut expected_games = [None::<i32>; crate::database::PLAYER_COUNTS];
             for count in hanabi_protocol::MIN_PLAYERS..=hanabi_protocol::MAX_PLAYERS {
                 let mut snapshot = template.clone();
                 snapshot.players = (1..=hanabi_engine::int(count))
@@ -1412,9 +1412,9 @@ mod tests {
                 snapshot.game_id = Some(GameId::new(game_id + 1000).unwrap());
                 crate::stats::refresh(&store.primary, &snapshot).await?;
                 let user = sqlx::query!(
-                    "SELECT best_score2,best_score3,best_score4,best_score5,best_score6,
+                    "SELECT best_score2,best_score3,best_score4,best_score5,
                      best_score2_game_id,best_score3_game_id,best_score4_game_id,
-                     best_score5_game_id,best_score6_game_id
+                     best_score5_game_id
                      FROM user_stats WHERE user_id=1 AND variant_id=0"
                 )
                 .fetch_one(&store.primary)
@@ -1424,7 +1424,6 @@ mod tests {
                     user.best_score3,
                     user.best_score4,
                     user.best_score5,
-                    user.best_score6,
                 ];
                 ensure!(
                     users == expected,
@@ -1435,7 +1434,6 @@ mod tests {
                     user.best_score3_game_id,
                     user.best_score4_game_id,
                     user.best_score5_game_id,
-                    user.best_score6_game_id,
                 ];
                 ensure!(
                     games == expected_games,

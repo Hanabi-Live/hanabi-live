@@ -204,8 +204,7 @@ pub(crate) fn hand_size(options: &Options) -> usize {
 pub const fn normal_hand_size(num_players: usize) -> usize {
     match num_players {
         2 | 3 => 5,
-        4 | 5 => 4,
-        _ => 3,
+        _ => 4,
     }
 }
 

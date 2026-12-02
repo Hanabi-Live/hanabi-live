@@ -333,7 +333,7 @@ pub(super) fn pregame(id: TableId) -> TableSnapshot {
         },
         visible: true,
         options: Options::default(),
-        max_players: 6,
+        max_players: 5,
         password_hash: None,
         extra: ExtraOptions::default(),
         created: OffsetDateTime::now_utc(),

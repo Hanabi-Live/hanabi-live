@@ -2,7 +2,11 @@
 // score stands out, so that a player sees at a glance which variants they have mastered.
 
 import type { publicPageTableSchema } from "@hanabi-live/data";
-import { getVariant, VARIANT_NAMES } from "@hanabi-live/game";
+import {
+  getVariant,
+  VALID_NUM_PLAYERS,
+  VARIANT_NAMES,
+} from "@hanabi-live/game";
 import { ReadonlyMap } from "complete-common";
 import type * as z from "zod";
 import { PATH } from "../constants.ts";
@@ -14,8 +18,8 @@ type PublicPageTable = z.infer<typeof publicPageTableSchema>;
 type BestScores = Extract<PublicPageTable, { type: "bestScores" }>;
 type VariantBestScores = BestScores["rows"][number];
 
-/** The numbers of players that the table shows. Games with 6 players are rare. */
-const PLAYER_COUNTS = [2, 3, 4, 5] as const;
+/** The numbers of players that the table shows. */
+const PLAYER_COUNTS = VALID_NUM_PLAYERS;
 
 /** A cell without a score. */
 const NONE = "\u{2013}";

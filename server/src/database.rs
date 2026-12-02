@@ -35,9 +35,9 @@ pub(crate) async fn game_count(pool: &PgPool, id: UserId) -> Result<i64> {
 }
 
 // The statistics tables have one best-score column for each player count, from `best_score2` to
-// `best_score6`, and queries name those columns directly.
+// `best_score5`, and queries name those columns directly.
 const _: () = assert!(
-    hanabi_protocol::MIN_PLAYERS == 2 && hanabi_protocol::MAX_PLAYERS == 6,
+    hanabi_protocol::MIN_PLAYERS == 2 && hanabi_protocol::MAX_PLAYERS == 5,
     "The best-score columns must match the supported player counts"
 );
 /// The player counts that a variant has a best score for.
@@ -57,8 +57,6 @@ pub(crate) struct UserStats {
     pub best_score4_mod: Option<i16>,
     pub best_score5: Option<i16>,
     pub best_score5_mod: Option<i16>,
-    pub best_score6: Option<i16>,
-    pub best_score6_mod: Option<i16>,
 }
 
 impl UserStats {
@@ -70,7 +68,6 @@ impl UserStats {
             (self.best_score3, self.best_score3_mod),
             (self.best_score4, self.best_score4_mod),
             (self.best_score5, self.best_score5_mod),
-            (self.best_score6, self.best_score6_mod),
         ]
         .map(|(score, modifier)| score.zip(modifier))
     }

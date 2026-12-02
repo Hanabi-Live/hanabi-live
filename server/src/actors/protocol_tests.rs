@@ -4640,7 +4640,7 @@ async fn actual_actor_split_replay_hypothetical_and_restart_are_durable() -> Res
         return Ok(());
     };
     let outcome = async {
-        let id = h.create(0, "split parity", json!({"maxPlayers":6})).await?;
+        let id = h.create(0, "split parity", json!({"maxPlayers":5})).await?;
         for index in 1..h.users.len() {
             h.send(index, "tableJoin", json!({"tableId":id})).await?;
         }
@@ -4726,7 +4726,7 @@ async fn actors_run_multiplayer_variants_and_recover_all_runtime_mutations() -> 
                 0,
                 "native",
                 json!({
-                    "maxPlayers": 6,
+                    "maxPlayers": 5,
                     "seedSuffix": "native",
                     "options": {
                         "variantId": 51,

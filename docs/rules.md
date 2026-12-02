@@ -19,7 +19,6 @@ If you want to learn the basics of the game with a helpful video, then
 - Each player is dealt cards:
   - 2/3 players --> 5 cards each
   - 4/5 players --> 4 cards each
-  - 6 players --> 3 cards each
 - The team always starts off with 8 clue tokens.
 - The play stacks for each color are located in the center of the table. All
   players play their cards onto the shared play stacks. To start off with,

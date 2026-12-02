@@ -557,7 +557,7 @@ async fn user_stats(
     let rows = sqlx::query_as!(
         crate::database::UserStats,
         "SELECT user_id,variant_id,num_games,best_score2,best_score2_mod,best_score3,best_score3_mod,
-         best_score4,best_score4_mod,best_score5,best_score5_mod,best_score6,best_score6_mod
+         best_score4,best_score4_mod,best_score5,best_score5_mod
          FROM user_stats WHERE user_id=$1",
         id
     )
@@ -585,8 +585,7 @@ async fn best_score_games(state: &PublicState, id: i32) -> Result<HashMap<(i16, 
            (2::smallint,s.best_score2,s.best_score2_mod,s.best_score2_game_id),
            (3::smallint,s.best_score3,s.best_score3_mod,s.best_score3_game_id),
            (4::smallint,s.best_score4,s.best_score4_mod,s.best_score4_game_id),
-           (5::smallint,s.best_score5,s.best_score5_mod,s.best_score5_game_id),
-           (6::smallint,s.best_score6,s.best_score6_mod,s.best_score6_game_id)
+           (5::smallint,s.best_score5,s.best_score5_mod,s.best_score5_game_id)
          ) AS b(num_players,score,modifier,game_id)
          JOIN games g ON g.id=b.game_id AND g.variant_id=s.variant_id
            AND g.num_players=b.num_players AND g.score=b.score

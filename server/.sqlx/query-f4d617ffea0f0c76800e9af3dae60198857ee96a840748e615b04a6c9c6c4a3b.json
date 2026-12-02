@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_stats(user_id,variant_id,best_score2,best_score2_mod,best_score3,\n             best_score3_mod,best_score4,best_score4_mod,best_score5,best_score5_mod)\n             VALUES($1,$2,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL)\n             ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f4d617ffea0f0c76800e9af3dae60198857ee96a840748e615b04a6c9c6c4a3b"
+}

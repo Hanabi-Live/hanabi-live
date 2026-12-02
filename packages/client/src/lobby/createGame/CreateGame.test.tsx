@@ -132,7 +132,7 @@ describe("CreateGame", () => {
 
   test("creates a table with the chosen number of players", () => {
     showPage();
-    click("createTableMaxPlayers-6");
+    click("createTableMaxPlayers-4");
     click("create-game-submit");
 
     expect(send).toHaveBeenCalledWith(
@@ -140,7 +140,7 @@ describe("CreateGame", () => {
       {
         settings: {
           name: "Alice's table",
-          maxPlayers: 6,
+          maxPlayers: 4,
           options: defaultSettings.createTable.options,
         },
       },

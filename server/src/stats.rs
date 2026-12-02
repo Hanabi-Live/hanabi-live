@@ -56,7 +56,7 @@ pub(crate) async fn pregame_stats_of(
     let rows = sqlx::query_as!(
         crate::database::UserStats,
         "SELECT user_id,variant_id,num_games,best_score2,best_score2_mod,best_score3,best_score3_mod,
-         best_score4,best_score4_mod,best_score5,best_score5_mod,best_score6,best_score6_mod
+         best_score4,best_score4_mod,best_score5,best_score5_mod
          FROM user_stats WHERE user_id=ANY($1) AND variant_id=$2",
         &raw_ids,
         i16::try_from(variant)?
@@ -95,8 +95,8 @@ pub(crate) async fn refresh(pool: &PgPool, s: &Snapshot) -> Result<()> {
     for user in users {
         sqlx::query!(
             "INSERT INTO user_stats(user_id,variant_id,best_score2,best_score2_mod,best_score3,
-             best_score3_mod,best_score4,best_score4_mod,best_score5,best_score5_mod,best_score6,
-             best_score6_mod) VALUES($1,$2,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL)
+             best_score3_mod,best_score4,best_score4_mod,best_score5,best_score5_mod)
+             VALUES($1,$2,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL)
              ON CONFLICT DO NOTHING",
             user,
             v
@@ -107,8 +107,7 @@ pub(crate) async fn refresh(pool: &PgPool, s: &Snapshot) -> Result<()> {
             "UPDATE user_stats SET best_score2=CASE WHEN $5=2 THEN GREATEST(best_score2,$3) ELSE best_score2 END,best_score2_mod=CASE WHEN $5=2 AND (best_score2 IS NULL OR $3>best_score2 OR ($3=best_score2 AND $4<best_score2_mod)) THEN $4 ELSE best_score2_mod END,best_score2_game_id=CASE WHEN $5=2 AND (best_score2 IS NULL OR $3>best_score2 OR ($3=best_score2 AND $4<best_score2_mod)) THEN $6 ELSE best_score2_game_id END,
              best_score3=CASE WHEN $5=3 THEN GREATEST(best_score3,$3) ELSE best_score3 END,best_score3_mod=CASE WHEN $5=3 AND (best_score3 IS NULL OR $3>best_score3 OR ($3=best_score3 AND $4<best_score3_mod)) THEN $4 ELSE best_score3_mod END,best_score3_game_id=CASE WHEN $5=3 AND (best_score3 IS NULL OR $3>best_score3 OR ($3=best_score3 AND $4<best_score3_mod)) THEN $6 ELSE best_score3_game_id END,
              best_score4=CASE WHEN $5=4 THEN GREATEST(best_score4,$3) ELSE best_score4 END,best_score4_mod=CASE WHEN $5=4 AND (best_score4 IS NULL OR $3>best_score4 OR ($3=best_score4 AND $4<best_score4_mod)) THEN $4 ELSE best_score4_mod END,best_score4_game_id=CASE WHEN $5=4 AND (best_score4 IS NULL OR $3>best_score4 OR ($3=best_score4 AND $4<best_score4_mod)) THEN $6 ELSE best_score4_game_id END,
-             best_score5=CASE WHEN $5=5 THEN GREATEST(best_score5,$3) ELSE best_score5 END,best_score5_mod=CASE WHEN $5=5 AND (best_score5 IS NULL OR $3>best_score5 OR ($3=best_score5 AND $4<best_score5_mod)) THEN $4 ELSE best_score5_mod END,best_score5_game_id=CASE WHEN $5=5 AND (best_score5 IS NULL OR $3>best_score5 OR ($3=best_score5 AND $4<best_score5_mod)) THEN $6 ELSE best_score5_game_id END,
-             best_score6=CASE WHEN $5=6 THEN GREATEST(best_score6,$3) ELSE best_score6 END,best_score6_mod=CASE WHEN $5=6 AND (best_score6 IS NULL OR $3>best_score6 OR ($3=best_score6 AND $4<best_score6_mod)) THEN $4 ELSE best_score6_mod END,best_score6_game_id=CASE WHEN $5=6 AND (best_score6 IS NULL OR $3>best_score6 OR ($3=best_score6 AND $4<best_score6_mod)) THEN $6 ELSE best_score6_game_id END
+             best_score5=CASE WHEN $5=5 THEN GREATEST(best_score5,$3) ELSE best_score5 END,best_score5_mod=CASE WHEN $5=5 AND (best_score5 IS NULL OR $3>best_score5 OR ($3=best_score5 AND $4<best_score5_mod)) THEN $4 ELSE best_score5_mod END,best_score5_game_id=CASE WHEN $5=5 AND (best_score5 IS NULL OR $3>best_score5 OR ($3=best_score5 AND $4<best_score5_mod)) THEN $6 ELSE best_score5_game_id END
              WHERE user_id=$1 AND variant_id=$2",
             user,
             v,
@@ -179,8 +178,6 @@ mod tests {
             best_score4_mod: None,
             best_score5: Some(0),
             best_score5_mod: Some(0),
-            best_score6: Some(30),
-            best_score6_mod: Some(16),
         };
         let stats = serde_json::to_value(player_stats(12, Some(&row)).unwrap()).unwrap();
         hanabi_protocol::validate::<PregameStats>(&stats).unwrap();
@@ -192,7 +189,6 @@ mod tests {
                 {"numPlayers":2,"score":25,"modified":false},
                 {"numPlayers":3,"score":24,"modified":true},
                 {"numPlayers":5,"score":0,"modified":false},
-                {"numPlayers":6,"score":30,"modified":true},
             ])
         );
     }

@@ -1,5 +1,5 @@
 import type { NumPlayers, PlayerIndex } from "@hanabi-live/game";
-import { MAX_PLAYERS, getCardsPerHand, getCharacter } from "@hanabi-live/game";
+import { getCardsPerHand, getCharacter } from "@hanabi-live/game";
 import { eRange } from "complete-common";
 import Konva from "konva";
 import { store } from "../../store.ts";
@@ -48,7 +48,7 @@ const SIDE_NAME_FRAME_W = 0.12;
 const RIGHT_SIDE_NAME_FRAME_OFFSET_X = 0.111;
 
 /**
- * In the Keldon layout for 5 and 6 players, the gap between a hand and the name frame below it, in
+ * In the Keldon layout for 5 players, the gap between a hand and the name frame below it, in
  * fractions of the stage height.
  */
 const KELDON_NAME_FRAME_GAP_Y = 0.02;
@@ -60,10 +60,10 @@ const KELDON_NAME_FRAME_GAP_Y = 0.02;
 const KELDON_5P_TOP_NAME_FRAME_GAP_Y = 0.005;
 
 /**
- * In the Keldon layout for 5 and 6 players, where the name frames of the hands that run down the
- * left and right sides of the board are, in fractions of the stage. The left frame starts `leftX`
- * to the left of its hand. The left and right frames sit `leftY` and `rightY` below the top of the
- * left side hand.
+ * In the Keldon layout for 5 players, where the name frames of the hands that run down the left and
+ * right sides of the board are, in fractions of the stage. The left frame starts `leftX` to the
+ * left of its hand. The left and right frames sit `leftY` and `rightY` below the top of the left
+ * side hand.
  */
 const KELDON_SIDE_NAME_FRAME_OFFSET = {
   5: {
@@ -71,20 +71,7 @@ const KELDON_SIDE_NAME_FRAME_OFFSET = {
     leftY: 0.022,
     rightY: 0.025,
   },
-  6: {
-    leftX: 0.009,
-    leftY: 0.01,
-    rightY: 0.01,
-  },
 } as const;
-
-/** In the Keldon layout for 6 players, how much narrower our own hand and the top hands are. */
-const KELDON_6P_HAND_WIDTH_SCALE = 0.75;
-
-/**
- * In the Keldon layout for 6 players, how much narrower the hands on the sides of the board are.
- */
-const KELDON_6P_SIDE_HAND_WIDTH_SCALE = 0.8;
 
 /** The black line drawn at one end of each hand. */
 const HAND_BLACK_LINE = {
@@ -125,10 +112,6 @@ const KELDON_HAND_BLACK_LINE_X = {
   5: {
     start: -0.001,
     sideStart: -0.01,
-    reversedStart: -0.005,
-  },
-  6: {
-    start: -0.0025,
     reversedStart: -0.005,
   },
 } as const satisfies Record<NumPlayers, BlackLineX>;
@@ -188,8 +171,6 @@ const BGA_TURN_RECT = {
   },
   wideNumPlayers: 5,
   paddingH: 0.075,
-  /** How much further the bottom edge extends in games with the most players, in stage heights. */
-  maxPlayersExtraH: 0.005,
   /** In fractions of the box's height. */
   cornerRadius: 0.1,
 } as const;
@@ -204,14 +185,14 @@ const CHARACTER_ICON_SIZE = 0.03;
 const KELDON_NARROW_HAND_W = 0.34;
 
 /**
- * In the Keldon layout, the height of a hand whose cards are shrunk to make room, such as in the
- * top row of 6-player games or when each hand has one extra card.
+ * In the Keldon layout, the height of a hand whose cards are shrunk to make room, such as when each
+ * hand has one extra card.
  */
 const KELDON_REDUCED_HAND_H = 0.165;
 
 /**
  * In the Keldon layout, the size of a hand that runs down the left or right side of the board with
- * 5 and 6 players, and the left edges of the hands on each side.
+ * 5 players, and the left edges of the hands on each side.
  */
 const KELDON_SIDE_HAND = {
   w: 0.301,
@@ -282,14 +263,6 @@ const KELDON_HAND_POSITIONS = {
     topRightX: 0.44,
     rightY: 0.238,
   },
-  6: {
-    bottomX: 0.273,
-    leftY: 0.72,
-    topLeftX: 0.0235,
-    topMiddleX: 0.289,
-    topRightX: 0.5535,
-    rightY: 0.292,
-  },
 } as const;
 
 /** In the Keldon layout with one extra card, how far our own hand and the others move down. */
@@ -299,14 +272,10 @@ const KELDON_EXTRA_CARD_OFFSET_Y = {
 } as const;
 
 /**
- * In the Keldon layout with one extra card, the hands that run down the sides of the board, and
- * every hand in 6-player games, shrink further to fit the extra card.
+ * In the Keldon layout with one extra card, the height of the hands that run down the sides of the
+ * board, which shrink further to fit the extra card.
  */
-const KELDON_EXTRA_CARD_HAND_H = {
-  side: KELDON_REDUCED_HAND_H - 0.02,
-  sixPlayerBottom: KELDON_REDUCED_HAND_H - 0.01,
-  sixPlayerTop: KELDON_REDUCED_HAND_H - 0.03,
-} as const;
+const KELDON_EXTRA_CARD_SIDE_HAND_H = KELDON_REDUCED_HAND_H - 0.02;
 
 /** The height of a player's name frame, in fractions of the stage height. */
 const NAME_FRAME_H = 0.02;
@@ -381,9 +350,6 @@ export function drawHands(winW: number, winH: number): void {
   // In Keldon mode, the hand positions are different depending on the amount of players, so they
   // have to be hard-coded.
   const keldonHandH = FULL_CARD_STAGE_SIZE.H;
-  const handPos6Ratio = KELDON_NARROW_HAND_W / keldonHandH;
-  const handPos6W =
-    KELDON_REDUCED_HAND_H * handPos6Ratio * KELDON_6P_HAND_WIDTH_SCALE;
   handPos[2] = [
     {
       ...KELDON_WIDE_HAND,
@@ -484,50 +450,6 @@ export function drawHands(winW: number, winH: number): void {
       rot: QUARTER_TURN_DEGREES,
     },
   ];
-  handPos[6] = [
-    {
-      x: KELDON_HAND_POSITIONS[6].bottomX,
-      y: KELDON_BOTTOM_HAND_Y,
-      w: KELDON_NARROW_HAND_W * KELDON_6P_HAND_WIDTH_SCALE,
-      h: keldonHandH,
-      rot: 0,
-    },
-    {
-      x: KELDON_SIDE_HAND.leftX,
-      y: KELDON_HAND_POSITIONS[6].leftY,
-      w: KELDON_SIDE_HAND.w * KELDON_6P_SIDE_HAND_WIDTH_SCALE,
-      h: KELDON_SIDE_HAND.h,
-      rot: -QUARTER_TURN_DEGREES,
-    },
-    {
-      x: KELDON_HAND_POSITIONS[6].topLeftX,
-      y: KELDON_TOP_HAND_Y,
-      w: handPos6W,
-      h: KELDON_REDUCED_HAND_H,
-      rot: 0,
-    },
-    {
-      x: KELDON_HAND_POSITIONS[6].topMiddleX,
-      y: KELDON_TOP_HAND_Y,
-      w: handPos6W,
-      h: KELDON_REDUCED_HAND_H,
-      rot: 0,
-    },
-    {
-      x: KELDON_HAND_POSITIONS[6].topRightX,
-      y: KELDON_TOP_HAND_Y,
-      w: handPos6W,
-      h: KELDON_REDUCED_HAND_H,
-      rot: 0,
-    },
-    {
-      x: KELDON_SIDE_HAND.rightX,
-      y: KELDON_HAND_POSITIONS[6].rightY,
-      w: KELDON_SIDE_HAND.w * KELDON_6P_SIDE_HAND_WIDTH_SCALE,
-      h: KELDON_SIDE_HAND.h,
-      rot: QUARTER_TURN_DEGREES,
-    },
-  ];
   if (globals.options.oneExtraCard) {
     // 2-player
     handPos[2][0]!.h = KELDON_REDUCED_HAND_H;
@@ -551,22 +473,11 @@ export function drawHands(winW: number, winH: number): void {
 
     // 5-player
     handPos[5][0]!.h = KELDON_REDUCED_HAND_H;
-    handPos[5][1]!.h = KELDON_EXTRA_CARD_HAND_H.side;
+    handPos[5][1]!.h = KELDON_EXTRA_CARD_SIDE_HAND_H;
     handPos[5][2]!.h = KELDON_REDUCED_HAND_H;
     handPos[5][3]!.h = KELDON_REDUCED_HAND_H;
-    handPos[5][4]!.h = KELDON_EXTRA_CARD_HAND_H.side;
+    handPos[5][4]!.h = KELDON_EXTRA_CARD_SIDE_HAND_H;
     handPos[5][0]!.y += KELDON_EXTRA_CARD_OFFSET_Y.us;
-
-    // 6-player
-    handPos[6][0]!.h = KELDON_EXTRA_CARD_HAND_H.sixPlayerBottom;
-    handPos[6][1]!.h = KELDON_EXTRA_CARD_HAND_H.side;
-    handPos[6][2]!.h = KELDON_EXTRA_CARD_HAND_H.sixPlayerTop;
-    handPos[6][3]!.h = KELDON_EXTRA_CARD_HAND_H.sixPlayerTop;
-    handPos[6][4]!.h = KELDON_EXTRA_CARD_HAND_H.sixPlayerTop;
-    handPos[6][5]!.h = KELDON_EXTRA_CARD_HAND_H.side;
-    handPos[6][2]!.y += KELDON_EXTRA_CARD_OFFSET_Y.other;
-    handPos[6][3]!.y += KELDON_EXTRA_CARD_OFFSET_Y.other;
-    handPos[6][4]!.y += KELDON_EXTRA_CARD_OFFSET_Y.other;
   }
 
   // In Board Game Arena mode, the hands are all in a line, so they do not have to be hard-coded.
@@ -697,40 +608,6 @@ export function drawHands(winW: number, winH: number): void {
       h: NAME_FRAME_H,
     },
   ];
-  namePos[6] = [
-    nameFrameBelow(
-      handPos[6][0]!,
-      NAME_FRAME_INSET_X,
-      handPos[6][0]!.y + handPos[6][1]!.h + KELDON_NAME_FRAME_GAP_Y,
-    ),
-    {
-      x: handPos[6][1]!.x - KELDON_SIDE_NAME_FRAME_OFFSET[6].leftX,
-      y: handPos[6][1]!.y + KELDON_SIDE_NAME_FRAME_OFFSET[6].leftY,
-      w: SIDE_NAME_FRAME_W,
-      h: NAME_FRAME_H,
-    },
-    nameFrameBelow(
-      handPos[6][2]!,
-      NAME_FRAME_INSET_X,
-      handPos[6][2]!.y + handPos[6][2]!.h + KELDON_NAME_FRAME_GAP_Y,
-    ),
-    nameFrameBelow(
-      handPos[6][3]!,
-      NAME_FRAME_INSET_X,
-      handPos[6][3]!.y + handPos[6][3]!.h + KELDON_NAME_FRAME_GAP_Y,
-    ),
-    nameFrameBelow(
-      handPos[6][4]!,
-      NAME_FRAME_INSET_X,
-      handPos[6][4]!.y + handPos[6][4]!.h + KELDON_NAME_FRAME_GAP_Y,
-    ),
-    {
-      x: handPos[6][5]!.x - RIGHT_SIDE_NAME_FRAME_OFFSET_X,
-      y: handPos[6][1]!.y + KELDON_SIDE_NAME_FRAME_OFFSET[6].rightY,
-      w: SIDE_NAME_FRAME_W,
-      h: NAME_FRAME_H,
-    },
-  ];
 
   if (!store.getState().session.settings.keldonMode) {
     const i = numPlayers;
@@ -835,11 +712,6 @@ export function drawHands(winW: number, winH: number): void {
         offsetX: (handValues.w * paddingW) / 2,
         offsetY: (handValues.h * paddingH) / 2,
       };
-
-      if (numPlayers === MAX_PLAYERS) {
-        // Extend only the bottom edge.
-        turnRectValues.h += BGA_TURN_RECT.maxPlayersExtraH;
-      }
       const turnRect = new Konva.Rect({
         x: turnRectValues.x * winW,
         y: turnRectValues.y * winH,

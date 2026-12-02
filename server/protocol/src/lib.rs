@@ -120,7 +120,7 @@ constants! {
     /// The fewest players a game can have.
     @game pub const MIN_PLAYERS: usize = 2;
     /// The most players a game can have, which also bounds every per-player list.
-    @game pub const MAX_PLAYERS: usize = 6;
+    @game pub const MAX_PLAYERS: usize = 5;
     /// The highest seat index.
     pub(crate) const MAX_SEAT: usize = MAX_PLAYERS - 1;
     /// The player limit of a table whose creator did not choose one.

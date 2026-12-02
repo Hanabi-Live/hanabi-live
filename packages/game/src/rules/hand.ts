@@ -26,10 +26,6 @@ function getCardsPerHandNatural(numPlayers: NumPlayers): number {
     case 5: {
       return 4;
     }
-
-    case 6: {
-      return 3;
-    }
   }
 }
 

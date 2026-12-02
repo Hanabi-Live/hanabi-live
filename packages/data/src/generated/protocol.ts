@@ -195,7 +195,7 @@ const countSchema = z.number().int().min(0).max(9_007_199_254_740_991);
 /**
  * A number of players.
  */
-const numPlayersSchema = z.literal([2, 3, 4, 5, 6]);
+const numPlayersSchema = z.literal([2, 3, 4, 5]);
 
 /**
  * A player's longest run of max scores in a row, in one variant with one number of players. It
@@ -404,7 +404,7 @@ export const clockSchema = z
     /**
      * Each player's clock, in seat order.
      */
-    playerTimesMs: z.array(playerClockSchema).min(2).max(6).readonly(),
+    playerTimesMs: z.array(playerClockSchema).min(2).max(5).readonly(),
     tableId: tableIdSchema,
     /**
      * How long the current turn has taken. 0 when no turn is running, such as while the game is
@@ -418,7 +418,7 @@ export const clockSchema = z
     turnTimesMs: z.array(millisecondsSchema).max(512).readonly(),
   })
   .readonly();
-const playerConnectionsSchema = z.array(z.boolean()).min(2).max(6).readonly();
+const playerConnectionsSchema = z.array(z.boolean()).min(2).max(5).readonly();
 
 /**
  * Whether each player has loaded the game, in seat order. Only a game in progress sends it.
@@ -517,7 +517,7 @@ const sharedReplayStateSchema = z
     /**
      * The seats of the players who will not play again if the leader restarts.
      */
-    restartDecliners: z.array(playerIndexSchema).max(6).readonly(),
+    restartDecliners: z.array(playerIndexSchema).max(5).readonly(),
     turn: turnSchema,
   })
   .readonly();
@@ -708,7 +708,7 @@ export const gameInitSchema = z
     /**
      * Each player's character, in seat order, when detrimental characters are on. Empty otherwise.
      */
-    characters: z.array(characterAssignmentSchema).max(6).readonly(),
+    characters: z.array(characterAssignmentSchema).max(5).readonly(),
     /**
      * Whether the table chose its deal, so that the deck does not count down to a new seed.
      */
@@ -719,7 +719,7 @@ export const gameInitSchema = z
     finishedAt: z.iso.datetime({ precision: 3 }).optional(),
     mode: viewModeSchema,
     options: gameOptionsSchema,
-    playerNames: z.array(z.string().min(1)).min(2).max(6).readonly(),
+    playerNames: z.array(z.string().min(1)).min(2).max(5).readonly(),
     /**
      * Absent for a game with its own deck instead of a seed, such as an imported one. Also absent
      * while the game is in progress, unless the table chose its deal: the seed finds other games
@@ -768,7 +768,7 @@ export const gameSummarySchema = z
     /**
      * In seat order.
      */
-    playerNames: z.array(z.string().min(1)).min(2).max(6).readonly(),
+    playerNames: z.array(z.string().min(1)).min(2).max(5).readonly(),
     score: scoreSchema,
     seed: z.string().min(1),
     startedAt: z.iso.datetime({ precision: 3 }),
@@ -804,7 +804,7 @@ const clockStateSchema = z
     /**
      * Each player's clock, in seat order.
      */
-    playerTimesMs: z.array(playerClockSchema).min(2).max(6).readonly(),
+    playerTimesMs: z.array(playerClockSchema).min(2).max(5).readonly(),
     /**
      * How long the current turn has taken. 0 when no turn is running, such as while the game is
      * paused.
@@ -838,7 +838,7 @@ const pauseStateSchema = z
 /**
  * A number of votes: at most one for each player.
  */
-const voteCountSchema = z.number().int().min(0).max(6);
+const voteCountSchema = z.number().int().min(0).max(5);
 
 /**
  * The votes to end the game, as one player sees them, in the `votes` message and in a game's
@@ -1076,7 +1076,7 @@ export const maxScoreSummarySchema = z
     /**
      * From the fewest players to the most.
      */
-    perType: z.array(maxScoreCountSchema).min(5).max(5).readonly(),
+    perType: z.array(maxScoreCountSchema).min(4).max(4).readonly(),
     /**
      * The percentage of the variants and player counts that the player has a max score on, from 0
      * to 100.
@@ -1293,7 +1293,7 @@ const pregameVariantStatsSchema = z
     /**
      * The best score at each player count that has a game, by player count.
      */
-    bestScores: z.array(pregameBestScoreSchema).max(5).readonly(),
+    bestScores: z.array(pregameBestScoreSchema).max(4).readonly(),
     numGames: countSchema,
   })
   .readonly();
@@ -1344,7 +1344,7 @@ export const pregameSchema = z
   .strictObject({
     owner: userRefSchema,
     passwordProtected: z.boolean(),
-    players: z.array(pregamePlayerSchema).max(6).readonly(),
+    players: z.array(pregamePlayerSchema).max(5).readonly(),
     settings: tableSettingsSchema,
     tableId: tableIdSchema,
   })
@@ -1496,7 +1496,7 @@ const variantBestScoresSchema = z
     /**
      * The best score with each number of players that the player played.
      */
-    scores: z.array(playerCountScoreSchema).max(5).readonly(),
+    scores: z.array(playerCountScoreSchema).max(4).readonly(),
     variantName: z.string(),
   })
   .readonly();
@@ -1703,7 +1703,7 @@ export const replayGameSchema = z
      * One for each player when `detrimentalCharacters` is on, and empty otherwise. Empty with the
      * option on deals them from the seed.
      */
-    characters: z.array(characterAssignmentSchema).max(6).readonly().optional(),
+    characters: z.array(characterAssignmentSchema).max(5).readonly().optional(),
     /**
      * The deck, by card order. Empty deals the seed's deck.
      */
@@ -1711,12 +1711,12 @@ export const replayGameSchema = z
     /**
      * Each player's notes.
      */
-    notes: z.array(notesSchema).max(6).readonly().optional(),
+    notes: z.array(notesSchema).max(5).readonly().optional(),
     options: gameOptionsSchema.optional(),
     /**
      * Empty takes the player count from the seed and names the players "Alice", "Bob", and so on.
      */
-    playerNames: z.array(z.string()).max(6).readonly().optional(),
+    playerNames: z.array(z.string()).max(5).readonly().optional(),
     /**
      * Absent for a game with its own deck instead of a seed.
      */
@@ -1996,7 +1996,7 @@ export const tableSchema = z
     owner: userRefSchema,
     passwordProtected: z.boolean(),
     phase: tablePhaseSchema,
-    playerNames: z.array(z.string().min(1)).max(6).readonly(),
+    playerNames: z.array(z.string().min(1)).max(5).readonly(),
     settings: tableSettingsSchema,
     spectators: z.array(spectatorSchema).readonly(),
     tableId: tableIdSchema,
@@ -2066,7 +2066,7 @@ export const tableRestartDeclineRequestSchema = z
  */
 export const tableRestartDeclinersSchema = z
   .strictObject({
-    restartDecliners: z.array(playerIndexSchema).max(6).readonly(),
+    restartDecliners: z.array(playerIndexSchema).max(5).readonly(),
     tableId: tableIdSchema,
   })
   .readonly();
@@ -2114,7 +2114,7 @@ export const tableStartRequestSchema = z
     /**
      * The players that the owner saw seated. The server ignores a start from an outdated view.
      */
-    intendedPlayerIds: z.array(userIdSchema).max(6).readonly(),
+    intendedPlayerIds: z.array(userIdSchema).max(5).readonly(),
     tableId: tableIdSchema,
   })
   .readonly();

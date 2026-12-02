@@ -33,9 +33,9 @@ export const EVEN_CARD_RANKS: ReadonlyArray<
 export const DEFAULT_FINISHED_STACK_LENGTH = MAX_RANK;
 
 /** The valid amount of players that can be in a game. */
-export const VALID_NUM_PLAYERS = [2, 3, 4, 5, 6] as const;
+export const VALID_NUM_PLAYERS = [2, 3, 4, 5] as const;
 
-export const VALID_PLAYER_INDEXES = [0, 1, 2, 3, 4, 5] as const;
+export const VALID_PLAYER_INDEXES = [0, 1, 2, 3, 4] as const;
 
 export const VALID_SUIT_INDEXES = [0, 1, 2, 3, 4, 5] as const;
 

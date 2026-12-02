@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT variant_id,CASE $2::smallint WHEN 2 THEN best_score2 WHEN 3 THEN best_score3\n                   WHEN 4 THEN best_score4 WHEN 5 THEN best_score5 ELSE best_score6 END AS score,\n                   CASE $2::smallint WHEN 2 THEN best_score2_mod WHEN 3 THEN best_score3_mod\n                   WHEN 4 THEN best_score4_mod WHEN 5 THEN best_score5_mod ELSE best_score6_mod END\n                   AS modifier FROM user_stats WHERE user_id=ANY($1)",
+  "query": "SELECT variant_id,CASE $2::smallint WHEN 2 THEN best_score2 WHEN 3 THEN best_score3\n                   WHEN 4 THEN best_score4 ELSE best_score5 END AS score,\n                   CASE $2::smallint WHEN 2 THEN best_score2_mod WHEN 3 THEN best_score3_mod\n                   WHEN 4 THEN best_score4_mod ELSE best_score5_mod END\n                   AS modifier FROM user_stats WHERE user_id=ANY($1)",
   "describe": {
     "columns": [
       {
@@ -39,5 +39,5 @@
       null
     ]
   },
-  "hash": "63706a691f522d590d24ee688d9182b68af7b73d1bc6cfcc78de72a71b80386a"
+  "hash": "9bc4ef02c486c218c52bef75520d8a1493c5f67938763e6d067175f1418d5056"
 }

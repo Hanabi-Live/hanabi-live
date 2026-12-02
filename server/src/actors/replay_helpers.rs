@@ -50,7 +50,7 @@ pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
             hanabi_protocol::MAX_PLAYERS
         );
         let names: [&str; hanabi_protocol::MAX_PLAYERS] =
-            ["Alice", "Bob", "Cathy", "Donald", "Emily", "Frank"];
+            ["Alice", "Bob", "Cathy", "Donald", "Emily"];
         players = names[..count].iter().map(|n| (*n).into()).collect();
     }
     ensure_or_reject!(

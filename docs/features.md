@@ -252,10 +252,6 @@ that have not been played yet and have only one copy remaining.)
 - Click on the spectators section of a table row to spectate a game before it
   starts.
 
-### 6-Player Games
-
-- In 6-player games, only three cards are dealt to each player.
-
 ## Custom Game Options
 
 - Hanab variants change the rules of the game. Separately, games can be further
@@ -872,8 +868,8 @@ situation.
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `/profile/[username]`                              | Shows the player's profile and achievements.                                                             |
 | `/history/[username]`                              | Lists the player's past games.                                                                           |
-| `/history/[username1]/[username2]`                 | Lists the past games that 2 players were in together. (You can specify up to 6 players.)                 |
-| `/shared-missing-scores/2/[username1]/[username2]` | Lists the remaining non-max scores that 2 players both need. (You can specify up to 6 players.)          |
+| `/history/[username1]/[username2]`                 | Lists the past games that 2 players were in together. (You can specify up to 5 players.)                 |
+| `/shared-missing-scores/2/[username1]/[username2]` | Lists the remaining non-max scores that 2 players both need. (You can specify up to 5 players.)          |
 | `/tags/[username]`                                 | Lists the player's tagged games.                                                                         |
 | `/best-scores/[username]`                          | Shows the player's best scores in the curated variants.                                                  |
 | `/seed/[seed]`                                     | Lists the games played on a specific seed.                                                               |
@@ -901,7 +897,7 @@ situation.
 | `/api/v1/variants`                       | Displays a list of variants and their IDs.                                                                    |
 | `/api/v1/variants-full`                  | Displays a list of variant information and their IDs.                                                         |
 | `/api/v1/history/[username]`             | Provides a paginated list of the player's past games.                                                         |
-| `/api/v1/history/[username]/[username2]` | Provides a paginated list of past games that the players were in together. (You can specify up to 6 players.) |
+| `/api/v1/history/[username]/[username2]` | Provides a paginated list of past games that the players were in together. (You can specify up to 5 players.) |
 | `/api/v1/tags/[username]`                | Provides a paginated list of the games tagged by the player, with only that player's tags on each game.       |
 | `/api/v1/tag/[tag]`                      | Provides a paginated list of the games containing the specified tag.                                          |
 | `/api/v1/seed/[seed]`                    | Lists paginated games played on a specific seed.                                                              |

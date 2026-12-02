@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT user_id,variant_id,num_games,best_score2,best_score2_mod,best_score3,best_score3_mod,\n         best_score4,best_score4_mod,best_score5,best_score5_mod,best_score6,best_score6_mod\n         FROM user_stats WHERE user_id=$1",
+  "query": "SELECT user_id,variant_id,num_games,best_score2,best_score2_mod,best_score3,best_score3_mod,\n         best_score4,best_score4_mod,best_score5,best_score5_mod\n         FROM user_stats WHERE user_id=ANY($1) AND variant_id=$2",
   "describe": {
     "columns": [
       {
@@ -123,33 +123,12 @@
             "name": "best_score5_mod"
           }
         }
-      },
-      {
-        "ordinal": 11,
-        "name": "best_score6",
-        "type_info": "Int2",
-        "origin": {
-          "Table": {
-            "table": "user_stats",
-            "name": "best_score6"
-          }
-        }
-      },
-      {
-        "ordinal": 12,
-        "name": "best_score6_mod",
-        "type_info": "Int2",
-        "origin": {
-          "Table": {
-            "table": "user_stats",
-            "name": "best_score6_mod"
-          }
-        }
       }
     ],
     "parameters": {
       "Left": [
-        "Int4"
+        "Int4Array",
+        "Int2"
       ]
     },
     "nullable": [
@@ -163,10 +142,8 @@
       true,
       true,
       true,
-      true,
-      true,
       true
     ]
   },
-  "hash": "8e6c675e516bdd1470b1d945cfe5131b1cef37347e927fbe717bd38281aa1077"
+  "hash": "bc7e821b61cb63e52fc43fc9d67f8b8dc9d0eb2d8049f0916b8a8aec72eb6955"
 }

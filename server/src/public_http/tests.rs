@@ -864,21 +864,21 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     #[expect(clippy::disallowed_methods, reason = "test SQL that sets up database state or failures directly")]
     sqlx::raw_sql(
         "INSERT INTO users(id,username,normalized_username,password_hash,last_ip)
-        SELECT id,'Player'||id,'player'||id,'test','127.0.0.1' FROM generate_series(4,8) id;
+        SELECT id,'Player'||id,'player'||id,'test','127.0.0.1' FROM generate_series(4,7) id;
         INSERT INTO games(id,name,num_players,variant_id,timed,time_base,time_per_turn,
         speedrun,deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
         detrimental_characters,seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-        SELECT 4,name,6,variant_id,timed,time_base,time_per_turn,
+        SELECT 4,name,5,variant_id,timed,time_base,time_per_turn,
         speedrun,deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
-        detrimental_characters,'six-player',score,num_turns,end_condition,datetime_started,datetime_finished
+        detrimental_characters,'five-player',score,num_turns,end_condition,datetime_started,datetime_finished
         FROM games WHERE id=1;
         INSERT INTO game_participants(game_id,user_id,seat)
-        SELECT 4,id,id-3 FROM generate_series(4,8) id;
+        SELECT 4,id,id-3 FROM generate_series(4,7) id;
         INSERT INTO game_participants(game_id,user_id,seat) VALUES(4,1,0);")
         .execute(&db.pool).await.unwrap();
     let (status, body) = request(
         app.clone(),
-        "/api/v1/history/Alice/Player4/Player5/Player6/Player7/Player8",
+        "/api/v1/history/Alice/Player4/Player5/Player6/Player7",
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
@@ -887,7 +887,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert_eq!(value["games"][0]["gameId"], 4);
     let (status, body) = request(
         app.clone(),
-        "/shared-missing-scores/6/Alice/Player4/Player5/Player6/Player7/Player8",
+        "/shared-missing-scores/5/Alice/Player4/Player5/Player6/Player7",
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
@@ -896,7 +896,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
             .as_array()
             .unwrap()
             .iter()
-            .any(|row| row["numPlayers"] == 6)
+            .any(|row| row["numPlayers"] == 5)
     );
     sqlx::query!("UPDATE game_participants SET seat=3 WHERE game_id=1 AND user_id=2")
         .execute(&db.pool)

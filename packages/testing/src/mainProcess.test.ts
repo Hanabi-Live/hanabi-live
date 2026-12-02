@@ -5,7 +5,7 @@ import {
   SERVER_EVENT_SCHEMAS,
   VERSION,
 } from "@hanabi-live/data";
-import { DEFAULT_VARIANT_ID, getVariant } from "@hanabi-live/game";
+import { DEFAULT_VARIANT_ID, getVariant, MAX_PLAYERS } from "@hanabi-live/game";
 import { expect, test } from "bun:test";
 import { assertDefined } from "complete-common";
 import { once } from "node:events";
@@ -562,7 +562,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
     600_000,
   );
 
-  test("preserves six-player variants, characters, and shadow privacy through replay imports", async () => {
+  test("preserves full-table variants, characters, and shadow privacy through replay imports", async () => {
     const database = await evaluationDatabase();
     const sql = database.connect();
     await mkdir(path.join(ROOT, "dist"), { recursive: true });
@@ -574,9 +574,9 @@ databaseDescribe("compiled application entry point (rust)", () => {
       await buildRust(directory);
       await installSchema(directory);
       state = startProcess(directory);
-      let address = await bounded(state.ready, "six-player parity readiness");
+      let address = await bounded(state.ready, "full-table parity readiness");
       const peers = await Promise.all(
-        Array.from({ length: 7 }, async (_, index) => {
+        Array.from({ length: MAX_PLAYERS + 1 }, async (_, index) => {
           const cookie = await login(address, `Parity${index}`);
           const peer = socketClient(address, cookie);
           sockets.push(peer.socket);
@@ -588,13 +588,13 @@ databaseDescribe("compiled application entry point (rust)", () => {
         }),
       );
       const owner = peers[0];
-      const observer = peers[6];
+      const observer = peers[MAX_PLAYERS];
       assertDefined(owner, "Missing owner.");
       assertDefined(observer, "Missing observer.");
       owner.send("tableCreate", {
         settings: {
-          name: "Six-player variant parity",
-          maxPlayers: 6,
+          name: "Full-table variant parity",
+          maxPlayers: MAX_PLAYERS,
           options: {
             variantId: getVariant("Rainbow (6 Suits)").id,
             detrimentalCharacters: true,
@@ -607,7 +607,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
         "tableJoined",
         SERVER_EVENT_SCHEMAS.tableJoined,
       );
-      const players = peers.slice(0, 6);
+      const players = peers.slice(0, MAX_PLAYERS);
       await Promise.all(
         players.slice(1).map(async (peer) => {
           peer.send("tableJoin", { tableId });
@@ -645,20 +645,21 @@ databaseDescribe("compiled application entry point (rust)", () => {
         }),
       );
       for (const game of games) {
-        expect(game.init.playerNames).toHaveLength(6);
+        expect(game.init.playerNames).toHaveLength(MAX_PLAYERS);
         expect(game.init.options).toMatchObject({
           variantId: getVariant("Rainbow (6 Suits)").id,
           detrimentalCharacters: true,
           oneLessCard: true,
           emptyClues: true,
         });
-        expect(game.init.characters).toHaveLength(6);
+        expect(game.init.characters).toHaveLength(MAX_PLAYERS);
         const hand = game.history.events.filter(
           (event) =>
             event.type === "draw"
             && event.playerIndex === ourPlayerIndex(game.init),
         );
-        expect(hand).toHaveLength(2);
+        // With 5 players and one less card, each hand has 3 cards.
+        expect(hand).toHaveLength(3);
         expect(
           hand.every(
             (event) => event.type === "draw" && event.identity === undefined,
@@ -685,7 +686,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
         shadow.history.events
           .filter((event) => event.type === "draw" && event.playerIndex === 0)
           .map((event) => "suitIndex" in event || "rank" in event),
-      ).toEqual([false, false]);
+      ).toEqual([false, false, false]);
       // The client rebuilds the game when it finishes, so it needs the identities of the scrubbed
       // cards with it.
       owner.send("tableTerminate", { tableId });
@@ -698,11 +699,11 @@ databaseDescribe("compiled application entry point (rust)", () => {
       assertDefined(finished.view.gameId, "The finished game was not saved.");
       expect(
         await sql`SELECT seat FROM game_participants WHERE game_id=${finished.view.gameId}`,
-      ).toHaveLength(6);
+      ).toHaveLength(MAX_PLAYERS);
       const exported = await fetch(`${address}/export/${finished.view.gameId}`);
       expect(exported.status).toBe(200);
       const replayJson = replayGameSchema.parse(await exported.json());
-      expect(replayJson.playerNames).toHaveLength(6);
+      expect(replayJson.playerNames).toHaveLength(MAX_PLAYERS);
       expect(replayJson.options?.variantId).toBe(
         getVariant("Rainbow (6 Suits)").id,
       );
@@ -749,7 +750,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
         expect(imported.init.mode.type).toBe(
           source === "id" ? "soloReplay" : "sharedReplay",
         );
-        expect(imported.init.playerNames).toHaveLength(6);
+        expect(imported.init.playerNames).toHaveLength(MAX_PLAYERS);
         expect(imported.history.events).toEqual<unknown>(
           expect.arrayContaining([
             expect.objectContaining({ type: "gameOver" }),
@@ -866,7 +867,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
       /* eslint-enable no-await-in-loop */
     } catch (error) {
       throw new Error(
-        `Six-player rust parity failed.\n${state?.output() ?? ""}`,
+        `Full-table rust parity failed.\n${state?.output() ?? ""}`,
         { cause: error },
       );
     } finally {

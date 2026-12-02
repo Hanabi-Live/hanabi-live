@@ -2,7 +2,7 @@
 import * as z from "zod";
 
 export const MIN_PLAYERS = 2;
-export const MAX_PLAYERS = 6;
+export const MAX_PLAYERS = 5;
 export const DEFAULT_VARIANT_NAME = "No Variant";
 export const DEFAULT_VARIANT_ID = 0 as z.output<typeof variantIdSchema>;
 export const MAX_SUITS = 6;
@@ -308,7 +308,7 @@ export const playerClockSchema = z
 /**
  * A seat in a game. The game library's `PlayerIndex` type.
  */
-export const playerIndexSchema = z.literal([0, 1, 2, 3, 4, 5]);
+export const playerIndexSchema = z.literal([0, 1, 2, 3, 4]);
 
 /**
  * A turn of a game, or a position in its replay, counting from 0. A game records at most
@@ -439,7 +439,7 @@ export const gameEventSchema = z.discriminatedUnion("type", [
       /**
        * The players who voted to end the game. Empty when a vote did not end it.
        */
-      voters: z.array(playerIndexSchema).max(6).readonly(),
+      voters: z.array(playerIndexSchema).max(5).readonly(),
     })
     .readonly(),
   z
@@ -448,7 +448,7 @@ export const gameEventSchema = z.discriminatedUnion("type", [
       /**
        * Each player's clock, in seat order.
        */
-      playerTimesMs: z.array(playerClockSchema).min(2).max(6).readonly(),
+      playerTimesMs: z.array(playerClockSchema).min(2).max(5).readonly(),
       type: z.literal("playerTimes"),
     })
     .readonly(),
