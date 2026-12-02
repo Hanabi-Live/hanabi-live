@@ -210,7 +210,7 @@ mod tests {
     }
 
     #[test]
-    fn full_replays_exceeding_legacy_frame_limit_are_not_truncated() {
+    fn large_replay_imports_are_not_truncated() {
         let note = "n".repeat(65536);
         let input = frame(
             "replayCreate",
@@ -218,7 +218,6 @@ mod tests {
                 "seed":"p2v0s1","notes":[[note],[]]
             }}}),
         );
-        assert!(input.len() > 8192);
         let parsed = parse(&input).message.unwrap().data();
         assert_eq!(
             parsed["source"]["game"]["notes"][0][0]
