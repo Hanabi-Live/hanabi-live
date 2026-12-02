@@ -418,9 +418,9 @@ These options are on the "Settings" page.
   hover over the location until their turn has arrived, and then the action will
   be automatically performed.
 
-### Speedrun Features
+### Speedrun Controls
 
-- "Enable speedrun features in non-speedrun games" uses
+- "Enable speedrun controls" uses
   [the speedrun controls](#speedruns) in every game.
 
 ### H-Group Conventions

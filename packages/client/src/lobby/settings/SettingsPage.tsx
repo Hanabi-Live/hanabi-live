@@ -106,7 +106,7 @@ export function SettingsPage(): React.JSX.Element {
             Enable pre-playing cards
           </CheckboxRow>
           <CheckboxRow icon="fa-person-running" setting="speedrunFeatures">
-            Enable speedrun features in non-speedrun games
+            Enable speedrun controls
           </CheckboxRow>
         </ul>
       </div>
