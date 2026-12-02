@@ -2,8 +2,8 @@
 
 import type { ServerEventData } from "@hanabi-live/data";
 import { SECONDS_PER_MINUTE } from "@hanabi-live/data";
-import { secondsToClockString } from "@hanabi-live/game";
 import { OptionIcons } from "../enums/OptionIcons.ts";
+import { secondsToClockString } from "../game/logText.ts";
 import { escapeHtml } from "../utils.ts";
 
 export interface OptionDescription {

@@ -90,7 +90,10 @@ describe("gameReducer", () => {
       list: [0],
       negativeList: [1],
     });
-    expect(updated.log.at(-1)?.text).toContain("quacks");
+    expect(updated.log.at(-1)).toMatchObject({
+      type: "clue",
+      action,
+    });
     expect(updated.clueTokens).toBe(state.clueTokens - 1);
     expect(updated.deck[0]?.numPositiveClues).toBe(1);
     expect(updated.deck[1]?.hasClueApplied).toBe(true);

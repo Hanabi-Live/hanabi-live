@@ -26,15 +26,6 @@ import {
   getStackDirectionAfterPlay,
   getStackStartRank,
 } from "../rules/playStacks.ts";
-import {
-  getClueText,
-  getDiscardText,
-  getGameOverText,
-  getGoesFirstText,
-  getPlayText,
-  getPlayerName,
-  millisecondsToClockString,
-} from "../rules/text.ts";
 import { hasReversedSuits } from "../rules/variants/variantIdentity.ts";
 import type {
   ActionDiscard,
@@ -155,11 +146,15 @@ function gameReducerFunction(
         }
       }
 
-      const text = getClueText(action, targetHand, perspective, metadata);
-      gameState.log.push({
-        turn: gameState.turn.turnNum + 1,
-        text,
-      });
+      gameState.log.push(
+        castDraft({
+          type: "clue",
+          turn: gameState.turn.turnNum + 1,
+          action,
+          targetHand: [...targetHand],
+          perspective,
+        }),
+      );
 
       break;
     }
@@ -259,21 +254,28 @@ function gameReducerFunction(
           variant,
         );
 
-      const text =
-        action.type === "misplay"
-          ? getPlayText(action, slot, touched, perspective, metadata)
-          : getDiscardText(
-              action,
-              slot,
-              touched,
-              critical,
-              perspective,
-              metadata,
-            );
-      gameState.log.push({
-        turn: gameState.turn.turnNum + 1,
-        text,
-      });
+      gameState.log.push(
+        castDraft(
+          action.type === "misplay"
+            ? {
+                type: "play",
+                turn: gameState.turn.turnNum + 1,
+                action,
+                slot,
+                touched,
+                perspective,
+              }
+            : {
+                type: "discard",
+                turn: gameState.turn.turnNum + 1,
+                action,
+                slot,
+                touched,
+                critical,
+                perspective,
+              },
+        ),
+      );
 
       break;
     }
@@ -306,14 +308,13 @@ function gameReducerFunction(
       }
 
       if (isInitialDealFinished(gameState.cardsRemainingInTheDeck, metadata)) {
-        const text = getGoesFirstText(
-          gameState.turn.currentPlayerIndex,
-          metadata.playerNames,
+        gameState.log.push(
+          castDraft({
+            type: "goesFirst",
+            turn: gameState.turn.turnNum + 1,
+            playerIndex: gameState.turn.currentPlayerIndex,
+          }),
         );
-        gameState.log.push({
-          turn: gameState.turn.turnNum + 1,
-          text,
-        });
       }
 
       break;
@@ -336,17 +337,16 @@ function gameReducerFunction(
         gameState.score = 0;
       }
 
-      const text = getGameOverText(
-        action.endCondition,
-        action.playerIndex,
-        gameState.score,
-        metadata,
-        action.voters,
+      gameState.log.push(
+        castDraft({
+          type: "gameOver",
+          turn: gameState.turn.turnNum + 1,
+          endCondition: action.endCondition,
+          playerIndex: action.playerIndex,
+          score: gameState.score,
+          voters: action.voters,
+        }),
       );
-      gameState.log.push({
-        turn: gameState.turn.turnNum + 1,
-        text,
-      });
 
       break;
     }
@@ -419,11 +419,16 @@ function gameReducerFunction(
       );
 
       const touched = isCardClued(cardState);
-      const text = getPlayText(action, slot, touched, perspective, metadata);
-      gameState.log.push({
-        turn: gameState.turn.turnNum + 1,
-        text,
-      });
+      gameState.log.push(
+        castDraft({
+          type: "play",
+          turn: gameState.turn.turnNum + 1,
+          action,
+          slot,
+          touched,
+          perspective,
+        }),
+      );
 
       break;
     }
@@ -435,25 +440,23 @@ function gameReducerFunction(
           break;
         }
 
-        const durationString = millisecondsToClockString(playerTime);
-        const playerName = getPlayerName(playerIndex, metadata);
-
-        const text =
-          metadata.options.timeControl === undefined
-            ? `${playerName} took: ${durationString}`
-            : `${playerName} had ${durationString} left`;
-        gameState.log.push({
-          turn: gameState.turn.turnNum + 1,
-          text,
-        });
+        gameState.log.push(
+          castDraft({
+            type: "playerTime",
+            turn: gameState.turn.turnNum + 1,
+            playerIndex,
+            milliseconds: playerTime,
+          }),
+        );
       }
 
-      const clockString = millisecondsToClockString(action.durationMs);
-      const text = `The total game duration was: ${clockString}`;
-      gameState.log.push({
-        turn: gameState.turn.turnNum + 1,
-        text,
-      });
+      gameState.log.push(
+        castDraft({
+          type: "gameDuration",
+          turn: gameState.turn.turnNum + 1,
+          milliseconds: action.durationMs,
+        }),
+      );
 
       break;
     }

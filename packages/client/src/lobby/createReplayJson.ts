@@ -8,7 +8,7 @@ import type {
   PlayerIndex,
 } from "@hanabi-live/game";
 import { DEFAULT_PLAYER_NAMES } from "@hanabi-live/game";
-import { assertDefined, parseIntSafe } from "complete-common";
+import { assertDefined } from "complete-common";
 import { SelfChatMessageType, sendSelfPmFromServer } from "../chat.ts";
 import { currentState } from "../game/gameSession.ts";
 import type {
@@ -19,11 +19,6 @@ import type { ReplayState } from "../game/types/ReplayState.ts";
 import { store } from "../store.ts";
 import type { GameJson } from "./hypoCompress.ts";
 import { shrink } from "./hypoCompress.ts";
-
-const PLAY_REGEX =
-  /^(?:\[Hypo\] )?(?<playerName>.*)(?: fails to play | plays ).* from slot #(?<slot>\d).*$/u;
-const DISCARD_REGEX =
-  /^(?:\[Hypo\] )?(?<playerName>.*) discards .* slot #(?<slot>\d).*$/u;
 
 /**
  * The options that change how a game plays, which a copied game keeps. For example, "One Extra
@@ -311,53 +306,24 @@ function getActionFromLogEntry(
   stateAfter: GameState,
   logEntry: LogEntry,
 ): ClientAction | undefined {
-  const foundPlay = PLAY_REGEX.exec(logEntry.text);
-  if (foundPlay?.groups !== undefined) {
-    const { playerName, slot: slotString } = foundPlay.groups;
-    if (playerName !== undefined && slotString !== undefined) {
-      const slot = parseIntSafe(slotString);
-      if (slot !== undefined) {
-        return getActionFromHypoPlayOrDiscard(
-          stateBefore,
-          "play",
-          playerName,
-          slot,
-        );
-      }
-    }
-  }
-
-  const foundDiscard = DISCARD_REGEX.exec(logEntry.text);
-  if (foundDiscard?.groups !== undefined) {
-    const { playerName, slot: slotString } = foundDiscard.groups;
-    if (playerName !== undefined && slotString !== undefined) {
-      const slot = parseIntSafe(slotString);
-      if (slot !== undefined) {
-        return getActionFromHypoPlayOrDiscard(
-          stateBefore,
-          "discard",
-          playerName,
-          slot,
-        );
-      }
-    }
-  }
-
-  return getClueAction(stateBefore, stateAfter);
+  // A card from a hand. (A card from the deck has no slot.)
+  return (logEntry.type === "play" || logEntry.type === "discard")
+    && logEntry.slot !== undefined
+    ? getActionFromHypoPlayOrDiscard(
+        stateBefore,
+        logEntry.type,
+        logEntry.action.playerIndex,
+        logEntry.slot,
+      )
+    : getClueAction(stateBefore, stateAfter);
 }
 
 function getActionFromHypoPlayOrDiscard(
   stateBefore: GameState,
   actionType: "play" | "discard",
-  playerName: string,
+  playerIndex: PlayerIndex,
   slot: number,
 ): ClientAction {
-  const playerIndex = getPlayerIndexFromPlayerName(playerName);
-  assertDefined(
-    playerIndex,
-    `Failed to find the player index corresponding to: ${playerName}`,
-  );
-
   // Find the card in the hand before the move.
   const cardOrder = getCardOrderInSlot(
     stateBefore.hands[playerIndex] ?? [],
@@ -419,11 +385,4 @@ export function getClueAction(
       };
     }
   }
-}
-
-function getPlayerIndexFromPlayerName(
-  playerName: string,
-): PlayerIndex | undefined {
-  const playerIndex = currentState().metadata.playerNames.indexOf(playerName);
-  return playerIndex === -1 ? undefined : (playerIndex as PlayerIndex);
 }

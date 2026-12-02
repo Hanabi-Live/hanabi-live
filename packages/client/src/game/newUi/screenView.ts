@@ -16,9 +16,7 @@ import {
   getCardSlot,
   getClueName,
   getDeckPossibilities,
-  getGoesFirstText,
   isCardClued,
-  millisecondsToClockString,
 } from "@hanabi-live/game";
 import { store } from "../../store.ts";
 import {
@@ -31,6 +29,7 @@ import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { getShownGameEnd } from "../gameEnd.ts";
 import { currentVariant } from "../gameSession.ts";
 import { getNewestState } from "../hypotheticalTimeline.ts";
+import { getLogLine, millisecondsToClockString } from "../logText.ts";
 import * as notes from "../notes.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
 import * as replay from "../replay.ts";
@@ -558,27 +557,23 @@ function getMovedCardLabel(
  * from the deal, so it belongs to the start of the game and has no turn.
  */
 export function getActionLogEntries(state: State): readonly ActionLogEntry[] {
-  const { playerNames } = state.metadata;
-  const goesFirstTexts = new Set(
-    playerNames.map((_name, i) =>
-      getGoesFirstText(i as PlayerIndex, playerNames),
-    ),
-  );
+  const { metadata } = state;
   const { log } = state.visibleState!;
-  const segments = getLogSegments(log, getLogStates(state));
-  return log.map((entry) =>
-    goesFirstTexts.has(entry.text)
+  const segments = getLogSegments(log, getLogStates(state), metadata);
+  return log.map((entry) => {
+    const line = getLogLine(entry, metadata);
+    return entry.type === "goesFirst"
       ? {
           segment: 0,
           turn: undefined,
-          text: entry.text,
+          text: line.text,
         }
       : {
-          segment: segments.get(entry) ?? entry.turn,
-          turn: entry.turn,
-          text: entry.text,
-        },
-  );
+          segment: segments.get(line) ?? line.turn,
+          turn: line.turn,
+          text: line.text,
+        };
+  });
 }
 
 /** The clues of the game so far, for the clue log. */

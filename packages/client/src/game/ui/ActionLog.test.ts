@@ -1,9 +1,9 @@
 import { defaultSettings } from "@hanabi-live/data";
-import type { LogEntry } from "@hanabi-live/game";
 import Konva from "konva";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { settingsChanged } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
+import type { LogLine } from "../logText.ts";
 
 const globals = vi.hoisted(() => {
   const replay: { segment: number | undefined } = { segment: 0 };
@@ -31,7 +31,7 @@ const { ActionLog } = await import("./ActionLog.ts");
 const MAX_LINES = 3;
 const LINE_HEIGHT = 10;
 
-function makeLog(length: number): readonly LogEntry[] {
+function makeLog(length: number): readonly LogLine[] {
   return Array.from({ length }, (_, i) => ({
     turn: i + 1,
     text: `line ${i}`,

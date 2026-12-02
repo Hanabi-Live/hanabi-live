@@ -1,6 +1,6 @@
-import { HYPO_PREFIX } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { getLogLinePlayerIndex } from "./logLinePlayer.ts";
+import { HYPO_PREFIX } from "./logText.ts";
 
 describe("getLogLinePlayerIndex", () => {
   const playerNames = ["Bob", "Bobby", "Cathy"];

@@ -48,7 +48,6 @@ export * from "./rules/gameOver.ts";
 export * from "./rules/hand.ts";
 export * from "./rules/playStacks.ts";
 export * from "./rules/stats.ts";
-export * from "./rules/text.ts";
 export * from "./rules/turn.ts";
 export * from "./rules/variants/hGroup.ts";
 export * from "./rules/variants/reversible.ts";

@@ -1,5 +1,6 @@
 import type {
   CardState,
+  GameMetadata,
   GameState,
   LogEntry,
   NumPlayers,
@@ -8,12 +9,7 @@ import type {
   SuitIndex,
   Variant,
 } from "@hanabi-live/game";
-import {
-  getCardName,
-  getGoesFirstText,
-  HYPO_PREFIX,
-  millisecondsToClockString,
-} from "@hanabi-live/game";
+import { getCardName } from "@hanabi-live/game";
 import type { Tuple } from "complete-common";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
@@ -22,6 +18,13 @@ import {
 } from "../../Tooltip.ts";
 import { tooltipRef } from "../../tooltipRef.ts";
 import { getLogLinePlayerIndex } from "../logLinePlayer.ts";
+import type { LogLine } from "../logText.ts";
+import {
+  getGoesFirstText,
+  getLogLine,
+  HYPO_PREFIX,
+  millisecondsToClockString,
+} from "../logText.ts";
 import type { State } from "../types/State.ts";
 import { CARD_HEIGHT_PER_WIDTH, CardFace } from "./Card.tsx";
 import type { ClueLogEntry } from "./ClueLog.tsx";
@@ -40,10 +43,10 @@ const ROW_DISC_SIZE = 22;
  * that says who goes first is not an action, so the list leaves it out.
  */
 export function getPlayerLog(
-  log: readonly LogEntry[],
+  log: readonly LogLine[],
   playerNames: Readonly<Tuple<string, NumPlayers>>,
   playerIndex: PlayerIndex,
-): readonly LogEntry[] {
+): readonly LogLine[] {
   const goesFirstText = getGoesFirstText(playerIndex, playerNames);
   return log.filter(
     (entry) =>
@@ -88,8 +91,9 @@ export function getLogStates(
 export function getLogSegments(
   log: readonly LogEntry[],
   states: ReadonlyArray<{ readonly log: readonly LogEntry[] } | undefined>,
-): ReadonlyMap<LogEntry, number> {
-  const segments = new Map<LogEntry, number>();
+  metadata: GameMetadata,
+): ReadonlyMap<LogLine, number> {
+  const segments = new Map<LogLine, number>();
   for (const [segment, state] of states.entries()) {
     if (state === undefined) {
       continue;
@@ -97,8 +101,8 @@ export function getLogSegments(
 
     const end = Math.min(state.log.length, log.length);
     for (let i = segments.size; i < end; i++) {
-      const line = log[i]!;
-      const stored = state.log[i]!;
+      const line = getLogLine(log[i]!, metadata);
+      const stored = getLogLine(state.log[i]!, metadata);
       // From here, the log is not the log of the game, as in a hypothetical.
       if (stored.turn !== line.turn || stored.text !== line.text) {
         return segments;
@@ -163,12 +167,12 @@ const CARD_MOVE_PATTERN =
  * gives how long a turn took, from 0. A line of a hypothetical gets no time.
  */
 export function getPlayerActions(
-  entries: readonly LogEntry[],
+  entries: readonly LogLine[],
   name: string,
   deck: readonly CardState[],
   clues: readonly ClueLogEntry[],
   variant: Variant,
-  segments: ReadonlyMap<LogEntry, number> = new Map(),
+  segments: ReadonlyMap<LogLine, number> = new Map(),
   getTurnTime: (turn: number) => number | undefined = () => undefined,
 ): readonly PlayerActionEntry[] {
   return entries.map((entry) => {

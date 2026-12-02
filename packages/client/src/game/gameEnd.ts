@@ -6,14 +6,14 @@ import type {
   GameMetadata,
   PlayerIndex,
 } from "@hanabi-live/game";
+import { MAX_STRIKES } from "@hanabi-live/game";
+import { escapeHtml } from "../utils.ts";
 import {
   getNumberWord,
   getPlayerName,
   getPlayerNames,
-  MAX_STRIKES,
   millisecondsToClockString,
-} from "@hanabi-live/game";
-import { escapeHtml } from "../utils.ts";
+} from "./logText.ts";
 import type { State } from "./types/State.ts";
 
 export interface GameEnd {

@@ -38,6 +38,7 @@ import { getGameInfoTooltip } from "../gameInfoTooltip.ts";
 import { currentVariant } from "../gameSession.ts";
 import { getArrowTargetKey } from "../highlightArrow.ts";
 import { isClueAllowed } from "../isClueAllowed.ts";
+import { getLogLines } from "../logText.ts";
 import * as notes from "../notes.ts";
 import { getPaceRiskColor } from "../paceRiskColor.ts";
 import { getPauseAction, pause, unpause } from "../pause.ts";
@@ -1826,12 +1827,16 @@ export function GameScreen(): React.JSX.Element {
         <PlayerLog
           colorblindMode={settings.colorblindMode}
           entries={getPlayerActions(
-            getPlayerLog(visibleState.log, metadata.playerNames, logSeat),
+            getPlayerLog(
+              getLogLines(visibleState.log, metadata),
+              metadata.playerNames,
+              logSeat,
+            ),
             metadata.playerNames[logSeat] ?? "",
             visibleState.deck,
             getClueLogEntries(state),
             variant,
-            getLogSegments(visibleState.log, getLogStates(state)),
+            getLogSegments(visibleState.log, getLogStates(state), metadata),
             // The times show when the clocks do.
             metadata.options.timeControl !== undefined
               || settings.showTimerInUntimed

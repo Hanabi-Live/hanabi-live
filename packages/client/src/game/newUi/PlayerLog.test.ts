@@ -1,6 +1,7 @@
-import type { CardState } from "@hanabi-live/game";
-import { getDefaultVariant } from "@hanabi-live/game";
+import type { CardState, LogEntry } from "@hanabi-live/game";
+import { getDefaultMetadata, getDefaultVariant, play } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
+import { getLogLine } from "../logText.ts";
 import type { ClueLogEntry } from "./ClueLog.tsx";
 
 // The modals need a page.
@@ -265,23 +266,36 @@ describe("getPlayerActions", () => {
 });
 
 describe("getLogSegments", () => {
+  const metadata = getDefaultMetadata(2);
+
   // A game that a player terminates. The last lines get segments without a new turn.
-  const log = [
+  const log: readonly LogEntry[] = [
     {
+      type: "goesFirst",
       turn: 1,
-      text: "Alice goes first",
+      playerIndex: 0,
     },
     {
+      type: "play",
       turn: 1,
-      text: "Alice plays Red 1 from slot #1",
+      action: play(0, 0, 0, 1),
+      slot: 1,
+      touched: true,
+      perspective: "spectator",
     },
     {
+      type: "gameOver",
       turn: 2,
-      text: "Bob terminated the game!",
+      endCondition: "terminatedByPlayer",
+      playerIndex: 1,
+      score: 1,
+      voters: [],
     },
     {
+      type: "playerTime",
       turn: 2,
-      text: "Alice took: 0:10",
+      playerIndex: 0,
+      milliseconds: 10_000,
     },
   ];
   const states = [
@@ -292,23 +306,27 @@ describe("getLogSegments", () => {
   ];
 
   test("gives each line the first segment that has it", () => {
-    const segments = getLogSegments(log, states);
-    expect(log.map((entry) => segments.get(entry))).toEqual([0, 1, 2, 3]);
+    const segments = getLogSegments(log, states, metadata);
+    expect(
+      log.map((entry) => segments.get(getLogLine(entry, metadata))),
+    ).toEqual([0, 1, 2, 3]);
   });
 
   test("leaves out the lines of a hypothetical", () => {
-    const hypoLog = [
+    const hypoLog: readonly LogEntry[] = [
       ...log.slice(0, 2),
       {
+        type: "play",
         turn: 2,
-        text: "[Hypo] Bob plays Red 2 from slot #1",
+        action: play(1, 5, 0, 2),
+        slot: 1,
+        touched: true,
+        perspective: "hypothetical",
       },
     ];
-    const segments = getLogSegments(hypoLog, states);
-    expect(hypoLog.map((entry) => segments.get(entry))).toEqual([
-      0,
-      1,
-      undefined,
-    ]);
+    const segments = getLogSegments(hypoLog, states, metadata);
+    expect(
+      hypoLog.map((entry) => segments.get(getLogLine(entry, metadata))),
+    ).toEqual([0, 1, undefined]);
   });
 });

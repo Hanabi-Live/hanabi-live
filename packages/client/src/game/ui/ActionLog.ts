@@ -1,7 +1,7 @@
-import type { LogEntry } from "@hanabi-live/game";
 import { assertDefined, eRange } from "complete-common";
 import Konva from "konva";
 import { store } from "../../store.ts";
+import type { LogLine } from "../logText.ts";
 import { globals } from "./UiGlobals.ts";
 import { FitText } from "./controls/FitText.ts";
 
@@ -67,7 +67,7 @@ export class ActionLog extends Konva.Group {
     return row >= 1 && row <= this.maxLines;
   }
 
-  update(log: readonly LogEntry[]): void {
+  update(log: readonly LogLine[]): void {
     const firstIndex = Math.max(0, log.length - this.maxLines);
     const texts = [...eRange(this.maxLines + 2)].map(
       (i) => log[firstIndex - 1 + i]?.text ?? "",

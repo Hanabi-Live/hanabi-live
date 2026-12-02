@@ -1,5 +1,5 @@
 import type { PlayerIndex } from "@hanabi-live/game";
-import { HYPO_PREFIX, isTeamLogText } from "@hanabi-live/game";
+import { HYPO_PREFIX, isTeamLogText } from "./logText.ts";
 
 /**
  * The player whose action wrote a line of the action log, if any. Each such line starts with the

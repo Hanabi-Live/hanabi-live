@@ -34,6 +34,7 @@ const { globals } = await import("./ui/UiGlobals.ts");
 const { store: appStore } = await import("../store.ts");
 const { gameStarted, gameUpdated } = await import("./gameSlice.ts");
 const { newUiShownChanged } = await import("./newUi/newUiSlice.ts");
+const { getLogLine } = await import("./logText.ts");
 const { getLogStates, getLogSegments } = await import("./newUi/PlayerLog.tsx");
 const { movesInHypothetical, showsNewestHypotheticalMove } =
   await import("./controlsHypothetical.ts");
@@ -280,10 +281,10 @@ describe("a spectator's steps through a shared hypothetical in the New UI", () =
     const store = setupNewUi();
     const state = store.getState();
     const { log } = state.visibleState!;
-    const segments = getLogSegments(log, getLogStates(state));
+    const segments = getLogSegments(log, getLogStates(state), state.metadata);
 
     // Each clue is a segment after the start.
-    const secondClue = log.at(-2)!;
+    const secondClue = getLogLine(log.at(-2)!, state.metadata);
     expect(segments.get(secondClue)).toBe(3);
 
     replay.goToTurn(3);

@@ -1,3 +1,26 @@
+import type {
+  ActionClue,
+  ActionDiscard,
+  ActionMisplay,
+  ActionPlay,
+  EndCondition,
+  GameMetadata,
+  HiddenClue,
+  LogEntry,
+  MsgClue,
+  NumPlayers,
+  Perspective,
+  PlayerIndex,
+  Variant,
+} from "@hanabi-live/game";
+import {
+  getCardName,
+  getCardSlot,
+  getClueName,
+  getVariantById,
+  getVisibleClueType,
+  isPassTurnClue,
+} from "@hanabi-live/game";
 import type { Tuple } from "complete-common";
 import {
   HOUR_IN_MILLISECONDS,
@@ -5,27 +28,12 @@ import {
   SECOND_IN_MILLISECONDS,
   assertDefined,
 } from "complete-common";
-import { getVariantById } from "../gameData.ts";
-import type { GameMetadata } from "../interfaces/GameMetadata.ts";
-import type { Variant } from "../interfaces/Variant.ts";
-import type { EndCondition } from "../types/EndCondition.ts";
-import type { HiddenClue } from "../types/HiddenClue.ts";
-import type { MsgClue } from "../types/MsgClue.ts";
-import type { NumPlayers } from "../types/NumPlayers.ts";
-import type { Perspective } from "../types/Perspective.ts";
-import type { PlayerIndex } from "../types/PlayerIndex.ts";
-import type {
-  ActionClue,
-  ActionDiscard,
-  ActionMisplay,
-  ActionPlay,
-} from "../types/gameActions.ts";
-import { getCardName } from "./card.ts";
-import { getClueName, getVisibleClueType, isPassTurnClue } from "./clues.ts";
-import { getCardSlot } from "./hand.ts";
 
 const SECONDS_PER_MINUTE = MINUTE_IN_MILLISECONDS / SECOND_IN_MILLISECONDS;
 const SECONDS_PER_HOUR = HOUR_IN_MILLISECONDS / SECOND_IN_MILLISECONDS;
+
+// The words of the action log. The game records what happened (see `LogEntry`), and these functions
+// write it as the lines that the screens show.
 
 export const HYPO_PREFIX = "[Hypo] ";
 const NUMBER_WORDS = [
@@ -55,7 +63,7 @@ export function getGoesFirstText(
   return `${playerName} goes first`;
 }
 
-export function getClueText(
+function getClueText(
   action: ActionClue,
   targetHand: readonly number[],
   perspective: Perspective,
@@ -146,7 +154,7 @@ export function isTeamLogText(text: string): boolean {
   return TEAM_TEXT_STARTS.some((start) => text.startsWith(start));
 }
 
-export function getGameOverText(
+function getGameOverText(
   endCondition: EndCondition,
   playerIndex: PlayerIndex | undefined,
   score: number,
@@ -214,7 +222,7 @@ export function getPlayerNames(
   return `${playerNamesExceptLast.join(", ")}, and ${playerNames.at(-1)}`;
 }
 
-export function getPlayText(
+function getPlayText(
   action: ActionPlay | ActionMisplay,
   slot: number | undefined,
   touched: boolean,
@@ -241,7 +249,7 @@ export function getPlayText(
   return `${hypoPrefix}${playerName} ${playText} ${cardName} from ${location}${suffix}`;
 }
 
-export function getDiscardText(
+function getDiscardText(
   action: ActionDiscard,
   slot: number | undefined,
   touched: boolean,
@@ -309,4 +317,94 @@ export function secondsToClockString(totalSeconds: number): string {
 
 function padTwoDigits(value: number): string {
   return value.toString().padStart(2, "0");
+}
+
+/** A line of the action log, as the screens show it. */
+export interface LogLine {
+  readonly turn: number;
+  readonly text: string;
+}
+
+/** The line of each entry, so that an entry has the same line object in every state. */
+const logLines = new WeakMap<LogEntry, LogLine>();
+
+/** The line that an entry of the action log shows. */
+export function getLogLine(entry: LogEntry, metadata: GameMetadata): LogLine {
+  let line = logLines.get(entry);
+  if (line === undefined) {
+    line = {
+      turn: entry.turn,
+      text: getLogText(entry, metadata),
+    };
+    logLines.set(entry, line);
+  }
+  return line;
+}
+
+/** The lines of the action log. */
+export function getLogLines(
+  log: readonly LogEntry[],
+  metadata: GameMetadata,
+): readonly LogLine[] {
+  return log.map((entry) => getLogLine(entry, metadata));
+}
+
+function getLogText(entry: LogEntry, metadata: GameMetadata): string {
+  switch (entry.type) {
+    case "clue": {
+      return getClueText(
+        entry.action,
+        entry.targetHand,
+        entry.perspective,
+        metadata,
+      );
+    }
+
+    case "play": {
+      return getPlayText(
+        entry.action,
+        entry.slot,
+        entry.touched,
+        entry.perspective,
+        metadata,
+      );
+    }
+
+    case "discard": {
+      return getDiscardText(
+        entry.action,
+        entry.slot,
+        entry.touched,
+        entry.critical,
+        entry.perspective,
+        metadata,
+      );
+    }
+
+    case "goesFirst": {
+      return getGoesFirstText(entry.playerIndex, metadata.playerNames);
+    }
+
+    case "gameOver": {
+      return getGameOverText(
+        entry.endCondition,
+        entry.playerIndex,
+        entry.score,
+        metadata,
+        entry.voters,
+      );
+    }
+
+    case "playerTime": {
+      const playerName = getPlayerName(entry.playerIndex, metadata);
+      const duration = millisecondsToClockString(entry.milliseconds);
+      return metadata.options.timeControl === undefined
+        ? `${playerName} took: ${duration}`
+        : `${playerName} had ${duration} left`;
+    }
+
+    case "gameDuration": {
+      return `The total game duration was: ${millisecondsToClockString(entry.milliseconds)}`;
+    }
+  }
 }

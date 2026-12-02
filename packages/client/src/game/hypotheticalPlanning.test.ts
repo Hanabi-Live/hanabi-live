@@ -33,6 +33,7 @@ import {
   getHypotheticalTouchedCards,
   planHypotheticalAction,
 } from "./hypotheticalPlanning.ts";
+import { getLogLine } from "./logText.ts";
 import type { CardNote } from "./types/CardNote.ts";
 
 const variant = getDefaultVariant();
@@ -801,7 +802,9 @@ describe("hypothetical planning", () => {
     expect(state.turn.segment).toBe(context.gameState.turn.segment! + 1);
     expect(state.clues).toEqual([]);
     expect(state.deck).toEqual(context.gameState.deck);
-    expect(state.log.at(-1)?.text).toBe("[Hypo] Alice passes the turn");
+    expect(getLogLine(state.log.at(-1)!, metadata).text).toBe(
+      "[Hypo] Alice passes the turn",
+    );
   });
 
   test("calculates touches from all possibilities and visibility", () => {
