@@ -118,8 +118,14 @@ fn read(stored: &crate::state::StoredState) -> Result<TableSnapshot> {
     Ok(table)
 }
 
+/// The ID of the first variant that the server creates, which the catalog does not have. The
+/// catalog's IDs stay below it, so that a variant that the catalog adds never takes the ID of one
+/// that the server created.
+pub(crate) const FIRST_CREATED_VARIANT_ID: i16 = 10_000;
+
 /// Adds the catalog's new variants to the `variants` table, records the name of each, and checks
-/// that each variant ID keeps its recipe. Games name their variant by ID, so a new recipe for an ID
+/// that each variant ID keeps its recipe. Then it adds the variants that the server created to the
+/// engine, so that their games and live tables can be read. Games name their variant by ID, so a new recipe for an ID
 /// would change the rules of its old games. A name can change, so the catalog's name replaces the
 /// recorded one.
 pub(crate) async fn record_variants(primary: &PgPool) -> Result<()> {
@@ -189,6 +195,43 @@ pub(crate) async fn record_variants(primary: &PgPool) -> Result<()> {
     .await
     .context("Failed to record the variant names")?;
     transaction.commit().await?;
+    add_created_variants(primary).await
+}
+
+/// Adds the variants that the server created to the engine. A variant that the engine refuses,
+/// such as one whose rules a new release changed, is left out, with why, so that it does not stop
+/// the server. Its games cannot be read.
+async fn add_created_variants(database: impl sqlx::PgExecutor<'_>) -> Result<()> {
+    let rows = sqlx::query!(
+        "SELECT id, recipe, name FROM variants WHERE id >= $1 ORDER BY id",
+        FIRST_CREATED_VARIANT_ID
+    )
+    .fetch_all(database)
+    .await
+    .context("Failed to read the created variants")?;
+    for row in rows {
+        let added = u32::try_from(row.id)
+            .map_err(anyhow::Error::from)
+            .and_then(|id| {
+                // The catalog can take a created variant's name, which leaves it without one.
+                let name = match row.name {
+                    Some(name) => name,
+                    None => format!("{} #{id}", hanabi_engine::recipe_name(&row.recipe)?),
+                };
+                hanabi_engine::add_variant(hanabi_engine::variant_from_recipe(
+                    &row.recipe,
+                    id,
+                    &name,
+                )?)
+            });
+        if let Err(error) = added {
+            tracing::error!(
+                "Variant {} (\"{}\") was not added: {error:#}",
+                row.id,
+                row.recipe
+            );
+        }
+    }
     Ok(())
 }
 
@@ -371,6 +414,8 @@ impl Store {
             println!("The live tables are checked after the pending migrations.");
             return Ok(());
         }
+        // A live table can use a variant that the server created.
+        add_created_variants(&mut connection).await?;
         let count = check_saved(&mut connection).await?;
         println!("This release reads all {count} live tables.");
         Ok(())
@@ -1120,7 +1165,7 @@ mod tests {
             .execute(&db.pool)
             .await?;
         sqlx::query!(
-            "INSERT INTO variants (id, recipe, name) VALUES (32000, 'left the catalog', $1)",
+            "INSERT INTO variants (id, recipe, name) VALUES (9000, 'left the catalog', $1)",
             reused(4)?
         )
         .execute(&db.pool)
@@ -1142,6 +1187,27 @@ mod tests {
                 variant.name
             );
         }
+        Ok(())
+    }
+    #[tokio::test]
+    async fn startup_adds_the_variants_that_the_server_created() -> Result<()> {
+        let Some(db) = TestDb::create().await else {
+            return Ok(());
+        };
+        let id = FIRST_CREATED_VARIANT_ID + 500;
+        let recipe = "r-y-g-b-wh-ra_2crit_cb";
+        let name = hanabi_engine::recipe_name(recipe)?;
+        sqlx::query!(
+            "INSERT INTO variants (id, recipe, name) VALUES ($1, $2, $3)",
+            id,
+            recipe,
+            name
+        )
+        .execute(&db.pool)
+        .await?;
+        record_variants(&db.pool).await?;
+        let variant = hanabi_engine::get_variant_by_id(u32::try_from(id)?)?;
+        ensure!(variant.name == name && variant.recipe == recipe);
         Ok(())
     }
     #[tokio::test]
