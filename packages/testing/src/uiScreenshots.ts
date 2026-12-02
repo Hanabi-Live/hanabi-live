@@ -2549,7 +2549,7 @@ async function connect(
   username: string,
   bot = false,
 ): Promise<Peer> {
-  const peer = socketClient(address, await login(address, username, bot));
+  const peer = socketClient(address, await login(address, username, bot), bot);
   const { userId } = await peer.receive(
     "welcome",
     SERVER_EVENT_SCHEMAS.welcome,

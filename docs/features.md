@@ -919,11 +919,10 @@ its URL. Seed lists do not take `filter[variant]`.
   [`hanabi-live-bot`](https://github.com/Hanabi-Live/hanabi-live-bot).
 - To mark an account as a bot, send `client=bot` instead of a client version: in
   the form when you log in to `/login`, or as `?client=bot` in the WebSocket
-  URL. Other players see a robot icon next to it. If a person logs in to the
-  account without `client=bot`, it becomes a normal account until the bot logs
-  in again. A program that people use, such as a mobile client, sends
-  `client=app` instead. To create the account on its first login, also send
-  `createAccount=true`.
+  URL. Other players see a robot icon next to it. The website cannot sign in to
+  a bot account. A program that people use, such as a mobile client, sends
+  `client=app` instead. It can sign in to a bot account, and the account stays a
+  bot. To create the account on its first login, also send `createAccount=true`.
 - Keep the `hanabi.device.<user ID>` cookie that `/login` sets, and send it with
   each later login. After many failed logins to an account, a login without it
   must wait, even with the correct password, so that other people cannot lock

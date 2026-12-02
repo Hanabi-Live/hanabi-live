@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, password_hash AS \"password_hash?\", session_version, password_version FROM users\n         WHERE username=$1",
+  "query": "SELECT id, password_hash AS \"password_hash?\", session_version, password_version, is_bot\n         FROM users WHERE username=$1",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,17 @@
             "name": "password_version"
           }
         }
+      },
+      {
+        "ordinal": 4,
+        "name": "is_bot",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "is_bot"
+          }
+        }
       }
     ],
     "parameters": {
@@ -57,8 +68,9 @@
       false,
       true,
       false,
+      false,
       false
     ]
   },
-  "hash": "4f2130bcf359894afc1ca3199012983b1f879f5c9df80cec7e33da6ba101d821"
+  "hash": "b88bdb7259868d58ab4be497ddbffc1a453d8c739559fe74243f79c091255f2d"
 }

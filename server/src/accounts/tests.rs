@@ -297,25 +297,26 @@ async fn login_requires_matching_release_sha_or_bot_postgres() {
         "a client login does not flag an account"
     );
     let alice = format!("username=Alice&password=test&version={version}");
-    let (status, _, _) = request(&app, "POST", "/login", &alice, None, false).await;
-    assert_eq!(status, StatusCode::OK);
+    let (status, headers, body) = request(&app, "POST", "/login", &alice, None, false).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert!(body.contains(BOT_ON_WEBSITE), "{body}");
     assert!(
-        !is_bot("Alice").await.unwrap(),
-        "a client login makes a bot's account a normal account again"
+        headers.get(header::SET_COOKIE).is_none(),
+        "a refused login gets no session"
     );
     let (status, _, _) = request(
         &app,
         "POST",
         "/login",
-        "username=Alice&password=test&client=bot",
+        "username=Alice&password=test&client=app",
         None,
         false,
     )
     .await;
-    assert_eq!(status, StatusCode::OK);
+    assert_eq!(status, StatusCode::OK, "an app can sign in to a bot");
     assert!(
         is_bot("Alice").await.unwrap(),
-        "the bot flags the account again"
+        "an app login keeps the bot flag"
     );
     let dana = "username=Dana&password=test&client=app&createAccount=true";
     let (status, _, _) = request(&app, "POST", "/login", dana, None, false).await;
@@ -518,7 +519,7 @@ async fn native_accounts_http_and_identity_postgres() {
         &app,
         "POST",
         "/login",
-        "username=Alice&password=old&newPassword=new&client=bot&createAccount=true",
+        "username=Alice&password=old&newPassword=new&client=app&createAccount=true",
         None,
         false,
     )

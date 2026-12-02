@@ -335,6 +335,10 @@ pub(super) async fn websocket(
         }
     }
     let account = match Account::read(&app.store.primary, id).await {
+        Ok(Some(account)) if account.bot && client == ClientKind::Web => {
+            tracing::warn!("Rejected website websocket for bot account {id} from IP: {ip}");
+            return refuse_session(&app, client, upgrade, accounts::BOT_ON_WEBSITE);
+        }
         Ok(Some(account)) => Account {
             // A bot's first connection marks the account below.
             bot: account.bot || bot,

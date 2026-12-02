@@ -357,6 +357,19 @@ async fn websocket_checks_client_version_with_existing_cookie_postgres() {
         .await
         .unwrap();
     assert_eq!(flagged, [true], "a bot connection flags its account");
+    let mut socket = connect_query(&fixture, &cookie, "version=42").await;
+    let Some(Ok(WireMessage::Text(text))) = socket.next().await else {
+        panic!("Expected the refusal");
+    };
+    let Some(Received::Event(event, data)) = parse_frame(&text) else {
+        panic!("Expected an event: {text}");
+    };
+    assert_eq!(event, "error");
+    assert_eq!(data["code"], "signInRequired");
+    assert_eq!(data["message"], accounts::BOT_ON_WEBSITE);
+    let mut socket = connect_query(&fixture, &cookie, "client=app").await;
+    receive(&mut socket, "welcome").await;
+    socket.close(None).await.unwrap();
     fixture.close().await;
 }
 

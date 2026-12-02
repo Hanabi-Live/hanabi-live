@@ -353,9 +353,14 @@ export function cookieUserId(cookie: string): UserId {
   return userId;
 }
 
-export function socketClient(address: string, cookie: string): SocketClient {
+export function socketClient(
+  address: string,
+  cookie: string,
+  bot = false,
+): SocketClient {
+  const query = bot ? "client=bot" : `version=${encodeURIComponent(VERSION)}`;
   const socket = new WebSocket(
-    `${address.replace("http:", "ws:")}/ws?version=${encodeURIComponent(VERSION)}`,
+    `${address.replace("http:", "ws:")}/ws?${query}`,
     {
       headers: {
         Cookie: cookie,

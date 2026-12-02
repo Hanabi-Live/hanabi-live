@@ -246,14 +246,9 @@ pub async fn mark_bot(pool: &PgPool, id: i32) -> Result<()> {
     Ok(())
 }
 
-/// A person who logs in to a bot's account makes it a normal account again. The bot marks it again
-/// when it logs in.
-pub async fn clear_bot(pool: &PgPool, id: i32) -> Result<()> {
-    sqlx::query!("UPDATE users SET is_bot=FALSE WHERE id=$1 AND is_bot", id)
-        .execute(pool)
-        .await?;
-    Ok(())
-}
+/// The website refuses a bot's account, so that a person cannot play on it by mistake, such as with
+/// a session that the bot's login left in the browser. A bot or an app can still sign in to it.
+pub const BOT_ON_WEBSITE: &str = "This is a bot account. You cannot sign in to it on the website.";
 
 /// Rejects a client from a different release. Current clients reload the page instead of showing
 /// this explanation, so players only see it when the reload served the same client again, such as
@@ -410,8 +405,8 @@ async fn login_inner(
         Err(wait) => return Ok(too_many_attempts(wait)),
     };
     let existing = sqlx::query!(
-        "SELECT id, password_hash AS \"password_hash?\", session_version, password_version FROM users
-         WHERE username=$1",
+        "SELECT id, password_hash AS \"password_hash?\", session_version, password_version, is_bot
+         FROM users WHERE username=$1",
         username
     )
     .fetch_optional(&state.pool)
@@ -454,6 +449,10 @@ async fn login_inner(
             state.limits.refund_device(device);
         }
         lockout::clear(&state.pool, id).await?;
+        if user.is_bot && input.client == ClientKind::Web {
+            tracing::warn!("Refused a website login for bot account {id} from IP: {ip}");
+            return Ok(unauthorized(BOT_ON_WEBSITE));
+        }
         let automatic_upgrade =
             input.new_password.is_none() && crypto::password_needs_upgrade(&original)?;
         if input.new_password.is_some() || automatic_upgrade {
@@ -485,8 +484,6 @@ async fn login_inner(
         }
         if input.client == ClientKind::Bot {
             mark_bot(&state.pool, id).await?;
-        } else {
-            clear_bot(&state.pool, id).await?;
         }
     } else {
         let normalized = normalize_string(username);

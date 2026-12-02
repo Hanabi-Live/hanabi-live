@@ -16,6 +16,8 @@ of the repository.
   setting "Enable speedrun controls" still gives the speedrun controls in every
   game.
 - The old domain, hanabi.live, no longer works. Use https://hanab.live.
+- You can no longer sign in to a bot account on the website. Before, signing in
+  made it a normal account until the bot signed in again.
 
 ## December 1st, 2026
 
