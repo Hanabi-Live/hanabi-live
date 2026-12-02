@@ -7,8 +7,6 @@ export * from "./enums/StackDirection.ts";
 export * from "./gameData.ts";
 export * from "./gameEvents.ts";
 export * from "./generated/protocol.ts";
-export type * from "./interfaces/AuthorNote.ts";
-export type * from "./interfaces/AuthorNotes.ts";
 export type * from "./interfaces/CardIdentity.ts";
 export type * from "./interfaces/CardState.ts";
 export type * from "./interfaces/Color.ts";

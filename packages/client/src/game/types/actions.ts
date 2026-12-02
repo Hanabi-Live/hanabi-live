@@ -4,14 +4,13 @@
 
 import type { ReplyData, ServerEventData, Spectator } from "@hanabi-live/data";
 import type {
-  AuthorNote,
-  AuthorNotes,
   CardIdentity,
   CardOrder,
   GameAction,
   PlayerIndex,
 } from "@hanabi-live/game";
 import type { ActionIncludingHypothetical } from "../hypotheticalState.ts";
+import type { AuthorNote, AuthorNotes } from "./AuthorNote.ts";
 import type { ClientAction } from "./ClientAction.ts";
 
 export type Action =

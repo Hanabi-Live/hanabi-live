@@ -1,4 +1,4 @@
-import type { AuthorNote } from "@hanabi-live/game";
+import type { AuthorNote } from "./AuthorNote.ts";
 import type { CardNote } from "./CardNote.ts";
 
 export interface NotesState {

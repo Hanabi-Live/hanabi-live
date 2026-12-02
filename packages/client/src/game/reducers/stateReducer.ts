@@ -1,7 +1,6 @@
 // The main reducer for the game mode, contemplating replays and game actions.
 
 import type {
-  AuthorNotes,
   CardIdentity,
   GameAction,
   GameMetadata,
@@ -12,6 +11,7 @@ import { gameReducer, getInitialGameState } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import type { Draft } from "immer";
 import { castDraft, produce } from "immer";
+import type { AuthorNotes } from "../types/AuthorNote.ts";
 import type { State } from "../types/State.ts";
 import type {
   Action,

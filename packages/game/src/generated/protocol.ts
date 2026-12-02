@@ -25,29 +25,6 @@ export const MAX_DECK_SIZE = 60;
 export const DEFAULT_CARD_RANKS = [1, 2, 3, 4, 5] as const;
 
 /**
- * One author's note on a single card.
- */
-export const authorNoteSchema = z
-  .strictObject({
-    spectator: z.boolean(),
-    text: z.string(),
-    username: z.string().min(1),
-  })
-  .readonly();
-export const notesSchema = z.array(z.string()).readonly();
-
-/**
- * One author's notes on every card.
- */
-export const authorNotesSchema = z
-  .strictObject({
-    notes: notesSchema,
-    spectator: z.boolean(),
-    username: z.string().min(1),
-  })
-  .readonly();
-
-/**
  * An entry in `colors.json`.
  */
 export const catalogColorSchema = z

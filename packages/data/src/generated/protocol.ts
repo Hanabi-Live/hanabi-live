@@ -1,7 +1,5 @@
 // Generated from server/protocol. Run bash scripts/dev/generate-protocol.sh.
 import {
-  authorNoteSchema,
-  authorNotesSchema,
   cardIdentitySchema,
   cardOrderSchema,
   catalogColorSchema,
@@ -13,7 +11,6 @@ import {
   gameOptionsSchema,
   hypotheticalEventSchema,
   millisecondsSchema,
-  notesSchema,
   numPlayersSchema,
   playerClockSchema,
   playerIndexSchema,
@@ -461,6 +458,18 @@ export const gameEventMessageSchema = z
   .strictObject({
     events: z.array(gameEventSchema).min(1).readonly(),
     tableId: tableIdSchema,
+  })
+  .readonly();
+const notesSchema = z.array(z.string()).readonly();
+
+/**
+ * One author's notes on every card.
+ */
+const authorNotesSchema = z
+  .strictObject({
+    notes: notesSchema,
+    spectator: z.boolean(),
+    username: z.string().min(1),
   })
   .readonly();
 
@@ -1077,6 +1086,17 @@ export const maxScoreSummarySchema = z
      */
     percentage: z.number(),
     total: countSchema,
+  })
+  .readonly();
+
+/**
+ * One author's note on a single card.
+ */
+const authorNoteSchema = z
+  .strictObject({
+    spectator: z.boolean(),
+    text: z.string(),
+    username: z.string().min(1),
   })
   .readonly();
 
