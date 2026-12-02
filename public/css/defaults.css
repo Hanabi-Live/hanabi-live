@@ -203,40 +203,20 @@ code {
   margin-bottom: 0;
 }
 
-.row > .col-1 {
-  width: 8.3333333333%;
-}
-
 .row > .off-1 {
   margin-left: 8.3333333333%;
-}
-
-.row > .col-2 {
-  width: 16.6666666667%;
 }
 
 .row > .off-2 {
   margin-left: 16.6666666667%;
 }
 
-.row > .off-3 {
-  margin-left: 25%;
-}
-
 .row > .col-4 {
   width: 33.3333333333%;
 }
 
-.row > .off-5 {
-  margin-left: 41.6666666667%;
-}
-
 .row > .col-6 {
   width: 50%;
-}
-
-.row > .col-7 {
-  width: 58.3333333333%;
 }
 
 .row > .col-8 {

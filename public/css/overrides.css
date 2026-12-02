@@ -3,10 +3,6 @@
   display: none;
 }
 
-.margin0 {
-  margin: 0;
-}
-
 /* A disabled button looks the same everywhere, such as in the header. */
 .button.disabled,
 .button:disabled {

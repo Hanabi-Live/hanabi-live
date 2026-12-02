@@ -151,10 +151,6 @@ body[data-screen="game"] {
   justify-content: center;
 }
 
-.padding0p75 {
-  padding-bottom: 0.75em;
-}
-
 /* An icon before its label. */
 .icon-label {
   margin-right: 0.4em;
