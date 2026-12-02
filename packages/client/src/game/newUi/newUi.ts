@@ -5,10 +5,9 @@
 // the classic screen at any time, which builds it then.
 
 import { flushSync } from "react-dom";
-import { fadeIn, hideElement, showElement } from "../../elementVisibility.ts";
+import { fadeIn, hideElement } from "../../elementVisibility.ts";
 import { store } from "../../store.ts";
 import { getHtmlElement } from "../../utils.ts";
-import { buildClassicScreen } from "../main.ts";
 import { newUiShownChanged } from "./newUiSlice.ts";
 
 export function mount(): void {
@@ -29,18 +28,4 @@ export function unmount(): void {
     store.dispatch(newUiShownChanged(false));
   });
   hideElement(getHtmlElement("#game-new-ui"));
-}
-
-/** Shows the classic game screen in place of the new one, for the rest of this game. */
-export function switchToClassic(): void {
-  // React cannot render again while it is rendering, so wait until it finishes.
-  setTimeout(() => {
-    if (!store.getState().newUi.shown) {
-      return;
-    }
-
-    unmount();
-    showElement(getHtmlElement("#game"));
-    buildClassicScreen();
-  }, 0);
 }

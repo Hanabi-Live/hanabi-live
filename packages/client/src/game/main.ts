@@ -8,6 +8,7 @@ import {
   holdElement,
   releaseElement,
   revealElement,
+  showElement,
 } from "../elementVisibility.ts";
 import { globals } from "../Globals.ts";
 import { scrollLobbyChatToBottom } from "../lobby/chat/LobbyChat.tsx";
@@ -120,7 +121,7 @@ export function revealHeldGame(): void {
  * Builds the classic screen for the open game, when a player switches to it from the New UI. If the
  * server has not described the game yet, the screen is drawn when it does.
  */
-export function buildClassicScreen(): void {
+function buildClassicScreen() {
   if (globals.ui !== undefined) {
     return;
   }
@@ -145,10 +146,24 @@ function showNewUi() {
   newUi.mount();
 }
 
+/** Shows the classic game screen in place of the new one, for the rest of this game. */
+function switchToClassic() {
+  // React cannot render again while it is rendering, so wait until it finishes.
+  setTimeout(() => {
+    if (!store.getState().newUi.shown) {
+      return;
+    }
+
+    newUi.unmount();
+    showElement(getHtmlElement("#game"));
+    buildClassicScreen();
+  }, 0);
+}
+
 /** Swaps the open game between the classic screen and the New UI. */
 export function swapUi(): void {
   if (store.getState().newUi.shown) {
-    newUi.switchToClassic();
+    switchToClassic();
   } else {
     showNewUi();
   }

@@ -52,7 +52,6 @@ vi.mock("./gameObservers.ts", () => ({ releaseGameObservers: vi.fn() }));
 vi.mock("./newUi/newUi.ts", () => ({
   mount: vi.fn(),
   unmount: vi.fn(),
-  switchToClassic: vi.fn(),
 }));
 vi.mock("./soundEffects.ts", () => ({ setPlayStartSound: vi.fn() }));
 vi.mock("./ui/HanabiUi.ts", () => ({
