@@ -20,6 +20,7 @@ import * as startupScreen from "../startupScreen.ts";
 import { store } from "../store.ts";
 import * as tooltips from "../tooltips.ts";
 import { getHtmlElement, setBrowserAddressBarPath } from "../utils.ts";
+import { setHideGameScreen } from "./backToLobby.ts";
 import * as clock from "./clock.ts";
 import { GAME_CHAT_INPUT_ID } from "./GameChatBox.tsx";
 import { gameChatCleared } from "./gameChatSlice.ts";
@@ -41,6 +42,8 @@ let historyHash = "";
 let screenBeforeGame = Screen.Lobby;
 
 export function init(): void {
+  setHideGameScreen(hide);
+
   const gameElement = getHtmlElement("#game");
   for (const type of ["mouseenter", "mouseleave"]) {
     gameElement.addEventListener(type, () => {
