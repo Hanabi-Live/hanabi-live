@@ -2,7 +2,6 @@
 
 import { isCardDiscarded, isCardPlayed } from "@hanabi-live/game";
 import type Konva from "konva";
-import * as modals from "../../modals.ts";
 import { store } from "../../store.ts";
 import {
   LEFT_MOUSE_BUTTON,
@@ -11,6 +10,7 @@ import {
 } from "../constants.ts";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { canDrawArrow } from "../highlightArrow.ts";
+import * as morph from "../morph.ts";
 import * as replay from "../replay.ts";
 import * as arrows from "./arrows.ts";
 import { clickRightCheckAddNote } from "./clickNotes.ts";
@@ -186,5 +186,5 @@ function clickRight(card: HanabiCard, event: MouseEvent) {
 
 /** Morphing cards allows for creation of hypothetical situations. */
 function clickMorph(card: HanabiCard) {
-  modals.askForMorph(card.morphTarget(), globals.variant);
+  morph.askForMorph(card.morphTarget(), globals.variant);
 }

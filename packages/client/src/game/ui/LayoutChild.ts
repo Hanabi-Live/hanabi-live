@@ -1,10 +1,10 @@
 import type { PlayerIndex } from "@hanabi-live/game";
 import { isDiscardAllowed } from "@hanabi-live/game";
 import Konva from "konva";
-import * as modals from "../../modals.ts";
 import * as sounds from "../../sounds.ts";
 import { SoundType } from "../../SoundType.ts";
 import { confirmDiscard, confirmPlay } from "../confirmMove.ts";
+import * as morph from "../morph.ts";
 import { sendMove } from "../sendMove.ts";
 import type { CardLayout } from "./CardLayout.ts";
 import * as cursor from "./cursor.ts";
@@ -168,7 +168,7 @@ export class LayoutChild extends Konva.Group {
       return true; // Known card
     }
 
-    modals.askForMorph(this.card.morphTarget(), globals.variant, (changed) => {
+    morph.askForMorph(this.card.morphTarget(), globals.variant, (changed) => {
       this.continueDragAction(changed ? draggedTo : undefined);
     });
     return false; // Unknown card

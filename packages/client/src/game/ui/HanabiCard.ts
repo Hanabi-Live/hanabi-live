@@ -23,7 +23,6 @@ import {
 } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import Konva from "konva";
-import type { MorphTarget } from "../../modals.ts";
 import { store } from "../../store.ts";
 import type { GameTooltipName } from "../../tooltips.ts";
 import * as tooltips from "../../tooltips.ts";
@@ -44,6 +43,7 @@ import {
 } from "../constants.ts";
 import { shouldFadeTrash } from "../fadeTrash.ts";
 import { getIdentityFromNote } from "../hypotheticalPlanning.ts";
+import type { MorphTarget } from "../morph.ts";
 import {
   checkNoteImpossibility,
   possibleCardsFromNoteAndClues,

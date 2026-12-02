@@ -6,7 +6,6 @@ import type { CardIdentity, CardOrder } from "@hanabi-live/game";
 import { getClueCost, getVariantById } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { globals } from "../Globals.ts";
-import type { MorphTarget } from "../modals.ts";
 import { store } from "../store.ts";
 import { toWireHypotheticalAction } from "../wire.ts";
 import { getCardIdentityToShow } from "./cardPresentation.ts";
@@ -23,6 +22,7 @@ import type {
 import { getHypotheticalCard } from "./hypotheticalPlanning.ts";
 import type { HypotheticalState } from "./hypotheticalState.ts";
 import { getLastHypotheticalPosition } from "./hypotheticalTimeline.ts";
+import type { MorphTarget } from "./morph.ts";
 import { planClientHypotheticalAction } from "./planClientHypotheticalAction.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";

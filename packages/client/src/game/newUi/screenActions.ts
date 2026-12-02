@@ -8,12 +8,12 @@ import type {
 } from "@hanabi-live/game";
 import { getTotalCardsInDeck, isDiscardAllowed } from "@hanabi-live/game";
 import { flushSync } from "react-dom";
-import * as modals from "../../modals.ts";
 import { store } from "../../store.ts";
 import { confirmDiscard, confirmPlay } from "../confirmMove.ts";
 import { currentState, currentVariant } from "../gameSession.ts";
 import * as hypothetical from "../hypothetical.ts";
 import { getNewestState } from "../hypotheticalTimeline.ts";
+import * as morph from "../morph.ts";
 import * as replay from "../replay.ts";
 import { sendMove } from "../sendMove.ts";
 import type { ClientAction } from "../types/ClientAction.ts";
@@ -63,7 +63,7 @@ export function moveCard(
       && (target.identity.suitIndex === undefined
         || target.identity.rank === undefined)
     ) {
-      modals.askForMorph(target, currentVariant(), (changed) => {
+      morph.askForMorph(target, currentVariant(), (changed) => {
         if (changed) {
           send();
         } else {
@@ -110,7 +110,7 @@ export function editCard(order: CardOrder): void {
       ? getStackBaseMorphTarget(state, order)
       : hypothetical.getMorphTarget(state, order);
   if (target !== undefined) {
-    modals.askForMorph(target, variant);
+    morph.askForMorph(target, variant);
   }
 }
 
@@ -121,17 +121,17 @@ export function editCard(order: CardOrder): void {
 function getStackBaseMorphTarget(
   state: State,
   order: CardOrder,
-): modals.MorphTarget | undefined {
+): morph.MorphTarget | undefined {
   const variant = currentVariant();
   const suitIndex = (order - getTotalCardsInDeck(variant)) as SuitIndex;
   if (variant.suits[suitIndex] === undefined) {
     return undefined;
   }
 
-  const morph = state.replay.hypothetical?.morphedIdentities[order];
+  const morphedIdentity = state.replay.hypothetical?.morphedIdentities[order];
   return {
     order,
-    identity: morph ?? {
+    identity: morphedIdentity ?? {
       suitIndex,
       rank: undefined,
     },

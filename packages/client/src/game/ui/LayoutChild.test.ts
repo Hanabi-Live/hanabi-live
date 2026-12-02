@@ -5,6 +5,7 @@ vi.mock("./UiGlobals.ts", () => ({
   globals: {},
 }));
 vi.mock("../../modals.ts", () => ({}));
+vi.mock("../morph.ts", () => ({}));
 vi.mock("../../sounds.ts", () => ({ play: vi.fn() }));
 vi.mock("../confirmMove.ts", () => ({
   confirmDiscard: vi.fn(),
