@@ -1348,7 +1348,7 @@ mod tests {
                  deck_plays,empty_clues,one_extra_card,one_less_card,
                  all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished)
                  SELECT 'Recovery stats',2,0,NULL,NULL,false,false,false,false,
-                 false,'recovery-'||n,0,30,CASE n WHEN 1 THEN 1 ELSE 4 END,NOW(),NOW()
+                 false,'recovery-'||n,0,30,CASE n WHEN 1 THEN 1 ELSE 5 END,NOW(),NOW()
                  FROM generate_series(1,2) n")
             .execute(&store.primary)
             .await?;

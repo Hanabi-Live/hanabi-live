@@ -154,9 +154,9 @@ mod tests {
         );
         let shared = game(&db, 1, &[alice, bob]).await;
         game(&db, 2, &[alice]).await;
-        game(&db, 4, &[alice]).await;
+        game(&db, 5, &[alice]).await;
         game(&db, 1, &[bob, carol]).await;
-        let ended_early = game(&db, 4, &[bob]).await;
+        let ended_early = game(&db, 5, &[bob]).await;
         assert!(stored_counts_match_a_recount(&db).await);
         let ids = [alice, bob, carol].map(|id| UserId::new(id).unwrap());
         let normal = normal_game_counts(&db.pool, &ids).await.unwrap();

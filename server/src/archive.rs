@@ -30,11 +30,11 @@ pub(crate) const fn end_condition_to_db(condition: EndCondition) -> i16 {
         EndCondition::Normal => 1,
         EndCondition::Strikeout => 2,
         EndCondition::Timeout => 3,
-        EndCondition::TerminatedByPlayer => 4,
-        EndCondition::IdleTimeout => 5,
-        EndCondition::AllOrNothingFail => 6,
-        EndCondition::AllOrNothingSoftlock => 7,
-        EndCondition::TerminatedByVote => 8,
+        EndCondition::IdleTimeout => 4,
+        EndCondition::TerminatedByPlayer => 5,
+        EndCondition::TerminatedByVote => 6,
+        EndCondition::AllOrNothingFail => 7,
+        EndCondition::AllOrNothingSoftlock => 8,
     }
 }
 
@@ -44,11 +44,11 @@ pub(crate) fn end_condition_from_db(value: i32) -> Result<EndCondition> {
         1 => EndCondition::Normal,
         2 => EndCondition::Strikeout,
         3 => EndCondition::Timeout,
-        4 => EndCondition::TerminatedByPlayer,
-        5 => EndCondition::IdleTimeout,
-        6 => EndCondition::AllOrNothingFail,
-        7 => EndCondition::AllOrNothingSoftlock,
-        8 => EndCondition::TerminatedByVote,
+        4 => EndCondition::IdleTimeout,
+        5 => EndCondition::TerminatedByPlayer,
+        6 => EndCondition::TerminatedByVote,
+        7 => EndCondition::AllOrNothingFail,
+        8 => EndCondition::AllOrNothingSoftlock,
         _ => return Err(anyhow!("Invalid stored end condition: {value}")),
     })
 }

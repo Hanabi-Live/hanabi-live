@@ -15,13 +15,13 @@ async fn archive_reads_use_one_fresh_snapshot_across_concurrent_edits_postgres()
              deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
              seed,score,num_turns,end_condition,datetime_started,datetime_finished)
              VALUES(1,'Archive snapshot',2,0,NULL,NULL,false,false,false,false,false,
-             'p2v0s1',0,1,4,NOW(),NOW())").execute(&db.pool).await?;
+             'p2v0s1',0,1,5,NOW(),NOW())").execute(&db.pool).await?;
         sqlx::query!("INSERT INTO game_participants(game_id,user_id,seat)
              VALUES(1,$1,0),(1,$2,1)", alice, bob).execute(&db.pool).await?;
         sqlx::query!("INSERT INTO game_participant_notes(game_participant_id,card_order,note)
              SELECT id,0,'before-note' FROM game_participants WHERE game_id=1 AND seat=0").execute(&db.pool).await?;
         sqlx::query!("INSERT INTO game_tags(game_id,user_id,tag) VALUES(1,$1,'before-tag')", alice).execute(&db.pool).await?;
-        sqlx::query!("INSERT INTO game_actions(game_id,turn,type,target,value) VALUES(1,0,4,0,4)")
+        sqlx::query!("INSERT INTO game_actions(game_id,turn,type,target,value) VALUES(1,0,4,0,5)")
             .execute(&db.pool).await?;
 
         let initial = load(&db.pool, GameId::new(1).unwrap()).await?.context("Missing initial archive")?;

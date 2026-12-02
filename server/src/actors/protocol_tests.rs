@@ -1473,7 +1473,7 @@ async fn shared_replay_links_join_an_existing_replay_of_the_same_game() -> Resul
         let game: i32 = sqlx::query_scalar!("INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
              deck_plays,empty_clues,one_extra_card,one_less_card,
              all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-             VALUES('Linked game',2,0,NULL,NULL,false,false,false,false,false,'p2v0s1',0,1,4,NOW(),NOW())
+             VALUES('Linked game',2,0,NULL,NULL,false,false,false,false,false,'p2v0s1',0,1,5,NOW(),NOW())
              RETURNING id")
         .fetch_one(&h.store.primary)
         .await?;
@@ -1482,7 +1482,7 @@ async fn shared_replay_links_join_an_existing_replay_of_the_same_game() -> Resul
         .execute(&h.store.primary)
         .await?;
         // The game was terminated on its first turn.
-        sqlx::query!("INSERT INTO game_actions(game_id,turn,type,target,value) VALUES($1,0,4,0,4)", game)
+        sqlx::query!("INSERT INTO game_actions(game_id,turn,type,target,value) VALUES($1,0,4,0,5)", game)
             .execute(&h.store.primary)
             .await?;
         let request = |visibility: Value| json!({"source":{"type":"saved","gameId":game},"visibility":visibility});
@@ -3236,8 +3236,8 @@ async fn pregame_total_counts_only_normal_games() -> Result<()> {
              SELECT 'Stats fixture',2,CASE WHEN n=2 THEN 1 ELSE 0 END,NULL,NULL,
              false,false,false,false,false,
              'stats-'||n,CASE WHEN n=1 THEN 25 ELSE 0 END,30,
-             CASE n WHEN 3 THEN 2 WHEN 4 THEN 3 WHEN 5 THEN 4 WHEN 6 THEN 5
-                    WHEN 7 THEN 8 ELSE 1 END,NOW(),NOW()
+             CASE n WHEN 3 THEN 2 WHEN 4 THEN 3 WHEN 5 THEN 5 WHEN 6 THEN 4
+                    WHEN 7 THEN 6 ELSE 1 END,NOW(),NOW()
              FROM generate_series(1,7) n ORDER BY n RETURNING id")
         .fetch_all(&h.store.primary)
         .await?;
