@@ -717,19 +717,12 @@ async fn logout(State(state): State<Arc<Accounts>>, uri: Uri, headers: HeaderMap
     };
     let latest = session(&headers, &state.config.secret, None).map(|session| session.id);
     let requested = requested_account(&query);
-    let mut device = None;
     if let Some(signed_in) = requested
         .or(latest)
         .and_then(|id| session(&headers, &state.config.secret, Some(id)))
+        && let Err(error) = end_sessions(&state, signed_in).await
     {
-        match end_sessions(&state, signed_in).await {
-            Ok(true) => match device_cookie(&state, &headers, signed_in.id).await {
-                Ok(cookie) => device = cookie,
-                Err(error) => tracing::warn!("Device cookie failed at logout: {error:#}"),
-            },
-            Ok(false) => {}
-            Err(error) => return account_failure("logout", &error),
-        }
+        return account_failure("logout", &error);
     }
     let mut cookies = Vec::new();
     if let Some(id) = requested.or(latest) {
@@ -743,7 +736,6 @@ async fn logout(State(state): State<Arc<Accounts>>, uri: Uri, headers: HeaderMap
     if requested.is_none() || requested == latest {
         cookies.push(cookie_header(&state.config, cookie::NAME, "", true));
     }
-    cookies.extend(device);
     with_cookies(
         (
             StatusCode::SEE_OTHER,
@@ -757,42 +749,9 @@ async fn logout(State(state): State<Arc<Accounts>>, uri: Uri, headers: HeaderMap
     )
 }
 
-/// The device cookie for a browser that signs out of a session and has none. The session shows that
-/// the browser signed in to the account before. A session from before device cookies has none, and
-/// its owner must not wait behind the failed logins of others when they sign in again (see
-/// `lockout`).
-async fn device_cookie(state: &Accounts, headers: &HeaderMap, id: i32) -> Result<Option<String>> {
-    // An account without a password cannot sign in.
-    let version = sqlx::query_scalar!(
-        "SELECT password_version FROM users WHERE id=$1 AND password_hash IS NOT NULL",
-        id
-    )
-    .fetch_optional(&state.pool)
-    .await?;
-    let Some(version) = version else {
-        return Ok(None);
-    };
-    let secret = &state.config.secret;
-    if known_device(headers, secret, id, version).is_some() {
-        return Ok(None);
-    }
-    let device = cookie::Device {
-        id,
-        nonce: rand::random(),
-    };
-    let now = OffsetDateTime::now_utc().unix_timestamp();
-    let device = cookie::encode_device(device, secret, now, version)?;
-    Ok(Some(cookie_header(
-        &state.config,
-        &cookie::device_name(id),
-        &device,
-        false,
-    )))
-}
-
 /// Ends every session of the cookie's account, unless they have already ended, and closes the
-/// account's connections. Returns whether the cookie's session was still valid.
-async fn end_sessions(state: &Accounts, session: cookie::Session) -> Result<bool> {
+/// account's connections.
+async fn end_sessions(state: &Accounts, session: cookie::Session) -> Result<()> {
     let ended = sqlx::query!(
         "UPDATE users SET session_version=session_version + 1 WHERE id=$1 AND session_version=$2",
         session.id,
@@ -805,7 +764,7 @@ async fn end_sessions(state: &Accounts, session: cookie::Session) -> Result<bool
     if ended {
         close_sessions(state, session.id).await?;
     }
-    Ok(ended)
+    Ok(())
 }
 
 /// Closes the connections of an account whose sessions have ended, and deletes its identity token.
