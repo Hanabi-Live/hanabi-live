@@ -215,7 +215,12 @@ function nextTurn(
     state.playOrderInverted,
   );
 
-  if (deckSize === 0 && state.endTurnNum === undefined) {
+  // In "All or Nothing", the game does not end a round after the deck runs out.
+  if (
+    deckSize === 0
+    && state.endTurnNum === undefined
+    && !metadata.options.allOrNothing
+  ) {
     state.endTurnNum = getEndTurn(state.turnNum, metadata);
   }
 
