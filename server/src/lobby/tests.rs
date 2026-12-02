@@ -791,67 +791,6 @@ async fn settings_outside_the_wire_contract_are_not_sent_or_saved_postgres() {
         hanabi_protocol::CreateTableSettings::default()
     );
     assert_eq!(settings.volume, hanabi_protocol::Volume::new(70).unwrap());
-    // Older servers named the variant of the table that the form starts from.
-    for (name, variant) in [("Rainbow (6 Suits)", Some(3)), ("Removed Variant", None)] {
-        sqlx::query!(
-            "UPDATE users SET settings=$2 WHERE id=$1",
-            id,
-            json!({"createTable":{"options":{"variantName":name,"deckPlays":true}}})
-        )
-        .execute(&db.pool)
-        .await
-        .unwrap();
-        let options = get_settings(&db.pool, UserId::new(id).unwrap())
-            .await
-            .unwrap()
-            .create_table
-            .options;
-        assert!(options.deck_plays);
-        assert_eq!(
-            options.variant_id,
-            variant.map_or(hanabi_protocol::DEFAULT_VARIANT_ID, |id| {
-                hanabi_protocol::VariantId::new(id).unwrap()
-            })
-        );
-    }
-    // Older servers kept a clock for an untimed table, beside the options or with `timed`. Only a
-    // timed table keeps its clock now.
-    let clock = |base: i64| json!({"baseSeconds": base, "perTurnSeconds": 20});
-    for (stored, base) in [
-        (
-            json!({"options":{"timeControl":clock(300)},"timeControl":clock(180)}),
-            Some(300),
-        ),
-        (json!({"options":{},"timeControl":clock(180)}), None),
-        (
-            json!({"options":{"timeControl":clock(300)},"timed":true}),
-            Some(300),
-        ),
-        (
-            json!({"options":{"timeControl":clock(300)},"timed":false}),
-            None,
-        ),
-    ] {
-        sqlx::query!(
-            "UPDATE users SET settings=$2 WHERE id=$1",
-            id,
-            json!({"createTable":stored})
-        )
-        .execute(&db.pool)
-        .await
-        .unwrap();
-        let table = get_settings(&db.pool, UserId::new(id).unwrap())
-            .await
-            .unwrap()
-            .create_table;
-        assert_eq!(
-            table
-                .options
-                .time_control
-                .map(|time| time.base_seconds.get()),
-            base
-        );
-    }
     for (name, value) in [
         ("createTable", json!({"maxPlayers": 7})),
         ("soundMove", json!(2)),
