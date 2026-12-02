@@ -1187,3 +1187,19 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
     assert_eq!(achievement["dateUnlocked"], "2026-01-13T01:00:00.000Z");
     db.close().await;
 }
+
+#[test]
+fn each_curated_recipe_is_a_valid_recipe_in_the_canonical_order() {
+    for recipe in pages::curated_variant_groups()
+        .iter()
+        .flat_map(|group| &group.recipes)
+    {
+        assert_eq!(
+            &hanabi_engine::canonical_recipe(recipe).unwrap(),
+            recipe,
+            "curatedVariants.json"
+        );
+        let name = hanabi_engine::recipe_name(recipe).unwrap();
+        hanabi_engine::variant_from_recipe(recipe, 0, &name).unwrap();
+    }
+}
