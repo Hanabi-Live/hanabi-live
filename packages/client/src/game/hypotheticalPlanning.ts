@@ -22,9 +22,9 @@ import {
   identityField,
   isCardTouchedByClue,
   msgClueToClue,
-  possibleCardsFromNoteAndClues,
 } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
+import { possibleCardsFromNoteAndClues } from "./cardPresentation.ts";
 import type { HypotheticalGameAction } from "./hypotheticalState.ts";
 
 export type HypotheticalActionIntent =

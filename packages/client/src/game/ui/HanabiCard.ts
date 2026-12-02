@@ -12,19 +12,14 @@ import type {
 } from "@hanabi-live/game";
 import {
   CardStatus,
-  PipState,
   StackDirection,
   UNKNOWN_SUIT_NAME,
   canCardPossiblyBeFromEmpathy,
-  getCardBorderPresentation,
-  getCardIdentityToShow,
-  getCardPipPresentation,
   getInitialCardState,
   getSuit,
   hasReversedSuits,
   isCardClued,
   isCardDiscarded,
-  isCardIdentityFromNote,
   isCardPlayed,
 } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
@@ -33,6 +28,13 @@ import type { MorphTarget } from "../../modals.ts";
 import { store } from "../../store.ts";
 import type { GameTooltipName } from "../../tooltips.ts";
 import * as tooltips from "../../tooltips.ts";
+import {
+  PipState,
+  getCardBorderPresentation,
+  getCardIdentityToShow,
+  getCardPipPresentation,
+  isCardIdentityFromNote,
+} from "../cardPresentation.ts";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
   CARD_H,

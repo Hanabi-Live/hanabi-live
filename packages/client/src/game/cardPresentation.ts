@@ -1,15 +1,13 @@
-import type { CardIdentity } from "./interfaces/CardIdentity.ts";
-import type { CardNote } from "./interfaces/CardNote.ts";
-import type { CardState } from "./interfaces/CardState.ts";
-import type { Variant } from "./interfaces/Variant.ts";
-import {
-  isCardClued,
-  isCardDiscarded,
-  isCardPlayed,
-} from "./rules/cardState.ts";
-import type { Rank } from "./types/Rank.ts";
-import type { SuitIndex } from "./types/SuitIndex.ts";
-import type { SuitRankTuple } from "./types/SuitRankTuple.ts";
+import type {
+  CardIdentity,
+  CardNote,
+  CardState,
+  Rank,
+  SuitIndex,
+  SuitRankTuple,
+  Variant,
+} from "@hanabi-live/game";
+import { isCardClued, isCardDiscarded, isCardPlayed } from "@hanabi-live/game";
 
 export enum PipState {
   Hidden = "Hidden",
@@ -51,7 +49,7 @@ interface RankPipPresentation {
 }
 
 /** One row of the possibility rows: suits that share the same possible ranks. */
-export interface PossibilityRowPresentation {
+interface PossibilityRowPresentation {
   readonly suitPips: readonly SuitPipPresentation[];
   readonly rankPips: readonly RankPipPresentation[];
 }

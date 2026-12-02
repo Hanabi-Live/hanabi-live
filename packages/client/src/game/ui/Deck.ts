@@ -2,13 +2,13 @@ import type { CardOrder } from "@hanabi-live/game";
 import {
   getDeckPossibilities,
   getTotalCardsInDeck,
-  PipState,
   UNKNOWN_SUIT_NAME,
 } from "@hanabi-live/game";
 import Konva from "konva";
 import { TOOLTIP_DELAY_IN_MILLISECONDS } from "../../Tooltip.ts";
 import type { GameTooltipName } from "../../tooltips.ts";
 import * as tooltips from "../../tooltips.ts";
+import { PipState } from "../cardPresentation.ts";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
   CARD_W,

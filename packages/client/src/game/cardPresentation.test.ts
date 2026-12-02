@@ -1,4 +1,13 @@
-import { describe, expect, test } from "bun:test";
+import type {
+  CardIdentity,
+  CardNote,
+  CardOrder,
+  CardState,
+  SuitIndex,
+  SuitRankTuple,
+} from "@hanabi-live/game";
+import { getDefaultVariant, getInitialCardState } from "@hanabi-live/game";
+import { describe, expect, test } from "vitest";
 import {
   PipState,
   getCardBorderPresentation,
@@ -6,14 +15,6 @@ import {
   getCardPipPresentation,
   isCardIdentityFromNote,
 } from "./cardPresentation.ts";
-import { getDefaultVariant } from "./gameData.ts";
-import type { CardIdentity } from "./interfaces/CardIdentity.ts";
-import type { CardNote } from "./interfaces/CardNote.ts";
-import type { CardState } from "./interfaces/CardState.ts";
-import { getInitialCardState } from "./reducers/initialStates/initialCardState.ts";
-import type { CardOrder } from "./types/CardOrder.ts";
-import type { SuitIndex } from "./types/SuitIndex.ts";
-import type { SuitRankTuple } from "./types/SuitRankTuple.ts";
 
 const variant = getDefaultVariant();
 const baseCard = getInitialCardState(0 as CardOrder, variant, 2);
@@ -432,9 +433,9 @@ describe("card presentation", () => {
           ranks: [Visible, Visible, Visible, Visible, Eliminated],
         },
       ]);
-      expect(
-        presentation.possibilityRows?.[0]?.rankPips[2]?.positive,
-      ).toBeTrue();
+      expect(presentation.possibilityRows?.[0]?.rankPips[2]?.positive).toBe(
+        true,
+      );
     });
 
     test("shows only the ranks that a note allows in each row", () => {

@@ -19,18 +19,20 @@ import type {
 } from "@hanabi-live/game";
 import {
   CardStatus,
-  PipState,
   cardsReducer,
-  getCardBorderPresentation,
-  getCardIdentityToShow,
-  getCardPipPresentation,
   getClueCost,
   isCardClued,
-  isCardIdentityFromNote,
   isCardTouchedByClue,
   isDiscardAllowed,
   isHandLocked,
 } from "@hanabi-live/game";
+import {
+  PipState,
+  getCardBorderPresentation,
+  getCardIdentityToShow,
+  getCardPipPresentation,
+  isCardIdentityFromNote,
+} from "../cardPresentation.ts";
 import { shouldFadeTrash } from "../fadeTrash.ts";
 
 /**

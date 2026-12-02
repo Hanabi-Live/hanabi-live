@@ -4,8 +4,9 @@ import type {
   CardState,
   CardStatus,
 } from "@hanabi-live/game";
-import { getCardIdentityToShow, getTotalCardsInDeck } from "@hanabi-live/game";
+import { getTotalCardsInDeck } from "@hanabi-live/game";
 import { eRange } from "complete-common";
+import { getCardIdentityToShow } from "../../../cardPresentation.ts";
 import { gameStateSource } from "../../../gameStateSource.ts";
 import type { State } from "../../../types/State.ts";
 import { HanabiCard } from "../../HanabiCard.ts";

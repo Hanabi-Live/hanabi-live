@@ -16,7 +16,7 @@ import {
 import * as modals from "../modals.ts";
 import { currentState, currentVariant } from "./gameSession.ts";
 
-export { possibleCardsFromNoteAndClues } from "@hanabi-live/game";
+export { possibleCardsFromNoteAndClues } from "./cardPresentation.ts";
 
 /**
  * Warns when a note on a stack base names another suit, so that players do not mix up which stack

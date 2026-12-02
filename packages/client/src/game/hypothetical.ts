@@ -3,16 +3,13 @@
 
 import type { ClientRequestData } from "@hanabi-live/data";
 import type { CardIdentity, CardOrder } from "@hanabi-live/game";
-import {
-  getCardIdentityToShow,
-  getClueCost,
-  getVariantById,
-} from "@hanabi-live/game";
+import { getClueCost, getVariantById } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { globals } from "../Globals.ts";
 import type { MorphTarget } from "../modals.ts";
 import { store } from "../store.ts";
 import { toWireHypotheticalAction } from "../wire.ts";
+import { getCardIdentityToShow } from "./cardPresentation.ts";
 import {
   getMovesAfterShownPlace,
   movesInHypothetical,
