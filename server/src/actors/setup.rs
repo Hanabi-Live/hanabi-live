@@ -17,20 +17,12 @@ use time::OffsetDateTime;
 /// The longest table password, in bytes.
 const MAX_TABLE_PASSWORD_BYTES: usize = 1024;
 
-/// Clears the hand-size options when both are set, then checks that a timed game is within the
-/// clock limits.
-pub(super) fn normalize_options(options: &mut Options) -> CommandResult<()> {
+/// Clears the hand-size options when both are set.
+pub(super) fn normalize_options(options: &mut Options) {
     if options.one_extra_card && options.one_less_card {
         options.one_extra_card = false;
         options.one_less_card = false;
     }
-    ensure_or_reject!(
-        options.time_control.is_none_or(|time| {
-            time.base_seconds.get() >= 1 && time.per_turn_seconds.get() >= 1
-        }),
-        "Invalid timed options."
-    );
-    Ok(())
 }
 
 /// Reads a requested table name: trimmed, cut to the longest name, and checked.
@@ -314,7 +306,7 @@ pub(super) async fn prepare_table(
         let settings = r.settings;
         let name = table_name(&settings.name)?;
         let mut options = engine_options(&settings.options)?;
-        normalize_options(&mut options)?;
+        normalize_options(&mut options);
         let extra = requested_extra(&settings)?;
         let variant = hanabi_engine::get_variant(&options.variant_name)?;
         options.variant_id = Some(variant.id);

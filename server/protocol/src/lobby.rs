@@ -275,8 +275,7 @@ impl Default for GameOptions {
     }
 }
 
-/// The clock of a timed game. New tables need at least 1 second for each value, but some old games
-/// have 0.
+/// The clock of a timed game.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TimeControl {

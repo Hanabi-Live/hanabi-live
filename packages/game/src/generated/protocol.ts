@@ -412,16 +412,15 @@ export const gameEventSchema = z.discriminatedUnion("type", [
 /**
  * The starting clock of each player of a timed game, in seconds.
  */
-export const baseSecondsSchema = z.number().int().min(0).max(604_800);
+export const baseSecondsSchema = z.number().int().min(1).max(604_800);
 
 /**
  * The time that a timed game adds to a player's clock after each of their turns, in seconds.
  */
-export const perTurnSecondsSchema = z.number().int().min(0).max(86_400);
+export const perTurnSecondsSchema = z.number().int().min(1).max(86_400);
 
 /**
- * The clock of a timed game. New tables need at least 1 second for each value, but some old games
- * have 0.
+ * The clock of a timed game.
  */
 export const timeControlSchema = z
   .strictObject({
