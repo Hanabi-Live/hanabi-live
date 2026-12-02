@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { ChatLine } from "./ChatBox.tsx";
+import type { ChatLine } from "../../ChatBox.tsx";
 import {
   lobbyChatLineAdded,
   lobbyChatListed,

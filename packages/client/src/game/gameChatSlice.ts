@@ -4,7 +4,7 @@
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
 import { castDraft } from "immer";
-import type { ChatLine } from "../lobby/chat/ChatBox.tsx";
+import type { ChatLine } from "../ChatBox.tsx";
 import { addSlice } from "../store.ts";
 
 interface GameChatState {

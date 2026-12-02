@@ -5,8 +5,8 @@ import type { ServerEventData, TableId } from "@hanabi-live/data";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
 import { castDraft } from "immer";
+import type { ChatLine } from "../../ChatBox.tsx";
 import { addSlice } from "../../store.ts";
-import type { ChatLine } from "../chat/ChatBox.tsx";
 
 export type Game = ServerEventData["pregame"];
 

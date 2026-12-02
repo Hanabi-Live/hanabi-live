@@ -21,7 +21,7 @@ import { LobbyChat } from "./LobbyChat.tsx";
 vi.mock("../../chatCommands.ts", () => ({ chatCommands: new Map() }));
 vi.mock("../../modals.ts", () => ({}));
 vi.mock("../../tooltips.ts", () => ({}));
-vi.mock("../createGame.ts", () => ({}));
+vi.mock("../createGame.ts", () => ({ acceptOptionsFromGuest: vi.fn() }));
 
 // The test page has no layout, so it has no ResizeObserver.
 class ResizeObserverStub {

@@ -1,8 +1,9 @@
 // The chat for the people at the table that we are at, before its game starts.
 
 import { useRef } from "react";
+import { ChatInput, ChatTextBox, TypingMessage } from "../../ChatBox.tsx";
 import { useAppSelector } from "../../store.ts";
-import { ChatInput, ChatTextBox, TypingMessage } from "../chat/ChatBox.tsx";
+import { acceptOptionsFromGuest } from "../createGame.ts";
 
 export const PREGAME_CHAT_INPUT_ID = "lobby-chat-pregame-input";
 
@@ -17,6 +18,7 @@ export function PregameChat(): React.JSX.Element {
       <ChatTextBox
         id="lobby-chat-pregame-text"
         lines={lines}
+        onAcceptSuggestion={acceptOptionsFromGuest}
         onClick={(event) => {
           if (!(event.target instanceof Element)) {
             return;

@@ -11,6 +11,7 @@ import {
   TYPING_TIMEOUT_MS,
 } from "@hanabi-live/data";
 import { eRange, isArray, trimPrefix } from "complete-common";
+import type { ChatLine, LocalPart } from "./ChatBox.tsx";
 import { globals } from "./Globals.ts";
 import type { LengthLimit } from "./LengthCounter.tsx";
 import { countCharacters, rejectTooLong } from "./LengthCounter.tsx";
@@ -21,7 +22,6 @@ import type { SuggestedSettings } from "./chatKind.ts";
 import { chatAuthor, chatAuthorName, chatRecipient } from "./chatKind.ts";
 import { LOCAL_STORAGE_KEY, TYPED_HISTORY_MAX_LENGTH } from "./constants.ts";
 import { gameChatLineAdded } from "./game/gameChatSlice.ts";
-import type { ChatLine, LocalPart } from "./lobby/chat/ChatBox.tsx";
 import {
   lobbyChatLineAdded,
   lobbyChatLineDeleted,

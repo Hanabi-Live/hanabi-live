@@ -2,17 +2,22 @@
 // redesigned screen borrows it for its chat panel.
 
 import { useRef } from "react";
-import {
-  ChatInput,
-  ChatTextBox,
-  TypingMessage,
-} from "../lobby/chat/ChatBox.tsx";
+import { ChatInput, ChatTextBox, TypingMessage } from "../ChatBox.tsx";
+import type { SuggestedSettings } from "../chatKind.ts";
 import { useAppSelector } from "../store.ts";
 
 export const GAME_CHAT_TEXT_ID = "game-chat-text";
 export const GAME_CHAT_INPUT_ID = "game-chat-input";
 
-export function GameChatBox(): React.JSX.Element {
+/**
+ * `onAcceptSuggestion` applies the settings that the server suggests to the owner of the table (see
+ * `ChatTextBox`).
+ */
+export function GameChatBox({
+  onAcceptSuggestion,
+}: {
+  readonly onAcceptSuggestion: (suggestion: SuggestedSettings) => void;
+}): React.JSX.Element {
   const lines = useAppSelector((state) => state.gameChat.lines);
   const typing = useAppSelector((state) => state.pregame.typing);
   const poppedOut = useAppSelector((state) => state.newUi.chatPoppedOut);
@@ -20,7 +25,11 @@ export function GameChatBox(): React.JSX.Element {
 
   return (
     <>
-      <ChatTextBox id={GAME_CHAT_TEXT_ID} lines={lines} />
+      <ChatTextBox
+        id={GAME_CHAT_TEXT_ID}
+        lines={lines}
+        onAcceptSuggestion={onAcceptSuggestion}
+      />
       <ChatInput
         emojiPicker={!poppedOut}
         id={GAME_CHAT_INPUT_ID}

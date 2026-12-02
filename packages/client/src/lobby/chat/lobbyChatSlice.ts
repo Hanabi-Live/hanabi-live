@@ -4,8 +4,8 @@
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
 import { castDraft } from "immer";
+import type { ChatLine } from "../../ChatBox.tsx";
 import { addSlice } from "../../store.ts";
-import type { ChatLine } from "./ChatBox.tsx";
 
 interface LobbyChatState {
   readonly lines: readonly ChatLine[];

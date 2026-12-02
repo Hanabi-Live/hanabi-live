@@ -11,6 +11,7 @@ import { GameChatBox } from "../game/GameChatBox.tsx";
 import { GameScreen } from "../game/newUi/GameScreen.tsx";
 import { LOBBY_CLASS_NAME, Lobby } from "../lobby/Lobby.tsx";
 import { scrollLobbyChatToBottom } from "../lobby/chat/LobbyChat.tsx";
+import { acceptOptionsFromGuest } from "../lobby/createGame.ts";
 import { LoginBox } from "../lobby/login/LoginBox.tsx";
 import { Tutorial } from "../lobby/login/Tutorial.tsx";
 import type { LoginPage } from "../lobby/login/loginSlice.ts";
@@ -87,7 +88,10 @@ function App({ targets }: { readonly targets: Targets }): React.JSX.Element {
           <EmojiPicker inputId={emojiInputId} />,
           targets.emojiModal,
         )}
-      {createPortal(<GameChatBox />, targets.gameChat)}
+      {createPortal(
+        <GameChatBox onAcceptSuggestion={acceptOptionsFromGuest} />,
+        targets.gameChat,
+      )}
       {newUiShown && createPortal(<GameScreen />, targets.newUi)}
       <AchievementToasts />
       <ReconnectingBanner />

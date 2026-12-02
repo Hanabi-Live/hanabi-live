@@ -1,10 +1,11 @@
 // The lobby area where everyone can chat.
 
 import { useRef } from "react";
+import { ChatInput, ChatTextBox, scrollToBottom } from "../../ChatBox.tsx";
 import { useAppSelector } from "../../store.ts";
 import { getHtmlElement } from "../../utils.ts";
+import { acceptOptionsFromGuest } from "../createGame.ts";
 import { OnlineUserCount } from "../users/UsersList.tsx";
-import { ChatInput, ChatTextBox, scrollToBottom } from "./ChatBox.tsx";
 
 const TEXT_BOX_ID = "lobby-chat-text";
 
@@ -21,7 +22,11 @@ export function LobbyChat(): React.JSX.Element {
           (<OnlineUserCount /> online)
         </span>
       </h3>
-      <ChatTextBox id={TEXT_BOX_ID} lines={lines} />
+      <ChatTextBox
+        id={TEXT_BOX_ID}
+        lines={lines}
+        onAcceptSuggestion={acceptOptionsFromGuest}
+      />
       <ChatInput id="lobby-chat-input" ref={inputRef} room="lobby" />
     </>
   );

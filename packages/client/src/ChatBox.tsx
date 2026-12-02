@@ -1,16 +1,15 @@
 // The parts that the lobby chat, the pre-game chat, and the game chat share.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { openEmojiPicker } from "../../EmojiPicker.tsx";
-import { LengthCounter } from "../../LengthCounter.tsx";
-import type { ChatRoom } from "../../chat.ts";
-import { CHAT_LENGTH_LIMIT, onChatInput, onChatKeyDown } from "../../chat.ts";
-import type { SuggestedSettings } from "../../chatKind.ts";
-import type { ChatSegment, ChatTextOptions } from "../../chatText.ts";
-import { chatSegments } from "../../chatText.ts";
-import { getFadeTimeMs } from "../../elementVisibility.ts";
-import { tooltipRef } from "../../tooltipRef.ts";
-import { acceptOptionsFromGuest } from "../createGame.ts";
+import { openEmojiPicker } from "./EmojiPicker.tsx";
+import { LengthCounter } from "./LengthCounter.tsx";
+import type { ChatRoom } from "./chat.ts";
+import { CHAT_LENGTH_LIMIT, onChatInput, onChatKeyDown } from "./chat.ts";
+import type { SuggestedSettings } from "./chatKind.ts";
+import type { ChatSegment, ChatTextOptions } from "./chatText.ts";
+import { chatSegments } from "./chatText.ts";
+import { getFadeTimeMs } from "./elementVisibility.ts";
+import { tooltipRef } from "./tooltipRef.ts";
 
 /** How far from the bottom the chat can be scrolled and still count as at the bottom. */
 const AT_BOTTOM_EPSILON_PIXELS = 2;
@@ -82,10 +81,13 @@ export interface ChatLine {
 export function ChatTextBox({
   id,
   lines,
+  onAcceptSuggestion,
   onClick,
 }: {
   readonly id: string;
   readonly lines: readonly ChatLine[];
+  /** Applies the settings that the server suggests, when the owner of a table clicks its button. */
+  readonly onAcceptSuggestion: (suggestion: SuggestedSettings) => void;
   readonly onClick?: React.MouseEventHandler<HTMLDivElement>;
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
@@ -135,13 +137,23 @@ export function ChatTextBox({
       ref={ref}
     >
       {lines.map((line) => (
-        <ChatLineView key={line.key} line={line} />
+        <ChatLineView
+          key={line.key}
+          line={line}
+          onAcceptSuggestion={onAcceptSuggestion}
+        />
       ))}
     </div>
   );
 }
 
-function ChatLineView({ line }: { readonly line: ChatLine }) {
+function ChatLineView({
+  line,
+  onAcceptSuggestion,
+}: {
+  readonly line: ChatLine;
+  readonly onAcceptSuggestion: (suggestion: SuggestedSettings) => void;
+}) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const duration = getFadeTimeMs();
@@ -173,20 +185,25 @@ function ChatLineView({ line }: { readonly line: ChatLine }) {
           &lt;<strong>{author}</strong>&gt;{"\u{A0} "}
         </>
       )}
-      <ChatLineBody line={line} />
+      <ChatLineBody line={line} onAcceptSuggestion={onAcceptSuggestion} />
     </span>
   );
 }
 
 function ChatLineBody({
   line,
+  onAcceptSuggestion,
 }: {
   readonly line: ChatLine;
+  readonly onAcceptSuggestion: (suggestion: SuggestedSettings) => void;
 }): React.JSX.Element {
   if (line.suggestion !== undefined) {
     return (
       <span className={CONTINUATION_LINE_CLASSES}>
-        <SuggestionButton suggestion={line.suggestion} />
+        <SuggestionButton
+          onAccept={onAcceptSuggestion}
+          suggestion={line.suggestion}
+        />
       </span>
     );
   }
@@ -330,8 +347,10 @@ function segmentElement(segment: ChatSegment, key: number): React.ReactNode {
 
 /** A button that applies the settings that the server suggests to the owner of a table. */
 function SuggestionButton({
+  onAccept,
   suggestion,
 }: {
+  readonly onAccept: (suggestion: SuggestedSettings) => void;
   readonly suggestion: SuggestedSettings;
 }) {
   const [sent, setSent] = useState(false);
@@ -341,7 +360,7 @@ function SuggestionButton({
       className="button small alt"
       disabled={sent}
       onClick={() => {
-        acceptOptionsFromGuest(suggestion);
+        onAccept(suggestion);
         setSent(true);
       }}
       type="button"
