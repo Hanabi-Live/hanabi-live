@@ -232,6 +232,12 @@ CREATE TABLE games (
 
     datetime_started        TIMESTAMPTZ  NOT NULL,
     datetime_finished       TIMESTAMPTZ  NOT NULL,
+
+    /*
+     * Whether a bot played in the game. Such a game counts toward no player's statistics, best
+     * scores, or achievements, because a person can make a bot cheat for them.
+     */
+    has_bot                 BOOLEAN      NOT NULL  DEFAULT FALSE,
     CONSTRAINT games_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES variants (id),
     CONSTRAINT games_time_control_check CHECK ((time_base IS NULL) = (time_per_turn IS NULL))
 );
@@ -281,7 +287,7 @@ BEGIN
     UPDATE users SET
         num_games = num_games + change,
         num_normal_games = num_normal_games
-            + CASE WHEN games.end_condition = 1 THEN change ELSE 0 END
+            + CASE WHEN games.end_condition = 1 AND NOT games.has_bot THEN change ELSE 0 END
     FROM games
     WHERE users.id = participant.user_id AND games.id = participant.game_id;
     RETURN NULL;
@@ -296,7 +302,8 @@ EXECUTE PROCEDURE count_game_of_participant();
 DROP FUNCTION IF EXISTS uncount_game;
 CREATE FUNCTION uncount_game() RETURNS TRIGGER AS $_$
 DECLARE
-    normal INTEGER := CASE WHEN OLD.end_condition = 1 THEN 1 ELSE 0 END;
+    /* A game with a bot is not in the statistics of its players. */
+    normal INTEGER := CASE WHEN OLD.end_condition = 1 AND NOT OLD.has_bot THEN 1 ELSE 0 END;
 BEGIN
     UPDATE users SET
         num_games = num_games - 1,
@@ -349,6 +356,7 @@ BEGIN
         JOIN games g ON g.id = other.game_id
         WHERE other.user_id = a.user_id
             AND g.id <> OLD.id
+            AND NOT g.has_bot
             AND g.variant_id = OLD.variant_id
             AND g.num_players = OLD.num_players
         ORDER BY g.score DESC, modifier, g.datetime_finished, g.id

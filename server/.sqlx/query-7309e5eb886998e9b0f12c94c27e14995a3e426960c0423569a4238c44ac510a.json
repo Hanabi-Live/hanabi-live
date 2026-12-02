@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT p.user_id,g.variant_id,g.num_players,g.score,\n           g.end_condition=$2 AS \"ended_normally!\",\n           (g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card\n             OR g.all_or_nothing) AS \"has_option!\",\n           g.datetime_started AS started,g.datetime_finished AS finished\n         FROM game_participants p JOIN games g ON g.id=p.game_id\n         WHERE p.user_id=ANY($1) ORDER BY p.user_id,g.datetime_finished,g.id",
+  "query": "SELECT p.user_id,g.variant_id,g.num_players,g.score,\n           g.end_condition=$2 AS \"ended_normally!\",\n           (g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card\n             OR g.all_or_nothing OR g.has_bot) AS \"has_option!\",\n           g.datetime_started AS started,g.datetime_finished AS finished\n         FROM game_participants p JOIN games g ON g.id=p.game_id\n         WHERE p.user_id=ANY($1) ORDER BY p.user_id,g.datetime_finished,g.id",
   "describe": {
     "columns": [
       {
@@ -99,5 +99,5 @@
       false
     ]
   },
-  "hash": "9bdfac9b566d4c472ffcac9f2277365766647692ac4bcbd908dee11047bf8e24"
+  "hash": "7309e5eb886998e9b0f12c94c27e14995a3e426960c0423569a4238c44ac510a"
 }

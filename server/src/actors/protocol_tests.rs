@@ -3100,6 +3100,45 @@ async fn finished_game_publishes_replay_leader_candidates_without_reconnecting()
 }
 
 #[tokio::test]
+async fn a_game_with_a_bot_sets_no_best_score() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bot-Ann"]).await? else {
+        return Ok(());
+    };
+    let result = async {
+        let id = h.create(0, "With a bot", json!({})).await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        h.start(0, id).await?;
+        for index in 0..2 {
+            h.send(index, "gameLoaded", json!({"tableId":id})).await?;
+        }
+        h.barrier(0).await?;
+        h.send(0, "tableTerminate", json!({"tableId":id})).await?;
+        h.receive_after(0, "gameFinished").await?;
+        let (table, _) = h.snapshot(id).await?;
+        let snapshot = table.game().context("Missing game")?;
+        // The refresh after the game runs in the background, so the test runs it again.
+        crate::stats::refresh(&h.store.primary, snapshot).await?;
+        let game = snapshot.game_id.context("Missing game ID")?.get();
+        let has_bot = sqlx::query_scalar!("SELECT has_bot FROM games WHERE id=$1", game)
+            .fetch_one(&h.store.primary)
+            .await?;
+        ensure!(has_bot, "The saved game does not record its bot");
+        let best = sqlx::query_scalar!("SELECT best_score2 FROM user_stats")
+            .fetch_all(&h.store.primary)
+            .await?;
+        ensure!(
+            best.iter().all(Option::is_none),
+            "A game with a bot set a best score: {best:?}"
+        );
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    let cleanup = h.close().await;
+    result?;
+    cleanup
+}
+
+#[tokio::test]
 async fn a_shared_replay_state_carries_the_leaders_latest_changes() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());

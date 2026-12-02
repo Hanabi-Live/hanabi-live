@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE games SET has_bot=FALSE WHERE id=4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "bfdb373de9c666ce826d42941c5127c6bb96f84d5b3a9b252378d8965f9c494e"
+}

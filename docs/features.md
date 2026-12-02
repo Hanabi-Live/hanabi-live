@@ -930,6 +930,9 @@ its URL. Seed lists do not take `filter[variant]`.
 - Unlike human players, bots can play at more than one table at a time. But like
   human players, a bot can lead only one table that it created, and at most 3
   shared replays.
+- A game with a bot in it does not count toward the statistics, best scores, or
+  achievements of any of its players, because a person can make a bot cheat for
+  them. It is still in the game history.
 
 ## Password Reset
 

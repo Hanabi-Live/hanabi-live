@@ -93,14 +93,19 @@ mod tests {
     use crate::accounts::test_support::TestDb;
 
     async fn game(db: &TestDb, end_condition: i16, players: &[i32]) -> i32 {
+        game_with_bot(db, end_condition, players, false).await
+    }
+
+    async fn game_with_bot(db: &TestDb, end_condition: i16, players: &[i32], has_bot: bool) -> i32 {
         let id = sqlx::query_scalar!(
             "INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
              deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
-             seed,score,num_turns,end_condition,datetime_started,datetime_finished)
+             seed,score,num_turns,end_condition,datetime_started,datetime_finished,has_bot)
              VALUES('Counts',$1,0,NULL,NULL,false,false,false,false,false,
-             'counts-'||gen_random_uuid(),0,1,$2,NOW(),NOW()) RETURNING id",
+             'counts-'||gen_random_uuid(),0,1,$2,NOW(),NOW(),$3) RETURNING id",
             i16::try_from(players.len()).unwrap(),
             end_condition,
+            has_bot,
         )
         .fetch_one(&db.pool)
         .await
@@ -123,7 +128,7 @@ mod tests {
         sqlx::query_scalar!(
             "SELECT NOT EXISTS(SELECT 1 FROM users u LEFT JOIN (
                SELECT p.user_id, count(*) AS all_games,
-                      count(*) FILTER (WHERE g.end_condition = 1) AS normal
+                      count(*) FILTER (WHERE g.end_condition = 1 AND NOT g.has_bot) AS normal
                FROM game_participants p JOIN games g ON g.id = p.game_id
                GROUP BY p.user_id) c ON c.user_id = u.id
              WHERE u.num_games <> COALESCE(c.all_games, 0)
@@ -157,6 +162,8 @@ mod tests {
         game(&db, 5, &[alice]).await;
         game(&db, 1, &[bob, carol]).await;
         let ended_early = game(&db, 5, &[bob]).await;
+        // A game with a bot is in the history, but not in the statistics.
+        let with_bot = game_with_bot(&db, 1, &[carol], true).await;
         assert!(stored_counts_match_a_recount(&db).await);
         let ids = [alice, bob, carol].map(|id| UserId::new(id).unwrap());
         let normal = normal_game_counts(&db.pool, &ids).await.unwrap();
@@ -165,12 +172,15 @@ mod tests {
             (1, 2, 1)
         );
         // The game history counts every game, however it ended.
-        assert_eq!(all_counts(&db, &ids).await, [3, 3, 1]);
+        assert_eq!(all_counts(&db, &ids).await, [3, 3, 2]);
 
-        sqlx::query!("DELETE FROM games WHERE id=ANY($1)", &[shared, ended_early])
-            .execute(&db.pool)
-            .await
-            .unwrap();
+        sqlx::query!(
+            "DELETE FROM games WHERE id=ANY($1)",
+            &[shared, ended_early, with_bot]
+        )
+        .execute(&db.pool)
+        .await
+        .unwrap();
         assert!(stored_counts_match_a_recount(&db).await);
         assert_eq!(all_counts(&db, &ids).await, [2, 1, 1]);
         // Deleting a player also deletes their games, which other players lose too.
@@ -202,16 +212,23 @@ mod tests {
         };
         let (alice, bob) = (db.user("Alice").await, db.user("Bob").await);
         let mut games = vec![];
-        for (score, one_extra_card) in [(20, false), (25, true), (22, false)] {
+        // The 24 has a bot, so it is never a best score.
+        for (score, one_extra_card, has_bot) in [
+            (20, false, false),
+            (25, true, false),
+            (22, false, false),
+            (24, false, true),
+        ] {
             let id: i32 = sqlx::query_scalar(
                 "INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
                  deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
-                 seed,score,num_turns,end_condition,datetime_started,datetime_finished)
+                 seed,score,num_turns,end_condition,datetime_started,datetime_finished,has_bot)
                  VALUES('Stats',2,0,NULL,NULL,false,false,$1,false,false,
-                 'stats-seed',$2,1,1,NOW(),NOW()) RETURNING id",
+                 'stats-seed',$2,1,1,NOW(),NOW(),$3) RETURNING id",
             )
             .bind(one_extra_card)
             .bind(score)
+            .bind(has_bot)
             .fetch_one(&db.pool)
             .await
             .unwrap();
@@ -226,7 +243,7 @@ mod tests {
             }
             games.push(id);
         }
-        sqlx::query("INSERT INTO seeds(seed,num_games) VALUES('stats-seed',3)")
+        sqlx::query("INSERT INTO seeds(seed,num_games) VALUES('stats-seed',4)")
             .execute(&db.pool)
             .await
             .unwrap();
@@ -258,7 +275,7 @@ mod tests {
             .fetch_one(&db.pool)
             .await
             .unwrap();
-        assert_eq!(seed, 2);
+        assert_eq!(seed, 3);
 
         // Without another game, the best score becomes empty.
         sqlx::query("DELETE FROM games WHERE id=ANY($1)")

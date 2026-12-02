@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT x.user_id AS \"user_id!\",x.row AS \"row!\",x.wins AS \"wins!\",x.n AS \"n!\",\n           x.datetime_finished AS \"datetime_finished!\"\n         FROM (\n           SELECT p.user_id,v.row,g.datetime_finished,\n             row_number() OVER (PARTITION BY p.user_id,v.row ORDER BY g.datetime_finished,g.id)\n               AS n,\n             count(*) OVER (PARTITION BY p.user_id,v.row) AS wins\n           FROM unnest($1::smallint[],$2::smallint[],$3::smallint[],$4::bigint[])\n             AS v(variant_id,max_score,num_players,row)\n           JOIN games g ON g.variant_id=v.variant_id AND g.score=v.max_score\n             AND (v.num_players=0 OR v.num_players=g.num_players)\n           JOIN game_participants p ON p.game_id=g.id\n           WHERE g.end_condition=$5 AND g.num_players>=$6\n           AND NOT (g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card\n             OR g.all_or_nothing)\n         ) x JOIN unnest($7::bigint[],$8::bigint[]) AS t(row,n) ON t.row=x.row AND t.n=x.n",
+  "query": "SELECT x.user_id AS \"user_id!\",x.row AS \"row!\",x.wins AS \"wins!\",x.n AS \"n!\",\n           x.datetime_finished AS \"datetime_finished!\"\n         FROM (\n           SELECT p.user_id,v.row,g.datetime_finished,\n             row_number() OVER (PARTITION BY p.user_id,v.row ORDER BY g.datetime_finished,g.id)\n               AS n,\n             count(*) OVER (PARTITION BY p.user_id,v.row) AS wins\n           FROM unnest($1::smallint[],$2::smallint[],$3::smallint[],$4::bigint[])\n             AS v(variant_id,max_score,num_players,row)\n           JOIN games g ON g.variant_id=v.variant_id AND g.score=v.max_score\n             AND (v.num_players=0 OR v.num_players=g.num_players)\n           JOIN game_participants p ON p.game_id=g.id\n           WHERE g.end_condition=$5 AND g.num_players>=$6\n           AND NOT (g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card\n             OR g.all_or_nothing OR g.has_bot)\n         ) x JOIN unnest($7::bigint[],$8::bigint[]) AS t(row,n) ON t.row=x.row AND t.n=x.n",
   "describe": {
     "columns": [
       {
@@ -64,5 +64,5 @@
       false
     ]
   },
-  "hash": "ead1e4ea7516f9d268ec950d75a8d406c1c8c5224a0d5fd0a659dd52e68126ac"
+  "hash": "b7cf6ac47adc1daebcd256d6b5d3610d5ca99c9a357ae71ee7fd67298d28a1bd"
 }

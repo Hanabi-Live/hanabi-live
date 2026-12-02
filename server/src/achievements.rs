@@ -654,8 +654,11 @@ type Records = HashMap<i32, Record>;
 
 /// A win is a game that reached the max score without an option that changes the game, such as
 /// "One Extra Card", and with at least `MIN_ACHIEVEMENT_PLAYERS`
-/// players. Timed games count.
+/// players, and without a bot. Timed games count.
 pub(crate) fn counts(s: &Snapshot) -> bool {
+    if s.has_bot() {
+        return false;
+    }
     let o = &s.game.options;
     let Ok(variant) = hanabi_engine::get_variant(&o.variant_name) else {
         return false;
@@ -713,7 +716,7 @@ async fn all_wins(
            JOIN game_participants p ON p.game_id=g.id
            WHERE g.end_condition=$5 AND g.num_players>=$6
            AND NOT (g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card
-             OR g.all_or_nothing)
+             OR g.all_or_nothing OR g.has_bot)
          ) x JOIN unnest($7::bigint[],$8::bigint[]) AS t(row,n) ON t.row=x.row AND t.n=x.n",
         &rows.variant_ids,
         &rows.max_scores,
@@ -770,7 +773,7 @@ async fn all_streaks(
            FROM games g JOIN game_participants p ON p.game_id=g.id
            WHERE g.variant_id=$1 AND g.num_players>=$4
            AND NOT (g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card
-             OR g.all_or_nothing)
+             OR g.all_or_nothing OR g.has_bot)
          ), islands AS (
            SELECT user_id,num_players,id,datetime_finished,win,
              row_number() OVER (PARTITION BY user_id,num_players ORDER BY datetime_finished,id)
@@ -811,7 +814,8 @@ pub(crate) struct PlayedGame {
     pub num_players: i16,
     pub score: i16,
     pub ended_normally: bool,
-    /// Whether the game has an option that keeps it from counting, such as "One Extra Card".
+    /// Whether the game has an option that keeps it from counting, such as "One Extra Card", or a
+    /// bot.
     pub has_option: bool,
     pub started: OffsetDateTime,
     pub finished: OffsetDateTime,
@@ -842,7 +846,7 @@ pub(crate) async fn played_games(
         "SELECT p.user_id,g.variant_id,g.num_players,g.score,
            g.end_condition=$2 AS \"ended_normally!\",
            (g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card
-             OR g.all_or_nothing) AS \"has_option!\",
+             OR g.all_or_nothing OR g.has_bot) AS \"has_option!\",
            g.datetime_started AS started,g.datetime_finished AS finished
          FROM game_participants p JOIN games g ON g.id=p.game_id
          WHERE p.user_id=ANY($1) ORDER BY p.user_id,g.datetime_finished,g.id",
@@ -875,7 +879,7 @@ async fn counted_games(
          FROM game_participants p JOIN games g ON g.id=p.game_id
          WHERE p.user_id=ANY($1) AND g.num_players>=$3
          AND NOT (g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card
-           OR g.all_or_nothing)
+           OR g.all_or_nothing OR g.has_bot)
          AND (g.variant_id=ANY($4) OR (g.end_condition=$2 AND (g.variant_id,g.score) IN
            (SELECT v.id,v.max_score FROM unnest($5::smallint[],$6::smallint[]) AS v(id,max_score))))
          ORDER BY p.user_id,g.datetime_finished,g.id",
@@ -1481,6 +1485,19 @@ mod tests {
             achievement.date_unlocked.unwrap().as_str(),
             "2026-01-11T01:00:00.000Z"
         );
+        // A win with a bot in game 4 does not count, so the streak after the loss in game 3 has
+        // only 4 wins.
+        sqlx::query!("UPDATE games SET has_bot=TRUE WHERE id=4")
+            .execute(pool)
+            .await
+            .unwrap();
+        let achievement = streak(&achievements_of(&mut connection, 1).await.unwrap());
+        assert_eq!(achievement.progress.get(), 4);
+        assert!(achievement.date_unlocked.is_none());
+        sqlx::query!("UPDATE games SET has_bot=FALSE WHERE id=4")
+            .execute(pool)
+            .await
+            .unwrap();
         // A loss in game 8 would have left a best streak of 2.
         sqlx::query!("UPDATE games SET score=20 WHERE id=8")
             .execute(pool)

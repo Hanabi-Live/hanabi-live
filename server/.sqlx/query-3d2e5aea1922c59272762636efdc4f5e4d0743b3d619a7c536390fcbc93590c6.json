@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,\n             deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,\n             seed,score,num_turns,end_condition,datetime_started,datetime_finished,has_bot)\n             VALUES('Counts',$1,0,NULL,NULL,false,false,false,false,false,\n             'counts-'||gen_random_uuid(),0,1,$2,NOW(),NOW(),$3) RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int2",
+        "Int2",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3d2e5aea1922c59272762636efdc4f5e4d0743b3d619a7c536390fcbc93590c6"
+}

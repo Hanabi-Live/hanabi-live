@@ -489,6 +489,12 @@ impl TableSnapshot {
     }
 }
 impl Snapshot {
+    /// Whether a bot played in the game. Such a game counts toward no player's statistics, best
+    /// scores, or achievements, because a person can make a bot cheat for them.
+    pub fn has_bot(&self) -> bool {
+        self.players.iter().any(|p| p.bot)
+    }
+
     /// A game at table `table_id` that starts now: its clocks are at zero, and it has no notes,
     /// tags, votes, or pause.
     pub fn new(
