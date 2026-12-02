@@ -968,7 +968,7 @@ export function ClueButton({
     >
       {/* The hover is on a layer of its own, because the button's press sets its own transition. */}
       <div
-        className={`tw:transition-[filter] tw:hover:brightness-110 ${placement === "nameRow" ? "tw:size-full" : ""} ${HOVER_CLASS}`}
+        className={`tw:transition-[filter] ${cluesSpent ? "" : "tw:hover:brightness-110"} ${placement === "nameRow" ? "tw:size-full" : ""} ${HOVER_CLASS}`}
       >
         <button
           aria-disabled={cluesSpent}
