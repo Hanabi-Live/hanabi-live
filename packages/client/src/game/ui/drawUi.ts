@@ -30,6 +30,14 @@ import { globals as lobbyGlobals } from "../../Globals.ts";
 import { getCanvasColors } from "../../canvasColors.ts";
 import { store } from "../../store.ts";
 import * as gameChat from "../chat.ts";
+import {
+  CARD_ANIMATION_LENGTH_SECONDS,
+  EFFICIENCY_DECIMAL_PLACES,
+  HARD_VARIANT_EFFICIENCY_COLOR,
+  LEFT_MOUSE_BUTTON,
+  RIGHT_MOUSE_BUTTON,
+  WARNING_COLOR,
+} from "../constants.ts";
 import { askForEfficiency } from "../efficiencyModifier.ts";
 import * as gameSession from "../gameSession.ts";
 import { gameUpdated } from "../gameSlice.ts";
@@ -56,31 +64,25 @@ import * as clues from "./clues.ts";
 import {
   ACTIVE_INDICATOR_COLOR,
   BGA_ACTION_LOG,
-  CARD_ANIMATION_LENGTH_SECONDS,
   CLUE_LOG,
   CURRENT_TURN_COLOR,
   DECK_PLAY_AVAILABLE_COLOR,
   DIALOG,
   DIALOG_CORNER_RADIUS,
   DOUBLE_DISCARD_COLOR,
-  EFFICIENCY_DECIMAL_PLACES,
   FONT_FAMILY,
   FULL_CARD_STAGE_SIZE,
-  HARD_VARIANT_EFFICIENCY_COLOR,
   INDICATOR_ELLIPSE_STROKE_WIDTH,
   INDICATOR_ELLIPSE_STYLE,
   LABEL_COLOR,
-  LEFT_MOUSE_BUTTON,
   PANEL_CORNER_RADIUS,
   PANEL_OPACITY,
-  RIGHT_MOUSE_BUTTON,
   STAGE_FADE_OPACITY,
   STAGE_MARGIN,
   STRIKE_ARROW_TARGETS,
   STROKE_WIDTH_UNIT,
   TEXT_SHADOW,
   THIN_STROKE_WIDTH,
-  WARNING_COLOR,
 } from "./constants.ts";
 import { Arrow } from "./controls/Arrow.ts";
 import { Button } from "./controls/Button.ts";

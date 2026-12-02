@@ -1,6 +1,6 @@
 import type { Suit, Variant } from "@hanabi-live/game";
 import { useLayoutEffect, useRef } from "react";
-import { CARD_FACE_SHADOW_BLUR } from "../ui/constants.ts";
+import { CARD_FACE_SHADOW_BLUR } from "../constants.ts";
 import { FACE_PIP_SCALE, PIP_RADIUS, drawPip } from "../ui/drawPip.ts";
 import { getScreenScale } from "./screenScale.ts";
 

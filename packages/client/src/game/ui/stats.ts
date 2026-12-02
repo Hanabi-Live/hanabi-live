@@ -1,7 +1,7 @@
 import type Konva from "konva";
+import { RIGHT_MOUSE_BUTTON } from "../constants.ts";
 import { askForEfficiency } from "../efficiencyModifier.ts";
 import * as arrows from "./arrows.ts";
-import { RIGHT_MOUSE_BUTTON } from "./constants.ts";
 import type { TextWithTooltip } from "./controls/TextWithTooltip.ts";
 
 export function efficiencyLabelClick(

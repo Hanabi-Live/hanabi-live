@@ -19,13 +19,13 @@ import { globals } from "../Globals.ts";
 import * as notifications from "../notifications.ts";
 import { store } from "../store.ts";
 import { toWireAction } from "../wire.ts";
+import { PREPLAY_DELAY_MILLISECONDS } from "./constants.ts";
 import { gameUpdated } from "./gameSlice.ts";
 import { isClueAllowed } from "./isClueAllowed.ts";
 import { newUiMoveSent, newUiSentMoveCleared } from "./newUi/newUiSlice.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
 import * as arrows from "./ui/arrows.ts";
-import { PREPLAY_DELAY_MILLISECONDS } from "./ui/constants.ts";
 import { isOurTurnInOngoingGame } from "./ui/isOurTurn.ts";
 
 export function onOurTurn(state: State): void {

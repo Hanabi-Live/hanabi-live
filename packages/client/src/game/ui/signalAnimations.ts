@@ -2,10 +2,8 @@
 // last strike, and the deck runs out.
 
 import Konva from "konva";
+import { EMPTY_DECK_COLOR, WARNING_COLOR } from "../constants.ts";
 import { interpolate } from "../motion.ts";
-import type { LayoutChild } from "./LayoutChild.ts";
-import { globals } from "./UiGlobals.ts";
-import { EMPTY_DECK_COLOR, WARNING_COLOR } from "./constants.ts";
 import {
   DROPPED_CARD_GLOW_SECONDS,
   EMPTY_DECK_POP_SCALE,
@@ -27,6 +25,7 @@ import {
   addScoreGlow,
   textCenter,
 } from "./fireworks.ts";
+import type { LayoutChild } from "./LayoutChild.ts";
 import {
   STRIKEOUT_FLASHES,
   STRIKEOUT_GLOW,
@@ -36,6 +35,7 @@ import {
   STRIKEOUT_SECONDS,
 } from "./misplayConfig.ts";
 import { onScoreOrMaxScoreChanged } from "./reactive/views/gameInfoView.ts";
+import { globals } from "./UiGlobals.ts";
 
 // Distances and sizes are fractions of the height of a play stack.
 

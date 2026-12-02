@@ -1,12 +1,8 @@
 import type { Suit, Variant } from "@hanabi-live/game";
 import { BLACK_SUIT_NAME } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
-import {
-  CARD_IMAGE_SHADOW_COLOR,
-  CARD_W,
-  FULL_CIRCLE_RADIANS,
-  NO_SHADOW_COLOR,
-} from "./constants.ts";
+import { CARD_IMAGE_SHADOW_COLOR, CARD_W } from "../constants.ts";
+import { FULL_CIRCLE_RADIANS, NO_SHADOW_COLOR } from "./constants.ts";
 import { DRAW_PIP_FUNCTIONS } from "./drawPipFunctions.ts";
 
 /** The scale of the suit pips arranged in a ring on an unknown card and on the deck. */

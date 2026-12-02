@@ -4,13 +4,13 @@
 import { MAX_STRIKES } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { store } from "../../store.ts";
-import { rectCenter } from "../motion.ts";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
   FULL_TURN_DEGREES,
   PLAY_ANIMATION_SECONDS,
   VORTEX_TURNS,
-} from "../ui/constants.ts";
+} from "../constants.ts";
+import { rectCenter } from "../motion.ts";
 import type { Misplay, TossLook } from "./playMotion.ts";
 import {
   CARD_MOVE_ANIMATION_ID,

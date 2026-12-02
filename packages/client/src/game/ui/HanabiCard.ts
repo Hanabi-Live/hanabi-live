@@ -34,6 +34,14 @@ import type { MorphTarget } from "../../modals.ts";
 import { store } from "../../store.ts";
 import type { GameTooltipName } from "../../tooltips.ts";
 import * as tooltips from "../../tooltips.ts";
+import {
+  CARD_ANIMATION_LENGTH_SECONDS,
+  CARD_H,
+  CARD_W,
+  FULL_TURN_DEGREES,
+  HALF_TURN_DEGREES,
+  VORTEX_TURNS,
+} from "../constants.ts";
 import { shouldFadeTrash } from "../newUi/tableView.ts";
 import {
   checkNoteImpossibility,
@@ -46,16 +54,10 @@ import * as HanabiCardMouse from "./HanabiCardMouse.ts";
 import { LayoutChild } from "./LayoutChild.ts";
 import { globals } from "./UiGlobals.ts";
 import {
-  CARD_ANIMATION_LENGTH_SECONDS,
   CARD_CENTER,
   CARD_FADE,
-  CARD_H,
   CARD_SHADOW_OFFSET,
-  CARD_W,
   DRAGGED_CARD_SHADOW_OFFSET,
-  FULL_TURN_DEGREES,
-  HALF_TURN_DEGREES,
-  VORTEX_TURNS,
 } from "./constants.ts";
 import type { NodeWithTooltip } from "./controls/NodeWithTooltip.ts";
 import type { NoteIndicator } from "./controls/NoteIndicator.ts";

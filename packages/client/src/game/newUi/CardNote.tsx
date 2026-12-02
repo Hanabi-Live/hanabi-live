@@ -17,13 +17,13 @@ import {
   tooltipRefHtml,
 } from "../../tooltipRef.ts";
 import { pixels } from "../../visibleEdge.ts";
+import { RIGHT_MOUSE_BUTTON } from "../constants.ts";
 import { currentState, currentVariant, getLastNote } from "../gameSession.ts";
 import {
   appendToNote,
   getRightClickNoteAction,
   prependTurnToNote,
 } from "../noteShortcuts.ts";
-import { RIGHT_MOUSE_BUTTON } from "../ui/constants.ts";
 import * as notes from "../ui/notes.ts";
 import { getOpenPossibleCards, isHandCardBubbleBelow } from "./Card.tsx";
 import {

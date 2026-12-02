@@ -13,13 +13,15 @@ import {
 } from "@hanabi-live/game";
 import { assertDefined, assertNotNull } from "complete-common";
 import { START_CARD_RANK_LABEL } from "../../constants.ts";
-import { getDeceptiveRank, getRankLabelFill } from "../rankLabelColors.ts";
 import {
-  CARD_CENTER,
   CARD_FACE_SHADOW_BLUR,
   CARD_H,
   CARD_IMAGE_SHADOW_COLOR,
   CARD_W,
+} from "../constants.ts";
+import { getDeceptiveRank, getRankLabelFill } from "../rankLabelColors.ts";
+import {
+  CARD_CENTER,
   FULL_CIRCLE_RADIANS,
   NO_SHADOW_COLOR,
   RANK_FONT_FAMILY,

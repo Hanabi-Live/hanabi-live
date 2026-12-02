@@ -1,10 +1,10 @@
 import { eRange } from "complete-common";
 import Konva from "konva";
 import { store } from "../../store.ts";
+import { PLAY_ANIMATION_SECONDS } from "../constants.ts";
+import { animate } from "./konvaHelpers.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
 import { globals } from "./UiGlobals.ts";
-import { PLAY_ANIMATION_SECONDS } from "./constants.ts";
-import { animate } from "./konvaHelpers.ts";
 
 /**
  * Represents the stack in the middle of the table for each suit. It is composed of `LayoutChild`

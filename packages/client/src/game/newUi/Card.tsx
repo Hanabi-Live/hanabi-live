@@ -28,14 +28,14 @@ import {
 } from "../../Tooltip.ts";
 import { tooltipRef } from "../../tooltipRef.ts";
 import { getVisibleEdge } from "../../visibleEdge.ts";
-import { getDeceptiveRank, getRankLabelFill } from "../rankLabelColors.ts";
 import {
   ARROW_COLOR,
   CARD_FACE_SHADOW_BLUR,
   CARD_H,
   CARD_IMAGE_SHADOW_COLOR,
   CARD_W,
-} from "../ui/constants.ts";
+} from "../constants.ts";
+import { getDeceptiveRank, getRankLabelFill } from "../rankLabelColors.ts";
 import { RANK_PATHS } from "../ui/drawStylizedRank.ts";
 import { AnimalEmoji } from "./AnimalEmoji.tsx";
 import { fadeOutCopy, getOpacityTransition, useFade } from "./motion.ts";

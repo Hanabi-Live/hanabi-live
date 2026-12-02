@@ -8,13 +8,13 @@ import {
 } from "@hanabi-live/game";
 import { eRange } from "complete-common";
 import { store } from "../../../../store.ts";
+import { LOW_SCORE_PHASE_COLOR } from "../../../constants.ts";
 import { isLowScorePhase } from "../../../efficiency.ts";
 import { globals } from "../../UiGlobals.ts";
 import * as arrows from "../../arrows.ts";
 import {
   CURRENT_TURN_COLOR,
   LABEL_COLOR,
-  LOW_SCORE_PHASE_COLOR,
   MAX_CLUES_COLOR,
   NO_CLUES_COLOR,
   OFF_BLACK,

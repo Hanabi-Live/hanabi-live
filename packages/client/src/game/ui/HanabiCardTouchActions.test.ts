@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { DOUBLE_TAP_DELAY_MILLISECONDS } from "../constants.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
-import { DOUBLE_TAP_DELAY_MILLISECONDS } from "./constants.ts";
 
 vi.mock("./notes.ts", () => ({}));
 vi.mock("./replay.ts", () => ({}));

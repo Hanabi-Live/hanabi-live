@@ -7,6 +7,11 @@
 import { MAX_STRIKES } from "@hanabi-live/game";
 import Konva from "konva";
 import { store } from "../../store.ts";
+import {
+  CARD_ANIMATION_LENGTH_SECONDS,
+  HALF_TURN_DEGREES,
+  QUARTER_TURN_DEGREES,
+} from "../constants.ts";
 import type { Point } from "../motion.ts";
 import {
   bezier,
@@ -16,16 +21,10 @@ import {
   randomBetween,
 } from "../motion.ts";
 import { areReplayAnimationsOn } from "../replayAnimations.ts";
-import type { LayoutChild } from "./LayoutChild.ts";
-import { globals } from "./UiGlobals.ts";
-import {
-  CARD_ANIMATION_LENGTH_SECONDS,
-  HALF_TURN_DEGREES,
-  QUARTER_TURN_DEGREES,
-} from "./constants.ts";
 import { CARD_CORNER_ROUNDNESS } from "./drawCards.ts";
 import { EffectTimeline, absoluteCenter } from "./fireworks.ts";
 import { degreesToRadians } from "./konvaHelpers.ts";
+import type { LayoutChild } from "./LayoutChild.ts";
 import {
   EMBER_COLORS,
   EXPLODED_SCORCH_OPACITY,
@@ -69,6 +68,7 @@ import {
   onOngoingOrVisibleStrikesChanged,
 } from "./reactive/views/gameInfoView.ts";
 import { addStrikeoutFlash } from "./signalAnimations.ts";
+import { globals } from "./UiGlobals.ts";
 
 /** How long a misplayed card takes to reach the discard pile. */
 const MISPLAY_ANIMATION_SECONDS =

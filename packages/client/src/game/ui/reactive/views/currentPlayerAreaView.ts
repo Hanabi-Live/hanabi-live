@@ -8,13 +8,12 @@ import {
 import { assertDefined, eRange } from "complete-common";
 import Konva from "konva";
 import { store } from "../../../../store.ts";
+import { FULL_TURN_DEGREES, HALF_TURN_DEGREES } from "../../../constants.ts";
 import { getViewPlayerIndex, isOurSeat } from "../../../ourSeat.ts";
 import type { State } from "../../../types/State.ts";
 import { globals } from "../../UiGlobals.ts";
 import {
   DOUBLE_DISCARD_COLOR,
-  FULL_TURN_DEGREES,
-  HALF_TURN_DEGREES,
   LABEL_COLOR,
   NO_CLUES_COLOR,
   TEXT_SHRINK_FACTOR,

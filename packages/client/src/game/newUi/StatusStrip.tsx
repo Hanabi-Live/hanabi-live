@@ -5,16 +5,16 @@ import {
   OPEN_DURATION_IN_MILLISECONDS,
 } from "../../Tooltip.ts";
 import { tooltipRef, tooltipRefHtml } from "../../tooltipRef.ts";
+import {
+  HARD_VARIANT_EFFICIENCY_COLOR,
+  LOW_SCORE_PHASE_COLOR,
+  MODIFIED_EFFICIENCY_COLOR,
+} from "../constants.ts";
 import type { EfficiencyStats } from "../efficiency.ts";
 import {
   formatEfficiency,
   LOW_SCORE_PHASE_CARDS_PER_SUIT,
 } from "../efficiency.ts";
-import {
-  HARD_VARIANT_EFFICIENCY_COLOR,
-  LOW_SCORE_PHASE_COLOR,
-  MODIFIED_EFFICIENCY_COLOR,
-} from "../ui/constants.ts";
 import type { LogTab } from "./ClueLog.tsx";
 import { ACTION_LOG_TAB, CLUE_LOG_TAB, getClueLogHeight } from "./ClueLog.tsx";
 import { FadeInLabel } from "./FadeLayer.tsx";

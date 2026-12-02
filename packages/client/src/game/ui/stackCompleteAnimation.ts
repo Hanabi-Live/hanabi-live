@@ -8,6 +8,7 @@
 // in "effectConfig.ts".
 
 import Konva from "konva";
+import { PLAY_ANIMATION_SECONDS } from "../constants.ts";
 import type { Point } from "../motion.ts";
 import {
   bezier,
@@ -16,10 +17,6 @@ import {
   interpolate,
   randomBetween,
 } from "../motion.ts";
-import type { LayoutChild } from "./LayoutChild.ts";
-import type { PlayStack } from "./PlayStack.ts";
-import { globals } from "./UiGlobals.ts";
-import { PLAY_ANIMATION_SECONDS } from "./constants.ts";
 import type { BurstConfig } from "./effectConfig.ts";
 import {
   BURST,
@@ -88,7 +85,10 @@ import {
   addScoreGlow,
   textCenter,
 } from "./fireworks.ts";
+import type { LayoutChild } from "./LayoutChild.ts";
+import type { PlayStack } from "./PlayStack.ts";
 import { onClueTokensChanged } from "./reactive/views/gameInfoView.ts";
+import { globals } from "./UiGlobals.ts";
 
 export interface StackCompleteAnimation {
   /** Ends the animation and shows the current clue count. */

@@ -5,18 +5,20 @@ import { store } from "../../store.ts";
 import type { GameTooltipName } from "../../tooltips.ts";
 import * as tooltips from "../../tooltips.ts";
 import * as clock from "../clock.ts";
+import {
+  LEFT_MOUSE_BUTTON,
+  RIGHT_MOUSE_BUTTON,
+  WARNING_COLOR,
+} from "../constants.ts";
 import { canDrawArrow } from "../highlightArrow.ts";
 import * as arrows from "./arrows.ts";
 import {
   FONT_FAMILY,
   LABEL_COLOR,
-  LEFT_MOUSE_BUTTON,
   LINE_SHADOW,
   MIN_FONT_SIZE,
-  RIGHT_MOUSE_BUTTON,
   STROKE_WIDTH_UNIT,
   TEXT_SHRINK_FACTOR,
-  WARNING_COLOR,
 } from "./constants.ts";
 import * as konvaTooltips from "./konvaTooltips.ts";
 import { globals } from "./UiGlobals.ts";

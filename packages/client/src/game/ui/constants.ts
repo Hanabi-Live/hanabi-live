@@ -1,13 +1,11 @@
 import type { MAX_STRIKES } from "@hanabi-live/game";
 import type { Tuple } from "complete-common";
+import { CARD_H, CARD_W } from "../constants.ts";
 import type { ReplayBoardElement } from "../highlightArrow.ts";
 
 // ---------------------------
 // Default qualities of a card
 // ---------------------------
-
-export const CARD_W = 286;
-export const CARD_H = 406;
 
 /** The middle of a card, in the card's own coordinates. */
 export const CARD_CENTER = {
@@ -78,23 +76,6 @@ export const CORNER_ELEMENT_OFFSET = 0.05;
 /** A full circle, for the canvas functions that take an angle. */
 export const FULL_CIRCLE_RADIANS = 2 * Math.PI;
 
-/** A half turn, for the Konva functions that take a rotation. */
-export const HALF_TURN_DEGREES = 180;
-
-/** A quarter turn, for the Konva functions that take a rotation. */
-export const QUARTER_TURN_DEGREES = HALF_TURN_DEGREES / 2;
-
-/** A full turn, for the Konva functions that take a rotation. */
-export const FULL_TURN_DEGREES = 2 * HALF_TURN_DEGREES;
-
-/** The shadow that the card images cast under their pips and rank labels. */
-export const CARD_IMAGE_SHADOW_COLOR = "rgba(0, 0, 0, 0.9)";
-
-/**
- * How far the shadows under the pips and rank labels on a card image spread, in the card's units.
- */
-export const CARD_FACE_SHADOW_BLUR = 10;
-
 /** Turns off a canvas shadow. */
 export const NO_SHADOW_COLOR = "rgba(0, 0, 0, 0)";
 
@@ -104,29 +85,6 @@ export const NO_SHADOW_COLOR = "rgba(0, 0, 0, 0)";
 
 /** Off-white */
 export const LABEL_COLOR = "#d8d5ef";
-
-/** Cyan, for an efficiency that has a manual modifier. */
-export const MODIFIED_EFFICIENCY_COLOR = "#00ffff";
-
-/** Cyan, for the score in the H-Group's "Low Score Phase", when H-Group conventions are on. */
-export const LOW_SCORE_PHASE_COLOR = "#00ffff";
-
-/** Pink, for the minimum efficiency of a "Hard" variant when H-Group conventions are on. */
-export const HARD_VARIANT_EFFICIENCY_COLOR = "#ffb2b2";
-
-export const ARROW_COLOR = {
-  /** White */
-  DEFAULT: "#ffffff",
-
-  /** Dark gray */
-  RETOUCHED: "#737373",
-
-  /** Light gray */
-  CM_TOUCHED: "#B9B9B9",
-
-  /** Yellow */
-  HIGHLIGHT: "#ffdf00",
-} as const;
 
 export const CLUED_COLOR = "orange";
 
@@ -140,17 +98,8 @@ export const DISCARD_PERMISSION_COLOR = "#812020";
 
 export const OFF_BLACK = "#0d0d0d";
 
-/**
- * Red, for the states that warn the team (such as being unable to discard at max clues) and for
- * disconnected players.
- */
-export const WARNING_COLOR = "#df1c2d";
-
 /** Yellow, for the circles that show that the replay leader or a queued pause is active. */
 export const ACTIVE_INDICATOR_COLOR = "#ffe03b";
-
-/** Amber, for the count of an empty deck (since each player then has one turn left). */
-export const EMPTY_DECK_COLOR = "#ffb13b";
 
 /** For the clue counter and the score area border when no clues are available. */
 export const NO_CLUES_COLOR = "red";
@@ -306,9 +255,6 @@ export const INDICATOR_ELLIPSE_STROKE_WIDTH = 4 * STROKE_WIDTH_UNIT;
 // Statistics
 // ----------
 
-/** The number of decimal places shown for each efficiency figure. */
-export const EFFICIENCY_DECIMAL_PLACES = 2;
-
 // ------
 // Timers
 // ------
@@ -320,31 +266,11 @@ export const TIMER_WARNING_OPACITY = 0.7;
 // Time constants
 // --------------
 
-export const CARD_ANIMATION_LENGTH_SECONDS = 0.5;
 export const CARD_ANIMATION_DELAY_SECONDS = 0.1;
-/** How long a card takes to move between a hand and a play stack. */
-export const PLAY_ANIMATION_SECONDS = 0.8;
-
-/** How many times a card spins as it goes into the hole in "Throw It in a Hole" variants. */
-export const VORTEX_TURNS = 4;
-export const PREPLAY_DELAY_MILLISECONDS = 75;
-export const DOUBLE_TAP_DELAY_MILLISECONDS = 500;
 
 // -------------
 // Mouse buttons
 // -------------
-
-/** The `MouseEvent.button` value of the primary (usually left) button. */
-export const LEFT_MOUSE_BUTTON = 0;
-
-/** The `MouseEvent.button` value of the auxiliary (usually middle) button. */
-export const MIDDLE_MOUSE_BUTTON = 1;
-
-/** The `MouseEvent.button` value of the secondary (usually right) button. */
-export const RIGHT_MOUSE_BUTTON = 2;
-
-/** The `MouseEvent.buttons` value while only the primary (usually left) button is held down. */
-export const LEFT_MOUSE_BUTTON_HELD = 1;
 
 // -------
 // Strikes

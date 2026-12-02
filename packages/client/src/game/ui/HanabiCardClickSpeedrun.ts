@@ -8,6 +8,7 @@ import {
   isDiscardAllowed,
 } from "@hanabi-live/game";
 import * as sounds from "../../sounds.ts";
+import { LEFT_MOUSE_BUTTON, RIGHT_MOUSE_BUTTON } from "../constants.ts";
 import { isClueTypeAllowed } from "../isClueAllowed.ts";
 import {
   getColorForSpeedrunClue,
@@ -19,7 +20,6 @@ import type { HanabiCard } from "./HanabiCard.ts";
 import { RankButton } from "./RankButton.ts";
 import { globals } from "./UiGlobals.ts";
 import { clickRightCheckAddNote } from "./clickNotes.ts";
-import { LEFT_MOUSE_BUTTON, RIGHT_MOUSE_BUTTON } from "./constants.ts";
 import { colorToColorIndex } from "./convert.ts";
 import { hasLeftItsHand } from "./isOurTurn.ts";
 import * as turn from "./turn.ts";

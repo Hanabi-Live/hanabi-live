@@ -1,7 +1,7 @@
 import Konva from "konva";
 import { store } from "../../store.ts";
+import { HALF_TURN_DEGREES } from "../constants.ts";
 import { globals } from "./UiGlobals.ts";
-import { HALF_TURN_DEGREES } from "./constants.ts";
 
 export function drawLayer(node: Konva.Node): void {
   const layer = node.getLayer();

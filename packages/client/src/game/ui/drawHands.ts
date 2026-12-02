@@ -3,19 +3,17 @@ import { getCardsPerHand } from "@hanabi-live/game";
 import { eRange } from "complete-common";
 import Konva from "konva";
 import { store } from "../../store.ts";
+import { CARD_H, CARD_W, QUARTER_TURN_DEGREES } from "../constants.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
 import { CardLayout } from "./CardLayout.ts";
 import { NameFrame } from "./NameFrame.ts";
 import { globals } from "./UiGlobals.ts";
 import {
   BGA_ACTION_LOG,
-  CARD_H,
-  CARD_W,
   CLUE_LOG,
   FULL_CARD_STAGE_SIZE,
   INDICATOR_OPACITY,
   OFF_BLACK,
-  QUARTER_TURN_DEGREES,
 } from "./constants.ts";
 
 interface HandConfig {

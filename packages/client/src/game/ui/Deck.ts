@@ -9,16 +9,15 @@ import Konva from "konva";
 import { TOOLTIP_DELAY_IN_MILLISECONDS } from "../../Tooltip.ts";
 import type { GameTooltipName } from "../../tooltips.ts";
 import * as tooltips from "../../tooltips.ts";
-import type { Pips } from "../types/Pips.ts";
-import * as arrows from "./arrows.ts";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
   CARD_W,
   EMPTY_DECK_COLOR,
-  FONT_FAMILY,
   LEFT_MOUSE_BUTTON_HELD,
-  STROKE_WIDTH_UNIT,
-} from "./constants.ts";
+} from "../constants.ts";
+import type { Pips } from "../types/Pips.ts";
+import * as arrows from "./arrows.ts";
+import { FONT_FAMILY, STROKE_WIDTH_UNIT } from "./constants.ts";
 import * as cursor from "./cursor.ts";
 import { CARD_IMAGE_UNKNOWN_CARD_RANK_NAME } from "./drawCards.ts";
 import { getGameInfoTooltip } from "./gameInfoTooltip.ts";

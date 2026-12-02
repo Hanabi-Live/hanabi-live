@@ -9,6 +9,7 @@
 
 import { MAX_STRIKES } from "@hanabi-live/game";
 import { clamp } from "complete-common";
+import { QUARTER_TURN_DEGREES, WARNING_COLOR } from "../constants.ts";
 import type { Point } from "../motion.ts";
 import {
   bezier,
@@ -19,7 +20,6 @@ import {
   randomBetween,
   rectCenter,
 } from "../motion.ts";
-import { QUARTER_TURN_DEGREES, WARNING_COLOR } from "../ui/constants.ts";
 import {
   FLASH_START_RADIUS,
   RING_START_RADIUS,

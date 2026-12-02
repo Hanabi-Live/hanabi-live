@@ -2,7 +2,7 @@
 // screens use it.
 
 import { PaceRisk } from "@hanabi-live/game";
-import { WARNING_COLOR } from "./constants.ts";
+import { WARNING_COLOR } from "../constants.ts";
 
 /** Yellow, for a medium pace risk. */
 const PACE_MEDIUM_RISK_COLOR = "#efef1d";

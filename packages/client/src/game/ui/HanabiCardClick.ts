@@ -4,15 +4,15 @@ import { isCardDiscarded, isCardPlayed } from "@hanabi-live/game";
 import type Konva from "konva";
 import * as modals from "../../modals.ts";
 import { store } from "../../store.ts";
-import { movesInHypothetical } from "../controlsHypothetical.ts";
-import { canDrawArrow } from "../highlightArrow.ts";
-import * as arrows from "./arrows.ts";
-import { clickRightCheckAddNote } from "./clickNotes.ts";
 import {
   LEFT_MOUSE_BUTTON,
   MIDDLE_MOUSE_BUTTON,
   RIGHT_MOUSE_BUTTON,
-} from "./constants.ts";
+} from "../constants.ts";
+import { movesInHypothetical } from "../controlsHypothetical.ts";
+import { canDrawArrow } from "../highlightArrow.ts";
+import * as arrows from "./arrows.ts";
+import { clickRightCheckAddNote } from "./clickNotes.ts";
 import { isEditingCards } from "./editCards.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
 import * as notes from "./notes.ts";

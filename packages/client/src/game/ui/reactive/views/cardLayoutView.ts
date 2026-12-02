@@ -8,6 +8,7 @@ import { getTotalCardsInDeck, hasReversedSuits } from "@hanabi-live/game";
 import equal from "fast-deep-equal";
 import type Konva from "konva";
 import { store } from "../../../../store.ts";
+import { CARD_ANIMATION_LENGTH_SECONDS } from "../../../constants.ts";
 import { areReplayAnimationsOn } from "../../../replayAnimations.ts";
 import {
   getStackDirectionLabel,
@@ -15,13 +16,12 @@ import {
 } from "../../../stackLabels.ts";
 import type { HanabiCard } from "../../HanabiCard.ts";
 import type { LayoutChild } from "../../LayoutChild.ts";
-import { globals } from "../../UiGlobals.ts";
-import { CARD_ANIMATION_LENGTH_SECONDS } from "../../constants.ts";
 import {
   startMaxScoreDropAnimation,
   stopMaxScoreDropAnimation,
 } from "../../signalAnimations.ts";
 import { startStackCompleteAnimation } from "../../stackCompleteAnimation.ts";
+import { globals } from "../../UiGlobals.ts";
 import { updateCardVisuals } from "./cardsView.ts";
 
 export function onPlayStackDirectionsChanged(

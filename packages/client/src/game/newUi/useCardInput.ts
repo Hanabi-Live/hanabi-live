@@ -8,7 +8,7 @@ import {
   DOUBLE_TAP_DELAY_MILLISECONDS,
   MIDDLE_MOUSE_BUTTON,
   RIGHT_MOUSE_BUTTON,
-} from "../ui/constants.ts";
+} from "../constants.ts";
 import type { CardClickContext, CardCommand } from "./cardClicks.ts";
 import {
   getCardClickCommand,

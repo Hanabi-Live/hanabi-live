@@ -1,10 +1,10 @@
 import { store } from "../../../../store.ts";
-import { globals } from "../../UiGlobals.ts";
-import { CARD_ANIMATION_LENGTH_SECONDS } from "../../constants.ts";
+import { CARD_ANIMATION_LENGTH_SECONDS } from "../../../constants.ts";
 import {
   startEmptyDeckAnimation,
   stopEmptyDeckAnimation,
 } from "../../signalAnimations.ts";
+import { globals } from "../../UiGlobals.ts";
 
 export function onCardsRemainingChanged(
   cardsRemainingInTheDeck: number,

@@ -3,8 +3,8 @@
 
 import type { NumPlayers, StatsState } from "@hanabi-live/game";
 import { getEfficiency } from "@hanabi-live/game";
+import { EFFICIENCY_DECIMAL_PLACES } from "./constants.ts";
 import type { State } from "./types/State.ts";
-import { EFFICIENCY_DECIMAL_PLACES } from "./ui/constants.ts";
 
 /** The H-Group's "Low Score Phase" lasts until the score reaches this many cards for each suit. */
 export const LOW_SCORE_PHASE_CARDS_PER_SUIT = 2;

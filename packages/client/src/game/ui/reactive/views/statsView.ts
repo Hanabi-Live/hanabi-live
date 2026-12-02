@@ -1,5 +1,6 @@
 import type { NumPlayers, PaceRisk, StatsState } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
+import { MODIFIED_EFFICIENCY_COLOR } from "../../../constants.ts";
 import {
   formatEfficiency,
   getEfficiencyStats,
@@ -8,7 +9,7 @@ import {
   getMaxTurnsTooltip,
 } from "../../../efficiency.ts";
 import { globals } from "../../UiGlobals.ts";
-import { LABEL_COLOR, MODIFIED_EFFICIENCY_COLOR } from "../../constants.ts";
+import { LABEL_COLOR } from "../../constants.ts";
 import { setKonvaTooltipContent } from "../../konvaTooltips.ts";
 import { getPaceRiskColor } from "../../paceRiskColor.ts";
 

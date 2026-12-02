@@ -13,6 +13,13 @@ import type * as KonvaContext from "konva/lib/Context";
 import type { KonvaEventObject } from "konva/lib/Node";
 import { store } from "../../store.ts";
 import * as tooltips from "../../tooltips.ts";
+import {
+  ARROW_COLOR,
+  CARD_ANIMATION_LENGTH_SECONDS,
+  FULL_TURN_DEGREES,
+  HALF_TURN_DEGREES,
+  RIGHT_MOUSE_BUTTON,
+} from "../constants.ts";
 import type { ArrowTarget } from "../highlightArrow.ts";
 import { canDrawArrow, getToggledArrow, sendArrow } from "../highlightArrow.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
@@ -21,12 +28,7 @@ import { HanabiCard } from "./HanabiCard.ts";
 import { globals } from "./UiGlobals.ts";
 import * as cluePreview from "./cluePreview.ts";
 import {
-  ARROW_COLOR,
   CARD_ANIMATION_DELAY_SECONDS,
-  CARD_ANIMATION_LENGTH_SECONDS,
-  FULL_TURN_DEGREES,
-  HALF_TURN_DEGREES,
-  RIGHT_MOUSE_BUTTON,
   STRIKE_ARROW_TARGETS,
 } from "./constants.ts";
 import type { Arrow } from "./controls/Arrow.ts";

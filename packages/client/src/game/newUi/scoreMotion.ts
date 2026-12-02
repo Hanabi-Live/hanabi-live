@@ -19,6 +19,11 @@
 
 import type { Suit } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
+import {
+  CARD_ANIMATION_LENGTH_SECONDS,
+  EMPTY_DECK_COLOR,
+  WARNING_COLOR,
+} from "../constants.ts";
 import type { Point } from "../motion.ts";
 import {
   bezier,
@@ -28,11 +33,6 @@ import {
   randomBetween,
   rectCenter,
 } from "../motion.ts";
-import {
-  CARD_ANIMATION_LENGTH_SECONDS,
-  EMPTY_DECK_COLOR,
-  WARNING_COLOR,
-} from "../ui/constants.ts";
 import type { BurstConfig } from "../ui/effectConfig.ts";
 import {
   BURST,

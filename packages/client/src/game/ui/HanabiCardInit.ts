@@ -13,6 +13,7 @@ import type * as KonvaUtil from "konva/lib/Util";
 import type { RectConfig } from "konva/lib/shapes/Rect";
 import { globals as lobbyGlobals } from "../../Globals.ts";
 import { START_CARD_RANK_LABEL } from "../../constants.ts";
+import { CARD_H, CARD_W, HALF_TURN_DEGREES } from "../constants.ts";
 import type { Pips } from "../types/Pips.ts";
 import { globals } from "./UiGlobals.ts";
 import {
@@ -20,15 +21,12 @@ import {
   BOTTOM_LEFT_X,
   BOTTOM_LEFT_Y,
   CARD_CENTER,
-  CARD_H,
   CARD_SHADOW_OFFSET,
-  CARD_W,
   CHOP_MOVE_COLOR,
   CLUED_COLOR,
   CORNER_ELEMENT_OFFSET,
   DISCARD_PERMISSION_COLOR,
   FINESSE_COLOR,
-  HALF_TURN_DEGREES,
   OFF_BLACK,
   RANK_FONT_FAMILY,
   SMALL_ICON_SIZE,

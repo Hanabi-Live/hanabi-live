@@ -1,12 +1,12 @@
 import Konva from "konva";
 import type { GameTooltipName } from "../../../tooltips.ts";
+import { WARNING_COLOR } from "../../constants.ts";
 import {
   FONT_FAMILY,
   LABEL_COLOR,
   PANEL_OPACITY,
   TEXT_SHADOW,
   TIMER_WARNING_OPACITY,
-  WARNING_COLOR,
 } from "../constants.ts";
 import { FitText } from "./FitText.ts";
 

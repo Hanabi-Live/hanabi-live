@@ -21,6 +21,7 @@ import * as sounds from "../../sounds.ts";
 import { store, useAppSelector } from "../../store.ts";
 import * as gameChat from "../chat.ts";
 import { getFinishedTurnTime } from "../clock.ts";
+import { EFFICIENCY_DECIMAL_PLACES } from "../constants.ts";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import {
   formatEfficiency,
@@ -39,7 +40,6 @@ import { getPauseAction, pause, unpause } from "../pause.ts";
 import type { ClientAction, ClientClue } from "../types/ClientAction.ts";
 import { SoundType } from "../types/SoundType.ts";
 import { backToLobby } from "../ui/backToLobby.ts";
-import { EFFICIENCY_DECIMAL_PLACES } from "../ui/constants.ts";
 import { getGameInfoTooltip } from "../ui/gameInfoTooltip.ts";
 import * as notes from "../ui/notes.ts";
 import { getPaceRiskColor } from "../ui/paceRiskColor.ts";
