@@ -11,6 +11,9 @@ vi.mock("../../zen.ts", () => ({ toggleZen: vi.fn() }));
 vi.mock("../../replay.ts", () => ({
   adjustShuttles: vi.fn(),
 }));
+vi.mock("../../../replay.ts", () => ({
+  isSpoilerFree: () => false,
+}));
 vi.mock("./cluesView.ts", () => ({
   refreshArrows: vi.fn(),
 }));

@@ -24,8 +24,8 @@ import {
   getHypotheticalStartSegment,
   getLastHypotheticalPosition,
 } from "../hypotheticalTimeline.ts";
+import * as replay from "../replay.ts";
 import type { State } from "../types/State.ts";
-import * as replay from "../ui/replay.ts";
 import { ChainIcon } from "./ChainIcon.tsx";
 import {
   FADE_LAYER_PARENT_CLASS,

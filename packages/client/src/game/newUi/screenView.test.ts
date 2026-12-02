@@ -20,7 +20,8 @@ vi.mock("../../utils.ts", () => ({
 const { initialState } =
   await import("../reducers/initialStates/initialState.ts");
 const { getStrikeSegments } = await import("./screenView.ts");
-const { globals: uiGlobals } = await import("../ui/UiGlobals.ts");
+const { store } = await import("../../store.ts");
+const { gameStarted } = await import("../gameSlice.ts");
 
 function withDiscards(
   gameState: GameState,
@@ -103,7 +104,7 @@ function withStrike(own: boolean): State {
 
 /** The strike boxes of a state that is also the state of the game screen. */
 function strikeSegments(state: State): ReadonlyArray<number | undefined> {
-  (uiGlobals as { state: State }).state = state;
+  store.dispatch(gameStarted(state));
   return getStrikeSegments(state);
 }
 

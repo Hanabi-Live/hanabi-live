@@ -28,6 +28,7 @@ import {
 import * as hypothetical from "../hypothetical.ts";
 import { swapUi } from "../main.ts";
 import { isOurSeat } from "../ourSeat.ts";
+import * as replay from "../replay.ts";
 import { canSendMove, sendMove } from "../sendMove.ts";
 import { SoundType } from "../types/SoundType.ts";
 import { HanabiCard } from "./HanabiCard.ts";
@@ -35,7 +36,6 @@ import { globals } from "./UiGlobals.ts";
 import * as arrows from "./arrows.ts";
 import * as clues from "./clues.ts";
 import * as notes from "./notes.ts";
-import * as replay from "./replay.ts";
 import { setGlobalEmpathy } from "./setGlobalEmpathy.ts";
 
 type Callback = () => void;

@@ -1,29 +1,29 @@
 import type { GameAction } from "@hanabi-live/game";
 import { getDefaultMetadata } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
-import type { State } from "../types/State.ts";
+import type { State } from "./types/State.ts";
 
-vi.mock("./UiGlobals.ts", () => ({
+vi.mock("./ui/UiGlobals.ts", () => ({
   globals: {},
 }));
-vi.mock("../../modals.ts", () => ({}));
+vi.mock("../modals.ts", () => ({}));
 // The leader's steps through a hypothetical send the place that they show to the server.
-vi.mock("../../Globals.ts", () => ({
+vi.mock("../Globals.ts", () => ({
   globals: {
     connection: {
       send: vi.fn(),
     },
   },
 }));
-vi.mock("./arrows.ts", () => ({}));
-vi.mock("./getCardOrStackBase.ts", () => ({}));
-vi.mock("./konvaHelpers.ts", () => ({}));
-vi.mock("../../utils.ts", () => ({
+vi.mock("./ui/arrows.ts", () => ({}));
+vi.mock("./ui/getCardOrStackBase.ts", () => ({}));
+vi.mock("./ui/konvaHelpers.ts", () => ({}));
+vi.mock("../utils.ts", () => ({
   getHtmlElement: vi.fn(),
   getHtmlInputElement: vi.fn(),
 }));
 const { initialState } =
-  await import("../reducers/initialStates/initialState.ts");
+  await import("./reducers/initialStates/initialState.ts");
 const replay = await import("./replay.ts");
 
 const FINAL_SEGMENT = 3;

@@ -16,7 +16,7 @@ vi.mock("./arrows.ts", () => ({}));
 vi.mock("./clues.ts", () => ({}));
 vi.mock("./cursor.ts", () => ({}));
 vi.mock("./notes.ts", () => ({ canEditNote: () => true }));
-vi.mock("./replay.ts", () => ({
+vi.mock("../replay.ts", () => ({
   back: vi.fn(),
   exit: vi.fn(),
   forward: vi.fn(),
@@ -41,7 +41,7 @@ const { screenChanged } = await import("../../sessionSlice.ts");
 const { store } = await import("../../store.ts");
 const { backToLobby } = await import("../backToLobby.ts");
 const { globals } = await import("./UiGlobals.ts");
-const replay = await import("./replay.ts");
+const replay = await import("../replay.ts");
 const hypothetical = await import("../hypothetical.ts");
 const { movesInHypothetical } = await import("../controlsHypothetical.ts");
 const { showPrompt } = await import("../../modals.ts");

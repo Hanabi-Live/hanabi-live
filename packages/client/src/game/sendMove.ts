@@ -7,9 +7,9 @@ import { currentState } from "./gameSession.ts";
 import { gameUpdated, moveSent, sentMoveCleared } from "./gameSlice.ts";
 import * as hypothetical from "./hypothetical.ts";
 import { isOurSeat } from "./ourSeat.ts";
+import * as replay from "./replay.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
 import * as arrows from "./ui/arrows.ts";
-import * as replay from "./ui/replay.ts";
 import * as turn from "./ui/turn.ts";
 
 /**

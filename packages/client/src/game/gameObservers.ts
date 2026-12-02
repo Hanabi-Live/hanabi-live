@@ -9,13 +9,13 @@ import { setBrowserAddressBarPath } from "../utils.ts";
 import * as gameSession from "./gameSession.ts";
 import { gameStateSource } from "./gameStateSource.ts";
 import { dropQueuedMove, onOurTurn, sendQueuedMove } from "./ourTurn.ts";
+import * as replay from "./replay.ts";
 import type { SoundData } from "./soundEffects.ts";
 import { onNewSoundEffect } from "./soundEffects.ts";
 import type { State } from "./types/State.ts";
 import { isOurTurnInOngoingGame } from "./ui/isOurTurn.ts";
 import type { Listener, Subscription } from "./ui/reactive/observeStore.ts";
 import { observeStore, SKIP } from "./ui/reactive/observeStore.ts";
-import * as replay from "./ui/replay.ts";
 
 /**
  * Browsers limit how often a page can change its address. (Safari throws after 100 changes in 10

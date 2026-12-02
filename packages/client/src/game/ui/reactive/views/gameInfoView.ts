@@ -10,6 +10,7 @@ import { eRange } from "complete-common";
 import { store } from "../../../../store.ts";
 import { LOW_SCORE_PHASE_COLOR } from "../../../constants.ts";
 import { isLowScorePhase } from "../../../efficiency.ts";
+import * as replay from "../../../replay.ts";
 import { globals } from "../../UiGlobals.ts";
 import * as arrows from "../../arrows.ts";
 import {
@@ -22,7 +23,6 @@ import {
   STRIKE_FADE,
 } from "../../constants.ts";
 import { animate } from "../../konvaHelpers.ts";
-import * as replay from "../../replay.ts";
 
 /** How long a strike takes to fade in or out. */
 const STRIKE_ANIMATION_SECONDS = 0.5;

@@ -33,12 +33,12 @@ import { currentVariant } from "../gameSession.ts";
 import { getNewestState } from "../hypotheticalTimeline.ts";
 import * as notes from "../notes.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
+import * as replay from "../replay.ts";
 import {
   getStackDirectionLabel,
   getSudokuStackLabels,
 } from "../stackLabels.ts";
 import type { State } from "../types/State.ts";
-import * as replay from "../ui/replay.ts";
 import type { ActionLogEntry, ClueLogEntry } from "./ClueLog.tsx";
 import type { HandView, Seat } from "./Hands.tsx";
 import { getLogSegments, getLogStates } from "./PlayerLog.tsx";

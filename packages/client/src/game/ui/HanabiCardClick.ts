@@ -11,12 +11,13 @@ import {
 } from "../constants.ts";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { canDrawArrow } from "../highlightArrow.ts";
+import * as replay from "../replay.ts";
 import * as arrows from "./arrows.ts";
 import { clickRightCheckAddNote } from "./clickNotes.ts";
 import { isEditingCards } from "./editCards.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
 import * as notes from "./notes.ts";
-import * as replay from "./replay.ts";
+import * as classicReplay from "./replay.ts";
 import { globals } from "./UiGlobals.ts";
 
 export function HanabiCardClick(
@@ -99,27 +100,33 @@ function clickLeft(card: HanabiCard, event: MouseEvent) {
     // drawn, tween the card being drawn, and then indicate the card.)
     if (card.state.segmentDrawn === undefined) {
       // The card was drawn during the initial deal before the first turn.
-      replay.goToSegmentAndIndicateCard(0, card.order);
+      classicReplay.goToSegmentAndIndicateCard(0, card.order);
     } else {
       // The card was drawn after the initial deal. Go to the segment that it was drawn and then
       // fast-forward one segment in order to show the card tweening into the hand. (We have to
       // record the segment because it will be cleared after the first "goToTurn()".)
       const { segmentDrawn } = card.state;
       replay.goToSegment(segmentDrawn, true);
-      replay.goToSegmentAndIndicateCard(segmentDrawn + 1, card.order);
+      classicReplay.goToSegmentAndIndicateCard(segmentDrawn + 1, card.order);
     }
   } else if (
     isCardPlayed(card.state)
     && card.state.segmentPlayed !== undefined
   ) {
     // Clicking on played cards goes to the turn immediately before they were played.
-    replay.goToSegmentAndIndicateCard(card.state.segmentPlayed, card.order);
+    classicReplay.goToSegmentAndIndicateCard(
+      card.state.segmentPlayed,
+      card.order,
+    );
   } else if (
     isCardDiscarded(card.state)
     && card.state.segmentDiscarded !== undefined
   ) {
     // Clicking on discarded cards goes to the turn immediately before they were discarded.
-    replay.goToSegmentAndIndicateCard(card.state.segmentDiscarded, card.order);
+    classicReplay.goToSegmentAndIndicateCard(
+      card.state.segmentDiscarded,
+      card.order,
+    );
   }
 }
 

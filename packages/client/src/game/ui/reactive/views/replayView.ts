@@ -1,10 +1,11 @@
 import Konva from "konva";
 import * as tooltips from "../../../../tooltips.ts";
 import { escapeHtml } from "../../../../utils.ts";
+import * as replay from "../../../replay.ts";
 import * as restart from "../../../restart.ts";
 import type { SharedReplayState } from "../../../types/SharedReplayState.ts";
 import type { State } from "../../../types/State.ts";
-import * as replay from "../../replay.ts";
+import * as classicReplay from "../../replay.ts";
 import { globals } from "../../UiGlobals.ts";
 import { toggleZen } from "../../zen.ts";
 import * as cluesView from "./cluesView.ts";
@@ -20,7 +21,7 @@ export function onActiveChanged(active: boolean): void {
 
   if (active) {
     // Visibility is handled by hypotheticalView.shouldShowReplayAreaChanged.
-    replay.adjustShuttles(true); // We want it to immediately snap to the end
+    classicReplay.adjustShuttles(true); // We want it to immediately snap to the end
   }
 
   cluesView.refreshArrows(active);
@@ -73,7 +74,7 @@ export function onSegmentChanged(
   // There are two replay shuttles, so we have to adjust them whenever the "segment" or the
   // "sharedSegment" changes. If only the live segment advanced while we are reviewing a replay,
   // snap instead of tweening to avoid re-animating the replay UI.
-  replay.adjustShuttles(liveSegmentAdvanced);
+  classicReplay.adjustShuttles(liveSegmentAdvanced);
   if (!liveSegmentAdvanced) {
     cluesView.refreshArrows(true);
   }
@@ -123,7 +124,7 @@ export function onSharedSegmentChanged(
   // There are two replay shuttles, so we have to adjust them whenever the "segment" or the
   // "sharedSegment" changes The first time we go into a shared replay, always animate fast. (The
   // condition is needed in case we are in an in-game replay when the game ends.)
-  replay.adjustShuttles(
+  classicReplay.adjustShuttles(
     previousData === undefined || previousData.sharedSegment === undefined,
   );
 

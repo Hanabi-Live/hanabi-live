@@ -18,7 +18,7 @@ vi.mock("../../../../store.ts", () => ({
 }));
 vi.mock("../../arrows.ts", () => ({}));
 vi.mock("../../konvaHelpers.ts", () => ({}));
-vi.mock("../../replay.ts", () => ({}));
+vi.mock("../../../replay.ts", () => ({}));
 const { globals } = await import("../../UiGlobals.ts");
 const { onClueTokensOrDoubleDiscardChanged } =
   await import("./gameInfoView.ts");

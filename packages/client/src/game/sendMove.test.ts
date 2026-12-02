@@ -11,7 +11,7 @@ vi.mock("../Globals.ts", () => ({
   },
 }));
 vi.mock("./ui/arrows.ts", () => ({ hideAll: vi.fn() }));
-vi.mock("./ui/replay.ts", () => ({ exit: vi.fn() }));
+vi.mock("./replay.ts", () => ({ exit: vi.fn() }));
 vi.mock("./ui/turn.ts", () => ({
   showWaitingOnServer: vi.fn(),
   hideWaitingOnServer: vi.fn(),

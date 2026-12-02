@@ -38,12 +38,12 @@ import { newUiNoteUnread } from "./newUi/newUiSlice.ts";
 import { initialState } from "./reducers/initialStates/initialState.ts";
 import { getNotesAction } from "./reducers/stateReducer.ts";
 import { playerNamesAt } from "./reducers/stateReducerHelpers.ts";
+import * as replay from "./replay.ts";
 import { SoundType } from "./types/SoundType.ts";
 import type { State } from "./types/State.ts";
 import { globals, releaseSubscriptions } from "./ui/UiGlobals.ts";
 import * as keyboard from "./ui/keyboard.ts";
 import { StateObserver } from "./ui/reactive/StateObserver.ts";
-import * as replay from "./ui/replay.ts";
 import * as serverUpdates from "./ui/serverUpdates.ts";
 import { uiInit } from "./ui/uiInit.ts";
 

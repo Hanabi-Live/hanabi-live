@@ -4,6 +4,7 @@ import type { CardOrder, StateClue, Variant } from "@hanabi-live/game";
 import { getClueName } from "@hanabi-live/game";
 import { useState } from "react";
 import { useAppSelector } from "../../../store.ts";
+import * as replay from "../../replay.ts";
 import {
   CLUE_LOG,
   FONT_FAMILY,
@@ -11,7 +12,6 @@ import {
   PANEL_OPACITY,
 } from "../constants.ts";
 import { fitFontSize } from "../fitFontSize.ts";
-import * as replay from "../replay.ts";
 
 /** How far the entries are inset from each edge of the panel, in fractions of the stage. */
 const TEXT_INSET = 0.01;

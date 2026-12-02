@@ -3,13 +3,14 @@ import { globals as lobbyGlobals } from "../../Globals.ts";
 import { getCanvasColors } from "../../canvasColors.ts";
 import { store } from "../../store.ts";
 import * as hypothetical from "../hypothetical.ts";
+import * as replay from "../replay.ts";
 import { globals } from "./UiGlobals.ts";
 import { BGA_ACTION_LOG, THIN_STROKE_WIDTH } from "./constants.ts";
 import { Button } from "./controls/Button.ts";
 import { EnterHypoButton } from "./controls/EnterHypoButton.ts";
 import { SharedTurnsButton } from "./controls/SharedTurnsButton.ts";
 import { Shuttle } from "./controls/Shuttle.ts";
-import * as replay from "./replay.ts";
+import * as classicReplay from "./replay.ts";
 
 /** Clicks on the replay buttons closer together than this are treated as accidental. */
 const ACCIDENTAL_DOUBLE_CLICK_MILLISECONDS = 50;
@@ -120,8 +121,8 @@ export function drawReplayArea(winW: number, winH: number): void {
     height: REPLAY_BAR.clickH * winH,
     listening: true,
   });
-  replayBarClickRect.on("click tap", replay.barClick);
-  replayBarClickRect.on("wheel", replay.barScroll);
+  replayBarClickRect.on("click tap", classicReplay.barClick);
+  replayBarClickRect.on("wheel", classicReplay.barScroll);
   globals.elements.replayArea.add(replayBarClickRect);
 
   const shuttleValues = {
@@ -164,13 +165,13 @@ export function drawReplayArea(winW: number, winH: number): void {
     cornerRadius: shuttleValues.cornerRadius * winW,
     fill: REPLAY_SHUTTLE_COLOR,
     draggable: true,
-    dragBoundFunc: replay.shuttleDragBound,
+    dragBoundFunc: classicReplay.shuttleDragBound,
     stroke: shuttleValues.stroke,
     strokeWidth: shuttleValues.strokeWidth * winH,
     listening: true,
   });
-  globals.elements.replayShuttle.on("dragmove", replay.shuttleDragMove);
-  globals.elements.replayShuttle.on("wheel", replay.barScroll);
+  globals.elements.replayShuttle.on("dragmove", classicReplay.shuttleDragMove);
+  globals.elements.replayShuttle.on("wheel", classicReplay.barScroll);
   globals.elements.replayArea.add(globals.elements.replayShuttle);
 
   const replayButtonValues = {
@@ -300,7 +301,7 @@ export function drawReplayArea(winW: number, winH: number): void {
     text: "Exit Replay",
     visible: !globals.state.finished,
   });
-  globals.elements.replayExitButton.on("click tap", replay.exitButton);
+  globals.elements.replayExitButton.on("click tap", classicReplay.exitButton);
   globals.elements.replayArea.add(globals.elements.replayExitButton);
 
   // The next two buttons will be moved to the left for replay leaders and centered for
@@ -383,5 +384,5 @@ export function drawReplayArea(winW: number, winH: number): void {
 
   // Add the replay area to the UI.
   globals.layers.UI.add(globals.elements.replayArea);
-  replay.adjustShuttles(true); // Skip the animation
+  classicReplay.adjustShuttles(true); // Skip the animation
 }
