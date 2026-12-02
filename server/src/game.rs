@@ -138,8 +138,7 @@ impl Game {
                     if self.turn_times.len() <= turn {
                         self.turn_times.resize(turn + 1, 0);
                     }
-                    // A character can take two actions in one turn, so the turn's time adds up.
-                    self.turn_times[turn] = self.turn_times[turn].saturating_add(elapsed);
+                    self.turn_times[turn] = elapsed;
                 }
             }
             GameStep::Termination {
