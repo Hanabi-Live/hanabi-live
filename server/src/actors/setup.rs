@@ -303,7 +303,11 @@ pub(super) async fn prepare_table(
                 return Ok((table, saved, warnings));
             }
         };
-        let settings = r.settings;
+        let mut settings = r.settings;
+        if let Some(recipe) = &r.variant_recipe {
+            let variant = crate::store::variant_for_recipe(&store.primary, recipe).await?;
+            settings.options.variant_id = hanabi_protocol::VariantId::try_from(variant.id)?;
+        }
         let name = table_name(&settings.name)?;
         let mut options = engine_options(&settings.options)?;
         normalize_options(&mut options);

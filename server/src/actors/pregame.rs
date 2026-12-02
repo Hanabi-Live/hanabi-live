@@ -125,7 +125,12 @@ impl TableActor {
     ) -> CommandResult<()> {
         ensure_or_reject!(self.attending(&session), "You must attend this table.");
         self.seat(&session)?;
-        let mut options = engine_options(&request.settings.options)?;
+        let mut wire_options = request.settings.options.clone();
+        if let Some(recipe) = &request.variant_recipe {
+            let variant = crate::store::variant_for_recipe(&self.store.primary, recipe).await?;
+            wire_options.variant_id = hanabi_protocol::VariantId::try_from(variant.id)?;
+        }
+        let mut options = engine_options(&wire_options)?;
         normalize_options(&mut options);
         let name = table_name(&request.settings.name)?;
         let max_players = usize::from(request.settings.max_players);

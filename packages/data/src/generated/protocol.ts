@@ -1968,6 +1968,11 @@ export const tableCreateRequestSchema = z
      */
     password: z.string().min(1).optional(),
     settings: tableSettingsSchema,
+    /**
+     * The recipe of the table's variant, in place of `settings.options.variantId`. The server
+     * uses the variant of the recipe, or of the same suits in another order, or creates it.
+     */
+    variantRecipe: z.string().min(1).optional(),
   })
   .readonly();
 export const tableJoinRequestSchema = z
@@ -2085,7 +2090,15 @@ export const tableTerminateVoteRequestSchema = z
   .strictObject({ tableId: tableIdSchema, voted: z.boolean() })
   .readonly();
 export const tableUpdateRequestSchema = z
-  .strictObject({ settings: tableSettingsSchema, tableId: tableIdSchema })
+  .strictObject({
+    settings: tableSettingsSchema,
+    tableId: tableIdSchema,
+    /**
+     * The recipe of the table's variant, in place of `settings.options.variantId`. The server
+     * uses the variant of the recipe, or of the same suits in another order, or creates it.
+     */
+    variantRecipe: z.string().min(1).optional(),
+  })
   .readonly();
 
 /**

@@ -198,6 +198,72 @@ pub(crate) async fn record_variants(primary: &PgPool) -> Result<()> {
     add_created_variants(primary).await
 }
 
+/// The variant of a recipe for a new table: the one with this recipe, or with the same suits in
+/// another order, or a new one that the server creates and names. A recipe whose parts do not work
+/// together is refused.
+pub(crate) async fn variant_for_recipe(
+    primary: &PgPool,
+    recipe: &str,
+) -> crate::errors::CommandResult<&'static hanabi_engine::Variant> {
+    use crate::errors::CommandError;
+    if let Some(variant) = hanabi_engine::find_variant_by_recipe(recipe)
+        .map_err(|error| CommandError::rejected(format!("{error:#}")))?
+    {
+        return Ok(variant);
+    }
+    let generated = hanabi_engine::recipe_name(recipe)
+        .map_err(|error| CommandError::rejected(format!("{error:#}")))?;
+    hanabi_engine::variant_from_recipe(recipe, 0, &generated)
+        .map_err(|error| CommandError::rejected(format!("{error:#}")))?;
+    // One creation at a time, so that two new variants never take the same ID. Plain reads of the
+    // table go on meanwhile.
+    let mut transaction = primary.begin().await?;
+    sqlx::query!("LOCK TABLE variants IN EXCLUSIVE MODE")
+        .execute(&mut *transaction)
+        .await?;
+    let created = sqlx::query!("SELECT id, name FROM variants WHERE recipe = $1", recipe)
+        .fetch_optional(&mut *transaction)
+        .await?;
+    let (id, name) = if let Some(row) = created {
+        // Another request created it since the engine was checked.
+        (row.id, row.name.unwrap_or(generated))
+    } else {
+        let id = sqlx::query_scalar!(
+            r#"SELECT COALESCE(MAX(id) + 1, $1::smallint)::smallint AS "id!"
+               FROM variants WHERE id >= $1::smallint"#,
+            FIRST_CREATED_VARIANT_ID
+        )
+        .fetch_one(&mut *transaction)
+        .await?;
+        // A catalog variant can have the generated name with other suits.
+        let taken = sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT FROM variants WHERE name = $1) AS "taken!""#,
+            generated
+        )
+        .fetch_one(&mut *transaction)
+        .await?;
+        let name = if taken {
+            format!("{generated} #{id}")
+        } else {
+            generated
+        };
+        sqlx::query!(
+            "INSERT INTO variants (id, recipe, name) VALUES ($1, $2, $3)",
+            id,
+            recipe,
+            name
+        )
+        .execute(&mut *transaction)
+        .await?;
+        (id, name)
+    };
+    transaction.commit().await?;
+    let id = u32::try_from(id).map_err(anyhow::Error::from)?;
+    Ok(hanabi_engine::add_variant(
+        hanabi_engine::variant_from_recipe(recipe, id, &name)?,
+    )?)
+}
+
 /// Adds the variants that the server created to the engine. A variant that the engine refuses,
 /// such as one whose rules a new release changed, is left out, with why, so that it does not stop
 /// the server. Its games cannot be read.
@@ -1208,6 +1274,38 @@ mod tests {
         record_variants(&db.pool).await?;
         let variant = hanabi_engine::get_variant_by_id(u32::try_from(id)?)?;
         ensure!(variant.name == name && variant.recipe == recipe);
+        Ok(())
+    }
+    #[tokio::test]
+    async fn a_table_with_a_new_recipe_creates_its_variant_once() -> Result<()> {
+        let Some(db) = TestDb::create().await else {
+            return Ok(());
+        };
+        let recipe = "r-y-g-b-wh-bk_3crit_alt";
+        let created = variant_for_recipe(&db.pool, recipe).await?;
+        ensure!(i16::try_from(created.id)? >= FIRST_CREATED_VARIANT_ID);
+        ensure!(created.name == hanabi_engine::recipe_name(recipe)?);
+        // The same recipe, and the same suits in another order, use it.
+        ensure!(variant_for_recipe(&db.pool, recipe).await?.id == created.id);
+        ensure!(
+            variant_for_recipe(&db.pool, "bk-r-y-g-b-wh_3crit_alt")
+                .await?
+                .id
+                == created.id
+        );
+        let rows = sqlx::query_scalar!(
+            r#"SELECT COUNT(*) AS "count!" FROM variants WHERE id >= $1"#,
+            FIRST_CREATED_VARIANT_ID
+        )
+        .fetch_one(&db.pool)
+        .await?;
+        ensure!(rows == 1, "{rows} variants were created");
+        ensure!(
+            variant_for_recipe(&db.pool, "r-y-g-b-p_cm_nm")
+                .await
+                .is_err(),
+            "A recipe whose parts conflict was accepted"
+        );
         Ok(())
     }
     #[tokio::test]
