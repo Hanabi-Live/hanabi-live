@@ -523,35 +523,6 @@ fn all_or_nothing_ends_when_a_player_without_cards_has_no_legal_clue() {
 }
 
 #[test]
-fn a_recorded_all_or_nothing_failure_ends_the_game() {
-    let fail = Termination {
-        actor_index: 0,
-        condition: EndCondition::AllOrNothingFail,
-        player_index: Some(0),
-        votes: None,
-    };
-    let state = create_game(setup(Options {
-        all_or_nothing: true,
-        ..Options::default()
-    }))
-    .unwrap();
-    let ended = terminated(&state, fail.clone(), None).unwrap();
-    assert_eq!(
-        ended.state.end.map(|end| end.condition),
-        Some(EndCondition::AllOrNothingFail)
-    );
-    assert!(ended.events.iter().any(|e| matches!(
-        e,
-        EngineEvent::GameOver {
-            end_condition: EndCondition::AllOrNothingFail,
-            ..
-        }
-    )));
-    // A game without the option cannot fail as one.
-    assert!(terminated(&standard(), fail, None).is_err());
-}
-
-#[test]
 fn sudoku_max_score_counts_only_cards_reachable_from_distinct_starts() {
     for (name, discarded, expected) in [
         ("Sudoku (5 Suits)", vec![5], 10),
@@ -609,6 +580,23 @@ fn synesthesia_touches_white_but_not_null_by_rank() {
         );
         assert!(!is_card_touched(variant, ClueType::Color, green, 4, 2));
     }
+}
+
+#[test]
+fn a_game_over_cannot_claim_an_all_or_nothing_failure() {
+    // Only the rules end an All or Nothing game as a failure.
+    let fail = Termination {
+        actor_index: 0,
+        condition: EndCondition::AllOrNothingFail,
+        player_index: Some(0),
+        votes: None,
+    };
+    let state = create_game(setup(Options {
+        all_or_nothing: true,
+        ..Options::default()
+    }))
+    .unwrap();
+    assert!(terminated(&state, fail, None).is_err());
 }
 
 #[test]

@@ -370,7 +370,7 @@ fn check_end(state: &mut EngineState) -> bool {
     if state.end.is_some_and(|end| {
         matches!(
             end.condition,
-            Timeout | TerminatedByPlayer | TerminatedByVote | IdleTimeout | AllOrNothingFail
+            Timeout | TerminatedByPlayer | TerminatedByVote | IdleTimeout
         )
     }) {
         return true;
@@ -509,16 +509,16 @@ pub fn terminate_game(
     if termination.actor_index >= previous.players.len() {
         return reject("You are not playing in this game.");
     }
-    // A recorded game can end as a failed All or Nothing game where the rules here do not.
+    // The other end conditions follow from the rules, so only the rules end a game with them.
     let valid = match termination.condition {
-        EndCondition::AllOrNothingFail => previous.options.all_or_nothing,
         EndCondition::IdleTimeout
         | EndCondition::TerminatedByPlayer
         | EndCondition::TerminatedByVote
         | EndCondition::Timeout => true,
-        EndCondition::Normal | EndCondition::Strikeout | EndCondition::AllOrNothingSoftlock => {
-            false
-        }
+        EndCondition::Normal
+        | EndCondition::Strikeout
+        | EndCondition::AllOrNothingFail
+        | EndCondition::AllOrNothingSoftlock => false,
     };
     if !valid {
         return reject("That is not a valid value for the end game action.");
@@ -559,9 +559,7 @@ pub fn terminate_game(
             })
             .map(seat),
     });
-    if termination.condition != EndCondition::AllOrNothingFail {
-        state.actions.push(action);
-    }
+    state.actions.push(action);
     if let (Some(player), Some(t)) = (timed_out, &mut timing) {
         t.player_times[player] = 0;
     }
