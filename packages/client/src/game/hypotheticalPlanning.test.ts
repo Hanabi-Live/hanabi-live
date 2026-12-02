@@ -18,10 +18,10 @@ import {
   getDefaultMetadata,
   getDefaultVariant,
   getInitialCardState,
-  getInitialGameStateTest,
   getTotalCardsInDeck,
   getVariant,
 } from "@hanabi-live/game";
+import { getInitialGameStateTest } from "@hanabi-live/game/testing";
 import { describe, expect, test } from "vitest";
 import type {
   HypotheticalCardInput,

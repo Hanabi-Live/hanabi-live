@@ -1,5 +1,6 @@
 import type { CardState, LogEntry } from "@hanabi-live/game";
-import { getDefaultMetadata, getDefaultVariant, play } from "@hanabi-live/game";
+import { getDefaultMetadata, getDefaultVariant } from "@hanabi-live/game";
+import { play } from "@hanabi-live/game/testing";
 import { describe, expect, test, vi } from "vitest";
 import { getLogLine } from "../logText.ts";
 import type { ClueLogEntry } from "./ClueLog.tsx";

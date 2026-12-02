@@ -1,13 +1,11 @@
 import type { CardIdentity, CardOrder, CardState } from "@hanabi-live/game";
 import {
-  discard,
-  draw,
   gameReducer,
   getDefaultMetadata,
   getInitialGameState,
   getVariant,
-  play,
 } from "@hanabi-live/game";
+import { discard, draw, play } from "@hanabi-live/game/testing";
 import { assertDefined } from "complete-common";
 import { expect, test } from "vitest";
 import type { HypotheticalCardView } from "./hypotheticalPlanning.ts";

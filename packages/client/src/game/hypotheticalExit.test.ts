@@ -1,10 +1,10 @@
 import type { CardOrder } from "@hanabi-live/game";
 import {
-  draw,
   gameReducer,
   getDefaultMetadata,
   getInitialGameState,
 } from "@hanabi-live/game";
+import { draw } from "@hanabi-live/game/testing";
 import { describe, expect, test, vi } from "vitest";
 import { toHypotheticalAction } from "./hypotheticalState.ts";
 import type { State } from "./types/State.ts";

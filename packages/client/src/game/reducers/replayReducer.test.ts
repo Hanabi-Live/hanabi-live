@@ -1,5 +1,5 @@
 import type { CardOrder, GameMetadata, GameState } from "@hanabi-live/game";
-import { draw, rankClue } from "@hanabi-live/game";
+import { draw, rankClue } from "@hanabi-live/game/testing";
 import { assertDefined } from "complete-common";
 import { beforeAll, describe, expect, test } from "vitest";
 

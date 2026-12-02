@@ -1,12 +1,11 @@
 import type { CardOrder, CardState, GameState } from "@hanabi-live/game";
 import {
-  draw,
   gameReducer,
   getDefaultMetadata,
   getDefaultVariant,
-  getInitialGameStateTest,
   newColorClue,
 } from "@hanabi-live/game";
+import { draw, getInitialGameStateTest } from "@hanabi-live/game/testing";
 import { describe, expect, test, vi } from "vitest";
 
 vi.mock("./UiGlobals.ts", () => ({

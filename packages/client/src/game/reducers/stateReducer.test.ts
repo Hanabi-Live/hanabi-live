@@ -1,5 +1,6 @@
 import { userIdSchema } from "@hanabi-live/data";
-import { draw, getDefaultMetadata } from "@hanabi-live/game";
+import { getDefaultMetadata } from "@hanabi-live/game";
+import { draw } from "@hanabi-live/game/testing";
 import { describe, expect, test } from "vitest";
 import { getCardsGottenByNotes } from "../efficiency.ts";
 import type { Action } from "../types/actions.ts";

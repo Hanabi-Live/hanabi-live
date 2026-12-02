@@ -43,6 +43,11 @@ export default defineConfig(({ command, mode }) => ({
   resolve: {
     alias: {
       "@hanabi-live/data": path.join(REPO_ROOT, "packages/data/src/index.ts"),
+      // Before "@hanabi-live/game", which would otherwise take its subpath.
+      "@hanabi-live/game/testing": path.join(
+        REPO_ROOT,
+        "packages/game/src/testing.ts",
+      ),
       "@hanabi-live/game": path.join(REPO_ROOT, "packages/game/src/index.ts"),
     },
   },

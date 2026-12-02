@@ -1,11 +1,11 @@
 import type { CardIdentity, CardOrder } from "@hanabi-live/game";
 import {
   CardStatus,
-  draw,
   gameReducer,
   getDefaultMetadata,
   getInitialGameState,
 } from "@hanabi-live/game";
+import { draw } from "@hanabi-live/game/testing";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { CardNote } from "../../../types/CardNote.ts";
 

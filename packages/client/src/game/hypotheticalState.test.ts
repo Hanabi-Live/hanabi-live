@@ -2,13 +2,11 @@ import type * as Game from "@hanabi-live/game";
 import type { CardOrder, PlayerIndex, SuitRankTuple } from "@hanabi-live/game";
 import {
   MAX_STRIKES,
-  draw,
   gameReducer,
   getDefaultMetadata,
   getInitialGameState,
-  misplay,
-  rankClue,
 } from "@hanabi-live/game";
+import { draw, misplay, rankClue } from "@hanabi-live/game/testing";
 import { describe, expect, test, vi } from "vitest";
 import type { ActionIncludingHypothetical } from "./hypotheticalState.ts";
 import {
