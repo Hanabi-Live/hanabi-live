@@ -20,8 +20,6 @@ import {
   returnedTableIdChanged,
   typingCleared,
 } from "../lobby/pregame/pregameSlice.ts";
-import { tablesListed } from "../lobby/tables/tablesSlice.ts";
-import { usersListed } from "../lobby/users/usersSlice.ts";
 import * as modals from "../modals.ts";
 import { reloadOutdatedClient } from "../outdatedClient.ts";
 import { ReconnectBackoff } from "../reconnect.ts";
@@ -34,8 +32,10 @@ import {
 import * as sounds from "../sounds.ts";
 import { SoundType } from "../SoundType.ts";
 import { store } from "../store.ts";
+import { tablesListed } from "../tablesSlice.ts";
 import * as theme from "../theme.ts";
 import { Screen } from "../types/Screen.ts";
+import { usersListed } from "../usersSlice.ts";
 import { escapeHtml, setBrowserAddressBarPath, textToHtml } from "../utils.ts";
 import { commands } from "./commands.ts";
 

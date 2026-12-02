@@ -6,10 +6,10 @@ import { globals } from "../../Globals.ts";
 import { showWarning } from "../../modals.ts";
 import type { RootState } from "../../store.ts";
 import { store } from "../../store.ts";
+import { isPlayer, selectTable, selectTables } from "../../tablesSlice.ts";
 import * as pregame from "../pregame/pregame.ts";
 import { startGameSentChanged } from "../pregame/pregameSlice.ts";
 import { tableJoin, tableSpectate } from "../tables/tableActions.ts";
-import { isPlayer, selectTable, selectTables } from "../tables/tablesSlice.ts";
 
 /** Whether we can start the game: we own the table, and it has enough players. */
 export function selectCanStartGame(state: RootState): boolean {

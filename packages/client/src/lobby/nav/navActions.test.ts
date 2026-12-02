@@ -20,7 +20,7 @@ vi.mock("../../Globals.ts", () => ({
 vi.mock("../../modals.ts", () => ({}));
 vi.mock("../pregame/pregame.ts", () => ({}));
 vi.mock("../tables/tableActions.ts", () => ({ tableSpectate: vi.fn() }));
-vi.mock(import("../tables/tablesSlice.ts"), async (importOriginal) => ({
+vi.mock(import("../../tablesSlice.ts"), async (importOriginal) => ({
   ...(await importOriginal()),
   selectTable: () => TABLE as never,
 }));

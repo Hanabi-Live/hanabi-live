@@ -5,7 +5,7 @@
 
 import type { UserId } from "@hanabi-live/data";
 import { store } from "../../store.ts";
-import { userChanged, userLeft } from "./usersSlice.ts";
+import { userChanged, userLeft } from "../../usersSlice.ts";
 
 const BOT_NAME = "bot-test";
 

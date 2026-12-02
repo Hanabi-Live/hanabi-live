@@ -21,8 +21,10 @@ import * as sounds from "../sounds.ts";
 import { SoundType } from "../SoundType.ts";
 import * as startupScreen from "../startupScreen.ts";
 import { store } from "../store.ts";
+import { tableChanged, tableGone, tablesListed } from "../tablesSlice.ts";
 import * as theme from "../theme.ts";
 import { Screen } from "../types/Screen.ts";
+import { userChanged, userLeft, usersListed } from "../usersSlice.ts";
 import { setBrowserAddressBarPath } from "../utils.ts";
 import { lobbyChatIntroEnded } from "./chat/lobbyChatSlice.ts";
 import * as lobbyLogin from "./login.ts";
@@ -34,9 +36,7 @@ import {
   startGameCooldownChanged,
   typingCleared,
 } from "./pregame/pregameSlice.ts";
-import { tableChanged, tableGone, tablesListed } from "./tables/tablesSlice.ts";
 import * as url from "./url.ts";
-import { userChanged, userLeft, usersListed } from "./users/usersSlice.ts";
 
 /** How long the start game button stays disabled after the player count changes. */
 const START_GAME_BUTTON_DISABLED_MILLISECONDS = 500;

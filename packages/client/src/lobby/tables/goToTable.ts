@@ -1,7 +1,7 @@
 import { store } from "../../store.ts";
+import type { Table } from "../../tablesSlice.ts";
+import { getAction, isPlayer } from "../../tablesSlice.ts";
 import { tableJoin, tableReattend, tableSpectate } from "./tableActions.ts";
-import type { Table } from "./tablesSlice.ts";
-import { getAction, isPlayer } from "./tablesSlice.ts";
 
 /** Goes to a table: back to our own game, or to join or watch another one. */
 export function goToTable(table: Table): void {

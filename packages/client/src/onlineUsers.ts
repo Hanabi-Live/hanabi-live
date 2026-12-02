@@ -1,6 +1,6 @@
 import type { ServerEventData, UserId } from "@hanabi-live/data";
-import { selectOnlineUsers } from "./lobby/users/usersSlice.ts";
 import { store } from "./store.ts";
+import { selectOnlineUsers } from "./usersSlice.ts";
 
 /** The names of the online users, bots included. */
 export function getOnlineUsernames(): readonly string[] {

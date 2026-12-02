@@ -20,15 +20,15 @@ import {
   usernameChanged,
 } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
+import { tablesListed } from "../../tablesSlice.ts";
 import { Screen } from "../../types/Screen.ts";
-import { tablesListed } from "../tables/tablesSlice.ts";
-import { UsersList, UsersTitle } from "./UsersList.tsx";
 import {
   botsShownChanged,
   userChanged,
   userLeft,
   usersListed,
-} from "./usersSlice.ts";
+} from "../../usersSlice.ts";
+import { UsersList, UsersTitle } from "./UsersList.tsx";
 
 // The menu tooltip shows its content in the body, since jsdom does not support popovers.
 vi.mock("../../Tooltip.ts", () => ({

@@ -5,8 +5,8 @@ import { createPortal, flushSync } from "react-dom";
 import { globals } from "../../Globals.ts";
 import { Tooltip } from "../../Tooltip.ts";
 import { useAppSelector } from "../../store.ts";
+import type { UserRow } from "../../usersSlice.ts";
 import { getHtmlInputElement } from "../../utils.ts";
-import type { UserRow } from "./usersSlice.ts";
 
 const NAME_CLASSES = {
   self: "tw:text-name-me",

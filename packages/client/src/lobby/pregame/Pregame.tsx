@@ -21,14 +21,14 @@ import { FADE_IN_CLASS, getFadeStyle, useReducedMotion } from "../../fade.ts";
 import { formatEfficiency } from "../../game/efficiency.ts";
 import { formatPace } from "../../game/newUi/tableView.ts";
 import { useAppSelector } from "../../store.ts";
+import { selectTable } from "../../tablesSlice.ts";
 import { tooltipRef, tooltipRefHtml } from "../../tooltipRef.ts";
 import { Screen } from "../../types/Screen.ts";
+import { selectHGroupLevel } from "../../usersSlice.ts";
 import { escapeHtml } from "../../utils.ts";
 import { OptionIcon } from "../OptionIcon.tsx";
 import { SHADOW_NAME, UN_SHADOW_NAME } from "../cursorClasses.ts";
 import { getOptionDescriptions } from "../optionDescriptions.ts";
-import { selectTable } from "../tables/tablesSlice.ts";
-import { selectHGroupLevel } from "../users/usersSlice.ts";
 import type { Game } from "./pregameSlice.ts";
 
 /** What a player's statistics show for a player count that they have not played. */

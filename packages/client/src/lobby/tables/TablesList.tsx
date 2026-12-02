@@ -4,6 +4,12 @@ import { isValidPlayerIndex, MAX_PLAYERS } from "@hanabi-live/game";
 import { Fragment, useLayoutEffect, useRef } from "react";
 import { PATH } from "../../constants.ts";
 import { store, useAppSelector } from "../../store.ts";
+import type { Table, TableRow } from "../../tablesSlice.ts";
+import {
+  selectTableRows,
+  selectTables,
+  sharedReplayPath,
+} from "../../tablesSlice.ts";
 import { tooltipRefHtml } from "../../tooltipRef.ts";
 import * as tooltips from "../../tooltips.ts";
 import { copyStringToClipboard, getUrlFromPath } from "../../utils.ts";
@@ -18,12 +24,6 @@ import {
 import { getOptionDescriptions } from "../optionDescriptions.ts";
 import { goToTable } from "./goToTable.ts";
 import { tableSpectate } from "./tableActions.ts";
-import type { Table, TableRow } from "./tablesSlice.ts";
-import {
-  selectTableRows,
-  selectTables,
-  sharedReplayPath,
-} from "./tablesSlice.ts";
 
 /**
  * How long a row ignores clicks after it appears or moves. Tables come, go, and re-sort as the

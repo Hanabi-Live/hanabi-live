@@ -4,9 +4,9 @@ import type { PlayerIndex } from "@hanabi-live/game";
 import { globals } from "../../Globals.ts";
 import * as modals from "../../modals.ts";
 import { store } from "../../store.ts";
+import type { Table } from "../../tablesSlice.ts";
 import { Screen } from "../../types/Screen.ts";
 import { returnedTableIdChanged } from "../pregame/pregameSlice.ts";
-import type { Table } from "./tablesSlice.ts";
 
 export function tableSpectate(
   table: Table,

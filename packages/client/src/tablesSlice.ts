@@ -7,9 +7,8 @@ import {
   createSelector,
   createSlice,
 } from "@reduxjs/toolkit";
-import { PATH } from "../../constants.ts";
-import type { RootState } from "../../store.ts";
-import { addSlice } from "../../store.ts";
+import { PATH } from "./constants.ts";
+import type { RootState } from "./store.ts";
 
 export type Table = ServerEventData["table"];
 
@@ -211,11 +210,3 @@ function tableHasFriends(
     || table.spectators.some((spectator) => friendNames.has(spectator.username))
   );
 }
-
-declare module "../../store.ts" {
-  interface AddedSlices {
-    tables: ReturnType<typeof tablesReducer>;
-  }
-}
-
-addSlice("tables", tablesReducer);

@@ -5,19 +5,19 @@ import { DIMMED_OPACITY } from "../../constants.ts";
 import { FADE_IN_CLASS, getFadeStyle, useReducedMotion } from "../../fade.ts";
 import { store, useAppSelector } from "../../store.ts";
 import { getTabClassName } from "../../tabClassName.ts";
+import { selectTable } from "../../tablesSlice.ts";
 import { tooltipRef } from "../../tooltipRef.ts";
 import { Screen } from "../../types/Screen.ts";
-import { goToTable } from "../tables/goToTable.ts";
-import { selectTable } from "../tables/tablesSlice.ts";
-import { UserLink } from "./UserMenu.tsx";
-import type { UserRow } from "./usersSlice.ts";
+import type { UserRow } from "../../usersSlice.ts";
 import {
   botsShownChanged,
   selectBotRows,
   selectBotsShown,
   selectUserCount,
   selectUserRows,
-} from "./usersSlice.ts";
+} from "../../usersSlice.ts";
+import { goToTable } from "../tables/goToTable.ts";
+import { UserLink } from "./UserMenu.tsx";
 
 const H_GROUP_TOOLTIP =
   "This person is a self-identified member of the H-Group.";

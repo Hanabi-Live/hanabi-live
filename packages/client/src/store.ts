@@ -6,6 +6,8 @@ import { emojiPickerReducer } from "./emojiPickerSlice.ts";
 import { messageModalReducer } from "./messageModalSlice.ts";
 import { promptModalReducer } from "./promptModalSlice.ts";
 import { sessionReducer } from "./sessionSlice.ts";
+import { tablesReducer } from "./tablesSlice.ts";
+import { usersReducer } from "./usersSlice.ts";
 
 /**
  * The state of the slices that the lobby and the game add to the store with `addSlice`. Each one
@@ -20,6 +22,8 @@ const rootReducer = combineSlices({
   messageModal: messageModalReducer,
   promptModal: promptModalReducer,
   session: sessionReducer,
+  tables: tablesReducer,
+  users: usersReducer,
 }).withLazyLoadedSlices<AddedSlices>();
 
 // In development, these checks walk the state after every action. A slice can ask them to skip it

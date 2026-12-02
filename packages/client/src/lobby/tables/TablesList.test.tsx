@@ -13,14 +13,14 @@ import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { friendsChanged, usernameChanged } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
-import { TablesList } from "./TablesList.tsx";
-import type { Table } from "./tablesSlice.ts";
+import type { Table } from "../../tablesSlice.ts";
 import {
   selectTableRows,
   sharedReplayPath,
   tableChanged,
   tablesListed,
-} from "./tablesSlice.ts";
+} from "../../tablesSlice.ts";
+import { TablesList } from "./TablesList.tsx";
 
 vi.mock("../../tooltips.ts", () => ({ showCopied: vi.fn() }));
 vi.mock("./tableActions.ts", () => ({

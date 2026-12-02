@@ -7,9 +7,9 @@ import {
 } from "../clockString.ts";
 import { OptionIcons } from "../enums/OptionIcons.ts";
 import { globals as lobbyGlobals } from "../Globals.ts";
-import { selectTable } from "../lobby/tables/tablesSlice.ts";
-import { selectHGroupLevel } from "../lobby/users/usersSlice.ts";
 import { store } from "../store.ts";
+import { selectTable } from "../tablesSlice.ts";
+import { selectHGroupLevel } from "../usersSlice.ts";
 import { dateTimeFormatter, escapeHtml } from "../utils.ts";
 import { currentState, currentVariant } from "./gameSession.ts";
 
