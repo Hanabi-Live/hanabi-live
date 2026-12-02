@@ -122,8 +122,6 @@ CREATE TABLE user_stats (
     best_score4_mod  SMALLINT  NULL,
     best_score5      SMALLINT  NULL,
     best_score5_mod  SMALLINT  NULL,
-    best_score6      SMALLINT  NULL,
-    best_score6_mod  SMALLINT  NULL,
     /*
      * The game that set each best score: the first game with that score and modifier. NULL when
      * it is not known. They are not foreign keys, so that deleting a game does not search this
@@ -133,7 +131,6 @@ CREATE TABLE user_stats (
     best_score3_game_id  INTEGER  NULL,
     best_score4_game_id  INTEGER  NULL,
     best_score5_game_id  INTEGER  NULL,
-    best_score6_game_id  INTEGER  NULL,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
     PRIMARY KEY (user_id, variant_id),
     CONSTRAINT user_stats_best_score2_mod_check
@@ -143,9 +140,7 @@ CREATE TABLE user_stats (
     CONSTRAINT user_stats_best_score4_mod_check
         CHECK ((best_score4 IS NULL) = (best_score4_mod IS NULL)),
     CONSTRAINT user_stats_best_score5_mod_check
-        CHECK ((best_score5 IS NULL) = (best_score5_mod IS NULL)),
-    CONSTRAINT user_stats_best_score6_mod_check
-        CHECK ((best_score6 IS NULL) = (best_score6_mod IS NULL))
+        CHECK ((best_score5 IS NULL) = (best_score5_mod IS NULL))
 );
 
 DROP TABLE IF EXISTS user_friends CASCADE;
@@ -245,8 +240,6 @@ CREATE TABLE game_participants (
     game_id               INTEGER   NOT NULL,
     user_id               INTEGER   NOT NULL,
     seat                  SMALLINT  NOT NULL, /* 0-indexed. Orders the players and assigns their notes. */
-    character_id          SMALLINT,           /* Unused; to be dropped. */
-    assigned_metadata     SMALLINT,           /* Unused; to be dropped. */
     FOREIGN KEY (game_id) REFERENCES games (id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
     CONSTRAINT game_participants_unique UNIQUE (game_id, user_id)
@@ -327,10 +320,7 @@ BEGIN
         best_score4_game_id = CASE WHEN OLD.num_players = 4 THEN b.id ELSE best_score4_game_id END,
         best_score5 = CASE WHEN OLD.num_players = 5 THEN b.score ELSE best_score5 END,
         best_score5_mod = CASE WHEN OLD.num_players = 5 THEN b.modifier ELSE best_score5_mod END,
-        best_score5_game_id = CASE WHEN OLD.num_players = 5 THEN b.id ELSE best_score5_game_id END,
-        best_score6 = CASE WHEN OLD.num_players = 6 THEN b.score ELSE best_score6 END,
-        best_score6_mod = CASE WHEN OLD.num_players = 6 THEN b.modifier ELSE best_score6_mod END,
-        best_score6_game_id = CASE WHEN OLD.num_players = 6 THEN b.id ELSE best_score6_game_id END
+        best_score5_game_id = CASE WHEN OLD.num_players = 5 THEN b.id ELSE best_score5_game_id END
     FROM (
         SELECT s.user_id
         FROM game_participants p
@@ -341,7 +331,6 @@ BEGIN
                 WHEN 3 THEN s.best_score3_game_id
                 WHEN 4 THEN s.best_score4_game_id
                 WHEN 5 THEN s.best_score5_game_id
-                WHEN 6 THEN s.best_score6_game_id
             END
     ) a
     LEFT JOIN LATERAL (
@@ -498,9 +487,6 @@ CREATE TABLE banned_ips (
     /* An entry for a banned IP can optionally be associated with a user. */
     user_id          INTEGER      NULL      DEFAULT NULL,
 
-    /* An entry for a banned IP can optionally be associated with a reason. */
-    reason           TEXT         NULL      DEFAULT NULL,
-
     datetime_banned  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
     FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 );
@@ -512,9 +498,6 @@ CREATE TABLE muted_ips (
 
     /* An entry for a muted IP can optionally be associated with a user. */
     user_id          INTEGER      NULL      DEFAULT NULL,
-
-    /* An entry for a muted IP can optionally be associated with a reason. */
-    reason           TEXT         NULL      DEFAULT NULL,
 
     datetime_banned  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
     FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
