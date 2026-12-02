@@ -372,7 +372,7 @@ type Upgrade = fn(&mut Value, &mut [(String, String)]) -> Result<()>;
 /// only once no deployed server writes its format. Format 21 is the oldest that a server reads.
 const UPGRADES: &[(&str, &str, Upgrade)] = &[
     ("hanabi-live-21", "hanabi-live-22", no_replay_deal),
-    ("hanabi-live-22", "hanabi-live-23", without_characters),
+    ("hanabi-live-22", "hanabi-live-23", format_23),
 ];
 
 /// Format 21 let a table replay the deal of a finished game, with the game in `extra.replay` and
@@ -392,6 +392,25 @@ fn no_replay_deal(head: &mut Value, _: &mut [(String, String)]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Format 23 has no Detrimental Characters and room for at most 5 players.
+fn format_23(head: &mut Value, parts: &mut [(String, String)]) -> Result<()> {
+    without_characters(head, parts)?;
+    at_most_max_players(head);
+    Ok(())
+}
+
+/// Format 22 let a table have room for 6 players. Such a table now has room for `MAX_PLAYERS`. A
+/// table that has more players than that still cannot be read.
+fn at_most_max_players(head: &mut Value) {
+    if let Some(max_players) = head.get_mut("max_players")
+        && max_players
+            .as_u64()
+            .is_some_and(|count| count > hanabi_protocol::MAX_PLAYERS as u64)
+    {
+        *max_players = hanabi_protocol::MAX_PLAYERS.into();
+    }
 }
 
 /// Format 22 kept the Detrimental Characters option and each game's characters. The server no

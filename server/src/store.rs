@@ -1031,7 +1031,8 @@ mod tests {
         Ok(())
     }
     #[test]
-    fn checkpoints_of_format_22_lose_their_characters_or_cannot_be_read() -> Result<()> {
+    fn checkpoints_of_format_22_lose_their_characters_and_sixth_seat_or_cannot_be_read()
+    -> Result<()> {
         let mut table = pregame(TableId::new(1).unwrap());
         terminal(&mut table)?;
         table.convert_to_replay()?;
@@ -1058,6 +1059,8 @@ mod tests {
             head["format"] = json!("hanabi-live-22");
             head["phase"]["snapshot"]["format"] = json!("hanabi-live-22");
             head["options"]["detrimentalCharacters"] = json!(characters);
+            // The deployed server allowed 6 players, so tables that it saved can have room for 6.
+            head["max_players"] = json!(hanabi_protocol::MAX_PLAYERS + 1);
             Ok(head.to_string())
         };
         let decoded = crate::checkpoint::decode(&format_22(false)?, &parts)?;
