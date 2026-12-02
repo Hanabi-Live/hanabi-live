@@ -53,11 +53,15 @@ vi.mock("./ui/UiGlobals.ts", () => ({
 }));
 const gameSession = await import("./gameSession.ts");
 const { request } = await import("./restart.ts");
-const { showPending } = await import("./ui/restart.ts");
+const { showPending, observePending } = await import("./ui/restart.ts");
+
+// The classic screen shows the request while it waits.
+observePending();
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  // The classic screen shows the reset, so the mocks are cleared after it.
   gameSession.setRestartPending(false);
+  vi.clearAllMocks();
   reply = undefined;
 });
 

@@ -2,7 +2,6 @@ import { MIN_PLAYERS } from "@hanabi-live/game";
 import { globals as lobbyGlobals } from "../Globals.ts";
 import * as gameSession from "./gameSession.ts";
 import type { SharedReplayState } from "./types/SharedReplayState.ts";
-import * as classicRestart from "./ui/restart.ts";
 
 /** Tells the leader whether we will play again if they restart. */
 export function decline(declined: boolean): void {
@@ -52,6 +51,6 @@ export function request(startNow: boolean): void {
 }
 
 function setPending(pending: boolean) {
+  // The classic screen shows it (see "ui/restart.ts").
   gameSession.setRestartPending(pending);
-  classicRestart.showPending(pending);
 }

@@ -4,6 +4,7 @@ import { gameStateSource } from "../../gameStateSource.ts";
 import { canPassTurnInHypothetical } from "../../hypothetical.ts";
 import type { State } from "../../types/State.ts";
 import { globals } from "../UiGlobals.ts";
+import * as restart from "../restart.ts";
 import * as turn from "../turn.ts";
 import type { Listener, Selector, Subscription } from "./observeStore.ts";
 import { observeStore, SKIP } from "./observeStore.ts";
@@ -53,7 +54,7 @@ export class StateObserver {
     this.unsubscribe = observeStore(gameStateSource, subscriptions);
 
     // What the classic screen shows of the parts of the page's state that are not the game's.
-    this.unsubscribeOthers = [turn.observeSentMove()];
+    this.unsubscribeOthers = [turn.observeSentMove(), restart.observePending()];
   }
 
   unregisterObservers(): void {

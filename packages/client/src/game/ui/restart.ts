@@ -1,3 +1,4 @@
+import * as gameSession from "../gameSession.ts";
 import { globals } from "./UiGlobals.ts";
 
 /**
@@ -15,4 +16,13 @@ export function showPending(pending: boolean): void {
     globals.elements.restartWaitingOnServerAnimation?.stop();
   }
   globals.layers.UI2.batchDraw();
+}
+
+/**
+ * Shows each change of the restart request on the classic screen. Returns the function that stops.
+ */
+export function observePending(): () => void {
+  return gameSession.subscribeToRestartPending(() => {
+    showPending(gameSession.isRestartPending());
+  });
 }
