@@ -369,7 +369,25 @@ pub struct MissingScore {
     pub difficulty: Difficulty,
 }
 
-/// A player's best scores in a variant that they played.
+/// A group of the variants that players know to be fun, which the site features, such as in the
+/// "Best scores" tab of a profile. `curatedVariants.json` holds the groups. Each variant is a
+/// recipe, which is its identity. A recipe that no variant has yet is a variant that the server
+/// creates once a table uses it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CuratedVariantGroup {
+    /// Absent for the first group, which a menu shows above the others.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub label: Option<String>,
+    /// Whether a menu of the group shows the color of each variant's suit, such as Pink for
+    /// Pink-Ones.
+    pub swatches: bool,
+    #[schemars(length(min = 1))]
+    pub recipes: Vec<String>,
+}
+
+/// A player's best scores in a curated variant. See `CuratedVariantGroup`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct VariantBestScores {
@@ -377,7 +395,8 @@ pub struct VariantBestScores {
     pub recipe: String,
     pub variant_name: String,
     pub max_score: Score,
-    /// The best score with each number of players that the player played.
+    /// The best score with each number of players that the player played. It is empty for a
+    /// variant that they did not play.
     #[schemars(length(max = MAX_PLAYERS - MIN_PLAYERS + 1))]
     pub scores: Vec<PlayerCountScore>,
 }

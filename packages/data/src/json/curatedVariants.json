@@ -1,0 +1,105 @@
+[
+  {
+    "swatches": false,
+    "recipes": ["r-y-g-b-p"]
+  },
+  {
+    "label": "Special suits",
+    "swatches": true,
+    "recipes": [
+      "r-y-g-b-p-bk",
+      "r-y-g-b-ra",
+      "r-y-g-b-pi",
+      "r-y-g-b-wh",
+      "r-y-g-b-br",
+      "r-y-g-b-om",
+      "r-y-g-b-nu",
+      "r-y-g-b-brra",
+      "r-y-g-b-whpi",
+      "r-y-g-b-pr",
+      "r-y-g-b-or"
+    ]
+  },
+  {
+    "label": "Dark suits",
+    "swatches": true,
+    "recipes": [
+      "r-y-g-b-p-ra.dark",
+      "r-y-g-b-p-pi.dark",
+      "r-y-g-b-p-wh.dark",
+      "r-y-g-b-p-br.dark",
+      "r-y-g-b-p-om.dark",
+      "r-y-g-b-p-nu.dark",
+      "r-y-g-b-p-brra.dark",
+      "r-y-g-b-p-whpi.dark",
+      "r-y-g-b-p-pr.dark",
+      "r-y-g-b-p-or.dark"
+    ]
+  },
+  {
+    "label": "Special 1s",
+    "swatches": true,
+    "recipes": [
+      "r-y-g-b-p_1ra",
+      "r-y-g-b-p_1pi",
+      "r-y-g-b-p_1wh",
+      "r-y-g-b-p_1br",
+      "r-y-g-b-p_1om",
+      "r-y-g-b-p_1nu",
+      "r-y-g-b-p_1brra",
+      "r-y-g-b-p_1whpi",
+      "r-y-g-b-p_1de"
+    ]
+  },
+  {
+    "label": "Special 5s",
+    "swatches": true,
+    "recipes": [
+      "r-y-g-b-p_5ra",
+      "r-y-g-b-p_5pi",
+      "r-y-g-b-p_5wh",
+      "r-y-g-b-p_5br",
+      "r-y-g-b-p_5om",
+      "r-y-g-b-p_5nu",
+      "r-y-g-b-p_5brra",
+      "r-y-g-b-p_5whpi",
+      "r-y-g-b-p_5de"
+    ]
+  },
+  {
+    "label": "Rules",
+    "swatches": false,
+    "recipes": [
+      "r-y-g-b-p-t_2crit",
+      "r-y-g-b-p-t_3crit",
+      "r-y-g-b-p-t_4crit",
+      "r-y-g-b-p-t_1scarce",
+      "r-y-g-b-p_cb",
+      "r-y-g-b-p_nb",
+      "r-y-g-b-p_cb_nb",
+      "r-y-g-b-p_cowpig",
+      "r-y-g-b-p_duck",
+      "r-y-g-b-p_oe",
+      "r-y-g-b-p.rev",
+      "r-y-g-b-p-t_updown",
+      "r-y-g-b-p-t_hole",
+      "r-y-g-b-p_sudoku"
+    ]
+  },
+  {
+    "label": "Themed sets",
+    "swatches": false,
+    "recipes": [
+      "tomato-mahogany-emerald-olive-berry-navy",
+      "tomato-mahogany-carrot-berry-navy-sky",
+      "iceea-aquaea-skyea-berryea-navyea-oceanea",
+      "ruby-yam-geas-beatnik-plum-taupe",
+      "tangerine-lime-cyan-indigo-cardinal",
+      "tangerine-violet-maroon-jade-tan-cobalt",
+      "r-gold-g-cyan-b-violet",
+      "peach-tangerine-magenta-violet-lime-jungle",
+      "r-tangerine-y-wh-br",
+      "whpi-r-g-wh-sky-navy"
+    ]
+  }
+]

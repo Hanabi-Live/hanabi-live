@@ -425,6 +425,27 @@ export const connectionsSchema = z
   .readonly();
 
 /**
+ * A group of the variants that players know to be fun, which the site features, such as in the
+ * "Best scores" tab of a profile. `curatedVariants.json` holds the groups. Each variant is a
+ * recipe, which is its identity. A recipe that no variant has yet is a variant that the server
+ * creates once a table uses it.
+ */
+export const curatedVariantGroupSchema = z
+  .strictObject({
+    /**
+     * Absent for the first group, which a menu shows above the others.
+     */
+    label: z.string().min(1).optional(),
+    recipes: z.array(z.string()).min(1).readonly(),
+    /**
+     * Whether a menu of the group shows the color of each variant's suit, such as Pink for
+     * Pink-Ones.
+     */
+    swatches: z.boolean(),
+  })
+  .readonly();
+
+/**
  * A payload without fields, for a message whose name says everything.
  */
 export const emptySchema = z.strictObject({}).readonly();
@@ -1461,7 +1482,7 @@ const playerCountScoreSchema = z
   .readonly();
 
 /**
- * A player's best scores in a variant that they played.
+ * A player's best scores in a curated variant. See `CuratedVariantGroup`.
  */
 const variantBestScoresSchema = z
   .strictObject({
@@ -1471,7 +1492,8 @@ const variantBestScoresSchema = z
      */
     recipe: z.string(),
     /**
-     * The best score with each number of players that the player played.
+     * The best score with each number of players that the player played. It is empty for a
+     * variant that they did not play.
      */
     scores: z.array(playerCountScoreSchema).max(4).readonly(),
     variantName: z.string(),

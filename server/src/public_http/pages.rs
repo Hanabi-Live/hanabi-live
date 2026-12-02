@@ -580,37 +580,62 @@ const HARD_EFFICIENCY: f64 = 1.33;
 /// The clue efficiency from which a missing score is shown as very hard.
 const VERY_HARD_EFFICIENCY: f64 = 1.5;
 
-/// A player's best scores in each variant that they played.
+/// The groups of curated variants. See `CuratedVariantGroup`.
+pub(crate) fn curated_variant_groups() -> &'static [hanabi_protocol::CuratedVariantGroup] {
+    static GROUPS: std::sync::OnceLock<Vec<hanabi_protocol::CuratedVariantGroup>> =
+        std::sync::OnceLock::new();
+    GROUPS.get_or_init(|| {
+        serde_json::from_str(include_str!(
+            "../../../packages/data/src/json/curatedVariants.json"
+        ))
+        .expect("curatedVariants.json is valid")
+    })
+}
+
+/// A player's best scores in each curated variant, in the order of `curatedVariants.json`. A
+/// variant that they did not play has no scores. A recipe that no variant has yet gets the name
+/// that the server will give it.
 async fn best_scores(state: &PublicState, id: i32) -> Result<Vec<VariantBestScores>> {
     let statistics = user_stats(state, id).await?;
     let mut rows = Vec::new();
-    for variant in hanabi_engine::every_variant() {
-        // A variant without a row has no games.
-        let Some(row) = statistics.get(&i64::from(variant.id)) else {
-            continue;
-        };
-        let scores = row
-            .best_scores()
-            .into_iter()
-            .zip(row.best_score_game_ids())
-            .zip(hanabi_protocol::MIN_PLAYERS..)
-            .filter_map(|((score, game_id), num_players)| Some((score?, game_id, num_players)))
-            .map(|((score, modifier), game_id, num_players)| {
-                Ok(PlayerCountScore {
-                    num_players: NumPlayers::try_from(num_players)?,
-                    score: Score::try_from(score)?,
-                    modifier: shown_modifier(modifier),
-                    game_id: GameId::try_from(game_id.context("A best score has its game")?)?,
+    for recipe in curated_variant_groups()
+        .iter()
+        .flat_map(|group| &group.recipes)
+    {
+        let (name, max_score, row) =
+            if let Some(variant) = hanabi_engine::find_variant_by_recipe(recipe)? {
+                (
+                    variant.name.clone(),
+                    variant.max_score,
+                    statistics.get(&i64::from(variant.id)),
+                )
+            } else {
+                let name = hanabi_engine::recipe_name(recipe)?;
+                let variant = hanabi_engine::variant_from_recipe(recipe, 0, &name)?;
+                (name, variant.max_score, None)
+            };
+        let scores = match row {
+            None => Vec::new(),
+            Some(row) => row
+                .best_scores()
+                .into_iter()
+                .zip(row.best_score_game_ids())
+                .zip(hanabi_protocol::MIN_PLAYERS..)
+                .filter_map(|((score, game_id), num_players)| Some((score?, game_id, num_players)))
+                .map(|((score, modifier), game_id, num_players)| {
+                    Ok(PlayerCountScore {
+                        num_players: NumPlayers::try_from(num_players)?,
+                        score: Score::try_from(score)?,
+                        modifier: shown_modifier(modifier),
+                        game_id: GameId::try_from(game_id.context("A best score has its game")?)?,
+                    })
                 })
-            })
-            .collect::<Result<Vec<_>>>()?;
-        if scores.is_empty() {
-            continue;
-        }
+                .collect::<Result<Vec<_>>>()?,
+        };
         rows.push(VariantBestScores {
-            recipe: variant.recipe.clone(),
-            variant_name: variant.name.clone(),
-            max_score: Score::try_from(variant.max_score)?,
+            recipe: recipe.clone(),
+            variant_name: name,
+            max_score: Score::try_from(max_score)?,
             scores,
         });
     }

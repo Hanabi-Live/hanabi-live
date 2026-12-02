@@ -122,7 +122,7 @@ macro_rules! exported_types {
             UserRef, NoticeCode, PasswordHashRequest, PasswordHashResponse,
             VariantNames, ScoreFrequency, GameListColumn, PublicPageTable,
             BestStreak, PlayerStatistics, MaxScoreCount, MaxScoreSummary, PlayerScores,
-            SeedDifficulty, SeedStatistics,
+            SeedDifficulty, SeedStatistics, CuratedVariantGroup,
         }
     };
 }

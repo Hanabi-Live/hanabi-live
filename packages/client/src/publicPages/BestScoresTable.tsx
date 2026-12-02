@@ -2,15 +2,12 @@
 // score stands out, so that a player sees at a glance which variants they have mastered.
 
 import type { publicPageTableSchema } from "@hanabi-live/data";
-import {
-  getVariant,
-  VALID_NUM_PLAYERS,
-  VARIANT_NAMES,
-} from "@hanabi-live/game";
+import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
+import { VALID_NUM_PLAYERS } from "@hanabi-live/game";
 import { ReadonlyMap } from "complete-common";
 import type * as z from "zod";
 import { PATH } from "../constants.ts";
-import { CURATED_VARIANT_GROUPS, getCuratedLabel } from "../curatedVariants.ts";
+import { getCuratedLabel } from "../curatedVariants.ts";
 import { tooltipRefHtml } from "../tooltipRef.ts";
 import { ModifierIcon } from "./MissingScoresTable.tsx";
 
@@ -28,38 +25,26 @@ interface Row {
   readonly scores: ReadonlyMap<number, VariantBestScores["scores"][number]>;
 }
 
-let catalogByRecipe: ReadonlyMap<string, string> | undefined;
-
-/** The name of the catalog's variant with this recipe, if it has one. */
-function getCatalogName(recipe: string): string | undefined {
-  catalogByRecipe ??= new ReadonlyMap(
-    VARIANT_NAMES.map((name) => [getVariant(name).recipe, name]),
-  );
-  return catalogByRecipe.get(recipe);
-}
-
 /**
- * The rows of a group. A curated variant that the catalog does not have yet, such as Critical Twos,
- * has no games, so it shows only once the server sends its scores.
+ * The rows of a group. The server sends a row for each curated variant, including one that no table
+ * has used yet, such as Critical Twos.
  */
 function getRows(
   recipes: readonly string[],
-  played: ReadonlyMap<string, VariantBestScores>,
+  sent: ReadonlyMap<string, VariantBestScores>,
 ): readonly Row[] {
   return recipes.flatMap((recipe): Row[] => {
-    const scores = played.get(recipe);
-    const name = scores?.variantName ?? getCatalogName(recipe);
-    if (name === undefined) {
+    const row = sent.get(recipe);
+    if (row === undefined) {
       return [];
     }
-    const variant = getVariant(name);
     return [
       {
         recipe,
-        name,
-        maxScore: scores?.maxScore ?? variant.maxScore,
+        name: row.variantName,
+        maxScore: row.maxScore,
         scores: new ReadonlyMap(
-          (scores?.scores ?? []).map((score) => [score.numPlayers, score]),
+          row.scores.map((score) => [score.numPlayers, score]),
         ),
       },
     ];
@@ -118,10 +103,10 @@ export function BestScoresTable({
 }: {
   readonly table: BestScores;
 }): React.JSX.Element {
-  const played = new ReadonlyMap(table.rows.map((row) => [row.recipe, row]));
+  const sent = new ReadonlyMap(table.rows.map((row) => [row.recipe, row]));
   const groups = CURATED_VARIANT_GROUPS.map(({ label, recipes }) => ({
     label,
-    rows: getRows(recipes, played),
+    rows: getRows(recipes, sent),
   }));
   const allRows = groups.flatMap(({ rows }) => rows);
 

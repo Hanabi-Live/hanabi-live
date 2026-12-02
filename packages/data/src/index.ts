@@ -1,5 +1,6 @@
 export * from "./chatSymbols.ts";
 export * from "./constants.ts";
+export * from "./curatedVariants.ts";
 export * from "./functions/errors.ts";
 export * from "./functions/frames.ts";
 export * from "./functions/tabAccount.ts";

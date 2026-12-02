@@ -609,21 +609,35 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     let (_, body) = request(app.clone(), "/api/v1/scores/Alice").await;
     let scores = serde_json::from_str::<Value>(&body).unwrap();
     assert_eq!(scores["maxScores"]["total"], 0);
-    // The "Best scores" tab lists each played variant by its recipe, with each player count, and
-    // the game that set each score.
+    // The "Best scores" tab lists each curated variant by its recipe, with each player count that
+    // the player played, and the game that set each score.
     let (status, body) = request(app.clone(), "/best-scores/Alice").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let rows = page_table(&body)["rows"].clone();
     assert_eq!(
-        rows,
-        json!([{
+        rows[0],
+        json!({
             "recipe": "r-y-g-b-p",
             "variantName": "No Variant",
             "maxScore": 25,
             "scores": [{"numPlayers": 2, "score": 25, "modifier": "oneExtraCard", "gameId": 1}],
-        }]),
+        }),
         "{rows}"
     );
+    let curated: Vec<&String> = pages::curated_variant_groups()
+        .iter()
+        .flat_map(|group| &group.recipes)
+        .collect();
+    assert_eq!(rows.as_array().unwrap().len(), curated.len());
+    // A curated recipe that no variant has yet gets the name that the server will give it.
+    let critical_twos = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["recipe"] == "r-y-g-b-p-t_2crit")
+        .unwrap();
+    assert_eq!(critical_twos["variantName"], "Critical Twos (6 Suits)");
+    assert_eq!(critical_twos["scores"], json!([]));
     #[expect(
         clippy::disallowed_methods,
         reason = "test SQL that sets up database state or failures directly"
