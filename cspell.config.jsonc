@@ -38,6 +38,8 @@
     "emojis.json",
     // Most emote names are not words.
     "emotes.json",
+    // A list of account names, which are not words.
+    "install/migrations/224_flag_old_bot_accounts.sql",
     // Rust build output. ".gitignore" excludes it, but CSpell would still search it, which is slow.
     "server/target/**",
     // @template-customization-end
