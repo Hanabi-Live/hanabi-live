@@ -4016,11 +4016,14 @@ async fn pending_join_claim_survives_replacement_until_the_committed_view_is_pub
         .fetch_one(&mut *blocker)
         .await?;
         let joining = h.begin(1, "tableJoin", json!({"tableId":first})).await?;
-        tokio::time::timeout(Duration::from_secs(2), async {
+        // Other tests save tables at the same time in their own databases, so only a wait in this
+        // test's database is the join's save.
+        tokio::time::timeout(Duration::from_secs(10), async {
             loop {
                 let waiting = sqlx::query_scalar!(
                     "SELECT EXISTS(SELECT 1 FROM pg_stat_activity
-                     WHERE wait_event_type = 'Lock' AND query LIKE 'UPDATE live_tables%') AS \"blocked!\""
+                     WHERE datname = current_database() AND wait_event_type = 'Lock'
+                       AND query LIKE 'UPDATE live_tables%') AS \"blocked!\""
                 )
                 .fetch_one(&h.db.pool)
                 .await?;
@@ -4766,7 +4769,9 @@ async fn a_table_prepared_while_the_hub_drains_recovers_after_the_restart() -> R
         let creating = h
             .begin(0, "tableCreate", json!({"settings":{"name":"Drained"}}))
             .await?;
-        tokio::time::timeout(Duration::from_secs(2), async {
+        // Other tests run at the same time in their own databases, so only a wait in this test's
+        // database shows that the table is being prepared.
+        tokio::time::timeout(Duration::from_secs(10), async {
             loop {
                 #[expect(
                     clippy::disallowed_methods,
@@ -4774,7 +4779,8 @@ async fn a_table_prepared_while_the_hub_drains_recovers_after_the_restart() -> R
                 )]
                 let waiting: bool = sqlx::query_scalar(
                     "SELECT EXISTS(SELECT 1 FROM pg_stat_activity
-                     WHERE wait_event_type = 'Lock' AND query LIKE '%live_tables%')",
+                     WHERE datname = current_database() AND wait_event_type = 'Lock'
+                       AND query LIKE '%live_tables%')",
                 )
                 .fetch_one(&h.db.pool)
                 .await?;
