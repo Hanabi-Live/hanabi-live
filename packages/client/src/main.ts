@@ -3,7 +3,6 @@
 
 import "./zodConfig.ts"; // eslint-disable-line import-x/no-unassigned-import
 
-import { DOMAIN, OLD_DOMAIN } from "@hanabi-live/data";
 import { mountApp } from "./App.tsx";
 import { globals } from "./Globals.ts";
 import { Loader } from "./Loader.ts";
@@ -34,17 +33,6 @@ import { setBrowserAddressBarPath } from "./utils.ts";
 
 // Console commands for development.
 import "./lobby/users/fakeBot.ts"; // eslint-disable-line import-x/no-unassigned-import
-
-// Manually redirect users that are going to wrong URLs.
-if (
-  globalThis.location.hostname === OLD_DOMAIN
-  || globalThis.location.hostname === `www.${OLD_DOMAIN}`
-  || globalThis.location.hostname === `www.${DOMAIN}`
-) {
-  globalThis.location.replace(
-    `https://${DOMAIN}${globalThis.location.pathname}`,
-  );
-}
 
 initErrorListener();
 allowTranslators();
