@@ -3,7 +3,7 @@ use crate::{ClueType, int};
 use anyhow::{Result, anyhow, ensure};
 use hanabi_protocol::{
     CatalogColor, CatalogSuit, CatalogVariant, EVEN_RANK_CLUE, MAX_RANK, MIN_RANK, ODD_RANK_CLUE,
-    START_CARD_RANK, VariantRules,
+    Recipe, START_CARD_RANK, VariantRules,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -339,61 +339,123 @@ pub fn variants() -> &'static [Variant] {
     })
 }
 
-pub fn get_variant(name: &str) -> Result<&'static Variant> {
-    static INDEX: OnceLock<HashMap<&'static str, usize>> = OnceLock::new();
-    let index = INDEX.get_or_init(|| {
-        variants()
-            .iter()
-            .enumerate()
-            .map(|(i, v)| (v.name.as_str(), i))
-            .collect()
+/// A catalog index, built once.
+fn catalog_index<K: std::hash::Hash + Eq>(
+    key: impl Fn(&'static Variant) -> K,
+) -> HashMap<K, &'static Variant> {
+    variants()
+        .iter()
+        .map(|variant| (key(variant), variant))
+        .collect()
+}
+
+/// A variant's recipe with its suits in a fixed order. Two recipes with the same key have the same
+/// suits and rules, and differ only in the order of their suits, so they are the same variant.
+pub fn suit_order_key(recipe: &str) -> Result<String> {
+    let mut recipe: Recipe = recipe.parse()?;
+    recipe.suits.sort_by_cached_key(|suit| {
+        let flags: Vec<_> = suit.flags.iter().map(|flag| flag.name()).collect();
+        (suit.id.clone(), flags)
     });
-    index
+    Ok(recipe.to_string())
+}
+
+fn catalog_key(variant: &Variant) -> String {
+    suit_order_key(&variant.recipe).expect("the catalog's recipes are valid")
+}
+
+fn catalog_by_name(name: &str) -> Option<&'static Variant> {
+    static INDEX: OnceLock<HashMap<&'static str, &'static Variant>> = OnceLock::new();
+    INDEX
+        .get_or_init(|| catalog_index(|variant| variant.name.as_str()))
         .get(name)
-        .map(|i| &variants()[*i])
-        .or_else(|| added_variants().read().ok()?.get(name).copied())
+        .copied()
+}
+
+fn catalog_by_id(id: u32) -> Option<&'static Variant> {
+    static INDEX: OnceLock<HashMap<u32, &'static Variant>> = OnceLock::new();
+    INDEX
+        .get_or_init(|| catalog_index(|variant| variant.id))
+        .get(&id)
+        .copied()
+}
+
+fn catalog_by_key(key: &str) -> Option<&'static Variant> {
+    static INDEX: OnceLock<HashMap<String, &'static Variant>> = OnceLock::new();
+    INDEX
+        .get_or_init(|| catalog_index(catalog_key))
+        .get(key)
+        .copied()
+}
+
+pub fn get_variant(name: &str) -> Result<&'static Variant> {
+    catalog_by_name(name)
+        .or_else(|| added_variants().read().ok()?.names.get(name).copied())
         .ok_or_else(|| anyhow!("Unknown game variant: {name}"))
 }
 
-/// The variants outside the catalog that `add_variant` added, by name.
-fn added_variants() -> &'static RwLock<HashMap<String, &'static Variant>> {
-    static ADDED: OnceLock<RwLock<HashMap<String, &'static Variant>>> = OnceLock::new();
+pub fn get_variant_by_id(id: u32) -> Result<&'static Variant> {
+    catalog_by_id(id)
+        .or_else(|| added_variants().read().ok()?.ids.get(&id).copied())
+        .ok_or_else(|| anyhow!("Unknown game variant ID: {id}"))
+}
+
+/// The variant of a recipe, in the catalog or added: the one with this recipe, or with the same
+/// suits in another order. See `suit_order_key`.
+pub fn find_variant_by_recipe(recipe: &str) -> Result<Option<&'static Variant>> {
+    let key = suit_order_key(recipe)?;
+    Ok(catalog_by_key(&key).or_else(|| added_variants().read().ok()?.keys.get(&key).copied()))
+}
+
+/// The variants outside the catalog that `add_variant` added.
+#[derive(Default)]
+struct Added {
+    names: HashMap<String, &'static Variant>,
+    ids: HashMap<u32, &'static Variant>,
+    /// By `suit_order_key`.
+    keys: HashMap<String, &'static Variant>,
+}
+
+fn added_variants() -> &'static RwLock<Added> {
+    static ADDED: OnceLock<RwLock<Added>> = OnceLock::new();
     ADDED.get_or_init(RwLock::default)
 }
 
 /// Adds a variant outside the catalog, such as one from `variant_from_recipe`, so that games can
-/// use it by name. Adding the same variant again does nothing. It fails for a name that another
-/// variant has.
+/// use it by name and by ID. Adding the same variant again does nothing. It fails for a name or an
+/// ID that another variant has, or for the suits and rules of another variant.
 pub fn add_variant(variant: Variant) -> Result<&'static Variant> {
-    let same = |existing: &Variant| {
-        ensure!(
-            existing.recipe == variant.recipe && existing.id == variant.id,
-            "Another variant is named {}",
-            variant.name
-        );
-        Ok(())
-    };
-    if let Some(existing) = variants().iter().find(|v| v.name == variant.name) {
-        same(existing)?;
-        return Ok(existing);
-    }
+    let key = suit_order_key(&variant.recipe)?;
     let mut added = added_variants()
         .write()
         .map_err(|_| anyhow!("The added variants are poisoned"))?;
-    if let Some(existing) = added.get(&variant.name) {
-        same(existing)?;
+    let existing = [
+        catalog_by_name(&variant.name).or_else(|| added.names.get(&variant.name).copied()),
+        catalog_by_id(variant.id).or_else(|| added.ids.get(&variant.id).copied()),
+        catalog_by_key(&key).or_else(|| added.keys.get(&key).copied()),
+    ];
+    if let Some(existing) = existing.into_iter().flatten().next() {
+        ensure!(
+            existing.name == variant.name
+                && existing.id == variant.id
+                && existing.recipe == variant.recipe,
+            "The variant {} ({}, ID {}) has the name, ID, or suits of {} ({}, ID {})",
+            variant.name,
+            variant.recipe,
+            variant.id,
+            existing.name,
+            existing.recipe,
+            existing.id
+        );
         return Ok(existing);
     }
     let leaked: &'static Variant = Box::leak(Box::new(variant));
-    added.insert(leaked.name.clone(), leaked);
+    added.names.insert(leaked.name.clone(), leaked);
+    added.ids.insert(leaked.id, leaked);
+    added.keys.insert(key, leaked);
     Ok(leaked)
 }
-pub fn get_variant_by_id(id: u32) -> Result<&'static Variant> {
-    variants()
-        .iter()
-        .find(|v| v.id == id)
-        .ok_or_else(|| anyhow!("Unknown game variant ID: {id}"))
-}
+
 pub fn variant_names() -> impl Iterator<Item = &'static str> {
     variants().iter().map(|v| v.name.as_str())
 }

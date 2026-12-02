@@ -601,8 +601,8 @@ fn a_game_over_cannot_claim_an_all_or_nothing_failure() {
 
 #[test]
 fn a_game_needs_cards_left_after_the_deal() {
-    for (recipe, works) in [("r", false), ("r-b", true)] {
-        let variant = add_variant(variant_from_recipe(recipe, 0, recipe).unwrap()).unwrap();
+    for (id, recipe, works) in [(31_000, "r", false), (31_001, "r-b", true)] {
+        let variant = add_variant(variant_from_recipe(recipe, id, recipe).unwrap()).unwrap();
         let options = Options {
             variant_name: variant.name.clone(),
             ..Options::default()

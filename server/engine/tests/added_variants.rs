@@ -1,0 +1,33 @@
+use hanabi_engine::{
+    add_variant, find_variant_by_recipe, get_variant, get_variant_by_id, variant_from_recipe,
+};
+
+#[test]
+fn a_recipe_with_its_suits_in_another_order_is_the_same_variant() {
+    let black = get_variant("Black (6 Suits)").unwrap();
+    let mut suits: Vec<&str> = black.recipe.split('-').collect();
+    suits.reverse();
+    let found = find_variant_by_recipe(&suits.join("-")).unwrap().unwrap();
+    assert_eq!(found.id, black.id);
+}
+
+#[test]
+fn an_added_variant_is_found_by_its_id_and_by_its_suits() {
+    let recipe = "r-y-g-b-bk-ra_1pi_hole";
+    assert!(find_variant_by_recipe(recipe).unwrap().is_none());
+    let name = hanabi_engine::recipe_name(recipe).unwrap();
+    let added = add_variant(variant_from_recipe(recipe, 30_000, &name).unwrap()).unwrap();
+    assert_eq!(get_variant_by_id(30_000).unwrap().name, name);
+    assert_eq!(
+        find_variant_by_recipe("bk-ra-r-y-g-b_1pi_hole")
+            .unwrap()
+            .unwrap()
+            .id,
+        added.id
+    );
+
+    // Another ID for the same suits and rules is refused.
+    let reordered = variant_from_recipe("bk-ra-r-y-g-b_1pi_hole", 30_001, "Other").unwrap();
+    assert!(add_variant(reordered).is_err());
+    assert!(get_variant_by_id(30_001).is_err());
+}

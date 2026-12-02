@@ -10,6 +10,8 @@ use std::collections::BTreeSet;
 
 /// The recipes that the test tries. Many of them are invalid; the test plays the others.
 const RECIPES: usize = 3000;
+/// The ID of the first variant that the test adds, above the catalog's IDs.
+const FIRST_RANDOM_ID: u32 = 10_000;
 /// More turns than any game can last, since each turn plays, discards, or gives a clue.
 const MAX_TURNS: i32 = 1000;
 
@@ -231,11 +233,17 @@ fn games_on_random_recipes_keep_the_rules() {
     let mut played = 0;
     for _ in 0..RECIPES {
         let recipe = random_recipe(&mut random, &parts);
-        let Ok(variant) = variant_from_recipe(&recipe, 0, &recipe) else {
-            continue;
+        // A recipe that a variant already has, in any order of its suits, plays as that variant.
+        let variant = if let Some(existing) = find_variant_by_recipe(&recipe).unwrap() {
+            existing
+        } else {
+            let id = FIRST_RANDOM_ID + u32::try_from(played).unwrap();
+            let Ok(variant) = variant_from_recipe(&recipe, id, &recipe) else {
+                continue;
+            };
+            add_variant(variant).unwrap()
         };
         assert!(variant.max_score <= int(variant.suits.len()) * MAX_RANK);
-        let variant = add_variant(variant).unwrap();
         let num_players =
             MIN_PLAYERS + random.below(hanabi_protocol::MAX_PLAYERS - MIN_PLAYERS + 1);
         play(
