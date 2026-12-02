@@ -573,27 +573,29 @@ const HARD_EFFICIENCY: f64 = 1.33;
 /// The clue efficiency from which a missing score is shown as very hard.
 const VERY_HARD_EFFICIENCY: f64 = 1.5;
 
-/// The game that set each of a player's best scores, by variant ID and player count. It leaves out
-/// a game that was deleted, or whose score is no longer the best score.
+/// The game that set each of a player's best scores, by variant ID and player count.
 async fn best_score_games(state: &PublicState, id: i32) -> Result<HashMap<(i16, i16), GameId>> {
     let rows = sqlx::query!(
-        "SELECT s.variant_id,b.num_players AS \"num_players!\",g.id
+        "SELECT s.variant_id,b.num_players AS \"num_players!\",b.game_id AS \"game_id!\"
          FROM user_stats s
          CROSS JOIN LATERAL (VALUES
-           (2::smallint,s.best_score2,s.best_score2_mod,s.best_score2_game_id),
-           (3::smallint,s.best_score3,s.best_score3_mod,s.best_score3_game_id),
-           (4::smallint,s.best_score4,s.best_score4_mod,s.best_score4_game_id),
-           (5::smallint,s.best_score5,s.best_score5_mod,s.best_score5_game_id)
-         ) AS b(num_players,score,modifier,game_id)
-         JOIN games g ON g.id=b.game_id AND g.variant_id=s.variant_id
-           AND g.num_players=b.num_players AND g.score=b.score
-         WHERE s.user_id=$1",
+           (2::smallint,s.best_score2_game_id),
+           (3::smallint,s.best_score3_game_id),
+           (4::smallint,s.best_score4_game_id),
+           (5::smallint,s.best_score5_game_id)
+         ) AS b(num_players,game_id)
+         WHERE s.user_id=$1 AND b.game_id IS NOT NULL",
         id
     )
     .fetch_all(&state.pool)
     .await?;
     rows.into_iter()
-        .map(|row| Ok(((row.variant_id, row.num_players), GameId::try_from(row.id)?)))
+        .map(|row| {
+            Ok((
+                (row.variant_id, row.num_players),
+                GameId::try_from(row.game_id)?,
+            ))
+        })
         .collect()
 }
 

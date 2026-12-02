@@ -618,12 +618,9 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         .execute(&db.pool)
         .await
         .unwrap();
-    let best_scores = async || {
-        let (status, body) = request(app.clone(), "/best-scores/Alice").await;
-        assert_eq!(status, StatusCode::OK, "{body}");
-        page_table(&body)["rows"].clone()
-    };
-    let rows = best_scores().await;
+    let (status, body) = request(app.clone(), "/best-scores/Alice").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let rows = page_table(&body)["rows"].clone();
     assert_eq!(
         rows,
         json!([{
@@ -634,17 +631,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         }]),
         "{rows}"
     );
-    // A game without the best score, such as one that an older server left, is not shown.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "test SQL that sets up database state or failures directly"
-    )]
-    sqlx::raw_sql("UPDATE user_stats SET best_score2_game_id=2 WHERE user_id=1")
-        .execute(&db.pool)
-        .await
-        .unwrap();
-    let rows = best_scores().await;
-    assert!(rows[0]["scores"][0].get("gameId").is_none(), "{rows}");
     #[expect(
         clippy::disallowed_methods,
         reason = "test SQL that sets up database state or failures directly"
