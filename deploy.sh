@@ -7,14 +7,18 @@ set -o errexit -o nounset -o pipefail
 DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 
 check=false
+rollback=false
 for argument in "$@"; do
   case "$argument" in
     --check) check=true ;;
     --apply-migrations) ;;
+    --rollback) rollback=true ;;
     -h | --help)
-      echo "Usage: $0 [--check] [--apply-migrations]"
+      echo "Usage: $0 [--check] [--apply-migrations] | --rollback [--check]"
       echo "Build main, then deploy it to root@hanab.live:/home/hanabi/hanabi-live over SSH once CI passes."
       echo "--check verifies without deploying; --apply-migrations approves pending migrations."
+      echo "--rollback puts back the release that the last deployment replaced, with no build or CI wait;"
+      echo "with --check, it only checks that the previous release can start."
       exit 0
       ;;
     *)
@@ -27,34 +31,40 @@ done
 # How long the replacement server must run without logging a failure after the restart.
 FAILURE_SCAN_SECONDS=60
 
-# Build the pushed main from a clean copy, so that local changes cannot reach production. The build
-# cache outlives the copy, so that later builds are faster.
-git -C "$DIR" fetch --quiet origin main
-revision=$(git -C "$DIR" rev-parse FETCH_HEAD)
-build=$(mktemp --directory)
-cleanup() {
-  git -C "$DIR" worktree remove --force "$build/source" 2> /dev/null || true
-  rm -rf -- "$build"
-}
-trap cleanup EXIT
-echo "Building main $revision."
-git -C "$DIR" worktree add --quiet --detach "$build/source" "$revision"
-(
-  cd "$build/source"
-  bun install --frozen-lockfile
-  CARGO_TARGET_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/hanabi-live/release-target" \
-    bash install/build-release.sh "$build/release"
-)
-archive="hanabi-live-$revision-linux-amd64.tar.gz"
+upload=""
+archive=""
+if [[ $rollback == false ]]; then
+  # Build the pushed main from a clean copy, so that local changes cannot reach production. The
+  # build cache outlives the copy, so that later builds are faster.
+  git -C "$DIR" fetch --quiet origin main
+  revision=$(git -C "$DIR" rev-parse FETCH_HEAD)
+  build=$(mktemp --directory)
+  cleanup() {
+    git -C "$DIR" worktree remove --force "$build/source" 2> /dev/null || true
+    rm -rf -- "$build"
+  }
+  trap cleanup EXIT
+  echo "Building main $revision."
+  git -C "$DIR" worktree add --quiet --detach "$build/source" "$revision"
+  (
+    cd "$build/source"
+    bun install --frozen-lockfile
+    CARGO_TARGET_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/hanabi-live/release-target" \
+      bash install/build-release.sh "$build/release"
+  )
+  archive="hanabi-live-$revision-linux-amd64.tar.gz"
+fi
 
 echo "Deployment target: root@hanab.live:/home/hanabi/hanabi-live"
 started=$(date +%s)
-# Upload the release as the account that owns the installation.
-upload=$(ssh -T root@hanab.live \
-  'sudo --user=hanabi mktemp --directory /home/hanabi/hanabi-live/backups/upload-XXXXXXXX')
-for file in "$archive" "$archive.sha256"; do
-  ssh -T root@hanab.live "sudo --user=hanabi tee $upload/$file > /dev/null" < "$build/release/$file"
-done
+if [[ $rollback == false ]]; then
+  # Upload the release as the account that owns the installation.
+  upload=$(ssh -T root@hanab.live \
+    'sudo --user=hanabi mktemp --directory /home/hanabi/hanabi-live/backups/upload-XXXXXXXX')
+  for file in "$archive" "$archive.sha256"; do
+    ssh -T root@hanab.live "sudo --user=hanabi tee $upload/$file > /dev/null" < "$build/release/$file"
+  done
+fi
 token=${GH_TOKEN:-${GITHUB_TOKEN_PERSONAL_CLASSIC:-${GITHUB_TOKEN:-}}}
 # Send credentials on encrypted stdin, never in SSH command-line arguments.
 if {
@@ -67,7 +77,7 @@ set -o errexit -o nounset -o pipefail
 cd /home/hanabi/hanabi-live
 tools=$(mktemp -d)
 chmod 755 "$tools"
-trap 'rm -f "$tools/deploy.py" "$tools/release.py"; rmdir "$tools"; rm -rf -- "$UPLOAD"' EXIT
+trap 'rm -f "$tools/deploy.py" "$tools/release.py"; rmdir "$tools"; [[ -z $UPLOAD ]] || rm -rf -- "$UPLOAD"' EXIT
 REMOTE
   # Run this checkout's deployment tools, which may be newer than the production checkout.
   for name in deploy release; do
@@ -77,7 +87,8 @@ REMOTE
   done
   cat << 'REMOTE'
 # Deploy as the account that owns the installation, so it can read what is published.
-sudo --user=hanabi --preserve-env=GH_TOKEN python3 -B "$tools/deploy.py" --archive "$UPLOAD/$ARCHIVE" "$@"
+# A rollback uploads no release.
+sudo --user=hanabi --preserve-env=GH_TOKEN python3 -B "$tools/deploy.py" ${ARCHIVE:+--archive "$UPLOAD/$ARCHIVE"} "$@"
 REMOTE
 } | ssh -T root@hanab.live "bash -l -s -- $*"; then
   if [[ $check == false ]]; then

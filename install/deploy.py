@@ -1,4 +1,5 @@
-"""Deploy a release built from approved main to an already-running source-layout installation."""
+"""Deploy a release built from approved main to an already-running source-layout installation, or
+roll back the last deployment."""
 
 import argparse
 import fcntl
@@ -20,7 +21,7 @@ from release import GitHub, REPOSITORY
 
 
 RESERVE_BYTES = 256 * 1024 * 1024
-KEEP_DEPLOYMENTS = 5  # Replaced files from recent deployments are kept for manual rollback.
+KEEP_DEPLOYMENTS = 5  # Replaced files from recent deployments are kept for rollback.
 # The CI jobs that must pass before a revision is deployed. A matrix job is named "lint (rust)".
 GATE_JOBS = ("client-build", "server-build", "lint", "test")
 # The client files that are named after their revision, by directory. Each deployment adds a set.
@@ -160,16 +161,25 @@ def healthy(metrics):
     )
 
 
+VERSION_FILES = ["public/js/bundles/git_revision.txt", "public/js/bundles/version.txt"]
+
+
 def runtime_files(metadata):
     prefixes = ("public/", "misc/", "server/src/views/", "packages/game/src/json/",
                 "packages/data/src/json/")
-    names = [name for name in metadata["files"]
-             if name == "hanabi-live" or name.startswith(prefixes)]
-    versions = ["public/js/bundles/git_revision.txt", "public/js/bundles/version.txt"]
-    supporting = sorted(name for name in names if name not in versions
+    return publication_order(name for name in metadata["files"]
+                             if name == "hanabi-live" or name.startswith(prefixes))
+
+
+def publication_order(names):
+    """Orders files so that the server and the pages that name new client files come after those
+    files, and the version files come last."""
+    names = set(names)
+    supporting = sorted(name for name in names if name not in VERSION_FILES
                         and name != "hanabi-live" and not name.endswith(".html"))
     html = sorted(name for name in names if name.endswith(".html"))
-    return supporting + ["hanabi-live"] + html + versions
+    return (supporting + (["hanabi-live"] if "hanabi-live" in names else []) + html
+            + [name for name in VERSION_FILES if name in names])
 
 
 def safe_target(root, name):
@@ -180,8 +190,8 @@ def safe_target(root, name):
     return target
 
 
-def backup(root, staged, metadata, work):
-    names = runtime_files(metadata)
+def backup(root, staged, names, work):
+    """Copies the installation's files that the staged files replace into the deployment's records."""
     required = RESERVE_BYTES
     for name in names:
         target = safe_target(root, name)
@@ -206,14 +216,19 @@ def publish(root, staged, metadata):
     for name in runtime_files(metadata):
         source = staged / name
         require(release.digest(source) == metadata["files"][name], f"Staged file changed: {name}")
-    for name in runtime_files(metadata):
+    replace(root, staged, runtime_files(metadata))
+
+
+def replace(root, source, names):
+    """Replaces each named file of the installation with the one in the source, atomically."""
+    for name in names:
         target = safe_target(root, name)
         target.parent.mkdir(parents=True, exist_ok=True)
         descriptor, temporary = tempfile.mkstemp(prefix=f".{target.name}.", dir=target.parent)
         os.close(descriptor)
         temporary = Path(temporary)
         try:
-            shutil.copy2(staged / name, temporary)
+            shutil.copy2(source / name, temporary)
             with temporary.open("rb") as stream:
                 os.fsync(stream.fileno())
             os.replace(temporary, target)
@@ -316,7 +331,9 @@ def await_restart(port, revision, timeout=180):
     raise ValueError(f"Restart was not verified within {timeout} seconds. {last}")
 
 
-def deploy(root, archive, check, apply_migrations):
+def running_server(root):
+    """The control port and revision of the installation's server, which must be healthy and match
+    its installed files."""
     require(not (root / "release.json").exists(),
             "This script is for the running source-layout installation, not the opt-in release store.")
     require((root / ".env").is_file(), "Missing production .env.")
@@ -332,6 +349,11 @@ def deploy(root, archive, check, apply_migrations):
     installed_version = (root / "public/js/bundles/version.txt").read_text().strip()
     require(installed_version == running, "Installed client version does not match the running revision.")
     require(healthy(control(port, "/metrics")), "Recovery is unhealthy, frozen, or draining; refusing deployment.")
+    return port, running
+
+
+def deploy(root, archive, check, apply_migrations):
+    port, running = running_server(root)
     github = GitHub()
     revision = github.json("/commits/main")["sha"]
     require(re.fullmatch(r"[a-f0-9]{40}", revision), "Invalid main revision.")
@@ -376,7 +398,7 @@ def deploy(root, archive, check, apply_migrations):
             require(control(port, "/version") == running and healthy(control(port, "/metrics")),
                     "Server state changed during staging; refusing publication.")
             record["checkout"] = command(root, "git", "rev-parse", "HEAD")
-            backup(root, staged, metadata, work)
+            backup(root, staged, runtime_files(metadata), work)
             phase("backed-up")
             if pending:
                 phase("migrating")
@@ -406,15 +428,104 @@ def deploy(root, archive, check, apply_migrations):
             raise
 
 
+def rollback(root, check_only):
+    """Puts back the files that the last deployment replaced, and restarts into them.
+
+    It builds nothing and waits for no CI, so it takes about a minute. The previous release checks
+    the database and the live tables before any file changes. It refuses a database that a
+    deployment migrated past it.
+    """
+    port, running = running_server(root)
+    backups = root / "backups"
+    with (backups / ".deploy.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        deployments = []
+        for journal in backups.glob("deploy-*/deployment.json"):
+            record = json.loads(journal.read_text())
+            if (record.get("phase") == "verified" and record.get("revision") == running
+                    and "rollback" not in record and (journal.parent / "previous").is_dir()):
+                deployments.append((journal.stat().st_mtime, journal.parent, record))
+        require(deployments, f"No verified deployment of the running revision {running} kept the files "
+                "that it replaced.")
+        _, deployment, deployed = max(deployments, key=lambda item: item[0])
+        previous, saved = deployed["previous"], deployment / "previous"
+        names = publication_order(
+            path.relative_to(saved).as_posix() for path in saved.rglob("*") if path.is_file())
+        require("hanabi-live" in names and "public/js/bundles/version.txt" in names,
+                f"{saved} does not hold a server and its client version.")
+        require(command(root, str(saved / "hanabi-live"), "--version") == previous,
+                f"The saved server is not the previous revision {previous}.")
+        work = Path(tempfile.mkdtemp(prefix="deploy-", dir=backups))
+        action = "Checking a rollback of" if check_only else "Rolling back"
+        print(f"{action} {running} to {previous}. Records and file backups: {work}", flush=True)
+        journal = work / "deployment.json"
+        record = {"previous": running, "revision": previous, "rollback": deployment.name,
+                  "phase": "checking"}
+
+        def phase(value):
+            record["phase"] = value
+            journal.write_text(json.dumps(record, indent=2) + "\n")
+            print(value, flush=True)
+
+        phase("checking")
+        try:
+            # The previous server checks itself with its own client version, before any file
+            # changes. Its migration status refuses a database newer than it.
+            check = work / "check"
+            (check / "public/js/bundles").mkdir(parents=True)
+            shutil.copy2(saved / "public/js/bundles/version.txt", check / "public/js/bundles")
+            (check / ".env").symlink_to(root / ".env")
+            if (root / "letsencrypt").exists():
+                (check / "letsencrypt").symlink_to(root / "letsencrypt", target_is_directory=True)
+            subprocess.run([str(saved / "hanabi-live"), "migrate", "status"], cwd=check, check=True)
+            subprocess.run([str(saved / "hanabi-live"), "--check-startup"], cwd=check, check=True)
+            shutil.rmtree(check)
+            if check_only:
+                print("Rollback check passed. No file was changed and the server was not restarted.")
+                phase("checked")
+                prune(backups)
+                return
+            require(control(port, "/version") == running and healthy(control(port, "/metrics")),
+                    "Server state changed during the check; refusing the rollback.")
+            backup(root, saved, names, work)
+            phase("backed-up")
+            phase("publishing")
+            # The source checkout goes back too, so that the next deployment fast-forwards from it.
+            subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "reset", "--hard", "--quiet",
+                            deployed["checkout"]], cwd=root, check=True)
+            replace(root, saved, names)
+            subprocess.run([str(root / "hanabi-live"), "--check-startup"], cwd=root, check=True)
+            phase("restarting")
+            require(control(port, "/gracefulRestart", "POST") == "success", "Restart request was not acknowledged.")
+            await_restart(port, previous)
+            phase("verified")
+            print(f"Rolled back to {previous}; running revision and recovery health verified.")
+            print("Review fresh server logs.")
+            prune(backups)
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+            print(f"Rollback stopped in phase {record['phase']}. Preserve {work}; "
+                  "no forced restart or state deletion was attempted.", file=sys.stderr)
+            raise
+
+
 def main():
     require(sys.version_info >= (3, 12), "Python 3.12+ is required.")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--archive", type=Path, required=True,
+    parser.add_argument("--archive", type=Path,
                         help="The release of main, with its .sha256 file beside it")
-    parser.add_argument("--check", action="store_true", help="Stage and verify without publication or restart")
+    parser.add_argument("--rollback", action="store_true",
+                        help="Put back the files that the last deployment replaced, and restart")
+    parser.add_argument("--check", action="store_true",
+                        help="Stage and verify, or check a rollback, without publication or restart")
     parser.add_argument("--apply-migrations", action="store_true", help="Approve pending forward migrations")
     args = parser.parse_args()
     os.umask(0o077)
+    if args.rollback:
+        require(args.archive is None and not args.apply_migrations,
+                "--rollback takes no option but --check.")
+        rollback(Path.cwd().resolve(), args.check)
+        return
+    require(args.archive is not None, "--archive is required.")
     deploy(Path.cwd().resolve(), args.archive.resolve(), args.check, args.apply_migrations)
 
 
