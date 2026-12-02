@@ -24,7 +24,6 @@ import * as sounds from "../sounds.ts";
 import { store } from "../store.ts";
 import { Screen } from "../types/Screen.ts";
 import { setBrowserAddressBarPath } from "../utils.ts";
-import { toCardIdentity, toPlayerTuple, toSoundType } from "../wire.ts";
 import * as clock from "./clock.ts";
 import { setEfficiencyModifier } from "./efficiencyModifier.ts";
 import { registerGameObservers } from "./gameObservers.ts";
@@ -46,6 +45,7 @@ import * as keyboard from "./ui/keyboard.ts";
 import { StateObserver } from "./ui/reactive/StateObserver.ts";
 import * as serverUpdates from "./ui/serverUpdates.ts";
 import { uiInit } from "./ui/uiInit.ts";
+import { toCardIdentity, toPlayerTuple, toSoundType } from "./wire.ts";
 
 // Define a command handler map.
 export const gameCommands = new ServerHandlers();

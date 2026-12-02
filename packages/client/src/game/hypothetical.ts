@@ -7,7 +7,6 @@ import { getClueCost, getVariantById } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { globals } from "../Globals.ts";
 import { store } from "../store.ts";
-import { toWireHypotheticalAction } from "../wire.ts";
 import { getCardIdentityToShow } from "./cardPresentation.ts";
 import {
   getMovesAfterShownPlace,
@@ -27,6 +26,7 @@ import { planClientHypotheticalAction } from "./planClientHypotheticalAction.ts"
 import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
 import type { ActionIncludingHypothetical } from "./types/actions.ts";
+import { toWireHypotheticalAction } from "./wire.ts";
 
 function getState(): State {
   const { current } = store.getState().game;

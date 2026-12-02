@@ -11,9 +11,9 @@ import type { CardIdentity, NumPlayers } from "@hanabi-live/game";
 import { isValidNumPlayers } from "@hanabi-live/game";
 import type { Tuple } from "complete-common";
 import type { z } from "zod";
-import type { ActionIncludingHypothetical } from "./game/hypotheticalState.ts";
-import type { ClientAction } from "./game/types/ClientAction.ts";
-import { SoundType } from "./SoundType.ts";
+import { SoundType } from "../SoundType.ts";
+import type { ActionIncludingHypothetical } from "./hypotheticalState.ts";
+import type { ClientAction } from "./types/ClientAction.ts";
 
 type WireCardIdentity = ServerEventData["gameFinished"]["deck"][number];
 

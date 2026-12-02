@@ -2,13 +2,13 @@
 
 import { globals as lobbyGlobals } from "../Globals.ts";
 import { store } from "../store.ts";
-import { toWireAction } from "../wire.ts";
 import { currentState } from "./gameSession.ts";
 import { gameUpdated, moveSent, sentMoveCleared } from "./gameSlice.ts";
 import * as hypothetical from "./hypothetical.ts";
 import { isOurSeat } from "./ourSeat.ts";
 import * as replay from "./replay.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
+import { toWireAction } from "./wire.ts";
 
 /**
  * Whether the server takes a move in the game now. It refuses one while the game is paused, and a

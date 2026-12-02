@@ -18,7 +18,6 @@ import {
 import { globals } from "../Globals.ts";
 import * as notifications from "../notifications.ts";
 import { store } from "../store.ts";
-import { toWireAction } from "../wire.ts";
 import { PREPLAY_DELAY_MILLISECONDS } from "./constants.ts";
 import { gameUpdated, moveSent, sentMoveCleared } from "./gameSlice.ts";
 import { isClueAllowed } from "./isClueAllowed.ts";
@@ -26,6 +25,7 @@ import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
 import * as arrows from "./ui/arrows.ts";
 import { isOurTurnInOngoingGame } from "./ui/isOurTurn.ts";
+import { toWireAction } from "./wire.ts";
 
 export function onOurTurn(state: State): void {
   if (store.getState().session.settings.desktopNotification) {
