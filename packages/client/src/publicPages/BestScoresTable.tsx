@@ -18,9 +18,6 @@ type PublicPageTable = z.infer<typeof publicPageTableSchema>;
 type BestScores = Extract<PublicPageTable, { type: "bestScores" }>;
 type VariantBestScores = BestScores["rows"][number];
 
-/** The numbers of players that the table shows. */
-const PLAYER_COUNTS = VALID_NUM_PLAYERS;
-
 /** A cell without a score. */
 const NONE = "\u{2013}";
 
@@ -141,7 +138,7 @@ export function BestScoresTable({
           <th className="tw:px-2 tw:pb-2 tw:align-bottom tw:text-[0.9em] tw:font-semibold">
             Variant
           </th>
-          {PLAYER_COUNTS.map((numPlayers) => {
+          {VALID_NUM_PLAYERS.map((numPlayers) => {
             const maxScores = allRows.filter((row) =>
               isMax(row.scores.get(numPlayers), row.maxScore),
             ).length;
@@ -171,7 +168,7 @@ export function BestScoresTable({
             <tr>
               <th
                 className="tw:px-2 tw:pt-4 tw:pb-1 tw:text-[0.85em] tw:font-semibold tw:text-text-label"
-                colSpan={PLAYER_COUNTS.length + 1}
+                colSpan={VALID_NUM_PLAYERS.length + 1}
                 scope="colgroup"
               >
                 {label}
@@ -190,7 +187,7 @@ export function BestScoresTable({
                   rows.map(({ name }) => name),
                 )}
               </th>
-              {PLAYER_COUNTS.map((numPlayers) => (
+              {VALID_NUM_PLAYERS.map((numPlayers) => (
                 <td
                   className="tw:px-1 tw:py-1 tw:text-center tw:tabular-nums"
                   key={numPlayers}
