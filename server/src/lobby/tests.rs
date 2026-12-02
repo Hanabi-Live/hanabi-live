@@ -43,7 +43,6 @@ async fn uptime_is_private_before_history_or_discord_publication_postgres() {
         .fetch_one(&db.pool)
         .await
         .unwrap();
-    let history_before = lobby_history(&db.pool, 100).await.unwrap();
     for table in [None, Some(hanabi_protocol::TableId::new(42).unwrap())] {
         let message = crate::actors::client_message(
             "chat",
@@ -79,14 +78,6 @@ async fn uptime_is_private_before_history_or_discord_publication_postgres() {
             .unwrap(),
         before
     );
-    sqlx::query!(
-        "INSERT INTO chat_log(user_id,source,message) VALUES($1,'user','/UpTiMe')",
-        user
-    )
-    .execute(&db.pool)
-    .await
-    .unwrap();
-    assert_eq!(lobby_history(&db.pool, 100).await.unwrap(), history_before);
     db.close().await;
 }
 
@@ -569,9 +560,6 @@ async fn lobby_private_messages_and_command_privacy_postgres() {
             .unwrap(),
         before
     );
-    sqlx::query!("INSERT INTO chat_log(user_id,source,message) VALUES($1,'user','/token legacy-secret'),($1,'user','/unknown secret'),($1,'user','/pm Bob secret')", a).execute(&db.pool).await.unwrap();
-    let history = lobby_history(&db.pool, 100).await.unwrap();
-    assert!(!history.iter().any(|r| r.text.contains("secret")));
     db.close().await;
 }
 

@@ -604,21 +604,6 @@ pub async fn lobby_history(pool: &PgPool, count: i64) -> Result<Vec<ChatMessage>
     for row in rows.iter().rev() {
         let source: String = row.source.clone();
         let message: String = row.message.clone();
-        // Defend against private commands left in history by older servers.
-        if source != "server"
-            && let Some(command) = ChatCommand::parse(&message)
-        {
-            let shown = match command.classification() {
-                // The website runs these commands itself, so one in the history is a message that
-                // the website did not see, which can be a private message.
-                _ if source == "user" && matches!(command.kind, CommandKind::Website) => false,
-                Classification::Text | Classification::Public => true,
-                Classification::Private | Classification::Unknown => false,
-            };
-            if !shown {
-                continue;
-            }
-        }
         let who = match source.as_str() {
             "server" => None,
             "discord" => row.discord_name.clone(),
