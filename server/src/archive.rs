@@ -24,18 +24,17 @@ use time::OffsetDateTime;
 mod tests;
 
 /// The number that the database stores for an end condition, in `games.end_condition` and as a game
-/// over's value in `game_actions`. Changing a number requires a migration. 5 was a failed speedrun,
-/// and 7 was the softlock of a Detrimental Characters game.
+/// over's value in `game_actions`. Changing a number requires a migration.
 pub(crate) const fn end_condition_to_db(condition: EndCondition) -> i16 {
     match condition {
         EndCondition::Normal => 1,
         EndCondition::Strikeout => 2,
         EndCondition::Timeout => 3,
         EndCondition::TerminatedByPlayer => 4,
-        EndCondition::IdleTimeout => 6,
-        EndCondition::AllOrNothingFail => 8,
-        EndCondition::AllOrNothingSoftlock => 9,
-        EndCondition::TerminatedByVote => 10,
+        EndCondition::IdleTimeout => 5,
+        EndCondition::AllOrNothingFail => 6,
+        EndCondition::AllOrNothingSoftlock => 7,
+        EndCondition::TerminatedByVote => 8,
     }
 }
 
@@ -46,10 +45,10 @@ pub(crate) fn end_condition_from_db(value: i32) -> Result<EndCondition> {
         2 => EndCondition::Strikeout,
         3 => EndCondition::Timeout,
         4 => EndCondition::TerminatedByPlayer,
-        6 => EndCondition::IdleTimeout,
-        8 => EndCondition::AllOrNothingFail,
-        9 => EndCondition::AllOrNothingSoftlock,
-        10 => EndCondition::TerminatedByVote,
+        5 => EndCondition::IdleTimeout,
+        6 => EndCondition::AllOrNothingFail,
+        7 => EndCondition::AllOrNothingSoftlock,
+        8 => EndCondition::TerminatedByVote,
         _ => return Err(anyhow!("Invalid stored end condition: {value}")),
     })
 }

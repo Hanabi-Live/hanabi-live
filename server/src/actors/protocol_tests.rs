@@ -3236,8 +3236,8 @@ async fn pregame_total_counts_only_normal_games() -> Result<()> {
              SELECT 'Stats fixture',2,CASE WHEN n=2 THEN 1 ELSE 0 END,NULL,NULL,
              false,false,false,false,false,
              'stats-'||n,CASE WHEN n=1 THEN 25 ELSE 0 END,30,
-             CASE n WHEN 3 THEN 2 WHEN 4 THEN 3 WHEN 5 THEN 4 WHEN 6 THEN 6
-                    WHEN 7 THEN 10 ELSE 1 END,NOW(),NOW()
+             CASE n WHEN 3 THEN 2 WHEN 4 THEN 3 WHEN 5 THEN 4 WHEN 6 THEN 5
+                    WHEN 7 THEN 8 ELSE 1 END,NOW(),NOW()
              FROM generate_series(1,7) n ORDER BY n RETURNING id")
         .fetch_all(&h.store.primary)
         .await?;
