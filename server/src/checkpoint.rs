@@ -6,7 +6,7 @@
 
 use crate::{
     game::Steps,
-    model::{FORMAT, NoteOwner, TableChat, TableSnapshot},
+    model::{NoteOwner, TableChat, TableSnapshot},
     state::MAX_CHECKPOINT_BYTES,
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -306,15 +306,6 @@ pub fn decode(head: &str, parts: &[(String, String)]) -> Result<TableSnapshot> {
             "A checkpoint with a game has no game start"
         );
     }
-    let upgraded;
-    let parts = if head["format"] == FORMAT {
-        parts
-    } else {
-        let mut owned = parts.to_vec();
-        upgrade(&mut head, &mut owned)?;
-        upgraded = owned;
-        &upgraded
-    };
     let mut table: TableSnapshot = serde_json::from_value(head)?;
     let mut grouped: HashMap<&str, Vec<(&str, &str)>> = HashMap::new();
     for (key, part) in parts.iter().filter(|(key, _)| key != GAME_START) {
@@ -362,37 +353,6 @@ pub fn decode(head: &str, parts: &[(String, String)]) -> Result<TableSnapshot> {
     );
     table.validate()?;
     Ok(table)
-}
-
-/// Rewrites a table's head and parts in one format into the next one.
-type Upgrade = fn(&mut Value, &mut [(String, String)]) -> Result<()>;
-
-/// The formats that older servers wrote, each with the format after it and the upgrade between
-/// them. A graceful restart keeps the live tables that the deployed server saved, so remove a step
-/// only once no deployed server writes its format. Format 24 is the oldest that a server reads.
-const UPGRADES: &[(&str, &str, Upgrade)] = &[];
-
-/// Rewrites a table that an older server saved, one format at a time, into the current format.
-/// `head` holds the game's start.
-fn upgrade(head: &mut Value, parts: &mut [(String, String)]) -> Result<()> {
-    while head["format"] != FORMAT {
-        let (_, next, step) = UPGRADES
-            .iter()
-            .find(|(format, ..)| head["format"] == *format)
-            .with_context(|| format!("Unknown checkpoint format {}", head["format"]))?;
-        step(head, parts)?;
-        head["format"] = (*next).into();
-        if let Some(snapshot) = head.pointer_mut("/phase/snapshot") {
-            snapshot["format"] = (*next).into();
-        }
-    }
-    Ok(())
-}
-
-/// Whether a head is in an older format, which `decode` upgrades. Every part of an upgraded table
-/// must be saved again, since a part that the upgrade changed can come before one that it did not.
-pub fn is_outdated(head: &str) -> bool {
-    serde_json::from_str::<Value>(head).map_or(true, |head| head["format"] != FORMAT)
 }
 
 /// What a save changes among a table's parts.

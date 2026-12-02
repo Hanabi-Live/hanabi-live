@@ -354,20 +354,8 @@ impl Store {
     pub async fn recover(&self) -> Result<Recovered> {
         let mut recovered = Recovered::default();
         for stored in self.state.load().await? {
-            let read = read(&stored);
-            // An upgraded table saves every part again, as if the database held none of their
-            // contents.
-            let saved = if crate::checkpoint::is_outdated(&stored.payload) {
-                let blank = stored
-                    .parts
-                    .iter()
-                    .map(|(key, _)| (key.clone(), String::new()))
-                    .collect::<Vec<_>>();
-                Saved::of(stored.revision, &blank)
-            } else {
-                Saved::of(stored.revision, &stored.parts)
-            };
-            match read {
+            let saved = Saved::of(stored.revision, &stored.parts);
+            match read(&stored) {
                 Ok(table) => recovered.tables.push((table, saved)),
                 Err(error) => recovered.unreadable.push((stored.id, error)),
             }
