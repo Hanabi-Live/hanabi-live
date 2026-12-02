@@ -89,7 +89,7 @@ export function SettingsPage(): React.JSX.Element {
       <div className="lobby-group">
         <h3>Expert Features</h3>
         <ul className="lobby-rows">
-          <CheckboxRow icon="fa-chess" setting="hGroupConventions">
+          <CheckboxRow icon="fa-heading" setting="hGroupConventions">
             Enable{" "}
             <a
               href="https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/features.md#h-group-conventions"
