@@ -313,12 +313,12 @@
     belongs to its mode only: looking back during a game, looking at a finished game, or trying
     moves in a hypothetical.
   */
-  --game-screen-in-game-replay: #8fb2ff;
-  --game-screen-in-game-replay-panel: #1d2f57;
+  --game-screen-in-game-replay: #6aaeff;
+  --game-screen-in-game-replay-panel: #0d3670;
   --game-screen-finished-replay: #b9a6ff;
   --game-screen-finished-replay-panel: #2c2650;
-  --game-screen-hypothetical: #6fd8e6;
-  --game-screen-hypothetical-panel: #133f47;
+  --game-screen-hypothetical: #ffa04d;
+  --game-screen-hypothetical-panel: #4a2a10;
   /* The warm accent that marks the player whose turn it is. */
   --game-screen-turn: #ffd04a;
   /* The arrow that points at a card or a number: the yellow of the classic screen's arrow. */
