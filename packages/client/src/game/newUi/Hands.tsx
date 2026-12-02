@@ -1886,7 +1886,7 @@ function Hand({
         {/* The button is at the right end of the row, above the last card. Every hand keeps room
             for it, so that a long name is drawn smaller in every hand alike. */}
         {buttonPlacement === "nameRow" && (
-          <div className="tw:relative tw:ml-auto tw:aspect-square tw:shrink-0 tw:self-stretch">
+          <div className="tw:relative tw:ml-auto tw:aspect-[2/1] tw:shrink-0 tw:self-stretch">
             {clueButton}
           </div>
         )}
