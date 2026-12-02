@@ -11,6 +11,7 @@ import {
 } from "@hanabi-live/data";
 import { flushSync } from "react-dom";
 import type { z } from "zod";
+import { LOCAL_STORAGE_KEY } from "../constants.ts";
 import { reloadOutdatedClient } from "../outdatedClient.ts";
 import { screenChanged } from "../sessionSlice.ts";
 import { store } from "../store.ts";
@@ -27,10 +28,8 @@ import {
 import { loginRequestBody } from "./loginRequestBody.ts";
 import { Screen } from "./types/Screen.ts";
 
-const FIREFOX_WARNING_COOKIE_NAME = "acceptedFirefoxWarning";
-
 export function acceptFirefoxWarning(): void {
-  localStorage.setItem(FIREFOX_WARNING_COOKIE_NAME, "true");
+  localStorage.setItem(LOCAL_STORAGE_KEY.ACCEPTED_FIREFOX_WARNING, "true");
   store.dispatch(loginStageChanged("loading"));
   automaticLogin();
 }
@@ -189,7 +188,8 @@ function isBrowserFirefox() {
 function showFirefoxWarningIfNeeded(): boolean {
   if (
     isBrowserFirefox()
-    && localStorage.getItem(FIREFOX_WARNING_COOKIE_NAME) !== "true"
+    && localStorage.getItem(LOCAL_STORAGE_KEY.ACCEPTED_FIREFOX_WARNING)
+      !== "true"
   ) {
     store.dispatch(loginStageChanged("firefoxWarning"));
     return true;
