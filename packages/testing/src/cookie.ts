@@ -6,17 +6,14 @@ const SESSION_COOKIE_NAME = "hanabi.sid";
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 
-/**
- * Decodes a cookie in the form `{id}.{timestamp}.{version}.{signature}`. Older cookies have no
- * version.
- */
+/** Decodes a cookie in the form `{id}.{timestamp}.{version}.{signature}`. */
 export function decodeSessionCookie(
   encoded: string,
   secret: string,
   now = Math.floor(Date.now() / 1000),
 ): UserId | undefined {
   const match =
-    /^(?<message>(?<id>\d+)\.(?<timestamp>\d+)(?:\.\d+)?)\.(?<signature>[\w-]+)$/u.exec(
+    /^(?<message>(?<id>\d+)\.(?<timestamp>\d+)\.\d+)\.(?<signature>[\w-]+)$/u.exec(
       encoded,
     );
   if (match?.groups === undefined) {

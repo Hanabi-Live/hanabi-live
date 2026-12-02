@@ -54,8 +54,7 @@ fn mac(secret: &str, purpose: &str, message: &str) -> Result<Hmac<Sha256>> {
     Ok(mac)
 }
 
-/// Reads a cookie in the form `{id}.{timestamp}.{version}.{signature}`. Cookies signed before
-/// sessions had versions have no version, and they are read as version 0.
+/// Reads a cookie in the form `{id}.{timestamp}.{version}.{signature}`.
 pub fn decode(encoded: &str, secret: &str, now: i64) -> Result<Session> {
     ensure!(encoded.len() <= MAX_ENCODED_LENGTH, "Oversized cookie");
     let Some((message, signature)) = encoded.rsplit_once(SEPARATOR) else {
@@ -64,7 +63,9 @@ pub fn decode(encoded: &str, secret: &str, now: i64) -> Result<Session> {
     let Some((id, rest)) = message.split_once(SEPARATOR) else {
         bail!("Invalid cookie")
     };
-    let (timestamp, version) = rest.split_once(SEPARATOR).unwrap_or((rest, "0"));
+    let Some((timestamp, version)) = rest.split_once(SEPARATOR) else {
+        bail!("Invalid cookie")
+    };
     // Only the server signs cookies, so the signed numbers are well formed.
     mac(secret, NAME, message)?.verify_slice(&URL_SAFE_NO_PAD.decode(signature)?)?;
     let id: i32 = id.parse()?;
@@ -199,14 +200,11 @@ mod tests {
     }
 
     #[test]
-    fn cookies_without_a_version_are_version_zero() {
+    fn cookies_without_a_version_are_refused() {
         let secret = "synthetic-cookie-signing-key";
         let message = "7.1700000000";
         let signature = mac(secret, NAME, message).unwrap().finalize().into_bytes();
         let encoded = format!("{message}{SEPARATOR}{}", URL_SAFE_NO_PAD.encode(signature));
-        assert_eq!(
-            decode(&encoded, secret, 1_700_000_000).unwrap(),
-            Session { id: 7, version: 0 }
-        );
+        assert!(decode(&encoded, secret, 1_700_000_000).is_err());
     }
 }
