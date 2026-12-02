@@ -6,6 +6,7 @@ mod seeds;
 mod settings;
 #[cfg(test)]
 mod tests;
+mod variants;
 
 #[cfg(test)]
 pub use chat::LOBBY_CHAT_LIMIT;
@@ -212,6 +213,7 @@ pub async fn dispatch(
         LobbyRequest::BlockRemove(request) => {
             relationships::relationship(pool, caller, Change::Unblock, &request.username).await?
         }
+        LobbyRequest::VariantPreview(request) => variants::preview(request)?,
         LobbyRequest::TagSearch(request) => {
             let tag = match crate::model::normalize_tag(request.tag.as_str()) {
                 Ok(tag) => tag,

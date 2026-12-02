@@ -456,6 +456,16 @@ pub fn add_variant(variant: Variant) -> Result<&'static Variant> {
     Ok(leaked)
 }
 
+/// Every variant: the catalog's, then the added ones by ID.
+pub fn every_variant() -> Vec<&'static Variant> {
+    let mut added: Vec<&'static Variant> = added_variants().read().map_or_else(
+        |_| Vec::new(),
+        |added| added.ids.values().copied().collect(),
+    );
+    added.sort_by_key(|variant| variant.id);
+    variants().iter().chain(added).collect()
+}
+
 pub fn variant_names() -> impl Iterator<Item = &'static str> {
     variants().iter().map(|v| v.name.as_str())
 }

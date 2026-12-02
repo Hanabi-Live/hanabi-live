@@ -2142,6 +2142,37 @@ export const userRemovedSchema = z
 export const variantNamesSchema = z.record(z.string(), z.string()).readonly();
 
 /**
+ * The variant that a `variantPreview` request names.
+ */
+export const variantPreviewSchema = z
+  .strictObject({
+    maxScore: scoreSchema,
+    name: z.string().min(1),
+    recipe: z.string().min(1),
+    /**
+     * Absent for a recipe that no variant has yet. The server creates its variant when a table
+     * first uses it.
+     */
+    variantId: variantIdSchema.optional(),
+  })
+  .readonly();
+
+/**
+ * Asks which variant a recipe, an ID, or a name is. It creates no variant.
+ */
+export const variantPreviewRequestSchema = z.discriminatedUnion("type", [
+  z
+    .strictObject({ recipe: z.string().min(1), type: z.literal("recipe") })
+    .readonly(),
+  z
+    .strictObject({ type: z.literal("id"), variantId: variantIdSchema })
+    .readonly(),
+  z
+    .strictObject({ name: z.string().min(1), type: z.literal("name") })
+    .readonly(),
+]);
+
+/**
  * The votes to end the game, as one player sees them.
  */
 export const votesSchema = z
@@ -2236,10 +2267,12 @@ export const CLIENT_REQUEST_SCHEMAS = {
   tagRemove: tagRequestSchema,
   tagSearch: tagSearchRequestSchema,
   userInactive: userInactiveRequestSchema,
+  variantPreview: variantPreviewRequestSchema,
 } as const;
 export const REPLY_SCHEMAS = {
   chatPmHistory: chatPmHistorySchema,
   gameInitLoad: gameInitSchema,
+  variantPreview: variantPreviewSchema,
 } as const;
 export const SERVER_EVENT_SCHEMAS = {
   achievementUnlocked: achievementUnlockedSchema,
