@@ -52,6 +52,7 @@ import * as sharedNotes from "../notes.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
 import { getSuitDescriptionHtml } from "../suitDescription.ts";
 import type { CardNote } from "../types/CardNote.ts";
+import { shouldOffsetCornerElements } from "../variantDrawing.ts";
 import * as HanabiCardInit from "./HanabiCardInit.ts";
 import * as HanabiCardMouse from "./HanabiCardMouse.ts";
 import { LayoutChild } from "./LayoutChild.ts";
@@ -249,7 +250,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     this.add(this.rankPips);
 
     this.criticalIndicator = HanabiCardInit.criticalIndicator(
-      this.variant.offsetCornerElements,
+      shouldOffsetCornerElements(this.variant),
     );
     this.add(this.criticalIndicator);
 
@@ -261,7 +262,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     }
 
     this.noteIndicator = HanabiCardInit.note(
-      this.variant.offsetCornerElements,
+      shouldOffsetCornerElements(this.variant),
       () => this.shouldShowNoteIndicator(),
     );
     this.add(this.noteIndicator);
@@ -279,13 +280,13 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     this.ddaIndicatorTop = HanabiCardInit.ddaIndicatorTop();
     this.add(this.ddaIndicatorTop);
     this.ddaIndicatorBottom = HanabiCardInit.ddaIndicatorBottom(
-      this.variant.offsetCornerElements,
+      shouldOffsetCornerElements(this.variant),
     );
     this.add(this.ddaIndicatorBottom);
     this.trashMiniIndicatorTop = HanabiCardInit.trashMiniIndicatorTop();
     this.add(this.trashMiniIndicatorTop);
     this.trashMiniIndicatorBottom = HanabiCardInit.trashMiniIndicatorBottom(
-      this.variant.offsetCornerElements,
+      shouldOffsetCornerElements(this.variant),
     );
     this.add(this.trashMiniIndicatorBottom);
 

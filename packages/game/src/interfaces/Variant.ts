@@ -29,7 +29,5 @@ export interface Variant extends VariantJsonModified {
   /** Some suits have "auto" pips, meaning that they must be computed per-variant. */
   readonly pips: readonly Pip[];
   readonly maxScore: number;
-  readonly offsetCornerElements: boolean;
-  readonly showSuitNames: boolean;
   readonly hasInverted: boolean;
 }

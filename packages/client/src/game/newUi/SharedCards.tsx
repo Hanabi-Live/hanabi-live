@@ -36,6 +36,7 @@ import type { GameEnd } from "../gameEnd.ts";
 import { getGameEndTooltipHtml } from "../gameEnd.ts";
 import { PACE_HIGH_RISK_COLOR } from "../paceRiskColor.ts";
 import { getSuitDescriptionHtml } from "../suitDescription.ts";
+import { shouldShowSuitNames } from "../variantDrawing.ts";
 import {
   CARD_CORNER_PER_WIDTH,
   CARD_HEIGHT_PER_WIDTH,
@@ -117,7 +118,7 @@ const SUIT_LABEL_SWATCH_SIZE = {
  * and "Sudoku" variants have none, as on the classic screen.
  */
 function hasSuitLabels(variant: Variant): boolean {
-  return variant.showSuitNames && !variant.upOrDown && !variant.sudoku;
+  return shouldShowSuitNames(variant) && !variant.upOrDown && !variant.sudoku;
 }
 
 /** Joins color names into a list, such as "Green and Blue". */

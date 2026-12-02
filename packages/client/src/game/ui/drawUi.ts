@@ -48,6 +48,7 @@ import { getViewPlayerIndex } from "../ourSeat.ts";
 import { pause, unpause } from "../pause.ts";
 import * as replay from "../replay.ts";
 import * as restart from "../restart.ts";
+import { shouldShowSuitNames } from "../variantDrawing.ts";
 import { ActionLog } from "./ActionLog.ts";
 import { ButtonGroup } from "./ButtonGroup.ts";
 import { CardLayout } from "./CardLayout.ts";
@@ -1004,7 +1005,8 @@ function drawPlayStacks() {
   // The row has room for MAX_SUITS small stacks or one fewer full-size stack. Suit names need the
   // space of the small stacks.
   const fullSizeStackSlots = MAX_SUITS - 1;
-  const smallStacks = numSuits === MAX_SUITS || globals.variant.showSuitNames;
+  const smallStacks =
+    numSuits === MAX_SUITS || shouldShowSuitNames(globals.variant);
   const numStackSlots = smallStacks ? MAX_SUITS : fullSizeStackSlots;
 
   let yOffset: number;
@@ -1023,7 +1025,7 @@ function drawPlayStacks() {
     w: 0, // Is set below
     spacing: PLAY_STACKS.keldonSpacing,
   };
-  if (globals.variant.showSuitNames) {
+  if (shouldShowSuitNames(globals.variant)) {
     playStackValues.y -= PLAY_STACKS.suitNamesOffsetY;
   }
 
@@ -1108,7 +1110,7 @@ function drawPlayStacks() {
 
     playStack.addChild(stackBase.layout);
 
-    if (!globals.variant.showSuitNames) {
+    if (!shouldShowSuitNames(globals.variant)) {
       continue;
     }
 
@@ -2302,7 +2304,7 @@ function drawClueArea() {
     w: actionLogValues.w!,
     h: CLUE_AREA.h,
   };
-  if (globals.variant.showSuitNames) {
+  if (shouldShowSuitNames(globals.variant)) {
     clueAreaValues.y += CLUE_AREA.suitNamesOffsetY;
   }
   // In BGA mode, we can afford to put a bit more spacing to make it look less packed together.
