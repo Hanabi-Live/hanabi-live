@@ -263,13 +263,17 @@ export function measureCards(root: HTMLElement): CardPositions {
     });
   }
 
+  // The deck is also measured at rest. When a game ends, the deck turns over to show how it ended,
+  // and a card that goes back to the deck during the turn would get as thin as the turned deck.
   const deck = root.querySelector<HTMLElement>("[data-deck]");
   if (deck !== null) {
+    const release = holdStill(deck);
     positions.set(DECK_KEY, {
       rect: measure(deck),
       place: DECK_KEY,
       element: deck,
     });
+    release();
   }
 
   for (const release of releases) {
