@@ -7,14 +7,9 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
-## December 3rd, 2026
-
-- Detrimental Characters were removed, as announced in
-  [the Fall 2026 roadmap](https://github.com/Hanabi-Live/hanabi-live/issues/3225).
-  Their games were deleted, and they no longer count in anyone's statistics.
-
 ## December 2nd, 2026
 
+- Detrimental Characters were removed.
 - Games now have at most 5 players.
 - Speedruns were removed. Old speedruns that failed now end as terminated by
   their first player, and the other old speedruns count as normal games. The
