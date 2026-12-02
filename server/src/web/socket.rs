@@ -339,11 +339,10 @@ pub(super) async fn websocket(
             tracing::warn!("Rejected website websocket for bot account {id} from IP: {ip}");
             return refuse_session(&app, client, upgrade, accounts::BOT_ON_WEBSITE);
         }
-        Ok(Some(account)) => Account {
-            // A bot's first connection marks the account below.
-            bot: account.bot || bot,
-            ..account
-        },
+        // Only a bot's own connection gets the privileges of a bot, such as a seat at several
+        // tables. An app that a person uses on a bot's account does not. The flag of the account
+        // only keeps the website out.
+        Ok(Some(account)) => Account { bot, ..account },
         Ok(None) => {
             tracing::warn!("Rejected websocket for deleted account {id} from IP: {ip}");
             return refuse_session(

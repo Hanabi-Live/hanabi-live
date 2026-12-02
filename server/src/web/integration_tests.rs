@@ -367,9 +367,16 @@ async fn websocket_checks_client_version_with_existing_cookie_postgres() {
     assert_eq!(event, "error");
     assert_eq!(data["code"], "signInRequired");
     assert_eq!(data["message"], accounts::BOT_ON_WEBSITE);
-    let mut socket = connect_query(&fixture, &cookie, "client=app").await;
-    receive(&mut socket, "welcome").await;
-    socket.close(None).await.unwrap();
+    for (query, bot) in [("client=app", false), ("client=bot", true)] {
+        let mut socket = connect_query(&fixture, &cookie, query).await;
+        receive(&mut socket, "welcome").await;
+        assert_eq!(
+            receive(&mut socket, "user").await["bot"],
+            bot,
+            "only a bot's own connection to a bot account is a bot: {query}"
+        );
+        socket.close(None).await.unwrap();
+    }
     fixture.close().await;
 }
 
