@@ -3,11 +3,11 @@
 
 import type { PlayerIndex } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
+import { millisecondsToClockString } from "../../clockString.ts";
 import { store } from "../../store.ts";
 import * as tooltips from "../../tooltips.ts";
 import type { ClockChange } from "../clock.ts";
 import * as clock from "../clock.ts";
-import { millisecondsToClockString } from "../logText.ts";
 import { isOurSeat } from "../ourSeat.ts";
 import { globals } from "./UiGlobals.ts";
 import type { TimerDisplay } from "./controls/TimerDisplay.ts";

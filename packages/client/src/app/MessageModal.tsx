@@ -4,9 +4,9 @@
 import { IDLE_WARNING_MS, SECONDS_PER_MINUTE } from "@hanabi-live/data";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { millisecondsToClockString } from "../clockString.ts";
 import { LOCAL_STORAGE_KEY } from "../constants.ts";
 import { useReducedMotion } from "../fade.ts";
-import { millisecondsToClockString } from "../game/logText.ts";
 import { BREATHE_MILLISECONDS } from "../game/newUi/ReconnectingPanel.tsx";
 import { globals } from "../Globals.ts";
 import { signOut } from "../lobby/signOut.ts";

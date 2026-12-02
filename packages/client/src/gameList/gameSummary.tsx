@@ -3,8 +3,8 @@
 import type { GameSummary } from "@hanabi-live/data";
 import type { GameOptions } from "@hanabi-live/game";
 import { Fragment } from "react";
+import { secondsToClockString } from "../clockString.ts";
 import { OptionIcons } from "../enums/OptionIcons.ts";
-import { secondsToClockString } from "../game/logText.ts";
 import { tooltipRefHtml } from "../tooltipRef.ts";
 
 type EndCondition = GameSummary["endCondition"];

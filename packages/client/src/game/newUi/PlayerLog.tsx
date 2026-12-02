@@ -12,6 +12,7 @@ import type {
 import { getCardName } from "@hanabi-live/game";
 import type { Tuple } from "complete-common";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { millisecondsToClockString } from "../../clockString.ts";
 import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
@@ -19,12 +20,7 @@ import {
 import { tooltipRef } from "../../tooltipRef.ts";
 import { getLogLinePlayerIndex } from "../logLinePlayer.ts";
 import type { LogLine } from "../logText.ts";
-import {
-  getGoesFirstText,
-  getLogLine,
-  HYPO_PREFIX,
-  millisecondsToClockString,
-} from "../logText.ts";
+import { getGoesFirstText, getLogLine, HYPO_PREFIX } from "../logText.ts";
 import type { State } from "../types/State.ts";
 import { CARD_HEIGHT_PER_WIDTH, CardFace } from "./Card.tsx";
 import type { ClueLogEntry } from "./ClueLog.tsx";

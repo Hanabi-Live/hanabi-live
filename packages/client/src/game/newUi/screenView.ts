@@ -18,6 +18,7 @@ import {
   getDeckPossibilities,
   isCardClued,
 } from "@hanabi-live/game";
+import { millisecondsToClockString } from "../../clockString.ts";
 import { store } from "../../store.ts";
 import {
   getActivePlayerIndex,
@@ -29,7 +30,7 @@ import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { getShownGameEnd } from "../gameEnd.ts";
 import { currentVariant } from "../gameSession.ts";
 import { getNewestState } from "../hypotheticalTimeline.ts";
-import { getLogLine, millisecondsToClockString } from "../logText.ts";
+import { getLogLine } from "../logText.ts";
 import * as notes from "../notes.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
 import * as replay from "../replay.ts";

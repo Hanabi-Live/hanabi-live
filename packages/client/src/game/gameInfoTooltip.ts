@@ -1,6 +1,10 @@
 // The tooltip with the information about a game, which the classic screen shows on its deck and the
 // redesigned game screen shows on the name of the variant.
 
+import {
+  millisecondsToClockString,
+  secondsToClockString,
+} from "../clockString.ts";
 import { OptionIcons } from "../enums/OptionIcons.ts";
 import { globals as lobbyGlobals } from "../Globals.ts";
 import { selectTable } from "../lobby/tables/tablesSlice.ts";
@@ -8,7 +12,6 @@ import { selectHGroupLevel } from "../lobby/users/usersSlice.ts";
 import { store } from "../store.ts";
 import { dateTimeFormatter, escapeHtml } from "../utils.ts";
 import { currentState, currentVariant } from "./gameSession.ts";
-import { millisecondsToClockString, secondsToClockString } from "./logText.ts";
 
 /**
  * The HTML of a tooltip about the game: its table, seed, variant, options, and how long the game

@@ -22,15 +22,8 @@ import {
   isPassTurnClue,
 } from "@hanabi-live/game";
 import type { Tuple } from "complete-common";
-import {
-  HOUR_IN_MILLISECONDS,
-  MINUTE_IN_MILLISECONDS,
-  SECOND_IN_MILLISECONDS,
-  assertDefined,
-} from "complete-common";
-
-const SECONDS_PER_MINUTE = MINUTE_IN_MILLISECONDS / SECOND_IN_MILLISECONDS;
-const SECONDS_PER_HOUR = HOUR_IN_MILLISECONDS / SECOND_IN_MILLISECONDS;
+import { assertDefined } from "complete-common";
+import { millisecondsToClockString } from "../clockString.ts";
 
 // The words of the action log. The game records what happened (see `LogEntry`), and these functions
 // write it as the lines that the screens show.
@@ -294,29 +287,6 @@ export function getPlayerName(
   return playerIndex === undefined
     ? "[unknown]"
     : (metadata.playerNames[playerIndex] ?? "[unknown]");
-}
-
-/** Formats a duration in milliseconds as `secondsToClockString` does. A negative one is 0. */
-export function millisecondsToClockString(milliseconds: number): string {
-  const time = Math.max(milliseconds, 0);
-  return secondsToClockString(Math.ceil(time / SECOND_IN_MILLISECONDS));
-}
-
-/** Formats a duration as "m:ss", or as "h:mm:ss" when it is at least an hour long. */
-export function secondsToClockString(totalSeconds: number): string {
-  const hours = Math.floor(totalSeconds / SECONDS_PER_HOUR);
-  const minutes = Math.floor(
-    (totalSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE,
-  );
-  const seconds = padTwoDigits(totalSeconds % SECONDS_PER_MINUTE);
-
-  return hours > 0
-    ? `${hours}:${padTwoDigits(minutes)}:${seconds}`
-    : `${minutes}:${seconds}`;
-}
-
-function padTwoDigits(value: number): string {
-  return value.toString().padStart(2, "0");
 }
 
 /** A line of the action log, as the screens show it. */
