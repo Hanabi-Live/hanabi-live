@@ -137,7 +137,6 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
               ?? DEFAULT_TIME_CONTROL.perTurnSeconds,
           }
         : undefined;
-    const speedrun = urlParams.get("speedrun") === "true";
     const deckPlays = urlParams.get("deckPlays") === "true";
     const emptyClues = urlParams.get("emptyClues") === "true";
     const oneExtraCard = urlParams.get("oneExtraCard") === "true";
@@ -156,7 +155,6 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
           options: {
             variantId: getVariant(variantName).id,
             timeControl,
-            speedrun,
             deckPlays,
             emptyClues,
             oneExtraCard,

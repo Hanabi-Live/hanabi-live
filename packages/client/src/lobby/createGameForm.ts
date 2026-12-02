@@ -20,17 +20,19 @@ import { parseFloatSafe, parseIntSafe } from "complete-common";
 /** The table that the form starts from: the last one that we created, which our settings keep. */
 export type CreateTable = Settings["createTable"];
 
-/** The options that a checkbox under "Extra Options" sets. */
+/**
+ * The options that a checkbox under "Extra Options" sets. Old games can be speedruns, but new
+ * tables cannot.
+ */
 export type ExtraOption = Exclude<
   keyof GameOptions,
-  "variantId" | "timeControl"
+  "variantId" | "timeControl" | "speedrun"
 >;
 
 type TimeControl = NonNullable<GameOptions["timeControl"]>;
 
 /** The checkboxes under "Extra Options", in the order that the form shows them. */
 const EXTRA_OPTION_NAMES = [
-  "speedrun",
   "deckPlays",
   "emptyClues",
   "oneExtraCard",
@@ -101,21 +103,16 @@ export function formFromTable(
   };
 }
 
-/** Whether the clock options apply, since a speedrun is never timed. */
-function isTimed(form: CreateGameForm): boolean {
-  return form.timed && !form.extraOptions.speedrun;
-}
-
 export function getErrors(form: CreateGameForm): FormErrors {
   const errors: Record<CheckedField, string | undefined> = {
     variantName:
       findVariantName(form.variantName) === undefined
         ? "There is no variant with this name."
         : undefined,
-    timeBaseMinutes: isTimed(form)
+    timeBaseMinutes: form.timed
       ? getTimeBaseError(form.timeBaseMinutes)
       : undefined,
-    timePerTurnSeconds: isTimed(form)
+    timePerTurnSeconds: form.timed
       ? getTimePerTurnError(form.timePerTurnSeconds)
       : undefined,
     seed: getSeedError(form.seed.trim()),
@@ -210,6 +207,7 @@ export function readTable(
               : seconds,
         },
       }),
+      speedrun: false,
       ...form.extraOptions,
     },
   };

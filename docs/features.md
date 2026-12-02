@@ -276,27 +276,6 @@ that have not been played yet and have only one copy remaining.)
   will be given.
 - Players can pause (or queue a pause) by right-clicking on their timer.
 
-### Speedruns
-
-- Each game has the option to be created as a speedrun. In speedruns, players
-  attempt to beat the game as fast as possible (as a special challenge). The
-  best speedrun times are tracked on the
-  [Speedrun.com leaderboards](https://www.speedrun.com/hanabi).
-- In a speedrun, the controls work differently and are optimized for faster
-  play:
-  - Left-clicking on a card in your hand will play it.
-  - Right-clicking on a card in your hand will discard it.
-  - Left-clicking on a card in your teammate's hand will give it a color clue.
-  - Right-clicking on a card in your teammate's hand will give it a rank clue.
-  - Ctrl + right-clicking on a card in your hand opens a note on the card.
-  - Empathy can still be used by holding down the space bar.
-- If a card is lost so that a perfect score is no longer possible, the game
-  immediately ends with a score of 0.
-- Speedrunning games do not count toward your number of games on each variant,
-  but they can set your best scores. A profile counts them with the other games
-  in its game count and its time.
-- If this mode is enabled, then the "Timed" option will be disabled.
-
 ### Bottom-Deck Blind Plays
 
 - Each game has the option to allow a special "house" rule.
@@ -420,8 +399,13 @@ These options are on the "Settings" page.
 
 ### Speedrun Controls
 
-- "Enable speedrun controls" uses
-  [the speedrun controls](#speedruns) in every game.
+- "Enable speedrun controls" changes the controls for faster play:
+  - Left-clicking on a card in your hand will play it.
+  - Right-clicking on a card in your hand will discard it.
+  - Left-clicking on a card in your teammate's hand will give it a color clue.
+  - Right-clicking on a card in your teammate's hand will give it a rank clue.
+  - Ctrl + right-clicking on a card in your hand opens a note on the card.
+  - Empathy can still be used by holding down the space bar.
 
 ### H-Group Conventions
 

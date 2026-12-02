@@ -81,13 +81,6 @@ export const DOCS_URL =
 /** The checkboxes under "Extra Options", with what describes each one. */
 const EXTRA_OPTION_ROWS = [
   {
-    option: "speedrun",
-    id: "createTableSpeedrun",
-    icon: "fa-person-running",
-    label: "Speedrun",
-    help: `${DOCS_URL}/features.md#speedruns`,
-  },
-  {
     option: "deckPlays",
     id: "createTableDeckPlays",
     icon: "fa-person-walking-with-cane",
@@ -263,7 +256,6 @@ export function CreateGame(): React.JSX.Element {
   // A variant name is checked once the player leaves the search or submits, not while they type.
   const [variantChecked, setVariantChecked] = useState(true);
   const fadeStyle = getFadeStyle(useReducedMotion());
-  const timerGroupClass = useRevealClassName(!form.extraOptions.speedrun);
   const extraOptionsClass = useRevealClassName(extraOptionsShown);
   // Changing or suggesting the options that the table already has would do nothing.
   const unchanged = mode !== "create" && equal(form, initialForm);
@@ -469,8 +461,7 @@ export function CreateGame(): React.JSX.Element {
         </ul>
       </div>
 
-      {/* Speedruns are never timed, so this group is hidden for them. */}
-      <div className={`lobby-group ${timerGroupClass}`} style={fadeStyle}>
+      <div className="lobby-group">
         <h3>Timer</h3>
         <ul className="lobby-rows">
           <CheckboxRow

@@ -21,7 +21,7 @@ describe("getErrors", () => {
     expect(getErrors(defaultForm)).toStrictEqual({});
   });
 
-  test("checks the clock only for a timed table that is not a speedrun", () => {
+  test("checks the clock only for a timed table", () => {
     const badClock = {
       ...defaultForm,
       timeBaseMinutes: "0",
@@ -36,16 +36,6 @@ describe("getErrors", () => {
         }),
       ),
     ).toStrictEqual(["timeBaseMinutes", "timePerTurnSeconds"]);
-    expect(
-      getErrors({
-        ...badClock,
-        timed: true,
-        extraOptions: {
-          ...defaultForm.extraOptions,
-          speedrun: true,
-        },
-      }),
-    ).toStrictEqual({});
   });
 
   test("accepts a variant name in any case, and refuses an unknown one", () => {

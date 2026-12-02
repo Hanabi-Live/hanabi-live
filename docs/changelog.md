@@ -16,6 +16,8 @@ of the repository.
 ## December 2nd, 2026
 
 - Games now have at most 5 players. All 6-player games were deleted.
+- The "Speedrun" option was removed. The setting "Enable speedrun controls"
+  still gives the speedrun controls in every game.
 
 ## December 1st, 2026
 
