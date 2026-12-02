@@ -322,8 +322,8 @@ that have not been played yet and have only one copy remaining.)
   only one copy remaining.)
 - The game immediately ends with a score of 0 if a player has no cards in their
   hand and cannot give a clue.
-- (This is the fourth
-  [official variant](https://github.com/hanabi/hanabi.github.io/blob/main/misc/rules.md#multicolor-variants).)
+- This is the fourth
+  [official variant](https://github.com/hanabi/hanabi.github.io/blob/main/misc/rules.md#multicolor-variants).
 
 ### Password-Protected Games
 
