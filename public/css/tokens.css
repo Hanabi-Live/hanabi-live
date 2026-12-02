@@ -173,9 +173,12 @@
   /* The corner radius of panels, modals, tooltips, buttons, and form fields */
   --radius: 6px;
 
-  /* Tooltips. The game screen's tooltips override these (see "tooltips.css"). */
+  /*
+    Tooltips. The game screen's tooltips override these (see "tooltips.css"). The border is a pale
+    edge, so that the dark tooltip stands out on the dark parts of the page too.
+  */
   --tooltip-border-width: 1px;
-  --tooltip-border-color: var(--border);
+  --tooltip-border-color: rgb(255 255 255 / 35%);
   /* The line under the title of a card note */
   --note-title-line: var(--border);
 
