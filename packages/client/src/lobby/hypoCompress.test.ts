@@ -1,4 +1,5 @@
 import { replayGameSchema } from "@hanabi-live/data";
+import { endConditionSchema } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { expand, shrink } from "./hypoCompress.ts";
 
@@ -105,7 +106,7 @@ describe("replay URL actions", () => {
     });
   });
 
-  test.each(["terminatedByVote", "idleTimeout"])(
+  test.each(endConditionSchema.options)(
     "round-trips a %s game over without a player",
     (endCondition) => {
       const game = {
