@@ -1,0 +1,131 @@
+// Users can right-click cards to record information on them. This file holds what both game screens
+// use. The classic screen draws and edits notes in "ui/notes.ts".
+
+import { MAX_NOTE_LENGTH } from "@hanabi-live/data";
+import type { CardOrder } from "@hanabi-live/game";
+import { ReadonlySet, trimSuffix } from "complete-common";
+import { globals as lobbyGlobals } from "../Globals.ts";
+import type { LengthLimit } from "../LengthCounter.tsx";
+import { countCharacters } from "../LengthCounter.tsx";
+import * as chat from "../chat.ts";
+import { chatTextHtml } from "../chatText.ts";
+import { store } from "../store.ts";
+import { escapeHtml } from "../utils.ts";
+import * as gameSession from "./gameSession.ts";
+import { currentState } from "./gameSession.ts";
+import { gameUpdated } from "./gameSlice.ts";
+import { checkOurNote } from "./noteCheckImpossibility.ts";
+import * as classicNotes from "./ui/notes.ts";
+
+/** The keys that remove the separator that editing adds, when they are the first key pressed. */
+export const REMOVE_PIPE_KEYS = new ReadonlySet([
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "Backspace",
+  "Delete",
+  "End",
+  "Home",
+]);
+/** The separator that editing adds after a note, so that the player can add to it. */
+export const NOTE_SEPARATOR = " | ";
+
+export const NOTE_LENGTH_LIMIT = {
+  max: MAX_NOTE_LENGTH,
+  left: (text) => MAX_NOTE_LENGTH - countCharacters(savedNote(text)),
+  tooLongText: "Note is too long.",
+} as const satisfies LengthLimit;
+
+/** The note that the text of a note input saves. */
+export function savedNote(text: string): string {
+  return chat.fillEmojis(trimSuffix(text, NOTE_SEPARATOR));
+}
+
+function prepareContent(rawNote: string): string {
+  return chatTextHtml(rawNote);
+}
+
+/** Get the contents of the note tooltip. */
+function get(order: CardOrder, our: boolean, process = false) {
+  const state = currentState();
+  // If the calling function specifically wants our note or we are a player in an ongoing game,
+  // return our note.
+  // eslint-disable-next-line func-style
+  const processFunc = (text: string) => (process ? prepareContent(text) : text);
+  if (our || state.playing) {
+    return processFunc(state.notes.ourNotes[order]?.text ?? "");
+  }
+
+  // Build a string that shows the combined notes from the players & spectators.
+  let content = "";
+  const noteObjectArray = state.notes.allNotes[order] ?? [];
+  let firstSpectator = false;
+  for (const noteObject of noteObjectArray) {
+    const text = processFunc(noteObject.text);
+    const { spectator } = noteObject;
+    if (noteObject.text === "") {
+      continue;
+    }
+
+    if (!firstSpectator && spectator) {
+      firstSpectator = true;
+      if (content !== "") {
+        content = `<div class='note-title'><span>Players</span></div>${content}`;
+      }
+      content += "<div class='note-title'><span>Spectators</span></div>";
+    }
+    content += `<strong>${escapeHtml(noteObject.username)}:</strong> ${text}<br />`;
+  }
+
+  content = trimSuffix(content, "<br />");
+
+  return content;
+}
+
+/** The viewer's own note on a card. */
+export function getOurNote(order: CardOrder): string {
+  return get(order, true);
+}
+
+/**
+ * The HTML of the notes that the tooltip of a card shows: the viewer's own note when they play in
+ * the game, and otherwise the notes of every player and spectator.
+ */
+export function getShownNoteHtml(order: CardOrder): string {
+  return get(order, false, true);
+}
+
+/**
+ * A note has been updated, so:
+ * 1) Send the new note to the server.
+ * 2) Dispatch an event with the updated note.
+ * 3) Check for new card identities.
+ */
+export function set(order: CardOrder, text: string): void {
+  const state = currentState();
+  const oldNote = state.notes.ourNotes[order]!.text;
+  gameSession.setLastNote(text);
+
+  // Send the note to the server.
+  if (text !== oldNote && !state.finished) {
+    lobbyGlobals.connection.send("note", {
+      tableId: lobbyGlobals.joinedTableId,
+      order,
+      text,
+    });
+  }
+
+  store.dispatch(
+    gameUpdated({
+      type: "editNote",
+      order,
+      text,
+    }),
+  );
+
+  // The New UI draws no cards of its own here.
+  if (!classicNotes.showNoteChange(order)) {
+    checkOurNote(order);
+  }
+}

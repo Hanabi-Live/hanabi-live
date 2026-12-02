@@ -30,6 +30,7 @@ vi.mock("./HanabiCardMouse.ts", () => ({
   setCursor: vi.fn(),
   setEmpathyOnHand: vi.fn(),
 }));
+vi.mock("../notes.ts", () => ({}));
 vi.mock("./notes.ts", () => ({
   setAllCardIndicators: vi.fn(),
 }));

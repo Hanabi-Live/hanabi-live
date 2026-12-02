@@ -31,13 +31,13 @@ import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { getShownGameEnd } from "../gameEnd.ts";
 import { currentVariant } from "../gameSession.ts";
 import { getNewestState } from "../hypotheticalTimeline.ts";
+import * as notes from "../notes.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
 import {
   getStackDirectionLabel,
   getSudokuStackLabels,
 } from "../stackLabels.ts";
 import type { State } from "../types/State.ts";
-import * as notes from "../ui/notes.ts";
 import * as replay from "../ui/replay.ts";
 import type { ActionLogEntry, ClueLogEntry } from "./ClueLog.tsx";
 import type { HandView, Seat } from "./Hands.tsx";

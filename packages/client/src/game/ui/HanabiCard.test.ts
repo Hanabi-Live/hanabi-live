@@ -18,6 +18,7 @@ vi.mock("./HanabiCardMouse.ts", () => ({
   setCursor: vi.fn(),
   setEmpathyOnHand: vi.fn(),
 }));
+vi.mock("../notes.ts", () => ({}));
 vi.mock("./notes.ts", () => ({}));
 vi.mock("./LayoutChild.ts", () => ({ LayoutChild: vi.fn() }));
 const { HanabiCard } = await import("./HanabiCard.ts");

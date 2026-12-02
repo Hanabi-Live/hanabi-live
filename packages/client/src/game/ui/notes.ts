@@ -1,64 +1,33 @@
-// Users can right-click cards to record information on them.
+// The classic screen's note tooltips and note editing. What both game screens use is in
+// "../notes.ts".
 
-import { MAX_NOTE_LENGTH } from "@hanabi-live/data";
 import type { CardOrder } from "@hanabi-live/game";
-import { ReadonlySet, trimSuffix } from "complete-common";
+import { ReadonlySet } from "complete-common";
 import type { Root } from "react-dom/client";
-import { globals as lobbyGlobals } from "../../Globals.ts";
-import type { LengthLimit } from "../../LengthCounter.tsx";
-import {
-  countCharacters,
-  mountLengthCounter,
-  rejectTooLong,
-} from "../../LengthCounter.tsx";
+import { mountLengthCounter, rejectTooLong } from "../../LengthCounter.tsx";
 import * as chat from "../../chat.ts";
-import { chatTextHtml } from "../../chatText.ts";
-import { store } from "../../store.ts";
 import type { GameTooltipName } from "../../tooltips.ts";
 import * as tooltips from "../../tooltips.ts";
+import { getHtmlElement, getHtmlInputElement } from "../../utils.ts";
 import {
-  escapeHtml,
-  getHtmlElement,
-  getHtmlInputElement,
-} from "../../utils.ts";
-import * as gameSession from "../gameSession.ts";
-import { gameUpdated } from "../gameSlice.ts";
-import { checkOurNote } from "../noteCheckImpossibility.ts";
+  getOurNote,
+  getShownNoteHtml,
+  NOTE_LENGTH_LIMIT,
+  NOTE_SEPARATOR,
+  REMOVE_PIPE_KEYS,
+  savedNote,
+  set,
+} from "../notes.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
 import { globals } from "./UiGlobals.ts";
 import { getCardOrStackBase } from "./getCardOrStackBase.ts";
 
-/** The keys that remove the separator that editing adds, when they are the first key pressed. */
-export const REMOVE_PIPE_KEYS = new ReadonlySet([
-  "ArrowDown",
-  "ArrowLeft",
-  "ArrowRight",
-  "ArrowUp",
-  "Backspace",
-  "Delete",
-  "End",
-  "Home",
-]);
 const CLOSE_NOTE_KEYS = new ReadonlySet(["Enter", "Escape"]);
 const META_KEYS = new ReadonlySet(["Alt", "Control", "Shift"]);
-
-/** The separator that editing adds after a note, so that the player can add to it. */
-export const NOTE_SEPARATOR = " | ";
-
-export const NOTE_LENGTH_LIMIT = {
-  max: MAX_NOTE_LENGTH,
-  left: (text) => MAX_NOTE_LENGTH - countCharacters(savedNote(text)),
-  tooLongText: "Note is too long.",
-} as const satisfies LengthLimit;
 
 /** The character counter of the note that is being edited, and the tooltip that shows it. */
 let noteCounter:
   { readonly tooltip: GameTooltipName; readonly root: Root } | undefined;
-
-/** The note that the text of a note input saves. */
-export function savedNote(text: string): string {
-  return chat.fillEmojis(trimSuffix(text, NOTE_SEPARATOR));
-}
 
 /**
  * Removes the character counter when its tooltip shows other content. (It stays while the tooltip
@@ -76,95 +45,19 @@ function unmountNoteCounter(tooltip?: GameTooltipName) {
   noteCounter = undefined;
 }
 
-function prepareContent(rawNote: string): string {
-  return chatTextHtml(rawNote);
-}
-
-/** Get the contents of the note tooltip. */
-function get(order: CardOrder, our: boolean, process = false) {
-  // If the calling function specifically wants our note or we are a player in an ongoing game,
-  // return our note.
-  // eslint-disable-next-line func-style
-  const processFunc = (text: string) => (process ? prepareContent(text) : text);
-  if (our || globals.state.playing) {
-    return processFunc(globals.state.notes.ourNotes[order]?.text ?? "");
-  }
-
-  // Build a string that shows the combined notes from the players & spectators.
-  let content = "";
-  const noteObjectArray = globals.state.notes.allNotes[order] ?? [];
-  let firstSpectator = false;
-  for (const noteObject of noteObjectArray) {
-    const text = processFunc(noteObject.text);
-    const { spectator } = noteObject;
-    if (noteObject.text === "") {
-      continue;
-    }
-
-    if (!firstSpectator && spectator) {
-      firstSpectator = true;
-      if (content !== "") {
-        content = `<div class='note-title'><span>Players</span></div>${content}`;
-      }
-      content += "<div class='note-title'><span>Spectators</span></div>";
-    }
-    content += `<strong>${escapeHtml(noteObject.username)}:</strong> ${text}<br />`;
-  }
-
-  content = trimSuffix(content, "<br />");
-
-  return content;
-}
-
-/** The viewer's own note on a card. */
-export function getOurNote(order: CardOrder): string {
-  return get(order, true);
-}
-
 /**
- * The HTML of the notes that the tooltip of a card shows: the viewer's own note when they play in
- * the game, and otherwise the notes of every player and spectator.
+ * Draws the change to our note on the classic screen's card. Returns false when the classic screen
+ * has no card for the order, such as when the New UI is shown.
  */
-export function getShownNoteHtml(order: CardOrder): string {
-  return get(order, false, true);
-}
-
-/**
- * A note has been updated, so:
- * 1) Send the new note to the server.
- * 2) Dispatch an event with the updated note.
- * 3) Check for new card identities.
- */
-export function set(order: CardOrder, text: string): void {
-  const oldNote = globals.state.notes.ourNotes[order]!.text;
-  gameSession.setLastNote(text);
-
-  // Send the note to the server.
-  if (text !== oldNote && !globals.state.finished) {
-    lobbyGlobals.connection.send("note", {
-      tableId: lobbyGlobals.joinedTableId,
-      order,
-      text,
-    });
-  }
-
-  store.dispatch(
-    gameUpdated({
-      type: "editNote",
-      order,
-      text,
-    }),
-  );
-
+export function showNoteChange(order: CardOrder): boolean {
   const card = getCardOrStackBase(order);
-  if (!card) {
-    // The New UI draws no cards of its own here.
-    checkOurNote(order);
-    return;
+  if (card === undefined) {
+    return false;
   }
 
   card.checkSpecialNote();
   card.setRaiseAndShadowOffset();
+  return true;
 }
 
 export function update(card: HanabiCard, text: string): void {
@@ -199,7 +92,7 @@ export function show(card: HanabiCard): void {
 
   // Update the tooltip content.
   unmountNoteCounter(tooltip);
-  const note = get(card.order, false, true);
+  const note = getShownNoteHtml(card.order);
   // Players wrote the notes, so they are in the larger text.
   let shownNote =
     note === "" ? "" : `<div class="large-tooltip-text">${note}</div>`;
@@ -247,7 +140,7 @@ export function openEditTooltip(card: HanabiCard, isDesktop = true): void {
   show(card);
 
   globals.editingNote = tooltip;
-  const note = get(card.order, true);
+  const note = getOurNote(card.order);
 
   const input = document.createElement("input");
   input.setAttribute("id", `tooltip-${card.tooltipName}-input`);
@@ -311,7 +204,7 @@ export function openEditTooltip(card: HanabiCard, isDesktop = true): void {
     let newNote: string;
     if (key === "Escape") {
       // If Escape is pressed, use the existing note, if any.
-      newNote = get(card.order, true);
+      newNote = getOurNote(card.order);
     } else {
       // If Enter is pressed, get the value of the input box.
       const val = inputElement.value;

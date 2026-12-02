@@ -47,6 +47,7 @@ import {
   checkNoteImpossibility,
   possibleCardsFromNoteAndClues,
 } from "../noteCheckImpossibility.ts";
+import * as sharedNotes from "../notes.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
 import { getSuitDescriptionHtml } from "../suitDescription.ts";
 import * as HanabiCardInit from "./HanabiCardInit.ts";
@@ -1258,7 +1259,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
   // ------------
 
   setNote(note: string): void {
-    notes.set(this.order, note);
+    sharedNotes.set(this.order, note);
     notes.update(this, note);
     if (note !== "") {
       notes.show(this);

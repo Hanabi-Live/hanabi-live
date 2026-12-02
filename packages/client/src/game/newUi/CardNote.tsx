@@ -24,7 +24,7 @@ import {
   getRightClickNoteAction,
   prependTurnToNote,
 } from "../noteShortcuts.ts";
-import * as notes from "../ui/notes.ts";
+import * as notes from "../notes.ts";
 import { getOpenPossibleCards, isHandCardBubbleBelow } from "./Card.tsx";
 import {
   getSideWithRoom,
