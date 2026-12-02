@@ -7,7 +7,7 @@ use crate::{
     accounts,
     actors::{HubCommand, request},
     lobby,
-    transport::{Frame, Identity, Inbound, InboundBudget, Outbound, Session, frame, legacy_frame},
+    transport::{Frame, Identity, Inbound, InboundBudget, Outbound, Session, frame},
 };
 use anyhow::{Context, Result};
 use axum::{
@@ -458,15 +458,6 @@ pub(super) async fn websocket(
                                 &*app.public.client_version,
                             );
                             tokio::time::timeout(ERROR_SEND_TIMEOUT, async {
-                                // Pages that predate JSON frames read only `command JSON`, so
-                                // they get this error in that form first. Current clients ignore
-                                // it.
-                                socket
-                                    .send(Message::Text(legacy_frame(
-                                        hanabi_protocol::event::ERROR,
-                                        &notice,
-                                    )))
-                                    .await?;
                                 socket
                                     .send(Message::Text(frame(
                                         hanabi_protocol::event::ERROR,
