@@ -680,6 +680,12 @@ async fn native_browser_login_ws_bootstrap_and_command_routing_postgres() {
     );
     let mut replacement = connect(&fixture, &bob_cookie).await;
     receive(&mut replacement, "welcome").await;
+    // Wait for the lobby to load, so that its greeting does not come in place of the message.
+    receive(&mut replacement, "chatList").await;
+    assert_eq!(
+        receive(&mut replacement, "lobbyStatus").await["type"],
+        "ready"
+    );
     let alice_generation = Session::new(
         UserId::new(welcome["userId"].as_i64().unwrap()).unwrap(),
         "Alicè".into(),
