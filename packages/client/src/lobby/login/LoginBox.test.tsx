@@ -20,7 +20,6 @@ import {
 } from "./loginSlice.ts";
 
 vi.mock("../login.ts", () => ({
-  acceptFirefoxWarning: vi.fn(),
   retryAutomaticLogin: vi.fn(),
   signIn: vi.fn(),
 }));

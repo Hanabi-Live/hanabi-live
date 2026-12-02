@@ -3,8 +3,8 @@
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
 
-/** What the login box shows: a wait, a warning for Firefox users, or the form. */
-type LoginStage = "loading" | "firefoxWarning" | "signIn";
+/** What the login box shows: a wait or the form. */
+type LoginStage = "loading" | "signIn";
 
 /** What the page shows before a game: the login screen, the tutorial, or the lobby. */
 export type LoginPage = "login" | "tutorial" | "lobby";

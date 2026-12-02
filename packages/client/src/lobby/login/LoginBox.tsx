@@ -1,6 +1,5 @@
-// The box in the middle of the login screen: a wait while "login.ts" checks our saved session, a
-// warning for Firefox users, or the form to sign in. The template shows the same wait until this
-// renders.
+// The box in the middle of the login screen: a wait while "login.ts" checks our saved session, or
+// the form to sign in. The template shows the same wait until this renders.
 
 import { PROJECT_NAME } from "@hanabi-live/data";
 import { useEffect, useRef, useState } from "react";
@@ -17,7 +16,7 @@ import {
   WaitingLabel,
   getWaitingButtonClass,
 } from "../../WaitingCard.tsx";
-import { acceptFirefoxWarning, retryAutomaticLogin, signIn } from "../login.ts";
+import { retryAutomaticLogin, signIn } from "../login.ts";
 import { confirmingUsernameCleared, loginFailed } from "./loginSlice.ts";
 
 /** How long the form to change a password takes to open or close. */
@@ -37,30 +36,6 @@ export function LoginBox(): React.JSX.Element {
           <h3>Loading...</h3>
           <p>{PROJECT_NAME} is loading. Please wait!</p>
           {failed ? <FailedCard /> : <WaitingCard continueTemplate />}
-        </section>
-      );
-    }
-
-    case "firefoxWarning": {
-      return (
-        <section className="box align-center" id="firefox-warning">
-          <h3>Warning!</h3>
-          <p>
-            You are using Firefox.
-            <br />
-            Firefox is incredibly slow at drawing Canvas-based graphics.
-            <br />
-            For your sanity, please use Chrome or Chromium when using this
-            website.
-          </p>
-          <button
-            className="button align-center"
-            id="firefox-warning-button"
-            onClick={acceptFirefoxWarning}
-            type="button"
-          >
-            OK
-          </button>
         </section>
       );
     }

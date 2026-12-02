@@ -18,11 +18,10 @@ export const H_GROUP_LEVEL_URL_PREFIX = "https://hanabi.github.io/level-";
 export const START_CARD_RANK_LABEL = "S";
 
 /**
- * The `localStorage` keys that remember lobby and chat inputs, the accepted Firefox warning, and
- * the `animations()` console command, between visits.
+ * The `localStorage` keys that remember lobby and chat inputs and the `animations()` console
+ * command, between visits.
  */
 export const LOCAL_STORAGE_KEY = {
-  ACCEPTED_FIREFOX_WARNING: "acceptedFirefoxWarning",
   CHAT_WINDOW_WIDTH: "chatWindowWidth",
   CHAT_WINDOW_HEIGHT: "chatWindowHeight",
   CHAT_WINDOW_RIGHT: "chatWindowRight",

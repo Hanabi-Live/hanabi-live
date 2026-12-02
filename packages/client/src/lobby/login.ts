@@ -11,7 +11,6 @@ import {
 } from "@hanabi-live/data";
 import { flushSync } from "react-dom";
 import type { z } from "zod";
-import { LOCAL_STORAGE_KEY } from "../constants.ts";
 import { reloadOutdatedClient } from "../outdatedClient.ts";
 import { screenChanged } from "../sessionSlice.ts";
 import { store } from "../store.ts";
@@ -27,12 +26,6 @@ import {
 } from "./login/loginSlice.ts";
 import { loginRequestBody } from "./loginRequestBody.ts";
 import { Screen } from "./types/Screen.ts";
-
-export function acceptFirefoxWarning(): void {
-  localStorage.setItem(LOCAL_STORAGE_KEY.ACCEPTED_FIREFOX_WARNING, "true");
-  store.dispatch(loginStageChanged("loading"));
-  automaticLogin();
-}
 
 /** Checks our saved session again, after the check failed. */
 export function retryAutomaticLogin(): void {
@@ -166,35 +159,13 @@ export function automaticLogin(): void {
 
   // Another tab can still be signed in, but this tab signed out, so it does not use that account.
   if (takeTabSignedOut()) {
-    if (!showFirefoxWarningIfNeeded()) {
-      show();
-    }
-    return;
-  }
-
-  if (showFirefoxWarningIfNeeded()) {
+    show();
     return;
   }
 
   // Connect with the session cookie that we may have. Without a valid session, the server answers
   // with a "signInRequired" error, and the sign-in form shows.
   websocketInit();
-}
-
-function isBrowserFirefox() {
-  return navigator.userAgent.toLowerCase().includes("firefox");
-}
-
-function showFirefoxWarningIfNeeded(): boolean {
-  if (
-    isBrowserFirefox()
-    && localStorage.getItem(LOCAL_STORAGE_KEY.ACCEPTED_FIREFOX_WARNING)
-      !== "true"
-  ) {
-    store.dispatch(loginStageChanged("firefoxWarning"));
-    return true;
-  }
-  return false;
 }
 
 // -------------------------
