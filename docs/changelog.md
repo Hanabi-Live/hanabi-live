@@ -10,6 +10,8 @@ of the repository.
 ## December 1st, 2026
 
 - `/autosplit` now works the same as `/splitauto`.
+- You can separate special notes with commas instead of brackets, such as in
+  "b3, b4, cm".
 
 ## November 29th, 2026
 

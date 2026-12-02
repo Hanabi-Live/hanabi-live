@@ -197,6 +197,67 @@ function splitTrailingMarks(
   return splitKeywords;
 }
 
+/**
+ * Splits a comma list of keywords, such as `b3, b4, cm`, into the keywords that brackets would give
+ * (`[b3, b4] [cm]`). The card identities stay together in one keyword, because a comma between
+ * identities means "or". A question mark or exclamation mark after any identity applies to the
+ * whole group. When a part is not a keyword, the list is prose and stays as it is.
+ */
+function splitCommaLists(
+  variant: Variant,
+  keywords: readonly string[],
+): readonly string[] {
+  const splitKeywords: string[] = [];
+
+  for (const keyword of keywords) {
+    if (
+      !keyword.includes(",")
+      || noteIdentity.isIdentityKeyword(variant, keyword)
+    ) {
+      splitKeywords.push(keyword);
+      continue;
+    }
+
+    const identities: string[] = [];
+    const others: string[] = [];
+    let identityMark: string | undefined;
+    let isList = true;
+
+    for (const segmentRaw of keyword.split(",")) {
+      const segment = segmentRaw.trim();
+      const mark = segment.at(-1);
+      const rest = segment.slice(0, -1).trim();
+      const hasMark = mark !== undefined && TRAILING_MARK_NOTES.has(mark);
+
+      if (ALL_RESERVED_NOTES.has(segment)) {
+        others.push(segment);
+      } else if (noteIdentity.isIdentityKeyword(variant, segment)) {
+        identities.push(segment);
+      } else if (hasMark && ALL_RESERVED_NOTES.has(rest)) {
+        others.push(segment);
+      } else if (hasMark && noteIdentity.isIdentityKeyword(variant, rest)) {
+        identities.push(rest);
+        identityMark ??= mark;
+      } else {
+        isList = false;
+        break;
+      }
+    }
+
+    if (!isList) {
+      splitKeywords.push(keyword);
+      continue;
+    }
+
+    if (identities.length > 0) {
+      splitKeywords.push(identities.join(",") + (identityMark ?? ""));
+    }
+    splitKeywords.push(...others);
+  }
+
+  return splitKeywords;
+}
+
 function checkNoteKeywordsForMatch(
   patterns: readonly string[],
   keywords: readonly string[],
@@ -234,7 +295,10 @@ export function parseNote(variant: Variant, text: string): CardNote {
   // We make all letters lowercase to simply the matching logic below.
   const fullNote = textAfterLastPipe.toLowerCase().trim();
 
-  const keywords = splitTrailingMarks(variant, getNoteKeywords(fullNote));
+  const keywords = splitTrailingMarks(
+    variant,
+    splitCommaLists(variant, getNoteKeywords(fullNote)),
+  );
   const possibilities = noteIdentity.getPossibilitiesFromKeywords(
     variant,
     keywords,

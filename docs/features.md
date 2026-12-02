@@ -572,6 +572,8 @@ additional UI elements are enabled:
 - A "?" or "!" at the end of a special note adds its effect without brackets.
   (For example, "kt?" is the same as "[kt][?]", and "r3!" is the same as
   "[r3][!]".)
+- Special notes can also be separated with commas instead of brackets. (For
+  example, "b3, b4, cm" is the same as "[b3, b4] [cm]".)
 
 ### Note Shortcuts
 

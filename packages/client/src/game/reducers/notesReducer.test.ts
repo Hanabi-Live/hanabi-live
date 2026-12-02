@@ -62,6 +62,13 @@ describe("parseNote", () => {
     ["[g2] [g2?]", "[g2][?]"],
     ["[kt?]", "[kt][?]"],
     ["prose | f?", "[f][?]"],
+    ["b3, b4, cm", "[b3, b4] [cm]"],
+    ["cm, b3, f, b4", "[b3, b4] [cm] [f]"],
+    ["[b3, cm] prose", "[b3] [cm]"],
+    ["r, !2, kt", "[r, !2] [kt]"],
+    ["kt?, f", "[kt] [?] [f]"],
+    ["b3?, cm", "[?] [cm]"],
+    ["b3?, b4, cm", "[?] [cm]"],
   ])("%j is read like %j", (text, expanded) => {
     expect(noteWithoutText(parseNote(VARIANT, text))).toEqual(
       noteWithoutText(parseNote(VARIANT, expanded)),
@@ -73,6 +80,16 @@ describe("parseNote", () => {
     (text) => {
       const note = parseNote(VARIANT, text);
       expect(note.knownTrash).toBe(false);
+      expect(note.possibilities).toEqual(parseNote(VARIANT, "").possibilities);
+    },
+  );
+
+  test.each(["b3, maybe cm", "cm, f,", "red, then blue"])(
+    "%j with a part that is not a keyword is prose",
+    (text) => {
+      const note = parseNote(VARIANT, text);
+      expect(note.chopMoved).toBe(false);
+      expect(note.finessed).toBe(false);
       expect(note.possibilities).toEqual(parseNote(VARIANT, "").possibilities);
     },
   );
