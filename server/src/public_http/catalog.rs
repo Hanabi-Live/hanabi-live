@@ -32,7 +32,7 @@ pub(super) fn metadata() -> PublicVariants {
                         .iter()
                         .map(|suit| {
                             if suit.reversed {
-                                format!("{} Reversed", suit.name)
+                                format!("{}{}", suit.name, hanabi_protocol::SUIT_REVERSED_SUFFIX)
                             } else {
                                 suit.name.clone()
                             }
