@@ -597,12 +597,12 @@ async fn best_score_games(state: &PublicState, id: i32) -> Result<HashMap<(i16, 
         .collect()
 }
 
-/// A player's best scores in each variant of the catalog that they played.
+/// A player's best scores in each variant that they played.
 async fn best_scores(state: &PublicState, id: i32) -> Result<Vec<VariantBestScores>> {
     let statistics = user_stats(state, id).await?;
     let games = best_score_games(state, id).await?;
     let mut rows = Vec::new();
-    for variant in catalog::variants() {
+    for variant in hanabi_engine::every_variant() {
         // A variant without a row has no games.
         let Some(row) = statistics.get(&i64::from(variant.id)) else {
             continue;

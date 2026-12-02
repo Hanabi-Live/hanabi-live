@@ -113,8 +113,8 @@ fn text_filter<'a>(q: &'a Query, name: &str) -> Result<Option<&'a str>> {
 /// The IDs of the variants whose names contain the text, ignoring case.
 fn variant_ids(text: &str) -> Vec<i16> {
     let lowercase = text.to_lowercase();
-    hanabi_engine::variants()
-        .iter()
+    hanabi_engine::every_variant()
+        .into_iter()
         .filter(|variant| variant.name.to_lowercase().contains(&lowercase))
         .filter_map(|variant| i16::try_from(variant.id).ok())
         .collect()
@@ -405,4 +405,21 @@ async fn history(
         .into_iter()
         .map(|row| row.game.summary(row.names, row.tags, row.seed_count))
         .collect::<anyhow::Result<Vec<_>>>()?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_variant_filter_finds_a_variant_that_the_server_created() {
+        let recipe = "r-y-g-b-wh-ra_4crit_funnels";
+        let name = hanabi_engine::recipe_name(recipe).unwrap();
+        let variant = hanabi_engine::add_variant(
+            hanabi_engine::variant_from_recipe(recipe, 20_000, &name).unwrap(),
+        )
+        .unwrap();
+        assert!(variant_ids("critical fours & funnels").contains(&20_000));
+        assert_eq!(variant.id, 20_000);
+    }
 }

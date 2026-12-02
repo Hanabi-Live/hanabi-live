@@ -2,6 +2,8 @@ use hanabi_engine::Variant;
 use hanabi_protocol::{PublicVariant, PublicVariants, VariantNames};
 
 // Metadata only: deck construction and card counts belong to the engine adapter.
+/// The catalog's variants, without the ones that the server created. The pages that measure how
+/// much of the catalog a player finished use these.
 pub(super) fn variants() -> &'static [Variant] {
     hanabi_engine::variants()
 }
@@ -11,16 +13,16 @@ pub(super) fn variant(id: i64) -> Option<&'static Variant> {
 }
 pub(super) fn names() -> VariantNames {
     VariantNames(
-        variants()
-            .iter()
+        hanabi_engine::every_variant()
+            .into_iter()
             .map(|v| (v.id.to_string(), v.name.clone()))
             .collect(),
     )
 }
 pub(super) fn metadata() -> PublicVariants {
     PublicVariants(
-        variants()
-            .iter()
+        hanabi_engine::every_variant()
+            .into_iter()
             .map(|v| {
                 let variant = PublicVariant {
                     name: v.name.clone(),
