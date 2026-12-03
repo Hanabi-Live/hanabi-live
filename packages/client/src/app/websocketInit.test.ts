@@ -16,7 +16,7 @@ vi.mock("../Globals.ts", () => ({
 vi.mock("./commands.ts", () => ({
   commands: new Map([["error", vi.fn()]]),
 }));
-vi.mock("../lobby/lobbyCommands.ts", () => ({
+vi.mock("./lobbyCommands.ts", () => ({
   lobbyCommands: new Map([["welcome", vi.fn()]]),
   welcomeAfterReconnect: vi.fn(),
 }));
@@ -27,7 +27,7 @@ vi.mock("../modals.ts", () => ({ showError: vi.fn() }));
 vi.mock("../game/main.ts", () => ({ closeGame: vi.fn() }));
 const { globals } = await import("../Globals.ts");
 const { welcomeAfterReconnect, lobbyCommands } =
-  await import("../lobby/lobbyCommands.ts");
+  await import("./lobbyCommands.ts");
 const { commands } = await import("./commands.ts");
 const { Connection } = await import("../Connection.ts");
 const { websocketInit } = await import("./websocketInit.ts");

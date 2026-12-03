@@ -11,10 +11,6 @@ import { gameCommands } from "../game/gameCommands.ts";
 import * as gameSession from "../game/gameSession.ts";
 import * as gameMain from "../game/main.ts";
 import { globals } from "../Globals.ts";
-import {
-  lobbyCommands,
-  welcomeAfterReconnect,
-} from "../lobby/lobbyCommands.ts";
 import { loginFailed, loginStageChanged } from "../lobby/login/loginSlice.ts";
 import { returnedTableIdChanged } from "../lobby/pregame/pregameSlice.ts";
 import * as modals from "../modals.ts";
@@ -36,6 +32,7 @@ import { typingCleared } from "../typingSlice.ts";
 import { usersListed } from "../usersSlice.ts";
 import { escapeHtml, setBrowserAddressBarPath, textToHtml } from "../utils.ts";
 import { commands } from "./commands.ts";
+import { lobbyCommands, welcomeAfterReconnect } from "./lobbyCommands.ts";
 
 const reconnectBackoff = new ReconnectBackoff();
 const CONNECT_TIMEOUT_MS = 15 * SECOND_IN_MILLISECONDS;

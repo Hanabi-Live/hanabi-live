@@ -7,6 +7,16 @@ import { PATH } from "../constants.ts";
 import * as gameMain from "../game/main.ts";
 import * as spectatorsView from "../game/ui/reactive/views/spectatorsView.ts";
 import { globals } from "../Globals.ts";
+import { lobbyChatIntroEnded } from "../lobby/chat/lobbyChatSlice.ts";
+import * as lobbyLogin from "../lobby/login.ts";
+import { shouldPlayJoinSound } from "../lobby/pregame/joinSound.ts";
+import * as pregame from "../lobby/pregame/pregame.ts";
+import {
+  gameChanged,
+  returnedTableIdChanged,
+  startGameCooldownChanged,
+} from "../lobby/pregame/pregameSlice.ts";
+import * as url from "../lobby/url.ts";
 import * as modals from "../modals.ts";
 import { noticeHtml } from "../notice.ts";
 import { ServerHandlers } from "../serverHandlers.ts";
@@ -27,16 +37,7 @@ import { Screen } from "../types/Screen.ts";
 import { typingCleared } from "../typingSlice.ts";
 import { userChanged, userLeft, usersListed } from "../usersSlice.ts";
 import { setBrowserAddressBarPath } from "../utils.ts";
-import { lobbyChatIntroEnded } from "./chat/lobbyChatSlice.ts";
-import * as lobbyLogin from "./login.ts";
-import { shouldPlayJoinSound } from "./pregame/joinSound.ts";
-import * as pregame from "./pregame/pregame.ts";
-import {
-  gameChanged,
-  returnedTableIdChanged,
-  startGameCooldownChanged,
-} from "./pregame/pregameSlice.ts";
-import * as url from "./url.ts";
+import { moveChatDraftToGame } from "./chatDraft.ts";
 
 /** How long the start game button stays disabled after the player count changes. */
 const START_GAME_BUTTON_DISABLED_MILLISECONDS = 500;
@@ -141,7 +142,7 @@ lobbyCommands.set("tableJoined", (data) => {
     data.stage !== "replay"
     && store.getState().session.screen === Screen.PreGame
   ) {
-    pregame.moveChatDraftToGame();
+    moveChatDraftToGame();
     pregame.hide(false);
   }
   gameMain.show(data.stage === "justStarted");

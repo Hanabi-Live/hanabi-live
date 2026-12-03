@@ -22,21 +22,21 @@ vi.mock("../game/main.ts", () => ({ hide: vi.fn() }));
 vi.mock("../game/ui/reactive/views/spectatorsView.ts", () => ({}));
 vi.mock("../modals.ts", () => ({}));
 vi.mock("../sounds.ts", () => ({}));
-vi.mock("./history.ts", () => ({}));
-vi.mock("./login.ts", () => ({ hide: vi.fn() }));
-vi.mock("./playerSettings.ts", () => ({}));
-vi.mock(import("./pregame/pregame.ts"), async (importOriginal) => ({
+vi.mock("../lobby/history.ts", () => ({}));
+vi.mock("../lobby/login.ts", () => ({ hide: vi.fn() }));
+vi.mock("../lobby/playerSettings.ts", () => ({}));
+vi.mock(import("../lobby/pregame/pregame.ts"), async (importOriginal) => ({
   ...(await importOriginal()),
   hide: vi.fn<() => void>(),
 }));
-vi.mock("./url.ts", () => ({ parseAndGoto: vi.fn() }));
+vi.mock("../lobby/url.ts", () => ({ parseAndGoto: vi.fn() }));
 vi.mock("../theme.ts", () => ({ setDarkMode: vi.fn() }));
 const { globals } = await import("../Globals.ts");
-const lobbyLogin = await import("./login.ts");
-const { loginPageChanged } = await import("./login/loginSlice.ts");
+const lobbyLogin = await import("../lobby/login.ts");
+const { loginPageChanged } = await import("../lobby/login/loginSlice.ts");
 const gameMain = await import("../game/main.ts");
-const pregame = await import("./pregame/pregame.ts");
-const url = await import("./url.ts");
+const pregame = await import("../lobby/pregame/pregame.ts");
+const url = await import("../lobby/url.ts");
 const { welcomeAfterReconnect, lobbyCommands } =
   await import("./lobbyCommands.ts");
 

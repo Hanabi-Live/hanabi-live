@@ -23,13 +23,13 @@ vi.mock("../game/main.ts", () => ({ hide: vi.fn() }));
 vi.mock("../game/ui/reactive/views/spectatorsView.ts", () => ({}));
 vi.mock("../modals.ts", () => ({}));
 vi.mock("../sounds.ts", () => ({}));
-vi.mock("./history.ts", () => ({}));
-vi.mock("./login.ts", () => ({ hide: vi.fn() }));
-vi.mock("./url.ts", () => ({ parseAndGoto: vi.fn() }));
+vi.mock("../lobby/history.ts", () => ({}));
+vi.mock("../lobby/login.ts", () => ({ hide: vi.fn() }));
+vi.mock("../lobby/url.ts", () => ({ parseAndGoto: vi.fn() }));
 vi.mock("../theme.ts", () => ({ setDarkMode: vi.fn() }));
 const { globals } = await import("../Globals.ts");
 const gameMain = await import("../game/main.ts");
-const { commands } = await import("../app/commands.ts");
+const { commands } = await import("./commands.ts");
 const { lobbyCommands } = await import("./lobbyCommands.ts");
 
 const TABLE_ID = tableIdSchema.parse(1);

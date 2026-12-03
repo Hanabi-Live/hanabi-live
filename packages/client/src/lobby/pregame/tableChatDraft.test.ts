@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { moveChatDraftToGame } from "../../app/chatDraft.ts";
 import { GAME_CHAT_INPUT_ID } from "../../game/GameChatBox.tsx";
-import { hide, moveChatDraftToGame } from "./pregame.ts";
+import { hide } from "./pregame.ts";
 import { PREGAME_CHAT_INPUT_ID } from "./PregameChat.tsx";
 
 vi.mock("../../chatCommands.ts", () => ({ chatCommands: new Map() }));
