@@ -1032,7 +1032,7 @@ async fn profile_counts_wins_toward_achievements() {
     // The 9 No Variant wins with 3 players in a row. The games with an option do not break it.
     assert_eq!(
         table["statistics"]["bestStreak"],
-        json!({"length":9,"recipe":"r-y-g-b-p","variantName":"No Variant","numPlayers":3})
+        json!({"length":9,"variantRecipe":"r-y-g-b-p","variantName":"No Variant","numPlayers":3})
     );
     // The achievements with wins. The others have none.
     let progress = HashMap::from([

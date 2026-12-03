@@ -170,7 +170,7 @@ named_enum! {
 pub struct BestStreak {
     pub length: Count,
     #[schemars(length(min = 1))]
-    pub recipe: String,
+    pub variant_recipe: String,
     #[schemars(length(min = 1))]
     pub variant_name: String,
     pub num_players: NumPlayers,

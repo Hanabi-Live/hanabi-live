@@ -193,8 +193,8 @@ export const bestStreakSchema = z
   .strictObject({
     length: countSchema,
     numPlayers: numPlayersSchema,
-    recipe: z.string().min(1),
     variantName: z.string().min(1),
+    variantRecipe: z.string().min(1),
   })
   .readonly();
 

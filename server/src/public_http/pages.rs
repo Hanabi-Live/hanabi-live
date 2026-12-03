@@ -347,7 +347,7 @@ pub(super) async fn profile(state: &PublicState, user: i32, name: &str) -> Resul
                 let variant = hanabi_engine::get_variant_by_id(u32::try_from(streak.variant_id)?)?;
                 Ok(BestStreak {
                     length: Count::try_from(streak.length)?,
-                    recipe: variant.recipe.clone(),
+                    variant_recipe: variant.recipe.clone(),
                     variant_name: variant.name.clone(),
                     num_players: NumPlayers::try_from(streak.num_players)?,
                 })
