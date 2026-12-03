@@ -3,9 +3,11 @@
 -- statistics of their players. A game has a bot when one of its players has a bot account now.
 -- Stop the server before this migration (with /gracefulStop), because a game that saves meanwhile
 -- would change the counts after they are computed. The server writes the achievements again when it
--- starts. On 2026-12-02, with the accounts that migration 224 flags, production had
+-- starts. On 2026-12-02, with the accounts that migration 229 flags, production had
 -- 425,816 such games, played by 612 bots and 2,170 people. The 1,654 people of the bots that were
 -- flagged before have 2.0 million games in all, and counting those games took 7 seconds.
+-- Migration 224 is this same migration, run before migration 229 flagged more bots. It counts the
+-- statistics from all the games again, so a second run is correct.
 CREATE TEMPORARY TABLE bots ON COMMIT DROP AS
 SELECT id FROM users WHERE is_bot;
 

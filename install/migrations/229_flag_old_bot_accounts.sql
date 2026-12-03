@@ -1,5 +1,5 @@
 -- Flag the bot accounts that have not logged in since the flag was added on 2026-11-09. Only a bot
--- login sets the flag, so these accounts never got it. Migration 229 then takes their games
+-- login sets the flag, so these accounts never got it. Migration 230 then takes their games
 -- out of the statistics.
 --
 -- On 2026-12-02, an account is in this list when all of these hold:
