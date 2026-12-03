@@ -391,8 +391,16 @@ export function CreateGame(): React.JSX.Element {
     }
   }
 
+  // Enter in a field of the form submits it. A menu in a tooltip is outside of the form, so Enter
+  // there does not.
   return (
-    <>
+    <form
+      className="tw:contents"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
       <PageTitle>{TITLES[mode]}</PageTitle>
 
       <div className="lobby-group">
@@ -636,7 +644,6 @@ export function CreateGame(): React.JSX.Element {
         aria-disabled={blocked || waiting}
         className={`button fit primary tw:mt-6 ${getWaitingButtonClass(waiting)}${blocked ? " disabled" : ""}`}
         id="create-game-submit"
-        onClick={submit}
         ref={tooltipRef(blockedReason)}
         type="submit"
       >
@@ -644,7 +651,7 @@ export function CreateGame(): React.JSX.Element {
           {getSubmitLabel(mode, game)}
         </WaitingLabel>
       </button>
-    </>
+    </form>
   );
 }
 
@@ -707,6 +714,17 @@ function VariantPicker({
             } else {
               onChange(event.target.value);
             }
+          }}
+          // The page starts with the focus here, so Enter creates the game, as it does in a text
+          // field. A browser does not submit a form from a dropdown. In the open list, Enter only
+          // chooses an option.
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.currentTarget.matches(":open")) {
+              return;
+            }
+
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
           }}
           ref={selectRef}
           value={recipe}

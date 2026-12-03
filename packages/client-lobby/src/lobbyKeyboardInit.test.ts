@@ -21,6 +21,7 @@ const { screenChanged } =
 const { store } = await import("@hanabi-live/client-core/store.ts");
 const { signOut } = await import("./signOut.ts");
 const history = await import("./history.ts");
+const lobbyPage = await import("./lobbyPage.ts");
 const { lobbyKeyboardInit } = await import("./lobbyKeyboardInit.ts");
 
 store.dispatch(screenChanged(Screen.Lobby));
@@ -93,58 +94,64 @@ describe("Escape on the history screen", () => {
   });
 });
 
-/** Shows a lobby page that has a text field, a dropdown, and a submit button. */
+/** Shows a lobby page that has a dropdown and a submit button. */
 function showForm() {
   lobbyPageShown.value = true;
   const section = document.createElement("section");
   section.className = "lobby-page";
-  const input = document.createElement("input");
   const select = document.createElement("select");
   const option = document.createElement("option");
   select.append(option);
   const button = document.createElement("button");
   button.type = "submit";
-  section.append(input, select, button);
+  section.append(select, button);
   document.body.append(section);
   const click = vi.fn<() => void>();
   button.addEventListener("click", () => {
     click();
   });
   return {
-    input,
     select,
     option,
     click,
   };
 }
 
-function pressEnter(target: Element) {
-  const event = new KeyboardEvent("keydown", {
-    bubbles: true,
-    cancelable: true,
-    key: "Enter",
-  });
-  target.dispatchEvent(event);
-  return event;
+function press(target: Element, key: string) {
+  target.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      bubbles: true,
+      cancelable: true,
+      key,
+    }),
+  );
 }
 
-describe("Enter on a lobby page with a form", () => {
-  test("submits the form from a text field", () => {
-    const { input, click } = showForm();
-    pressEnter(input);
-    expect(click).toHaveBeenCalledOnce();
-  });
-
-  test("only chooses the option in the open list of a dropdown", () => {
-    const { select, option, click } = showForm();
+describe("Keys on a lobby page", () => {
+  test("Escape in the open list of a dropdown only closes the list", () => {
+    const { select, option } = showForm();
     // The test environment does not know ":open".
     vi.spyOn(select, "matches").mockImplementation(
       (selector: string) => selector === ":open",
     );
 
-    const event = pressEnter(option);
+    press(option, "Escape");
+    expect(lobbyPage.hide).not.toHaveBeenCalled();
+
+    press(document.body, "Escape");
+    expect(lobbyPage.hide).toHaveBeenCalledOnce();
+  });
+
+  test("Enter in a menu in a tooltip does not submit the form of the page", () => {
+    const { click } = showForm();
+    // A menu, such as that of a card of the variant builder, is in a tooltip outside of the page.
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    document.body.append(checkbox);
+    checkbox.focus();
+
+    press(checkbox, "Enter");
 
     expect(click).not.toHaveBeenCalled();
-    expect(event.defaultPrevented).toBe(false);
   });
 });

@@ -127,8 +127,16 @@ export function WatchReplay(): React.JSX.Element {
     );
   }
 
+  // Enter in a field of the form submits it. A menu in a tooltip is outside of the form, so Enter
+  // there does not.
   return (
-    <>
+    <form
+      className="tw:contents"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
       <PageTitle>Watch a Specific Replay</PageTitle>
 
       <div className="lobby-group">
@@ -266,13 +274,12 @@ export function WatchReplay(): React.JSX.Element {
         aria-disabled={waiting}
         className={`button fit primary tw:mt-6 ${getWaitingButtonClass(waiting)}`}
         id="replay-submit"
-        onClick={submit}
         type="submit"
       >
         <WaitingLabel waiting={waiting} waitingText="Opening...">
           Watch
         </WaitingLabel>
       </button>
-    </>
+    </form>
   );
 }

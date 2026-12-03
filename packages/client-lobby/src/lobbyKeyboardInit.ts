@@ -36,35 +36,19 @@ export function lobbyKeyboardInit(): void {
       return;
     }
 
-    // In the open list of a dropdown, Escape only closes the list, and Enter only chooses an
-    // option.
+    // In the open list of a dropdown, Escape only closes the list.
     if (
-      (event.key === "Escape" || event.key === "Enter")
+      event.key === "Escape"
       && event.target instanceof Element
       && event.target.closest("select")?.matches(":open") === true
     ) {
       return;
     }
 
-    // On a lobby page, submit its form if enter is pressed (unless it activates a focused button or
-    // link, or adds a line to a text area), and only allow returning otherwise.
+    // On a lobby page, only allow returning. A page submits its own form, since Enter in a field of
+    // the form submits it. A menu in a tooltip is outside of the form, so Enter there cannot.
     if (lobbyPage.isShown() && !isModalVisible()) {
-      // A page with a form has one submit button.
-      const submitButton = document.querySelector<HTMLButtonElement>(
-        '.lobby-page button[type="submit"]',
-      );
       if (
-        submitButton !== null
-        && event.key === "Enter"
-        && !(
-          document.activeElement instanceof HTMLButtonElement
-          || document.activeElement instanceof HTMLAnchorElement
-          || document.activeElement instanceof HTMLTextAreaElement
-        )
-      ) {
-        event.preventDefault();
-        submitButton.click();
-      } else if (
         event.key === "Escape"
         || (event.altKey
           && !typesInTextField(event)
