@@ -873,20 +873,17 @@ export function fillEmojis(message: string): string {
   return filledMessage;
 }
 
+/**
+ * Replaces each emoji name between colons with its emoji. A name has no colon in it, so two names
+ * that touch, as in ":a::b:", are two names. Returns undefined if the text has no emoji name.
+ */
 export function substituteEmoji(text: string): string | undefined {
-  const matches = text.match(/:\S+:/gu); // "\S" is a non-whitespace character.
-  if (matches === null) {
-    return undefined;
-  }
-
-  let newText = text;
-  for (const match of matches) {
-    const emojiName = match.slice(1, -1); // Strip off the colons
-    const emoji = emojiMap.get(emojiName);
-    if (emoji !== undefined) {
-      newText = newText.replaceAll(match, emoji);
-    }
-  }
+  // Each name is replaced in its own place. Thus, the text before the caret gives the same result
+  // alone as it does inside the whole text.
+  const newText = text.replaceAll(
+    /:(?<emojiName>[^\s:]+):/gu,
+    (match, emojiName: string) => emojiMap.get(emojiName) ?? match,
+  );
 
   return newText === text ? undefined : newText;
 }
