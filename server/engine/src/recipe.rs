@@ -161,7 +161,7 @@ pub(crate) fn catalog_fields(recipe: &str, suits: &RecipeSuits) -> Result<Map<St
             parsed.suits[..index]
                 .iter()
                 .all(|other| other.id != suit.id),
-            "Recipe \"{recipe}\" has the suit \"{}\" twice",
+            "Recipe \"{recipe}\" has the suit \"{}\" twice.",
             suit.id
         );
     }
@@ -217,7 +217,7 @@ pub(crate) fn catalog_fields(recipe: &str, suits: &RecipeSuits) -> Result<Map<St
         let clue_ranks = clue_ranks_without(&removed_clue_ranks);
         ensure!(
             !clue_ranks.is_empty(),
-            "Recipe \"{recipe}\" has special ranks that remove every rank clue"
+            "Recipe \"{recipe}\" has special ranks that remove every rank clue."
         );
         set("clueRanks", json!(clue_ranks))?;
     }
@@ -248,7 +248,7 @@ pub(crate) fn catalog_fields(recipe: &str, suits: &RecipeSuits) -> Result<Map<St
                 set("sudoku", json!(true))?;
                 ensure!(
                     num_suits <= usize::try_from(MAX_RANK)?,
-                    "Recipe \"{recipe}\" has Sudoku with more than {MAX_RANK} suits, but a Sudoku stack has one rank for each suit"
+                    "Recipe \"{recipe}\" has Sudoku with more than {MAX_RANK} suits, but a Sudoku stack has one rank for each suit."
                 );
                 // A Sudoku stack has one card of each rank for each suit.
                 let stack_size = i32::try_from(num_suits)?;

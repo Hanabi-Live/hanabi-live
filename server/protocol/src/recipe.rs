@@ -218,7 +218,7 @@ impl std::str::FromStr for Recipe {
             .collect::<Result<Vec<_>>>()?;
         ensure!(
             suits.len() <= MAX_SUITS,
-            "Recipe \"{recipe}\" has more than {MAX_SUITS} suits"
+            "Recipe \"{recipe}\" has more than {MAX_SUITS} suits."
         );
 
         let mut ranks = Vec::new();
