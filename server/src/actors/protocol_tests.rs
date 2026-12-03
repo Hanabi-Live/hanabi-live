@@ -2107,6 +2107,54 @@ async fn trying_to_join_a_full_table_tells_its_players_once() -> Result<()> {
 }
 
 #[tokio::test]
+async fn a_table_needs_a_deck_that_deals_to_two_players() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        // One suit with a single copy of each rank has 5 cards, but 2 players hold 10.
+        let tiny = json!({"variantRecipe":"r_1crit_2crit_3crit_4crit"});
+        let error = h
+            .send(
+                0,
+                "tableCreate",
+                json!({"settings":{"name":"Tiny","options":tiny}}),
+            )
+            .await
+            .err()
+            .context("A table was created with a deck too small to deal")?;
+        ensure!(
+            matches!(
+                error.downcast_ref::<CommandError>(),
+                Some(CommandError::Rejected { .. })
+            ) && error.to_string() == "This variant has 5 cards, too few for 2 players.",
+            "Unexpected error: {error:#}"
+        );
+        let id = h.create(0, "Normal", json!({})).await?;
+        let error = h
+            .send(
+                0,
+                "tableUpdate",
+                json!({"tableId":id,"settings":{"name":"Normal","options":tiny}}),
+            )
+            .await
+            .err()
+            .context("A table changed to a deck too small to deal")?;
+        ensure!(
+            matches!(
+                error.downcast_ref::<CommandError>(),
+                Some(CommandError::Rejected { .. })
+            ) && error.to_string() == "This variant has 5 cards, too few for 2 players.",
+            "Unexpected error: {error:#}"
+        );
+        Ok(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn starting_with_too_many_players_for_the_deck_says_why() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
         return Ok(());

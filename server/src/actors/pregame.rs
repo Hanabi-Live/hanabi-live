@@ -3,14 +3,14 @@ use super::table::wrong_phase;
 use super::{
     Allocation, Effects, HubCommand, Status, TableActor,
     chat::{push_chat, server_chat, table_notice},
-    setup::{normalize_options, option_changes, options_suggestion, requested_extra, table_name},
+    setup::{option_changes, options_suggestion, requested_extra, table_name, table_options},
 };
 use crate::errors::CommandResult;
 use crate::errors::OrReject;
 use crate::routing::PhaseRequest;
 use crate::{
     game::Game,
-    model::{MS_PER_SECOND, Phase, Player, Snapshot, TableSnapshot, engine_options},
+    model::{MS_PER_SECOND, Phase, Player, Snapshot, TableSnapshot},
     transport::{Session, frame},
 };
 use anyhow::Context;
@@ -127,8 +127,7 @@ impl TableActor {
         self.seat(&session)?;
         let settings =
             crate::store::requested_settings(&self.store.primary, &request.settings).await?;
-        let mut options = engine_options(&settings.options)?;
-        normalize_options(&mut options);
+        let options = table_options(&settings.options)?;
         let name = table_name(&settings.name)?;
         let max_players = usize::from(settings.max_players);
         let extra = requested_extra(&settings)?;

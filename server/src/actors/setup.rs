@@ -17,12 +17,16 @@ use time::OffsetDateTime;
 /// The longest table password, in bytes.
 const MAX_TABLE_PASSWORD_BYTES: usize = 1024;
 
-/// Clears the hand-size options when both are set.
-pub(super) fn normalize_options(options: &mut Options) {
+/// Reads the options that a table requests. It clears the hand-size options when both are set. It
+/// rejects a deck that cannot deal to the fewest players, because such a table can never start.
+pub(super) fn table_options(requested: &hanabi_protocol::GameOptions) -> CommandResult<Options> {
+    let mut options = engine_options(requested)?;
     if options.one_extra_card && options.one_less_card {
         options.one_extra_card = false;
         options.one_less_card = false;
     }
+    hanabi_engine::ensure_deck_deals(&options)?;
+    Ok(options)
 }
 
 /// Reads a requested table name: trimmed, cut to the longest name, and checked.
@@ -316,8 +320,7 @@ pub(super) async fn prepare_table(
         };
         let settings = crate::store::requested_settings(&store.primary, &r.settings).await?;
         let name = table_name(&settings.name)?;
-        let mut options = engine_options(&settings.options)?;
-        normalize_options(&mut options);
+        let options = table_options(&settings.options)?;
         let extra = requested_extra(&settings)?;
         let variant = options.variant()?;
         let player = crate::stats::player(&store.primary, &session.identity, variant.id).await?;
