@@ -244,18 +244,6 @@ The pips that are assigned to each suit are documented on the
   - Navy (blue)
   - Ocean (blue)
 
-#### Matryoshka
-
-- The 6 "basic" suits are replaced with 6 nested ones:
-  - Ruby (red)
-  - Yam (red / yellow)
-  - Geas (red / yellow / green)
-  - Beatnik (red / yellow / green / blue)
-  - Plum (red / yellow / green / blue / purple)
-  - Taupe (red / yellow / green / blue / purple / teal)
-- The name of the variant comes from
-  [nested doll sets](https://en.wikipedia.org/wiki/Matryoshka_doll).
-
 #### Dual-Color
 
 - Each suit is touched by 2 separate colors.
@@ -384,3 +372,15 @@ wacky or too difficult.
 - Each stack has one card for each suit. For example, with 4 suits, cards of
   rank 5 are removed from the game, and stacks wrap around from 4 to 1.
 - Playing the last card of a stack gives back a clue.
+
+### Matryoshka
+
+- The 6 "basic" suits are replaced with 6 nested ones:
+  - Ruby (red)
+  - Yam (red / yellow)
+  - Geas (red / yellow / green)
+  - Beatnik (red / yellow / green / blue)
+  - Plum (red / yellow / green / blue / purple)
+  - Taupe (red / yellow / green / blue / purple / teal)
+- The name of the variant comes from
+  [nested doll sets](https://en.wikipedia.org/wiki/Matryoshka_doll).

@@ -37,6 +37,8 @@ of the repository.
   at once. A deck has at most 6 normal suits.
 - A game with more than 6 suits uses the New UI, since the Classic UI has room
   for only 6 suits.
+- "Matryoshka (6 Suits)" is no longer a curated variant. You can still make it
+  with the variant builder.
 
 ## December 2nd, 2026
 
