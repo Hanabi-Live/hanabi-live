@@ -163,6 +163,29 @@ fn migration_number(name: &str) -> Option<i64> {
     number.parse().ok()
 }
 
+/// A comment line at the top of a migration that must run while no server runs, such as one that
+/// counts statistics that a game that saves meanwhile would change. `migrate apply` refuses such a
+/// migration while a server owns the live tables, and `deploy.py` stops the server for it.
+const REQUIRES_STOP: &str = "-- requires-stop";
+/// The command that a migration's comments name when they say to stop the server first.
+const GRACEFUL_STOP: &str = "/gracefulStop";
+
+/// Panics when a migration's comments at its top say to stop the server with `GRACEFUL_STOP`, but
+/// do not have `REQUIRES_STOP`. Without it, a deployment applies the migration while the server
+/// runs.
+fn check_requires_stop(path: &Path, name: &str) {
+    let sql = std::fs::read_to_string(path).expect("Unable to read install/migrations");
+    let header: Vec<&str> = sql
+        .lines()
+        .take_while(|line| line.starts_with("--"))
+        .collect();
+    assert!(
+        !header.iter().any(|line| line.contains(GRACEFUL_STOP))
+            || header.iter().any(|line| line.trim() == REQUIRES_STOP),
+        "Migration {name} says to stop the server, so its first comments need: {REQUIRES_STOP}"
+    );
+}
+
 /// Validates `install/migrations` and records its baseline and resulting schema version, so that
 /// adding a migration updates the version the server requires without a hand-kept constant.
 fn write_schema_version(root: &Path) {
@@ -192,6 +215,7 @@ fn write_schema_version(root: &Path) {
         let version = migration_number(&name)
             .filter(|_| file.is_file())
             .unwrap_or_else(|| panic!("Invalid migration file: {name}"));
+        check_requires_stop(&entry.path(), &name);
         versions.push((version, name));
     }
     versions.sort();
@@ -210,7 +234,9 @@ fn write_schema_version(root: &Path) {
             "/// The version that `install/migrations/baseline.txt` records.\n\
              pub const BASELINE: i64 = {baseline};\n\
              /// The version that the migrations in `install/migrations` produce.\n\
-             pub const SCHEMA_VERSION: i64 = {version};\n"
+             pub const SCHEMA_VERSION: i64 = {version};\n\
+             /// The comment line that marks a migration that needs a stopped server.\n\
+             pub const REQUIRES_STOP: &str = \"{REQUIRES_STOP}\";\n"
         ),
     )
     .expect("Unable to write the schema version");
