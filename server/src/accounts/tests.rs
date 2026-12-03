@@ -250,6 +250,55 @@ async fn failed_logins_make_unknown_clients_wait_but_not_the_owner_postgres() {
 }
 
 #[tokio::test]
+async fn login_refused_for_password_work_does_not_count_against_the_account_postgres() {
+    let Some(db) = test_support::TestDb::create().await else {
+        return;
+    };
+    let state = Accounts {
+        pool: db.pool.clone(),
+        config: config(),
+        limits: rate_limit::LoginLimits::default(),
+        hub: hub(),
+    };
+    let login = |ip: &'static str, password: &'static str| {
+        let request = LoginRequest {
+            username: "Alice".into(),
+            password: password.into(),
+            version: Some(config().version),
+            create_account: true,
+            ..LoginRequest::default()
+        };
+        let state = &state;
+        async move { login_inner(state, ip, &HeaderMap::new(), request).await }
+    };
+    assert_eq!(
+        login("198.18.3.1", "correct").await.unwrap().status(),
+        StatusCode::OK
+    );
+    // This address has no password checks left.
+    let busy = "198.18.3.2";
+    while rate_limit::charge_password_work(busy).is_ok() {}
+    for _ in 0..20 {
+        let refused = login(busy, "wrong").await.unwrap_err();
+        assert!(refused.is::<TooMuchPasswordWork>());
+    }
+    let wait = sqlx::query_scalar!(
+        "SELECT EXTRACT(EPOCH FROM blocked_until - NOW())::float8 AS \"seconds!\"
+             FROM login_failures"
+    )
+    .fetch_optional(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(wait, None, "no password was checked");
+    assert_eq!(
+        login("198.18.3.3", "correct").await.unwrap().status(),
+        StatusCode::OK,
+        "the account does not make other clients wait"
+    );
+    db.close().await;
+}
+
+#[tokio::test]
 async fn login_requires_matching_release_sha_or_bot_postgres() {
     let Some(db) = test_support::TestDb::create().await else {
         return;

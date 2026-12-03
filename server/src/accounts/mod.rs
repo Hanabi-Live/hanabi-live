@@ -433,6 +433,10 @@ async fn login_inner(
         // the correct one. A browser that signed in to the account before has its own limit, so
         // that the guesses of others cannot lock the owner out (see `lockout`).
         device = known_device(headers, &state.config.secret, id, password_version);
+        // An address with no password checks left is refused here, before the login counts
+        // against the account or the device. Otherwise, such an address could make an account
+        // wait without one password check.
+        rate_limit::charge_password_work(ip)?;
         let wait = match device {
             Some(device) => state.limits.charge_device(device).err(),
             None => lockout::count_attempt(&state.pool, id).await?,
@@ -441,7 +445,7 @@ async fn login_inner(
             tracing::warn!("Refused a login for account {id} from IP: {ip}");
             return Ok(too_many_attempts(wait));
         }
-        if !verify_password(ip, input.password.clone(), original.clone()).await? {
+        if !crypto::verify_hash(input.password.clone(), original.clone()).await? {
             attempt.keep();
             tracing::warn!("Failed login for account {id} from IP: {ip}");
             return Ok(unauthorized("That is not the correct password."));
