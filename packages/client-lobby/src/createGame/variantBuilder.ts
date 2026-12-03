@@ -431,11 +431,12 @@ function getSuitGroup(id: string, suit: Suit): SuitGroup {
  */
 const HIDDEN_SUIT_IDS = new ReadonlySet(["berryea", "navyea", "skyea"]);
 
-/** The suits of the Matryoshka set, which nest one inside the next: Yam has 2 colors, Taupe 6. */
+/** The suits of the Matryoshka set, which nest one inside the next: Ruby has 1 color, Taupe 6. */
 const MATRYOSHKA_SUIT_IDS = new ReadonlySet([
   "beatnik",
   "geas",
   "plum",
+  "ruby",
   "taupe",
   "yam",
 ]);
