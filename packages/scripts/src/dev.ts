@@ -189,11 +189,14 @@ function psqlCommand(env: ReadonlyMap<string, string>): readonly string[] {
  * differ from this checkout's file with the same number or be newer than every file in it, and a
  * database that an old checkout created can be older than this checkout's migration baseline.
  */
+const SHARED_DATABASE = "All checkouts share one database.";
+
+/** Tells why the migrations failed, and how to reset the database to start over. */
 function explainReset(env: ReadonlyMap<string, string>, reason: string) {
   const user = setting(env, "DB_USER", "hanabiuser");
   const database = setting(env, "DB_NAME", "hanabi");
   const [composeTool] = composeCommand();
-  log("dev", `All checkouts share one database. ${reason}`);
+  log("dev", reason);
   log("dev", "To reset the database and lose its data, run:");
   log(
     "dev",
@@ -246,14 +249,24 @@ async function migrate(env: ReadonlyMap<string, string>): Promise<boolean> {
     if (migrated.errors.includes("previously applied but has been modified")) {
       explainReset(
         env,
-        "Another checkout applied a different version of this migration.",
+        `${SHARED_DATABASE} Another checkout applied a different version of this migration.`,
       );
     } else if (migrated.errors.includes("older than baseline")) {
-      explainReset(env, "It is too old for this checkout to migrate.");
+      explainReset(
+        env,
+        `${SHARED_DATABASE} It is too old for this checkout to migrate.`,
+      );
     } else if (migrated.errors.includes("refusing a downgrade")) {
       explainReset(
         env,
-        "Another checkout applied a migration that this checkout does not have.",
+        `${SHARED_DATABASE} Another checkout applied a migration that this checkout does not have.`,
+      );
+    } else {
+      // A migration can fail for a reason that a run again fixes, such as a lock that it waited too
+      // long for, so the reset comes last.
+      explainReset(
+        env,
+        "A migration failed. Run this again. If it fails again, fix the migration, or reset the database.",
       );
     }
     return false;
