@@ -260,7 +260,7 @@ fn recipe_data() -> &'static RecipeData {
 /// Builds the variant that a recipe describes, without checking that its parts work together.
 fn build_variant(recipe: &str, id: u32, name: &str) -> Result<Variant> {
     let data = recipe_data();
-    let mut fields = recipe::catalog_fields(recipe, &data.by_id)?;
+    let mut fields = recipe::catalog_fields(recipe, name, &data.by_id)?;
     fields.insert("id".into(), id.into());
     fields.insert("recipe".into(), recipe.into());
     fields.insert("name".into(), name.into());
@@ -270,7 +270,7 @@ fn build_variant(recipe: &str, id: u32, name: &str) -> Result<Variant> {
 
 /// The variant's entry, from its recipe. See `CatalogVariant`.
 fn catalog_entry(variant: &Variant) -> Result<CatalogVariant> {
-    let mut fields = recipe::catalog_fields(&variant.recipe, &recipe_data().by_id)?;
+    let mut fields = recipe::catalog_fields(&variant.recipe, &variant.name, &recipe_data().by_id)?;
     fields.insert("id".into(), variant.id.into());
     fields.insert("recipe".into(), variant.recipe.as_str().into());
     fields.insert("name".into(), variant.name.as_str().into());

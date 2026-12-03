@@ -140,7 +140,17 @@ fn clue_ranks_without(removed: &[i32]) -> Vec<i32> {
 /// The fields of the `CatalogVariant` entry that `recipe` describes, apart from `id` and `name`.
 /// Each modifier sets its own fields, and two modifiers may not set the same one, so that the order
 /// of the modifiers never changes the result.
-pub(crate) fn catalog_fields(recipe: &str, suits: &RecipeSuits) -> Result<Map<String, Value>> {
+/// The error of a variant whose rules do not work together. Its name goes on the first line and
+/// the problem on the second, so that a long name does not run into the problem.
+fn invalid_variant(name: &str, problem: &str) -> anyhow::Error {
+    anyhow!("Invalid variant: {name}\n{problem}")
+}
+
+pub(crate) fn catalog_fields(
+    recipe: &str,
+    name: &str,
+    suits: &RecipeSuits,
+) -> Result<Map<String, Value>> {
     let parsed: Recipe = recipe.parse()?;
     let mut fields = Map::new();
     let mut set = |field: &str, value: Value| -> Result<()> {
@@ -216,10 +226,12 @@ pub(crate) fn catalog_fields(recipe: &str, suits: &RecipeSuits) -> Result<Map<St
     }
     if !removed_clue_ranks.is_empty() {
         let clue_ranks = clue_ranks_without(&removed_clue_ranks);
-        ensure!(
-            !clue_ranks.is_empty(),
-            "Recipe \"{recipe}\" has special ranks that remove every rank clue."
-        );
+        if clue_ranks.is_empty() {
+            return Err(invalid_variant(
+                name,
+                "The special ranks remove every rank clue.",
+            ));
+        }
         set("clueRanks", json!(clue_ranks))?;
     }
 
@@ -247,10 +259,14 @@ pub(crate) fn catalog_fields(recipe: &str, suits: &RecipeSuits) -> Result<Map<St
             RecipeFlag::Chimneys => set("chimneys", json!(true))?,
             RecipeFlag::Sudoku => {
                 set("sudoku", json!(true))?;
-                ensure!(
-                    num_suits <= usize::try_from(MAX_RANK)?,
-                    "Recipe \"{recipe}\" has Sudoku with more than {MAX_RANK} suits, but a Sudoku stack has one rank for each suit."
-                );
+                if num_suits > usize::try_from(MAX_RANK)? {
+                    return Err(invalid_variant(
+                        name,
+                        &format!(
+                            "Sudoku cannot have more than {MAX_RANK} suits, because a Sudoku stack has one rank for each suit."
+                        ),
+                    ));
+                }
                 // A Sudoku stack has one card of each rank for each suit.
                 let stack_size = i32::try_from(num_suits)?;
                 if stack_size != MAX_RANK {
@@ -381,7 +397,9 @@ pub(crate) fn check_rules(
             "Funnels and Chimneys decide which cards a rank clue touches, so no other rule may",
         ),
     ] {
-        ensure!(!broken, "{name}: {problem}.");
+        if broken {
+            return Err(invalid_variant(name, &format!("{problem}.")));
+        }
     }
 
     let recipe: Recipe = v.recipe.parse()?;
@@ -393,17 +411,19 @@ pub(crate) fn check_rules(
         let mut without = recipe.clone();
         let modifier = without.ranks.remove(index);
         if changes_nothing(without) {
-            bail!(
-                "{name}: {} changes nothing.",
-                rank_modifier_name(&modifier)?
-            );
+            let modifier = rank_modifier_name(&modifier)?;
+            return Err(invalid_variant(
+                name,
+                &format!("{modifier} changes nothing."),
+            ));
         }
     }
     for index in 0..recipe.flags.len() {
         let mut without = recipe.clone();
         let flag = without.flags.remove(index);
         if changes_nothing(without) {
-            bail!("{name}: {} changes nothing.", flag_name(flag));
+            let flag = flag_name(flag);
+            return Err(invalid_variant(name, &format!("{flag} changes nothing.")));
         }
     }
     Ok(())
@@ -416,7 +436,7 @@ mod tests {
     #[test]
     fn rejects_recipes_whose_modifiers_conflict_or_do_not_exist() -> Result<()> {
         let suits = RecipeSuits::new(&crate::catalog::suits_by_id())?;
-        assert!(catalog_fields("r-g-b_1ra_cb_nb", &suits).is_ok());
+        assert!(catalog_fields("r-g-b_1ra_cb_nb", "test", &suits).is_ok());
         for recipe in [
             // Each sets the clue ranks, so the result would depend on which one wins.
             "r-g-b_1pi_nm",
@@ -437,7 +457,7 @@ mod tests {
             "r-y-g-b-p-ra_sudoku",
         ] {
             assert!(
-                catalog_fields(recipe, &suits).is_err(),
+                catalog_fields(recipe, recipe, &suits).is_err(),
                 "{recipe} was accepted"
             );
         }
@@ -462,6 +482,8 @@ mod tests {
             // Sudoku plays each stack up from any rank, so it cannot play one down.
             ("r-y-g-b-p.rev_sudoku", "Sudoku cannot"),
             ("r-y-g-b-p_updown_sudoku", "Sudoku cannot"),
+            ("r-g-b_1de_2pi_3br_4de_5de", "remove every rank clue"),
+            ("r-y-g-b-p-ra_sudoku", "Sudoku cannot have more than"),
             // Up or Down plays every suit both ways.
             ("r-y-g-b-p.rev_updown", "In Up or Down"),
             ("r-y-g-b-p_cm_nm", "no clues"),
@@ -504,7 +526,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("{recipe} was accepted"));
             let message = error.to_string();
             assert!(
-                message.starts_with(&format!("{name}: ")),
+                message.starts_with(&format!("Invalid variant: {name}\n")),
                 "{recipe}: {error}"
             );
             assert!(message.contains(problem), "{recipe}: {error}");
