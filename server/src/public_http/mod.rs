@@ -212,7 +212,7 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
             get(api_handler),
         )
         .route(
-            &format!("{API_PREFIX}/scores/{{player1}}"),
+            &format!("{API_PREFIX}/profile/{{player1}}"),
             get(api_handler),
         );
     api = api
@@ -346,9 +346,9 @@ async fn api_response(
             let selection = data::selection(state, params, mode).await?;
             Json(data::list(state, selection, &q, mode).await?).into_response()
         }
-        "scores" => {
+        "profile" => {
             let users = data::players(state, params, false).await?;
-            Json(pages::player_scores(state, users[0].0, &users[0].1).await?).into_response()
+            Json(pages::profile(state, users[0].0, &users[0].1).await?).into_response()
         }
         _ => return Err(HttpError::not_found("Not found.")),
     })

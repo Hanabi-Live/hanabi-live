@@ -509,16 +509,23 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     let (_, body) = request(app.clone(), "/api/v1/tag/%20MINE%20").await;
     assert_eq!(serde_json::from_str::<Value>(&body).unwrap()["total"], 2);
     // The remaining public pages have JSON routes with the same data.
-    let (status, body) = request(app.clone(), "/api/v1/scores/Alice").await;
+    let (status, body) = request(app.clone(), "/api/v1/profile/Alice").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let scores = serde_json::from_str::<Value>(&body).unwrap();
-    hanabi_protocol::validate::<hanabi_protocol::PlayerScores>(&scores).unwrap();
+    hanabi_protocol::validate::<hanabi_protocol::PlayerProfile>(&scores).unwrap();
     assert_eq!(scores["name"], "Alice");
+    // The profile page shows the same data.
+    let (_, page) = request(app.clone(), "/profile/Alice").await;
+    let mut table = page_table(&page);
+    assert_eq!(
+        table.as_object_mut().unwrap().remove("type"),
+        Some(json!("profile"))
+    );
+    assert_eq!(table, scores);
     // Game 2 ended with a strikeout.
     assert_eq!(scores["statistics"]["numGames"], 3);
     assert_eq!(scores["statistics"]["numGamesNormal"], 2);
     assert_eq!(scores["statistics"]["timePlayedSeconds"], 3 * 60 * 60);
-    assert_eq!(scores["maxScores"]["total"], 1);
     let (status, body) = request(app.clone(), "/api/v1/seed/same/stats").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let seed = serde_json::from_str::<Value>(&body).unwrap();
@@ -619,10 +626,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     let row = missing_no_variant().await.unwrap();
     assert_eq!(row["score"], row["maxScore"], "{row}");
     assert_eq!(row["modifier"], "oneExtraCard", "{row}");
-    // A max score with such an option is not a max score in the player's counts.
-    let (_, body) = request(app.clone(), "/api/v1/scores/Alice").await;
-    let scores = serde_json::from_str::<Value>(&body).unwrap();
-    assert_eq!(scores["maxScores"]["total"], 0);
     // The "Best scores" tab lists each curated variant by its recipe, with each player count that
     // the player played, and the game that set each score.
     let (status, body) = request(app.clone(), "/best-scores/Alice").await;
@@ -779,7 +782,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
             "Unknown query parameter",
         ),
         ("/api/v1/variants?offset=1", 400, "takes no parameters"),
-        ("/api/v1/scores/Alice?limit=1", 400, "takes no parameters"),
+        ("/api/v1/profile/Alice?limit=1", 400, "takes no parameters"),
         (
             "/api/v1/seed/same/stats?limit=1",
             400,
@@ -871,7 +874,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert!(error.message.contains("banned"));
     for (page, api) in [
         ("/history/Alice/Bob?api", "/api/v1/history/Alice/Bob"),
-        ("/profile/Alice?api", "/api/v1/scores/Alice"),
+        ("/profile/Alice?api", "/api/v1/profile/Alice"),
     ] {
         let redirect = app
             .clone()
@@ -1075,10 +1078,10 @@ async fn profile_counts_wins_toward_achievements() {
     .execute(&db.pool)
     .await
     .unwrap();
-    let (status, body) = request(app.clone(), "/api/v1/scores/Alice").await;
+    let (status, body) = request(app.clone(), "/api/v1/profile/Alice").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let scores = serde_json::from_str::<Value>(&body).unwrap();
-    hanabi_protocol::validate::<hanabi_protocol::PlayerScores>(&scores).unwrap();
+    hanabi_protocol::validate::<hanabi_protocol::PlayerProfile>(&scores).unwrap();
     let of = |scores: &Value, id: &str| {
         scores["achievements"]
             .as_array()
@@ -1111,7 +1114,7 @@ async fn profile_counts_wins_toward_achievements() {
     .execute(&db.pool)
     .await
     .unwrap();
-    let (_, body) = request(app, "/api/v1/scores/Alice").await;
+    let (_, body) = request(app, "/api/v1/profile/Alice").await;
     let scores = serde_json::from_str::<Value>(&body).unwrap();
     assert_eq!(scores["statistics"]["bestStreak"]["length"], 9);
     let mut connection = db.pool.acquire().await.unwrap();
@@ -1197,7 +1200,7 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
             .unwrap()
             .clone()
     };
-    let (_, body) = request(app.clone(), "/api/v1/scores/Alice").await;
+    let (_, body) = request(app.clone(), "/api/v1/profile/Alice").await;
     let achievement = dark(&serde_json::from_str(&body).unwrap());
     assert_eq!(achievement["progress"], dark_variants.len() - 1);
     assert_eq!(achievement["goal"], dark_variants.len());
@@ -1214,7 +1217,7 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
     .execute(&db.pool)
     .await
     .unwrap();
-    let (_, body) = request(app, "/api/v1/scores/Alice").await;
+    let (_, body) = request(app, "/api/v1/profile/Alice").await;
     let achievement = dark(&serde_json::from_str(&body).unwrap());
     assert_eq!(achievement["progress"], dark_variants.len());
     assert_eq!(achievement["dateUnlocked"], "2026-01-13T01:00:00.000Z");

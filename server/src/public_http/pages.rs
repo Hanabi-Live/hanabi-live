@@ -7,10 +7,9 @@ use crate::errors::StatementLimit;
 use anyhow::Context as _;
 use axum::response::{Html, Redirect};
 use hanabi_protocol::{
-    BestStreak, Count, GameId, MaxScoreCount, MaxScoreSummary, MissingScore, MissingScoresFilters,
-    MissingScoresPlayer, NumPlayers, PlayerCountScore, PlayerScores, PlayerStatistics,
-    PublicGameList, PublicPageTable, Score, ScoreModifierOption, SeedDifficulty, SeedStatistics,
-    VariantBestScores,
+    BestStreak, Count, GameId, MissingScore, MissingScoresFilters, MissingScoresPlayer, NumPlayers,
+    PlayerCountScore, PlayerProfile, PlayerStatistics, PublicGameList, PublicPageTable, Score,
+    ScoreModifierOption, SeedDifficulty, SeedStatistics, VariantBestScores,
 };
 use std::sync::Arc;
 
@@ -165,21 +164,15 @@ pub(super) async fn page(
                 "profile" => {
                     if api_redirect {
                         return Ok(Redirect::permanent(&format!(
-                            "{API_PREFIX}/scores/{}",
+                            "{API_PREFIX}/profile/{}",
                             encoded(&users[0].1)
                         ))
                         .into_response());
                     }
                     v["page"] = json!("profile");
                     v["title"] = json!("Profile");
-                    let (statistics, achievements) = profile(&state, users[0].0).await?;
-                    set_table(
-                        &mut v,
-                        &PublicPageTable::Profile {
-                            statistics,
-                            achievements,
-                        },
-                    )?;
+                    let profile = profile(&state, users[0].0, &users[0].1).await?;
+                    set_table(&mut v, &PublicPageTable::Profile(profile))?;
                 }
                 "best-scores" => {
                     v["title"] = json!("Best Scores");
@@ -324,12 +317,9 @@ const SEED_AVERAGES_LIFETIME: std::time::Duration = if cfg!(test) {
 } else {
     std::time::Duration::from_mins(5)
 };
-/// A player's statistics and their progress toward each achievement. It reads the player's games
-/// once, and works out both from them.
-async fn profile(
-    state: &PublicState,
-    user: i32,
-) -> Result<(PlayerStatistics, Vec<hanabi_protocol::Achievement>)> {
+/// A player's profile, for their profile page and `/api/v1/profile/{username}`. It reads the
+/// player's games once, and works out their statistics and achievements from them.
+pub(super) async fn profile(state: &PublicState, user: i32, name: &str) -> Result<PlayerProfile> {
     let mut transaction = scan(state).await?;
     let games = crate::achievements::played_games(&mut transaction, &[user])
         .await
@@ -364,7 +354,11 @@ async fn profile(
             })
             .transpose()?,
     };
-    Ok((statistics, achievements))
+    Ok(PlayerProfile {
+        name: name.into(),
+        statistics,
+        achievements,
+    })
 }
 
 /// The time that a player spent in their games, in whole seconds, rounded to the nearest one.
@@ -381,21 +375,6 @@ fn played_seconds(games: &[crate::achievements::PlayedGame]) -> i64 {
         (microseconds + half) / MICROSECONDS_PER_SECOND
     };
     i64::try_from(rounded).unwrap_or(i64::MAX)
-}
-
-/// A player's statistics, max scores, and achievements, for `/api/v1/scores/{username}`.
-pub(super) async fn player_scores(
-    state: &PublicState,
-    user: i32,
-    name: &str,
-) -> Result<PlayerScores> {
-    let (statistics, achievements) = profile(state, user).await?;
-    Ok(PlayerScores {
-        name: name.into(),
-        statistics,
-        max_scores: score_summary(state, user).await?,
-        achievements,
-    })
 }
 
 /// The average scores of the seeds that share a prefix (such as "p2v0s"), sorted from lowest, and
@@ -629,43 +608,6 @@ async fn best_scores(state: &PublicState, id: i32) -> Result<Vec<VariantBestScor
 /// game easier is never one.
 fn is_max_score((score, modifier): (i16, i16), max: i64) -> bool {
     i64::from(score) == max && modifier == 0
-}
-
-/// A player's count of max scores at each player count.
-async fn score_summary(state: &PublicState, id: i32) -> Result<MaxScoreSummary> {
-    let statistics = user_stats(state, id).await?;
-    let mut totals = [0; crate::database::PLAYER_COUNTS];
-    for variant in catalog::variants() {
-        // A variant without a row has no games.
-        let Some(row) = statistics.get(&i64::from(variant.id)) else {
-            continue;
-        };
-        let max = i64::from(variant.max_score);
-        for (total, score) in totals.iter_mut().zip(row.best_scores()) {
-            if score.is_some_and(|score| is_max_score(score, max)) {
-                *total += 1;
-            }
-        }
-    }
-    let total: i64 = totals.iter().sum();
-    let variants = i64::try_from(catalog::variants().len())?;
-    let per_type = totals
-        .iter()
-        .map(|&total| {
-            Ok(MaxScoreCount {
-                total: Count::try_from(total)?,
-                percentage: percentage(total, variants),
-            })
-        })
-        .collect::<Result<Vec<_>>>()?;
-    Ok(MaxScoreSummary {
-        total: Count::try_from(total)?,
-        percentage: percentage(
-            total,
-            variants * i64::try_from(crate::database::PLAYER_COUNTS)?,
-        ),
-        per_type,
-    })
 }
 
 /// The most comma-separated names that the `excludePlayers` filter of missing scores takes.

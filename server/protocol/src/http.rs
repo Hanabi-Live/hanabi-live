@@ -196,35 +196,13 @@ pub struct PlayerStatistics {
     pub best_streak: Option<BestStreak>,
 }
 
-/// The number of max scores at one player count, or at all of them.
+/// A player's profile: their game counts, their time, and their achievements. The profile page
+/// shows it, and `/api/v1/profile/{username}` gives it.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct MaxScoreCount {
-    pub total: Count,
-    /// The percentage of the variants that the player has a max score on, from 0 to 100.
-    pub percentage: f64,
-}
-
-/// A player's max scores: the total and the count at each player count.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct MaxScoreSummary {
-    pub total: Count,
-    /// The percentage of the variants and player counts that the player has a max score on, from 0
-    /// to 100.
-    pub percentage: f64,
-    /// From the fewest players to the most.
-    #[schemars(length(min = MAX_PLAYERS - MIN_PLAYERS + 1, max = MAX_PLAYERS - MIN_PLAYERS + 1))]
-    pub per_type: Vec<MaxScoreCount>,
-}
-
-/// A player's profile and their max scores, from `/api/v1/scores/{username}`.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct PlayerScores {
+pub struct PlayerProfile {
     pub name: Username,
     pub statistics: PlayerStatistics,
-    pub max_scores: MaxScoreSummary,
     pub achievements: Vec<Achievement>,
 }
 
@@ -434,11 +412,8 @@ named_enum! {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
 pub enum PublicPageTable {
-    /// A player's profile: their game counts, their time, and their achievements.
-    Profile {
-        statistics: PlayerStatistics,
-        achievements: Vec<Achievement>,
-    },
+    /// A player's profile.
+    Profile(PlayerProfile),
     /// A player's best scores in each variant that they played. The page shows the curated
     /// variants.
     BestScores { rows: Vec<VariantBestScores> },

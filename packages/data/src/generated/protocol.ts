@@ -1055,37 +1055,6 @@ export const loginRequestSchema = z
   .readonly();
 
 /**
- * The number of max scores at one player count, or at all of them.
- */
-export const maxScoreCountSchema = z
-  .strictObject({
-    /**
-     * The percentage of the variants that the player has a max score on, from 0 to 100.
-     */
-    percentage: z.number(),
-    total: countSchema,
-  })
-  .readonly();
-
-/**
- * A player's max scores: the total and the count at each player count.
- */
-export const maxScoreSummarySchema = z
-  .strictObject({
-    /**
-     * From the fewest players to the most.
-     */
-    perType: z.array(maxScoreCountSchema).min(4).max(4).readonly(),
-    /**
-     * The percentage of the variants and player counts that the player has a max score on, from 0
-     * to 100.
-     */
-    percentage: z.number(),
-    total: countSchema,
-  })
-  .readonly();
-
-/**
  * One author's note on a single card.
  */
 const authorNoteSchema = z
@@ -1291,12 +1260,12 @@ export const playerStatisticsSchema = z
   .readonly();
 
 /**
- * A player's profile and their max scores, from `/api/v1/scores/{username}`.
+ * A player's profile: their game counts, their time, and their achievements. The profile page
+ * shows it, and `/api/v1/profile/{username}` gives it.
  */
-export const playerScoresSchema = z
+export const playerProfileSchema = z
   .strictObject({
     achievements: z.array(achievementSchema).readonly(),
-    maxScores: maxScoreSummarySchema,
     name: z.string().min(1),
     statistics: playerStatisticsSchema,
   })
@@ -1533,6 +1502,7 @@ export const publicPageTableSchema = z.discriminatedUnion("type", [
   z
     .strictObject({
       achievements: z.array(achievementSchema).readonly(),
+      name: z.string().min(1),
       statistics: playerStatisticsSchema,
       type: z.literal("profile"),
     })

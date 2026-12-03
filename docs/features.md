@@ -875,10 +875,10 @@ situation.
 | `/api/v1/tag/[tag]`                      | Provides a paginated list of the games containing the specified tag.                                          |
 | `/api/v1/seed/[seed]`                    | Lists paginated games played on a specific seed.                                                              |
 | `/api/v1/seed/[seed]/stats`              | Shows the statistics of the games played on a specific seed.                                                  |
-| `/api/v1/scores/[username]`              | Shows the player's statistics, max scores, and achievements.                                                  |
+| `/api/v1/profile/[username]`             | Shows the player's statistics and achievements.                                                               |
 
-The profile and scores pages redirect to their JSON routes when you add `?api`
-to their URLs.
+The profile and game list pages redirect to their JSON routes when you add
+`?api` to their URLs.
 
 Notes: The paginated lists take the following query parameters, added with a `?`
 at the end of the URL (for example,
