@@ -13,6 +13,8 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { assertDefined } from "complete-common";
 import { beforeEach, expect, test, vi } from "vitest";
+import { gameStarted } from "./gameSlice.ts";
+import type { State } from "./types/State.ts";
 
 vi.mock("@hanabi-live/client-core/chat.ts", () => ({
   setChatInputText: vi.fn(),
@@ -106,6 +108,23 @@ test("leaving that replay after a reconnect also goes back to the history", () =
   gameMain.hide();
 
   expect(store.getState().session.screen).toBe(Screen.History);
+});
+
+test("leaving a shared replay that was opened from the history goes to the lobby", () => {
+  // The history stays until the shared replay opens, so that the lobby does not show in between.
+  gameMain.show(false);
+  store.dispatch(
+    gameStarted({
+      replay: {
+        shared: {},
+      },
+    } as unknown as State),
+  );
+
+  globalThis.history.replaceState(null, "", PATH.LOBBY);
+  gameMain.hide();
+
+  expect(store.getState().session.screen).toBe(Screen.Lobby);
 });
 
 test("opening a game while another is open destroys the old classic screen", async () => {

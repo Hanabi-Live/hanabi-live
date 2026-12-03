@@ -222,11 +222,14 @@ export function hide(): void {
   modals.closeIdleWarning();
 
   // We could be going back to one of the history screens, since we can enter a solo replay from
-  // them.
+  // them. We leave the history to watch a shared replay with others, so it goes to the lobby. (The
+  // history stays until the shared replay opens, so that the lobby does not show in between.)
+  const shared = store.getState().game.current?.replay.shared !== undefined;
   store.dispatch(
     screenChanged(
-      screenBeforeGame === Screen.History
-        || screenBeforeGame === Screen.HistoryOtherScores
+      !shared
+        && (screenBeforeGame === Screen.History
+          || screenBeforeGame === Screen.HistoryOtherScores)
         ? screenBeforeGame
         : Screen.Lobby,
     ),

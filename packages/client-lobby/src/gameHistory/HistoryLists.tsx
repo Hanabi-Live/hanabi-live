@@ -8,7 +8,7 @@ import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { API_PREFIX } from "@hanabi-live/data";
 import type { GameActions } from "../gameList/GameList.tsx";
 import { GameList } from "../gameList/GameList.tsx";
-import { hide, showOtherScoresFromHistory } from "../history.ts";
+import { showOtherScoresFromHistory } from "../history.ts";
 import { TITLE_TEXT } from "../PageTitle.tsx";
 import { replayVisibility } from "../replayVisibility.ts";
 
@@ -96,7 +96,10 @@ function ScreenFrame({
   );
 }
 
-/** Opens the replay of a game. We leave the history to watch a shared replay with others. */
+/**
+ * Opens the replay of a game. The history stays until the replay opens. Leaving a shared replay
+ * goes to the lobby (see "hide" in "client-game/src/main.ts").
+ */
 function watchReplay(gameId: number, shared: boolean) {
   globals.connection.send("replayCreate", {
     source: {
@@ -105,7 +108,4 @@ function watchReplay(gameId: number, shared: boolean) {
     },
     visibility: replayVisibility(shared),
   });
-  if (shared) {
-    hide();
-  }
 }
