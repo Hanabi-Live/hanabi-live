@@ -51,6 +51,8 @@ of the repository.
   deleted. Their new suits deal another deck from each seed.
 - A variant name now lists its game rules before its rank rules, such as "Up or
   Down & Deceptive-Ones & Black".
+- A variant with only one type of clue now uses Duck instead of Cow and Pig,
+  since the two play the same there, such as "Duck & Synesthesia".
 
 ## December 2nd, 2026
 

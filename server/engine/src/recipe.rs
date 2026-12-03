@@ -410,8 +410,12 @@ pub(crate) fn check_rules(
             "Funnels and Chimneys decide which cards a rank clue touches, so no other rule may",
         ),
         (
-            v.duck && (v.clue_colors.is_empty() || v.clue_ranks.is_empty()),
-            "With one type of clue, Duck changes nothing that Cow and Pig does not",
+            v.cow_and_pig && (v.clue_colors.is_empty() || v.clue_ranks.is_empty()),
+            "With one type of clue, Cow and Pig changes nothing that Duck does not",
+        ),
+        (
+            v.duck && v.clue_colors.len() + v.clue_ranks.len() <= 1,
+            "With one clue, Duck changes nothing",
         ),
         (
             v.cow_and_pig && v.clue_colors.len() <= 1 && v.clue_ranks.len() <= 1,
@@ -602,8 +606,9 @@ mod tests {
             "r-y-g-b-p_cb_nb",
             "r-y-g-b-ra_4crit_updown_hole",
             "r-y-g-b-p_starved_alt_duck_funnels",
-            // Cow and Pig hides which rank a clue names.
-            "r-y-g-b-p_cm_cowpig",
+            // Duck hides which rank a clue names.
+            "r-y-g-b-p_cm_duck",
+            "r-y-g-b-p_duck_syn",
             "r-y-g-b_sudoku",
             "r-y-g-b-p_1pi_3de_5br_4crit",
         ] {
@@ -628,14 +633,17 @@ mod tests {
             ("r-y-g-b-p_1de_chimneys", "Funnels and Chimneys"),
             ("r-y-g-b-p_funnels_chimneys", "Chimneys changes nothing"),
             ("r-y-g-b-p_cowpig_duck", "Cow and Pig changes nothing"),
-            // With one type of clue, players know the type of each clue, as in Cow and Pig.
-            ("r-y-g-b-p_cm_duck", "With one type of clue, Duck"),
-            ("r-y-g-b-p_nm_duck", "With one type of clue, Duck"),
+            // With one type of clue, players know the type of each clue, so Cow and Pig shows
+            // them only the touched cards, as Duck does.
+            ("r-y-g-b-p_cm_cowpig", "With one type of clue, Cow and Pig"),
+            ("r-y-g-b-p_nm_cowpig", "With one type of clue, Cow and Pig"),
+            ("r-y-g-b-p_cowpig_syn", "With one type of clue, Cow and Pig"),
             // Deceptive removes the clues of its ranks, so only the 5 clue is left.
             (
-                "r-y-g-b-p_1de_2de_3de_4de_cm_cowpig",
+                "r_1de_2de_3de_4de_cowpig",
                 "With at most one clue of each type, Cow and Pig changes nothing",
             ),
+            ("r_nm_duck", "With one clue, Duck changes nothing"),
             ("r-y-g-b-p_cb_cm", "Color Blind changes nothing"),
             ("r-y-g-b-p_1scarce_updown", "Scarce Ones changes nothing"),
             // Each 1 already has one copy.

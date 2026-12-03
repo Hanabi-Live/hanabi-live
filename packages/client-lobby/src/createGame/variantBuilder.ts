@@ -1053,10 +1053,11 @@ const EXCLUSIVE_PAIRS = [
   // With only one type of clue, the second clue could never be given.
   ["alt", "cm"],
   ["alt", "nm"],
-  // With only one type of clue, players know each clue's type, so Duck hides no more than Cow and
-  // Pig.
-  ["duck", "cm"],
-  ["duck", "nm"],
+  // With only one type of clue, players know each clue's type, so Cow and Pig shows no more than
+  // Duck.
+  ["cowpig", "cm"],
+  ["cowpig", "nm"],
+  ["cowpig", "syn"],
   // A Sudoku stack plays up from any rank, so it cannot also go either way.
   ["sudoku", "updown"],
 ] as const satisfies ReadonlyArray<readonly [RecipeFlag, RecipeFlag]>;

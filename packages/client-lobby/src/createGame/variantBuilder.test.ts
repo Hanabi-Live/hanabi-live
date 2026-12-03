@@ -116,13 +116,15 @@ describe("variant builder", () => {
       FIVE_SUITS,
       (c) => toggleFlag(c, "cb"),
       (c) => toggleFlag(c, "alt"),
-      (c) => toggleFlag(c, "duck"),
+      (c) => toggleFlag(c, "cowpig"),
       (c) => toggleFlag(c, "cm"),
     );
     expect([...muted.flags]).toEqual(["cm"]);
-    expect([...toggleFlag(muted, "duck").flags]).toEqual(["duck"]);
-    const numberMuted = toggleFlag(toggleFlag(FIVE_SUITS, "duck"), "nm");
+    expect([...toggleFlag(muted, "cowpig").flags]).toEqual(["cowpig"]);
+    const numberMuted = toggleFlag(toggleFlag(FIVE_SUITS, "cowpig"), "nm");
     expect([...numberMuted.flags]).toEqual(["nm"]);
+    const synesthesia = toggleFlag(toggleFlag(FIVE_SUITS, "cowpig"), "syn");
+    expect([...synesthesia.flags]).toEqual(["syn"]);
   });
 
   test("blocks a clue rule of a type of clue that touches nothing", () => {
