@@ -130,6 +130,9 @@ export function returnToLobby(): void {
   globals.unattendTable();
 }
 
+/** Whether the server is still answering our "tableLeave" from "Leave Game". */
+let leaving = false;
+
 export function leaveGame(): void {
   // "Leave Game" and "Return to Lobby" are the same for spectators.
   const table = selectTable(store.getState(), globals.joinedTableId);
@@ -143,7 +146,16 @@ export function leaveGame(): void {
     )
   ) {
     returnToLobby();
-  } else {
-    globals.connection.send("tableLeave", { tableId: globals.joinedTableId });
+  } else if (!leaving) {
+    // A second click before the server answers would leave a table that we already left, and show
+    // an error.
+    leaving = true;
+    globals.connection.send(
+      "tableLeave",
+      { tableId: globals.joinedTableId },
+      () => {
+        leaving = false;
+      },
+    );
   }
 }

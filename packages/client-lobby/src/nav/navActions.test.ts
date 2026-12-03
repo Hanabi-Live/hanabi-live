@@ -2,7 +2,10 @@ import { tableIdSchema } from "@hanabi-live/data";
 import { expect, test, vi } from "vitest";
 
 const TABLE_ID = tableIdSchema.parse(1);
-const TABLE = { tableId: TABLE_ID } as const;
+const TABLE = {
+  tableId: TABLE_ID,
+  spectators: [],
+} as const;
 const send = vi.fn();
 
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
@@ -32,7 +35,7 @@ vi.mock(
 );
 const { globals } = await import("@hanabi-live/client-core/Globals.ts");
 const { tableSpectate } = await import("../tables/tableActions.ts");
-const { spectateGame } = await import("./navActions.ts");
+const { spectateGame, leaveGame } = await import("./navActions.ts");
 
 test("spectating instead of playing ignores the reply to our leave", () => {
   globals.tableId = TABLE_ID;
@@ -47,4 +50,17 @@ test("spectating instead of playing ignores the reply to our leave", () => {
   // buttons and chat still work before "tableJoined" arrives.
   expect(globals.tableId).toBe(TABLE_ID);
   expect(globals.spectatingInsteadTableId).toBe(TABLE_ID);
+});
+
+test("leaving a pre-game sends one leave when the button is double-clicked", () => {
+  send.mockClear();
+
+  leaveGame();
+  leaveGame();
+  expect(send).toHaveBeenCalledTimes(1);
+
+  // The server answers, so a later click sends again.
+  (send.mock.calls[0]![2] as () => void)();
+  leaveGame();
+  expect(send).toHaveBeenCalledTimes(2);
 });
