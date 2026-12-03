@@ -10,6 +10,9 @@ When you receive a prompt:
 
 Then, delete any local branches that do not exist on the remote.
 
+Do the work in this checkout. Make another worktree only for work that runs at
+the same time, such as subagents, and give each one its own `CARGO_TARGET_DIR`.
+
 ## Configuration and customization
 
 Do not add environment variables, configuration options, or customization unless
