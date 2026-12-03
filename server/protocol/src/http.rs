@@ -118,10 +118,20 @@ pub struct PasswordHashResponse {
     pub hash: String,
 }
 
-/// The variant names in `/api/v1/variants`, keyed by variant ID.
+/// Every variant in `/api/v1/variants`, keyed by variant ID.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(transparent)]
-pub struct VariantNames(pub std::collections::BTreeMap<String, String>);
+pub struct VariantList(pub std::collections::BTreeMap<String, VariantListEntry>);
+
+/// A variant in `/api/v1/variants`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct VariantListEntry {
+    #[schemars(length(min = 1))]
+    pub name: String,
+    #[schemars(length(min = 1))]
+    pub recipe: String,
+}
 
 /// How many games with a seed reached a score, as the seed page's chart shows them.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]

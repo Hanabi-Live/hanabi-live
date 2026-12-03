@@ -342,7 +342,7 @@ async fn api_response(
         return Ok(Json(statistics).into_response());
     }
     Ok(match mode {
-        "variants" => Json(catalog::names()).into_response(),
+        "variants" => Json(catalog::list()).into_response(),
         "variants-full" => Json(catalog::metadata()).into_response(),
         "history" | "seed" | "tags" | "tag" => {
             let selection = data::selection(state, params, mode).await?;

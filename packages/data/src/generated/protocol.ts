@@ -2221,9 +2221,18 @@ export const userRemovedSchema = z
   .readonly();
 
 /**
- * The variant names in `/api/v1/variants`, keyed by variant ID.
+ * A variant in `/api/v1/variants`.
  */
-export const variantNamesSchema = z.record(z.string(), z.string()).readonly();
+export const variantListEntrySchema = z
+  .strictObject({ name: z.string().min(1), recipe: z.string().min(1) })
+  .readonly();
+
+/**
+ * Every variant in `/api/v1/variants`, keyed by variant ID.
+ */
+export const variantListSchema = z
+  .record(z.string(), variantListEntrySchema)
+  .readonly();
 
 /**
  * The variant that a `variantPreview` request names.

@@ -1,22 +1,27 @@
-// The name of every variant, which the server sends, including the variants that it created. The
-// client has no catalog, so the forms that take a variant's name, such as Create Game, read these.
+// The name and recipe of every variant, which the server sends, including the variants that it
+// created. The client has no catalog, so the forms that take a variant's name, such as Create Game,
+// read these.
 
-import { variantNamesSchema } from "@hanabi-live/data";
+import { variantListSchema } from "@hanabi-live/data";
 import type { VariantId } from "@hanabi-live/game";
 import { variantIdSchema } from "@hanabi-live/game";
 import { ReadonlyMap } from "complete-common";
 import { useEffect, useState } from "react";
 import type * as z from "zod";
 
+/** A variant in the list that the server sends. */
+interface ListedVariant {
+  readonly id: VariantId;
+  readonly name: string;
+  readonly recipe: string;
+}
+
 interface VariantNames {
   /** In the order of their IDs. */
   readonly names: readonly string[];
-  readonly nameById: ReadonlyMap<VariantId, string>;
+  readonly byId: ReadonlyMap<VariantId, ListedVariant>;
   /** By the lowercase spelling of each name. */
-  readonly byLowercaseName: ReadonlyMap<
-    string,
-    { readonly id: VariantId; readonly name: string }
-  >;
+  readonly byLowercaseName: ReadonlyMap<string, ListedVariant>;
 }
 
 let loaded: VariantNames | undefined;
@@ -31,7 +36,7 @@ export async function loadVariantNames(): Promise<void> {
         `Failed to load the variant names: HTTP ${response.status}`,
       );
     }
-    setVariantNames(variantNamesSchema.parse(await response.json()));
+    setVariantNames(variantListSchema.parse(await response.json()));
   })().catch((error: unknown) => {
     loading = undefined;
     throw error;
@@ -39,19 +44,20 @@ export async function loadVariantNames(): Promise<void> {
   await loading;
 }
 
-/** Keeps the names that the server sent, as `/api/v1/variants` sends them: by ID. */
+/** Keeps the variants that the server sent, as `/api/v1/variants` sends them: by ID. */
 export function setVariantNames(
-  record: z.infer<typeof variantNamesSchema>,
+  record: z.infer<typeof variantListSchema>,
 ): void {
   const entries = Object.entries(record)
-    .map(([id, name]) => ({
+    .map(([id, { name, recipe }]) => ({
       id: variantIdSchema.parse(Number(id)),
       name,
+      recipe,
     }))
     .toSorted((a, b) => a.id - b.id);
   loaded = {
     names: entries.map(({ name }) => name),
-    nameById: new ReadonlyMap(entries.map(({ id, name }) => [id, name])),
+    byId: new ReadonlyMap(entries.map((entry) => [entry.id, entry])),
     byLowercaseName: new ReadonlyMap(
       entries.map((entry) => [entry.name.toLowerCase(), entry]),
     ),
@@ -64,13 +70,11 @@ export function getVariantNames(): readonly string[] {
 }
 
 export function getVariantName(id: VariantId): string | undefined {
-  return loaded?.nameById.get(id);
+  return loaded?.byId.get(id)?.name;
 }
 
 /** The variant that the text names, ignoring case and spaces around it. */
-export function findVariant(
-  text: string,
-): { readonly id: VariantId; readonly name: string } | undefined {
+export function findVariant(text: string): ListedVariant | undefined {
   return loaded?.byLowercaseName.get(text.trim().toLowerCase());
 }
 
