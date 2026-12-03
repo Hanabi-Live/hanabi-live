@@ -2,11 +2,14 @@
 
 use crate::catalog::catalog_suits;
 use anyhow::{Context, Result};
-use hanabi_protocol::{RankRule, Recipe, RecipeFlag, SuitFlag};
+use hanabi_protocol::{RankRule, Recipe, RecipeFlag, RecipeSuit, SuitFlag};
 
 /// The suits that fill a deck beside its other suits. A name leaves them out, unless they are
 /// reversed.
 const NORMAL_SUIT_IDS: [&str; 6] = ["r", "y", "g", "b", "p", "t"];
+
+/// The name of a deck whose last normal suit plays from 5 down to 1.
+const REVERSED: &str = "Reversed";
 
 /// The words for the ranks in a name, such as "Ones" in "Pink-Ones".
 const RANK_WORDS: [&str; 5] = ["Ones", "Twos", "Threes", "Fours", "Fives"];
@@ -82,10 +85,28 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
             _ => names.push(flag_name(*flag).to_owned()),
         }
     }
+    let is_normal = |suit: &&RecipeSuit| NORMAL_SUIT_IDS.contains(&suit.id.as_str());
+    let is_reversed = |suit: &&RecipeSuit| suit.flags.contains(&SuitFlag::Reversed);
+    // When the last normal suit is the only reversed normal one, the name says only "Reversed".
+    let last_normal = recipe.suits.iter().rfind(is_normal);
+    let only_last_reversed = last_normal.is_some_and(|last| {
+        recipe
+            .suits
+            .iter()
+            .filter(is_normal)
+            .filter(is_reversed)
+            .all(|suit| std::ptr::eq(suit, last))
+    });
     for suit in &recipe.suits {
         let reversed = suit.flags.contains(&SuitFlag::Reversed);
-        if !reversed && NORMAL_SUIT_IDS.contains(&suit.id.as_str()) {
-            continue;
+        if NORMAL_SUIT_IDS.contains(&suit.id.as_str()) {
+            if reversed && only_last_reversed {
+                names.push(REVERSED.to_owned());
+                continue;
+            }
+            if !reversed {
+                continue;
+            }
         }
         let id = if suit.flags.contains(&SuitFlag::Dark) {
             format!(
@@ -131,7 +152,14 @@ mod tests {
             ("r", "1 Suit"),
             ("r-y-g-b-p-bk", "Black (6 Suits)"),
             ("r-y-g-b-ra.dark", "Dark Rainbow (5 Suits)"),
-            ("r-y-g-b-p.rev", "Purple Reversed (5 Suits)"),
+            ("r-y-g-b-p.rev", "Reversed (5 Suits)"),
+            ("r-g-b.rev", "Reversed (3 Suits)"),
+            ("r-y-g-b.rev-ra", "Reversed & Rainbow (5 Suits)"),
+            ("r.rev-y-g-b-p", "Red Reversed (5 Suits)"),
+            (
+                "r-y-g-b.rev-p.rev",
+                "Blue Reversed & Purple Reversed (5 Suits)",
+            ),
             ("r-y-g-b-iceea", "Ice (5 Suits)"),
             (
                 "r-y-g-b-bk-ra_1pi_hole",
