@@ -2163,11 +2163,9 @@ export const variantListEntrySchema = z
   .readonly();
 
 /**
- * Every variant in `/api/v1/variants`, keyed by variant ID.
+ * Every variant in `/api/v1/variants`, in the order that the server added them.
  */
-export const variantListSchema = z
-  .record(z.string(), variantListEntrySchema)
-  .readonly();
+export const variantListSchema = z.array(variantListEntrySchema).readonly();
 
 /**
  * The variant that a `variantPreview` request names.

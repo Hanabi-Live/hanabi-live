@@ -43,9 +43,8 @@ export async function loadVariantNames(): Promise<void> {
 
 /** Keeps the variants that the server sent, as `/api/v1/variants` sends them. */
 export function setVariantNames(
-  record: z.infer<typeof variantListSchema>,
+  entries: z.infer<typeof variantListSchema>,
 ): void {
-  const entries = Object.values(record);
   loaded = {
     names: entries.map(({ name }) => name),
     byRecipe: new ReadonlyMap(entries.map((entry) => [entry.recipe, entry])),

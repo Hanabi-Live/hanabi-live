@@ -868,7 +868,7 @@ situation.
 | URL                                      | Description                                                                                                   |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `/export/[game ID]`                      | Provides the data for an arbitrary game from the database.                                                    |
-| `/api/v1/variants`                       | Displays a list of variants by ID, with the name and recipe of each.                                          |
+| `/api/v1/variants`                       | Displays a list of every variant, with the name and recipe of each.                                           |
 | `/api/v1/history/[username]`             | Provides a paginated list of the player's past games.                                                         |
 | `/api/v1/history/[username]/[username2]` | Provides a paginated list of past games that the players were in together. (You can specify up to 5 players.) |
 | `/api/v1/tags/[username]`                | Provides a paginated list of the games tagged by the player, with only that player's tags on each game.       |

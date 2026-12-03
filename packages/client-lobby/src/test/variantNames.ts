@@ -8,14 +8,9 @@ import { CATALOG_VARIANTS } from "../../../game/test/catalog.ts";
 
 export function setCatalogVariantNames(): void {
   setVariantNames(
-    Object.fromEntries(
-      CATALOG_VARIANTS.map(({ id, name, recipe }) => [
-        String(id),
-        {
-          name,
-          recipe,
-        },
-      ]),
-    ),
+    CATALOG_VARIANTS.map(({ name, recipe }) => ({
+      name,
+      recipe,
+    })),
   );
 }

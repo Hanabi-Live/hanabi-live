@@ -118,10 +118,10 @@ pub struct PasswordHashResponse {
     pub hash: String,
 }
 
-/// Every variant in `/api/v1/variants`, keyed by variant ID.
+/// Every variant in `/api/v1/variants`, in the order that the server added them.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(transparent)]
-pub struct VariantList(pub std::collections::BTreeMap<String, VariantListEntry>);
+pub struct VariantList(pub Vec<VariantListEntry>);
 
 /// A variant in `/api/v1/variants`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]

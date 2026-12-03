@@ -7,15 +7,14 @@ pub(super) fn variant(id: i64) -> Option<&'static Variant> {
     hanabi_engine::get_variant_by_id(id).ok()
 }
 pub(super) fn list() -> VariantList {
+    let mut variants = hanabi_engine::every_variant();
+    variants.sort_by_key(|v| v.id);
     VariantList(
-        hanabi_engine::every_variant()
+        variants
             .into_iter()
-            .map(|v| {
-                let entry = VariantListEntry {
-                    name: v.name.clone(),
-                    recipe: v.recipe.clone(),
-                };
-                (v.id.to_string(), entry)
+            .map(|v| VariantListEntry {
+                name: v.name.clone(),
+                recipe: v.recipe.clone(),
             })
             .collect(),
     )

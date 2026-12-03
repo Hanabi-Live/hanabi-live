@@ -184,7 +184,7 @@ async fn shell_routes_metadata_and_static_files() {
     assert_eq!(status, StatusCode::OK);
     let variants: Value = serde_json::from_str(&body).unwrap();
     assert_eq!(
-        variants["0"],
+        variants[0],
         json!({"name": "No Variant", "recipe": "r-y-g-b-p"})
     );
     let (status, _) = request(app.clone(), "/api/v1/variants-full").await;
