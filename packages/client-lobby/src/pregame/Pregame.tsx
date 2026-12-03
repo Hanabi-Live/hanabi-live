@@ -38,6 +38,7 @@ import { useEffect, useState } from "react";
 import { OptionIcon } from "../OptionIcon.tsx";
 import { SHADOW_NAME, UN_SHADOW_NAME } from "../cursorClasses.ts";
 import { getOptionDescriptions } from "../optionDescriptions.ts";
+import { sendTableRequest } from "../tables/tableActions.ts";
 import type { Game } from "./pregameSlice.ts";
 
 /** What a player's statistics show for a player count that they have not played. */
@@ -510,13 +511,18 @@ function ShadowName({
 }) {
   const nameClassName = useNameClassName(name);
   const shadowClassName = shadowed ? UN_SHADOW_NAME : SHADOW_NAME;
+  // The name does not dim while the server answers, since it is text more than a button.
+  const tableRequestSent = useAppSelector(
+    (state) => state.pregame.tableRequestSent,
+  );
   return (
     <button
       className={[
-        "tw:flex tw:min-w-0 tw:cursor-pointer tw:items-center tw:border-0 tw:bg-transparent tw:p-0 tw:[font:inherit] tw:text-inherit",
+        "tw:flex tw:min-w-0 tw:cursor-pointer tw:items-center tw:border-0 tw:bg-transparent tw:p-0 tw:[font:inherit] tw:text-inherit tw:disabled:cursor-default tw:disabled:hover:cursor-default",
         shadowClassName,
         nameClassName ?? "",
       ].join(" ")}
+      disabled={tableRequestSent}
       onClick={(event) => {
         event.stopPropagation();
         changeShadow(shadowed ? undefined : playerIndex);
@@ -567,10 +573,21 @@ function HGroupLevelBadge({ name }: { readonly name: string }) {
   );
 }
 
-/** Changes the player that we shadow, or stops shadowing when the index is `undefined`. */
+/**
+ * Changes the player that we shadow, or stops shadowing when the index is `undefined`. The names
+ * are disabled until the server answers, like the pregame's other buttons that send a table
+ * request.
+ */
 function changeShadow(shadowingPlayerIndex: PlayerIndex | undefined) {
-  globals.connection.send("tableSpectate", {
-    tableId: globals.joinedTableId,
-    shadowingPlayerIndex,
+  const tableId = globals.joinedTableId;
+  sendTableRequest((onReply) => {
+    globals.connection.send(
+      "tableSpectate",
+      {
+        tableId,
+        shadowingPlayerIndex,
+      },
+      onReply,
+    );
   });
 }

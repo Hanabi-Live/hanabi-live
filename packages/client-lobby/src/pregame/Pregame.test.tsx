@@ -16,9 +16,12 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { getVariantRules } from "../test/variantRules.ts";
-import { Pregame } from "./Pregame.tsx";
 import type { Game } from "./pregameSlice.ts";
 import { gameChanged, returnedTableIdChanged } from "./pregameSlice.ts";
+
+// The table actions open modals, which need the page's dialog.
+vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
+const { Pregame } = await import("./Pregame.tsx");
 
 const TABLE_ID = tableIdSchema.parse(5);
 
@@ -183,20 +186,38 @@ describe("Pregame", () => {
     act(() => {
       screen.getByRole("button", { name: "alice" }).click();
     });
-    expect(send).toHaveBeenLastCalledWith("tableSpectate", {
-      tableId: TABLE_ID,
-      shadowingPlayerIndex: 0,
+    expect(send).toHaveBeenLastCalledWith(
+      "tableSpectate",
+      {
+        tableId: TABLE_ID,
+        shadowingPlayerIndex: 0,
+      },
+      expect.any(Function),
+    );
+
+    // The names are disabled until the server answers.
+    const bob = screen.getByRole("button", { name: "bob" });
+    expect((bob as HTMLButtonElement).disabled).toBe(true);
+    act(() => {
+      (send.mock.lastCall![2] as () => void)();
     });
+    expect((bob as HTMLButtonElement).disabled).toBe(false);
 
     // We are already shadowing Bob, so his name has the eyes icon.
     act(() => {
-      const bob = screen.getByRole("button", { name: "bob" });
       expect(bob.querySelector("svg")).not.toBeNull();
       bob.click();
     });
-    expect(send).toHaveBeenLastCalledWith("tableSpectate", {
-      tableId: TABLE_ID,
-      shadowingPlayerIndex: undefined,
+    expect(send).toHaveBeenLastCalledWith(
+      "tableSpectate",
+      {
+        tableId: TABLE_ID,
+        shadowingPlayerIndex: undefined,
+      },
+      expect.any(Function),
+    );
+    act(() => {
+      (send.mock.lastCall![2] as () => void)();
     });
   });
 
