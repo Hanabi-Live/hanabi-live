@@ -1,3 +1,4 @@
+use crate::equivalence::{GameKey, game_key};
 use crate::recipe::{self, RecipeSuits};
 use crate::{ClueType, int};
 use anyhow::{Result, anyhow, ensure};
@@ -388,6 +389,8 @@ struct Registry {
     names: HashMap<String, &'static Variant>,
     ids: HashMap<u32, &'static Variant>,
     recipes: HashMap<String, &'static Variant>,
+    /// The first variant added for each game. See `find_variant_that_plays_like`.
+    games: HashMap<GameKey, &'static Variant>,
 }
 
 impl Registry {
@@ -396,6 +399,7 @@ impl Registry {
         self.names.insert(leaked.name.clone(), leaked);
         self.ids.insert(leaked.id, leaked);
         self.recipes.insert(leaked.recipe.clone(), leaked);
+        self.games.entry(game_key(leaked)).or_insert(leaked);
         leaked
     }
 }
@@ -407,6 +411,7 @@ fn registry() -> &'static RwLock<Registry> {
             names: HashMap::new(),
             ids: HashMap::new(),
             recipes: HashMap::new(),
+            games: HashMap::new(),
         };
         registry.insert(
             variant_from_recipe(
@@ -446,6 +451,12 @@ pub fn get_variant_by_id(id: u32) -> Result<&'static Variant> {
 pub fn find_variant_by_recipe(recipe: &str) -> Result<Option<&'static Variant>> {
     let recipe = canonical_recipe(recipe)?;
     Ok(read_registry()?.recipes.get(&recipe).copied())
+}
+
+/// The added variant that plays the same game as `variant`, such as one whose suits differ only in
+/// their colors. When several do, it is the first one added. See `game_key`.
+pub fn find_variant_that_plays_like(variant: &Variant) -> Result<Option<&'static Variant>> {
+    Ok(read_registry()?.games.get(&game_key(variant)).copied())
 }
 
 /// Adds a variant, such as one from `variant_from_recipe`, so that games can use it by name and by

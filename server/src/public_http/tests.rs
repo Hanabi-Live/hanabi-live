@@ -1293,7 +1293,8 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
 }
 
 #[test]
-fn each_curated_recipe_is_a_valid_recipe_in_the_canonical_order() {
+fn each_curated_recipe_is_a_valid_recipe_of_its_own_game() {
+    let mut games = HashMap::new();
     for recipe in curated_variant_groups()
         .iter()
         .flat_map(|group| &group.recipes)
@@ -1304,6 +1305,10 @@ fn each_curated_recipe_is_a_valid_recipe_in_the_canonical_order() {
             "curatedVariants.json"
         );
         let name = hanabi_engine::recipe_name(recipe).unwrap();
-        hanabi_engine::variant_from_recipe(recipe, 0, &name).unwrap();
+        let variant = hanabi_engine::variant_from_recipe(recipe, 0, &name).unwrap();
+        // A table that asks for a recipe gets the variant that plays the same game.
+        if let Some(other) = games.insert(hanabi_engine::game_key(&variant), recipe) {
+            panic!("curatedVariants.json: {recipe} plays the same game as {other}");
+        }
     }
 }

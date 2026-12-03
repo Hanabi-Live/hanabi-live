@@ -229,8 +229,8 @@ async fn record_curated_variants(primary: &PgPool) -> Result<()> {
 static CREATING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// The variant of a recipe for a new table: the one with this recipe, or with the same suits in
-/// another order, or a new one that the server creates and names. A recipe whose parts do not work
-/// together is refused.
+/// another order, or one that plays the same game (see `hanabi_engine::game_key`), or a new one
+/// that the server creates and names. A recipe whose parts do not work together is refused.
 pub(crate) async fn variant_for_recipe(
     primary: &PgPool,
     recipe: &str,
@@ -244,17 +244,19 @@ pub(crate) async fn variant_for_recipe(
     // The variant stores its suits in the canonical order.
     let recipe = &hanabi_engine::canonical_recipe(recipe).map_err(rejected)?;
     let generated = hanabi_engine::recipe_name(recipe).map_err(rejected)?;
-    hanabi_engine::variant_from_recipe(recipe, 0, &generated).map_err(rejected)?;
+    let candidate = hanabi_engine::variant_from_recipe(recipe, 0, &generated).map_err(rejected)?;
     let _creating = CREATING.lock().await;
-    if let Some(variant) = hanabi_engine::find_variant_by_recipe(recipe).map_err(rejected)? {
-        record_variant(primary, recipe, Some(variant)).await?;
+    if let Some(variant) = hanabi_engine::find_variant_that_plays_like(&candidate)? {
+        record_variant(primary, &variant.recipe, Some(variant)).await?;
         return Ok(variant);
     }
     let (id, name) = record_variant(primary, recipe, None).await?;
     let id = u32::try_from(id).map_err(anyhow::Error::from)?;
-    Ok(hanabi_engine::add_variant(
-        hanabi_engine::variant_from_recipe(recipe, id, &name)?,
-    )?)
+    Ok(hanabi_engine::add_variant(hanabi_engine::Variant {
+        id,
+        name,
+        ..candidate
+    })?)
 }
 
 /// The settings that a table request asks for, with the recipe of the variant that its recipe names
@@ -1374,6 +1376,20 @@ mod tests {
         .fetch_one(&db.pool)
         .await?;
         ensure!(rows == 1, "{rows} variants were created");
+        // Suits that differ only in their colors play the same game, so they use it too.
+        let cobalt = variant_for_recipe(&db.pool, "r-y-g-b-cobalt-wh_3crit_alt").await?;
+        ensure!(
+            variant_for_recipe(&db.pool, "r-y-g-b-indigo-wh_3crit_alt")
+                .await?
+                .id
+                == cobalt.id
+        );
+        ensure!(
+            variant_for_recipe(&db.pool, "r-y-g-b-magenta-wh_3crit_alt")
+                .await?
+                .id
+                != cobalt.id
+        );
         ensure!(
             variant_for_recipe(&db.pool, "r-y-g-b-p_cm_nm")
                 .await

@@ -17,6 +17,7 @@
 //! timing. Custom engine decks can be shorter than a catalog deck (the separate
 //! public replay-import validator may impose stricter import requirements).
 mod catalog;
+mod equivalence;
 mod game;
 mod naming;
 mod recipe;
@@ -30,6 +31,7 @@ mod random;
 
 pub use anyhow::Result;
 pub use catalog::*;
+pub use equivalence::{GameKey, game_key};
 pub use game::*;
 pub use naming::recipe_name;
 pub use rules::{

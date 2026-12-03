@@ -39,6 +39,9 @@ of the repository.
   for only 6 suits.
 - "Matryoshka (6 Suits)" is no longer a curated variant. You can still make it
   with the variant builder.
+- A variant that plays the same game as an existing variant now uses that
+  variant, so that their players share their scores. For example, Prism with
+  Teal in place of Purple uses the Prism variant.
 
 ## December 2nd, 2026
 
