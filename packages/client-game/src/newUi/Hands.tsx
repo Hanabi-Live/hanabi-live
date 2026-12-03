@@ -281,6 +281,8 @@ interface HandsProps {
 
   /** What the pause button beside the viewer's clock does, if it shows (see "../pause.ts"). */
   readonly pauseAction: PauseAction | undefined;
+  /** Whether the server has not yet answered our pause, which disables the button. */
+  readonly pauseSent: boolean;
   readonly onPause: () => void;
   readonly reducedMotion: boolean;
 }
@@ -674,6 +676,7 @@ function PlayerClock({
   seat,
   underName,
   pauseAction,
+  pauseSent,
   onPause,
   reducedMotion,
 }: {
@@ -684,6 +687,7 @@ function PlayerClock({
 
   /** What the pause button beside the clock does. Only the viewer's own clock has one. */
   readonly pauseAction: PauseAction | undefined;
+  readonly pauseSent: boolean;
   readonly onPause: () => void;
   readonly reducedMotion: boolean;
 }): React.JSX.Element | undefined {
@@ -712,6 +716,8 @@ function PlayerClock({
       {pauseAction !== undefined && (
         <PauseButton
           action={pauseAction}
+          // Only a pause waits for the server. A queued pause shows at once.
+          disabled={pauseSent && pauseAction === "pause"}
           onPause={onPause}
           reducedMotion={reducedMotion}
         />
@@ -774,10 +780,12 @@ const PAUSE_BUTTON_TOOLTIP = {
  */
 function PauseButton({
   action,
+  disabled,
   onPause,
   reducedMotion,
 }: {
   readonly action: PauseAction;
+  readonly disabled: boolean;
   readonly onPause: () => void;
   readonly reducedMotion: boolean;
 }): React.JSX.Element {
@@ -786,10 +794,11 @@ function PauseButton({
     <button
       aria-label={queued ? "Cancel the queued pause" : "Pause the game"}
       aria-pressed={action === "pause" ? undefined : queued}
-      className={`tw:flex tw:size-6 tw:shrink-0 tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-full tw:border-0 tw:bg-white/15 tw:text-[10px] tw:hover:bg-white/25 ${FADE_LAYER_PARENT_CLASS} ${RAISED_BUTTON_CLASS} ${
+      className={`tw:flex tw:size-6 tw:shrink-0 tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-full tw:border-0 tw:bg-white/15 tw:text-[10px] tw:hover:bg-white/25 tw:disabled:cursor-default tw:disabled:opacity-40 tw:disabled:hover:bg-white/15 ${FADE_LAYER_PARENT_CLASS} ${RAISED_BUTTON_CLASS} ${
         queued ? "tw:text-card-ink" : "tw:text-game-text"
       }`}
       data-pause-button
+      disabled={disabled}
       onClick={onPause}
       ref={tooltipRef(PAUSE_BUTTON_TOOLTIP[action])}
       style={getButtonTextColorStyle(queued, reducedMotion)}
@@ -971,6 +980,7 @@ export function NameColumnSizer({
             <PlayerClock
               onPause={ignorePause}
               pauseAction={undefined}
+              pauseSent={false}
               reducedMotion
               seat={firstSeat}
               underName
@@ -1890,6 +1900,7 @@ function Hand({
         <PlayerClock
           onPause={props.onPause}
           pauseAction={seat.you ? props.pauseAction : undefined}
+          pauseSent={props.pauseSent}
           reducedMotion={props.reducedMotion}
           seat={seat}
           underName={props.nameColumnWidth !== undefined}

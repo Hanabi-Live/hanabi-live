@@ -270,6 +270,7 @@ export function GameScreen(): React.JSX.Element {
   const state = useAppSelector((root) => root.game.current);
   const votes = useAppSelector((root) => root.game.votes);
   const connections = useAppSelector((root) => root.game.connections);
+  const pauseSent = useAppSelector((root) => root.game.pauseSent);
   const reconnecting = useAppSelector((root) => root.session.reconnecting);
   const friends = useAppSelector((root) => root.session.friends);
   // A solo replay has no one to chat with, so it has no chat, as on the classic screen.
@@ -1717,6 +1718,7 @@ export function GameScreen(): React.JSX.Element {
                   onPause={pause}
                   onShowPlayerLog={setLogSeat}
                   pauseAction={getPauseAction(state)}
+                  pauseSent={pauseSent}
                   popupCard={popupCard}
                   previewing={previewing}
                   previewMarkers={
@@ -1762,6 +1764,7 @@ export function GameScreen(): React.JSX.Element {
                     onUnpause={state.playing ? unpause : undefined}
                     pausedBy={pausedBy}
                     reducedMotion={settings.reducedMotion}
+                    unpauseSent={pauseSent}
                   />
                 )}
                 {reconnecting && (

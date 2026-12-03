@@ -4,7 +4,7 @@
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import { gameUpdated } from "./gameSlice.ts";
+import { gameUpdated, pauseSentChanged } from "./gameSlice.ts";
 import { isOurSeat } from "./ourSeat.ts";
 import type { State } from "./types/State.ts";
 
@@ -34,17 +34,15 @@ export function getPauseAction(state: State): PauseAction | undefined {
 }
 
 /**
- * Whether the server is still answering our request to pause or unpause. It refuses a second one
- * that asks for the same, such as from a double-click, with an error.
+ * Asks the server to pause or unpause the game. Until it answers, the buttons are disabled and
+ * their keys do nothing, since the server refuses a second request for the same with an error.
  */
-let sending = false;
-
 function sendPause(paused: boolean) {
-  if (sending) {
+  if (store.getState().game.pauseSent) {
     return;
   }
 
-  sending = true;
+  store.dispatch(pauseSentChanged(true));
   lobbyGlobals.connection.send(
     "pause",
     {
@@ -52,7 +50,7 @@ function sendPause(paused: boolean) {
       paused,
     },
     () => {
-      sending = false;
+      store.dispatch(pauseSentChanged(false));
     },
   );
 }

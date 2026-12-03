@@ -13,10 +13,14 @@ import { RAISED_BUTTON_CLASS } from "./surfaces.ts";
  */
 export function PausePanel({
   pausedBy,
+  unpauseSent,
   onUnpause,
   reducedMotion,
 }: {
   readonly pausedBy: string;
+
+  /** Whether the server has not yet answered our unpause, which disables the button. */
+  readonly unpauseSent: boolean;
 
   /** Unpauses the game. It is `undefined` for a spectator, who cannot unpause it. */
   readonly onUnpause: (() => void) | undefined;
@@ -72,7 +76,8 @@ export function PausePanel({
         </p>
         {onUnpause !== undefined && (
           <button
-            className={`tw:mt-4 tw:flex tw:h-11 tw:cursor-pointer tw:items-center tw:gap-2 tw:rounded-game-control tw:border-0 tw:bg-game-text tw:px-5 tw:text-[15px] tw:font-bold tw:text-card-ink tw:hover:brightness-110 ${RAISED_BUTTON_CLASS}`}
+            className={`tw:mt-4 tw:flex tw:h-11 tw:cursor-pointer tw:items-center tw:gap-2 tw:rounded-game-control tw:border-0 tw:bg-game-text tw:px-5 tw:text-[15px] tw:font-bold tw:text-card-ink tw:hover:brightness-110 tw:disabled:cursor-default tw:disabled:opacity-40 tw:disabled:hover:brightness-100 ${RAISED_BUTTON_CLASS}`}
+            disabled={unpauseSent}
             onClick={onUnpause}
             type="button"
           >
