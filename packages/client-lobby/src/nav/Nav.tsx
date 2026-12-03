@@ -17,6 +17,7 @@ import {
   joinGame,
   leaveGame,
   returnToLobby,
+  selectCanChangeOptions,
   selectCanStartGame,
   selectJoinButton,
   spectateGame,
@@ -201,6 +202,7 @@ function LobbyLabel({ children }: { readonly children: React.ReactNode }) {
 function PregameNav() {
   const canStart = useAppSelector(selectCanStartGame);
   const joinButton = useAppSelector(selectJoinButton);
+  const canChangeOptions = useAppSelector(selectCanChangeOptions);
   // The buttons that join, spectate, or leave the table wait for the server's answer.
   const tableRequestSent = useAppSelector(
     (state) => state.pregame.tableRequestSent,
@@ -245,6 +247,7 @@ function PregameNav() {
         </NavButton>
       )}
       <NavButton
+        disabled={!canChangeOptions}
         icon="fa-sliders"
         id="nav-buttons-pregame-change-options"
         onClick={showCreateGame}

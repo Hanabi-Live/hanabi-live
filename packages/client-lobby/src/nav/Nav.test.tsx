@@ -13,6 +13,7 @@ import { tableIdSchema, userIdSchema } from "@hanabi-live/data";
 import { act, cleanup, render } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { showCreateGame } from "../createGame.ts";
 import type { Game } from "../pregame/pregameSlice.ts";
 import { gameChanged } from "../pregame/pregameSlice.ts";
 import { Nav } from "./Nav.tsx";
@@ -119,5 +120,20 @@ describe("Nav", () => {
       store.dispatch(gameChanged(makeGame(3)));
     });
     expect(button("join")!.classList).not.toContain("disabled");
+  });
+
+  test("only a player can change or suggest the options", () => {
+    expect(button("change-options")!.classList).not.toContain("disabled");
+
+    // The server refuses the options of a spectator.
+    act(() => {
+      store.dispatch(userIdChanged(userIdSchema.parse(3)));
+      store.dispatch(usernameChanged("me"));
+    });
+    expect(button("change-options")!.classList).toContain("disabled");
+    act(() => {
+      button("change-options")!.click();
+    });
+    expect(showCreateGame).not.toHaveBeenCalled();
   });
 });

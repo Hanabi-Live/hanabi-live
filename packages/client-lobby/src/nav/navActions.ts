@@ -37,6 +37,18 @@ export function selectCanStartGame(state: RootState): boolean {
   );
 }
 
+/**
+ * Whether we can change the options of the table, or suggest options to its owner. The server
+ * refuses both from a spectator.
+ */
+export function selectCanChangeOptions(state: RootState): boolean {
+  return (
+    state.pregame.game?.players.some(
+      (player) => player.userId === state.session.userId,
+    ) ?? false
+  );
+}
+
 /** A spectator can join the game, and a player can spectate it instead. */
 export const selectJoinButton = createSelector(
   [

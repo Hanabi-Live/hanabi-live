@@ -18,6 +18,7 @@ import {
   joinGame,
   leaveGame,
   returnToLobby,
+  selectCanChangeOptions,
   selectCanStartGame,
   selectJoinButton,
   spectateGame,
@@ -176,7 +177,7 @@ export function lobbyKeyboardInit(): void {
 
       case "c": {
         // Alt + c. Change the options.
-        if (screen === Screen.PreGame) {
+        if (screen === Screen.PreGame && selectCanChangeOptions(state)) {
           showCreateGame();
         }
         break;
