@@ -22,7 +22,6 @@ const ALLOWED_IMPORTS = {
  */
 const KNOWN_VIOLATIONS: ReadonlySet<string> = new Set([
   "AchievementToasts.tsx -> publicPages/Achievements.tsx",
-  "lobby/login.ts -> app/websocketInit.ts",
   "publicPages/Achievements.tsx -> game/newUi/Card.tsx",
   "publicPages/Achievements.tsx -> game/newUi/Pip.tsx",
 ]);

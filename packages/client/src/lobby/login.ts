@@ -9,9 +9,9 @@ import {
   setTabAccountFromLogin,
   takeTabSignedOut,
 } from "@hanabi-live/data";
+import { assertDefined } from "complete-common";
 import { flushSync } from "react-dom";
 import type { z } from "zod";
-import { websocketInit } from "../app/websocketInit.ts";
 import { reloadOutdatedClient } from "../outdatedClient.ts";
 import { screenChanged } from "../sessionSlice.ts";
 import { store } from "../store.ts";
@@ -31,7 +31,7 @@ import { loginRequestBody } from "./loginRequestBody.ts";
 export function retryAutomaticLogin(): void {
   store.dispatch(loginAlertCleared());
   store.dispatch(loginStageChanged("loading"));
-  automaticLogin();
+  signInAutomatically();
 }
 
 /** Sends a login request. `isNewAccount` confirms the creation of an account that has none. */
@@ -87,7 +87,7 @@ export function signIn(
       }
       // We successfully got a cookie; attempt to establish a WebSocket connection.
       setTabAccountFromLogin(login.body);
-      websocketInit();
+      connect();
     })
     .catch((error: unknown) => {
       formError(errorDetails(error, "Logging in"));
@@ -145,7 +145,24 @@ async function errorNotice(
   }
 }
 
-export function automaticLogin(): void {
+/** Opens the WebSocket connection to the server (see `automaticLogin`). */
+let connectToServer: (() => void) | undefined;
+
+function connect() {
+  assertDefined(connectToServer, "The page cannot connect before it signs in.");
+  connectToServer();
+}
+
+/**
+ * Signs in when the page loads: as the test account that the URL names, or with the session cookie
+ * that we may have. `connectWebSocket` opens the WebSocket connection, which the app sets up.
+ */
+export function automaticLogin(connectWebSocket: () => void): void {
+  connectToServer = connectWebSocket;
+  signInAutomatically();
+}
+
+function signInAutomatically() {
   // Automatically sign in to the WebSocket server if a query string of "?login" is present (which
   // is intended to be used with test accounts).
   const urlParams = new URLSearchParams(globalThis.location.search);
@@ -165,7 +182,7 @@ export function automaticLogin(): void {
 
   // Connect with the session cookie that we may have. Without a valid session, the server answers
   // with a "signInRequired" error, and the sign-in form shows.
-  websocketInit();
+  connect();
 }
 
 // -------------------------

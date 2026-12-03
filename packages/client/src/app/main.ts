@@ -39,6 +39,7 @@ import { addPregameChatBox } from "../lobby/pregame/pregameChatBox.ts";
 import { addPregameChatCommands } from "../lobby/pregameChatCommands.ts";
 import "../lobby/users/fakeBot.ts"; // eslint-disable-line import-x/no-unassigned-import
 import { connectStartupScreen } from "../startupScreen.ts";
+import { websocketInit } from "./websocketInit.ts";
 
 initErrorListener();
 allowTranslators();
@@ -115,7 +116,7 @@ function init() {
   globals.loader = new Loader();
 
   // Now that the UI is initialized, automatically login if the user has cached credentials.
-  lobbyLogin.automaticLogin();
+  lobbyLogin.automaticLogin(websocketInit);
 }
 
 if (document.readyState === "loading") {
