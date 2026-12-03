@@ -639,7 +639,8 @@ function sortSuits(ids: readonly string[]): readonly string[] {
 
 /** How many cards the deck of a choice has, as the engine counts them. */
 function getDeckSize(choice: Choice): number {
-  let cards = 0;
+  // In Up or Down, each suit also has one START card.
+  let cards = choice.flags.has("updown") ? getDeckSuitIds(choice).length : 0;
   for (const id of getDeckSuitIds(choice)) {
     for (const rank of RULE_RANKS) {
       cards += getCopies(choice, id, rank);

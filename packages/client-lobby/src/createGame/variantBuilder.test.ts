@@ -280,7 +280,8 @@ describe("variant builder", () => {
       "This deck would have 8 cards, too few to deal to 2 players.",
     );
     expect(getCriticalRankBlockReason(getChoice("r-y"), 1)).toBeUndefined();
-    expect(getFlagBlockReason(oneSuit, "updown")).toContain("8 cards");
+    // Up or Down has one 1 and one START card for each suit, so the suit has 9 cards.
+    expect(getFlagBlockReason(oneSuit, "updown")).toBeUndefined();
     // Scarce Ones leaves 9.
     expect(getScarceBlockReason(oneSuit)).toBeUndefined();
     expect(
