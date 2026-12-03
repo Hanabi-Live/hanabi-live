@@ -189,6 +189,17 @@ export function createVariant(
     }
   }
 
+  // Validate the "abundantRanks" property. If it is not specified, assume an empty array (that is,
+  // there are no abundant ranks).
+  const abundantRanks = variantDescription.abundantRanks ?? [];
+  for (const abundantRank of abundantRanks) {
+    if (!ranks.includes(abundantRank)) {
+      throw new Error(
+        `The "abundantRanks" property for the variant "${variantDescription.name}" has an invalid rank: ${abundantRank}`,
+      );
+    }
+  }
+
   // If "scarceOnes" is not specified, assume false (that is, there is the usual number of ones per
   // suit).
   const scarceOnes = variantDescription.scarceOnes ?? false;
@@ -215,6 +226,7 @@ export function createVariant(
     specialRanks,
 
     criticalRanks,
+    abundantRanks,
     scarceOnes,
     clueStarved,
     colorCluesTouchNothing,

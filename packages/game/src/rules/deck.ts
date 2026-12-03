@@ -40,6 +40,17 @@ export function getNumCopiesOfCard(
     return 1;
   }
 
+  // An abundant rank has one more copy in each suit.
+  const extraCopies = variant.abundantRanks.includes(rank) ? 1 : 0;
+  return getUsualNumCopiesOfCard(suit, rank, variant) + extraCopies;
+}
+
+/** The copies of a card in a suit that is not dark, of a rank that is not critical or abundant. */
+function getUsualNumCopiesOfCard(
+  suit: Suit,
+  rank: Rank,
+  variant: Variant,
+): number {
   // Sudoku always has 2 cards.
   if (variant.sudoku) {
     return 2;

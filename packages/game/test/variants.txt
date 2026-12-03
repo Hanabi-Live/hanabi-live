@@ -58,3 +58,4 @@ r-y-g-b-ruby-yam
 r-g-b-ruby-yam-geas
 r-y-g-b-p_1de_5de
 r-g-b-pi-wh_1ra_5br
+r-y-g-b-p.rev_1abundant_5abundant

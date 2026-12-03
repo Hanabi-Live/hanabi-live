@@ -133,6 +133,7 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
             RankRule::Suit(id) => format!("{}-{word}", suit_name(id)?.replace(' ', "-")),
             RankRule::Deceptive => format!("Deceptive-{word}"),
             RankRule::Critical => format!("Critical {word}"),
+            RankRule::Abundant => format!("Abundant {word}"),
             RankRule::Scarce => format!("Scarce {word}"),
         });
     }
@@ -250,6 +251,10 @@ mod tests {
             ),
             ("r-y-g-b-p_2crit", "Critical Twos"),
             ("r-y-g-b-p_2crit_4crit", "Critical Twos & Critical Fours"),
+            (
+                "r-y-g-b-p_4crit_2abundant",
+                "Critical Fours & Abundant Twos",
+            ),
             (
                 "r-y-g-b-p-t_4crit_1scarce",
                 "Critical Fours & Scarce Ones (6 Suits)",

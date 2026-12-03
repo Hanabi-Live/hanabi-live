@@ -64,6 +64,7 @@ describe("drawAllNotes", () => {
         suits: [{}],
         ranks: [1],
         criticalRanks: [],
+        abundantRanks: [],
       },
       deck: [card],
       stackBases: [stackBase],

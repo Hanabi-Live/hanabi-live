@@ -91,6 +91,9 @@ fn random_recipe(random: &mut Random, parts: &Parts) -> String {
         tokens.push(format!("{}crit", rank(random)));
     }
     if random.chance(10) {
+        tokens.push(format!("{}abundant", rank(random)));
+    }
+    if random.chance(10) {
         tokens.push(format!("{MIN_RANK}scarce"));
     }
     for flag in RecipeFlag::ALL {

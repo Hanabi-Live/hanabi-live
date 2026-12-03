@@ -6,6 +6,7 @@ import type { z } from "zod";
 import {
   DEFAULT_VARIANT_NAME,
   DEFAULT_VARIANT_RECIPE,
+  RECIPE_ABUNDANT_RANK,
   RECIPE_CRITICAL_RANK,
   RECIPE_DECEPTIVE_RANK,
   RECIPE_MODIFIER_SEPARATOR,
@@ -145,6 +146,11 @@ export function getRecipeName(recipe: string): string {
 
       case RECIPE_CRITICAL_RANK: {
         names.push(`Critical ${word}`);
+        break;
+      }
+
+      case RECIPE_ABUNDANT_RANK: {
+        names.push(`Abundant ${word}`);
         break;
       }
 

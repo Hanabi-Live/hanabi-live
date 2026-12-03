@@ -837,5 +837,12 @@
       { "rank": 1, "allClueColors": true },
       { "rank": 5, "noClueRanks": true }
     ]
+  },
+  {
+    "id": 123,
+    "recipe": "r-y-g-b-p.rev_1abundant_5abundant",
+    "name": "Abundant Ones & Abundant Fives & Purple Reversed",
+    "suits": ["Red", "Yellow", "Green", "Blue", "Purple Reversed"],
+    "abundantRanks": [1, 5]
   }
 ]

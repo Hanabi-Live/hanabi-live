@@ -54,6 +54,15 @@ describe("getTotalCardsInDeck", () => {
     expect(getTotalCardsInDeck(criticalTwosAndFours)).toBe(40);
   });
 
+  test("counts one more copy of each abundant rank", () => {
+    const abundantOnesAndFives = {
+      ...DEFAULT_VARIANT,
+      abundantRanks: [1, 5],
+    } as const;
+
+    expect(getTotalCardsInDeck(abundantOnesAndFives)).toBe(60);
+  });
+
   test("counts both missing Double Darks", () => {
     const blackAndDarkOrange = getVariant("Black & Dark Orange (6 Suits)");
     const scarceAndCriticalFours = getVariant(

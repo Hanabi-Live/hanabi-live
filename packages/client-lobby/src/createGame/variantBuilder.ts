@@ -8,7 +8,9 @@ import {
   createVariant,
   DEFAULT_VARIANT_ID,
   getRankWord,
+  MAX_DECK_SIZE,
   MAX_SUITS,
+  RECIPE_ABUNDANT_RANK,
   RECIPE_CRITICAL_RANK,
   RECIPE_DECEPTIVE_RANK,
   RECIPE_FLAG_NAMES,
@@ -203,6 +205,8 @@ export interface Choice {
   readonly specialRanks: readonly SpecialRankChoice[];
   /** The ranks with one copy in each suit, from the lowest up. */
   readonly criticalRanks: readonly number[];
+  /** The ranks with one more copy in each suit, from the lowest up. */
+  readonly abundantRanks: readonly number[];
   readonly scarceOnes: boolean;
   readonly flags: ReadonlySet<RecipeFlag>;
 }
@@ -213,6 +217,7 @@ const EMPTY_CHOICE = {
   reversed: new Set(),
   specialRanks: [],
   criticalRanks: [],
+  abundantRanks: [],
   scarceOnes: false,
   flags: new Set(),
 } as const satisfies Choice;
@@ -395,6 +400,10 @@ export function getCriticalDescription(rank: number): string {
   return `Each suit has one ${rank}, so every ${rank} is critical.`;
 }
 
+export function getAbundantDescription(rank: number): string {
+  return `Each suit has one more ${rank} than usual.`;
+}
+
 export const SCARCE_ONES_DESCRIPTION = "Each suit has two 1s instead of three.";
 
 /**
@@ -494,6 +503,9 @@ export function getRecipe(choice: Choice): string {
   for (const rank of choice.criticalRanks) {
     modifiers.push(`${rank}${RECIPE_CRITICAL_RANK}`);
   }
+  for (const rank of choice.abundantRanks) {
+    modifiers.push(`${rank}${RECIPE_ABUNDANT_RANK}`);
+  }
   if (choice.scarceOnes) {
     modifiers.push(`1${RECIPE_SCARCE_RANK}`);
   }
@@ -556,27 +568,44 @@ export function getChoice(recipe: string): Choice {
     }
     const rank = Number(digits);
     const code = modifier.slice(digits.length);
-    if (code === RECIPE_CRITICAL_RANK) {
-      choice = {
-        ...choice,
-        criticalRanks: [...choice.criticalRanks, rank],
-      };
-    } else if (code === RECIPE_SCARCE_RANK) {
-      choice = {
-        ...choice,
-        scarceOnes: true,
-      };
-    } else {
-      choice = {
-        ...choice,
-        specialRanks: [
-          ...choice.specialRanks,
-          {
-            code,
-            rank,
-          },
-        ],
-      };
+    switch (code) {
+      case RECIPE_CRITICAL_RANK: {
+        choice = {
+          ...choice,
+          criticalRanks: [...choice.criticalRanks, rank],
+        };
+        break;
+      }
+
+      case RECIPE_ABUNDANT_RANK: {
+        choice = {
+          ...choice,
+          abundantRanks: [...choice.abundantRanks, rank],
+        };
+        break;
+      }
+
+      case RECIPE_SCARCE_RANK: {
+        choice = {
+          ...choice,
+          scarceOnes: true,
+        };
+        break;
+      }
+
+      default: {
+        choice = {
+          ...choice,
+          specialRanks: [
+            ...choice.specialRanks,
+            {
+              code,
+              rank,
+            },
+          ],
+        };
+        break;
+      }
     }
   }
   return {
@@ -795,13 +824,23 @@ export function getSpecialRankTooltip(
 
 /** How many copies of a rank a suit of the deck has, as the engine counts them. */
 function getCopies(choice: Choice, id: string, rank: number): number {
-  const upOrDown = choice.flags.has("updown");
-  const reversed = choice.reversed.has(id) && !upOrDown;
-  if (getSuitsById().get(id)?.oneOfEach === true) {
+  if (
+    getSuitsById().get(id)?.oneOfEach === true
+    || choice.criticalRanks.includes(rank)
+  ) {
     return 1;
   }
+  const extraCopies = choice.abundantRanks.includes(rank) ? 1 : 0;
+  return getUsualCopies(choice, id, rank) + extraCopies;
+}
+
+/** The copies of a rank in a suit that is not dark, when the rank is not critical or abundant. */
+function getUsualCopies(choice: Choice, id: string, rank: number): number {
+  const upOrDown = choice.flags.has("updown");
+  const reversed = choice.reversed.has(id) && !upOrDown;
   if (choice.flags.has("sudoku")) {
-    return 2;
+    // A Sudoku stack has one rank for each suit.
+    return rank <= choice.numSuits ? 2 : 0;
   }
   if (rank === 1) {
     if (upOrDown || reversed) {
@@ -815,19 +854,100 @@ function getCopies(choice: Choice, id: string, rank: number): number {
   return 2;
 }
 
+/** How many cards the deck has, as the engine counts them. */
+function getDeckSize(choice: Choice): number {
+  // Up or Down adds one START card to each suit.
+  const startCards = choice.flags.has("updown") ? 1 : 0;
+  return getDeckSuitIds(choice)
+    .map(
+      (id) =>
+        startCards
+        + RULE_RANKS.map((rank) => getCopies(choice, id, rank)).reduce(
+          (sum, copies) => sum + copies,
+          0,
+        ),
+    )
+    .reduce((sum, copies) => sum + copies, 0);
+}
+
 /**
  * Whether a critical rank changes the deck: some suit has more than one copy of the rank. For
  * example, every 5 already has one copy, unless its suit is reversed or the variant is Sudoku.
  */
 export function canBeCritical(choice: Choice, rank: number): boolean {
-  return getDeckSuitIds(choice).some((id) => getCopies(choice, id, rank) > 1);
+  const withoutRank = {
+    ...choice,
+    criticalRanks: choice.criticalRanks.filter((other) => other !== rank),
+  };
+  return getDeckSuitIds(choice).some(
+    (id) => getCopies(withoutRank, id, rank) > 1,
+  );
+}
+
+/** Why a rank cannot be critical in a deck, or `undefined` when it can. */
+export function getCriticalRankBlockReason(
+  choice: Choice,
+  rank: number,
+): string | undefined {
+  if (choice.abundantRanks.includes(rank)) {
+    return `Every ${rank} is abundant.`;
+  }
+  return choice.criticalRanks.includes(rank) || canBeCritical(choice, rank)
+    ? undefined
+    : getCriticalBlockReason(rank);
 }
 
 /** Why a critical rank would change nothing in a deck. */
-export function getCriticalBlockReason(rank: number): string {
+function getCriticalBlockReason(rank: number): string {
   return rank === RULE_RANKS.at(-1)
     ? `Every ${rank} is already critical. Critical ${getRankWord(rank)} changes only Sudoku and decks with a reversed suit.`
     : `Every ${rank} is already critical in this deck.`;
+}
+
+/**
+ * Why a rank cannot be abundant in a deck, or `undefined` when it can. The server refuses a rule
+ * that changes nothing, or that cancels another rule out, and a deck of more than `MAX_DECK_SIZE`
+ * cards.
+ */
+export function getAbundantBlockReason(
+  choice: Choice,
+  rank: number,
+): string | undefined {
+  if (choice.criticalRanks.includes(rank)) {
+    return `Every ${rank} is critical.`;
+  }
+  if (rank === 1 && choice.scarceOnes) {
+    return "Scarce Ones takes away the 1 that Abundant Ones would add.";
+  }
+  const withoutRank = {
+    ...choice,
+    abundantRanks: choice.abundantRanks.filter((other) => other !== rank),
+  };
+  if (
+    getDeckSuitIds(choice).every(
+      (id) =>
+        getCopies(withoutRank, id, rank) === 0
+        || getSuitsById().get(id)?.oneOfEach === true,
+    )
+  ) {
+    return `No suit of this deck can have another ${rank}.`;
+  }
+  const cards = getDeckSize({
+    ...withoutRank,
+    abundantRanks: [...withoutRank.abundantRanks, rank],
+  });
+  return cards > MAX_DECK_SIZE
+    ? `The deck would have ${cards} cards, but a deck has at most ${MAX_DECK_SIZE}.`
+    : undefined;
+}
+
+export function toggleAbundantRank(choice: Choice, rank: number): Choice {
+  return {
+    ...choice,
+    abundantRanks: choice.abundantRanks.includes(rank)
+      ? choice.abundantRanks.filter((other) => other !== rank)
+      : [...choice.abundantRanks, rank].toSorted((a, b) => a - b),
+  };
 }
 
 export function toggleCriticalRank(choice: Choice, rank: number): Choice {
@@ -847,6 +967,9 @@ export function getScarceBlockReason(choice: Choice): string | undefined {
   if (choice.criticalRanks.includes(1)) {
     return "Every 1 is already critical.";
   }
+  if (choice.abundantRanks.includes(1)) {
+    return "Abundant Ones adds the 1 that Scarce Ones would take away.";
+  }
   const withoutScarce = {
     ...choice,
     scarceOnes: false,
@@ -860,7 +983,8 @@ export function getScarceBlockReason(choice: Choice): string | undefined {
 
 /**
  * Turns off the copy rules that a change left with nothing to change, which the server refuses. For
- * example, Critical Ones turns off Scarce Ones.
+ * example, Critical Ones turns off Scarce Ones, and a sixth suit can turn off an abundant rank that
+ * makes the deck too large.
  */
 export function dropUselessCopyRules(choice: Choice): Choice {
   const withCritical = {
@@ -869,11 +993,17 @@ export function dropUselessCopyRules(choice: Choice): Choice {
       canBeCritical(choice, rank),
     ),
   };
-  return {
+  const withAbundant = {
     ...withCritical,
+    abundantRanks: withCritical.abundantRanks.filter(
+      (rank) => getAbundantBlockReason(withCritical, rank) === undefined,
+    ),
+  };
+  return {
+    ...withAbundant,
     scarceOnes:
-      withCritical.scarceOnes
-      && getScarceBlockReason(withCritical) === undefined,
+      withAbundant.scarceOnes
+      && getScarceBlockReason(withAbundant) === undefined,
   };
 }
 

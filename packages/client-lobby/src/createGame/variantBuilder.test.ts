@@ -6,7 +6,9 @@ import {
   addSpecialRank,
   canBeCritical,
   dropUselessCopyRules,
+  getAbundantBlockReason,
   getChoice,
+  getCriticalRankBlockReason,
   getFlagTooltip,
   getOtherVersion,
   getParts,
@@ -17,6 +19,7 @@ import {
   removeSpecialRank,
   setNumSuits,
   setSpecialRank,
+  toggleAbundantRank,
   toggleCriticalRank,
   toggleDark,
   toggleFlag,
@@ -147,6 +150,46 @@ describe("variant builder", () => {
     expect(getRecipe(upOrDown)).toBe("r-y-g-b-p_updown");
     expect(getScarceBlockReason(upOrDown)).toBeDefined();
     expect(getScarceBlockReason(FIVE_SUITS)).toBeUndefined();
+  });
+
+  test("blocks an abundant rank that conflicts with another copy rule", () => {
+    const abundant = toggleAbundantRank(FIVE_SUITS, 2);
+    expect(getRecipe(abundant)).toBe("r-y-g-b-p_2abundant");
+    expect(getChoice(getRecipe(abundant))).toEqual(abundant);
+    expect(getAbundantBlockReason(FIVE_SUITS, 2)).toBeUndefined();
+
+    // A critical rank has one copy, so it cannot also be abundant, and the other way around.
+    const critical = toggleCriticalRank(FIVE_SUITS, 2);
+    expect(getAbundantBlockReason(critical, 2)).toBe("Every 2 is critical.");
+    expect(getCriticalRankBlockReason(abundant, 2)).toBe(
+      "Every 2 is abundant.",
+    );
+
+    // Scarce Ones and Abundant Ones cancel each other out.
+    const scarce = toggleScarceOnes(FIVE_SUITS);
+    expect(getAbundantBlockReason(scarce, 1)).toBeDefined();
+    const abundantOnes = toggleAbundantRank(FIVE_SUITS, 1);
+    expect(getScarceBlockReason(abundantOnes)).toBeDefined();
+
+    // A dark suit has one copy of each card.
+    const dark = getChoice("r-y-g-b-ra.dark");
+    expect(getAbundantBlockReason(dark, 3)).toBeUndefined();
+    expect(getAbundantBlockReason(getChoice("ra.dark"), 3)).toBe(
+      "No suit of this deck can have another 3.",
+    );
+
+    // Five suits have 50 cards, and each abundant rank adds 5, up to 60.
+    const two = toggleAbundantRank(abundant, 3);
+    expect(getAbundantBlockReason(two, 4)).toBe(
+      "The deck would have 65 cards, but a deck has at most 60.",
+    );
+    expect(getAbundantBlockReason(setNumSuits(FIVE_SUITS, 6), 1)).toBe(
+      "The deck would have 66 cards, but a deck has at most 60.",
+    );
+
+    // A change that makes the deck too large turns the rank off.
+    const sixSuits = dropUselessCopyRules(setNumSuits(abundant, 6));
+    expect(getRecipe(sixSuits)).toBe("r-y-g-b-p-t");
   });
 
   test("ends every reversal when Up or Down or Sudoku turns on", () => {

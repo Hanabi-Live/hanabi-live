@@ -10,13 +10,18 @@ import type { VariantJson } from "./VariantJson.ts";
 /**
  * - `suits` and `clueColors` are object arrays instead of string arrays.
  * - `specialRanks` is always present, and its flags are always set.
- * - `criticalRanks` is always present.
+ * - `criticalRanks` and `abundantRanks` are always present.
  * - `stackSize` can be the default of 5, which the catalog omits.
  */
 type VariantJsonModified = CatalogFlags<
   Omit<
     VariantJson,
-    "suits" | "clueColors" | "specialRanks" | "criticalRanks" | "stackSize"
+    | "suits"
+    | "clueColors"
+    | "specialRanks"
+    | "criticalRanks"
+    | "abundantRanks"
+    | "stackSize"
   >
 >;
 
@@ -30,6 +35,7 @@ export interface Variant extends VariantJsonModified {
   readonly clueColors: readonly Color[];
   readonly specialRanks: readonly SpecialRank[];
   readonly criticalRanks: readonly Rank[];
+  readonly abundantRanks: readonly Rank[];
   readonly stackSize: BasicRank;
 
   // Computed values

@@ -5,9 +5,9 @@ use crate::catalog::{Suit, Variant, is_card_touched, num_copies_of_card};
 use crate::{ClueType, int};
 use anyhow::{Result, anyhow, bail, ensure};
 use hanabi_protocol::{
-    EVEN_RANK_CLUE, MAX_RANK, MIN_RANK, ODD_RANK_CLUE, RECIPE_CRITICAL_RANK, RECIPE_DECEPTIVE_RANK,
-    RECIPE_MODIFIER_SEPARATOR, RECIPE_SCARCE_RANK, RECIPE_SUIT_FLAG_SEPARATOR, RankRule, Recipe,
-    RecipeFlag, SuitFlag,
+    EVEN_RANK_CLUE, MAX_DECK_SIZE, MAX_RANK, MIN_RANK, ODD_RANK_CLUE, RECIPE_ABUNDANT_RANK,
+    RECIPE_CRITICAL_RANK, RECIPE_DECEPTIVE_RANK, RECIPE_MODIFIER_SEPARATOR, RECIPE_SCARCE_RANK,
+    RECIPE_SUIT_FLAG_SEPARATOR, RankRule, Recipe, RecipeFlag, SuitFlag,
 };
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
@@ -86,6 +86,7 @@ impl RecipeSuits {
                     ![
                         RECIPE_DECEPTIVE_RANK,
                         RECIPE_CRITICAL_RANK,
+                        RECIPE_ABUNDANT_RANK,
                         RECIPE_SCARCE_RANK
                     ]
                     .contains(&id.as_str()),
@@ -169,6 +170,7 @@ pub(crate) fn catalog_fields(recipe: &str, suits: &RecipeSuits) -> Result<Map<St
     let mut special_ranks = Vec::new();
     let mut removed_clue_ranks = Vec::new();
     let mut critical_ranks = Vec::new();
+    let mut abundant_ranks = Vec::new();
     for modifier in &parsed.ranks {
         let rank = modifier.rank;
         match &modifier.rule {
@@ -198,6 +200,7 @@ pub(crate) fn catalog_fields(recipe: &str, suits: &RecipeSuits) -> Result<Map<St
                 removed_clue_ranks.push(rank);
             }
             RankRule::Critical => critical_ranks.push(rank),
+            RankRule::Abundant => abundant_ranks.push(rank),
             RankRule::Scarce => set("scarceOnes", json!(true))?,
         }
     }
@@ -206,6 +209,9 @@ pub(crate) fn catalog_fields(recipe: &str, suits: &RecipeSuits) -> Result<Map<St
     }
     if !critical_ranks.is_empty() {
         set("criticalRanks", json!(critical_ranks))?;
+    }
+    if !abundant_ranks.is_empty() {
+        set("abundantRanks", json!(abundant_ranks))?;
     }
     if !removed_clue_ranks.is_empty() {
         let clue_ranks = clue_ranks_without(&removed_clue_ranks);
@@ -340,10 +346,19 @@ pub(crate) fn check_rules(
         .special_ranks
         .iter()
         .any(|special| special.all_clue_ranks || special.no_clue_ranks || special.deceptive);
+    let cards = crate::deck_size(v);
+    ensure!(
+        cards <= MAX_DECK_SIZE,
+        "Recipe \"{recipe}\": The deck has {cards} cards, but a deck has at most {MAX_DECK_SIZE}."
+    );
     for (broken, problem) in [
         (
             v.sudoku && v.has_reversed_suits(),
             "Sudoku cannot have reversed suits or Up or Down",
+        ),
+        (
+            v.scarce_ones && v.abundant_ranks.contains(&MIN_RANK),
+            "Scarce Ones and Abundant Ones together leave the usual number of ones",
         ),
         (
             v.up_or_down && v.suits.iter().any(|suit| suit.reversed),
@@ -462,6 +477,19 @@ mod tests {
             ("r-y-g-b-p_1scarce_updown", "\"1scarce\" changes nothing"),
             // Each 1 already has one copy.
             ("r-y-g-b-p_1crit_1scarce", "\"1scarce\" changes nothing"),
+            (
+                "r-y-g-b-p_1abundant_1scarce",
+                "Scarce Ones and Abundant Ones",
+            ),
+            // Five suits have 50 cards, and each abundant rank adds one card to each suit.
+            ("r-y-g-b-p_1abundant_2abundant_3abundant", "at most"),
+            // A critical rank has one copy, abundant or not.
+            ("r-y-g-b-p_2crit_2abundant", "\"2abundant\" changes nothing"),
+            // A dark suit has one copy of each card, abundant or not.
+            (
+                "ra.dark-pi.dark-wh.dark_3abundant",
+                "\"3abundant\" changes nothing",
+            ),
             // Each dark suit already has one copy of each card.
             ("ra.dark-pi.dark-wh.dark_4crit", "\"4crit\" changes nothing"),
             // Each 5 already has one copy.
@@ -474,6 +502,19 @@ mod tests {
                 .unwrap_or_else(|| panic!("{recipe} was accepted"));
             assert!(error.to_string().contains(problem), "{recipe}: {error}");
         }
+    }
+
+    #[test]
+    fn gives_each_abundant_rank_one_more_copy() -> Result<()> {
+        let variant = crate::variant_from_recipe("r-y-g-b-p.rev_1abundant_5abundant", 0, "test")?;
+        assert_eq!(variant.abundant_ranks, [1, 5]);
+        let copies =
+            |suit: usize, rank: i32| num_copies_of_card(&variant, &variant.suits[suit], rank);
+        assert_eq!((copies(0, 1), copies(0, 3), copies(0, 5)), (4, 2, 2));
+        // A reversed suit has one 1 and three 5s, so it gets two 1s and four 5s.
+        assert_eq!((copies(4, 1), copies(4, 5)), (2, 4));
+        assert_eq!(crate::deck_size(&variant), 50 + 2 * 5);
+        Ok(())
     }
 
     #[test]

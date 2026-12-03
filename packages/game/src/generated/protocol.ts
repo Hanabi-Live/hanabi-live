@@ -14,6 +14,7 @@ export const RECIPE_SUIT_FLAG_SEPARATOR = ".";
 export const RECIPE_MODIFIER_SEPARATOR = "_";
 export const RECIPE_DECEPTIVE_RANK = "de";
 export const RECIPE_CRITICAL_RANK = "crit";
+export const RECIPE_ABUNDANT_RANK = "abundant";
 export const RECIPE_SCARCE_RANK = "scarce";
 export const MIN_RANK = 1;
 export const MAX_RANK = 5;
@@ -149,6 +150,10 @@ export const variantIdSchema = z
  */
 export const catalogVariantSchema = z
   .strictObject({
+    /**
+     * The ranks that have one more copy in each suit, in increasing order.
+     */
+    abundantRanks: z.array(cardRankSchema).readonly().optional(),
     alternatingClues: z.literal(true).optional(),
     chimneys: z.literal(true).optional(),
     /**

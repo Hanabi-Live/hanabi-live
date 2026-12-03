@@ -59,6 +59,7 @@ pub struct Variant {
     /// The ranks that clues touch in a special way, in increasing order of rank.
     pub special_ranks: Vec<SpecialRank>,
     pub critical_ranks: Vec<i32>,
+    pub abundant_ranks: Vec<i32>,
     pub scarce_ones: bool,
     pub clue_starved: bool,
     pub color_clues_touch_nothing: bool,
@@ -184,6 +185,7 @@ fn variant(entry: CatalogVariant, suits: &HashMap<String, Suit>) -> Variant {
             })
             .collect(),
         critical_ranks: entry.critical_ranks.into_iter().map(i32::from).collect(),
+        abundant_ranks: entry.abundant_ranks.into_iter().map(i32::from).collect(),
         scarce_ones: entry.scarce_ones,
         clue_starved: entry.clue_starved,
         color_clues_touch_nothing: entry.color_clues_touch_nothing,
@@ -509,10 +511,8 @@ pub fn num_copies_of_card(variant: &Variant, suit: &Suit, rank: i32) -> usize {
     if suit.one_of_each || variant.critical_ranks.contains(&rank) {
         return 1;
     }
-    if variant.sudoku {
-        return 2;
-    }
-    match rank {
+    let copies = match rank {
+        _ if variant.sudoku => 2,
         MIN_RANK if variant.up_or_down || suit.reversed => 1,
         MIN_RANK if variant.scarce_ones => 2,
         MIN_RANK => 3,
@@ -520,8 +520,10 @@ pub fn num_copies_of_card(variant: &Variant, suit: &Suit, rank: i32) -> usize {
         MAX_RANK if suit.reversed => 3,
         MAX_RANK => 1,
         START_CARD_RANK if variant.up_or_down => 1,
-        _ => 0,
-    }
+        _ => return 0,
+    };
+    // An abundant rank has one more copy in each suit.
+    copies + usize::from(variant.abundant_ranks.contains(&rank))
 }
 
 pub fn is_card_touched(

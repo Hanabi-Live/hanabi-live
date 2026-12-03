@@ -28,6 +28,8 @@ of the repository.
   Brown-Fives". Pick them in the variant builder.
 - A variant can have more than one critical rank, such as "Critical Twos &
   Critical Fours".
+- Abundant Ones to Abundant Fives give each suit one more card of a rank. Pick
+  them in the variant builder.
 
 ## December 2nd, 2026
 

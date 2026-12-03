@@ -26,12 +26,13 @@ import type {
 import {
   addSpecialRank,
   canAddSuit,
-  canBeCritical,
   dropUselessCopyRules,
+  getAbundantBlockReason,
+  getAbundantDescription,
   getChoice,
   getChosenVersion,
-  getCriticalBlockReason,
   getCriticalDescription,
+  getCriticalRankBlockReason,
   getDeckSuitIds,
   getDeckVariant,
   getFlagTooltip,
@@ -53,6 +54,7 @@ import {
   SCARCE_ONES_DESCRIPTION,
   setNumSuits,
   setSpecialRank,
+  toggleAbundantRank,
   toggleCriticalRank,
   toggleDark,
   toggleFlag,
@@ -253,11 +255,7 @@ export function VariantBuilder({
       <PartRow label="Copies">
         {RULE_RANKS.map((rank) => (
           <Chip
-            disabledReason={
-              choice.criticalRanks.includes(rank) || canBeCritical(choice, rank)
-                ? undefined
-                : getCriticalBlockReason(rank)
-            }
+            disabledReason={getCriticalRankBlockReason(choice, rank)}
             enabled
             key={rank}
             label={`Critical ${getRankWord(rank)}`}
@@ -266,6 +264,23 @@ export function VariantBuilder({
             }}
             pressed={choice.criticalRanks.includes(rank)}
             tooltip={getCriticalDescription(rank)}
+          />
+        ))}
+        {RULE_RANKS.map((rank) => (
+          <Chip
+            disabledReason={
+              choice.abundantRanks.includes(rank)
+                ? undefined
+                : getAbundantBlockReason(choice, rank)
+            }
+            enabled
+            key={rank}
+            label={`Abundant ${getRankWord(rank)}`}
+            onClick={() => {
+              choose(toggleAbundantRank(choice, rank));
+            }}
+            pressed={choice.abundantRanks.includes(rank)}
+            tooltip={getAbundantDescription(rank)}
           />
         ))}
         <Chip

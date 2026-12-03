@@ -157,6 +157,8 @@ constants! {
     @game pub const RECIPE_DECEPTIVE_RANK: &str = "de";
     /// The rank modifier of a Critical Ones (to Fives) variant, such as `4crit`.
     @game pub const RECIPE_CRITICAL_RANK: &str = "crit";
+    /// The rank modifier of an Abundant Ones (to Fives) variant, such as `2abundant`.
+    @game pub const RECIPE_ABUNDANT_RANK: &str = "abundant";
     /// The rank modifier of a Scarce Ones variant: `1scarce`.
     @game pub const RECIPE_SCARCE_RANK: &str = "scarce";
     /// The highest suit index.

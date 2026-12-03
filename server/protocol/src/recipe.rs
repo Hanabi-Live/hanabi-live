@@ -11,7 +11,7 @@
 //! recipe   = suits ( "_" modifier )*
 //! suits    = suit ( "-" suit )*
 //! suit     = suitId ( "." suitFlag )*      such as "ra", "ra.dark", or "ra.rev"
-//! modifier = rank code                     such as "1pi", "5de", "4crit", or "1scarce"
+//! modifier = rank code                     such as "1pi", "5de", "4crit", "2abundant", or "1scarce"
 //!          | flag                          such as "cb" or "sudoku"
 //! ```
 //!
@@ -61,6 +61,8 @@ pub enum RankRule {
     Deceptive,
     /// The rank has one copy in each suit.
     Critical,
+    /// The rank has one more copy in each suit.
+    Abundant,
     /// The rank has as many copies as the other ranks.
     Scarce,
 }
@@ -72,7 +74,8 @@ impl RankRule {
         match self {
             Self::Suit(_) | Self::Deceptive => 0,
             Self::Critical => 1,
-            Self::Scarce => 2,
+            Self::Abundant => 2,
+            Self::Scarce => 3,
         }
     }
 
@@ -81,6 +84,7 @@ impl RankRule {
             Self::Suit(id) => id,
             Self::Deceptive => crate::RECIPE_DECEPTIVE_RANK,
             Self::Critical => crate::RECIPE_CRITICAL_RANK,
+            Self::Abundant => crate::RECIPE_ABUNDANT_RANK,
             Self::Scarce => crate::RECIPE_SCARCE_RANK,
         }
     }
@@ -89,6 +93,7 @@ impl RankRule {
         match code {
             crate::RECIPE_DECEPTIVE_RANK => Self::Deceptive,
             crate::RECIPE_CRITICAL_RANK => Self::Critical,
+            crate::RECIPE_ABUNDANT_RANK => Self::Abundant,
             crate::RECIPE_SCARCE_RANK => Self::Scarce,
             id => Self::Suit(id.to_owned()),
         }
@@ -111,11 +116,11 @@ pub struct RankModifier {
 
 impl RankModifier {
     /// The modifiers in the order that a recipe writes them: the special ranks from the lowest
-    /// rank to the highest, then the critical ranks from the lowest rank to the highest, then the
-    /// scarce rank. Each rank has at most one special rule.
+    /// rank to the highest, then the critical ranks, then the abundant ranks, each from the lowest
+    /// rank to the highest, then the scarce rank. Each rank has at most one special rule.
     const fn order(&self) -> (u8, i32) {
         match self.rule {
-            RankRule::Suit(_) | RankRule::Deceptive | RankRule::Critical => {
+            RankRule::Suit(_) | RankRule::Deceptive | RankRule::Critical | RankRule::Abundant => {
                 (self.rule.order(), self.rank)
             }
             RankRule::Scarce => (self.rule.order(), 0),
@@ -301,6 +306,7 @@ mod tests {
             "r-y-g-b-p-ra_1pi",
             "r-g-b-wh_5de_4crit_1scarce_starved_cb_nb_sudoku",
             "r-y-g-b-p_2crit_4crit",
+            "r-y-g-b-p_4crit_1abundant_3abundant_1scarce",
             "r-y-g-b-p_1pi_3de_5br_4crit",
         ] {
             assert_eq!(parse(recipe)?.to_string(), recipe);
@@ -323,6 +329,8 @@ mod tests {
             // Critical ranks out of order, or repeated.
             "r-y-g_4crit_2crit",
             "r-y-g_2crit_2crit",
+            "r-y-g_3abundant_1abundant",
+            "r-y-g_2abundant_2crit",
             "r-y-g_cb_1pi",
             "r-y-g-ra.rev.dark",
             "r-y-g-ra.dark.dark",

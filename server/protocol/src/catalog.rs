@@ -180,6 +180,9 @@ catalog_entry! {
         /// The ranks that have one copy in each suit, in increasing order.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub critical_ranks: Vec<CardRank>,
+        /// The ranks that have one more copy in each suit, in increasing order.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub abundant_ranks: Vec<CardRank>,
         flag scarce_ones,
         flag clue_starved,
         flag color_clues_touch_nothing,
