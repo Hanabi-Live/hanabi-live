@@ -30,8 +30,7 @@ export type PromptModal =
       /** The cards of the variant, to pick one from. The answer is the text of the card. */
       readonly type: "morph";
       readonly description: string;
-      /** The recipe of the variant. */
-      readonly recipe: string;
+      readonly variantRecipe: string;
       readonly startSuitIndex: number;
       readonly startRank: Rank;
       /** The cards that the card can be, which show brighter than the others. */

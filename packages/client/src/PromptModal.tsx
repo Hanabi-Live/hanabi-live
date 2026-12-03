@@ -175,7 +175,7 @@ function MorphPrompt({
 }: {
   readonly prompt: Extract<Prompt, { type: "morph" }>;
 }) {
-  const variant = getVariantByRecipe(prompt.recipe);
+  const variant = getVariantByRecipe(prompt.variantRecipe);
   const cardImages = getCardImages(variant);
   const [selected, setSelected] = useState<readonly [number, Rank]>([
     prompt.startSuitIndex,
