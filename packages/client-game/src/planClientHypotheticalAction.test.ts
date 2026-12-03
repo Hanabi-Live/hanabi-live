@@ -18,6 +18,7 @@ import type {
   ActionIncludingHypothetical,
   HypotheticalState,
 } from "./hypotheticalState.ts";
+import type { SharedReplayState } from "./types/SharedReplayState.ts";
 
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {},
@@ -28,6 +29,7 @@ const { sendHypotheticalAction } = await import("./hypothetical.ts");
 const { planClientHypotheticalAction } =
   await import("./planClientHypotheticalAction.ts");
 const { store } = await import("@hanabi-live/client-core/store.ts");
+const { globals } = await import("@hanabi-live/client-core/Globals.ts");
 const { gameStarted, gameUpdated } = await import("./gameSlice.ts");
 
 afterEach(() => {
@@ -220,6 +222,71 @@ describe("client hypothetical planning", () => {
         ]) as unknown as readonly ActionIncludingHypothetical[],
       }),
     );
+  });
+
+  test("the leader's second move waits for the server's answer to the first", () => {
+    const context = makeContext();
+    const state = initialState(context.metadata);
+    const hypothetical = {
+      ongoing: context.gameState,
+      morphedIdentities: [],
+    } as unknown as HypotheticalState;
+    store.dispatch(
+      gameStarted({
+        ...state,
+        playing: false,
+        visibleState: context.gameState,
+        cardIdentities: context.cardIdentities,
+        notes: {
+          ...state.notes,
+          ourNotes: context.notes,
+        },
+        replay: {
+          ...state.replay,
+          shared: {
+            amLeader: true,
+            useSharedSegments: true,
+            hypothetical,
+            hypotheticalPosition: undefined,
+          } as unknown as SharedReplayState,
+          hypothetical,
+        },
+      }),
+    );
+    const replies: Array<(reply: { ok: boolean }) => void> = [];
+    const send = vi.fn(
+      (
+        _command: string,
+        _data: unknown,
+        onReply: (reply: { ok: boolean }) => void,
+      ) => {
+        replies.push(onReply);
+      },
+    );
+    Object.assign(globals, {
+      connection: {
+        send,
+      },
+    });
+    const clue = {
+      type: "clue",
+      receiverIndex: 1 as PlayerIndex,
+      clue: {
+        type: "rank",
+        rank: 1,
+      },
+    } as const;
+
+    // The shared hypothetical changes only when the server sends the move back. Until then, a
+    // second move would start from the same state.
+    expect(sendHypotheticalAction(clue)).toBe(true);
+    expect(sendHypotheticalAction(clue)).toBe(false);
+    expect(send).toHaveBeenCalledOnce();
+
+    replies[0]?.({ ok: true });
+    expect(sendHypotheticalAction(clue)).toBe(true);
+    expect(send).toHaveBeenCalledTimes(2);
+    replies[1]?.({ ok: true });
   });
 
   test("plans the exact final order without an existing UI card", () => {

@@ -40,14 +40,19 @@ type HypotheticalControl = Extract<
 >["control"];
 
 /** Sends the leader's change to the shared hypothetical. */
-function sendControl(control: HypotheticalControl) {
-  globals.connection.send("replayAction", {
+function sendControl(control: HypotheticalControl, onReply?: () => void) {
+  const data = {
     tableId: globals.joinedTableId,
     action: {
       type: "hypothetical",
       control,
     },
-  });
+  } as const;
+  if (onReply === undefined) {
+    globals.connection.send("replayAction", data);
+  } else {
+    globals.connection.send("replayAction", data, onReply);
+  }
 }
 
 /**
@@ -300,12 +305,26 @@ function withSentMorphs(state: State): State {
   };
 }
 
+/**
+ * The shared hypothetical as it was when we sent our last move for it, until the server answers.
+ * The shared hypothetical changes only when the server sends a move back, so a second move before
+ * that would start from the same state: a fast double click would give the same clue twice.
+ */
+let sentMoveFrom: HypotheticalState | undefined;
+
 function planAndSendHypotheticalAction(
   intent: HypotheticalActionIntent,
 ): boolean {
   const state = withSentMorphs(getState());
-  const { hypothetical } = state.replay;
+  const { shared, ownHypothetical, hypothetical } = state.replay;
   assertDefined(hypothetical, "There is no hypothetical.");
+  if (
+    ownHypothetical === undefined
+    && sentMoveFrom !== undefined
+    && sentMoveFrom === shared?.hypothetical
+  ) {
+    return false;
+  }
   const gameState = hypothetical.ongoing;
   let orders: readonly CardOrder[] = [];
   if (gameState.turn.currentPlayerIndex !== undefined) {
@@ -351,7 +370,19 @@ function planAndSendHypotheticalAction(
     return false;
   }
 
-  sendHypotheticalActionsToServer(actions);
+  if (ownHypothetical === undefined) {
+    // The answer also comes when the move is refused or cannot be sent, which does not change the
+    // hypothetical.
+    const from = shared?.hypothetical;
+    sentMoveFrom = from;
+    sendHypotheticalActionsToServer(actions, () => {
+      if (sentMoveFrom === from) {
+        sentMoveFrom = undefined;
+      }
+    });
+  } else {
+    sendHypotheticalActionsToServer(actions);
+  }
   return true;
 }
 
@@ -401,13 +432,17 @@ function undoMovesAfterShownPlace() {
  */
 function sendHypotheticalActionsToServer(
   hypoActions: readonly ActionIncludingHypothetical[],
+  onReply?: () => void,
 ) {
   undoMovesAfterShownPlace();
   if (getState().replay.ownHypothetical === undefined) {
-    sendControl({
-      type: "events",
-      events: hypoActions.map(toWireHypotheticalAction),
-    });
+    sendControl(
+      {
+        type: "events",
+        events: hypoActions.map(toWireHypotheticalAction),
+      },
+      onReply,
+    );
   } else {
     store.dispatch(
       gameUpdated({
