@@ -271,6 +271,20 @@ passed. Fix any failures and rerun the full suite before pushing. If a required
 check cannot run or still fails, report the blocker instead of pushing. Run the
 relevant tests and builds as well; passing lint does not replace those checks.
 
+`bash lint.sh` takes minutes. Do not use it to find errors while you work.
+Instead, check only the files that you changed, from the repository root:
+
+- `bunx --bun --no-install prettier --write <files>`
+- `bunx --bun --no-install eslint --max-warnings 0 <files>`
+- `bunx --bun --no-install tsc --noEmit`, from the directory of each changed
+  package
+- `cargo fmt --all` and
+  `cargo clippy --locked --workspace --all-targets -- -D warnings`, from
+  `server/`, for a Rust change
+
+Run `bash lint.sh` when the work is done. When it fails, fix every failure in
+its log and check the fixes with the commands above. Then run it again.
+
 Bring in upstream changes before the final lint, so that you lint only once:
 
 1. Commit your changes.
