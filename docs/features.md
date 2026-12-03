@@ -879,9 +879,6 @@ situation.
 | `/api/v1/best-scores/[username]`                                 | Shows the player's best scores in each curated variant.                                                       |
 | `/api/v1/shared-missing-scores/[players]/[username]/[username2]` | Shows the curated variants that have no max score by these players with `[players]` players.                  |
 
-The profile, best scores, missing scores, and game list pages redirect to their
-JSON routes when you add `?api` to their URLs.
-
 Notes: The paginated lists take the following query parameters, added with a `?`
 at the end of the URL (for example,
 `/api/v1/history/Alice?limit=50&offset=100`). A request with any other

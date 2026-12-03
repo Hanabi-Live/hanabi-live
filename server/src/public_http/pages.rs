@@ -5,7 +5,7 @@ use super::{
 };
 use crate::errors::StatementLimit;
 use anyhow::Context as _;
-use axum::response::{Html, Redirect};
+use axum::response::Html;
 use hanabi_protocol::{
     BestStreak, Count, GameId, MissingScore, MissingScores, MissingScoresFilters,
     MissingScoresPlayer, NumPlayers, PlayerCountScore, PlayerProfile, PlayerStatistics,
@@ -121,10 +121,10 @@ pub(super) async fn page(
             Err(error)
         };
     }
-    let accepted: &[&str] = match mode {
-        "history" | "tags" | "seed" | "tag" | "profile" | "best-scores" => &["api"],
-        "shared-missing-scores" => &["api", EXCLUDE_PLAYERS],
-        _ => &[],
+    let accepted: &[&str] = if mode == "shared-missing-scores" {
+        &[EXCLUDE_PLAYERS]
+    } else {
+        &[]
     };
     let q = match strict_query(raw.as_deref(), accepted) {
         Ok(q) => q,
@@ -132,8 +132,6 @@ pub(super) async fn page(
         Err(error) if mode == "export" => return Ok(error.json()),
         Err(error) => return Err(error),
     };
-    // Redirects to the page's JSON API.
-    let api_redirect = q.flag("api").map_err(HttpError::bad)?;
     let mut v = json!({"title":"History","page":mode});
     match mode {
         "export" => {
@@ -145,21 +143,6 @@ pub(super) async fn page(
         "shared-missing-scores" => {
             let (users, missing) = missing_scores(&state, &params, &q).await?;
             let names: Vec<_> = users.iter().map(|u| u.1.clone()).collect();
-            if api_redirect {
-                let mut api = format!(
-                    "{API_PREFIX}/shared-missing-scores/{}/{}",
-                    encoded(params.get("numPlayers").map_or("", String::as_str)),
-                    names
-                        .iter()
-                        .map(|n| encoded(n))
-                        .collect::<Vec<_>>()
-                        .join("/")
-                );
-                if let Some(excluded) = q.nonempty(EXCLUDE_PLAYERS).map_err(HttpError::bad)? {
-                    api = format!("{api}?{EXCLUDE_PLAYERS}={}", encoded(excluded));
-                }
-                return Ok(Redirect::permanent(&api).into_response());
-            }
             let mut v = json!({"title":"Missing Scores",
                 "namesTitle":format!("Missing Scores for {}",names_title(&names))});
             set_table(&mut v, &PublicPageTable::MissingScores(missing))?;
@@ -170,26 +153,12 @@ pub(super) async fn page(
             v["name"] = json!(users[0].1);
             match mode {
                 "profile" => {
-                    if api_redirect {
-                        return Ok(Redirect::permanent(&format!(
-                            "{API_PREFIX}/profile/{}",
-                            encoded(&users[0].1)
-                        ))
-                        .into_response());
-                    }
                     v["page"] = json!("profile");
                     v["title"] = json!("Profile");
                     let profile = profile(&state, users[0].0, &users[0].1).await?;
                     set_table(&mut v, &PublicPageTable::Profile(profile))?;
                 }
                 "best-scores" => {
-                    if api_redirect {
-                        return Ok(Redirect::permanent(&format!(
-                            "{API_PREFIX}/best-scores/{}",
-                            encoded(&users[0].1)
-                        ))
-                        .into_response());
-                    }
                     v["title"] = json!("Best Scores");
                     let rows = best_scores(&state, users[0].0).await?;
                     set_table(&mut v, &PublicPageTable::BestScores { rows })?;
@@ -204,9 +173,6 @@ pub(super) async fn page(
                             .collect::<Vec<_>>()
                             .join("/")
                     );
-                    if api_redirect {
-                        return Ok(Redirect::permanent(&api).into_response());
-                    }
                     set_table(
                         &mut v,
                         &PublicPageTable::Games {
@@ -225,9 +191,6 @@ pub(super) async fn page(
                 // The tagged games.
                 _ => {
                     let api = format!("{API_PREFIX}/tags/{}", encoded(&users[0].1));
-                    if api_redirect {
-                        return Ok(Redirect::permanent(&api).into_response());
-                    }
                     v["title"] = json!("Tagged Games");
                     set_table(
                         &mut v,
@@ -248,9 +211,6 @@ pub(super) async fn page(
                 .filter(|s| !s.is_empty())
                 .ok_or_else(|| HttpError::bad("You must specify a seed."))?;
             let api = format!("{API_PREFIX}/seed/{}", encoded(seed));
-            if api_redirect {
-                return Ok(Redirect::permanent(&api).into_response());
-            }
             v["namesTitle"] = json!(format!("seed: {seed}"));
             let rows = score_frequencies(&state, seed).await?;
             let statistics = seed_stats(&state, seed, &rows).await?;
@@ -271,12 +231,6 @@ pub(super) async fn page(
                 .filter(|s| !s.is_empty())
                 .ok_or_else(|| HttpError::bad("You must specify a tag."))?;
             let tag = crate::model::normalize_tag(raw).map_err(HttpError::bad)?;
-            if api_redirect {
-                return Ok(
-                    Redirect::permanent(&format!("{API_PREFIX}/tag/{}", encoded(&tag)))
-                        .into_response(),
-                );
-            }
             v["namesTitle"] = json!(format!("Games With a Tag of: {tag}"));
             set_table(
                 &mut v,

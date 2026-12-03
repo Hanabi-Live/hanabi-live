@@ -851,8 +851,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
             "takes no parameters",
         ),
         ("/api/v1/history/Alice?start=x", 400, "must be an integer"),
-        ("/history/Alice?api=1", 400, "takes no value"),
-        ("/profile/Alice?api=1", 400, "takes no value"),
+        ("/history/Alice?api", 400, "Unknown query parameter"),
         ("/lobby?utm_source=x", 400, "Unknown query parameter"),
         ("/lobby?login=", 400, "cannot be empty"),
         ("/api/v1/seed/no-games/stats", 404, "has no games"),
@@ -934,23 +933,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert_eq!(status, StatusCode::FORBIDDEN);
     let error: hanabi_protocol::Notice = serde_json::from_str(&body).unwrap();
     assert!(error.message.contains("banned"));
-    for (page, api) in [
-        ("/history/Alice/Bob?api", "/api/v1/history/Alice/Bob"),
-        ("/profile/Alice?api", "/api/v1/profile/Alice"),
-        ("/best-scores/Alice?api", "/api/v1/best-scores/Alice"),
-        (
-            "/shared-missing-scores/2/Alice/Bob?api&excludePlayers=Bob",
-            "/api/v1/shared-missing-scores/2/Alice/Bob?excludePlayers=Bob",
-        ),
-    ] {
-        let redirect = app
-            .clone()
-            .oneshot(Request::builder().uri(page).body(Body::empty()).unwrap())
-            .await
-            .unwrap();
-        assert_eq!(redirect.status(), StatusCode::PERMANENT_REDIRECT, "{page}");
-        assert_eq!(redirect.headers()["location"], api, "{page}");
-    }
     #[expect(
         clippy::disallowed_methods,
         reason = "test SQL that sets up database state or failures directly"
