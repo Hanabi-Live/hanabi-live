@@ -1,5 +1,5 @@
 use hanabi_engine::Variant;
-use hanabi_protocol::{PublicVariant, PublicVariants, VariantList, VariantListEntry};
+use hanabi_protocol::{VariantList, VariantListEntry};
 
 // Metadata only: deck construction and card counts belong to the engine adapter.
 /// The catalog's variants, without the ones that the server created. The pages that measure how
@@ -21,34 +21,6 @@ pub(super) fn list() -> VariantList {
                     recipe: v.recipe.clone(),
                 };
                 (v.id.to_string(), entry)
-            })
-            .collect(),
-    )
-}
-pub(super) fn metadata() -> PublicVariants {
-    PublicVariants(
-        hanabi_engine::every_variant()
-            .into_iter()
-            .map(|v| {
-                let variant = PublicVariant {
-                    name: v.name.clone(),
-                    // The catalog names each reversed suit by its suit's name with this suffix.
-                    suits: v
-                        .suits
-                        .iter()
-                        .map(|suit| {
-                            if suit.reversed {
-                                format!("{}{}", suit.name, hanabi_protocol::SUIT_REVERSED_SUFFIX)
-                            } else {
-                                suit.name.clone()
-                            }
-                        })
-                        .collect(),
-                    stack_size: hanabi_protocol::StackSize::new(v.stack_size)
-                        .expect("catalog stack size"),
-                    max_score: hanabi_protocol::Score::new(v.max_score).expect("catalog max score"),
-                };
-                (v.id.to_string(), variant)
             })
             .collect(),
     )

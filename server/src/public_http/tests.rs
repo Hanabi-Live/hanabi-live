@@ -180,18 +180,15 @@ async fn shell_routes_metadata_and_static_files() {
             assert!(body.contains(hook), "{path}: missing {hook}");
         }
     }
-    let (status, body) = request(app.clone(), "/api/v1/variants-full").await;
+    let (status, body) = request(app.clone(), "/api/v1/variants").await;
     assert_eq!(status, StatusCode::OK);
-    let metadata: Value = serde_json::from_str(&body).unwrap();
-    assert!(metadata.as_object().unwrap().len() > 100);
-    assert_eq!(metadata["0"]["maxScore"], 25);
-    assert!(
-        metadata
-            .as_object()
-            .unwrap()
-            .values()
-            .any(|v| v["stackSize"] != 5)
+    let variants: Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(
+        variants["0"],
+        json!({"name": "No Variant", "recipe": "r-y-g-b-p"})
     );
+    let (status, _) = request(app.clone(), "/api/v1/variants-full").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
     let (status, body) = request(app.clone(), "/public/css/tokens.css").await;
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("--surface"));

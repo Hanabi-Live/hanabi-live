@@ -141,21 +141,6 @@ pub struct ScoreFrequency {
     pub num_games: Count,
 }
 
-/// The variants in `/api/v1/variants-full`, keyed by variant ID.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
-#[serde(transparent)]
-pub struct PublicVariants(pub std::collections::BTreeMap<String, PublicVariant>);
-
-/// A variant in `/api/v1/variants-full`.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct PublicVariant {
-    pub name: String,
-    pub suits: Vec<String>,
-    pub stack_size: StackSize,
-    pub max_score: Score,
-}
-
 named_enum! {
     /// A column of the public game lists, which clients sort by `sort` and filter by
     /// `filter[name]`.

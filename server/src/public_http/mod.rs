@@ -217,7 +217,6 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         );
     api = api
         .route(&format!("{API_PREFIX}/variants"), get(api_handler))
-        .route(&format!("{API_PREFIX}/variants-full"), get(api_handler))
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),
             usage::count,
@@ -343,7 +342,6 @@ async fn api_response(
     }
     Ok(match mode {
         "variants" => Json(catalog::list()).into_response(),
-        "variants-full" => Json(catalog::metadata()).into_response(),
         "history" | "seed" | "tags" | "tag" => {
             let selection = data::selection(state, params, mode).await?;
             Json(data::list(state, selection, &q, mode).await?).into_response()
