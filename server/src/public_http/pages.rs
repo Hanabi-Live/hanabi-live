@@ -214,21 +214,16 @@ pub(super) async fn page(
                         return Ok(Redirect::permanent(&api).into_response());
                     }
                     v["title"] = json!("Tagged Games");
-                    let selection = data::selection(&state, &params, mode).await?;
-                    let total = data::count(&state, selection).await?;
-                    v["total"] = json!(total);
-                    if total.get() > 0 {
-                        set_table(
-                            &mut v,
-                            &PublicPageTable::Games {
-                                list: PublicGameList::Tags,
-                                api_path: api,
-                                frequencies: Vec::new(),
-                                players: vec![users[0].1.clone().into()],
-                                statistics: None,
-                            },
-                        )?;
-                    }
+                    set_table(
+                        &mut v,
+                        &PublicPageTable::Games {
+                            list: PublicGameList::Tags,
+                            api_path: api,
+                            frequencies: Vec::new(),
+                            players: vec![users[0].1.clone().into()],
+                            statistics: None,
+                        },
+                    )?;
                 }
             }
         }
@@ -268,21 +263,16 @@ pub(super) async fn page(
                 );
             }
             v["namesTitle"] = json!(format!("Games With a Tag of: {tag}"));
-            let selection = data::selection(&state, &params, mode).await?;
-            let total = data::count(&state, selection).await?;
-            v["total"] = json!(total);
-            if total.get() > 0 {
-                set_table(
-                    &mut v,
-                    &PublicPageTable::Games {
-                        list: PublicGameList::Tag,
-                        api_path: format!("{API_PREFIX}/tag/{}", encoded(&tag)),
-                        frequencies: Vec::new(),
-                        players: Vec::new(),
-                        statistics: None,
-                    },
-                )?;
-            }
+            set_table(
+                &mut v,
+                &PublicPageTable::Games {
+                    list: PublicGameList::Tag,
+                    api_path: format!("{API_PREFIX}/tag/{}", encoded(&tag)),
+                    frequencies: Vec::new(),
+                    players: Vec::new(),
+                    statistics: None,
+                },
+            )?;
         }
         _ => return Err(HttpError::not_found("Not found.")),
     }

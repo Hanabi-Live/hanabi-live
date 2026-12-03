@@ -98,6 +98,44 @@ const GAME_NOUN = ["game", "games"] as const;
 /** A link to a player in a row. */
 const ROW_LINK = "tw:text-link tw:no-underline tw:hover:underline";
 
+/** What the list says when it has no games. */
+function EmptyList({
+  filtered,
+  list,
+}: {
+  readonly filtered: boolean;
+  readonly list: GameListData["list"];
+}): React.JSX.Element {
+  if (filtered) {
+    return <Empty text="No games match these filters." />;
+  }
+  switch (list) {
+    case "tags": {
+      return (
+        <div className="tw:my-10 tw:text-center">
+          <p className="tw:mb-2 tw:text-text-label">No tagged games.</p>
+          <p className="tw:m-0 tw:text-text-label">
+            Games can be tagged with the <code>/tag</code> command, such as:{" "}
+            <code className="tw:whitespace-nowrap">/tag Layered Finesse</code>
+          </p>
+        </div>
+      );
+    }
+
+    case "tag": {
+      return <Empty text="No games have this tag." />;
+    }
+
+    default: {
+      return <Empty text="No games have been played yet." />;
+    }
+  }
+}
+
+function Empty({ text }: { readonly text: string }): React.JSX.Element {
+  return <p className="tw:my-10 tw:text-center tw:text-text-label">{text}</p>;
+}
+
 export function GameList({
   table,
   actions,
@@ -327,11 +365,7 @@ export function GameList({
       </div>
 
       {error === undefined && !loading && games.length === 0 ? (
-        <p className="tw:my-10 tw:text-center tw:text-text-label">
-          {filtered
-            ? "No games match these filters."
-            : "No games have been played yet."}
-        </p>
+        <EmptyList filtered={filtered} list={table.list} />
       ) : (
         <DayGroups
           actions={actions}

@@ -591,13 +591,9 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         assert_eq!(status, StatusCode::OK, "{path}: {body}");
         assert!(body.contains("id=\"main\""), "{path}");
     }
-    // The tagged games pages count the games and load them from the API.
+    // The tagged games pages load the games from the API.
     let (_, body) = request(app.clone(), "/tags/Alice").await;
     assert_eq!(page_table(&body)["apiPath"], "/api/v1/tags/Alice");
-    assert!(
-        body.contains("<span id=\"total-number-of-games\">2</span>"),
-        "{body}"
-    );
     let (_, body) = request(app.clone(), "/tag/mine").await;
     assert_eq!(page_table(&body)["apiPath"], "/api/v1/tag/mine");
     let (_, body) = request(app.clone(), "/history/Alice").await;

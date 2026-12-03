@@ -42,18 +42,7 @@ endif %}{% endblock %}{% block head %}{% if table or page == "password-reset"
           </p>
           <div id="password-reset"></div>
           <p class="align-center"><a href="/">Back to Hanab Live</a></p>
-          {% else %} {% if page in ["tags", "tag"] %}
-          <h3 class="align-center">
-            {% if total == 0 %}{% if page == "tags" %}No tagged games.{% else
-            %}No games played.{% endif %}{% else %}Total games:
-            <span id="total-number-of-games">{{ total }}</span>{% endif %}
-          </h3>
-          {% if total == 0 and page == "tags" %}
-          <h4 class="align-center">
-            Games can be tagged with the <code>/tag</code> command, such as:
-            <code>/tag Layered Finesse</code>
-          </h4>
-          {% endif %} {% endif %} {% if table %}
+          {% else %} {% if table %}
           <div id="public-page-table" data-table="{{ table }}"></div>
           {% endif %}{% endif %}
         </section>
