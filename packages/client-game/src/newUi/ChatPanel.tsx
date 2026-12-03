@@ -494,7 +494,7 @@ export function ChatButton({
   if (zen) {
     label = `${action}, in zen mode`;
   } else if (!poppedOut && !collapses && unread > 0) {
-    label = `Open chat, ${unread} unread messages`;
+    label = `Open chat, ${unread} unread ${unread === 1 ? "message" : "messages"}`;
   }
   const tooltip = getZenTooltip(action, zen, zenAvailable);
   let icon = "fa-comment";
