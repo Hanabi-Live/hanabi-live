@@ -14,7 +14,8 @@ import { createSelector } from "@reduxjs/toolkit";
 import * as pregame from "../pregame/pregame.ts";
 import { startGameSentChanged } from "../pregame/pregameSlice.ts";
 import {
-  isEnteringTable,
+  isTableRequestSent,
+  sendTableRequest,
   tableJoin,
   tableSpectate,
 } from "../tables/tableActions.ts";
@@ -85,7 +86,7 @@ export function startGame(): void {
 
 export function joinGame(): void {
   const table = selectTable(store.getState(), globals.joinedTableId);
-  if (table === undefined || isEnteringTable()) {
+  if (table === undefined || isTableRequestSent()) {
     return;
   }
 
@@ -113,7 +114,7 @@ export function spectateGame(): void {
   if (
     table === undefined
     || !globals.connection.canSend()
-    || isEnteringTable()
+    || isTableRequestSent()
   ) {
     return;
   }
@@ -130,9 +131,6 @@ export function returnToLobby(): void {
   globals.unattendTable();
 }
 
-/** Whether the server is still answering our "tableLeave" from "Leave Game". */
-let leaving = false;
-
 export function leaveGame(): void {
   // "Leave Game" and "Return to Lobby" are the same for spectators.
   const table = selectTable(store.getState(), globals.joinedTableId);
@@ -146,16 +144,10 @@ export function leaveGame(): void {
     )
   ) {
     returnToLobby();
-  } else if (!leaving) {
-    // A second click before the server answers would leave a table that we already left, and show
-    // an error.
-    leaving = true;
-    globals.connection.send(
-      "tableLeave",
-      { tableId: globals.joinedTableId },
-      () => {
-        leaving = false;
-      },
-    );
+  } else {
+    const tableId = globals.joinedTableId;
+    sendTableRequest((onReply) => {
+      globals.connection.send("tableLeave", { tableId }, onReply);
+    });
   }
 }

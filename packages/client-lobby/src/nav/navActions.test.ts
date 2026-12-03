@@ -1,3 +1,4 @@
+import { store } from "@hanabi-live/client-core/store.ts";
 import { tableIdSchema } from "@hanabi-live/data";
 import { expect, test, vi } from "vitest";
 
@@ -22,9 +23,9 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
 }));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
 vi.mock("../pregame/pregame.ts", () => ({}));
-vi.mock("../tables/tableActions.ts", () => ({
-  isEnteringTable: () => false,
-  tableSpectate: vi.fn(),
+vi.mock(import("../tables/tableActions.ts"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  tableSpectate: vi.fn<() => void>(),
 }));
 vi.mock(
   import("@hanabi-live/client-core/tablesSlice.ts"),
@@ -56,11 +57,14 @@ test("leaving a pre-game sends one leave when the button is double-clicked", () 
   send.mockClear();
 
   leaveGame();
+  // The flag disables the pregame's buttons until the server answers.
+  expect(store.getState().pregame.tableRequestSent).toBe(true);
   leaveGame();
   expect(send).toHaveBeenCalledTimes(1);
 
   // The server answers, so a later click sends again.
   (send.mock.calls[0]![2] as () => void)();
+  expect(store.getState().pregame.tableRequestSent).toBe(false);
   leaveGame();
   expect(send).toHaveBeenCalledTimes(2);
 });

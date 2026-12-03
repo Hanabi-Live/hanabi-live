@@ -201,6 +201,10 @@ function LobbyLabel({ children }: { readonly children: React.ReactNode }) {
 function PregameNav() {
   const canStart = useAppSelector(selectCanStartGame);
   const joinButton = useAppSelector(selectJoinButton);
+  // The buttons that join, spectate, or leave the table wait for the server's answer.
+  const tableRequestSent = useAppSelector(
+    (state) => state.pregame.tableRequestSent,
+  );
 
   return (
     <NavList>
@@ -217,7 +221,7 @@ function PregameNav() {
       </NavButton>
       {joinButton.type === "join" ? (
         <NavButton
-          disabled={!joinButton.enabled}
+          disabled={!joinButton.enabled || tableRequestSent}
           icon="fa-right-to-bracket"
           id="nav-buttons-pregame-join"
           onClick={joinGame}
@@ -229,7 +233,7 @@ function PregameNav() {
         </NavButton>
       ) : (
         <NavButton
-          disabled={!joinButton.enabled}
+          disabled={!joinButton.enabled || tableRequestSent}
           icon={<SpectatorsIcon className={ICON_CLASS_NAME} />}
           id="nav-buttons-pregame-spectate"
           onClick={spectateGame}
@@ -262,6 +266,7 @@ function PregameNav() {
         </span>
       </NavButton>
       <NavButton
+        disabled={tableRequestSent}
         icon="fa-right-from-bracket"
         id="nav-buttons-pregame-leave"
         onClick={leaveGame}

@@ -18,6 +18,13 @@ interface PregameState {
   /** Whether we asked the server to start the game since its last "pregame" message. */
   readonly startGameSent: boolean;
 
+  /**
+   * Whether we asked the server to join, spectate, return to, or leave a table, and it has not
+   * answered. The buttons that send these wait for the answer, since the server refuses a second
+   * request for the same, such as from a double-click.
+   */
+  readonly tableRequestSent: boolean;
+
   /** Whether the player count changed a short time ago, which disables "Start Game". */
   readonly startGameCooldown: boolean;
 
@@ -32,6 +39,7 @@ const initialState: PregameState = {
   game: undefined,
   chatLines: [],
   startGameSent: false,
+  tableRequestSent: false,
   startGameCooldown: false,
   returnedTableId: undefined,
 };
@@ -54,6 +62,9 @@ const pregameSlice = createSlice({
     startGameSentChanged(state, action: PayloadAction<boolean>) {
       state.startGameSent = action.payload;
     },
+    tableRequestSentChanged(state, action: PayloadAction<boolean>) {
+      state.tableRequestSent = action.payload;
+    },
     startGameCooldownChanged(state, action: PayloadAction<boolean>) {
       state.startGameCooldown = action.payload;
     },
@@ -68,6 +79,7 @@ export const {
   pregameChatLineAdded,
   pregameChatCleared,
   startGameSentChanged,
+  tableRequestSentChanged,
   startGameCooldownChanged,
   returnedTableIdChanged,
 } = pregameSlice.actions;
