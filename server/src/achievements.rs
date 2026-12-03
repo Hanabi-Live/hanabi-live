@@ -7,10 +7,10 @@ use crate::{
     model::Snapshot,
     store::{LockSpace, advisory_lock},
 };
-use anyhow::{Context as _, Result};
+use anyhow::Result;
 use hanabi_engine::EndCondition;
 use hanabi_protocol::{
-    Achievement, AchievementId, Count, DEFAULT_VARIANT_NAME, MIN_ACHIEVEMENT_PLAYERS,
+    Achievement, AchievementId, Count, DEFAULT_VARIANT_RECIPE, MIN_ACHIEVEMENT_PLAYERS,
 };
 use sqlx::{PgConnection, PgPool};
 use std::collections::HashMap;
@@ -22,52 +22,41 @@ const WINS: i64 = 10;
 /// How long the startup sync may run. It reads every counting win of every player.
 const SYNC_STATEMENT_TIMEOUT: std::time::Duration = std::time::Duration::from_mins(2);
 
-/// A variant that an achievement counts the wins in.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) enum CatalogVariant {
-    NoVariant,
-    /// The variant of a suit with a number of suits, such as "Pink (5 Suits)".
-    Suits(&'static str, u8),
-    /// A variant of the catalog, by its full name, such as "Ambiguous (6 Suits)".
-    Named(&'static str),
+/// The recipe of a variant that an achievement counts the wins in, such as "r-y-g-b-pi" for
+/// "Pink (5 Suits)".
+type Recipe = &'static str;
+
+/// The variant with this recipe: its ID and its max score. A variant that the server has not
+/// created has no games.
+fn find(recipe: &str) -> Result<Option<(i16, i16)>> {
+    hanabi_engine::find_variant_by_recipe(recipe)?
+        .map(|variant| {
+            Ok((
+                i16::try_from(variant.id)?,
+                i16::try_from(variant.max_score)?,
+            ))
+        })
+        .transpose()
 }
 
-impl CatalogVariant {
-    fn name(self) -> String {
-        match self {
-            Self::NoVariant => DEFAULT_VARIANT_NAME.to_owned(),
-            Self::Suits(suit, suits) => format!("{suit} ({suits} Suits)"),
-            Self::Named(name) => name.to_owned(),
-        }
+/// The name of the variant with this recipe.
+fn variant_name(recipe: &str) -> String {
+    match hanabi_engine::find_variant_by_recipe(recipe) {
+        Ok(Some(variant)) => variant.name.clone(),
+        _ => hanabi_engine::recipe_name(recipe).unwrap_or_else(|_| recipe.to_owned()),
     }
-
-    /// The variant in the catalog: its ID and its max score.
-    fn find(self) -> Result<(i16, i16)> {
-        find(&self.name())
-    }
-}
-
-/// The variant in the catalog with this name: its ID and its max score.
-fn find(name: &str) -> Result<(i16, i16)> {
-    let variant = hanabi_engine::variants()
-        .iter()
-        .find(|v| v.name == name)
-        .with_context(|| format!("The catalog has no variant named: {name}"))?;
-    Ok((
-        i16::try_from(variant.id)?,
-        i16::try_from(variant.max_score)?,
-    ))
 }
 
 /// The games whose wins count toward an achievement.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Games {
-    Variant(CatalogVariant),
+    Variant(Recipe),
     /// The games of every variant with this many players.
     Players(u8),
     /// The games of the 5-suit variants with a special rank, such as "Rainbow-Ones (5 Suits)" and
-    /// "Rainbow-Fives (5 Suits)". The catalog has special ranks only for ones and fives.
-    SpecialRank(&'static str),
+    /// "Rainbow-Fives (5 Suits)": the rank's name, such as "Muddy-Rainbow", and the code of its
+    /// suit in a recipe, such as "brra".
+    SpecialRank(&'static str, &'static str),
     /// The games of every variant with a rule and a number of suits, such as Up or Down with 5
     /// suits, alone or with other rules and suits.
     Rule(VariantRule, u8),
@@ -141,16 +130,16 @@ impl VariantRule {
     }
 }
 
-/// The ranks that the catalog has special-rank variants for.
-const SPECIAL_RANKS: [&str; 2] = ["Ones", "Fives"];
+/// The ranks that have special-rank achievements.
+const SPECIAL_RANKS: [u8; 2] = [1, 5];
 
 impl Games {
     fn description(self) -> String {
         match self {
-            Self::Variant(variant) => format!("games of {}", variant.name()),
+            Self::Variant(recipe) => format!("games of {}", variant_name(recipe)),
             Self::Players(players) => format!("games with {players} players"),
             // The text does not name the ranks, which may change.
-            Self::SpecialRank(rank) => format!(
+            Self::SpecialRank(rank, _) => format!(
                 "games with a {} special rank and 5 suits",
                 rank.replace('-', " ")
             ),
@@ -166,10 +155,7 @@ pub(crate) enum Rule {
     /// A number of wins in a row in a variant, with the same number of players. Each player count
     /// has its own streak. Any other result in the games that could count, with that player count,
     /// breaks the streak. Games that cannot count, such as games with 2 players, do not.
-    Streak {
-        variant: CatalogVariant,
-        length: i64,
-    },
+    Streak { variant: Recipe, length: i64 },
     /// One win in the variant of each suit with a number of suits, such as each dark suit with 6
     /// suits.
     OneWinEach {
@@ -177,7 +163,8 @@ pub(crate) enum Rule {
         kind: &'static str,
         /// The number of suits of each variant.
         suit_count: u8,
-        suits: &'static [&'static str],
+        /// Each suit's name and the recipe of its variant.
+        suits: &'static [(&'static str, Recipe)],
     },
 }
 
@@ -188,11 +175,9 @@ impl Rule {
         match self {
             Self::Wins { games, .. } => vec![*games],
             Self::Streak { .. } => Vec::new(),
-            Self::OneWinEach {
-                suit_count, suits, ..
-            } => suits
+            Self::OneWinEach { suits, .. } => suits
                 .iter()
-                .map(|&suit| Games::Variant(CatalogVariant::Suits(suit, *suit_count)))
+                .map(|&(_, recipe)| Games::Variant(recipe))
                 .collect(),
         }
     }
@@ -213,7 +198,7 @@ impl Rule {
             Self::Streak { variant, length } => format!(
                 "Get the max score in {length} games of {} in a row, with the same number of \
                  players.",
-                variant.name()
+                variant_name(variant)
             ),
             Self::OneWinEach {
                 kind,
@@ -221,7 +206,11 @@ impl Rule {
                 suits,
             } => format!(
                 "Get the max score in a {suit_count}-suit game with each {kind}: {}",
-                suits.join(", ")
+                suits
+                    .iter()
+                    .map(|(suit, _)| *suit)
+                    .collect::<Vec<_>>()
+                    .join(", ")
             ),
         }
     }
@@ -246,18 +235,13 @@ pub(crate) struct Unlocked {
     pub achievement: &'static Definition,
 }
 
-/// An achievement for `WINS` wins in the variant of a special suit with a number of suits.
-const fn special_suit(
-    id: AchievementId,
-    name: &'static str,
-    suit: &'static str,
-    suits: u8,
-) -> Definition {
+/// An achievement for `WINS` wins in one variant.
+const fn wins(id: AchievementId, name: &'static str, recipe: Recipe) -> Definition {
     Definition {
         id,
         name,
         rule: Rule::Wins {
-            games: Games::Variant(CatalogVariant::Suits(suit, suits)),
+            games: Games::Variant(recipe),
             goal: WINS,
         },
     }
@@ -275,18 +259,6 @@ const fn players(id: AchievementId, name: &'static str, players: u8) -> Definiti
     }
 }
 
-/// An achievement for `WINS` wins in a variant of the catalog, by its full name.
-const fn named(id: AchievementId, name: &'static str, variant: &'static str) -> Definition {
-    Definition {
-        id,
-        name,
-        rule: Rule::Wins {
-            games: Games::Variant(CatalogVariant::Named(variant)),
-            goal: WINS,
-        },
-    }
-}
-
 /// An achievement for `WINS` wins in the variants with a rule and a number of suits.
 const fn rule(id: AchievementId, name: &'static str, rule: VariantRule, suits: u8) -> Definition {
     Definition {
@@ -299,13 +271,19 @@ const fn rule(id: AchievementId, name: &'static str, rule: VariantRule, suits: u
     }
 }
 
-/// An achievement for `WINS` wins in the 5-suit variants of a special rank.
-const fn special_rank(id: AchievementId, name: &'static str, rank: &'static str) -> Definition {
+/// An achievement for `WINS` wins in the 5-suit variants of a special rank. See
+/// `Games::SpecialRank`.
+const fn special_rank(
+    id: AchievementId,
+    name: &'static str,
+    rank: &'static str,
+    suit: &'static str,
+) -> Definition {
     Definition {
         id,
         name,
         rule: Rule::Wins {
-            games: Games::SpecialRank(rank),
+            games: Games::SpecialRank(rank, suit),
             goal: WINS,
         },
     }
@@ -317,7 +295,7 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
         id: AchievementId::NoVariant10Wins,
         name: "I've Got the Hang of This",
         rule: Rule::Wins {
-            games: Games::Variant(CatalogVariant::NoVariant),
+            games: Games::Variant(DEFAULT_VARIANT_RECIPE),
             goal: WINS,
         },
     },
@@ -328,7 +306,7 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
         id: AchievementId::NoVariant5Streak,
         name: "On a Roll",
         rule: Rule::Streak {
-            variant: CatalogVariant::NoVariant,
+            variant: DEFAULT_VARIANT_RECIPE,
             length: 5,
         },
     },
@@ -336,36 +314,33 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
         id: AchievementId::NoVariant100Wins,
         name: "Core Mastery",
         rule: Rule::Wins {
-            games: Games::Variant(CatalogVariant::NoVariant),
+            games: Games::Variant(DEFAULT_VARIANT_RECIPE),
             goal: 100,
         },
     },
-    special_suit(AchievementId::Black10Wins, "Pitch Black", "Black", 6),
-    special_suit(
+    wins(AchievementId::Black10Wins, "Pitch Black", "r-y-g-b-p-bk"),
+    wins(
         AchievementId::Rainbow10Wins,
         "Rainbow Wrangler",
-        "Rainbow",
-        5,
+        "r-y-g-b-ra",
     ),
-    special_suit(AchievementId::Pink10Wins, "Tickled Pink", "Pink", 5),
-    special_suit(AchievementId::White10Wins, "Whiteout", "White", 5),
-    special_suit(AchievementId::Brown10Wins, "Brown Belt", "Brown", 5),
-    special_suit(AchievementId::Omni10Wins, "Omnipotent", "Omni", 5),
-    special_suit(AchievementId::Null10Wins, "Null and Void", "Null", 5),
-    special_suit(
+    wins(AchievementId::Pink10Wins, "Tickled Pink", "r-y-g-b-pi"),
+    wins(AchievementId::White10Wins, "Whiteout", "r-y-g-b-wh"),
+    wins(AchievementId::Brown10Wins, "Brown Belt", "r-y-g-b-br"),
+    wins(AchievementId::Omni10Wins, "Omnipotent", "r-y-g-b-om"),
+    wins(AchievementId::Null10Wins, "Null and Void", "r-y-g-b-nu"),
+    wins(
         AchievementId::MuddyRainbow10Wins,
         "Stuck in the Mud",
-        "Muddy Rainbow",
-        5,
+        "r-y-g-b-brra",
     ),
-    special_suit(
+    wins(
         AchievementId::LightPink10Wins,
         "Light Touch",
-        "Light Pink",
-        5,
+        "r-y-g-b-whpi",
     ),
-    special_suit(AchievementId::Prism10Wins, "Prismatic", "Prism", 5),
-    special_suit(AchievementId::Orange10Wins, "Citrus Twist", "Orange", 5),
+    wins(AchievementId::Prism10Wins, "Prismatic", "r-y-g-b-pr"),
+    wins(AchievementId::Orange10Wins, "Citrus Twist", "r-y-g-b-or"),
     Definition {
         id: AchievementId::DarkSuitsWins,
         name: "Lights Out",
@@ -373,65 +348,83 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
             kind: "dark suit",
             suit_count: 6,
             suits: &[
-                "Black",
-                "Dark Rainbow",
-                "Dark Pink",
-                "Gray",
-                "Dark Brown",
-                "Dark Omni",
-                "Dark Null",
-                "Cocoa Rainbow",
-                "Gray Pink",
-                "Dark Prism",
-                "Dark Orange",
+                ("Black", "r-y-g-b-p-bk"),
+                ("Dark Rainbow", "r-y-g-b-p-ra.dark"),
+                ("Dark Pink", "r-y-g-b-p-pi.dark"),
+                ("Gray", "r-y-g-b-p-wh.dark"),
+                ("Dark Brown", "r-y-g-b-p-br.dark"),
+                ("Dark Omni", "r-y-g-b-p-om.dark"),
+                ("Dark Null", "r-y-g-b-p-nu.dark"),
+                ("Cocoa Rainbow", "r-y-g-b-p-brra.dark"),
+                ("Gray Pink", "r-y-g-b-p-whpi.dark"),
+                ("Dark Prism", "r-y-g-b-p-pr.dark"),
+                ("Dark Orange", "r-y-g-b-p-or.dark"),
             ],
         },
     },
-    special_rank(AchievementId::RainbowRank10Wins, "Rainbow's End", "Rainbow"),
-    special_rank(AchievementId::PinkRank10Wins, "Pink Slip", "Pink"),
-    special_rank(AchievementId::WhiteRank10Wins, "White Knuckles", "White"),
-    special_rank(AchievementId::BrownRank10Wins, "Brownout", "Brown"),
-    special_rank(AchievementId::OmniRank10Wins, "Omnivore", "Omni"),
-    special_rank(AchievementId::NullRank10Wins, "Null Hypothesis", "Null"),
+    special_rank(
+        AchievementId::RainbowRank10Wins,
+        "Rainbow's End",
+        "Rainbow",
+        "ra",
+    ),
+    special_rank(AchievementId::PinkRank10Wins, "Pink Slip", "Pink", "pi"),
+    special_rank(
+        AchievementId::WhiteRank10Wins,
+        "White Knuckles",
+        "White",
+        "wh",
+    ),
+    special_rank(AchievementId::BrownRank10Wins, "Brownout", "Brown", "br"),
+    special_rank(AchievementId::OmniRank10Wins, "Omnivore", "Omni", "om"),
+    special_rank(
+        AchievementId::NullRank10Wins,
+        "Null Hypothesis",
+        "Null",
+        "nu",
+    ),
     special_rank(
         AchievementId::MuddyRainbowRank10Wins,
         "Mud Season",
         "Muddy-Rainbow",
+        "brra",
     ),
     special_rank(
         AchievementId::LightPinkRank10Wins,
         "Rose-Tinted",
         "Light-Pink",
+        "whpi",
     ),
     special_rank(
         AchievementId::DeceptiveRank10Wins,
         "Smoke and Mirrors",
         "Deceptive",
+        "de",
     ),
-    named(
+    wins(
         AchievementId::Ambiguous10Wins,
         "Mixed Signals",
-        "Ambiguous (6 Suits)",
+        "tomato-mahogany-emerald-olive-berry-navy",
     ),
-    named(
+    wins(
         AchievementId::VeryAmbiguous10Wins,
         "Seeing Double",
-        "Very Ambiguous (6 Suits)",
+        "tomato-mahogany-carrot-berry-navy-sky",
     ),
-    named(
+    wins(
         AchievementId::ExtremelyAmbiguous10Wins,
         "Lost in the Fog",
-        "Extremely Ambiguous (6 Suits)",
+        "iceea-aquaea-skyea-berryea-navyea-oceanea",
     ),
-    named(
+    wins(
         AchievementId::DualColor5Suits10Wins,
         "Two-Tone",
-        "Dual-Color (5 Suits)",
+        "tangerine-lime-cyan-indigo-cardinal",
     ),
-    named(
+    wins(
         AchievementId::DualColor6Suits10Wins,
         "Double Vision",
-        "Dual-Color (6 Suits)",
+        "tangerine-violet-maroon-jade-tan-cobalt",
     ),
     rule(
         AchievementId::CriticalTwos10Wins,
@@ -526,8 +519,8 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
 ];
 
 /// The streak lengths that the achievements ask for in each variant.
-fn streaks() -> HashMap<CatalogVariant, Vec<i64>> {
-    let mut streaks: HashMap<CatalogVariant, Vec<i64>> = HashMap::new();
+fn streaks() -> HashMap<Recipe, Vec<i64>> {
+    let mut streaks: HashMap<Recipe, Vec<i64>> = HashMap::new();
     for achievement in ACHIEVEMENTS {
         if let Rule::Streak { variant, length } = achievement.rule {
             streaks.entry(variant).or_default().push(length);
@@ -588,12 +581,13 @@ impl QueryRows {
     fn add(&mut self, games: Games) -> Result<i64> {
         self.games.push(games);
         let row = i64::try_from(self.games.len())?;
-        let (variants, players) = match games {
-            Games::Variant(variant) => (vec![variant.find()?], 0),
-            Games::SpecialRank(rank) => (
+        let (variants, players): (Vec<(i16, i16)>, i16) = match games {
+            Games::Variant(recipe) => (find(recipe)?.into_iter().collect(), 0),
+            Games::SpecialRank(_, suit) => (
                 SPECIAL_RANKS
                     .iter()
-                    .map(|n| find(&format!("{rank}-{n} (5 Suits)")))
+                    .map(|rank| find(&format!("r-y-g-b-p_{rank}{suit}")))
+                    .filter_map(Result::transpose)
                     .collect::<Result<_>>()?,
                 0,
             ),
@@ -646,7 +640,7 @@ struct Streak {
 #[derive(Default)]
 struct Record {
     wins: HashMap<i64, VariantWins>,
-    streaks: HashMap<(CatalogVariant, i64), Streak>,
+    streaks: HashMap<(Recipe, i64), Streak>,
 }
 
 /// Each player's record.
@@ -741,7 +735,7 @@ async fn all_wins(
 /// Adds a player's streak to their record.
 fn add_streak(
     records: &mut Records,
-    variant: CatalogVariant,
+    variant: Recipe,
     (user, length, best, reached): (i32, i64, i64, Option<OffsetDateTime>),
 ) {
     records
@@ -760,11 +754,13 @@ fn add_streak(
 /// variant's games.
 async fn all_streaks(
     connection: &mut PgConnection,
-    variant: CatalogVariant,
+    variant: Recipe,
     lengths: &[i64],
     records: &mut Records,
 ) -> Result<()> {
-    let (variant_id, max_score) = variant.find()?;
+    let Some((variant_id, max_score)) = find(variant)? else {
+        return Ok(());
+    };
     let normal_end = crate::archive::end_condition_to_db(EndCondition::Normal);
     let found = sqlx::query!(
         "WITH counted AS (
@@ -869,7 +865,8 @@ async fn counted_games(
     let normal_end = crate::archive::end_condition_to_db(EndCondition::Normal);
     let streak_variant_ids = streaks()
         .into_keys()
-        .map(|variant| Ok(variant.find()?.0))
+        .filter_map(|variant| find(variant).transpose())
+        .map(|found| Ok(found?.0))
         .collect::<Result<Vec<_>>>()?;
     Ok(sqlx::query_as!(
         PlayedGame,
@@ -963,7 +960,11 @@ fn records_of(rows: &QueryRows, games: &[PlayedGame]) -> Result<Records> {
     }
     let streak_variants = streaks()
         .into_iter()
-        .map(|(variant, lengths)| Ok((variant, variant.find()?.0, lengths)))
+        .filter_map(|(variant, lengths)| {
+            find(variant)
+                .map(|found| found.map(|(id, _)| (variant, id, lengths)))
+                .transpose()
+        })
         .collect::<Result<Vec<_>>>()?;
     let max_scores = max_scores();
     let mut records = Records::new();
