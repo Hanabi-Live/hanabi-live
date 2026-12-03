@@ -1,5 +1,9 @@
 import type { Options } from "@hanabi-live/game";
-import { getDefaultVariant, getVariant, newRankClue } from "@hanabi-live/game";
+import {
+  getDefaultVariant,
+  getVariantByRecipe,
+  newRankClue,
+} from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { isClueAllowed } from "./isClueAllowed.ts";
 
@@ -37,7 +41,7 @@ describe("isClueAllowed", () => {
   });
 
   test('refuses a clue of the same type as the last clue in "Alternating Clues" variants', () => {
-    const variant = getVariant("Alternating Clues");
+    const variant = getVariantByRecipe("r-y-g-b-p_alt");
     function isAllowedAfter(lastClueType: "color" | "rank" | undefined) {
       return isClueAllowed(
         {

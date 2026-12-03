@@ -520,7 +520,7 @@
     }
   ],
   "options": {
-    "variant": "Sudoku",
+    "variantRecipe": "r-y-g-b-p_sudoku",
     "timed": true,
     "timeBase": 120,
     "timePerTurn": 15

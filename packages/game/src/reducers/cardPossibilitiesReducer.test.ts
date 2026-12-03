@@ -94,10 +94,7 @@ describe("cardPossibilitiesReducer", () => {
   });
 
   test("removes possibilities based on previous rank and color clues", () => {
-    const metadata = getDefaultMetadata(
-      NUM_PLAYERS,
-      "Rainbow-Ones & Brown (6 Suits)",
-    );
+    const metadata = getDefaultMetadata(NUM_PLAYERS, "r-y-g-b-p-br_1ra");
     const rainbowOnesAndBrown = getVariantByRecipe(
       metadata.options.variantRecipe,
     );

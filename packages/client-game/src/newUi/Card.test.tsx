@@ -3,7 +3,7 @@
 import { store } from "@hanabi-live/client-core/store.ts";
 import { CLOSE_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
 import type { Rank, SuitIndex } from "@hanabi-live/game";
-import { getDefaultVariant, getVariant } from "@hanabi-live/game";
+import { getDefaultVariant, getVariantByRecipe } from "@hanabi-live/game";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -173,11 +173,11 @@ test("the bubble fades out when the card stops showing its holder's view", () =>
   expect(document.querySelector("[data-possible-cards]")).toBeNull();
 });
 
-test.each(["3 Suits", "4 Suits", "No Variant", "6 Suits"])(
+test.each(["r-g-b", "r-y-g-b", "r-y-g-b-p", "r-y-g-b-p-t"])(
   "the suit pips of a card in %s take at most two rows",
-  (variantName) => {
+  (variantRecipe) => {
     // Every suit and every rank is still possible, which is the most pips that a card shows.
-    const variant = getVariant(variantName);
+    const variant = getVariantByRecipe(variantRecipe);
     const pips = {
       suits: variant.suits.map((_suit, i) => ({
         suitIndex: i as SuitIndex,

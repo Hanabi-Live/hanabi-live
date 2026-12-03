@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { eRange } from "complete-common";
-import { getVariant } from "../gameData.ts";
+import { getVariantByRecipe } from "../gameData.ts";
 import { MAX_CLUES } from "../generated/protocol.ts";
 import { getDefaultVariant } from "../recipeDeck.ts";
 import { discard, play } from "../testActions.ts";
@@ -8,7 +8,7 @@ import { getNewClueTokensAfterAction } from "./clueTokens.ts";
 
 const DISCARD_ACTION = discard(0, 0, 0, 1);
 const DEFAULT_VARIANT = getDefaultVariant();
-const THROW_IT_IN_A_HOLE_VARIANT = getVariant("Throw It in a Hole (6 Suits)");
+const THROW_IT_IN_A_HOLE_VARIANT = getVariantByRecipe("r-y-g-b-p-t_hole");
 
 describe("gain", () => {
   test.each([...eRange(MAX_CLUES)])(

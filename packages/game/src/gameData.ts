@@ -17,23 +17,16 @@ export const SUITS_MAP = suitsInit(COLORS_MAP);
  * The variants that the client knows: the ones whose rules the server sent. The game library has no
  * catalog, because the server creates variants.
  */
-const variantsByName = new Map<string, Variant>();
 const variantsByRecipe = new Map<string, Variant>();
 
 /** Adds a variant, in the place of the variant with the same recipe. */
 function register(variant: Variant) {
-  const previous = variantsByRecipe.get(variant.recipe);
-  if (previous !== undefined) {
-    variantsByName.delete(previous.name);
-  }
   variantsByRecipe.set(variant.recipe, variant);
-  variantsByName.set(variant.name, variant);
 }
 
 /**
  * Builds a variant from the rules that the server sends, and adds it to the variants that
- * `getVariant` and `getVariantByRecipe` find. It takes the place of the variant with the same
- * recipe.
+ * `getVariantByRecipe` finds. It takes the place of the variant with the same recipe.
  */
 export function addVariant(rules: VariantRules): Variant {
   const colors = colorsInit(rules.colors);
@@ -69,16 +62,6 @@ export function getSuit(suitName: string): Suit {
   );
 
   return suit;
-}
-
-export function getVariant(variantName: string): Variant {
-  const variant = variantsByName.get(variantName);
-  assertDefined(
-    variant,
-    `Failed to find the "${variantName}" variant in the "VARIANTS" map.`,
-  );
-
-  return variant;
 }
 
 /** The variant with this recipe, which must be in its canonical order, as the server sends it. */

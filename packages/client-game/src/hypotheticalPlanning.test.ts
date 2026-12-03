@@ -18,12 +18,12 @@ import {
   getDefaultVariant,
   getInitialCardState,
   getTotalCardsInDeck,
-  getVariant,
+  getVariantByRecipe,
 } from "@hanabi-live/game";
 import { getInitialGameStateTest } from "@hanabi-live/game/testing";
 import { describe, expect, test } from "vitest";
 // eslint-disable-next-line import-x/no-relative-packages -- The game library has no catalog.
-import { TEST_VARIANT_NAMES } from "../../game/test/testVariants.ts";
+import { TEST_VARIANT_RECIPES } from "../../game/test/testVariants.ts";
 import type {
   HypotheticalCardInput,
   HypotheticalCardView,
@@ -136,7 +136,7 @@ function makeBottomDeckContext(
   testVariant: Variant = variant,
 ): PlanHypotheticalActionContext {
   const context = makeContext();
-  const testMetadata = getDefaultMetadata(2, testVariant.name);
+  const testMetadata = getDefaultMetadata(2, testVariant.recipe);
   const finalCard = getInitialCardState(2 as CardOrder, testVariant, 2);
   return {
     ...context,
@@ -326,7 +326,7 @@ describe("hypothetical planning", () => {
   test.each(["play", "discard"] as const)(
     "draws before an inverted bottom-deck %s",
     (type) => {
-      const invertedVariant = TEST_VARIANT_NAMES.map(getVariant).find(
+      const invertedVariant = TEST_VARIANT_RECIPES.map(getVariantByRecipe).find(
         (candidate) => candidate.suits.some((suit) => suit.inverted),
       );
       expect(invertedVariant).toBeDefined();
@@ -506,14 +506,14 @@ describe("hypothetical planning", () => {
   });
 
   test("inverts play and discard for inverted suits", () => {
-    const invertedVariant = TEST_VARIANT_NAMES.map(getVariant).find(
+    const invertedVariant = TEST_VARIANT_RECIPES.map(getVariantByRecipe).find(
       (candidate) => candidate.suits.some((suit) => suit.inverted),
     );
     expect(invertedVariant).toBeDefined();
     const suitIndex = invertedVariant!.suits.findIndex((suit) => suit.inverted);
     const context = makeContext({
       variant: invertedVariant!,
-      metadata: getDefaultMetadata(2, invertedVariant!.name),
+      metadata: getDefaultMetadata(2, invertedVariant!.recipe),
       cardIdentities: [
         {
           suitIndex: suitIndex as SuitIndex,
@@ -1083,7 +1083,7 @@ describe("hypothetical plays on a morphed stack base", () => {
   });
 
   test("treats a start card morph on an undecided stack like the played start card", () => {
-    const upOrDown = TEST_VARIANT_NAMES.map(getVariant).find(
+    const upOrDown = TEST_VARIANT_RECIPES.map(getVariantByRecipe).find(
       (candidate) => candidate.upOrDown,
     );
     expect(upOrDown).toBeDefined();

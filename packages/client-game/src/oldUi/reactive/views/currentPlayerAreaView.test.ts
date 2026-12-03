@@ -1,4 +1,4 @@
-import { getVariant } from "@hanabi-live/game";
+import { getVariantByRecipe } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
 
 vi.mock("konva", () => ({
@@ -45,7 +45,7 @@ describe("onChanged", () => {
     // The rules allow a discard at 8 clues there, because a discard can play an orange card.
     const text3 = mockText();
     Object.assign(globals, {
-      variant: getVariant("Orange (6 Suits)"),
+      variant: getVariantByRecipe("r-y-g-b-p-or"),
       options: {
         numPlayers: 2,
       },

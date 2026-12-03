@@ -1,11 +1,11 @@
 import type { SuitRankTuple } from "@hanabi-live/game";
-import { getDefaultVariant, getVariant } from "@hanabi-live/game";
+import { getDefaultVariant, getVariantByRecipe } from "@hanabi-live/game";
 import { iRange } from "complete-common";
 import { describe, expect, test } from "vitest";
 import { getPossibilitiesFromKeywords } from "./noteIdentity.ts";
 
 const DEFAULT_VARIANT = getDefaultVariant();
-const UP_OR_DOWN_VARIANT = getVariant("Up or Down");
+const UP_OR_DOWN_VARIANT = getVariantByRecipe("r-y-g-b-p_updown");
 
 const ZEROES = [0, 0, 0, 0, 0, 0] as const;
 const ONES = [1, 1, 1, 1, 1, 1] as const;

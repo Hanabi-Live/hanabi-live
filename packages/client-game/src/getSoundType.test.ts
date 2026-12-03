@@ -10,14 +10,14 @@ import {
   getDefaultMetadata,
   getInitialCardState,
   getInitialGameState,
-  getVariant,
+  getVariantByRecipe,
 } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { getSoundType } from "./getSoundType.ts";
 
-const VARIANT_NAME = "Pink & Dark Omni";
+const VARIANT_RECIPE = "r-g-b-pi-om.dark";
 test("concealed Duck clues play the quack sound", () => {
-  const metadata = getDefaultMetadata(2, "Duck");
+  const metadata = getDefaultMetadata(2, "r-y-g-b-p_duck");
   const state = getInitialGameState(metadata);
   expect(
     getSoundType(
@@ -40,8 +40,8 @@ test("concealed Duck clues play the quack sound", () => {
   ).toBe(SoundType.Quack);
 });
 
-const metadata = getDefaultMetadata(2, VARIANT_NAME);
-const variant = getVariant(VARIANT_NAME);
+const metadata = getDefaultMetadata(2, VARIANT_RECIPE);
+const variant = getVariantByRecipe(VARIANT_RECIPE);
 const omniSuitIndex = variant.suits.findIndex(
   (suit) => suit.name === "Dark Omni",
 ) as SuitIndex;
@@ -173,16 +173,16 @@ describe("Order Chop Move sound", () => {
   );
 
   // A rank 1 clue there also touches cards that are not a 1, so it does not say that a card is a 1.
-  test.each(["Odds and Evens", "Chimneys"])(
+  test.each(["r-y-g-b-p_oe", "r-y-g-b-p_chimneys"])(
     "is not made in %s",
-    (variantName) => {
+    (variantRecipe) => {
       expect(
         soundAfterPlayingCluedOne(
           2,
           1,
           false,
           false,
-          getDefaultMetadata(2, variantName),
+          getDefaultMetadata(2, variantRecipe),
         ),
       ).toBe(SoundType.Us);
     },

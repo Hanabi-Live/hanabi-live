@@ -2,13 +2,13 @@ import {
   COLORS_MAP,
   createVariant,
   DEFAULT_VARIANT_ID,
-  getVariant,
+  getVariantByRecipe,
   SUITS_MAP,
   variantIdSchema,
 } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 // eslint-disable-next-line import-x/no-relative-packages -- The game library has no catalog.
-import { TEST_VARIANT_NAMES } from "../../game/test/testVariants.ts";
+import { TEST_VARIANT_RECIPES } from "../../game/test/testVariants.ts";
 import { ALL_RESERVED_NOTES, getSuitAbbreviations } from "./abbreviations.ts";
 import { getIdentityNotePattern } from "./identityNotePattern.ts";
 
@@ -57,8 +57,8 @@ describe("the suit abbreviations", () => {
   });
 
   test("every variant has an abbreviation for each suit and an identity note pattern", () => {
-    for (const name of TEST_VARIANT_NAMES) {
-      const variant = getVariant(name);
+    for (const recipe of TEST_VARIANT_RECIPES) {
+      const variant = getVariantByRecipe(recipe);
       expect(getSuitAbbreviations(variant)).toHaveLength(variant.suits.length);
       expect(
         () => new RegExp(getIdentityNotePattern(variant), "u"),

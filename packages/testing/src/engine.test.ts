@@ -52,7 +52,7 @@ const checkpointSchema = z.strictObject({
 });
 
 const gameSchema = z.strictObject({
-  variantName: z.string(),
+  variantRecipe: z.string(),
   rules: gameInitSchema.unwrap().shape.variant,
   numPlayers: z.number(),
   options: gameOptionsSchema,
@@ -147,7 +147,7 @@ test(
       const variant = addVariant(game.rules);
       const defaults = getDefaultMetadata(
         game.numPlayers as NumPlayers,
-        game.variantName,
+        game.variantRecipe,
       );
       const { numPlayers } = defaults.options;
       const metadata: GameMetadata = {
@@ -178,7 +178,7 @@ test(
         const engine = JSON.stringify(comparable(checkpoint, reversible));
         if (library !== engine) {
           throw new Error(
-            `The game library and the engine disagree in "${game.variantName}" (${game.numPlayers} players, ${JSON.stringify(game.options)}) after ${numEvents} events.\nLibrary: ${library}\nEngine:  ${engine}`,
+            `The game library and the engine disagree in "${game.variantRecipe}" (${game.numPlayers} players, ${JSON.stringify(game.options)}) after ${numEvents} events.\nLibrary: ${library}\nEngine:  ${engine}`,
           );
         }
       }

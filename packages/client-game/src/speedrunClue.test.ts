@@ -1,13 +1,13 @@
 import type { SuitIndex, Variant } from "@hanabi-live/game";
-import { getVariant } from "@hanabi-live/game";
+import { getVariantByRecipe } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import {
   getColorForSpeedrunClue,
   getRankForSpeedrunClue,
 } from "./speedrunClue.ts";
 
-const DUAL_COLOR = getVariant("Dual-Color & Rainbow (6 Suits)");
-const PRISM = getVariant("Prism");
+const DUAL_COLOR = getVariantByRecipe("tangerine-lime-cyan-indigo-cardinal-ra");
+const PRISM = getVariantByRecipe("r-y-g-b-pr");
 
 function suitIndexOf(variant: Variant, isSuit: (index: number) => boolean) {
   const index = variant.suits.findIndex((_suit, i) => isSuit(i));
@@ -46,7 +46,7 @@ describe("getColorForSpeedrunClue", () => {
   });
 
   test("gives no color clue for a card that its own color does not touch", () => {
-    const variant = getVariant("White-Ones (6 Suits)");
+    const variant = getVariantByRecipe("r-y-g-b-p-t_1wh");
     expect(getColorForSpeedrunClue(variant, 0, 1, undefined)).toBeUndefined();
     expect(getColorForSpeedrunClue(variant, 0, 2, undefined)).toBe(
       variant.clueColors[0],
@@ -54,7 +54,7 @@ describe("getColorForSpeedrunClue", () => {
   });
 
   test("uses a color that touches a card of a suit with no color", () => {
-    const variant = getVariant("Synesthesia & White (6 Suits)");
+    const variant = getVariantByRecipe("r-y-g-b-p-wh_syn");
     const whiteSuitIndex = suitIndexOf(
       variant,
       (i) => variant.suits[i]!.name === "White",
@@ -88,13 +88,13 @@ describe("getRankForSpeedrunClue", () => {
   });
 
   test("uses a rank that touches the card when its own rank is not a clue", () => {
-    const oddsAndEvens = getVariant("Odds and Evens");
+    const oddsAndEvens = getVariantByRecipe("r-y-g-b-p_oe");
     expect(getRankForSpeedrunClue(oddsAndEvens, 0, 3, undefined)).toBe(1);
     expect(getRankForSpeedrunClue(oddsAndEvens, 0, 4, undefined)).toBe(2);
   });
 
   test("gives no rank clue for a card that no rank touches", () => {
-    const variant = getVariant("Brown (6 Suits)");
+    const variant = getVariantByRecipe("r-y-g-b-p-br");
     const brownSuitIndex = suitIndexOf(
       variant,
       (i) => variant.suits[i]!.name === "Brown",

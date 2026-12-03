@@ -31,9 +31,9 @@ const NUM_PLAYERS = 3;
 const DEFAULT_METADATA = getDefaultMetadata(NUM_PLAYERS);
 const CLUE_STARVED_METADATA = getDefaultMetadata(
   NUM_PLAYERS,
-  "Clue Starved (6 Suits)",
+  "r-y-g-b-p-t_starved",
 );
-const SUDOKU_METADATA = getDefaultMetadata(NUM_PLAYERS, "Sudoku");
+const SUDOKU_METADATA = getDefaultMetadata(NUM_PLAYERS, "r-y-g-b-p_sudoku");
 
 /** The parts of a game that a player of "Throw It in a Hole" sees, or that decide what they see. */
 function shown(gameState: GameState) {
@@ -63,7 +63,7 @@ describe("gameReducer", () => {
   });
 
   test("hidden Duck clues retain public markings and logs without identity deductions", () => {
-    const metadata = getDefaultMetadata(2, "Duck");
+    const metadata = getDefaultMetadata(2, "r-y-g-b-p_duck");
     let state = getInitialGameStateTest(metadata);
     const first = draw(1, 0, 0, 1);
     for (const action of [first, draw(1, 1, 1, 2)]) {
@@ -272,11 +272,11 @@ describe("gameReducer", () => {
     });
 
     test("counts the clue lost by a discard at max clues in an inverted variant", () => {
-      for (const [variantName, clueValue] of [
-        ["Orange (6 Suits)", 1],
-        ["Clue Starved & Orange (6 Suits)", 0.5],
+      for (const [variantRecipe, clueValue] of [
+        ["r-y-g-b-p-or", 1],
+        ["r-y-g-b-p-or_starved", 0.5],
       ] as const) {
-        const metadata = getDefaultMetadata(NUM_PLAYERS, variantName);
+        const metadata = getDefaultMetadata(NUM_PLAYERS, variantRecipe);
         let state = getInitialGameStateTest(metadata);
         state = gameReducer(state, draw(0, 0, 0, 1), "seat", metadata);
         const before = state.stats.potentialCluesLost;
@@ -600,7 +600,7 @@ describe("gameReducer", () => {
     test.each([5, 1] as const)(
       "a hidden misplay of a known red %i looks like a hidden play to a player",
       (rank) => {
-        const metadata = getDefaultMetadata(2, "Throw It in a Hole");
+        const metadata = getDefaultMetadata(2, "r-y-g-b-p_hole");
         let state = getInitialGameStateTest(metadata);
         const setup = [
           // We do not see our own card.
@@ -642,7 +642,7 @@ describe("gameReducer", () => {
     );
 
     test("a spectator sees a misplayed card in the discard pile", () => {
-      const metadata = getDefaultMetadata(2, "Throw It in a Hole");
+      const metadata = getDefaultMetadata(2, "r-y-g-b-p_hole");
       let state = getInitialGameStateTest(metadata);
       state = gameReducer(state, draw(0, 0, 0, 5), "spectator", metadata);
       state = gameReducer(state, misplay(0, 0, 0, 5), "spectator", metadata);

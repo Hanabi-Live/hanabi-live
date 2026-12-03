@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { CardStatus } from "../../enums/CardStatus.ts";
 import { StackDirection } from "../../enums/StackDirection.ts";
-import { getVariant } from "../../gameData.ts";
+import { getVariantByRecipe } from "../../gameData.ts";
 import { START_CARD_RANK } from "../../generated/protocol.ts";
 import type { CardState } from "../../interfaces/CardState.ts";
 import type { GameState } from "../../interfaces/GameState.ts";
@@ -141,7 +141,7 @@ describe("fixed reversed suits cannot start after their starting card is discard
 
 describe("Dark Prism Reversed card status (#3047)", () => {
   test("discarding its only 5 marks its remaining ranks as trash", () => {
-    const variant = getVariant("Dark Prism Reversed");
+    const variant = getVariantByRecipe("r-y-g-b-pr.dark.rev");
     const suitIndex = variant.suits.findIndex(
       (suit) => suit.reversed && suit.oneOfEach,
     ) as SuitIndex;
@@ -185,7 +185,7 @@ describe("Dark Prism Reversed card status (#3047)", () => {
 
 describe("Up or Down card status on an empty stack", () => {
   test("a discarded START is trash", () => {
-    const variant = getVariant("Up or Down");
+    const variant = getVariantByRecipe("r-y-g-b-p_updown");
     const suitIndex = 0 as SuitIndex;
     const playStacks = variant.suits.map(
       () => [],
@@ -230,7 +230,7 @@ describe("Up or Down card status on an empty stack", () => {
 });
 
 describe("Up or Down critical cards on an empty stack", () => {
-  const variant = getVariant("Up or Down");
+  const variant = getVariantByRecipe("r-y-g-b-p_updown");
   const suitIndex = 0 as SuitIndex;
   const playStacks = variant.suits.map(
     () => [],

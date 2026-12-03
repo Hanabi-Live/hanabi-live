@@ -3,7 +3,7 @@ import {
   gameReducer,
   getDefaultMetadata,
   getInitialGameState,
-  getVariant,
+  getVariantByRecipe,
 } from "@hanabi-live/game";
 import { discard, draw, play } from "@hanabi-live/game/testing";
 import { assertDefined } from "complete-common";
@@ -45,7 +45,7 @@ function morphedCardState(hypothetical: HypotheticalState): CardState {
 
 test("discarding a card shown as an identity whose copies are all gone does not raise the max score", () => {
   const metadata = getDefaultMetadata(2);
-  const variant = getVariant("No Variant");
+  const variant = getVariantByRecipe("r-y-g-b-p");
 
   // Card 0 is the red 5. Every other card is a red 1 or a yellow 1.
   const cardIdentities: CardIdentity[] = [];
@@ -136,8 +136,8 @@ test("discarding a card shown as an identity whose copies are all gone does not 
 });
 
 test("a failed play of a card shown as a played card does not kill the stack", () => {
-  const variant = getVariant("Black");
-  const metadata = getDefaultMetadata(2, variant.name);
+  const variant = getVariantByRecipe("r-y-g-b-bk");
+  const metadata = getDefaultMetadata(2, variant.recipe);
   const black = 4;
 
   // Card 0 is the black 1, which has one copy. Every other card is a red 2 or a yellow 2.

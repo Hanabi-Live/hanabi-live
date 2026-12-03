@@ -2,7 +2,7 @@ import type { CardIdentity, CardOrder, CardState } from "@hanabi-live/game";
 import {
   getDefaultVariant,
   getTotalCardsInDeck,
-  getVariant,
+  getVariantByRecipe,
   newColorClue,
   newRankClue,
 } from "@hanabi-live/game";
@@ -264,7 +264,7 @@ describe("getSpeedrunCommand", () => {
   });
 
   test("discards at the maximum number of clues with an inverted suit", () => {
-    const variant = getVariant("Orange (6 Suits)");
+    const variant = getVariantByRecipe("r-y-g-b-p-or");
     expect(variant.hasInverted).toBe(true);
     const inverted = {
       ...context(),

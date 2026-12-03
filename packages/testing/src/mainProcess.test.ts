@@ -5,7 +5,7 @@ import {
   SERVER_EVENT_SCHEMAS,
   VERSION,
 } from "@hanabi-live/data";
-import { getVariant, MAX_PLAYERS } from "@hanabi-live/game";
+import { getVariantByRecipe, MAX_PLAYERS } from "@hanabi-live/game";
 import { expect, test } from "bun:test";
 import { assertDefined } from "complete-common";
 import { once } from "node:events";
@@ -596,7 +596,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
           name: "Full-table variant parity",
           maxPlayers: MAX_PLAYERS,
           options: {
-            variantRecipe: getVariant("Rainbow (6 Suits)").recipe,
+            variantRecipe: getVariantByRecipe("r-y-g-b-p-ra").recipe,
             oneLessCard: true,
             emptyClues: true,
           },
@@ -646,7 +646,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
       for (const game of games) {
         expect(game.init.playerNames).toHaveLength(MAX_PLAYERS);
         expect(game.init.options).toMatchObject({
-          variantRecipe: getVariant("Rainbow (6 Suits)").recipe,
+          variantRecipe: getVariantByRecipe("r-y-g-b-p-ra").recipe,
           oneLessCard: true,
           emptyClues: true,
         });
@@ -702,7 +702,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
       const replayJson = replayGameSchema.parse(await exported.json());
       expect(replayJson.playerNames).toHaveLength(MAX_PLAYERS);
       expect(replayJson.options?.variantRecipe).toBe(
-        getVariant("Rainbow (6 Suits)").recipe,
+        getVariantByRecipe("r-y-g-b-p-ra").recipe,
       );
       for (const peer of peers) {
         peer.send("tableUnattend", { tableId });
@@ -769,7 +769,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
               name: "Recover this pregame",
               maxPlayers: 3,
               options: {
-                variantRecipe: getVariant("Rainbow (6 Suits)").recipe,
+                variantRecipe: getVariantByRecipe("r-y-g-b-p-ra").recipe,
               },
             },
           });
@@ -797,7 +797,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
               name: "Recover this pregame",
               maxPlayers: 3,
               options: {
-                variantRecipe: getVariant("Rainbow (6 Suits)").recipe,
+                variantRecipe: getVariantByRecipe("r-y-g-b-p-ra").recipe,
               },
             },
           });

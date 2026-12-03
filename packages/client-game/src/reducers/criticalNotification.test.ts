@@ -2,7 +2,7 @@
 
 import type { GameState } from "@hanabi-live/game";
 import {
-  getVariant,
+  getVariantByRecipe,
   reversibleIsCardCritical,
   START_CARD_RANK,
 } from "@hanabi-live/game";
@@ -14,7 +14,7 @@ import type { State } from "../types/State.ts";
 
 let testState: State;
 
-const variant = getVariant("Up or Down & Brown (6 Suits)");
+const variant = getVariantByRecipe("r-y-g-b-p-br_updown");
 const redSuit = 0;
 
 describe("UI", () => {

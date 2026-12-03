@@ -8,7 +8,7 @@ import type {
 import {
   EVEN_RANK_CLUE,
   getDefaultVariant,
-  getVariant,
+  getVariantByRecipe,
   newRankClue,
 } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
@@ -52,12 +52,12 @@ function colorClue(): StateClue {
 
 describe("getClueMarker", () => {
   test("hides a Duck clue, even when the clue's value is known", () => {
-    setGame(getVariant("Duck (6 Suits)"));
+    setGame(getVariantByRecipe("r-y-g-b-p-t_duck"));
     expect(getClueMarker(colorClue(), false)).toEqual(DUCK);
   });
 
   test("shows only the clue's type in Cow and Pig", () => {
-    setGame(getVariant("Cow and Pig (6 Suits)"));
+    setGame(getVariantByRecipe("r-y-g-b-p-t_cowpig"));
     expect(getClueMarker(colorClue(), false)).toMatchObject({
       type: "sound",
       emoji: MOO_EMOJI,
@@ -85,7 +85,7 @@ describe("getClueMarker", () => {
 
 describe("getPreviewMarker", () => {
   test("labels Odds and Evens clues with a letter", () => {
-    setGame(getVariant("Odds and Evens (6 Suits)"));
+    setGame(getVariantByRecipe("r-y-g-b-p-t_oe"));
     expect(getPreviewMarker(newRankClue(EVEN_RANK_CLUE), false)).toEqual({
       type: "rank",
       label: "E",

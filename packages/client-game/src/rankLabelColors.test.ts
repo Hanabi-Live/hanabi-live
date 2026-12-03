@@ -1,9 +1,9 @@
 import type { ClueRank, SuitIndex } from "@hanabi-live/game";
-import { getVariant, isCardTouchedByClueRank } from "@hanabi-live/game";
+import { getVariantByRecipe, isCardTouchedByClueRank } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { getDeceptiveRank } from "./rankLabelColors.ts";
 
-const variant = getVariant("Deceptive-Ones & Pink");
+const variant = getVariantByRecipe("r-y-g-b-pi_1de");
 const RED = 0 as SuitIndex;
 const PINK = variant.suits.findIndex(
   (suit) => suit.name === "Pink",
@@ -39,7 +39,7 @@ describe("a pink 1 in a Deceptive-Ones variant", () => {
 });
 
 describe("a variant with two deceptive ranks", () => {
-  const twoDeceptive = getVariant("Deceptive-Ones & Deceptive-Fives");
+  const twoDeceptive = getVariantByRecipe("r-y-g-b-p_1de_5de");
 
   test("both ranks pretend to be the same remaining rank in each suit", () => {
     expect(twoDeceptive.clueRanks).toEqual([2, 3, 4]);

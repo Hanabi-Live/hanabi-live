@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { getVariant } from "../../gameData.ts";
+import { getVariantByRecipe } from "../../gameData.ts";
 import { getDefaultVariant } from "../../recipeDeck.ts";
 import { hasReversedSuits } from "./variantIdentity.ts";
 
@@ -10,24 +10,22 @@ describe("hasReversedSuits", () => {
     expect(hasReversedSuits(DEFAULT_VARIANT)).toBe(false);
   });
 
-  test.each([
-    "Blue Reversed (3 Suits)",
-    "Blue Reversed (4 Suits)",
-    "Purple Reversed",
-    "Teal Reversed (6 Suits)",
-  ])("returns true for %s", (name) => {
-    const reversedVariant = getVariant(name);
-    expect(hasReversedSuits(reversedVariant)).toBe(true);
-  });
+  test.each(["r-g-b.rev", "r-y-g-b.rev", "r-y-g-b-p.rev", "r-y-g-b-p-t.rev"])(
+    "returns true for %s",
+    (recipe) => {
+      const reversedVariant = getVariantByRecipe(recipe);
+      expect(hasReversedSuits(reversedVariant)).toBe(true);
+    },
+  );
 
   test.each([
-    "White Reversed (3 Suits)",
-    "White Reversed (4 Suits)",
-    "White Reversed",
-    "White Reversed (6 Suits)",
-    "Up or Down",
-    "Up or Down (6 Suits)",
-  ])("returns true for %s", (name) => {
-    expect(hasReversedSuits(getVariant(name))).toBe(true);
+    "r-b-wh.rev",
+    "r-g-b-wh.rev",
+    "r-y-g-b-wh.rev",
+    "r-y-g-b-p-wh.rev",
+    "r-y-g-b-p_updown",
+    "r-y-g-b-p-t_updown",
+  ])("returns true for %s", (recipe) => {
+    expect(hasReversedSuits(getVariantByRecipe(recipe))).toBe(true);
   });
 });

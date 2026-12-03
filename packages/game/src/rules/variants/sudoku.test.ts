@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { getVariant } from "../../gameData.ts";
+import { getVariantByRecipe } from "../../gameData.ts";
 import type { CardState } from "../../interfaces/CardState.ts";
 import type { Rank } from "../../types/Rank.ts";
 import {
@@ -10,7 +10,7 @@ import {
 } from "./sudoku.ts";
 
 describe("sudokuWalkUpAll5", () => {
-  const variant = getVariant("Sudoku");
+  const variant = getVariantByRecipe("r-y-g-b-p_sudoku");
   test("Handles single discarded 1", () => {
     const allDiscardedSet = new Set<Rank>([1]);
     const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
@@ -105,7 +105,7 @@ describe("sudokuWalkUpAll5", () => {
 });
 
 describe("sudokuWalkUpAll4", () => {
-  const variant = getVariant("Sudoku (4 Suits)");
+  const variant = getVariantByRecipe("r-y-g-b_sudoku");
   test("Handles single discarded 1", () => {
     const allDiscardedSet = new Set<Rank>([1]);
     const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
@@ -178,7 +178,7 @@ describe("sudokuWalkUpAll4", () => {
 });
 
 describe("sudokuGetMaxScorePerStack", () => {
-  const variant = getVariant("Sudoku");
+  const variant = getVariantByRecipe("r-y-g-b-p_sudoku");
 
   test("Gives one stack start to only one suit", () => {
     // Both red 4s and both yellow 4s are gone. Each suit would play 4 cards from a 5, but only one
@@ -205,7 +205,7 @@ describe("sudokuGetMaxScorePerStack", () => {
 });
 
 describe("sudokuIsCardNeededForMaxScore", () => {
-  const variant = getVariant("Sudoku");
+  const variant = getVariantByRecipe("r-y-g-b-p_sudoku");
 
   test("Needs only the cards of a start that reaches the max score", () => {
     // Both red 2s and both red 4s are gone. Red reaches its max of 2 only from a 5, by playing the
@@ -253,7 +253,7 @@ function redDiscards(
 }
 
 describe("sudokuIsCardCritical", () => {
-  const variant = getVariant("Sudoku");
+  const variant = getVariantByRecipe("r-y-g-b-p_sudoku");
   const starts = [
     undefined,
     undefined,

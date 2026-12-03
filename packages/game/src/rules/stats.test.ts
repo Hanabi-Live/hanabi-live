@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { PaceRisk } from "../enums/PaceRisk.ts";
-import { getVariant } from "../gameData.ts";
+import { getVariantByRecipe } from "../gameData.ts";
 import { getDefaultVariant } from "../recipeDeck.ts";
 import {
   getCluesStillUsable,
@@ -13,8 +13,8 @@ import {
 } from "./stats.ts";
 
 const DEFAULT_VARIANT = getDefaultVariant();
-const BLACK_VARIANT = getVariant("Black (6 Suits)");
-const CLUE_STARVED_VARIANT = getVariant("Clue Starved (6 Suits)");
+const BLACK_VARIANT = getVariantByRecipe("r-y-g-b-p-bk");
+const CLUE_STARVED_VARIANT = getVariantByRecipe("r-y-g-b-p-t_starved");
 const CARDS_PER_HAND_2_PLAYER = 5;
 const CARDS_PER_HAND_4_PLAYER = 4;
 const CARDS_PER_HAND_2_PLAYER_ONE_EXTRA = CARDS_PER_HAND_2_PLAYER + 1;

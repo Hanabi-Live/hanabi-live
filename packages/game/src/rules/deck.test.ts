@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { getVariant } from "../gameData.ts";
+import { getVariantByRecipe } from "../gameData.ts";
 import { getDefaultVariant } from "../recipeDeck.ts";
 import { getTotalCardsInDeck } from "./deck.ts";
 
@@ -11,27 +11,27 @@ describe("getTotalCardsInDeck", () => {
   });
 
   test.each([
-    [3, 30],
-    [4, 40],
-    [6, 60],
-  ])("counts cards for %i suits", (suits, cards) => {
-    const variant = getVariant(`${suits} Suits`);
+    ["r-g-b", 30],
+    ["r-y-g-b", 40],
+    ["r-y-g-b-p-t", 60],
+  ])("counts cards for %s", (recipe, cards) => {
+    const variant = getVariantByRecipe(recipe);
     expect(getTotalCardsInDeck(variant)).toBe(cards);
   });
 
   test.each([
-    ["Black", 45],
-    ["Black (6 Suits)", 55],
-  ])("counts cards for %s", (name, cards) => {
-    const blackVariant = getVariant(name);
+    ["r-y-g-b-bk", 45],
+    ["r-y-g-b-p-bk", 55],
+  ])("counts cards for %s", (recipe, cards) => {
+    const blackVariant = getVariantByRecipe(recipe);
     expect(getTotalCardsInDeck(blackVariant)).toBe(cards);
   });
 
   test.each([
-    ["Up or Down", 45],
-    ["Up or Down (6 Suits)", 54],
-  ])("counts cards for %s", (name, cards) => {
-    const upOrDownVariant = getVariant(name);
+    ["r-y-g-b-p_updown", 45],
+    ["r-y-g-b-p-t_updown", 54],
+  ])("counts cards for %s", (recipe, cards) => {
+    const upOrDownVariant = getVariantByRecipe(recipe);
     expect(getTotalCardsInDeck(upOrDownVariant)).toBe(cards);
   });
 
@@ -64,9 +64,9 @@ describe("getTotalCardsInDeck", () => {
   });
 
   test("counts both missing Double Darks", () => {
-    const blackAndDarkOrange = getVariant("Black & Dark Orange (6 Suits)");
-    const scarceAndCriticalFours = getVariant(
-      "Critical Fours & Scarce Ones (6 Suits)",
+    const blackAndDarkOrange = getVariantByRecipe("r-y-g-b-bk-or.dark");
+    const scarceAndCriticalFours = getVariantByRecipe(
+      "r-y-g-b-p-t_4crit_1scarce",
     );
 
     expect(getTotalCardsInDeck(blackAndDarkOrange)).toBe(50);

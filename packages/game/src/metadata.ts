@@ -1,7 +1,7 @@
 import type { Tuple } from "complete-common";
 import { DEFAULT_PLAYER_NAMES } from "./constants.ts";
-import { getVariant } from "./gameData.ts";
-import { DEFAULT_VARIANT_NAME } from "./generated/protocol.ts";
+import { getVariantByRecipe } from "./gameData.ts";
+import { DEFAULT_VARIANT_RECIPE } from "./generated/protocol.ts";
 import type { GameMetadata } from "./interfaces/GameMetadata.ts";
 import { defaultOptions } from "./interfaces/Options.ts";
 import { getCardsPerHand } from "./rules/hand.ts";
@@ -18,9 +18,9 @@ import type { NumPlayers } from "./types/NumPlayers.ts";
  */
 export function getDefaultMetadata(
   numPlayers: NumPlayers,
-  variantName: string = DEFAULT_VARIANT_NAME,
+  variantRecipe: string = DEFAULT_VARIANT_RECIPE,
 ): GameMetadata {
-  const variant = getVariant(variantName);
+  const variant = getVariantByRecipe(variantRecipe);
   const options = {
     ...defaultOptions,
     numPlayers,

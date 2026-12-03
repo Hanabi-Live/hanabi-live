@@ -1,7 +1,7 @@
 import { settingsChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { defaultSettings } from "@hanabi-live/data";
-import { getDefaultVariant, getVariant } from "@hanabi-live/game";
+import { getDefaultVariant, getVariantByRecipe } from "@hanabi-live/game";
 import type Konva from "konva";
 import { describe, expect, test, vi } from "vitest";
 
@@ -105,7 +105,7 @@ describe("clue arrow suit pips", () => {
     expect(pipVisible).toBe(true);
 
     // Reuse exactly the same arrow for a Duck clue.
-    Object.assign(globals, { variant: getVariant("Duck") });
+    Object.assign(globals, { variant: getVariantByRecipe("r-y-g-b-p_duck") });
     set(0, deck, 1, clue, false, true);
     expect(pipVisible).toBe(false);
 

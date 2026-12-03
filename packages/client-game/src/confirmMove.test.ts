@@ -1,5 +1,9 @@
 import type { SuitRankTuple } from "@hanabi-live/game";
-import { CardStatus, StackDirection, getVariant } from "@hanabi-live/game";
+import {
+  CardStatus,
+  StackDirection,
+  getVariantByRecipe,
+} from "@hanabi-live/game";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const askForConfirmation = vi.fn();
@@ -93,7 +97,7 @@ function playWithNote(
 describe("confirmPlay with an identity note", () => {
   beforeEach(() => {
     askForConfirmation.mockClear();
-    globals.variant = getVariant("No Variant");
+    globals.variant = getVariantByRecipe("r-y-g-b-p");
   });
 
   test("warns when every noted identity is unplayable", () => {
@@ -133,7 +137,7 @@ describe("confirmPlay with an orange card", () => {
 
   beforeEach(() => {
     askForConfirmation.mockClear();
-    globals.variant = getVariant("Dark Orange");
+    globals.variant = getVariantByRecipe("r-y-g-b-or.dark");
   });
 
   test("warns when the play discards a known critical card", () => {
@@ -215,7 +219,7 @@ function discard(
 describe("confirmDiscard", () => {
   beforeEach(() => {
     askForConfirmation.mockClear();
-    globals.variant = getVariant("No Variant");
+    globals.variant = getVariantByRecipe("r-y-g-b-p");
   });
 
   test("warns when the card is known to be critical", () => {
@@ -252,7 +256,7 @@ describe("confirmDiscard", () => {
   });
 
   test("discards without a warning when the card could be orange", () => {
-    globals.variant = getVariant("Orange");
+    globals.variant = getVariantByRecipe("r-y-g-b-or");
     const ORANGE = 4;
     const send = discard(
       [tuple(BLUE, 3), tuple(ORANGE, 3)],
@@ -264,7 +268,7 @@ describe("confirmDiscard", () => {
   });
 
   test("discards without a warning a critical orange card that the discard plays", () => {
-    globals.variant = getVariant("Orange");
+    globals.variant = getVariantByRecipe("r-y-g-b-or");
     const ORANGE = 4;
     const send = discard([tuple(ORANGE, 1)], allCards, [tuple(ORANGE, 1)]);
 
@@ -273,7 +277,7 @@ describe("confirmDiscard", () => {
   });
 
   test("warns for a critical orange card that the discard misplays", () => {
-    globals.variant = getVariant("Orange");
+    globals.variant = getVariantByRecipe("r-y-g-b-or");
     const ORANGE = 4;
     const send = discard([tuple(ORANGE, 5)], allCards, [tuple(ORANGE, 5)]);
 
@@ -287,7 +291,7 @@ describe("confirmDiscard", () => {
   });
 
   test("discards without a warning a critical orange card that the discard may play", () => {
-    globals.variant = getVariant("Dark Orange");
+    globals.variant = getVariantByRecipe("r-y-g-b-or.dark");
     const ORANGE = 4;
     const orangeCards = [1, 2, 3, 4, 5].map((rank) => tuple(ORANGE, rank));
     const send = discard(orangeCards, allCards, orangeCards);

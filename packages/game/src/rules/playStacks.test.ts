@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { Tuple } from "complete-common";
 import { eRange, newArray } from "complete-common";
 import { StackDirection } from "../enums/StackDirection.ts";
-import { getVariant } from "../gameData.ts";
+import { getVariantByRecipe } from "../gameData.ts";
 import { START_CARD_RANK } from "../generated/protocol.ts";
 import type { Variant } from "../interfaces/Variant.ts";
 import { getDefaultVariant } from "../recipeDeck.ts";
@@ -18,9 +18,9 @@ import {
 
 const NUM_PLAYERS = 2;
 const DEFAULT_VARIANT = getDefaultVariant();
-const UP_OR_DOWN_VARIANT = getVariant("Up or Down (6 Suits)");
-const REVERSED_VARIANT = getVariant("Teal Reversed (6 Suits)");
-const SUDOKU_VARIANT = getVariant("Sudoku");
+const UP_OR_DOWN_VARIANT = getVariantByRecipe("r-y-g-b-p-t_updown");
+const REVERSED_VARIANT = getVariantByRecipe("r-y-g-b-p-t.rev");
+const SUDOKU_VARIANT = getVariantByRecipe("r-y-g-b-p_sudoku");
 
 const DEFAULT_PLAY_STACK_STARTS = newArray(
   DEFAULT_VARIANT.suits.length,

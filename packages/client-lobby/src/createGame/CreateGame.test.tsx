@@ -12,7 +12,7 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import type { TableId, UserId } from "@hanabi-live/data";
 import { defaultSettings } from "@hanabi-live/data";
-import { DEFAULT_VARIANT_NAME, getVariant } from "@hanabi-live/game";
+import { DEFAULT_VARIANT_NAME, getVariantByRecipe } from "@hanabi-live/game";
 import {
   act,
   cleanup,
@@ -245,7 +245,7 @@ describe("CreateGame", () => {
     expect(select.selectedOptions[0]?.textContent).toBe("Pink");
     expect(
       store.getState().session.settings.createTable.options.variantRecipe,
-    ).toBe(getVariant("Pink").recipe);
+    ).toBe(getVariantByRecipe("r-y-g-b-pi").recipe);
     expect(
       screen.queryByRole("navigation", { name: "Other curated variants" }),
     ).toBe(null);

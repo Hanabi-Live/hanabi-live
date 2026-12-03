@@ -471,7 +471,7 @@
     }
   ],
   "options": {
-    "variant": "Rainbow-Ones \u0026 Pink",
+    "variantRecipe": "r-y-g-b-pi_1ra",
     "timed": true,
     "timeBase": 120,
     "timePerTurn": 20

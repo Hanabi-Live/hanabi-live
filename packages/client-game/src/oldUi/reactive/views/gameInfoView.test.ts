@@ -1,4 +1,4 @@
-import { getVariant } from "@hanabi-live/game";
+import { getVariantByRecipe } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
 
 vi.mock("../../UiGlobals.ts", () => ({
@@ -30,7 +30,7 @@ describe("onClueTokensOrDoubleDiscardChanged", () => {
     const noDiscardBorderVisible = vi.fn();
     const noDoubleDiscardBorderVisible = vi.fn();
     Object.assign(globals, {
-      variant: getVariant("Orange (6 Suits)"),
+      variant: getVariantByRecipe("r-y-g-b-p-or"),
       elements: {
         noDiscardBorder: {
           visible: noDiscardBorderVisible,

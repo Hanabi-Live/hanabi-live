@@ -38,7 +38,7 @@ describe("isGameOver", () => {
   ] as const)(
     "in the final round, an inverted card of rank $rank gives over = $over",
     ({ rank, over }) => {
-      const metadata = getDefaultMetadata(2, "Orange (3 Suits)");
+      const metadata = getDefaultMetadata(2, "r-b-or");
       const state = withBobHolding(metadata, LAST_SUIT_INDEX, rank);
       const finalRound = {
         ...state,
@@ -73,7 +73,7 @@ describe("isGameOver", () => {
   ] as const)(
     "in All or Nothing, a player with no cards whose teammate holds $name gives over = $over",
     ({ suitIndex, emptyClues, over }) => {
-      const defaults = getDefaultMetadata(2, "Null (3 Suits)");
+      const defaults = getDefaultMetadata(2, "r-b-nu");
       const metadata = {
         ...defaults,
         options: {

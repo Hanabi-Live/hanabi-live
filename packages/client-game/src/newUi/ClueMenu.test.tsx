@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { getVariant } from "@hanabi-live/game";
+import { getVariantByRecipe } from "@hanabi-live/game";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -82,7 +82,7 @@ test.each([
             onToggleCluePreview={vi.fn<() => void>()}
             openedItself={false}
             reducedMotion
-            variant={getVariant("No Variant")}
+            variant={getVariantByRecipe("r-y-g-b-p")}
           />
         </div>
       </main>,
@@ -116,7 +116,7 @@ test("a press on another player's clue button leaves the menu to that button", (
           onToggleCluePreview={vi.fn<() => void>()}
           openedItself={false}
           reducedMotion
-          variant={getVariant("No Variant")}
+          variant={getVariantByRecipe("r-y-g-b-p")}
         />
       </div>
       <div data-clue-button>

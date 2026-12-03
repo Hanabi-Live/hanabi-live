@@ -204,7 +204,7 @@ describe("getPlayerActions", () => {
   test("hides the card of a failed play from a seat in Throw It in a Hole", () => {
     const actions = getPlayerActions(
       [playEntry(1, misplay(0, 0, 0, 1), 1, true, "seat")],
-      getDefaultMetadata(2, "Throw It in a Hole"),
+      getDefaultMetadata(2, "r-y-g-b-p_hole"),
       [],
     );
     expect(actions.map((entry) => entry.action)).toEqual([

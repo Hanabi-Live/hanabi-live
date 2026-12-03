@@ -281,8 +281,9 @@ describe("the Delete hotkey", () => {
 
 describe("the rank clue hotkeys", () => {
   test("choose the rank of the key in a variant without a rank 1 clue", async () => {
-    const { getVariant, newRankClue } = await import("@hanabi-live/game");
-    const variant = getVariant("Pink-Ones (6 Suits)");
+    const { getVariantByRecipe, newRankClue } =
+      await import("@hanabi-live/game");
+    const variant = getVariantByRecipe("r-y-g-b-p-t_1pi");
     showGame();
     // "Pink-Ones" has the rank clues 2, 3, 4, and 5.
     const rankClueButtons = variant.clueRanks.map((rank) => ({

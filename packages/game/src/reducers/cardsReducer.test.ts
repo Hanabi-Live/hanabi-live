@@ -26,7 +26,7 @@ const NUM_PLAYERS = 3;
 const DEFAULT_METADATA = getDefaultMetadata(NUM_PLAYERS);
 const THROW_IT_IN_A_HOLE_METADATA = getDefaultMetadata(
   NUM_PLAYERS,
-  "Throw It in a Hole (4 Suits)",
+  "r-y-g-b_hole",
 );
 const VARIANT = getVariantByRecipe(DEFAULT_METADATA.options.variantRecipe);
 const GAME_STATE = getInitialGameState(DEFAULT_METADATA);

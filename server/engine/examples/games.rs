@@ -66,7 +66,7 @@ const CLUE_CHANCE: u64 = 50;
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Game {
-    variant_name: String,
+    variant_recipe: String,
     /// The rules that the client builds the variant from, since the game library has no catalog.
     rules: hanabi_protocol::VariantRules,
     num_players: usize,
@@ -229,11 +229,10 @@ fn pick_move(state: &EngineState, random: &mut Random) -> PlayerAction {
         .expect("a player always has a legal move")
 }
 
-fn play_game(index: usize, variant_name: &str) -> anyhow::Result<Game> {
+fn play_game(index: usize, variant: &hanabi_engine::Variant) -> anyhow::Result<Game> {
     let mut random = Random(0x9E37_79B9_7F4A_7C15 ^ u64::try_from(index)?);
     let num_players = MIN_PLAYERS + index % (MAX_PLAYERS - MIN_PLAYERS + 1);
     // Each game turns on a different option, and every fifth game none.
-    let variant = hanabi_engine::get_variant(variant_name)?;
     let mut options = Options {
         num_players,
         variant_id: variant.id,
@@ -267,9 +266,13 @@ fn play_game(index: usize, variant_name: &str) -> anyhow::Result<Game> {
         apply_action(&mut state, actor, &action, None)?;
         checkpoints.push(checkpoint(&state));
     }
-    anyhow::ensure!(state.end.is_some(), "The {variant_name} game did not end.");
+    anyhow::ensure!(
+        state.end.is_some(),
+        "The {} game did not end.",
+        variant.name
+    );
     Ok(Game {
-        variant_name: variant_name.into(),
+        variant_recipe: variant.recipe.clone(),
         rules: hanabi_engine::variant_rules(variant)?,
         num_players,
         options: serde_json::json!({
@@ -316,7 +319,7 @@ fn main() -> anyhow::Result<()> {
     let mut games = Vec::new();
     for (index, variant) in test_variants::test_variants().iter().enumerate() {
         if played.insert(rule_set(variant)?) {
-            games.push(play_game(index, &variant.name)?);
+            games.push(play_game(index, variant)?);
         }
     }
     println!("{}", serde_json::to_string(&games)?);

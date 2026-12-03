@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
+import { findVariant } from "@hanabi-live/client-core/variantNames.ts";
 import { gameSummarySchema } from "@hanabi-live/data";
-import { getVariant } from "@hanabi-live/game";
 import {
   act,
   cleanup,
@@ -137,7 +137,7 @@ describe("GameList", () => {
     await settle();
 
     expect(box("Variant").value).toBe(name);
-    expect(lastFilter("recipe")).toBe(getVariant(name).recipe);
+    expect(lastFilter("recipe")).toBe(findVariant(name)?.recipe);
     expect(suggestions()).toHaveLength(0);
   });
 
@@ -148,7 +148,7 @@ describe("GameList", () => {
 
     await type("Variant", "rainbow (6 suits)");
     expect(exactMatch()!.checked).toBe(true);
-    expect(lastFilter("recipe")).toBe(getVariant("Rainbow (6 Suits)").recipe);
+    expect(lastFilter("recipe")).toBe("r-y-g-b-p-ra");
     expect(lastFilter("variant")).toBeUndefined();
 
     fireEvent.click(exactMatch()!);
@@ -159,7 +159,7 @@ describe("GameList", () => {
 
     await type("Variant", "6 Suits");
     expect(exactMatch()!.checked).toBe(true);
-    expect(lastFilter("recipe")).toBe(getVariant("6 Suits").recipe);
+    expect(lastFilter("recipe")).toBe("r-y-g-b-p-t");
 
     // No other name contains this one.
     await type("Variant", "No Variant");

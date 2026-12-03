@@ -9,7 +9,7 @@ import {
   getDefaultVariant,
   getInitialCardState,
   getInitialGameState,
-  getVariant,
+  getVariantByRecipe,
   newColorClue,
   newRankClue,
 } from "@hanabi-live/game";
@@ -639,7 +639,7 @@ describe("getTurnWarning", () => {
     expect(
       getTurnWarning(
         withHand(2, { clueTokens: initial.clueTokens }),
-        getVariant("Orange (6 Suits)"),
+        getVariantByRecipe("r-y-g-b-p-or"),
       ),
     ).toBe("locked");
   });

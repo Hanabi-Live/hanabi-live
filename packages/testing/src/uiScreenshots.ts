@@ -42,7 +42,7 @@ import type {
 import {
   getNumCopiesOfCard,
   getTotalCardsInDeck,
-  getVariant,
+  getVariantByRecipe,
   isValidClueRank,
   MAX_CLUES,
   MAX_RANK,
@@ -338,16 +338,16 @@ const BOB = "Bob";
 const OTHER_PLAYER_NAMES = ["Ivan_Wolfgang", "Heidi", "Grace"] as const;
 
 /** The variant of the open table. */
-const LONG_VARIANT_NAME = "Rainbow-Ones & Orange (6 Suits)";
+const LONG_VARIANT_RECIPE = "r-y-g-b-p-or_1ra";
 
 /** A variant whose clues show as animals, since players hear them only as "moo" and "oink". */
-const ANIMAL_CLUE_VARIANT_NAME = "Cow and Pig (6 Suits)";
+const ANIMAL_CLUE_VARIANT_RECIPE = "r-y-g-b-p-t_cowpig";
 
 /** A variant with suits of two colors, whose play stacks have labels that name their suits. */
-const DUAL_COLOR_VARIANT_NAME = "Dual-Color & Rainbow (6 Suits)";
+const DUAL_COLOR_VARIANT_RECIPE = "tangerine-lime-cyan-indigo-cardinal-ra";
 
 /** A variant whose played cards go into a hole, so that the players cannot see their strikes. */
-const HOLE_VARIANT_NAME = "Throw It in a Hole";
+const HOLE_VARIANT_RECIPE = "r-y-g-b-p_hole";
 
 /**
  * The seed of Bob's game, so that every state deals the same cards. Each player has a card that the
@@ -1445,7 +1445,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        await cast.startBobsGame(5, DUAL_COLOR_VARIANT_NAME);
+        await cast.startBobsGame(5, DUAL_COLOR_VARIANT_RECIPE);
       },
       hover: async (page) => {
         await hoverForTooltip(page, page.locator("[data-suit-label]").first());
@@ -1460,7 +1460,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        await cast.startBobsGame(5, HOLE_VARIANT_NAME);
+        await cast.startBobsGame(5, HOLE_VARIANT_RECIPE);
       },
       prepare: async (page) => {
         await writeNote(
@@ -1503,7 +1503,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, ANIMAL_CLUE_VARIANT_NAME);
+        const game = await cast.startBobsGame(5, ANIMAL_CLUE_VARIANT_RECIPE);
         await game.discardTurns(15, { mixClueTypes: true });
       },
     },
@@ -1917,7 +1917,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, DUAL_COLOR_VARIANT_NAME);
+        const game = await cast.startBobsGame(5, DUAL_COLOR_VARIANT_RECIPE);
         await game.playWithNotes(["m", "m"]);
       },
       prepare: async (page, cast) => {
@@ -2621,7 +2621,7 @@ interface Cast {
    */
   readonly startBobsGame: (
     numPlayers?: number,
-    variantName?: string,
+    variantRecipe?: string,
     options?: {
       readonly showClocks?: boolean;
       readonly colorblindMode?: boolean;
@@ -2865,7 +2865,7 @@ async function createBobsTable(
   bob: Peer,
   name: string,
   seedSuffix?: string,
-  variantName = LONG_VARIANT_NAME,
+  variantRecipe = LONG_VARIANT_RECIPE,
   timed = false,
 ): Promise<number> {
   bob.send("settings", {
@@ -2879,7 +2879,7 @@ async function createBobsTable(
       name,
       maxPlayers: DEFAULT_MAX_PLAYERS,
       options: {
-        variantRecipe: getVariant(variantName).recipe,
+        variantRecipe,
         deckPlays: true,
         ...(timed && { timeControl: TIME_CONTROL }),
       },
@@ -3107,7 +3107,7 @@ async function createCast(
 
   async function startBobsGame(
     numPlayers = 2,
-    variantName = LONG_VARIANT_NAME,
+    variantRecipe = LONG_VARIANT_RECIPE,
     {
       showClocks = false,
       colorblindMode = false,
@@ -3138,7 +3138,7 @@ async function createCast(
       bob,
       `${name(BOB)}'s table`,
       BOBS_GAME_SEED_SUFFIX,
-      variantName,
+      variantRecipe,
       timed,
     );
     const spectators = await spectate(
@@ -3290,7 +3290,7 @@ async function createCast(
       if ((await turnOf()) !== player) {
         throw new Error(`It is not the turn of the ${player}.`);
       }
-      const variant = getVariant(LONG_VARIANT_NAME);
+      const variant = getVariantByRecipe(LONG_VARIANT_RECIPE);
       // A play of a card of an inverted suit, such as orange, discards it instead.
       const cards = await hand(player);
       const card = cards.find(
@@ -3334,7 +3334,7 @@ async function createCast(
     }
 
     async function clueAgain() {
-      const variant = getVariant(LONG_VARIANT_NAME);
+      const variant = getVariantByRecipe(LONG_VARIANT_RECIPE);
       const { player } = readTurn(await loadEvents(viewer, tableId));
       // The receiver is neither of the two players who give the clues. It is not the account
       // either, whose cards do not show.
@@ -3449,7 +3449,7 @@ async function createCast(
       turns: number,
       { mixClueTypes = false }: { readonly mixClueTypes?: boolean } = {},
     ) {
-      const variant = getVariant(LONG_VARIANT_NAME);
+      const variant = getVariantByRecipe(LONG_VARIANT_RECIPE);
       for (let i = 0; i < turns; i++) {
         const events = await loadEvents(viewer, tableId);
         const { player } = readTurn(events);
@@ -3507,7 +3507,7 @@ async function createCast(
     }
 
     async function emptyDeck() {
-      const variant = getVariant(LONG_VARIANT_NAME);
+      const variant = getVariantByRecipe(LONG_VARIANT_RECIPE);
       const deckSize = getTotalCardsInDeck(variant);
       for (;;) {
         const events = await loadEvents(viewer, tableId);
@@ -3625,7 +3625,7 @@ async function createCast(
         await play("account", false);
       },
       strikeOut: async () => {
-        const variant = getVariant(LONG_VARIANT_NAME);
+        const variant = getVariantByRecipe(LONG_VARIANT_RECIPE);
         for (let i = 0; i < MAX_STRIKES; i++) {
           const { player } = readTurn(await loadEvents(viewer, tableId));
           // A play of a card of an inverted suit discards it instead.
@@ -3714,7 +3714,8 @@ async function createCast(
         assertDefined(card, `The card ${order} is not in the account's hand.`);
         // No two suits of this variant share an abbreviation, so each keeps its own.
         const abbreviation =
-          getVariant(LONG_VARIANT_NAME).suits[card.suitIndex]?.abbreviation;
+          getVariantByRecipe(LONG_VARIANT_RECIPE).suits[card.suitIndex]
+            ?.abbreviation;
         assertDefined(
           abbreviation,
           `The suit ${card.suitIndex} has no abbreviation.`,

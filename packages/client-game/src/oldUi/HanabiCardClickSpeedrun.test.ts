@@ -1,5 +1,5 @@
 import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
-import { getVariant } from "@hanabi-live/game";
+import { getVariantByRecipe } from "@hanabi-live/game";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { HanabiCard } from "./HanabiCard.ts";
 
@@ -51,7 +51,7 @@ describe("speedrun clue clicks", () => {
       metadata: {
         ourPlayerIndex: 0,
       },
-      variant: getVariant("No Variant"),
+      variant: getVariantByRecipe("r-y-g-b-p"),
       state: {
         ongoingGame: {
           clueTokens: 0,
@@ -175,7 +175,7 @@ describe("speedrun clue clicks", () => {
       tweening: false,
     } as unknown as HanabiCard;
     Object.assign(globals, {
-      variant: getVariant("Orange (6 Suits)"),
+      variant: getVariantByRecipe("r-y-g-b-p-or"),
       state: {
         ongoingGame: {
           clueTokens: 8,

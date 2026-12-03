@@ -1,4 +1,4 @@
-import { getVariant } from "@hanabi-live/game";
+import { getVariantByRecipe } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
 
 vi.mock("./UiGlobals.ts", () => ({
@@ -89,7 +89,7 @@ describe("a drag to the discard pile", () => {
       continueDragAction,
     } as unknown as InstanceType<typeof LayoutChild>;
     Object.assign(globals, {
-      variant: getVariant("Orange (6 Suits)"),
+      variant: getVariantByRecipe("r-y-g-b-p-or"),
       state: {
         ongoingGame: {
           clueTokens: 8,

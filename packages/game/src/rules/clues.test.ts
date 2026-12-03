@@ -1,15 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { assertDefined } from "complete-common";
-import { getVariant } from "../gameData.ts";
+import { getVariantByRecipe } from "../gameData.ts";
 import { isCardTouchedByClueColor } from "./clues.ts";
 
 describe("isCardTouchedByClueColor", () => {
   test("touches White but not Null by rank in Synesthesia", () => {
-    for (const [suitName, touched] of [
-      ["White", true],
-      ["Null", false],
+    for (const [recipe, suitName, touched] of [
+      ["r-y-g-b-wh_syn", "White", true],
+      ["r-y-g-b-nu_syn", "Null", false],
     ] as const) {
-      const variant = getVariant(`Synesthesia & ${suitName}`);
+      const variant = getVariantByRecipe(recipe);
       const suit = variant.suits.at(-1);
       const green = variant.clueColors[2];
       assertDefined(suit, "Failed to get the last suit.");

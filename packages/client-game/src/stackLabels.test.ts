@@ -1,11 +1,11 @@
 import type { CardOrder, Rank, SuitIndex } from "@hanabi-live/game";
-import { StackDirection, getVariant } from "@hanabi-live/game";
+import { StackDirection, getVariantByRecipe } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { getStackDirectionLabel, getSudokuStackLabels } from "./stackLabels.ts";
 
 describe("getStackDirectionLabel", () => {
   test("names the direction of every stack in Up or Down", () => {
-    const variant = getVariant("Up or Down");
+    const variant = getVariantByRecipe("r-y-g-b-p_updown");
     const suitIndex = 0 as SuitIndex;
     expect(
       getStackDirectionLabel(variant, suitIndex, StackDirection.Undecided),
@@ -22,7 +22,7 @@ describe("getStackDirectionLabel", () => {
   });
 
   test("labels only the reversed suit", () => {
-    const variant = getVariant("Purple Reversed");
+    const variant = getVariantByRecipe("r-y-g-b-p.rev");
     const reversed = variant.suits.findIndex((suit) => suit.reversed);
     const normal = variant.suits.findIndex((suit) => !suit.reversed);
     expect(
@@ -39,7 +39,7 @@ describe("getStackDirectionLabel", () => {
 });
 
 describe("getSudokuStackLabels", () => {
-  const variant = getVariant("Sudoku");
+  const variant = getVariantByRecipe("r-y-g-b-p_sudoku");
 
   test("lists the starts that are still free", () => {
     const stacks: CardOrder[][] = [[], [], [], [], []];
