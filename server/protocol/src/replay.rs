@@ -13,7 +13,7 @@ use super::*;
 /// paste. Every field is optional when importing: a seed alone determines the deck, and missing
 /// options take their defaults. The server checks the game itself, such as whether the deck matches
 /// the seed.
-#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ReplayGame {
     /// Empty takes the player count from the seed and names the players "Alice", "Bob", and so on.
@@ -27,8 +27,15 @@ pub struct ReplayGame {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(length(max = MAX_GAME_ACTIONS))]
     pub actions: Vec<ReplayGameAction>,
+    /// The recipe of the game's variant. Absent for No Variant.
+    #[serde(
+        default = "default_variant",
+        skip_serializing_if = "is_default_variant"
+    )]
+    #[schemars(length(min = 1))]
+    pub variant: String,
     #[serde(default, skip_serializing_if = "is_default")]
-    pub options: GameOptions,
+    pub options: ReplayOptions,
     /// Each player's notes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(with = "Vec<Notes>", length(max = MAX_PLAYERS))]
@@ -38,9 +45,62 @@ pub struct ReplayGame {
     pub seed: Option<Seed>,
 }
 
+impl Default for ReplayGame {
+    fn default() -> Self {
+        Self {
+            player_names: Vec::new(),
+            deck: Vec::new(),
+            actions: Vec::new(),
+            variant: default_variant(),
+            options: ReplayOptions::default(),
+            notes: Vec::new(),
+            seed: None,
+        }
+    }
+}
+
+fn default_variant() -> String {
+    DEFAULT_VARIANT_RECIPE.to_owned()
+}
+
+fn is_default_variant(recipe: &str) -> bool {
+    recipe == DEFAULT_VARIANT_RECIPE
+}
+
+/// A game's options in the replay format: `GameOptions` without the variant, which the replay
+/// names by its recipe. Missing fields take their defaults.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+pub struct ReplayOptions {
+    /// The clock of a timed game. Absent when the game is untimed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub time_control: Option<TimeControl>,
+    pub deck_plays: bool,
+    pub empty_clues: bool,
+    pub one_extra_card: bool,
+    pub one_less_card: bool,
+    pub all_or_nothing: bool,
+}
+
+impl ReplayOptions {
+    /// The options of a game of this variant.
+    #[must_use]
+    pub fn with_variant(&self, variant_id: VariantId) -> GameOptions {
+        GameOptions {
+            variant_id,
+            time_control: self.time_control,
+            deck_plays: self.deck_plays,
+            empty_clues: self.empty_clues,
+            one_extra_card: self.one_extra_card,
+            one_less_card: self.one_less_card,
+            all_or_nothing: self.all_or_nothing,
+        }
+    }
+}
+
 /// Whether every option is the default, so that the replay format omits them.
-fn is_default(options: &GameOptions) -> bool {
-    *options == GameOptions::default()
+fn is_default(options: &ReplayOptions) -> bool {
+    *options == ReplayOptions::default()
 }
 
 /// The card that an action names, such as the card that a turn plays.

@@ -701,9 +701,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
       expect(exported.status).toBe(200);
       const replayJson = replayGameSchema.parse(await exported.json());
       expect(replayJson.playerNames).toHaveLength(MAX_PLAYERS);
-      expect(replayJson.options?.variantId).toBe(
-        getVariant("Rainbow (6 Suits)").id,
-      );
+      expect(replayJson.variant).toBe(getVariant("Rainbow (6 Suits)").recipe);
       for (const peer of peers) {
         peer.send("tableUnattend", { tableId });
       }

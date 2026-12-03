@@ -112,15 +112,15 @@
     }
   ],
 
+  // The recipe of the variant: its suits, separated by hyphens, and then its rules, each after an
+  // underscore. "r-y-g-b-p" is "No Variant", the base game. To find the recipe of a variant, export
+  // a game of it from the website: https://hanab.live/export/[game ID]
+  // If this field is not specified, "No Variant" will be assumed.
+  "variant": "r-y-g-b-p",
+
   // The options for the game. This field is optional.
   "options": {
-    // The name of the variant, such as "No Variant" for the base game. A full list of variants can
-    // be found here:
-    // https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/variants.md#full-variant-listing
-    // If this value is not specified, "No Variant" will be assumed.
-    "variantName": "No Variant",
-
-    // Any other website option can be specified, such as "deckPlays" or "emptyClues". A full list
+    // Any website option can be specified, such as "deckPlays" or "emptyClues". A full list
     // of options can be found in the "ReplayOptions" struct, located here:
     // https://github.com/Hanabi-Live/hanabi-live/blob/main/server/protocol/src/replay.rs
     // The various options are documented here:

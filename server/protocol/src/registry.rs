@@ -118,7 +118,7 @@ macro_rules! exported_types {
         $apply! {
             TableId, GameId, UserId, ChatId, RequestId, Settings, Spectator, GameSummary,
             GamePage,
-            ReplayGame, ReplayBoardElement, ReplaySoundEffect, SoundMove, Activity, LoginRequest,
+            ReplayGame, ReplayOptions, ReplayBoardElement, ReplaySoundEffect, SoundMove, Activity, LoginRequest,
             UserRef, NoticeCode, PasswordHashRequest, PasswordHashResponse,
             VariantNames, ScoreFrequency, GameListColumn, PublicPageTable,
             BestStreak, PlayerStatistics, MaxScoreCount, MaxScoreSummary, PlayerScores,

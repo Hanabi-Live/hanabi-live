@@ -14,7 +14,7 @@ import type {
   Options,
   PlayerIndex,
 } from "@hanabi-live/game";
-import { DEFAULT_PLAYER_NAMES } from "@hanabi-live/game";
+import { DEFAULT_PLAYER_NAMES, getVariantById } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { currentState } from "./gameSession.ts";
 import type { ClientAction, ClientActionClue } from "./types/ClientAction.ts";
@@ -28,7 +28,6 @@ export function getReplayOptions(
   options: Options,
 ): NonNullable<GameJson["options"]> {
   return {
-    variantId: options.variantId,
     deckPlays: options.deckPlays,
     emptyClues: options.emptyClues,
     oneExtraCard: options.oneExtraCard,
@@ -132,6 +131,7 @@ export function createJsonFromReplay(tableId: TableId | undefined): void {
     ),
     deck,
     actions,
+    variant: getVariantById(currentState().metadata.options.variantId).recipe,
     options: getReplayOptions(currentState().metadata.options),
     notes: [],
     ...(unchanged

@@ -714,29 +714,7 @@
         "game": {
           "seed": "p2v0s1",
           "playerNames": ["Alice", "Bob"],
-          "options": {
-            "variantId": 1
-          }
-        }
-      },
-      "visibility": {
-        "type": "solo"
-      }
-    },
-    "normalized": {
-      "source": {
-        "type": "imported",
-        "game": {
-          "seed": "p2v0s1",
-          "playerNames": ["Alice", "Bob"],
-          "options": {
-            "variantId": 1,
-            "deckPlays": false,
-            "emptyClues": false,
-            "oneExtraCard": false,
-            "oneLessCard": false,
-            "allOrNothing": false
-          }
+          "variant": "r-y-g-b-p-t"
         }
       },
       "visibility": {

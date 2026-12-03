@@ -2,10 +2,10 @@ import { replayGameSchema } from "@hanabi-live/data";
 import type { EndCondition } from "@hanabi-live/game";
 import {
   DEFAULT_PLAYER_NAMES,
+  DEFAULT_VARIANT_RECIPE,
   endConditionSchema,
   MAX_PLAYERS,
   MIN_PLAYERS,
-  variantIdSchema,
 } from "@hanabi-live/game";
 import { assertDefined, parseIntSafe } from "complete-common";
 import equal from "fast-deep-equal";
@@ -54,12 +54,18 @@ interface MinMax {
 
 /**
  * The number of comma-separated parts that every compressed game has: the players and deck, the
- * actions, the variant ID, and the seed.
+ * actions, the recipe of the variant, and the seed.
  */
 const COMPRESSED_PARTS = 4;
 
+/** The recipe of the variant comes after the parts that hyphens wrap. */
+const RECIPE_PART = 2;
+
 /** The seed is the last of the parts that every compressed game has. */
 const SEED_PART = COMPRESSED_PARTS - 1;
+
+/** The characters of a recipe, such as "r-y-g-b-p_cm". */
+const RECIPE_PATTERN = /^[\d\-._a-z]+$/u;
 
 /**
  * The options that a compressed game can hold, which change how the game plays. A game that has one
@@ -99,13 +105,13 @@ function endCondition(index: number | undefined): EndCondition | undefined {
  * The resulting string is composed of four or five substrings separated by commas:
  * - The first substring represents the number of players and the deck.
  * - The second substring represents the actions.
- * - The third substring is the ID of the variant.
+ * - The third substring is the recipe of the variant.
  * - The fourth substring is the seed (empty for an unspecified seed).
  * - The fifth substring represents the options (see `COMPRESSED_OPTIONS`). A game that has none of
  *   them does not have this substring.
  *
- * Hyphens are added to the first three substrings to make URL text wrap when posting. The seed is
- * appended verbatim so that meaningful seed hyphens are preserved.
+ * Hyphens are added to the first two substrings to make URL text wrap when posting. The recipe and
+ * the seed are appended verbatim, because their hyphens have a meaning.
  */
 export function shrink(jsonString: string): string | undefined {
   const gameDataJson = parseGameJson(jsonString);
@@ -139,8 +145,11 @@ function parseGameJson(jsonString: string) {
 export function expand(data: string): string | undefined {
   const parts = data.split(",");
   const seed = parts[SEED_PART];
+  const recipe = parts[RECIPE_PART];
   if (
     seed === undefined
+    || recipe === undefined
+    || !RECIPE_PATTERN.test(recipe)
     || parts.length < COMPRESSED_PARTS
     || parts.length > COMPRESSED_PARTS + 1
     || !/^[\d\-A-Za-z]*$/u.test(seed)
@@ -151,13 +160,10 @@ export function expand(data: string): string | undefined {
   if (options === undefined) {
     return undefined;
   }
-  // Remove wrapping hyphens from the compressed data, never from the seed.
-  const normal = parts.slice(0, SEED_PART).join(",").replaceAll("-", "");
+  // Remove wrapping hyphens from the compressed data, never from the recipe or the seed.
+  const normal = parts.slice(0, RECIPE_PART).join(",").replaceAll("-", "");
 
-  const [playersAndDeck, actionsString, variantIdString] = normal.split(
-    ",",
-    SEED_PART,
-  );
+  const [playersAndDeck, actionsString] = normal.split(",", RECIPE_PART);
   assertDefined(
     playersAndDeck,
     "Failed to parse the players and deck from the compress hypothetical string.",
@@ -165,10 +171,6 @@ export function expand(data: string): string | undefined {
   assertDefined(
     actionsString,
     "Failed to parse the actions from the compress hypothetical string.",
-  );
-  assertDefined(
-    variantIdString,
-    "Failed to parse the variant ID from the compress hypothetical string.",
   );
 
   const numberPlayersString = playersAndDeck.charAt(0);
@@ -193,20 +195,13 @@ export function expand(data: string): string | undefined {
     return undefined;
   }
 
-  // The server checks that the variant exists when it creates the replay.
-  const variantId = variantIdSchema.safeParse(parseIntSafe(variantIdString));
-  if (!variantId.success) {
-    return undefined;
-  }
-
+  // The server checks the recipe when it creates the replay.
   const original: GameJson = {
     playerNames: [...players],
     deck: [...deck],
     actions: [...actions],
-    options: {
-      variantId: variantId.data,
-      ...options,
-    },
+    variant: recipe,
+    options,
     notes: [],
     ...(seed !== "" && { seed }),
   };
@@ -240,20 +235,17 @@ function gameJsonCompress(
 
   // Actions
   const actions = compressActions(data.actions ?? []);
-  out += `${actions},`;
-
-  // Variant ID
-  const variantId = data.options?.variantId;
-  if (variantId === undefined) {
-    return undefined;
-  }
-  out += variantId.toString();
+  out += actions;
 
   // Add hyphens for URL posting (hyphens make the text wrap).
   out = out.match(new RegExp(`.{1,${HYPHEN_INTERVAL}}`, "gu"))!.join("-");
 
+  const recipe = data.variant ?? DEFAULT_VARIANT_RECIPE;
+  if (!RECIPE_PATTERN.test(recipe)) {
+    return undefined;
+  }
   const options = compressOptions(data.options);
-  return `${out},${seed}${options === "" ? "" : `,${options}`}`;
+  return `${out},${recipe},${seed}${options === "" ? "" : `,${options}`}`;
 }
 
 /** Compresses the options of a game. Returns an empty string for a game that has none of them. */

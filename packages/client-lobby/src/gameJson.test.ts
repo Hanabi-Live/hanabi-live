@@ -6,9 +6,7 @@ describe("pasted game JSON", () => {
     const parsed = parseGameJson(
       JSON.stringify({
         seed: "p2v0s1",
-        options: {
-          variantId: 0,
-        },
+        variant: "r-y-g-b-p",
       }),
     );
     expect(parsed).toHaveProperty("gameJson.seed", "p2v0s1");

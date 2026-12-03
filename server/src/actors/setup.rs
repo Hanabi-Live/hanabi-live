@@ -277,6 +277,7 @@ pub(super) async fn prepare_table(
                 let mut custom_seed = None;
                 let snapshot = match &r.source {
                     hanabi_protocol::ReplaySource::Imported { game } => {
+                        crate::store::variant_for_recipe(&store.primary, &game.variant).await?;
                         let imported = super::replay_helpers::parse(game)?;
                         warnings.clone_from(&imported.warnings);
                         custom_seed = Some(imported.custom_seed.clone());

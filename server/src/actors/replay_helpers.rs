@@ -32,8 +32,15 @@ pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
         seed.len() <= MAX_IMPORTED_SEED_LENGTH && crate::model::is_valid_seed(seed),
         "Invalid seed."
     );
-    let mut options = crate::model::engine_options(&input.options)?;
-    let variant = hanabi_engine::get_variant(&options.variant_name)?;
+    // The caller creates the variant of a recipe that no variant has yet.
+    let variant = hanabi_engine::find_variant_by_recipe(&input.variant)
+        .map_err(|error| crate::errors::CommandError::rejected(format!("{error:#}")))?
+        .or_reject("The replay's variant does not exist.")?;
+    let mut options = crate::model::engine_options(
+        &input
+            .options
+            .with_variant(hanabi_protocol::VariantId::try_from(variant.id)?),
+    )?;
     let mut players = input.player_names.clone();
     if players.is_empty() {
         let pattern = regex!(crate::game::SEED_PATTERN);
@@ -260,8 +267,7 @@ mod tests {
             .unwrap();
         let suffix = "a".repeat(hanabi_protocol::MAX_SEED_LENGTH);
         let seed = format!("p{}v{}s{suffix}", hanabi_protocol::MAX_PLAYERS, variant.id);
-        let imported =
-            import(&json!({"seed": seed, "options": {"variantId": variant.id}})).unwrap();
+        let imported = import(&json!({"seed": seed, "variant": variant.recipe})).unwrap();
         assert_eq!(imported.custom_seed.as_deref(), Some(seed.as_str()));
     }
 
@@ -272,7 +278,7 @@ mod tests {
             ("actions", json!([5])),
             ("notes", json!([[42], []])),
             ("seed", json!(42)),
-            ("options", json!({"variantId":"6 Suits"})),
+            ("variant", json!(6)),
         ] {
             let mut input = json!({"seed":"p2v0s1"});
             input[field] = value;

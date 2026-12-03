@@ -14,6 +14,7 @@ import {
   numPlayersSchema,
   playerClockSchema,
   playerIndexSchema,
+  timeControlSchema,
   turnSchema,
   variantIdSchema,
 } from "@hanabi-live/game";
@@ -1702,6 +1703,24 @@ const replayGameActionSchema = z.discriminatedUnion("type", [
 ]);
 
 /**
+ * A game's options in the replay format: `GameOptions` without the variant, which the replay
+ * names by its recipe. Missing fields take their defaults.
+ */
+export const replayOptionsSchema = z
+  .strictObject({
+    allOrNothing: z.boolean().prefault(false),
+    deckPlays: z.boolean().prefault(false),
+    emptyClues: z.boolean().prefault(false),
+    oneExtraCard: z.boolean().prefault(false),
+    oneLessCard: z.boolean().prefault(false),
+    /**
+     * The clock of a timed game. Absent when the game is untimed.
+     */
+    timeControl: timeControlSchema.optional(),
+  })
+  .readonly();
+
+/**
  * A game in the replay format, which the server exports and imports, and which clients copy and
  * paste. Every field is optional when importing: a seed alone determines the deck, and missing
  * options take their defaults. The server checks the game itself, such as whether the deck matches
@@ -1718,7 +1737,7 @@ export const replayGameSchema = z
      * Each player's notes.
      */
     notes: z.array(notesSchema).max(5).readonly().optional(),
-    options: gameOptionsSchema.optional(),
+    options: replayOptionsSchema.optional(),
     /**
      * Empty takes the player count from the seed and names the players "Alice", "Bob", and so on.
      */
@@ -1727,6 +1746,10 @@ export const replayGameSchema = z
      * Absent for a game with its own deck instead of a seed.
      */
     seed: z.string().min(1).optional(),
+    /**
+     * The recipe of the game's variant. Absent for No Variant.
+     */
+    variant: z.string().min(1).optional(),
   })
   .readonly();
 

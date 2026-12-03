@@ -9,8 +9,8 @@ function expandGame(compressed: string) {
 }
 
 describe("replay URL seed metadata", () => {
-  // Two players, one card of each rank, one play, standard variant, and no seed.
-  const payload = "215abcde,00ab,0,";
+  // Two players, one card of each rank, one play, No Variant, and no seed.
+  const payload = "215abcde,00ab,r-y-g-b-p,";
 
   test.each(["p4v0s3", undefined, "A-very-long-seed-with-hyphens-1234567890"])(
     "round-trips seed %s without changing the game",
@@ -44,8 +44,8 @@ describe("replay URL seed metadata", () => {
 });
 
 describe("replay URL actions", () => {
-  // Two players, one card of each rank, one play, standard variant, and no seed.
-  const payload = "215abcde,00ab,0,";
+  // Two players, one card of each rank, one play, No Variant, and no seed.
+  const payload = "215abcde,00ab,r-y-g-b-p,";
 
   test("reads a compressed action", () => {
     const game: unknown = JSON.parse(expand(payload)!);
@@ -117,8 +117,8 @@ describe("replay URL actions", () => {
 });
 
 describe("replay URL options", () => {
-  // Two players, one card of each rank, one play, standard variant, and no seed.
-  const payload = "215abcde,00ab,0,";
+  // Two players, one card of each rank, one play, No Variant, and no seed.
+  const payload = "215abcde,00ab,r-y-g-b-p,";
 
   test("keeps the options that change how a game plays", () => {
     const game = replayGameSchema.parse(JSON.parse(expand(payload)!));
@@ -176,4 +176,22 @@ describe("replay URL options", () => {
       expect(expand(`${payload},${options}`)).toBeUndefined();
     },
   );
+});
+
+describe("replay URL variant", () => {
+  test("round-trips the recipe, with its hyphens", () => {
+    const game = {
+      ...replayGameSchema.parse(
+        JSON.parse(expand("215abcde,00ab,r-y-g-b-p,")!),
+      ),
+      variant: "r-y-g-b-p-t_2crit",
+    };
+    const compressed = shrink(JSON.stringify(game));
+    expect(compressed).toContain(",r-y-g-b-p-t_2crit,");
+    expect(expandGame(compressed!)).toEqual(game);
+  });
+
+  test("rejects a part that is not a recipe", () => {
+    expect(expand("215abcde,00ab,R/Y,")).toBeUndefined();
+  });
 });
