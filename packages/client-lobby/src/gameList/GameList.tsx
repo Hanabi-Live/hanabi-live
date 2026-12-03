@@ -31,7 +31,7 @@ import { iRange } from "complete-common";
 import { useEffect, useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type * as z from "zod";
-import { Pages, usePages } from "../publicPages/DataTable.tsx";
+import { Pages, usePages } from "../publicPages/Pages.tsx";
 import {
   END_CONDITION_TEXT,
   GameOptionIcons,

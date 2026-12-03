@@ -231,12 +231,6 @@ code {
   width: 100%;
 }
 
-@media screen and (max-width: 530px) {
-  .row > .col-12-mobilep {
-    width: 100%;
-  }
-}
-
 /* Container */
 
 .container {

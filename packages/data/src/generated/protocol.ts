@@ -1369,11 +1369,6 @@ export const pregameSchema = z
   .readonly();
 
 /**
- * How hard a max score is, from the clue efficiency that it needs.
- */
-const difficultySchema = z.enum(["normal", "hard", "veryHard"]);
-
-/**
  * An option that keeps a best score from counting as a normal one. A score with several of
  * them shows only the first in this order.
  */
@@ -1386,18 +1381,18 @@ const scoreModifierOptionSchema = z.enum([
 ]);
 
 /**
- * A variant at a player count that has no normal max score yet.
+ * A curated variant at a player count that has no normal max score yet. See
+ * `CuratedVariantGroup`.
  */
 const missingScoreSchema = z
   .strictObject({
-    difficulty: difficultySchema,
-    /**
-     * The clue efficiency that a max score needs, rounded as the page shows it.
-     */
-    efficiency: z.string(),
     maxScore: scoreSchema,
     modifier: scoreModifierOptionSchema.optional(),
     numPlayers: numPlayersSchema,
+    /**
+     * The variant's recipe, which is its identity.
+     */
+    recipe: z.string(),
     /**
      * The best score of the players. Absent when none of them played.
      */
@@ -1421,17 +1416,14 @@ const missingScoresPlayerSchema = z
 
 /**
  * The filters of a missing scores page. They are query parameters, so the page reloads to apply
- * them. The text filters are as the address gives them.
+ * them.
  */
 const missingScoresFiltersSchema = z
   .strictObject({
     /**
-     * Whether any filter leaves out a player, a variant, or an efficiency.
+     * Whether the filters leave out a player.
      */
     active: z.boolean(),
-    excludeVariants: z.string(),
-    maxEfficiency: z.string(),
-    minEfficiency: z.string(),
     players: z.array(missingScoresPlayerSchema).readonly(),
   })
   .readonly();

@@ -19,6 +19,8 @@ of the repository.
 - The suits of Ambiguous Mix, Candy Corn Mix, Holiday Mix, Valentine Mix (6
   Suits), RGB Mix, and White Reversed & Rainbow are in a new order, which deals
   other decks. Their old games were deleted.
+- The shared missing scores page lists only the curated variants, in the groups
+  of the "Best scores" tab. It no longer has variant or efficiency filters.
 
 ## December 1st, 2026
 

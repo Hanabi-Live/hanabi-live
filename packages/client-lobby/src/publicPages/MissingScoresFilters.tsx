@@ -17,9 +17,8 @@ type Filters = Extract<
 >["filters"];
 
 /**
- * The page can leave out some of its players, some variants, and the max scores outside of a range
- * of efficiencies. For example,
- * "/shared-missing-scores/3/Alice/Bob/Cathy?excludePlayers=Cathy&maxEfficiency=1.5".
+ * The page can leave out some of its players, such as a player who will not play. For example,
+ * "/shared-missing-scores/3/Alice/Bob/Cathy?excludePlayers=Cathy".
  */
 export function MissingScoresFilters({
   filters,
@@ -31,43 +30,22 @@ export function MissingScoresFilters({
   const [included, setIncluded] = useState(
     () => new Set(filters.players.flatMap((p) => (p.excluded ? [] : p.name))),
   );
-  const [excludeVariants, setExcludeVariants] = useState(
-    filters.excludeVariants,
-  );
-  const [minEfficiency, setMinEfficiency] = useState(filters.minEfficiency);
-  const [maxEfficiency, setMaxEfficiency] = useState(filters.maxEfficiency);
   const [problem, setProblem] = useState<string>();
 
   function apply(event: React.FormEvent) {
     event.preventDefault();
-    const [min, max] = [minEfficiency.trim(), maxEfficiency.trim()];
     if (included.size === 0) {
       setProblem("At least one player must be included.");
       return;
     }
-    if (min !== "" && max !== "" && Number(min) > Number(max)) {
-      setProblem(
-        "The min efficiency can not be greater than the max efficiency.",
-      );
-      return;
-    }
 
     const params = new URLSearchParams();
-    for (const [name, text] of [
-      [
-        "excludePlayers",
-        filters.players
-          .filter((player) => !included.has(player.name))
-          .map((player) => player.name)
-          .join(","),
-      ],
-      ["excludeVariants", excludeVariants.trim()],
-      ["minEfficiency", min],
-      ["maxEfficiency", max],
-    ] as const) {
-      if (text !== "") {
-        params.set(name, text);
-      }
+    const excluded = filters.players
+      .filter((player) => !included.has(player.name))
+      .map((player) => player.name)
+      .join(",");
+    if (excluded !== "") {
+      params.set("excludePlayers", excluded);
     }
     const search = params.toString();
     globalThis.location.assign(
@@ -141,35 +119,6 @@ export function MissingScoresFilters({
               </ul>
             </div>
             <div className="col-12">
-              <label htmlFor="exclude-variants">
-                Exclude variants (comma-separated, matches any part of the name;
-                &quot;Rainbow (3 Suits), Pink&quot; excludes one Rainbow and all
-                Pink variants)
-              </label>
-              <input
-                id="exclude-variants"
-                onChange={(event) => {
-                  setExcludeVariants(event.target.value);
-                }}
-                type="text"
-                value={excludeVariants}
-              />
-            </div>
-            <EfficiencyInput
-              id="min-efficiency"
-              label="Min efficiency"
-              onChange={setMinEfficiency}
-              placeholder="1.00"
-              value={minEfficiency}
-            />
-            <EfficiencyInput
-              id="max-efficiency"
-              label="Max efficiency"
-              onChange={setMaxEfficiency}
-              placeholder="1.50"
-              value={maxEfficiency}
-            />
-            <div className="col-12">
               <p className="red" hidden={problem === undefined} role="alert">
                 {problem}
               </p>
@@ -192,36 +141,5 @@ export function MissingScoresFilters({
         </form>
       </div>
     </>
-  );
-}
-
-function EfficiencyInput({
-  id,
-  label,
-  placeholder,
-  value,
-  onChange,
-}: {
-  readonly id: string;
-  readonly label: string;
-  readonly placeholder: string;
-  readonly value: string;
-  readonly onChange: (value: string) => void;
-}) {
-  return (
-    <div className="col-6 col-12-mobilep">
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        min="0"
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-        placeholder={placeholder}
-        step="0.01"
-        type="number"
-        value={value}
-      />
-    </div>
   );
 }

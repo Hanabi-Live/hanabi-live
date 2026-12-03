@@ -7,10 +7,10 @@ use crate::errors::StatementLimit;
 use anyhow::Context as _;
 use axum::response::{Html, Redirect};
 use hanabi_protocol::{
-    BestStreak, Count, Difficulty, GameId, MaxScoreCount, MaxScoreSummary, MissingScore,
-    MissingScoresFilters, MissingScoresPlayer, NumPlayers, PlayerCountScore, PlayerScores,
-    PlayerStatistics, PublicGameList, PublicPageTable, Score, ScoreModifierOption, SeedDifficulty,
-    SeedStatistics, VariantBestScores, VariantId,
+    BestStreak, Count, GameId, MaxScoreCount, MaxScoreSummary, MissingScore, MissingScoresFilters,
+    MissingScoresPlayer, NumPlayers, PlayerCountScore, PlayerScores, PlayerStatistics,
+    PublicGameList, PublicPageTable, Score, ScoreModifierOption, SeedDifficulty, SeedStatistics,
+    VariantBestScores, VariantId,
 };
 use std::sync::Arc;
 
@@ -123,12 +123,7 @@ pub(super) async fn page(
     }
     let accepted: &[&str] = match mode {
         "history" | "tags" | "seed" | "tag" | "profile" => &["api"],
-        "shared-missing-scores" => &[
-            "excludePlayers",
-            "excludeVariants",
-            "minEfficiency",
-            "maxEfficiency",
-        ],
+        "shared-missing-scores" => &["excludePlayers"],
         _ => &[],
     };
     let q = match strict_query(raw.as_deref(), accepted) {
@@ -573,12 +568,6 @@ async fn user_stats(
         .map(|row| (i64::from(row.variant_id), row))
         .collect())
 }
-/// The decimal places that a missing score's clue efficiency is shown and filtered with.
-const EFFICIENCY_DECIMALS: usize = 2;
-/// The clue efficiency from which a missing score is shown as hard.
-const HARD_EFFICIENCY: f64 = 1.33;
-/// The clue efficiency from which a missing score is shown as very hard.
-const VERY_HARD_EFFICIENCY: f64 = 1.5;
 
 /// The groups of curated variants. See `CuratedVariantGroup`.
 pub(crate) fn curated_variant_groups() -> &'static [hanabi_protocol::CuratedVariantGroup] {
@@ -685,11 +674,13 @@ async fn score_summary(state: &PublicState, id: i32) -> Result<MaxScoreSummary> 
     })
 }
 
-/// The most comma-separated names that a missing-scores filter, such as `excludeVariants`, takes.
+/// The most comma-separated names that the `excludePlayers` filter of missing scores takes.
 pub(super) const MAX_FILTER_TERMS: usize = 100;
-/// The most characters that a missing-scores filter, such as `excludeVariants`, takes.
+/// The most characters that the `excludePlayers` filter of missing scores takes.
 pub(super) const MAX_FILTER_LENGTH: usize = 1000;
 
+/// The curated variants in which none of the players has a normal max score with this number of
+/// players, in the order of `curatedVariants.json`.
 async fn missing(
     state: &PublicState,
     users: Vec<(i32, String)>,
@@ -702,40 +693,25 @@ async fn missing(
             hanabi_protocol::MIN_PLAYERS
         )));
     }
-    let terms = |key| -> Result<Vec<String>> {
-        let value = q.nonempty(key).map_err(HttpError::bad)?.unwrap_or("");
-        let terms: Vec<&str> = value
-            .split(',')
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .collect();
-        if value.chars().count() > MAX_FILTER_LENGTH || terms.len() > MAX_FILTER_TERMS {
-            return Err(HttpError::bad(format!(
-                "The {key} filter can have at most {MAX_FILTER_TERMS} names and \
-                 {MAX_FILTER_LENGTH} characters."
-            )));
-        }
-        // A term can normalize to nothing. Every name contains the empty term, so drop it.
-        Ok(terms
-            .into_iter()
-            .map(crate::accounts::normalize_string)
-            .filter(|term| !term.is_empty())
-            .collect())
-    };
-    let excluded_players = terms("excludePlayers")?;
-    let excluded_variants = terms("excludeVariants")?;
-    let mut bounds = [None, None];
-    for (i, key) in ["minEfficiency", "maxEfficiency"].iter().enumerate() {
-        if let Some(s) = q.nonempty(key).map_err(HttpError::bad)?.map(str::trim) {
-            bounds[i] = s.parse::<f64>().ok().filter(|n| n.is_finite());
-            if bounds[i].is_none() {
-                return Err(HttpError::bad(format!(
-                    "The {} efficiency must be a number.",
-                    if i == 0 { "minimum" } else { "maximum" }
-                )));
-            }
-        }
+    let value = q
+        .nonempty("excludePlayers")
+        .map_err(HttpError::bad)?
+        .unwrap_or("");
+    let terms: Vec<&str> = value
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
+    if value.chars().count() > MAX_FILTER_LENGTH || terms.len() > MAX_FILTER_TERMS {
+        return Err(HttpError::bad(format!(
+            "The excludePlayers filter can have at most {MAX_FILTER_TERMS} names and \
+             {MAX_FILTER_LENGTH} characters."
+        )));
     }
+    let excluded_players: Vec<String> = terms
+        .into_iter()
+        .map(crate::accounts::normalize_string)
+        .collect();
     let players: Vec<MissingScoresPlayer> = users
         .iter()
         .map(|u| MissingScoresPlayer {
@@ -752,80 +728,55 @@ async fn missing(
     if statistics.is_empty() {
         return Err(HttpError::bad("You can not exclude every player."));
     }
-    // Each variant name is normalized once, not once for each term and player count.
-    let variants: Vec<_> = catalog::variants()
-        .iter()
-        .filter(|variant| {
-            let name = crate::accounts::normalize_string(&variant.name);
-            !excluded_variants.iter().any(|term| name.contains(term))
-        })
-        .collect();
     let mut rows = Vec::new();
     let p = num_players;
-    for variant in variants.iter().copied() {
-        let name = variant.name.as_str();
-        let id = i64::from(variant.id);
+    let seat_count = usize::try_from(p)? - hanabi_protocol::MIN_PLAYERS;
+    for recipe in curated_variant_groups()
+        .iter()
+        .flat_map(|group| &group.recipes)
+    {
+        // A curated recipe that no variant has yet has no games, so its score is missing.
+        let created = hanabi_engine::find_variant_by_recipe(recipe)?;
+        let built;
+        let variant = if let Some(variant) = created {
+            variant
+        } else {
+            let name = hanabi_engine::recipe_name(recipe)?;
+            built = hanabi_engine::variant_from_recipe(recipe, 0, &name)?;
+            &built
+        };
         let max = i64::from(variant.max_score);
-        let seat_count = usize::try_from(p)? - hanabi_protocol::MIN_PLAYERS;
-        // The highest score among the users, with the fewest options that make it easier.
+        // The highest score among the players, with the fewest options that make it easier.
         let mut best: Option<(i16, i16)> = None;
-        for score in statistics
-            .iter()
-            .filter_map(|s| s.get(&id)?.best_scores()[seat_count])
-        {
-            if best.is_none_or(|best| score.0 > best.0 || (score.0 == best.0 && score.1 < best.1)) {
-                best = Some(score);
+        if created.is_some() {
+            let id = i64::from(variant.id);
+            for score in statistics
+                .iter()
+                .filter_map(|s| s.get(&id)?.best_scores()[seat_count])
+            {
+                if best
+                    .is_none_or(|best| score.0 > best.0 || (score.0 == best.0 && score.1 < best.1))
+                {
+                    best = Some(score);
+                }
             }
         }
         if best.is_some_and(|best| is_max_score(best, max)) {
             continue;
         }
-        let cards = i64::try_from(hanabi_engine::create_deck(variant).len())?;
-        let hand = i64::try_from(hanabi_engine::normal_hand_size(usize::try_from(p)?))?;
-        let stacks = i64::try_from(variant.suits.len())?;
-        let multiplier = i64::from(hanabi_engine::clue_cost_for(variant));
-        let finished = if variant.throw_it_in_a_hole {
-            0
-        } else {
-            stacks - p / i64::from(variant.stack_size) - 1
-        };
-        let clues = (i64::from(hanabi_protocol::MAX_CLUES) * multiplier + finished + cards
-            - (hand - 1) * p
-            - max)
-            / multiplier;
-        let efficiency = float(max) / float(clues);
-        // Filter on the value that is shown, so the bounds match what the user reads.
-        let shown = format!("{efficiency:.EFFICIENCY_DECIMALS$}");
-        let rounded: f64 = shown.parse()?;
-        if bounds[0].is_some_and(|min| rounded < min) || bounds[1].is_some_and(|max| rounded > max)
-        {
-            continue;
-        }
         rows.push(MissingScore {
-            variant_name: name.to_owned(),
+            recipe: recipe.clone(),
+            variant_name: variant.name.clone(),
             num_players: NumPlayers::try_from(p)?,
             score: best.map(|(score, _)| Score::try_from(score)).transpose()?,
             max_score: Score::try_from(max)?,
             modifier: best.and_then(|(_, modifier)| shown_modifier(modifier)),
-            efficiency: shown,
-            difficulty: if efficiency < HARD_EFFICIENCY {
-                Difficulty::Normal
-            } else if efficiency < VERY_HARD_EFFICIENCY {
-                Difficulty::Hard
-            } else {
-                Difficulty::VeryHard
-            },
         });
     }
     let names: Vec<_> = users.iter().map(|u| u.1.clone()).collect();
     let filters = MissingScoresFilters {
+        active: players.iter().any(|player| player.excluded),
         players,
-        exclude_variants: q.get("excludeVariants").unwrap_or("").to_owned(),
-        min_efficiency: q.get("minEfficiency").unwrap_or("").to_owned(),
-        max_efficiency: q.get("maxEfficiency").unwrap_or("").to_owned(),
-        active: !excluded_players.is_empty()
-            || !excluded_variants.is_empty()
-            || bounds.iter().any(Option::is_some),
     };
     let mut v = json!({"title":"Missing Scores",
         "namesTitle":format!("Missing Scores for {}",names_title(&names))});

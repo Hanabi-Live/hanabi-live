@@ -343,19 +343,13 @@ pub struct SeedStatistics {
     pub difficulty: Option<SeedDifficulty>,
 }
 
-named_enum! {
-    /// How hard a max score is, from the clue efficiency that it needs.
-    pub enum Difficulty {
-        Normal => "normal",
-        Hard => "hard",
-        VeryHard => "veryHard",
-    }
-}
-
-/// A variant at a player count that has no normal max score yet.
+/// A curated variant at a player count that has no normal max score yet. See
+/// `CuratedVariantGroup`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct MissingScore {
+    /// The variant's recipe, which is its identity.
+    pub recipe: String,
     pub variant_name: String,
     pub num_players: NumPlayers,
     /// The best score of the players. Absent when none of them played.
@@ -364,9 +358,6 @@ pub struct MissingScore {
     pub max_score: Score,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub modifier: Option<ScoreModifierOption>,
-    /// The clue efficiency that a max score needs, rounded as the page shows it.
-    pub efficiency: String,
-    pub difficulty: Difficulty,
 }
 
 /// A group of the variants that players know to be fun, which the site features, such as in the
@@ -424,15 +415,12 @@ pub struct MissingScoresPlayer {
 }
 
 /// The filters of a missing scores page. They are query parameters, so the page reloads to apply
-/// them. The text filters are as the address gives them.
+/// them.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct MissingScoresFilters {
     pub players: Vec<MissingScoresPlayer>,
-    pub exclude_variants: String,
-    pub min_efficiency: String,
-    pub max_efficiency: String,
-    /// Whether any filter leaves out a player, a variant, or an efficiency.
+    /// Whether the filters leave out a player.
     pub active: bool,
 }
 

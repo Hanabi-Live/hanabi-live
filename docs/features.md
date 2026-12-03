@@ -843,7 +843,7 @@ situation.
 | `/profile/[username]`                              | Shows the player's profile and achievements.                                                             |
 | `/history/[username]`                              | Lists the player's past games.                                                                           |
 | `/history/[username1]/[username2]`                 | Lists the past games that 2 players were in together. (You can specify up to 5 players.)                 |
-| `/shared-missing-scores/2/[username1]/[username2]` | Lists the remaining non-max scores that 2 players both need. (You can specify up to 5 players.)          |
+| `/shared-missing-scores/2/[username1]/[username2]` | Lists the curated variants in which 2 players both need a max score. (You can specify up to 5 players.)  |
 | `/tags/[username]`                                 | Lists the player's tagged games.                                                                         |
 | `/best-scores/[username]`                          | Shows the player's best scores in the curated variants.                                                  |
 | `/seed/[seed]`                                     | Lists the games played on a specific seed.                                                               |

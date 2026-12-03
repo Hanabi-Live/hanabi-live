@@ -201,10 +201,6 @@
   --game-bg: #00420f;
   --game-chat-bg: black;
 
-  /* The score tables of the profile pages */
-  --difficulty-hard: darkgoldenrod;
-  --difficulty-very-hard: darkred;
-
   /* The backdrop behind the waiting card on the public pages */
   --spinner-backdrop: rgba(0, 0, 0, 0.3);
 
