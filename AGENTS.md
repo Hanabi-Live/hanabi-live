@@ -11,7 +11,8 @@ When you receive a prompt:
 Then, delete any local branches that do not exist on the remote.
 
 Do the work in this checkout. Make another worktree only for work that runs at
-the same time, such as subagents, and give each one its own `CARGO_TARGET_DIR`.
+the same time, such as subagents. Do not set `CARGO_TARGET_DIR`: the tests and
+`bun run ui-screenshots` run the server from `server/target`.
 
 ## Configuration and customization
 
