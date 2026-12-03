@@ -258,6 +258,47 @@ describe("initial WebSocket handshake watchdog", () => {
     on.mockRestore();
   });
 
+  test("reconnects while the tab is hidden", async () => {
+    websocketInit();
+    sockets[0]?.emit("open");
+    Object.assign(document, { visibilityState: "hidden" });
+    sockets[0]?.emit("close");
+
+    await clock.tickAsync(1000);
+    expect(sockets).toHaveLength(2);
+  });
+
+  test("reloads a hidden tab when the server is back after maintenance", async () => {
+    const on = vi.spyOn(Connection.prototype, "on");
+    websocketInit();
+    sockets[0]?.emit("open");
+    Object.assign(document, { visibilityState: "hidden" });
+    globals.conn?.callbacks.get("error")?.({
+      message: "The server is down.",
+      code: "maintenance",
+    } as never);
+    sockets[0]?.emit("close");
+
+    await clock.tickAsync(1000);
+    expect(sockets).toHaveLength(2);
+    sockets[1]?.emit("open");
+    const reconnected = on.mock.contexts.at(-1) as
+      InstanceType<typeof Connection> | undefined;
+    reconnected?.callbacks.get("welcome")?.({} as never);
+    expect(reload).toHaveBeenCalledTimes(1);
+    on.mockRestore();
+  });
+
+  test("waits for the network before it reconnects", async () => {
+    websocketInit();
+    sockets[0]?.emit("open");
+    Object.assign(navigator, { onLine: false });
+    sockets[0]?.emit("close");
+
+    await clock.tickAsync(60_000);
+    expect(sockets).toHaveLength(1);
+  });
+
   test("loads the page as usual when a retry gets the first welcome", async () => {
     const connections: Array<InstanceType<typeof Connection>> = [];
     const on = vi.spyOn(Connection.prototype, "on");

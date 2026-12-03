@@ -119,8 +119,12 @@ function stopRecovery() {
   reconnectTimer = undefined;
 }
 
+/**
+ * A hidden tab also retries, so that a background tab gets its connection back and can play the
+ * turn sound.
+ */
 function canRetryNow() {
-  return navigator.onLine && document.visibilityState !== "hidden";
+  return navigator.onLine;
 }
 
 function scheduleReconnect(immediate = false) {
@@ -132,7 +136,8 @@ function scheduleReconnect(immediate = false) {
   ) {
     return;
   }
-  // Browsers pause timers in background. A foreground/online event will wake us.
+  // Browsers slow the timers of a hidden tab, but they do not stop them. The wake listeners retry
+  // at once when the tab is visible or online again.
   const delay = immediate ? 0 : reconnectBackoff.nextDelay();
   reconnectTimer = setTimeout(() => {
     reconnectTimer = undefined;
