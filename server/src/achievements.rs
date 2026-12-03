@@ -83,7 +83,7 @@ pub(crate) enum Rule {
     /// A number of wins in a row in a variant, with the same number of players. Each player count
     /// has its own streak. Any other result in the games that could count, with that player count,
     /// breaks the streak. Games that cannot count, such as games with 2 players, do not.
-    Streak { variant: Recipe, length: i64 },
+    Streak { variant_recipe: Recipe, length: i64 },
     /// One win in the variant of each suit with a number of suits, such as each dark suit with 6
     /// suits.
     OneWinEach {
@@ -123,10 +123,13 @@ impl Rule {
             Self::Wins { games, goal } => {
                 format!("Get the max score in {goal} {}.", games.description())
             }
-            Self::Streak { variant, length } => format!(
+            Self::Streak {
+                variant_recipe,
+                length,
+            } => format!(
                 "Get the max score in {length} games of {} in a row, with the same number of \
                  players.",
-                variant_name(variant)
+                variant_name(variant_recipe)
             ),
             Self::OneWinEach {
                 kind,
@@ -222,7 +225,7 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
         id: AchievementId::NoVariant5Streak,
         name: "On a Roll",
         rule: Rule::Streak {
-            variant: DEFAULT_VARIANT_RECIPE,
+            variant_recipe: DEFAULT_VARIANT_RECIPE,
             length: 5,
         },
     },
@@ -406,8 +409,12 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
 fn streaks() -> HashMap<Recipe, Vec<i64>> {
     let mut streaks: HashMap<Recipe, Vec<i64>> = HashMap::new();
     for achievement in ACHIEVEMENTS {
-        if let Rule::Streak { variant, length } = achievement.rule {
-            streaks.entry(variant).or_default().push(length);
+        if let Rule::Streak {
+            variant_recipe,
+            length,
+        } = achievement.rule
+        {
+            streaks.entry(variant_recipe).or_default().push(length);
         }
     }
     streaks
@@ -611,17 +618,17 @@ async fn all_wins(
 /// Adds a player's streak to their record.
 fn add_streak(
     records: &mut Records,
-    variant: Recipe,
+    variant_recipe: Recipe,
     (user, length, best, reached): (i32, i64, i64, Option<OffsetDateTime>),
 ) {
     records
         .entry(user)
         .or_default()
         .streaks
-        .insert((variant, length), Streak { best, reached });
+        .insert((variant_recipe, length), Streak { best, reached });
 }
 
-/// The streaks in `variant` of every player, for each length in `lengths`. A game that could count
+/// The streaks in `variant_recipe` of every player, for each length in `lengths`. A game that could count
 /// extends the streak of its variant and number of players when it is a win, and breaks it
 /// otherwise. The query numbers each game, and each game among the wins or among the others; the
 /// difference of the two numbers is the same for each game of a run. A player's best streak is the
@@ -630,11 +637,11 @@ fn add_streak(
 /// variant's games.
 async fn all_streaks(
     connection: &mut PgConnection,
-    variant: Recipe,
+    variant_recipe: Recipe,
     lengths: &[i64],
     records: &mut Records,
 ) -> Result<()> {
-    let Some((variant_id, max_score)) = find(variant)? else {
+    let Some((variant_id, max_score)) = find(variant_recipe)? else {
         return Ok(());
     };
     let normal_end = crate::archive::end_condition_to_db(EndCondition::Normal);
@@ -672,7 +679,7 @@ async fn all_streaks(
     for row in found {
         add_streak(
             records,
-            variant,
+            variant_recipe,
             (row.user_id, row.length, row.best, row.reached),
         );
     }
@@ -741,7 +748,7 @@ async fn counted_games(
     let normal_end = crate::archive::end_condition_to_db(EndCondition::Normal);
     let streak_variant_ids = streaks()
         .into_keys()
-        .filter_map(|variant| find(variant).transpose())
+        .filter_map(|variant_recipe| find(variant_recipe).transpose())
         .map(|found| Ok(found?.0))
         .collect::<Result<Vec<_>>>()?;
     Ok(sqlx::query_as!(
@@ -836,9 +843,9 @@ fn records_of(rows: &QueryRows, games: &[PlayedGame]) -> Result<Records> {
     }
     let streak_variants = streaks()
         .into_iter()
-        .filter_map(|(variant, lengths)| {
-            find(variant)
-                .map(|found| found.map(|(id, _)| (variant, id, lengths)))
+        .filter_map(|(variant_recipe, lengths)| {
+            find(variant_recipe)
+                .map(|found| found.map(|(id, _)| (variant_recipe, id, lengths)))
                 .transpose()
         })
         .collect::<Result<Vec<_>>>()?;
@@ -868,7 +875,7 @@ fn records_of(rows: &QueryRows, games: &[PlayedGame]) -> Result<Records> {
             }
         }
         let steps = streak_steps(player, &max_scores);
-        for (variant, variant_id, lengths) in &streak_variants {
+        for (variant_recipe, variant_id, lengths) in &streak_variants {
             let in_variant: Vec<_> = steps
                 .iter()
                 .filter(|step| step.variant_id == *variant_id)
@@ -883,7 +890,7 @@ fn records_of(rows: &QueryRows, games: &[PlayedGame]) -> Result<Records> {
                     .map(|step| step.finished);
                 record
                     .streaks
-                    .insert((*variant, length), Streak { best, reached });
+                    .insert((*variant_recipe, length), Streak { best, reached });
             }
         }
         if !record.wins.is_empty() || !record.streaks.is_empty() {
@@ -920,8 +927,8 @@ pub(crate) fn best_streak(games: &[PlayedGame]) -> Option<BestStreak> {
 async fn all_records(connection: &mut PgConnection, rows: &QueryRows) -> Result<Records> {
     let mut records = Records::new();
     all_wins(connection, rows, &mut records).await?;
-    for (variant, lengths) in streaks() {
-        all_streaks(connection, variant, &lengths, &mut records).await?;
+    for (variant_recipe, lengths) in streaks() {
+        all_streaks(connection, variant_recipe, &lengths, &mut records).await?;
     }
     Ok(records)
 }
@@ -939,8 +946,11 @@ fn progress(achievement: &Definition, rows: &QueryRows, record: Option<&Record>)
             .and_then(|row| record.and_then(|record| record.wins.get(&row)))
     };
     match achievement.rule {
-        Rule::Streak { variant, length } => {
-            let streak = record.and_then(|record| record.streaks.get(&(variant, length)));
+        Rule::Streak {
+            variant_recipe,
+            length,
+        } => {
+            let streak = record.and_then(|record| record.streaks.get(&(variant_recipe, length)));
             Standing {
                 progress: streak.map_or(0, |streak| streak.best.min(length)),
                 goal: length,
