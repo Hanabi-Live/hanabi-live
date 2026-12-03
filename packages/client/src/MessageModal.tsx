@@ -25,6 +25,7 @@ import {
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { BREATHE_MILLISECONDS } from "@hanabi-live/client-game/newUi/ReconnectingPanel.tsx";
 import { signOut } from "@hanabi-live/client-lobby/signOut.ts";
+import { sendTableRequest } from "@hanabi-live/client-lobby/tables/tableActions.ts";
 import { IDLE_WARNING_MS, SECONDS_PER_MINUTE } from "@hanabi-live/data";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -333,13 +334,20 @@ function PasswordModal({
   );
 
   function submit() {
-    // The server refuses a join while we sit at another table.
-    if (leaveTableId !== undefined) {
-      globals.connection.send("tableLeave", { tableId: leaveTableId });
-    }
-    globals.connection.send("tableJoin", {
-      tableId,
-      ...(password !== "" && { password }),
+    // A second join before the server answers sends nothing, like a second click on a row.
+    sendTableRequest((onReply) => {
+      // The server refuses a join while we sit at another table.
+      if (leaveTableId !== undefined) {
+        globals.connection.send("tableLeave", { tableId: leaveTableId });
+      }
+      globals.connection.send(
+        "tableJoin",
+        {
+          tableId,
+          ...(password !== "" && { password }),
+        },
+        onReply,
+      );
     });
     localStorage.setItem(LOCAL_STORAGE_KEY.JOIN_TABLE_PASSWORD, password);
     closeModals();

@@ -9,6 +9,7 @@ import {
 } from "@hanabi-live/client-core/messageModalSlice.ts";
 import { closeModals, keepPlaying } from "@hanabi-live/client-core/modals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
+import { tableRequestSentChanged } from "@hanabi-live/client-lobby/pregame/pregameSlice.ts";
 import {
   act,
   cleanup,
@@ -51,6 +52,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   store.dispatch(messageModalClosed());
+  store.dispatch(tableRequestSentChanged(false));
   vi.useRealTimers();
 });
 
@@ -104,10 +106,14 @@ test("the password modal starts with the last password, and Enter joins the tabl
     },
   });
   fireEvent.keyDown(input, { key: "Enter" });
-  expect(send).toHaveBeenCalledWith("tableJoin", {
-    tableId: 5,
-    password: "new",
-  });
+  expect(send).toHaveBeenCalledWith(
+    "tableJoin",
+    {
+      tableId: 5,
+      password: "new",
+    },
+    expect.any(Function),
+  );
   expect(localStorage.getItem("joinTablePassword")).toBe("new");
   expect(closeModals).toHaveBeenCalledTimes(1);
 });
@@ -123,6 +129,25 @@ test("the password modal leaves our other table only when it sends the join", ()
   screen.getByText("Join").click();
   expect(send.mock.calls).toEqual([
     ["tableLeave", { tableId: 3 }],
-    ["tableJoin", { tableId: 5 }],
+    ["tableJoin", { tableId: 5 }, expect.any(Function)],
   ]);
+});
+
+test("the password modal sends one join until the server answers", () => {
+  const modal = {
+    type: "password",
+    tableId: 5,
+  } as const;
+  show(modal);
+  screen.getByText("Join").click();
+  // The player opens the modal from the row again before the server answers.
+  cleanup();
+  show(modal);
+  screen.getByText("Join").click();
+  expect(send).toHaveBeenCalledTimes(1);
+
+  const onReply = send.mock.calls[0]?.[2] as () => void;
+  onReply();
+  screen.getByText("Join").click();
+  expect(send).toHaveBeenCalledTimes(2);
 });
