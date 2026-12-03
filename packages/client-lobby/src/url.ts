@@ -6,6 +6,7 @@ import {
 } from "@hanabi-live/client-core/constants.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { expand } from "@hanabi-live/client-core/hypoCompress.ts";
+import * as modals from "@hanabi-live/client-core/modals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { setBrowserAddressBarPath } from "@hanabi-live/client-core/utils.ts";
 import type { ServerEventData, TableId } from "@hanabi-live/data";
@@ -179,6 +180,14 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
       if (spectatedTable !== undefined) {
         globals.connection.send("tableSpectate", spectatedTable, onReply);
         return true;
+      }
+
+      // The server refuses a join without the password, so ask for it, as a click on the table
+      // does. The password box sends the request, and we stay in the lobby until then.
+      const table = data.tables.find((value) => value.tableId === tableId);
+      if (table?.passwordProtected === true) {
+        modals.askForPassword(tableId);
+        return false;
       }
 
       // Here we unconditionally send password from cookies. If the game has no password, the server

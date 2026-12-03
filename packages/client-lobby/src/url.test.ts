@@ -14,11 +14,15 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
     },
   },
 }));
+vi.mock("@hanabi-live/client-core/modals.ts", () => ({
+  askForPassword: vi.fn(),
+}));
 vi.mock("@hanabi-live/client-core/utils.ts", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   setBrowserAddressBarPath: vi.fn(),
 }));
 const { globals } = await import("@hanabi-live/client-core/Globals.ts");
+const modals = await import("@hanabi-live/client-core/modals.ts");
 const history = await import("./history.ts");
 const { expand } = await import("@hanabi-live/client-core/hypoCompress.ts");
 const { parseAndGoto, leaveTableLink } = await import("./url.ts");
@@ -32,6 +36,7 @@ function welcome(
     firstTimeUser: false,
     playingAtTables: [],
     spectatingAtTables: [],
+    tables: [],
     ...data,
   } as ServerEventData["welcome"];
 }
@@ -269,6 +274,36 @@ describe("replay URL loading", () => {
       commandData,
       expect.any(Function),
     );
+  });
+
+  test("route /pre-game/123 asks for the password of a table that has one", () => {
+    const send = vi.spyOn(globals.connection, "send");
+    Object.defineProperties(globalThis, {
+      location: {
+        configurable: true,
+        value: new URL("https://hanab.live/pre-game/123"),
+      },
+      localStorage: {
+        configurable: true,
+        value: {
+          getItem: vi.fn(() => null),
+        },
+      },
+    });
+    const table = {
+      tableId,
+      passwordProtected: true,
+    } as ServerEventData["welcome"]["tables"][number];
+
+    const asked = parseAndGoto(
+      welcome({ tables: [table] }),
+      vi.fn<() => void>(),
+    );
+
+    // The password box sends the request.
+    expect(asked).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+    expect(modals.askForPassword).toHaveBeenCalledWith(tableId);
   });
 
   test.each(["/lobby", "/game/123", "/game/123/shadow/0"])(
