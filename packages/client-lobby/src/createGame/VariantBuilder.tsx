@@ -14,6 +14,7 @@ import {
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { Suit, SuitIndex, Variant } from "@hanabi-live/game";
 import {
+  DEFAULT_CARD_RANKS,
   getRankWord,
   getRecipeName,
   VALID_SUIT_INDEXES,
@@ -60,7 +61,6 @@ import {
   isDark,
   removeSpecialRank,
   REVERSED_DESCRIPTION,
-  RULE_RANKS,
   SCARCE_ONES_DESCRIPTION,
   setNumSuits,
   setSpecialRank,
@@ -253,7 +253,7 @@ export function VariantBuilder({
         return (
           // A row keeps its place while its rank changes.
           <PartRow key={index} label={`${rule.name} rank`}>
-            {RULE_RANKS.map((rank) => {
+            {DEFAULT_CARD_RANKS.map((rank) => {
               const other = choice.specialRanks.find(
                 (special, i) => i !== index && special.rank === rank,
               );
@@ -292,7 +292,7 @@ export function VariantBuilder({
       })}
 
       <PartRow label="Critical ranks">
-        {RULE_RANKS.map((rank) => (
+        {DEFAULT_CARD_RANKS.map((rank) => (
           <Chip
             disabledReason={getCriticalRankBlockReason(choice, rank)}
             enabled
@@ -323,7 +323,7 @@ export function VariantBuilder({
         />
       </PartRow>
       <PartRow label="Abundant ranks">
-        {RULE_RANKS.map((rank) => (
+        {DEFAULT_CARD_RANKS.map((rank) => (
           <Chip
             disabledReason={
               choice.abundantRanks.includes(rank)

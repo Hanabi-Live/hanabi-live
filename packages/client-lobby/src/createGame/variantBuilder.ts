@@ -11,7 +11,9 @@ import {
   EVEN_RANK_CLUE,
   getNumCopiesOfCard,
   getRankWord,
+  getSuitsById,
   getTotalCardsInDeck,
+  MAX_CLUES,
   MAX_RANK,
   MAX_SUITS,
   MIN_CARDS_DEALT,
@@ -29,16 +31,14 @@ import {
   RECIPE_SUIT_SEPARATOR,
   recipeFlagSchema,
   SUIT_REVERSED_SUFFIX,
+  suitFlagSchema,
   SUITS_MAP,
   UNKNOWN_SUIT_ID,
 } from "@hanabi-live/game";
-import { ReadonlyMap, ReadonlySet } from "complete-common";
+import { ReadonlySet } from "complete-common";
 import type { z } from "zod";
 
 export type RecipeFlag = z.infer<typeof recipeFlagSchema>;
-
-/** The ranks that a rank rule can name. */
-export const RULE_RANKS = [1, 2, 3, 4, 5] as const;
 
 /** The most normal suits that a deck can have. A larger deck needs another suit. */
 const MAX_NORMAL_SUITS = NORMAL_SUIT_IDS.length;
@@ -60,14 +60,13 @@ const SPECIAL_SUIT_IDS = new ReadonlySet([
   "whpi",
 ]);
 
-const DARK_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}dark`;
-const REVERSED_FLAG = "rev";
+const DARK_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`;
+const REVERSED_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.rev}`;
 
 /** What each rule that takes no rank does. */
 const FLAGS = {
   starved: {
-    description:
-      "A discard or a finished stack gives back half a clue. The team still starts with 8 clues.",
+    description: `A discard or a finished stack gives back half a clue. The team still starts with ${MAX_CLUES} clues.`,
   },
   cb: {
     description:
@@ -491,9 +490,7 @@ export function getDeckSuitIds(choice: Choice): readonly string[] {
 /** The recipe of a choice, such as "r-y-g-b-ra_1pi". */
 export function getRecipe(choice: Choice): string {
   const suits = getDeckSuitIds(choice).map((id) =>
-    choice.reversed.has(id)
-      ? `${id}${RECIPE_SUIT_FLAG_SEPARATOR}${REVERSED_FLAG}`
-      : id,
+    choice.reversed.has(id) ? `${id}${REVERSED_SUFFIX}` : id,
   );
   const modifiers: string[] = [];
   for (const { code, rank } of choice.specialRanks.toSorted(
@@ -533,15 +530,8 @@ export function getChoice(recipe: string): Choice {
   const suits: string[] = [];
   const reversed = new Set<string>();
   for (const token of suitTokens) {
-    const isReversed = token.endsWith(
-      `${RECIPE_SUIT_FLAG_SEPARATOR}${REVERSED_FLAG}`,
-    );
-    const id = isReversed
-      ? token.slice(
-          0,
-          -REVERSED_FLAG.length - RECIPE_SUIT_FLAG_SEPARATOR.length,
-        )
-      : token;
+    const isReversed = token.endsWith(REVERSED_SUFFIX);
+    const id = isReversed ? token.slice(0, -REVERSED_SUFFIX.length) : token;
     if (known.has(id)) {
       suits.push(id);
     }
@@ -805,7 +795,7 @@ function getFirstSpecialRule(
 
 /** The lowest rank that has no special rule, if there is one. */
 export function getFreeSpecialRank(choice: Choice): number | undefined {
-  return RULE_RANKS.find((rank) =>
+  return DEFAULT_CARD_RANKS.find((rank) =>
     choice.specialRanks.every((special) => special.rank !== rank),
   );
 }
@@ -951,7 +941,7 @@ export function getCriticalRankBlockReason(
 
 /** Why a critical rank would change nothing in a deck. */
 function getCriticalBlockReason(rank: number): string {
-  return rank === RULE_RANKS.at(-1)
+  return rank === DEFAULT_CARD_RANKS.at(-1)
     ? `Every ${rank} is already critical. Critical ${getRankWord(rank)} changes only Sudoku and decks with a reversed suit.`
     : `Every ${rank} is already critical in this deck.`;
 }
@@ -1153,7 +1143,7 @@ function getClueRanks(choice: Choice): readonly number[] {
   const topRank = choice.flags.has("sudoku")
     ? Math.min(choice.numSuits, MAX_RANK)
     : MAX_RANK;
-  return RULE_RANKS.filter(
+  return DEFAULT_CARD_RANKS.filter(
     (rank) =>
       rank <= topRank && getSpecialRule(choice, rank)?.removesRankClue !== true,
   );
@@ -1263,7 +1253,7 @@ export function getUselessReverseReason(
   const colorNames = getDeckVariant(choice, getRecipe(choice)).clueColors.map(
     ({ name }) => name,
   );
-  const mirrors = RULE_RANKS.every((rank) => {
+  const mirrors = DEFAULT_CARD_RANKS.every((rank) => {
     const other = MAX_RANK + MIN_RANK - rank;
     return (
       getCopies(reversed, id, rank) === getCopies(normal, id, other)
@@ -1606,16 +1596,4 @@ function getDeckSuitNames(choice: Choice): readonly string[] {
       ? `${suitName}${SUIT_REVERSED_SUFFIX}`
       : suitName;
   });
-}
-
-let suitsById: ReadonlyMap<string, Suit> | undefined;
-
-/** The suits that are not reversed, by ID. */
-function getSuitsById(): ReadonlyMap<string, Suit> {
-  suitsById ??= new ReadonlyMap(
-    [...SUITS_MAP.values()]
-      .filter((suit) => !suit.reversed)
-      .map((suit) => [suit.id, suit]),
-  );
-  return suitsById;
 }
