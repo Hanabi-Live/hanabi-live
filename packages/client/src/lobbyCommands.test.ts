@@ -210,6 +210,20 @@ describe('the "welcome" command after a reconnect', () => {
 
     expect(lobbyLogin.hide).not.toHaveBeenCalled();
   });
+
+  test("does not show the tutorial again to a new account that is in the lobby", () => {
+    vi.mocked(url.parseAndGoto).mockReturnValue(false);
+    vi.mocked(lobbyLogin.hide).mockClear();
+    store.dispatch(screenChanged(Screen.Lobby));
+    store.dispatch(loginPageChanged("lobby"));
+
+    welcomeAfterReconnect({
+      ...welcome,
+      firstTimeUser: true,
+    });
+
+    expect(lobbyLogin.hide).not.toHaveBeenCalledWith(true);
+  });
 });
 
 describe('the "tableJoined" command', () => {
