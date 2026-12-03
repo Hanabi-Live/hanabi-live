@@ -1994,7 +1994,7 @@ function Hand({
           data-clue-empty
           style={getPreviewFadeStyle(props)}
         >
-          The clue touched no cards
+          The clue touched no cards.
         </span>
       )}
       {props.sendingClueTarget === seat.playerIndex && (

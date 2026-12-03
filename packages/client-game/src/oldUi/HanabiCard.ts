@@ -1133,7 +1133,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     // Adding the card to the play stack will automatically tween the card.
     assertDefined(
       this.state.suitIndex,
-      `Failed to animate card ${this.order} to the play stacks since it has a undefined suit index.`,
+      `Failed to animate card ${this.order} to the play stacks since it has an undefined suit index.`,
     );
 
     const suit = this.variant.suits[this.state.suitIndex];
@@ -1175,7 +1175,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     // Adding the card to the discard pile will automatically tween the card.
     assertDefined(
       this.state.suitIndex,
-      `Failed to animate card ${this.order} to the discard pile since it has a undefined suit index.`,
+      `Failed to animate card ${this.order} to the discard pile since it has an undefined suit index.`,
     );
 
     const suit = this.variant.suits[this.state.suitIndex];

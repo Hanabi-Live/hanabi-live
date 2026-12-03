@@ -1523,7 +1523,7 @@ function Deck({
           <button
             aria-expanded={play.menuOpen}
             aria-haspopup="menu"
-            aria-label="Play the last card of the deck. Drag it to the play stacks, or tap it"
+            aria-label="Play the last card of the deck. Drag it to the play stacks, or tap it."
             className={`${topClass} tw:cursor-grab`}
             data-deck
             onClick={(event) => {
@@ -2570,7 +2570,7 @@ export function TableTokens({
         <div
           aria-label={
             strikesHidden
-              ? "The strikes are hidden"
+              ? "The strikes are hidden."
               : `${strikes} of ${MAX_STRIKES} strikes`
           }
           className="tw:group tw:relative tw:isolate tw:flex tw:items-center"

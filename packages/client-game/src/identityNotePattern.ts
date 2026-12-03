@@ -70,7 +70,7 @@ function createSuitAlternation(
 ): string {
   if (suits.length !== suitAbbreviations.length) {
     throw new Error(
-      "The amount of suits were not the same as the amount of suit abbreviations.",
+      "The number of suits was not the same as the number of suit abbreviations.",
     );
   }
 
