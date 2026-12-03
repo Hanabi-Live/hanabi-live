@@ -94,7 +94,7 @@ const RANK_WORDS = ["Ones", "Twos", "Threes", "Fours", "Fives"] as const;
 /** The name of the rules that together blind both kinds of clue. */
 const TOTALLY_BLIND = "Totally Blind";
 
-function getRankWord(rank: number): string {
+export function getRankWord(rank: number): string {
   return RANK_WORDS[rank - 1] ?? `${rank}s`;
 }
 

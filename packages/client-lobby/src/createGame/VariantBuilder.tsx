@@ -10,6 +10,7 @@ import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { Suit, SuitIndex, Variant } from "@hanabi-live/game";
 import {
+  getRankWord,
   getRecipeName,
   MAX_SUITS,
   VALID_SUIT_INDEXES,
@@ -259,7 +260,7 @@ export function VariantBuilder({
             }
             enabled
             key={rank}
-            label={`Critical ${rank}s`}
+            label={`Critical ${getRankWord(rank)}`}
             onClick={() => {
               choose(toggleCriticalRank(choice, rank));
             }}
@@ -272,7 +273,7 @@ export function VariantBuilder({
             choice.scarceOnes ? undefined : getScarceBlockReason(choice)
           }
           enabled
-          label="Scarce 1s"
+          label="Scarce Ones"
           onClick={() => {
             choose(toggleScarceOnes(choice));
           }}

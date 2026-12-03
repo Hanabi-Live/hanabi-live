@@ -7,6 +7,7 @@ import {
   COLORS_MAP,
   createVariant,
   DEFAULT_VARIANT_ID,
+  getRankWord,
   MAX_SUITS,
   RECIPE_CRITICAL_RANK,
   RECIPE_DECEPTIVE_RANK,
@@ -825,7 +826,7 @@ export function canBeCritical(choice: Choice, rank: number): boolean {
 /** Why a critical rank would change nothing in a deck. */
 export function getCriticalBlockReason(rank: number): string {
   return rank === RULE_RANKS.at(-1)
-    ? `Every ${rank} is already critical. Critical ${rank}s changes only Sudoku and decks with a reversed suit.`
+    ? `Every ${rank} is already critical. Critical ${getRankWord(rank)} changes only Sudoku and decks with a reversed suit.`
     : `Every ${rank} is already critical in this deck.`;
 }
 
@@ -839,8 +840,8 @@ export function toggleCriticalRank(choice: Choice, rank: number): Choice {
 }
 
 /**
- * Why Scarce 1s would change nothing in a deck, or `undefined` when it changes the deck. It changes
- * the deck when some suit has three 1s without it.
+ * Why Scarce Ones would change nothing in a deck, or `undefined` when it changes the deck. It
+ * changes the deck when some suit has three 1s without it.
  */
 export function getScarceBlockReason(choice: Choice): string | undefined {
   if (choice.criticalRanks.includes(1)) {
@@ -859,7 +860,7 @@ export function getScarceBlockReason(choice: Choice): string | undefined {
 
 /**
  * Turns off the copy rules that a change left with nothing to change, which the server refuses. For
- * example, Critical 1s turns off Scarce 1s.
+ * example, Critical Ones turns off Scarce Ones.
  */
 export function dropUselessCopyRules(choice: Choice): Choice {
   const withCritical = {

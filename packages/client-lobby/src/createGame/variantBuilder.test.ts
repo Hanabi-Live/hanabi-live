@@ -138,7 +138,7 @@ describe("variant builder", () => {
     expect(getRecipe(toggleCriticalRank(choice, 4))).toBe("r-y-g-b-p_2crit");
   });
 
-  test("turns off Scarce 1s when it changes nothing", () => {
+  test("turns off Scarce Ones when it changes nothing", () => {
     const scarce = toggleScarceOnes(FIVE_SUITS);
     const critical = dropUselessCopyRules(toggleCriticalRank(scarce, 1));
     expect(getRecipe(critical)).toBe("r-y-g-b-p_1crit");
