@@ -3,11 +3,9 @@
 
 import { Connection } from "@hanabi-live/client-core/Connection.ts";
 import { PATH } from "@hanabi-live/client-core/constants.ts";
-import { sendErrorReports } from "@hanabi-live/client-core/errors.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
 import { reloadOutdatedClient } from "@hanabi-live/client-core/outdatedClient.ts";
-import { ReconnectBackoff } from "@hanabi-live/client-core/reconnect.ts";
 import {
   blockedChanged,
   friendsChanged,
@@ -39,7 +37,9 @@ import type { ServerEvent, ServerEventData } from "@hanabi-live/data";
 import { VERSION, errorDetails, withTabAccount } from "@hanabi-live/data";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { commands } from "./commands.ts";
+import { sendErrorReports } from "./errors.ts";
 import { lobbyCommands, welcomeAfterReconnect } from "./lobbyCommands.ts";
+import { ReconnectBackoff } from "./reconnect.ts";
 
 const reconnectBackoff = new ReconnectBackoff();
 const CONNECT_TIMEOUT_MS = 15 * SECOND_IN_MILLISECONDS;

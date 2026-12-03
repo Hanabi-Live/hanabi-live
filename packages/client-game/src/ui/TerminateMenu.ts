@@ -1,11 +1,11 @@
 // The menu that the skull button opens, to vote to end the game or to end it now.
 
-import { getCanvasColors } from "@hanabi-live/client-core/canvasColors.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import Konva from "konva";
 import * as terminationVotes from "../terminationVotes.ts";
 import { globals } from "./UiGlobals.ts";
+import { getCanvasColors } from "./canvasColors.ts";
 import {
   DIALOG_CORNER_RADIUS,
   FONT_FAMILY,

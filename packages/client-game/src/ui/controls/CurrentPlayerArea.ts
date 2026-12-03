@@ -1,6 +1,6 @@
-import { getCanvasColors } from "@hanabi-live/client-core/canvasColors.ts";
 import Konva from "konva";
 import { globals } from "../UiGlobals.ts";
+import { getCanvasColors } from "../canvasColors.ts";
 import {
   FONT_FAMILY,
   LABEL_COLOR,

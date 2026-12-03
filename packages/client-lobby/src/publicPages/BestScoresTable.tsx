@@ -2,13 +2,13 @@
 // score stands out, so that a player sees at a glance which variants they have mastered.
 
 import { PATH } from "@hanabi-live/client-core/constants.ts";
-import { getCuratedLabel } from "@hanabi-live/client-core/curatedVariants.ts";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { publicPageTableSchema } from "@hanabi-live/data";
 import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
 import { VALID_NUM_PLAYERS } from "@hanabi-live/game";
 import { ReadonlyMap } from "complete-common";
 import type * as z from "zod";
+import { getCuratedLabel } from "../curatedVariants.ts";
 import { ModifierIcon } from "./MissingScoresTable.tsx";
 
 type PublicPageTable = z.infer<typeof publicPageTableSchema>;

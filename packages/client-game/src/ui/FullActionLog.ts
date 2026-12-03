@@ -1,4 +1,3 @@
-import { getCanvasColors } from "@hanabi-live/client-core/canvasColors.ts";
 import type { NumPlayers } from "@hanabi-live/game";
 import type { Tuple } from "complete-common";
 import { assertDefined, eRange, newArray } from "complete-common";
@@ -7,6 +6,7 @@ import type { ContainerConfig } from "konva/lib/Container";
 import { getLogLinePlayerIndex } from "../logLinePlayer.ts";
 import { MultiFitText } from "./MultiFitText.ts";
 import { globals } from "./UiGlobals.ts";
+import { getCanvasColors } from "./canvasColors.ts";
 import { FONT_FAMILY, PANEL_CORNER_RADIUS } from "./constants.ts";
 import { FitText } from "./controls/FitText.ts";
 

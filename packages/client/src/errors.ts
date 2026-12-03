@@ -1,3 +1,7 @@
+import type { Connection } from "@hanabi-live/client-core/Connection.ts";
+import { showError } from "@hanabi-live/client-core/modals.ts";
+import { isTranslated } from "@hanabi-live/client-core/translators.ts";
+import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { ClientRequestData } from "@hanabi-live/data";
 import {
   MAX_CLIENT_ERROR_MESSAGE_LENGTH,
@@ -5,10 +9,6 @@ import {
   PROJECT_NAME,
   SCRIPTS_PATH,
 } from "@hanabi-live/data";
-import type { Connection } from "./Connection.ts";
-import { showError } from "./modals.ts";
-import { isTranslated } from "./translators.ts";
-import { escapeHtml } from "./utils.ts";
 
 /**
  * Where the Brave browser on iOS reports errors from code it injects: the character directly after

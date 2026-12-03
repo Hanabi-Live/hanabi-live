@@ -1,10 +1,10 @@
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
-import { getCanvasColors } from "@hanabi-live/client-core/canvasColors.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import Konva from "konva";
 import * as hypothetical from "../hypothetical.ts";
 import * as replay from "../replay.ts";
 import { globals } from "./UiGlobals.ts";
+import { getCanvasColors } from "./canvasColors.ts";
 import { BGA_ACTION_LOG, THIN_STROKE_WIDTH } from "./constants.ts";
 import { Button } from "./controls/Button.ts";
 import { EnterHypoButton } from "./controls/EnterHypoButton.ts";

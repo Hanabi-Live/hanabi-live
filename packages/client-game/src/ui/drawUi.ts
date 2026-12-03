@@ -1,7 +1,6 @@
 // This function draws the UI when going into a game for the first time.
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
-import { getCanvasColors } from "@hanabi-live/client-core/canvasColors.ts";
 import { EFFICIENCY_DECIMAL_PLACES } from "@hanabi-live/client-core/statFormat.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type {
@@ -62,6 +61,7 @@ import { RankButton } from "./RankButton.ts";
 import { TerminateMenu } from "./TerminateMenu.ts";
 import { globals } from "./UiGlobals.ts";
 import * as arrows from "./arrows.ts";
+import { getCanvasColors } from "./canvasColors.ts";
 import { drawClueLog } from "./clueLog/mountClueLog.tsx";
 import * as cluePreview from "./cluePreview.ts";
 import * as clues from "./clues.ts";

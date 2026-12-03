@@ -7,7 +7,6 @@ import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { Loader } from "@hanabi-live/client-core/Loader.ts";
 import * as chat from "@hanabi-live/client-core/chat.ts";
 import { HISTORY_HASH, PATH } from "@hanabi-live/client-core/constants.ts";
-import { initErrorListener } from "@hanabi-live/client-core/errors.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
 import {
   cacheReducedMotion,
@@ -30,6 +29,7 @@ import { lobbyKeyboardInit } from "@hanabi-live/client-lobby/lobbyKeyboardInit.t
 import * as lobbyLogin from "@hanabi-live/client-lobby/login.ts";
 import * as lobbyPregame from "@hanabi-live/client-lobby/pregame/pregame.ts";
 import { mountApp } from "./App.tsx";
+import { initErrorListener } from "./errors.ts";
 
 // Console commands for development.
 import { connectStartupScreen } from "@hanabi-live/client-core/startupScreen.ts";

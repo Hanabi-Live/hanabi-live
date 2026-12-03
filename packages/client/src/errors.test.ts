@@ -1,9 +1,9 @@
+import type { Connection } from "@hanabi-live/client-core/Connection.ts";
+import { showError } from "@hanabi-live/client-core/modals.ts";
 import { SCRIPTS_PATH } from "@hanabi-live/data";
 import { expect, test, vi } from "vitest";
-import type { Connection } from "./Connection.ts";
-import { showError } from "./modals.ts";
 
-vi.mock("./modals.ts", () => ({ showError: vi.fn() }));
+vi.mock("@hanabi-live/client-core/modals.ts", () => ({ showError: vi.fn() }));
 
 // The test environment is Node, which has no window events, so install minimal stand-ins.
 class FakeErrorEvent {

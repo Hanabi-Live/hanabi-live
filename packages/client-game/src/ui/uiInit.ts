@@ -1,9 +1,9 @@
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
-import { getCanvasColors } from "@hanabi-live/client-core/canvasColors.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
 import Konva from "konva";
 import { getCardImages } from "../cardImages.ts";
 import { globals } from "./UiGlobals.ts";
+import { getCanvasColors } from "./canvasColors.ts";
 import {
   LABEL_COLOR,
   RANK_FONT_FAMILY,
