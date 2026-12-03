@@ -9,11 +9,19 @@ import type { GameActions } from "../gameList/GameList.tsx";
 import { GameList } from "../gameList/GameList.tsx";
 import { showOtherScoresFromHistory } from "../history.ts";
 import { TITLE_TEXT } from "../PageTitle.tsx";
-import { watchReplay } from "./watchReplay.ts";
+import {
+  getOpeningReplay,
+  subscribeToOpeningReplay,
+  watchReplay,
+} from "./watchReplay.ts";
 
 /** The lobby opens a replay through its connection, so that the site does not load again. */
 const LOBBY_ACTIONS = {
   watchReplay,
+  openingReplay: {
+    subscribe: subscribeToOpeningReplay,
+    get: getOpeningReplay,
+  },
   showOtherGames: showOtherScoresFromHistory,
 } as const satisfies GameActions;
 

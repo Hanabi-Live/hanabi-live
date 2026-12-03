@@ -28,9 +28,16 @@ import type {
 import { errorDetails, gamePageSchema, httpError } from "@hanabi-live/data";
 import { MAX_PLAYERS, MIN_PLAYERS } from "@hanabi-live/game";
 import { iRange } from "complete-common";
-import { useEffect, useId, useMemo, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createPortal } from "react-dom";
 import type * as z from "zod";
+import type { OpeningReplay } from "../gameHistory/watchReplay.ts";
 import { Pages, usePages } from "../publicPages/Pages.tsx";
 import {
   END_CONDITION_TEXT,
@@ -60,7 +67,25 @@ type GameListColumn = z.infer<typeof gameListColumnSchema>;
  */
 export interface GameActions {
   readonly watchReplay: (gameId: number, shared: boolean) => void;
+  /** The replay that the server is opening, whose button looks disabled until then. */
+  readonly openingReplay: {
+    readonly subscribe: (listener: () => void) => () => void;
+    readonly get: () => OpeningReplay | undefined;
+  };
   readonly showOtherGames: (seed: string) => void;
+}
+
+/** For the lists of the public pages, whose buttons are links and open no replay here. */
+function subscribeToNothing(): () => void {
+  return unsubscribeFromNothing;
+}
+
+function unsubscribeFromNothing() {
+  // There is nothing to stop listening to.
+}
+
+function getNothing(): OpeningReplay | undefined {
+  return undefined;
 }
 
 interface SortChoice {
@@ -686,6 +711,18 @@ function GameButtons({
   readonly actions: GameActions | undefined;
 }) {
   const others = game.numGamesOnSeed - 1;
+  const opening = useSyncExternalStore(
+    actions?.openingReplay.subscribe ?? subscribeToNothing,
+    actions?.openingReplay.get ?? getNothing,
+  );
+  // The button of the replay that the server is opening looks disabled until then. A second click
+  // would open another replay.
+  function waitingClass(shared: boolean) {
+    return opening?.gameId === game.gameId && opening.shared === shared
+      ? " disabled"
+      : "";
+  }
+
   function onClick(action: (gameActions: GameActions) => void) {
     if (actions === undefined) {
       return undefined;
@@ -702,7 +739,8 @@ function GameButtons({
   return (
     <div className="tw:flex tw:shrink-0 tw:items-center tw:gap-2 tw:narrow-640:basis-full tw:narrow-640:pl-[5.25em]">
       <a
-        className={`button ${ROW_BUTTON}`}
+        aria-disabled={waitingClass(false) !== ""}
+        className={`button ${ROW_BUTTON}${waitingClass(false)}`}
         href={`${PATH.REPLAY}/${game.gameId}`}
         onClick={onClick((gameActions) => {
           gameActions.watchReplay(game.gameId, false);
@@ -712,8 +750,9 @@ function GameButtons({
         Replay
       </a>
       <a
+        aria-disabled={waitingClass(true) !== ""}
         aria-label="Watch in a shared replay"
-        className={`button ${ROW_ICON_BUTTON}`}
+        className={`button ${ROW_ICON_BUTTON}${waitingClass(true)}`}
         href={`${PATH.SHARED_REPLAY}/${game.gameId}`}
         onClick={onClick((gameActions) => {
           gameActions.watchReplay(game.gameId, true);
