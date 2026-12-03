@@ -72,8 +72,8 @@ export function checkNoteImpossibility(
   });
   modals.showWarning(
     impossibilities.length === 1
-      ? `That card cannot possibly be ${impossibilities[0]}`
-      : `That card cannot possibly be any of ${impossibilities.join(", ")}`,
+      ? `That card cannot possibly be: ${impossibilities[0]}`
+      : `That card cannot possibly be any of: ${impossibilities.join(", ")}`,
   );
 }
 
