@@ -844,5 +844,13 @@
     "recipe": "r-y-g-b-aquaea-wh.dark",
     "name": "Aqua & Gray (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Aqua EA", "Gray"]
+  },
+  {
+    "id": 124,
+    "recipe": "r-y-br_alt_cowpig",
+    "name": "Alternating Clues & Cow and Pig & Brown (3 Suits)",
+    "suits": ["Red", "Yellow", "Brown"],
+    "alternatingClues": true,
+    "cowAndPig": true
   }
 ]

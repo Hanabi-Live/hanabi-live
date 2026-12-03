@@ -9,7 +9,7 @@ import type { PlayerIndex } from "../types/PlayerIndex.ts";
 import type { SuitRankTuple } from "../types/SuitRankTuple.ts";
 import { isCardPotentiallyNextOnPlayStack } from "./card.ts";
 import { getClueCost } from "./clueTokens.ts";
-import { isCardTouchedByClue } from "./clues.ts";
+import { getVisibleClueType, isCardTouchedByClue } from "./clues.ts";
 import { getNextPlayerIndex } from "./turn.ts";
 
 /**
@@ -90,7 +90,9 @@ function hasLegalClue(
     return false;
   }
 
-  const lastClueType = gameState.clues.at(-1)?.type;
+  const lastClue = gameState.clues.at(-1);
+  const lastClueType =
+    lastClue === undefined ? undefined : getVisibleClueType(lastClue);
   const clues: readonly Clue[] = [
     ...variant.clueColors.map((color) => newColorClue(color)),
     ...variant.clueRanks.map((rank) => newRankClue(rank)),

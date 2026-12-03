@@ -87,4 +87,46 @@ describe("isGameOver", () => {
       expect(isGameOver(state, metadata)).toBe(over);
     },
   );
+
+  test.each([
+    {
+      visibleType: "color",
+      over: true,
+    },
+    {
+      visibleType: "rank",
+      over: false,
+    },
+  ] as const)(
+    "in All or Nothing with alternating clues, a hidden $visibleType clue before a brown card gives over = $over",
+    ({ visibleType, over }) => {
+      const defaults = getDefaultMetadata(2, "r-y-br_alt_cowpig");
+      const metadata = {
+        ...defaults,
+        options: {
+          ...defaults.options,
+          allOrNothing: true,
+        },
+      };
+
+      // Only a color clue touches a brown card.
+      const state = withBobHolding(metadata, LAST_SUIT_INDEX, 5);
+      const afterClue: GameState = {
+        ...state,
+        clues: [
+          {
+            type: undefined,
+            value: undefined,
+            visibleType,
+            giver: 1,
+            target: 0,
+            segment: 0,
+            list: [],
+            negativeList: [],
+          },
+        ],
+      };
+      expect(isGameOver(afterClue, metadata)).toBe(over);
+    },
+  );
 });
