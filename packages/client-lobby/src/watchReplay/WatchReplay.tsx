@@ -8,6 +8,10 @@ import {
   useRevealClassName,
 } from "@hanabi-live/client-core/fade.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
+import {
+  WaitingLabel,
+  getWaitingButtonClass,
+} from "@hanabi-live/client-core/WaitingCard.tsx";
 import { parseIntSafe } from "complete-common";
 import { useEffect, useRef, useState } from "react";
 import { CheckedInput } from "../CheckedInput.tsx";
@@ -49,6 +53,7 @@ export function WatchReplay(): React.JSX.Element {
       === "true",
   );
   const [error, setError] = useState<string>();
+  const [waiting, setWaiting] = useState(false);
   const fadeStyle = getFadeStyle(useReducedMotion());
   const sharedRowClass = useRevealClassName(visibility === "shared");
   const gameIdRef = useRef<HTMLInputElement>(null);
@@ -65,6 +70,10 @@ export function WatchReplay(): React.JSX.Element {
   }, [source]);
 
   function submit() {
+    if (waiting) {
+      return;
+    }
+
     localStorage.setItem(LOCAL_STORAGE_KEY.WATCH_REPLAY_SOURCE, source);
     setError(undefined);
 
@@ -102,12 +111,20 @@ export function WatchReplay(): React.JSX.Element {
       spoilerFree.toString(),
     );
 
-    globals.connection.send("replayCreate", {
-      source: replay,
-      // Only shared replays can be spoiler-free reviews.
-      visibility: replayVisibility(visibility === "shared", { spoilerFree }),
-    });
-    lobbyPage.hide();
+    // The page stays open until the game screen replaces it. Closing it now would show the lobby
+    // until then.
+    setWaiting(true);
+    globals.connection.send(
+      "replayCreate",
+      {
+        source: replay,
+        // Only shared replays can be spoiler-free reviews.
+        visibility: replayVisibility(visibility === "shared", { spoilerFree }),
+      },
+      () => {
+        setWaiting(false);
+      },
+    );
   }
 
   return (
@@ -245,12 +262,16 @@ export function WatchReplay(): React.JSX.Element {
       )}
 
       <button
-        className="button fit primary tw:mt-6"
+        aria-busy={waiting}
+        aria-disabled={waiting}
+        className={`button fit primary tw:mt-6 ${getWaitingButtonClass(waiting)}`}
         id="replay-submit"
         onClick={submit}
         type="submit"
       >
-        Watch
+        <WaitingLabel waiting={waiting} waitingText="Opening...">
+          Watch
+        </WaitingLabel>
       </button>
     </>
   );

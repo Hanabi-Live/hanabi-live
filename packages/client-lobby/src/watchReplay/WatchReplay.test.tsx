@@ -134,18 +134,40 @@ describe("WatchReplay", () => {
       getElement("replay-submit")!.click();
     });
 
-    expect(send).toHaveBeenCalledWith("replayCreate", {
-      source: {
-        type: "saved",
-        gameId: 42,
+    expect(send).toHaveBeenCalledWith(
+      "replayCreate",
+      {
+        source: {
+          type: "saved",
+          gameId: 42,
+        },
+        visibility: {
+          type: "shared",
+          joinExisting: false,
+          spoilerFree: true,
+        },
       },
-      visibility: {
-        type: "shared",
-        joinExisting: false,
-        spoilerFree: true,
-      },
+      expect.any(Function),
+    );
+    // The game screen closes the page when it opens, so the lobby does not show in between.
+    expect(hide).not.toHaveBeenCalled();
+
+    // A second click while the server works would open a second replay.
+    act(() => {
+      getElement("replay-submit")!.click();
     });
-    expect(hide).toHaveBeenCalled();
+    expect(send).toHaveBeenCalledTimes(1);
+
+    // A refused replay lets the user try again.
+    act(() => {
+      (send.mock.calls[0]![2] as (reply: { ok: boolean }) => void)({
+        ok: false,
+      });
+    });
+    act(() => {
+      getElement("replay-submit")!.click();
+    });
+    expect(send).toHaveBeenCalledTimes(2);
     expect(localStorage.getItem("watchReplayId")).toBe("42");
     expect(localStorage.getItem("watchReplayVisibility")).toBe("shared");
   });
@@ -175,15 +197,20 @@ describe("WatchReplay", () => {
       ctrlKey: true,
     });
     const parsed = parseGameJson(text);
-    expect(send).toHaveBeenCalledWith("replayCreate", {
-      source: {
-        type: "imported",
-        game: "gameJson" in parsed ? parsed.gameJson : undefined,
+    expect(send).toHaveBeenCalledWith(
+      "replayCreate",
+      {
+        source: {
+          type: "imported",
+          game: "gameJson" in parsed ? parsed.gameJson : undefined,
+        },
+        visibility: {
+          type: "solo",
+        },
       },
-      visibility: {
-        type: "solo",
-      },
-    });
-    expect(hide).toHaveBeenCalled();
+      expect.any(Function),
+    );
+    // The game screen closes the page when it opens, so the lobby does not show in between.
+    expect(hide).not.toHaveBeenCalled();
   });
 });
