@@ -245,16 +245,10 @@ async fn failed_restart_channel_does_not_cancel_other_delivery_postgres() {
 
 fn configuration() -> Configuration {
     Configuration::read(&HashMap::from([
-        ("DISCORD_TOKEN".into(), "synthetic-never-networked".into()),
-        ("DISCORD_GUILD_ID".into(), "444444444444444444".into()),
-        (
-            "DISCORD_CHANNEL_SYNC_WITH_LOBBY".into(),
-            "555555555555555555".into(),
-        ),
-        (
-            "DISCORD_CHANNEL_WEBSITE_DEVELOPMENT".into(),
-            "666666666666666666".into(),
-        ),
+        (TOKEN.into(), "synthetic-never-networked".into()),
+        (GUILD.into(), "444444444444444444".into()),
+        (LOBBY.into(), "555555555555555555".into()),
+        (DEVELOPMENT.into(), "666666666666666666".into()),
     ]))
     .unwrap()
     .unwrap()

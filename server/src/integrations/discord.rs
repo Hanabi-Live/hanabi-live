@@ -60,6 +60,13 @@ const EVENTS: EventTypeFlags = EventTypeFlags::READY
     .union(EventTypeFlags::MESSAGE_DELETE)
     .union(EventTypeFlags::MESSAGE_DELETE_BULK);
 
+pub(super) const TOKEN: &str = "DISCORD_TOKEN";
+pub(super) const GUILD: &str = "DISCORD_GUILD_ID";
+pub(super) const LOBBY: &str = "DISCORD_CHANNEL_SYNC_WITH_LOBBY";
+pub(super) const DEVELOPMENT: &str = "DISCORD_CHANNEL_WEBSITE_DEVELOPMENT";
+/// The configuration fields of the Discord bridge.
+pub const KEYS: [&str; 4] = [TOKEN, GUILD, LOBBY, DEVELOPMENT];
+
 fn is_snowflake(id: &str) -> bool {
     SNOWFLAKE_DIGITS.contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit())
 }
@@ -93,11 +100,6 @@ pub struct Configuration {
 
 impl Configuration {
     pub fn read(values: &HashMap<String, String>) -> Result<Option<Self>> {
-        const TOKEN: &str = "DISCORD_TOKEN";
-        const GUILD: &str = "DISCORD_GUILD_ID";
-        const LOBBY: &str = "DISCORD_CHANNEL_SYNC_WITH_LOBBY";
-        const DEVELOPMENT: &str = "DISCORD_CHANNEL_WEBSITE_DEVELOPMENT";
-        const KEYS: [&str; 4] = [TOKEN, GUILD, LOBBY, DEVELOPMENT];
         if KEYS
             .iter()
             .all(|key| values.get(*key).is_none_or(|v| v.trim().is_empty()))
@@ -177,10 +179,7 @@ impl Bridge {
     ) -> Result<Arc<Self>> {
         let http = http.unwrap_or_else(|| config.client());
         let bot_id = http.current_user().await?.model().await?.id;
-        for (key, channel) in [
-            ("DISCORD_CHANNEL_SYNC_WITH_LOBBY", config.lobby),
-            ("DISCORD_CHANNEL_WEBSITE_DEVELOPMENT", config.development),
-        ] {
+        for (key, channel) in [(LOBBY, config.lobby), (DEVELOPMENT, config.development)] {
             let channel = http.channel(channel).await?.model().await?;
             if channel.guild_id != Some(config.guild)
                 || !matches!(
@@ -773,11 +772,7 @@ mod tests {
         );
         assert!(Configuration::read(&HashMap::new()).unwrap().is_none());
         assert!(
-            Configuration::read(&HashMap::from([(
-                "DISCORD_TOKEN".into(),
-                "never-log-this".into()
-            )]))
-            .is_err()
+            Configuration::read(&HashMap::from([(TOKEN.into(), "never-log-this".into())])).is_err()
         );
     }
     #[tokio::test]

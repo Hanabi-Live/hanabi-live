@@ -5,6 +5,8 @@ mod discord;
 mod discord_tests;
 pub mod github;
 
+pub use discord::KEYS as DISCORD_KEYS;
+
 use crate::{actors::HubCommand, lifecycle::Lifecycle, server_info::ServerInfo};
 use anyhow::Result;
 use sqlx::PgPool;
@@ -57,9 +59,11 @@ impl Integrations {
             }
         };
         let discord_failed = discord.is_none()
-            && values
-                .iter()
-                .any(|(key, value)| key.starts_with("DISCORD_") && !value.trim().is_empty());
+            && DISCORD_KEYS.iter().any(|key| {
+                values
+                    .get(*key)
+                    .is_some_and(|value| !value.trim().is_empty())
+            });
         let alerts = alerts::Alerts::start(
             discord.clone(),
             server.development,

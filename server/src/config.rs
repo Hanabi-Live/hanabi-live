@@ -135,14 +135,10 @@ impl Config {
             }
         };
         let mut integrations = HashMap::new();
-        for key in [
-            "DISCORD_TOKEN",
-            "DISCORD_GUILD_ID",
-            "DISCORD_CHANNEL_SYNC_WITH_LOBBY",
-            "DISCORD_CHANNEL_WEBSITE_DEVELOPMENT",
+        for key in crate::integrations::DISCORD_KEYS.into_iter().chain([
             crate::integrations::github::APP_ID,
             crate::integrations::github::PRIVATE_KEY_FILE,
-        ] {
+        ]) {
             if let Some(value) = values.get(key).filter(|v| !v.is_empty()) {
                 integrations.insert(key.into(), value.clone());
             }
