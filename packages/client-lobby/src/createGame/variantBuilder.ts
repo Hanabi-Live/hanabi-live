@@ -903,6 +903,9 @@ export function getCriticalRankBlockReason(
   if (choice.abundantRanks.includes(rank)) {
     return `Every ${rank} is abundant.`;
   }
+  if (rank === 1 && choice.scarceOnes) {
+    return "Every 1 is scarce.";
+  }
   return choice.criticalRanks.includes(rank) || canBeCritical(choice, rank)
     ? undefined
     : getCriticalBlockReason(rank);
@@ -984,7 +987,7 @@ export function getScarceBlockReason(choice: Choice): string | undefined {
 
 /**
  * Turns off the copy rules that a change left with nothing to change, which the server refuses. For
- * example, Critical Ones turns off Scarce Ones.
+ * example, Up or Down turns off Scarce Ones.
  */
 export function dropUselessCopyRules(choice: Choice): Choice {
   const withCritical = {

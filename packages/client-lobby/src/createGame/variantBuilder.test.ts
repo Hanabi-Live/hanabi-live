@@ -172,6 +172,9 @@ describe("variant builder", () => {
     // Scarce Ones and Abundant Ones cancel each other out.
     const scarce = toggleScarceOnes(FIVE_SUITS);
     expect(getAbundantBlockReason(scarce, 1)).toBeDefined();
+    // Scarce Ones blocks Critical Ones, as Critical Ones blocks Scarce Ones.
+    expect(getCriticalRankBlockReason(scarce, 1)).toBe("Every 1 is scarce.");
+    expect(getCriticalRankBlockReason(scarce, 2)).toBeUndefined();
     const abundantOnes = toggleAbundantRank(FIVE_SUITS, 1);
     expect(getScarceBlockReason(abundantOnes)).toBeDefined();
 
