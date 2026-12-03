@@ -63,6 +63,7 @@ describe("getMaxTurns", () => {
       undefined,
       NUM_PLAYERS,
       false,
+      false,
     );
     // 20 cards to play, 4 discards, and 10 clues.
     expect(maxTurns).toStrictEqual({
@@ -83,6 +84,7 @@ describe("getMaxTurns", () => {
       undefined,
       NUM_PLAYERS,
       false,
+      false,
     );
     expect(maxTurns?.turnsLeft).toBe(3 + 3);
   });
@@ -95,8 +97,26 @@ describe("getMaxTurns", () => {
       undefined,
       NUM_PLAYERS,
       true,
+      false,
     );
     expect(maxTurns).toBeUndefined();
+  });
+
+  test("has no turns left after a game that ended before its last turn", () => {
+    const maxTurns = getMaxTurns(
+      getStats({ pace: undefined }),
+      20,
+      40,
+      42,
+      NUM_PLAYERS,
+      false,
+      true,
+    );
+    expect(maxTurns).toStrictEqual({
+      roundsLeft: 0,
+      turnsLeft: 0,
+      totalTurns: 40,
+    });
   });
 
   test("ends on the last turn once the deck is empty", () => {
@@ -106,6 +126,7 @@ describe("getMaxTurns", () => {
       40,
       42,
       NUM_PLAYERS,
+      false,
       false,
     );
     expect(maxTurns).toStrictEqual({

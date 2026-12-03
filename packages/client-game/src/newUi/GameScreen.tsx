@@ -1415,6 +1415,7 @@ export function GameScreen(): React.JSX.Element {
           visibleState.turn.endTurnNum,
           options.numPlayers,
           options.allOrNothing,
+          visibleState.turn.currentPlayerIndex === undefined,
         ),
         visibleState.turn.turnNum,
       )}

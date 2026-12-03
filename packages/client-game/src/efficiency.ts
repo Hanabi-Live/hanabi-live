@@ -226,8 +226,8 @@ export interface MaxTurns {
 /**
  * The most turns that the game can last: each card left to play, each discard that pace allows, and
  * each clue that can still be given takes one turn. Once the deck runs out, the game ends on its
- * last turn. An All or Nothing game has no last turn, and pace does not apply to it, so it has no
- * such limit.
+ * last turn. A game that is over has no turns left. An All or Nothing game has no last turn, and
+ * pace does not apply to it, so it has no such limit.
  */
 export function getMaxTurns(
   stats: StatsState,
@@ -236,6 +236,7 @@ export function getMaxTurns(
   endTurnNum: number | undefined,
   numPlayers: NumPlayers,
   allOrNothing: boolean,
+  gameOver: boolean,
 ): MaxTurns | undefined {
   if (allOrNothing) {
     return undefined;
@@ -244,7 +245,8 @@ export function getMaxTurns(
   const { pace } = stats;
   let turnsLeft: number;
   if (pace === undefined) {
-    turnsLeft = endTurnNum === undefined ? 0 : endTurnNum - turnNum;
+    // A game can end before its last turn, such as on the third strike.
+    turnsLeft = endTurnNum === undefined || gameOver ? 0 : endTurnNum - turnNum;
   } else {
     // With negative pace, the team cannot play all of the cards.
     const cardsToBePlayed = stats.maxScore - score + Math.min(pace, 0);

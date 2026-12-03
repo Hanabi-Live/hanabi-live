@@ -182,6 +182,7 @@ const visibleStateObservers: Subscriptions = [
         endTurnNum: s.visibleState.turn.endTurnNum,
         numPlayers: s.metadata.options.numPlayers,
         allOrNothing: s.metadata.options.allOrNothing,
+        gameOver: s.visibleState.turn.currentPlayerIndex === undefined,
       };
     }
     return SKIP;

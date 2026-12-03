@@ -105,6 +105,7 @@ export function onMaxTurnsChanged(data: {
   endTurnNum: number | undefined;
   numPlayers: NumPlayers;
   allOrNothing: boolean;
+  gameOver: boolean;
 }): void {
   const label = globals.elements.turnNumberLabel;
   assertDefined(label, "turnNumberLabel is not initialized.");
@@ -116,6 +117,7 @@ export function onMaxTurnsChanged(data: {
     data.endTurnNum,
     data.numPlayers,
     data.allOrNothing,
+    data.gameOver,
   );
   setKonvaTooltipContent(
     label,
