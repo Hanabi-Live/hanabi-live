@@ -16,6 +16,11 @@ of the repository.
   & Scarce Ones (6 Suits)". The Special Mix, Ambiguous Mix, Dual-Color Mix,
   Candy Corn Mix, Valentine Mix, and Holiday Mix (5 Suits) variants are now
   named by their suits.
+- Create Game has a variant builder. Pick the suits and the rules that you want,
+  in any combination, and it makes the variant that has them.
+- The variant dropdown of Create Game lists No Variant, Black, and Rainbow.
+  "Other curated variants" opens a menu of variants that players know to be fun.
+  It replaces the search of every variant.
 
 ## December 2nd, 2026
 
