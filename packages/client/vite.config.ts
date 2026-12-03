@@ -17,6 +17,9 @@ const DEV_SERVER_PORT = 5173;
  */
 const PUBLIC_PAGES_MODE = "public-pages";
 
+/** The plugin of "@tailwindcss/vite" that makes the CSS during a build. */
+const TAILWIND_BUILD_PLUGIN = "@tailwindcss/vite:generate:build";
+
 function readVersion(code: string): string {
   const version = /VERSION = "(?<version>[^"]+)"/u.exec(code)?.groups?.[
     "version"
@@ -92,6 +95,18 @@ export default defineConfig(({ command, mode }) => ({
           : "src/main.ts",
       ),
       output: outputOptions(command, mode),
+      onLog(level, log, defaultHandler) {
+        // "@tailwindcss/vite" returns no source map for the CSS that it makes, unless the
+        // deprecated "css.devSourcemap" option is on. The build writes no CSS source maps, so the
+        // warning is noise. Other plugins still report this warning.
+        if (
+          log.code === "SOURCEMAP_BROKEN"
+          && log.plugin === TAILWIND_BUILD_PLUGIN
+        ) {
+          return;
+        }
+        defaultHandler(level, log);
+      },
     },
   },
   server: {
