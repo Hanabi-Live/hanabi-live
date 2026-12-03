@@ -5,6 +5,7 @@ import { DIMMED_OPACITY } from "@hanabi-live/client-core/constants.ts";
 import {
   blockedChanged,
   friendsChanged,
+  lobbyPanelChanged,
   screenChanged,
   usernameChanged,
 } from "@hanabi-live/client-core/sessionSlice.ts";
@@ -267,5 +268,30 @@ describe("UsersList", () => {
       store.dispatch(screenChanged(Screen.PreGame));
     });
     expect(screen.getByText("Pre-Game").tagName).toBe("TD");
+  });
+
+  test("shows the lobby chat on a small screen when we start a private message", () => {
+    // Small screens show the online users in place of the lobby chat.
+    store.dispatch(usersListed([user(1, "me"), user(2, "Alice")]));
+    store.dispatch(lobbyPanelChanged("online"));
+    const input = document.createElement("input");
+    input.id = "lobby-chat-input";
+    document.body.append(input);
+    renderList();
+
+    fireEvent.click(screen.getByText("Alice"));
+    fireEvent.click(screen.getByText("Private Message"));
+    expect(input.value).toBe("/pm Alice ");
+    expect(store.getState().session.lobbyPanel).toBe("chat");
+
+    // The pre-game shows the lobby chat beside its own.
+    act(() => {
+      store.dispatch(screenChanged(Screen.PreGame));
+      store.dispatch(lobbyPanelChanged("online"));
+    });
+    fireEvent.click(screen.getByText("Alice"));
+    fireEvent.click(screen.getByText("Private Message"));
+    expect(store.getState().session.lobbyPanel).toBe("gameChat");
+    input.remove();
   });
 });

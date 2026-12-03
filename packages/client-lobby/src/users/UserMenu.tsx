@@ -2,7 +2,9 @@
 
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
-import { useAppSelector } from "@hanabi-live/client-core/store.ts";
+import { lobbyPanelChanged } from "@hanabi-live/client-core/sessionSlice.ts";
+import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
+import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import type { UserRow } from "@hanabi-live/client-core/usersSlice.ts";
 import { getHtmlInputElement } from "@hanabi-live/client-core/utils.ts";
 import { useEffect, useRef, useState } from "react";
@@ -191,6 +193,17 @@ function MenuButton({
 
 /** Starts a private message to a user in the lobby chat, which is also shown in the pre-game. */
 function startPrivateMessage(name: string) {
+  // Small screens show the online users in place of the lobby chat. Show the chat first, so that it
+  // can take the focus.
+  const { screen, lobbyPanel } = store.getState().session;
+  if (lobbyPanel === "online") {
+    flushSync(() => {
+      store.dispatch(
+        lobbyPanelChanged(screen === Screen.PreGame ? "gameChat" : "chat"),
+      );
+    });
+  }
+
   const input = getHtmlInputElement("#lobby-chat-input");
   input.value = `/pm ${name} `;
   input.focus();
