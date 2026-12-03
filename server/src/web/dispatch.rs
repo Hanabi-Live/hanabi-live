@@ -87,7 +87,7 @@ pub(super) fn command_failure(error: CommandError, command: Option<&str>) -> Com
 pub(super) fn invalid_request(command: Option<&str>, error: &anyhow::Error) -> CommandError {
     let detail = if let Some(json) = error.downcast_ref::<serde_json::Error>() {
         format!(
-            "Invalid JSON at line {}, column: {}",
+            "Invalid JSON at line {}, column {}",
             json.line(),
             json.column()
         )

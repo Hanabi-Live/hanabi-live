@@ -647,7 +647,7 @@ impl TableActor {
                     vec!["There are not yet any tags for this game.".to_owned()]
                 } else {
                     let mut lines =
-                        vec!["The list of tags for this game are as follows:".to_owned()];
+                        vec!["The list of tags for this game is as follows:".to_owned()];
                     lines.extend(
                         tags.iter()
                             .enumerate()

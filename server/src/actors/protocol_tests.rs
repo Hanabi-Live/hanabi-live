@@ -4257,7 +4257,7 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
                 lines
                     == vec![
                         "/tags",
-                        "The list of tags for this game are as follows:",
+                        "The list of tags for this game is as follows:",
                         "1) alpha <b>",
                         "2) zeta"
                     ],

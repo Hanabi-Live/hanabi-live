@@ -231,7 +231,7 @@ impl TableActor {
         );
         ensure_or_reject!(
             !matches!(self.table.phase, Phase::Replay { .. }) || self.table.visible,
-            "Solo replay cannot change leader."
+            "A solo replay cannot change its leader."
         );
         let owner = hanabi_protocol::UserRef {
             user_id: target.0,

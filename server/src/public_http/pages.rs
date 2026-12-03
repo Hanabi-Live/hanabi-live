@@ -638,7 +638,7 @@ pub(super) async fn missing_scores(
         }
     }
     if statistics.is_empty() {
-        return Err(HttpError::bad("You can not exclude every player."));
+        return Err(HttpError::bad("You cannot exclude every player."));
     }
     let mut rows = Vec::new();
     let p = num_players;

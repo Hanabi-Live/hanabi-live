@@ -361,7 +361,7 @@ async fn similar_username(
 
 fn too_similar(similar: &str) -> String {
     format!(
-        "That username is too similar to the existing user of \"{similar}\". If you are sure that this is your username, then please check to make sure that you are capitalized your username correctly. If you are logging on for the first time, then please choose a different username."
+        "That username is too similar to the existing user of \"{similar}\". If you are sure that this is your username, then please check to make sure that you capitalized your username correctly. If you are logging on for the first time, then please choose a different username."
     )
 }
 
@@ -496,7 +496,7 @@ async fn login_inner(
         let normalized = normalize_string(username);
         if normalized.is_empty() {
             return Ok(unauthorized(
-                "That username cannot be transliterated to ASCII. Please try using a simpler username or try using less special characters.",
+                "That username cannot be transliterated to ASCII. Please try using a simpler username or try using fewer special characters.",
             ));
         }
         // A new name must also not look like an existing one, such as "AIice" (with a capital i)

@@ -102,7 +102,7 @@ impl TableActor {
             P::TableTerminate => {
                 ensure_or_reject!(
                     self.attending(&session) && session.user == self.table.owner.user_id,
-                    "Only owner can terminate."
+                    "Only the owner can terminate."
                 );
                 self.retire().await
             }
@@ -401,7 +401,7 @@ impl TableActor {
     ) -> CommandResult<()> {
         ensure_or_reject!(
             self.attending(&session) && session.user == self.table.owner.user_id,
-            "Only owner can split."
+            "Only the owner can split."
         );
         let Phase::Pregame { players, .. } = &self.table.phase else {
             reject!("Split requires a pregame.");

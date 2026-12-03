@@ -150,7 +150,7 @@ pub(super) async fn players(
         };
         let normalized = crate::accounts::normalize_string(name);
         if !seen.insert(normalized.clone()) {
-            return Err(HttpError::bad("You can not specify the same player twice."));
+            return Err(HttpError::bad("You cannot specify the same player twice."));
         }
         let user = sqlx::query!(
             "SELECT id, username FROM users WHERE normalized_username = $1",
