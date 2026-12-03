@@ -2107,6 +2107,42 @@ async fn trying_to_join_a_full_table_tells_its_players_once() -> Result<()> {
 }
 
 #[tokio::test]
+async fn starting_with_too_many_players_for_the_deck_says_why() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        // Two suits with one 1 and one 2 each have 14 cards: enough for 2 players, not for 3.
+        let id = h
+            .create(
+                0,
+                "Small",
+                json!({"options":{"variantRecipe":"r-y_1crit_2crit"}}),
+            )
+            .await?;
+        for index in 1..3 {
+            h.send(index, "tableJoin", json!({"tableId":id})).await?;
+        }
+        let error = h
+            .start(0, id)
+            .await
+            .err()
+            .context("A game started with a deck too small to deal")?;
+        ensure!(
+            matches!(
+                error.downcast_ref::<CommandError>(),
+                Some(CommandError::Rejected { .. })
+            ) && error.to_string() == "This variant has 14 cards, too few for 3 players.",
+            "Unexpected error: {error:#}"
+        );
+        Ok(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn joining_a_table_with_a_password_checks_the_password() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());

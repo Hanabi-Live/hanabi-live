@@ -45,15 +45,19 @@ pub(crate) fn validate_options(options: &Options) -> Result<()> {
             .is_none_or(|n| (options.num_players..=MAX_PLAYERS).contains(&n)),
         "Invalid player capacity."
     );
-    let variant = options.variant()?;
-    // A deck that the deal empties starts the final round at once, so the game ends before anyone
-    // can reach the maximum score.
-    let cards = crate::deck_size(variant);
-    ensure!(
-        cards > options.num_players * hand_size(options),
-        "This variant has {cards} cards, too few for {} players.",
-        options.num_players
-    );
+    ensure_deck_deals(options)
+}
+
+/// Rejects options whose deck the deal would empty. Such a deck starts the final round at once, so
+/// the game ends before anyone can reach the maximum score.
+pub fn ensure_deck_deals(options: &Options) -> Result<()> {
+    let cards = crate::deck_size(options.variant()?);
+    if cards <= options.num_players * hand_size(options) {
+        return reject(format!(
+            "This variant has {cards} cards, too few for {} players.",
+            options.num_players
+        ));
+    }
     Ok(())
 }
 
