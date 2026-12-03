@@ -14,14 +14,13 @@ import * as turn from "../../turn.ts";
 
 // For replay leaders, we want to disable entering a hypothetical during certain situations.
 export function shouldEnableEnterHypoButton(state: State): boolean {
+  const { segment, shared } = state.replay;
   return (
-    (state.replay.shared === undefined && state.replay.segment !== undefined)
-    || (state.replay.shared !== undefined
-      && state.replay.shared.useSharedSegments
-      && state.replay.shared.amLeader
-      // We can't start a hypothetical on a segment where the game has already ended.
-      && state.visibleState !== undefined
-      && state.visibleState.turn.currentPlayerIndex !== undefined)
+    // We can't start a hypothetical on a segment where the game has already ended.
+    state.visibleState !== undefined
+    && state.visibleState.turn.currentPlayerIndex !== undefined
+    && ((shared === undefined && segment !== undefined)
+      || (shared !== undefined && shared.useSharedSegments && shared.amLeader))
   );
 }
 
