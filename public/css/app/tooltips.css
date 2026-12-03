@@ -105,7 +105,8 @@
 }
 
 .tooltip-box {
-  max-width: calc(100vw - 2 * var(--tooltip-window-margin));
+  /* About 70 characters, so that long text wraps into lines that are easy to read. */
+  max-width: min(32em, 100vw - 2 * var(--tooltip-window-margin));
   /* "Tooltip.ts" sets the room when the tooltip does not fit on either side of its anchor. */
   max-height: calc(
     var(--tooltip-room, 100vh - 2 * var(--tooltip-window-margin)) -
