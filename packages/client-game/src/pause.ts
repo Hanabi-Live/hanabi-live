@@ -33,6 +33,30 @@ export function getPauseAction(state: State): PauseAction | undefined {
   return state.pause.queued ? "unqueue" : "queue";
 }
 
+/**
+ * Whether the server is still answering our request to pause or unpause. It refuses a second one
+ * that asks for the same, such as from a double-click, with an error.
+ */
+let sending = false;
+
+function sendPause(paused: boolean) {
+  if (sending) {
+    return;
+  }
+
+  sending = true;
+  lobbyGlobals.connection.send(
+    "pause",
+    {
+      tableId: lobbyGlobals.joinedTableId,
+      paused,
+    },
+    () => {
+      sending = false;
+    },
+  );
+}
+
 /** Pauses the game on our turn. On another player's turn, it queues a pause, or unqueues it. */
 export function pause(): void {
   const state = store.getState().game.current;
@@ -41,12 +65,8 @@ export function pause(): void {
     return;
   }
 
-  const tableId = lobbyGlobals.joinedTableId;
   if (action === "pause") {
-    lobbyGlobals.connection.send("pause", {
-      tableId,
-      paused: true,
-    });
+    sendPause(true);
     return;
   }
 
@@ -59,15 +79,12 @@ export function pause(): void {
     }),
   );
   lobbyGlobals.connection.send("pauseQueue", {
-    tableId,
+    tableId: lobbyGlobals.joinedTableId,
     queued,
   });
 }
 
 /** Unpauses the game. Any player can unpause it. */
 export function unpause(): void {
-  lobbyGlobals.connection.send("pause", {
-    tableId: lobbyGlobals.joinedTableId,
-    paused: false,
-  });
+  sendPause(false);
 }

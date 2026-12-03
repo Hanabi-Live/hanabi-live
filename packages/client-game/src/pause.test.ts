@@ -3,10 +3,16 @@ import { describe, expect, test, vi } from "vitest";
 import type { State } from "./types/State.ts";
 
 // The page's globals need a browser window.
+const send = vi.fn();
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
-  globals: {},
+  globals: {
+    connection: {
+      send,
+    },
+    joinedTableId: 1,
+  },
 }));
-const { getPauseAction } = await import("./pause.ts");
+const { getPauseAction, unpause } = await import("./pause.ts");
 
 /** A timed game in which we sit in seat 0. */
 function timedGame({
@@ -66,5 +72,19 @@ describe("getPauseAction", () => {
     expect(
       getPauseAction(timedGame({ pausingPlayerIndex: 1 })),
     ).toBeUndefined();
+  });
+});
+
+describe("unpause", () => {
+  test("sends one request when the button is double-clicked", () => {
+    // The server refuses a second request for the same, with an error. Pausing on our turn shares
+    // this request.
+    unpause();
+    unpause();
+    expect(send).toHaveBeenCalledTimes(1);
+
+    (send.mock.calls[0]![2] as () => void)();
+    unpause();
+    expect(send).toHaveBeenCalledTimes(2);
   });
 });
