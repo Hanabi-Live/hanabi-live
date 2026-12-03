@@ -182,6 +182,3 @@ try {
 } catch (error) {
   fail(error instanceof Error ? error.message : String(error));
 }
-console.log(
-  `Deployment check passed: "${ACCOUNT}" signed in and joined the lobby with client version ${version}${validate ? ", and every payload matched its schema" : ""}.`,
-);

@@ -288,7 +288,6 @@ def prune_client(root, backups, revisions):
             if (work / "previous").exists():
                 record = json.loads((work / "deployment.json").read_text())
                 kept.update((record["previous"], record["revision"]))
-        removed = 0
         for directory, pattern in REVISION_FILES.items():
             folder = root / directory
             require(folder.resolve() == folder, f"Client directory is a symlink: {directory}")
@@ -298,8 +297,6 @@ def prune_client(root, backups, revisions):
                     if (match and match[1] not in kept
                             and entry.is_file(follow_symlinks=False)):
                         os.unlink(entry.path)
-                        removed += 1
-        print(f"Removed {removed} client files of old revisions.")
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"Warning: could not remove old client files: {error}", file=sys.stderr)
 
@@ -458,8 +455,6 @@ def deploy(root, archive, check, apply_migrations):
             for name in runtime_files(metadata):
                 require(release.digest(root / name) == metadata["files"][name], f"Published file differs: {name}")
             phase("verified")
-            print(f"Deployed {revision}; running revision, paired files, and recovery health verified.")
-            print("Review fresh server logs.")
             prune(backups)
             # Clients that still run the previous revision can request its files.
             prune_client(root, backups, (running, revision))
@@ -542,8 +537,7 @@ def rollback(root, check_only):
             require(control(port, "/gracefulRestart", "POST") == "success", "Restart request was not acknowledged.")
             await_restart(port, previous)
             phase("verified")
-            print(f"Rolled back to {previous}; running revision and recovery health verified.")
-            print("Review fresh server logs.")
+            print(f"Rolled back to {previous}.")
             prune(backups)
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
             print(f"Rollback stopped in phase {record['phase']}. Preserve {work}; "

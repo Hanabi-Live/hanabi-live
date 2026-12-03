@@ -140,7 +140,10 @@ REMOTE
       echo "$failures" >&2
       exit 1
     fi
-    echo "The server logged no failures."
+    # A successful deployment prints one result. Checks that pass print nothing.
+    if [[ $rollback == false ]]; then
+      echo "Deployed $revision."
+    fi
   fi
 else
   status=$?
