@@ -25,6 +25,7 @@ import * as noteIdentity from "./noteIdentity.ts";
 
 export const notesReducer = produce(notesReducerFunction, {} as NotesState);
 
+/** The note that each variant gives an empty text, by the recipe of the variant. */
 const emptyNotes: Map<string, CardNote> = new Map<string, CardNote>();
 
 function notesReducerFunction(
@@ -263,8 +264,9 @@ function checkNoteKeywordsForMatch(
 }
 
 function getEmptyNote(variant: Variant): CardNote {
-  const note: CardNote = emptyNotes.get(variant.name) ?? parseNote(variant, "");
-  emptyNotes.set(variant.name, note);
+  const note: CardNote =
+    emptyNotes.get(variant.recipe) ?? parseNote(variant, "");
+  emptyNotes.set(variant.recipe, note);
   return note;
 }
 
