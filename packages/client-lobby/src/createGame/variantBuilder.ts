@@ -1413,9 +1413,13 @@ export function getSpecialRankBlockReason(
   if (flag !== undefined) {
     return getRankRuleConflict(flag, rule);
   }
-  return rule.suit === undefined
-    ? undefined
-    : getMootRuleReason(choice, rule.suit, rule.name, ["color"]);
+  const mootReason =
+    rule.suit === undefined
+      ? undefined
+      : getMootRuleReason(choice, rule.suit, rule.name, ["color"]);
+  return (
+    mootReason ?? getRulesBlockReason(choice, addSpecialRank(choice, rule.code))
+  );
 }
 
 /**
@@ -1448,6 +1452,76 @@ function getRankRuleConflict(flag: RecipeFlag, rule: SpecialRankRule): string {
     : `With ${name}, the ${rule.name} rule changes nothing.`;
 }
 
+/** "1 clue" or "2 clues", with the type of the clues if one is given. */
+function countClues(count: number, kind?: ClueKind): string {
+  const noun = kind === undefined ? "clue" : `${kind} clue`;
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+/**
+ * Why the server refuses the rules of a choice, or `undefined` when this function finds no problem.
+ * It covers the problems that come from how many ranks and clues the deck has. The other block
+ * reasons cover the rest.
+ */
+function getRulesProblem(choice: Choice): string | undefined {
+  const { flags } = choice;
+  const stackRanks: readonly number[] = getStackRanks(choice);
+
+  // The server refuses a part of a recipe that changes nothing.
+  const topRank = stackRanks.at(-1);
+  for (const { code, rank } of choice.specialRanks) {
+    const rule = getParts().specialRanks.find((part) => part.code === code);
+    if (rule !== undefined && !stackRanks.includes(rank)) {
+      return `A Sudoku deck with ${countSuits(choice.numSuits)} has the ranks 1 to ${topRank}, so the ${rule.name} rule on the ${rank}s would change nothing.`;
+    }
+  }
+
+  const variant = getRulesVariant(choice);
+  const numColors = variant.clueColors.length;
+  const numRanks = variant.clueRanks.length;
+  const hasRankClues = !flags.has("nm") && !flags.has("syn");
+  if (hasRankClues && numRanks === 0) {
+    return `Each rank would have a rule that removes its rank clue, so the deck would have no rank clue. Turn on ${RECIPE_FLAG_NAMES.nm} to play without rank clues.`;
+  }
+
+  // Duck hides which clue a player gave, and Cow and Pig hides which clue of its type.
+  if (flags.has("duck") && numColors + numRanks <= 1) {
+    return `This deck would have ${countClues(numColors + numRanks)}, so ${RECIPE_FLAG_NAMES.duck} would hide nothing.`;
+  }
+  if (flags.has("cowpig") && numColors <= 1 && numRanks <= 1) {
+    return `This deck would have ${countClues(numColors, "color")} and ${countClues(numRanks, "rank")}, so ${RECIPE_FLAG_NAMES.cowpig} would hide nothing.`;
+  }
+  return undefined;
+}
+
+function countSuits(numSuits: number): string {
+  return `${numSuits} suit${numSuits === 1 ? "" : "s"}`;
+}
+
+/**
+ * Why a change would leave rules that the server refuses, or `undefined` when it would not. A
+ * problem that the choice already has does not block a change.
+ */
+function getRulesBlockReason(choice: Choice, next: Choice): string | undefined {
+  // A change also turns off the rules that it leaves useless.
+  const problem = getRulesProblem(dropUselessRules(next));
+  return problem === getRulesProblem(choice) ? undefined : problem;
+}
+
+/**
+ * Why a change to the deck or to its rules would leave a variant that the server refuses, or
+ * `undefined` when this function finds no problem: a deck too small for any game, or rules that the
+ * ranks and the clues of the deck leave nothing to change.
+ */
+export function getChangeBlockReason(
+  choice: Choice,
+  next: Choice,
+): string | undefined {
+  return (
+    getSmallDeckBlockReason(choice, next) ?? getRulesBlockReason(choice, next)
+  );
+}
+
 /** Why a rule cannot turn on, or `undefined` when it can. */
 export function getFlagBlockReason(
   choice: Choice,
@@ -1460,9 +1534,9 @@ export function getFlagBlockReason(
     return SUDOKU_SUITS_REASON;
   }
   const next = toggleFlag(choice, flag);
-  const smallDeckReason = getSmallDeckBlockReason(choice, next);
-  if (smallDeckReason !== undefined) {
-    return smallDeckReason;
+  const changeReason = getChangeBlockReason(choice, next);
+  if (changeReason !== undefined) {
+    return changeReason;
   }
   for (const { code } of choice.specialRanks) {
     const rule = getParts().specialRanks.find((other) => other.code === code);

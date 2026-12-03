@@ -34,6 +34,7 @@ import {
   getAbundantBlockReason,
   getAbundantDescription,
   getAddSuitBlockReason,
+  getChangeBlockReason,
   getChoice,
   getChosenVersion,
   getCriticalDescription,
@@ -159,7 +160,7 @@ export function VariantBuilder({
               const next = toggleSuit(choice, id);
               return (
                 getSharedColorBlockReason(choice, next)
-                ?? getSmallDeckBlockReason(choice, next)
+                ?? getChangeBlockReason(choice, next)
               );
             },
           }}
@@ -204,10 +205,7 @@ export function VariantBuilder({
                         choice,
                         toggleSuit(choice, id),
                       )
-                      ?? getSmallDeckBlockReason(
-                        choice,
-                        toggleSuit(choice, id),
-                      ))
+                      ?? getChangeBlockReason(choice, toggleSuit(choice, id)))
                     : undefined
                 }
                 enabled={canAddSuit(choice, id)}
@@ -264,7 +262,10 @@ export function VariantBuilder({
                 <Chip
                   disabledReason={
                     otherRule === undefined
-                      ? undefined
+                      ? getChangeBlockReason(
+                          choice,
+                          setSpecialRank(choice, index, rank),
+                        )
                       : `The ${rank}s already have the ${otherRule.name} rule.`
                   }
                   enabled
@@ -403,7 +404,7 @@ function getFewerSuitsBlockReason(choice: Choice): string | undefined {
   const next = setNumSuits(choice, choice.numSuits - 1);
   return (
     getSharedColorBlockReason(choice, next)
-    ?? getSmallDeckBlockReason(choice, next)
+    ?? getChangeBlockReason(choice, next)
   );
 }
 

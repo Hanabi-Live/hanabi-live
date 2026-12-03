@@ -11,6 +11,7 @@ import {
   dropUselessRules,
   getAbundantBlockReason,
   getAddSuitBlockReason,
+  getChangeBlockReason,
   getChoice,
   getCriticalRankBlockReason,
   getFlagBlockReason,
@@ -303,6 +304,79 @@ describe("variant builder", () => {
     expect(
       getSmallDeckBlockReason(twoSuits, setNumSuits(twoSuits, 1)),
     ).toContain("7 cards");
+  });
+
+  test("blocks a special rank above the ranks of a Sudoku deck", () => {
+    // A Sudoku stack has one rank for each suit, so four suits have no 5.
+    const sudoku = getChoice("r-y-g-b_4ra_sudoku");
+    expect(getChangeBlockReason(sudoku, setSpecialRank(sudoku, 0, 5))).toBe(
+      "A Sudoku deck with 4 suits has the ranks 1 to 4, so the Rainbow rule on the 5s would change nothing.",
+    );
+    expect(
+      getChangeBlockReason(sudoku, setSpecialRank(sudoku, 0, 3)),
+    ).toBeUndefined();
+    // Sudoku cannot turn on while a rule is on a rank that it takes away.
+    expect(getFlagBlockReason(getChoice("r-y-g-b_5ra"), "sudoku")).toContain(
+      "the Rainbow rule on the 5s would change nothing",
+    );
+    expect(
+      getFlagBlockReason(getChoice("r-y-g-b-p_5ra"), "sudoku"),
+    ).toBeUndefined();
+    // The deck cannot lose the suit that gives it the rank.
+    expect(getChangeBlockReason(sudoku, setNumSuits(sudoku, 3))).toContain(
+      "the Rainbow rule on the 4s would change nothing",
+    );
+    // A new special rank takes the lowest free rank, which the deck may not have.
+    const full = getChoice("r-y_1ra_2wh_sudoku");
+    expect(getSpecialRankBlockReason(full, rule("br"))).toContain(
+      "has the ranks 1 to 2",
+    );
+  });
+
+  test("blocks the special rank that removes the last rank clue", () => {
+    const fourPink = getChoice("r-y-g-b-p_1pi_2pi_3pi_4pi");
+    expect(getSpecialRankBlockReason(fourPink, rule("pi"))).toBe(
+      "Each rank would have a rule that removes its rank clue, so the deck would have no rank clue. Turn on Number Mute to play without rank clues.",
+    );
+    // Rainbow-Fives keeps the 5 clue.
+    expect(getSpecialRankBlockReason(fourPink, rule("ra"))).toBeUndefined();
+    // A Sudoku deck of three suits has three rank clues.
+    const sudoku = getChoice("r-y-g_1pi_2pi_sudoku");
+    expect(getSpecialRankBlockReason(sudoku, rule("br"))).toContain(
+      "no rank clue",
+    );
+    const threePink = getChoice("r-y-g_1pi_2pi_3pi");
+    expect(getFlagBlockReason(threePink, "sudoku")).toContain("no rank clue");
+  });
+
+  test("blocks a change that leaves Duck or Cow and Pig with too few clues", () => {
+    // With one suit and no rank clues, the only clue is red.
+    expect(getFlagBlockReason(getChoice("r_nm"), "duck")).toBe(
+      "This deck would have 1 clue, so Duck would hide nothing.",
+    );
+    expect(getFlagBlockReason(getChoice("r_duck"), "nm")).toBe(
+      "This deck would have 1 clue, so Duck would hide nothing.",
+    );
+    expect(getFlagBlockReason(getChoice("r-y_nm"), "duck")).toBeUndefined();
+    const twoSuits = getChoice("r-y_nm_duck");
+    expect(getChangeBlockReason(twoSuits, setNumSuits(twoSuits, 1))).toBe(
+      "This deck would have 1 clue, so Duck would hide nothing.",
+    );
+    // Cow and Pig hides which color or which rank, so a type needs two clues.
+    const oddsAndEvens = getChoice("r-y_1pi_2pi_3pi_4pi_cowpig");
+    expect(
+      getChangeBlockReason(oddsAndEvens, setNumSuits(oddsAndEvens, 1)),
+    ).toBe(
+      "This deck would have 1 color clue and 1 rank clue, so Cow and Pig would hide nothing.",
+    );
+    expect(
+      getFlagBlockReason(getChoice("r_1pi_2pi_3pi_4pi"), "cowpig"),
+    ).toContain("Cow and Pig would hide nothing");
+    expect(getFlagBlockReason(getChoice("r-y"), "cowpig")).toBeUndefined();
+    // A problem that the deck already has does not block another change.
+    expect(
+      getFlagBlockReason(getChoice("r_nm_duck"), "updown"),
+    ).toBeUndefined();
   });
 
   test("says which rules a rule turns off", () => {
