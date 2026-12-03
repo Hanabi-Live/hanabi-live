@@ -149,39 +149,21 @@ The pips that are assigned to each suit are documented on the
 - "Scarce" means that each suit only has two cards of the rank instead of three.
   (Since 1s are the only rank that have three copies, only 1s can be scarce.)
 
-#### Scarce Ones
+#### Clue Modifications
 
-- One 1 is removed from each suit.
-
-#### Color Blind
-
-- Color clues touch no suits. (Empty color clues are always allowed.)
-
-#### Number Blind
-
-- Rank clues touch no suits. (Empty rank clues are always allowed.)
-
-#### Totally Blind
-
-- Color clues and rank clues touch no suits. (Empty clues are always allowed.)
-
-#### Cow and Pig
-
-- When players give a clue, they point at the cards clued, but say "moo" if it
-  is a color clue, and "oink" if it is a rank clue.
-
-#### Duck
-
-- When players give a clue, they point at the cards clued, but say "quack"
-  instead of a color or number.
-- This variant was invented by
-  [Jack Gurev's](https://www.facebook.com/jack.gurev) group.
-
-#### Odds and Evens
-
-- Rank clues are limited to 1 and 2.
-- An "O" (Odd) rank clue touches all odd cards; "E" (Even) touches all even
-  cards.
+- "Color Blind" means that color clues touch no suits. (Empty color clues are
+  always allowed.)
+- "Number Blind" means that rank clues touch no suits. (Empty rank clues are
+  always allowed.)
+- "Totally Blind" means that color clues and rank clues touch no suits. (Empty
+  clues are always allowed.)
+- "Cow and Pig" means that when players give a clue, they point at the cards
+  clued, but say "moo" if it is a color clue, and "oink" if it is a rank clue.
+- "Duck" means that when players give a clue, they point at the cards clued, but
+  say "quack" instead of a color or number. (This variant was invented by
+  [Jack Gurev's](https://www.facebook.com/jack.gurev) group.)
+- "Odds and Evens" means that rank clues are limited to "Odd" (which touches all
+  1s, 3s, and 5s) and "Even" (which touches all 2s and 4s).
 
 #### Reversed
 
