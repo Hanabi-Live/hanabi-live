@@ -267,12 +267,7 @@ that have not been played yet and have only one copy remaining.)
 - When you create a game, the variant dropdown lists the basic variants. "Other
   curated variants" opens a menu of variants that players know to be fun.
 - When you create a game, the sliders button beside the variant opens the
-  variant builder. Turn on the suits and the rules that you want, such as Black,
-  Rainbow, and Throw It in a Hole, in any combination. Several ranks can each
-  have a special rule, such as Pink-Ones and Brown-Fives, and more than one rank
-  can be critical, such as Critical 2s and Critical 4s. The builder makes the
-  variant that has them. The server refuses a combination that breaks the game,
-  or that has a rule that changes nothing.
+  variant builder, which allows you to create a custom variant.
 
 ### Timed Games
 

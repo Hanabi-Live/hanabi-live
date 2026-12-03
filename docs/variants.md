@@ -31,12 +31,11 @@ The pips that are assigned to each suit are documented on the
 
 ## Curated Variants
 
-These are the variants that Create Game lists, in the same order.
-
 ### No Variant
 
 - This is the "normal" game, with 5 suits. Unlike some other versions of the
-  game, the website uses the following five suit colors:
+  game, the website uses the following five suit colors (for maximum
+  contrast/visibility):
   - Red
   - Yellow
   - Green
@@ -114,43 +113,31 @@ These are the variants that Create Game lists, in the same order.
 #### Dark [Suit] / Gray / Cocoa Rainbow / Gray Pink
 
 - One of the suits is replaced with a "dark" version of a special suit.
-  - Gray is the "dark" version of white.
-  - Cocoa rainbow is the "dark" version of muddy rainbow.
-  - Gray pink is the "dark" version of light pink.
+  - Gray is the dark version of white.
+  - Cocoa rainbow is the dark version of muddy rainbow.
+  - Gray pink is the dark version of light pink.
 - There is only one of each dark card in the deck, which means that every dark
   card is "critical".
 
-### Special Ones
+### Special Ranks
 
-#### Suit-Ones (such as Rainbow-Ones, Pink-Ones, and White-Ones)
+- Specific ranks are given the property of a suit. For example, in the
+  "Rainbow-Ones" variant, all 1's are "touched" by all colors.
 
-- Ones have the property of the suit prefix. For example, rainbow-ones are
-  "touched" by all colors.
+### Deceptive Ranks
 
-#### Deceptive-Ones
-
-- Ones have the property that they are only touched by certain rank clues:
-  - The first suit is touched by a rank 2 clue
-  - The second suit is touched by a rank 3 clue
-  - The third suit is touched by a rank 4 clue
-  - The fourth suit is touched by a rank 5 clue
-  - The fifth suit is touched by a rank 2 clue (wrapping around)
-
-### Special Fives
-
-#### Suit-Fives (such as Rainbow-Fives, Pink-Fives, and White-Fives)
-
-- Fives have the property of the suit prefix. For example, rainbow-fives are
-  "touched" by all colors.
-
-#### Deceptive-Fives
-
-- Fives have the property that they are only touched by certain rank clues:
-  - The first suit is touched by a rank 1 clue
-  - The second suit is touched by a rank 2 clue
-  - The third suit is touched by a rank 3 clue
-  - The fourth suit is touched by a rank 4 clue
-  - The fifth suit is touched by a rank 1 clue (wrapping around)
+- Specific ranks are given the the property that they are only touched by
+  non-standard rank clues:
+  - The first suit is touched by a rank 1 clue.
+  - The second suit is touched by a rank 2 clue.
+  - etc.
+- Normal ranks are skipped over. In other words, in the "Deceptive-Ones"
+  variant:
+  - Red 1 is touched by a rank 2 clue.
+  - Yellow 1 is touched by a rank 3 clue.
+  - Green 1 is touched by a rank 4 clue.
+  - Blue 1 is touched by a rank 5 clue.
+  - Purple 1 is touched by a rank 2 clue.
 
 ### Rules
 
