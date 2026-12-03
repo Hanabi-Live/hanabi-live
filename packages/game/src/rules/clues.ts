@@ -87,6 +87,14 @@ export function getClueName(
  * Convert a clue from the format used by the server to the format used by the client. On the
  * client, the color is a rich object. On the server, the color is a simple integer mapping.
  */
+/** The short label of a rank clue: "O" and "E" in "Odds and Evens" variants, else the rank. */
+export function getRankClueLabel(variant: Variant, rank: ClueRank): string {
+  if (variant.oddsAndEvens) {
+    return rank === EVEN_RANK_CLUE ? "E" : "O";
+  }
+  return rank.toString();
+}
+
 export function msgClueToClue(msgClue: MsgClue, variant: Variant): Clue {
   switch (msgClue.type) {
     case "color": {

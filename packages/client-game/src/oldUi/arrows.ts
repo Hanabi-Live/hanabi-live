@@ -6,7 +6,7 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import type { Clue, HiddenClue, PlayerIndex, Suit } from "@hanabi-live/game";
 import {
-  EVEN_RANK_CLUE,
+  getRankClueLabel,
   isCardDiscarded,
   isCardInPlayerHand,
   isCardPlayed,
@@ -260,10 +260,7 @@ export function set(
           // The specific clue rank is hidden in "Cow and Pig" variants.
           let text = "#";
           if (clue.type === "rank" && !globals.variant.cowAndPig) {
-            text = clue.value.toString();
-            if (globals.variant.oddsAndEvens) {
-              text = clue.value === EVEN_RANK_CLUE ? "E" : "O";
-            }
+            text = getRankClueLabel(globals.variant, clue.value);
           }
           arrow.text.text(text);
           arrow.text.show();

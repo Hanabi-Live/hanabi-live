@@ -21,16 +21,8 @@ import {
 } from "@hanabi-live/client-core/Tooltip.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { getVisibleEdge } from "@hanabi-live/client-core/visibleEdge.ts";
-import type {
-  ClueRank,
-  Color,
-  Rank,
-  Suit,
-  SuitIndex,
-  Variant,
-} from "@hanabi-live/game";
+import type { Color, Rank, Suit, SuitIndex, Variant } from "@hanabi-live/game";
 import {
-  EVEN_RANK_CLUE,
   START_CARD_RANK,
   StackDirection,
   getColorForPrismCard,
@@ -2266,14 +2258,6 @@ export function getFaceColors(
 
 export function getRankLabel(rank: Rank): string {
   return rank === START_CARD_RANK ? START_CARD_RANK_LABEL : rank.toString();
-}
-
-/** The label of a rank clue: "O" and "E" in "Odds and Evens" variants, else the rank. */
-export function getRankClueLabel(variant: Variant, rank: ClueRank): string {
-  if (variant.oddsAndEvens) {
-    return rank === EVEN_RANK_CLUE ? "E" : "O";
-  }
-  return getRankLabel(rank);
 }
 
 /** Describes a card for screen readers. */

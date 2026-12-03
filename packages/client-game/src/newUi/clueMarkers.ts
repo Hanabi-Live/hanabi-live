@@ -9,10 +9,9 @@ import type {
   StateClue,
   Variant,
 } from "@hanabi-live/game";
-import { isDualColor } from "@hanabi-live/game";
+import { getRankClueLabel, isDualColor } from "@hanabi-live/game";
 import { currentVariant } from "../gameSession.ts";
 import type { CardClueMarker, ClueMarkerView, ColorSymbol } from "./Card.tsx";
-import { getRankClueLabel } from "./Card.tsx";
 
 /** The animal that stands for a clue that the variant hides, after the clue's sound. */
 export const QUACK_EMOJI = "\u{1F986}";

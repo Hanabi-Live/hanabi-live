@@ -6,9 +6,9 @@ import {
 import { measure } from "@hanabi-live/client-core/screenScale.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { Clue, Variant } from "@hanabi-live/game";
-import { newColorClue, newRankClue } from "@hanabi-live/game";
+import { getRankClueLabel, newColorClue, newRankClue } from "@hanabi-live/game";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ColorSymbolView, getRankClueLabel } from "./Card.tsx";
+import { ColorSymbolView } from "./Card.tsx";
 import { getColorSymbol } from "./clueMarkers.ts";
 import { ClueTokenIcon } from "./ClueTokenIcon.tsx";
 import { onEscapeKey } from "./escapeKey.ts";

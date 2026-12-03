@@ -5,7 +5,6 @@ import { EFFICIENCY_DECIMAL_PLACES } from "@hanabi-live/client-core/statFormat.t
 import { store } from "@hanabi-live/client-core/store.ts";
 import type {
   CardOrder,
-  ClueRank,
   PlayerIndex,
   Suit,
   SuitIndex,
@@ -15,7 +14,7 @@ import {
   MAX_CLUES,
   MAX_STRIKES,
   MIN_PLAYERS,
-  ODD_RANK_CLUE,
+  getRankClueLabel,
   getTotalCardsInDeck,
   newColorClue,
   newRankClue,
@@ -2490,7 +2489,7 @@ function drawClueArea() {
       y: rankY * winH,
       width: buttonW * winW,
       height: buttonH * winH,
-      label: rankTextFromVariant(rank),
+      label: getRankClueLabel(globals.variant, rank),
       clue: newRankClue(rank),
     });
 
@@ -2550,14 +2549,6 @@ function drawClueArea() {
 
   // The "waiting" animation that will display until the server acknowledges the player's action.
   drawClueAreaWaitingForServer();
-}
-
-function rankTextFromVariant(rank: ClueRank): string {
-  if (globals.variant.oddsAndEvens) {
-    return rank === ODD_RANK_CLUE ? "O" : "E";
-  }
-
-  return rank.toString();
 }
 
 function drawClueAreaDisabled(offsetX: number) {
