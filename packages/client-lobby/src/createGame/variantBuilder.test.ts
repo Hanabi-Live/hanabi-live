@@ -54,6 +54,14 @@ function build(
   return current;
 }
 
+function rule(code: string) {
+  const found = getParts().specialRanks.find((p) => p.code === code);
+  if (found === undefined) {
+    throw new Error(`No special rank "${code}".`);
+  }
+  return found;
+}
+
 describe("variant builder", () => {
   test("writes the recipe of almost every catalog variant", () => {
     const missed = TEST_RECIPES.filter(
@@ -127,6 +135,55 @@ describe("variant builder", () => {
     expect([...numberMuted.flags]).toEqual(["nm"]);
     const synesthesia = toggleFlag(toggleFlag(FIVE_SUITS, "cowpig"), "syn");
     expect([...synesthesia.flags]).toEqual(["syn"]);
+  });
+
+  test("turns off a rule that the rank clues leave nothing to change", () => {
+    for (const [first, second] of [
+      ["syn", "nm"],
+      ["nm", "syn"],
+      ["nb", "syn"],
+      ["syn", "oe"],
+      ["nm", "oe"],
+      ["nb", "oe"],
+      ["syn", "funnels"],
+      ["nm", "chimneys"],
+      ["oe", "funnels"],
+      ["chimneys", "oe"],
+    ] as const) {
+      const both = toggleFlag(toggleFlag(FIVE_SUITS, first), second);
+      expect([...both.flags], `${first} then ${second}`).toEqual([second]);
+    }
+  });
+
+  test("blocks a special rank whose rank rule changes nothing", () => {
+    for (const [recipe, code] of [
+      ["r-y-g-b-p_nm", "pi"],
+      ["r-y-g-b-p_syn", "br"],
+      ["r-y-g-b-p_oe", "de"],
+      ["r-y-g-b-p_nb", "de"],
+      ["r-y-g-b-p_funnels", "om"],
+    ] as const) {
+      expect(
+        getSpecialRankBlockReason(getChoice(recipe), rule(code)),
+        `${recipe} ${code}`,
+      ).toBeDefined();
+    }
+    // Omni-Ones also changes the color clues.
+    expect(
+      getSpecialRankBlockReason(getChoice("r-y-g-b-p_nm"), rule("om")),
+    ).toBeUndefined();
+    expect(
+      getSpecialRankBlockReason(getChoice("r-y-g-b-p"), rule("de")),
+    ).toBeUndefined();
+    for (const flag of ["nm", "syn", "oe", "nb", "funnels"] as const) {
+      expect(
+        getFlagBlockReason(getChoice("r-y-g-b-p_1de"), flag),
+        flag,
+      ).toBeDefined();
+    }
+    expect(
+      getFlagBlockReason(getChoice("r-y-g-b-p_1om"), "nm"),
+    ).toBeUndefined();
   });
 
   test("blocks a clue rule of a type of clue that touches nothing", () => {
@@ -261,6 +318,7 @@ describe("variant builder", () => {
       ["r-y-g-b-p-nu.dark", "nu.dark"],
       ["r-y-g-b-pi_1de", "pi"],
       ["r-y-g-b-p_oe", "p"],
+      ["r-y-g-b-p_nm", "p"],
     ] as const) {
       expect(getUselessReverseReason(getChoice(recipe), id)).toBeDefined();
     }

@@ -1048,11 +1048,8 @@ export function toggleScarceOnes(choice: Choice): Choice {
 const EXCLUSIVE_PAIRS = [
   // Duck hides all of a clue, so Cow and Pig, which hides only its value, would change nothing.
   ["cowpig", "duck"],
-  // Each decides which cards a rank clue touches.
-  ["funnels", "chimneys"],
   // A clue that cannot be given touches nothing anyway.
   ["cb", "cm"],
-  ["nb", "nm"],
   // With only one type of clue, the second clue could never be given.
   ["alt", "cm"],
   ["alt", "nm"],
@@ -1065,10 +1062,40 @@ const EXCLUSIVE_PAIRS = [
   ["sudoku", "updown"],
 ] as const satisfies ReadonlyArray<readonly [RecipeFlag, RecipeFlag]>;
 
+/** The rules that take away the rank clues, or leave them touching nothing. */
+const NO_RANK_CLUE_FLAGS = [
+  "nm",
+  "nb",
+  "syn",
+] as const satisfies readonly RecipeFlag[];
+
+/** The rules that decide which cards a rank clue touches. */
+const RANK_TOUCH_FLAGS = [
+  "oe",
+  "funnels",
+  "chimneys",
+] as const satisfies readonly RecipeFlag[];
+
+/**
+ * The rules about rank clues, of which at most one can be on. Without rank clues that touch cards,
+ * another such rule changes nothing, and two rules cannot both decide which cards a rank clue
+ * touches.
+ */
+const RANK_CLUE_FLAGS = [
+  ...NO_RANK_CLUE_FLAGS,
+  ...RANK_TOUCH_FLAGS,
+] as const satisfies readonly RecipeFlag[];
+
 /** The rules that each rule turns off when it turns on. */
 const EXCLUDED_FLAGS: ReadonlyMap<RecipeFlag, readonly RecipeFlag[]> = (() => {
   const excluded = new Map<RecipeFlag, RecipeFlag[]>();
-  for (const [a, b] of EXCLUSIVE_PAIRS) {
+  const pairs: Array<readonly [RecipeFlag, RecipeFlag]> = [...EXCLUSIVE_PAIRS];
+  for (const [index, a] of RANK_CLUE_FLAGS.entries()) {
+    for (const b of RANK_CLUE_FLAGS.slice(index + 1)) {
+      pairs.push([a, b]);
+    }
+  }
+  for (const [a, b] of pairs) {
     excluded.set(a, [...(excluded.get(a) ?? []), b]);
     excluded.set(b, [...(excluded.get(b) ?? []), a]);
   }
@@ -1099,14 +1126,19 @@ function getSpecialRule(
 
 /** The rank clues of a deck, as the engine lists them. */
 function getClueRanks(choice: Choice): readonly number[] {
-  if (choice.flags.has("syn")) {
+  if (choice.flags.has("nm") || choice.flags.has("syn")) {
     return [];
   }
   if (choice.flags.has("oe")) {
     return [ODD_RANK_CLUE, EVEN_RANK_CLUE];
   }
+  // A Sudoku stack has one rank for each suit.
+  const topRank = choice.flags.has("sudoku")
+    ? Math.min(choice.numSuits, MAX_RANK)
+    : MAX_RANK;
   return RULE_RANKS.filter(
-    (rank) => getSpecialRule(choice, rank)?.removesRankClue !== true,
+    (rank) =>
+      rank <= topRank && getSpecialRule(choice, rank)?.removesRankClue !== true,
   );
 }
 
@@ -1356,9 +1388,43 @@ export function getSpecialRankBlockReason(
   choice: Choice,
   rule: SpecialRankRule,
 ): string | undefined {
+  const flag = getRankRuleBlocker(choice, rule);
+  if (flag !== undefined) {
+    return getRankRuleConflict(flag, rule);
+  }
   return rule.suit === undefined
     ? undefined
     : getMootRuleReason(choice, rule.suit, rule.name, ["color"]);
+}
+
+/**
+ * The rule of a choice that a special rank's rank rule cannot be on with, if any. Funnels,
+ * Chimneys, and Number Blind refuse every rank rule, as the server does. The other rules about rank
+ * clues leave a rank rule nothing to change, unless the special rank also changes the color clues,
+ * such as Omni.
+ */
+function getRankRuleBlocker(
+  choice: Choice,
+  rule: SpecialRankRule,
+): RecipeFlag | undefined {
+  if (!rule.removesRankClue) {
+    return undefined;
+  }
+  const changesColors =
+    rule.suit !== undefined
+    && (rule.suit.allClueColors || rule.suit.noClueColors);
+  const blockers: readonly RecipeFlag[] = changesColors
+    ? ["nb", "funnels", "chimneys"]
+    : RANK_CLUE_FLAGS;
+  return blockers.find((flag) => choice.flags.has(flag));
+}
+
+/** Why a special rank's rank rule cannot be on with a rule about rank clues. */
+function getRankRuleConflict(flag: RecipeFlag, rule: SpecialRankRule): string {
+  const name = RECIPE_FLAG_NAMES[flag];
+  return flag === "funnels" || flag === "chimneys"
+    ? `${name} decides which cards a rank clue touches, so the ${rule.name} rule cannot.`
+    : `With ${name}, the ${rule.name} rule changes nothing.`;
 }
 
 /** Why a rule cannot turn on, or `undefined` when it can. */
@@ -1372,12 +1438,16 @@ export function getFlagBlockReason(
   if (flag === "sudoku" && choice.numSuits > MAX_RANK) {
     return SUDOKU_SUITS_REASON;
   }
-  const smallDeckReason = getSmallDeckBlockReason(
-    choice,
-    toggleFlag(choice, flag),
-  );
+  const next = toggleFlag(choice, flag);
+  const smallDeckReason = getSmallDeckBlockReason(choice, next);
   if (smallDeckReason !== undefined) {
     return smallDeckReason;
+  }
+  for (const { code } of choice.specialRanks) {
+    const rule = getParts().specialRanks.find((other) => other.code === code);
+    if (rule !== undefined && getRankRuleBlocker(next, rule) === flag) {
+      return getRankRuleConflict(flag, rule);
+    }
   }
   const kind = (["color", "rank"] as const).find((k) =>
     (NO_TOUCH_FLAGS[k] as readonly RecipeFlag[]).includes(flag),
