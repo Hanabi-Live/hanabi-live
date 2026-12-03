@@ -11,7 +11,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use sqlx::PgPool;
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     fmt::Write as _,
     ops::RangeInclusive,
     sync::{
@@ -570,25 +570,22 @@ impl Bridge {
                 .await?;
             }
             Event::MessageDelete(deleted) if deleted.channel_id == self.config.lobby => {
-                self.delete(&[deleted.id.to_string()]).await?;
+                self.delete([deleted.id.to_string()]).await?;
             }
             Event::MessageDeleteBulk(deleted) if deleted.channel_id == self.config.lobby => {
-                let ids = deleted
-                    .ids
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect::<HashSet<_>>();
-                self.delete(&ids.into_iter().collect::<Vec<_>>()).await?;
+                self.delete(deleted.ids.iter().map(ToString::to_string))
+                    .await?;
             }
             _ => {}
         }
         Ok(())
     }
 
-    /// Removes the lobby copies of Discord messages that were deleted.
-    async fn delete(&self, ids: &[String]) -> Result<()> {
+    /// Removes the lobby copies of Discord messages that were deleted. An ID that comes twice is
+    /// removed once.
+    async fn delete(&self, ids: impl IntoIterator<Item = String>) -> Result<()> {
         for id in ids {
-            if let Some(chat_id) = delete_message(&self.pool, id).await? {
+            if let Some(chat_id) = delete_message(&self.pool, &id).await? {
                 self.broadcast(vec![Outgoing::new(
                     hanabi_protocol::event::CHAT_DELETED,
                     hanabi_protocol::ChatDeleted {
