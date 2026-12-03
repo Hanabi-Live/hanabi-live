@@ -17,6 +17,7 @@ import type {
 import { DEFAULT_PLAYER_NAMES } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { currentState } from "./gameSession.ts";
+import { getHypotheticalStartSegment } from "./hypotheticalTimeline.ts";
 import type { ClientAction, ClientActionClue } from "./types/ClientAction.ts";
 import type { ReplayState } from "./types/ReplayState.ts";
 
@@ -105,10 +106,15 @@ export function createJsonFromReplay(tableId: TableId | undefined): void {
     );
   });
 
-  // Copy actions up to current segment, then add the hypothetical from the log, after the current
-  // segment.
+  // Copy the actions of the game up to the segment that the screen shows, then add the moves of the
+  // hypothetical from the log. A hypothetical can show a segment before the one where it started,
+  // and then its first state is the game at that segment.
   const { replay } = currentState();
-  const actions = [...getGameActionsFromState(replay, segment)];
+  const shownSegment =
+    replay.hypothetical === undefined
+      ? segment
+      : Math.min(segment, getHypotheticalStartSegment(replay.hypothetical));
+  const actions = [...getGameActionsFromState(replay, shownSegment)];
   if (replay.hypothetical !== undefined) {
     const hypotheticalActions = getGameActionsFromLog(
       replay.hypothetical.states,
