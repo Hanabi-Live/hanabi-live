@@ -1,12 +1,13 @@
 import { JSDOM } from "jsdom";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import { selectMessageModal } from "./modalSlice.ts";
 
 const dom = new JSDOM(`<!doctype html><body>
   <dialog id="modal-dialog"></dialog>
   <div id="modals-container">
     <div id="message-modal"></div>
     <div id="prompt-modal"></div>
-    <div id="emoji-modal"><input id="emoji-search" /></div>
+    <div id="emoji-modal"></div>
   </div>
 </body>`);
 // The "jsdom" library does not open or close dialogs.
@@ -80,20 +81,20 @@ test("the idle warning only lets players keep the game going", async () => {
 
   modals.showIdleWarning(299_000, undefined);
   expect(getMessageModal()?.parentElement?.id).toBe("modal-dialog");
-  expect(store.getState().messageModal.modal).toMatchObject({
+  expect(selectMessageModal(store.getState())).toMatchObject({
     type: "idle",
     canKeepPlaying: false,
   });
 
   const keepPlaying = vi.fn<() => void>();
   modals.showIdleWarning(299_000, keepPlaying);
-  expect(store.getState().messageModal.modal).toMatchObject({
+  expect(selectMessageModal(store.getState())).toMatchObject({
     canKeepPlaying: true,
   });
   modals.keepPlaying();
   expect(keepPlaying).toHaveBeenCalledTimes(1);
   expect(getMessageModal()?.parentElement?.id).toBe("modals-container");
-  expect(store.getState().messageModal.modal).toBeUndefined();
+  expect(store.getState().modal.open).toBeUndefined();
 });
 
 const CONFIRMATION = {
@@ -162,7 +163,7 @@ test("the modals of a screen close when the screen goes away", async () => {
   );
   store.dispatch(screenChanged(Screen.Lobby));
   expect(modals.isModalVisible()).toBe(false);
-  expect(store.getState().promptModal.prompt).toBeUndefined();
+  expect(store.getState().modal.open).toBeUndefined();
   expect(onCancel).toHaveBeenCalledTimes(1);
   expect(onSubmit).not.toHaveBeenCalled();
 
@@ -178,9 +179,7 @@ test("the modals of a screen close when the screen goes away", async () => {
   // The start of the game hides the pre-game chat. Its picker would add to an input that we cannot
   // see.
   store.dispatch(screenChanged(Screen.PreGame));
-  modals.showEmojiModal(
-    dom.window.document.querySelector<HTMLInputElement>("#emoji-search")!,
-  );
+  modals.showEmojiModal("pregame-chat-input");
   store.dispatch(screenChanged(Screen.Game));
   expect(modals.isModalVisible()).toBe(false);
 
@@ -218,8 +217,8 @@ test("a warning shown after an error does not replace the error modal", async ()
   modals.showError("The connection was rejected.");
   // The "warning" command opens its modal after a delay, so it can arrive after an error.
   modals.showWarning("A late warning.");
-  expect(store.getState().messageModal.modal?.type).toBe("error");
+  expect(selectMessageModal(store.getState())?.type).toBe("error");
   modals.closeModals();
   expect(getMessageModal()?.parentElement?.id).toBe("modal-dialog");
-  expect(store.getState().messageModal.modal?.type).toBe("error");
+  expect(selectMessageModal(store.getState())?.type).toBe("error");
 });

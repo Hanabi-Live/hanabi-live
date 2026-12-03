@@ -5,10 +5,6 @@ import { millisecondsToClockString } from "@hanabi-live/client-core/clockString.
 import { LOCAL_STORAGE_KEY } from "@hanabi-live/client-core/constants.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
-import type {
-  ErrorCause,
-  MessageModal as Modal,
-} from "@hanabi-live/client-core/messageModalSlice.ts";
 import {
   ModalButton as Button,
   MODAL_ACTIONS_CLASS_NAME,
@@ -22,6 +18,11 @@ import {
   confirm,
   keepPlaying,
 } from "@hanabi-live/client-core/modals.ts";
+import type {
+  ErrorCause,
+  MessageModal as Modal,
+} from "@hanabi-live/client-core/modalSlice.ts";
+import { selectMessageModal } from "@hanabi-live/client-core/modalSlice.ts";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { BREATHE_MILLISECONDS } from "@hanabi-live/client-game/newUi/ReconnectingPanel.tsx";
 import { signOut } from "@hanabi-live/client-lobby/signOut.ts";
@@ -58,11 +59,11 @@ const ERROR_TITLES = {
 } as const satisfies Record<ErrorCause, string>;
 
 export function MessageModal(): React.JSX.Element | undefined {
-  const modal = useAppSelector((state) => state.messageModal.modal);
-  const count = useAppSelector((state) => state.messageModal.count);
+  const modal = useAppSelector(selectMessageModal);
+  const id = useAppSelector((state) => state.modal.open?.id);
   // Each modal starts again, so that it focuses its button.
   return modal === undefined ? undefined : (
-    <ModalContent key={count} modal={modal} />
+    <ModalContent key={id} modal={modal} />
   );
 }
 

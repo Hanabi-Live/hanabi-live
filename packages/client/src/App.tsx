@@ -71,7 +71,10 @@ export function mountApp(): void {
 
 function App({ targets }: { readonly targets: Targets }): React.JSX.Element {
   const newUiShown = useAppSelector((state) => state.newUi.shown);
-  const emojiInputId = useAppSelector((state) => state.emojiPicker.inputId);
+  const emojiInputId = useAppSelector((state) => {
+    const content = state.modal.open?.content;
+    return content?.kind === "emoji" ? content.inputId : undefined;
+  });
   const loginPage = useAppSelector((state) => state.login.page);
 
   useLayoutEffect(() => {

@@ -7,6 +7,7 @@ import {
   useReducedMotion,
   useRevealClassName,
 } from "@hanabi-live/client-core/fade.ts";
+import { selectMessageModal } from "@hanabi-live/client-core/modalSlice.ts";
 import { outdatedClientHtml } from "@hanabi-live/client-core/notice.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import {
@@ -26,7 +27,7 @@ export function LoginBox(): React.JSX.Element {
   const stage = useAppSelector((state) => state.login.stage);
   // An error stops the loading, so the turning card stops too.
   const failed = useAppSelector(
-    (state) => state.messageModal.modal?.type === "error",
+    (state) => selectMessageModal(state)?.type === "error",
   );
 
   switch (stage) {

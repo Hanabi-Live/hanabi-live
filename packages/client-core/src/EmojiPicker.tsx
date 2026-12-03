@@ -5,10 +5,8 @@ import { CHAT_EMOJI_GROUPS, CHAT_EMOTES } from "@hanabi-live/data";
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { ModalHeader } from "./ModalHeader.tsx";
-import { emojiPickerOpened } from "./emojiPickerSlice.ts";
 import { useReducedMotion } from "./fade.ts";
 import { closeModals, EMOJI_MODAL_ID, showEmojiModal } from "./modals.ts";
-import { store } from "./store.ts";
 import { getTabClassName } from "./tabClassName.ts";
 import { tooltipRef } from "./tooltipRef.ts";
 import { getHtmlInputElement } from "./utils.ts";
@@ -93,9 +91,9 @@ export function openEmojiPicker(inputId: string): void {
   // Draw the picker at once, so that the dialog can focus its search input. The search input comes
   // after the close button, so the dialog would focus the button instead.
   flushSync(() => {
-    store.dispatch(emojiPickerOpened(inputId));
+    showEmojiModal(inputId);
   });
-  showEmojiModal(getHtmlInputElement(`#${EMOJI_MODAL_ID} input`));
+  getHtmlInputElement(`#${EMOJI_MODAL_ID} input`).focus();
 }
 
 /** Adds a picked symbol to the chat input, and closes the picker. */

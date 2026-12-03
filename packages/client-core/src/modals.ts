@@ -1,44 +1,39 @@
 // Modals (boxes that hover on top of the UI).
 
-import { emojiPickerClosed } from "./emojiPickerSlice.ts";
 import type {
   Confirmation,
   ErrorCause,
   MessageModal,
-} from "./messageModalSlice.ts";
-import { messageModalClosed, messageModalShown } from "./messageModalSlice.ts";
-import type { PromptModal } from "./promptModalSlice.ts";
-import { promptModalClosed, promptModalShown } from "./promptModalSlice.ts";
+  ModalContent,
+  PromptModal,
+} from "./modalSlice.ts";
+import { modalClosed, modalShown, selectMessageModal } from "./modalSlice.ts";
 import { errorOccurredChanged } from "./sessionSlice.ts";
 import { store } from "./store.ts";
-import type { Screen } from "./types/Screen.ts";
 import { getHtmlElement } from "./utils.ts";
 
-let allowCloseModal = true;
+/** The functions of an open modal, which cannot go in the store with the rest of it. */
+interface ModalCallbacks {
+  /**
+   * Runs however the modal is dismissed without an answer, including when another one replaces it.
+   */
+  readonly onCancel?: () => void;
+  readonly onConfirm?: () => void;
+  readonly onKeepPlaying?: () => void;
+  readonly onSubmit?: (answer: string) => void;
+  /**
+   * The element that had focus before the modal opened, which gets focus back when the modal
+   * closes. Only some modals record it.
+   */
+  readonly focusToRestore?: HTMLElement;
+}
+
+/** The functions of each open modal, by the modal's ID. */
+const modalCallbacks = new Map<number, ModalCallbacks>();
+
 /** An administrator's reason for a restart or stop, shown until its warning modal is closed. */
 let downtimeMessage: string | undefined;
-let currentModal: HTMLElement | undefined;
-/**
- * The screen that the current modal belongs to, such as the game screen for a prompt of the game.
- * The modal closes when that screen goes away. It is undefined for a modal about the whole site,
- * such as a warning or an error.
- */
-let currentModalScreen: Screen | undefined;
-/**
- * The element that had focus before the current modal opened, which gets focus back when the modal
- * closes. Only some modals record it.
- */
-let lastActiveElement: HTMLElement | undefined;
-let confirmModalOnConfirm: (() => void) | undefined;
-let confirmModalOnCancel: (() => void) | undefined;
-let idleModalKeepPlaying: (() => void) | undefined;
-let promptOnSubmit: ((answer: string) => void) | undefined;
-let promptOnCancel: (() => void) | undefined;
 
-/** The modal that "MessageModal.tsx" renders the content of. */
-const MESSAGE_MODAL_ID = "message-modal";
-/** The modal that "PromptModal.tsx" renders the content of. */
-const PROMPT_MODAL_ID = "prompt-modal";
 export const EMOJI_MODAL_ID = "emoji-modal";
 /** The menu of curated variants of Create Game, which renders into this modal. */
 export const CURATED_VARIANTS_MODAL_ID = "curated-variants-modal";
@@ -60,19 +55,27 @@ function getModalDialog(): HTMLDialogElement {
   return element;
 }
 
+/** The element of the page that each kind of modal renders into. */
+const MODAL_ELEMENT_IDS = {
+  message: "message-modal",
+  prompt: "prompt-modal",
+  emoji: EMOJI_MODAL_ID,
+  curatedVariants: CURATED_VARIANTS_MODAL_ID,
+} as const satisfies Record<ModalContent["kind"], string>;
+
 export function init(): void {
   // Screens are hidden, not removed, so a modal of a screen would stay open over the next one.
   store.subscribe(() => {
+    const { open } = store.getState().modal;
     if (
-      currentModalScreen === undefined
-      || store.getState().session.screen === currentModalScreen
+      open?.screen === undefined
+      || store.getState().session.screen === open.screen
     ) {
       return;
     }
 
     // This includes a modal that the player cannot close, such as the prompt for a card's identity.
-    allowCloseModal = true;
-    closeModals();
+    closeModal(true);
   });
   // The dialog covers the screen, so a click on the dialog itself is a click beside the modal.
   modalDialog.addEventListener("pointerdown", (event) => {
@@ -81,7 +84,7 @@ export function init(): void {
     }
   });
   document.addEventListener("keydown", (event) => {
-    if (currentModal === undefined || event.key !== "Escape") {
+    if (!isModalVisible() || event.key !== "Escape") {
       return;
     }
 
@@ -98,8 +101,9 @@ export function init(): void {
   });
   // The browser can close the dialog without a "cancel" event that we can stop.
   modalDialog.addEventListener("close", () => {
-    if (currentModal !== undefined && !modalDialog.open) {
-      if (allowCloseModal) {
+    const { open } = store.getState().modal;
+    if (open !== undefined && !modalDialog.open) {
+      if (open.allowClose) {
         closeModals();
       } else {
         modalDialog.showModal();
@@ -110,11 +114,14 @@ export function init(): void {
 
 /** `leaveTableId` is the table that we leave when the modal sends the join. */
 export function askForPassword(tableId: number, leaveTableId?: number): void {
-  showMessageModal({
-    type: "password",
-    tableId,
-    ...(leaveTableId !== undefined && { leaveTableId }),
-  });
+  showMessageModal(
+    {
+      type: "password",
+      tableId,
+      ...(leaveTableId !== undefined && { leaveTableId }),
+    },
+    {},
+  );
 }
 
 export function showWarning(msg: string): void {
@@ -124,12 +131,13 @@ export function showWarning(msg: string): void {
     return;
   }
 
-  const focused = getFocusToRestore();
-  showMessageModal({
-    type: "warning",
-    html: msg,
-  });
-  lastActiveElement = focused;
+  showMessageModal(
+    {
+      type: "warning",
+      html: msg,
+    },
+    { focusToRestore: getFocusToRestore() },
+  );
 }
 
 /**
@@ -144,29 +152,28 @@ export function showIdleWarning(
     return;
   }
 
-  const focused = getFocusToRestore();
-  showMessageModal({
-    type: "idle",
-    deadline: Date.now() + remainingMs,
-    canKeepPlaying: onKeepPlaying !== undefined,
-  });
-  lastActiveElement = focused;
-  // Showing the modal closes any previous one, so the callback must be stored afterward.
-  idleModalKeepPlaying = onKeepPlaying;
+  showMessageModal(
+    {
+      type: "idle",
+      deadline: Date.now() + remainingMs,
+      canKeepPlaying: onKeepPlaying !== undefined,
+    },
+    {
+      focusToRestore: getFocusToRestore(),
+      ...(onKeepPlaying !== undefined && { onKeepPlaying }),
+    },
+  );
 }
 
 /** Keeps the game of the idle warning going. */
 export function keepPlaying(): void {
-  idleModalKeepPlaying?.();
+  getOpenModalCallbacks()?.onKeepPlaying?.();
   closeIdleWarning();
 }
 
 /** Closes the idle warning (and only it), for example after a turn keeps the game going. */
 export function closeIdleWarning(): void {
-  if (
-    currentModal?.id === MESSAGE_MODAL_ID
-    && store.getState().messageModal.modal?.type === "idle"
-  ) {
+  if (selectMessageModal(store.getState())?.type === "idle") {
     closeModals();
   }
 }
@@ -186,25 +193,23 @@ export function askForConfirmation(
     return;
   }
 
-  const focused = getFocusToRestore();
-  showMessageModal({
-    type: "confirm",
-    ...confirmation,
-  });
-  lastActiveElement = focused;
-
-  // Showing the modal closes any previous one (and cancels its confirmation), so the new callbacks
-  // must be stored afterward.
-  confirmModalOnConfirm = onConfirm;
-  confirmModalOnCancel = onCancel;
+  showMessageModal(
+    {
+      type: "confirm",
+      ...confirmation,
+    },
+    {
+      focusToRestore: getFocusToRestore(),
+      onConfirm,
+      ...(onCancel !== undefined && { onCancel }),
+    },
+  );
 }
 
 /** Confirms the action of the confirm modal. */
 export function confirm(): void {
-  const onConfirm = confirmModalOnConfirm;
-  confirmModalOnConfirm = undefined;
-  confirmModalOnCancel = undefined;
-  closeModals();
+  const onConfirm = getOpenModalCallbacks()?.onConfirm;
+  closeModal(false);
   onConfirm?.();
 }
 
@@ -231,6 +236,7 @@ export function showError(msg: string, cause: ErrorCause = "failed"): void {
           ? msg
           : `${downtimeMessage}<br /><br />${msg}`,
     },
+    {},
     false,
   );
 }
@@ -246,35 +252,43 @@ export function showPrompt(
   onCancel?: () => void,
   allowClose = true,
 ): void {
-  showModal(`#${PROMPT_MODAL_ID}`, allowClose, true);
-  store.dispatch(promptModalShown(prompt));
-  // Showing the modal closes any previous one (and cancels its prompt), so the new callbacks must
-  // be stored afterward.
-  promptOnSubmit = onSubmit;
-  promptOnCancel = onCancel;
+  showModal(
+    {
+      kind: "prompt",
+      prompt,
+    },
+    allowClose,
+    true,
+    {
+      onSubmit,
+      ...(onCancel !== undefined && { onCancel }),
+    },
+  );
 }
 
 /** Closes the prompt, and runs its function with the answer. */
 export function submitPrompt(answer: string): void {
-  const onSubmit = promptOnSubmit;
-  promptOnSubmit = undefined;
-  promptOnCancel = undefined;
-  allowCloseModal = true;
-  closeModals();
+  const onSubmit = getOpenModalCallbacks()?.onSubmit;
+  closeModal(false);
   onSubmit?.(answer);
 }
 
 /** Closes the prompt without an answer, even one that cannot otherwise be closed. */
 export function cancelPrompt(): void {
-  allowCloseModal = true;
-  closeModals();
+  closeModal(true);
 }
 
-/** Shows the emote and emoji picker, with the focus in its search input. */
-export function showEmojiModal(searchInput: HTMLInputElement): void {
-  showModal(`#${EMOJI_MODAL_ID}`, true, true, () => {
-    searchInput.focus();
-  });
+/** Shows the emote and emoji picker, which adds to the chat input with this ID. */
+export function showEmojiModal(inputId: string): void {
+  showModal(
+    {
+      kind: "emoji",
+      inputId,
+    },
+    true,
+    true,
+    {},
+  );
 }
 
 /**
@@ -282,72 +296,77 @@ export function showEmojiModal(searchInput: HTMLInputElement): void {
  * goes back to where it was, such as the variant dropdown.
  */
 export function showCuratedVariantsModal(ready: () => void): void {
-  const focused = getFocusToRestore();
-  showModal(`#${CURATED_VARIANTS_MODAL_ID}`, true, true, ready);
-  lastActiveElement = focused;
+  showModal(
+    { kind: "curatedVariants" },
+    true,
+    true,
+    { focusToRestore: getFocusToRestore() },
+    ready,
+  );
 }
 
 /** Closes the menu of curated variants (and only it), for example when Create Game closes. */
 export function closeCuratedVariantsModal(): void {
-  if (currentModal?.id === CURATED_VARIANTS_MODAL_ID) {
+  if (store.getState().modal.open?.content.kind === "curatedVariants") {
     closeModals();
   }
 }
 
+/** Closes the modal, unless the player cannot close it. */
 export function closeModals(): void {
-  if (!allowCloseModal) {
+  if (store.getState().modal.open?.allowClose === false) {
     return;
   }
 
-  currentModalScreen = undefined;
+  closeModal(true);
+}
+
+/**
+ * Closes the modal, even one that the player cannot close. `cancel` is whether its `onCancel` runs,
+ * which it does unless the modal got its answer.
+ */
+function closeModal(cancel: boolean) {
   downtimeMessage = undefined;
-  idleModalKeepPlaying = undefined;
-  if (currentModal?.id === MESSAGE_MODAL_ID) {
-    store.dispatch(messageModalClosed());
-  }
-  if (currentModal?.id === PROMPT_MODAL_ID) {
-    store.dispatch(promptModalClosed());
-  }
-  if (currentModal?.id === EMOJI_MODAL_ID) {
-    store.dispatch(emojiPickerClosed());
-  }
-  if (currentModal !== undefined) {
+  const { open } = store.getState().modal;
+  let callbacks: ModalCallbacks | undefined;
+  if (open !== undefined) {
+    callbacks = modalCallbacks.get(open.id);
+    modalCallbacks.delete(open.id);
+
     // The modal's content goes now, so a copy of it fades out with the dimming of the page.
-    fadeOutModalCopy(currentModal);
-    currentModal.classList.add("hidden");
-    modalsContainer.append(currentModal);
-    currentModal = undefined;
+    const element = getHtmlElement(`#${MODAL_ELEMENT_IDS[open.content.kind]}`);
+    fadeOutModalCopy(element);
+    element.classList.add("hidden");
+    modalsContainer.append(element);
+    store.dispatch(modalClosed());
   }
   modalDialog.close();
 
   // Only the modal that recorded the element gives the focus back to it. Otherwise, a later modal
   // would move the focus to an element of another screen.
-  const focused = lastActiveElement;
-  lastActiveElement = undefined;
+  const focused = callbacks?.focusToRestore;
   if (focused?.isConnected === true) {
     focused.focus();
   }
 
-  const onCancel = confirmModalOnCancel;
-  confirmModalOnConfirm = undefined;
-  confirmModalOnCancel = undefined;
-  onCancel?.();
+  if (cancel) {
+    callbacks?.onCancel?.();
+  }
+}
 
-  const onPromptCancel = promptOnCancel;
-  promptOnSubmit = undefined;
-  promptOnCancel = undefined;
-  onPromptCancel?.();
+function getOpenModalCallbacks(): ModalCallbacks | undefined {
+  const { open } = store.getState().modal;
+  return open === undefined ? undefined : modalCallbacks.get(open.id);
 }
 
 /**
- * The element that gets the focus back when the modal that is about to open closes. Call this
- * before the modal opens, and store the result after, because opening a modal closes the one before
- * it. When the new modal replaces another one, the focus is inside that one, so the new modal takes
- * over the element that it recorded.
+ * The element that gets the focus back when the modal that is about to open closes. When the new
+ * modal replaces another one, the focus is inside that one, so the new modal takes over the element
+ * that it recorded.
  */
 function getFocusToRestore(): HTMLElement | undefined {
-  if (currentModal !== undefined) {
-    return lastActiveElement;
+  if (isModalVisible()) {
+    return getOpenModalCallbacks()?.focusToRestore;
   }
   return document.activeElement instanceof HTMLElement
     ? document.activeElement
@@ -355,39 +374,58 @@ function getFocusToRestore(): HTMLElement | undefined {
 }
 
 export function isModalVisible(): boolean {
-  return currentModal !== undefined;
+  return store.getState().modal.open !== undefined;
 }
 
 /** Shows a message modal. Its buttons focus themselves once it renders. */
-function showMessageModal(modal: MessageModal, allowClose = true) {
+function showMessageModal(
+  message: MessageModal,
+  callbacks: ModalCallbacks,
+  allowClose = true,
+) {
   // A confirmation is about an action on the screen. The other messages, such as a warning, are
   // about the whole site. (The game screen closes its idle warning when it goes away.) A password
   // can be asked for at the start, before the login screen goes away.
-  showModal(`#${MESSAGE_MODAL_ID}`, allowClose, modal.type === "confirm");
-  store.dispatch(messageModalShown(modal));
+  showModal(
+    {
+      kind: "message",
+      message,
+    },
+    allowClose,
+    message.type === "confirm",
+    callbacks,
+  );
 }
 
 /** `ofScreen` is whether the modal belongs to the screen that shows now, and closes with it. */
 function showModal(
-  selector: string,
+  content: ModalContent,
   allowClose: boolean,
   ofScreen: boolean,
+  callbacks: ModalCallbacks,
   ready?: () => void,
 ) {
   // A new modal replaces the one before it, even one that the player cannot close, such as the
   // prompt for a card's identity. Otherwise, that one would stay in the dialog beside the new one.
-  allowCloseModal = true;
-  closeModals();
+  closeModal(true);
 
-  const element = getHtmlElement(selector);
-
-  currentModal = element;
-  currentModalScreen = ofScreen ? store.getState().session.screen : undefined;
-  allowCloseModal = allowClose;
-
+  const element = getHtmlElement(`#${MODAL_ELEMENT_IDS[content.kind]}`);
   element.classList.add("modal");
   element.classList.remove("hidden");
   modalDialog.append(element);
+
+  store.dispatch(
+    modalShown({
+      content,
+      allowClose,
+      screen: ofScreen ? store.getState().session.screen : undefined,
+    }),
+  );
+  const { open } = store.getState().modal;
+  if (open !== undefined) {
+    modalCallbacks.set(open.id, callbacks);
+  }
+
   setModalFade();
   modalDialog.showModal();
   ready?.();

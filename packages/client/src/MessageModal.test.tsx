@@ -2,11 +2,11 @@
 
 import type { Connection } from "@hanabi-live/client-core/Connection.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
-import type { MessageModal as Modal } from "@hanabi-live/client-core/messageModalSlice.ts";
+import type { MessageModal as Modal } from "@hanabi-live/client-core/modalSlice.ts";
 import {
-  messageModalClosed,
-  messageModalShown,
-} from "@hanabi-live/client-core/messageModalSlice.ts";
+  modalClosed,
+  modalShown,
+} from "@hanabi-live/client-core/modalSlice.ts";
 import { closeModals, keepPlaying } from "@hanabi-live/client-core/modals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { tableRequestSentChanged } from "@hanabi-live/client-lobby/pregame/pregameSlice.ts";
@@ -38,7 +38,16 @@ function show(modal: Modal) {
     </Provider>,
   );
   act(() => {
-    store.dispatch(messageModalShown(modal));
+    store.dispatch(
+      modalShown({
+        content: {
+          kind: "message",
+          message: modal,
+        },
+        allowClose: true,
+        screen: undefined,
+      }),
+    );
   });
 }
 
@@ -51,7 +60,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  store.dispatch(messageModalClosed());
+  store.dispatch(modalClosed());
   store.dispatch(tableRequestSentChanged(false));
   vi.useRealTimers();
 });

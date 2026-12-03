@@ -10,7 +10,7 @@ import {
   ModalButton,
 } from "@hanabi-live/client-core/ModalParts.tsx";
 import { cancelPrompt, submitPrompt } from "@hanabi-live/client-core/modals.ts";
-import type { PromptModal as Prompt } from "@hanabi-live/client-core/promptModalSlice.ts";
+import type { PromptModal as Prompt } from "@hanabi-live/client-core/modalSlice.ts";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { getCardImages } from "@hanabi-live/client-game/cardImages.ts";
 import type { Rank } from "@hanabi-live/game";
@@ -43,12 +43,11 @@ const MORPH_MARK_STYLE = {
 } as React.CSSProperties;
 
 export function PromptModal(): React.JSX.Element | undefined {
-  const prompt = useAppSelector((state) => state.promptModal.prompt);
-  const count = useAppSelector((state) => state.promptModal.count);
+  const open = useAppSelector((state) => state.modal.open);
   // Each prompt starts again, so that it focuses its input.
-  return prompt === undefined ? undefined : (
-    <PromptContent key={count} prompt={prompt} />
-  );
+  return open?.content.kind === "prompt" ? (
+    <PromptContent key={open.id} prompt={open.content.prompt} />
+  ) : undefined;
 }
 
 function PromptContent({ prompt }: { readonly prompt: Prompt }) {

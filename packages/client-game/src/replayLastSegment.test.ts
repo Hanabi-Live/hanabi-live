@@ -1,4 +1,4 @@
-import type { PromptModal } from "@hanabi-live/client-core/promptModalSlice.ts";
+import type { PromptModal } from "@hanabi-live/client-core/modalSlice.ts";
 import type { GameAction } from "@hanabi-live/game";
 import { getDefaultMetadata } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
