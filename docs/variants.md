@@ -46,7 +46,7 @@ The pips that are assigned to each suit are documented on the
 
 #### Black
 
-- One of the suits is replaced with a black suit.
+- A black suit is added as a sixth suit.
 - It works similarly to the other suits in that you can clue black cards with
   black clues.
 - There is only one of each black card in the deck, which means that every black
@@ -126,13 +126,12 @@ The pips that are assigned to each suit are documented on the
 
 ### Deceptive Ranks
 
-- Specific ranks are given the the property that they are only touched by
-  non-standard rank clues:
-  - The first suit is touched by a rank 1 clue.
-  - The second suit is touched by a rank 2 clue.
-  - etc.
-- Normal ranks are skipped over. In other words, in the "Deceptive-Ones"
-  variant:
+- Specific ranks are given the property that they are only touched by
+  non-standard rank clues.
+- The deceptive rank cannot be clued. The first suit is touched by the lowest
+  rank clue that is left, the second suit by the next one, and so on. After the
+  last rank clue, it starts again from the lowest.
+- For example, in the "Deceptive-Ones" variant:
   - Red 1 is touched by a rank 2 clue.
   - Yellow 1 is touched by a rank 3 clue.
   - Green 1 is touched by a rank 4 clue.
@@ -147,7 +146,7 @@ The pips that are assigned to each suit are documented on the
   of that rank is critical. For example, in Critical Fours, one 4 is removed
   from each suit.
 - "Scarce" means that each suit only has two cards of the rank instead of three.
-  (Since 1s are the only rank that have three copies, only 1s can be scarce.)
+  Only 1s can be scarce.
 
 #### Clue Modifications
 
@@ -213,41 +212,37 @@ The pips that are assigned to each suit are documented on the
 
 - Two suits share a color. There is no way to disambiguate between them with
   color clues.
-- In the 6-suit version, the suits are as follows:
+- The suits are as follows:
   - Tomato (red)
   - Mahogany (red)
   - Emerald (green)
   - Olive (green)
-  - Sky (blue)
+  - Berry (blue)
   - Navy (blue)
-- In the 4-suit version, the green suits are removed.
 
 #### Very Ambiguous
 
 - Three suits share a color. There is no way to disambiguate between them with
   color clues.
-- In the 6-suit version, the suits are as follows:
+- The suits are as follows:
   - Tomato (red)
-  - Carrot (red)
   - Mahogany (red)
-  - Sky (blue)
+  - Carrot (red)
   - Berry (blue)
   - Navy (blue)
-- In the 3-suit version, the red suits are removed.
+  - Sky (blue)
 
 #### Extremely Ambiguous
 
-- Four, five, or six suits share a color. There is no way to disambiguate
-  between them with color clues.
-- In the 6-suit version, the suits are as follows:
+- Six suits share a color. There is no way to disambiguate between them with
+  color clues.
+- The suits are as follows:
   - Ice (blue)
   - Aqua (blue)
   - Sky (blue)
   - Berry (blue)
   - Navy (blue)
   - Ocean (blue)
-- In the 5-suit version, the Ocean suit is removed.
-- In the 4-suit version, the Ocean and Navy suits are removed.
 
 #### Matryoshka
 
@@ -258,13 +253,18 @@ The pips that are assigned to each suit are documented on the
   - Beatnik (red / yellow / green / blue)
   - Plum (red / yellow / green / blue / purple)
   - Taupe (red / yellow / green / blue / purple / teal)
-- In a 5-suit game, the Taupe suit would be removed, and so on.
 - The name of the variant comes from
   [nested doll sets](https://en.wikipedia.org/wiki/Matryoshka_doll).
 
 #### Dual-Color
 
 - Each suit is touched by 2 separate colors.
+- In the 5-suit version, there are 5 different colors:
+  - Tangerine (red / yellow)
+  - Lime (yellow / green)
+  - Cyan (green / blue)
+  - Indigo (blue / purple)
+  - Cardinal (purple / red)
 - In the 6-suit version, there are 4 different colors:
   - Tangerine (red / yellow)
   - Violet (red / blue)
@@ -272,18 +272,6 @@ The pips that are assigned to each suit are documented on the
   - Jade (yellow / blue)
   - Tan (yellow / black)
   - Cobalt (blue / black)
-- In the 5-suit version, there are 5 different colors:
-  - Tangerine (red / yellow)
-  - Lime (yellow / green)
-  - Cyan (green / blue)
-  - Indigo (blue / purple)
-  - Cardinal (purple / red)
-- In the 3-suit version, there are 3 different colors:
-  - Tangerine (red / yellow)
-  - Violet (red / blue)
-  - Jade (yellow / blue)
-- There are also dual-color variants with one standard special suit in addition
-  to either the 3-suit or 5-suit versions above.
 
 #### RGB Mix (6 Suits)
 
@@ -310,12 +298,12 @@ The pips that are assigned to each suit are documented on the
 #### Holiday Mix (6 Suits)
 
 - This is a mix of several variants. The suits are as follows:
-  1. Light Pink (all ranks, colorless)
   1. Red
   1. Green
-  1. White (colorless)
-  1. Sky (blue)
   1. Navy (blue)
+  1. Sky (blue)
+  1. White (colorless)
+  1. Light Pink (all ranks, colorless)
 
 ## Non-Curated Variants
 
@@ -383,10 +371,10 @@ wacky or too difficult.
 
 - Rank clues also touch all higher-ranked cards.
 
-### Sudoku (4 Suits)
+### Sudoku with Fewer Suits
 
 - Similar to 5-suit Sudoku, stacks can be started at arbitrary but different
   ranks.
-- Cards of rank 5 are removed from the game. Therefore, stacks only consist of 4
-  cards each and will wrap around from 4 to 1.
-- Playing the fourth card of a suit gives back a clue.
+- Each stack has one card for each suit. For example, with 4 suits, cards of
+  rank 5 are removed from the game, and stacks wrap around from 4 to 1.
+- Playing the last card of a stack gives back a clue.
