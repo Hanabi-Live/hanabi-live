@@ -9,7 +9,7 @@ export const PREGAME_CHAT_INPUT_ID = "lobby-chat-pregame-input";
 
 export function PregameChat(): React.JSX.Element {
   const lines = useAppSelector((state) => state.pregame.chatLines);
-  const typing = useAppSelector((state) => state.pregame.typing);
+  const typing = useAppSelector((state) => state.typing);
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (

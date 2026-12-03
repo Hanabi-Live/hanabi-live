@@ -24,6 +24,7 @@ import { store } from "../store.ts";
 import { tableChanged, tableGone, tablesListed } from "../tablesSlice.ts";
 import * as theme from "../theme.ts";
 import { Screen } from "../types/Screen.ts";
+import { typingCleared } from "../typingSlice.ts";
 import { userChanged, userLeft, usersListed } from "../usersSlice.ts";
 import { setBrowserAddressBarPath } from "../utils.ts";
 import { lobbyChatIntroEnded } from "./chat/lobbyChatSlice.ts";
@@ -34,7 +35,6 @@ import {
   gameChanged,
   returnedTableIdChanged,
   startGameCooldownChanged,
-  typingCleared,
 } from "./pregame/pregameSlice.ts";
 import * as url from "./url.ts";
 

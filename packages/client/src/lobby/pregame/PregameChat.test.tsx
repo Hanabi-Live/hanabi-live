@@ -16,10 +16,11 @@ import { globals } from "../../Globals.ts";
 import { screenChanged, usernameChanged } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
 import { Screen } from "../../types/Screen.ts";
+import { typingStarted } from "../../typingSlice.ts";
 import { acceptOptionsFromGuest } from "../createGame.ts";
 import { PregameChat } from "./PregameChat.tsx";
 import { addPregameChatBox } from "./pregameChatBox.ts";
-import { pregameChatCleared, typingStarted } from "./pregameSlice.ts";
+import { pregameChatCleared } from "./pregameSlice.ts";
 
 vi.mock("../../chatCommands.ts", () => ({ chatCommands: new Map() }));
 vi.mock("../../modals.ts", () => ({}));

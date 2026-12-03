@@ -25,6 +25,7 @@ import * as modals from "./modals.ts";
 import { getOnlineUsernames } from "./onlineUsers.ts";
 import { store } from "./store.ts";
 import { Screen } from "./types/Screen.ts";
+import { typingStopped } from "./typingSlice.ts";
 
 /** Formats chat timestamps as 24-hour "HH:MM" regardless of the browser's locale. */
 const chatTimeFormatter = new Intl.DateTimeFormat("en-US", {
@@ -48,19 +49,9 @@ export interface ChatBoxTarget {
 
 const chatBoxes = new Map<ChatBoxName, ChatBoxTarget>();
 
-/** The functions that hear who sent each new message (see `onChatMessageFrom`). */
-const messageAuthorListeners: Array<(authorName: string) => void> = [];
-
 /** Lets the chat write the lines of a chat box. The app adds every box when the page starts. */
 export function addChatBox(name: ChatBoxName, target: ChatBoxTarget): void {
   chatBoxes.set(name, target);
-}
-
-/** Calls the function with the name of the author of each new message. */
-export function onChatMessageFrom(
-  listener: (authorName: string) => void,
-): void {
-  messageAuthorListeners.push(listener);
 }
 
 /** The chat of a chat input: the lobby's, or that of the table that we are at. */
@@ -743,10 +734,13 @@ function addInternal(
   };
   chatBoxes.get(box)?.addLine(line, data);
 
-  if (updateLiveState && authorName !== undefined) {
-    for (const listener of messageAuthorListeners) {
-      listener(authorName);
-    }
+  // Someone who sends a message has stopped typing.
+  if (
+    updateLiveState
+    && authorName !== undefined
+    && store.getState().typing.includes(authorName)
+  ) {
+    store.dispatch(typingStopped(authorName));
   }
 }
 

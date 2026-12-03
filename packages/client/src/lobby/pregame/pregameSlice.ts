@@ -1,5 +1,4 @@
-// The table that we are at before its game starts: its players and options, its chat, and who is
-// typing there.
+// The table that we are at before its game starts: its players and options, and its chat.
 
 import type { ServerEventData, TableId } from "@hanabi-live/data";
 import type { PayloadAction } from "@reduxjs/toolkit";
@@ -15,9 +14,6 @@ interface PregameState {
   readonly game: Game | undefined;
 
   readonly chatLines: readonly ChatLine[];
-
-  /** The people at our table who are typing. The game chat shows them too. */
-  readonly typing: readonly string[];
 
   /** Whether we asked the server to start the game since its last "pregame" message. */
   readonly startGameSent: boolean;
@@ -35,7 +31,6 @@ interface PregameState {
 const initialState: PregameState = {
   game: undefined,
   chatLines: [],
-  typing: [],
   startGameSent: false,
   startGameCooldown: false,
   returnedTableId: undefined,
@@ -56,17 +51,6 @@ const pregameSlice = createSlice({
     pregameChatCleared(state) {
       state.chatLines = [];
     },
-    typingStarted(state, action: PayloadAction<string>) {
-      if (!state.typing.includes(action.payload)) {
-        state.typing.push(action.payload);
-      }
-    },
-    typingStopped(state, action: PayloadAction<string>) {
-      state.typing = state.typing.filter((name) => name !== action.payload);
-    },
-    typingCleared(state) {
-      state.typing = [];
-    },
     startGameSentChanged(state, action: PayloadAction<boolean>) {
       state.startGameSent = action.payload;
     },
@@ -83,9 +67,6 @@ export const {
   gameChanged,
   pregameChatLineAdded,
   pregameChatCleared,
-  typingStarted,
-  typingStopped,
-  typingCleared,
   startGameSentChanged,
   startGameCooldownChanged,
   returnedTableIdChanged,

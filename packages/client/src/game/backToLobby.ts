@@ -1,9 +1,9 @@
 import { assertDefined } from "complete-common";
 import { globals as lobbyGlobals } from "../Globals.ts";
 import { PATH } from "../constants.ts";
-import { typingCleared } from "../lobby/pregame/pregameSlice.ts";
 import { store } from "../store.ts";
 import * as tooltips from "../tooltips.ts";
+import { typingCleared } from "../typingSlice.ts";
 import { setBrowserAddressBarPath } from "../utils.ts";
 import * as clock from "./clock.ts";
 

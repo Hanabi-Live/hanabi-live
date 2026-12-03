@@ -16,10 +16,7 @@ import {
   welcomeAfterReconnect,
 } from "../lobby/lobbyCommands.ts";
 import { loginFailed, loginStageChanged } from "../lobby/login/loginSlice.ts";
-import {
-  returnedTableIdChanged,
-  typingCleared,
-} from "../lobby/pregame/pregameSlice.ts";
+import { returnedTableIdChanged } from "../lobby/pregame/pregameSlice.ts";
 import * as modals from "../modals.ts";
 import { reloadOutdatedClient } from "../outdatedClient.ts";
 import { ReconnectBackoff } from "../reconnect.ts";
@@ -35,6 +32,7 @@ import { store } from "../store.ts";
 import { tablesListed } from "../tablesSlice.ts";
 import * as theme from "../theme.ts";
 import { Screen } from "../types/Screen.ts";
+import { typingCleared } from "../typingSlice.ts";
 import { usersListed } from "../usersSlice.ts";
 import { escapeHtml, setBrowserAddressBarPath, textToHtml } from "../utils.ts";
 import { commands } from "./commands.ts";

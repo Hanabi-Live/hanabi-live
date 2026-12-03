@@ -11,14 +11,11 @@ import {
 } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
 import { Screen } from "../../types/Screen.ts";
+import { typingCleared } from "../../typingSlice.ts";
 import { setBrowserAddressBarPath } from "../../utils.ts";
 import * as lobbyPage from "../lobbyPage.ts";
 import { PREGAME_CHAT_INPUT_ID } from "./PregameChat.tsx";
-import {
-  gameChanged,
-  pregameChatCleared,
-  typingCleared,
-} from "./pregameSlice.ts";
+import { gameChanged, pregameChatCleared } from "./pregameSlice.ts";
 
 /**
  * Shows the pre-game screen. With `stillShown`, we already show this pre-game, and the server took

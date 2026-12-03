@@ -12,7 +12,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { screenChanged } from "../sessionSlice.ts";
 import { store } from "../store.ts";
 import { Screen } from "../types/Screen.ts";
-import { typingCleared } from "./pregame/pregameSlice.ts";
+import { typingCleared } from "../typingSlice.ts";
 
 vi.mock("../Globals.ts", () => ({
   globals: {
@@ -47,12 +47,12 @@ test("a game that the server closes leaves no one typing", () => {
     username: "Alice",
     typing: true,
   });
-  expect(store.getState().pregame.typing).toEqual(["Alice"]);
+  expect(store.getState().typing).toEqual(["Alice"]);
 
   // The server closes the replay.
   lobbyCommands.get("tableLeft")?.({ tableId: TABLE_ID });
   expect(gameMain.hide).toHaveBeenCalledTimes(1);
   expect(globals.tableId).toBeUndefined();
 
-  expect(store.getState().pregame.typing).toEqual([]);
+  expect(store.getState().typing).toEqual([]);
 });

@@ -7,6 +7,7 @@ import { messageModalReducer } from "./messageModalSlice.ts";
 import { promptModalReducer } from "./promptModalSlice.ts";
 import { sessionReducer } from "./sessionSlice.ts";
 import { tablesReducer } from "./tablesSlice.ts";
+import { typingReducer } from "./typingSlice.ts";
 import { usersReducer } from "./usersSlice.ts";
 
 /**
@@ -23,6 +24,7 @@ const rootReducer = combineSlices({
   promptModal: promptModalReducer,
   session: sessionReducer,
   tables: tablesReducer,
+  typing: typingReducer,
   users: usersReducer,
 }).withLazyLoadedSlices<AddedSlices>();
 

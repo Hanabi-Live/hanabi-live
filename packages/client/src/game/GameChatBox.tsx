@@ -19,7 +19,7 @@ export function GameChatBox({
   readonly onAcceptSuggestion: (suggestion: SuggestedSettings) => void;
 }): React.JSX.Element {
   const lines = useAppSelector((state) => state.gameChat.lines);
-  const typing = useAppSelector((state) => state.pregame.typing);
+  const typing = useAppSelector((state) => state.typing);
   const poppedOut = useAppSelector((state) => state.newUi.chatPoppedOut);
   const inputRef = useRef<HTMLInputElement>(null);
 
