@@ -1909,6 +1909,7 @@ function Hand({
           down. */}
       <div
         className="tw:relative tw:flex tw:touch-none tw:phone:touch-pan-y"
+        data-hand-cards
         onContextMenu={(event) => {
           if (empathyHold) {
             event.preventDefault();

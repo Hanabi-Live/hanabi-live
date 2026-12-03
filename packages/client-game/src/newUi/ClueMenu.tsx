@@ -425,15 +425,22 @@ export function ClueMenu({
     const stopEscape = onEscapeKey(onClose);
 
     function onPointerDown(event: PointerEvent) {
-      const { target } = event;
       const menu = ref.current;
       // A press on another player's clue button opens that player's menu, which keeps the chosen
-      // clue. Closing this menu first would clear the clue.
+      // clue. Closing this menu first would clear the clue. A press on a hand shows what its player
+      // knows, which helps to choose the clue. That view draws the card again before this runs, so
+      // the press's target can be off the page. The path of the event still has the elements.
+      const path = event.composedPath();
       if (
         menu !== null
-        && target instanceof Element
-        && !menu.contains(target)
-        && target.closest("[data-clue-button]") === null
+        && !path.includes(menu)
+        && path.every(
+          (element) =>
+            !(
+              element instanceof Element
+              && element.matches("[data-clue-button], [data-hand-cards]")
+            ),
+        )
       ) {
         onClose();
       }

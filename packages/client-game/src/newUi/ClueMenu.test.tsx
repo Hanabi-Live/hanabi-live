@@ -94,7 +94,7 @@ test.each([
   },
 );
 
-test("a press on another player's clue button leaves the menu to that button", () => {
+test("a press on a clue button or on a hand leaves the menu open", () => {
   Element.prototype.getAnimations = () => [];
   Element.prototype.scrollIntoView = vi.fn<() => void>();
   const onClose = vi.fn<() => void>();
@@ -122,6 +122,9 @@ test("a press on another player's clue button leaves the menu to that button", (
       <div data-clue-button>
         <button id="other-clue-button" type="button" />
       </div>
+      <div data-hand-cards>
+        <div id="card" />
+      </div>
       <button id="elsewhere" type="button" />
     </main>,
   );
@@ -134,6 +137,15 @@ test("a press on another player's clue button leaves the menu to that button", (
   // The button's click opens the other menu, which keeps the chosen clue. Closing this menu first
   // would clear the clue.
   press("other-clue-button");
+  expect(onClose).not.toHaveBeenCalled();
+
+  // A press on a hand shows what its player knows, which can help to choose the clue. That view
+  // draws the card again, so the press's target leaves the page before the menu sees the press.
+  const card = container.querySelector("#card")!;
+  card.addEventListener("pointerdown", () => {
+    card.replaceWith(card.cloneNode());
+  });
+  press("card");
   expect(onClose).not.toHaveBeenCalled();
 
   press("elsewhere");
