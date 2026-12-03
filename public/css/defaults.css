@@ -290,6 +290,9 @@ textarea {
   border: solid 1px var(--border);
   color: inherit;
   display: block;
+  /* With the negative letter spacing of the body, Chrome does not scroll the last pixel or two of
+     the text into view, which hides the caret. */
+  letter-spacing: normal;
   outline: 0;
   padding: 0 1em;
   text-decoration: none;
