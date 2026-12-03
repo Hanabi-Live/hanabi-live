@@ -95,10 +95,13 @@ impl ChatBytes {
     /// `MAX_KEPT_CHAT_BYTES`, until it is within `TRIMMED_CHAT_MESSAGES` and `TRIMMED_CHAT_BYTES`.
     /// Keeps messages that `chat_log` does not hold yet. Returns how many messages it dropped.
     pub(super) fn trim(&mut self, chat: &mut Vec<TableChat>) -> Result<usize> {
-        let mut bytes = self.of(chat)?;
-        if chat.len() <= MAX_KEPT_CHAT_MESSAGES && bytes <= MAX_KEPT_CHAT_BYTES {
+        if chat.len() <= MAX_KEPT_CHAT_MESSAGES && self.of(chat)? <= MAX_KEPT_CHAT_BYTES {
             return Ok(0);
         }
+        // The messages have their archive IDs now, so measure them again. A size from before the
+        // IDs would fall with each trim.
+        *self = Self::default();
+        let mut bytes = self.of(chat)?;
         let mut dropped = 0;
         while chat[dropped..]
             .first()
@@ -764,5 +767,47 @@ impl TableActor {
         self.add_chat(&mut e, &notice);
         self.stop_typing(&mut e, &session);
         self.publish(e).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use anyhow::ensure;
+
+    #[test]
+    fn a_trim_counts_the_chat_that_it_keeps() -> Result<()> {
+        let message = |text: &str| TableChat {
+            id: None,
+            user: None,
+            message: server_chat(TableId::new(1).unwrap(), text),
+        };
+        let mut chat: Vec<_> = (0..MAX_KEPT_CHAT_MESSAGES)
+            .map(|_| message("Saved"))
+            .collect();
+        let mut bytes = ChatBytes::default();
+        ensure!(
+            bytes.trim(&mut chat)? == 0,
+            "A chat within the limits lost messages"
+        );
+        // A save gives each message its archive ID after the trim measured it.
+        for (saved, id) in chat.iter_mut().zip(1_000_000..) {
+            saved.id = Some(id);
+        }
+        chat.push(message("New"));
+        ensure!(
+            bytes.trim(&mut chat)? > 0,
+            "A chat past the limits kept every message"
+        );
+        let mut size = 0;
+        for kept in &chat {
+            size += serde_json::to_vec(kept)?.len();
+        }
+        let counted = bytes.of(&chat)?;
+        ensure!(
+            counted == size,
+            "The chat takes {size} bytes, but the table counts {counted}"
+        );
+        Ok(())
     }
 }
