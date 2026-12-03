@@ -658,6 +658,7 @@ function VariantPicker({
     const tooltip = new Tooltip(anchorRef.current!, {
       content: menu,
       interactive: true,
+      wide: true,
     });
     menuRef.current = tooltip;
     return () => {
@@ -767,9 +768,10 @@ function CuratedVariantMenu({
     // Escape closes the menu, and the focus goes back to the dropdown.
     <nav
       aria-label={CURATED_VARIANTS}
-      // The tooltip scrolls a menu that is taller than the room on the screen. A pressed button
-      // moves down, so the bottom keeps room for it.
-      className="tw:w-[min(58em,calc(100vw-3em))] tw:pb-(--button-press-depth) tw:text-left"
+      // A narrow window makes the menu as wide as the tooltip's box, so that it scrolls only up and
+      // down, when it is taller than the room on the screen. A pressed button moves down, so the
+      // bottom keeps room for it.
+      className="tw:w-[58em] tw:max-w-full tw:pb-(--button-press-depth) tw:text-left"
       onKeyDown={(event) => {
         if (event.key !== "Escape") {
           return;

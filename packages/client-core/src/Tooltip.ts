@@ -115,6 +115,12 @@ interface TooltipOptions {
   readonly centered?: boolean;
 
   /**
+   * Whether the box can be as wide as the window, for content that sets its own width, such as a
+   * menu in columns. By default, the box wraps text at a width that is easy to read.
+   */
+  readonly wide?: boolean;
+
+  /**
    * A selector of the element inside the anchor that the arrow points at, such as a card in its
    * slot. The arrow ends at the element's visible edge, which includes its ring and its outline. By
    * default, it points at the anchor.
@@ -211,6 +217,7 @@ export class Tooltip {
 
     this.box.className = "tooltip-box";
     this.box.classList.toggle("align-center", options.centered === true);
+    this.box.classList.toggle("tooltip-box-wide", options.wide === true);
     this.bubble.append(this.box);
 
     this.setContent(options.content);

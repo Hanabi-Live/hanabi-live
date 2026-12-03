@@ -123,6 +123,11 @@
   line-height: 1.5;
 }
 
+/* Content that sets its own width, such as a menu in columns (see "wide" in "Tooltip.ts") */
+.tooltip-box.tooltip-box-wide {
+  max-width: calc(100vw - 2 * var(--tooltip-window-margin));
+}
+
 /* The larger text of card notes, which players wrote. It is a block, so that its lines are spaced
    by its own font size instead of the box's smaller one. */
 .large-tooltip-text {
