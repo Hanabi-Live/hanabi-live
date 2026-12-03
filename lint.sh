@@ -67,9 +67,7 @@ run_parallel javascript bash "$DIR/scripts/lint/check-prettier.sh"
 run_parallel javascript bash "$DIR/scripts/lint/check-spelling.sh"
 run_parallel javascript run_repository_check check-actions
 run_parallel javascript run_repository_check check-css
-# Off while the Twitch emote service of check-emoji returns 404 for every URL (2026-12-03). Turn it
-# back on when it works.
-# run_parallel javascript run_repository_check check-emoji
+run_parallel javascript run_repository_check check-emoji
 run_parallel javascript run_repository_check check-knip
 run_parallel javascript run_repository_check check-shellcheck
 run_parallel javascript run_repository_check check-templates

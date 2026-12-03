@@ -349,7 +349,15 @@ async function fetchFrankerFaceZEmotes(): Promise<readonly UpstreamEmote[]> {
 }
 
 async function fetchTwitchEmotes(): Promise<readonly UpstreamEmote[]> {
-  const response = await fetchOk(TWITCH_GLOBAL_EMOTES_URL);
+  // Twitch gives its list of emotes only to a registered app, so the list comes from a mirror that
+  // a volunteer runs. When the mirror is gone, it answers HTTP 404 for every URL. That says nothing
+  // about this repository, so it counts as a site that cannot be reached.
+  let response: Response;
+  try {
+    response = await fetchOk(TWITCH_GLOBAL_EMOTES_URL);
+  } catch (error) {
+    throw new UnreachableError(String(error));
+  }
   const emotes = (await response.json()) as MirrorEmote[];
   return emotes.map((emote) => {
     const url = emote.urls.find((candidate) => candidate.size === "1x")?.url;
