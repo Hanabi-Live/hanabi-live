@@ -46,7 +46,7 @@ describe("getErrors", () => {
     expect(
       getErrors({
         ...defaultForm,
-        variantName: " rainbow (5 suits) ",
+        variantName: " rainbow ",
       }),
     ).toStrictEqual({});
     expect(

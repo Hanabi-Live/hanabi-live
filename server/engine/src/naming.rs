@@ -110,10 +110,11 @@ const TOTALLY_BLIND: &str = "Totally Blind";
 
 /// The name of the variant that a recipe describes. It names the rank rules, then the other rules
 /// in the order of the recipe, then each suit other than the normal ones, then the number of
-/// suits, such as "Pink-Ones & Throw It in a Hole & Black & Rainbow (6 Suits)". A reversed suit is
-/// named even when it is a normal one, such as "Purple Reversed". Color Blind and Number Blind
-/// together are "Totally Blind", a set of `SUIT_SETS` takes its one name, and the default recipe
-/// is "No Variant".
+/// suits unless it is `USUAL_SUITS`, such as "Pink-Ones & Throw It in a Hole & Black & Rainbow (6
+/// Suits)" or "Black". A deck of only normal suits is named by its number of suits, such as "6
+/// Suits". A reversed suit is named even when it is a normal one, such as "Purple Reversed". Color
+/// Blind and Number Blind together are "Totally Blind", a set of `SUIT_SETS` takes its one name,
+/// and the default recipe is "No Variant".
 pub fn recipe_name(recipe: &str) -> Result<String> {
     if recipe == hanabi_protocol::DEFAULT_VARIANT_RECIPE {
         return Ok(hanabi_protocol::DEFAULT_VARIANT_NAME.to_owned());
@@ -192,6 +193,8 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
     let suits = format!("{count} {}", if count == 1 { "Suit" } else { "Suits" });
     Ok(if names.is_empty() {
         suits
+    } else if count == hanabi_protocol::USUAL_SUITS {
+        names.join(" & ")
     } else {
         format!("{} ({suits})", names.join(" & "))
     })
@@ -206,18 +209,18 @@ mod tests {
         for (recipe, name) in [
             ("r-y-g-b-p", "No Variant"),
             ("r-y-g-b-p-t", "6 Suits"),
-            ("r-y-g-b-p_cb_nb", "Totally Blind (5 Suits)"),
+            ("r-y-g-b-p_cb_nb", "Totally Blind"),
             (
                 "r-y-g-b-p_starved_cb_nb_alt",
-                "Clue Starved & Totally Blind & Alternating Clues (5 Suits)",
+                "Clue Starved & Totally Blind & Alternating Clues",
             ),
-            ("r-y-g-b-p_cb", "Color Blind (5 Suits)"),
+            ("r-y-g-b-p_cb", "Color Blind"),
             ("r", "1 Suit"),
             ("r-y-g-b-p-bk", "Black (6 Suits)"),
-            ("r-y-g-b-ra.dark", "Dark Rainbow (5 Suits)"),
+            ("r-y-g-b-ra.dark", "Dark Rainbow"),
             ("ruby-yam-geas-beatnik-plum-taupe", "Matryoshka (6 Suits)"),
             ("ruby-yam-geas-pi", "Matryoshka & Pink (4 Suits)"),
-            ("r-ruby-yam-bk-ra", "Matryoshka & Black & Rainbow (5 Suits)"),
+            ("r-ruby-yam-bk-ra", "Matryoshka & Black & Rainbow"),
             ("ruby-geas-pi", "Ruby & Geas & Pink (3 Suits)"),
             ("r-y-ruby-bk", "Ruby & Black (4 Suits)"),
             ("tangerine-violet-jade-br", "Dual-Color & Brown (4 Suits)"),
@@ -226,29 +229,23 @@ mod tests {
                 "Tomato & Mahogany & Navy & Sky & Black & White (6 Suits)",
             ),
             ("r-g-b-gold-violet-cyan", "RGB Mix (6 Suits)"),
-            ("r-y-g-b-p.rev", "Purple Reversed (5 Suits)"),
-            ("r-y-g-b.rev-ra", "Blue Reversed & Rainbow (5 Suits)"),
-            ("r-g-b-ra-wh.rev", "Rainbow & White Reversed (5 Suits)"),
-            ("r.rev-y-g-b-p", "Red Reversed (5 Suits)"),
-            (
-                "r-y-g-b.rev-p.rev",
-                "Blue Reversed & Purple Reversed (5 Suits)",
-            ),
-            ("r-y-g-b-iceea", "Ice (5 Suits)"),
+            ("r-y-g-b-p.rev", "Purple Reversed"),
+            ("r-y-g-b.rev-ra", "Blue Reversed & Rainbow"),
+            ("r-g-b-ra-wh.rev", "Rainbow & White Reversed"),
+            ("r.rev-y-g-b-p", "Red Reversed"),
+            ("r-y-g-b.rev-p.rev", "Blue Reversed & Purple Reversed"),
+            ("r-y-g-b-iceea", "Ice"),
             (
                 "r-y-g-b-bk-ra_1pi_hole",
                 "Pink-Ones & Throw It in a Hole & Black & Rainbow (6 Suits)",
             ),
-            ("r-y-g-b-p_2crit", "Critical Twos (5 Suits)"),
+            ("r-y-g-b-p_2crit", "Critical Twos"),
             (
                 "r-y-g-b-p-t_4crit_1scarce",
                 "Critical Fours & Scarce Ones (6 Suits)",
             ),
-            (
-                "r-y-g-b-p_1scarce_cb",
-                "Scarce Ones & Color Blind (5 Suits)",
-            ),
-            ("r-y-g-b-p_5de", "Deceptive-Fives (5 Suits)"),
+            ("r-y-g-b-p_1scarce_cb", "Scarce Ones & Color Blind"),
+            ("r-y-g-b-p_5de", "Deceptive-Fives"),
         ] {
             assert_eq!(recipe_name(recipe).unwrap(), name, "{recipe}");
         }

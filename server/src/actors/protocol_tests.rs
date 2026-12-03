@@ -3575,7 +3575,7 @@ async fn findvariant_delivers_owner_button_and_guards_the_start_action() -> Resu
         return Ok(());
     };
     let outcome=async{
-        mark_complete(&h,2,Some("Rainbow (5 Suits)")).await?;
+        mark_complete(&h,2,Some("Rainbow")).await?;
         let id=h.create(0,"Team discovery",json!({"options":{"deckPlays":true,"oneExtraCard":true}})).await?;
         h.send(1,"tableJoin",json!({"tableId":id})).await?;h.barrier(0).await?;
         h.frames(0);h.frames(1);
@@ -3583,7 +3583,7 @@ async fn findvariant_delivers_owner_button_and_guards_the_start_action() -> Resu
         let alice=h.frames(0);let bob=h.frames(1);
         let proposal=suggestions(&alice).into_iter().next().context("Owner did not receive proposal")?;
         ensure!(suggestions(&bob).is_empty(),"Non-owner received proposal");
-        ensure!(chat_messages(&bob).iter().any(|v|v["text"]=="Here is a random variant that everyone needs the 2-player max score in: Rainbow (5 Suits)"),"Wrong team discovery result");
+        ensure!(chat_messages(&bob).iter().any(|v|v["text"]=="Here is a random variant that everyone needs the 2-player max score in: Rainbow"),"Wrong team discovery result");
         let suggestion=browser_json(proposal);let options=&suggestion["options"];
         ensure!(options["variantRecipe"]=="r-y-g-b-ra"&&suggestion["name"]=="Team discovery"&&suggestion["maxPlayers"]==5&&options["deckPlays"]==true&&options["oneExtraCard"]==true,"Proposal lost table settings");
         h.send(0,"tableUpdate",json!({"tableId":id,"settings":suggestion})).await?;
@@ -3622,7 +3622,7 @@ async fn findvariant_does_not_count_a_max_score_with_an_easier_option() -> Resul
         let bob = h.frames(1);
         ensure!(
             chat_messages(&bob).iter().any(|v| v["text"]
-                == "Here is a random variant that everyone needs the 2-player max score in: Rainbow (5 Suits)"),
+                == "Here is a random variant that everyone needs the 2-player max score in: Rainbow"),
             "A max score with an easier option counted: {bob:?}"
         );
         Ok::<(), anyhow::Error>(())
@@ -3731,7 +3731,7 @@ async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_command
         return Ok(());
     };
     let outcome=async{
-        mark_complete(&h,2,Some("Rainbow (5 Suits)")).await?;mark_complete(&h,3,None).await?;
+        mark_complete(&h,2,Some("Rainbow")).await?;mark_complete(&h,3,None).await?;
         let id=h.create(0,"Changing team",json!({})).await?;
         h.send(1,"tableJoin",json!({"tableId":id})).await?;h.barrier(0).await?;
         for index in 0..3{h.frames(index);}
@@ -3749,7 +3749,7 @@ async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_command
         for index in 0..3{
             let frames=h.frames(index);let chats=chat_messages(&frames);
             ensure!(suggestions(&frames).is_empty(),"Stale roster received an actionable proposal");
-            if index==1{ensure!(chats.iter().any(|v|v["text"]=="Here is a random variant that everyone needs the 2-player max score in: Rainbow (5 Suits)"),"Lookup did not preserve its captured team");}
+            if index==1{ensure!(chats.iter().any(|v|v["text"]=="Here is a random variant that everyone needs the 2-player max score in: Rainbow"),"Lookup did not preserve its captured team");}
         }
         Ok::<(),anyhow::Error>(())
     }.await;
@@ -3763,7 +3763,7 @@ async fn findvariant_targets_only_the_current_owner_generation() -> Result<()> {
         return Ok(());
     };
     let outcome = async {
-        mark_complete(&h, 2, Some("Rainbow (5 Suits)")).await?;
+        mark_complete(&h, 2, Some("Rainbow")).await?;
         let id = h.create(0, "Current owner", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.barrier(0).await?;
@@ -4841,7 +4841,7 @@ async fn actual_actor_split_replay_hypothetical_and_restart_are_durable() -> Res
             .find(|(t, _)| t.id == id)
             .context("Lost the restarted table")?;
         ensure!(
-            table.options.variant_name == "Purple Reversed (5 Suits)" && table.players().len() == 2,
+            table.options.variant_name == "Purple Reversed" && table.players().len() == 2,
             "Restart lost rules or seats"
         );
         ensure!(

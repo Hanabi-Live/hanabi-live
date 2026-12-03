@@ -7,7 +7,7 @@ import {
 } from "./speedrunClue.ts";
 
 const DUAL_COLOR = getVariant("Dual-Color & Rainbow (6 Suits)");
-const PRISM = getVariant("Prism (5 Suits)");
+const PRISM = getVariant("Prism");
 
 function suitIndexOf(variant: Variant, isSuit: (index: number) => boolean) {
   const index = variant.suits.findIndex((_suit, i) => isSuit(i));
@@ -88,7 +88,7 @@ describe("getRankForSpeedrunClue", () => {
   });
 
   test("uses a rank that touches the card when its own rank is not a clue", () => {
-    const oddsAndEvens = getVariant("Odds and Evens (5 Suits)");
+    const oddsAndEvens = getVariant("Odds and Evens");
     expect(getRankForSpeedrunClue(oddsAndEvens, 0, 3, undefined)).toBe(1);
     expect(getRankForSpeedrunClue(oddsAndEvens, 0, 4, undefined)).toBe(2);
   });

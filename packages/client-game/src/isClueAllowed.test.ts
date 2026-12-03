@@ -37,7 +37,7 @@ describe("isClueAllowed", () => {
   });
 
   test('refuses a clue of the same type as the last clue in "Alternating Clues" variants', () => {
-    const variant = getVariant("Alternating Clues (5 Suits)");
+    const variant = getVariant("Alternating Clues");
     function isAllowedAfter(lastClueType: "color" | "rank" | undefined) {
       return isClueAllowed(
         {

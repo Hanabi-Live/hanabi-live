@@ -142,6 +142,9 @@ constants! {
     @game pub const DEFAULT_VARIANT_RECIPE: &str = "r-y-g-b-p";
     /// The most suits a variant can have.
     @game pub const MAX_SUITS: usize = 6;
+    /// The number of suits of a normal game. A variant's name gives its number of suits only when
+    /// it has another number, such as "Black (6 Suits)".
+    @game pub const USUAL_SUITS: usize = 5;
     /// Ends the name of a suit that plays from 5 down to 1, such as "Purple Reversed".
     @game pub const SUIT_REVERSED_SUFFIX: &str = " Reversed";
     /// Separates the suits of a variant's recipe, such as `r-y-g`.

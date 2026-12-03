@@ -32,7 +32,7 @@ describe("getSuitDescriptionHtml", () => {
   // Every rank clue touches a pink card, also a pink 1 (the rules check `allClueRanks` before the
   // special rank). The tooltip said so, and then gave a deceptive rank for the pink 1.
   test("has no deceptive rank for a pink suit, because every rank clue touches a pink 1", () => {
-    const variant = getVariant("Deceptive-Ones & Pink (5 Suits)");
+    const variant = getVariant("Deceptive-Ones & Pink");
     const pink = suitIndexOf(variant, "Pink");
     const touchingRanks = variant.clueRanks.filter((clueRank) =>
       isCardTouchedByClueRank(variant, clueRank, pink, variant.suits[pink]!, 1),
@@ -45,7 +45,7 @@ describe("getSuitDescriptionHtml", () => {
   // In "Synesthesia" variants, the color of its rank touches a white card (see the comment in
   // `isCardTouchedByClueColor`). The tooltip says "Not touched by any color clue.".
   test("does not say that no color clue touches the white suit in a Synesthesia variant", () => {
-    const variant = getVariant("Synesthesia & White (5 Suits)");
+    const variant = getVariant("Synesthesia & White");
     const white = suitIndexOf(variant, "White");
     expect(touchingColorsOfOne(variant, white)).toHaveLength(1);
 
@@ -57,7 +57,7 @@ describe("getSuitDescriptionHtml", () => {
   // In "Rainbow-Ones" variants, every color clue touches a prism 1, as it touches every other 1.
   // The tooltip says "1 is Red".
   test("does not give one color to a prism card of the special rank", () => {
-    const variant = getVariant("Rainbow-Ones & Prism (5 Suits)");
+    const variant = getVariant("Rainbow-Ones & Prism");
     const prism = suitIndexOf(variant, "Prism");
     expect(touchingColorsOfOne(variant, prism)).toEqual(
       variant.clueColors.map((color) => color.name),
@@ -79,7 +79,7 @@ describe("getSuitDescriptionHtml", () => {
   });
 
   test("lists the START card of a prism suit once, and first", () => {
-    const variant = getVariant("Up or Down & Prism (5 Suits)");
+    const variant = getVariant("Up or Down & Prism");
     const prism = suitIndexOf(variant, "Prism");
 
     expect(getSuitDescriptionHtml(variant, prism)).toMatch(

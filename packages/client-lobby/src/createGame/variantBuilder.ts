@@ -892,7 +892,7 @@ export function getSuitBackground(suit: Suit): string {
 
 /**
  * The suit that a recipe is about, for its color in a menu: the suit of its special rank, such as
- * Pink for Pink-Ones, or else its last special suit, such as Black for Black (5 Suits).
+ * Pink for Pink-Ones, or else its last special suit, such as Black for Black.
  */
 export function getRecipeSuit(recipe: string): Suit | undefined {
   const choice = getChoice(recipe);

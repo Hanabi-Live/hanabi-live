@@ -20,18 +20,18 @@ describe("getTotalCardsInDeck", () => {
   });
 
   test.each([
-    [5, 45],
-    [6, 55],
-  ])("counts cards for Black (%i suits)", (suits, cards) => {
-    const blackVariant = getVariant(`Black (${suits} Suits)`);
+    ["Black", 45],
+    ["Black (6 Suits)", 55],
+  ])("counts cards for %s", (name, cards) => {
+    const blackVariant = getVariant(name);
     expect(getTotalCardsInDeck(blackVariant)).toBe(cards);
   });
 
   test.each([
-    [5, 45],
-    [6, 54],
-  ])("counts cards for Up or Down (%i suits)", (suits, cards) => {
-    const upOrDownVariant = getVariant(`Up or Down (${suits} Suits)`);
+    ["Up or Down", 45],
+    ["Up or Down (6 Suits)", 54],
+  ])("counts cards for %s", (name, cards) => {
+    const upOrDownVariant = getVariant(name);
     expect(getTotalCardsInDeck(upOrDownVariant)).toBe(cards);
   });
 

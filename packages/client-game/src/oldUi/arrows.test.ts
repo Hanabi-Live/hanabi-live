@@ -105,7 +105,7 @@ describe("clue arrow suit pips", () => {
     expect(pipVisible).toBe(true);
 
     // Reuse exactly the same arrow for a Duck clue.
-    Object.assign(globals, { variant: getVariant("Duck (5 Suits)") });
+    Object.assign(globals, { variant: getVariant("Duck") });
     set(0, deck, 1, clue, false, true);
     expect(pipVisible).toBe(false);
 

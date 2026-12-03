@@ -9,7 +9,7 @@ describe("isCardTouchedByClueColor", () => {
       ["White", true],
       ["Null", false],
     ] as const) {
-      const variant = getVariant(`Synesthesia & ${suitName} (5 Suits)`);
+      const variant = getVariant(`Synesthesia & ${suitName}`);
       const suit = variant.suits.at(-1);
       const green = variant.clueColors[2];
       assertDefined(suit, "Failed to get the last suit.");

@@ -22,6 +22,8 @@ of the repository.
   "Other curated variants" opens a menu of variants that players know to be fun.
   It replaces the search of every variant.
 - A profile's longest streak now counts only the curated variants.
+- Variant names no longer end in "(5 Suits)", since 5 suits is the normal
+  amount. For example, "Rainbow (5 Suits)" is now "Rainbow".
 
 ## December 2nd, 2026
 

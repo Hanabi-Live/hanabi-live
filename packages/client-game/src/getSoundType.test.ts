@@ -15,9 +15,9 @@ import {
 import { describe, expect, test } from "vitest";
 import { getSoundType } from "./getSoundType.ts";
 
-const VARIANT_NAME = "Pink & Dark Omni (5 Suits)";
+const VARIANT_NAME = "Pink & Dark Omni";
 test("concealed Duck clues play the quack sound", () => {
-  const metadata = getDefaultMetadata(2, "Duck (5 Suits)");
+  const metadata = getDefaultMetadata(2, "Duck");
   const state = getInitialGameState(metadata);
   expect(
     getSoundType(
@@ -173,7 +173,7 @@ describe("Order Chop Move sound", () => {
   );
 
   // A rank 1 clue there also touches cards that are not a 1, so it does not say that a card is a 1.
-  test.each(["Odds and Evens (5 Suits)", "Chimneys (5 Suits)"])(
+  test.each(["Odds and Evens", "Chimneys"])(
     "is not made in %s",
     (variantName) => {
       expect(

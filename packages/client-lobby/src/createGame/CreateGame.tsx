@@ -62,7 +62,6 @@ import {
   readFormSeedSuffix,
   readTable,
 } from "../createGameForm.ts";
-import { getCuratedLabel } from "../curatedVariants.ts";
 import * as lobbyPage from "../lobbyPage.ts";
 import { PageTitle } from "../PageTitle.tsx";
 import { Segmented } from "../Segmented.tsx";
@@ -79,7 +78,7 @@ const CURATED_VARIANT_RECIPES: readonly string[] =
 const BASIC_VARIANT_NAMES = [
   "No Variant",
   "Black (6 Suits)",
-  "Rainbow (5 Suits)",
+  "Rainbow",
 ] as const;
 
 const BASIC_VARIANT_NAMES_SET = new ReadonlySet<string>(BASIC_VARIANT_NAMES);
@@ -916,7 +915,7 @@ function CuratedList({
                     style={{ background: getSuitBackground(suit) }}
                   />
                 ))}
-              {getCuratedLabel(name, recipes.map(getRecipeName))}
+              {name}
             </button>
           </li>
         );

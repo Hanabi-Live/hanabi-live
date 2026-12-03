@@ -3,7 +3,7 @@ import { getVariant, isCardTouchedByClueRank } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { getDeceptiveRank } from "./rankLabelColors.ts";
 
-const variant = getVariant("Deceptive-Ones & Pink (5 Suits)");
+const variant = getVariant("Deceptive-Ones & Pink");
 const RED = 0 as SuitIndex;
 const PINK = variant.suits.findIndex(
   (suit) => suit.name === "Pink",

@@ -5,7 +5,7 @@ import { getStackDirectionLabel, getSudokuStackLabels } from "./stackLabels.ts";
 
 describe("getStackDirectionLabel", () => {
   test("names the direction of every stack in Up or Down", () => {
-    const variant = getVariant("Up or Down (5 Suits)");
+    const variant = getVariant("Up or Down");
     const suitIndex = 0 as SuitIndex;
     expect(
       getStackDirectionLabel(variant, suitIndex, StackDirection.Undecided),
@@ -22,7 +22,7 @@ describe("getStackDirectionLabel", () => {
   });
 
   test("labels only the reversed suit", () => {
-    const variant = getVariant("Purple Reversed (5 Suits)");
+    const variant = getVariant("Purple Reversed");
     const reversed = variant.suits.findIndex((suit) => suit.reversed);
     const normal = variant.suits.findIndex((suit) => !suit.reversed);
     expect(
@@ -39,7 +39,7 @@ describe("getStackDirectionLabel", () => {
 });
 
 describe("getSudokuStackLabels", () => {
-  const variant = getVariant("Sudoku (5 Suits)");
+  const variant = getVariant("Sudoku");
 
   test("lists the starts that are still free", () => {
     const stacks: CardOrder[][] = [[], [], [], [], []];

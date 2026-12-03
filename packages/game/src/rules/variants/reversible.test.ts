@@ -141,7 +141,7 @@ describe("fixed reversed suits cannot start after their starting card is discard
 
 describe("Dark Prism Reversed card status (#3047)", () => {
   test("discarding its only 5 marks its remaining ranks as trash", () => {
-    const variant = getVariant("Dark Prism Reversed (5 Suits)");
+    const variant = getVariant("Dark Prism Reversed");
     const suitIndex = variant.suits.findIndex(
       (suit) => suit.reversed && suit.oneOfEach,
     ) as SuitIndex;
@@ -185,7 +185,7 @@ describe("Dark Prism Reversed card status (#3047)", () => {
 
 describe("Up or Down card status on an empty stack", () => {
   test("a discarded START is trash", () => {
-    const variant = getVariant("Up or Down (5 Suits)");
+    const variant = getVariant("Up or Down");
     const suitIndex = 0 as SuitIndex;
     const playStacks = variant.suits.map(
       () => [],
@@ -230,7 +230,7 @@ describe("Up or Down card status on an empty stack", () => {
 });
 
 describe("Up or Down critical cards on an empty stack", () => {
-  const variant = getVariant("Up or Down (5 Suits)");
+  const variant = getVariant("Up or Down");
   const suitIndex = 0 as SuitIndex;
   const playStacks = variant.suits.map(
     () => [],

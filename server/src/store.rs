@@ -1201,7 +1201,7 @@ mod tests {
         table.convert_to_replay()?;
         let (encoded, _) = crate::checkpoint::encode(&mut table, &SavedParts::default())?;
         // The server saved the table while the variant had another name.
-        let rename = |text: &str| text.replace(&variant.name, "Old Name (5 Suits)");
+        let rename = |text: &str| text.replace(&variant.name, "Old Name");
         let head = rename(&encoded.head);
         let parts: Vec<_> = encoded
             .changes

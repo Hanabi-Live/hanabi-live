@@ -25,9 +25,9 @@ describe("getLogLine", () => {
       targetHand: [0 as CardOrder, 1 as CardOrder],
       perspective: "seat",
     };
-    expect(
-      getLogLine(entry, getDefaultMetadata(2, "Duck (5 Suits)")).text,
-    ).toContain("quacks");
+    expect(getLogLine(entry, getDefaultMetadata(2, "Duck")).text).toContain(
+      "quacks",
+    );
   });
 
   test("writes the times at the end of the game", () => {

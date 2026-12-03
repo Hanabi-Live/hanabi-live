@@ -23,7 +23,7 @@ const WINS: i64 = 10;
 const SYNC_STATEMENT_TIMEOUT: std::time::Duration = std::time::Duration::from_mins(2);
 
 /// The recipe of a variant that an achievement counts the wins in, such as "r-y-g-b-pi" for
-/// "Pink (5 Suits)".
+/// "Pink".
 type Recipe = &'static str;
 
 /// The variant with this recipe: its ID and its max score. A variant that the server has not
@@ -53,8 +53,8 @@ pub(crate) enum Games {
     Variant(Recipe),
     /// The games of every curated variant with this many players.
     Players(u8),
-    /// The games of the 5-suit variants with a special rank, such as "Rainbow-Ones (5 Suits)" and
-    /// "Rainbow-Fives (5 Suits)": the rank's name, such as "Muddy-Rainbow", and the code of its
+    /// The games of the 5-suit variants with a special rank, such as "Rainbow-Ones" and
+    /// "Rainbow-Fives": the rank's name, such as "Muddy-Rainbow", and the code of its
     /// suit in a recipe, such as "brra".
     SpecialRank(&'static str, &'static str),
 }

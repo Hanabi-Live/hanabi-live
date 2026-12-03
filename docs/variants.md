@@ -267,7 +267,7 @@ The pips that are assigned to each suit are documented on the
 - The color names are taken from the
   [colors of light in the RGB model](https://en.wikipedia.org/wiki/RGB_color_model).
 
-### Special Mix (5 Suits)
+### Special Mix
 
 - This is a mix of several variants. The suits are as follows:
   1. Black (one of each)
@@ -316,7 +316,7 @@ The pips that are assigned to each suit are documented on the
   1. Lime (yellow / blue)
   1. Forest (yellow / blue)
 
-### Candy Corn Mix (5 Suits)
+### Candy Corn Mix
 
 - This is a mix of several variants. The suits are as follows:
   1. Red
@@ -335,7 +335,7 @@ The pips that are assigned to each suit are documented on the
   1. Brown (rankless)
   1. Cocoa Rainbow (all colors, rankless, one of each)
 
-### Holiday Mix (5 Suits)
+### Holiday Mix
 
 - This is a mix of several variants. The suits are as follows:
   1. Dark Pink (all ranks, one of each)
@@ -354,7 +354,7 @@ The pips that are assigned to each suit are documented on the
   1. Sky (blue)
   1. Navy (blue)
 
-### Valentine Mix (5 Suits)
+### Valentine Mix
 
 - This is a mix of several variants. The suits are as follows:
   1. Red
@@ -482,7 +482,7 @@ The pips that are assigned to each suit are documented on the
 
 - Rank clues also touch all higher-ranked cards.
 
-### Sudoku (5 Suits)
+### Sudoku
 
 - Instead of the stacks starting with a rank of 1, the stacks can be started
   with any rank. They will wrap around from 5 to 1 until 5 cards are played.

@@ -8,7 +8,6 @@ import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
 import { VALID_NUM_PLAYERS } from "@hanabi-live/game";
 import { ReadonlyMap } from "complete-common";
 import type * as z from "zod";
-import { getCuratedLabel } from "../curatedVariants.ts";
 import { ModifierIcon } from "./MissingScoresTable.tsx";
 
 type PublicPageTable = z.infer<typeof publicPageTableSchema>;
@@ -161,10 +160,7 @@ export function BestScoresTable({
                 className="tw:px-2 tw:py-1 tw:text-[1em] tw:font-normal"
                 scope="row"
               >
-                {getCuratedLabel(
-                  row.name,
-                  rows.map(({ name }) => name),
-                )}
+                {row.name}
               </th>
               {VALID_NUM_PLAYERS.map((numPlayers) => (
                 <td

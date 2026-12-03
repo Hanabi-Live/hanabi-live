@@ -5,7 +5,6 @@ import type { publicPageTableSchema } from "@hanabi-live/data";
 import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
 import { ReadonlyMap } from "complete-common";
 import type * as z from "zod";
-import { getCuratedLabel } from "../curatedVariants.ts";
 import { MissingScoresFilters } from "./MissingScoresFilters.tsx";
 
 type PublicPageTable = z.infer<typeof publicPageTableSchema>;
@@ -105,10 +104,7 @@ export function MissingScoresTable({
                     className="tw:px-2 tw:py-1 tw:text-[1em] tw:font-normal"
                     scope="row"
                   >
-                    {getCuratedLabel(
-                      row.variantName,
-                      rows.map(({ variantName }) => variantName),
-                    )}
+                    {row.variantName}
                   </th>
                   <td className="tw:px-1 tw:py-1 tw:text-center tw:whitespace-nowrap tw:tabular-nums">
                     {row.score ?? NONE} / {row.maxScore}

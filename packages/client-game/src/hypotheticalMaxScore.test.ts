@@ -136,7 +136,7 @@ test("discarding a card shown as an identity whose copies are all gone does not 
 });
 
 test("a failed play of a card shown as a played card does not kill the stack", () => {
-  const variant = getVariant("Black (5 Suits)");
+  const variant = getVariant("Black");
   const metadata = getDefaultMetadata(2, variant.name);
   const black = 4;
 

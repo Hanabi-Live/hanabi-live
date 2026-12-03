@@ -15,6 +15,7 @@ import {
   recipeFlagSchema,
   SUIT_REVERSED_SUFFIX,
   suitFlagSchema,
+  USUAL_SUITS,
 } from "./generated/protocol.ts";
 import { getSuitsById } from "./recipeDeck.ts";
 
@@ -204,5 +205,10 @@ export function getRecipeName(recipe: string): string {
   }
 
   const count = `${suits.length} ${suits.length === 1 ? "Suit" : "Suits"}`;
-  return names.length === 0 ? count : `${names.join(" & ")} (${count})`;
+  if (names.length === 0) {
+    return count;
+  }
+  return suits.length === USUAL_SUITS
+    ? names.join(" & ")
+    : `${names.join(" & ")} (${count})`;
 }

@@ -33,7 +33,7 @@ const CLUE_STARVED_METADATA = getDefaultMetadata(
   NUM_PLAYERS,
   "Clue Starved (6 Suits)",
 );
-const SUDOKU_METADATA = getDefaultMetadata(NUM_PLAYERS, "Sudoku (5 Suits)");
+const SUDOKU_METADATA = getDefaultMetadata(NUM_PLAYERS, "Sudoku");
 
 /** The parts of a game that a player of "Throw It in a Hole" sees, or that decide what they see. */
 function shown(gameState: GameState) {
@@ -63,7 +63,7 @@ describe("gameReducer", () => {
   });
 
   test("hidden Duck clues retain public markings and logs without identity deductions", () => {
-    const metadata = getDefaultMetadata(2, "Duck (5 Suits)");
+    const metadata = getDefaultMetadata(2, "Duck");
     let state = getInitialGameStateTest(metadata);
     const first = draw(1, 0, 0, 1);
     for (const action of [first, draw(1, 1, 1, 2)]) {
@@ -600,7 +600,7 @@ describe("gameReducer", () => {
     test.each([5, 1] as const)(
       "a hidden misplay of a known red %i looks like a hidden play to a player",
       (rank) => {
-        const metadata = getDefaultMetadata(2, "Throw It in a Hole (5 Suits)");
+        const metadata = getDefaultMetadata(2, "Throw It in a Hole");
         let state = getInitialGameStateTest(metadata);
         const setup = [
           // We do not see our own card.
@@ -642,7 +642,7 @@ describe("gameReducer", () => {
     );
 
     test("a spectator sees a misplayed card in the discard pile", () => {
-      const metadata = getDefaultMetadata(2, "Throw It in a Hole (5 Suits)");
+      const metadata = getDefaultMetadata(2, "Throw It in a Hole");
       let state = getInitialGameStateTest(metadata);
       state = gameReducer(state, draw(0, 0, 0, 5), "spectator", metadata);
       state = gameReducer(state, misplay(0, 0, 0, 5), "spectator", metadata);

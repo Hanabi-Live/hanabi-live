@@ -56,7 +56,7 @@ describe("Sudoku hypothetical from public game 1663033 (issue #3040)", () => {
   test("reconstructs the hand at the reported replay segment", () => {
     const gameState = replay.replay.states[60];
     assertDefined(gameState, "Missing replay segment: 60");
-    expect(variant.name).toBe("Sudoku (5 Suits)");
+    expect(variant.name).toBe("Sudoku");
     expect(gameState.turn.currentPlayerIndex).toBe(0);
     expect(gameState.hands[0]).toEqual<unknown>([30, 38, 42, 44, 47]);
   });

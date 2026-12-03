@@ -520,7 +520,7 @@
     }
   ],
   "options": {
-    "variant": "Sudoku (5 Suits)",
+    "variant": "Sudoku",
     "timed": true,
     "timeBase": 120,
     "timePerTurn": 15

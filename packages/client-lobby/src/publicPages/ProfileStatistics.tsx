@@ -47,7 +47,7 @@ interface Row {
 
 const STREAK_TOOLTIP = `The most max scores in a row in one variant, with the same number of players. Only games with ${MIN_ACHIEVEMENT_PLAYERS} or more players and no option, such as "One Extra Card", count.`;
 
-/** The variant and the number of players of a streak, such as "Rainbow (5 Suits), 3 players". */
+/** The variant and the number of players of a streak, such as "Rainbow, 3 players". */
 function StreakDetail({
   streak,
 }: {

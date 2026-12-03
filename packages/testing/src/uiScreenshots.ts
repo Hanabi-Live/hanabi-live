@@ -347,7 +347,7 @@ const ANIMAL_CLUE_VARIANT_NAME = "Cow and Pig (6 Suits)";
 const DUAL_COLOR_VARIANT_NAME = "Dual-Color & Rainbow (6 Suits)";
 
 /** A variant whose played cards go into a hole, so that the players cannot see their strikes. */
-const HOLE_VARIANT_NAME = "Throw It in a Hole (5 Suits)";
+const HOLE_VARIANT_NAME = "Throw It in a Hole";
 
 /**
  * The seed of Bob's game, so that every state deals the same cards. Each player has a card that the
@@ -736,9 +736,7 @@ function getStates(): readonly State[] {
           })
           .click();
         await page.getByRole("button", { name: "Clear filters" }).waitFor();
-        await page
-          .getByRole("combobox", { name: "Variant" })
-          .fill("Rainbow (5 Suits)");
+        await page.getByRole("combobox", { name: "Variant" }).fill("Rainbow");
         await page.getByRole("listbox").waitFor();
         await page.getByRole("checkbox", { name: "Exact match" }).waitFor({
           state: "attached",
@@ -4537,7 +4535,7 @@ async function prepareDatabase(
   await sql`
     WITH best (name, three, four, four_mod, five) AS (VALUES
       ('No Variant', 25, 25, 0, 23),
-      ('Rainbow (5 Suits)', 25, 21, 0, NULL),
+      ('Rainbow', 25, 21, 0, NULL),
       ('Black (6 Suits)', 30, 30, 4, NULL)
     ), cells AS (
       SELECT users.id AS user_id, variants.id AS variant_id, n.num_players,

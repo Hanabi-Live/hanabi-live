@@ -39,43 +39,43 @@ const ACHIEVEMENT_CARDS = {
     allSuits: false,
   },
   rainbow10Wins: {
-    variantRecipe: "r-y-g-b-ra", // Rainbow (5 Suits)
+    variantRecipe: "r-y-g-b-ra", // Rainbow
     allSuits: false,
   },
   pink10Wins: {
-    variantRecipe: "r-y-g-b-pi", // Pink (5 Suits)
+    variantRecipe: "r-y-g-b-pi", // Pink
     allSuits: false,
   },
   white10Wins: {
-    variantRecipe: "r-y-g-b-wh", // White (5 Suits)
+    variantRecipe: "r-y-g-b-wh", // White
     allSuits: false,
   },
   brown10Wins: {
-    variantRecipe: "r-y-g-b-br", // Brown (5 Suits)
+    variantRecipe: "r-y-g-b-br", // Brown
     allSuits: false,
   },
   omni10Wins: {
-    variantRecipe: "r-y-g-b-om", // Omni (5 Suits)
+    variantRecipe: "r-y-g-b-om", // Omni
     allSuits: false,
   },
   null10Wins: {
-    variantRecipe: "r-y-g-b-nu", // Null (5 Suits)
+    variantRecipe: "r-y-g-b-nu", // Null
     allSuits: false,
   },
   muddyRainbow10Wins: {
-    variantRecipe: "r-y-g-b-brra", // Muddy Rainbow (5 Suits)
+    variantRecipe: "r-y-g-b-brra", // Muddy Rainbow
     allSuits: false,
   },
   lightPink10Wins: {
-    variantRecipe: "r-y-g-b-whpi", // Light Pink (5 Suits)
+    variantRecipe: "r-y-g-b-whpi", // Light Pink
     allSuits: false,
   },
   prism10Wins: {
-    variantRecipe: "r-y-g-b-pr", // Prism (5 Suits)
+    variantRecipe: "r-y-g-b-pr", // Prism
     allSuits: false,
   },
   orange10Wins: {
-    variantRecipe: "r-y-g-b-or", // Orange (5 Suits)
+    variantRecipe: "r-y-g-b-or", // Orange
     allSuits: false,
   },
   darkSuitsWins: {
@@ -83,35 +83,35 @@ const ACHIEVEMENT_CARDS = {
     allSuits: false,
   },
   rainbowRank10Wins: {
-    rankOf: "r-y-g-b-ra", // Rainbow (5 Suits)
+    rankOf: "r-y-g-b-ra", // Rainbow
     label: "1",
   },
   pinkRank10Wins: {
-    rankOf: "r-y-g-b-pi", // Pink (5 Suits)
+    rankOf: "r-y-g-b-pi", // Pink
     label: "1",
   },
   whiteRank10Wins: {
-    rankOf: "r-y-g-b-wh", // White (5 Suits)
+    rankOf: "r-y-g-b-wh", // White
     label: "1",
   },
   brownRank10Wins: {
-    rankOf: "r-y-g-b-br", // Brown (5 Suits)
+    rankOf: "r-y-g-b-br", // Brown
     label: "1",
   },
   omniRank10Wins: {
-    rankOf: "r-y-g-b-om", // Omni (5 Suits)
+    rankOf: "r-y-g-b-om", // Omni
     label: "1",
   },
   nullRank10Wins: {
-    rankOf: "r-y-g-b-nu", // Null (5 Suits)
+    rankOf: "r-y-g-b-nu", // Null
     label: "1",
   },
   muddyRainbowRank10Wins: {
-    rankOf: "r-y-g-b-brra", // Muddy Rainbow (5 Suits)
+    rankOf: "r-y-g-b-brra", // Muddy Rainbow
     label: "1",
   },
   lightPinkRank10Wins: {
-    rankOf: "r-y-g-b-whpi", // Light Pink (5 Suits)
+    rankOf: "r-y-g-b-whpi", // Light Pink
     label: "1",
   },
   deceptiveRank10Wins: {
@@ -131,7 +131,7 @@ const ACHIEVEMENT_CARDS = {
     allSuits: true,
   },
   dualColor5Suits10Wins: {
-    variantRecipe: "tangerine-lime-cyan-indigo-cardinal", // Dual-Color (5 Suits)
+    variantRecipe: "tangerine-lime-cyan-indigo-cardinal", // Dual-Color
     allSuits: true,
   },
   dualColor6Suits10Wins: {
@@ -139,15 +139,15 @@ const ACHIEVEMENT_CARDS = {
     allSuits: true,
   },
   criticalTwos10Wins: {
-    rankOf: "r-y-g-b-bk", // Black (5 Suits)
+    rankOf: "r-y-g-b-bk", // Black
     label: "2",
   },
   criticalThrees10Wins: {
-    rankOf: "r-y-g-b-bk", // Black (5 Suits)
+    rankOf: "r-y-g-b-bk", // Black
     label: "3",
   },
   criticalFours10Wins: {
-    rankOf: "r-y-g-b-bk", // Black (5 Suits)
+    rankOf: "r-y-g-b-bk", // Black
     label: "4",
   },
   scarceOnes10Wins: {

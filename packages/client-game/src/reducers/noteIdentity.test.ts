@@ -5,7 +5,7 @@ import { describe, expect, test } from "vitest";
 import { getPossibilitiesFromKeywords } from "./noteIdentity.ts";
 
 const DEFAULT_VARIANT = getDefaultVariant();
-const UP_OR_DOWN_VARIANT = getVariant("Up or Down (5 Suits)");
+const UP_OR_DOWN_VARIANT = getVariant("Up or Down");
 
 const ZEROES = [0, 0, 0, 0, 0, 0] as const;
 const ONES = [1, 1, 1, 1, 1, 1] as const;
