@@ -1,11 +1,11 @@
 // The table of the max scores that players are missing in the curated variants.
 
-import { getCuratedLabel } from "@hanabi-live/client-core/curatedVariants.ts";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { publicPageTableSchema } from "@hanabi-live/data";
 import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
 import { ReadonlyMap } from "complete-common";
 import type * as z from "zod";
+import { getCuratedLabel } from "../curatedVariants.ts";
 import { MissingScoresFilters } from "./MissingScoresFilters.tsx";
 
 type PublicPageTable = z.infer<typeof publicPageTableSchema>;
