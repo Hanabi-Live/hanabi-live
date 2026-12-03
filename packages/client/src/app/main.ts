@@ -38,6 +38,7 @@ import { addLobbyChatBox } from "../lobby/chat/lobbyChatBox.ts";
 import { addPregameChatBox } from "../lobby/pregame/pregameChatBox.ts";
 import { addPregameChatCommands } from "../lobby/pregameChatCommands.ts";
 import "../lobby/users/fakeBot.ts"; // eslint-disable-line import-x/no-unassigned-import
+import { connectStartupScreen } from "../startupScreen.ts";
 
 initErrorListener();
 allowTranslators();
@@ -95,6 +96,12 @@ function init() {
   addPregameChatCommands();
   chat.init();
   game.init();
+  connectStartupScreen({
+    leaveLogin: () => {
+      lobbyLogin.hide(false);
+    },
+    revealHeldGame: game.revealHeldGame,
+  });
   // The lobby chat shows its newest lines when we come back from a game.
   game.onHidden(scrollLobbyChatToBottom);
   gameChat.init();

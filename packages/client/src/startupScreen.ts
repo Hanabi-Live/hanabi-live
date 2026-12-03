@@ -2,10 +2,34 @@
 // shows: its pre-game screen, or its game once the game shows its state. Otherwise, the page first
 // flips through the lobby and an empty game screen.
 
-import * as gameMain from "./game/main.ts";
-import * as lobbyLogin from "./lobby/login.ts";
+import { assertDefined } from "complete-common";
 
 let waiting = false;
+
+/** What the startup screen asks the lobby and the game to do (see `connectStartupScreen`). */
+interface StartupScreenActions {
+  /** Leaves the login screen for the lobby. */
+  readonly leaveLogin: () => void;
+  /** Shows the game that the page drew out of sight. */
+  readonly revealHeldGame: () => void;
+}
+
+let actions: StartupScreenActions | undefined;
+
+/** Gives the startup screen what it asks the lobby and the game to do. The app does it at start. */
+export function connectStartupScreen(
+  startupActions: StartupScreenActions,
+): void {
+  actions = startupActions;
+}
+
+function getActions(): StartupScreenActions {
+  assertDefined(
+    actions,
+    "The startup screen is not connected to the lobby and the game.",
+  );
+  return actions;
+}
 
 /** Keeps the wait up until the table that we go to shows. */
 export function wait(): void {
@@ -24,7 +48,7 @@ export function onGameShown(): void {
   }
 
   leave();
-  gameMain.revealHeldGame();
+  getActions().revealHeldGame();
 }
 
 /**
@@ -37,5 +61,5 @@ export function leave(): void {
   }
 
   waiting = false;
-  lobbyLogin.hide(false);
+  getActions().leaveLogin();
 }

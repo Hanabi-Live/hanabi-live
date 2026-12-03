@@ -39,6 +39,15 @@ const pregame = await import("../lobby/pregame/pregame.ts");
 const url = await import("../lobby/url.ts");
 const { welcomeAfterReconnect, lobbyCommands } =
   await import("./lobbyCommands.ts");
+const { connectStartupScreen } = await import("../startupScreen.ts");
+
+// The app connects the startup screen when the page starts.
+connectStartupScreen({
+  leaveLogin: () => {
+    lobbyLogin.hide(false);
+  },
+  revealHeldGame: vi.fn<() => void>(),
+});
 
 const TABLE_ID = tableIdSchema.parse(1);
 

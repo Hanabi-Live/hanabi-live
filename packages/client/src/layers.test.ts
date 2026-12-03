@@ -25,8 +25,6 @@ const KNOWN_VIOLATIONS: ReadonlySet<string> = new Set([
   "lobby/login.ts -> app/websocketInit.ts",
   "publicPages/Achievements.tsx -> game/newUi/Card.tsx",
   "publicPages/Achievements.tsx -> game/newUi/Pip.tsx",
-  "startupScreen.ts -> game/main.ts",
-  "startupScreen.ts -> lobby/login.ts",
 ]);
 
 /** The path of this file from "src", which the paths of `import.meta.glob` start from. */
