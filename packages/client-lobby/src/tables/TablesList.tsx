@@ -378,7 +378,10 @@ function getPath(table: Table, action: TableRow["action"]): string {
     }
 
     case "resume": {
-      return `${PATH.GAME}/${table.tableId}`;
+      // The link of our own table that has not started lets other players join it.
+      return table.phase.type === "pregame"
+        ? `${PATH.PRE_GAME}/${table.tableId}`
+        : `${PATH.GAME}/${table.tableId}`;
     }
 
     case "spectate": {

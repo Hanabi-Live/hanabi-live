@@ -206,6 +206,23 @@ describe("TablesList", () => {
     expect(tableJoin).toHaveBeenCalledOnce();
   });
 
+  test("copies the link that joins our own table that has not started", () => {
+    // The copy puts the link in a text box and runs the "copy" command.
+    let copied: string | undefined;
+    document.execCommand = () => {
+      copied = document.querySelector("textarea")?.value;
+      return true;
+    };
+    store.dispatch(
+      tablesListed([table(7, "ours", { playerNames: ["me", "alice"] })]),
+    );
+    renderList();
+    waitForRowsToSettle();
+
+    fireEvent.click(screen.getByText("ours"), { ctrlKey: true });
+    expect(copied).toMatch(/\/pre-game\/7$/u);
+  });
+
   test("ignores clicks on rows that just appeared or moved", () => {
     store.dispatch(
       tablesListed([
