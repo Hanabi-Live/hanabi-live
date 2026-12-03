@@ -6,7 +6,6 @@ import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { CardOrder } from "@hanabi-live/game";
 import { iRange } from "complete-common";
-import { connectionsChanged } from "../gameSlice.ts";
 import type { ArrowTarget } from "../highlightArrow.ts";
 import { globals } from "./UiGlobals.ts";
 import * as arrows from "./arrows.ts";
@@ -16,12 +15,6 @@ import * as notes from "./notes.ts";
 
 function isClassicScreenShown(): boolean {
   return lobbyGlobals.ui !== undefined;
-}
-
-/** Records which players are connected, and shows it on the classic screen. */
-export function setConnections(connections: readonly boolean[]): void {
-  store.dispatch(connectionsChanged(connections));
-  drawConnections();
 }
 
 /** Shows on the classic screen's player names which players are connected. */

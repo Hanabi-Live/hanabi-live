@@ -44,7 +44,7 @@ pub(super) fn record(app: &App, session: &Session, request: &ClientErrorRequest)
     }
     let message = truncate_to_max_chars(&request.message, MAX_CLIENT_ERROR_MESSAGE_LENGTH);
     let stack = truncate_to_max_chars(&request.stack, MAX_CLIENT_ERROR_STACK_LENGTH);
-    let positions = script_positions(stack, &client_script());
+    let positions = script_positions(stack, crate::restart::version());
     let Some(location) = positions.first().cloned() else {
         return;
     };
@@ -72,21 +72,24 @@ pub(super) fn record(app: &App, session: &Session, request: &ClientErrorRequest)
     }
 }
 
-/// The file name of the client that this server serves (see "server/templates/main.html").
-fn client_script() -> String {
-    format!("main.{}.min.js", crate::restart::version())
+/// Whether `file` is a script of the client of `version`: its main module, such as "main.abc.min.js"
+/// (see "server/templates/main.html"), or a file that it loads, such as
+/// "main.abc.classic-x1.min.js".
+fn is_client_script(file: &str, version: &str) -> bool {
+    file.strip_prefix(&format!("main.{version}."))
+        .is_some_and(|rest| rest.ends_with("min.js"))
 }
 
-/// The positions in a stack trace that are in `script`, one of the website's scripts, such as
+/// The positions in a stack trace that are in the scripts of the client of `version`, such as
 /// "main.abc.min.js:880:251", from the innermost frame.
-fn script_positions(stack: &str, script: &str) -> Vec<String> {
+fn script_positions(stack: &str, version: &str) -> Vec<String> {
     let pattern = regex!(&format!(
         r"{}([A-Za-z0-9._-]+\.js):(\d+):(\d+)",
         regex::escape(SCRIPTS_PATH)
     ));
     pattern
         .captures_iter(stack)
-        .filter(|captures| &captures[1] == script)
+        .filter(|captures| is_client_script(&captures[1], version))
         .take(crate::integrations::github::MAX_STACK_POSITIONS)
         .map(|captures| format!("{}:{}:{}", &captures[1], &captures[2], &captures[3]))
         .collect()
@@ -101,23 +104,32 @@ mod tests {
         let stack = "TypeError: x is undefined\n    \
             at chrome-extension://abc/inject.js:1:2\n    \
             at M9 (https://hanab.live/public/js/bundles/main.abc.min.js:880:251)\n    \
+            at https://hanab.live/public/js/bundles/main.abc.classic-x1.min.js:5:6\n    \
             at https://hanab.live/public/js/bundles/main.abc.min.js:1:2\n    \
-            at https://hanab.live/public/js/bundles/main.old.min.js:3:4";
+            at https://hanab.live/public/js/bundles/main.old.min.js:3:4\n    \
+            at https://hanab.live/public/js/bundles/public-pages.min.js:7:8";
         // A position in another script, such as an older client, is left out.
         assert_eq!(
-            script_positions(stack, "main.abc.min.js"),
-            ["main.abc.min.js:880:251", "main.abc.min.js:1:2"]
+            script_positions(stack, "abc"),
+            [
+                "main.abc.min.js:880:251",
+                "main.abc.classic-x1.min.js:5:6",
+                "main.abc.min.js:1:2"
+            ]
         );
         assert_eq!(
             script_positions(
-                "Error\n    at https://example.com/inject.js:1:2",
-                "inject.js"
+                "Error\n    at https://example.com/main.abc.min.js:1:2",
+                "abc"
             ),
             Vec::<String>::new()
         );
         // Only safe characters reach the issue.
         assert_eq!(
-            script_positions("at /public/js/bundles/`@everyone`.js:1:2", "`@everyone`.js"),
+            script_positions(
+                "at /public/js/bundles/main.abc.`@everyone`.min.js:1:2",
+                "abc"
+            ),
             Vec::<String>::new()
         );
     }

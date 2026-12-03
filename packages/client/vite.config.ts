@@ -12,8 +12,8 @@ const DEV_SERVER_PORT = 5173;
 
 /**
  * The mode that builds the script of the server's public pages, such as a player's history, instead
- * of the client: `vite build --mode public-pages`. A classic script holds everything that it
- * imports, so each one is a separate build.
+ * of the client: `vite build --mode public-pages`. The public pages load it as a classic script,
+ * which holds everything that it imports, so it is a separate build.
  */
 const PUBLIC_PAGES_MODE = "public-pages";
 
@@ -27,14 +27,28 @@ function readVersion(code: string): string {
   return version;
 }
 
-/** The name of the script that a build makes, or `undefined` for Vite's default. */
-function entryFileName(command: string, mode: string): string | undefined {
+/**
+ * The format and names of the files that a build makes. The page loads the client's main module,
+ * which loads the other files when it needs them, such as the classic game screen. Each name has
+ * the client's version, so browsers keep the files for good (see "server/src/public_http/mod.rs").
+ */
+function outputOptions(command: string, mode: string) {
   if (mode === PUBLIC_PAGES_MODE) {
-    return "public-pages.min.js";
+    return {
+      format: "iife",
+      entryFileNames: "public-pages.min.js",
+    } as const;
   }
-  return command === "build"
-    ? `main.${readVersion(readFileSync(VERSION_PATH, "utf8"))}.min.js`
-    : undefined;
+  if (command !== "build") {
+    return {};
+  }
+
+  const version = readVersion(readFileSync(VERSION_PATH, "utf8"));
+  return {
+    format: "es",
+    entryFileNames: `main.${version}.min.js`,
+    chunkFileNames: `main.${version}.[name]-[hash].min.js`,
+  } as const;
 }
 
 export default defineConfig(({ command, mode }) => ({
@@ -69,7 +83,6 @@ export default defineConfig(({ command, mode }) => ({
     emptyOutDir: false,
     sourcemap: true,
     modulePreload: false,
-    // The client ships as a single bundle.
     chunkSizeWarningLimit: 3000,
     rolldownOptions: {
       input: path.join(
@@ -78,11 +91,7 @@ export default defineConfig(({ command, mode }) => ({
           ? "../client-lobby/src/publicPages/index.tsx"
           : "src/main.ts",
       ),
-      output: {
-        // The server templates load the scripts as classic scripts.
-        format: "iife",
-        entryFileNames: entryFileName(command, mode),
-      },
+      output: outputOptions(command, mode),
     },
   },
   server: {

@@ -3,7 +3,7 @@ import * as modals from "@hanabi-live/client-core/modals.ts";
 import Konva from "konva";
 import { getCardImages } from "../cardImages.ts";
 import { RANK_FONT_FAMILY } from "../constants.ts";
-import * as keyboard from "./keyboard.ts";
+import * as keyboard from "../keyboard.ts";
 import { globals } from "./UiGlobals.ts";
 import { getCanvasColors } from "./canvasColors.ts";
 import { LABEL_COLOR, STROKE_WIDTH_UNIT } from "./constants.ts";

@@ -18,13 +18,13 @@ import {
   isDiscardAllowed,
   msgClueToClue,
 } from "@hanabi-live/game";
+import { getClassicScreen } from "./classicScreen.ts";
 import { PREPLAY_DELAY_MILLISECONDS } from "./constants.ts";
 import { gameUpdated, moveSent, sentMoveCleared } from "./gameSlice.ts";
 import { isClueAllowed } from "./isClueAllowed.ts";
+import { isOurTurnInOngoingGame } from "./isOurTurn.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
-import * as arrows from "./ui/arrows.ts";
-import { isOurTurnInOngoingGame } from "./isOurTurn.ts";
 import { toWireAction } from "./wire.ts";
 
 export function onOurTurn(state: State): void {
@@ -121,7 +121,7 @@ export function sendQueuedMove(state: State): void {
     );
 
     // On the classic screen, hide the arrows of the queued move.
-    arrows.hideAll();
+    getClassicScreen()?.arrows.hideAll();
   }, PREPLAY_DELAY_MILLISECONDS);
 }
 

@@ -1,11 +1,14 @@
-// The New UI must not load the classic screen ("ui"), which draws with Konva. Then a player who
-// uses the New UI does not need Konva, and the New UI can become its own package. Code that both
-// screens use goes at the top of "src", and the classic screen reacts to the store.
+// Only "classicScreen.ts" loads the classic screen ("ui"), which draws with Konva, and only when a
+// player first uses it. Then the players of the New UI do not download Konva. Code that both
+// screens use goes outside of "ui", and calls the classic screen through "classicScreen.ts".
 
 import { expect, test } from "vitest";
 
-const IMPORT_SPECIFIER =
-  /(?:\bfrom|\bimport\(?)\s*["'](?<specifier>[^"']+)["']/gu;
+/** A static import. The build puts a module that only dynamic imports load in a file of its own. */
+const IMPORT_SPECIFIER = /(?:\bfrom|\bimport)\s*["'](?<specifier>[^"']+)["']/gu;
+
+/** An import of types only, which the build removes. */
+const TYPE_IMPORT = /^import type [^;]+;/gmu;
 
 /** Resolves an import of a module to its path from "src", or returns the package that it names. */
 function resolve(from: string, specifier: string): string {
@@ -25,7 +28,7 @@ function resolve(from: string, specifier: string): string {
 }
 
 /** The path of this file from "src", which the paths of `import.meta.glob` start from. */
-const THIS_FILE = "newUi/classicImports.test.ts";
+const THIS_FILE = "classicImports.test.ts";
 
 /** The source of each module of the client, by its path from "src". */
 const SOURCES = Object.fromEntries(
@@ -38,11 +41,11 @@ const SOURCES = Object.fromEntries(
   ).map(([path, source]) => [resolve(THIS_FILE, path), source]),
 );
 
-/** The import chain from a New UI module to each module that it loads. */
+/** The import chain from a module outside of the classic screen to each module that it loads. */
 function getImportChains(): ReadonlyMap<string, readonly string[]> {
   const chains = new Map<string, readonly string[]>();
   let level = Object.keys(SOURCES).filter(
-    (path) => path.startsWith("newUi/") && !path.includes(".test."),
+    (path) => !path.startsWith("ui/") && !path.includes(".test."),
   );
   for (const path of level) {
     chains.set(path, [path]);
@@ -53,7 +56,7 @@ function getImportChains(): ReadonlyMap<string, readonly string[]> {
   while (level.length > 0) {
     const nextLevel: string[] = [];
     for (const path of level) {
-      const source = SOURCES[path] ?? "";
+      const source = (SOURCES[path] ?? "").replaceAll(TYPE_IMPORT, "");
       for (const match of source.matchAll(IMPORT_SPECIFIER)) {
         const imported = resolve(path, match.groups!["specifier"]!);
         if (chains.has(imported)) {
@@ -71,7 +74,7 @@ function getImportChains(): ReadonlyMap<string, readonly string[]> {
   return chains;
 }
 
-test("the New UI does not load the classic screen or Konva", () => {
+test("only a dynamic import loads the classic screen or Konva", () => {
   const classicChains = [...getImportChains()]
     .filter(([path]) => path.startsWith("ui/") || path === "konva")
     .map(([, chain]) => chain.join(" -> "));

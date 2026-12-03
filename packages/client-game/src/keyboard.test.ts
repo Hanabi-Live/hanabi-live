@@ -1,22 +1,41 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-vi.mock("./UiGlobals.ts", () => ({
+vi.mock("./ui/UiGlobals.ts", () => ({
   globals: {},
 }));
-vi.mock("../backToLobby.ts", () => ({
+// The tests set the game's state and variant on the classic screen's globals.
+vi.mock("./gameSession.ts", async () => {
+  const { globals } = await import("./ui/UiGlobals.ts");
+  return {
+    currentState: () => globals.state,
+    currentVariant: () => globals.variant,
+  };
+});
+vi.mock("./classicScreen.ts", async () => {
+  const hotkeys = await import("./ui/hotkeys.ts");
+  return {
+    getClassicScreen: () => ({
+      arrows: {
+        hideAll: vi.fn(),
+      },
+      hotkeys,
+    }),
+  };
+});
+vi.mock("./backToLobby.ts", () => ({
   backToLobby: vi.fn(),
 }));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({
   isModalVisible: () => false,
   showPrompt: vi.fn(),
 }));
-vi.mock("./HanabiCard.ts", () => ({ HanabiCard: vi.fn() }));
-vi.mock("./arrows.ts", () => ({}));
-vi.mock("./clues.ts", () => ({}));
-vi.mock("./cursor.ts", () => ({}));
-vi.mock("./notes.ts", () => ({ canEditNote: () => true }));
-vi.mock("../replay.ts", () => ({
+vi.mock("./ui/HanabiCard.ts", () => ({ HanabiCard: vi.fn() }));
+vi.mock("./ui/arrows.ts", () => ({}));
+vi.mock("./ui/clues.ts", () => ({}));
+vi.mock("./ui/cursor.ts", () => ({}));
+vi.mock("./ui/notes.ts", () => ({ canEditNote: () => true }));
+vi.mock("./replay.ts", () => ({
   back: vi.fn(),
   exit: vi.fn(),
   forward: vi.fn(),
@@ -24,30 +43,30 @@ vi.mock("../replay.ts", () => ({
   isSpectatingHypothetical: () => false,
   stepsAlongHypothetical: vi.fn(() => false),
 }));
-vi.mock("../sendMove.ts", () => ({}));
-vi.mock("../chat.ts", () => ({}));
-vi.mock("../hypothetical.ts", () => ({
+vi.mock("./sendMove.ts", () => ({}));
+vi.mock("./chat.ts", () => ({}));
+vi.mock("./hypothetical.ts", () => ({
   sendHypotheticalBack: vi.fn(),
   sendHypotheticalPassTurn: vi.fn(),
 }));
-vi.mock("../main.ts", () => ({ swapUi: vi.fn() }));
-vi.mock("../controlsHypothetical.ts", () => ({
+vi.mock("./main.ts", () => ({ swapUi: vi.fn() }));
+vi.mock("./controlsHypothetical.ts", () => ({
   controlsHypothetical: () => false,
   movesInHypothetical: vi.fn(() => false),
 }));
-const { GAME_CHAT_INPUT_ID } = await import("../GameChatBox.tsx");
+const { GAME_CHAT_INPUT_ID } = await import("./GameChatBox.tsx");
 const { Screen } = await import("@hanabi-live/client-core/types/Screen.ts");
 const { screenChanged } =
   await import("@hanabi-live/client-core/sessionSlice.ts");
 const { store } = await import("@hanabi-live/client-core/store.ts");
-const { backToLobby } = await import("../backToLobby.ts");
-const { globals } = await import("./UiGlobals.ts");
-const replay = await import("../replay.ts");
-const hypothetical = await import("../hypothetical.ts");
-const { movesInHypothetical } = await import("../controlsHypothetical.ts");
+const { backToLobby } = await import("./backToLobby.ts");
+const { globals } = await import("./ui/UiGlobals.ts");
+const replay = await import("./replay.ts");
+const hypothetical = await import("./hypothetical.ts");
+const { movesInHypothetical } = await import("./controlsHypothetical.ts");
 const { showPrompt } = await import("@hanabi-live/client-core/modals.ts");
-const { HanabiCard } = await import("./HanabiCard.ts");
-const { newUiShownChanged } = await import("../newUi/newUiSlice.ts");
+const { HanabiCard } = await import("./ui/HanabiCard.ts");
+const { newUiShownChanged } = await import("./newUi/newUiSlice.ts");
 const keyboard = await import("./keyboard.ts");
 
 /** Presses Alt + L, which goes back to the lobby. On macOS, Option + L types a "not" sign. */

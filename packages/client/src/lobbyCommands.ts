@@ -30,8 +30,8 @@ import {
   usersListed,
 } from "@hanabi-live/client-core/usersSlice.ts";
 import { setBrowserAddressBarPath } from "@hanabi-live/client-core/utils.ts";
+import { getClassicScreen } from "@hanabi-live/client-game/classicScreen.ts";
 import * as gameMain from "@hanabi-live/client-game/main.ts";
-import * as spectatorsView from "@hanabi-live/client-game/ui/reactive/views/spectatorsView.ts";
 import { lobbyChatIntroEnded } from "@hanabi-live/client-lobby/chat/lobbyChatSlice.ts";
 import * as lobbyLogin from "@hanabi-live/client-lobby/login.ts";
 import { shouldPlayJoinSound } from "@hanabi-live/client-lobby/pregame/joinSound.ts";
@@ -80,7 +80,7 @@ lobbyCommands.set("friends", (data) => {
     && store.getState().session.screen === Screen.Game
     && globals.ui !== undefined
   ) {
-    spectatorsView.onSpectatorsChanged({
+    getClassicScreen()?.onSpectatorsChanged({
       spectators: state.spectators,
       finished: state.finished,
     });

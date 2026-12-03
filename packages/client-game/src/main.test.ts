@@ -58,18 +58,21 @@ vi.mock("./newUi/newUi.ts", () => ({
   unmount: vi.fn(),
 }));
 vi.mock("./soundEffects.ts", () => ({ setPlayStartSound: vi.fn() }));
-vi.mock("./ui/HanabiUi.ts", () => ({
-  HanabiUi: class {
-    destroy = vi.fn();
-  },
-}));
-vi.mock("./ui/keyboard.ts", () => ({ destroy: vi.fn() }));
-vi.mock("./ui/reactive/StateObserver.ts", () => ({ StateObserver: vi.fn() }));
-vi.mock("./ui/UiGlobals.ts", () => ({
-  resetGlobals: vi.fn(),
-  globals: {},
-}));
-vi.mock("./ui/uiInit.ts", () => ({ uiInit: vi.fn() }));
+vi.mock("./classicScreen.ts", () => {
+  const classic = {
+    HanabiUi: class {
+      destroy = vi.fn();
+    },
+    resetGlobals: vi.fn(),
+  };
+  return {
+    getClassicScreen: () => classic,
+    withClassicScreen: (callback: (loaded: typeof classic) => void) => {
+      callback(classic);
+    },
+  };
+});
+vi.mock("./keyboard.ts", () => ({ destroy: vi.fn() }));
 const gameMain = await import("./main.ts");
 
 beforeEach(() => {

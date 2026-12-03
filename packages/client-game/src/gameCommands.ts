@@ -27,15 +27,22 @@ import {
   isHardVariant,
   toGameAction,
 } from "@hanabi-live/game";
+import { getClassicScreen } from "./classicScreen.ts";
 import * as clock from "./clock.ts";
 import { setEfficiencyModifier } from "./efficiencyModifier.ts";
 import { registerGameObservers } from "./gameObservers.ts";
 import * as gameSession from "./gameSession.ts";
 import type { Votes } from "./gameSlice.ts";
-import { gameStarted, gameUpdated, votesChanged } from "./gameSlice.ts";
+import {
+  connectionsChanged,
+  gameStarted,
+  gameUpdated,
+  votesChanged,
+} from "./gameSlice.ts";
 import { fromWireArrowTarget } from "./highlightArrow.ts";
 import * as hypothetical from "./hypothetical.ts";
 import { toHypotheticalAction } from "./hypotheticalState.ts";
+import * as keyboard from "./keyboard.ts";
 import { showArrow } from "./newUi/arrow.ts";
 import { newUiNoteUnread } from "./newUi/newUiSlice.ts";
 import { initialState } from "./reducers/initialStates/initialState.ts";
@@ -43,11 +50,6 @@ import { getNotesAction } from "./reducers/stateReducer.ts";
 import { playerNamesAt } from "./reducers/stateReducerHelpers.ts";
 import * as replay from "./replay.ts";
 import type { State } from "./types/State.ts";
-import { globals, releaseSubscriptions } from "./ui/UiGlobals.ts";
-import * as keyboard from "./ui/keyboard.ts";
-import { StateObserver } from "./ui/reactive/StateObserver.ts";
-import * as serverUpdates from "./ui/serverUpdates.ts";
-import { uiInit } from "./ui/uiInit.ts";
 import { toCardIdentity, toPlayerTuple, toSoundType } from "./wire.ts";
 
 // Define a command handler map.
@@ -75,8 +77,14 @@ gameCommands.set("clock", (data) => {
   clock.update(data);
 });
 
+/** Records which players are connected, and shows it on the classic screen. */
+function setConnections(connections: readonly boolean[]) {
+  store.dispatch(connectionsChanged(connections));
+  getClassicScreen()?.serverUpdates.drawConnections();
+}
+
 gameCommands.set("connections", (data) => {
-  serverUpdates.setConnections(data.connections);
+  setConnections(data.connections);
 });
 
 function setCardIdentities(deck: ServerEventData["gameFinished"]["deck"]) {
@@ -104,7 +112,7 @@ gameCommands.set("gameFinished", (data) => {
   setCardIdentities(data.deck);
 
   // A replay has no players to wait for.
-  serverUpdates.setConnections(
+  setConnections(
     gameSession.currentState().metadata.playerNames.map(() => true),
   );
 
@@ -172,7 +180,7 @@ gameCommands.set("replayAction", ({ action: leaderAction }) => {
       }
 
       const target = fromWireArrowTarget(leaderAction.target);
-      serverUpdates.drawLeaderArrow(target);
+      getClassicScreen()?.serverUpdates.drawLeaderArrow(target);
       showArrow(target);
       break;
     }
@@ -285,7 +293,8 @@ export function loadGameInit(conn: Connection, tableId: number): void {
   // The New UI can show the state as soon as it knows the game, so it asks for both at once. The
   // table answers its requests in order, so the state arrives after the game's description. The
   // classic screen first loads its images and draws itself, which needs the description.
-  const newUi = lobbyGlobals.ui === undefined;
+  const classic =
+    lobbyGlobals.ui === undefined ? undefined : getClassicScreen();
   conn.send("gameInitLoad", { tableId }, (reply) => {
     if (!reply.ok || !showsTable(conn, tableId)) {
       return;
@@ -296,16 +305,15 @@ export function loadGameInit(conn: Connection, tableId: number): void {
     setUrl(tableId, metadata);
     initStateStore(metadata);
 
-    if (newUi) {
-      // The New UI handles the clue hotkeys itself, so the other hotkeys need no classic screen.
+    if (classic === undefined) {
       keyboard.init();
     } else {
-      uiInit(() => {
+      classic.uiInit(() => {
         requestGameState(conn, tableId);
       });
     }
   });
-  if (newUi) {
+  if (classic === undefined) {
     requestGameState(conn, tableId);
   }
 }
@@ -325,7 +333,7 @@ gameCommands.set("note", (data) => {
     }),
   );
 
-  serverUpdates.drawNoteIndicator(data.order);
+  getClassicScreen()?.serverUpdates.drawNoteIndicator(data.order);
 
   // The New UI marks the note as unread until we look at it.
   if (data.note.text !== "") {
@@ -340,7 +348,7 @@ gameCommands.set("note", (data) => {
 function setNotes(playerNotes: GameState["notes"]) {
   const state = gameSession.currentState();
   store.dispatch(gameUpdated(getNotesAction(state, playerNotes)));
-  serverUpdates.drawAllNotes();
+  getClassicScreen()?.serverUpdates.drawAllNotes();
 }
 
 // The events of one move, such as a play, the draw after it, and the next turn. They are applied in
@@ -402,13 +410,13 @@ gameCommands.set("gameState", (data) => {
             },
     }),
   );
-  serverUpdates.drawAllNotes();
+  getClassicScreen()?.serverUpdates.drawAllNotes();
 
   if (phase.type === "playing") {
     if (phase.votes !== undefined) {
       setVotes(phase.votes);
     }
-    serverUpdates.setConnections(phase.connections);
+    setConnections(phase.connections);
     clock.update(phase.clock);
     // We may have missed the idle warning while we were away, or the move or "keep playing" that
     // ended it.
@@ -494,7 +502,7 @@ gameCommands.set("votes", (data) => {
 
 function setVotes(votes: Votes) {
   store.dispatch(votesChanged(votes));
-  serverUpdates.drawTerminationVotes();
+  getClassicScreen()?.serverUpdates.drawTerminationVotes();
 }
 
 // The table's owner leads its shared replay.
@@ -614,13 +622,14 @@ function initStateStore(data: GameInit) {
     seed: data.seed,
   };
   // A reconnection can describe the game again, so release the observers of the old state first.
-  releaseSubscriptions();
+  const classic = getClassicScreen();
+  classic?.releaseSubscriptions();
   store.dispatch(gameStarted(initialState(metadata)));
 
   // The observers that work for both screens start first, then the classic screen's views.
   registerGameObservers();
   if (lobbyGlobals.ui !== undefined) {
-    globals.stateObserver = new StateObserver();
+    classic?.observeState();
   }
 
   store.dispatch(

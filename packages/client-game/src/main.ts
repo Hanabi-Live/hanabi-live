@@ -25,25 +25,34 @@ import {
   setBrowserAddressBarPath,
 } from "@hanabi-live/client-core/utils.ts";
 import { setHideGameScreen } from "./backToLobby.ts";
+import { getClassicScreen, withClassicScreen } from "./classicScreen.ts";
 import * as clock from "./clock.ts";
 import { GAME_CHAT_INPUT_ID } from "./GameChatBox.tsx";
 import { gameChatCleared } from "./gameChatSlice.ts";
 import { loadGameInit } from "./gameCommands.ts";
 import { releaseGameObservers } from "./gameObservers.ts";
 import * as gameSession from "./gameSession.ts";
+import { gameCleared } from "./gameSlice.ts";
+import * as keyboard from "./keyboard.ts";
 import * as newUi from "./newUi/newUi.ts";
 import { setPlayStartSound } from "./soundEffects.ts";
-import { HanabiUi } from "./ui/HanabiUi.ts";
-import * as keyboard from "./ui/keyboard.ts";
-import { StateObserver } from "./ui/reactive/StateObserver.ts";
-import { resetGlobals, globals as uiGlobals } from "./ui/UiGlobals.ts";
-import { uiInit } from "./ui/uiInit.ts";
 
 /** The history screen's address (such as "#history"), if a replay was opened from one. */
 let historyHash = "";
 
 /** The screen that a game or replay returns to: the lobby, or the history screen it came from. */
 let screenBeforeGame = Screen.Lobby;
+
+/**
+ * Counts the games that the game screen showed. The classic screen loads while the game is open, so
+ * it checks that the same game is still open when it has loaded.
+ */
+let shownGames = 0;
+
+/** Whether the game that was shown as the given count is still open. */
+function isShown(game: number): boolean {
+  return game === shownGames && gameSession.isOpen();
+}
 
 export function init(): void {
   setHideGameScreen(hide);
@@ -96,14 +105,21 @@ export function show(justStarted: boolean): void {
 
   // Every time a new game is opened, the UI is rebuilt from scratch.
   gameSession.openGame();
+  shownGames++;
+  const game = shownGames;
   clock.reset();
   setPlayStartSound(justStarted);
-  resetGlobals();
-  if (store.getState().session.settings.newUi) {
+  const classic = getClassicScreen();
+  if (classic === undefined) {
+    store.dispatch(gameCleared());
+  } else {
+    classic.resetGlobals();
+  }
+  const { newUi: usesNewUi } = store.getState().session.settings;
+  if (usesNewUi) {
     newUi.mount();
   } else {
     fadeIn(getHtmlElement("#game"));
-    globals.ui = new HanabiUi();
   }
   if (held) {
     holdElement(getHtmlElement("#game-new-ui"));
@@ -112,7 +128,18 @@ export function show(justStarted: boolean): void {
 
   // Request what we need to start drawing the UI, such as the number of players and the variant. We
   // request the game's state once the UI is drawn.
-  loadGameInit(globals.connection, globals.joinedTableId);
+  const { connection, joinedTableId } = globals;
+  if (usesNewUi) {
+    loadGameInit(connection, joinedTableId);
+    return;
+  }
+  withClassicScreen((loaded) => {
+    if (!isShown(game)) {
+      return;
+    }
+    globals.ui = new loaded.HanabiUi();
+    loadGameInit(connection, joinedTableId);
+  });
 }
 
 /**
@@ -122,27 +149,6 @@ export function revealHeldGame(): void {
   hideElement(getHtmlElement("#page-wrapper"));
   revealElement(getHtmlElement("#game-new-ui"));
   revealElement(getHtmlElement("#game"));
-}
-
-/**
- * Builds the classic screen for the open game, when a player switches to it from the New UI. If the
- * server has not described the game yet, the screen is drawn when it does.
- */
-function buildClassicScreen() {
-  if (globals.ui !== undefined) {
-    return;
-  }
-
-  const ui = new HanabiUi();
-  globals.ui = ui;
-  if (store.getState().game.current === undefined) {
-    return;
-  }
-
-  uiInit(() => {
-    uiGlobals.stateObserver = new StateObserver();
-    ui.drawOutsideGameState();
-  });
 }
 
 /** Shows the redesigned game screen in place of the classic one, for the rest of this game. */
@@ -155,16 +161,19 @@ function showNewUi() {
 
 /** Shows the classic game screen in place of the new one, for the rest of this game. */
 function switchToClassic() {
-  // React cannot render again while it is rendering, so wait until it finishes.
-  setTimeout(() => {
-    if (!store.getState().newUi.shown) {
-      return;
-    }
+  const game = shownGames;
+  withClassicScreen((classic) => {
+    // React cannot render again while it is rendering, so wait until it finishes.
+    setTimeout(() => {
+      if (!isShown(game) || !store.getState().newUi.shown) {
+        return;
+      }
 
-    newUi.unmount();
-    showElement(getHtmlElement("#game"));
-    buildClassicScreen();
-  }, 0);
+      newUi.unmount();
+      showElement(getHtmlElement("#game"));
+      classic.buildForOpenGame();
+    }, 0);
+  });
 }
 
 /** Swaps the open game between the classic screen and the New UI. */

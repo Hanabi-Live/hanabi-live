@@ -1,0 +1,43 @@
+// What the rest of the client uses of the classic screen. "../classicScreen.ts" loads this module
+// when a player first uses the classic screen.
+
+import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
+import { store } from "@hanabi-live/client-core/store.ts";
+import { HanabiUi } from "./HanabiUi.ts";
+import { StateObserver } from "./reactive/StateObserver.ts";
+import { globals } from "./UiGlobals.ts";
+import { uiInit } from "./uiInit.ts";
+
+export * as arrows from "./arrows.ts";
+export { HanabiUi } from "./HanabiUi.ts";
+export * as hotkeys from "./hotkeys.ts";
+export { onSpectatorsChanged } from "./reactive/views/spectatorsView.ts";
+export * as serverUpdates from "./serverUpdates.ts";
+export { releaseSubscriptions, resetGlobals } from "./UiGlobals.ts";
+export { uiInit } from "./uiInit.ts";
+
+/** Lets the classic screen's views observe the game's state. */
+export function observeState(): void {
+  globals.stateObserver = new StateObserver();
+}
+
+/**
+ * Builds the classic screen for the open game, when a player switches to it from the New UI. If the
+ * server has not described the game yet, the screen is drawn when it does.
+ */
+export function buildForOpenGame(): void {
+  if (lobbyGlobals.ui !== undefined) {
+    return;
+  }
+
+  const ui = new HanabiUi();
+  lobbyGlobals.ui = ui;
+  if (store.getState().game.current === undefined) {
+    return;
+  }
+
+  uiInit(() => {
+    observeState();
+    ui.drawOutsideGameState();
+  });
+}

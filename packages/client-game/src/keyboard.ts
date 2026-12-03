@@ -17,37 +17,24 @@ import {
   isDiscardAllowed,
 } from "@hanabi-live/game";
 import { parseIntSafe } from "complete-common";
-import type Konva from "konva";
-import { GAME_CHAT_INPUT_ID } from "../GameChatBox.tsx";
-import { backToLobby } from "../backToLobby.ts";
-import * as gameChat from "../chat.ts";
-import { getColorKeyIndex, getRankKeyRank } from "../clueKeys.ts";
-import { confirmDiscard, confirmPlay } from "../confirmMove.ts";
+import { GAME_CHAT_INPUT_ID } from "./GameChatBox.tsx";
+import { backToLobby } from "./backToLobby.ts";
+import * as gameChat from "./chat.ts";
+import { getClassicScreen } from "./classicScreen.ts";
+import { confirmDiscard, confirmPlay } from "./confirmMove.ts";
 import {
   controlsHypothetical,
   movesInHypothetical,
-} from "../controlsHypothetical.ts";
-import * as hypothetical from "../hypothetical.ts";
-import { swapUi } from "../main.ts";
-import { isOurSeat } from "../ourSeat.ts";
-import * as replay from "../replay.ts";
-import { canSendMove, sendMove } from "../sendMove.ts";
-import { HanabiCard } from "./HanabiCard.ts";
-import { globals } from "./UiGlobals.ts";
-import * as arrows from "./arrows.ts";
-import * as clues from "./clues.ts";
-import * as notes from "./notes.ts";
-import { setGlobalEmpathy } from "./setGlobalEmpathy.ts";
+} from "./controlsHypothetical.ts";
+import { currentState, currentVariant } from "./gameSession.ts";
+import * as hypothetical from "./hypothetical.ts";
+import { swapUi } from "./main.ts";
+import { isOurSeat } from "./ourSeat.ts";
+import * as replay from "./replay.ts";
+import { canSendMove, sendMove } from "./sendMove.ts";
+import type { State } from "./types/State.ts";
 
 type Callback = () => void;
-
-function selectNextPlayerTarget() {
-  if (globals.state.replay.hypothetical === undefined) {
-    globals.elements.clueTargetButtonGroup!.selectNextTarget();
-  } else {
-    globals.elements.clueTargetButtonGroup2!.selectNextTarget();
-  }
-}
 
 export function init(): void {
   document.addEventListener("keydown", keydown);
@@ -67,17 +54,18 @@ function keydown(event: KeyboardEvent) {
   // move, so that player would get the hotkeys for their turn.
   if (
     store.getState().session.screen !== Screen.Game
-    || globals.state.visibleState === undefined
+    || currentState().visibleState === undefined
     || tooltips.getEditingNote() !== undefined
     || isModalVisible()
   ) {
     return;
   }
+  const state = currentState();
+  const classic = getClassicScreen();
 
   if (event.key === "Escape") {
     // Escape = If the menu to end the game is open, close it.
-    if (globals.elements.terminateMenu?.isVisible() === true) {
-      globals.elements.terminateMenu.close();
+    if (classic?.hotkeys.closeTerminateMenu() === true) {
       return;
     }
 
@@ -96,14 +84,14 @@ function keydown(event: KeyboardEvent) {
       return;
     }
 
-    if (controlsHypothetical(globals.state)) {
+    if (controlsHypothetical(state)) {
       // Escape = If in a hypothetical that we control, exit back to the replay. (A follower who
       // watches the leader's hypothetical leaves the replay instead.)
       hypothetical.endHypothetical();
       return;
     }
 
-    if (globals.state.finished) {
+    if (state.finished) {
       // Escape = If in a replay, exit back to the lobby.
       backToLobby();
       return;
@@ -120,7 +108,7 @@ function keydown(event: KeyboardEvent) {
       return;
     }
 
-    setGlobalEmpathy(true);
+    classic?.hotkeys.setGlobalEmpathy(true);
     return;
   }
 
@@ -135,7 +123,7 @@ function keydown(event: KeyboardEvent) {
     && !store.getState().newUi.shown
     && !isGameChatInputFocused()
   ) {
-    clues.give(); // This function has validation inside of it
+    classic?.hotkeys.giveClue(); // This function has validation inside of it
     return;
   }
 
@@ -222,13 +210,8 @@ function keydown(event: KeyboardEvent) {
   if (
     event.key === "Delete"
     && !store.getState().newUi.shown
-    && globals.activeHover !== undefined
-    && globals.activeHover instanceof HanabiCard
+    && classic?.hotkeys.deleteHoveredNote() === true
   ) {
-    const card: HanabiCard = globals.activeHover;
-    if (notes.canEditNote(card)) {
-      card.setNote("");
-    }
     return;
   }
 
@@ -237,8 +220,8 @@ function keydown(event: KeyboardEvent) {
   // the page.)
   if (event.key === "PageUp") {
     event.preventDefault();
-    if (globals.state.replay.hypothetical === undefined) {
-      if (!globals.state.finished) {
+    if (state.replay.hypothetical === undefined) {
+      if (!state.finished) {
         replay.enter();
       }
       hypothetical.startHypothetical(); // This function has validation inside of it
@@ -255,11 +238,11 @@ function keydown(event: KeyboardEvent) {
 
   // Replay hotkeys. In the leader's hypothetical in the New UI, they move along its timeline, for
   // the leader too.
-  const { shared } = globals.state.replay;
+  const { shared } = state.replay;
   const leadsHypothetical =
     shared?.amLeader === true && shared.hypothetical !== undefined;
   if (
-    globals.state.replay.hypothetical === undefined
+    state.replay.hypothetical === undefined
     || replay.isSpectatingHypothetical()
     || replay.stepsAlongHypothetical()
   ) {
@@ -301,18 +284,15 @@ function keydown(event: KeyboardEvent) {
       case "ArrowDown": {
         // The leader always shares their hypothetical. Our own hypothetical starts from a turn of
         // the replay, so we cannot leave the replay or share its turns under it.
-        if (
-          leadsHypothetical
-          || globals.state.replay.ownHypothetical !== undefined
-        ) {
+        if (leadsHypothetical || state.replay.ownHypothetical !== undefined) {
           return;
         }
         if (shared !== undefined) {
           event.preventDefault();
           replay.toggleSharedSegments();
-        } else if (!globals.state.finished) {
+        } else if (!state.finished) {
           event.preventDefault();
-          if (globals.state.replay.segment === undefined) {
+          if (state.replay.segment === undefined) {
             replay.enter();
           } else {
             replay.exit();
@@ -350,7 +330,7 @@ function keydown(event: KeyboardEvent) {
   }
 
   // Normal gameplay hotkeys
-  const hotkeyFunction = getNormalGameplayHotkeyFunction(event);
+  const hotkeyFunction = getNormalGameplayHotkeyFunction(event, state);
   if (hotkeyFunction === undefined) {
     return;
   }
@@ -362,31 +342,33 @@ function keydown(event: KeyboardEvent) {
 /** The "normal" hotkeys include hotkeys for playing cards, discarding cards, and giving clues. */
 function getNormalGameplayHotkeyFunction(
   event: KeyboardEvent,
+  state: State,
 ): Callback | undefined {
   // Do nothing if we are not in a normal game situation.
-  const { currentPlayerIndex } = globals.state.ongoingGame.turn;
+  const { currentPlayerIndex } = state.ongoingGame.turn;
   const ourTurnInOngoingGame =
-    globals.state.playing
-    && globals.state.replay.segment === undefined
-    && isOurSeat(currentPlayerIndex, globals.metadata)
+    state.playing
+    && state.replay.segment === undefined
+    && isOurSeat(currentPlayerIndex, state.metadata)
     && canSendMove();
   // The hotkeys also act on a hypothetical that we control: our own, or the shared one as leader.
   const shouldHaveKeyboardHotkeysForActions =
-    ourTurnInOngoingGame || movesInHypothetical(globals.state);
+    ourTurnInOngoingGame || movesInHypothetical(state);
   if (!shouldHaveKeyboardHotkeysForActions) {
     return undefined;
   }
 
   const ongoingGameState =
-    globals.state.replay.hypothetical === undefined
-      ? globals.state.ongoingGame
-      : globals.state.replay.hypothetical.ongoing;
+    state.replay.hypothetical === undefined
+      ? state.ongoingGame
+      : state.replay.hypothetical.ongoing;
 
-  const isClueAvailable =
-    ongoingGameState.clueTokens >= getClueCost(globals.variant);
+  const variant = currentVariant();
+  const isClueAvailable = ongoingGameState.clueTokens >= getClueCost(variant);
   // The redesigned game screen handles the clue hotkeys itself, on its own clue panel.
   if (isClueAvailable && !store.getState().newUi.shown) {
-    const hotkeyFunction = getClueHotkeyFunction(event);
+    const hotkeyFunction =
+      getClassicScreen()?.hotkeys.getClueHotkeyFunction(event);
     if (hotkeyFunction !== undefined) {
       return hotkeyFunction;
     }
@@ -394,7 +376,7 @@ function getNormalGameplayHotkeyFunction(
 
   // "a" and "d", and "+" and "-" on the number pad.
   if (
-    isDiscardAllowed(ongoingGameState.clueTokens, globals.variant)
+    isDiscardAllowed(ongoingGameState.clueTokens, variant)
     && (getHotkeyLetter(event) === "d" || event.code === "NumpadSubtract")
   ) {
     return discard;
@@ -404,32 +386,6 @@ function getNormalGameplayHotkeyFunction(
   }
 
   return undefined;
-}
-
-/**
- * Tab and ";" select the next player. "1" to "5" select a rank (see `getRankKeyRank`). "q" to "y"
- * select a color (see `getColorKeyIndex`). We use "qwerty" because these keys are next to the
- * number keys, and because the clue colors change between variants.
- */
-function getClueHotkeyFunction(event: KeyboardEvent): Callback | undefined {
-  if (event.key === "Tab" || event.key === ";") {
-    return selectNextPlayerTarget;
-  }
-
-  const rank = getRankKeyRank(event);
-  if (rank !== undefined) {
-    const button = globals.elements.rankClueButtons.find(
-      (rankButton) => rankButton.clue.value === rank,
-    );
-    return button === undefined ? undefined : click(button);
-  }
-
-  const colorIndex = getColorKeyIndex(event);
-  const button =
-    colorIndex === undefined
-      ? undefined
-      : globals.elements.colorClueButtons[colorIndex];
-  return button === undefined ? undefined : click(button);
 }
 
 /** Whether the player is typing in the game's chat, as jQuery's ":focus" selector. */
@@ -445,16 +401,17 @@ function isGameChatInputFocused(): boolean {
 function keyup(event: KeyboardEvent) {
   if (event.key === " ") {
     // Space bar
-    setGlobalEmpathy(false);
+    getClassicScreen()?.hotkeys.setGlobalEmpathy(false);
   }
 }
 
 function sharedReplaySendSound(sound: "buzz" | "clap" | "holy" | "nooo") {
+  const { shared } = currentState().replay;
   if (
     // Only send sound effects in shared replays.
-    globals.state.replay.shared === undefined
+    shared === undefined
     // Only send sound effects for shared replay leaders.
-    || !globals.state.replay.shared.amLeader
+    || !shared.amLeader
   ) {
     return;
   }
@@ -480,19 +437,20 @@ function discard() {
 type PlayOrDiscard = "play" | "discard";
 
 function promptCardOrder(actionType: PlayOrDiscard) {
+  const state = currentState();
   const playerIndex =
-    globals.state.replay.hypothetical === undefined
-      ? globals.metadata.ourPlayerIndex
-      : globals.state.replay.hypothetical.ongoing.turn.currentPlayerIndex;
+    state.replay.hypothetical === undefined
+      ? state.metadata.ourPlayerIndex
+      : state.replay.hypothetical.ongoing.turn.currentPlayerIndex;
 
   if (playerIndex === undefined) {
     return;
   }
 
   const hand =
-    globals.state.replay.hypothetical === undefined
-      ? globals.state.ongoingGame.hands[playerIndex]
-      : globals.state.replay.hypothetical.ongoing.hands[playerIndex];
+    state.replay.hypothetical === undefined
+      ? state.ongoingGame.hands[playerIndex]
+      : state.replay.hypothetical.ongoing.hands[playerIndex];
 
   if (hand === undefined) {
     return;
@@ -518,7 +476,7 @@ function promptCardOrder(actionType: PlayOrDiscard) {
       }
       if (/^deck$/iu.test(response)) {
         // Card orders start at 0, so the final card order is the length of the deck - 1.
-        const totalCardsInDeck = getTotalCardsInDeck(globals.variant);
+        const totalCardsInDeck = getTotalCardsInDeck(currentVariant());
         const cardOrder = (totalCardsInDeck - 1) as CardOrder;
         performAction(actionType, cardOrder);
         return;
@@ -537,14 +495,8 @@ function promptCardOrder(actionType: PlayOrDiscard) {
   );
 }
 
-function click(element: Konva.Node) {
-  return () => {
-    element.dispatchEvent(new MouseEvent("click"));
-  };
-}
-
 function performAction(actionType: PlayOrDiscard, order: CardOrder) {
-  const cardState = globals.state.visibleState?.deck[order];
+  const cardState = currentState().visibleState?.deck[order];
   if (cardState === undefined) {
     sendAction(actionType, order);
     return;
@@ -562,5 +514,5 @@ function sendAction(actionType: PlayOrDiscard, order: CardOrder) {
     type: actionType,
     order,
   });
-  arrows.hideAll();
+  getClassicScreen()?.arrows.hideAll();
 }
