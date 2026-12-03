@@ -294,6 +294,11 @@ function welcome(data: ServerEventData["welcome"], reconnect: boolean) {
         ),
       }
     : data;
+  if (reconnect) {
+    globals.resendDroppedUnattend(
+      data.spectatingAtTables.map((table) => table.tableId),
+    );
+  }
   if (!url.parseAndGoto(data, stayInLobby, returnTo)) {
     stayInLobby(true);
   }

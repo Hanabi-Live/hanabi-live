@@ -30,6 +30,12 @@ class Globals {
   leftTableId: TableId | undefined = undefined;
 
   /**
+   * The table that we left while the connection was down, so that our "tableUnattend" did not reach
+   * the server.
+   */
+  droppedUnattendTableId: TableId | undefined = undefined;
+
+  /**
    * The pre-game table that we leave as a player to spectate it instead. The "tableLeft" that
    * answers the leave must not hide the pre-game, because we stay at the table.
    */
@@ -72,12 +78,42 @@ class Globals {
     // sends its answer after every such message.
     this.leftTableId = tableId;
     this.tableId = undefined;
-    this.connection.send("tableUnattend", { tableId }, () => {
+    sendUnattend(this, tableId, () => {
       if (this.leftTableId === tableId) {
         this.leftTableId = undefined;
       }
     });
   }
+
+  /**
+   * After a reconnect, tells the server again that we left a table, if the connection dropped the
+   * request. `spectatedTableIds` are the tables where the server still has us as a spectator. It
+   * would take us back to them on the next page load.
+   */
+  resendDroppedUnattend(spectatedTableIds: readonly TableId[]): void {
+    const tableId = this.droppedUnattendTableId;
+    this.droppedUnattendTableId = undefined;
+    if (
+      tableId !== undefined
+      && tableId !== this.tableId
+      && spectatedTableIds.includes(tableId)
+    ) {
+      sendUnattend(this, tableId);
+    }
+  }
+}
+
+/**
+ * Tells the server that we left a table. Records a request that did not reach the server, so that
+ * it goes again after the next reconnect.
+ */
+function sendUnattend(target: Globals, tableId: TableId, onReply?: () => void) {
+  target.connection.send("tableUnattend", { tableId }, (reply) => {
+    onReply?.();
+    if (!reply.ok && !reply.refused) {
+      target.droppedUnattendTableId = tableId;
+    }
+  });
 }
 
 export const globals = new Globals();

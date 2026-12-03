@@ -16,6 +16,7 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
     currentScreen: "Lobby",
     tableId: undefined,
+    resendDroppedUnattend: vi.fn<() => void>(),
   },
 }));
 vi.mock("@hanabi-live/client-game/main.ts", () => ({ hide: vi.fn() }));
