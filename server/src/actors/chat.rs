@@ -21,6 +21,9 @@ const TYPING_TIMEOUT: Duration =
     Duration::from_millis(hanabi_protocol::TYPING_TIMEOUT_MS.unsigned_abs());
 /// The fewest players for the Impostor command, which needs more than one other player.
 const MIN_IMPOSTOR_PLAYERS: usize = MIN_PLAYERS + 1;
+/// How many of the most played variants that a team needs `/findvariant` chooses from, once the
+/// team has every curated max score.
+const POPULAR_VARIANT_CHOICES: usize = 5;
 
 pub(super) fn server_chat(id: TableId, message: &str) -> Chat {
     table_chat(id, ChatMessage::server(message, chat_time()))
@@ -150,7 +153,8 @@ pub(super) fn table_notice(table: &mut TableSnapshot, text: &str) -> Option<Chat
 /// A command that searches the participants' scores outside the table's loop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum DiscoveryKind {
-    /// `/findvariant`: a random variant that they all need.
+    /// `/findvariant`: a random curated variant that they need, or else a random one of the most
+    /// played variants that they need.
     FindVariant,
     /// `/missing`: the curated variants that they need, or else the most played variant that they
     /// need.
@@ -174,15 +178,18 @@ pub(super) struct VariantDiscovery {
 
 /// What a variant search found.
 pub(super) enum Found {
-    /// For `/findvariant`: a random variant that the participants need, if any.
-    Random(Option<String>),
+    /// For `/findvariant`: a random curated variant that the participants need.
+    RandomCurated(String),
+    /// For `/findvariant`: the participants have every curated max score, and this is a random
+    /// one of the most played variants that they need, out of this many.
+    RandomPopular(String, usize),
     /// For `/missing`: the participants need a curated variant, which the shared missing scores
     /// page lists.
     CuratedMissing,
     /// For `/missing`: the participants have every curated max score, and this is the most played
     /// variant that they need.
     MostPlayed(String),
-    /// For `/missing`: the participants have a max score in every variant.
+    /// The participants have a max score in every variant.
     AllMaxed,
 }
 
@@ -304,27 +311,27 @@ impl TableActor {
                     completed.insert(id);
                 }
             }
-            if kind == DiscoveryKind::FindVariant {
-                let missing = hanabi_engine::variants()
-                    .iter()
-                    .filter(|v| !completed.contains(&v.id))
-                    .collect::<Vec<_>>();
-                return Ok(Found::Random(if missing.is_empty() {
-                    None
-                } else {
-                    Some(missing[rand::random_range(0..missing.len())].name.clone())
-                }));
-            }
             // A curated recipe that no table has used yet has no max score.
+            let mut curated = Vec::new();
             for recipe in crate::public_http::curated_variant_groups()
                 .iter()
                 .flat_map(|group| &group.recipes)
             {
-                let needed = hanabi_engine::find_variant_by_recipe(recipe)?
-                    .is_none_or(|variant| !completed.contains(&variant.id));
-                if needed {
+                if hanabi_engine::find_variant_by_recipe(recipe)?
+                    .is_none_or(|variant| !completed.contains(&variant.id))
+                {
+                    curated.push(recipe.clone());
+                }
+            }
+            if !curated.is_empty() {
+                if kind == DiscoveryKind::MissingScores {
                     return Ok(Found::CuratedMissing);
                 }
+                let recipe = &curated[rand::random_range(0..curated.len())];
+                // The owner's button needs a variant, so a curated one that no table has used yet
+                // is created.
+                let variant = crate::store::variant_for_recipe(&store.primary, recipe).await?;
+                return Ok(Found::RandomCurated(variant.name.clone()));
             }
             // Each player's count of games in a variant adds up to how much it is played.
             let played = sqlx::query_scalar!(
@@ -333,15 +340,30 @@ impl TableActor {
             )
             .fetch_all(&store.primary)
             .await?;
+            let choices = match kind {
+                DiscoveryKind::FindVariant => POPULAR_VARIANT_CHOICES,
+                DiscoveryKind::MissingScores => 1,
+            };
+            let mut needed = Vec::new();
             for id in played {
+                if needed.len() == choices {
+                    break;
+                }
                 let Ok(variant) = hanabi_engine::get_variant_by_id(u32::try_from(id)?) else {
                     continue;
                 };
                 if !completed.contains(&variant.id) {
-                    return Ok(Found::MostPlayed(variant.name.clone()));
+                    needed.push(variant.name.clone());
                 }
             }
-            Ok(Found::AllMaxed)
+            Ok(match kind {
+                _ if needed.is_empty() => Found::AllMaxed,
+                DiscoveryKind::FindVariant => {
+                    let count = needed.len();
+                    Found::RandomPopular(needed.swap_remove(rand::random_range(0..count)), count)
+                }
+                DiscoveryKind::MissingScores => Found::MostPlayed(needed.swap_remove(0)),
+            })
         };
         self.discovering = true;
         let discovery = VariantDiscovery {
@@ -412,10 +434,15 @@ impl TableActor {
         );
         let count = query.participants.len();
         let (text, selected) = match found? {
-            Found::Random(None) => ("No missing variants for this team.".to_owned(), None),
-            Found::Random(Some(name)) => (
+            Found::RandomCurated(name) => (
                 format!(
                     "Here is a random variant that everyone needs the {count}-player max score in: {name}"
+                ),
+                Some(name),
+            ),
+            Found::RandomPopular(name, choices) => (
+                format!(
+                    "This team has the {count}-player max score in every curated variant. Here is a random variant out of the {choices} most played that no one here has the {count}-player max score in: {name}"
                 ),
                 Some(name),
             ),

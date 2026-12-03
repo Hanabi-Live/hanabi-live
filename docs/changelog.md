@@ -23,6 +23,9 @@ of the repository.
   of the "Best scores" tab. It no longer has variant or efficiency filters.
 - When a team has the max score in every curated variant, `/missing` names the
   most played variant in which no one at the table has the max score.
+- `/findvariant` finds a random curated variant. When the team has the max score
+  in every curated variant, it finds a random one of the 5 most played variants
+  in which no one at the table has the max score.
 
 ## December 1st, 2026
 

@@ -2913,6 +2913,15 @@ async fn pregame_history_survives_join_return_and_actor_recovery() -> Result<()>
     cleanup
 }
 
+/// The chat messages that the second player sees after they send this message.
+async fn chat_reply(h: &mut Harness, id: TableId, text: &str) -> Result<Vec<Value>> {
+    h.barrier(0).await?;
+    h.frames(1);
+    h.send(1, "chat", json!({"tableId":id,"text":text})).await?;
+    h.barrier(0).await?;
+    Ok(chat_messages(&h.frames(1)))
+}
+
 fn chat_messages(frames: &[(String, Value)]) -> Vec<Value> {
     frames
         .iter()
@@ -3254,12 +3263,62 @@ fn suggestions(frames: &[(String, Value)]) -> Vec<Value> {
         .map(|(_, data)| data["settings"].clone())
         .collect()
 }
-async fn mark_complete(h: &Harness, user: i32, except: Option<&str>) -> Result<()> {
-    let variants = hanabi_engine::variants()
+/// Adds the curated variants that no table has used yet. The engine's variants are shared by every
+/// test in this process, while each test has its own database. Thus these take IDs that the other
+/// tests do not give out, and the same IDs in each test.
+async fn add_curated_variants(h: &Harness) -> Result<()> {
+    let mut id: i16 = 30_000;
+    for recipe in crate::public_http::curated_variant_groups()
         .iter()
-        .filter(|v| Some(v.name.as_str()) != except)
+        .flat_map(|group| &group.recipes)
+    {
+        if hanabi_engine::variants()
+            .iter()
+            .any(|v| &v.recipe == recipe)
+        {
+            continue;
+        }
+        let name = hanabi_engine::recipe_name(recipe)?;
+        sqlx::query!(
+            "INSERT INTO variants (id, recipe, name) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+            id,
+            recipe,
+            name
+        )
+        .execute(&h.store.primary)
+        .await?;
+        if hanabi_engine::find_variant_by_recipe(recipe)?.is_none()
+            && let Err(error) = hanabi_engine::add_variant(hanabi_engine::variant_from_recipe(
+                recipe,
+                u32::try_from(id)?,
+                &name,
+            )?)
+        {
+            // Another test added it at the same time.
+            ensure!(
+                hanabi_engine::find_variant_by_recipe(recipe)?
+                    .is_some_and(|v| v.id == u32::try_from(id).unwrap_or_default()),
+                error
+            );
+        }
+        id += 1;
+    }
+    Ok(())
+}
+
+/// Gives a player the 2-player max score in every variant of the test's database but one.
+async fn mark_complete(h: &Harness, user: i32, except: Option<&str>) -> Result<()> {
+    mark_complete_except(h, user, except.as_slice()).await
+}
+
+/// Gives a player the 2-player max score in every variant of the test's database but these.
+async fn mark_complete_except(h: &Harness, user: i32, except: &[&str]) -> Result<()> {
+    add_curated_variants(h).await?;
+    let variants = hanabi_engine::every_variant()
+        .into_iter()
+        .filter(|v| !except.contains(&v.name.as_str()))
         .collect::<Vec<_>>();
-    sqlx::query!("INSERT INTO user_stats(user_id,variant_id,best_score2,best_score2_mod,best_score2_game_id) SELECT $1,v.id,v.score,0,1 FROM UNNEST($2::smallint[],$3::smallint[]) AS v(id,score) ON CONFLICT(user_id,variant_id) DO UPDATE SET best_score2=excluded.best_score2,best_score2_mod=0,best_score2_game_id=1", user, &variants.iter().map(|v|i16::try_from(v.id)).collect::<Result<Vec<_>,_>>()?, &variants.iter().map(|v|i16::try_from(v.max_score)).collect::<Result<Vec<_>,_>>()?).execute(&h.store.primary).await?;
+    sqlx::query!("INSERT INTO user_stats(user_id,variant_id,best_score2,best_score2_mod,best_score2_game_id) SELECT $1,v.id,v.score,0,1 FROM UNNEST($2::smallint[],$3::smallint[]) AS v(id,score) JOIN variants USING (id) ON CONFLICT(user_id,variant_id) DO UPDATE SET best_score2=excluded.best_score2,best_score2_mod=0,best_score2_game_id=1", user, &variants.iter().map(|v|i16::try_from(v.id)).collect::<Result<Vec<_>,_>>()?, &variants.iter().map(|v|i16::try_from(v.max_score)).collect::<Result<Vec<_>,_>>()?).execute(&h.store.primary).await?;
     Ok(())
 }
 
@@ -3563,54 +3622,8 @@ async fn missing_names_the_most_played_needed_variant_once_every_curated_one_is_
         return Ok(());
     };
     let outcome = async {
-        // The curated variants that no table has used yet are created, so that they can be maxed.
-        // The engine's variants are shared by every test in this process, while each test has its
-        // own database. Thus these take IDs that the other tests do not give out.
-        let mut id = 30_000;
-        for recipe in crate::public_http::curated_variant_groups()
-            .iter()
-            .flat_map(|group| &group.recipes)
-        {
-            if hanabi_engine::find_variant_by_recipe(recipe)?.is_some() {
-                continue;
-            }
-            let name = hanabi_engine::recipe_name(recipe)?;
-            sqlx::query!(
-                "INSERT INTO variants (id, recipe, name) VALUES ($1, $2, $3)",
-                id,
-                recipe,
-                name
-            )
-            .execute(&h.store.primary)
-            .await?;
-            hanabi_engine::add_variant(hanabi_engine::variant_from_recipe(
-                recipe,
-                u32::try_from(id)?,
-                &name,
-            )?)?;
-            id += 1;
-        }
         // Bob has the 2-player max score in every variant but two, and the two have games.
-        let pool = h.store.primary.clone();
-        let mark = async |except: &[&str]| {
-            let variants: Vec<_> = hanabi_engine::every_variant()
-                .into_iter()
-                .filter(|v| !except.contains(&v.name.as_str()))
-                .collect();
-            sqlx::query!(
-                "INSERT INTO user_stats(user_id,variant_id,best_score2,best_score2_mod,best_score2_game_id)
-                 SELECT 2,v.id,v.score,0,1 FROM UNNEST($1::smallint[],$2::smallint[]) AS v(id,score)
-                 JOIN variants USING (id)
-                 ON CONFLICT(user_id,variant_id) DO UPDATE
-                 SET best_score2=excluded.best_score2,best_score2_mod=0,best_score2_game_id=1",
-                &variants.iter().map(|v| i16::try_from(v.id)).collect::<Result<Vec<_>, _>>()?,
-                &variants.iter().map(|v| i16::try_from(v.max_score)).collect::<Result<Vec<_>, _>>()?
-            )
-            .execute(&pool)
-            .await?;
-            Ok::<(), anyhow::Error>(())
-        };
-        mark(&["Rainbow (6 Suits)", "Pink (6 Suits)"]).await?;
+        mark_complete_except(&h, 2, &["Rainbow (6 Suits)", "Pink (6 Suits)"]).await?;
         for (name, games) in [("Rainbow (6 Suits)", 5), ("Pink (6 Suits)", 1)] {
             sqlx::query!(
                 "INSERT INTO user_stats(user_id,variant_id,num_games) VALUES(1,$1,$2)",
@@ -3622,25 +3635,71 @@ async fn missing_names_the_most_played_needed_variant_once_every_curated_one_is_
         }
         let id = h.create(0, "Missing scores", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
-        let mut ask = async || {
-            h.barrier(0).await?;
-            h.frames(1);
-            h.send(1, "chat", json!({"tableId":id,"text":"/missing"})).await?;
-            h.barrier(0).await?;
-            Ok::<_, anyhow::Error>(chat_messages(&h.frames(1)))
-        };
-        let messages = ask().await?;
+        let messages = chat_reply(&mut h, id, "/missing").await?;
         ensure!(
             messages.iter().any(|m| m["text"]
                 == "This team has the 2-player max score in every curated variant. The most played variant that no one here has the 2-player max score in: Rainbow (6 Suits)"),
             "{messages:?}"
         );
-        mark(&[]).await?;
-        let messages = ask().await?;
+        mark_complete_except(&h, 2, &[]).await?;
+        let messages = chat_reply(&mut h, id, "/missing").await?;
         ensure!(
             messages.iter().any(|m| m["text"]
                 == "This team has the 2-player max score in every variant. Create a new variant!"),
             "{messages:?}"
+        );
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
+async fn findvariant_picks_one_of_the_most_played_needed_variants_once_every_curated_one_is_maxed()
+-> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        // Six variants that are not curated have games, and Bob needs each of them.
+        let curated: Vec<_> = crate::public_http::curated_variant_groups()
+            .iter()
+            .flat_map(|group| &group.recipes)
+            .collect();
+        let needed: Vec<_> = hanabi_engine::variants()
+            .iter()
+            .filter(|v| !curated.contains(&&v.recipe))
+            .take(6)
+            .map(|v| v.name.as_str())
+            .collect();
+        mark_complete_except(&h, 2, &needed).await?;
+        for (games, name) in (1..).zip(needed.iter().rev()) {
+            sqlx::query!(
+                "INSERT INTO user_stats(user_id,variant_id,num_games) VALUES(1,$1,$2)",
+                i16::try_from(hanabi_engine::get_variant(name)?.id)?,
+                games
+            )
+            .execute(&h.store.primary)
+            .await?;
+        }
+        let id = h.create(0, "Find variant", json!({})).await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        let prefix = "This team has the 2-player max score in every curated variant. Here is a random variant out of the 5 most played that no one here has the 2-player max score in: ";
+        let mut found = std::collections::HashSet::new();
+        for _ in 0..10 {
+            let messages = chat_reply(&mut h, id, "/findvariant").await?;
+            let name = messages
+                .iter()
+                .find_map(|m| m["text"].as_str()?.strip_prefix(prefix))
+                .with_context(|| format!("{messages:?}"))?
+                .to_owned();
+            found.insert(name);
+        }
+        // The least played of the six is never chosen.
+        ensure!(
+            found.iter().all(|name| needed[..5].contains(&name.as_str())),
+            "{found:?} is not in {needed:?}"
         );
         Ok::<(), anyhow::Error>(())
     }
