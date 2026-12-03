@@ -86,7 +86,7 @@ function getSuitRuleLines(
     const ranks = getDeceptiveRanks(variant);
     const verb = ranks.length === 1 ? "is" : "are";
     lines.push(
-      `Deceptive: ${ranks.join(" and ")} ${verb} touched by number ${deceptiveRank} clue.`,
+      `Deceptive: ${ranks.join(" and ")} ${verb} touched by the number ${deceptiveRank} clue.`,
     );
   }
 
