@@ -241,7 +241,6 @@ named_enum! {
         CriticalThrees10Wins => "criticalThrees10Wins",
         CriticalFours10Wins => "criticalFours10Wins",
         ScarceOnes10Wins => "scarceOnes10Wins",
-        ClueStarved10Wins => "clueStarved10Wins",
         ColorBlind10Wins => "colorBlind10Wins",
         NumberBlind10Wins => "numberBlind10Wins",
         TotallyBlind10Wins => "totallyBlind10Wins",

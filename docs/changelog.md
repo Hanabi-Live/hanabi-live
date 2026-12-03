@@ -29,6 +29,7 @@ of the repository.
   curated variants.
 - Each achievement for a rule, such as Up or Down, counts only the wins in one
   variant, such as Up or Down (6 Suits).
+- The "Lean Times" achievement for Clue Starved is removed.
 
 ## December 1st, 2026
 

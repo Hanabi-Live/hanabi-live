@@ -363,11 +363,6 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
         "r-y-g-b-p-t_1scarce",
     ),
     wins(
-        AchievementId::ClueStarved10Wins,
-        "Lean Times",
-        "r-y-g-b-p_starved",
-    ),
-    wins(
         AchievementId::ColorBlind10Wins,
         "Shades of Gray",
         "r-y-g-b-p_cb",

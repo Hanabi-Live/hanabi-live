@@ -154,10 +154,6 @@ const ACHIEVEMENT_CARDS = {
     icon: "fa-gem",
     suitIndex: 5,
   },
-  clueStarved10Wins: {
-    icon: "fa-battery-empty",
-    suitIndex: 1,
-  },
   colorBlind10Wins: {
     icon: "fa-palette",
     suitIndex: 2,
