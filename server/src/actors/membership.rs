@@ -347,8 +347,17 @@ impl TableActor {
         // Players can leave a pregame that they returned to the lobby from, such as to join
         // another.
         let attending = self.attending(&session);
+        // A spectator can leave while their connection is down. Their next connection does not
+        // attend the table, but the table still keeps them for their return, so they can still
+        // tell the table that they left.
+        let returning = !attending
+            && !remove
+            && self.table.shadows.contains_key(&session.user)
+            && (matches!(self.table.phase, Phase::Replay { .. })
+                || self.table.players().iter().all(|p| !p.is(session.user)));
         ensure_or_reject!(
             attending
+                || returning
                 || (remove
                     && matches!(self.table.phase, Phase::Pregame { .. })
                     && self.table.players().iter().any(|p| p.is(session.user))),
@@ -361,7 +370,7 @@ impl TableActor {
         // save, so that a failed leave changes nothing.
         let mut seated_in_lobby = false;
         if matches!(next.phase, Phase::Pregame { .. }) {
-            if self.spectating(session.user) {
+            if self.spectating(session.user) || returning {
                 if self.charge_notice(session.user) {
                     notices.extend(table_notice(
                         &mut next,

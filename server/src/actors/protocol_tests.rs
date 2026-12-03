@@ -2474,6 +2474,48 @@ async fn spectators_return_to_their_tables_after_reconnecting() -> Result<()> {
 }
 
 #[tokio::test]
+async fn a_spectator_who_left_while_offline_can_tell_the_server_after_reconnecting() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        let id = h.create(0, "Left while offline", json!({})).await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        h.start(0, id).await?;
+        h.send(2, "tableSpectate", json!({"tableId":id})).await?;
+
+        // Carol's connection drops, and she leaves the table before it comes back. The new
+        // connection does not attend the table.
+        h.replace(2).await?;
+        let welcome = h.receive(2, "welcome").await?;
+        ensure!(
+            welcome["spectatingAtTables"] == json!([{"tableId":id}]),
+            "The spectator was not listed at the table: {welcome}"
+        );
+        h.send(2, "tableUnattend", json!({"tableId":id})).await?;
+
+        h.replace(2).await?;
+        let welcome = h.receive(2, "welcome").await?;
+        ensure!(
+            welcome["spectatingAtTables"] == json!([]),
+            "The spectator who left is sent back to the table: {welcome}"
+        );
+        // A player who is not at the table still cannot unattend it.
+        h.replace(1).await?;
+        let error = h
+            .send(1, "tableUnattend", json!({"tableId":id}))
+            .await
+            .err()
+            .context("A player who is away left the table")?;
+        ensure!(error.to_string().contains("not attending"), "{error}");
+        Ok(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn default_table_names_keep_the_creator_and_remain_editable() -> Result<()> {
     let names = ["Alice", "Ren\u{e9}"];
     let Some(mut h) = Harness::new(&names).await? else {
