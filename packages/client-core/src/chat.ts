@@ -99,6 +99,8 @@ let typedChatHistoryBrowse:
 let tabCompleteWordListIndex: number | undefined;
 let tabCompleteWordList: string[] = [];
 let tabCompleteOriginalText = "";
+/** The text box that the matches above are for. */
+let tabCompleteElement: HTMLInputElement | undefined;
 
 export function init(): void {
   // (The chat inputs are React components that attach themselves.)
@@ -478,6 +480,12 @@ export function tab(element: HTMLInputElement, shiftKey: boolean): void {
   const message = element.value.trim();
   const messageWords = message.split(" ");
   const finalWord = messageWords.at(-1)!;
+
+  // The matches of another text box are not for this one.
+  if (tabCompleteElement !== element) {
+    tabResetAutoCompleteList();
+    tabCompleteElement = element;
+  }
 
   // Increment the tab counter.
   if (tabCompleteWordListIndex === undefined) {
