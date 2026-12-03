@@ -891,6 +891,21 @@ fn untimed_clocks_count_up_and_timed_clocks_count_down() -> Result<()> {
     Ok(())
 }
 
+#[test]
+fn an_import_refuses_two_players_of_one_name() -> Result<()> {
+    let result = replay_helpers::parse(&hanabi_protocol::decode(
+        &json!({"playerNames": ["Alice", "Alice"], "seed": "p2v0s1"}),
+    )?);
+    let Err(error) = result else {
+        bail!("An import with two players named Alice was accepted");
+    };
+    ensure!(
+        format!("{error:?}").contains("Two players have the same name."),
+        "Unexpected error: {error:?}"
+    );
+    Ok(())
+}
+
 /// The game of an imported replay, played by Alice (user 1) and Bob (user 2).
 fn seated_snapshot(imported: replay_helpers::Imported, id: TableId) -> crate::model::Snapshot {
     let mut snapshot = replay_helpers::snapshot(imported, id, UserId::new(1).unwrap());

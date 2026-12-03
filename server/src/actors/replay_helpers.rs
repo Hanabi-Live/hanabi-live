@@ -63,6 +63,14 @@ pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
                 && !n.contains(|c| crate::accounts::USERNAME_SPECIAL_CHARACTERS.contains(c))),
         "Invalid players."
     );
+    // A saved game has each player once.
+    ensure_or_reject!(
+        players
+            .iter()
+            .enumerate()
+            .all(|(i, name)| !players[..i].contains(name)),
+        "Two players have the same name."
+    );
     options.num_players = players.len();
     options.variant_id = variant.id;
     let mut deck: Vec<Card> = input
