@@ -185,6 +185,13 @@ export interface Parts {
   readonly playFlags: readonly FlagPart[];
 }
 
+/** A rank with a special rule. */
+interface SpecialRankChoice {
+  /** The code of a `SpecialRankRule`. */
+  readonly code: string;
+  readonly rank: number;
+}
+
 /** What the player chose. */
 export interface Choice {
   readonly numSuits: number;
@@ -192,10 +199,8 @@ export interface Choice {
   readonly suits: readonly string[];
   /** The suits of the deck that play from 5 down to 1, by ID. */
   readonly reversed: ReadonlySet<string>;
-  /** The rule of each special rank, by rank. A rule is a code of `SpecialRankRule`. */
-  readonly specialRanks: ReadonlyMap<number, string>;
-  /** The special rule whose ranks the player picks. */
-  readonly editedRule: string | undefined;
+  /** The special ranks, in the order that the player added them. */
+  readonly specialRanks: readonly SpecialRankChoice[];
   /** The ranks with one copy in each suit, from the lowest up. */
   readonly criticalRanks: readonly number[];
   readonly scarceOnes: boolean;
@@ -206,8 +211,7 @@ const EMPTY_CHOICE = {
   numSuits: 5,
   suits: [],
   reversed: new Set(),
-  specialRanks: new ReadonlyMap<number, string>(),
-  editedRule: undefined,
+  specialRanks: [],
   criticalRanks: [],
   scarceOnes: false,
   flags: new Set(),
@@ -482,11 +486,10 @@ export function getRecipe(choice: Choice): string {
       : id,
   );
   const modifiers: string[] = [];
-  for (const rank of RULE_RANKS) {
-    const code = choice.specialRanks.get(rank);
-    if (code !== undefined) {
-      modifiers.push(`${rank}${code}`);
-    }
+  for (const { code, rank } of choice.specialRanks.toSorted(
+    (x, y) => x.rank - y.rank,
+  )) {
+    modifiers.push(`${rank}${code}`);
   }
   for (const rank of choice.criticalRanks) {
     modifiers.push(`${rank}${RECIPE_CRITICAL_RANK}`);
@@ -566,8 +569,13 @@ export function getChoice(recipe: string): Choice {
     } else {
       choice = {
         ...choice,
-        specialRanks: new ReadonlyMap([...choice.specialRanks, [rank, code]]),
-        editedRule: choice.editedRule ?? code,
+        specialRanks: [
+          ...choice.specialRanks,
+          {
+            code,
+            rank,
+          },
+        ],
       };
     }
   }
@@ -717,76 +725,72 @@ export function toggleReversed(choice: Choice, id: string): Choice {
 
 /** The rule of the lowest special rank, if there is one. */
 function getFirstSpecialRule(
-  specialRanks: ReadonlyMap<number, string>,
+  specialRanks: readonly SpecialRankChoice[],
 ): string | undefined {
-  return RULE_RANKS.map((rank) => specialRanks.get(rank)).find(
-    (code) => code !== undefined,
+  return specialRanks.toSorted((x, y) => x.rank - y.rank)[0]?.code;
+}
+
+/** The lowest rank that has no special rule, if there is one. */
+export function getFreeSpecialRank(choice: Choice): number | undefined {
+  return RULE_RANKS.find((rank) =>
+    choice.specialRanks.every((special) => special.rank !== rank),
   );
 }
 
-/**
- * Picks the special rule whose ranks the player chooses. A rule that no rank has starts on the
- * lowest rank without a rule. Picking the rule a second time removes it from every rank.
- */
-export function toggleSpecialRule(choice: Choice, code: string): Choice {
-  if (choice.editedRule === code) {
-    const specialRanks = new ReadonlyMap(
-      [...choice.specialRanks].filter(([, rule]) => rule !== code),
-    );
-    return {
-      ...choice,
-      specialRanks,
-      editedRule: getFirstSpecialRule(specialRanks),
-    };
-  }
+/** Adds a special rank with a rule, on the lowest rank that has no rule. */
+export function addSpecialRank(choice: Choice, code: string): Choice {
+  const rank = getFreeSpecialRank(choice);
+  return rank === undefined
+    ? choice
+    : {
+        ...choice,
+        specialRanks: [
+          ...choice.specialRanks,
+          {
+            code,
+            rank,
+          },
+        ],
+      };
+}
 
-  const used = [...choice.specialRanks.values()].includes(code);
-  const freeRank = RULE_RANKS.find((rank) => !choice.specialRanks.has(rank));
+/** Moves the special rank at `index` to another rank that has no rule. */
+export function setSpecialRank(
+  choice: Choice,
+  index: number,
+  rank: number,
+): Choice {
+  if (choice.specialRanks.some((special) => special.rank === rank)) {
+    return choice;
+  }
   return {
     ...choice,
-    specialRanks:
-      used || freeRank === undefined
-        ? choice.specialRanks
-        : new ReadonlyMap([...choice.specialRanks, [freeRank, code]]),
-    editedRule: code,
+    specialRanks: choice.specialRanks.map((special, i) =>
+      i === index
+        ? {
+            ...special,
+            rank,
+          }
+        : special,
+    ),
   };
 }
 
-/**
- * The tooltip of a rank in the row of the rule that the player picks. `current` is the rule that
- * the rank has now.
- */
+export function removeSpecialRank(choice: Choice, index: number): Choice {
+  return {
+    ...choice,
+    specialRanks: choice.specialRanks.filter((_, i) => i !== index),
+  };
+}
+
+/** The tooltip of a rank in the row of a special rank. */
 export function getSpecialRankTooltip(
   rule: SpecialRankRule,
   rank: number,
-  current: SpecialRankRule | undefined,
 ): string {
-  const sentences = [`The rule above changes the ${rank}s.`];
-  if (rule.removesRankClue) {
-    sentences.push(`There is no ${rank} clue.`);
-  }
-  if (current !== undefined && current.code !== rule.code) {
-    sentences.push(`It replaces their ${current.name} rule.`);
-  }
-  return sentences.join(" ");
-}
-
-/** Gives a rank the rule that the player picks, or takes it away. */
-export function toggleSpecialRank(choice: Choice, rank: number): Choice {
-  const { editedRule } = choice;
-  if (editedRule === undefined) {
-    return choice;
-  }
-  const specialRanks = new Map(choice.specialRanks);
-  if (specialRanks.get(rank) === editedRule) {
-    specialRanks.delete(rank);
-  } else {
-    specialRanks.set(rank, editedRule);
-  }
-  return {
-    ...choice,
-    specialRanks,
-  };
+  return rule.removesRankClue
+    ? `The ${rule.name} rule changes the ${rank}s. There is no ${rank} clue.`
+    : `The ${rule.name} rule changes the ${rank}s.`;
 }
 
 /** How many copies of a rank a suit of the deck has, as the engine counts them. */

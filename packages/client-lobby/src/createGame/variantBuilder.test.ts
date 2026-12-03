@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { TEST_RECIPES, setTestVariantNames } from "../test/variantNames.ts";
 import type { Choice } from "./variantBuilder.ts";
 import {
+  addSpecialRank,
   canBeCritical,
   getCatalogName,
   getChoice,
@@ -12,14 +13,14 @@ import {
   getRecipe,
   getReverseBlocker,
   getSuitDescription,
+  removeSpecialRank,
   setNumSuits,
+  setSpecialRank,
   toggleCriticalRank,
   toggleDark,
   toggleFlag,
   toggleReversed,
   toggleScarceOnes,
-  toggleSpecialRank,
-  toggleSpecialRule,
   toggleSuit,
 } from "./variantBuilder.ts";
 
@@ -59,9 +60,8 @@ describe("variant builder", () => {
 
     const combined = build(
       choice,
-      (c) => toggleSpecialRule(c, "pi"),
-      (c) => toggleSpecialRank(c, 1),
-      (c) => toggleSpecialRank(c, 3),
+      (c) => addSpecialRank(c, "pi"),
+      (c) => setSpecialRank(c, 0, 3),
       toggleScarceOnes,
       (c) => toggleReversed(c, "bk"),
       (c) => toggleFlag(c, "funnels"),
@@ -79,27 +79,20 @@ describe("variant builder", () => {
   test("gives several ranks a special rule", () => {
     const choice = build(
       FIVE_SUITS,
-      (c) => toggleSpecialRule(c, "pi"),
-      (c) => toggleSpecialRule(c, "br"),
-      (c) => toggleSpecialRank(c, 5),
-      (c) => toggleSpecialRank(c, 2),
+      (c) => addSpecialRank(c, "br"),
+      (c) => addSpecialRank(c, "pi"),
+      (c) => setSpecialRank(c, 0, 5),
+      (c) => setSpecialRank(c, 1, 1),
     );
     expect(getRecipe(choice)).toBe("r-y-g-b-p_1pi_5br");
-    expect(getChoice(getRecipe(choice)).specialRanks).toEqual(
-      choice.specialRanks,
+
+    // A rank has one rule, but a rule can be on several ranks.
+    expect(setSpecialRank(choice, 1, 5)).toBe(choice);
+    expect(getRecipe(addSpecialRank(choice, "pi"))).toBe(
+      "r-y-g-b-p_1pi_2pi_5br",
     );
 
-    // A rank takes the rule that the player picks instead of its own.
-    const replaced = toggleSpecialRank(choice, 1);
-    expect(getRecipe(replaced)).toBe("r-y-g-b-p_1br_5br");
-
-    // Picking a rule that a rank has shows its ranks, and picking it again removes it.
-    const pink = toggleSpecialRule(choice, "pi");
-    expect(pink.editedRule).toBe("pi");
-    expect(getRecipe(pink)).toBe(getRecipe(choice));
-    const removed = toggleSpecialRule(pink, "pi");
-    expect(getRecipe(removed)).toBe("r-y-g-b-p_5br");
-    expect(removed.editedRule).toBe("br");
+    expect(getRecipe(removeSpecialRank(choice, 0))).toBe("r-y-g-b-p_1pi");
   });
 
   test("turns off a rule that cannot be on with the one that turns on", () => {

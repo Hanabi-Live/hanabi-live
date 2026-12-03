@@ -25,6 +25,7 @@ import type {
   SuitGroup,
 } from "./variantBuilder.ts";
 import {
+  addSpecialRank,
   canAddSuit,
   canBeCritical,
   getCatalogName,
@@ -35,6 +36,7 @@ import {
   getDeckSuitIds,
   getDeckVariant,
   getFlagTooltip,
+  getFreeSpecialRank,
   getOtherVersion,
   getParts,
   getRecipe,
@@ -45,17 +47,17 @@ import {
   getSuitDescriptionById,
   getSuitName,
   isDark,
+  removeSpecialRank,
   REVERSED_DESCRIPTION,
   RULE_RANKS,
   SCARCE_ONES_DESCRIPTION,
   setNumSuits,
+  setSpecialRank,
   toggleCriticalRank,
   toggleDark,
   toggleFlag,
   toggleReversed,
   toggleScarceOnes,
-  toggleSpecialRank,
-  toggleSpecialRule,
   toggleSuit,
 } from "./variantBuilder.ts";
 
@@ -144,10 +146,7 @@ export function VariantBuilder({
   }
 
   const deckIds = getDeckSuitIds(choice);
-  const editedRule = parts.specialRanks.find(
-    ({ code }) => code === choice.editedRule,
-  );
-  const usedRules = new Set(choice.specialRanks.values());
+  const freeSpecialRank = getFreeSpecialRank(choice);
   const deck = getDeckVariant(choice, getRecipeName(recipe));
 
   return (
@@ -219,44 +218,69 @@ export function VariantBuilder({
       <PartRow label="Special ranks">
         {parts.specialRanks.map(({ code, name, description }) => (
           <Chip
+            disabledReason={
+              freeSpecialRank === undefined
+                ? "Every rank has a special rule."
+                : undefined
+            }
             enabled
             key={code}
             label={name}
             // A suit of the same name can be in the rows above.
-            name={`${name} rank`}
+            name={`Add a ${name} rank`}
             onClick={() => {
-              choose(toggleSpecialRule(choice, code));
+              choose(addSpecialRank(choice, code));
             }}
-            pressed={usedRules.has(code)}
             tooltip={description}
           />
         ))}
       </PartRow>
 
-      {editedRule !== undefined && (
-        <PartRow label={`${editedRule.name} ranks`}>
-          {RULE_RANKS.map((rank) => {
-            const current = parts.specialRanks.find(
-              ({ code }) => code === choice.specialRanks.get(rank),
-            );
-            return (
-              <Chip
-                enabled
-                key={rank}
-                label={rank.toString()}
-                name={`Special rank ${rank}`}
-                onClick={() => {
-                  choose(toggleSpecialRank(choice, rank));
-                }}
-                pressed={current?.code === editedRule.code}
-                // The dot shows the rule that the rank has, which can be another one.
-                suit={current?.suit}
-                tooltip={getSpecialRankTooltip(editedRule, rank, current)}
-              />
-            );
-          })}
-        </PartRow>
-      )}
+      {choice.specialRanks.map(({ code, rank: chosenRank }, index) => {
+        const rule = parts.specialRanks.find((part) => part.code === code);
+        if (rule === undefined) {
+          return null;
+        }
+        return (
+          // A row keeps its place while its rank changes.
+          <PartRow key={index} label={`${rule.name} rank`}>
+            {RULE_RANKS.map((rank) => {
+              const other = choice.specialRanks.find(
+                (special, i) => i !== index && special.rank === rank,
+              );
+              const otherRule = parts.specialRanks.find(
+                (part) => part.code === other?.code,
+              );
+              return (
+                <Chip
+                  disabledReason={
+                    otherRule === undefined
+                      ? undefined
+                      : `The ${rank}s already have the ${otherRule.name} rule.`
+                  }
+                  enabled
+                  key={rank}
+                  label={rank.toString()}
+                  name={`${rule.name} rank ${rank}`}
+                  onClick={() => {
+                    choose(setSpecialRank(choice, index, rank));
+                  }}
+                  pressed={rank === chosenRank}
+                  tooltip={getSpecialRankTooltip(rule, rank)}
+                />
+              );
+            })}
+            <Chip
+              enabled
+              label="Remove"
+              name={`Remove the ${rule.name} rank`}
+              onClick={() => {
+                choose(removeSpecialRank(choice, index));
+              }}
+            />
+          </PartRow>
+        );
+      })}
 
       <PartRow label="Copies">
         {RULE_RANKS.map((rank) => (
@@ -790,7 +814,8 @@ function Chip({
   /** The accessible name, when the label leaves out what the row tells. */
   readonly name?: string;
   readonly onClick: () => void;
-  readonly pressed: boolean;
+  /** Whether the chip is on. A chip without it is a plain button. */
+  readonly pressed?: boolean;
   readonly suit?: Suit | undefined;
   /** What the part does. The tooltip waits for the pointer to rest on the chip. */
   readonly tooltip?: string;
@@ -802,7 +827,7 @@ function Chip({
       aria-label={name === label ? undefined : name}
       aria-pressed={pressed}
       className={`tw:inline-flex tw:items-center tw:gap-[0.45em] tw:rounded-full tw:border tw:border-solid tw:px-[0.8em] tw:py-[0.25em] tw:text-[0.9em] tw:disabled:cursor-not-allowed tw:disabled:opacity-35 ${blocked ? "tw:cursor-not-allowed tw:opacity-35" : "tw:cursor-pointer"} ${
-        pressed
+        pressed === true
           ? "tw:border-green tw:bg-green tw:text-text-on-accent"
           : `tw:border-border tw:bg-surface tw:text-text ${blocked ? "" : "tw:enabled:hover:border-green"}`
       }`}
