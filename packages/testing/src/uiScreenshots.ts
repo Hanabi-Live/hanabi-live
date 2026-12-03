@@ -2352,10 +2352,25 @@ async function buildRefBundle(ref: string, directory: string): Promise<string> {
     "server/src",
     "server/templates",
   ];
+  // An older ref lacks some of the directories, such as the client's packages before the split.
+  const { stdout: pathsAtRef } = await run(
+    "git",
+    ["ls-tree", "--name-only", ref, "--", ...paths],
+    { cwd: ROOT },
+  );
   const archive = path.join(directory, "compare.tar");
-  await run("git", ["archive", "--output", archive, ref, "--", ...paths], {
-    cwd: ROOT,
-  });
+  await run(
+    "git",
+    [
+      "archive",
+      "--output",
+      archive,
+      ref,
+      "--",
+      ...pathsAtRef.split("\n").filter((line) => line !== ""),
+    ],
+    { cwd: ROOT },
+  );
   await run("tar", ["-xf", archive, "-C", source]);
   await symlink(
     path.join(ROOT, "node_modules"),
