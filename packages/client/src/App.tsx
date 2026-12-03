@@ -12,7 +12,7 @@ import { renderRoot } from "@hanabi-live/client-core/renderRoot.tsx";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
 import { GameChatBox } from "@hanabi-live/client-game/GameChatBox.tsx";
-import { GameScreen } from "@hanabi-live/client-game/newUi/GameScreen.tsx";
+import { LazyGameScreen } from "@hanabi-live/client-game/newUi/LazyGameScreen.ts";
 import { LOBBY_CLASS_NAME, Lobby } from "@hanabi-live/client-lobby/Lobby.tsx";
 import { scrollLobbyChatToBottom } from "@hanabi-live/client-lobby/chat/LobbyChat.tsx";
 import { acceptOptionsFromGuest } from "@hanabi-live/client-lobby/createGame.ts";
@@ -20,7 +20,7 @@ import { LoginBox } from "@hanabi-live/client-lobby/login/LoginBox.tsx";
 import { Tutorial } from "@hanabi-live/client-lobby/login/Tutorial.tsx";
 import type { LoginPage } from "@hanabi-live/client-lobby/login/loginSlice.ts";
 import { Nav } from "@hanabi-live/client-lobby/nav/Nav.tsx";
-import { useLayoutEffect } from "react";
+import { Suspense, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { AchievementToasts } from "./AchievementToasts.tsx";
 import { MessageModal } from "./MessageModal.tsx";
@@ -95,7 +95,13 @@ function App({ targets }: { readonly targets: Targets }): React.JSX.Element {
         <GameChatBox onAcceptSuggestion={acceptOptionsFromGuest} />,
         targets.gameChat,
       )}
-      {newUiShown && createPortal(<GameScreen />, targets.newUi)}
+      {newUiShown
+        && createPortal(
+          <Suspense>
+            <LazyGameScreen />
+          </Suspense>,
+          targets.newUi,
+        )}
       <AchievementToasts />
       <ReconnectingBanner />
     </>

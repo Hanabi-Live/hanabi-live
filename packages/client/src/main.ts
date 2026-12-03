@@ -1,5 +1,5 @@
-// This is the main entry point for the client code. The client code is split up into multiple files
-// and then bundled together as a single JavaScript file to serve to end-users.
+// The client's entry point. The build bundles the client into one file, except for the game
+// screens, which load when a game first shows them (see "lazyScreens.test.ts").
 
 import "@hanabi-live/client-core/zodConfig.ts"; // eslint-disable-line import-x/no-unassigned-import
 
