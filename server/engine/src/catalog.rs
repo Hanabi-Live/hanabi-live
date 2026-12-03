@@ -358,17 +358,23 @@ pub fn canonical_recipe(recipe: &str) -> Result<String> {
         } else {
             suit.id.clone()
         };
-        let (position, entry) = catalog_suits()
-            .iter()
-            .enumerate()
-            .find(|(_, entry)| entry.id == id)
-            .ok_or_else(|| anyhow!("Unknown suit ID: {id}"))?;
+        let (position, entry) = recipe_catalog_suit(&id)?;
         keys.push((suit_group(entry, dark), position));
     }
     let mut suits: Vec<_> = keys.into_iter().zip(recipe.suits).collect();
     suits.sort_by_key(|(key, _)| *key);
     recipe.suits = suits.into_iter().map(|(_, suit)| suit).collect();
     Ok(recipe.to_string())
+}
+
+/// The entry of `suits.json` that a suit ID of a recipe names, such as `ra.dark`, with its position.
+/// A recipe cannot use the suit of unknown cards.
+pub(crate) fn recipe_catalog_suit(id: &str) -> Result<(usize, &'static CatalogSuit)> {
+    catalog_suits()
+        .iter()
+        .enumerate()
+        .find(|(_, entry)| entry.id == id && id != hanabi_protocol::UNKNOWN_SUIT_ID)
+        .ok_or_else(|| anyhow!("Unknown suit ID: {id}"))
 }
 
 /// The codes that a special rank can use: the suits that a special rank can be touched like, such

@@ -23,6 +23,7 @@ import {
   recipeFlagSchema,
   SUIT_REVERSED_SUFFIX,
   SUITS_MAP,
+  UNKNOWN_SUIT_ID,
 } from "@hanabi-live/game";
 import { ReadonlyMap, ReadonlySet } from "complete-common";
 import type { z } from "zod";
@@ -50,9 +51,6 @@ const NORMAL_FILLS = [
 const MAX_NORMAL_SUITS = NORMAL_FILLS.length - 1;
 
 const NORMAL_SUIT_IDS = new ReadonlySet<string>(NORMAL_FILLS[MAX_NORMAL_SUITS]);
-
-/** The suit that stands for a card whose suit is not known. No variant has it. */
-const UNKNOWN_SUIT_ID = "uk";
 
 /** The suits that the builder lists first, since many variants use them. */
 const SPECIAL_SUIT_IDS = new ReadonlySet([

@@ -149,6 +149,9 @@ constants! {
     @game pub const SUIT_REVERSED_SUFFIX: &str = " Reversed";
     /// Separates the suits of a variant's recipe, such as `r-y-g`.
     @game pub const RECIPE_SUIT_SEPARATOR: &str = "-";
+    /// The ID of the suit that the client gives a card whose suit it does not know. A recipe cannot
+    /// use it.
+    @game pub const UNKNOWN_SUIT_ID: &str = "uk";
     /// Separates a suit ID from its flags in a recipe, such as `ra.dark`.
     @game pub const RECIPE_SUIT_FLAG_SEPARATOR: &str = ".";
     /// Separates the suits of a recipe from each modifier, such as `r-y-g_cb`.

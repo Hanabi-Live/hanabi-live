@@ -8,7 +8,7 @@ use anyhow::{Result, anyhow, bail, ensure};
 use hanabi_protocol::{
     EVEN_RANK_CLUE, MAX_RANK, MIN_PLAYERS, MIN_RANK, ODD_RANK_CLUE, RECIPE_ABUNDANT_RANK,
     RECIPE_CRITICAL_RANK, RECIPE_DECEPTIVE_RANK, RECIPE_SCARCE_RANK, RECIPE_SUIT_FLAG_SEPARATOR,
-    RankRule, Recipe, RecipeFlag, RecipeSuit, SuitFlag,
+    RankRule, Recipe, RecipeFlag, RecipeSuit, SuitFlag, UNKNOWN_SUIT_ID,
 };
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
@@ -64,6 +64,9 @@ impl RecipeSuits {
         let mut names = HashMap::new();
         let mut special = HashMap::new();
         for (id, suit) in suits {
+            if id == UNKNOWN_SUIT_ID {
+                continue;
+            }
             let dark_suffix = format!("{RECIPE_SUIT_FLAG_SEPARATOR}{}", SuitFlag::Dark.name());
             if let Some(light_id) = id.strip_suffix(&dark_suffix) {
                 let light = by_id
@@ -554,10 +557,7 @@ fn shares_clue_colors(part: &RecipeSuit) -> bool {
 }
 
 fn catalog_suit(id: &str) -> Result<&'static hanabi_protocol::CatalogSuit> {
-    crate::catalog::catalog_suits()
-        .iter()
-        .find(|suit| suit.id == id)
-        .ok_or_else(|| anyhow!("Unknown suit ID: {id}"))
+    Ok(crate::catalog::recipe_catalog_suit(id)?.1)
 }
 
 #[cfg(test)]
@@ -764,6 +764,18 @@ mod tests {
             ("r-y-g-b-beatnik", "Every color clue touches Beatnik"),
         ] {
             assert_rejected(recipe, problem);
+        }
+    }
+
+    #[test]
+    fn rejects_the_suit_of_unknown_cards() {
+        let recipe = format!("r-y-g-b-{UNKNOWN_SUIT_ID}");
+        for error in [
+            crate::variant_from_recipe(&recipe, 0, "Unknown").err(),
+            crate::recipe_name(&recipe).err(),
+        ] {
+            let error = error.unwrap_or_else(|| panic!("{recipe} was accepted"));
+            assert!(error.to_string().contains("Unknown suit ID"), "{error}");
         }
     }
 

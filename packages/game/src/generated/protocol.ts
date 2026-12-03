@@ -10,6 +10,7 @@ export const MAX_SUITS = 8;
 export const USUAL_SUITS = 5;
 export const SUIT_REVERSED_SUFFIX = " Reversed";
 export const RECIPE_SUIT_SEPARATOR = "-";
+export const UNKNOWN_SUIT_ID = "uk";
 export const RECIPE_SUIT_FLAG_SEPARATOR = ".";
 export const RECIPE_MODIFIER_SEPARATOR = "_";
 export const RECIPE_DECEPTIVE_RANK = "de";

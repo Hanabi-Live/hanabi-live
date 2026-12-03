@@ -1,7 +1,7 @@
 //! The name of each variant, which the server makes from its recipe.
 
-use crate::catalog::catalog_suits;
-use anyhow::{Context, Result};
+use crate::catalog::recipe_catalog_suit;
+use anyhow::Result;
 use hanabi_protocol::{RankModifier, RankRule, Recipe, RecipeFlag, SuitFlag};
 
 /// The suits that fill a deck beside its other suits. A name leaves them out, unless they are
@@ -101,10 +101,7 @@ pub(crate) const fn flag_name(flag: RecipeFlag) -> &'static str {
 /// The name of a suit as a game shows it, by its ID in `suits.json`, such as "Ice" for `iceea` or
 /// "Dark Rainbow" for `ra.dark`.
 fn suit_name(id: &str) -> Result<&'static str> {
-    let suit = catalog_suits()
-        .iter()
-        .find(|suit| suit.id == id)
-        .with_context(|| format!("Unknown suit ID: {id}"))?;
+    let (_, suit) = recipe_catalog_suit(id)?;
     Ok(suit.display_name.as_deref().unwrap_or(&suit.name))
 }
 
