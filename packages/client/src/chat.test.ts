@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { WEBSITE_CHAT_COMMANDS } from "@hanabi-live/data";
+import { MAX_CHAT_LENGTH, WEBSITE_CHAT_COMMANDS } from "@hanabi-live/data";
 import { beforeEach, expect, test, vi } from "vitest";
 
 const send = vi.fn();
@@ -64,6 +64,18 @@ test('"/shrug" with a space or text after it is a command that the website runs'
   expect(localLines()).not.toContain(
     "The chat command of /shrug is not valid. Use /commands to get a list of available commands.",
   );
+});
+
+test('a message is too long when it is past the limit after "/shrug" becomes the shrug', () => {
+  // The shrug is longer than its command. The server counts the text that it receives.
+  const input = document.createElement("input");
+  const text = `/shrug ${"a".repeat(MAX_CHAT_LENGTH - "/shrug ".length)}`;
+  input.value = text;
+  onChatInput(input, "lobby");
+  onChatKeyDown(input, "lobby", new KeyboardEvent("keydown", { key: "Enter" }));
+
+  expect(send).not.toHaveBeenCalled();
+  expect(input.value).toBe(text);
 });
 
 test("a message of a table that we left does not show in the chat of the next table", () => {

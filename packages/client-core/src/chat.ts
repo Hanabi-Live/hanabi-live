@@ -69,10 +69,21 @@ export enum SelfChatMessageType {
  */
 const TYPING_REPORT_INTERVAL_MS = TYPING_TIMEOUT_MS / 2;
 
-/** The limit of a chat message, which the server counts after it trims the message. */
+const SHRUG_COMMAND = "/shrug";
+
+/** The "/shrug" command at the start of a message, in any case. */
+const SHRUG_COMMAND_AT_START = /^\/shrug(?=\s|$)/iu;
+
+// eslint-disable-next-line complete/require-ascii
+const SHRUG = String.raw`¯\_(ツ)_/¯`;
+
+/**
+ * The limit of a chat message, which the server counts after it trims the message. The server
+ * receives the message with its emojis and its shrug filled in.
+ */
 export const CHAT_LENGTH_LIMIT = {
   max: MAX_CHAT_LENGTH,
-  left: (text) => MAX_CHAT_LENGTH - countCharacters(fillEmojis(text.trim())),
+  left: (text) => MAX_CHAT_LENGTH - countCharacters(fillShortcuts(text.trim())),
   tooLongText: "Message is too long.",
 } as const satisfies LengthLimit;
 
@@ -161,14 +172,6 @@ export function setChatInputText(id: string, text: string): void {
   element.value = text;
   tabResetAutoCompleteList();
 }
-
-const SHRUG_COMMAND = "/shrug";
-
-/** The "/shrug" command at the start of a message, in any case. */
-const SHRUG_COMMAND_AT_START = /^\/shrug(?=\s|$)/iu;
-
-// eslint-disable-next-line complete/require-ascii
-const SHRUG = String.raw`¯\_(ツ)_/¯`;
 
 /** Handles a change to a chat input's text. */
 export function onChatInput(element: HTMLInputElement, room: ChatRoom): void {
@@ -291,6 +294,11 @@ function showNotSent(tableId: TableId | undefined) {
   );
 }
 
+/** The text that a typed message sends: its emojis and a "/shrug" at its start are filled in. */
+function fillShortcuts(text: string): string {
+  return fillEmojis(text).replace(SHRUG_COMMAND_AT_START, SHRUG);
+}
+
 function sendText(
   room: ChatRoom,
   msgRaw: string,
@@ -301,7 +309,7 @@ function sendText(
   // will be sent over the wire. Replace any non-replaced emoji before that happens. In the same
   // way, the chat box replaces "/shrug" as the user types it. It does not see the command when a
   // phone keyboard adds a space after it, or when a paste has text after it, so replace it here.
-  const msg = fillEmojis(msgRaw).replace(SHRUG_COMMAND_AT_START, SHRUG);
+  const msg = fillShortcuts(msgRaw);
 
   const tableId = room === "table" ? globals.joinedTableId : undefined;
 
