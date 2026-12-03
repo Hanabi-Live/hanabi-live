@@ -8,6 +8,13 @@ use hanabi_protocol::{RankRule, Recipe, RecipeFlag, RecipeSuit, SuitFlag};
 /// reversed.
 const NORMAL_SUIT_IDS: [&str; 6] = ["r", "y", "g", "b", "p", "t"];
 
+/// The Matryoshka suits, in order. Each one takes one more clue color than the one before it.
+const MATRYOSHKA_SUIT_IDS: [&str; 6] = ["ruby", "yam", "geas", "beatnik", "plum", "taupe"];
+/// The name of a deck's Matryoshka suits when they are the first ones of `MATRYOSHKA_SUIT_IDS`.
+const MATRYOSHKA: &str = "Matryoshka";
+/// The fewest Matryoshka suits that the name calls "Matryoshka". Ruby alone is a red suit.
+const MIN_MATRYOSHKA_SUITS: usize = 2;
+
 /// The name of a deck whose last normal suit plays from 5 down to 1.
 const REVERSED: &str = "Reversed";
 
@@ -97,7 +104,27 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
             .filter(is_reversed)
             .all(|suit| std::ptr::eq(suit, last))
     });
+    // When the deck's Matryoshka suits are the first ones, in any place, the name says only
+    // "Matryoshka", where the first of them is.
+    let matryoshka: Vec<&str> = recipe
+        .suits
+        .iter()
+        .map(|suit| suit.id.as_str())
+        .filter(|id| MATRYOSHKA_SUIT_IDS.contains(id))
+        .collect();
+    let named_matryoshka = matryoshka.len() >= MIN_MATRYOSHKA_SUITS
+        && MATRYOSHKA_SUIT_IDS[..matryoshka.len()]
+            .iter()
+            .all(|id| matryoshka.contains(id));
+    let mut matryoshka_named = false;
     for suit in &recipe.suits {
+        if named_matryoshka && MATRYOSHKA_SUIT_IDS.contains(&suit.id.as_str()) {
+            if !matryoshka_named {
+                names.push(MATRYOSHKA.to_owned());
+                matryoshka_named = true;
+            }
+            continue;
+        }
         let reversed = suit.flags.contains(&SuitFlag::Reversed);
         if NORMAL_SUIT_IDS.contains(&suit.id.as_str()) {
             if reversed && only_last_reversed {
@@ -152,6 +179,11 @@ mod tests {
             ("r", "1 Suit"),
             ("r-y-g-b-p-bk", "Black (6 Suits)"),
             ("r-y-g-b-ra.dark", "Dark Rainbow (5 Suits)"),
+            ("ruby-yam-geas-beatnik-plum-taupe", "Matryoshka (6 Suits)"),
+            ("ruby-yam-geas-pi", "Matryoshka & Pink (4 Suits)"),
+            ("r-ruby-yam-bk-ra", "Matryoshka & Black & Rainbow (5 Suits)"),
+            ("ruby-geas-pi", "Ruby & Geas & Pink (3 Suits)"),
+            ("r-y-ruby-bk", "Ruby & Black (4 Suits)"),
             ("r-y-g-b-p.rev", "Reversed (5 Suits)"),
             ("r-g-b.rev", "Reversed (3 Suits)"),
             ("r-y-g-b.rev-ra", "Reversed & Rainbow (5 Suits)"),
