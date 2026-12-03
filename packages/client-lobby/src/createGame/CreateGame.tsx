@@ -20,21 +20,19 @@ import {
 } from "@hanabi-live/client-core/LengthCounter.tsx";
 import { creatingTableChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import {
-  SuggestBox,
-  suggestVariants,
-} from "@hanabi-live/client-core/SuggestBox.tsx";
+import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import {
+  findVariant,
   getVariantName,
-  getVariantNames,
 } from "@hanabi-live/client-core/variantNames.ts";
 import {
   WaitingLabel,
   getWaitingButtonClass,
 } from "@hanabi-live/client-core/WaitingCard.tsx";
 import {
+  CURATED_VARIANT_GROUPS,
   MAX_SEED_LENGTH,
   MAX_TABLE_NAME_LENGTH,
   defaultSettings,
@@ -43,12 +41,14 @@ import type { GameOptions } from "@hanabi-live/game";
 import {
   DEFAULT_VARIANT_NAME,
   VALID_NUM_PLAYERS,
+  getRecipeName,
   isValidNumPlayers,
 } from "@hanabi-live/game";
 import { ReadonlySet, getRandomArrayElement } from "complete-common";
 import equal from "fast-deep-equal";
 import { useEffect, useRef, useState } from "react";
-import { CheckedInput, useErrorTooltip } from "../CheckedInput.tsx";
+import { createPortal } from "react-dom";
+import { CheckedInput } from "../CheckedInput.tsx";
 import { remember } from "../createGame.ts";
 import type {
   CreateGameForm,
@@ -57,31 +57,38 @@ import type {
 } from "../createGameForm.ts";
 import {
   DEFAULT_TIME_CONTROL,
-  findVariantName,
   formFromTable,
   getErrors,
   readFormSeedSuffix,
   readTable,
 } from "../createGameForm.ts";
+import { getCuratedLabel } from "../curatedVariants.ts";
 import * as lobbyPage from "../lobbyPage.ts";
 import { PageTitle } from "../PageTitle.tsx";
 import { Segmented } from "../Segmented.tsx";
+import { getRecipeSuit, getSuitBackground } from "./variantBuilder.ts";
+import { VariantBuilder } from "./VariantBuilder.tsx";
 
 /**
- * The website offers over 1000 variants. To prevent confusion, the first dropdown only shows the
- * basic ones. Its last choice searches all of them.
+ * The website offers thousands of variants. To prevent confusion, the dropdown only shows the basic
+ * ones. Its last choice opens a menu of curated variants, and the variant builder makes the rest.
  */
+const CURATED_VARIANT_RECIPES: readonly string[] =
+  CURATED_VARIANT_GROUPS.flatMap(({ recipes }) => recipes);
+
 const BASIC_VARIANT_NAMES = [
   "No Variant",
-  "6 Suits",
   "Black (6 Suits)",
-  "Rainbow (6 Suits)",
+  "Rainbow (5 Suits)",
 ] as const;
 
 const BASIC_VARIANT_NAMES_SET = new ReadonlySet<string>(BASIC_VARIANT_NAMES);
 
-/** The choice of the first dropdown that switches to the search of every variant. */
-const SEARCH_VARIANTS = "Search custom variants...";
+/** The choice of the dropdown that opens the menu of curated variants. */
+const CURATED_VARIANTS = "Other curated variants";
+
+/** The value of the dropdown's choice that shows a new variant, which has no catalog name. */
+const NEW_VARIANT = "new-variant";
 
 export const DOCS_URL =
   "https://github.com/Hanabi-Live/hanabi-live/blob/main/docs";
@@ -263,8 +270,6 @@ export function CreateGame(): React.JSX.Element {
     () => form.seed !== "" || Object.values(form.extraOptions).some(Boolean),
   );
   const errors = getErrors(form);
-  // A variant name is checked once the player leaves the search or submits, not while they type.
-  const [variantChecked, setVariantChecked] = useState(true);
   const fadeStyle = getFadeStyle(useReducedMotion());
   const extraOptionsClass = useRevealClassName(extraOptionsShown);
   // Changing or suggesting the options that the table already has would do nothing.
@@ -272,6 +277,13 @@ export function CreateGame(): React.JSX.Element {
   // From the click on the submit button until the server answers. The page stays open, so that a
   // refusal keeps what the user entered.
   const [waiting, setWaiting] = useState(false);
+  const [building, setBuilding] = useState(false);
+  // The recipe of a variant that the builder made and the catalog does not have. The server cannot
+  // create a table with it yet.
+  const [newRecipe, setNewRecipe] = useState<string | undefined>();
+  const newVariant = newRecipe !== undefined;
+  const blocked = unchanged || newVariant;
+  const blockedReason = getBlockedReason(unchanged, newVariant);
   const nameRef = useRef<HTMLInputElement>(null);
 
   /** Changes the form. Changes to the table are remembered for next time when `save` is true. */
@@ -301,7 +313,7 @@ export function CreateGame(): React.JSX.Element {
   function submit() {
     if (
       waiting
-      || unchanged
+      || blocked
       || rejectTooLong(nameRef.current!, TABLE_NAME_LENGTH_LIMIT)
     ) {
       return;
@@ -313,7 +325,6 @@ export function CreateGame(): React.JSX.Element {
       if (Object.keys(errors).every((field) => field === "seed")) {
         setExtraOptionsShown(true);
       }
-      setVariantChecked(true);
       return;
     }
 
@@ -418,20 +429,40 @@ export function CreateGame(): React.JSX.Element {
               />
             </div>
             <VariantPicker
-              error={variantChecked ? errors.variantName : undefined}
+              building={building}
+              newRecipe={newRecipe}
+              onBuild={() => {
+                setBuilding(!building);
+              }}
               onChange={(variantName) => {
+                setNewRecipe(undefined);
                 change({ variantName }, true);
               }}
-              onLeave={() => {
-                setVariantChecked(true);
-              }}
-              onSearch={(variantName) => {
-                setVariantChecked(false);
-                change({ variantName }, false);
+              onPickRecipe={(recipe) => {
+                const name = getVariantName(recipe);
+                if (name === undefined) {
+                  setNewRecipe(recipe);
+                } else {
+                  setNewRecipe(undefined);
+                  change({ variantName: name }, true);
+                }
               }}
               variantName={form.variantName}
             />
           </li>
+          {building && (
+            <li className="lobby-row" id="create-game-variant-builder">
+              <VariantBuilder
+                newRecipe={newRecipe}
+                onNew={setNewRecipe}
+                onPick={(variantName) => {
+                  setNewRecipe(undefined);
+                  change({ variantName }, true);
+                }}
+                variantName={form.variantName}
+              />
+            </li>
+          )}
           <li className="lobby-row">
             <span className="lobby-row-text" id="createTableMaxPlayersLabel">
               <i className="fas fa-users fa-fw" />
@@ -612,11 +643,11 @@ export function CreateGame(): React.JSX.Element {
           tooltip. */}
       <button
         aria-busy={waiting}
-        aria-disabled={unchanged || waiting}
-        className={`button fit primary tw:mt-6 ${getWaitingButtonClass(waiting)}${unchanged ? " disabled" : ""}`}
+        aria-disabled={blocked || waiting}
+        className={`button fit primary tw:mt-6 ${getWaitingButtonClass(waiting)}${blocked ? " disabled" : ""}`}
         id="create-game-submit"
         onClick={submit}
-        ref={tooltipRef(unchanged ? "Nothing has changed." : undefined)}
+        ref={tooltipRef(blockedReason)}
         type="submit"
       >
         <WaitingLabel waiting={waiting} waitingText={WAITING_LABELS[mode]}>
@@ -628,145 +659,268 @@ export function CreateGame(): React.JSX.Element {
 }
 
 /**
- * The basic variants in a dropdown, or a search of every variant. The search shows for a variant
- * that is not basic, and goes back to the dropdown when a basic variant is chosen.
+ * The basic variants in a dropdown. Its last choice opens a menu of curated variants. A variant
+ * from elsewhere, such as the variant builder, shows as the dropdown's first choice.
  */
 function VariantPicker({
-  error,
+  building,
+  newRecipe,
+  onBuild,
   onChange,
-  onLeave,
-  onSearch,
+  onPickRecipe,
   variantName,
 }: {
-  /** Why the search is not a variant, if it is shown. */
-  readonly error: string | undefined;
-  /** A variant was chosen, which the form remembers. */
+  /** Whether the variant builder is open. */
+  readonly building: boolean;
+  /** The recipe of a new variant that the form shows, which the catalog does not have. */
+  readonly newRecipe: string | undefined;
+  readonly onBuild: () => void;
+  /** A variant of the catalog was chosen, which the form remembers. */
   readonly onChange: (variantName: string) => void;
-  /** The search lost the focus. */
-  readonly onLeave: () => void;
-  /** The search changed, which may not be a variant yet. */
-  readonly onSearch: (variantName: string) => void;
+  /** A curated variant was chosen, which can be a new variant. */
+  readonly onPickRecipe: (recipe: string) => void;
   readonly variantName: string;
 }) {
-  const [searching, setSearching] = useState(
-    () => !BASIC_VARIANT_NAMES_SET.has(variantName),
-  );
-  const [search, setSearch] = useState(variantName);
   const selectRef = useRef<HTMLSelectElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
-  useErrorTooltip(boxRef, error);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const [menu] = useState(() => document.createElement("div"));
+  const menuRef = useRef<Tooltip>(null);
 
-  // The page starts with the focus on the variant, and it stays there when the search starts or
-  // ends. The search is selected, so that typing replaces it. A text box scrolls to the end of what
-  // is selected, so it scrolls back to show the start of a long name.
+  // The page starts with the focus on the variant.
   useEffect(() => {
-    if (searching) {
-      const input = searchRef.current!;
-      input.focus();
-      input.select();
-      input.scrollLeft = 0;
-    } else {
-      selectRef.current!.focus();
-    }
-  }, [searching]);
+    selectRef.current!.focus();
+  }, []);
 
-  /** Shows a variant. A basic one goes back to the dropdown. */
-  function show(name: string) {
-    setSearch(name);
-    if (BASIC_VARIANT_NAMES_SET.has(name)) {
-      setSearching(false);
-    }
+  useEffect(() => {
+    const tooltip = new Tooltip(anchorRef.current!, {
+      content: menu,
+      interactive: true,
+    });
+    menuRef.current = tooltip;
+    return () => {
+      tooltip.destroy();
+    };
+  }, [menu]);
+
+  function closeMenu() {
+    menuRef.current?.close();
+    selectRef.current?.focus();
   }
+
+  const other =
+    !BASIC_VARIANT_NAMES_SET.has(variantName)
+    && findVariant(variantName) !== undefined;
+  const currentRecipe = newRecipe ?? findVariant(variantName)?.recipe;
 
   return (
     <div className={`tw:flex tw:items-center tw:gap-[0.9em] ${FIELD_WIDTH}`}>
-      <div
-        className="tw:relative tw:min-w-0 tw:flex-1"
-        id="create-game-variant"
-        ref={boxRef}
-      >
-        {searching ? (
-          <>
-            <SuggestBox
-              className={`tw:pr-[2.75em]${error === undefined ? "" : " tw:border-2 tw:border-solid tw:border-(--error)"}`}
-              id="create-game-variant-dropdown2"
-              onBlur={(event) => {
-                // Show the start of a long name.
-                event.currentTarget.scrollLeft = 0;
-                // A name in the wrong case becomes the variant's name.
-                const name = findVariantName(search);
-                if (name !== undefined) {
-                  setSearch(name);
-                  onChange(name);
-                }
-                onLeave();
-              }}
-              onPick={(name) => {
-                show(name);
-                onChange(name);
-              }}
-              onType={(name) => {
-                show(name);
-                if (BASIC_VARIANT_NAMES_SET.has(name)) {
-                  onChange(name);
-                } else {
-                  onSearch(name);
-                }
-              }}
-              ref={searchRef}
-              suggest={suggestVariants}
-              value={search}
-            >
-              {/* Clicks go through the icon to the text box. */}
-              <i className="fas fa-magnifying-glass tw:pointer-events-none tw:absolute tw:top-1/2 tw:right-4 tw:-translate-y-1/2" />
-            </SuggestBox>
-          </>
-        ) : (
-          <select
-            className="tw:w-full"
-            id="create-game-variant-dropdown1"
-            onChange={(event) => {
-              if (event.target.value === SEARCH_VARIANTS) {
-                setSearch("");
-                setSearching(true);
-              } else {
-                onChange(event.target.value);
-              }
-            }}
-            ref={selectRef}
-            value={
-              BASIC_VARIANT_NAMES_SET.has(variantName)
-                ? variantName
-                : DEFAULT_VARIANT_NAME
+      <div className="tw:min-w-0 tw:flex-1" ref={anchorRef}>
+        <select
+          className="tw:w-full"
+          id="create-game-variant-dropdown1"
+          onChange={(event) => {
+            if (event.target.value === NEW_VARIANT) {
+              return;
             }
-          >
-            {BASIC_VARIANT_NAMES.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-            <hr />
-            <option value={SEARCH_VARIANTS}>{SEARCH_VARIANTS}</option>
-          </select>
-        )}
-      </div>
-      {searching && (
-        <button
-          aria-label="Choose a random variant"
-          className="tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-0 tw:text-[1.2em] tw:text-green-text tw:hover:text-(--dice-hover)"
-          onClick={() => {
-            const name = getRandomArrayElement(getVariantNames());
-            show(name);
-            onChange(name);
+            if (event.target.value === CURATED_VARIANTS) {
+              // The dropdown keeps showing the variant, since its value does not change.
+              menuRef.current?.openUntilClickElsewhere();
+              // The focus starts on the current variant, if the menu has it.
+              (
+                menu.querySelector<HTMLElement>("button[data-current]")
+                ?? menu.querySelector<HTMLElement>("button")
+              )?.focus();
+            } else {
+              onChange(event.target.value);
+            }
           }}
-          ref={tooltipRef("Choose a random variant")}
-          type="button"
+          ref={selectRef}
+          value={getDropdownValue(newRecipe, variantName, other)}
         >
-          <i className="fas fa-dice" id="dice" />
-        </button>
+          {newRecipe !== undefined && (
+            <option value={NEW_VARIANT}>{getRecipeName(newRecipe)}</option>
+          )}
+          {newRecipe === undefined && other && (
+            <option value={variantName}>{variantName}</option>
+          )}
+          {BASIC_VARIANT_NAMES.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+          <hr />
+          <option value={CURATED_VARIANTS}>{CURATED_VARIANTS}</option>
+        </select>
+      </div>
+      <button
+        aria-label="Choose a random curated variant"
+        className="tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-0 tw:text-[1.2em] tw:text-green-text tw:hover:text-(--dice-hover)"
+        onClick={() => {
+          // A different variant each time, so that a click always changes it.
+          onPickRecipe(
+            getRandomArrayElement(
+              CURATED_VARIANT_RECIPES.filter(
+                (recipe) => recipe !== currentRecipe,
+              ),
+            ),
+          );
+        }}
+        ref={tooltipRef("Choose a random curated variant")}
+        type="button"
+      >
+        <i className="fas fa-dice" id="dice" />
+      </button>
+      <button
+        aria-controls="create-game-variant-builder"
+        aria-expanded={building}
+        aria-label="Build a variant"
+        className={`tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-0 tw:text-[1.2em] tw:hover:text-(--dice-hover) ${building ? "tw:text-green" : "tw:text-green-text"}`}
+        onClick={onBuild}
+        ref={tooltipRef("Build a variant from its suits and rules")}
+        type="button"
+      >
+        <i className="fas fa-sliders" />
+      </button>
+      {createPortal(
+        <CuratedVariantMenu
+          currentRecipe={currentRecipe}
+          onClose={closeMenu}
+          onPick={(recipe) => {
+            closeMenu();
+            onPickRecipe(recipe);
+          }}
+        />,
+        menu,
       )}
     </div>
+  );
+}
+
+/** The menu of curated variants, which opens from the dropdown in the site's tooltip. */
+/**
+ * The menu of curated variants, which opens from the dropdown in the site's tooltip. No Variant
+ * comes first, then the groups, which flow into as many columns as fit, so that the menu stays
+ * short. A suit's variants show the suit's color, and the current variant has the row highlight,
+ * which does not change the width of its name.
+ */
+function CuratedVariantMenu({
+  currentRecipe,
+  onClose,
+  onPick,
+}: {
+  readonly currentRecipe: string | undefined;
+  readonly onClose: () => void;
+  readonly onPick: (recipe: string) => void;
+}) {
+  return (
+    // Escape closes the menu, and the focus goes back to the dropdown.
+    <nav
+      aria-label={CURATED_VARIANTS}
+      // The tooltip scrolls a menu that is taller than the room on the screen. A pressed button
+      // moves down, so the bottom keeps room for it.
+      className="tw:w-[min(58em,calc(100vw-3em))] tw:pb-(--button-press-depth) tw:text-left"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") {
+          return;
+        }
+        event.stopPropagation();
+        onClose();
+      }}
+    >
+      {CURATED_VARIANT_GROUPS.map(
+        ({ label, recipes, showSuitColor: swatches }) =>
+          label === undefined ? (
+            <CuratedList
+              currentRecipe={currentRecipe}
+              key="top"
+              onPick={onPick}
+              recipes={recipes}
+              swatches={swatches}
+            />
+          ) : null,
+      )}
+      <div className="tw:mt-[0.6em] tw:columns-[10.5em] tw:gap-[1em]">
+        {CURATED_VARIANT_GROUPS.map(
+          ({ label, recipes, showSuitColor: swatches }) =>
+            label === undefined ? null : (
+              <section
+                className="tw:mb-[0.8em] tw:break-inside-avoid"
+                key={label}
+              >
+                <h4 className="tw:m-0 tw:mb-[0.15em] tw:px-[0.5em] tw:text-[0.85em] tw:font-normal tw:text-(--text) tw:opacity-70">
+                  {label}
+                </h4>
+                <CuratedList
+                  currentRecipe={currentRecipe}
+                  onPick={onPick}
+                  recipes={recipes}
+                  swatches={swatches}
+                />
+              </section>
+            ),
+        )}
+      </div>
+    </nav>
+  );
+}
+
+function CuratedList({
+  currentRecipe,
+  onPick,
+  recipes,
+  swatches,
+}: {
+  readonly currentRecipe: string | undefined;
+  readonly onPick: (recipe: string) => void;
+  readonly recipes: readonly string[];
+  readonly swatches: boolean;
+}) {
+  return (
+    <ul className="tw:m-0 tw:list-none tw:p-0">
+      {recipes.map((recipe) => {
+        const current = recipe === currentRecipe;
+        const name = getRecipeName(recipe);
+        const suit = swatches ? getRecipeSuit(recipe) : undefined;
+        return (
+          <li key={recipe}>
+            <button
+              aria-current={current ? "true" : undefined}
+              aria-label={name}
+              className={`tw:flex tw:w-full tw:cursor-pointer tw:items-center tw:gap-[0.5em] tw:rounded-[3px] tw:border-none tw:px-[0.5em] tw:py-[0.15em] tw:text-left tw:leading-snug tw:[font-family:inherit] tw:[font-size:inherit] tw:text-(--text) tw:hover:bg-(--row-hover-bg) tw:hover:text-(--menu-hover-text) tw:[font-weight:inherit] ${current ? "tw:bg-(--row-hover-bg)" : "tw:bg-transparent"}`}
+              data-current={current ? "" : undefined}
+              onClick={() => {
+                onPick(recipe);
+              }}
+              type="button"
+            >
+              {/* A variant without a suit, such as Deceptive-Ones, keeps the dot's space, so that its
+                  name lines up with the others. */}
+              {swatches
+                && (suit === undefined ? (
+                  // A variant without a suit, such as Deceptive-Ones, has an outlined dot with a
+                  // mark, so that its name lines up with the others and the dot does not look
+                  // missing.
+                  <span
+                    aria-hidden
+                    className="tw:flex tw:size-[0.75em] tw:shrink-0 tw:items-center tw:justify-center tw:rounded-full tw:border tw:border-solid tw:border-current tw:opacity-70"
+                  >
+                    <span className="tw:text-[0.6em] tw:leading-none tw:font-bold">
+                      ?
+                    </span>
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden
+                    className="tw:block tw:size-[0.75em] tw:shrink-0 tw:rounded-full tw:border tw:border-solid tw:border-black/40"
+                    style={{ background: getSuitBackground(suit) }}
+                  />
+                ))}
+              {getCuratedLabel(name, recipes.map(getRecipeName))}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -864,4 +1018,32 @@ function CheckboxRow({
       </span>
     </li>
   );
+}
+
+/** The choice that the variant dropdown shows. */
+function getDropdownValue(
+  newRecipe: string | undefined,
+  variantName: string,
+  other: boolean,
+): string {
+  if (newRecipe !== undefined) {
+    return NEW_VARIANT;
+  }
+  return other || BASIC_VARIANT_NAMES_SET.has(variantName)
+    ? variantName
+    : DEFAULT_VARIANT_NAME;
+}
+
+/** Why the submit button does nothing, if it does nothing. */
+function getBlockedReason(
+  unchanged: boolean,
+  newVariant: boolean,
+): string | undefined {
+  if (unchanged) {
+    return "Nothing has changed.";
+  }
+  if (newVariant) {
+    return "The server cannot create new variants yet.";
+  }
+  return undefined;
 }

@@ -39,10 +39,10 @@ export function CheckedInput({
 }
 
 /** Explains an error in a tooltip at the element while there is one. */
-export function useErrorTooltip(
+function useErrorTooltip(
   ref: React.RefObject<HTMLElement | null>,
   error: string | undefined,
-): void {
+) {
   const tooltip = useRef<Tooltip>(undefined);
 
   useEffect(() => {

@@ -777,5 +777,39 @@
     "clueRanks": [1, 2, 3, 4],
     "stackSize": 4,
     "sudoku": true
+  },
+  {
+    "id": 65,
+    "recipe": "r-y-g-b-bk-ra",
+    "name": "Black & Rainbow (6 Suits)",
+    "suits": ["Red", "Yellow", "Green", "Blue", "Black", "Rainbow"]
+  },
+  {
+    "id": 10002,
+    "recipe": "r-ruby-yam-bk-ra",
+    "name": "Matryoshka & Black & Rainbow (5 Suits)",
+    "suits": ["Red", "Ruby", "Yam", "Black", "Rainbow"]
+  },
+  {
+    "id": 10003,
+    "recipe": "ruby-geas-pi",
+    "name": "Ruby & Geas & Pink (3 Suits)",
+    "suits": ["Ruby", "Geas", "Pink"]
+  },
+  {
+    "id": 10004,
+    "recipe": "r-y-g-b.rev-p.rev",
+    "name": "Blue Reversed & Purple Reversed (5 Suits)",
+    "suits": ["Red", "Yellow", "Green", "Blue Reversed", "Purple Reversed"]
+  },
+  {
+    "id": 10005,
+    "recipe": "r-y-g-b-p_starved_cb_nb_alt",
+    "name": "Clue Starved & Totally Blind & Alternating Clues (5 Suits)",
+    "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
+    "clueStarved": true,
+    "colorCluesTouchNothing": true,
+    "rankCluesTouchNothing": true,
+    "alternatingClues": true
   }
 ]

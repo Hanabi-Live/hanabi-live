@@ -17,7 +17,7 @@ import { createVariant } from "./variantsInit.ts";
 let suitsById: ReadonlyMap<string, Suit> | undefined;
 
 /** The suits that are not reversed, by their IDs in recipes, such as "ra.dark" for Dark Rainbow. */
-function getSuitsById(): ReadonlyMap<string, Suit> {
+export function getSuitsById(): ReadonlyMap<string, Suit> {
   suitsById ??= new Map(
     [...SUITS_MAP.values()]
       .filter((suit) => !suit.reversed)

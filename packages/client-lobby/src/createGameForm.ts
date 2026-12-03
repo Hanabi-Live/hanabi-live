@@ -47,7 +47,7 @@ const SEED_CHARACTER_REGEX = /^[\d\-A-Za-z]$/u;
 const MAX_INTEGER_FIELD = 2_147_483_647;
 
 /** The name of the variant that the text spells, ignoring case and spaces around it, if any. */
-export function findVariantName(text: string): string | undefined {
+function findVariantName(text: string): string | undefined {
   return findVariant(text)?.name;
 }
 

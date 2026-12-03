@@ -45,3 +45,8 @@ r-y-g-b_hole
 r-y-g-b-p_chimneys
 r-y-g-b_sudoku
 r-g-b-pr_sudoku
+r-y-g-b-bk-ra
+r-ruby-yam-bk-ra
+ruby-geas-pi
+r-y-g-b.rev-p.rev
+r-y-g-b-p_starved_cb_nb_alt
