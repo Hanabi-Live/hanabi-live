@@ -168,8 +168,7 @@ function StepContent({
             </ExternalLink>{" "}
             on your own. So read those, or try watching{" "}
             <ExternalLink href="https://www.youtube.com/watch?v=VrFCekQb4nY">
-              {" "}
-              this video explanation{" "}
+              this video explanation
             </ExternalLink>
             .
           </p>
@@ -417,8 +416,7 @@ function StepContent({
             clues mean, things won&apos;t go well. We ask that you spend some
             time and read the{" "}
             <ExternalLink href="https://hanabi.github.io/beginner">
-              {" "}
-              H-Group beginners guide{" "}
+              H-Group beginners&apos; guide
             </ExternalLink>
             . It {"shouldn't"} take all that long. And the guide has further
             instructions about how to get games going with members of the group.
