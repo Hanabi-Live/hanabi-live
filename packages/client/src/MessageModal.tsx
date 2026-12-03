@@ -36,11 +36,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 const MESSAGE_CLASS_NAME = "tw:[&_ul]:my-[1em]";
 
 /**
- * The text of a warning or an error sits in the middle. A stack trace keeps its lines on the left
- * and scrolls, and a list loses its bullets, so that it stays in the middle too.
+ * The text of a warning or an error sits in the middle, and keeps the line breaks of a message from
+ * the server. A stack trace keeps its lines on the left and scrolls, and a list loses its bullets,
+ * so that it stays in the middle too.
  */
 const CENTERED_MESSAGE_CLASS_NAME =
-  "tw:w-full tw:text-balance tw:[&_ul]:list-none tw:[&_ul]:p-0 tw:[&_pre]:max-h-[12em] tw:[&_pre]:overflow-auto tw:[&_pre]:text-left";
+  "tw:w-full tw:text-balance tw:whitespace-pre-line tw:[&_ul]:list-none tw:[&_ul]:p-0 tw:[&_pre]:max-h-[12em] tw:[&_pre]:overflow-auto tw:[&_pre]:text-left";
 
 /** The icon of each cause of an error, in its color. */
 const ERROR_ICONS = {
