@@ -20,6 +20,7 @@ use sqlx::PgPool;
 use std::{collections::HashMap, net::SocketAddr, path::PathBuf, sync::Arc};
 
 pub(crate) use hanabi_protocol::API_PREFIX;
+pub(crate) use pages::curated_variant_groups;
 
 /// How long browsers keep a release's versioned assets, which never change under the same URL.
 const VERSIONED_ASSET_MAX_AGE_SECONDS: i64 = 365 * hanabi_protocol::SECONDS_PER_DAY;

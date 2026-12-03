@@ -3,7 +3,7 @@ use super::{
     Allocation, Attendance, Blocks, Command, Effects, GameInfo, HubCommand,
     PREGAME_RECONNECT_GRACE, REPLAY_RECONNECT_GRACE, RequestReply, Status, TableActor,
     TableCommand, TableView,
-    chat::{TABLE_CHAT_LIMIT, TABLE_CHAT_WINDOW, is_variant_discovery},
+    chat::{TABLE_CHAT_LIMIT, TABLE_CHAT_WINDOW, variant_discovery},
     pending::{Completed, Pending},
     pregame::remove_pregame_players,
     setup::table_settings,
@@ -1212,9 +1212,10 @@ impl TableActor {
         }
         if let Command::Client(message) = &command {
             let work = match &**message {
-                ClientRequest::Chat(r) if is_variant_discovery(&r.text) => {
-                    Some(self.start_discovery(session.clone()).map(FutureExt::boxed))
-                }
+                ClientRequest::Chat(r) => variant_discovery(&r.text).map(|kind| {
+                    self.start_discovery(session.clone(), kind)
+                        .map(FutureExt::boxed)
+                }),
                 ClientRequest::TableJoin(r) => self
                     .start_password_check(&session, blocks, r)
                     .map(|work| Ok(work.boxed())),

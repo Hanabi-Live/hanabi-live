@@ -147,21 +147,43 @@ pub(super) fn table_notice(table: &mut TableSnapshot, text: &str) -> Option<Chat
     Some(message)
 }
 
-/// Whether a table chat message asks for a variant search.
-pub(super) fn is_variant_discovery(message: &str) -> bool {
-    crate::accounts::normalize_chat(message).is_ok_and(|text| {
-        ChatCommand::parse(&text).is_some_and(|command| {
-            matches!(
-                command.kind,
-                CommandKind::Table(TableChatCommand::FindVariant)
-            )
-        })
-    })
+/// A command that searches the participants' scores outside the table's loop.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum DiscoveryKind {
+    /// `/findvariant`: a random variant that they all need.
+    FindVariant,
+    /// `/missing`: the curated variants that they need, or else the most played variant that they
+    /// need.
+    MissingScores,
+}
+
+/// The variant search that a table chat message asks for, if any.
+pub(super) fn variant_discovery(message: &str) -> Option<DiscoveryKind> {
+    let text = crate::accounts::normalize_chat(message).ok()?;
+    match ChatCommand::parse(&text)?.kind {
+        CommandKind::Table(TableChatCommand::FindVariant) => Some(DiscoveryKind::FindVariant),
+        CommandKind::Table(TableChatCommand::MissingScores) => Some(DiscoveryKind::MissingScores),
+        _ => None,
+    }
 }
 /// A variant search: who asked, and whose scores it compares.
 pub(super) struct VariantDiscovery {
     pub(super) requester: Arc<Session>,
     pub(super) participants: Vec<(UserId, String)>,
+}
+
+/// What a variant search found.
+pub(super) enum Found {
+    /// For `/findvariant`: a random variant that the participants need, if any.
+    Random(Option<String>),
+    /// For `/missing`: the participants need a curated variant, which the shared missing scores
+    /// page lists.
+    CuratedMissing,
+    /// For `/missing`: the participants have every curated max score, and this is the most played
+    /// variant that they need.
+    MostPlayed(String),
+    /// For `/missing`: the participants have a max score in every variant.
+    AllMaxed,
 }
 
 impl TableActor {
@@ -222,11 +244,27 @@ impl TableActor {
         );
         Ok(participants)
     }
+    /// The address of the shared missing scores page of the participants.
+    fn missing_scores_link(&self, participants: &[(UserId, String)]) -> String {
+        format!(
+            "{}/shared-missing-scores/{}/{}",
+            self.info.public_url(""),
+            participants.len(),
+            participants
+                .iter()
+                .map(|(_, n)| url::form_urlencoded::byte_serialize(n.as_bytes())
+                    .collect::<String>()
+                    .replace('+', "%20"))
+                .collect::<Vec<_>>()
+                .join("/")
+        )
+    }
     /// Starts a variant search. Returns the query that picks the variant; `finish_discovery`
     /// posts its result.
     pub(super) fn start_discovery(
         &mut self,
         requester: Arc<Session>,
+        kind: DiscoveryKind,
     ) -> CommandResult<impl Future<Output = Completed> + Send + 'static> {
         ensure_or_reject!(
             !self.discovering,
@@ -266,15 +304,44 @@ impl TableActor {
                     completed.insert(id);
                 }
             }
-            let missing = hanabi_engine::variants()
+            if kind == DiscoveryKind::FindVariant {
+                let missing = hanabi_engine::variants()
+                    .iter()
+                    .filter(|v| !completed.contains(&v.id))
+                    .collect::<Vec<_>>();
+                return Ok(Found::Random(if missing.is_empty() {
+                    None
+                } else {
+                    Some(missing[rand::random_range(0..missing.len())].name.clone())
+                }));
+            }
+            // A curated recipe that no table has used yet has no max score.
+            for recipe in crate::public_http::curated_variant_groups()
                 .iter()
-                .filter(|v| !completed.contains(&v.id))
-                .collect::<Vec<_>>();
-            Ok(if missing.is_empty() {
-                None
-            } else {
-                Some(missing[rand::random_range(0..missing.len())].name.clone())
-            })
+                .flat_map(|group| &group.recipes)
+            {
+                let needed = hanabi_engine::find_variant_by_recipe(recipe)?
+                    .is_none_or(|variant| !completed.contains(&variant.id));
+                if needed {
+                    return Ok(Found::CuratedMissing);
+                }
+            }
+            // Each player's count of games in a variant adds up to how much it is played.
+            let played = sqlx::query_scalar!(
+                r#"SELECT variant_id AS "variant_id!" FROM user_stats
+                   GROUP BY variant_id ORDER BY sum(num_games) DESC, variant_id"#
+            )
+            .fetch_all(&store.primary)
+            .await?;
+            for id in played {
+                let Ok(variant) = hanabi_engine::get_variant_by_id(u32::try_from(id)?) else {
+                    continue;
+                };
+                if !completed.contains(&variant.id) {
+                    return Ok(Found::MostPlayed(variant.name.clone()));
+                }
+            }
+            Ok(Found::AllMaxed)
         };
         self.discovering = true;
         let discovery = VariantDiscovery {
@@ -337,15 +404,35 @@ impl TableActor {
     pub(super) async fn finish_discovery(
         &mut self,
         query: VariantDiscovery,
-        selected: Result<Option<String>>,
+        found: Result<Found>,
     ) -> CommandResult<()> {
         ensure_or_reject!(
             self.attending(&query.requester),
             "Variant requester is no longer at this table."
         );
-        let selected = selected?;
-        let text=selected.as_ref().map_or_else(||"No missing variants for this team.".to_owned(),|name|
-            format!("Here is a random variant that everyone needs the {}-player max score in: {name}",query.participants.len()));
+        let count = query.participants.len();
+        let (text, selected) = match found? {
+            Found::Random(None) => ("No missing variants for this team.".to_owned(), None),
+            Found::Random(Some(name)) => (
+                format!(
+                    "Here is a random variant that everyone needs the {count}-player max score in: {name}"
+                ),
+                Some(name),
+            ),
+            Found::CuratedMissing => (self.missing_scores_link(&query.participants), None),
+            Found::MostPlayed(name) => (
+                format!(
+                    "This team has the {count}-player max score in every curated variant. The most played variant that no one here has the {count}-player max score in: {name}"
+                ),
+                Some(name),
+            ),
+            Found::AllMaxed => (
+                format!(
+                    "This team has the {count}-player max score in every variant. Create a new variant!"
+                ),
+                None,
+            ),
+        };
         let message = server_chat(self.table.id, &text);
         let mut next = self.candidate();
         push_chat(&mut next, [(None, message.clone())])?;
@@ -494,27 +581,6 @@ impl TableActor {
             return self.publish(e).await;
         }
         let mut next = self.candidate();
-        if command == TableChatCommand::MissingScores {
-            let participants = self.score_participants()?;
-            let message = format!(
-                "{}/shared-missing-scores/{}/{}",
-                self.info.public_url(""),
-                participants.len(),
-                participants
-                    .iter()
-                    .map(|(_, n)| url::form_urlencoded::byte_serialize(n.as_bytes())
-                        .collect::<String>()
-                        .replace('+', "%20"))
-                    .collect::<Vec<_>>()
-                    .join("/")
-            );
-            let message = server_chat(self.table.id, &message);
-            push_chat(&mut next, [(None, message.clone())])?;
-            self.persist(next).await?;
-            let mut e = self.effects();
-            self.add_chat(&mut e, &message);
-            return self.publish(e).await;
-        }
         if command == TableChatCommand::Tags {
             let messages = if matches!(self.table.phase, Phase::Replay { .. }) {
                 let id = self

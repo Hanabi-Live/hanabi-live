@@ -1,7 +1,10 @@
 //! Slow work that a table starts and finishes later, such as a database read or a password check.
 //! The table keeps answering other commands while it waits.
 
-use super::{Blocks, RequestReply, chat::VariantDiscovery};
+use super::{
+    Blocks, RequestReply,
+    chat::{Found, VariantDiscovery},
+};
 use crate::transport::Session;
 use anyhow::Result;
 use futures_util::{StreamExt, future::BoxFuture, stream::FuturesUnordered};
@@ -18,7 +21,7 @@ pub(super) enum Completed {
     /// A search for a variant that the participants still need to max.
     Discovery {
         discovery: VariantDiscovery,
-        selected: Result<Option<String>>,
+        selected: Result<Found>,
     },
     /// The statistics of a shared replay's restart: saved for its finished game, then read for
     /// its original players.

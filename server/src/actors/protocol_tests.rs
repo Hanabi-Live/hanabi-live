@@ -3557,6 +3557,99 @@ async fn findvariant_does_not_count_a_max_score_with_an_easier_option() -> Resul
 }
 
 #[tokio::test]
+async fn missing_names_the_most_played_needed_variant_once_every_curated_one_is_maxed() -> Result<()>
+{
+    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        // The curated variants that no table has used yet are created, so that they can be maxed.
+        // The engine's variants are shared by every test in this process, while each test has its
+        // own database. Thus these take IDs that the other tests do not give out.
+        let mut id = 30_000;
+        for recipe in crate::public_http::curated_variant_groups()
+            .iter()
+            .flat_map(|group| &group.recipes)
+        {
+            if hanabi_engine::find_variant_by_recipe(recipe)?.is_some() {
+                continue;
+            }
+            let name = hanabi_engine::recipe_name(recipe)?;
+            sqlx::query!(
+                "INSERT INTO variants (id, recipe, name) VALUES ($1, $2, $3)",
+                id,
+                recipe,
+                name
+            )
+            .execute(&h.store.primary)
+            .await?;
+            hanabi_engine::add_variant(hanabi_engine::variant_from_recipe(
+                recipe,
+                u32::try_from(id)?,
+                &name,
+            )?)?;
+            id += 1;
+        }
+        // Bob has the 2-player max score in every variant but two, and the two have games.
+        let pool = h.store.primary.clone();
+        let mark = async |except: &[&str]| {
+            let variants: Vec<_> = hanabi_engine::every_variant()
+                .into_iter()
+                .filter(|v| !except.contains(&v.name.as_str()))
+                .collect();
+            sqlx::query!(
+                "INSERT INTO user_stats(user_id,variant_id,best_score2,best_score2_mod,best_score2_game_id)
+                 SELECT 2,v.id,v.score,0,1 FROM UNNEST($1::smallint[],$2::smallint[]) AS v(id,score)
+                 JOIN variants USING (id)
+                 ON CONFLICT(user_id,variant_id) DO UPDATE
+                 SET best_score2=excluded.best_score2,best_score2_mod=0,best_score2_game_id=1",
+                &variants.iter().map(|v| i16::try_from(v.id)).collect::<Result<Vec<_>, _>>()?,
+                &variants.iter().map(|v| i16::try_from(v.max_score)).collect::<Result<Vec<_>, _>>()?
+            )
+            .execute(&pool)
+            .await?;
+            Ok::<(), anyhow::Error>(())
+        };
+        mark(&["Rainbow (6 Suits)", "Pink (6 Suits)"]).await?;
+        for (name, games) in [("Rainbow (6 Suits)", 5), ("Pink (6 Suits)", 1)] {
+            sqlx::query!(
+                "INSERT INTO user_stats(user_id,variant_id,num_games) VALUES(1,$1,$2)",
+                i16::try_from(hanabi_engine::get_variant(name)?.id)?,
+                games
+            )
+            .execute(&h.store.primary)
+            .await?;
+        }
+        let id = h.create(0, "Missing scores", json!({})).await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        let mut ask = async || {
+            h.barrier(0).await?;
+            h.frames(1);
+            h.send(1, "chat", json!({"tableId":id,"text":"/missing"})).await?;
+            h.barrier(0).await?;
+            Ok::<_, anyhow::Error>(chat_messages(&h.frames(1)))
+        };
+        let messages = ask().await?;
+        ensure!(
+            messages.iter().any(|m| m["text"]
+                == "This team has the 2-player max score in every curated variant. The most played variant that no one here has the 2-player max score in: Rainbow (6 Suits)"),
+            "{messages:?}"
+        );
+        mark(&[]).await?;
+        let messages = ask().await?;
+        ensure!(
+            messages.iter().any(|m| m["text"]
+                == "This team has the 2-player max score in every variant. Create a new variant!"),
+            "{messages:?}"
+        );
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_commands() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob", "Cathy"]).await? else {
         return Ok(());

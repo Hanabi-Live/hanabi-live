@@ -624,7 +624,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         }),
         "{rows}"
     );
-    let curated: Vec<&String> = pages::curated_variant_groups()
+    let curated: Vec<&String> = curated_variant_groups()
         .iter()
         .flat_map(|group| &group.recipes)
         .collect();
@@ -689,7 +689,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert!(missing_variants(&body).contains(&json!("No Variant")));
     // The page lists only curated variants, in the order of their groups, with each recipe.
     let rows = page_table(&body)["rows"].as_array().unwrap().clone();
-    let curated: Vec<&String> = pages::curated_variant_groups()
+    let curated: Vec<&String> = curated_variant_groups()
         .iter()
         .flat_map(|group| &group.recipes)
         .collect();
@@ -1209,7 +1209,7 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
 
 #[test]
 fn each_curated_recipe_is_a_valid_recipe_in_the_canonical_order() {
-    for recipe in pages::curated_variant_groups()
+    for recipe in curated_variant_groups()
         .iter()
         .flat_map(|group| &group.recipes)
     {
