@@ -451,6 +451,7 @@ export function GameScreen(): React.JSX.Element {
     }
   }, [canEditCards]);
 
+  const canHoldCard = useRef<(order: CardOrder) => boolean>(undefined);
   const {
     held,
     pointerRef,
@@ -460,7 +461,7 @@ export function GameScreen(): React.JSX.Element {
     pressCard,
     playZoneRef,
     discardZoneRef,
-  } = useCardDrag(togglePopup);
+  } = useCardDrag(togglePopup, canHoldCard);
   // A card that the player drags hides the bubbles of possible cards, so that they do not cover the
   // places to drop it.
   const draggingCard = held?.moved === true;
@@ -1137,12 +1138,15 @@ export function GameScreen(): React.JSX.Element {
     }
   }
 
+  // Only the cards of the player who moves can be held. The game can end while the player holds a
+  // card, and then no one moves.
+  const actingCards = seats.find((seat) => seat.acting)?.cards ?? [];
+  canHoldCard.current = (order) =>
+    actingCards.some((card) => card.order === order);
   const heldView =
     held === undefined
       ? undefined
-      : seats
-          .find((seat) => seat.acting)
-          ?.cards.find((card) => card.order === held.order);
+      : actingCards.find((card) => card.order === held.order);
 
   // With the "Bottom-Deck Blind Plays" option, the player whose turn it is can play the last card
   // of the deck instead of drawing it. The cards are numbered in the order that they are drawn, so

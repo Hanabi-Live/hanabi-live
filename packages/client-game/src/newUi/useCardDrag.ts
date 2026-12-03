@@ -118,9 +118,13 @@ interface CardDrag {
  * Moves a card with the pointer, and plays or discards it where the player drops it. The drop
  * targets are the boxes that show while the player drags a card (see "DropZones.tsx"). A touch that
  * lets go of the card where it pressed it taps the card instead (`onTap`), which opens the card's
- * note popup, or the deck's menu.
+ * note popup, or the deck's menu. `canHold` says whether the screen still shows a card of a hand as
+ * one that the player can hold. Each render of the screen replaces it.
  */
-export function useCardDrag(onTap: (order: CardOrder) => void): CardDrag {
+export function useCardDrag(
+  onTap: (order: CardOrder) => void,
+  canHold: RefObject<((order: CardOrder) => boolean) | undefined>,
+): CardDrag {
   const onTapRef = useRef(onTap);
   onTapRef.current = onTap;
   // The pointer that pressed the card, and where it pressed it, in the screen's CSS pixels.
@@ -157,6 +161,21 @@ export function useCardDrag(onTap: (order: CardOrder) => void): CardDrag {
       clearTimeout(timeout);
     };
   }, [dropping]);
+
+  // The screen can stop showing the held card, such as when the game ends. Then the card has no
+  // ghost, so nothing says that it arrived back in the hand (`finishReturn`), and it would stay
+  // held. A dropped card leaves the hand when its move arrives, and `clearDrop` lets go of it.
+  useEffect(() => {
+    const { current } = heldRef;
+    if (
+      current !== undefined
+      && current.phase !== "drop"
+      && !current.fromDeck
+      && canHold.current?.(current.order) === false
+    ) {
+      updateHeld(undefined);
+    }
+  });
 
   const pointerRef = useRef({
     x: 0,

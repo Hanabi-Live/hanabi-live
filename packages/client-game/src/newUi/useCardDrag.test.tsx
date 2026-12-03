@@ -2,6 +2,7 @@
 
 import type { CardOrder } from "@hanabi-live/game";
 import { act, cleanup, render } from "@testing-library/react";
+import { useRef } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { useCardDrag } from "./useCardDrag.ts";
 
@@ -18,7 +19,7 @@ const DECK_ORDER = 49 as CardOrder;
 
 /** The deck is inside the box that plays a card, as on the game screen. */
 function Screen({ onTap }: { readonly onTap: () => void }) {
-  const drag = useCardDrag(onTap);
+  const drag = useCardDrag(onTap, useRef(undefined));
   return (
     <section ref={drag.playZoneRef}>
       <button
@@ -64,3 +65,35 @@ test.each(["touch", "mouse"])(
     expect(onTap).toHaveBeenCalledWith(DECK_ORDER);
   },
 );
+
+const HAND_ORDER = 3 as CardOrder;
+
+/** A card in a hand, which the screen shows only while `shown` is true. */
+function Hand({ shown }: { readonly shown: boolean }) {
+  const canHold = useRef<(order: CardOrder) => boolean>(undefined);
+  canHold.current = () => shown;
+  const drag = useCardDrag(vi.fn<() => void>(), canHold);
+  return (
+    <button
+      data-held={drag.held?.phase ?? "none"}
+      onPointerDown={(event) => {
+        drag.pressCard(HAND_ORDER, event);
+      }}
+      type="button"
+    />
+  );
+}
+
+test("a held card is let go when the screen no longer shows it", () => {
+  const { container, rerender } = render(<Hand shown />);
+  const card = container.querySelector("button")!;
+
+  sendPointer(card, "pointerdown", "mouse");
+  sendPointer(globalThis, "pointerup", "mouse");
+  // The card waits for its ghost to fly back to the hand.
+  expect(card.dataset["held"]).toBe("return");
+
+  // The game ends: no hand takes the card back, so no ghost says that it arrived.
+  rerender(<Hand shown={false} />);
+  expect(card.dataset["held"]).toBe("none");
+});
