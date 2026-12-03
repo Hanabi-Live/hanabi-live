@@ -9,10 +9,14 @@ import {
   selectTable,
   selectTables,
 } from "@hanabi-live/client-core/tablesSlice.ts";
+import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { MAX_PLAYERS, MIN_PLAYERS } from "@hanabi-live/game";
 import { createSelector } from "@reduxjs/toolkit";
 import * as pregame from "../pregame/pregame.ts";
-import { startGameSentChanged } from "../pregame/pregameSlice.ts";
+import {
+  returnedTableIdChanged,
+  startGameSentChanged,
+} from "../pregame/pregameSlice.ts";
 import {
   isTableRequestSent,
   sendTableRequest,
@@ -123,7 +127,24 @@ export function spectateGame(): void {
   // table stays ours, because the buttons and the chat of the pre-game still use it.
   globals.connection.send("tableLeave", { tableId: table.tableId });
   globals.spectatingInsteadTableId = table.tableId;
-  tableSpectate(table);
+  tableSpectate(table, undefined, () => {
+    // The server refused our leave too, so we still play at the table.
+    if (globals.spectatingInsteadTableId === table.tableId) {
+      globals.spectatingInsteadTableId = undefined;
+      return;
+    }
+    // We left the table, and the server does not let us watch it, such as when a player there
+    // blocked us. So we are no longer at the table, and "tableLeft" did not hide its pre-game.
+    if (
+      globals.tableId !== table.tableId
+      || store.getState().session.screen !== Screen.PreGame
+    ) {
+      return;
+    }
+    pregame.hide();
+    globals.tableId = undefined;
+    store.dispatch(returnedTableIdChanged(undefined));
+  });
 }
 
 export function returnToLobby(): void {

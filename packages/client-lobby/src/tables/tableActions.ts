@@ -36,9 +36,11 @@ export function sendTableRequest(send: (onReply: () => void) => void): void {
   });
 }
 
+/** `onRefused` runs when the server refuses the request. */
 export function tableSpectate(
   table: Table,
   shadowingPlayerIndex?: PlayerIndex,
+  onRefused?: () => void,
 ): void {
   if (
     store.getState().session.screen !== Screen.Lobby
@@ -54,7 +56,12 @@ export function tableSpectate(
         tableId: table.tableId,
         shadowingPlayerIndex,
       },
-      onReply,
+      (reply) => {
+        onReply();
+        if (!reply.ok && reply.refused) {
+          onRefused?.();
+        }
+      },
     );
   });
   // (We will get a "tableJoined" response back from the server.)

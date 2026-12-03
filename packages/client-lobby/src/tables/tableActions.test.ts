@@ -24,8 +24,9 @@ const TABLE = {
 
 /** Answers the last request, as the server does after we enter the table or it refuses. */
 function answer() {
-  const onReply = send.mock.calls.at(-1)?.[2] as (() => void) | undefined;
-  onReply?.();
+  const onReply = send.mock.calls.at(-1)?.[2] as
+    ((reply: { readonly ok: true }) => void) | undefined;
+  onReply?.({ ok: true });
 }
 
 beforeEach(() => {
