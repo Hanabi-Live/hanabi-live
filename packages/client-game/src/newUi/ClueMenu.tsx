@@ -868,6 +868,17 @@ export const CLUE_BUTTON_COLUMN_WIDTH =
 const NO_CLUES_TEXT = "The team has no clues.";
 
 /**
+ * To the right of a hand, the clue button is taller than it is wide, to show the word "Clue" below
+ * its icon, since new players do not know the icon. It is no taller than the hand. When the hand is
+ * too short for the word, the button shows only the icon. The button is a size container, so that
+ * the word shows only when the button has room for the icon (40px), the gap, and the word.
+ */
+const LABELED_BUTTON_CLASS =
+  "tw:h-[min(80px,100%)] tw:flex-col tw:gap-1 tw:p-0 tw:[container-type:size]";
+const BUTTON_LABEL_CLASS =
+  "tw:hidden tw:text-[13px] tw:font-bold tw:leading-none tw:[@container(min-height:60px)]:block";
+
+/**
  * A red X over the whole clue button. A dark outline goes around both strokes together, so that the
  * X shows on the yellow button and the outline does not break where the strokes cross.
  */
@@ -945,6 +956,7 @@ export function ClueButton({
   useFade(ref, reducedMotion);
   // In the name's row, the button fills the room that the row keeps for it (see "Hands.tsx").
   const wide = placement === "right" || placement === "belowHand";
+  const labeled = placement === "right";
   let size: number | string = CLUE_BUTTON_SIZE.PHONE;
   if (wide) {
     size = CLUE_BUTTON_SIZE.WIDE;
@@ -969,21 +981,26 @@ export function ClueButton({
     >
       {/* The hover is on a layer of its own, because the button's press sets its own transition. */}
       <div
-        className={`tw:transition-[filter] ${cluesSpent ? "" : "tw:hover:brightness-110"} ${placement === "nameRow" ? "tw:size-full" : ""} ${HOVER_CLASS}`}
+        className={`tw:transition-[filter] ${cluesSpent ? "" : "tw:hover:brightness-110"} ${placement === "nameRow" ? "tw:size-full" : ""} ${labeled ? "tw:pointer-events-none tw:flex tw:h-full tw:items-center" : ""} ${HOVER_CLASS}`}
       >
         <button
           aria-disabled={cluesSpent}
           aria-label={cluesSpent ? NO_CLUES_TEXT : `Give ${name} a clue`}
-          className={`tw:relative tw:flex tw:items-center tw:justify-center tw:rounded-game-control tw:border-0 tw:bg-clue tw:text-card-ink ${RAISED_BUTTON_CLASS} ${cluesSpent ? "tw:cursor-default" : "tw:cursor-pointer"}`}
+          className={`tw:pointer-events-auto tw:relative tw:flex tw:items-center tw:justify-center tw:rounded-game-control tw:border-0 tw:bg-clue tw:text-card-ink ${labeled ? LABELED_BUTTON_CLASS : ""} ${RAISED_BUTTON_CLASS} ${cluesSpent ? "tw:cursor-default" : "tw:cursor-pointer"}`}
           onClick={cluesSpent ? undefined : onOpen}
           ref={tooltipRef(cluesSpent ? NO_CLUES_TEXT : `Give ${name} a clue`)}
           style={{
             width: size,
-            height: size,
+            height: labeled ? undefined : size,
           }}
           type="button"
         >
-          <ClueTokenIcon className={iconClass} />
+          <ClueTokenIcon className={`tw:shrink-0 ${iconClass}`} />
+          {labeled && (
+            <span aria-hidden className={BUTTON_LABEL_CLASS}>
+              Clue
+            </span>
+          )}
           {cluesSpent && <ClueButtonCross />}
         </button>
       </div>
