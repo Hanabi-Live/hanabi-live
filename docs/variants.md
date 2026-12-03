@@ -141,10 +141,13 @@ The pips that are assigned to each suit are documented on the
 
 ### Rules
 
-#### Critical Twos, Threes, and Fours
+#### Copies
 
-- Each suit has only one card of the rank, so every card of that rank is
-  critical. For example, in Critical Fours, one 4 is removed from each suit.
+- "Critical" means that each suit has only one card of the rank, so every card
+  of that rank is critical. For example, in Critical Fours, one 4 is removed
+  from each suit.
+- "Scarce" means that each suit only has two cards of the rank instead of three.
+  (Since 1s are the only rank that have three copies, only 1s can be scarce.)
 
 #### Scarce Ones
 
@@ -334,26 +337,8 @@ The pips that are assigned to each suit are documented on the
 
 ## Non-Curated Variants
 
-The variant builder of Create Game makes these variants, and any other
-combination of suits and rules.
-
-### 6 Suits
-
-- A teal suit is added.
-- It works identically to the other suits in that you can clue teal cards with
-  teal clues.
-
-### 4 Suits
-
-- The purple suit is removed.
-
-### 3 Suits
-
-- The yellow and purple suits are removed.
-
-### Special Suit Combinations (such as Black & Rainbow)
-
-- Two suits are replaced with special suits.
+The variant builder allows for customizations that are considered to be too
+wacky or too difficult.
 
 ### Suit-Ones or Suit-Fives with Another Special Suit (such as Rainbow-Ones & Pink)
 
@@ -374,12 +359,10 @@ combination of suits and rules.
       rainbow property takes precedence, so the rainbow 1 is touched by all
       colors and touched by no ranks.
 
-### Critical Ones and Critical Fives
+### Abundant
 
-- Each suit has only one card of the rank, so every card of that rank is
-  critical.
-- Every 5 is already critical, so Critical Fives changes only Sudoku and decks
-  with a reversed suit.
+- "Abundant" means that each suit has an extra copy of the rank. For example, in
+  "Abundant Ones", there are four copies of each 1.
 
 ### Clue Starved
 
