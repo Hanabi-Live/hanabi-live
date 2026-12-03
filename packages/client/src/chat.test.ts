@@ -3,7 +3,7 @@ import { WEBSITE_CHAT_COMMANDS } from "@hanabi-live/data";
 import { beforeEach, expect, test, vi } from "vitest";
 
 const send = vi.fn();
-vi.mock("./Globals.ts", () => ({
+vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
     muted: false,
     tableId: undefined,
@@ -13,16 +13,20 @@ vi.mock("./Globals.ts", () => ({
     },
   },
 }));
-vi.mock("./modals.ts", () => ({}));
-vi.mock("./lobby/createGame.ts", () => ({}));
-vi.mock("./game/createReplayJson.ts", () => ({}));
-const { store } = await import("./store.ts");
-const { onChatInput, onChatKeyDown, add } = await import("./chat.ts");
-const { globals } = await import("./Globals.ts");
-const { Screen } = await import("./types/Screen.ts");
-const { screenChanged } = await import("./sessionSlice.ts");
-const { addLobbyChatBox } = await import("./lobby/chat/lobbyChatBox.ts");
-const { addPregameChatBox } = await import("./lobby/pregame/pregameChatBox.ts");
+vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
+vi.mock("@hanabi-live/client-lobby/createGame.ts", () => ({}));
+vi.mock("@hanabi-live/client-game/createReplayJson.ts", () => ({}));
+const { store } = await import("@hanabi-live/client-core/store.ts");
+const { onChatInput, onChatKeyDown, add } =
+  await import("@hanabi-live/client-core/chat.ts");
+const { globals } = await import("@hanabi-live/client-core/Globals.ts");
+const { Screen } = await import("@hanabi-live/client-core/types/Screen.ts");
+const { screenChanged } =
+  await import("@hanabi-live/client-core/sessionSlice.ts");
+const { addLobbyChatBox } =
+  await import("@hanabi-live/client-lobby/chat/lobbyChatBox.ts");
+const { addPregameChatBox } =
+  await import("@hanabi-live/client-lobby/pregame/pregameChatBox.ts");
 
 // The app adds the chat boxes when the page starts.
 addLobbyChatBox();

@@ -1,0 +1,47 @@
+import { tableIdSchema } from "@hanabi-live/data";
+import { expect, test, vi } from "vitest";
+
+const TABLE_ID = tableIdSchema.parse(1);
+const TABLE = { tableId: TABLE_ID } as const;
+const send = vi.fn();
+
+vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
+  globals: {
+    connection: {
+      send,
+      canSend: () => true,
+    },
+    tableId: undefined,
+    leftTableId: undefined,
+    spectatingInsteadTableId: undefined,
+    joinedTableId: TABLE_ID,
+  },
+}));
+vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
+vi.mock("../pregame/pregame.ts", () => ({}));
+vi.mock("../tables/tableActions.ts", () => ({ tableSpectate: vi.fn() }));
+vi.mock(
+  import("@hanabi-live/client-core/tablesSlice.ts"),
+  async (importOriginal) => ({
+    ...(await importOriginal()),
+    selectTable: () => TABLE as never,
+  }),
+);
+const { globals } = await import("@hanabi-live/client-core/Globals.ts");
+const { tableSpectate } = await import("../tables/tableActions.ts");
+const { spectateGame } = await import("./navActions.ts");
+
+test("spectating instead of playing ignores the reply to our leave", () => {
+  globals.tableId = TABLE_ID;
+
+  spectateGame();
+
+  expect(send).toHaveBeenCalledWith("tableLeave", {
+    tableId: TABLE_ID,
+  });
+  expect(tableSpectate).toHaveBeenCalledWith(TABLE);
+  // "tableLeft" then does not hide the pre-game. The table stays ours, so that the pre-game's
+  // buttons and chat still work before "tableJoined" arrives.
+  expect(globals.tableId).toBe(TABLE_ID);
+  expect(globals.spectatingInsteadTableId).toBe(TABLE_ID);
+});

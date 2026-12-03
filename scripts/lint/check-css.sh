@@ -26,7 +26,7 @@ fi
 
 # Media queries, including the Tailwind variants of the React components, use only the breakpoints
 # that "tokens.css" lists.
-TAILWIND="$REPO_ROOT/packages/client/src/tailwind.css"
+TAILWIND="$REPO_ROOT/packages/client-core/src/tailwind.css"
 for DIMENSION in max-width max-height; do
   ALLOWED=$(grep -E "^\s*\"$DIMENSION\":" "$TOKENS" | grep -oE "[0-9]+px" || true)
   if [[ -z $ALLOWED ]]; then

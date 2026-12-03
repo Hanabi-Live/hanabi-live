@@ -7,19 +7,14 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@hanabi-live/client-core": "workspace:*",
+    "@hanabi-live/client-game": "workspace:*",
+    "@hanabi-live/client-lobby": "workspace:*",
     "@hanabi-live/data": "workspace:*",
     "@hanabi-live/game": "workspace:*",
-    "@reduxjs/toolkit": "catalog:",
     "complete-common": "catalog:",
-    "fast-deep-equal": "catalog:",
-    "immer": "catalog:",
-    "interactjs": "catalog:",
-    "konva": "catalog:",
-    "linkifyjs": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:",
-    "react-redux": "catalog:",
-    "zod": "catalog:"
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@sinonjs/fake-timers": "catalog:",
@@ -28,14 +23,13 @@
     "@testing-library/react": "catalog:",
     "@types/bun": "catalog:",
     "@types/jsdom": "catalog:",
-    "@types/linkifyjs": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "esbuild": "catalog:",
     "eslint-plugin-react-hooks": "catalog:",
     "jsdom": "catalog:",
-    "tailwindcss": "catalog:",
+    "react-redux": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   }

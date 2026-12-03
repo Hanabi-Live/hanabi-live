@@ -1,0 +1,253 @@
+// The Hanabi game UI.
+
+import { setChatInputText } from "@hanabi-live/client-core/chat.ts";
+import { HISTORY_HASH, PATH } from "@hanabi-live/client-core/constants.ts";
+import {
+  fadeIn,
+  hideElement,
+  holdElement,
+  releaseElement,
+  revealElement,
+  showElement,
+} from "@hanabi-live/client-core/elementVisibility.ts";
+import { globals } from "@hanabi-live/client-core/Globals.ts";
+import * as modals from "@hanabi-live/client-core/modals.ts";
+import {
+  lobbyPageChanged,
+  screenChanged,
+} from "@hanabi-live/client-core/sessionSlice.ts";
+import * as startupScreen from "@hanabi-live/client-core/startupScreen.ts";
+import { store } from "@hanabi-live/client-core/store.ts";
+import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
+import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
+import {
+  getHtmlElement,
+  setBrowserAddressBarPath,
+} from "@hanabi-live/client-core/utils.ts";
+import { setHideGameScreen } from "./backToLobby.ts";
+import * as clock from "./clock.ts";
+import { GAME_CHAT_INPUT_ID } from "./GameChatBox.tsx";
+import { gameChatCleared } from "./gameChatSlice.ts";
+import { loadGameInit } from "./gameCommands.ts";
+import { releaseGameObservers } from "./gameObservers.ts";
+import * as gameSession from "./gameSession.ts";
+import * as newUi from "./newUi/newUi.ts";
+import { setPlayStartSound } from "./soundEffects.ts";
+import { HanabiUi } from "./ui/HanabiUi.ts";
+import * as keyboard from "./ui/keyboard.ts";
+import { StateObserver } from "./ui/reactive/StateObserver.ts";
+import { resetGlobals, globals as uiGlobals } from "./ui/UiGlobals.ts";
+import { uiInit } from "./ui/uiInit.ts";
+
+/** The history screen's address (such as "#history"), if a replay was opened from one. */
+let historyHash = "";
+
+/** The screen that a game or replay returns to: the lobby, or the history screen it came from. */
+let screenBeforeGame = Screen.Lobby;
+
+export function init(): void {
+  setHideGameScreen(hide);
+
+  const gameElement = getHtmlElement("#game");
+  for (const type of ["mouseenter", "mouseleave"]) {
+    gameElement.addEventListener(type, () => {
+      if (globals.ui !== undefined) {
+        globals.ui.focusLost();
+      }
+    });
+  }
+}
+
+/** Keeps the browser's menu from opening when a player right-clicks the game screen. */
+function preventContextMenu(event: MouseEvent) {
+  event.preventDefault();
+}
+
+export function show(justStarted: boolean): void {
+  // A new table can open while the previous game is still open, such as when a replay's leader
+  // returns the table to its pre-game and starts a new game. Until the new classic screen draws its
+  // canvas, the old canvas stays on the page, and its cards read the new game's state.
+  if (gameSession.isOpen()) {
+    closeGame();
+  }
+
+  // After a reconnect, the game opens again while its screen still shows. Then the screen to return
+  // to stays the same.
+  const { screen } = store.getState().session;
+  if (screen !== Screen.Game) {
+    const { hash, pathname } = globalThis.location;
+    historyHash =
+      pathname === PATH.LOBBY && hash.startsWith(HISTORY_HASH) ? hash : "";
+    screenBeforeGame = screen;
+  }
+
+  tooltips.clearPlayerTimeTooltips();
+  store.dispatch(lobbyPageChanged(undefined));
+  store.dispatch(screenChanged(Screen.Game));
+  document.body.dataset["screen"] = "game";
+  // When the page loads, the login screen's wait stays up while the game draws itself out of sight.
+  // "revealHeldGame" shows it.
+  const held = startupScreen.isWaiting();
+  if (!held) {
+    hideElement(getHtmlElement("#page-wrapper")); // We can't fade this out as it will overlap
+  }
+  store.dispatch(gameChatCleared()); // Clear the in-game chat box of any previous content
+  document.body.addEventListener("contextmenu", preventContextMenu);
+
+  // Every time a new game is opened, the UI is rebuilt from scratch.
+  gameSession.openGame();
+  clock.reset();
+  setPlayStartSound(justStarted);
+  resetGlobals();
+  if (store.getState().session.settings.newUi) {
+    newUi.mount();
+  } else {
+    fadeIn(getHtmlElement("#game"));
+    globals.ui = new HanabiUi();
+  }
+  if (held) {
+    holdElement(getHtmlElement("#game-new-ui"));
+    holdElement(getHtmlElement("#game"));
+  }
+
+  // Request what we need to start drawing the UI, such as the number of players and the variant. We
+  // request the game's state once the UI is drawn.
+  loadGameInit(globals.connection, globals.joinedTableId);
+}
+
+/**
+ * Replaces the login screen with the game that `show` drew out of sight, once it shows its state.
+ */
+export function revealHeldGame(): void {
+  hideElement(getHtmlElement("#page-wrapper"));
+  revealElement(getHtmlElement("#game-new-ui"));
+  revealElement(getHtmlElement("#game"));
+}
+
+/**
+ * Builds the classic screen for the open game, when a player switches to it from the New UI. If the
+ * server has not described the game yet, the screen is drawn when it does.
+ */
+function buildClassicScreen() {
+  if (globals.ui !== undefined) {
+    return;
+  }
+
+  const ui = new HanabiUi();
+  globals.ui = ui;
+  if (store.getState().game.current === undefined) {
+    return;
+  }
+
+  uiInit(() => {
+    uiGlobals.stateObserver = new StateObserver();
+    ui.drawOutsideGameState();
+  });
+}
+
+/** Shows the redesigned game screen in place of the classic one, for the rest of this game. */
+function showNewUi() {
+  // The new screen has its own chat panel, which takes the chat box from the classic chat window.
+  hideElement(getHtmlElement("#game-chat-modal"));
+  hideElement(getHtmlElement("#game"));
+  newUi.mount();
+}
+
+/** Shows the classic game screen in place of the new one, for the rest of this game. */
+function switchToClassic() {
+  // React cannot render again while it is rendering, so wait until it finishes.
+  setTimeout(() => {
+    if (!store.getState().newUi.shown) {
+      return;
+    }
+
+    newUi.unmount();
+    showElement(getHtmlElement("#game"));
+    buildClassicScreen();
+  }, 0);
+}
+
+/** Swaps the open game between the classic screen and the New UI. */
+export function swapUi(): void {
+  if (store.getState().newUi.shown) {
+    switchToClassic();
+  } else {
+    showNewUi();
+  }
+}
+
+/**
+ * Closes the open game without leaving the game screen: it stops the game's observers and clocks,
+ * and removes the classic screen.
+ */
+export function closeGame(): void {
+  gameSession.closeGame();
+  releaseGameObservers();
+  clock.reset();
+  keyboard.destroy();
+  if (globals.ui === undefined) {
+    return;
+  }
+
+  globals.ui.destroy();
+  globals.ui = undefined;
+}
+
+/** Leaves the game screen for the screen that was open before it. */
+export function hide(): void {
+  // The game can close before it shows, such as when its table ends.
+  startupScreen.leave();
+  modals.closeIdleWarning();
+
+  // We could be going back to one of the history screens, since we can enter a solo replay from
+  // them.
+  store.dispatch(
+    screenChanged(
+      screenBeforeGame === Screen.History
+        || screenBeforeGame === Screen.HistoryOtherScores
+        ? screenBeforeGame
+        : Screen.Lobby,
+    ),
+  );
+  if (
+    historyHash !== ""
+    && store.getState().session.screen !== Screen.Lobby
+    && globalThis.location.pathname === PATH.LOBBY
+  ) {
+    setBrowserAddressBarPath(PATH.LOBBY, historyHash);
+  }
+  document.body.dataset["screen"] = "lobby";
+
+  // What we typed belongs to this table, so it does not carry over to the next one.
+  setChatInputText(GAME_CHAT_INPUT_ID, "");
+
+  newUi.unmount();
+  closeGame();
+  releaseElement(getHtmlElement("#game-new-ui"));
+  releaseElement(getHtmlElement("#game"));
+
+  hideElement(getHtmlElement("#game")); // We can't fade this out as it will overlap
+  document.body.removeEventListener("contextmenu", preventContextMenu);
+  fadeIn(getHtmlElement("#page-wrapper"));
+
+  // Make sure that there are not any game-related modals showing.
+  hideElement(getHtmlElement("#game-chat-modal"));
+
+  // Make sure that there are not any game-related tooltips showing.
+  tooltips.closeAllTooltips();
+
+  for (const listener of hiddenListeners) {
+    listener();
+  }
+}
+
+/** The functions to call when the game screen gives way to the screen before it. */
+const hiddenListeners: Array<() => void> = [];
+
+/**
+ * Calls the function each time the game screen gives way to the screen before it, after the page
+ * shows that screen. The app uses it to show the newest lines of the lobby chat.
+ */
+export function onHidden(listener: () => void): void {
+  hiddenListeners.push(listener);
+}

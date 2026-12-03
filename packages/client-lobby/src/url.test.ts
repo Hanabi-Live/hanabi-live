@@ -1,0 +1,480 @@
+import type { ServerEventData } from "@hanabi-live/data";
+import { afterEach, describe, expect, test, vi } from "vitest";
+
+import { replayGameSchema, tableIdSchema } from "@hanabi-live/data";
+
+vi.mock("./history.ts", () => ({
+  show: vi.fn(),
+  showOtherScores: vi.fn(),
+}));
+vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
+  globals: {
+    connection: {
+      send: vi.fn(),
+    },
+  },
+}));
+vi.mock("@hanabi-live/client-core/utils.ts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  setBrowserAddressBarPath: vi.fn(),
+}));
+vi.mock("@hanabi-live/client-core/modals.ts", () => ({ showWarning: vi.fn() }));
+const { globals } = await import("@hanabi-live/client-core/Globals.ts");
+const modals = await import("@hanabi-live/client-core/modals.ts");
+const history = await import("./history.ts");
+const { expand } = await import("@hanabi-live/client-core/hypoCompress.ts");
+const { parseAndGoto, leaveTableLink } = await import("./url.ts");
+const { setBrowserAddressBarPath } =
+  await import("@hanabi-live/client-core/utils.ts");
+
+function welcome(
+  data: Partial<ServerEventData["welcome"]> = {},
+): ServerEventData["welcome"] {
+  return {
+    firstTimeUser: false,
+    playingAtTables: [],
+    spectatingAtTables: [],
+    ...data,
+  } as ServerEventData["welcome"];
+}
+
+describe("replay URL loading", () => {
+  const payload = "215abcde,00ab,0,";
+  const locationDescriptor = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "location",
+  );
+  const storageDescriptor = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "localStorage",
+  );
+
+  afterEach(() => {
+    if (locationDescriptor === undefined) {
+      Reflect.deleteProperty(globalThis, "location");
+    } else {
+      Object.defineProperty(globalThis, "location", locationDescriptor);
+    }
+    if (storageDescriptor === undefined) {
+      Reflect.deleteProperty(globalThis, "localStorage");
+    } else {
+      Object.defineProperty(globalThis, "localStorage", storageDescriptor);
+    }
+    vi.clearAllMocks();
+  });
+
+  test.each([
+    [
+      "shared-replay-json",
+      "p4v0s3",
+      "p4v0s3",
+      {
+        type: "shared",
+        joinExisting: false,
+        spoilerFree: false,
+      },
+    ],
+    ["replay-json", "p4v0e3", "p4v0e3", { type: "solo" }],
+    ["replay-json", "", undefined, { type: "solo" }],
+  ])("%s preserves embedded seed %s", (route, suffix, seed, visibility) => {
+    const setItem = vi.fn();
+    const send = vi.spyOn(globals.connection, "send");
+    Object.defineProperties(globalThis, {
+      location: {
+        configurable: true,
+        value: new URL(`https://hanab.live/${route}/${payload}${suffix}#42`),
+      },
+      localStorage: {
+        configurable: true,
+        value: {
+          setItem,
+        },
+      },
+    });
+
+    parseAndGoto(welcome(), vi.fn<() => void>());
+
+    const gameJson = replayGameSchema.parse(
+      JSON.parse(expand(`${payload}${suffix}`)!),
+    );
+    expect(send).toHaveBeenCalledWith(
+      "replayCreate",
+      {
+        source: {
+          type: "imported",
+          game: {
+            ...gameJson,
+            seed,
+          },
+        },
+        visibility,
+      },
+      expect.any(Function),
+    );
+    expect(setItem).toHaveBeenCalledWith(
+      "watchReplayJson",
+      expand(`${payload}${suffix}`),
+    );
+    expect(globalThis.location.hash).toBe("#42");
+  });
+
+  test("restores the personal history route", () => {
+    const show = vi.spyOn(history, "show");
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: new URL("https://hanab.live/lobby#history"),
+    });
+
+    parseAndGoto(welcome(), vi.fn<() => void>());
+
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(show).toHaveBeenCalledWith();
+  });
+
+  test("restores the other scores history route", () => {
+    const show = vi.spyOn(history, "show");
+    const showOtherScores = vi.spyOn(history, "showOtherScores");
+    const url = "https://hanab.live/lobby#history-other-scores-p4v0s1";
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: new URL(url),
+    });
+
+    parseAndGoto(welcome(), vi.fn<() => void>());
+
+    expect(show).not.toHaveBeenCalled();
+    expect(showOtherScores).toHaveBeenCalledWith("p4v0s1");
+  });
+
+  test.each([
+    ["/game/123", undefined],
+    ["/game/123/shadow/0", 0],
+    ["/game/123/shadow/2", 2],
+  ])("route %s => seat %i", (pathname, shadowingPlayerIndex) => {
+    const send = vi.spyOn(globals.connection, "send");
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: new URL(`https://hanab.live${pathname}`),
+    });
+
+    parseAndGoto(welcome(), vi.fn<() => void>());
+
+    expect(send).toHaveBeenCalledWith(
+      "tableSpectate",
+      {
+        tableId: 123,
+        shadowingPlayerIndex,
+      },
+      expect.any(Function),
+    );
+  });
+
+  const tableId = tableIdSchema.parse(123);
+
+  test.each([
+    ["/replay/456", { playingAtTables: [tableId] }],
+    ["/replay/456", { spectatingAtTables: [{ tableId }] }],
+  ])("route %s takes precedence over reconnecting", (pathname, data) => {
+    const send = vi.spyOn(globals.connection, "send");
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: new URL(`https://hanab.live${pathname}`),
+    });
+
+    parseAndGoto(welcome(data), vi.fn<() => void>());
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(
+      "replayCreate",
+      expect.objectContaining({
+        source: {
+          type: "saved",
+          gameId: 456,
+        },
+        visibility: {
+          type: "solo",
+        },
+      }),
+      expect.any(Function),
+    );
+  });
+
+  test.each([
+    [{}, "tableJoin", { tableId: 123 }],
+    // A player who refreshes the page is already at the table.
+    [{ playingAtTables: [tableId] }, "tableReattend", { tableId }],
+    [{ spectatingAtTables: [{ tableId }] }, "tableSpectate", { tableId }],
+    // A spectator who closed another table's page is still listed there.
+    [
+      {
+        spectatingAtTables: [
+          { tableId: tableIdSchema.parse(456) },
+          { tableId },
+        ],
+      },
+      "tableSpectate",
+      { tableId },
+    ],
+  ])("route /pre-game/123 with %o sends %s", (data, command, commandData) => {
+    const send = vi.spyOn(globals.connection, "send");
+    Object.defineProperties(globalThis, {
+      location: {
+        configurable: true,
+        value: new URL("https://hanab.live/pre-game/123"),
+      },
+      localStorage: {
+        configurable: true,
+        value: {
+          getItem: vi.fn(() => null),
+        },
+      },
+    });
+
+    parseAndGoto(welcome(data), vi.fn<() => void>());
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(
+      command,
+      commandData,
+      expect.any(Function),
+    );
+  });
+
+  test.each(["/lobby", "/game/123", "/game/123/shadow/0"])(
+    "route %s returns to an ongoing game",
+    (pathname) => {
+      const send = vi.spyOn(globals.connection, "send");
+      Object.defineProperty(globalThis, "location", {
+        configurable: true,
+        value: new URL(`https://hanab.live${pathname}`),
+      });
+
+      parseAndGoto(
+        welcome({ playingAtTables: [tableId] }),
+        vi.fn<() => void>(),
+      );
+
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(send).toHaveBeenCalledWith(
+        "tableReattend",
+        { tableId },
+        expect.any(Function),
+      );
+    },
+  );
+
+  test.each([
+    ["/game/123", true],
+    ["/game/123/shadow/1", true],
+    ["/pre-game/123", true],
+    ["/game/1234", false],
+    ["/replay/123", false],
+    ["/lobby", false],
+  ])("a gone table at %s leaves its link: %s", (pathname, leaves) => {
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: new URL(`https://hanab.live${pathname}`),
+    });
+
+    leaveTableLink(123);
+
+    expect(vi.mocked(setBrowserAddressBarPath).mock.calls).toStrictEqual(
+      leaves ? [["/lobby"]] : [],
+    );
+  });
+});
+
+type Answer =
+  { readonly ok: true } | { readonly ok: false; readonly refused: boolean };
+
+/** The server's answer to the request for the variant of a link: this variant, or a refusal. */
+function previewAnswer(
+  variant: { readonly id: number; readonly name: string } | undefined,
+) {
+  if (variant === undefined) {
+    return {
+      ok: false,
+      refused: true,
+    };
+  }
+  return {
+    ok: true,
+    data: {
+      variantId: variant.id,
+      name: variant.name,
+      recipe: "r-y-g-b-p",
+      maxScore: 25,
+    },
+  };
+}
+
+/**
+ * Answers the request for the variant of a link as the server does, and each other request with the
+ * reply. Returns the mock of `send`.
+ */
+function answer(
+  variant: { readonly id: number; readonly name: string } | undefined,
+  reply: Answer,
+) {
+  return vi
+    .spyOn(globals.connection, "send")
+    .mockImplementation((command, _data, onReply) => {
+      const answered =
+        command === "variantPreview" ? previewAnswer(variant) : reply;
+      (onReply as ((reply: unknown) => void) | undefined)?.(answered);
+    });
+}
+
+describe("table creation URL", () => {
+  const locationDescriptor = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "location",
+  );
+
+  afterEach(() => {
+    if (locationDescriptor === undefined) {
+      Reflect.deleteProperty(globalThis, "location");
+    } else {
+      Object.defineProperty(globalThis, "location", locationDescriptor);
+    }
+    vi.clearAllMocks();
+  });
+
+  function visit(variantName: string) {
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: new URL(
+        `https://hanab.live/create-table?variantName=${encodeURIComponent(variantName)}`,
+      ),
+    });
+    parseAndGoto(welcome({ username: "Alice" }), vi.fn<() => void>());
+  }
+
+  test("names the variant by its ID", () => {
+    const send = answer(
+      {
+        id: 3,
+        name: "Rainbow (6 Suits)",
+      },
+      { ok: true },
+    );
+    visit("rainbow (6 suits)");
+    expect(send.mock.calls.map(([command]) => command)).toStrictEqual([
+      "variantPreview",
+      "tableCreate",
+    ]);
+    expect(send.mock.calls[1]?.[1]).toHaveProperty(
+      "settings.options.variantId",
+      3,
+    );
+  });
+
+  test.each([
+    [true, ["/lobby"]],
+    [false, []],
+  ] as const)(
+    "leaves the URL only when the server refuses it (refused: %s)",
+    (refused, paths) => {
+      answer(
+        {
+          id: 0,
+          name: "No Variant",
+        },
+        {
+          ok: false,
+          refused,
+        },
+      );
+      visit("No Variant");
+      expect(
+        vi.mocked(setBrowserAddressBarPath).mock.calls.map(([path]) => path),
+      ).toStrictEqual(paths);
+    },
+  );
+
+  test("warns about a variant that does not exist, with its name escaped", () => {
+    // The server names the first variant whose name starts with the text, which a link must name in
+    // full.
+    for (const found of [
+      undefined,
+      {
+        id: 0,
+        name: "No Variant",
+      },
+    ]) {
+      const send = answer(found, { ok: true });
+      visit("<img src=x onerror=alert(1)>");
+      expect(send.mock.calls.map(([command]) => command)).toStrictEqual([
+        "variantPreview",
+      ]);
+      expect(modals.showWarning).toHaveBeenCalledWith(
+        'The variant of "&lt;img src=x onerror=alert(1)&gt;" does not exist.',
+      );
+      vi.clearAllMocks();
+    }
+  });
+});
+
+describe("going back to a table", () => {
+  const tableId = tableIdSchema.parse(123);
+
+  test("reports that we go to a table, and when the server refuses", () => {
+    vi.spyOn(globals.connection, "send").mockImplementation(
+      (_command, _data, onReply) => {
+        onReply?.({
+          ok: false,
+          refused: true,
+        });
+      },
+    );
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: new URL("https://hanab.live/lobby"),
+    });
+    const onRefused = vi.fn<() => void>();
+
+    expect(
+      parseAndGoto(welcome({ playingAtTables: [tableId] }), onRefused),
+    ).toBe(true);
+    expect(onRefused).toHaveBeenCalledTimes(1);
+  });
+
+  test("goes back to the game in the URL that we did not get to before a reconnect", () => {
+    const send = vi.spyOn(globals.connection, "send");
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: new URL(`https://hanab.live/game/${tableId}`),
+    });
+
+    parseAndGoto(
+      welcome({ playingAtTables: [tableId] }),
+      vi.fn<() => void>(),
+      welcome(),
+    );
+
+    expect(send.mock.lastCall?.[0]).toBe("tableReattend");
+  });
+
+  test("reports that we stay in the lobby", () => {
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: new URL("https://hanab.live/lobby"),
+    });
+
+    expect(parseAndGoto(welcome(), vi.fn<() => void>())).toBe(false);
+  });
+
+  test("a first time user leaves the link that they came from", () => {
+    const send = vi.spyOn(globals.connection, "send");
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: new URL("https://hanab.live/pre-game/5"),
+    });
+
+    expect(
+      parseAndGoto(welcome({ firstTimeUser: true }), vi.fn<() => void>()),
+    ).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+    expect(setBrowserAddressBarPath).toHaveBeenCalledWith("/lobby");
+  });
+});

@@ -1,0 +1,34 @@
+{
+  "name": "@hanabi-live/client-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "bash ../../scripts/lint/check-typescript.sh --concurrency=4"
+  },
+  "dependencies": {
+    "@hanabi-live/client-core": "workspace:*",
+    "@hanabi-live/data": "workspace:*",
+    "@hanabi-live/game": "workspace:*",
+    "@reduxjs/toolkit": "catalog:",
+    "complete-common": "catalog:",
+    "fast-deep-equal": "catalog:",
+    "immer": "catalog:",
+    "interactjs": "catalog:",
+    "konva": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-redux": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@testing-library/react": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/jsdom": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "eslint-plugin-react-hooks": "catalog:",
+    "jsdom": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

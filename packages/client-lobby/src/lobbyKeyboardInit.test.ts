@@ -1,0 +1,150 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, test, vi } from "vitest";
+
+vi.mock("./signOut.ts", () => ({ signOut: vi.fn() }));
+vi.mock("./createGame.ts", () => ({ showCreateGame: vi.fn() }));
+vi.mock("./history.ts", () => ({ hide: vi.fn() }));
+const lobbyPageShown = vi.hoisted(() => ({ value: false }));
+vi.mock("./lobbyPage.ts", () => ({
+  isShown: () => lobbyPageShown.value,
+  hide: vi.fn(),
+}));
+vi.mock("./nav/navActions.ts", () => ({}));
+vi.mock("./tables/tableActions.ts", () => ({}));
+vi.mock("./watchReplay/WatchReplay.tsx", () => ({}));
+vi.mock("@hanabi-live/client-core/modals.ts", () => ({
+  isModalVisible: () => false,
+}));
+const { Screen } = await import("@hanabi-live/client-core/types/Screen.ts");
+const { screenChanged } =
+  await import("@hanabi-live/client-core/sessionSlice.ts");
+const { store } = await import("@hanabi-live/client-core/store.ts");
+const { signOut } = await import("./signOut.ts");
+const history = await import("./history.ts");
+const { lobbyKeyboardInit } = await import("./lobbyKeyboardInit.ts");
+
+store.dispatch(screenChanged(Screen.Lobby));
+lobbyKeyboardInit();
+
+/** Presses Alt + O, which signs out. On macOS, Option + O types a slashed o. */
+function pressAltO(target: EventTarget, key: string) {
+  target.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      altKey: true,
+      bubbles: true,
+      code: "KeyO",
+      key,
+    }),
+  );
+}
+
+afterEach(() => {
+  lobbyPageShown.value = false;
+  document.body.replaceChildren();
+  vi.clearAllMocks();
+});
+
+describe("Alt hotkeys in the lobby", () => {
+  test("run outside of a text field", () => {
+    pressAltO(document.body, "\u{F8}");
+    expect(signOut).toHaveBeenCalledOnce();
+  });
+
+  test("do not run when Option types a symbol in a text field", () => {
+    const input = document.createElement("input");
+    document.body.append(input);
+    pressAltO(input, "\u{F8}");
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  test("run when Alt types nothing in a text field", () => {
+    const input = document.createElement("input");
+    document.body.append(input);
+    pressAltO(input, "o");
+    expect(signOut).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Escape on the history screen", () => {
+  test("only closes a list that uses it", () => {
+    store.dispatch(screenChanged(Screen.History));
+    const input = document.createElement("input");
+    input.addEventListener("keydown", (event) => {
+      event.preventDefault();
+    });
+    document.body.append(input);
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        cancelable: true,
+        key: "Escape",
+      }),
+    );
+    expect(history.hide).not.toHaveBeenCalled();
+
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        key: "Escape",
+      }),
+    );
+    expect(history.hide).toHaveBeenCalledOnce();
+    store.dispatch(screenChanged(Screen.Lobby));
+  });
+});
+
+/** Shows a lobby page that has a text field, a dropdown, and a submit button. */
+function showForm() {
+  lobbyPageShown.value = true;
+  const section = document.createElement("section");
+  section.className = "lobby-page";
+  const input = document.createElement("input");
+  const select = document.createElement("select");
+  const option = document.createElement("option");
+  select.append(option);
+  const button = document.createElement("button");
+  button.type = "submit";
+  section.append(input, select, button);
+  document.body.append(section);
+  const click = vi.fn<() => void>();
+  button.addEventListener("click", () => {
+    click();
+  });
+  return {
+    input,
+    select,
+    option,
+    click,
+  };
+}
+
+function pressEnter(target: Element) {
+  const event = new KeyboardEvent("keydown", {
+    bubbles: true,
+    cancelable: true,
+    key: "Enter",
+  });
+  target.dispatchEvent(event);
+  return event;
+}
+
+describe("Enter on a lobby page with a form", () => {
+  test("submits the form from a text field", () => {
+    const { input, click } = showForm();
+    pressEnter(input);
+    expect(click).toHaveBeenCalledOnce();
+  });
+
+  test("only chooses the option in the open list of a dropdown", () => {
+    const { select, option, click } = showForm();
+    // The test environment does not know ":open".
+    vi.spyOn(select, "matches").mockImplementation(
+      (selector: string) => selector === ":open",
+    );
+
+    const event = pressEnter(option);
+
+    expect(click).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+  });
+});

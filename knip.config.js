@@ -15,16 +15,22 @@ const config = {
       ],
     },
     "packages/client": {
-      // The standalone pages are built with esbuild from shell scripts, and the public pages with
-      // "vite build --mode public-pages". Knip finds the client's Vite entry point.
-      entry: [
-        "src/standalone/*.tsx",
-        "src/publicPages/index.tsx",
-        "src/**/*.test.ts",
-      ],
+      // The standalone pages are built with esbuild from shell scripts. Knip finds the client's Vite
+      // entry point.
+      entry: ["src/standalone/*.tsx", "src/**/*.test.ts"],
+    },
+    "packages/client-core": {
+      entry: ["src/**/*.test.ts"],
+    },
+    "packages/client-game": {
+      entry: ["src/**/*.test.ts"],
       ignore: [
         "test_data/hanabLiveStateToCurrentRepoState.js", // Pasted into the browser console.
       ],
+    },
+    "packages/client-lobby": {
+      // The client builds the public pages with "vite build --mode public-pages".
+      entry: ["src/publicPages/index.tsx", "src/**/*.test.ts"],
     },
     "packages/scripts": {
       entry: [

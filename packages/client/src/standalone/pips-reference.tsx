@@ -1,11 +1,11 @@
 // A reference page that draws every pip of the suits, built as a standalone page.
 
+import { drawPip } from "@hanabi-live/client-core/cardArt/drawPip.ts";
 import type { Suit, SuitFill, Variant } from "@hanabi-live/game";
 import { Pip, SUITS_MAP } from "@hanabi-live/game";
 import { assertNotNull, getEnumValues } from "complete-common";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { drawPip } from "../cardArt/drawPip.ts";
 
 /** The width and height of each pip's canvas, in pixels. */
 const PIP_CANVAS_SIZE = 200;

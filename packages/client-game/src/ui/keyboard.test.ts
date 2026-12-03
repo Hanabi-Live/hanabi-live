@@ -1,0 +1,311 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, test, vi } from "vitest";
+
+vi.mock("./UiGlobals.ts", () => ({
+  globals: {},
+}));
+vi.mock("../backToLobby.ts", () => ({
+  backToLobby: vi.fn(),
+}));
+vi.mock("@hanabi-live/client-core/modals.ts", () => ({
+  isModalVisible: () => false,
+  showPrompt: vi.fn(),
+}));
+vi.mock("./HanabiCard.ts", () => ({ HanabiCard: vi.fn() }));
+vi.mock("./arrows.ts", () => ({}));
+vi.mock("./clues.ts", () => ({}));
+vi.mock("./cursor.ts", () => ({}));
+vi.mock("./notes.ts", () => ({ canEditNote: () => true }));
+vi.mock("../replay.ts", () => ({
+  back: vi.fn(),
+  exit: vi.fn(),
+  forward: vi.fn(),
+  toggleSharedSegments: vi.fn(),
+  isSpectatingHypothetical: () => false,
+  stepsAlongHypothetical: vi.fn(() => false),
+}));
+vi.mock("../sendMove.ts", () => ({}));
+vi.mock("../chat.ts", () => ({}));
+vi.mock("../hypothetical.ts", () => ({
+  sendHypotheticalBack: vi.fn(),
+  sendHypotheticalPassTurn: vi.fn(),
+}));
+vi.mock("../main.ts", () => ({ swapUi: vi.fn() }));
+vi.mock("../controlsHypothetical.ts", () => ({
+  controlsHypothetical: () => false,
+  movesInHypothetical: vi.fn(() => false),
+}));
+const { GAME_CHAT_INPUT_ID } = await import("../GameChatBox.tsx");
+const { Screen } = await import("@hanabi-live/client-core/types/Screen.ts");
+const { screenChanged } =
+  await import("@hanabi-live/client-core/sessionSlice.ts");
+const { store } = await import("@hanabi-live/client-core/store.ts");
+const { backToLobby } = await import("../backToLobby.ts");
+const { globals } = await import("./UiGlobals.ts");
+const replay = await import("../replay.ts");
+const hypothetical = await import("../hypothetical.ts");
+const { movesInHypothetical } = await import("../controlsHypothetical.ts");
+const { showPrompt } = await import("@hanabi-live/client-core/modals.ts");
+const { HanabiCard } = await import("./HanabiCard.ts");
+const { newUiShownChanged } = await import("../newUi/newUiSlice.ts");
+const keyboard = await import("./keyboard.ts");
+
+/** Presses Alt + L, which goes back to the lobby. On macOS, Option + L types a "not" sign. */
+function pressAltL(target: EventTarget) {
+  target.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      altKey: true,
+      bubbles: true,
+      code: "KeyL",
+      key: "\u{AC}",
+    }),
+  );
+}
+
+/** Shows a game, with the focus in the page, and turns on its hotkeys. */
+function showGame() {
+  Object.assign(globals, {
+    elements: {},
+    state: {
+      visibleState: {},
+    },
+  });
+  store.dispatch(screenChanged(Screen.Game));
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  keyboard.init();
+}
+
+afterEach(() => {
+  keyboard.destroy();
+  document.body.replaceChildren();
+  vi.clearAllMocks();
+});
+
+describe("Alt hotkeys", () => {
+  test("run outside of the chat", () => {
+    showGame();
+    pressAltL(document.body);
+    expect(backToLobby).toHaveBeenCalledOnce();
+  });
+
+  test("do not run while we type in the chat", () => {
+    showGame();
+    const input = document.createElement("input");
+    input.id = GAME_CHAT_INPUT_ID;
+    document.body.append(input);
+    input.focus();
+
+    pressAltL(input);
+    expect(backToLobby).not.toHaveBeenCalled();
+  });
+});
+
+/** Shows a game in a hypothetical that we control, and presses a key. */
+function pressInHypothetical(key: string, stepsAlongHypothetical: boolean) {
+  showGame();
+  Object.assign(globals.state, {
+    replay: {
+      hypothetical: {},
+    },
+  });
+  vi.mocked(replay.stepsAlongHypothetical).mockReturnValue(
+    stepsAlongHypothetical,
+  );
+  document.body.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      bubbles: true,
+      key,
+    }),
+  );
+}
+
+describe("arrow keys in a hypothetical that we control", () => {
+  test("step along the timeline of the leader's hypothetical", () => {
+    pressInHypothetical("ArrowLeft", true);
+    expect(replay.back).toHaveBeenCalledOnce();
+    expect(hypothetical.sendHypotheticalBack).not.toHaveBeenCalled();
+
+    pressInHypothetical("ArrowRight", true);
+    expect(replay.forward).toHaveBeenCalledOnce();
+    expect(hypothetical.sendHypotheticalPassTurn).not.toHaveBeenCalled();
+  });
+
+  test("undo and pass in a hypothetical without a timeline", () => {
+    pressInHypothetical("ArrowLeft", false);
+    expect(hypothetical.sendHypotheticalBack).toHaveBeenCalledOnce();
+
+    pressInHypothetical("ArrowRight", false);
+    expect(hypothetical.sendHypotheticalPassTurn).toHaveBeenCalledOnce();
+    expect(replay.back).not.toHaveBeenCalled();
+  });
+});
+
+describe("the up and down arrow keys in our own hypothetical", () => {
+  test("do not leave the in-game replay under the hypothetical", () => {
+    showGame();
+    Object.assign(globals.state, {
+      finished: false,
+      replay: {
+        hypothetical: {},
+        ownHypothetical: {},
+        segment: 3,
+        shared: undefined,
+      },
+    });
+    vi.mocked(replay.stepsAlongHypothetical).mockReturnValue(true);
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        key: "ArrowUp",
+      }),
+    );
+    expect(replay.exit).not.toHaveBeenCalled();
+  });
+
+  test("do not share the turns of a replay", () => {
+    showGame();
+    Object.assign(globals.state, {
+      finished: true,
+      replay: {
+        hypothetical: {},
+        ownHypothetical: {},
+        segment: 3,
+        shared: {
+          amLeader: true,
+          hypothetical: undefined,
+        },
+      },
+    });
+    vi.mocked(replay.stepsAlongHypothetical).mockReturnValue(true);
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        key: "ArrowDown",
+      }),
+    );
+    expect(replay.toggleSharedSegments).not.toHaveBeenCalled();
+  });
+});
+
+describe("the discard hotkey", () => {
+  test("works at the maximum clues in a variant with a reversed suit", () => {
+    showGame();
+    Object.assign(globals, {
+      variant: {
+        clueStarved: false,
+        hasInverted: true,
+      },
+    });
+    Object.assign(globals.state, {
+      ongoingGame: {
+        turn: {
+          currentPlayerIndex: 0,
+        },
+      },
+      playing: false,
+      replay: {
+        hypothetical: {
+          ongoing: {
+            clueTokens: 8,
+            hands: [[0, 1, 2, 3]],
+            turn: {
+              currentPlayerIndex: 0,
+            },
+          },
+        },
+      },
+    });
+    vi.mocked(movesInHypothetical).mockReturnValueOnce(true);
+
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        code: "KeyD",
+        key: "d",
+      }),
+    );
+    expect(showPrompt).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the Delete hotkey", () => {
+  test("leaves the classic card that we hovered last after a switch to the New UI", () => {
+    showGame();
+    const setNote = vi.fn();
+    Object.assign(globals, {
+      activeHover: Object.assign(
+        Object.create(HanabiCard.prototype) as object,
+        { setNote },
+      ),
+    });
+    Object.assign(globals.state, {
+      ongoingGame: {
+        turn: {
+          currentPlayerIndex: 0,
+        },
+      },
+      playing: false,
+      replay: {},
+    });
+    store.dispatch(newUiShownChanged(true));
+
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        key: "Delete",
+      }),
+    );
+    store.dispatch(newUiShownChanged(false));
+    expect(setNote).not.toHaveBeenCalled();
+  });
+});
+
+describe("the rank clue hotkeys", () => {
+  test("choose the rank of the key in a variant without a rank 1 clue", async () => {
+    const { getVariant, newRankClue } = await import("@hanabi-live/game");
+    const variant = getVariant("Pink-Ones (6 Suits)");
+    showGame();
+    // "Pink-Ones" has the rank clues 2, 3, 4, and 5.
+    const rankClueButtons = variant.clueRanks.map((rank) => ({
+      clue: newRankClue(rank),
+      dispatchEvent: vi.fn(),
+    }));
+    Object.assign(globals, {
+      variant,
+      elements: {
+        rankClueButtons,
+        colorClueButtons: [],
+      },
+    });
+    Object.assign(globals.state, {
+      ongoingGame: {
+        turn: {
+          currentPlayerIndex: 0,
+        },
+      },
+      playing: false,
+      replay: {
+        hypothetical: {
+          ongoing: {
+            clueTokens: 8,
+          },
+        },
+      },
+    });
+    vi.mocked(movesInHypothetical).mockReturnValue(true);
+
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        code: "Digit2",
+        key: "2",
+      }),
+    );
+    vi.mocked(movesInHypothetical).mockReturnValue(false);
+
+    const clicked = rankClueButtons
+      .filter((button) => button.dispatchEvent.mock.calls.length > 0)
+      .map((button) => button.clue.value);
+    expect(clicked).toEqual([2]);
+  });
+});

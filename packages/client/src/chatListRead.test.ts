@@ -5,9 +5,9 @@
 // "chatList" (the game after the pre-game, a reconnect, or a return to the table) shows them as
 // unread.
 
+import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import type { ServerEventData } from "@hanabi-live/data";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { Screen } from "./types/Screen.ts";
 
 const send = vi.fn();
 const dispatch = vi.fn();
@@ -32,7 +32,7 @@ const state = {
 let gameOpen = false;
 let chatOpen = false;
 
-vi.mock("./Globals.ts", () => ({
+vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
     connection: {
       send,
@@ -41,25 +41,27 @@ vi.mock("./Globals.ts", () => ({
     tableId: 1,
   },
 }));
-vi.mock("./store.ts", () => ({
+vi.mock("@hanabi-live/client-core/store.ts", () => ({
   addSlice: vi.fn(),
   store: {
     getState: () => state,
     dispatch,
   },
 }));
-vi.mock("./chat.ts", () => ({
+vi.mock("@hanabi-live/client-core/chat.ts", () => ({
   add: vi.fn(),
   addList: vi.fn(),
 }));
-vi.mock("./modals.ts", () => ({}));
-vi.mock("./notice.ts", () => ({}));
-vi.mock("./game/gameSession.ts", () => ({ isOpen: () => gameOpen }));
-vi.mock("./game/chat.ts", () => ({
+vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
+vi.mock("@hanabi-live/client-core/notice.ts", () => ({}));
+vi.mock("@hanabi-live/client-game/gameSession.ts", () => ({
+  isOpen: () => gameOpen,
+}));
+vi.mock("@hanabi-live/client-game/chat.ts", () => ({
   isOpen: () => chatOpen,
   toggle: vi.fn(),
 }));
-const { commands } = await import("./app/commands.ts");
+const { commands } = await import("./commands.ts");
 
 /** The server sends the past messages of table 1, of which we have read none. */
 function receiveTableChatList() {

@@ -27,6 +27,9 @@
     "rewriteRelativeImportExtensions": true,
 
     "paths": {
+      "@hanabi-live/client-core/*": ["./packages/client-core/src/*"],
+      "@hanabi-live/client-game/*": ["./packages/client-game/src/*"],
+      "@hanabi-live/client-lobby/*": ["./packages/client-lobby/src/*"],
       "@hanabi-live/data": ["./packages/data/src/index.ts"],
       "@hanabi-live/game": ["./packages/game/src/index.ts"],
       "@hanabi-live/game/testing": ["./packages/game/src/testing.ts"],

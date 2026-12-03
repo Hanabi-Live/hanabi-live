@@ -10,7 +10,7 @@ const REPO_ROOT = path.resolve(import.meta.dirname, "..", "..", "..");
 const CSS_DIR = path.join(REPO_ROOT, "public", "css");
 
 const CONTENT: readonly string[] = [
-  "packages/client/src/**/*.{ts,tsx}",
+  "packages/client*/src/**/*.{ts,tsx}",
   "server/templates/**/*.html",
   "server/src/**/*.rs",
 ].map((glob) => path.join(REPO_ROOT, glob));

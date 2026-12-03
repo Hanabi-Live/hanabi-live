@@ -42,6 +42,18 @@ export default defineConfig(({ command, mode }) => ({
   publicDir: false,
   resolve: {
     alias: {
+      "@hanabi-live/client-core": path.join(
+        REPO_ROOT,
+        "packages/client-core/src",
+      ),
+      "@hanabi-live/client-game": path.join(
+        REPO_ROOT,
+        "packages/client-game/src",
+      ),
+      "@hanabi-live/client-lobby": path.join(
+        REPO_ROOT,
+        "packages/client-lobby/src",
+      ),
       "@hanabi-live/data": path.join(REPO_ROOT, "packages/data/src/index.ts"),
       // Before "@hanabi-live/game", which would otherwise take its subpath.
       "@hanabi-live/game/testing": path.join(
@@ -63,8 +75,8 @@ export default defineConfig(({ command, mode }) => ({
       input: path.join(
         import.meta.dirname,
         mode === PUBLIC_PAGES_MODE
-          ? "src/publicPages/index.tsx"
-          : "src/app/main.ts",
+          ? "../client-lobby/src/publicPages/index.tsx"
+          : "src/main.ts",
       ),
       output: {
         // The server templates load the scripts as classic scripts.
@@ -80,7 +92,13 @@ export default defineConfig(({ command, mode }) => ({
     origin: `http://localhost:${DEV_SERVER_PORT}`,
   },
   test: {
-    include: ["src/**/*.test.{ts,tsx}"],
+    // One run covers the app and the packages that it puts together.
+    include: [
+      "src/**/*.test.{ts,tsx}",
+      "../client-core/src/**/*.test.{ts,tsx}",
+      "../client-game/src/**/*.test.{ts,tsx}",
+      "../client-lobby/src/**/*.test.{ts,tsx}",
+    ],
     // The tests read the catalog's variants, which the game library does not have.
     setupFiles: [path.join(REPO_ROOT, "packages/game/test/catalog.ts")],
     // Vitest's default pool, "forks", does not start under Bun, which lacks "channel.unref":

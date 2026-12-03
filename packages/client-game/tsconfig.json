@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/complete-ts/complete/main/packages/complete-tsconfig/schemas/tsconfig-strict-schema.json",
+
+  "extends": [
+    "complete-tsconfig/tsconfig.base.json",
+    "../../tsconfig.monorepo.json",
+  ],
+
+  "compilerOptions": {
+    "lib": ["DOM", "ES2023"],
+    "jsx": "react-jsx",
+    // Types for the CSS imports that Vite bundles.
+    "types": ["bun", "vite/client"],
+    // The client imports its other packages by name, with the ".ts" extension of the file. Vite
+    // bundles it, so TypeScript only checks it, and does not rewrite the extensions.
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": false,
+  },
+}

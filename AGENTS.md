@@ -29,8 +29,8 @@ meaning is obvious from context can stay inline.
 
 Style React components with Tailwind utility classes (with the `tw:` prefix),
 not with new rules in `public/css`. Use the colors that
-`packages/client/src/tailwind.css` maps from `public/css/tokens.css` (such as
-`tw:bg-surface`), so that both themes work. The redesigned game screen ("New
+`packages/client-core/src/tailwind.css` maps from `public/css/tokens.css` (such
+as `tw:bg-surface`), so that both themes work. The redesigned game screen ("New
 UI") uses the `--game-screen-*` tokens, which the dark theme does not change.
 When a screen moves to React, delete the stylesheet rules that only that screen
 used.
@@ -38,7 +38,7 @@ used.
 Do not use the HTML `title` attribute for tooltips. The browser draws it as a
 plain box that does not match the site's tooltips. Use the site's tooltip
 instead. In React components, pass `tooltipRef("text")` (or `tooltipRefHtml` for
-HTML) from `packages/client/src/tooltipRef.ts` as the element's `ref`.
+HTML) from `packages/client-core/src/tooltipRef.ts` as the element's `ref`.
 
 When a shape joins two parts, such as a box and its arrow, draw its outline
 around the joined shape, not around each part. Otherwise the outline breaks
@@ -60,8 +60,8 @@ Never animate `background-color`, with a transition or with `animate()`. Chrome
 94a93b8bd). This includes Tailwind's `tw:transition` and `tw:transition-colors`.
 To fade an element to a new color, put the color on a layer and fade the layer's
 opacity. In the New UI, use `FadeLayer` from
-`packages/client/src/FadeLayer.tsx`. A text color may animate, unless something
-inside the element uses it as its background, such as `tw:bg-current`.
+`packages/client-core/src/FadeLayer.tsx`. A text color may animate, unless
+something inside the element uses it as its background, such as `tw:bg-current`.
 
 ## Writing style
 

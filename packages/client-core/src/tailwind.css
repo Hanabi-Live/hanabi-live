@@ -1,0 +1,153 @@
+/*
+  Tailwind is only used by the React components. It leaves out its base styles, which would restyle
+  the classic interface. The "tw" prefix (such as "tw:flex") keeps class names in the jQuery code
+  and ordinary words in components, such as "hidden" or "container", from generating utilities
+  that would also apply to classic elements.
+*/
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+
+/*
+  The colors are the ones in "public/css/tokens.css". For example,
+  "tw:bg-surface" uses "--surface".
+*/
+@theme inline {
+  /*
+    The site sizes text and spacing in "em", from the font size of each screen width (see
+    "public/css/defaults.css"). Spacing utilities do too, so that "tw:p-2" is "0.5em".
+  */
+  --spacing: 0.25em;
+  /*
+    The game screen does not follow the site's font size, which changes at 1440px. Its text has one
+    size in the wide layout, and a smaller one in the phone layout and in the bar at the bottom,
+    which has to fit on a narrow window.
+  */
+  --text-game-screen: 13pt;
+  --text-game-screen-compact: 11pt;
+  --color-*: initial;
+  --color-black: #000;
+  --color-white: #fff;
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-panel: var(--surface-panel);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-label: var(--text-label);
+  --color-text-faint: var(--text-faint);
+  --color-text-on-accent: var(--text-on-accent);
+  --color-link: var(--link);
+  --color-focus: var(--focus);
+  --color-green: var(--green);
+  --color-green-text: var(--green-text);
+  --color-green-tint: var(--green-tint);
+  --color-error: var(--error);
+  --color-button-translucent: var(--button-translucent-bg);
+  --color-button-translucent-hover: var(--button-translucent-hover-bg);
+  --color-button-disabled: var(--button-disabled-bg);
+  --color-button-disabled-text: var(--button-disabled-text);
+  --color-name-me: var(--name-me);
+  --color-friend: var(--friend);
+  --color-difficulty-hard: var(--difficulty-hard);
+  --color-difficulty-very-hard: var(--difficulty-very-hard);
+  --color-spinner-backdrop: var(--spinner-backdrop);
+  --color-lobby-table-joined: var(--lobby-table-joined);
+  --color-lobby-table-joined-hover: var(--lobby-table-joined-hover);
+  --color-lobby-table-unstarted: var(--lobby-table-unstarted);
+  --color-lobby-table-unstarted-hover: var(--lobby-table-unstarted-hover);
+  --color-lobby-table-unstarted-password: var(--lobby-table-unstarted-password);
+  --color-lobby-table-unstarted-password-hover: var(
+    --lobby-table-unstarted-password-hover
+  );
+  --color-lobby-table-started: var(--lobby-table-started);
+  --color-lobby-table-started-hover: var(--lobby-table-started-hover);
+  --color-lobby-table-replay: var(--lobby-table-replay);
+  --color-lobby-table-replay-hover: var(--lobby-table-replay-hover);
+
+  --color-game-bg: var(--game-screen-bg);
+  --color-game-zone: var(--game-screen-zone);
+  --color-game-well: var(--game-screen-well);
+  --color-game-drop-zone: var(--game-screen-drop-zone);
+  --color-game-panel: var(--game-screen-panel);
+  --color-game-raised: var(--game-screen-raised);
+  --color-game-line: var(--game-screen-line);
+  --color-game-text: var(--game-screen-text);
+  --color-game-muted: var(--game-screen-muted);
+  --color-game-error: var(--game-screen-error);
+  /*
+    The colors of the mode that the screen is in. The game screen sets "--game-screen-mode" and
+    "--game-screen-mode-panel" to them.
+  */
+  --color-game-mode: var(--game-screen-mode);
+  --color-game-mode-panel: var(--game-screen-mode-panel);
+  --color-game-hypothetical: var(--game-screen-hypothetical);
+  --color-game-turn: var(--game-screen-turn);
+  --color-game-caution: var(--game-screen-caution);
+  --color-card-unknown: var(--card-face-unknown);
+  --color-card-ink: var(--card-ink);
+  --color-moved-card-misplayed: var(--moved-card-misplayed);
+  --color-moved-card-notable: var(--moved-card-notable);
+  --color-clue: var(--clue-border);
+  --color-chop-move: var(--chop-move-border);
+  --color-finesse: var(--finesse-border);
+  --color-discard-permission: var(--discard-permission-border);
+  --color-critical: var(--critical);
+  --color-double-discard: var(--double-discard);
+  --color-card-note: var(--card-note);
+  --color-card-note-fold: var(--card-note-fold);
+
+  /*
+    The corners of the New UI. They are as flat as the corners of its cards (see "Card.tsx"). A
+    panel's corner is a little rounder than the controls inside it.
+  */
+  --radius-game-control: 6px;
+  --radius-game-panel: 8px;
+}
+
+/*
+  The height breakpoint from "public/css/tokens.css". These come before the width breakpoints, so
+  that a rule for a narrow screen wins over one for a short screen when both apply.
+  - "short-530": screens this tall or shorter.
+  - "short-530-wide": short screens that are wider than the 640px breakpoint.
+  - "compact": screens that are short or at most 640px wide, where the lobby shows one half at a
+    time.
+*/
+@custom-variant short-530 (@media screen and (max-height: 530px));
+@custom-variant short-530-wide (@media screen and (max-height: 530px) and (min-width: 641px));
+@custom-variant compact {
+  @media screen and (max-height: 530px) {
+    @slot;
+  }
+
+  @media screen and (max-width: 640px) {
+    @slot;
+  }
+}
+
+/*
+  Breakpoints from "public/css/tokens.css", for screens this wide or narrower. For example,
+  "tw:narrow-980:hidden" hides an element on screens that are at most 980px wide.
+*/
+@custom-variant narrow-1440 (@media screen and (max-width: 1440px));
+@custom-variant narrow-1080 (@media screen and (max-width: 1080px));
+@custom-variant narrow-980 (@media screen and (max-width: 980px));
+/*
+  The New UI's phone layout, which the game screen uses on windows at most 956px wide (see
+  "STACKED_WIDTH_QUERY" in "hooks.ts"). It is an attribute, not a breakpoint, so that the screen's
+  panels that are as narrow as a phone can use it too. It sits with the 980px breakpoint, so that
+  the narrower breakpoints still win over it.
+*/
+@custom-variant phone (&:where([data-phone-layout], [data-phone-layout] *));
+@custom-variant narrow-840 (@media screen and (max-width: 840px));
+@custom-variant narrow-736 (@media screen and (max-width: 736px));
+@custom-variant narrow-640 (@media screen and (max-width: 640px));
+@custom-variant narrow-530 (@media screen and (max-width: 530px));
+@custom-variant narrow-410 (@media screen and (max-width: 410px));
+
+/*
+  The utilities are not in a layer, so that they beat the site's stylesheets, which are all in
+  layers (see "public/css/main.css"). Rules outside of a layer always beat rules inside one.
+*/
+@import "tailwindcss/utilities.css" source(none);
+@source "./**/*.{ts,tsx}";
+@source "../../client/src/**/*.{ts,tsx}";
+@source "../../client-game/src/**/*.{ts,tsx}";
+@source "../../client-lobby/src/**/*.{ts,tsx}";

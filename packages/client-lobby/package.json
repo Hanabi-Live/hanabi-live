@@ -1,0 +1,32 @@
+{
+  "name": "@hanabi-live/client-lobby",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "bash ../../scripts/lint/check-typescript.sh"
+  },
+  "dependencies": {
+    "@hanabi-live/client-core": "workspace:*",
+    "@hanabi-live/data": "workspace:*",
+    "@hanabi-live/game": "workspace:*",
+    "@reduxjs/toolkit": "catalog:",
+    "complete-common": "catalog:",
+    "fast-deep-equal": "catalog:",
+    "immer": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@testing-library/react": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/jsdom": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "eslint-plugin-react-hooks": "catalog:",
+    "jsdom": "catalog:",
+    "react-redux": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

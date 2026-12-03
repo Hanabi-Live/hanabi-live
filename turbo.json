@@ -23,7 +23,7 @@
       "inputs": [
         "bun.lock",
         "package.json",
-        "packages/client/src/**",
+        "packages/client*/src/**",
         "packages/scripts/src/buildCss.ts",
         "packages/scripts/src/checkUnusedCss.ts",
         "packages/scripts/src/fontAwesome.ts",
@@ -191,7 +191,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
-        "!packages/client/**",
+        "!packages/client*/**",
         "!packages/data/**/*.ts",
         "!packages/game/**/*.ts",
         "!packages/scripts/**",
@@ -226,7 +226,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
-        "!packages/client/**",
+        "!packages/client*/**",
         "!public/**"
       ],
       "env": [

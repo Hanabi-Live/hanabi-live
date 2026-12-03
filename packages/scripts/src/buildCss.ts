@@ -24,6 +24,9 @@ const ENTRY = path.resolve(REPO_ROOT, "public", "css", "main.css");
  */
 const ICON_SOURCE_DIRECTORIES = [
   "packages/client/src",
+  "packages/client-core/src",
+  "packages/client-game/src",
+  "packages/client-lobby/src",
   "public/standalone",
   "server/src",
   "server/templates",
