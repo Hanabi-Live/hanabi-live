@@ -48,11 +48,15 @@ fn suit_name(id: &str) -> Result<&'static str> {
     Ok(suit.display_name.as_deref().unwrap_or(&suit.name))
 }
 
+/// The name of the rules that together blind both kinds of clue.
+const TOTALLY_BLIND: &str = "Totally Blind";
+
 /// The name of the variant that a recipe describes, for a variant that the catalog does not have.
 /// It names the rank rules, then the other rules in the order of the recipe, then each suit other
 /// than the normal ones, then the number of suits, such as "Pink-Ones & Throw It in a Hole & Black
 /// & Rainbow (6 Suits)". A reversed suit is named even when it is a normal one, such as "Purple
-/// Reversed". The default recipe is "No Variant".
+/// Reversed". Color Blind and Number Blind together are "Totally Blind", and the default recipe is
+/// "No Variant".
 pub fn recipe_name(recipe: &str) -> Result<String> {
     if recipe == hanabi_protocol::DEFAULT_VARIANT_RECIPE {
         return Ok(hanabi_protocol::DEFAULT_VARIANT_NAME.to_owned());
@@ -68,7 +72,16 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
             RankRule::Scarce => format!("Scarce {word}"),
         });
     }
-    names.extend(recipe.flags.iter().map(|flag| flag_name(*flag).to_owned()));
+    let totally_blind = recipe.flags.contains(&RecipeFlag::ColorBlind)
+        && recipe.flags.contains(&RecipeFlag::NumberBlind);
+    for flag in &recipe.flags {
+        match flag {
+            // "Totally Blind" takes the place of the first of the two.
+            RecipeFlag::ColorBlind if totally_blind => names.push(TOTALLY_BLIND.to_owned()),
+            RecipeFlag::NumberBlind if totally_blind => {}
+            _ => names.push(flag_name(*flag).to_owned()),
+        }
+    }
     for suit in &recipe.suits {
         let reversed = suit.flags.contains(&SuitFlag::Reversed);
         if !reversed && NORMAL_SUIT_IDS.contains(&suit.id.as_str()) {
@@ -109,6 +122,12 @@ mod tests {
         for (recipe, name) in [
             ("r-y-g-b-p", "No Variant"),
             ("r-y-g-b-p-t", "6 Suits"),
+            ("r-y-g-b-p_cb_nb", "Totally Blind (5 Suits)"),
+            (
+                "r-y-g-b-p_starved_cb_nb_alt",
+                "Clue Starved & Totally Blind & Alternating Clues (5 Suits)",
+            ),
+            ("r-y-g-b-p_cb", "Color Blind (5 Suits)"),
             ("r", "1 Suit"),
             ("r-y-g-b-p-bk", "Black (6 Suits)"),
             ("r-y-g-b-ra.dark", "Dark Rainbow (5 Suits)"),
