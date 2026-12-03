@@ -466,7 +466,6 @@ additional UI elements are enabled:
     that falsifies the note.
 - If this behavior is undesired, append a question mark to the end of your note.
   (For example, "r1?".)
-
 - To see the abbreviation of a suit, hover over its play stack.
 
 ### Card Partial Identity Notes
