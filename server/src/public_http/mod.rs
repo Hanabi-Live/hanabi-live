@@ -192,11 +192,13 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
             usage::count,
         ));
     let mut api = Router::new();
-    let mut path = format!("{API_PREFIX}/history");
-    api = api.route(&path, get(api_handler));
-    for i in 1..=hanabi_protocol::MAX_PLAYERS {
-        path = format!("{path}/{{player{i}}}");
+    for root in ["history", "shared-missing-scores/{numPlayers}"] {
+        let mut path = format!("{API_PREFIX}/{root}");
         api = api.route(&path, get(api_handler));
+        for i in 1..=hanabi_protocol::MAX_PLAYERS {
+            path = format!("{path}/{{player{i}}}");
+            api = api.route(&path, get(api_handler));
+        }
     }
     for (root, param) in [("seed", "seed"), ("tags", "player1"), ("tag", "tag")] {
         api = api
@@ -213,6 +215,10 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         )
         .route(
             &format!("{API_PREFIX}/profile/{{player1}}"),
+            get(api_handler),
+        )
+        .route(
+            &format!("{API_PREFIX}/best-scores/{{player1}}"),
             get(api_handler),
         );
     api = api
@@ -326,6 +332,7 @@ async fn api_response(
         mode == "seed" && segments.next().is_some() && segments.next() == Some("stats");
     let list_parameters: Vec<String> = match mode {
         "history" | "seed" | "tags" | "tag" if !seed_statistics => data::list_parameters(mode),
+        "shared-missing-scores" => vec![pages::EXCLUDE_PLAYERS.to_owned()],
         _ => Vec::new(),
     };
     let list_parameters: Vec<&str> = list_parameters.iter().map(String::as_str).collect();
@@ -349,6 +356,13 @@ async fn api_response(
         "profile" => {
             let users = data::players(state, params, false).await?;
             Json(pages::profile(state, users[0].0, &users[0].1).await?).into_response()
+        }
+        "best-scores" => {
+            let users = data::players(state, params, false).await?;
+            Json(pages::best_scores(state, users[0].0).await?).into_response()
+        }
+        "shared-missing-scores" => {
+            Json(pages::missing_scores(state, params, &q).await?.1).into_response()
         }
         _ => return Err(HttpError::not_found("Not found.")),
     })

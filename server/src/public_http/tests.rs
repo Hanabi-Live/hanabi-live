@@ -702,6 +702,23 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     )
     .await;
     assert!(missing_variants(&body).contains(&json!("No Variant")));
+    // The API routes give the same data as the pages.
+    let (status, api) = request(
+        app.clone(),
+        "/api/v1/shared-missing-scores/2/Alice/Bob?excludePlayers=Alice",
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{api}");
+    let mut table = page_table(&body);
+    table.as_object_mut().unwrap().remove("type");
+    assert_eq!(serde_json::from_str::<Value>(&api).unwrap(), table);
+    let (_, page) = request(app.clone(), "/best-scores/Alice").await;
+    let (status, api) = request(app.clone(), "/api/v1/best-scores/Alice").await;
+    assert_eq!(status, StatusCode::OK, "{api}");
+    assert_eq!(
+        serde_json::from_str::<Value>(&api).unwrap(),
+        page_table(&page)["rows"]
+    );
     // The page lists only curated variants, in the order of their groups, with each recipe.
     let rows = page_table(&body)["rows"].as_array().unwrap().clone();
     let curated: Vec<&String> = curated_variant_groups()
@@ -873,6 +890,11 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     for (page, api) in [
         ("/history/Alice/Bob?api", "/api/v1/history/Alice/Bob"),
         ("/profile/Alice?api", "/api/v1/profile/Alice"),
+        ("/best-scores/Alice?api", "/api/v1/best-scores/Alice"),
+        (
+            "/shared-missing-scores/2/Alice/Bob?api&excludePlayers=Bob",
+            "/api/v1/shared-missing-scores/2/Alice/Bob?excludePlayers=Bob",
+        ),
     ] {
         let redirect = app
             .clone()

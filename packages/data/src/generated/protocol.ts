@@ -1052,6 +1052,77 @@ export const loginRequestSchema = z
   .readonly();
 
 /**
+ * An option that keeps a best score from counting as a normal one. A score with several of
+ * them shows only the first in this order.
+ */
+const scoreModifierOptionSchema = z.enum([
+  "allOrNothing",
+  "oneExtraCard",
+  "oneLessCard",
+  "emptyClues",
+  "deckPlays",
+]);
+
+/**
+ * A curated variant at a player count that has no normal max score yet. See
+ * `CuratedVariantGroup`.
+ */
+const missingScoreSchema = z
+  .strictObject({
+    maxScore: scoreSchema,
+    modifier: scoreModifierOptionSchema.optional(),
+    numPlayers: numPlayersSchema,
+    /**
+     * The variant's recipe, which is its identity.
+     */
+    recipe: z.string(),
+    /**
+     * The best score of the players. Absent when none of them played.
+     */
+    score: scoreSchema.optional(),
+    variantName: z.string(),
+  })
+  .readonly();
+
+/**
+ * A player of a shared missing scores page.
+ */
+const missingScoresPlayerSchema = z
+  .strictObject({
+    /**
+     * Whether the filters leave the player's scores out.
+     */
+    excluded: z.boolean(),
+    name: z.string().min(1),
+  })
+  .readonly();
+
+/**
+ * The filters of a missing scores page. They are query parameters, so the page reloads to apply
+ * them.
+ */
+const missingScoresFiltersSchema = z
+  .strictObject({
+    /**
+     * Whether the filters leave out a player.
+     */
+    active: z.boolean(),
+    players: z.array(missingScoresPlayerSchema).readonly(),
+  })
+  .readonly();
+
+/**
+ * The max scores that one or more players are missing, from the shared missing scores page and
+ * `/api/v1/shared-missing-scores/{numPlayers}/{players}`.
+ */
+export const missingScoresSchema = z
+  .strictObject({
+    filters: missingScoresFiltersSchema,
+    rows: z.array(missingScoreSchema).readonly(),
+  })
+  .readonly();
+
+/**
  * One author's note on a single card.
  */
 const authorNoteSchema = z
@@ -1334,66 +1405,6 @@ export const pregameSchema = z
      * The rules of the variant of `settings`, as `GameInit` sends them.
      */
     variant: variantRulesSchema,
-  })
-  .readonly();
-
-/**
- * An option that keeps a best score from counting as a normal one. A score with several of
- * them shows only the first in this order.
- */
-const scoreModifierOptionSchema = z.enum([
-  "allOrNothing",
-  "oneExtraCard",
-  "oneLessCard",
-  "emptyClues",
-  "deckPlays",
-]);
-
-/**
- * A curated variant at a player count that has no normal max score yet. See
- * `CuratedVariantGroup`.
- */
-const missingScoreSchema = z
-  .strictObject({
-    maxScore: scoreSchema,
-    modifier: scoreModifierOptionSchema.optional(),
-    numPlayers: numPlayersSchema,
-    /**
-     * The variant's recipe, which is its identity.
-     */
-    recipe: z.string(),
-    /**
-     * The best score of the players. Absent when none of them played.
-     */
-    score: scoreSchema.optional(),
-    variantName: z.string(),
-  })
-  .readonly();
-
-/**
- * A player of a shared missing scores page.
- */
-const missingScoresPlayerSchema = z
-  .strictObject({
-    /**
-     * Whether the filters leave the player's scores out.
-     */
-    excluded: z.boolean(),
-    name: z.string().min(1),
-  })
-  .readonly();
-
-/**
- * The filters of a missing scores page. They are query parameters, so the page reloads to apply
- * them.
- */
-const missingScoresFiltersSchema = z
-  .strictObject({
-    /**
-     * Whether the filters leave out a player.
-     */
-    active: z.boolean(),
-    players: z.array(missingScoresPlayerSchema).readonly(),
   })
   .readonly();
 

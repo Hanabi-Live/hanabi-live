@@ -7,9 +7,10 @@ use crate::errors::StatementLimit;
 use anyhow::Context as _;
 use axum::response::{Html, Redirect};
 use hanabi_protocol::{
-    BestStreak, Count, GameId, MissingScore, MissingScoresFilters, MissingScoresPlayer, NumPlayers,
-    PlayerCountScore, PlayerProfile, PlayerStatistics, PublicGameList, PublicPageTable, Score,
-    ScoreModifierOption, SeedDifficulty, SeedStatistics, VariantBestScores,
+    BestStreak, Count, GameId, MissingScore, MissingScores, MissingScoresFilters,
+    MissingScoresPlayer, NumPlayers, PlayerCountScore, PlayerProfile, PlayerStatistics,
+    PublicGameList, PublicPageTable, Score, ScoreModifierOption, SeedDifficulty, SeedStatistics,
+    VariantBestScores,
 };
 use std::sync::Arc;
 
@@ -121,8 +122,8 @@ pub(super) async fn page(
         };
     }
     let accepted: &[&str] = match mode {
-        "history" | "tags" | "seed" | "tag" | "profile" => &["api"],
-        "shared-missing-scores" => &["excludePlayers"],
+        "history" | "tags" | "seed" | "tag" | "profile" | "best-scores" => &["api"],
+        "shared-missing-scores" => &["api", EXCLUDE_PLAYERS],
         _ => &[],
     };
     let q = match strict_query(raw.as_deref(), accepted) {
@@ -142,20 +143,27 @@ pub(super) async fn page(
         }
         "password-reset" => v["title"] = json!("Password Reset"),
         "shared-missing-scores" => {
-            let Some(n) = params.get("numPlayers").and_then(|n| integer(n)) else {
-                return Err(HttpError::bad(
-                    "You must first specify the number of players.",
-                ));
-            };
-            if !hanabi_protocol::is_player_count(n) {
-                return Err(HttpError::bad(format!(
-                    "Number of players must be between {} and {}.",
-                    hanabi_protocol::MIN_PLAYERS,
-                    hanabi_protocol::MAX_PLAYERS
-                )));
+            let (users, missing) = missing_scores(&state, &params, &q).await?;
+            let names: Vec<_> = users.iter().map(|u| u.1.clone()).collect();
+            if api_redirect {
+                let mut api = format!(
+                    "{API_PREFIX}/shared-missing-scores/{}/{}",
+                    encoded(params.get("numPlayers").map_or("", String::as_str)),
+                    names
+                        .iter()
+                        .map(|n| encoded(n))
+                        .collect::<Vec<_>>()
+                        .join("/")
+                );
+                if let Some(excluded) = q.nonempty(EXCLUDE_PLAYERS).map_err(HttpError::bad)? {
+                    api = format!("{api}?{EXCLUDE_PLAYERS}={}", encoded(excluded));
+                }
+                return Ok(Redirect::permanent(&api).into_response());
             }
-            let users = data::players(&state, &params, true).await?;
-            return missing(&state, users, n, &q).await;
+            let mut v = json!({"title":"Missing Scores",
+                "namesTitle":format!("Missing Scores for {}",names_title(&names))});
+            set_table(&mut v, &PublicPageTable::MissingScores(missing))?;
+            return render(&state, "missing-scores.html", v);
         }
         "profile" | "history" | "tags" | "best-scores" => {
             let users = data::players(&state, &params, mode == "history").await?;
@@ -175,6 +183,13 @@ pub(super) async fn page(
                     set_table(&mut v, &PublicPageTable::Profile(profile))?;
                 }
                 "best-scores" => {
+                    if api_redirect {
+                        return Ok(Redirect::permanent(&format!(
+                            "{API_PREFIX}/best-scores/{}",
+                            encoded(&users[0].1)
+                        ))
+                        .into_response());
+                    }
                     v["title"] = json!("Best Scores");
                     let rows = best_scores(&state, users[0].0).await?;
                     set_table(&mut v, &PublicPageTable::BestScores { rows })?;
@@ -562,7 +577,7 @@ pub(crate) fn curated_variants() -> anyhow::Result<Vec<&'static hanabi_engine::V
 
 /// A player's best scores in each curated variant, in the order of `curatedVariants.json`. A
 /// variant that they did not play has no scores.
-async fn best_scores(state: &PublicState, id: i32) -> Result<Vec<VariantBestScores>> {
+pub(super) async fn best_scores(state: &PublicState, id: i32) -> Result<Vec<VariantBestScores>> {
     let statistics = user_stats(state, id).await?;
     let mut rows = Vec::new();
     for variant in curated_variants()? {
@@ -600,19 +615,35 @@ fn is_max_score((score, modifier): (i16, i16), max: i64) -> bool {
     i64::from(score) == max && modifier == 0
 }
 
-/// The most comma-separated names that the `excludePlayers` filter of missing scores takes.
+/// The query parameter of missing scores that names the players to leave out, separated by commas.
+pub(super) const EXCLUDE_PLAYERS: &str = "excludePlayers";
+/// The most comma-separated names that the `EXCLUDE_PLAYERS` filter of missing scores takes.
 pub(super) const MAX_FILTER_TERMS: usize = 100;
-/// The most characters that the `excludePlayers` filter of missing scores takes.
+/// The most characters that the `EXCLUDE_PLAYERS` filter of missing scores takes.
 pub(super) const MAX_FILTER_LENGTH: usize = 1000;
 
 /// The curated variants in which none of the players has a normal max score with this number of
 /// players, in the order of `curatedVariants.json`.
-async fn missing(
+/// The players of a shared missing scores page or its API route, and the max scores that they are
+/// missing with the number of players in `params`.
+pub(super) async fn missing_scores(
     state: &PublicState,
-    users: Vec<(i32, String)>,
-    num_players: i64,
+    params: &Params,
     q: &Query,
-) -> Result<Response> {
+) -> Result<(Vec<(i32, String)>, MissingScores)> {
+    let Some(num_players) = params.get("numPlayers").and_then(|n| integer(n)) else {
+        return Err(HttpError::bad(
+            "You must first specify the number of players.",
+        ));
+    };
+    if !hanabi_protocol::is_player_count(num_players) {
+        return Err(HttpError::bad(format!(
+            "Number of players must be between {} and {}.",
+            hanabi_protocol::MIN_PLAYERS,
+            hanabi_protocol::MAX_PLAYERS
+        )));
+    }
+    let users = data::players(state, params, true).await?;
     if users.len() < hanabi_protocol::MIN_PLAYERS {
         return Err(HttpError::bad(format!(
             "You must specify at least {} players.",
@@ -620,7 +651,7 @@ async fn missing(
         )));
     }
     let value = q
-        .nonempty("excludePlayers")
+        .nonempty(EXCLUDE_PLAYERS)
         .map_err(HttpError::bad)?
         .unwrap_or("");
     let terms: Vec<&str> = value
@@ -630,7 +661,7 @@ async fn missing(
         .collect();
     if value.chars().count() > MAX_FILTER_LENGTH || terms.len() > MAX_FILTER_TERMS {
         return Err(HttpError::bad(format!(
-            "The excludePlayers filter can have at most {MAX_FILTER_TERMS} names and \
+            "The {EXCLUDE_PLAYERS} filter can have at most {MAX_FILTER_TERMS} names and \
              {MAX_FILTER_LENGTH} characters."
         )));
     }
@@ -682,13 +713,9 @@ async fn missing(
             modifier: best.and_then(|(_, modifier)| shown_modifier(modifier)),
         });
     }
-    let names: Vec<_> = users.iter().map(|u| u.1.clone()).collect();
     let filters = MissingScoresFilters {
         active: players.iter().any(|player| player.excluded),
         players,
     };
-    let mut v = json!({"title":"Missing Scores",
-        "namesTitle":format!("Missing Scores for {}",names_title(&names))});
-    set_table(&mut v, &PublicPageTable::MissingScores { rows, filters })?;
-    render(state, "missing-scores.html", v)
+    Ok((users, MissingScores { rows, filters }))
 }

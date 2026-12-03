@@ -397,6 +397,15 @@ pub struct MissingScoresFilters {
     pub active: bool,
 }
 
+/// The max scores that one or more players are missing, from the shared missing scores page and
+/// `/api/v1/shared-missing-scores/{numPlayers}/{players}`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MissingScores {
+    pub rows: Vec<MissingScore>,
+    pub filters: MissingScoresFilters,
+}
+
 named_enum! {
     /// A list of games on a public page, which the page loads from the matching `/api/v1` route.
     pub enum PublicGameList {
@@ -417,10 +426,7 @@ pub enum PublicPageTable {
     /// variants.
     BestScores { rows: Vec<VariantBestScores> },
     /// The max scores that one or more players are missing.
-    MissingScores {
-        rows: Vec<MissingScore>,
-        filters: MissingScoresFilters,
-    },
+    MissingScores(MissingScores),
     /// A list of games that the page loads one page at a time.
     #[serde(rename_all = "camelCase")]
     Games {

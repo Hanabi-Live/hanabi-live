@@ -865,20 +865,22 @@ situation.
 
 ### JSON Endpoints
 
-| URL                                      | Description                                                                                                   |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `/export/[game ID]`                      | Provides the data for an arbitrary game from the database.                                                    |
-| `/api/v1/variants`                       | Displays a list of every variant, with the name and recipe of each.                                           |
-| `/api/v1/history/[username]`             | Provides a paginated list of the player's past games.                                                         |
-| `/api/v1/history/[username]/[username2]` | Provides a paginated list of past games that the players were in together. (You can specify up to 5 players.) |
-| `/api/v1/tags/[username]`                | Provides a paginated list of the games tagged by the player, with only that player's tags on each game.       |
-| `/api/v1/tag/[tag]`                      | Provides a paginated list of the games containing the specified tag.                                          |
-| `/api/v1/seed/[seed]`                    | Lists paginated games played on a specific seed.                                                              |
-| `/api/v1/seed/[seed]/stats`              | Shows the statistics of the games played on a specific seed.                                                  |
-| `/api/v1/profile/[username]`             | Shows the player's statistics and achievements.                                                               |
+| URL                                                              | Description                                                                                                   |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `/export/[game ID]`                                              | Provides the data for an arbitrary game from the database.                                                    |
+| `/api/v1/variants`                                               | Displays a list of every variant, with the name and recipe of each.                                           |
+| `/api/v1/history/[username]`                                     | Provides a paginated list of the player's past games.                                                         |
+| `/api/v1/history/[username]/[username2]`                         | Provides a paginated list of past games that the players were in together. (You can specify up to 5 players.) |
+| `/api/v1/tags/[username]`                                        | Provides a paginated list of the games tagged by the player, with only that player's tags on each game.       |
+| `/api/v1/tag/[tag]`                                              | Provides a paginated list of the games containing the specified tag.                                          |
+| `/api/v1/seed/[seed]`                                            | Lists paginated games played on a specific seed.                                                              |
+| `/api/v1/seed/[seed]/stats`                                      | Shows the statistics of the games played on a specific seed.                                                  |
+| `/api/v1/profile/[username]`                                     | Shows the player's statistics and achievements.                                                               |
+| `/api/v1/best-scores/[username]`                                 | Shows the player's best scores in each curated variant.                                                       |
+| `/api/v1/shared-missing-scores/[players]/[username]/[username2]` | Shows the curated variants that have no max score by these players with `[players]` players.                  |
 
-The profile and game list pages redirect to their JSON routes when you add
-`?api` to their URLs.
+The profile, best scores, missing scores, and game list pages redirect to their
+JSON routes when you add `?api` to their URLs.
 
 Notes: The paginated lists take the following query parameters, added with a `?`
 at the end of the URL (for example,
