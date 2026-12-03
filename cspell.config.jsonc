@@ -44,7 +44,33 @@
   ],
   // @template-customization-start
   // Encoded Argon2 password fixtures are not natural-language text.
-  "ignoreRegExpList": ["/\\$argon2id\\$[^\"\\r\\n]+/g"],
+  // The "flagWords" list below names the words that it forbids.
+  "ignoreRegExpList": [
+    "/\\$argon2id\\$[^\"\\r\\n]+/g",
+    "/\"flagWords\": \\[[^\\]]*\\]/g",
+  ],
+  // @template-customization-end
+  // @template-customization-start
+  // The dictionaries accept these words, but here they are almost always typos.
+  "flagWords": [
+    "adn",
+    "alright",
+    "cant",
+    "dependant",
+    "ect",
+    "fo",
+    "hte",
+    "irregardless",
+    "lightening",
+    "loosing",
+    "nad",
+    "preform",
+    "teh",
+    "tho",
+    "thru",
+    "wether",
+    "wont",
+  ],
   // @template-customization-end
   "words": [
     "abacusspiele",
