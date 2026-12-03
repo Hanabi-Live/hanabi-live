@@ -1,12 +1,8 @@
 // The description of a suit that both game screens show on its play stack: its name, and the rules
 // that make it special.
 
-import type { Color, Rank, SuitIndex, Variant } from "@hanabi-live/game";
-import {
-  START_CARD_RANK,
-  getColorForPrismCard,
-  getSpecialRank,
-} from "@hanabi-live/game";
+import type { Color, Rank, Suit, SuitIndex, Variant } from "@hanabi-live/game";
+import { START_CARD_RANK, isCardTouchedByClueColor } from "@hanabi-live/game";
 import { getSuitAbbreviationForVariant } from "./abbreviations.ts";
 import {
   getDeceptiveRankOfSuit,
@@ -17,20 +13,18 @@ function getColorHtml(color: Color): string {
   return `<span style="color: ${color.fillColorblind}">${color.name}</span>`;
 }
 
-/**
- * The color that touches a prism card of a rank, as HTML. The rule of a special rank wins over the
- * color of the prism card.
- */
-function getPrismColorHtml(variant: Variant, rank: Rank): string {
-  const specialRank = getSpecialRank(variant, rank);
-  if (specialRank?.allClueColors === true) {
-    return "every color";
-  }
-  if (specialRank?.noClueColors === true) {
+/** The colors that touch a prism card of a rank, as HTML. */
+function getPrismColorHtml(variant: Variant, suit: Suit, rank: Rank): string {
+  const colors = variant.clueColors.filter((color) =>
+    isCardTouchedByClueColor(variant, color, suit, rank),
+  );
+  if (colors.length === 0) {
     return "no color";
   }
-
-  return getColorHtml(getColorForPrismCard(variant, rank));
+  if (colors.length > 1 && colors.length === variant.clueColors.length) {
+    return "every color";
+  }
+  return colors.map((color) => getColorHtml(color)).join(", ");
 }
 
 /** The lines that describe what makes a suit special, as HTML. A plain suit has none. */
@@ -61,7 +55,7 @@ function getSuitRuleLines(
     ];
     const cards = ranks.map((rank) => {
       const rankName = rank === START_CARD_RANK ? "START" : rank.toString();
-      return `${rankName} is ${getPrismColorHtml(variant, rank)}`;
+      return `${rankName} is ${getPrismColorHtml(variant, suit, rank)}`;
     });
     lines.push(`Colors: ${cards.join(", ")}`);
   }
