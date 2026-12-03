@@ -28,8 +28,13 @@ interface QueuedMove {
 export function useQueuedMove(state: State | undefined): QueuedMove {
   const premove = state?.premove;
   const turnNum = state?.ongoingGame.turn.turnNum;
-  // The turn of the move that waits for the server's answer, if one does.
-  const sentTurnNum = useAppSelector((root) => root.game.sentMove?.turnNum);
+  // The turn of the queued move that waits for the server's answer, if one does. A move that the
+  // player made on their turn is not the queued move.
+  const sentTurnNum = useAppSelector((root) =>
+    root.game.sentMove?.queued === true
+      ? root.game.sentMove.turnNum
+      : undefined,
+  );
   // The move that was sent, and the turn that it was sent on. It arrives on the next turn.
   const [sent, setSent] = useState<{
     readonly move: ClientAction;
