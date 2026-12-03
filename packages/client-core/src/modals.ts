@@ -33,6 +33,8 @@ const MESSAGE_MODAL_ID = "message-modal";
 /** The modal that "PromptModal.tsx" renders the content of. */
 const PROMPT_MODAL_ID = "prompt-modal";
 export const EMOJI_MODAL_ID = "emoji-modal";
+/** The menu of curated variants of Create Game, which renders into this modal. */
+export const CURATED_VARIANTS_MODAL_ID = "curated-variants-modal";
 
 /**
  * How long the modal and the dimming of the page behind it take to fade in and out, in
@@ -251,6 +253,23 @@ export function showEmojiModal(searchInput: HTMLInputElement): void {
   showModal(`#${EMOJI_MODAL_ID}`, true, () => {
     searchInput.focus();
   });
+}
+
+/**
+ * Shows the menu of curated variants. `ready` moves the focus into it. When it closes, the focus
+ * goes back to where it was, such as the variant dropdown.
+ */
+export function showCuratedVariantsModal(ready: () => void): void {
+  const focused = getFocusToRestore();
+  showModal(`#${CURATED_VARIANTS_MODAL_ID}`, true, ready);
+  lastActiveElement = focused;
+}
+
+/** Closes the menu of curated variants (and only it), for example when Create Game closes. */
+export function closeCuratedVariantsModal(): void {
+  if (currentModal?.id === CURATED_VARIANTS_MODAL_ID) {
+    closeModals();
+  }
 }
 
 export function closeModals(): void {

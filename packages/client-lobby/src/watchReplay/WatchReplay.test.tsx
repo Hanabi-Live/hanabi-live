@@ -9,6 +9,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { parseGameJson } from "../gameJson.ts";
 import { WatchReplay } from "./WatchReplay.tsx";
 
+// Create Game, which this page shares parts of, opens modals.
+vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
+
 const hide = vi.fn();
 vi.mock("../lobbyPage.ts", () => ({
   hide: () => {

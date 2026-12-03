@@ -27,6 +27,15 @@ import { gameChanged } from "../pregame/pregameSlice.ts";
 import { getVariantRules } from "../test/variantRules.ts";
 import { CreateGame } from "./CreateGame.tsx";
 
+vi.mock("@hanabi-live/client-core/modals.ts", () => ({
+  CURATED_VARIANTS_MODAL_ID: "curated-variants-modal",
+  closeCuratedVariantsModal: vi.fn(),
+  closeModals: vi.fn(),
+  showCuratedVariantsModal: (ready: () => void) => {
+    ready();
+  },
+}));
+
 const hide = vi.fn();
 vi.mock("../lobbyPage.ts", () => ({
   hide: () => {
@@ -99,6 +108,10 @@ function click(id: string) {
 }
 
 function showPage() {
+  // The template's modal, which shows the curated variants.
+  const modal = document.createElement("div");
+  modal.id = "curated-variants-modal";
+  document.body.append(modal);
   render(
     <Provider store={store}>
       <CreateGame />
@@ -121,6 +134,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  document.querySelector("#curated-variants-modal")?.remove();
 });
 
 describe("CreateGame", () => {

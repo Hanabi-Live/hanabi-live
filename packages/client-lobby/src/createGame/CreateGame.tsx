@@ -18,11 +18,18 @@ import {
   countCharacters,
   rejectTooLong,
 } from "@hanabi-live/client-core/LengthCounter.tsx";
+import { ModalHeader } from "@hanabi-live/client-core/ModalHeader.tsx";
+import {
+  CURATED_VARIANTS_MODAL_ID,
+  closeCuratedVariantsModal,
+  closeModals,
+  showCuratedVariantsModal,
+} from "@hanabi-live/client-core/modals.ts";
 import { creatingTableChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
+import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
 import {
   WaitingLabel,
   getWaitingButtonClass,
@@ -43,7 +50,7 @@ import {
 import { ReadonlySet, getRandomArrayElement } from "complete-common";
 import equal from "fast-deep-equal";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { CheckedInput } from "../CheckedInput.tsx";
 import { remember } from "../createGame.ts";
 import type {
@@ -66,7 +73,7 @@ import { VariantBuilder } from "./VariantBuilder.tsx";
 
 /**
  * The website offers thousands of variants. To prevent confusion, the dropdown only shows the basic
- * ones. Its last choice opens a menu of curated variants, and the variant builder makes the rest.
+ * ones. Its last choice opens a modal of curated variants, and the variant builder makes the rest.
  */
 const CURATED_VARIANT_RECIPES: readonly string[] =
   CURATED_VARIANT_GROUPS.flatMap(({ recipes }) => recipes);
@@ -82,7 +89,7 @@ const BASIC_VARIANT_RECIPES_SET = new ReadonlySet<string>(
   BASIC_VARIANT_RECIPES,
 );
 
-/** The choice of the dropdown that opens the menu of curated variants. */
+/** The choice of the dropdown that opens the modal of curated variants. */
 const CURATED_VARIANTS = "Other curated variants";
 
 export const DOCS_URL =
@@ -628,7 +635,7 @@ export function CreateGame(): React.JSX.Element {
 }
 
 /**
- * The basic variants in a dropdown. Its last choice opens a menu of curated variants. A variant
+ * The basic variants in a dropdown. Its last choice opens a modal of curated variants. A variant
  * from elsewhere, such as the variant builder, shows after the basic variants.
  */
 function VariantPicker({
@@ -645,47 +652,44 @@ function VariantPicker({
   readonly recipe: string;
 }) {
   const selectRef = useRef<HTMLSelectElement>(null);
-  const anchorRef = useRef<HTMLDivElement>(null);
-  const [menu] = useState(() => document.createElement("div"));
-  const menuRef = useRef<Tooltip>(null);
+  const [modal] = useState(() =>
+    getHtmlElement(`#${CURATED_VARIANTS_MODAL_ID}`),
+  );
+  /**
+   * Whether the modal has the curated variants. They stay after Escape or a click beside the modal
+   * closes it, which is not a problem, because the modal is hidden.
+   */
+  const [curatedShown, setCuratedShown] = useState(false);
 
   // The page starts with the focus on the variant.
   useEffect(() => {
     selectRef.current!.focus();
   }, []);
 
-  useEffect(() => {
-    const tooltip = new Tooltip(anchorRef.current!, {
-      content: menu,
-      interactive: true,
-      wide: true,
-    });
-    menuRef.current = tooltip;
-    return () => {
-      tooltip.destroy();
-    };
-  }, [menu]);
-
-  function closeMenu() {
-    menuRef.current?.close();
-    selectRef.current?.focus();
-  }
+  // The modal does not stay open after Create Game closes.
+  useEffect(() => closeCuratedVariantsModal, []);
 
   return (
     <div className={`tw:flex tw:items-center tw:gap-[0.9em] ${FIELD_WIDTH}`}>
-      <div className="tw:min-w-0 tw:flex-1" ref={anchorRef}>
+      <div className="tw:min-w-0 tw:flex-1">
         <select
           className="tw:w-full"
           id="create-game-variant-dropdown1"
           onChange={(event) => {
             if (event.target.value === CURATED_VARIANTS) {
-              // The dropdown keeps showing the variant, since its value does not change.
-              menuRef.current?.openUntilClickElsewhere();
-              // The focus starts on the current variant, if the menu has it.
-              (
-                menu.querySelector<HTMLElement>("button[data-current]")
-                ?? menu.querySelector<HTMLElement>("button")
-              )?.focus();
+              // The dropdown keeps showing the variant, since its value does not change. The modal
+              // gets its content at once, so that it can focus a variant.
+              flushSync(() => {
+                setCuratedShown(true);
+              });
+              showCuratedVariantsModal(() => {
+                // The focus starts on the current variant, if the modal has it. Otherwise, it
+                // starts on the modal, so that no other variant looks chosen.
+                (
+                  modal.querySelector<HTMLElement>("button[data-current]")
+                  ?? modal.querySelector<HTMLElement>("nav")
+                )?.focus();
+              });
             } else {
               onChange(event.target.value);
             }
@@ -733,84 +737,59 @@ function VariantPicker({
       >
         <i className="fas fa-sliders" />
       </button>
-      {createPortal(
-        <CuratedVariantMenu
-          currentRecipe={recipe}
-          onClose={closeMenu}
-          onPick={(curated) => {
-            closeMenu();
-            onChange(curated);
-          }}
-        />,
-        menu,
-      )}
+      {curatedShown
+        && createPortal(
+          <CuratedVariants
+            currentRecipe={recipe}
+            onPick={(curated) => {
+              // The modal fades out with the variants in it, and the focus goes back to the
+              // dropdown.
+              closeModals();
+              setCuratedShown(false);
+              onChange(curated);
+            }}
+          />,
+          modal,
+        )}
     </div>
   );
 }
 
-/** The menu of curated variants, which opens from the dropdown in the site's tooltip. */
 /**
- * The menu of curated variants, which opens from the dropdown in the site's tooltip. No Variant
- * comes first, then the groups, which flow into as many columns as fit, so that the menu stays
- * short. A suit's variants show the suit's color, and the current variant has the row highlight,
- * which does not change the width of its name.
+ * The curated variants, in a modal. Each group has its own column, and the columns wrap on a narrow
+ * screen. No Variant is not here, because the dropdown has it. A suit's variants show the suit's
+ * color, and the current variant has the row highlight, which does not change the width of its
+ * name.
  */
-function CuratedVariantMenu({
+function CuratedVariants({
   currentRecipe,
-  onClose,
   onPick,
 }: {
   readonly currentRecipe: string;
-  readonly onClose: () => void;
   readonly onPick: (recipe: string) => void;
 }) {
   return (
-    // Escape closes the menu, and the focus goes back to the dropdown.
     <nav
       aria-label={CURATED_VARIANTS}
-      // A narrow window makes the menu as wide as the tooltip's box, so that it scrolls only up and
-      // down, when it is taller than the room on the screen. A pressed button moves down, so the
-      // bottom keeps room for it.
-      className="tw:w-[58em] tw:max-w-full tw:pb-(--button-press-depth) tw:text-left"
-      onKeyDown={(event) => {
-        if (event.key !== "Escape") {
-          return;
-        }
-        event.stopPropagation();
-        onClose();
-      }}
+      className="tw:w-[80em] tw:max-w-full tw:outline-none"
+      tabIndex={-1}
     >
-      {CURATED_VARIANT_GROUPS.map(
-        ({ label, recipes, showSuitColor: swatches }) =>
-          label === undefined ? (
-            <CuratedList
-              currentRecipe={currentRecipe}
-              key="top"
-              onPick={onPick}
-              recipes={recipes}
-              swatches={swatches}
-            />
-          ) : null,
-      )}
-      <div className="tw:mt-[0.6em] tw:columns-[10.5em] tw:gap-[1em]">
-        {CURATED_VARIANT_GROUPS.map(
-          ({ label, recipes, showSuitColor: swatches }) =>
-            label === undefined ? null : (
-              <section
-                className="tw:mb-[0.8em] tw:break-inside-avoid"
-                key={label}
-              >
-                <h4 className="tw:m-0 tw:mb-[0.15em] tw:px-[0.5em] tw:text-[0.85em] tw:font-normal tw:text-(--text) tw:opacity-70">
-                  {label}
-                </h4>
-                <CuratedList
-                  currentRecipe={currentRecipe}
-                  onPick={onPick}
-                  recipes={recipes}
-                  swatches={swatches}
-                />
-              </section>
-            ),
+      <ModalHeader heading={CURATED_VARIANTS} />
+      <div className="tw:mt-[0.5em] tw:grid tw:grid-cols-[repeat(auto-fit,minmax(10.5em,1fr))] tw:gap-x-[1em] tw:gap-y-[1.25em]">
+        {CURATED_VARIANT_GROUPS.map(({ label, recipes, showSuitColor }) =>
+          label === undefined ? null : (
+            <section key={label}>
+              <h3 className="tw:m-0 tw:mb-[0.25em] tw:px-[0.5em] tw:text-[0.9em] tw:font-normal tw:text-text-label">
+                {label}
+              </h3>
+              <CuratedList
+                currentRecipe={currentRecipe}
+                onPick={onPick}
+                recipes={recipes}
+                swatches={showSuitColor}
+              />
+            </section>
+          ),
         )}
       </div>
     </nav>
