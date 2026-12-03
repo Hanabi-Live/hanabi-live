@@ -224,6 +224,10 @@ async fn record_curated_variants(primary: &PgPool) -> Result<()> {
     Ok(())
 }
 
+/// Held while the server creates a variant, so that the next one sees its ID in the engine. Tests
+/// share the engine between databases.
+static CREATING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// The variant of a recipe for a new table: the one with this recipe, or with the same suits in
 /// another order, or a new one that the server creates and names. A recipe whose parts do not work
 /// together is refused.
@@ -241,6 +245,11 @@ pub(crate) async fn variant_for_recipe(
     let recipe = &hanabi_engine::canonical_recipe(recipe).map_err(rejected)?;
     let generated = hanabi_engine::recipe_name(recipe).map_err(rejected)?;
     hanabi_engine::variant_from_recipe(recipe, 0, &generated).map_err(rejected)?;
+    let _creating = CREATING.lock().await;
+    if let Some(variant) = hanabi_engine::find_variant_by_recipe(recipe).map_err(rejected)? {
+        record_variant(primary, recipe, Some(variant)).await?;
+        return Ok(variant);
+    }
     let (id, name) = record_variant(primary, recipe, None).await?;
     let id = u32::try_from(id).map_err(anyhow::Error::from)?;
     Ok(hanabi_engine::add_variant(
@@ -261,8 +270,8 @@ pub(crate) async fn requested_settings(
 }
 
 /// Records a variant with this recipe, which must be canonical and valid, in the `variants` table,
-/// unless the table has one. A variant that the engine has keeps its ID. A new one takes the next ID
-/// that neither the table nor the engine has. Returns its ID and name.
+/// unless the table has one. A variant that the engine has keeps its ID. A new one takes the lowest
+/// ID that neither the table nor the engine has. Returns its ID and name.
 async fn record_variant(
     primary: &PgPool,
     recipe: &str,
@@ -304,14 +313,18 @@ async fn record_variant(
         let id = if let Some(known) = known {
             i16::try_from(known.id)?
         } else {
-            let recorded = sqlx::query_scalar!(r#"SELECT MAX(id) AS "id" FROM variants"#)
-                .fetch_one(&mut *transaction)
-                .await?;
-            let added = hanabi_engine::every_variant()
-                .last()
-                .map(|variant| i16::try_from(variant.id))
-                .transpose()?;
-            recorded.max(added).map_or(0, |id| id + 1)
+            let mut taken: std::collections::HashSet<i16> =
+                sqlx::query_scalar!("SELECT id FROM variants")
+                    .fetch_all(&mut *transaction)
+                    .await?
+                    .into_iter()
+                    .collect();
+            for variant in hanabi_engine::every_variant() {
+                taken.insert(i16::try_from(variant.id)?);
+            }
+            (0..=i16::MAX)
+                .find(|id| !taken.contains(id))
+                .context("Every variant ID is taken")?
         };
         // Two recipes should never have the same name, but a name must name one variant.
         let taken = sqlx::query_scalar!(
@@ -1179,6 +1192,7 @@ mod tests {
     #[test]
     fn a_checkpoint_takes_the_current_name_of_its_variant() -> Result<()> {
         let mut table = pregame(TableId::new(1).unwrap());
+        crate::accounts::test_support::test_variants::test_variants();
         let variant =
             hanabi_engine::find_variant_by_recipe("r-y-g-b-p.rev")?.context("a test variant")?;
         table.options.variant_name.clone_from(&variant.name);
@@ -1338,6 +1352,38 @@ mod tests {
         record_variants(&db.pool).await?;
         let variant = hanabi_engine::get_variant_by_id(u32::try_from(id)?)?;
         ensure!(variant.name == name && variant.recipe == recipe);
+        Ok(())
+    }
+    #[tokio::test]
+    async fn a_new_variant_takes_the_lowest_id_that_no_variant_has() -> Result<()> {
+        let Some(db) = TestDb::create().await else {
+            return Ok(());
+        };
+        // A variant far above the others leaves a gap below it.
+        let high: i16 = 29_000;
+        sqlx::query!(
+            "INSERT INTO variants (id, recipe) VALUES ($1, 'r-y-g-b-ra-wh_2crit_nb')",
+            high
+        )
+        .execute(&db.pool)
+        .await?;
+        let created = variant_for_recipe(&db.pool, "r-y-g-b-bk-wh_4crit_cm").await?;
+        let id = i16::try_from(created.id)?;
+        ensure!(id < high, "The new variant took ID {id}, above the gap");
+        // Every lower ID is taken, in this database or by a variant of another test's database.
+        let recorded: std::collections::HashSet<i16> =
+            sqlx::query_scalar!("SELECT id FROM variants")
+                .fetch_all(&db.pool)
+                .await?
+                .into_iter()
+                .collect();
+        for lower in 0..id {
+            ensure!(
+                recorded.contains(&lower)
+                    || hanabi_engine::get_variant_by_id(u32::try_from(lower)?).is_ok(),
+                "ID {lower} is free"
+            );
+        }
         Ok(())
     }
     #[tokio::test]

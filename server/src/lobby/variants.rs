@@ -79,6 +79,7 @@ mod tests {
 
     #[test]
     fn previews_a_variant_by_its_recipe_or_its_name() {
+        crate::accounts::test_support::test_variants::test_variants();
         let black = hanabi_engine::get_variant("Black (6 Suits)").unwrap();
         let reordered = VariantPreviewRequest::Recipe {
             recipe: "bk-r-y-g-b-p".into(),
