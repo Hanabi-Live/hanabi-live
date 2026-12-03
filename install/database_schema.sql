@@ -401,7 +401,7 @@ CREATE TABLE game_actions (
     type     SMALLINT  NOT NULL,
 
     /**
-     * - If a play or a discard, corresponds to the order of the the card that was played/discarded.
+     * - If a play or a discard, corresponds to the order of the card that was played/discarded.
      * - If a clue, corresponds to the index of the player that received the clue.
      * - If a game over, corresponds to the index of the player that caused the game to end, or NULL
      *   if no player did.

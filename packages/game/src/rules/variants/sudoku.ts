@@ -443,7 +443,7 @@ export function sudokuGetMaxScorePerStack(
     undefined,
   ];
 
-  // A map (index of stackStart) -> bool, denoting wether some suit is currently assigned to this
+  // A map (index of stackStart) -> bool, denoting whether some suit is currently assigned to this
   // stack start.
   const assigned: Tuple<boolean, 5> = [false, false, false, false, false];
 
