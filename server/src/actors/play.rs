@@ -108,28 +108,51 @@ impl TableActor {
         let notice = paused_by.and_then(|name| pause_notice(&mut next, &name, true, dropped));
         self.persist_turn(next, from).await?;
         if let Some(notice) = notice {
-            self.read_pause_notice(&notice);
+            let readers = self.read_pause_notice(&notice);
             let mut e = self.effects();
-            self.add_chat(&mut e, &notice.chat);
+            self.add_pause_notice(&mut e, &notice, &readers);
             self.publish(e).await?;
         }
         Ok(())
     }
     /// Marks a saved pause notice as read for the users who had read all of the chat before it,
-    /// since the game already shows the pause.
-    fn read_pause_notice(&mut self, notice: &PauseNotice) {
+    /// since the game already shows the pause. Returns these users.
+    fn read_pause_notice(&mut self, notice: &PauseNotice) -> Vec<UserId> {
         // The save can drop the oldest messages, which moves the chat positions.
         let dropped = self.chat_dropped - notice.dropped;
         let (Some(read_all), Some(chat_len)) = (
             notice.read_all.checked_sub(dropped),
             notice.chat_len.checked_sub(dropped),
         ) else {
-            return;
+            return vec![];
         };
-        for read in self.chat_read.values_mut() {
+        let mut readers = vec![];
+        for (user, read) in &mut self.chat_read {
             if *read == read_all {
                 *read = chat_len;
+                readers.push(*user);
             }
+        }
+        readers
+    }
+    /// Sends a pause notice, and tells `readers` (see `read_pause_notice`) that it is read, so
+    /// that their clients do not count it as unread.
+    fn add_pause_notice(&self, e: &mut super::Effects, notice: &PauseNotice, readers: &[UserId]) {
+        let unread = frame(hanabi_protocol::event::CHAT, notice.chat.clone());
+        let read = frame(
+            hanabi_protocol::event::CHAT,
+            Chat {
+                read: true,
+                ..notice.chat.clone()
+            },
+        );
+        for a in self.audience() {
+            let message = if readers.contains(&a.session.user) {
+                &read
+            } else {
+                &unread
+            };
+            e.messages.push((a.session.clone(), message.clone()));
         }
     }
     /// Sends the game's events from position `from` on.
@@ -347,9 +370,9 @@ impl TableActor {
             }
         }
         self.persist(next).await?;
-        if let Some(notice) = &notice {
-            self.read_pause_notice(notice);
-        }
+        let readers = notice
+            .as_ref()
+            .map_or_else(Vec::new, |notice| self.read_pause_notice(notice));
         let s = self.live()?;
         let mut e = self.effects();
         if matches!(change, PauseChange::Paused(_)) {
@@ -360,7 +383,7 @@ impl TableActor {
                 .push((session.clone(), self.pause_message(s, &session)));
         }
         if let Some(notice) = notice {
-            self.add_chat(&mut e, &notice.chat);
+            self.add_pause_notice(&mut e, &notice, &readers);
         }
         self.publish(e).await
     }

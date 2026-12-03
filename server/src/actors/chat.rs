@@ -50,6 +50,7 @@ pub(super) fn authored_chat(id: TableId, name: &str, message: &str) -> Chat {
 const fn table_chat(id: TableId, message: ChatMessage) -> Chat {
     Chat {
         table_id: Some(id),
+        read: false,
         message,
     }
 }

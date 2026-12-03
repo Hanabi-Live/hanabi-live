@@ -1960,6 +1960,64 @@ async fn a_pause_notice_is_read_after_its_save_drops_old_chat() -> Result<()> {
 }
 
 #[tokio::test]
+async fn a_pause_notice_says_that_it_is_read_to_a_user_who_had_read_the_chat() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        let id = h
+            .create(
+                0,
+                "Pause",
+                json!({"options":{"timeControl":{"baseSeconds":120,"perTurnSeconds":20}}}),
+            )
+            .await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        h.start(0, id).await?;
+        for index in 0..2 {
+            h.send(index, "tableReattend", json!({"tableId":id}))
+                .await?;
+        }
+        // Alice reads the chat. Bob does not.
+        h.send(0, "chat", json!({"tableId":id,"text":"Hello"}))
+            .await?;
+        h.send(0, "chatRead", json!({"tableId":id})).await?;
+        for index in 0..2 {
+            h.barrier(index).await?;
+            h.frames(index);
+        }
+
+        h.send(1, "pause", json!({"tableId":id,"paused":true}))
+            .await?;
+        let read = h.receive(0, "chat").await?;
+        ensure!(
+            read["text"] == "Bob paused the game." && read["read"] == true,
+            "Alice had read the chat: {read}"
+        );
+        let unread = h.receive(1, "chat").await?;
+        ensure!(
+            unread["text"] == "Bob paused the game." && unread.get("read").is_none(),
+            "Bob had unread chat: {unread}"
+        );
+        // The flag agrees with the server's unread counts.
+        for (index, read) in [(0, true), (1, false)] {
+            h.send(index, "gameStateLoad", json!({"tableId":id}))
+                .await?;
+            let history = h.receive(index, "chatList").await?;
+            ensure!(
+                (history["table"]["numUnread"] == 0) == read,
+                "Unexpected unread count for user {index}: {}",
+                history["table"]
+            );
+        }
+        Ok(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn a_queued_pause_waits_for_the_turn_or_pauses_at_once_on_it() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());

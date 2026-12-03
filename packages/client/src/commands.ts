@@ -55,6 +55,10 @@ commands.set("chat", (data) => {
   if (data.tableId !== undefined && data.tableId !== globals.tableId) {
     return;
   }
+  // The server already counts the message as read, such as a pause notice, which the game shows.
+  if (data.read === true) {
+    return;
+  }
   acknowledgeChatRead(data.tableId, chatRecipient(data));
 });
 

@@ -51,16 +51,23 @@ vi.mock("@hanabi-live/client-game/chat.ts", () => ({
   toggle: show,
 }));
 const { commands } = await import("./commands.ts");
+const { gameChatUnreadChanged } =
+  await import("@hanabi-live/client-game/gameChatSlice.ts");
 
 let windowIsNarrow = false;
 vi.stubGlobal("matchMedia", () => ({ matches: windowIsNarrow }));
 
-/** A spectator receives a chat message at the table while the chat is closed. */
-function receiveTableMessage() {
+/**
+ * We receive a chat message at the table while the chat is closed.
+ *
+ * @param read Whether the server says that it already counts the message as read.
+ */
+function receiveTableMessage(read?: boolean) {
   commands.get("chat")?.({
     text: "hello",
     sentAt: "2026-11-29T00:00:00.000Z",
     tableId: 1,
+    read,
     kind: {
       type: "public",
       author: {
@@ -74,6 +81,7 @@ function receiveTableMessage() {
 describe("a table message for a spectator", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    state.game.current.playing = false;
     state.gameChat.zen = false;
     windowIsNarrow = false;
   });
@@ -94,6 +102,24 @@ describe("a table message for a spectator", () => {
     windowIsNarrow = true;
     receiveTableMessage();
     expect(show).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("a table message for a player", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.game.current.playing = true;
+  });
+
+  test("raises the unread count", () => {
+    receiveTableMessage();
+    expect(dispatch).toHaveBeenCalledWith(gameChatUnreadChanged(1));
+  });
+
+  test("does not raise the unread count when the server already counts it as read", () => {
+    receiveTableMessage(true);
+    expect(dispatch).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();
   });
 });

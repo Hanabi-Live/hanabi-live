@@ -261,6 +261,11 @@ export const chatSchema = z
      */
     chatId: chatIdSchema.optional(),
     kind: chatKindSchema,
+    /**
+     * Whether the server already counts the message as read for this recipient, so the client
+     * must not count it as unread. Only the `chat` event to such a recipient sets it.
+     */
+    read: z.boolean().optional(),
     sentAt: z.iso.datetime({ precision: 3 }),
     /**
      * The table whose chat shows the message. Absent for a message that belongs to no table: a

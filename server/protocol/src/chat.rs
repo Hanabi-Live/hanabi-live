@@ -28,6 +28,10 @@ pub struct Chat {
     /// open.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub table_id: Option<TableId>,
+    /// Whether the server already counts the message as read for this recipient, so the client
+    /// must not count it as unread. Only the `chat` event to such a recipient sets it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub read: bool,
     #[serde(flatten)]
     pub message: ChatMessage,
 }
@@ -37,6 +41,7 @@ impl From<ChatMessage> for Chat {
     fn from(message: ChatMessage) -> Self {
         Self {
             table_id: None,
+            read: false,
             message,
         }
     }
