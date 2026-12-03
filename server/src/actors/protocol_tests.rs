@@ -3772,7 +3772,9 @@ async fn findvariant_delivers_owner_button_and_guards_the_start_action() -> Resu
         let alice=h.frames(0);let bob=h.frames(1);
         let proposal=suggestions(&alice).into_iter().next().context("Owner did not receive proposal")?;
         ensure!(suggestions(&bob).is_empty(),"Non-owner received proposal");
-        ensure!(chat_messages(&bob).iter().any(|v|v["text"]=="Here is a random variant that everyone needs the 2-player max score in: Rainbow"),"Wrong team discovery result");
+        let chats=chat_messages(&bob);
+        ensure!(chats.iter().map(|v|v["text"].as_str().unwrap_or("")).collect::<Vec<_>>()==vec!["/findvariant","Here is a random variant that everyone needs the 2-player max score in: Rainbow"],"Wrong team discovery result: {chats:?}");
+        ensure!(chats[0]["kind"]["author"]==json!({"type":"user","username":"Bob"}),"The command did not show who ran it");
         let suggestion=browser_json(proposal);let options=&suggestion["options"];
         ensure!(options["variantRecipe"]=="r-y-g-b-ra"&&suggestion["name"]=="Team discovery"&&suggestion["maxPlayers"]==5&&options["deckPlays"]==true&&options["oneExtraCard"]==true,"Proposal lost table settings");
         h.send(0,"tableUpdate",json!({"tableId":id,"settings":suggestion})).await?;
@@ -4141,6 +4143,7 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
             ensure!(
                 lines
                     == vec![
+                        "/tags",
                         "The list of tags for this game are as follows:",
                         "1) alpha <b>",
                         "2) zeta"
@@ -4177,7 +4180,7 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
                 .iter()
                 .map(|v| v["text"].as_str().unwrap_or(""))
                 .collect::<Vec<_>>()
-                == vec!["There are not yet any tags for this game."],
+                == vec!["/tags", "There are not yet any tags for this game."],
             "Empty tag list differs"
         );
         let leaked: i64 = sqlx::query_scalar!(

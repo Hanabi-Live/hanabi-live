@@ -161,18 +161,21 @@ pub(super) enum DiscoveryKind {
     MissingScores,
 }
 
-/// The variant search that a table chat message asks for, if any.
-pub(super) fn variant_discovery(message: &str) -> Option<DiscoveryKind> {
+/// The variant search that a table chat message asks for, if any, with the message as the table
+/// shows it.
+pub(super) fn variant_discovery(message: &str) -> Option<(DiscoveryKind, String)> {
     let text = crate::accounts::normalize_chat(message).ok()?;
-    match ChatCommand::parse(&text)?.kind {
-        CommandKind::Table(TableChatCommand::FindVariant) => Some(DiscoveryKind::FindVariant),
-        CommandKind::Table(TableChatCommand::MissingScores) => Some(DiscoveryKind::MissingScores),
-        _ => None,
-    }
+    let kind = match ChatCommand::parse(&text)?.kind {
+        CommandKind::Table(TableChatCommand::FindVariant) => DiscoveryKind::FindVariant,
+        CommandKind::Table(TableChatCommand::MissingScores) => DiscoveryKind::MissingScores,
+        _ => return None,
+    };
+    Some((kind, text))
 }
-/// A variant search: who asked, and whose scores it compares.
+/// A variant search: who asked and with what message, and whose scores it compares.
 pub(super) struct VariantDiscovery {
     pub(super) requester: Arc<Session>,
+    pub(super) command: String,
     pub(super) participants: Vec<(UserId, String)>,
 }
 
@@ -272,6 +275,7 @@ impl TableActor {
         &mut self,
         requester: Arc<Session>,
         kind: DiscoveryKind,
+        command: String,
     ) -> CommandResult<impl Future<Output = Completed> + Send + 'static> {
         ensure_or_reject!(
             !self.discovering,
@@ -358,6 +362,7 @@ impl TableActor {
         self.discovering = true;
         let discovery = VariantDiscovery {
             requester,
+            command,
             participants,
         };
         Ok(async move {
@@ -453,11 +458,20 @@ impl TableActor {
                 None,
             ),
         };
+        // The command shows who asked for the result.
+        let command = authored_chat(self.table.id, &query.requester.name, &query.command);
         let message = server_chat(self.table.id, &text);
         let mut next = self.candidate();
-        push_chat(&mut next, [(None, message.clone())])?;
+        push_chat(
+            &mut next,
+            [
+                (Some(query.requester.user), command.clone()),
+                (None, message.clone()),
+            ],
+        )?;
         self.persist(next).await?;
         let mut effects = self.effects();
+        self.add_chat(&mut effects, &command);
         self.add_chat(&mut effects, &message);
         if let Some(variant) = selected
             && matches!(self.table.phase, Phase::Pregame { .. })
@@ -638,17 +652,19 @@ impl TableActor {
                 self.attending(&session),
                 "Tag reader is no longer at this table."
             );
+            let command = authored_chat(self.table.id, &session.name, text);
             let messages = messages
                 .iter()
                 .map(|text| server_chat(self.table.id, text))
                 .collect::<Vec<_>>();
             push_chat(
                 &mut next,
-                messages.iter().map(|message| (None, message.clone())),
+                std::iter::once((Some(session.user), command.clone()))
+                    .chain(messages.iter().map(|message| (None, message.clone()))),
             )?;
             self.persist(next).await?;
             let mut e = self.effects();
-            for message in messages {
+            for message in std::iter::once(command).chain(messages) {
                 self.add_chat(&mut e, &message);
             }
             return self.publish(e).await;

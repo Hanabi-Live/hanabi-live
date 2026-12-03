@@ -1235,8 +1235,8 @@ impl TableActor {
         }
         if let Command::Client(message) = &command {
             let work = match &**message {
-                ClientRequest::Chat(r) => variant_discovery(&r.text).map(|kind| {
-                    self.start_discovery(session.clone(), kind)
+                ClientRequest::Chat(r) => variant_discovery(&r.text).map(|(kind, command)| {
+                    self.start_discovery(session.clone(), kind, command)
                         .map(FutureExt::boxed)
                 }),
                 ClientRequest::TableJoin(r) => self
