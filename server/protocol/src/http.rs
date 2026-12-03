@@ -163,7 +163,6 @@ named_enum! {
         GameId => "gameId",
         NumPlayers => "numPlayers",
         Score => "score",
-        VariantId => "variantId",
     }
 }
 

@@ -332,7 +332,20 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     for (path, total, len) in [
         ("/api/v1/history/Alice?limit=1", 3, 1),
         ("/api/v1/history/Alice/Bob?filter[score]=25", 1, 1),
-        ("/api/v1/history/Alice?filter[variantId]=1", 1, 1),
+        ("/api/v1/history/Alice?filter[recipe]=r-y-g-b-p-t", 1, 1),
+        // The same suits in another order find the same variant.
+        ("/api/v1/history/Alice?filter[recipe]=t-r-y-g-b-p", 1, 1),
+        // A recipe that no variant has has no games.
+        (
+            "/api/v1/history/Alice?filter[recipe]=r-y-g-b-bk-wh_3crit_alt",
+            0,
+            0,
+        ),
+        (
+            "/api/v1/history/Alice?filter[variant]=6&filter[recipe]=r-y-g-b-p",
+            0,
+            0,
+        ),
         ("/api/v1/seed/same?filter[score]=15", 1, 1),
         ("/api/v1/history/Alice?offset=4&limit=2", 3, 0),
     ] {
@@ -364,7 +377,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         ("/api/v1/history/Alice?filter[numPlayers]=2", 3, Some(3)),
         ("/api/v1/history/Alice?filter[numPlayers]=3", 0, None),
         ("/api/v1/history/Alice?filter[score]=15", 1, Some(2)),
-        ("/api/v1/history/Alice?filter[variantId]=0", 2, Some(2)),
+        ("/api/v1/history/Alice?filter[recipe]=r-y-g-b-p", 2, Some(2)),
         ("/api/v1/seed/same?sort=score&order=asc", 2, Some(2)),
         ("/api/v1/seed/same?filter[gameId]=1", 1, Some(1)),
         // The text filters match part of a name, ignoring case. A game must have a player for

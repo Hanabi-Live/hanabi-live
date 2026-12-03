@@ -735,12 +735,7 @@ export const gameInitSchema = z
  * A column of the public game lists, which clients sort by `sort` and filter by
  * `filter[name]`.
  */
-export const gameListColumnSchema = z.enum([
-  "gameId",
-  "numPlayers",
-  "score",
-  "variantId",
-]);
+export const gameListColumnSchema = z.enum(["gameId", "numPlayers", "score"]);
 
 /**
  * A game's score: the cards played, or less in a variant that scores some cards lower.

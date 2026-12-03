@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import type * as z from "zod";
 
 /** A variant in the list that the server sends. */
-interface ListedVariant {
+export interface ListedVariant {
   readonly id: VariantId;
   readonly name: string;
   readonly recipe: string;

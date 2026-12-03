@@ -12,6 +12,7 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import { suggestVariants } from "@hanabi-live/client-core/SuggestBox.tsx";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { useDelayedCallback } from "@hanabi-live/client-core/useDelayedCallback.ts";
+import type { ListedVariant } from "@hanabi-live/client-core/variantNames.ts";
 import {
   findVariant,
   getVariantNames,
@@ -25,7 +26,6 @@ import type {
   scoreFrequencySchema,
 } from "@hanabi-live/data";
 import { errorDetails, gamePageSchema, httpError } from "@hanabi-live/data";
-import type { VariantId } from "@hanabi-live/game";
 import { MAX_PLAYERS, MIN_PLAYERS } from "@hanabi-live/game";
 import { iRange } from "complete-common";
 import { useEffect, useId, useMemo, useState } from "react";
@@ -127,7 +127,7 @@ export function GameList({
     () => findContainedVariant(variant),
     [variant],
   );
-  const exactVariantId = exactMatch ? containedVariant?.id : undefined;
+  const exactRecipe = exactMatch ? containedVariant?.recipe : undefined;
   const filtered =
     variant !== ""
     || players !== ""
@@ -141,8 +141,8 @@ export function GameList({
       sort: sort.column,
       order: sort.descending ? "desc" : "asc",
     });
-    if (exactVariantId !== undefined) {
-      params.append("filter[variantId]", String(exactVariantId));
+    if (exactRecipe !== undefined) {
+      params.append("filter[recipe]", exactRecipe);
     } else if (variant !== "") {
       params.append("filter[variant]", variant);
     }
@@ -188,7 +188,7 @@ export function GameList({
     size,
     sort,
     variant,
-    exactVariantId,
+    exactRecipe,
     players,
     numPlayers,
     score,
@@ -361,9 +361,7 @@ export function GameList({
  * The variant that the text names in full, ignoring case, if the names of other variants also
  * contain the text.
  */
-function findContainedVariant(
-  text: string,
-): { readonly id: VariantId; readonly name: string } | undefined {
+function findContainedVariant(text: string): ListedVariant | undefined {
   const lowercase = text.trim().toLowerCase();
   if (lowercase === "") {
     return undefined;

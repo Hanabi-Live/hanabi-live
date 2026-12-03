@@ -42,9 +42,7 @@ function urlOf(url: Parameters<typeof fetch>[0]): URL {
 }
 
 /** A filter of the last request for games, or undefined if it had none. */
-function lastFilter(
-  name: "variant" | "variantId" | "player",
-): string | undefined {
+function lastFilter(name: "variant" | "recipe" | "player"): string | undefined {
   const [url] = fetchMock.mock.calls.at(-1)!;
   return urlOf(url).searchParams.get(`filter[${name}]`) ?? undefined;
 }
@@ -139,7 +137,7 @@ describe("GameList", () => {
     await settle();
 
     expect(box("Variant").value).toBe(name);
-    expect(lastFilter("variantId")).toBe(String(getVariant(name).id));
+    expect(lastFilter("recipe")).toBe(getVariant(name).recipe);
     expect(suggestions()).toHaveLength(0);
   });
 
@@ -150,20 +148,18 @@ describe("GameList", () => {
 
     await type("Variant", "rainbow (6 suits)");
     expect(exactMatch()!.checked).toBe(true);
-    expect(lastFilter("variantId")).toBe(
-      String(getVariant("Rainbow (6 Suits)").id),
-    );
+    expect(lastFilter("recipe")).toBe(getVariant("Rainbow (6 Suits)").recipe);
     expect(lastFilter("variant")).toBeUndefined();
 
     fireEvent.click(exactMatch()!);
     await settle();
     expect(exactMatch()!.checked).toBe(false);
-    expect(lastFilter("variantId")).toBeUndefined();
+    expect(lastFilter("recipe")).toBeUndefined();
     expect(lastFilter("variant")).toBe("rainbow (6 suits)");
 
     await type("Variant", "6 Suits");
     expect(exactMatch()!.checked).toBe(true);
-    expect(lastFilter("variantId")).toBe(String(getVariant("6 Suits").id));
+    expect(lastFilter("recipe")).toBe(getVariant("6 Suits").recipe);
 
     // No other name contains this one.
     await type("Variant", "No Variant");

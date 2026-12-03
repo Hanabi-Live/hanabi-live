@@ -896,18 +896,19 @@ parameter, or with a parameter repeated, is rejected.
 | start     | integer | sets the lowest game ID         | ...             |
 | end       | integer | sets the highest game ID        | ...             |
 
-The columns are `gameId`, `numPlayers`, `score`, and `variantId` (for example,
-`?sort=score&order=desc`). Every list sorts by `gameId`, `numPlayers`, or
-`score`. Seed lists filter by `gameId` or `score`, and the other lists by any
-column. A sort by `score` puts the games with an option that changes the score
-(Bottom-Deck Blind Plays, Empty Clues, One Extra Card, One Less Card, or All or
-Nothing) after the other games.
+The columns are `gameId`, `numPlayers`, and `score` (for example,
+`?sort=score&order=desc`). Every list sorts by any column. Seed lists filter by
+`gameId` or `score`, and the other lists by any column. A sort by `score` puts
+the games with an option that changes the score (Bottom-Deck Blind Plays, Empty
+Clues, One Extra Card, One Less Card, or All or Nothing) after the other games.
 
-`filter[variant]` finds the games whose variant's name contains its text, and
-`filter[player]` finds the games with a player whose name contains each of its
-names, which commas separate (for example, `?filter[player]=bob,carol`). Both
-ignore case and take up to 100 characters. A history leaves out the players in
-its URL. Seed lists do not take `filter[variant]`.
+`filter[variant]` finds the games whose variant's name contains its text,
+`filter[recipe]` finds the games of the variant with its recipe (for example,
+`?filter[recipe]=r-y-g-b-p`), and `filter[player]` finds the games with a player
+whose name contains each of its names, which commas separate (for example,
+`?filter[player]=bob,carol`). The variant and player filters ignore case. Each
+text filter takes up to 100 characters. A history leaves out the players in its
+URL. Seed lists do not take `filter[variant]` or `filter[recipe]`.
 
 ## Bots
 

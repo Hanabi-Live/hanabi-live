@@ -26,7 +26,6 @@ const fn column_field(column: Column) -> &'static str {
         Column::GameId => "id",
         Column::NumPlayers => "num_players",
         Column::Score => "score",
-        Column::VariantId => "variant_id",
     }
 }
 
@@ -40,13 +39,13 @@ const fn filterable_columns(mode: &str) -> &'static [Column] {
 
 /// The query parameters that a game list takes: paging, `sort` with a column's name, `order` with
 /// `asc` or `desc`, `filter[name]` with a column's value, `filter[variant]` with part of a
-/// variant's name, `filter[player]` with parts of players' names (see `TextFilter`), and `start`
+/// variant's name, `filter[recipe]` with a variant's recipe, `filter[player]` with parts of players' names (see `TextFilter`), and `start`
 /// and `end` with the lowest and highest game ID. The games on a seed share its variant.
 pub(super) fn list_parameters(mode: &str) -> Vec<String> {
     let text_filters: &[&str] = if mode == "seed" {
         &[PLAYER_FILTER]
     } else {
-        &[VARIANT_FILTER, PLAYER_FILTER]
+        &[VARIANT_FILTER, RECIPE_FILTER, PLAYER_FILTER]
     };
     PAGE_PARAMETERS
         .into_iter()
@@ -80,7 +79,8 @@ pub(super) struct Selection {
     pub tag_user: Option<i32>,
     /// Each column's required value.
     pub filters: Vec<(&'static str, i64)>,
-    /// The variants whose names contain the text of `filter[variant]`, if it has text.
+    /// The variants whose names contain the text of `filter[variant]`, and that have the recipe of
+    /// `filter[recipe]`, if either has text.
     pub variant_ids: Option<Vec<i16>>,
     /// The patterns of `filter[player]`. Each game has a player whose name matches each one.
     pub player_patterns: Vec<String>,
@@ -88,6 +88,10 @@ pub(super) struct Selection {
 
 /// The query parameter that finds games by part of their variant's name, ignoring case.
 const VARIANT_FILTER: &str = "filter[variant]";
+
+/// The query parameter that finds the games of the variant with a recipe, or with the same suits in
+/// another order.
+const RECIPE_FILTER: &str = "filter[recipe]";
 
 /// The query parameter that finds games by parts of their players' names, ignoring case. Commas
 /// separate the names, and a game must have a player for each one. A player's history leaves out
@@ -321,6 +325,16 @@ pub(super) async fn list(
     s.filters = filters;
     if mode != "seed" {
         s.variant_ids = text_filter(q, VARIANT_FILTER)?.map(variant_ids);
+        if let Some(recipe) = text_filter(q, RECIPE_FILTER)? {
+            // A recipe that no variant has yet has no games.
+            let id = hanabi_engine::find_variant_by_recipe(recipe)
+                .map_err(|error| HttpError::bad(format!("{error:#}")))?
+                .and_then(|variant| i16::try_from(variant.id).ok());
+            let ids = s
+                .variant_ids
+                .get_or_insert_with(|| id.into_iter().collect());
+            ids.retain(|&other| Some(other) == id);
+        }
     }
     if let Some(text) = text_filter(q, PLAYER_FILTER)? {
         s.player_patterns = text
