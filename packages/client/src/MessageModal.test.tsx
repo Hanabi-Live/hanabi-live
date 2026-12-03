@@ -111,3 +111,18 @@ test("the password modal starts with the last password, and Enter joins the tabl
   expect(localStorage.getItem("joinTablePassword")).toBe("new");
   expect(closeModals).toHaveBeenCalledTimes(1);
 });
+
+test("the password modal leaves our other table only when it sends the join", () => {
+  show({
+    type: "password",
+    tableId: 5,
+    leaveTableId: 3,
+  });
+  expect(send).not.toHaveBeenCalled();
+
+  screen.getByText("Join").click();
+  expect(send.mock.calls).toEqual([
+    ["tableLeave", { tableId: 3 }],
+    ["tableJoin", { tableId: 5 }],
+  ]);
+});

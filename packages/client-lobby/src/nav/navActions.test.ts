@@ -7,7 +7,11 @@ const TABLE = {
   tableId: TABLE_ID,
   spectators: [],
 } as const;
+const OLD_TABLE_ID = tableIdSchema.parse(2);
 const send = vi.fn();
+const askForPassword =
+  vi.fn<(tableId: number, leaveTableId?: number) => void>();
+let selectedTable: object = TABLE;
 
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
@@ -21,7 +25,7 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
     joinedTableId: TABLE_ID,
   },
 }));
-vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
+vi.mock("@hanabi-live/client-core/modals.ts", () => ({ askForPassword }));
 vi.mock("../pregame/pregame.ts", () => ({ hide: vi.fn() }));
 vi.mock(import("../tables/tableActions.ts"), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -34,16 +38,19 @@ vi.mock(
   import("@hanabi-live/client-core/tablesSlice.ts"),
   async (importOriginal) => ({
     ...(await importOriginal()),
-    selectTable: () => TABLE as never,
+    selectTable: () => selectedTable as never,
   }),
 );
 const { globals } = await import("@hanabi-live/client-core/Globals.ts");
-const { screenChanged } =
+const { usernameChanged, screenChanged } =
   await import("@hanabi-live/client-core/sessionSlice.ts");
+const { tablesListed } =
+  await import("@hanabi-live/client-core/tablesSlice.ts");
 const { Screen } = await import("@hanabi-live/client-core/types/Screen.ts");
 const pregame = await import("../pregame/pregame.ts");
+const { tableRequestSentChanged } = await import("../pregame/pregameSlice.ts");
 const { tableSpectate } = await import("../tables/tableActions.ts");
-const { spectateGame, leaveGame } = await import("./navActions.ts");
+const { joinGame, spectateGame, leaveGame } = await import("./navActions.ts");
 
 test("spectating instead of playing ignores the reply to our leave", () => {
   globals.tableId = TABLE_ID;
@@ -92,4 +99,33 @@ test("leaving a pre-game sends one leave when the button is double-clicked", () 
   expect(store.getState().pregame.tableRequestSent).toBe(false);
   leaveGame();
   expect(send).toHaveBeenCalledTimes(2);
+});
+
+test("joining a table with a password keeps our other table until the password is sent", () => {
+  // The server answered the leave of the test before this one.
+  store.dispatch(tableRequestSentChanged(false));
+  store.dispatch(screenChanged(Screen.PreGame));
+  store.dispatch(usernameChanged("Alice"));
+  store.dispatch(
+    tablesListed([
+      {
+        tableId: OLD_TABLE_ID,
+        playerNames: ["Alice"],
+        phase: {
+          type: "pregame",
+        },
+      } as never,
+    ]),
+  );
+  selectedTable = {
+    ...TABLE,
+    passwordProtected: true,
+  };
+
+  joinGame();
+  selectedTable = TABLE;
+
+  // The player can still cancel the password modal, so we have not left the other table.
+  expect(send).not.toHaveBeenCalled();
+  expect(askForPassword).toHaveBeenCalledWith(TABLE_ID, OLD_TABLE_ID);
 });

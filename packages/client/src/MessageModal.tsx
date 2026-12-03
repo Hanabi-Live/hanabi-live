@@ -121,7 +121,12 @@ function ModalContent({ modal }: { readonly modal: Modal }) {
     }
 
     case "password": {
-      return <PasswordModal tableId={modal.tableId} />;
+      return (
+        <PasswordModal
+          leaveTableId={modal.leaveTableId}
+          tableId={modal.tableId}
+        />
+      );
     }
   }
 }
@@ -315,13 +320,23 @@ function IdleModal({
   );
 }
 
-function PasswordModal({ tableId }: { readonly tableId: number }) {
+function PasswordModal({
+  tableId,
+  leaveTableId,
+}: {
+  readonly tableId: number;
+  readonly leaveTableId: number | undefined;
+}) {
   // It starts with the password that we typed last.
   const [password, setPassword] = useState(
     () => localStorage.getItem(LOCAL_STORAGE_KEY.JOIN_TABLE_PASSWORD) ?? "",
   );
 
   function submit() {
+    // The server refuses a join while we sit at another table.
+    if (leaveTableId !== undefined) {
+      globals.connection.send("tableLeave", { tableId: leaveTableId });
+    }
     globals.connection.send("tableJoin", {
       tableId,
       ...(password !== "" && { password }),

@@ -99,16 +99,14 @@ export function joinGame(): void {
       isPlayer(value, store.getState().session.username)
       && value.phase.type !== "sharedReplay",
   );
-  if (oldTable !== undefined) {
-    if (oldTable.phase.type !== "pregame") {
-      showWarning(
-        "You cannot join more than one table at a time. Terminate your other game before joining a new one.",
-      );
-      return;
-    }
-    globals.connection.send("tableLeave", { tableId: oldTable.tableId });
+  if (oldTable !== undefined && oldTable.phase.type !== "pregame") {
+    showWarning(
+      "You cannot join more than one table at a time. Terminate your other game before joining a new one.",
+    );
+    return;
   }
-  tableJoin(table);
+  // The server refuses a join while we sit at another table, so the join leaves that table first.
+  tableJoin(table, oldTable?.tableId);
 }
 
 export function spectateGame(): void {

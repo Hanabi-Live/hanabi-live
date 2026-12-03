@@ -5,6 +5,7 @@ import * as modals from "@hanabi-live/client-core/modals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { Table } from "@hanabi-live/client-core/tablesSlice.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
+import type { TableId } from "@hanabi-live/data";
 import type { PlayerIndex } from "@hanabi-live/game";
 import {
   returnedTableIdChanged,
@@ -67,7 +68,11 @@ export function tableSpectate(
   // (We will get a "tableJoined" response back from the server.)
 }
 
-export function tableJoin(table: Table): void {
+/**
+ * `leaveTableId` is our other unstarted table. We leave it only when the join is sent, so that a
+ * player who cancels the password modal keeps their seat there.
+ */
+export function tableJoin(table: Table, leaveTableId?: TableId): void {
   if (
     store.getState().session.screen !== Screen.Lobby
     && store.getState().session.screen !== Screen.PreGame
@@ -76,9 +81,12 @@ export function tableJoin(table: Table): void {
   }
 
   if (table.passwordProtected) {
-    modals.askForPassword(table.tableId);
+    modals.askForPassword(table.tableId, leaveTableId);
   } else {
     sendTableRequest((onReply) => {
+      if (leaveTableId !== undefined) {
+        globals.connection.send("tableLeave", { tableId: leaveTableId });
+      }
       globals.connection.send("tableJoin", { tableId: table.tableId }, onReply);
     });
     // (We will get a "tableJoined" response back from the server.)

@@ -44,6 +44,8 @@ export type MessageModal =
   | {
       readonly type: "password";
       readonly tableId: number;
+      /** Our other unstarted table, which we leave when we send the join. */
+      readonly leaveTableId?: number;
     };
 
 interface MessageModalState {

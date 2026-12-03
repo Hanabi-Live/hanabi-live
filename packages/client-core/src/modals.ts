@@ -88,10 +88,12 @@ export function init(): void {
   });
 }
 
-export function askForPassword(tableId: number): void {
+/** `leaveTableId` is the table that we leave when the modal sends the join. */
+export function askForPassword(tableId: number, leaveTableId?: number): void {
   showMessageModal({
     type: "password",
     tableId,
+    ...(leaveTableId !== undefined && { leaveTableId }),
   });
 }
 
