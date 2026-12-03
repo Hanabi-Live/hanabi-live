@@ -29,8 +29,8 @@ export function onChanged(
       ourHand.get().doLayout();
       globals.layers.card.draw();
     }
-  } else if (action !== undefined && previousAction === undefined) {
-    // We just specified a premove action.
+  } else if (action !== undefined) {
+    // We just specified a premove action. With the speedrun controls, it can replace another one.
     let text = "Cancel Pre-";
     switch (action.type) {
       case "play": {
