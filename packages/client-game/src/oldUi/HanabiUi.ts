@@ -8,6 +8,7 @@ import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import * as gameSession from "../gameSession.ts";
 import * as keyboard from "../keyboard.ts";
 import { getChatButtonText } from "../zen.ts";
+import { makeChatWindowDraggable } from "./chatWindow.ts";
 import { unmountClueLog } from "./clueLog/mountClueLog.tsx";
 import * as cluePreview from "./cluePreview.ts";
 import { STAGE_ASPECT_RATIO } from "./constants.ts";
@@ -36,6 +37,7 @@ export class HanabiUi implements ClassicScreen {
   private readonly stopDrawingTimers: () => void;
 
   constructor() {
+    makeChatWindowDraggable();
     initStageSize();
     cursor.reset();
     this.stopDrawingTimers = timer.init();
