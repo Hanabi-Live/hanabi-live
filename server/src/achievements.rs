@@ -774,11 +774,11 @@ async fn counted_games(
     .await?)
 }
 
-/// The max score of each variant, by ID.
-fn max_scores() -> HashMap<i16, i16> {
-    hanabi_engine::every_variant()
+/// The max score of each curated variant, by ID. Only these variants have streaks.
+fn max_scores() -> Result<HashMap<i16, i16>> {
+    crate::public_http::curated_variants()?
         .into_iter()
-        .filter_map(|v| Some((i16::try_from(v.id).ok()?, i16::try_from(v.max_score).ok()?)))
+        .map(|v| Ok((i16::try_from(v.id)?, i16::try_from(v.max_score)?)))
         .collect()
 }
 
@@ -793,8 +793,8 @@ struct StreakStep {
 
 /// Each win of one player that could count, with the streak that it extends. `games` are the
 /// player's games in the order that they finished. Each variant and number of players has its own
-/// streak. A game that could count and is not a win breaks its streak. A variant that is no longer
-/// in the catalog has no max score, so its games are left out.
+/// streak. A game that could count and is not a win breaks its streak. Only the variants in
+/// `max_scores` have streaks, so the games in other variants are left out.
 fn streak_steps(games: &[PlayedGame], max_scores: &HashMap<i16, i16>) -> Vec<StreakStep> {
     let mut streaks: HashMap<(i16, i16), i64> = HashMap::new();
     let mut steps = Vec::new();
@@ -849,7 +849,7 @@ fn records_of(rows: &QueryRows, games: &[PlayedGame]) -> Result<Records> {
                 .transpose()
         })
         .collect::<Result<Vec<_>>>()?;
-    let max_scores = max_scores();
+    let max_scores = max_scores()?;
     let mut records = Records::new();
     for player in games.chunk_by(|a, b| a.user_id == b.user_id) {
         let Some(first) = player.first() else {
@@ -900,7 +900,7 @@ fn records_of(rows: &QueryRows, games: &[PlayedGame]) -> Result<Records> {
     Ok(records)
 }
 
-/// A player's longest streak in any variant, as the streak achievements count one: each variant
+/// A player's longest streak in any curated variant, as the streak achievements count one: each variant
 /// and number of players has its own streak. Of two streaks that are as long, it is the one that
 /// ended first.
 pub(crate) struct BestStreak {
@@ -912,15 +912,19 @@ pub(crate) struct BestStreak {
 /// The longest streak in one player's games, or `None` when they have no win that counts. `games`
 /// are in the order that they finished. A streak reaches its final length at its last win, so the
 /// first step that reaches the longest length ends the streak that ended first.
-pub(crate) fn best_streak(games: &[PlayedGame]) -> Option<BestStreak> {
-    let steps = streak_steps(games, &max_scores());
-    let longest = steps.iter().map(|step| step.length).max()?;
-    let step = steps.iter().find(|step| step.length == longest)?;
-    Some(BestStreak {
-        length: step.length,
-        variant_id: step.variant_id,
-        num_players: step.num_players,
-    })
+pub(crate) fn best_streak(games: &[PlayedGame]) -> Result<Option<BestStreak>> {
+    let steps = streak_steps(games, &max_scores()?);
+    let Some(longest) = steps.iter().map(|step| step.length).max() else {
+        return Ok(None);
+    };
+    Ok(steps
+        .iter()
+        .find(|step| step.length == longest)
+        .map(|step| BestStreak {
+            length: step.length,
+            variant_id: step.variant_id,
+            num_players: step.num_players,
+        }))
 }
 
 /// The records of every player.
@@ -1449,5 +1453,37 @@ mod tests {
         assert_both_ways_agree(&mut connection).await;
         drop(connection);
         db.close().await;
+    }
+
+    #[test]
+    fn only_a_curated_variant_has_streaks() {
+        crate::accounts::test_support::test_variants::test_variants();
+        let game = |recipe: &str, day: i64| {
+            let variant = crate::accounts::test_support::test_variants::variant(recipe);
+            let finished = OffsetDateTime::UNIX_EPOCH + time::Duration::days(day);
+            PlayedGame {
+                user_id: 1,
+                variant_id: i16::try_from(variant.id).unwrap(),
+                num_players: 3,
+                score: i16::try_from(variant.max_score).unwrap(),
+                ended_normally: true,
+                has_option: false,
+                started: finished,
+                finished,
+            }
+        };
+        // "r-y-g-b" is a test variant, not a curated one, so its three wins are not a streak.
+        let games = [
+            game("r-y-g-b", 1),
+            game("r-y-g-b", 2),
+            game("r-y-g-b", 3),
+            game("r-y-g-b-p", 4),
+        ];
+        let streak = best_streak(&games).unwrap().unwrap();
+        assert_eq!(streak.length, 1);
+        assert_eq!(
+            streak.variant_id,
+            i16::try_from(hanabi_protocol::DEFAULT_VARIANT_ID.get()).unwrap()
+        );
     }
 }

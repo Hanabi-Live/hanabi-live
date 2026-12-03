@@ -21,6 +21,7 @@ of the repository.
 - The variant dropdown of Create Game lists No Variant, Black, and Rainbow.
   "Other curated variants" opens a menu of variants that players know to be fun.
   It replaces the search of every variant.
+- A profile's longest streak now counts only the curated variants.
 
 ## December 2nd, 2026
 
