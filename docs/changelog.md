@@ -27,6 +27,8 @@ of the repository.
   in which no one at the table has the max score.
 - The achievements for wins with 3, 4, or 5 players count only the games of
   curated variants.
+- Each achievement for a rule, such as Up or Down, counts only the wins in one
+  variant, such as Up or Down (6 Suits).
 
 ## December 1st, 2026
 

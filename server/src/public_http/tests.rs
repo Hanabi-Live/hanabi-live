@@ -993,8 +993,9 @@ async fn profile_counts_wins_toward_achievements() {
     // Down (6 Suits) (variants 24 and 40). Only game 25 counts toward Up or Down. Games 26, 27, and
     // 28 are wins in Black (6 Suits), Critical Fours (6 Suits), and Totally Blind (5 Suits)
     // (variants 2, 1821, and 152). Totally Blind does not count toward Color Blind or Number
-    // Blind. Black is also one of the dark suits. The wins with 3 players are games 1 to 9, 13, 14,
-    // and 21 to 28.
+    // Blind. Black is also one of the dark suits. Game 29 is a win in Critical Fours & Rainbow
+    // (6 Suits) (variant 1823), which does not count toward Critical Fours. The wins with 3 players
+    // in curated variants are games 1 to 9, 13, 14, and 21 to 28.
     #[expect(
         clippy::disallowed_methods,
         reason = "test SQL that sets up database state directly"
@@ -1014,10 +1015,10 @@ async fn profile_counts_wins_toward_achievements() {
           FROM generate_series(1,12) id
           UNION ALL VALUES(13,16,25),(14,3,30),(16,17,20),(19,107,25),(20,0,25),(21,527,25),
             (22,168,30),(23,8,30),(24,24,25),
-            (25,40,30),(26,2,30),(27,1821,30),(28,152,25)) AS g(id,variant,score);
+            (25,40,30),(26,2,30),(27,1821,30),(28,152,25),(29,1823,30)) AS g(id,variant,score);
         INSERT INTO game_participants(game_id,user_id,seat) SELECT id,1,0 FROM generate_series(1,16) id WHERE id<>15;
         INSERT INTO game_participants(game_id,user_id,seat) VALUES(19,1,0),(20,1,0),(21,1,0),(22,1,0),(23,1,0),
-          (24,1,0),(25,1,0),(26,1,0),(27,1,0),(28,1,0);",
+          (24,1,0),(25,1,0),(26,1,0),(27,1,0),(28,1,0),(29,1,0);",
     )
     .execute(&db.pool)
     .await

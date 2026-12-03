@@ -57,77 +57,6 @@ pub(crate) enum Games {
     /// "Rainbow-Fives (5 Suits)": the rank's name, such as "Muddy-Rainbow", and the code of its
     /// suit in a recipe, such as "brra".
     SpecialRank(&'static str, &'static str),
-    /// The games of every variant with a rule and a number of suits, such as Up or Down with 5
-    /// suits, alone or with other rules and suits.
-    Rule(VariantRule, u8),
-}
-
-/// A rule of a variant that an achievement counts the wins with.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum VariantRule {
-    /// The rank whose cards have one copy each, such as 4 in Critical Fours.
-    CriticalRank(i32),
-    ScarceOnes,
-    ClueStarved,
-    /// Color clues touch no cards, but rank clues do.
-    ColorBlind,
-    /// Rank clues touch no cards, but color clues do.
-    NumberBlind,
-    /// No clue touches any card.
-    TotallyBlind,
-    CowAndPig,
-    Duck,
-    OddsAndEvens,
-    ReversedSuit,
-    UpOrDown,
-    ThrowItInAHole,
-    Sudoku,
-}
-
-impl VariantRule {
-    fn of(self, variant: &hanabi_engine::Variant) -> bool {
-        match self {
-            Self::CriticalRank(rank) => variant.critical_rank == Some(rank),
-            Self::ScarceOnes => variant.scarce_ones,
-            Self::ClueStarved => variant.clue_starved,
-            Self::ColorBlind => {
-                variant.color_clues_touch_nothing && !variant.rank_clues_touch_nothing
-            }
-            Self::NumberBlind => {
-                variant.rank_clues_touch_nothing && !variant.color_clues_touch_nothing
-            }
-            Self::TotallyBlind => {
-                variant.color_clues_touch_nothing && variant.rank_clues_touch_nothing
-            }
-            Self::CowAndPig => variant.cow_and_pig,
-            Self::Duck => variant.duck,
-            Self::OddsAndEvens => variant.odds_and_evens,
-            // Not `has_reversed_suits`, which also counts Up or Down.
-            Self::ReversedSuit => variant.suits.iter().any(|suit| suit.reversed),
-            Self::UpOrDown => variant.up_or_down,
-            Self::ThrowItInAHole => variant.throw_it_in_a_hole,
-            Self::Sudoku => variant.sudoku,
-        }
-    }
-
-    fn name(self) -> String {
-        let name = match self {
-            Self::CriticalRank(rank) => return format!("critical {rank}s"),
-            Self::ScarceOnes => "Scarce Ones",
-            Self::ClueStarved => "Clue Starved",
-            Self::ColorBlind => "Color Blind",
-            Self::NumberBlind => "Number Blind",
-            Self::TotallyBlind => "Totally Blind",
-            Self::CowAndPig => "Cow and Pig",
-            Self::Duck => "Duck",
-            Self::OddsAndEvens => "Odds and Evens",
-            Self::ReversedSuit => "a reversed suit",
-            Self::UpOrDown => "Up or Down",
-            Self::ThrowItInAHole => "Throw It in a Hole",
-            Self::Sudoku => "Sudoku",
-        };
-        name.to_owned()
-    }
 }
 
 /// The ranks that have special-rank achievements.
@@ -143,7 +72,6 @@ impl Games {
                 "games with a {} special rank and 5 suits",
                 rank.replace('-', " ")
             ),
-            Self::Rule(rule, suits) => format!("games with {} ({suits} Suits)", rule.name()),
         }
     }
 }
@@ -254,18 +182,6 @@ const fn players(id: AchievementId, name: &'static str, players: u8) -> Definiti
         name,
         rule: Rule::Wins {
             games: Games::Players(players),
-            goal: WINS,
-        },
-    }
-}
-
-/// An achievement for `WINS` wins in the variants with a rule and a number of suits.
-const fn rule(id: AchievementId, name: &'static str, rule: VariantRule, suits: u8) -> Definition {
-    Definition {
-        id,
-        name,
-        rule: Rule::Wins {
-            games: Games::Rule(rule, suits),
             goal: WINS,
         },
     }
@@ -426,96 +342,69 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
         "Double Vision",
         "tangerine-violet-maroon-jade-tan-cobalt",
     ),
-    rule(
+    wins(
         AchievementId::CriticalTwos10Wins,
         "Pair Bond",
-        VariantRule::CriticalRank(2),
-        5,
+        "r-y-g-b-p-t_2crit",
     ),
-    rule(
+    wins(
         AchievementId::CriticalThrees10Wins,
         "Triple Threat",
-        VariantRule::CriticalRank(3),
-        5,
+        "r-y-g-b-p-t_3crit",
     ),
-    rule(
+    wins(
         AchievementId::CriticalFours10Wins,
         "Four-Leaf Clover",
-        VariantRule::CriticalRank(4),
-        6,
+        "r-y-g-b-p-t_4crit",
     ),
-    rule(
+    wins(
         AchievementId::ScarceOnes10Wins,
         "Rare Find",
-        VariantRule::ScarceOnes,
-        6,
+        "r-y-g-b-p-t_1scarce",
     ),
-    rule(
+    wins(
         AchievementId::ClueStarved10Wins,
         "Lean Times",
-        VariantRule::ClueStarved,
-        5,
+        "r-y-g-b-p_starved",
     ),
-    rule(
+    wins(
         AchievementId::ColorBlind10Wins,
         "Shades of Gray",
-        VariantRule::ColorBlind,
-        5,
+        "r-y-g-b-p_cb",
     ),
-    rule(
+    wins(
         AchievementId::NumberBlind10Wins,
         "Lost Count",
-        VariantRule::NumberBlind,
-        5,
+        "r-y-g-b-p_nb",
     ),
-    rule(
+    wins(
         AchievementId::TotallyBlind10Wins,
         "Blindfolded",
-        VariantRule::TotallyBlind,
-        5,
+        "r-y-g-b-p_cb_nb",
     ),
-    rule(
+    wins(
         AchievementId::CowAndPig10Wins,
         "Barnyard Banter",
-        VariantRule::CowAndPig,
-        5,
+        "r-y-g-b-p_cowpig",
     ),
-    rule(
-        AchievementId::Duck10Wins,
-        "Sitting Duck",
-        VariantRule::Duck,
-        5,
-    ),
-    rule(
+    wins(AchievementId::Duck10Wins, "Sitting Duck", "r-y-g-b-p_duck"),
+    wins(
         AchievementId::OddsAndEvens10Wins,
         "Against the Odds",
-        VariantRule::OddsAndEvens,
-        5,
+        "r-y-g-b-p_oe",
     ),
-    rule(
-        AchievementId::ReversedSuit10Wins,
-        "Rewind",
-        VariantRule::ReversedSuit,
-        5,
-    ),
-    rule(
+    wins(AchievementId::ReversedSuit10Wins, "Rewind", "r-y-g-b-p.rev"),
+    wins(
         AchievementId::UpOrDown10Wins,
         "Ups and Downs",
-        VariantRule::UpOrDown,
-        6,
+        "r-y-g-b-p-t_updown",
     ),
-    rule(
+    wins(
         AchievementId::ThrowItInAHole10Wins,
         "Hole in One",
-        VariantRule::ThrowItInAHole,
-        6,
+        "r-y-g-b-p-t_hole",
     ),
-    rule(
-        AchievementId::Sudoku10Wins,
-        "Gridlock",
-        VariantRule::Sudoku,
-        5,
-    ),
+    wins(AchievementId::Sudoku10Wins, "Gridlock", "r-y-g-b-p_sudoku"),
 ];
 
 /// The streak lengths that the achievements ask for in each variant.
@@ -588,14 +477,6 @@ impl QueryRows {
                     .iter()
                     .map(|rank| find(&format!("r-y-g-b-p_{rank}{suit}")))
                     .filter_map(Result::transpose)
-                    .collect::<Result<_>>()?,
-                0,
-            ),
-            Games::Rule(rule, suits) => (
-                hanabi_engine::variants()
-                    .iter()
-                    .filter(|v| v.suits.len() == usize::from(suits) && rule.of(v))
-                    .map(|v| Ok((i16::try_from(v.id)?, i16::try_from(v.max_score)?)))
                     .collect::<Result<_>>()?,
                 0,
             ),
