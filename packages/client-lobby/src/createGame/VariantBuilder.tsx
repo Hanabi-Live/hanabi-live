@@ -7,7 +7,11 @@ import {
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
 import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
-import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
+import {
+  tooltipRef,
+  tooltipRefHtml,
+} from "@hanabi-live/client-core/tooltipRef.ts";
+import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { Suit, SuitIndex, Variant } from "@hanabi-live/game";
 import {
   getRankWord,
@@ -617,7 +621,8 @@ function CountButton({
 }
 
 /**
- * A card of the deck. A click opens its menu in the site's tooltip, which makes the suit dark or
+ * A card of the deck. Resting the pointer on it shows its suit's name and what the suit does, as
+ * the suit's chip does. A click opens its menu in the site's tooltip, which makes the suit dark or
  * reversed, or removes it.
  */
 function DeckCard({
@@ -682,22 +687,34 @@ function DeckCard({
 
   return (
     <>
-      <button
-        aria-haspopup="dialog"
-        aria-label={name}
-        className="tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-0 tw:leading-none tw:hover:-translate-y-[2px]"
-        onClick={() => {
-          if (menuRef.current?.isOpen === true) {
-            closeMenu(false);
-          } else {
-            openMenu();
-          }
-        }}
-        ref={cardRef}
-        type="button"
+      {/*
+       * The description is on a wrapper, so that the menu of the card inside it closes it, as the
+       * innermost tooltip shows. A tap opens the menu, which shows the description too.
+       */}
+      <span
+        className="tw:inline-flex"
+        ref={tooltipRefHtml(
+          `<strong>${escapeHtml(name)}</strong><br>${escapeHtml(getSuitDescriptionById(id))}`,
+          { tapOpens: false },
+        )}
       >
-        <SuitFace suitIndex={suitIndex} variant={variant} />
-      </button>
+        <button
+          aria-haspopup="dialog"
+          aria-label={name}
+          className="tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-0 tw:leading-none tw:hover:-translate-y-[2px]"
+          onClick={() => {
+            if (menuRef.current?.isOpen === true) {
+              closeMenu(false);
+            } else {
+              openMenu();
+            }
+          }}
+          ref={cardRef}
+          type="button"
+        >
+          <SuitFace suitIndex={suitIndex} variant={variant} />
+        </button>
+      </span>
       {createPortal(
         <SuitMenu
           actions={actions}
