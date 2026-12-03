@@ -359,19 +359,19 @@ function SuggestionButton({
   readonly onAccept: (suggestion: SuggestedSettings) => void;
   readonly suggestion: SuggestedSettings;
 }) {
-  const [sent, setSent] = useState(false);
+  const [applied, setApplied] = useState(false);
 
   return (
     <button
       className="button small alt"
-      disabled={sent}
+      disabled={applied}
       onClick={() => {
         onAccept(suggestion);
-        setSent(true);
+        setApplied(true);
       }}
       type="button"
     >
-      {sent ? "sent" : "click to apply the suggestion"}
+      {applied ? "applied" : "click to apply the suggestion"}
     </button>
   );
 }
