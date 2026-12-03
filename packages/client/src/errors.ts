@@ -151,7 +151,7 @@ export function initErrorListener(): void {
       <a href="https://github.com/Hanabi-Live/hanabi-live" target="_blank" rel="noopener noreferrer">the GitHub repository</a>.
     `;
 
-    const iosText = `You appear to be using an iPhone/iPad/iPod device (iOS). ${PROJECT_NAME} does not support Apple devices, so the above error might be an iOS-specific error. Please use a desktop PC to access the site, or refresh the page to try again`;
+    const iosText = `You appear to be using an iPhone/iPad/iPod device (iOS). ${PROJECT_NAME} does not support Apple devices, so the above error might be an iOS-specific error. Please use a desktop PC to access the site, or refresh the page to try again.`;
 
     const messageSuffix = isIoS() ? iosText : reportInstructions;
     showError(formattedStackTrace + messageSuffix);
