@@ -876,6 +876,10 @@ export function getSpecialRankTooltip(
 
 /** How many copies of a rank a suit of the deck has, as the engine counts them. */
 function getCopies(choice: Choice, id: string, rank: number): number {
+  // A Sudoku stack has one rank for each suit, so no suit has a higher rank.
+  if (choice.flags.has("sudoku") && rank > choice.numSuits) {
+    return 0;
+  }
   if (
     getSuitsById().get(id)?.oneOfEach === true
     || choice.criticalRanks.includes(rank)
