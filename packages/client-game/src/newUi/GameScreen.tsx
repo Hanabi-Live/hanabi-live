@@ -1563,14 +1563,17 @@ export function GameScreen(): React.JSX.Element {
                 notes={cardNotes}
                 queueing={queueingMove}
                 stacks={stacks}
-                // In the phone layout, the tokens are beside the discard pile instead.
                 tokens={
-                  stacked ? undefined : (
-                    <TableTokens
-                      placementClass="tw:mt-auto tw:self-stretch"
-                      {...tokensProps}
-                    />
-                  )
+                  <TableTokens
+                    phoneLayout={stacked}
+                    // In the phone layout, the tokens are level with the top of the deck.
+                    placementClass={
+                      stacked
+                        ? "tw:mt-(--play-stacks-padding)"
+                        : "tw:mt-auto tw:self-stretch"
+                    }
+                    {...tokensProps}
+                  />
                 }
                 variant={variant}
                 zoneState={playZoneState}
@@ -1752,19 +1755,7 @@ export function GameScreen(): React.JSX.Element {
                 width: stacked ? undefined : wideRoom.discardColumnWidth,
               }}
             >
-              {stacked ? (
-                // The tokens share the row with the pile, so that they do not take a row of their
-                // own. The pile is on the right, as the discard column is on a wide screen.
-                <div className="tw:flex tw:gap-3">
-                  <TableTokens
-                    placementClass="tw:self-center"
-                    {...tokensProps}
-                  />
-                  <div className="tw:min-w-0 tw:flex-1">{discardPile}</div>
-                </div>
-              ) : (
-                discardPile
-              )}
+              {discardPile}
               {queuedMove?.type === "discard" && queuedMoveElement}
               {/* The status panel draws the clue log, since the two can share one box (see
                   "StatusStrip.tsx"). */}

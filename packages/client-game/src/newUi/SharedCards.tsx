@@ -762,15 +762,19 @@ export function PlayArea({
   return (
     // One column: the stacks, the deck, and the tokens. The boxes are as wide as the widest, and
     // the tokens are at the bottom, level with the bottom of the controls below the hands. In the
-    // phone layout, the stacks and the deck are one row, and the tokens are beside the discard pile
-    // instead.
+    // phone layout, the stacks, the deck, and the tokens are one row.
     <div
       className="tw:flex tw:shrink-0 tw:flex-col tw:items-center"
       style={{ gap: PLAY_AREA_GAP }}
     >
       <div
         className="tw:contents tw:phone:flex tw:phone:items-start"
-        style={{ gap: PLAY_AREA_GAP }}
+        style={
+          {
+            gap: PLAY_AREA_GAP,
+            "--play-stacks-padding": `${PLAY_STACKS_PADDING}px`,
+          } as React.CSSProperties
+        }
       >
         <section
           aria-label="Play stacks"
@@ -978,14 +982,7 @@ export function PlayArea({
         </section>
         {/* In a row, the deck moves down by the stacks' padding, so that its top card is level
             with the cards of the stacks. */}
-        <div
-          className="tw:contents tw:phone:block tw:phone:pt-(--play-stacks-padding)"
-          style={
-            {
-              "--play-stacks-padding": `${PLAY_STACKS_PADDING}px`,
-            } as React.CSSProperties
-          }
-        >
+        <div className="tw:contents tw:phone:block tw:phone:pt-(--play-stacks-padding)">
           {gameEnd === undefined ? (
             <Deck {...deck} cardWidth={cardWidth} />
           ) : (
@@ -996,8 +993,8 @@ export function PlayArea({
             />
           )}
         </div>
+        {tokens}
       </div>
-      {tokens}
     </div>
   );
 }
@@ -2260,14 +2257,51 @@ function NoEntrySign({
  * The box of the clue tokens and the strikes. Under the deck, the clue count is above the strikes,
  * so that the column stays narrow and short. When the columns stack, they are side by side.
  */
-const TOKENS_BOX_CLASS = `tw:relative tw:flex tw:flex-col tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-game-panel tw:px-1.5 tw:py-[8px] ${WELL_CLASS}`;
+const TOKENS_BOX_CLASS = `tw:relative tw:box-border tw:flex tw:flex-col tw:items-center tw:justify-center tw:rounded-game-panel ${WELL_CLASS}`;
+
+/**
+ * The sizes of the tokens, in pixels. The clue count is the number that players check most, so it
+ * is the largest number on the table. In the phone layout, the tokens sit in the row of the play
+ * stacks and the deck, so that they show at the top of the screen, and they are smaller.
+ */
+const TOKEN_SIZES = {
+  WIDE: {
+    padding: 8,
+    count: 48,
+    iconClass: "tw:size-[34px]",
+    strike: 28,
+    strikeMarkClass: "tw:size-[21px]",
+    strikeMark: 17,
+  },
+  PHONE: {
+    padding: 4,
+    count: 26,
+    iconClass: "tw:size-[18px]",
+    strike: 14,
+    strikeMarkClass: "tw:size-[11px]",
+    strikeMark: 10,
+  },
+} as const;
+
+/** The gap between the strike boxes, in pixels. */
+const STRIKE_GAP = 4;
+
+/** The width of the tokens in the row of the play stacks in the phone layout. */
+export const PHONE_TOKENS_WIDTH =
+  2 * TOKEN_SIZES.PHONE.padding
+  + MAX_STRIKES * TOKEN_SIZES.PHONE.strike
+  + (MAX_STRIKES - 1) * STRIKE_GAP;
 
 /**
  * The height of the tokens under the deck, with the gap above them. It is the sum of the box's
  * classes, which are in pixels, not "rem", so that this sum stays right: 8 pixels of padding above
  * and below, the clue count (34 pixels), a gap of 8 pixels, and the strike boxes (28 pixels).
  */
-export const TABLE_TOKENS_HEIGHT = PLAY_AREA_GAP + 8 + 34 + 8 + 28 + 8;
+export const TABLE_TOKENS_HEIGHT =
+  PLAY_AREA_GAP
+  + 3 * TOKEN_SIZES.WIDE.padding
+  + TOKEN_SIZES.WIDE.count
+  + TOKEN_SIZES.WIDE.strike;
 
 /** The states of the clue count that change what the team can do, or warn before they do. */
 type ClueLimit = "max" | "one" | "none";
@@ -2360,15 +2394,18 @@ function getClueTokensTooltipHtml(
  * tell red apart still see the strikes.
  */
 function StrikeMark({
+  sizeClass,
   upcoming = false,
 }: {
+  readonly sizeClass: string;
+
   /** A strike that happens later in the game, which shows faded. */
   readonly upcoming?: boolean;
 }): React.JSX.Element {
   return (
     <svg
       aria-hidden="true"
-      className={`tw:size-[21px] tw:phone:size-[22px] ${upcoming ? "tw:text-game-muted tw:opacity-35" : "tw:text-critical"}`}
+      className={`${sizeClass} ${upcoming ? "tw:text-game-muted tw:opacity-35" : "tw:text-critical"}`}
       viewBox="0 0 24 24"
     >
       <path
@@ -2383,9 +2420,9 @@ function StrikeMark({
 }
 
 /**
- * The clue tokens and the strikes, below the deck, or beside the discard pile in the phone layout.
- * They are real tokens in the physical game, so they sit on the table instead of with the numbers
- * along the bottom.
+ * The clue tokens and the strikes, below the deck, or beside it in the phone layout. They are real
+ * tokens in the physical game, so they sit on the table instead of with the numbers along the
+ * bottom.
  */
 export function TableTokens({
   clues,
@@ -2398,6 +2435,7 @@ export function TableTokens({
   strikesHidden,
   strikeSegments,
   onShowStrike,
+  phoneLayout,
   placementClass,
 }: {
   readonly clues: number;
@@ -2433,9 +2471,13 @@ export function TableTokens({
   readonly strikeSegments: ReadonlyArray<number | undefined>;
   readonly onShowStrike: (segment: number) => void;
 
+  /** Whether the tokens are in the row of the play stacks, in the phone layout. */
+  readonly phoneLayout: boolean;
+
   /** Where the box sits in its column or row. */
   readonly placementClass: string;
 }): React.JSX.Element {
+  const sizes = phoneLayout ? TOKEN_SIZES.PHONE : TOKEN_SIZES.WIDE;
   const limit = getClueLimit(atMaxClues, outOfClues, oneClueLeft, realLifeMode);
 
   // The badge pops when the count reaches a limit, but not when the screen opens.
@@ -2456,10 +2498,17 @@ export function TableTokens({
   }, [limit, reducedMotion]);
 
   return (
-    <div className={`tw:shrink-0 ${placementClass} ${TOKENS_BOX_CLASS}`}>
+    <div
+      className={`tw:shrink-0 ${placementClass} ${TOKENS_BOX_CLASS}`}
+      style={{
+        padding: sizes.padding,
+        gap: sizes.padding,
+        width: phoneLayout ? PHONE_TOKENS_WIDTH : undefined,
+      }}
+    >
       <section
         aria-label="Clue tokens"
-        className="tw:flex tw:h-[34px] tw:items-center tw:gap-1.5"
+        className="tw:flex tw:items-center tw:gap-1"
         ref={tooltipRefHtml(
           getClueTokensTooltipHtml(
             clues,
@@ -2471,16 +2520,19 @@ export function TableTokens({
           // The arrow points at the count, even when the pointer is over the icon.
           { target: "[data-clue-badge]" },
         )}
+        style={{ height: sizes.count }}
       >
         {/* One large number: the count that players check most. It stands out only at the
             limits, where the rules change what the team can do, and with one clue left, as a
             warning before the limit (see "CLUE_BADGE_CLASSES"). */}
-        <ClueTokenIcon className="tw:size-[24px]" empty={limit === "none"} />
+        <ClueTokenIcon className={sizes.iconClass} empty={limit === "none"} />
         <span
-          className={`tw:flex tw:h-[34px] tw:min-w-[34px] tw:items-center tw:justify-center tw:rounded-game-control tw:px-1.5 ${FADE_LAYER_PARENT_CLASS} ${limit === undefined ? "tw:text-game-text" : CLUE_BADGE_CLASSES[limit].text}`}
+          className={`tw:flex tw:items-center tw:justify-center tw:rounded-game-control tw:px-1 ${FADE_LAYER_PARENT_CLASS} ${limit === undefined ? "tw:text-game-text" : CLUE_BADGE_CLASSES[limit].text}`}
           data-clue-badge
           ref={badgeRef}
           style={{
+            height: sizes.count,
+            minWidth: sizes.count,
             transition: reducedMotion
               ? undefined
               : getColorTransition(limit !== undefined),
@@ -2496,10 +2548,11 @@ export function TableTokens({
             />
           ))}
           <span
-            className="tw:text-[34px] tw:leading-none tw:font-extrabold"
+            className="tw:leading-none tw:font-extrabold"
             // A spark flies to the count when a completed stack gives a clue back (see
             // "scoreMotion.ts").
             data-clue-count
+            style={{ fontSize: sizes.count }}
           >
             {clues}
           </span>
@@ -2512,13 +2565,17 @@ export function TableTokens({
               ? "The strikes are hidden"
               : `${strikes} of ${MAX_STRIKES} strikes`
           }
-          className="tw:group tw:relative tw:isolate tw:flex tw:h-[28px] tw:items-center tw:gap-1.5"
+          className="tw:group tw:relative tw:isolate tw:flex tw:items-center"
           ref={tooltipRefHtml(
             strikesHidden
               ? "Strikes<br>In this variant, the players cannot see them."
               : `Strikes: <strong>${strikes}</strong> / ${MAX_STRIKES}<br>The game ends at ${MAX_STRIKES} strikes.`,
           )}
           role="group"
+          style={{
+            height: sizes.strike,
+            gap: STRIKE_GAP,
+          }}
         >
           {/* The row has one tooltip. While it is open, a frame around the whole row shows what
               it explains. A box with a strike to show has its own tooltip, which shows instead. The
@@ -2543,7 +2600,7 @@ export function TableTokens({
             // In a replay, a strike that happens later in the game shows faded, as on the classic
             // screen. Clicking it goes to its turn.
             const upcoming = !struck && segment !== undefined;
-            const className = `tw:box-border tw:flex tw:size-[28px] tw:items-center tw:justify-center tw:rounded-game-control tw:border-2 tw:border-solid tw:p-0 ${
+            const className = `tw:box-border tw:flex tw:items-center tw:justify-center tw:rounded-game-control ${phoneLayout ? "tw:border" : "tw:border-2"} tw:border-solid tw:p-0 ${
               struck
                 ? "tw:border-critical tw:bg-critical/15"
                 : "tw:border-game-line tw:bg-transparent"
@@ -2551,17 +2608,28 @@ export function TableTokens({
             let mark: React.ReactNode;
             if (strikesHidden) {
               mark = (
-                <span className="tw:text-[17px] tw:leading-none tw:font-bold tw:text-game-muted">
+                <span
+                  className="tw:leading-none tw:font-bold tw:text-game-muted"
+                  style={{ fontSize: sizes.strikeMark }}
+                >
                   ?
                 </span>
               );
             } else if (struck) {
-              mark = <StrikeMark />;
+              mark = <StrikeMark sizeClass={sizes.strikeMarkClass} />;
             } else if (upcoming) {
-              mark = <StrikeMark upcoming />;
+              mark = <StrikeMark sizeClass={sizes.strikeMarkClass} upcoming />;
             }
             return segment === undefined ? (
-              <span className={className} data-strike-box={i} key={i}>
+              <span
+                className={className}
+                data-strike-box={i}
+                key={i}
+                style={{
+                  width: sizes.strike,
+                  height: sizes.strike,
+                }}
+              >
                 {mark}
               </span>
             ) : (
@@ -2579,6 +2647,10 @@ export function TableTokens({
                     ? `A strike happens later in the game, on turn <strong>${segment + 1}</strong>. Click to go to it.`
                     : `This strike happened on turn <strong>${segment + 1}</strong>. Click to go to it.`,
                 )}
+                style={{
+                  width: sizes.strike,
+                  height: sizes.strike,
+                }}
                 type="button"
               >
                 {mark}

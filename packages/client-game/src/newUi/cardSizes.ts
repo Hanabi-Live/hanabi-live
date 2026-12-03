@@ -13,6 +13,7 @@ import {
 } from "./Hands.tsx";
 import {
   DECK_PILE_DEPTH,
+  PHONE_TOKENS_WIDTH,
   PLAY_AREA_GAP,
   PLAY_STACK_GAP,
   PLAY_STACKS_PADDING,
@@ -47,8 +48,12 @@ const STACK_CARD_WIDTH = {
  */
 export const DISCARD_CARD_MAX_WIDTH = 64;
 
-/** The width in a stacked play area that is not cards: its padding and the gap before the deck. */
-const STACKED_PLAY_AREA_OTHER_WIDTH = 2 * PLAY_STACKS_PADDING + PLAY_AREA_GAP;
+/**
+ * The width in a stacked play area that is not cards: its padding, the gaps before the deck and the
+ * tokens, and the tokens.
+ */
+const STACKED_PLAY_AREA_OTHER_WIDTH =
+  2 * PLAY_STACKS_PADDING + 2 * PLAY_AREA_GAP + PHONE_TOKENS_WIDTH;
 
 /**
  * The padding on both sides of a hand's box (`tw:px-[16px]` in "Hands.tsx"). It is in pixels, not
