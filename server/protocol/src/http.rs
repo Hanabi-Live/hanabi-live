@@ -184,7 +184,8 @@ named_enum! {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BestStreak {
     pub length: Count,
-    pub variant_id: VariantId,
+    #[schemars(length(min = 1))]
+    pub recipe: String,
     #[schemars(length(min = 1))]
     pub variant_name: String,
     pub num_players: NumPlayers,
@@ -338,7 +339,8 @@ pub struct SeedDifficulty {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SeedStatistics {
-    pub variant_id: VariantId,
+    #[schemars(length(min = 1))]
+    pub recipe: String,
     #[schemars(length(min = 1))]
     pub variant_name: String,
     pub num_players: NumPlayers,

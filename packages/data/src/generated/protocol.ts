@@ -196,7 +196,7 @@ export const bestStreakSchema = z
   .strictObject({
     length: countSchema,
     numPlayers: numPlayersSchema,
-    variantId: variantIdSchema,
+    recipe: z.string().min(1),
     variantName: z.string().min(1),
   })
   .readonly();
@@ -1466,7 +1466,7 @@ export const seedStatisticsSchema = z
     numGames: countSchema,
     numMaxScores: countSchema,
     numPlayers: numPlayersSchema,
-    variantId: variantIdSchema,
+    recipe: z.string().min(1),
     variantName: z.string().min(1),
   })
   .readonly();

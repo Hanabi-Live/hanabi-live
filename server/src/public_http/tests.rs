@@ -967,7 +967,7 @@ async fn seed_page_ranks_the_seed_among_seeds_with_its_prefix() {
     assert_eq!(statistics["numGames"], 2);
     assert_eq!(statistics["numMaxScores"], 1);
     assert_eq!(statistics["averageScore"], 20.0);
-    assert_eq!(statistics["variantId"], 0);
+    assert_eq!(statistics["recipe"], "r-y-g-b-p");
     assert_eq!(statistics["numPlayers"], 2);
     // Harder than the seed that averages 25, and tied with the other seed that averages 20.
     assert_eq!(statistics["difficulty"]["percentile"], 50.0);
@@ -1028,7 +1028,7 @@ async fn profile_counts_wins_toward_achievements() {
     // The 9 No Variant wins with 3 players in a row. The games with an option do not break it.
     assert_eq!(
         table["statistics"]["bestStreak"],
-        json!({"length":9,"variantId":0,"variantName":"No Variant","numPlayers":3})
+        json!({"length":9,"recipe":"r-y-g-b-p","variantName":"No Variant","numPlayers":3})
     );
     // The achievements with wins. The others have none.
     let progress = HashMap::from([

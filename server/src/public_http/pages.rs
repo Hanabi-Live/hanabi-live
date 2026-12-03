@@ -10,7 +10,7 @@ use hanabi_protocol::{
     BestStreak, Count, GameId, MaxScoreCount, MaxScoreSummary, MissingScore, MissingScoresFilters,
     MissingScoresPlayer, NumPlayers, PlayerCountScore, PlayerScores, PlayerStatistics,
     PublicGameList, PublicPageTable, Score, ScoreModifierOption, SeedDifficulty, SeedStatistics,
-    VariantBestScores, VariantId,
+    VariantBestScores,
 };
 use std::sync::Arc;
 
@@ -354,14 +354,11 @@ async fn profile(
         date_joined: account.datetime_created.into(),
         best_streak: crate::achievements::best_streak(&games)
             .map(|streak| -> Result<BestStreak> {
+                let variant = hanabi_engine::get_variant_by_id(u32::try_from(streak.variant_id)?)?;
                 Ok(BestStreak {
                     length: Count::try_from(streak.length)?,
-                    variant_id: VariantId::try_from(streak.variant_id)?,
-                    variant_name: hanabi_engine::get_variant_by_id(u32::try_from(
-                        streak.variant_id,
-                    )?)?
-                    .name
-                    .clone(),
+                    recipe: variant.recipe.clone(),
+                    variant_name: variant.name.clone(),
                     num_players: NumPlayers::try_from(streak.num_players)?,
                 })
             })
@@ -466,7 +463,7 @@ async fn seed_stats(
     .fetch_one(&state.pool)
     .await?;
     let mut statistics = SeedStatistics {
-        variant_id: VariantId::try_from(game.variant_id)?,
+        recipe: variant.recipe.clone(),
         variant_name: variant.name.clone(),
         num_players: NumPlayers::try_from(game.num_players)?,
         num_games: Count::try_from(games)?,
