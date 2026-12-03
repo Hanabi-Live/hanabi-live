@@ -20,6 +20,7 @@ import {
   getReverseBlocker,
   getScarceBlockReason,
   getSharedColorBlockReason,
+  getSmallDeckBlockReason,
   getSpecialRankBlockReason,
   getSuitBlockReason,
   getSuitDescription,
@@ -189,6 +190,25 @@ describe("variant builder", () => {
     expect(
       getSharedColorBlockReason(ambiguous, toggleSuit(ambiguous, "sky")),
     ).toBeUndefined();
+  });
+
+  test("blocks a change that leaves a deck too small for any game", () => {
+    const oneSuit = getChoice("r");
+    // One suit has 10 cards. Critical Ones leaves 8, which two players hold with One Less Card.
+    expect(getCriticalRankBlockReason(oneSuit, 1)).toBe(
+      "This deck would have 8 cards, too few to deal to 2 players.",
+    );
+    expect(getCriticalRankBlockReason(getChoice("r-y"), 1)).toBeUndefined();
+    expect(getFlagBlockReason(oneSuit, "updown")).toContain("8 cards");
+    // Scarce Ones leaves 9.
+    expect(getScarceBlockReason(oneSuit)).toBeUndefined();
+    expect(
+      getSmallDeckBlockReason(oneSuit, toggleSuit(oneSuit, "bk")),
+    ).toContain("5 cards");
+    const twoSuits = getChoice("r-y_1crit_2crit");
+    expect(
+      getSmallDeckBlockReason(twoSuits, setNumSuits(twoSuits, 1)),
+    ).toContain("7 cards");
   });
 
   test("says which rules a rule turns off", () => {

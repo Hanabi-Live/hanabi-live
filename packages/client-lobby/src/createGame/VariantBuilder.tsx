@@ -44,6 +44,7 @@ import {
   getReverseBlocker,
   getScarceBlockReason,
   getSharedColorBlockReason,
+  getSmallDeckBlockReason,
   getSpecialRankBlockReason,
   getSpecialRankTooltip,
   getSuitBackground,
@@ -145,6 +146,15 @@ export function VariantBuilder({
             onRemove: (id) => {
               choose(toggleSuit(choice, id));
             },
+            getDarkBlockReason: (id) =>
+              getSmallDeckBlockReason(choice, toggleDark(choice, id)),
+            getRemoveBlockReason: (id) => {
+              const next = toggleSuit(choice, id);
+              return (
+                getSharedColorBlockReason(choice, next)
+                ?? getSmallDeckBlockReason(choice, next)
+              );
+            },
           }}
           chosen={choice.suits}
           count={{
@@ -184,6 +194,10 @@ export function VariantBuilder({
                   getChosenVersion(choice, id) === undefined
                     ? (getSuitBlockReason(choice, suit)
                       ?? getSharedColorBlockReason(
+                        choice,
+                        toggleSuit(choice, id),
+                      )
+                      ?? getSmallDeckBlockReason(
                         choice,
                         toggleSuit(choice, id),
                       ))
@@ -306,7 +320,10 @@ export function VariantBuilder({
           <Chip
             disabledReason={
               choice.abundantRanks.includes(rank)
-                ? undefined
+                ? getSmallDeckBlockReason(
+                    choice,
+                    toggleAbundantRank(choice, rank),
+                  )
                 : getAbundantBlockReason(choice, rank)
             }
             enabled
@@ -376,9 +393,10 @@ function getFewerSuitsBlockReason(choice: Choice): string | undefined {
   if (choice.numSuits <= choice.suits.length) {
     return "This deck has no normal suit. Remove another suit from its card's menu.";
   }
-  return getSharedColorBlockReason(
-    choice,
-    setNumSuits(choice, choice.numSuits - 1),
+  const next = setNumSuits(choice, choice.numSuits - 1);
+  return (
+    getSharedColorBlockReason(choice, next)
+    ?? getSmallDeckBlockReason(choice, next)
   );
 }
 
@@ -430,6 +448,10 @@ interface DeckActions {
   readonly onToggleDark: (id: string) => void;
   readonly onToggleReversed: (id: string) => void;
   readonly onRemove: (id: string) => void;
+  /** Why a suit cannot become dark or light, if it cannot. */
+  readonly getDarkBlockReason: (id: string) => string | undefined;
+  /** Why a suit cannot leave the deck, if it cannot. */
+  readonly getRemoveBlockReason: (id: string) => string | undefined;
 }
 
 /** The buttons that add or remove a normal suit. Each is absent when it cannot. */
@@ -734,7 +756,9 @@ function SuitMenu({
       <MenuCheckbox
         checked={dark}
         disabledReason={
-          darkId === undefined ? `${lightName} has no dark version.` : undefined
+          darkId === undefined
+            ? `${lightName} has no dark version.`
+            : actions.getDarkBlockReason(id)
         }
         label={getDarkLabel(darkId)}
         note="One card of each rank."
@@ -752,17 +776,49 @@ function SuitMenu({
         }}
       />
       {removable && (
-        <button
-          className="tw:cursor-pointer tw:self-start tw:border-none tw:bg-transparent tw:p-0 tw:text-inherit tw:underline"
-          onClick={() => {
+        <RemoveButton
+          blockedReason={actions.getRemoveBlockReason(id)}
+          onRemove={() => {
             onClose(false);
             actions.onRemove(id);
           }}
-          type="button"
-        >
-          Remove from deck
-        </button>
+        />
       )}
+    </div>
+  );
+}
+
+/** The menu's button that takes its suit out of the deck, with the reason when it cannot. */
+function RemoveButton({
+  blockedReason,
+  onRemove,
+}: {
+  readonly blockedReason: string | undefined;
+  readonly onRemove: () => void;
+}) {
+  if (blockedReason === undefined) {
+    return (
+      <button
+        className="tw:cursor-pointer tw:self-start tw:border-none tw:bg-transparent tw:p-0 tw:text-inherit tw:underline"
+        onClick={onRemove}
+        type="button"
+      >
+        Remove from deck
+      </button>
+    );
+  }
+  return (
+    <div className="tw:opacity-60">
+      <button
+        className="tw:cursor-not-allowed tw:self-start tw:border-none tw:bg-transparent tw:p-0 tw:text-inherit tw:underline"
+        disabled
+        type="button"
+      >
+        Remove from deck
+      </button>
+      <span className="tw:block tw:text-[0.85em] tw:leading-snug tw:text-text-label">
+        {blockedReason}
+      </span>
     </div>
   );
 }

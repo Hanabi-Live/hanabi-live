@@ -10,6 +10,8 @@ import {
   getRankWord,
   MAX_RANK,
   MAX_SUITS,
+  MIN_CARDS_DEALT,
+  MIN_PLAYERS,
   RECIPE_ABUNDANT_RANK,
   RECIPE_CRITICAL_RANK,
   RECIPE_DECEPTIVE_RANK,
@@ -638,6 +640,31 @@ function sortSuits(ids: readonly string[]): readonly string[] {
   return ids.toSorted((a, b) => getKey(a) - getKey(b));
 }
 
+/** How many cards the deck of a choice has, as the engine counts them. */
+function getDeckSize(choice: Choice): number {
+  let cards = 0;
+  for (const id of getDeckSuitIds(choice)) {
+    for (const rank of RULE_RANKS) {
+      cards += getCopies(choice, id, rank);
+    }
+  }
+  return cards;
+}
+
+/**
+ * Why a change would leave a deck too small for any game, or `undefined` when it would not. The
+ * server refuses a deck that cannot deal to the fewest players with one less card.
+ */
+export function getSmallDeckBlockReason(
+  choice: Choice,
+  next: Choice,
+): string | undefined {
+  const cards = getDeckSize(next);
+  return cards <= MIN_CARDS_DEALT && cards < getDeckSize(choice)
+    ? `This deck would have ${cards} cards, too few to deal to ${MIN_PLAYERS} players.`
+    : undefined;
+}
+
 /** Why a Sudoku deck cannot have more suits. */
 const SUDOKU_SUITS_REASON = `Sudoku has at most ${MAX_RANK} suits, since a Sudoku stack has one rank for each suit.`;
 
@@ -906,8 +933,11 @@ export function getCriticalRankBlockReason(
   if (rank === 1 && choice.scarceOnes) {
     return "Every 1 is scarce.";
   }
-  return choice.criticalRanks.includes(rank) || canBeCritical(choice, rank)
-    ? undefined
+  if (choice.criticalRanks.includes(rank)) {
+    return undefined;
+  }
+  return canBeCritical(choice, rank)
+    ? getSmallDeckBlockReason(choice, toggleCriticalRank(choice, rank))
     : getCriticalBlockReason(rank);
 }
 
@@ -981,7 +1011,7 @@ export function getScarceBlockReason(choice: Choice): string | undefined {
   return getDeckSuitIds(choice).some(
     (id) => getCopies(withoutScarce, id, 1) === 3,
   )
-    ? undefined
+    ? getSmallDeckBlockReason(choice, toggleScarceOnes(choice))
     : "No suit of this deck has three 1s.";
 }
 
@@ -1187,6 +1217,13 @@ export function getFlagBlockReason(
   }
   if (flag === "sudoku" && choice.numSuits > MAX_RANK) {
     return SUDOKU_SUITS_REASON;
+  }
+  const smallDeckReason = getSmallDeckBlockReason(
+    choice,
+    toggleFlag(choice, flag),
+  );
+  if (smallDeckReason !== undefined) {
+    return smallDeckReason;
   }
   const kind = (["color", "rank"] as const).find((k) =>
     (NO_TOUCH_FLAGS[k] as readonly RecipeFlag[]).includes(flag),

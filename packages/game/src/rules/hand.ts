@@ -29,6 +29,10 @@ function getCardsPerHandNatural(numPlayers: NumPlayers): number {
   }
 }
 
+/** The fewest cards that a game deals: the fewest players, with one less card. */
+export const MIN_CARDS_DEALT =
+  MIN_PLAYERS * (getCardsPerHandNatural(MIN_PLAYERS) - 1);
+
 /** The largest hand: the fewest players, with one extra card. */
 export const MAX_CARDS_PER_HAND = getCardsPerHandNatural(MIN_PLAYERS) + 1;
 
