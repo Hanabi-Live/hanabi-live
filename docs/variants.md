@@ -126,8 +126,8 @@ The pips that are assigned to each suit are documented on the
 
 ### Deceptive Ranks
 
-- Specific ranks are given the property that they are only touched by
-  non-standard rank clues.
+- Specific ranks are given the property of only being touched by non-standard
+  rank clues.
 - The deceptive rank cannot be clued. The first suit is touched by the lowest
   rank clue that is left, the second suit by the next one, and so on. After the
   last rank clue, it starts again from the lowest.
