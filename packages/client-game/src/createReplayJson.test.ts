@@ -4,7 +4,13 @@ import type {
   PlayerIndex,
   StateClue,
 } from "@hanabi-live/game";
-import { defaultOptions, ODD_RANK_CLUE } from "@hanabi-live/game";
+import {
+  defaultOptions,
+  gameReducer,
+  getDefaultMetadata,
+  getInitialGameState,
+  ODD_RANK_CLUE,
+} from "@hanabi-live/game";
 import { expect, test, vi } from "vitest";
 
 vi.mock("@hanabi-live/client-core/chat.ts", () => ({
@@ -86,4 +92,47 @@ test("a hypothetical that passes the turn cannot be copied", () => {
   } as unknown as GameState;
   expect(getGameActionsFromLog([start])).toStrictEqual([]);
   expect(getGameActionsFromLog([start, passed])).toBeUndefined();
+});
+
+test("a card played from the bottom of the deck in a hypothetical is copied", () => {
+  const metadata = getDefaultMetadata(2);
+  const red1 = {
+    suitIndex: 0,
+    rank: 1,
+  } as const;
+  function draw(playerIndex: PlayerIndex, order: number) {
+    return {
+      type: "draw",
+      playerIndex,
+      order: order as CardOrder,
+      identity: red1,
+    } as const;
+  }
+
+  let before = getInitialGameState(metadata);
+  for (const action of [draw(0, 0), draw(1, 1)]) {
+    before = gameReducer(before, action, "hypothetical", metadata);
+  }
+
+  // The hypothetical draws the bottom card and plays it in one move.
+  const bottomOrder = 2 as CardOrder;
+  let after = before;
+  for (const action of [
+    draw(0, bottomOrder),
+    {
+      type: "play",
+      playerIndex: 0,
+      order: bottomOrder,
+      identity: red1,
+    },
+  ] as const) {
+    after = gameReducer(after, action, "hypothetical", metadata);
+  }
+
+  expect(getGameActionsFromLog([before, after])).toStrictEqual([
+    {
+      type: "play",
+      order: bottomOrder,
+    },
+  ]);
 });

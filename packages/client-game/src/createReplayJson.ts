@@ -12,10 +12,8 @@ import type {
   GameState,
   LogEntry,
   Options,
-  PlayerIndex,
 } from "@hanabi-live/game";
 import { DEFAULT_PLAYER_NAMES } from "@hanabi-live/game";
-import { assertDefined } from "complete-common";
 import { currentState } from "./gameSession.ts";
 import { getHypotheticalStartSegment } from "./hypotheticalTimeline.ts";
 import type { ClientAction, ClientActionClue } from "./types/ClientAction.ts";
@@ -312,38 +310,14 @@ function getActionFromLogEntry(
   stateAfter: GameState,
   logEntry: LogEntry,
 ): ClientAction | undefined {
-  // A card from a hand. (A card from the deck has no slot.)
-  return (logEntry.type === "play" || logEntry.type === "discard")
-    && logEntry.slot !== undefined
-    ? getActionFromHypoPlayOrDiscard(
-        stateBefore,
-        logEntry.type,
-        logEntry.action.playerIndex,
-        logEntry.slot,
-      )
+  // The line has the card itself. Its slot cannot find the card: a card from the bottom of the deck
+  // is drawn and played in one move, so it is not in the hand before the move.
+  return logEntry.type === "play" || logEntry.type === "discard"
+    ? {
+        type: logEntry.type,
+        order: logEntry.action.order,
+      }
     : getClueAction(stateBefore, stateAfter);
-}
-
-function getActionFromHypoPlayOrDiscard(
-  stateBefore: GameState,
-  actionType: "play" | "discard",
-  playerIndex: PlayerIndex,
-  slot: number,
-): ClientAction {
-  // Find the card in the hand before the move.
-  const cardOrder = getCardOrderInSlot(
-    stateBefore.hands[playerIndex] ?? [],
-    slot,
-  );
-  assertDefined(
-    cardOrder,
-    "Failed to get the card order from the last hypothetical state.",
-  );
-
-  return {
-    type: actionType,
-    order: cardOrder,
-  };
 }
 
 /**
