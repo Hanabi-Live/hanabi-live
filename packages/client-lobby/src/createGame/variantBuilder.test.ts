@@ -83,7 +83,7 @@ describe("variant builder", () => {
       "r-y-g-b-bk.rev-ra_3pi_1scarce_duck_funnels",
     );
     expect(getRecipeName(getRecipe(combined))).toBe(
-      "Pink-Threes & Scarce Ones & Duck & Funnels & Black Reversed & Rainbow (6 Suits)",
+      "Duck & Funnels & Pink-Threes & Scarce Ones & Black Reversed & Rainbow (6 Suits)",
     );
   });
 

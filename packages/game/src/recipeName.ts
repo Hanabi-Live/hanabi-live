@@ -103,9 +103,9 @@ function getSuitName(id: string): string {
 }
 
 /**
- * The name of the variant that a recipe describes, as the server names it. It names the rank rules,
- * then the other rules in the order of the recipe, then each suit other than the normal ones, then
- * the number of suits, such as "Pink-Ones & Throw It in a Hole & Black & Rainbow (6 Suits)". A
+ * The name of the variant that a recipe describes, as the server names it. It names the game rules
+ * in the order of the recipe, then the rank rules, then each suit other than the normal ones, then
+ * the number of suits, such as "Throw It in a Hole & Pink-Ones & Black & Rainbow (6 Suits)". A
  * reversed suit is named even when it is a normal one, such as "Purple Reversed". Color Blind and
  * Number Blind together are "Totally Blind", a set of `SUIT_SETS` takes its one name, and the
  * default recipe is "No Variant".
@@ -122,7 +122,7 @@ export function getRecipeName(recipe: string): string {
   const [suitsText = "", ...modifiers] = recipe.split(
     RECIPE_MODIFIER_SEPARATOR,
   );
-  const names: string[] = [];
+  const rankNames: string[] = [];
   const flags: RecipeFlag[] = [];
   for (const modifier of modifiers) {
     const match = /^(?<digits>\d+)(?<code>[a-z]+)$/u.exec(modifier);
@@ -134,32 +134,33 @@ export function getRecipeName(recipe: string): string {
     const word = getRankWord(Number(digits));
     switch (code) {
       case RECIPE_DECEPTIVE_RANK: {
-        names.push(`Deceptive-${word}`);
+        rankNames.push(`Deceptive-${word}`);
         break;
       }
 
       case RECIPE_CRITICAL_RANK: {
-        names.push(`Critical ${word}`);
+        rankNames.push(`Critical ${word}`);
         break;
       }
 
       case RECIPE_ABUNDANT_RANK: {
-        names.push(`Abundant ${word}`);
+        rankNames.push(`Abundant ${word}`);
         break;
       }
 
       case RECIPE_SCARCE_RANK: {
-        names.push(`Scarce ${word}`);
+        rankNames.push(`Scarce ${word}`);
         break;
       }
 
       default: {
-        names.push(`${getSuitName(code).replaceAll(" ", "-")}-${word}`);
+        rankNames.push(`${getSuitName(code).replaceAll(" ", "-")}-${word}`);
         break;
       }
     }
   }
 
+  const names: string[] = [];
   const totallyBlind = flags.includes("cb") && flags.includes("nb");
   for (const flag of flags) {
     // "Totally Blind" takes the place of the first of the two.
@@ -169,6 +170,7 @@ export function getRecipeName(recipe: string): string {
       names.push(RECIPE_FLAG_NAMES[flag]);
     }
   }
+  names.push(...rankNames);
 
   const suits = suitsText.split(RECIPE_SUIT_SEPARATOR).map((text) => {
     const [id = "", ...suitFlags] = text.split(RECIPE_SUIT_FLAG_SEPARATOR);

@@ -117,9 +117,9 @@ pub(crate) fn rank_modifier_name(modifier: &RankModifier) -> Result<String> {
 /// The name of the rules that together blind both kinds of clue.
 const TOTALLY_BLIND: &str = "Totally Blind";
 
-/// The name of the variant that a recipe describes. It names the rank rules, then the other rules
-/// in the order of the recipe, then each suit other than the normal ones, then the number of
-/// suits unless it is `USUAL_SUITS`, such as "Pink-Ones & Throw It in a Hole & Black & Rainbow (6
+/// The name of the variant that a recipe describes. It names the game rules in the order of the
+/// recipe, then the rank rules, then each suit other than the normal ones, then the number of
+/// suits unless it is `USUAL_SUITS`, such as "Throw It in a Hole & Pink-Ones & Black & Rainbow (6
 /// Suits)" or "Black". A deck of only normal suits is named by its number of suits, such as "6
 /// Suits". A reversed suit is named even when it is a normal one, such as "Purple Reversed". Color
 /// Blind and Number Blind together are "Totally Blind", a set of `SUIT_SETS` takes its one name,
@@ -133,9 +133,6 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
     }
     let recipe: Recipe = recipe.parse()?;
     let mut names = Vec::new();
-    for modifier in &recipe.ranks {
-        names.push(rank_modifier_name(modifier)?);
-    }
     let totally_blind = recipe.flags.contains(&RecipeFlag::ColorBlind)
         && recipe.flags.contains(&RecipeFlag::NumberBlind);
     for flag in &recipe.flags {
@@ -145,6 +142,9 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
             RecipeFlag::NumberBlind if totally_blind => {}
             _ => names.push(flag_name(*flag).to_owned()),
         }
+    }
+    for modifier in &recipe.ranks {
+        names.push(rank_modifier_name(modifier)?);
     }
     let in_set = |id: &str| SUIT_SETS.iter().any(|(_, set)| set.contains(&id));
     let set_suits: Vec<&str> = recipe
@@ -246,7 +246,7 @@ mod tests {
             ("r-y-g-b-iceea", "Ice"),
             (
                 "r-y-g-b-bk-ra_1pi_hole",
-                "Pink-Ones & Throw It in a Hole & Black & Rainbow (6 Suits)",
+                "Throw It in a Hole & Pink-Ones & Black & Rainbow (6 Suits)",
             ),
             ("r-y-g-b-p_2crit", "Critical Twos"),
             ("r-y-g-b-p_2crit_4crit", "Critical Twos & Critical Fours"),
@@ -258,7 +258,7 @@ mod tests {
                 "r-y-g-b-p-t_4crit_1scarce",
                 "Critical Fours & Scarce Ones (6 Suits)",
             ),
-            ("r-y-g-b-p_1scarce_cb", "Scarce Ones & Color Blind"),
+            ("r-y-g-b-p_1scarce_cb", "Color Blind & Scarce Ones"),
             ("r-y-g-b-p_5de", "Deceptive-Fives"),
             ("r-y-g-b-p_1pi_5br", "Pink-Ones & Brown-Fives"),
         ] {

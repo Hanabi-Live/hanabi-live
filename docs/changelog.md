@@ -49,6 +49,8 @@ of the repository.
   colors, then by their colors.
 - The games of Dual-Color (5 Suits) and its variants with a sixth suit were
   deleted. Their new suits deal another deck from each seed.
+- A variant name now lists its game rules before its rank rules, such as "Up or
+  Down & Deceptive-Ones & Black".
 
 ## December 2nd, 2026
 
