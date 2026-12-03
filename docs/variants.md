@@ -137,11 +137,6 @@ The pips that are assigned to each suit are documented on the
 - Ones have the property of the suit prefix. For example, rainbow-ones are
   "touched" by all colors.
 
-### Suit-Fives (such as Rainbow-Fives, Pink-Fives, and White-Fives)
-
-- Fives have the property of the suit prefix. For example, rainbow-fives are
-  "touched" by all colors.
-
 ### Deceptive-Ones
 
 - Ones have the property that they are only touched by certain rank clues:
@@ -150,6 +145,11 @@ The pips that are assigned to each suit are documented on the
   - The third suit is touched by a rank 4 clue
   - The fourth suit is touched by a rank 5 clue
   - The fifth suit is touched by a rank 2 clue (wrapping around)
+
+### Suit-Fives (such as Rainbow-Fives, Pink-Fives, and White-Fives)
+
+- Fives have the property of the suit prefix. For example, rainbow-fives are
+  "touched" by all colors.
 
 ### Deceptive-Fives
 
@@ -179,119 +179,14 @@ The pips that are assigned to each suit are documented on the
       rainbow property takes precedence, so the rainbow 1 is touched by all
       colors and touched by no ranks.
 
-### Ambiguous
+<!-- The rules are listed in the order of their properties in "server/protocol/src/catalog.rs". -->
 
-- Two suits share a color. There is no way to disambiguate between them with
-  color clues.
-- In the 6-suit version, the suits are as follows:
-  - Tomato (red)
-  - Mahogany (red)
-  - Emerald (green)
-  - Olive (green)
-  - Sky (blue)
-  - Navy (blue)
-- In the 4-suit version, the green suits are removed.
+### Critical Ones to Fives (such as Critical Fours)
 
-### Very Ambiguous
-
-- Three suits share a color. There is no way to disambiguate between them with
-  color clues.
-- In the 6-suit version, the suits are as follows:
-  - Tomato (red)
-  - Carrot (red)
-  - Mahogany (red)
-  - Sky (blue)
-  - Berry (blue)
-  - Navy (blue)
-- In the 3-suit version, the red suits are removed.
-
-### Extremely Ambiguous
-
-- Four, five, or six suits share a color. There is no way to disambiguate
-  between them with color clues.
-- In the 6-suit version, the suits are as follows:
-  - Ice (blue)
-  - Aqua (blue)
-  - Sky (blue)
-  - Berry (blue)
-  - Navy (blue)
-  - Ocean (blue)
-- In the 5-suit version, the Ocean suit is removed.
-- In the 4-suit version, the Ocean and Navy suits are removed.
-
-### Matryoshka
-
-- The 6 "basic" suits are replaced with 6 nested ones:
-  - Ruby (red)
-  - Yam (red / yellow)
-  - Geas (red / yellow / green)
-  - Beatnik (red / yellow / green / blue)
-  - Plum (red / yellow / green / blue / purple)
-  - Taupe (red / yellow / green / blue / purple / teal)
-- In a 5-suit game, the Taupe suit would be removed, and so on.
-- The name of the variant comes from
-  [nested doll sets](https://en.wikipedia.org/wiki/Matryoshka_doll).
-
-### Dual-Color
-
-- Each suit is touched by 2 separate colors.
-- In the 6-suit version, there are 4 different colors:
-  - Tangerine (red / yellow)
-  - Violet (red / blue)
-  - Maroon (red / black)
-  - Jade (yellow / blue)
-  - Tan (yellow / black)
-  - Cobalt (blue / black)
-- In the 5-suit version, there are 5 different colors:
-  - Tangerine (red / yellow)
-  - Lime (yellow / green)
-  - Cyan (green / blue)
-  - Indigo (blue / purple)
-  - Cardinal (purple / red)
-- In the 3-suit version, there are 3 different colors:
-  - Tangerine (red / yellow)
-  - Violet (red / blue)
-  - Jade (yellow / blue)
-- There are also dual-color variants with one standard special suit in addition
-  to either the 3-suit or 5-suit versions above.
-
-### RGB Mix (6 Suits)
-
-- There are three colors and six suits:
-  - Red
-  - Gold (red / green)
-  - Green
-  - Cyan (green / blue)
-  - Blue
-  - Violet (red / blue)
-- The color names are taken from the
-  [colors of light in the RGB model](https://en.wikipedia.org/wiki/RGB_color_model).
-
-### Ambiguous & Dual-Color Mix
-
-- This is a mix of several variants. The suits are as follows:
-  1. Peach (red / yellow)
-  1. Tangerine (red / yellow)
-  1. Magenta (red / blue)
-  1. Violet (red / blue)
-  1. Lime (yellow / green)
-  1. Jungle (yellow / green)
-
-### Holiday Mix (6 Suits)
-
-- This is a mix of several variants. The suits are as follows:
-  1. Light Pink (all ranks, colorless)
-  1. Red
-  1. Green
-  1. White (colorless)
-  1. Sky (blue)
-  1. Navy (blue)
-
-<!-- The variants are listed in order of how they appear in "server/protocol/src/catalog.rs". -->
-
-### Critical Fours
-
-- One 4 is removed from each suit.
+- Each suit has only one card of the rank, so every card of that rank is
+  critical. For example, in Critical Fours, one 4 is removed from each suit.
+- Every 5 is already critical, so Critical Fives changes only Sudoku and decks
+  with a reversed suit.
 
 ### Scarce Ones
 
@@ -413,3 +308,111 @@ The pips that are assigned to each suit are documented on the
 - Cards of rank 5 are removed from the game. Therefore, stacks only consist of 4
   cards each and will wrap around from 4 to 1.
 - Playing the fourth card of a suit gives back a clue.
+
+### Ambiguous
+
+- Two suits share a color. There is no way to disambiguate between them with
+  color clues.
+- In the 6-suit version, the suits are as follows:
+  - Tomato (red)
+  - Mahogany (red)
+  - Emerald (green)
+  - Olive (green)
+  - Sky (blue)
+  - Navy (blue)
+- In the 4-suit version, the green suits are removed.
+
+### Very Ambiguous
+
+- Three suits share a color. There is no way to disambiguate between them with
+  color clues.
+- In the 6-suit version, the suits are as follows:
+  - Tomato (red)
+  - Carrot (red)
+  - Mahogany (red)
+  - Sky (blue)
+  - Berry (blue)
+  - Navy (blue)
+- In the 3-suit version, the red suits are removed.
+
+### Extremely Ambiguous
+
+- Four, five, or six suits share a color. There is no way to disambiguate
+  between them with color clues.
+- In the 6-suit version, the suits are as follows:
+  - Ice (blue)
+  - Aqua (blue)
+  - Sky (blue)
+  - Berry (blue)
+  - Navy (blue)
+  - Ocean (blue)
+- In the 5-suit version, the Ocean suit is removed.
+- In the 4-suit version, the Ocean and Navy suits are removed.
+
+### Matryoshka
+
+- The 6 "basic" suits are replaced with 6 nested ones:
+  - Ruby (red)
+  - Yam (red / yellow)
+  - Geas (red / yellow / green)
+  - Beatnik (red / yellow / green / blue)
+  - Plum (red / yellow / green / blue / purple)
+  - Taupe (red / yellow / green / blue / purple / teal)
+- In a 5-suit game, the Taupe suit would be removed, and so on.
+- The name of the variant comes from
+  [nested doll sets](https://en.wikipedia.org/wiki/Matryoshka_doll).
+
+### Dual-Color
+
+- Each suit is touched by 2 separate colors.
+- In the 6-suit version, there are 4 different colors:
+  - Tangerine (red / yellow)
+  - Violet (red / blue)
+  - Maroon (red / black)
+  - Jade (yellow / blue)
+  - Tan (yellow / black)
+  - Cobalt (blue / black)
+- In the 5-suit version, there are 5 different colors:
+  - Tangerine (red / yellow)
+  - Lime (yellow / green)
+  - Cyan (green / blue)
+  - Indigo (blue / purple)
+  - Cardinal (purple / red)
+- In the 3-suit version, there are 3 different colors:
+  - Tangerine (red / yellow)
+  - Violet (red / blue)
+  - Jade (yellow / blue)
+- There are also dual-color variants with one standard special suit in addition
+  to either the 3-suit or 5-suit versions above.
+
+### RGB Mix (6 Suits)
+
+- There are three colors and six suits:
+  - Red
+  - Gold (red / green)
+  - Green
+  - Cyan (green / blue)
+  - Blue
+  - Violet (red / blue)
+- The color names are taken from the
+  [colors of light in the RGB model](https://en.wikipedia.org/wiki/RGB_color_model).
+
+### Ambiguous & Dual-Color Mix
+
+- This is a mix of several variants. The suits are as follows:
+  1. Peach (red / yellow)
+  1. Tangerine (red / yellow)
+  1. Magenta (red / blue)
+  1. Violet (red / blue)
+  1. Lime (yellow / green)
+  1. Jungle (yellow / green)
+
+### Holiday Mix (6 Suits)
+
+- This is a mix of several variants. The suits are as follows:
+  1. Light Pink (all ranks, colorless)
+  1. Red
+  1. Green
+  1. White (colorless)
+  1. Sky (blue)
+  1. Navy (blue)
