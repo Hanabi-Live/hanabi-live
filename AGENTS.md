@@ -141,16 +141,19 @@ uses WebKit.
 To see or check the site's screens, use `bun run ui-screenshots`. Do not write a
 separate browser script. The command starts this checkout's server with a
 disposable database and seeded games, tables, and chat. It saves a screenshot of
-each state at several widths to `dist/ui-screenshots`. Use `--state` and
-`--width` to take fewer screenshots, and `--dark` to show the dark theme. For a
-CSS change, add `--compare <git ref>`: it reports every computed style that
-differs from the stylesheets of that ref. If a screen or state that you need is
-missing, add it to `packages/testing/src/uiScreenshots.ts`. Keep one state for
-each screen or main element. Do not commit a state that only checks one change,
-such as a variant of a screen that another state shows. Make each state set up
-what it shows, so that `--state` can run it alone. Mark it `isolated` unless it
-shows the lobby, so that it runs in parallel with its own accounts. Wait for
-what the page does, not for a fixed time.
+each state at several widths to `dist/ui-screenshots`. It requires
+`--reason "<text>"`, which says what the user should look at in the screenshots,
+such as "The clue menu now stays open after a press on a hand.". The top of
+`index.html` shows it. Use `--state` and `--width` to take fewer screenshots,
+and `--dark` to show the dark theme. For a CSS change, add
+`--compare <git ref>`: it reports every computed style that differs from the
+stylesheets of that ref. If a screen or state that you need is missing, add it
+to `packages/testing/src/uiScreenshots.ts`. Keep one state for each screen or
+main element. Do not commit a state that only checks one change, such as a
+variant of a screen that another state shows. Make each state set up what it
+shows, so that `--state` can run it alone. Mark it `isolated` unless it shows
+the lobby, so that it runs in parallel with its own accounts. Wait for what the
+page does, not for a fixed time.
 
 The smallest supported width is 360px, the most common width of Android phones.
 Every screen must fit at that width without scrolling sideways. Narrower screens

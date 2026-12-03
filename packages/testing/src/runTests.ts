@@ -14,6 +14,7 @@ import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import postgres from "postgres";
+import { parseOptions } from "./uiScreenshotsOptions.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 // eslint-disable-next-line @typescript-eslint/strict-void-return -- promisify ignores the ChildProcess return value.
@@ -278,6 +279,8 @@ const SUITES = [
  * these moves breaks.
  */
 const UI_LAYOUT_ARGS = [
+  "--reason",
+  "The test-ui-layout suite checks the New UI game screens and the moves between the lobby and a table.",
   "--state",
   "pregame-spectator",
   "--state",
@@ -357,6 +360,9 @@ async function runSuite(
 
     case "ui-layout":
     case "ui-screenshots": {
+      const screenshotArgs = suite === "ui-layout" ? UI_LAYOUT_ARGS : args;
+      // A wrong option fails here, before the slow builds.
+      parseOptions(screenshotArgs);
       await buildServer();
       // The pages load the client, which must be from the same revision as the server. A
       // development build keeps the warnings of React and React-Redux, which fail the run.
@@ -376,10 +382,7 @@ async function runSuite(
       }
       return await runInherited(
         process.execPath,
-        [
-          "packages/testing/src/uiScreenshots.ts",
-          ...(suite === "ui-layout" ? UI_LAYOUT_ARGS : args),
-        ],
+        ["packages/testing/src/uiScreenshots.ts", ...screenshotArgs],
         {
           cwd: ROOT,
           env,

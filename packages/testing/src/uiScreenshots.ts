@@ -6,6 +6,8 @@
 // along the bottom of the screen with two rows, fails the run.
 
 // Options:
+// - `--reason <text>`: Required. What the user should look at in the screenshots. The top of
+//   "index.html" shows it, so that a user who finds the page later knows why it was made.
 // - `--state <name>`: Only this state. Repeat it for more than one.
 // - `--width <pixels>`: Only this width. Repeat it for more than one.
 // - `--dark`: Show the dark theme, which the "Dark mode" setting turns on. The screenshots end in
@@ -64,7 +66,7 @@ import {
 import type { Socket } from "node:net";
 import { createConnection, createServer } from "node:net";
 import path from "node:path";
-import { parseArgs, promisify } from "node:util";
+import { promisify } from "node:util";
 import type {
   Browser,
   BrowserContext,
@@ -87,6 +89,8 @@ import {
   startProcess,
   stopChild,
 } from "./mainProcessSupport.ts";
+import type { Options } from "./uiScreenshotsOptions.ts";
+import { parseOptions, SIZES } from "./uiScreenshotsOptions.ts";
 // eslint-disable-next-line import-x/no-relative-packages -- The game library has no catalog.
 import { addTestVariants } from "../../game/test/testVariants.ts";
 
@@ -109,40 +113,6 @@ const BUNDLE_FILENAME = `main.${VERSION}.min.css`;
 
 /** The path that serves the stylesheets of the ref given with `--compare`. */
 const COMPARE_BUNDLE_PATH = "/public/css/compare.min.css";
-
-/**
- * One size within each range of the width breakpoints in "public/css/tokens.css". Two of them are
- * shorter than the height breakpoint, so that both sides of it are seen.
- */
-const SIZES = [
-  // The New UI shows the bar along the bottom only from 1600px (see "BAR_ONE_ROW_WIDTH").
-  {
-    width: 1920,
-    height: 900,
-  },
-  {
-    width: 1600,
-    height: 900,
-  },
-  {
-    width: 1200,
-    height: 800,
-  },
-  {
-    width: 800,
-    height: 500,
-  },
-  {
-    width: 600,
-    height: 500,
-  },
-  // The smallest supported width (see "AGENTS.md"). Do not make it wider: a phone that is 360px
-  // wide is more common than one that is 375px wide.
-  {
-    width: 360,
-    height: 700,
-  },
-] as const;
 
 /** States are set up at this size, so that every button is visible. */
 const SETUP_SIZE = SIZES[0];
@@ -4023,52 +3993,6 @@ function compareStyles(compare: boolean): readonly string[] {
   return differences;
 }
 
-interface Options {
-  readonly states: readonly string[];
-  readonly widths: readonly number[];
-  readonly dark: boolean;
-  readonly webkit: boolean;
-  readonly compare: string | undefined;
-}
-
-function parseOptions(): Options {
-  const { values } = parseArgs({
-    options: {
-      state: {
-        type: "string",
-        multiple: true,
-      },
-      width: {
-        type: "string",
-        multiple: true,
-      },
-      dark: {
-        type: "boolean",
-      },
-      webkit: {
-        type: "boolean",
-      },
-      compare: {
-        type: "string",
-      },
-    },
-  });
-  const widths = (values.width ?? []).map(Number);
-  const allowedWidths = SIZES.map((size) => size.width);
-  for (const width of widths) {
-    if (!allowedWidths.includes(width as (typeof allowedWidths)[number])) {
-      throw new Error(`The width must be one of: ${allowedWidths.join(", ")}`);
-    }
-  }
-  return {
-    states: values.state ?? [],
-    widths,
-    dark: values.dark ?? false,
-    webkit: values.webkit ?? false,
-    compare: values.compare,
-  };
-}
-
 interface Results {
   /** The lines of the comparison report. */
   readonly comparison: string[];
@@ -4548,8 +4472,11 @@ async function writeReports(options: Options, results: Results) {
   process.exitCode = 1;
 }
 
-/** Writes a page that shows every screenshot of the run, with its file name above it. */
-async function writeIndex() {
+/**
+ * Writes a page that shows the checkout and the reason for the run at the top, then every
+ * screenshot of the run, with its file name above it.
+ */
+async function writeIndex(reason: string) {
   const entries = await readdir(OUTPUT_DIRECTORY);
   const files = entries.filter((file) => file.endsWith(".png")).toSorted();
   const figures = files.map(
@@ -4563,13 +4490,25 @@ async function writeIndex() {
 <title>UI screenshots</title>
 <style>
   body { margin: 16px; background: #222; color: #eee; font-family: sans-serif; }
+  .checkout { margin: 0 0 8px; color: #aaa; font-size: 14px; }
+  .reason { margin: 0 0 32px; padding: 16px; border: 2px solid #fc0; font-size: 20px; white-space: pre-wrap; }
   figure { margin: 0 0 32px; }
   figcaption { margin-bottom: 8px; font-weight: bold; }
   img { display: block; max-width: 100%; }
 </style>
+<p class="checkout">${escapeHtml(ROOT)}</p>
+<p class="reason">${escapeHtml(reason)}</p>
 ${figures.join("\n")}
 `,
   );
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 }
 
 /**
@@ -4748,7 +4687,7 @@ async function launchBrowser(proxyPort: number | undefined): Promise<Browser> {
 }
 
 async function main() {
-  const options = parseOptions();
+  const options = parseOptions(process.argv.slice(2));
   await rm(OUTPUT_DIRECTORY, {
     recursive: true,
     force: true,
@@ -4911,7 +4850,7 @@ async function main() {
       ),
     ]);
     await writeReports(options, results);
-    await writeIndex();
+    await writeIndex(options.reason);
     console.info(`Screenshots: ${OUTPUT_DIRECTORY}`);
   } catch (error) {
     failure = error instanceof Error ? error : new Error(String(error));
