@@ -11,9 +11,8 @@ import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
 import type { HeldCard } from "./useCardDrag.ts";
 
-/** How much larger the card is while lifted, and while over a target that takes it. */
+/** How much larger the card is while lifted. */
 const LIFTED_SCALE = 1.08;
-const AIMING_SCALE = 1.04;
 
 /**
  * How fast the card leans back from the air as it moves, in degrees for each pixel per second, and
@@ -107,6 +106,7 @@ interface Simulation {
 export function HeldCardGhost({
   held,
   width,
+  pileWidths,
   reducedMotion,
   pointerRef,
   heldRectRef,
@@ -116,6 +116,11 @@ export function HeldCardGhost({
 }: {
   readonly held: HeldCard;
   readonly width: number;
+  /**
+   * The width of the cards on the play stacks and in the discard pile. Over a pile that takes it,
+   * the card shrinks to halfway between its own width and the width of that pile's cards.
+   */
+  readonly pileWidths: Readonly<Record<"play" | "discard", number>>;
   readonly reducedMotion: boolean;
   readonly pointerRef: RefObject<{ x: number; y: number }>;
   readonly heldRectRef: RefObject<DOMRect | undefined>;
@@ -163,6 +168,7 @@ export function HeldCardGhost({
     held,
     width,
     height,
+    pileWidths,
     reducedMotion,
     onReturned,
     slotElement,
@@ -171,6 +177,7 @@ export function HeldCardGhost({
     held,
     width,
     height,
+    pileWidths,
     reducedMotion,
     onReturned,
     slotElement,
@@ -228,20 +235,30 @@ export function HeldCardGhost({
       const frameSeconds = Math.min((now - last) / 1000, MAX_FRAME_SECONDS);
       last = now;
 
-      const { held: current, reducedMotion: reduced } = latest.current;
+      const {
+        held: current,
+        width: w,
+        pileWidths: piles,
+        reducedMotion: reduced,
+      } = latest.current;
       let targetX = pointerRef.current.x;
       let targetY = pointerRef.current.y;
       let follow: Spring = FOLLOW_SPRING;
       let targetScale = LIFTED_SCALE;
-      // Over the discard pile when the team cannot discard, the card stays lifted, so that it does
-      // not look like it will drop.
-      if (current.zone === "play" || current.zone === "discard") {
-        targetScale = AIMING_SCALE;
+      // Over a pile that takes it, the card shrinks toward the size of that pile's cards, and it
+      // keeps that size when dropped. Over the discard pile when the team cannot discard, the card
+      // stays lifted, so that it does not look like it will drop.
+      const aimingScale =
+        current.zone === "play" || current.zone === "discard"
+          ? (w + piles[current.zone]) / 2 / w
+          : undefined;
+      if (aimingScale !== undefined) {
+        targetScale = aimingScale;
       }
       if (current.phase === "drop") {
         targetX = sim.x.x;
         targetY = sim.y.x;
-        targetScale = 1;
+        targetScale = aimingScale ?? 1;
       } else if (current.phase === "return") {
         const slot = latest.current.slotElement() ?? current.start;
         targetX = slot.left + current.grab.x;

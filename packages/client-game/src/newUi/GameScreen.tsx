@@ -1229,10 +1229,14 @@ export function GameScreen(): React.JSX.Element {
     strikeSegments: getStrikeSegments(state),
     strikesHidden: scoreHidden,
   };
+  const pileWidths = {
+    play: tableCardWidth,
+    discard: Math.min(tableCardWidth, DISCARD_CARD_MAX_WIDTH),
+  };
   const discardPile = (
     <DiscardPile
       atMaxClues={!isDiscardAllowed(visibleState.clueTokens, variant)}
-      cardWidth={Math.min(tableCardWidth, DISCARD_CARD_MAX_WIDTH)}
+      cardWidth={pileWidths.discard}
       colorblindMode={settings.colorblindMode}
       doubleDiscard={
         settings.hGroupConventions
@@ -1844,6 +1848,7 @@ export function GameScreen(): React.JSX.Element {
           heldRectRef={heldRectRef}
           key={held.order}
           onReturned={finishReturn}
+          pileWidths={pileWidths}
           pointerRef={pointerRef}
           reducedMotion={settings.reducedMotion}
           // The card goes back to the deck.
@@ -1865,6 +1870,7 @@ export function GameScreen(): React.JSX.Element {
           heldRectRef={heldRectRef}
           key={held.order}
           onReturned={finishReturn}
+          pileWidths={pileWidths}
           pointerRef={pointerRef}
           reducedMotion={settings.reducedMotion}
           slotElement={() => {
