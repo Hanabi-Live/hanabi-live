@@ -87,6 +87,7 @@ async fn inspect(connection: &mut PgConnection) -> Result<State> {
             current <= SCHEMA_VERSION,
             "Database schema version {current} is newer than this release's {SCHEMA_VERSION}; refusing a downgrade"
         );
+        check_unchanged(&applied, &migrator())?;
         return Ok(State::History(applied));
     }
     let empty: bool = sqlx::query_scalar!(
@@ -99,6 +100,24 @@ async fn inspect(connection: &mut PgConnection) -> Result<State> {
         "Database has tables but no migration history; install the schema into an empty database"
     );
     Ok(State::Empty)
+}
+
+/// Refuses a release whose copy of an applied migration differs from what the database ran.
+/// `SQLx` checks this only when it applies migrations, after `deploy.py` has stopped the server.
+fn check_unchanged(applied: &[AppliedMigration], migrator: &Migrator) -> Result<()> {
+    for migration in applied {
+        if let Some(embedded) = migrator
+            .iter()
+            .find(|embedded| embedded.version == migration.version)
+        {
+            ensure!(
+                embedded.checksum == migration.checksum,
+                "Migration {} was applied, but this release has changed its SQL; restore the applied SQL",
+                migration.version
+            );
+        }
+    }
+    Ok(())
 }
 
 /// Whether a migration's comments at its top have `REQUIRES_STOP`.
