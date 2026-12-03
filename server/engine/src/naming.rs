@@ -166,12 +166,18 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
     for modifier in &recipe.ranks {
         names.push(rank_modifier_name(modifier)?);
     }
-    let in_set = |id: &str| SUIT_SETS.iter().any(|(_, set)| set.contains(&id));
+    // A reversed suit is named by itself, so that the name tells that it is reversed.
+    let in_set = |suit: &RecipeSuit| {
+        !suit.flags.contains(&SuitFlag::Reversed)
+            && SUIT_SETS
+                .iter()
+                .any(|(_, set)| set.contains(&suit.id.as_str()))
+    };
     let set_suits: Vec<&str> = recipe
         .suits
         .iter()
+        .filter(|suit| in_set(suit))
         .map(|suit| suit.id.as_str())
-        .filter(|id| in_set(id))
         .collect();
     let has_normal_suit = recipe
         .suits
@@ -188,7 +194,7 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
     let mut set_named = false;
     for suit in &recipe.suits {
         if let Some(set_name) = set_name
-            && in_set(&suit.id)
+            && in_set(suit)
         {
             // The set's name goes where its first suit is.
             if !set_named {
@@ -244,6 +250,7 @@ mod tests {
             ),
             ("r-y-g-peach-gold-lime", "RGB Mix (6 Suits)"),
             ("r-y-g-b-p.rev", "Purple Reversed"),
+            ("ruby-yam-geas.rev", "Ruby & Yam & Geas Reversed (3 Suits)"),
             ("r-y-g-b.rev-ra", "Blue Reversed & Rainbow"),
             ("r-g-b-ra-wh.rev", "Rainbow & White Reversed"),
             ("r.rev-y-g-b-p", "Red Reversed"),
@@ -277,6 +284,7 @@ mod tests {
             ["r-y-g-b-ruby-yam", "r-g-b-ruby-yam-geas"],
             ["y-g-b-p-tomato-mahogany", "y-g-tomato-mahogany-berry-navy"],
             ["y-g-b-peach-gold-lime", "peach-gold-magenta-lime-jade-cyan"],
+            ["ruby-yam-geas", "ruby-yam-geas.rev"],
         ] {
             let names = recipes.map(|recipe| recipe_name(recipe).unwrap());
             assert_ne!(names[0], names[1], "{recipes:?}");

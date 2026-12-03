@@ -103,6 +103,20 @@ function getSuitName(id: string): string {
 }
 
 /**
+ * Whether a suit counts for the name of its suit set. A reversed suit is named by itself, so that
+ * the name tells that it is reversed.
+ */
+function inSet(suit: {
+  readonly id: string;
+  readonly suitFlags: readonly string[];
+}): boolean {
+  return (
+    SET_SUIT_IDS.has(suit.id)
+    && !suit.suitFlags.includes(suitFlagSchema.enum.rev)
+  );
+}
+
+/**
  * The name of the variant that a recipe describes, as the server names it. It names the game rules
  * in the order of the recipe, then the rank rules, then each suit other than the normal ones, then
  * the number of suits, such as "Throw It in a Hole & Pink-Ones & Black & Rainbow (6 Suits)". A
@@ -179,9 +193,7 @@ export function getRecipeName(recipe: string): string {
       suitFlags,
     };
   });
-  const groupSuitIds = suits
-    .map(({ id }) => id)
-    .filter((id) => SET_SUIT_IDS.has(id));
+  const groupSuitIds = suits.filter((suit) => inSet(suit)).map(({ id }) => id);
   const hasNormalSuit = suits.some(({ id }) => NORMAL_SUIT_IDS.has(id));
   const groupName = SUIT_SETS.find(
     ([, ids]) =>
@@ -190,8 +202,9 @@ export function getRecipeName(recipe: string): string {
       && ids.every((id) => groupSuitIds.includes(id)),
   )?.[0];
   let groupNamed = false;
-  for (const { id, suitFlags } of suits) {
-    if (groupName !== undefined && SET_SUIT_IDS.has(id)) {
+  for (const suit of suits) {
+    const { id, suitFlags } = suit;
+    if (groupName !== undefined && inSet(suit)) {
       // The set's name goes where its first suit is.
       if (!groupNamed) {
         names.push(groupName);
