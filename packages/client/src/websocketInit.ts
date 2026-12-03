@@ -33,7 +33,7 @@ import {
   loginStageChanged,
 } from "@hanabi-live/client-lobby/login/loginSlice.ts";
 import { returnedTableIdChanged } from "@hanabi-live/client-lobby/pregame/pregameSlice.ts";
-import type { ServerEvent, ServerEventData } from "@hanabi-live/data";
+import type { ServerEvent, ServerEventData, TableId } from "@hanabi-live/data";
 import { VERSION, errorDetails, withTabAccount } from "@hanabi-live/data";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { commands } from "./commands.ts";
@@ -311,6 +311,10 @@ function openConnection(isReconnect: boolean) {
           if (!isCurrentConnection(conn)) {
             return;
           }
+          if (!gameSession.isOpen()) {
+            finishAfterLeaving(conn, retained);
+            return;
+          }
           if (table.stage === "pregame") {
             // The table went back to a pregame while we were away, so we missed leaving its game.
             gameMain.hide();
@@ -330,7 +334,11 @@ function openConnection(isReconnect: boolean) {
           }
         });
         conn.on("gameState", (state) => {
-          if (!isCurrentConnection(conn) || !gameSession.isOpen()) {
+          if (!isCurrentConnection(conn)) {
+            return;
+          }
+          if (!gameSession.isOpen()) {
+            finishAfterLeaving(conn, retained);
             return;
           }
           // The game can open again while we reconnect, such as for another table. Then this state
@@ -576,14 +584,14 @@ function endedAfterDescribed(state: ServerEventData["gameState"]): boolean {
  * when its players play again, so the table can play another game now, maybe in another variant.
  * Then we open that game, since the state that we have describes the old one.
  */
-function resumeGame(conn: Connection, tableId: number) {
+function resumeGame(conn: Connection, tableId: TableId) {
   conn.send("gameInitLoad", { tableId }, (reply) => {
     // A connection that closes also fails its requests. The next connection tries again.
-    if (
-      !isCurrentConnection(conn)
-      || !gameSession.isOpen()
-      || conn.ws.readyState !== WebSocket.OPEN
-    ) {
+    if (!isCurrentConnection(conn) || conn.ws.readyState !== WebSocket.OPEN) {
+      return;
+    }
+    if (!gameSession.isOpen()) {
+      finishAfterLeaving(conn, tableId);
       return;
     }
     if (
@@ -597,6 +605,16 @@ function resumeGame(conn: Connection, tableId: number) {
     finishReconnecting(conn);
     initCommands(conn);
   });
+}
+
+/**
+ * We left the game while the connection came back, so no state of the game makes the connection
+ * ready. The connection dropped our "tableUnattend", so the server still has us at the table.
+ */
+function finishAfterLeaving(conn: Connection, tableId: TableId) {
+  finishReconnecting(conn);
+  initCommands(conn);
+  conn.send("tableUnattend", { tableId });
 }
 
 /** Opens the game again, so that the server describes the table's game as it is now. */

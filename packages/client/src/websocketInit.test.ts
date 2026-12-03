@@ -25,6 +25,7 @@ vi.mock("@hanabi-live/client-game/gameCommands.ts", () => ({
 }));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({ showError: vi.fn() }));
 vi.mock("@hanabi-live/client-game/main.ts", () => ({ closeGame: vi.fn() }));
+vi.mock("@hanabi-live/client-core/theme.ts", () => ({ setDarkMode: vi.fn() }));
 const { globals } = await import("@hanabi-live/client-core/Globals.ts");
 const { welcomeAfterReconnect, lobbyCommands } =
   await import("./lobbyCommands.ts");
@@ -32,11 +33,16 @@ const { commands } = await import("./commands.ts");
 const { Connection } = await import("@hanabi-live/client-core/Connection.ts");
 const { websocketInit } = await import("./websocketInit.ts");
 const { store } = await import("@hanabi-live/client-core/store.ts");
+const { userIdChanged, screenChanged } =
+  await import("@hanabi-live/client-core/sessionSlice.ts");
+const { Screen } = await import("@hanabi-live/client-core/types/Screen.ts");
+const gameSession = await import("@hanabi-live/client-game/gameSession.ts");
 
 interface FakeSocket {
   url: string;
   readyState: number;
   closed: boolean;
+  sent: string[];
   emit: (event: string) => void;
 }
 
@@ -52,6 +58,7 @@ class MockSocket {
   readonly url: string;
   readyState = MockSocket.CONNECTING;
   closed = false;
+  readonly sent: string[] = [];
 
   constructor(url: string) {
     this.url = url;
@@ -67,6 +74,10 @@ class MockSocket {
       this.readyState = MockSocket.OPEN;
     }
     this.listeners.get(event)?.();
+  }
+
+  send(message: string): void {
+    this.sent.push(message);
   }
 
   close(): void {
@@ -281,5 +292,81 @@ describe("initial WebSocket handshake watchdog", () => {
     await clock.tickAsync(16_000);
     expect(sockets[0]?.closed).toBe(true);
     expect(sockets).toHaveLength(2);
+  });
+});
+
+/** The player goes back to the lobby. The connection drops the "tableUnattend". */
+function leaveGame() {
+  gameSession.closeGame();
+  store.dispatch(screenChanged(Screen.Lobby));
+  Object.assign(globals, { tableId: undefined });
+}
+
+describe("a reconnect on the game screen", () => {
+  const TABLE_ID = 5;
+  const USER_ID = 1;
+
+  /** Drops the connection in a game, and gets the server's welcome on the next connection. */
+  async function reconnectInGame() {
+    websocketInit();
+    sockets[0]?.emit("open");
+    globals.conn?.callbacks.get("welcome")?.({} as never);
+    store.dispatch(userIdChanged(USER_ID as never));
+    store.dispatch(screenChanged(Screen.Game));
+    gameSession.openGame();
+    Object.assign(globals, {
+      tableId: TABLE_ID,
+      joinedTableId: TABLE_ID,
+    });
+
+    const on = vi.spyOn(Connection.prototype, "on");
+    sockets[0]?.emit("close");
+    await clock.tickAsync(1000);
+    sockets[1]?.emit("open");
+    const conn = on.mock.contexts.at(-1) as InstanceType<typeof Connection>;
+    on.mockRestore();
+    conn.callbacks.get("welcome")?.({
+      userId: USER_ID,
+      users: [],
+      tables: [],
+      settings: {},
+      friends: [],
+      blocked: [],
+      playingAtTables: [TABLE_ID],
+      spectatingAtTables: [],
+    } as never);
+    expect(conn.canSend()).toBe(false);
+    return conn;
+  }
+
+  afterEach(() => {
+    gameSession.closeGame();
+    store.dispatch(screenChanged(Screen.Login));
+  });
+
+  test("is ready after we leave the game before the server takes us back to the table", async () => {
+    const conn = await reconnectInGame();
+    leaveGame();
+
+    conn.callbacks.get("tableJoined")?.({
+      tableId: TABLE_ID,
+      stage: "game",
+    } as never);
+
+    expect(conn.canSend()).toBe(true);
+    expect(store.getState().session.reconnecting).toBe(false);
+    // The server did not get our "tableUnattend", so we send it again.
+    expect(sockets[1]?.sent.at(-1)).toContain("tableUnattend");
+  });
+
+  test("is ready after we leave the game before the server sends its state", async () => {
+    const conn = await reconnectInGame();
+    leaveGame();
+
+    conn.callbacks.get("gameState")?.({ tableId: TABLE_ID } as never);
+
+    expect(conn.canSend()).toBe(true);
+    expect(store.getState().session.reconnecting).toBe(false);
+    expect(sockets[1]?.sent.at(-1)).toContain("tableUnattend");
   });
 });
