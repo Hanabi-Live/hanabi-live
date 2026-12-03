@@ -56,6 +56,33 @@ describe("the suit abbreviations", () => {
     expect(reserved).toStrictEqual([]);
   });
 
+  test("the START letter is not a suit's abbreviation in Up or Down", () => {
+    const recipe = {
+      name: "Sky test",
+      suits: ["Red", "Sky", "Green"],
+    };
+    const normal = createVariant(
+      COLORS_MAP,
+      SUITS_MAP,
+      recipe,
+      DEFAULT_VARIANT_ID,
+      "sky-normal",
+    );
+    expect(getSuitAbbreviations(normal)).toStrictEqual(["R", "S", "G"]);
+
+    const upOrDown = createVariant(
+      COLORS_MAP,
+      SUITS_MAP,
+      {
+        ...recipe,
+        upOrDown: true,
+      },
+      DEFAULT_VARIANT_ID,
+      "sky-up-or-down",
+    );
+    expect(getSuitAbbreviations(upOrDown)).toStrictEqual(["R", "K", "G"]);
+  });
+
   test("every variant has an abbreviation for each suit and an identity note pattern", () => {
     for (const recipe of TEST_VARIANT_RECIPES) {
       const variant = getVariantByRecipe(recipe);

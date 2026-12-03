@@ -1,5 +1,13 @@
 import type { SuitRankTuple } from "@hanabi-live/game";
-import { getDefaultVariant, getVariantByRecipe } from "@hanabi-live/game";
+import {
+  COLORS_MAP,
+  createVariant,
+  DEFAULT_VARIANT_ID,
+  getDefaultVariant,
+  getVariantByRecipe,
+  START_CARD_RANK,
+  SUITS_MAP,
+} from "@hanabi-live/game";
 import { iRange } from "complete-common";
 import { describe, expect, test } from "vitest";
 import {
@@ -238,6 +246,38 @@ describe("noteIdentity", () => {
         [0, 5],
         [0, 7],
       ]);
+    });
+  });
+
+  describe("a suit whose letter is the START letter in Up or Down", () => {
+    const variant = createVariant(
+      COLORS_MAP,
+      SUITS_MAP,
+      {
+        name: "Sky test",
+        suits: ["Red", "Sky", "Green"],
+        upOrDown: true,
+      },
+      DEFAULT_VARIANT_ID,
+      "sky-up-or-down",
+    );
+
+    test("s means the START card of any suit", () => {
+      expect(getPossibilitiesFromKeywords(variant, ["s"])).toEqual([
+        [0, START_CARD_RANK],
+        [1, START_CARD_RANK],
+        [2, START_CARD_RANK],
+      ]);
+    });
+
+    test("the other letter of the suit means the suit", () => {
+      expect(getPossibilitiesFromKeywords(variant, ["k"])).toEqual(
+        getPossibilitiesFromKeywords(variant, ["sky"]),
+      );
+      expect(parseIdentity(variant, "ks")).toEqual({
+        suitIndex: 1,
+        rank: START_CARD_RANK,
+      });
     });
   });
 

@@ -1,7 +1,7 @@
 import type { Suit, Variant } from "@hanabi-live/game";
 import { START_CARD_RANK } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
-import { getSuitAbbreviations } from "./abbreviations.ts";
+import { getSuitAbbreviations, START_NOTE_LETTER } from "./abbreviations.ts";
 
 /**
  * The names of the groups in an identity note pattern that capture a suit, one for each alternative
@@ -101,7 +101,7 @@ function createRankAlternation(
 ): string {
   let rankStrings = ranks.map((r) => r.toString());
   if (isUpOrDown) {
-    rankStrings = [...rankStrings, "0", "s", "start"];
+    rankStrings = [...rankStrings, "0", START_NOTE_LETTER, "start"];
   }
 
   return rankStrings.join("|");
@@ -114,7 +114,7 @@ function createSquishPattern(
 ): string {
   let rankStrings = ranks.map((r) => r.toString());
   if (isUpOrDown) {
-    rankStrings = [...rankStrings, "0", "s"];
+    rankStrings = [...rankStrings, "0", START_NOTE_LETTER];
   }
 
   const allNoteLetters = [...rankStrings, ...suitAbbreviations];

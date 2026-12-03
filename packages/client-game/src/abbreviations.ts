@@ -1,3 +1,4 @@
+import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
 import type { Suit, Variant } from "@hanabi-live/game";
 import { ReadonlySet, trimPrefix } from "complete-common";
 
@@ -65,6 +66,9 @@ export const ALL_RESERVED_NOTES = new ReadonlySet<string>([
 
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz";
 
+/** The letter that means the START card in a note of an Up or Down variant. */
+export const START_NOTE_LETTER = START_CARD_RANK_LABEL.toLowerCase();
+
 /**
  * Suit abbreviations are hard-coded in the "suits.json" file. In some variants, two or more suits
  * can have overlapping letter abbreviations. If this is the case, we dynamically find a new
@@ -72,18 +76,23 @@ const ALPHABET = "abcdefghijklmnopqrstuvwxyz";
  *
  * Note that we cannot simply hard-code an alternate abbreviation in the "suits.json" file because
  * there are too many overlapping possibilities.
+ *
+ * In an Up or Down variant, no suit gets the letter of the START card, such as Sky. In a note, that
+ * letter always means the START card.
  */
 function getUppercaseSuitAbbreviationsForVariant(
   variantName: string,
   suits: readonly Suit[],
+  isUpOrDown: boolean,
 ): readonly string[] {
   const lowercaseAbbreviations: string[] = [];
+  const takenLetters = isUpOrDown ? [START_NOTE_LETTER] : [];
 
   for (const suit of suits) {
     const lowercaseAbbreviationToUse = getLowercaseSuitAbbreviationToUse(
       variantName,
       suit,
-      lowercaseAbbreviations,
+      [...takenLetters, ...lowercaseAbbreviations],
     );
     lowercaseAbbreviations.push(lowercaseAbbreviationToUse);
   }
@@ -154,6 +163,7 @@ export function getSuitAbbreviations(variant: Variant): readonly string[] {
     abbreviations = getUppercaseSuitAbbreviationsForVariant(
       variant.name,
       variant.suits,
+      variant.upOrDown,
     );
     suitAbbreviations.set(variant, abbreviations);
   }
