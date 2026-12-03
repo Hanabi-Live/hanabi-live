@@ -2,13 +2,13 @@
 // drawing every emote and emoji at once makes the browser stop for seconds.
 
 import { CHAT_EMOJI_GROUPS, CHAT_EMOTES } from "@hanabi-live/data";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { flushSync } from "react-dom";
 import { ModalHeader } from "./ModalHeader.tsx";
 import { emojiPickerOpened } from "./emojiPickerSlice.ts";
 import { useReducedMotion } from "./fade.ts";
 import { closeModals, EMOJI_MODAL_ID, showEmojiModal } from "./modals.ts";
-import { store, useAppSelector } from "./store.ts";
+import { store } from "./store.ts";
 import { getTabClassName } from "./tabClassName.ts";
 import { tooltipRef } from "./tooltipRef.ts";
 import { getHtmlInputElement } from "./utils.ts";
@@ -119,16 +119,6 @@ export function EmojiPicker({
   const [tabIndex, setTabIndex] = useState(0);
   const [search, setSearch] = useState("");
   const tabClassName = getTabClassName(useReducedMotion());
-
-  // A change of screen, such as the start of the game, hides the chat input. So the picker closes,
-  // and does not add to an input that we cannot see.
-  const screen = useAppSelector((state) => state.session.screen);
-  const [openedOnScreen] = useState(screen);
-  useEffect(() => {
-    if (screen !== openedOnScreen) {
-      closeModals();
-    }
-  }, [screen, openedOnScreen]);
 
   const query = search.trim().toLowerCase();
   const symbols =

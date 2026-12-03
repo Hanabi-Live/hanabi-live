@@ -6,6 +6,7 @@ const dom = new JSDOM(`<!doctype html><body>
   <div id="modals-container">
     <div id="message-modal"></div>
     <div id="prompt-modal"></div>
+    <div id="emoji-modal"><input id="emoji-search" /></div>
   </div>
 </body>`);
 // The "jsdom" library does not open or close dialogs.
@@ -173,6 +174,15 @@ test("the modals of a screen close when the screen goes away", async () => {
   expect(modals.isModalVisible()).toBe(false);
   expect(onConfirmCancel).toHaveBeenCalledTimes(1);
   expect(onConfirm).not.toHaveBeenCalled();
+
+  // The start of the game hides the pre-game chat. Its picker would add to an input that we cannot
+  // see.
+  store.dispatch(screenChanged(Screen.PreGame));
+  modals.showEmojiModal(
+    dom.window.document.querySelector<HTMLInputElement>("#emoji-search")!,
+  );
+  store.dispatch(screenChanged(Screen.Game));
+  expect(modals.isModalVisible()).toBe(false);
 
   // A warning is about the whole site, so it stays.
   modals.showWarning("Warning");
