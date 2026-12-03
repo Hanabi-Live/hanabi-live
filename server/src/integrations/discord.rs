@@ -416,11 +416,10 @@ impl Bridge {
         let Some(row) = row else {
             return Ok(());
         };
-        let source: String = row.source.clone();
-        if source == "discord" || row.discord_message_id.clone().is_some() {
+        if row.source == "discord" || row.discord_message_id.is_some() {
             return Ok(());
         }
-        let username = if source == "server" {
+        let username = if row.source == "server" {
             None
         } else {
             row.username.as_deref()
@@ -622,7 +621,7 @@ async fn last_shutdown(pool: &PgPool) -> Result<Option<OffsetDateTime>> {
         .map(|row| row.datetime_sent))
 }
 
-pub async fn insert_message(
+pub(super) async fn insert_message(
     pool: &PgPool,
     name: &str,
     text: &str,
@@ -650,7 +649,7 @@ pub async fn insert_message(
     Ok(result.map(|row| (row.id, row.datetime_sent)))
 }
 
-pub async fn delete_message(pool: &PgPool, id: &str) -> Result<Option<i32>> {
+pub(super) async fn delete_message(pool: &PgPool, id: &str) -> Result<Option<i32>> {
     ensure!(!id.is_empty(), "Missing Discord identity");
     let mut tx = pool.begin().await?;
     sqlx::query!("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", id)
@@ -670,7 +669,7 @@ pub async fn delete_message(pool: &PgPool, id: &str) -> Result<Option<i32>> {
     Ok(result)
 }
 
-pub async fn link_copy(pool: &PgPool, chat_id: i32, id: &str) -> Result<bool> {
+pub(super) async fn link_copy(pool: &PgPool, chat_id: i32, id: &str) -> Result<bool> {
     ensure!(
         chat_id > 0 && !id.is_empty(),
         "Invalid Discord copy identity"

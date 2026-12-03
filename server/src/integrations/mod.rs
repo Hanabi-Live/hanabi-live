@@ -1,6 +1,6 @@
 //! Optional integrations are injected, bounded and disabled without configuration.
 pub mod alerts;
-pub mod discord;
+mod discord;
 #[cfg(test)]
 mod discord_tests;
 pub mod github;
