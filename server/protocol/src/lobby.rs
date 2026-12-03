@@ -358,8 +358,7 @@ pub struct Spectators {
 pub struct Table {
     pub table_id: TableId,
     pub settings: TableSettings,
-    /// The name of the variant of `settings`, which a client does not know for a variant that the
-    /// server created.
+    /// The name of the variant of `settings`.
     #[schemars(length(min = 1))]
     pub variant_name: String,
     pub owner: UserRef,

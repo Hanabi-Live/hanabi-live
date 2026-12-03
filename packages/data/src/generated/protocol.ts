@@ -1984,8 +1984,7 @@ export const tableSchema = z
     spectators: z.array(spectatorSchema).readonly(),
     tableId: tableIdSchema,
     /**
-     * The name of the variant of `settings`, which a client does not know for a variant that the
-     * server created.
+     * The name of the variant of `settings`.
      */
     variantName: z.string().min(1),
   })
