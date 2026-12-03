@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT COUNT(*) AS \"count!\" FROM variants WHERE id >= $1",
+  "query": "SELECT COUNT(*) AS \"count!\" FROM variants WHERE recipe = $1",
   "describe": {
     "columns": [
       {
@@ -12,12 +12,12 @@
     ],
     "parameters": {
       "Left": [
-        "Int2"
+        "Text"
       ]
     },
     "nullable": [
       null
     ]
   },
-  "hash": "1c99081d0847f35db5f90d3fd1ab1d13c9adca061d8e6aafa2675cdb3ac9fd1a"
+  "hash": "7cf829a12705bf96ecf070b137623f2f69209a0268cbce673ef2202a9783c7d4"
 }

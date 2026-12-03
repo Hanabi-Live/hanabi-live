@@ -581,29 +581,26 @@ pub(crate) fn curated_variant_groups() -> &'static [hanabi_protocol::CuratedVari
     })
 }
 
+/// The curated variants, in the order of `curatedVariants.json`. The server creates each one at
+/// startup.
+pub(crate) fn curated_variants() -> anyhow::Result<Vec<&'static hanabi_engine::Variant>> {
+    curated_variant_groups()
+        .iter()
+        .flat_map(|group| &group.recipes)
+        .map(|recipe| {
+            hanabi_engine::find_variant_by_recipe(recipe)?
+                .with_context(|| format!("The curated variant \"{recipe}\" was not created"))
+        })
+        .collect()
+}
+
 /// A player's best scores in each curated variant, in the order of `curatedVariants.json`. A
-/// variant that they did not play has no scores. A recipe that no variant has yet gets the name
-/// that the server will give it.
+/// variant that they did not play has no scores.
 async fn best_scores(state: &PublicState, id: i32) -> Result<Vec<VariantBestScores>> {
     let statistics = user_stats(state, id).await?;
     let mut rows = Vec::new();
-    for recipe in curated_variant_groups()
-        .iter()
-        .flat_map(|group| &group.recipes)
-    {
-        let (name, max_score, row) =
-            if let Some(variant) = hanabi_engine::find_variant_by_recipe(recipe)? {
-                (
-                    variant.name.clone(),
-                    variant.max_score,
-                    statistics.get(&i64::from(variant.id)),
-                )
-            } else {
-                let name = hanabi_engine::recipe_name(recipe)?;
-                let variant = hanabi_engine::variant_from_recipe(recipe, 0, &name)?;
-                (name, variant.max_score, None)
-            };
-        let scores = match row {
+    for variant in curated_variants()? {
+        let scores = match statistics.get(&i64::from(variant.id)) {
             None => Vec::new(),
             Some(row) => row
                 .best_scores()
@@ -622,9 +619,9 @@ async fn best_scores(state: &PublicState, id: i32) -> Result<Vec<VariantBestScor
                 .collect::<Result<Vec<_>>>()?,
         };
         rows.push(VariantBestScores {
-            recipe: recipe.clone(),
-            variant_name: name,
-            max_score: Score::try_from(max_score)?,
+            recipe: variant.recipe.clone(),
+            variant_name: variant.name.clone(),
+            max_score: Score::try_from(variant.max_score)?,
             scores,
         });
     }
@@ -731,41 +728,24 @@ async fn missing(
     let mut rows = Vec::new();
     let p = num_players;
     let seat_count = usize::try_from(p)? - hanabi_protocol::MIN_PLAYERS;
-    for recipe in curated_variant_groups()
-        .iter()
-        .flat_map(|group| &group.recipes)
-    {
-        // A curated recipe that no variant has yet has no games, so its score is missing.
-        let created = hanabi_engine::find_variant_by_recipe(recipe)?;
-        let built;
-        let variant = if let Some(variant) = created {
-            variant
-        } else {
-            let name = hanabi_engine::recipe_name(recipe)?;
-            built = hanabi_engine::variant_from_recipe(recipe, 0, &name)?;
-            &built
-        };
+    for variant in curated_variants()? {
         let max = i64::from(variant.max_score);
         // The highest score among the players, with the fewest options that make it easier.
         let mut best: Option<(i16, i16)> = None;
-        if created.is_some() {
-            let id = i64::from(variant.id);
-            for score in statistics
-                .iter()
-                .filter_map(|s| s.get(&id)?.best_scores()[seat_count])
-            {
-                if best
-                    .is_none_or(|best| score.0 > best.0 || (score.0 == best.0 && score.1 < best.1))
-                {
-                    best = Some(score);
-                }
+        let id = i64::from(variant.id);
+        for score in statistics
+            .iter()
+            .filter_map(|s| s.get(&id)?.best_scores()[seat_count])
+        {
+            if best.is_none_or(|best| score.0 > best.0 || (score.0 == best.0 && score.1 < best.1)) {
+                best = Some(score);
             }
         }
         if best.is_some_and(|best| is_max_score(best, max)) {
             continue;
         }
         rows.push(MissingScore {
-            recipe: recipe.clone(),
+            recipe: variant.recipe.clone(),
             variant_name: variant.name.clone(),
             num_players: NumPlayers::try_from(p)?,
             score: best.map(|(score, _)| Score::try_from(score)).transpose()?,

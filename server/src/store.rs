@@ -124,8 +124,9 @@ fn read(stored: &crate::state::StoredState) -> Result<TableSnapshot> {
 pub(crate) const FIRST_CREATED_VARIANT_ID: i16 = 10_000;
 
 /// Adds the catalog's new variants to the `variants` table, records the name of each, and checks
-/// that each variant ID keeps its recipe. Then it adds the variants that the server created to the
-/// engine, so that their games and live tables can be read. Games name their variant by ID, so a new recipe for an ID
+/// that each variant ID keeps its recipe. Then it creates each curated variant that the table does
+/// not have, and adds the variants that the server created to the engine, so that their games and
+/// live tables can be read. Games name their variant by ID, so a new recipe for an ID
 /// would change the rules of its old games. A name can change, so the catalog's name replaces the
 /// recorded one.
 pub(crate) async fn record_variants(primary: &PgPool) -> Result<()> {
@@ -195,7 +196,38 @@ pub(crate) async fn record_variants(primary: &PgPool) -> Result<()> {
     .await
     .context("Failed to record the variant names")?;
     transaction.commit().await?;
+    record_curated_variants(primary).await?;
     add_created_variants(primary).await
+}
+
+/// Creates each curated variant that the `variants` table does not have, so that every curated
+/// variant has an ID before a table uses it.
+async fn record_curated_variants(primary: &PgPool) -> Result<()> {
+    let recipes: Vec<String> = crate::public_http::curated_variant_groups()
+        .iter()
+        .flat_map(|group| group.recipes.iter().cloned())
+        .collect();
+    let missing = sqlx::query_scalar!(
+        r#"SELECT recipe AS "recipe!" FROM UNNEST($1::text[]) WITH ORDINALITY AS curated(recipe, n)
+           WHERE NOT EXISTS (SELECT FROM variants WHERE variants.recipe = curated.recipe)
+           ORDER BY n"#,
+        &recipes
+    )
+    .fetch_all(primary)
+    .await
+    .context("Failed to read the curated variants")?;
+    for recipe in missing {
+        ensure!(
+            hanabi_engine::canonical_recipe(&recipe)? == recipe,
+            "The suits of the curated recipe \"{recipe}\" are not in the canonical order"
+        );
+        let name = hanabi_engine::recipe_name(&recipe)?;
+        hanabi_engine::variant_from_recipe(&recipe, 0, &name)?;
+        create_variant(primary, &recipe)
+            .await
+            .with_context(|| format!("Failed to create the curated variant \"{recipe}\""))?;
+    }
+    Ok(())
 }
 
 /// The variant of a recipe for a new table: the one with this recipe, or with the same suits in
@@ -218,6 +250,17 @@ pub(crate) async fn variant_for_recipe(
         .map_err(|error| CommandError::rejected(format!("{error:#}")))?;
     hanabi_engine::variant_from_recipe(recipe, 0, &generated)
         .map_err(|error| CommandError::rejected(format!("{error:#}")))?;
+    let (id, name) = create_variant(primary, recipe).await?;
+    let id = u32::try_from(id).map_err(anyhow::Error::from)?;
+    Ok(hanabi_engine::add_variant(
+        hanabi_engine::variant_from_recipe(recipe, id, &name)?,
+    )?)
+}
+
+/// Records a variant with this recipe, which must be canonical and valid, in the `variants` table,
+/// unless the table has one. Returns its ID and name.
+async fn create_variant(primary: &PgPool, recipe: &str) -> Result<(i16, String)> {
+    let generated = hanabi_engine::recipe_name(recipe)?;
     // One creation at a time, so that two new variants never take the same ID. Plain reads of the
     // table go on meanwhile.
     let mut transaction = primary.begin().await?;
@@ -261,10 +304,7 @@ pub(crate) async fn variant_for_recipe(
         (id, name)
     };
     transaction.commit().await?;
-    let id = u32::try_from(id).map_err(anyhow::Error::from)?;
-    Ok(hanabi_engine::add_variant(
-        hanabi_engine::variant_from_recipe(recipe, id, &name)?,
-    )?)
+    Ok((id, name))
 }
 
 /// Adds the variants that the server created to the engine. A variant that the engine refuses,
@@ -1297,8 +1337,8 @@ mod tests {
                 == created.id
         );
         let rows = sqlx::query_scalar!(
-            r#"SELECT COUNT(*) AS "count!" FROM variants WHERE id >= $1"#,
-            FIRST_CREATED_VARIANT_ID
+            r#"SELECT COUNT(*) AS "count!" FROM variants WHERE recipe = $1"#,
+            recipe
         )
         .fetch_one(&db.pool)
         .await?;

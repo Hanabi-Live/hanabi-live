@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT recipe AS \"recipe!\" FROM UNNEST($1::text[]) WITH ORDINALITY AS curated(recipe, n)\n           WHERE NOT EXISTS (SELECT FROM variants WHERE variants.recipe = curated.recipe)\n           ORDER BY n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "recipe!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "3da3d8461f2eeadd7471b88963c40ff212aabac2696a19d44dab9fb82d2abfb9"
+}

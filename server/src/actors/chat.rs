@@ -311,27 +311,17 @@ impl TableActor {
                     completed.insert(id);
                 }
             }
-            // A curated recipe that no table has used yet has no max score.
-            let mut curated = Vec::new();
-            for recipe in crate::public_http::curated_variant_groups()
-                .iter()
-                .flat_map(|group| &group.recipes)
-            {
-                if hanabi_engine::find_variant_by_recipe(recipe)?
-                    .is_none_or(|variant| !completed.contains(&variant.id))
-                {
-                    curated.push(recipe.clone());
-                }
-            }
+            let curated: Vec<_> = crate::public_http::curated_variants()?
+                .into_iter()
+                .filter(|variant| !completed.contains(&variant.id))
+                .collect();
             if !curated.is_empty() {
-                if kind == DiscoveryKind::MissingScores {
-                    return Ok(Found::CuratedMissing);
-                }
-                let recipe = &curated[rand::random_range(0..curated.len())];
-                // The owner's button needs a variant, so a curated one that no table has used yet
-                // is created.
-                let variant = crate::store::variant_for_recipe(&store.primary, recipe).await?;
-                return Ok(Found::RandomCurated(variant.name.clone()));
+                return Ok(match kind {
+                    DiscoveryKind::MissingScores => Found::CuratedMissing,
+                    DiscoveryKind::FindVariant => Found::RandomCurated(
+                        curated[rand::random_range(0..curated.len())].name.clone(),
+                    ),
+                });
             }
             // Each player's count of games in a variant adds up to how much it is played.
             let played = sqlx::query_scalar!(

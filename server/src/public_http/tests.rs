@@ -629,7 +629,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         .flat_map(|group| &group.recipes)
         .collect();
     assert_eq!(rows.as_array().unwrap().len(), curated.len());
-    // A curated recipe that no variant has yet gets the name that the server will give it.
+    // The server creates a curated variant that no table has used yet at startup.
     let critical_twos = rows
         .as_array()
         .unwrap()

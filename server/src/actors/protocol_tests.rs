@@ -3263,49 +3263,6 @@ fn suggestions(frames: &[(String, Value)]) -> Vec<Value> {
         .map(|(_, data)| data["settings"].clone())
         .collect()
 }
-/// Adds the curated variants that no table has used yet. The engine's variants are shared by every
-/// test in this process, while each test has its own database. Thus these take IDs that the other
-/// tests do not give out, and the same IDs in each test.
-async fn add_curated_variants(h: &Harness) -> Result<()> {
-    let mut id: i16 = 30_000;
-    for recipe in crate::public_http::curated_variant_groups()
-        .iter()
-        .flat_map(|group| &group.recipes)
-    {
-        if hanabi_engine::variants()
-            .iter()
-            .any(|v| &v.recipe == recipe)
-        {
-            continue;
-        }
-        let name = hanabi_engine::recipe_name(recipe)?;
-        sqlx::query!(
-            "INSERT INTO variants (id, recipe, name) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
-            id,
-            recipe,
-            name
-        )
-        .execute(&h.store.primary)
-        .await?;
-        if hanabi_engine::find_variant_by_recipe(recipe)?.is_none()
-            && let Err(error) = hanabi_engine::add_variant(hanabi_engine::variant_from_recipe(
-                recipe,
-                u32::try_from(id)?,
-                &name,
-            )?)
-        {
-            // Another test added it at the same time.
-            ensure!(
-                hanabi_engine::find_variant_by_recipe(recipe)?
-                    .is_some_and(|v| v.id == u32::try_from(id).unwrap_or_default()),
-                error
-            );
-        }
-        id += 1;
-    }
-    Ok(())
-}
-
 /// Gives a player the 2-player max score in every variant of the test's database but one.
 async fn mark_complete(h: &Harness, user: i32, except: Option<&str>) -> Result<()> {
     mark_complete_except(h, user, except.as_slice()).await
@@ -3313,7 +3270,6 @@ async fn mark_complete(h: &Harness, user: i32, except: Option<&str>) -> Result<(
 
 /// Gives a player the 2-player max score in every variant of the test's database but these.
 async fn mark_complete_except(h: &Harness, user: i32, except: &[&str]) -> Result<()> {
-    add_curated_variants(h).await?;
     let variants = hanabi_engine::every_variant()
         .into_iter()
         .filter(|v| !except.contains(&v.name.as_str()))
