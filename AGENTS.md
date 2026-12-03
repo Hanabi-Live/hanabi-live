@@ -278,8 +278,8 @@ Instead, check only the files that you changed, from the repository root:
 - `bunx --bun --no-install eslint --max-warnings 0 <files>`
 - `bunx --bun --no-install tsc --noEmit`, from the directory of each changed
   package
-- `cargo fmt --all` and
-  `cargo clippy --locked --workspace --all-targets -- -D warnings`, from
+- `bash scripts/dev/format-rust.sh`, and
+  `cargo clippy --locked --workspace --all-targets -- -D warnings` from
   `server/`, for a Rust change
 
 Run `bash lint.sh` when the work is done. When it fails, fix every failure in
