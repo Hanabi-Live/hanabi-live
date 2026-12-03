@@ -23,7 +23,7 @@ server/Cargo.lock
 *.svg
 
 # Specially formatted JSON files
-example_game_with_comments.jsonc
+example-game-with-comments.jsonc
 server/.sqlx
 
 # @template-customization-end

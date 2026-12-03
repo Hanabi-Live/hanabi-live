@@ -854,7 +854,7 @@ situation.
 
 - A game can be stored as a [JSON](https://www.json.org/json-en.html) object.
   The community uses
-  [the following format](https://raw.githubusercontent.com/Hanabi-Live/hanabi-live/main/misc/example_game_with_comments.jsonc)
+  [the following format](https://raw.githubusercontent.com/Hanabi-Live/hanabi-live/main/misc/example-game-with-comments.jsonc)
   to specify a game.
 - The website supports watching arbitrary games from JSON files. Simply select
   "Watch Specific Replay" from the menu, select "JSON Data" as the source, and
