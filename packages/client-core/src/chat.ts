@@ -252,9 +252,22 @@ function input(element: HTMLInputElement, room: ChatRoom) {
   // eslint-disable-next-line complete/require-ascii
   // For example, :100: --> 💯
   const newText = substituteEmoji(text);
-  if (newText !== undefined) {
-    element.value = newText;
+  if (newText === undefined) {
+    return;
   }
+
+  // A new value moves the caret to the end. Put it back after the text that was before it.
+  const caret = element.selectionStart;
+  element.value = newText;
+  if (caret === null) {
+    return;
+  }
+  const textBefore = text.slice(0, caret);
+  const newCaret = Math.min(
+    (substituteEmoji(textBefore) ?? textBefore).length,
+    newText.length,
+  );
+  element.setSelectionRange(newCaret, newCaret);
 }
 
 function send(room: ChatRoom, element: HTMLInputElement) {
