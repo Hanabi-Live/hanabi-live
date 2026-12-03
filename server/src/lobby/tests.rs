@@ -52,7 +52,7 @@ async fn uptime_is_private_before_history_or_discord_publication_postgres() {
             ),
         )
         .unwrap();
-        let effects = dispatch(&db.pool, "secret", &who, &[], None, message)
+        let effects = dispatch(&db.pool, "secret", &who, &[], message)
             .await
             .unwrap()
             .unwrap();
@@ -87,7 +87,6 @@ async fn run(
         "synthetic-lobby-secret",
         caller,
         online,
-        None,
         crate::actors::client_message(command, &data).unwrap(),
     )
     .await
@@ -108,7 +107,6 @@ async fn refusal(
         "synthetic-lobby-secret",
         caller,
         online,
-        None,
         crate::actors::client_message(command, &data).unwrap(),
     )
     .await
@@ -485,7 +483,6 @@ async fn lobby_private_messages_and_command_privacy_postgres() {
             "synthetic-lobby-secret",
             &who,
             &[],
-            None,
             crate::actors::client_message("chat", &json!({"text":"not lobby","tableId":42}))
                 .unwrap()
         )
@@ -499,7 +496,6 @@ async fn lobby_private_messages_and_command_privacy_postgres() {
             "synthetic-lobby-secret",
             &who,
             &[],
-            None,
             crate::actors::client_message("chat", &json!({"text":"/findvariant","tableId":42}))
                 .unwrap()
         )

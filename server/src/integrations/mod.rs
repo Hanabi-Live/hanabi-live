@@ -105,9 +105,9 @@ impl Integrations {
         )
     }
 
-    pub async fn mirror(&self, chat_id: i32, raw: Option<&str>) {
+    pub async fn mirror(&self, chat_id: i32) {
         if let Some(bridge) = &self.discord
-            && let Err(error) = bridge.mirror(chat_id, raw).await
+            && let Err(error) = bridge.mirror(chat_id).await
         {
             bridge.degrade();
             let report = crate::errors::Report::from_error("Sending Discord message", &error);
@@ -162,13 +162,6 @@ impl Integrations {
                     self.alerts.report(&report);
                 }
             }
-        }
-    }
-
-    pub async fn render(&self, text: &str) -> String {
-        match &self.discord {
-            Some(bridge) => bridge.render(text).await,
-            None => text.to_owned(),
         }
     }
 }

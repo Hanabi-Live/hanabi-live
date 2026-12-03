@@ -67,7 +67,6 @@ pub enum Effect {
     /// Copies a saved lobby message to Discord.
     DiscordMirror {
         chat_id: i32,
-        message: String,
     },
     /// A chat command whose reply needs the server's domain or uptime. Public commands are
     /// already persisted; uptime is private and is not.
@@ -100,8 +99,6 @@ pub struct SavedChat {
     pub chat_id: i32,
     /// The chat message for everyone in the lobby.
     pub broadcast: Outgoing,
-    /// The message as it was saved, for Discord.
-    pub message: String,
 }
 
 /// Refuses a lobby command. The player sees the message, which is plain text.
@@ -128,14 +125,13 @@ pub(crate) fn notice_publication(recipient: &str, message: &str) -> Publication 
 }
 
 /// Runs a command that `route` sends to the lobby: a `Route::Lobby` command, or a table's chat.
-/// `online` lists the online users, which only a private message needs. `rendered` is a lobby
-/// message as Discord shows it. Returns `None` for a table's chat that continues to its table.
+/// `online` lists the online users, which only a private message needs. Returns `None` for a
+/// table's chat that continues to its table.
 pub async fn dispatch(
     pool: &PgPool,
     secret: &str,
     caller: &Identity,
     online: &[OnlineUser],
-    rendered: Option<&str>,
     message: ClientRequest,
 ) -> Result<Option<Vec<Effect>>> {
     let request = route(&message)
@@ -165,15 +161,7 @@ pub async fn dispatch(
             vec![Publication::Inactive(request.inactive).into()]
         }
         LobbyRequest::Chat(request) => {
-            return chat::lobby_chat(
-                pool,
-                secret,
-                caller,
-                &request.text,
-                request.table_id,
-                rendered,
-            )
-            .await;
+            return chat::lobby_chat(pool, secret, caller, &request.text, request.table_id).await;
         }
 
         LobbyRequest::ChatPm(request) => {

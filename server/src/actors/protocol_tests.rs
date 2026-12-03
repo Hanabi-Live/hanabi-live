@@ -210,7 +210,6 @@ impl Harness {
             "secret",
             &caller,
             &[],
-            None,
             client_message(command, &json!({"username":name}))?,
         )
         .await?

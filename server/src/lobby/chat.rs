@@ -459,7 +459,6 @@ pub async fn lobby_chat(
     caller: &Identity,
     message: &str,
     table: Option<TableId>,
-    rendered: Option<&str>,
 ) -> Result<Option<Vec<Effect>>> {
     if is_muted(pool, &caller.ip).await? {
         return refused("You have been muted by an administrator.");
@@ -534,14 +533,13 @@ pub async fn lobby_chat(
     }
     let mut tx = pool.begin().await?;
     let mut effects = Vec::new();
-    for (id, source, who, content, raw) in std::iter::once((
+    for (id, source, who, content) in std::iter::once((
         Some(caller.user),
         "user",
         Some(caller.name.as_str()),
-        rendered.map_or_else(|| message.clone(), str::to_owned),
         message.clone(),
     ))
-    .chain(public_response.map(|r| (None, "server", None, r.clone(), r)))
+    .chain(public_response.map(|r| (None, "server", None, r)))
     {
         let row = sqlx::query!(
             "INSERT INTO chat_log(user_id,source,message) VALUES($1,$2,$3)
@@ -568,10 +566,7 @@ pub async fn lobby_chat(
                 )
             }),
         )));
-        effects.push(Effect::DiscordMirror {
-            chat_id,
-            message: raw,
-        });
+        effects.push(Effect::DiscordMirror { chat_id });
     }
     tx.commit().await?;
     if let Some(runtime) = runtime {
@@ -635,7 +630,6 @@ pub async fn server_chat(pool: &PgPool, message: &str) -> Result<SavedChat> {
                 ..ChatMessage::server(message, hanabi_protocol::Timestamp::from(row.datetime_sent))
             }),
         ),
-        message: message.into(),
     })
 }
 

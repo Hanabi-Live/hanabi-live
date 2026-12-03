@@ -519,8 +519,7 @@ async fn discord_mock_transport_public_privacy_rendering_and_status_postgres() {
     .fetch_one(&fixture.db.pool)
     .await
     .unwrap();
-    assert!(bridge.mirror(id, Some("private secret")).await.is_err());
-    bridge.mirror(id, Some(raw)).await.unwrap();
+    bridge.mirror(id).await.unwrap();
     let requests = mock.requests.lock().await;
     let outbound: Vec<_> = requests
         .iter()

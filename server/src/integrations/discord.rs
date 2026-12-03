@@ -337,7 +337,8 @@ impl Bridge {
             .map(|role| role.name)
     }
 
-    pub async fn render(&self, text: &str) -> String {
+    /// The text of a message from Discord, with names in place of its mentions.
+    async fn render(&self, text: &str) -> String {
         if let Ok(rendered) = tokio::time::timeout(RENDER_TIMEOUT, self.render_inner(text)).await {
             rendered
         } else {
@@ -406,7 +407,8 @@ impl Bridge {
         self.send_to(self.config.development, text).await?;
         Ok(())
     }
-    pub async fn mirror(&self, chat_id: i32, supplied: Option<&str>) -> Result<()> {
+    /// Copies a saved lobby message to Discord.
+    pub async fn mirror(&self, chat_id: i32) -> Result<()> {
         let _guard = self.outbound.lock().await;
         self.available()?;
         let row=sqlx::query!("SELECT c.message,c.source,c.discord_message_id,u.username FROM chat_log c
@@ -418,19 +420,7 @@ impl Bridge {
         if source == "discord" || row.discord_message_id.clone().is_some() {
             return Ok(());
         }
-        let message: String = row.message.clone();
-        let raw = supplied.unwrap_or(&message);
-        if supplied.is_some() {
-            // The stored text of a user's message has names in place of its mentions. Discord is
-            // not asked for the names again: an answer that differs from the first one, such as
-            // after a failure, would stop the copy of a correct message.
-            let same = if source == "user" {
-                is_rendering_of(raw, &message)
-            } else {
-                raw == message
-            };
-            ensure!(same, "Discord text differs from persisted public message");
-        }
+        let raw = &row.message;
         if matches!(
             lobby::classify_chat(raw),
             lobby::Classification::Private | lobby::Classification::Unknown
@@ -471,7 +461,7 @@ impl Bridge {
     /// Publishes a server message saved to the lobby chat, then copies it to Discord.
     async fn publish_saved(&self, saved: SavedChat) -> Result<()> {
         self.broadcast(vec![saved.broadcast]).await?;
-        self.mirror(saved.chat_id, None).await
+        self.mirror(saved.chat_id).await
     }
 
     /// Posts a lifecycle message to the development channel. With `lobby`, also saves it to the
@@ -723,31 +713,6 @@ fn mention_pattern() -> &'static regex::Regex {
     regex!(r"<(@!?|@&|#)([0-9]+)>")
 }
 
-/// Whether `rendered` is `raw` with other text in place of each mention, as `Discord::render`
-/// makes it. The text between the mentions must be the same, in the same order.
-fn is_rendering_of(raw: &str, rendered: &str) -> bool {
-    let mut rest = rendered;
-    let mut offset = 0;
-    for mention in mention_pattern().find_iter(raw) {
-        let literal = &raw[offset..mention.start()];
-        let found = if offset == 0 {
-            rest.strip_prefix(literal)
-        } else {
-            rest.find(literal).map(|at| &rest[at + literal.len()..])
-        };
-        let Some(after) = found else {
-            return false;
-        };
-        rest = after;
-        offset = mention.end();
-    }
-    if offset == 0 {
-        rest == raw
-    } else {
-        rest.ends_with(&raw[offset..])
-    }
-}
-
 /// A message as Discord shows it, after its author's name, if it has one.
 fn outbound_text(name: Option<&str>, text: &str) -> String {
     let content = text
@@ -814,16 +779,6 @@ mod tests {
             outbound_text(None, "https://a.example/>[b](https://example.invalid/x)"),
             "https://a.example/>\\[b\\](https://example.invalid/x)"
         );
-        // The stored text has names in place of the mentions.
-        assert!(is_rendering_of(
-            "hi <@123> and <#456>!",
-            "hi @Alice and #general!"
-        ));
-        assert!(is_rendering_of("hi <@123>", "hi <@123>"));
-        assert!(is_rendering_of("plain", "plain"));
-        assert!(!is_rendering_of("plain", "other"));
-        assert!(!is_rendering_of("hi <@123> and you", "bye @Alice and you"));
-        assert!(!is_rendering_of("hi <@123> and you", "hi @Alice and me"));
         assert!(Configuration::read(&HashMap::new()).unwrap().is_none());
         assert!(
             Configuration::read(&HashMap::from([(

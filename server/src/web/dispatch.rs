@@ -112,7 +112,7 @@ async fn publish(
         match effect {
             Effect::Publish(publication) => publications.push(publication),
             Effect::Reply(data) => reply = Some(data),
-            Effect::DiscordMirror { chat_id, message } => mirrors.push((chat_id, message)),
+            Effect::DiscordMirror { chat_id } => mirrors.push(chat_id),
             Effect::RuntimeChat { command, args } => {
                 for message in app.info.runtime_response(command, &args) {
                     if command == lobby::RuntimeCommand::Uptime {
@@ -121,7 +121,7 @@ async fn publish(
                     }
                     let saved = lobby::server_chat(&app.store.primary, &message).await?;
                     publications.push(Publication::Broadcast(saved.broadcast));
-                    mirrors.push((saved.chat_id, saved.message));
+                    mirrors.push(saved.chat_id);
                 }
             }
         }
@@ -133,8 +133,8 @@ async fn publish(
     })
     .await??;
     if let Some(integrations) = app.integrations.get() {
-        for (id, raw) in mirrors {
-            integrations.mirror(id, Some(&raw)).await;
+        for id in mirrors {
+            integrations.mirror(id).await;
         }
     }
     Ok(reply)
@@ -168,22 +168,12 @@ pub(super) async fn lobby_command(
         Vec::new()
     };
     let caller = session.identity.clone();
-    // A muted user's message is refused later, so it is not rendered, which asks Discord.
-    let rendered = match &message {
-        ClientRequest::Chat(request)
-            if lobby_chat && !accounts::is_muted(&app.store.primary, &session.ip).await? =>
-        {
-            discord_rendering(app, &request.text).await
-        }
-        _ => None,
-    };
     let chat = matches!(message, ClientRequest::Chat(_)).then(|| message.clone());
     let effects = lobby::dispatch(
         &app.store.primary,
         &app.public.session_secret,
         &caller,
         &online,
-        rendered.as_deref(),
         message,
     )
     .await?;
@@ -192,18 +182,6 @@ pub(super) async fn lobby_command(
         return Ok(chat.map_or(LobbyOutcome::Done(None), LobbyOutcome::TableChat));
     };
     Ok(LobbyOutcome::Done(publish(app, session, effects).await?))
-}
-
-/// A lobby chat message as Discord shows it, for one that Discord mirrors.
-async fn discord_rendering(app: &App, text: &str) -> Option<String> {
-    let normalized = accounts::normalize_chat(text).ok()?;
-    if !matches!(
-        lobby::classify_chat(&normalized),
-        lobby::Classification::Text | lobby::Classification::Public
-    ) {
-        return None;
-    }
-    Some(app.integrations.get()?.render(&normalized).await)
 }
 
 /// Runs a request's command. Returns the data of its reply, if it has any.
