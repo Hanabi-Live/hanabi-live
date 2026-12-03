@@ -144,7 +144,7 @@ pub(crate) fn catalog_fields(recipe: &str, suits: &RecipeSuits) -> Result<Map<St
     let mut fields = Map::new();
     let mut set = |field: &str, value: Value| -> Result<()> {
         if fields.insert(field.to_owned(), value).is_some() {
-            bail!("Two modifiers of recipe \"{recipe}\" set {field}");
+            bail!("Two modifiers of recipe \"{recipe}\" set the same field: {field}");
         }
         Ok(())
     };
