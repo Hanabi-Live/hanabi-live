@@ -19,7 +19,10 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
 }));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
 vi.mock("../pregame/pregame.ts", () => ({}));
-vi.mock("../tables/tableActions.ts", () => ({ tableSpectate: vi.fn() }));
+vi.mock("../tables/tableActions.ts", () => ({
+  isEnteringTable: () => false,
+  tableSpectate: vi.fn(),
+}));
 vi.mock(
   import("@hanabi-live/client-core/tablesSlice.ts"),
   async (importOriginal) => ({

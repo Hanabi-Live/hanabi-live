@@ -13,7 +13,11 @@ import { MAX_PLAYERS, MIN_PLAYERS } from "@hanabi-live/game";
 import { createSelector } from "@reduxjs/toolkit";
 import * as pregame from "../pregame/pregame.ts";
 import { startGameSentChanged } from "../pregame/pregameSlice.ts";
-import { tableJoin, tableSpectate } from "../tables/tableActions.ts";
+import {
+  isEnteringTable,
+  tableJoin,
+  tableSpectate,
+} from "../tables/tableActions.ts";
 
 /** Whether we can start the game: we own the table, and it has enough players. */
 export function selectCanStartGame(state: RootState): boolean {
@@ -81,7 +85,7 @@ export function startGame(): void {
 
 export function joinGame(): void {
   const table = selectTable(store.getState(), globals.joinedTableId);
-  if (table === undefined) {
+  if (table === undefined || isEnteringTable()) {
     return;
   }
 
@@ -104,8 +108,13 @@ export function joinGame(): void {
 
 export function spectateGame(): void {
   const table = selectTable(store.getState(), globals.joinedTableId);
-  // The connection drops a request that it cannot send.
-  if (table === undefined || !globals.connection.canSend()) {
+  // The connection drops a request that it cannot send. A second click before the server answers
+  // the first would send a leave after the spectate, and take us out of the table.
+  if (
+    table === undefined
+    || !globals.connection.canSend()
+    || isEnteringTable()
+  ) {
     return;
   }
 
