@@ -52,7 +52,6 @@ const MAX_RENDERED_MENTIONS: usize = 5;
 /// The gateway intents we identify with.
 const INTENTS: Intents = Intents::GUILDS
     .union(Intents::GUILD_MESSAGES)
-    .union(Intents::DIRECT_MESSAGES)
     .union(Intents::MESSAGE_CONTENT);
 /// The gateway events that the bridge handles. The gateway always sends its close events.
 const EVENTS: EventTypeFlags = EventTypeFlags::READY
