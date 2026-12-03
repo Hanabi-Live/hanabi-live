@@ -91,7 +91,7 @@ function getSuitRuleLines(
   }
 
   if (suit.inverted) {
-    lines.push("Inverted: Plays on at attempted discard and vice-versa.");
+    lines.push("Inverted: Plays on an attempted discard and vice-versa.");
   }
 
   return lines;

@@ -37,7 +37,7 @@ export function askForEfficiency(): void {
   const state = currentState();
   if (state.replay.segment !== undefined && !state.finished) {
     modals.showWarning(
-      "You can not modify the future efficiency during in-game replays.",
+      "You cannot modify the future efficiency during in-game replays.",
     );
     return;
   }
