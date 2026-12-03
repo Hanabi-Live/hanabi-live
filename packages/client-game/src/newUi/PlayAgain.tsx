@@ -51,13 +51,24 @@ function ReadyToggle({
   readonly ourUsername: string;
 }): React.JSX.Element {
   const ready = !shared.restartDeclined.includes(ourUsername);
+  // From the click until the server answers, the button is disabled. A second click would send the
+  // same answer again, since the state has not changed yet.
+  const [waiting, setWaiting] = useState(false);
 
   return (
     <button
+      aria-disabled={waiting}
       aria-pressed={ready}
-      className={BUTTON_CLASS}
+      // It is not "disabled", so that its tooltip still shows.
+      className={`${BUTTON_CLASS} tw:aria-disabled:cursor-default tw:aria-disabled:opacity-40 tw:aria-disabled:shadow-none tw:aria-disabled:hover:bg-button-translucent`}
       onClick={() => {
-        restart.decline(ready);
+        if (waiting) {
+          return;
+        }
+        setWaiting(true);
+        restart.decline(ready, () => {
+          setWaiting(false);
+        });
       }}
       ref={tooltipRef(
         "Whether you will play again if the leader restarts the game.",

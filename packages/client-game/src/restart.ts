@@ -3,12 +3,19 @@ import { MIN_PLAYERS } from "@hanabi-live/game";
 import * as gameSession from "./gameSession.ts";
 import type { SharedReplayState } from "./types/SharedReplayState.ts";
 
-/** Tells the leader whether we will play again if they restart. */
-export function decline(declined: boolean): void {
-  lobbyGlobals.connection.send("tableRestartDecline", {
-    tableId: lobbyGlobals.joinedTableId,
-    declined,
-  });
+/**
+ * Tells the leader whether we will play again if they restart. `onReply` runs when the server
+ * answers.
+ */
+export function decline(declined: boolean, onReply?: () => void): void {
+  lobbyGlobals.connection.send(
+    "tableRestartDecline",
+    {
+      tableId: lobbyGlobals.joinedTableId,
+      declined,
+    },
+    onReply,
+  );
 }
 
 /** The players who will not play again, other than the leader (who plays if they restart). */
