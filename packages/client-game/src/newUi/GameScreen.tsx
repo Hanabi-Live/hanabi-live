@@ -184,6 +184,7 @@ import { useCardInput } from "./useCardInput.ts";
 import { useCardMotion } from "./useCardMotion.ts";
 import type { ClueHotkeys } from "./useHotkeys.ts";
 import { useClueHotkeys, useSpacebarEmpathy } from "./useHotkeys.ts";
+import { useNoteCard } from "./useNoteCard.ts";
 import { useQueuedMove } from "./useQueuedMove.ts";
 
 /** The space on each side of the table in the phone layout. */
@@ -329,8 +330,7 @@ export function GameScreen(): React.JSX.Element {
   // The card that the mouse is over, for the clue log.
   const [hoveredCard, setHoveredCard] = useState<HoveredCard>();
   const [editingCardsOn, setEditingCards] = useState(false);
-  // The card whose note the viewer is typing.
-  const [noteCard, setNoteCard] = useState<CardOrder>();
+  const [noteCard, setNoteCard] = useNoteCard(state);
   // Whether the viewer holds the pointer down on the deck, to see which cards can still be in it.
   const [deckEmpathy, setDeckEmpathy] = useState(false);
 
