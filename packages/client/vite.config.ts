@@ -96,9 +96,13 @@ export default defineConfig(({ command, mode }) => ({
       ),
       output: outputOptions(command, mode),
       onLog(level, log, defaultHandler) {
-        // "@tailwindcss/vite" returns no source map for the CSS that it makes, unless the
+        // "@tailwindcss/vite" 4.3.5 returns no source map for the CSS that it makes, unless the
         // deprecated "css.devSourcemap" option is on. The build writes no CSS source maps, so the
-        // warning is noise. Other plugins still report this warning.
+        // warning is noise. Other plugins still report this warning. This filter is temporary.
+        // Tailwind fixed the bug in
+        // https://github.com/tailwindlabs/tailwindcss/pull/20623, but no release has the fix yet.
+        // TODO: Remove this filter and "TAILWIND_BUILD_PLUGIN" when a release after 4.3.5 has the
+        // fix: https://github.com/Hanabi-Live/hanabi-live/issues/3535
         if (
           log.code === "SOURCEMAP_BROKEN"
           && log.plugin === TAILWIND_BUILD_PLUGIN
