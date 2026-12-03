@@ -208,9 +208,13 @@ function splitCommaLists(
   const splitKeywords: string[] = [];
 
   for (const keyword of keywords) {
+    // The letters of some suits spell a reserved word, such as "kt" with a black suit and a tomato
+    // suit. Such a part is the reserved word, so the list is not only identities.
+    const segments = keyword.split(",").map((segment) => segment.trim());
     if (
-      !keyword.includes(",")
-      || noteIdentity.isIdentityKeyword(variant, keyword)
+      segments.length === 1
+      || (noteIdentity.isIdentityKeyword(variant, keyword)
+        && segments.every((segment) => !ALL_RESERVED_NOTES.has(segment)))
     ) {
       splitKeywords.push(keyword);
       continue;

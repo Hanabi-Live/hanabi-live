@@ -1,5 +1,9 @@
 import type { CardOrder } from "@hanabi-live/game";
-import { getDefaultMetadata, getDefaultVariant } from "@hanabi-live/game";
+import {
+  getDefaultMetadata,
+  getDefaultVariant,
+  getVariantByRecipe,
+} from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { notesReducer, parseNote } from "./notesReducer.ts";
 
@@ -72,6 +76,14 @@ describe("parseNote", () => {
   ])("%j is read like %j", (text, expanded) => {
     expect(noteWithoutText(parseNote(VARIANT, text))).toEqual(
       noteWithoutText(parseNote(VARIANT, expanded)),
+    );
+  });
+
+  test("a comma list keeps a reserved word that the suit letters of the variant spell", () => {
+    // The suits are T, M, P, K, and R, so "kt" is also two suit letters.
+    const variant = getVariantByRecipe("tomato-mahogany-peach-bk-ra");
+    expect(noteWithoutText(parseNote(variant, "m3, kt"))).toEqual(
+      noteWithoutText(parseNote(variant, "[m3] [kt]")),
     );
   });
 
