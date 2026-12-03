@@ -11,7 +11,7 @@ use hanabi_protocol::{
     RecipeFlag, RecipeSuit, SuitFlag,
 };
 use serde_json::{Map, Value, json};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// How clues touch a suit, or a special rank that is touched like it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -408,6 +408,7 @@ pub(crate) fn check_rules(
 
     let recipe: Recipe = v.recipe.parse()?;
     check_clue_rules_reach_cards(v, &recipe)?;
+    check_shared_colors(v, &recipe)?;
     let behavior = Behavior::of(v);
     let changes_nothing = |without: Recipe| {
         build(&without.to_string()).is_ok_and(|other| Behavior::of(&other) == behavior)
@@ -477,6 +478,56 @@ fn check_clue_rules_reach_cards(v: &Variant, recipe: &Recipe) -> Result<()> {
                 false,
             )?;
         }
+    }
+    Ok(())
+}
+
+/// The ID of the Rainbow suit, which every color clue touches.
+const RAINBOW_SUIT_ID: &str = "ra";
+
+/// Checks that each suit that shares its clue colors with other suits plays unlike a simpler suit.
+/// A suit whose one color no other suit has plays like a normal suit, such as Emerald without
+/// Green. A suit that each of several color clues touches, and that has no color of its own, plays
+/// like Rainbow, such as Magenta with Red and Blue.
+fn check_shared_colors(v: &Variant, recipe: &Recipe) -> Result<()> {
+    for (index, (suit, part)) in v.suits.iter().zip(&recipe.suits).enumerate() {
+        if !shares_clue_colors(part) {
+            continue;
+        }
+        // Rainbow, White, and Prism have no color of their own, so a normal suit shares theirs too.
+        let others: HashSet<&String> = v
+            .suits
+            .iter()
+            .enumerate()
+            .filter(|&(other, _)| other != index)
+            .flat_map(|(_, other)| &other.clue_colors)
+            .collect();
+        let own = suit
+            .clue_colors
+            .iter()
+            .filter(|color| !others.contains(color))
+            .count();
+        let problem = if suit.clue_colors.len() == 1 && own == 1 {
+            format!(
+                "{} shares its clue color with no other suit, so it plays like a normal suit.",
+                suit.name
+            )
+        } else if own == 0
+            // With one clue color, every suit that it touches is like Rainbow, such as in the
+            // Ambiguous variants. Those keep their suits.
+            && v.clue_colors.len() > 1
+            && v.clue_colors.iter().all(|color| suit.clue_colors.contains(color))
+            // A deck has one Rainbow suit, so a second suit like it stays.
+            && recipe.suits.iter().all(|other| other.id != RAINBOW_SUIT_ID)
+        {
+            format!(
+                "Every color clue touches {}, so it plays like Rainbow.",
+                suit.name
+            )
+        } else {
+            continue;
+        };
+        return Err(invalid_variant(&v.name, &problem));
     }
     Ok(())
 }
@@ -651,6 +702,45 @@ mod tests {
                 "r-y-g-b-p_1nu_cb",
                 "the color rule of Null-Ones changes nothing",
             ),
+        ] {
+            assert_rejected(recipe, problem);
+        }
+    }
+
+    #[test]
+    fn rejects_a_suit_with_shared_colors_that_plays_like_a_simpler_suit() {
+        for recipe in [
+            // Tomato shares red with Red, and Emerald green with Green.
+            "r-y-g-b-tomato",
+            "r-g-emerald",
+            // Cobalt shares blue with Blue but also has black.
+            "r-y-g-b-cobalt",
+            // Magenta has two of the three colors.
+            "r-g-b-magenta",
+            // The deck already has Rainbow, so Magenta cannot become it.
+            "r-b-ra-magenta",
+            "r-b-ra.dark-magenta",
+            // With one clue color, the Ambiguous suits stay.
+            "berry-navy-sky",
+            "tomato-mahogany-wh",
+        ] {
+            if let Err(error) = crate::variant_from_recipe(recipe, 0, recipe) {
+                panic!("{recipe} was rejected: {error}");
+            }
+        }
+        for (recipe, problem) in [
+            // Emerald is the only green suit, so it plays like Green.
+            (
+                "r-b-emerald",
+                "Emerald shares its clue color with no other suit",
+            ),
+            (
+                "ruby-pi-wh",
+                "Ruby shares its clue color with no other suit",
+            ),
+            // Every color clue touches Magenta, as it touches Rainbow.
+            ("r-b-magenta", "Every color clue touches Magenta"),
+            ("r-y-g-b-beatnik", "Every color clue touches Beatnik"),
         ] {
             assert_rejected(recipe, problem);
         }

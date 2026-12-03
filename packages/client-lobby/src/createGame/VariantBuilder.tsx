@@ -43,6 +43,7 @@ import {
   getRecipe,
   getReverseBlocker,
   getScarceBlockReason,
+  getSharedColorBlockReason,
   getSpecialRankBlockReason,
   getSpecialRankTooltip,
   getSuitBackground,
@@ -119,7 +120,13 @@ export function VariantBuilder({
   }
 
   const deckIds = getDeckSuitIds(choice);
-  const newSuitBlockReason = getAddSuitBlockReason(choice);
+  const newSuitBlockReason =
+    getAddSuitBlockReason(choice)
+    ?? getSharedColorBlockReason(
+      choice,
+      setNumSuits(choice, choice.numSuits + 1),
+    );
+  const fewerSuitsBlockReason = getFewerSuitsBlockReason(choice);
   const freeSpecialRank = getFreeSpecialRank(choice);
   const deck = getDeckVariant(choice, getRecipeName(recipe));
 
@@ -150,15 +157,12 @@ export function VariantBuilder({
             addBlockedReason: newSuitBlockReason ?? "",
             // Only a normal suit goes, since the player picked the others.
             onRemove:
-              choice.numSuits > Math.max(choice.suits.length, 1)
+              fewerSuitsBlockReason === undefined
                 ? () => {
                     choose(setNumSuits(choice, choice.numSuits - 1));
                   }
                 : undefined,
-            removeBlockedReason:
-              choice.numSuits === 1
-                ? "A deck has at least one suit."
-                : "This deck has no normal suit. Remove another suit from its card's menu.",
+            removeBlockedReason: fewerSuitsBlockReason ?? "",
           }}
           ids={deckIds}
           reverseBlocker={getReverseBlocker(choice)}
@@ -178,7 +182,11 @@ export function VariantBuilder({
               <Chip
                 disabledReason={
                   getChosenVersion(choice, id) === undefined
-                    ? getSuitBlockReason(choice, suit)
+                    ? (getSuitBlockReason(choice, suit)
+                      ?? getSharedColorBlockReason(
+                        choice,
+                        toggleSuit(choice, id),
+                      ))
                     : undefined
                 }
                 enabled={canAddSuit(choice, id)}
@@ -357,6 +365,20 @@ function FlagRow({
         />
       ))}
     </PartRow>
+  );
+}
+
+/** Why the deck cannot lose a normal suit, or `undefined` when it can. */
+function getFewerSuitsBlockReason(choice: Choice): string | undefined {
+  if (choice.numSuits === 1) {
+    return "A deck has at least one suit.";
+  }
+  if (choice.numSuits <= choice.suits.length) {
+    return "This deck has no normal suit. Remove another suit from its card's menu.";
+  }
+  return getSharedColorBlockReason(
+    choice,
+    setNumSuits(choice, choice.numSuits - 1),
   );
 }
 

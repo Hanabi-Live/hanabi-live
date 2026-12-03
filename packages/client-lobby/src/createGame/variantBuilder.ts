@@ -1114,6 +1114,59 @@ export function getSuitBlockReason(
   return getMootRuleReason(choice, suit, suit.displayName, ["color", "rank"]);
 }
 
+/** The ID of the Rainbow suit, which every color clue touches. */
+const RAINBOW_SUIT_ID = "ra";
+
+function getColorNames(suit: Suit | undefined): readonly string[] {
+  return suit?.clueColors.map(({ name }) => name) ?? [];
+}
+
+/**
+ * Why a suit of the deck of a choice that shares its clue colors plays like a simpler suit, or
+ * `undefined` when none does. The server refuses such a deck: Emerald without another green suit
+ * plays like Green, and Magenta with only Red and Blue plays like Rainbow. With one clue color, the
+ * Ambiguous suits stay.
+ */
+function getSharedColorProblem(choice: Choice): string | undefined {
+  const ids = getDeckSuitIds(choice);
+  const suits = ids.map((id) => getSuitsById().get(id));
+  const deckColors = new Set(suits.flatMap(getColorNames));
+  for (const [index, suit] of suits.entries()) {
+    if (suit === undefined || !sharesColors(suit)) {
+      continue;
+    }
+    const others = new Set(
+      suits.filter((_, other) => other !== index).flatMap(getColorNames),
+    );
+    const colors = getColorNames(suit);
+    const own = colors.filter((color) => !others.has(color)).length;
+    if (own === 1 && colors.length === 1) {
+      return `${suit.displayName} shares its clue color with no other suit, so it would play like a normal suit.`;
+    }
+    if (
+      own === 0
+      && deckColors.size > 1
+      && ids.every((id) => getBaseId(id) !== RAINBOW_SUIT_ID)
+      && [...deckColors].every((color) => colors.includes(color))
+    ) {
+      return `Every color clue touches ${suit.displayName}, so it would play like Rainbow.`;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Why a change would leave a suit that shares its clue colors playing like a simpler suit, or
+ * `undefined` when it would not. A problem that the choice already has does not block a change.
+ */
+export function getSharedColorBlockReason(
+  choice: Choice,
+  next: Choice,
+): string | undefined {
+  const problem = getSharedColorProblem(next);
+  return problem === getSharedColorProblem(choice) ? undefined : problem;
+}
+
 /** Why a special rank rule cannot join a choice, or `undefined` when it can. */
 export function getSpecialRankBlockReason(
   choice: Choice,
