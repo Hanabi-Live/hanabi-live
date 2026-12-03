@@ -331,7 +331,8 @@ describe("getCluesStillUsable", () => {
       ),
     ).toBe(16);
   });
-  test("discards during the final round do not count", () => {
+  test("the discard that draws the last card counts when the final round has a spare turn", () => {
+    // 2 players: discard (5 clues), clue, play.
     expect(
       getCluesStillUsable(
         24,
@@ -344,6 +345,52 @@ describe("getCluesStillUsable", () => {
         1,
         4,
       ),
-    ).toBe(4);
+    ).toBe(5);
+    // 3 players: discard, discard (2 clues), clue, clue, play.
+    expect(
+      getCluesStillUsable(
+        24,
+        [5, 5, 5, 5, 4],
+        [5, 5, 5, 5, 5],
+        5,
+        2,
+        3,
+        1,
+        1,
+        0,
+      ),
+    ).toBe(2);
+  });
+  test("the discard that draws the last card does not count when the final round has no spare turn", () => {
+    // 2 players, 2 cards left to play: both turns of the final round are plays.
+    expect(
+      getCluesStillUsable(
+        23,
+        [5, 5, 5, 4, 4],
+        [5, 5, 5, 5, 5],
+        5,
+        2,
+        2,
+        1,
+        1,
+        0,
+      ),
+    ).toBe(1);
+  });
+  test("spare turns of the final round allow a discard and then a clue", () => {
+    // 4 players, 1 card left to play: discard, clue, discard, clue, play.
+    expect(
+      getCluesStillUsable(
+        24,
+        [5, 5, 5, 5, 4],
+        [5, 5, 5, 5, 5],
+        5,
+        1,
+        4,
+        1,
+        1,
+        0,
+      ),
+    ).toBe(2);
   });
 });

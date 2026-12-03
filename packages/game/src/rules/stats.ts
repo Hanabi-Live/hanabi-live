@@ -48,6 +48,15 @@ function getMaxDiscardsBeforeFinalRound(
   deckSize: number,
   endGameLength: number,
 ): number {
+  // The discard that draws the last card gains a clue, which the team can only give during the
+  // final round. Thus, the final round needs a turn that is not a play.
+  const spareFinalRoundTurns = endGameLength - cardsToPlay;
+  if (spareFinalRoundTurns >= 1) {
+    // Every draw can be a discard. After the clue from the last of them, each two more spare turns
+    // allow a discard and then a clue.
+    return deckSize + Math.floor((spareFinalRoundTurns - 1) / 2);
+  }
+
   if (cardsToPlay <= endGameLength + 1) {
     return deckSize - 1;
   }
