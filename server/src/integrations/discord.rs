@@ -6,7 +6,7 @@ use crate::transport::Outgoing;
 use crate::{
     accounts::normalize_discord_chat,
     actors::{HubCommand, request},
-    lobby::{self, SavedChat},
+    lobby,
 };
 use anyhow::{Context, Result, ensure};
 use sqlx::PgPool;
@@ -449,12 +449,6 @@ impl Bridge {
         .map_err(anyhow::Error::from)
     }
 
-    /// Publishes a server message saved to the lobby chat, then copies it to Discord.
-    async fn publish_saved(&self, saved: SavedChat) -> Result<()> {
-        self.broadcast(vec![saved.broadcast]).await?;
-        self.mirror(saved.chat_id).await
-    }
-
     /// Posts a lifecycle message to the development channel. With `lobby`, also saves it to the
     /// lobby chat and posts it to the lobby channel.
     async fn announce(&self, message: &str, lobby: bool) -> Result<()> {
@@ -468,7 +462,10 @@ impl Bridge {
         let saved = lobby::server_chat(&self.pool, message).await?;
         // Poll both deliveries to completion; a slow or failed channel must not cancel the other.
         let (lobby, development) = tokio::join!(
-            self.publish_saved(saved),
+            async {
+                self.broadcast(vec![saved.broadcast]).await?;
+                self.mirror(saved.chat_id).await
+            },
             self.send_to(self.config.development, message),
         );
         lobby.context("Sending lifecycle announcement to the lobby channel")?;
