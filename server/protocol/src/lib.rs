@@ -211,8 +211,7 @@ constants! {
     /// The longest note, in characters, that a player or spectator writes during a game. The server
     /// cuts a longer note to this length.
     @data pub const MAX_NOTE_LENGTH: usize = 300;
-    /// The chat commands that the website runs itself. The server lists them in "/commands" and
-    /// tells Discord users to use the website for them.
+    /// The chat commands that the website runs itself. The server lists them in "/commands".
     @data pub const WEBSITE_CHAT_COMMANDS: &[&str] = &[
         "block",
         "blocked",

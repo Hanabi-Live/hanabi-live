@@ -389,10 +389,6 @@ impl Bridge {
         result
     }
 
-    async fn send(&self, text: &str) -> Result<String> {
-        self.send_to(self.config.lobby, text).await
-    }
-
     /// Posts `text` to `channel`, and returns the message's ID. The message never mentions anyone.
     async fn send_to(&self, channel: Id<ChannelMarker>, text: &str) -> Result<String> {
         let mentions = AllowedMentions::default();
@@ -449,7 +445,9 @@ impl Bridge {
         } else {
             row.username.as_deref()
         };
-        let id = self.send(&outbound_text(username, raw)).await?;
+        let id = self
+            .send_to(self.config.lobby, &outbound_text(username, raw))
+            .await?;
         if link_copy(&self.pool, chat_id, &id).await? {
             self.broadcast(vec![Outgoing::new(
                 hanabi_protocol::event::CHAT_DELETED,
@@ -473,19 +471,10 @@ impl Bridge {
         .map_err(anyhow::Error::from)
     }
 
-    /// Publishes server messages saved to the lobby chat, then copies them to Discord.
-    async fn publish_saved(&self, saved: Vec<SavedChat>) -> Result<()> {
-        let mut messages = vec![];
-        let mut mirrors = vec![];
-        for chat in saved {
-            messages.push(chat.broadcast);
-            mirrors.push(chat.chat_id);
-        }
-        self.broadcast(messages).await?;
-        for id in mirrors {
-            self.mirror(id, None).await?;
-        }
-        Ok(())
+    /// Publishes a server message saved to the lobby chat, then copies it to Discord.
+    async fn publish_saved(&self, saved: SavedChat) -> Result<()> {
+        self.broadcast(vec![saved.broadcast]).await?;
+        self.mirror(saved.chat_id, None).await
     }
 
     /// Posts a lifecycle message to the development channel. With `lobby`, also saves it to the
@@ -501,7 +490,7 @@ impl Bridge {
         let saved = lobby::server_chat(&self.pool, message).await?;
         // Poll both deliveries to completion; a slow or failed channel must not cancel the other.
         let (lobby, development) = tokio::join!(
-            self.publish_saved(vec![saved]),
+            self.publish_saved(saved),
             self.send_to(self.config.development, message),
         );
         lobby.context("Sending lifecycle announcement to the lobby channel")?;
