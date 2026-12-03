@@ -263,6 +263,8 @@ impl TableActor {
             None
         };
         self.persist(next).await?;
+        // The new leader is present. A deadline for the last leader to return is not theirs.
+        self.leader_away_until = None;
         let mut e = self.effects();
         if let Some(message) = message {
             self.add_chat(&mut e, &message);
