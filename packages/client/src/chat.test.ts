@@ -28,9 +28,14 @@ const { addLobbyChatBox } =
 const { addPregameChatBox } =
   await import("@hanabi-live/client-lobby/pregame/pregameChatBox.ts");
 
+const { addGameChatBox } = await import("@hanabi-live/client-game/chat.ts");
+const { gameStarted, gameCleared } =
+  await import("@hanabi-live/client-game/gameSlice.ts");
+
 // The app adds the chat boxes when the page starts.
 addLobbyChatBox();
 addPregameChatBox();
+addGameChatBox();
 
 beforeEach(() => {
   send.mockClear();
@@ -135,4 +140,39 @@ test("the past messages of a table go above a message that arrived before them",
     "third",
     "fourth",
   ]);
+});
+
+test("a private message in a solo replay, which has no chat, shows in the lobby chat", () => {
+  store.dispatch(screenChanged(Screen.Game));
+  Object.assign(globals, { tableId: 4 });
+  store.dispatch(
+    gameStarted({
+      finished: true,
+      replay: {
+        shared: undefined,
+      },
+    } as unknown as Parameters<typeof gameStarted>[0]),
+  );
+
+  add(
+    {
+      text: "are you there?",
+      sentAt: "2026-11-30T00:00:00.000Z",
+      kind: {
+        type: "private",
+        author: {
+          type: "user",
+          username: "Alice",
+        },
+        recipient: store.getState().session.username,
+      },
+    } as unknown as Parameters<typeof add>[0],
+    false,
+  );
+  store.dispatch(gameCleared());
+
+  expect(store.getState().gameChat.lines).toEqual([]);
+  expect(store.getState().lobbyChat.lines.map((line) => line.text)).toContain(
+    "are you there?",
+  );
 });

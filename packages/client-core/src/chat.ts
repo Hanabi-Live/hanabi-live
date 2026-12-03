@@ -52,6 +52,11 @@ export interface ChatBoxTarget {
     data: ChatData,
     beforeKey: number | undefined,
   ) => void;
+  /**
+   * Whether the screen of the box shows no chat now, as a solo replay does. Then a private message
+   * goes to the lobby chat, where we see it after we leave the screen.
+   */
+  readonly hidden?: () => boolean;
 }
 
 const chatBoxes = new Map<ChatBoxName, ChatBoxTarget>();
@@ -824,7 +829,9 @@ function getChatBox(data: ChatData): ChatBoxName | undefined {
   }
 
   if (store.getState().session.screen === Screen.Game) {
-    return "game";
+    return isPm && chatBoxes.get("game")?.hidden?.() === true
+      ? "lobby"
+      : "game";
   }
 
   // Ignore table chat if we are not in a pre-game and not in a game.

@@ -194,5 +194,10 @@ export function addGameChatBox(): void {
     addLine: (line, _data, beforeKey) => {
       store.dispatch(gameChatLineAdded(line, beforeKey));
     },
+    // A solo replay has no one to chat with, so its screen has no chat.
+    hidden: () => {
+      const state = store.getState().game.current;
+      return state?.finished === true && state.replay.shared === undefined;
+    },
   });
 }
