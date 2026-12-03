@@ -155,7 +155,6 @@ catalog_entry! {
         /// The number of cards in each stack. When omitted, 5.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub stack_size: Option<StackSize>,
-        // The following properties are listed in order of how they appear in "variants.md".
         #[serde(skip_serializing_if = "Option::is_none")]
         pub special_rank: Option<CardRank>,
         flag special_rank_all_clue_colors,

@@ -29,7 +29,9 @@ One of each card per suit (5 in total):
 The pips that are assigned to each suit are documented on the
 [pips reference page](https://hanab.live/public/standalone/pips-reference.html).
 
-## Detailed Rules per Variant
+## Curated Variants
+
+These are the variants that Create Game lists, in the same order.
 
 ### No Variant
 
@@ -41,21 +43,9 @@ The pips that are assigned to each suit are documented on the
   - Blue
   - Purple
 
-### 6 Suits
+### Special Suits
 
-- A teal suit is added.
-- It works identically to the other suits in that you can clue teal cards with
-  teal clues.
-
-### 4 Suits
-
-- The purple suit is removed.
-
-### 3 Suits
-
-- The yellow and purple suits are removed.
-
-### Black
+#### Black
 
 - One of the suits is replaced with a black suit.
 - It works similarly to the other suits in that you can clue black cards with
@@ -63,49 +53,49 @@ The pips that are assigned to each suit are documented on the
 - There is only one of each black card in the deck, which means that every black
   card is "critical".
 
-### Rainbow
+#### Rainbow
 
 - One of the suits is replaced with a rainbow suit.
 - All color clues will "touch" the rainbow suit.
 
-### Pink
+#### Pink
 
 - One of the suits is replaced with a pink suit.
 - All rank clues "touch" the pink suit.
 
-### White
+#### White
 
 - One of the suits is replaced with a white suit.
 - No color clues "touch" the white suit. (It is a colorless suit.)
 
-### Brown
+#### Brown
 
 - One of the suits is replaced with a brown suit.
 - No rank clues "touch" the brown suit.
 
-### Omni
+#### Omni
 
 - One of the suits is replaced with an omni suit.
 - All color clues and all rank clues "touch" the omni suit.
 
-### Null
+#### Null
 
 - One of the suits is replaced with a null suit.
 - No clues "touch" the null suit.
 
-### Muddy Rainbow
+#### Muddy Rainbow
 
 - One of the suits is replaced with a muddy rainbow suit.
 - All color clues will "touch" the muddy rainbow suit.
 - No rank clues will "touch" the muddy rainbow suit.
 
-### Light Pink
+#### Light Pink
 
 - One of the suits is replaced with a light pink suit.
 - All rank clues will "touch" the light pink suit.
 - No color clues will "touch" the light pink suit.
 
-### Prism
+#### Prism
 
 - One of the suits is replaced with a prism suit.
 - The prism 1 is touched by the leftmost color, the prism 2 is touched by the
@@ -113,13 +103,15 @@ The pips that are assigned to each suit are documented on the
 - If there are fewer than 5 colors available in the variant, then the colors
   used for prism cards will wrap around.
 
-### Orange
+#### Orange
 
 - One of the suits is replaced with an orange suit.
 - When one tries to discard a card from the orange suit, it is played instead.
 - When one tries to play a card from the orange suit, it is discarded instead.
 
-### Dark [Suit] / Gray / Cocoa Rainbow / Gray Pink
+### Dark Suits
+
+#### Dark [Suit] / Gray / Cocoa Rainbow / Gray Pink
 
 - One of the suits is replaced with a "dark" version of a special suit.
   - Gray is the "dark" version of white.
@@ -128,16 +120,14 @@ The pips that are assigned to each suit are documented on the
 - There is only one of each dark card in the deck, which means that every dark
   card is "critical".
 
-### Special Suit Combinations (such as Black & Rainbow)
+### Special Ones
 
-- Two suits are replaced with special suits.
-
-### Suit-Ones (such as Rainbow-Ones, Pink-Ones, and White-Ones)
+#### Suit-Ones (such as Rainbow-Ones, Pink-Ones, and White-Ones)
 
 - Ones have the property of the suit prefix. For example, rainbow-ones are
   "touched" by all colors.
 
-### Deceptive-Ones
+#### Deceptive-Ones
 
 - Ones have the property that they are only touched by certain rank clues:
   - The first suit is touched by a rank 2 clue
@@ -146,12 +136,14 @@ The pips that are assigned to each suit are documented on the
   - The fourth suit is touched by a rank 5 clue
   - The fifth suit is touched by a rank 2 clue (wrapping around)
 
-### Suit-Fives (such as Rainbow-Fives, Pink-Fives, and White-Fives)
+### Special Fives
+
+#### Suit-Fives (such as Rainbow-Fives, Pink-Fives, and White-Fives)
 
 - Fives have the property of the suit prefix. For example, rainbow-fives are
   "touched" by all colors.
 
-### Deceptive-Fives
+#### Deceptive-Fives
 
 - Fives have the property that they are only touched by certain rank clues:
   - The first suit is touched by a rank 1 clue
@@ -160,105 +152,55 @@ The pips that are assigned to each suit are documented on the
   - The fourth suit is touched by a rank 4 clue
   - The fifth suit is touched by a rank 1 clue (wrapping around)
 
-### Suit-Ones or Suit-Fives with Another Special Suit (such as Rainbow-Ones & Pink)
+### Rules
 
-- Suit-Ones or Suit-Fives of a special suit inherit the special suit's
-  properties.
-  - For example, consider the "Rainbow-Ones & Pink" variant:
-    - The rainbow suit has the property of being touched by all colors.
-    - The pink suit has the property of being touched by all ranks.
-    - These add together and the pink 1 is touched by all colors and touched by
-      all ranks.
-- If a conflict is present, the suit property will override the special
-  property.
-  - For example, consider the "Null-Ones & Rainbow" variant:
-    - The null suit has the property of being touched by no colors and touched
-      by no ranks.
-    - The rainbow suit has the property of being touched by all colors.
-    - These add together, but the color touch property is in conflict. The
-      rainbow property takes precedence, so the rainbow 1 is touched by all
-      colors and touched by no ranks.
-
-<!-- The rules are listed in the order of their properties in "server/protocol/src/catalog.rs". -->
-
-### Critical Ones to Fives (such as Critical Fours)
+#### Critical Twos, Threes, and Fours
 
 - Each suit has only one card of the rank, so every card of that rank is
   critical. For example, in Critical Fours, one 4 is removed from each suit.
-- Every 5 is already critical, so Critical Fives changes only Sudoku and decks
-  with a reversed suit.
 
-### Scarce Ones
+#### Scarce Ones
 
 - One 1 is removed from each suit.
 
-### Clue Starved
-
-- Each discard or 5 played only generates 0.5 clues. (The team still starts with
-  8 clues.)
-
-### Color Blind
+#### Color Blind
 
 - Color clues touch no suits. (Empty color clues are always allowed.)
 
-### Number Blind
+#### Number Blind
 
 - Rank clues touch no suits. (Empty rank clues are always allowed.)
 
-### Totally Blind
+#### Totally Blind
 
 - Color clues and rank clues touch no suits. (Empty clues are always allowed.)
 
-### Color Mute
-
-- Color clues cannot be given.
-
-### Number Mute
-
-- Rank clues cannot be given.
-
-### Alternating Clues
-
-- The first clue of the game has no restrictions. After that, each successive
-  clue must be the opposite type from the one before it.
-- For example, if the first clue of the game is a color clue, then the second
-  clue must be a number clue, the third clue must be a color clue, and so forth.
-- This variant was invented by Jake Stiles.
-
-### Cow and Pig
+#### Cow and Pig
 
 - When players give a clue, they point at the cards clued, but say "moo" if it
   is a color clue, and "oink" if it is a rank clue.
 
-### Duck
+#### Duck
 
 - When players give a clue, they point at the cards clued, but say "quack"
   instead of a color or number.
 - This variant was invented by
   [Jack Gurev's](https://www.facebook.com/jack.gurev) group.
 
-### Odds and Evens
+#### Odds and Evens
 
 - Rank clues are limited to 1 and 2.
 - An "O" (Odd) rank clue touches all odd cards; "E" (Even) touches all even
   cards.
 
-### Synesthesia
-
-- Only color clues may be given.
-- In addition to their normal color, cards with rank 1 count as the first color,
-  cards with rank 2 count as the second color, and so on.
-- If the brown suit is in use, its cards only get clued by brown, and not as the
-  color of their rank.
-
-### Reversed
+#### Reversed
 
 - One of the suits is replaced with a reversed suit.
 - The reversed suit must be played in the opposite order (5, 4, 3, 2, 1).
 - Two 1s are removed from the reversed suit.
 - Two 5s are added to the reversed suit.
 
-### Up or Down
+#### Up or Down
 
 - Two 1s are removed from each suit.
 - One "START" card is added to each suit.
@@ -273,7 +215,7 @@ The pips that are assigned to each suit are documented on the
 - This variant was invented by
   [Sean McCarthy on the BoardGameGeek forums](https://boardgamegeek.com/article/30863162).
 
-### Throw It in a Hole
+#### Throw It in a Hole
 
 - When players play a card, they do not flip it over like normal but instead
   place it face down in the center of the table.
@@ -283,15 +225,7 @@ The pips that are assigned to each suit are documented on the
 - This variant was invented by
   [Jack Gurev's](https://www.facebook.com/jack.gurev) group.
 
-### Funnels
-
-- Rank clues also touch all lower-ranked cards.
-
-### Chimneys
-
-- Rank clues also touch all higher-ranked cards.
-
-### Sudoku
+#### Sudoku
 
 - Instead of the stacks starting with a rank of 1, the stacks can be started
   with any rank. They will wrap around from 5 to 1 until 5 cards are played.
@@ -301,15 +235,9 @@ The pips that are assigned to each suit are documented on the
 - Similar to a No Variant game, playing the fifth card of a suit gives back a
   clue.
 
-### Sudoku (4 Suits)
+### Themed Sets
 
-- Similar to 5-suit Sudoku, stacks can be started at arbitrary but different
-  ranks.
-- Cards of rank 5 are removed from the game. Therefore, stacks only consist of 4
-  cards each and will wrap around from 4 to 1.
-- Playing the fourth card of a suit gives back a clue.
-
-### Ambiguous
+#### Ambiguous
 
 - Two suits share a color. There is no way to disambiguate between them with
   color clues.
@@ -322,7 +250,7 @@ The pips that are assigned to each suit are documented on the
   - Navy (blue)
 - In the 4-suit version, the green suits are removed.
 
-### Very Ambiguous
+#### Very Ambiguous
 
 - Three suits share a color. There is no way to disambiguate between them with
   color clues.
@@ -335,7 +263,7 @@ The pips that are assigned to each suit are documented on the
   - Navy (blue)
 - In the 3-suit version, the red suits are removed.
 
-### Extremely Ambiguous
+#### Extremely Ambiguous
 
 - Four, five, or six suits share a color. There is no way to disambiguate
   between them with color clues.
@@ -349,7 +277,7 @@ The pips that are assigned to each suit are documented on the
 - In the 5-suit version, the Ocean suit is removed.
 - In the 4-suit version, the Ocean and Navy suits are removed.
 
-### Matryoshka
+#### Matryoshka
 
 - The 6 "basic" suits are replaced with 6 nested ones:
   - Ruby (red)
@@ -362,7 +290,7 @@ The pips that are assigned to each suit are documented on the
 - The name of the variant comes from
   [nested doll sets](https://en.wikipedia.org/wiki/Matryoshka_doll).
 
-### Dual-Color
+#### Dual-Color
 
 - Each suit is touched by 2 separate colors.
 - In the 6-suit version, there are 4 different colors:
@@ -385,7 +313,7 @@ The pips that are assigned to each suit are documented on the
 - There are also dual-color variants with one standard special suit in addition
   to either the 3-suit or 5-suit versions above.
 
-### RGB Mix (6 Suits)
+#### RGB Mix (6 Suits)
 
 - There are three colors and six suits:
   - Red
@@ -397,7 +325,7 @@ The pips that are assigned to each suit are documented on the
 - The color names are taken from the
   [colors of light in the RGB model](https://en.wikipedia.org/wiki/RGB_color_model).
 
-### Ambiguous & Dual-Color Mix
+#### Ambiguous & Dual-Color Mix
 
 - This is a mix of several variants. The suits are as follows:
   1. Peach (red / yellow)
@@ -407,7 +335,7 @@ The pips that are assigned to each suit are documented on the
   1. Lime (yellow / green)
   1. Jungle (yellow / green)
 
-### Holiday Mix (6 Suits)
+#### Holiday Mix (6 Suits)
 
 - This is a mix of several variants. The suits are as follows:
   1. Light Pink (all ranks, colorless)
@@ -416,3 +344,97 @@ The pips that are assigned to each suit are documented on the
   1. White (colorless)
   1. Sky (blue)
   1. Navy (blue)
+
+## Non-Curated Variants
+
+The variant builder of Create Game makes these variants, and any other
+combination of suits and rules.
+
+### 6 Suits
+
+- A teal suit is added.
+- It works identically to the other suits in that you can clue teal cards with
+  teal clues.
+
+### 4 Suits
+
+- The purple suit is removed.
+
+### 3 Suits
+
+- The yellow and purple suits are removed.
+
+### Special Suit Combinations (such as Black & Rainbow)
+
+- Two suits are replaced with special suits.
+
+### Suit-Ones or Suit-Fives with Another Special Suit (such as Rainbow-Ones & Pink)
+
+- Suit-Ones or Suit-Fives of a special suit inherit the special suit's
+  properties.
+  - For example, consider the "Rainbow-Ones & Pink" variant:
+    - The rainbow suit has the property of being touched by all colors.
+    - The pink suit has the property of being touched by all ranks.
+    - These add together and the pink 1 is touched by all colors and touched by
+      all ranks.
+- If a conflict is present, the suit property will override the special
+  property.
+  - For example, consider the "Null-Ones & Rainbow" variant:
+    - The null suit has the property of being touched by no colors and touched
+      by no ranks.
+    - The rainbow suit has the property of being touched by all colors.
+    - These add together, but the color touch property is in conflict. The
+      rainbow property takes precedence, so the rainbow 1 is touched by all
+      colors and touched by no ranks.
+
+### Critical Ones and Critical Fives
+
+- Each suit has only one card of the rank, so every card of that rank is
+  critical.
+- Every 5 is already critical, so Critical Fives changes only Sudoku and decks
+  with a reversed suit.
+
+### Clue Starved
+
+- Each discard or 5 played only generates 0.5 clues. (The team still starts with
+  8 clues.)
+
+### Color Mute
+
+- Color clues cannot be given.
+
+### Number Mute
+
+- Rank clues cannot be given.
+
+### Alternating Clues
+
+- The first clue of the game has no restrictions. After that, each successive
+  clue must be the opposite type from the one before it.
+- For example, if the first clue of the game is a color clue, then the second
+  clue must be a number clue, the third clue must be a color clue, and so forth.
+- This variant was invented by Jake Stiles.
+
+### Synesthesia
+
+- Only color clues may be given.
+- In addition to their normal color, cards with rank 1 count as the first color,
+  cards with rank 2 count as the second color, and so on.
+- If the brown suit is in use, its cards only get clued by brown, and not as the
+  color of their rank.
+
+### Funnels
+
+- Rank clues also touch all lower-ranked cards.
+
+### Chimneys
+
+- Rank clues also touch all higher-ranked cards.
+
+### Sudoku (4 Suits)
+
+- Similar to 5-suit Sudoku, stacks can be started at arbitrary but different
+  ranks.
+- Cards of rank 5 are removed from the game. Therefore, stacks only consist of 4
+  cards each and will wrap around from 4 to 1.
+- Playing the fourth card of a suit gives back a clue.
