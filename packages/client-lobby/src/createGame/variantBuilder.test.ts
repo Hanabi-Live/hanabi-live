@@ -112,9 +112,13 @@ describe("variant builder", () => {
       FIVE_SUITS,
       (c) => toggleFlag(c, "cb"),
       (c) => toggleFlag(c, "alt"),
+      (c) => toggleFlag(c, "duck"),
       (c) => toggleFlag(c, "cm"),
     );
     expect([...muted.flags]).toEqual(["cm"]);
+    expect([...toggleFlag(muted, "duck").flags]).toEqual(["duck"]);
+    const numberMuted = toggleFlag(toggleFlag(FIVE_SUITS, "duck"), "nm");
+    expect([...numberMuted.flags]).toEqual(["nm"]);
   });
 
   test("says which rules a rule turns off", () => {

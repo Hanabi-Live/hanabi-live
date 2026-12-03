@@ -396,6 +396,10 @@ pub(crate) fn check_rules(
             (v.funnels || v.chimneys) && (v.odds_and_evens || has_rank_clue_rule),
             "Funnels and Chimneys decide which cards a rank clue touches, so no other rule may",
         ),
+        (
+            v.duck && (v.clue_colors.is_empty() || v.clue_ranks.is_empty()),
+            "With one type of clue, Duck changes nothing that Cow and Pig does not",
+        ),
     ] {
         if broken {
             return Err(invalid_variant(name, &format!("{problem}.")));
@@ -495,6 +499,9 @@ mod tests {
             ("r-y-g-b-p_1de_chimneys", "Funnels and Chimneys"),
             ("r-y-g-b-p_funnels_chimneys", "Chimneys changes nothing"),
             ("r-y-g-b-p_cowpig_duck", "Cow and Pig changes nothing"),
+            // With one type of clue, players know the type of each clue, as in Cow and Pig.
+            ("r-y-g-b-p_cm_duck", "With one type of clue, Duck"),
+            ("r-y-g-b-p_nm_duck", "With one type of clue, Duck"),
             ("r-y-g-b-p_cb_cm", "Color Blind changes nothing"),
             ("r-y-g-b-p_1scarce_updown", "Scarce Ones changes nothing"),
             // Each 1 already has one copy.
