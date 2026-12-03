@@ -48,7 +48,10 @@ const NORMAL_SUIT_IDS = new ReadonlySet(["b", "g", "p", "r", "t", "y"]);
 
 /**
  * The sets of suits that a name calls by one name, such as "Matryoshka" for Ruby, Yam, and Geas. A
- * deck takes the name when its suits from these sets are exactly one of them.
+ * deck takes the name when its suits from these sets are exactly one of them and it has no normal
+ * suits. A set's name does not tell how many of its suits a deck has, so a deck with normal suits
+ * names each of the set's suits. Otherwise, "r-y-g-b-ruby-yam" and "r-g-b-ruby-yam-geas" would both
+ * be "Matryoshka (6 Suits)".
  */
 const SUIT_SETS = [
   ["Ambiguous", ["tomato", "mahogany"]],
@@ -177,9 +180,11 @@ export function getRecipeName(recipe: string): string {
   const groupSuitIds = suits
     .map(({ id }) => id)
     .filter((id) => SET_SUIT_IDS.has(id));
+  const hasNormalSuit = suits.some(({ id }) => NORMAL_SUIT_IDS.has(id));
   const groupName = SUIT_SETS.find(
     ([, ids]) =>
-      ids.length === groupSuitIds.length
+      !hasNormalSuit
+      && ids.length === groupSuitIds.length
       && ids.every((id) => groupSuitIds.includes(id)),
   )?.[0];
   let groupNamed = false;

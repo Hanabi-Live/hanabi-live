@@ -787,7 +787,7 @@
   {
     "id": 111,
     "recipe": "r-ruby-yam-bk-ra",
-    "name": "Matryoshka & Black & Rainbow",
+    "name": "Ruby & Yam & Black & Rainbow",
     "suits": ["Red", "Ruby", "Yam", "Black", "Rainbow"]
   },
   {
@@ -838,5 +838,17 @@
     "name": "Critical Fours & Rainbow (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Rainbow"],
     "criticalRank": 4
+  },
+  {
+    "id": 119,
+    "recipe": "r-y-g-b-ruby-yam",
+    "name": "Ruby & Yam (6 Suits)",
+    "suits": ["Red", "Yellow", "Green", "Blue", "Ruby", "Yam"]
+  },
+  {
+    "id": 120,
+    "recipe": "r-g-b-ruby-yam-geas",
+    "name": "Ruby & Yam & Geas (6 Suits)",
+    "suits": ["Red", "Green", "Blue", "Ruby", "Yam", "Geas"]
   }
 ]

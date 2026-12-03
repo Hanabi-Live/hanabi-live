@@ -9,7 +9,10 @@ use hanabi_protocol::{RankRule, Recipe, RecipeFlag, SuitFlag};
 const NORMAL_SUIT_IDS: [&str; 6] = ["r", "y", "g", "b", "p", "t"];
 
 /// The sets of suits that a name calls by one name, such as "Matryoshka" for Ruby, Yam, and Geas.
-/// A deck takes the name when its suits from these sets are exactly one of them.
+/// A deck takes the name when its suits from these sets are exactly one of them and it has no normal
+/// suits. A set's name does not tell how many of its suits a deck has, so a deck with normal suits
+/// names each of the set's suits. Otherwise, "r-y-g-b-ruby-yam" and "r-g-b-ruby-yam-geas" would
+/// both be "Matryoshka (6 Suits)".
 const SUIT_SETS: [(&str, &[&str]); 16] = [
     ("Ambiguous", &["tomato", "mahogany"]),
     ("Ambiguous", &["tomato", "mahogany", "berry", "navy"]),
@@ -150,10 +153,16 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
         .map(|suit| suit.id.as_str())
         .filter(|id| in_set(id))
         .collect();
+    let has_normal_suit = recipe
+        .suits
+        .iter()
+        .any(|suit| NORMAL_SUIT_IDS.contains(&suit.id.as_str()));
     let set_name = SUIT_SETS
         .iter()
         .find(|(_, set)| {
-            set.len() == set_suits.len() && set.iter().all(|id| set_suits.contains(id))
+            !has_normal_suit
+                && set.len() == set_suits.len()
+                && set.iter().all(|id| set_suits.contains(id))
         })
         .map(|(name, _)| *name);
     let mut set_named = false;
@@ -220,7 +229,7 @@ mod tests {
             ("r-y-g-b-ra.dark", "Dark Rainbow"),
             ("ruby-yam-geas-beatnik-plum-taupe", "Matryoshka (6 Suits)"),
             ("ruby-yam-geas-pi", "Matryoshka & Pink (4 Suits)"),
-            ("r-ruby-yam-bk-ra", "Matryoshka & Black & Rainbow"),
+            ("r-ruby-yam-bk-ra", "Ruby & Yam & Black & Rainbow"),
             ("ruby-geas-pi", "Ruby & Geas & Pink (3 Suits)"),
             ("r-y-ruby-bk", "Ruby & Black (4 Suits)"),
             ("tangerine-violet-jade-br", "Dual-Color & Brown (4 Suits)"),
@@ -248,6 +257,21 @@ mod tests {
             ("r-y-g-b-p_5de", "Deceptive-Fives"),
         ] {
             assert_eq!(recipe_name(recipe).unwrap(), name, "{recipe}");
+        }
+    }
+
+    #[test]
+    fn gives_decks_with_part_of_a_set_other_names() {
+        for recipes in [
+            ["r-y-g-b-ruby-yam", "r-g-b-ruby-yam-geas"],
+            ["y-g-b-p-tomato-mahogany", "y-g-tomato-mahogany-berry-navy"],
+            [
+                "y-g-b-tangerine-violet-jade",
+                "tangerine-violet-maroon-jade-tan-cobalt",
+            ],
+        ] {
+            let names = recipes.map(|recipe| recipe_name(recipe).unwrap());
+            assert_ne!(names[0], names[1], "{recipes:?}");
         }
     }
 }
