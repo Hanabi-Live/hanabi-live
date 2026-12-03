@@ -43,8 +43,10 @@ import {
   getRecipe,
   getReverseBlocker,
   getScarceBlockReason,
+  getSpecialRankBlockReason,
   getSpecialRankTooltip,
   getSuitBackground,
+  getSuitBlockReason,
   getSuitDescription,
   getSuitDescriptionById,
   getSuitName,
@@ -174,6 +176,11 @@ export function VariantBuilder({
             .filter((part) => part.group === group)
             .map(({ id, suit }) => (
               <Chip
+                disabledReason={
+                  getChosenVersion(choice, id) === undefined
+                    ? getSuitBlockReason(choice, suit)
+                    : undefined
+                }
                 enabled={canAddSuit(choice, id)}
                 key={id}
                 label={suit.displayName}
@@ -189,22 +196,22 @@ export function VariantBuilder({
       ))}
 
       <PartRow label="Special ranks">
-        {parts.specialRanks.map(({ code, name, description }) => (
+        {parts.specialRanks.map((rule) => (
           <Chip
             disabledReason={
               freeSpecialRank === undefined
                 ? "Every rank has a special rule."
-                : undefined
+                : getSpecialRankBlockReason(choice, rule)
             }
             enabled
-            key={code}
-            label={name}
+            key={rule.code}
+            label={rule.name}
             // A suit of the same name can be in the rows above.
-            name={`Add a ${name} rank`}
+            name={`Add a ${rule.name} rank`}
             onClick={() => {
-              choose(addSpecialRank(choice, code));
+              choose(addSpecialRank(choice, rule.code));
             }}
-            tooltip={description}
+            tooltip={rule.description}
           />
         ))}
       </PartRow>

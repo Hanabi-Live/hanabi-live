@@ -19,6 +19,8 @@ import {
   getRecipe,
   getReverseBlocker,
   getScarceBlockReason,
+  getSpecialRankBlockReason,
+  getSuitBlockReason,
   getSuitDescription,
   removeSpecialRank,
   setNumSuits,
@@ -119,6 +121,44 @@ describe("variant builder", () => {
     expect([...toggleFlag(muted, "duck").flags]).toEqual(["duck"]);
     const numberMuted = toggleFlag(toggleFlag(FIVE_SUITS, "duck"), "nm");
     expect([...numberMuted.flags]).toEqual(["nm"]);
+  });
+
+  test("blocks a clue rule of a type of clue that touches nothing", () => {
+    function suit(id: string) {
+      const part = getParts().suits.find((p) => p.id === id);
+      expect(part).toBeDefined();
+      return part!.suit;
+    }
+    const colorMute = toggleFlag(FIVE_SUITS, "cm");
+    expect(getSuitBlockReason(colorMute, suit("ra"))).toBe(
+      "Color Mute leaves no color clue that touches a card, so the color rule of Rainbow would change nothing.",
+    );
+    expect(getSuitBlockReason(colorMute, suit("tomato"))).toContain(
+      "color rule of Tomato",
+    );
+    // Pink's rule is for rank clues, which still touch cards.
+    expect(getSuitBlockReason(colorMute, suit("pi"))).toBeUndefined();
+    expect(
+      getSuitBlockReason(toggleFlag(FIVE_SUITS, "nb"), suit("pi")),
+    ).toContain("rank rule of Pink");
+
+    const omni = getParts().specialRanks.find(({ code }) => code === "om");
+    const pink = getParts().specialRanks.find(({ code }) => code === "pi");
+    expect(omni).toBeDefined();
+    expect(pink).toBeDefined();
+    expect(getSpecialRankBlockReason(colorMute, omni!)).toContain(
+      "color rule of Omni",
+    );
+    expect(getSpecialRankBlockReason(colorMute, pink!)).toBeUndefined();
+
+    const rainbow = toggleSuit(FIVE_SUITS, "ra");
+    expect(getFlagBlockReason(rainbow, "cm")).toBe(
+      "Rainbow has a color rule, which needs color clues that touch cards.",
+    );
+    expect(getFlagBlockReason(rainbow, "nm")).toBeUndefined();
+    expect(
+      getFlagBlockReason(addSpecialRank(FIVE_SUITS, "nu"), "cb"),
+    ).toContain("Null has a color rule");
   });
 
   test("says which rules a rule turns off", () => {

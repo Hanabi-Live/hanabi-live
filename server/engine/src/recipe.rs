@@ -8,7 +8,7 @@ use anyhow::{Result, anyhow, bail, ensure};
 use hanabi_protocol::{
     EVEN_RANK_CLUE, MAX_RANK, MIN_RANK, ODD_RANK_CLUE, RECIPE_ABUNDANT_RANK, RECIPE_CRITICAL_RANK,
     RECIPE_DECEPTIVE_RANK, RECIPE_SCARCE_RANK, RECIPE_SUIT_FLAG_SEPARATOR, RankRule, Recipe,
-    RecipeFlag, SuitFlag,
+    RecipeFlag, RecipeSuit, SuitFlag,
 };
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
@@ -407,6 +407,7 @@ pub(crate) fn check_rules(
     }
 
     let recipe: Recipe = v.recipe.parse()?;
+    check_clue_rules_reach_cards(v, &recipe)?;
     let behavior = Behavior::of(v);
     let changes_nothing = |without: Recipe| {
         build(&without.to_string()).is_ok_and(|other| Behavior::of(&other) == behavior)
@@ -431,6 +432,67 @@ pub(crate) fn check_rules(
         }
     }
     Ok(())
+}
+
+/// Checks that each rule for which cards a type of clue touches, such as Rainbow's color rule, is
+/// in a variant whose clues of that type touch cards. Otherwise, the rule changes nothing: without
+/// color clues, Rainbow plays like a normal suit, and Omni like Pink.
+fn check_clue_rules_reach_cards(v: &Variant, recipe: &Recipe) -> Result<()> {
+    let has = |flag| recipe.flags.contains(&flag);
+    let no_color_touch = has(RecipeFlag::ColorBlind) || has(RecipeFlag::ColorMute);
+    let no_rank_touch = has(RecipeFlag::NumberBlind) || has(RecipeFlag::NumberMute);
+    let moot = |part: &str, color_rule: bool, rank_rule: bool| {
+        let (kind, rule) = if no_color_touch && color_rule {
+            ("color", true)
+        } else {
+            ("rank", no_rank_touch && rank_rule)
+        };
+        if rule {
+            Err(invalid_variant(
+                &v.name,
+                &format!(
+                    "No {kind} clue touches a card, so the {kind} rule of {part} changes nothing."
+                ),
+            ))
+        } else {
+            Ok(())
+        }
+    };
+    for (suit, part) in v.suits.iter().zip(&recipe.suits) {
+        let color_rule =
+            suit.all_clue_colors || suit.no_clue_colors || suit.prism || shares_clue_colors(part);
+        moot(
+            &suit.name,
+            color_rule,
+            suit.all_clue_ranks || suit.no_clue_ranks,
+        )?;
+    }
+    for modifier in &recipe.ranks {
+        if let RankRule::Suit(id) = &modifier.rule {
+            let suit = catalog_suit(id)?;
+            // A special rank's rank rule changes the rank clues, so `catalog_fields` checks it.
+            moot(
+                &rank_modifier_name(modifier)?,
+                suit.all_clue_colors || suit.no_clue_colors,
+                false,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+/// Whether a suit of a recipe shares its clue colors with other suits, such as Tomato, which red
+/// clues touch. Each such suit lists its colors in `suits.json`. A dark suit lists its own color.
+fn shares_clue_colors(part: &RecipeSuit) -> bool {
+    !part.flags.contains(&SuitFlag::Dark)
+        && catalog_suit(&part.id).is_ok_and(|suit| suit.clue_colors.is_some())
+}
+
+fn catalog_suit(id: &str) -> Result<&'static hanabi_protocol::CatalogSuit> {
+    crate::catalog::catalog_suits()
+        .iter()
+        .find(|suit| suit.id == id)
+        .ok_or_else(|| anyhow!("Unknown suit ID: {id}"))
 }
 
 #[cfg(test)]
@@ -527,16 +589,70 @@ mod tests {
             // A Sudoku stack of four suits has no fives.
             ("r-y-g-b_5ra_sudoku", "Rainbow-Fives changes nothing"),
         ] {
-            let name = crate::recipe_name(recipe).expect("the recipe has a name");
-            let error = crate::variant_from_recipe(recipe, 0, &name)
-                .err()
-                .unwrap_or_else(|| panic!("{recipe} was accepted"));
-            let message = error.to_string();
-            assert!(
-                message.starts_with(&format!("Invalid variant: {name}\n")),
-                "{recipe}: {error}"
-            );
-            assert!(message.contains(problem), "{recipe}: {error}");
+            assert_rejected(recipe, problem);
+        }
+    }
+
+    fn assert_rejected(recipe: &str, problem: &str) {
+        let name = crate::recipe_name(recipe).expect("the recipe has a name");
+        let error = crate::variant_from_recipe(recipe, 0, &name)
+            .err()
+            .unwrap_or_else(|| panic!("{recipe} was accepted"));
+        let message = error.to_string();
+        assert!(
+            message.starts_with(&format!("Invalid variant: {name}\n")),
+            "{recipe}: {error}"
+        );
+        assert!(message.contains(problem), "{recipe}: {error}");
+    }
+
+    #[test]
+    fn rejects_clue_rules_of_a_clue_type_that_touches_nothing() {
+        // Each rule changes cards that clues of the other type still touch.
+        for recipe in [
+            "r-y-g-b-pi_cm",
+            "r-y-g-b-br_cb",
+            "r-y-g-b-ra_nm",
+            "r-y-g-b-wh.dark_nb",
+            "r-y-g-b-p_1pi_cm",
+            "r-y-g-b-p_1br_cb",
+        ] {
+            if let Err(error) = crate::variant_from_recipe(recipe, 0, recipe) {
+                panic!("{recipe} was rejected: {error}");
+            }
+        }
+        for (recipe, problem) in [
+            // Without color clues, Rainbow plays like a normal suit, and Omni like Pink.
+            ("r-y-g-b-ra_cm", "the color rule of Rainbow changes nothing"),
+            ("r-y-g-b-wh_cb", "the color rule of White changes nothing"),
+            ("r-y-g-b-om_cm", "the color rule of Omni changes nothing"),
+            ("r-y-g-b-pr_cm", "the color rule of Prism changes nothing"),
+            (
+                "r-y-g-b-tomato_cb",
+                "the color rule of Tomato changes nothing",
+            ),
+            (
+                "r-y-g-b-ra.dark_cm",
+                "the color rule of Dark Rainbow changes nothing",
+            ),
+            // Without rank clues, Pink plays like a normal suit, and Omni like Rainbow.
+            ("r-y-g-b-pi_nm", "the rank rule of Pink changes nothing"),
+            ("r-y-g-b-om_nb", "the rank rule of Omni changes nothing"),
+            (
+                "r-y-g-b-br.dark_nm",
+                "the rank rule of Dark Brown changes nothing",
+            ),
+            // Omni-Ones play like Pink-Ones, and Null-Ones like Brown-Ones.
+            (
+                "r-y-g-b-p_1om_cm",
+                "the color rule of Omni-Ones changes nothing",
+            ),
+            (
+                "r-y-g-b-p_1nu_cb",
+                "the color rule of Null-Ones changes nothing",
+            ),
+        ] {
+            assert_rejected(recipe, problem);
         }
     }
 

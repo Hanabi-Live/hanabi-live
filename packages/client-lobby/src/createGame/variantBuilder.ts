@@ -1058,16 +1058,104 @@ export function getReverseBlocker(choice: Choice): RecipeFlag | undefined {
   return [...ONE_WAY_FLAGS].find((flag) => choice.flags.has(flag));
 }
 
+/** A type of clue. */
+type ClueKind = "color" | "rank";
+
+/** The rules that leave no clue of a type that touches a card. */
+const NO_TOUCH_FLAGS = {
+  color: ["cb", "cm"],
+  rank: ["nb", "nm"],
+} as const satisfies Record<ClueKind, readonly RecipeFlag[]>;
+
+/** Whether a suit has a rule for which cards clues of a type touch, such as Rainbow for color. */
+function hasClueRule(suit: Suit, kind: ClueKind): boolean {
+  return kind === "color"
+    ? suit.allClueColors
+        || suit.noClueColors
+        || suit.prism
+        || sharesColors(suit)
+    : suit.allClueRanks || suit.noClueRanks;
+}
+
+/** The rule of a choice that leaves no clue of a type that touches a card, if any. */
+function getNoTouchFlag(
+  choice: Choice,
+  kind: ClueKind,
+): RecipeFlag | undefined {
+  return NO_TOUCH_FLAGS[kind].find((flag) => choice.flags.has(flag));
+}
+
+/**
+ * Why a rule of a suit would change nothing in a choice, or `undefined` when it changes the game.
+ * The server refuses a rule for which cards clues of a type touch when no such clue touches a card:
+ * without color clues, Rainbow plays like a normal suit. A special rank's rank rule is not checked
+ * here.
+ */
+function getMootRuleReason(
+  choice: Choice,
+  suit: Suit,
+  name: string,
+  kinds: readonly ClueKind[],
+): string | undefined {
+  for (const kind of kinds) {
+    const flag = getNoTouchFlag(choice, kind);
+    if (flag !== undefined && hasClueRule(suit, kind)) {
+      return `${RECIPE_FLAG_NAMES[flag]} leaves no ${kind} clue that touches a card, so the ${kind} rule of ${name} would change nothing.`;
+    }
+  }
+  return undefined;
+}
+
+/** Why a suit cannot join the deck of a choice, or `undefined` when it can. */
+export function getSuitBlockReason(
+  choice: Choice,
+  suit: Suit,
+): string | undefined {
+  return getMootRuleReason(choice, suit, suit.displayName, ["color", "rank"]);
+}
+
+/** Why a special rank rule cannot join a choice, or `undefined` when it can. */
+export function getSpecialRankBlockReason(
+  choice: Choice,
+  rule: SpecialRankRule,
+): string | undefined {
+  return rule.suit === undefined
+    ? undefined
+    : getMootRuleReason(choice, rule.suit, rule.name, ["color"]);
+}
+
 /** Why a rule cannot turn on, or `undefined` when it can. */
 export function getFlagBlockReason(
   choice: Choice,
   flag: RecipeFlag,
 ): string | undefined {
-  return flag === "sudoku"
-    && !choice.flags.has(flag)
-    && choice.numSuits > MAX_RANK
-    ? SUDOKU_SUITS_REASON
-    : undefined;
+  if (choice.flags.has(flag)) {
+    return undefined;
+  }
+  if (flag === "sudoku" && choice.numSuits > MAX_RANK) {
+    return SUDOKU_SUITS_REASON;
+  }
+  const kind = (["color", "rank"] as const).find((k) =>
+    (NO_TOUCH_FLAGS[k] as readonly RecipeFlag[]).includes(flag),
+  );
+  if (kind === undefined) {
+    return undefined;
+  }
+  const blockers = [
+    ...choice.suits.map((id) => getSuitsById().get(id)),
+    ...(kind === "color"
+      ? choice.specialRanks.map(
+          ({ code }) =>
+            getParts().specialRanks.find((rule) => rule.code === code)?.suit,
+        )
+      : []),
+  ];
+  const blocker = blockers.find(
+    (suit) => suit !== undefined && hasClueRule(suit, kind),
+  );
+  return blocker === undefined
+    ? undefined
+    : `${blocker.displayName} has a ${kind} rule, which needs ${kind} clues that touch cards.`;
 }
 
 /**

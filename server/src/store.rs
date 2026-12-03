@@ -1304,7 +1304,7 @@ mod tests {
         };
         // Far above the IDs that the other tests create.
         let id: i16 = 30_000;
-        let recipe = "r-y-g-b-ra-wh_2crit_cb";
+        let recipe = "r-y-g-b-ra-wh_2crit_alt";
         let name = hanabi_engine::recipe_name(recipe)?;
         sqlx::query!(
             "INSERT INTO variants (id, recipe, name) VALUES ($1, $2, $3)",
@@ -1332,7 +1332,7 @@ mod tests {
         )
         .execute(&db.pool)
         .await?;
-        let created = variant_for_recipe(&db.pool, "r-y-g-b-bk-wh_4crit_cm").await?;
+        let created = variant_for_recipe(&db.pool, "r-y-g-b-bk-wh_4crit_alt").await?;
         let id = i16::try_from(created.id)?;
         ensure!(id < high, "The new variant took ID {id}, above the gap");
         // Every lower ID is taken, in this database or by a variant of another test's database.
