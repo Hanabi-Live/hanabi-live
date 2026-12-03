@@ -29,8 +29,7 @@ import type {
 import {
   addSpecialRank,
   canAddSuit,
-  dropUselessCopyRules,
-  dropUselessReversals,
+  dropUselessRules,
   getAbundantBlockReason,
   getAbundantDescription,
   getAddSuitBlockReason,
@@ -121,7 +120,7 @@ export function VariantBuilder({
   }, [formRecipe]);
 
   function choose(changed: Choice) {
-    const next = dropUselessReversals(dropUselessCopyRules(changed));
+    const next = dropUselessRules(changed);
     setChoice(next);
     onChange(getRecipe(next));
   }

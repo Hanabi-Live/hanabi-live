@@ -8,6 +8,7 @@ import {
   canBeCritical,
   dropUselessCopyRules,
   dropUselessReversals,
+  dropUselessRules,
   getAbundantBlockReason,
   getAddSuitBlockReason,
   getChoice,
@@ -154,6 +155,12 @@ describe("variant builder", () => {
       const both = toggleFlag(toggleFlag(FIVE_SUITS, first), second);
       expect([...both.flags], `${first} then ${second}`).toEqual([second]);
     }
+  });
+
+  test("turns off a copy rule that a dropped reversal leaves with nothing to change", () => {
+    // Critical Fives changes only the three 5s of a reversed suit. Number Mute ends the reversal.
+    const muted = toggleFlag(getChoice("r-y-g-b-p.rev_1crit_5crit"), "nm");
+    expect(getRecipe(dropUselessRules(muted))).toBe("r-y-g-b-p_1crit_nm");
   });
 
   test("turns off a rule that the rank clues leave nothing to change", () => {

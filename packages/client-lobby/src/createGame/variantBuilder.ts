@@ -1285,6 +1285,22 @@ export function dropUselessReversals(choice: Choice): Choice {
       };
 }
 
+/**
+ * Turns off the copy rules and the reversed suits that a change left with nothing to change. One
+ * can depend on the other: Critical Fives changes only the 5s of a reversed suit. So this repeats
+ * until nothing more turns off.
+ */
+export function dropUselessRules(choice: Choice): Choice {
+  let current = choice;
+  for (;;) {
+    const next = dropUselessReversals(dropUselessCopyRules(current));
+    if (getRecipe(next) === getRecipe(current)) {
+      return next;
+    }
+    current = next;
+  }
+}
+
 /** A type of clue. */
 type ClueKind = "color" | "rank";
 
