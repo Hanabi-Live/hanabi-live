@@ -43,7 +43,7 @@ export async function generateVariantFiles(): Promise<VariantFiles> {
 
   const oldVariants = getJsonAndParse(variantsPath) as VariantJson[];
   validateVariants(oldVariants);
-  const { oldVariantsNameToIdMap, oldVariantsIdToNameMap } =
+  const { oldVariantsRecipeToIdMap, oldVariantsIdToRecipeMap } =
     getOldVariantMaps(oldVariants);
 
   // Start to build all of the variants.
@@ -51,8 +51,8 @@ export async function generateVariantFiles(): Promise<VariantFiles> {
   const variants = getVariantsFromVariantDescriptions(
     variantDescriptions,
     suits,
-    oldVariantsNameToIdMap,
-    oldVariantsIdToNameMap,
+    oldVariantsRecipeToIdMap,
+    oldVariantsIdToRecipeMap,
   );
 
   if (hasMissingVariants(variants, oldVariants)) {
@@ -171,62 +171,70 @@ function validateVariants(variants: readonly VariantJson[]) {
 }
 
 function getOldVariantMaps(variants: readonly VariantJson[]) {
-  const oldVariantsNameToIdMap = new Map<string, VariantId>();
-  const oldVariantsIdToNameMap = new Map<number, string>();
+  const oldVariantsRecipeToIdMap = new Map<string, VariantId>();
+  const oldVariantsIdToRecipeMap = new Map<number, string>();
 
   for (const variant of variants) {
-    oldVariantsNameToIdMap.set(variant.name, variant.id);
-    oldVariantsIdToNameMap.set(variant.id, variant.name);
+    oldVariantsRecipeToIdMap.set(variant.recipe, variant.id);
+    oldVariantsIdToRecipeMap.set(variant.id, variant.recipe);
   }
 
   return {
-    oldVariantsNameToIdMap,
-    oldVariantsIdToNameMap,
+    oldVariantsRecipeToIdMap,
+    oldVariantsIdToRecipeMap,
   };
 }
 
-/** Mutates `oldVariantsNameToIdMap` and `oldVariantsIdToNameMap`. */
+/** Mutates `oldVariantsRecipeToIdMap` and `oldVariantsIdToRecipeMap`. */
 function getVariantsFromVariantDescriptions(
   variantDescriptions: readonly VariantDescription[],
   suits: readonly SuitJson[],
   // eslint-disable-next-line complete/prefer-readonly-parameter-types
-  oldVariantsNameToIdMap: Map<string, VariantId>,
+  oldVariantsRecipeToIdMap: Map<string, VariantId>,
   // eslint-disable-next-line complete/prefer-readonly-parameter-types
-  oldVariantsIdToNameMap: Map<number, string>,
+  oldVariantsIdToRecipeMap: Map<number, string>,
 ): readonly VariantJson[] {
-  return variantDescriptions.map((variantDescription) => ({
-    id: getNextUnusedVariantId(
-      variantDescription.name,
-      oldVariantsNameToIdMap,
-      oldVariantsIdToNameMap,
-    ),
-    recipe: getVariantRecipe(variantDescription, suits),
-    ...variantDescription,
-  }));
+  return variantDescriptions.map((variantDescription) => {
+    const recipe = getVariantRecipe(variantDescription, suits);
+    return {
+      id: getNextUnusedVariantId(
+        recipe,
+        oldVariantsRecipeToIdMap,
+        oldVariantsIdToRecipeMap,
+      ),
+      recipe,
+      ...variantDescription,
+    };
+  });
 }
 
-/** Mutates `oldVariantsNameToIdMap` and `oldVariantsIdToNameMap`. */
+/**
+ * A variant keeps its ID for as long as it keeps its recipe, because the server stores each game's
+ * variant by its ID. Its name can change.
+ *
+ * Mutates `oldVariantsRecipeToIdMap` and `oldVariantsIdToRecipeMap`.
+ */
 function getNextUnusedVariantId(
-  variantName: string,
+  recipe: string,
   // eslint-disable-next-line complete/prefer-readonly-parameter-types
-  oldVariantsNameToIdMap: Map<string, VariantId>,
+  oldVariantsRecipeToIdMap: Map<string, VariantId>,
   // eslint-disable-next-line complete/prefer-readonly-parameter-types
-  oldVariantsIdToNameMap: Map<number, string>,
+  oldVariantsIdToRecipeMap: Map<number, string>,
 ): VariantId {
   // First, prefer the old/existing variant ID, if present.
-  const id = oldVariantsNameToIdMap.get(variantName);
+  const id = oldVariantsRecipeToIdMap.get(recipe);
   if (id !== undefined) {
     return id;
   }
 
   // Otherwise, find the lowest unused variant ID.
   let unused = 0;
-  while (oldVariantsIdToNameMap.has(unused)) {
+  while (oldVariantsIdToRecipeMap.has(unused)) {
     unused++;
   }
   const variantId = variantIdSchema.parse(unused);
-  oldVariantsIdToNameMap.set(variantId, variantName);
-  oldVariantsNameToIdMap.set(variantName, variantId);
+  oldVariantsIdToRecipeMap.set(variantId, recipe);
+  oldVariantsRecipeToIdMap.set(recipe, variantId);
 
   return variantId;
 }
@@ -235,19 +243,19 @@ function hasMissingVariants(
   variants: readonly VariantJson[],
   oldVariants: readonly VariantJson[],
 ): boolean {
-  const newVariantNames = new Set<string>();
+  const newRecipes = new Set<string>();
   for (const variant of variants) {
-    newVariantNames.add(variant.name);
+    newRecipes.add(variant.recipe);
   }
 
   let oneOrMoreVariantsIsMissing = false;
   for (const variant of oldVariants) {
-    if (newVariantNames.has(variant.name)) {
+    if (newRecipes.has(variant.recipe)) {
       continue;
     }
 
     oneOrMoreVariantsIsMissing = true;
-    console.log(`Missing variant: ${variant.name}`);
+    console.log(`Missing variant: ${variant.name} (${variant.recipe})`);
   }
 
   return oneOrMoreVariantsIsMissing;
