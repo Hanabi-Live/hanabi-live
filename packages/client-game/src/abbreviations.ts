@@ -63,6 +63,8 @@ export const ALL_RESERVED_NOTES = new ReadonlySet<string>([
   ...UNCLUED_NOTES,
 ]);
 
+const ALPHABET = "abcdefghijklmnopqrstuvwxyz";
+
 /**
  * Suit abbreviations are hard-coded in the "suits.json" file. In some variants, two or more suits
  * can have overlapping letter abbreviations. If this is the case, we dynamically find a new
@@ -118,8 +120,11 @@ function getLowercaseSuitAbbreviationToUse(
     return lowercaseAbbreviation;
   }
 
-  // There is an overlap with the normal abbreviation.
-  const suitCharactersToConsider = trimPrefix(suit.displayName, "Dark ");
+  // There is an overlap with the normal abbreviation. Earlier suits can use every letter of the
+  // name, such as "Gray" after red, yellow, green, and aqua. Then the suit gets the first free
+  // letter of the alphabet.
+  const suitCharactersToConsider =
+    trimPrefix(suit.displayName, "Dark ") + ALPHABET;
   for (const suitCharacter of suitCharactersToConsider) {
     if (suitCharacter === " ") {
       continue;

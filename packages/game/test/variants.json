@@ -838,5 +838,11 @@
     "name": "Abundant Ones & Abundant Fives & Purple Reversed",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple Reversed"],
     "abundantRanks": [1, 5]
+  },
+  {
+    "id": 123,
+    "recipe": "r-y-g-b-aquaea-wh.dark",
+    "name": "Aqua & Gray (6 Suits)",
+    "suits": ["Red", "Yellow", "Green", "Blue", "Aqua EA", "Gray"]
   }
 ]
