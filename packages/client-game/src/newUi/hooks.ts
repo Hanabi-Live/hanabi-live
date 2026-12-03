@@ -7,7 +7,18 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import * as clock from "../clock.ts";
 import { onEscapeKey } from "./escapeKey.ts";
+
+/**
+ * A value that `read` gets from the players' clocks (see "../clock.ts"), which count outside of the
+ * store. The component draws again only when the value changes, so only the components that show a
+ * clock draw again when it counts. The value must stay equal while the clocks do not change, such
+ * as a number.
+ */
+export function useClock<T>(read: () => T): T {
+  return useSyncExternalStore(clock.subscribe, read);
+}
 
 /** The current time, updated at the given interval, for clocks that count down. */
 export function useNow(intervalMilliseconds: number): number {

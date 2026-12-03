@@ -2,6 +2,7 @@ import {
   CARD_CORNER_PER_WIDTH,
   CARD_HEIGHT_PER_WIDTH,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
+import { millisecondsToClockString } from "@hanabi-live/client-core/clockString.ts";
 import {
   FADE_LAYER_PARENT_CLASS,
   FadeLayer,
@@ -28,6 +29,7 @@ import {
   useRef,
   useState,
 } from "react";
+import * as clock from "../clock.ts";
 import type { PauseAction } from "../pause.ts";
 import type { CardClueMarker, CardFaceProps, ClueMarkerView } from "./Card.tsx";
 import {
@@ -51,7 +53,7 @@ import {
   ClueButton,
   ClueHandLayer,
 } from "./ClueMenu.tsx";
-import { useCloseOnOutsideClick } from "./hooks.ts";
+import { useClock, useCloseOnOutsideClick } from "./hooks.ts";
 import { Menu, MENU_BUTTON_CLASS } from "./Menu.tsx";
 import { getVisibilityTransition } from "./motion.ts";
 import { newUiNoteRead } from "./newUiSlice.ts";
@@ -94,26 +96,11 @@ export interface Seat {
   /** Whether a hypothetical shows the cards that its players draw. */
   readonly drawnCardsShown: boolean;
 
-  /**
-   * The time on the player's clock, if the clocks show. In a timed game, it is the time left. In an
-   * untimed game, it is the time taken.
-   */
-  readonly clock: string | undefined;
-
-  /**
-   * Whether the player's time goes now. The clock stands out by this, not by the turn on screen,
-   * since the clocks show the game as it stands, even during the in-game replay.
-   */
-  readonly clockRunning: boolean;
-
-  /** The clock's tooltip, as HTML, if it has one. */
-  readonly clockTooltip: string | undefined;
+  /** The player's clock, if the clocks show. */
+  readonly clock: SeatClock | undefined;
 
   /** Whether the player left the game, so that the others wait for them to come back. */
   readonly disconnected: boolean;
-
-  /** Whether the clock runs and is almost out of time, in a timed game. */
-  readonly lowTime: boolean;
 
   /**
    * Whether the screen shows the H-Group warnings. Then the hand always keeps room for one, so that
@@ -123,6 +110,27 @@ export interface Seat {
 
   /** A warning for the current player, from the H-Group conventions. */
   readonly turnWarning: TurnWarning | undefined;
+}
+
+/**
+ * What a player's clock needs from the game. The time itself comes from "../clock.ts", which counts
+ * outside of the store (see `PlayerClock`).
+ */
+export interface SeatClock {
+  /**
+   * The player's time when the game ended, on the turn on which it ended. Otherwise, the clock
+   * shows the player's time now: the time left in a timed game, or the time taken in an untimed
+   * one.
+   */
+  readonly endTime: number | undefined;
+
+  readonly timed: boolean;
+
+  /** Whether the game is paused. Then no clock is almost out of time. */
+  readonly paused: boolean;
+
+  /** Whether the clock has a tooltip. */
+  readonly tooltip: boolean;
 }
 
 interface HandsProps {
@@ -691,15 +699,48 @@ function PlayerClock({
   readonly onPause: () => void;
   readonly reducedMotion: boolean;
 }): React.JSX.Element | undefined {
-  if (seat.clock === undefined) {
+  const seatClock = seat.clock;
+  const { playerIndex } = seat;
+  const time = useClock(() =>
+    seatClock === undefined
+      ? undefined
+      : (seatClock.endTime ?? clock.getPlayerTime(playerIndex)),
+  );
+  // The clock of the player whose time goes now. In the in-game replay, this is not the player of
+  // the turn on screen. The clocks show the game as it stands.
+  const running = useClock(
+    () =>
+      seatClock !== undefined
+      && seatClock.endTime === undefined
+      && clock.getActivePlayerIndex() === playerIndex,
+  );
+  // The tooltip of the clock that runs gives the time taken on this turn.
+  const turnTime = useClock(() => (running ? clock.getTurnTime() : undefined));
+  if (seatClock === undefined || time === undefined) {
     return undefined;
   }
 
-  let clockClass = seat.clockRunning
+  const lowTime =
+    seatClock.timed && running && !seatClock.paused && clock.isLowOnTime(time);
+  let clockClass = running
     ? "tw:font-bold tw:text-game-text"
     : "tw:font-medium tw:text-game-muted";
-  if (seat.lowTime) {
+  if (lowTime) {
     clockClass = "tw:font-bold tw:text-card-ink";
+  }
+
+  // The clock shows its time, so its tooltip says what the time is.
+  let tooltip: string | undefined;
+  if (!seatClock.tooltip) {
+    tooltip = undefined;
+  } else if (turnTime !== undefined) {
+    tooltip = `Time taken on this turn: <strong>${millisecondsToClockString(turnTime)}</strong>`;
+  } else if (seatClock.endTime === undefined) {
+    tooltip = seatClock.timed ? "Time left" : "Time taken in this game";
+  } else {
+    tooltip = seatClock.timed
+      ? "Time left when the game ended"
+      : "Time taken in the whole game";
   }
 
   return (
@@ -708,10 +749,10 @@ function PlayerClock({
     >
       <span
         className={`tw:relative tw:text-sm tw:tabular-nums ${clockClass}`}
-        ref={tooltipRefHtml(seat.clockTooltip)}
+        ref={tooltipRefHtml(tooltip)}
       >
-        {seat.lowTime && <LowTimeFlash reducedMotion={reducedMotion} />}
-        <span className="tw:relative">{seat.clock}</span>
+        {lowTime && <LowTimeFlash reducedMotion={reducedMotion} />}
+        <span className="tw:relative">{millisecondsToClockString(time)}</span>
       </span>
       {pauseAction !== undefined && (
         <PauseButton

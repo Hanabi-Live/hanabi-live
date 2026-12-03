@@ -1,7 +1,6 @@
 // What the redesigned game screen shows, from the game's state and the rest of the app. Unlike
-// "tableView.ts", these functions read the store, the clocks, and the notes.
+// "tableView.ts", these functions read the store and the notes.
 
-import { millisecondsToClockString } from "@hanabi-live/client-core/clockString.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type {
   CardIdentity,
@@ -20,12 +19,6 @@ import {
   getDeckPossibilities,
   isCardClued,
 } from "@hanabi-live/game";
-import {
-  getActivePlayerIndex,
-  getPlayerTime,
-  getTurnTime,
-  isLowOnTime,
-} from "../clock.ts";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { getShownGameEnd } from "../gameEnd.ts";
 import { currentVariant } from "../gameSession.ts";
@@ -40,7 +33,7 @@ import {
 } from "../stackLabels.ts";
 import type { State } from "../types/State.ts";
 import type { ActionLogEntry, ClueLogEntry } from "./ClueLog.tsx";
-import type { HandView, Seat } from "./Hands.tsx";
+import type { HandView, Seat, SeatClock } from "./Hands.tsx";
 import { getLogSegments, getLogStates } from "./PlayerLog.tsx";
 import type {
   DeckEmpathy,
@@ -210,37 +203,18 @@ export function getSeats(
     // untimed one. On the turn on which the game ended, each clock shows the player's time at the
     // end, which the classic screen writes in its action log.
     const endTime = gameEnd?.playerTimesMs?.[playerIndex];
-    const playerTime =
-      endTime ?? (showClock ? getPlayerTime(playerIndex) : undefined);
-    const clock =
-      playerTime === undefined
+    const clock: SeatClock | undefined =
+      endTime === undefined && !showClock
         ? undefined
-        : millisecondsToClockString(playerTime);
-    // The clock of the player whose time goes now. In the in-game replay, this is not the player of
-    // the turn on screen.
-    const clockRunning =
-      clock !== undefined
-      && endTime === undefined
-      && getActivePlayerIndex() === playerIndex;
-    // The clock shows its time, so its tooltip says what the time is. The tooltip of the clock that
-    // runs gives the time taken on this turn instead.
-    const turnTime = clockRunning ? getTurnTime() : undefined;
-    let clockTooltip: string | undefined;
-    if (endTime === undefined) {
-      clockTooltip = timed ? "Time left" : "Time taken in this game";
-    } else {
-      clockTooltip = timed
-        ? "Time left when the game ended"
-        : "Time taken in the whole game";
-    }
-    if (turnTime !== undefined) {
-      clockTooltip = `Time taken on this turn: <strong>${millisecondsToClockString(turnTime)}</strong>`;
-    }
-    // With the speedrun controls, the players move fast, so the tooltips would only get in their
-    // way, as on the classic screen.
-    if (settings.speedrunFeatures) {
-      clockTooltip = undefined;
-    }
+        : {
+            endTime,
+            timed,
+            // The clocks do not run while the game is paused.
+            paused: state.pause.pausingPlayerIndex !== undefined,
+            // With the speedrun controls, the players move fast, so the tooltips would only get in
+            // their way, as on the classic screen.
+            tooltip: !settings.speedrunFeatures,
+          };
 
     seats.push({
       playerIndex,
@@ -252,18 +226,9 @@ export function getSeats(
       view: getHandView(empathy, includesNotes),
       drawnCardsShown: hypo?.showDrawnCards === true,
       clock,
-      clockRunning,
-      clockTooltip,
       // A player counts as connected until the server says otherwise, and in a replay, which has no
       // players to wait for.
       disconnected: !state.finished && connections[playerIndex] === false,
-      // The clocks do not run while the game is paused.
-      lowTime:
-        timed
-        && clockRunning
-        && playerTime !== undefined
-        && state.pause.pausingPlayerIndex === undefined
-        && isLowOnTime(playerTime),
       turnWarnings,
       turnWarning: active ? turnWarning : undefined,
     });

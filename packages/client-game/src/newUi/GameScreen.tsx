@@ -140,6 +140,7 @@ import {
 import {
   CHAT_OVERLAY_WIDTH_QUERY,
   STACKED_WIDTH_QUERY,
+  useClock,
   useElementSize,
   useMediaQuery,
 } from "./hooks.ts";
@@ -243,31 +244,7 @@ function getClueAction(
   };
 }
 
-/**
- * Draws the screen again when the clocks on the names change. The clocks are not in the store. A
- * game without clocks on its names does not draw again, since each draw measures the whole screen.
- */
-function useClocks() {
-  const [, setClockChanges] = useState(0);
-  useEffect(
-    () =>
-      clock.subscribe(() => {
-        const state = store.getState();
-        const game = state.game.current;
-        const shown =
-          game !== undefined
-          && (game.metadata.options.timeControl !== undefined
-            || state.session.settings.showTimerInUntimed);
-        if (shown) {
-          setClockChanges((changes) => changes + 1);
-        }
-      }),
-    [],
-  );
-}
-
 export function GameScreen(): React.JSX.Element {
-  useClocks();
   const state = useAppSelector((root) => root.game.current);
   const votes = useAppSelector((root) => root.game.votes);
   const connections = useAppSelector((root) => root.game.connections);
@@ -431,6 +408,15 @@ export function GameScreen(): React.JSX.Element {
   const closePlayerLog = useCallback(() => {
     setLogSeat(undefined);
   }, []);
+  // The list of a player's actions shows the time of each turn when the clocks show. A "clock"
+  // message at the start of each turn adds the time of the turn before, so the screen draws the
+  // list again then. The names' clocks draw themselves (see `PlayerClock`).
+  const turnTimesShown =
+    logSeat !== undefined
+    && state !== undefined
+    && (state.metadata.options.timeControl !== undefined
+      || settings.showTimerInUntimed);
+  useClock(() => (turnTimesShown ? clock.getFinishedTurnTimes() : undefined));
 
   const globalEmpathy = useSpacebarEmpathy();
   const clueHotkeys = useRef<ClueHotkeys>(undefined);
@@ -1863,10 +1849,7 @@ export function GameScreen(): React.JSX.Element {
             getClueLogEntries(state),
             getLogSegments(visibleState.log, getLogStates(state), metadata),
             // The times show when the clocks do.
-            metadata.options.timeControl !== undefined
-              || settings.showTimerInUntimed
-              ? clock.getFinishedTurnTime
-              : undefined,
+            turnTimesShown ? clock.getFinishedTurnTime : undefined,
           )}
           name={metadata.playerNames[logSeat] ?? ""}
           onClose={closePlayerLog}

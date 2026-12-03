@@ -78,6 +78,11 @@ export function getPlayerTimes(): readonly number[] {
   return playerTimes;
 }
 
+/** How long each finished turn took, by turn. The array changes with each "clock" message. */
+export function getFinishedTurnTimes(): readonly number[] {
+  return turnTimes;
+}
+
 /**
  * How long a finished turn took, in milliseconds. `turn` counts from 0. It is undefined when the
  * server did not record it.
