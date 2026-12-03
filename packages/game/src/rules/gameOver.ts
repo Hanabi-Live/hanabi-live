@@ -1,4 +1,4 @@
-import { getVariantById } from "../gameData.ts";
+import { getVariantByRecipe } from "../gameData.ts";
 import { MAX_STRIKES } from "../generated/protocol.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
@@ -27,11 +27,11 @@ export function isGameOver(
       gameState.playStacks,
       gameState.playStackDirections,
       gameState.playStackStarts,
-      getVariantById(metadata.options.variantId),
+      getVariantByRecipe(metadata.options.variant),
     ),
 ): boolean {
   const { options } = metadata;
-  const variant = getVariantById(options.variantId);
+  const variant = getVariantByRecipe(options.variant);
   const { turnNum, currentPlayerIndex, endTurnNum } = gameState.turn;
   if (currentPlayerIndex === undefined) {
     return true;
@@ -85,7 +85,7 @@ function hasLegalClue(
   giverIndex: PlayerIndex,
 ): boolean {
   const { options } = metadata;
-  const variant = getVariantById(options.variantId);
+  const variant = getVariantByRecipe(options.variant);
   if (gameState.clueTokens < getClueCost(variant)) {
     return false;
   }

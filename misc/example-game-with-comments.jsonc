@@ -112,16 +112,15 @@
     }
   ],
 
-  // The recipe of the variant: its suits, separated by hyphens, and then its rules, each after an
-  // underscore. "r-y-g-b-p" is "No Variant", the base game. To find the recipe of a variant, export
-  // a game of it from the website: https://hanab.live/export/[game ID]
-  // If this field is not specified, "No Variant" will be assumed.
-  "variant": "r-y-g-b-p",
-
   // The options for the game. This field is optional.
   "options": {
+    // The recipe of the variant: its suits, separated by hyphens, and then its rules, each after
+    // an underscore. "r-y-g-b-p" is "No Variant", the base game. To find the recipe of a variant,
+    // export a game of it from the website: https://hanab.live/export/[game ID]
+    // If this field is not specified, "No Variant" will be assumed.
+    "variant": "r-y-g-b-p",
     // Any website option can be specified, such as "deckPlays" or "emptyClues". A full list
-    // of options can be found in the "OptionsWithoutVariant" struct, located here:
+    // of options can be found in the "GameOptions" struct, located here:
     // https://github.com/Hanabi-Live/hanabi-live/blob/main/server/protocol/src/lobby.rs
     // The various options are documented here:
     // https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/features.md#custom-game-options

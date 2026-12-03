@@ -16,7 +16,7 @@ import {
   eventClueToClue,
   gameReducer,
   getTotalCardsInDeck,
-  getVariantById,
+  getVariantByRecipe,
   isCardPotentiallyNextOnPlayStack,
   isGameOver,
   recalculateDeductions,
@@ -337,7 +337,7 @@ function isHypotheticalOver(
   gameState: GameState,
   metadata: GameMetadata,
 ): boolean {
-  const variant = getVariantById(metadata.options.variantId);
+  const variant = getVariantByRecipe(metadata.options.variant);
   const stackBaseOrder = getTotalCardsInDeck(variant);
   const isStackBaseMorphed = variant.suits.some(
     (_suit, suitIndex) =>

@@ -6,7 +6,7 @@
 import { sumArray } from "complete-common";
 import type { Draft } from "immer";
 import { produce } from "immer";
-import { getVariantById } from "../gameData.ts";
+import { getVariantByRecipe } from "../gameData.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import type { StatsState } from "../interfaces/StatsState.ts";
@@ -58,7 +58,7 @@ function statsReducerFunction(
   perspective: Perspective,
   metadata: GameMetadata,
 ) {
-  const variant = getVariantById(metadata.options.variantId);
+  const variant = getVariantByRecipe(metadata.options.variant);
 
   // The players of an ongoing "Throw It in a Hole" game do not see whether a play succeeded.
   const misplayHidden =

@@ -3,23 +3,20 @@
 // read these.
 
 import { variantListSchema } from "@hanabi-live/data";
-import type { VariantId } from "@hanabi-live/game";
-import { variantIdSchema } from "@hanabi-live/game";
 import { ReadonlyMap } from "complete-common";
 import { useEffect, useState } from "react";
 import type * as z from "zod";
 
 /** A variant in the list that the server sends. */
 export interface ListedVariant {
-  readonly id: VariantId;
   readonly name: string;
   readonly recipe: string;
 }
 
 interface VariantNames {
-  /** In the order of their IDs. */
+  /** In the order of `/api/v1/variants`. */
   readonly names: readonly string[];
-  readonly byId: ReadonlyMap<VariantId, ListedVariant>;
+  readonly byRecipe: ReadonlyMap<string, ListedVariant>;
   /** By the lowercase spelling of each name. */
   readonly byLowercaseName: ReadonlyMap<string, ListedVariant>;
 }
@@ -44,20 +41,14 @@ export async function loadVariantNames(): Promise<void> {
   await loading;
 }
 
-/** Keeps the variants that the server sent, as `/api/v1/variants` sends them: by ID. */
+/** Keeps the variants that the server sent, as `/api/v1/variants` sends them. */
 export function setVariantNames(
   record: z.infer<typeof variantListSchema>,
 ): void {
-  const entries = Object.entries(record)
-    .map(([id, { name, recipe }]) => ({
-      id: variantIdSchema.parse(Number(id)),
-      name,
-      recipe,
-    }))
-    .toSorted((a, b) => a.id - b.id);
+  const entries = Object.values(record);
   loaded = {
     names: entries.map(({ name }) => name),
-    byId: new ReadonlyMap(entries.map((entry) => [entry.id, entry])),
+    byRecipe: new ReadonlyMap(entries.map((entry) => [entry.recipe, entry])),
     byLowercaseName: new ReadonlyMap(
       entries.map((entry) => [entry.name.toLowerCase(), entry]),
     ),
@@ -69,12 +60,8 @@ export function getVariantNames(): readonly string[] {
   return loaded?.names ?? [];
 }
 
-export function getVariantName(id: VariantId): string | undefined {
-  return loaded?.byId.get(id)?.name;
-}
-
-export function getVariantRecipe(id: VariantId): string | undefined {
-  return loaded?.byId.get(id)?.recipe;
+export function getVariantName(recipe: string): string | undefined {
+  return loaded?.byRecipe.get(recipe)?.name;
 }
 
 /** The variant that the text names, ignoring case and spaces around it. */

@@ -23,7 +23,7 @@ import {
   getCardsPerHand,
   getEndGameLength,
   getMinEfficiency,
-  getVariantById,
+  getVariantByRecipe,
   isHardVariant,
   toGameAction,
 } from "@hanabi-live/game";
@@ -590,7 +590,7 @@ function setUrl(tableId: number, data: GameInit) {
 }
 
 function initStateStore(data: GameInit) {
-  const variant = getVariantById(data.options.variantId);
+  const variant = getVariantByRecipe(data.options.variant);
 
   const playerNames = toPlayerTuple(data.playerNames, "player names");
   const options: Options = {

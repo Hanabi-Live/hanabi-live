@@ -706,14 +706,14 @@ pub fn is_valid_seed(seed: &str) -> bool {
 
 /// Converts the engine's options to their wire form. Both destructure every field, so adding an
 /// option to either type fails to compile until the conversions are updated. The server holds only
-/// options whose variant is in the catalog: `engine_options` and the archive look it up by ID, and
-/// loading a checkpoint checks it.
+/// options whose variant the engine has: `engine_options` and the archive look it up, and loading a
+/// checkpoint checks it.
 pub(crate) fn wire_options(options: &Options) -> hanabi_protocol::GameOptions {
     let Options {
         // The wire counts the players by their names.
         num_players: _,
         variant_name,
-        // The catalog gives the ID of the variant that the name identifies.
+        // The wire names the variant by its recipe.
         variant_id: _,
         time_control,
         deck_plays,
@@ -726,10 +726,9 @@ pub(crate) fn wire_options(options: &Options) -> hanabi_protocol::GameOptions {
         max_players: _,
     } = options;
     let variant = hanabi_engine::get_variant(variant_name)
-        .expect("the server holds only options whose variant is in the catalog");
+        .expect("the server holds only options whose variant the engine has");
     hanabi_protocol::GameOptions {
-        variant_id: hanabi_protocol::VariantId::new(variant.id)
-            .expect("catalog variant IDs fit the wire"),
+        variant: variant.recipe.clone(),
         time_control: *time_control,
         deck_plays: *deck_plays,
         empty_clues: *empty_clues,
@@ -739,10 +738,11 @@ pub(crate) fn wire_options(options: &Options) -> hanabi_protocol::GameOptions {
     }
 }
 
-/// Converts wire options to the engine's. It fails for a variant ID that the catalog does not have.
+/// Converts wire options to the engine's. It fails for a recipe that no variant has, in any order of
+/// its suits.
 pub(crate) fn engine_options(options: &hanabi_protocol::GameOptions) -> Result<Options> {
     let hanabi_protocol::GameOptions {
-        variant_id,
+        variant,
         time_control,
         deck_plays,
         empty_clues,
@@ -750,7 +750,8 @@ pub(crate) fn engine_options(options: &hanabi_protocol::GameOptions) -> Result<O
         one_less_card,
         all_or_nothing,
     } = options;
-    let variant = hanabi_engine::get_variant_by_id(variant_id.get())?;
+    let variant = hanabi_engine::find_variant_by_recipe(variant)?
+        .with_context(|| format!("No variant has the recipe \"{variant}\""))?;
     Ok(Options {
         // A table sets its player count when its game starts.
         num_players: hanabi_protocol::MIN_PLAYERS,
@@ -843,11 +844,11 @@ mod tests {
         let defaults = Options::default();
         let wire = hanabi_protocol::GameOptions::default();
         assert_eq!(wire_options(&defaults), wire);
-        // The wire names the variant by its ID, which the engine's options then also hold.
+        // The engine's options also hold the ID of the variant that the wire names.
         assert_eq!(
             engine_options(&wire).unwrap(),
             Options {
-                variant_id: Some(wire.variant_id.get()),
+                variant_id: Some(hanabi_protocol::DEFAULT_VARIANT_ID.get()),
                 ..defaults
             }
         );

@@ -18,7 +18,7 @@ import {
   getCardName,
   getCardSlot,
   getClueName,
-  getVariantById,
+  getVariantByRecipe,
   getVisibleClueType,
   isPassTurnClue,
 } from "@hanabi-live/game";
@@ -65,7 +65,7 @@ function getClueText(
   const giver = metadata.playerNames[action.playerIndex] ?? "unknown";
   const target = metadata.playerNames[action.receiverIndex] ?? "unknown";
   const word = getNumberWord(action.orders.length);
-  const variant = getVariantById(metadata.options.variantId);
+  const variant = getVariantByRecipe(metadata.options.variant);
   const hypoPrefix = perspective === "hypothetical" ? HYPO_PREFIX : "";
 
   if (isPassTurnClue(action)) {
@@ -259,7 +259,7 @@ function getPlayText(
   perspective: Perspective,
   metadata: GameMetadata,
 ): string {
-  const variant = getVariantById(metadata.options.variantId);
+  const variant = getVariantByRecipe(metadata.options.variant);
   const playerName = getPlayerName(action.playerIndex, metadata);
 
   const cardIsHidden =
@@ -287,7 +287,7 @@ function getDiscardText(
   perspective: Perspective,
   metadata: GameMetadata,
 ): string {
-  const variant = getVariantById(metadata.options.variantId);
+  const variant = getVariantByRecipe(metadata.options.variant);
   const playerName = getPlayerName(action.playerIndex, metadata);
 
   // A discarded card is face up, also in "Throw It in a Hole" variants. (A failed play there is a

@@ -156,7 +156,7 @@ impl TableActor {
             self.add_chat(&mut e, &message);
             if let Some(owner) = self.attendees.get(&self.table.owner.user_id) {
                 let suggestion =
-                    options_suggestion(self.table.id, &options, &name, max_players, &extra)?;
+                    options_suggestion(self.table.id, &options, &name, max_players, &extra);
                 e.messages.push((
                     owner.session.clone(),
                     frame(

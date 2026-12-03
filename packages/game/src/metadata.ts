@@ -24,7 +24,7 @@ export function getDefaultMetadata(
   const options = {
     ...defaultOptions,
     numPlayers,
-    variantId: variant.id,
+    variant: variant.recipe,
   };
   const playerNames = DEFAULT_PLAYER_NAMES.slice(0, numPlayers) as Tuple<
     string,

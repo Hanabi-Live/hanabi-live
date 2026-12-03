@@ -29,7 +29,6 @@ import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import {
   getVariantName,
   getVariantNames,
-  getVariantRecipe,
 } from "@hanabi-live/client-core/variantNames.ts";
 import {
   WaitingLabel,
@@ -43,7 +42,6 @@ import {
 import type { GameOptions } from "@hanabi-live/game";
 import {
   DEFAULT_VARIANT_NAME,
-  DEFAULT_VARIANT_RECIPE,
   VALID_NUM_PLAYERS,
   isValidNumPlayers,
 } from "@hanabi-live/game";
@@ -64,7 +62,6 @@ import {
   getErrors,
   readFormSeedSuffix,
   readTable,
-  requestSettings,
 } from "../createGameForm.ts";
 import * as lobbyPage from "../lobbyPage.ts";
 import { PageTitle } from "../PageTitle.tsx";
@@ -215,7 +212,7 @@ function getInitialForm(mode: Mode): CreateGameForm {
       seed: "",
       ...formFromTable(
         createTable,
-        getVariantName(createTable.options.variantId) ?? DEFAULT_VARIANT_NAME,
+        getVariantName(createTable.options.variant) ?? DEFAULT_VARIANT_NAME,
       ),
     };
   }
@@ -338,15 +335,12 @@ export function CreateGame(): React.JSX.Element {
 
     // Seeds are not saved, so that a new game does not accidentally repeat a deal.
     const seedSuffix = readFormSeedSuffix(form);
-    const settings = requestSettings(
-      {
-        name: name.trim() === "" ? getDefaultTableName() : name,
-        maxPlayers: table.maxPlayers,
-        options: table.options,
-        ...(seedSuffix !== undefined && { seedSuffix }),
-      },
-      getVariantRecipe(table.options.variantId) ?? DEFAULT_VARIANT_RECIPE,
-    );
+    const settings = {
+      name: name.trim() === "" ? getDefaultTableName() : name,
+      maxPlayers: table.maxPlayers,
+      options: table.options,
+      ...(seedSuffix !== undefined && { seedSuffix }),
+    };
 
     setWaiting(true);
     if (isNew) {

@@ -152,7 +152,9 @@ describe("WatchReplay", () => {
       document.querySelector<HTMLTextAreaElement>("#replay-json")!;
     const text = JSON.stringify({
       seed: "p2v0s1",
-      variant: "r-y-g-b-p",
+      options: {
+        variant: "r-y-g-b-p",
+      },
     });
     fireEvent.change(jsonBox, {
       target: {

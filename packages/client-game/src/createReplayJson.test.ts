@@ -36,6 +36,7 @@ test("a copied game keeps the options that change how it plays", () => {
       allOrNothing: true,
     }),
   ).toStrictEqual({
+    variant: defaultOptions.variant,
     deckPlays: false,
     emptyClues: false,
     oneExtraCard: true,

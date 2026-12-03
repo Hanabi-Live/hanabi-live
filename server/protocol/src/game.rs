@@ -433,7 +433,7 @@ pub struct GameInit {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub finished_at: Option<Timestamp>,
     pub options: GameOptions,
-    /// The rules of the variant that `options.variantId` names.
+    /// The rules of the variant that `options.variant` names.
     pub variant: VariantRules,
 }
 

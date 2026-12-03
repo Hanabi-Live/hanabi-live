@@ -12,7 +12,7 @@ import type {
 } from "@hanabi-live/game";
 import {
   getEfficiency,
-  getVariantById,
+  getVariantByRecipe,
   isAllCardPossibilitiesTrash,
   isCardClued,
   isCardInPlayerHand,
@@ -118,7 +118,7 @@ export function getCardsGottenByNotes(state: State): number | undefined {
         visibleState.playStacks,
         visibleState.playStackDirections,
         visibleState.playStackStarts,
-        getVariantById(state.metadata.options.variantId),
+        getVariantByRecipe(state.metadata.options.variant),
         state.notes.ourNotes,
       );
 }

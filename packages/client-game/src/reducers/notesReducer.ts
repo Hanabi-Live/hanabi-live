@@ -1,5 +1,5 @@
 import type { GameMetadata, Variant } from "@hanabi-live/game";
-import { getVariantById } from "@hanabi-live/game";
+import { getVariantByRecipe } from "@hanabi-live/game";
 import { assertDefined, ReadonlySet } from "complete-common";
 import equal from "fast-deep-equal";
 import type { Draft } from "immer";
@@ -34,7 +34,7 @@ function notesReducerFunction(
   playing: boolean,
   finished: boolean,
 ) {
-  const variant = getVariantById(metadata.options.variantId);
+  const variant = getVariantByRecipe(metadata.options.variant);
   switch (action.type) {
     case "setEfficiencyModifier": {
       notes.efficiencyModifier = action.efficiencyModifier;

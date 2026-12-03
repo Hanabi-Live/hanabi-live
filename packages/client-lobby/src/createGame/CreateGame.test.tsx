@@ -12,11 +12,7 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import type { TableId, UserId } from "@hanabi-live/data";
 import { defaultSettings } from "@hanabi-live/data";
-import {
-  DEFAULT_VARIANT_NAME,
-  DEFAULT_VARIANT_RECIPE,
-  getVariant,
-} from "@hanabi-live/game";
+import { DEFAULT_VARIANT_NAME, getVariant } from "@hanabi-live/game";
 import {
   act,
   cleanup,
@@ -78,10 +74,6 @@ const send = vi.fn();
 const OUR_USER_ID = 1 as UserId;
 const TABLE_ID = 7 as TableId;
 
-/** The remembered options, as a table request sends them: without the variant. */
-const { variantId: _variantId, ...REQUESTED_OPTIONS } =
-  defaultSettings.createTable.options;
-
 function getInput(id: string) {
   return document.querySelector<HTMLInputElement>(`#${id}`)!;
 }
@@ -133,8 +125,7 @@ describe("CreateGame", () => {
         settings: {
           name: "Alice's table",
           maxPlayers: defaultSettings.createTable.maxPlayers,
-          variant: DEFAULT_VARIANT_RECIPE,
-          options: REQUESTED_OPTIONS,
+          options: defaultSettings.createTable.options,
         },
         password: "secret",
       },
@@ -155,8 +146,7 @@ describe("CreateGame", () => {
         settings: {
           name: "Alice's table",
           maxPlayers: 4,
-          variant: DEFAULT_VARIANT_RECIPE,
-          options: REQUESTED_OPTIONS,
+          options: defaultSettings.createTable.options,
         },
       },
       expect.any(Function),
@@ -239,9 +229,9 @@ describe("CreateGame", () => {
     });
 
     expect(getInput("create-game-variant-dropdown1").value).toBe("6 Suits");
-    expect(
-      store.getState().session.settings.createTable.options.variantId,
-    ).toBe(getVariant("6 Suits").id);
+    expect(store.getState().session.settings.createTable.options.variant).toBe(
+      getVariant("6 Suits").recipe,
+    );
   });
 
   test("a variant name in the wrong case becomes the variant's name", () => {
@@ -260,9 +250,9 @@ describe("CreateGame", () => {
     fireEvent.blur(search);
 
     expect(search.value).toBe("Rainbow (5 Suits)");
-    expect(
-      store.getState().session.settings.createTable.options.variantId,
-    ).toBe(getVariant("Rainbow (5 Suits)").id);
+    expect(store.getState().session.settings.createTable.options.variant).toBe(
+      getVariant("Rainbow (5 Suits)").recipe,
+    );
   });
 
   test("an unknown variant keeps the page open and explains why", () => {
@@ -323,7 +313,7 @@ describe("CreateGame", () => {
           ...defaultSettings.createTable,
           options: {
             ...defaultSettings.createTable.options,
-            variantId: getVariant("Rainbow (5 Suits)").id,
+            variant: getVariant("Rainbow (5 Suits)").recipe,
           },
         },
       }),
@@ -384,8 +374,7 @@ describe("CreateGame", () => {
         settings: {
           name: "Bob's other game",
           maxPlayers: 4,
-          variant: DEFAULT_VARIANT_RECIPE,
-          options: REQUESTED_OPTIONS,
+          options: defaultSettings.createTable.options,
           seedSuffix: "abc",
         },
       },

@@ -4,7 +4,7 @@ import * as sounds from "@hanabi-live/client-core/sounds.ts";
 import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { GameAction, GameState } from "@hanabi-live/game";
-import { getVariantById } from "@hanabi-live/game";
+import { getVariantByRecipe } from "@hanabi-live/game";
 import { includes } from "complete-common";
 import {
   SOUND_TYPE_ACTIONS,
@@ -81,7 +81,7 @@ export function onNewSoundEffect(
   const adjustedSoundType = getAdjustedSoundType(
     soundType,
     ourTurn,
-    getVariantById(state.metadata.options.variantId).throwItInAHole,
+    getVariantByRecipe(state.metadata.options.variant).throwItInAHole,
   );
   // The turn sound and the game finished sound will be played back-to-back, so we want to mute the
   // former.

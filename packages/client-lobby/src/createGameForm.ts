@@ -2,7 +2,7 @@
 // does not touch the page, so the rules can be tested alone.
 
 import { findVariant } from "@hanabi-live/client-core/variantNames.ts";
-import type { ClientRequestData, Settings } from "@hanabi-live/data";
+import type { Settings } from "@hanabi-live/data";
 import {
   DEFAULT_BASE_SECONDS,
   DEFAULT_PER_TURN_SECONDS,
@@ -11,38 +11,14 @@ import {
   SECONDS_PER_MINUTE,
 } from "@hanabi-live/data";
 import type { GameOptions, NumPlayers } from "@hanabi-live/game";
-import { DEFAULT_VARIANT_ID } from "@hanabi-live/game";
+import { DEFAULT_VARIANT_RECIPE } from "@hanabi-live/game";
 import { parseFloatSafe, parseIntSafe } from "complete-common";
 
 /** The table that the form starts from: the last one that we created, which our settings keep. */
 export type CreateTable = Settings["createTable"];
 
-/** A table's settings as `tableCreate` and `tableUpdate` send them: with the variant's recipe. */
-export type RequestedSettings = ClientRequestData["tableCreate"]["settings"];
-
-/** The settings to request for a table with these settings, whose variant has this recipe. */
-export function requestSettings(
-  settings: {
-    readonly name: string;
-    readonly maxPlayers: NumPlayers;
-    readonly options: GameOptions;
-    readonly seedSuffix?: string;
-  },
-  recipe: string,
-): RequestedSettings {
-  const { variantId: _variantId, ...options } = settings.options;
-  return {
-    ...settings,
-    variant: recipe,
-    options,
-  };
-}
-
 /** The options that a checkbox under "Extra Options" sets. */
-export type ExtraOption = Exclude<
-  keyof GameOptions,
-  "variantId" | "timeControl"
->;
+export type ExtraOption = Exclude<keyof GameOptions, "variant" | "timeControl">;
 
 type TimeControl = NonNullable<GameOptions["timeControl"]>;
 
@@ -207,7 +183,7 @@ export function readTable(
   return {
     maxPlayers: form.maxPlayers,
     options: {
-      variantId: findVariant(form.variantName)?.id ?? DEFAULT_VARIANT_ID,
+      variant: findVariant(form.variantName)?.recipe ?? DEFAULT_VARIANT_RECIPE,
       ...(form.timed && {
         timeControl: {
           baseSeconds:

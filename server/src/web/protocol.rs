@@ -177,8 +177,11 @@ mod tests {
         )
         .unwrap()
         .data();
-        // A table without a variant has No Variant, which the encoding leaves out.
-        assert!(create["settings"].get("variant").is_none());
+        // A table without a variant has No Variant.
+        assert_eq!(
+            create["settings"]["options"]["variant"],
+            hanabi_protocol::DEFAULT_VARIANT_RECIPE
+        );
     }
 
     #[test]

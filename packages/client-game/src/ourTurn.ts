@@ -13,7 +13,7 @@ import * as notifications from "@hanabi-live/client-core/notifications.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import {
   getClueCost,
-  getVariantById,
+  getVariantByRecipe,
   isCardTouchedByClue,
   isDiscardAllowed,
   msgClueToClue,
@@ -129,7 +129,7 @@ export function sendQueuedMove(state: State): void {
 function isPremoveAllowed(state: State, premove: ClientAction): boolean {
   const { clueTokens, hands, clues } = state.ongoingGame;
   const { metadata } = state;
-  const variant = getVariantById(metadata.options.variantId);
+  const variant = getVariantByRecipe(metadata.options.variant);
   switch (premove.type) {
     // Prevent pre-cluing if there is not a clue available, or if the clue now breaks a rule, such
     // as when the cards that it touched have left the hand.

@@ -1,7 +1,7 @@
 // The prompt that is open, if any: a modal that asks for a choice, a number, or a card. "modals.ts"
 // keeps the function that runs with the answer.
 
-import type { Rank, SuitRankTuple, VariantId } from "@hanabi-live/game";
+import type { Rank, SuitRankTuple } from "@hanabi-live/game";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
 
@@ -30,7 +30,8 @@ export type PromptModal =
       /** The cards of the variant, to pick one from. The answer is the text of the card. */
       readonly type: "morph";
       readonly description: string;
-      readonly variantId: VariantId;
+      /** The recipe of the variant. */
+      readonly recipe: string;
       readonly startSuitIndex: number;
       readonly startRank: Rank;
       /** The cards that the card can be, which show brighter than the others. */

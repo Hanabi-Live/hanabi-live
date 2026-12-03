@@ -4,7 +4,7 @@ import type {
   CardState,
   GameState,
 } from "@hanabi-live/game";
-import { getVariantById } from "@hanabi-live/game";
+import { getVariantByRecipe } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { describe, expect, test } from "vitest";
 import sudokuGame from "../../test_data/sudoku_hypothetical_1663033.json";
@@ -19,7 +19,7 @@ import { initialState } from "./initialStates/initialState.ts";
 
 const replay = loadGameJson(sudokuGame);
 const { metadata } = replay;
-const variant = getVariantById(metadata.options.variantId);
+const variant = getVariantByRecipe(metadata.options.variant);
 const notes = initialState(metadata).notes.ourNotes;
 const cardIdentities = sudokuGame.deck as unknown as readonly CardIdentity[];
 

@@ -32,7 +32,7 @@ import {
   getMinEfficiency,
   getStartingDeckSize,
   getStartingPace,
-  getVariantById,
+  getVariantByRecipe,
 } from "@hanabi-live/game";
 import { useEffect, useState } from "react";
 import { OptionIcon } from "../OptionIcon.tsx";
@@ -98,7 +98,7 @@ export function Pregame(): React.JSX.Element | undefined {
   const optionDescriptions = getOptionDescriptions(game.settings);
   const hasOptions = game.passwordProtected || optionDescriptions.length > 0;
 
-  const variant = getVariantById(game.settings.options.variantId);
+  const variant = getVariantByRecipe(game.settings.options.variant);
   const cardsPerHand = getCardsPerHand({
     ...game.settings.options,
     numPlayers: game.settings.maxPlayers,
@@ -224,7 +224,7 @@ function StartingStats({
   readonly numPlayers: NumPlayers;
   readonly options: GameOptions;
 }) {
-  const variant = getVariantById(options.variantId);
+  const variant = getVariantByRecipe(options.variant);
   const fullOptions = {
     ...options,
     numPlayers,

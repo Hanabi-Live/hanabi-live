@@ -5,7 +5,7 @@ import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { ClientRequestData } from "@hanabi-live/data";
 import type { CardIdentity, CardOrder } from "@hanabi-live/game";
-import { getClueCost, getVariantById } from "@hanabi-live/game";
+import { getClueCost, getVariantByRecipe } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { getCardIdentityToShow } from "./cardPresentation.ts";
 import {
@@ -226,7 +226,7 @@ export function canPassTurnInHypothetical(state: State): boolean {
     && movesInHypothetical(state)
     && hypothetical.ongoing.turn.currentPlayerIndex !== undefined
     && hypothetical.ongoing.clueTokens
-      >= getClueCost(getVariantById(state.metadata.options.variantId))
+      >= getClueCost(getVariantByRecipe(state.metadata.options.variant))
   );
 }
 
@@ -338,7 +338,7 @@ function planAndSendHypotheticalAction(
   const actions = planClientHypotheticalAction(intent, {
     gameState,
     metadata: state.metadata,
-    variant: getVariantById(state.metadata.options.variantId),
+    variant: getVariantByRecipe(state.metadata.options.variant),
     cardIdentities: state.cardIdentities,
     morphedIdentities: hypothetical.morphedIdentities,
     showDrawnCards: hypothetical.showDrawnCards,

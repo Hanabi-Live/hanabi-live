@@ -171,7 +171,7 @@ impl ChatMessage {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TableSettingsSuggestion {
     pub table_id: TableId,
-    pub settings: TableSettingsRequest,
+    pub settings: TableSettings,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]

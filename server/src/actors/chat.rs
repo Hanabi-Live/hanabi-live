@@ -477,7 +477,7 @@ impl TableActor {
                 &self.table.name,
                 self.table.max_players,
                 &self.table.extra,
-            )?;
+            );
             effects.messages.push((
                 owner.session.clone(),
                 frame(hanabi_protocol::event::TABLE_SETTINGS_SUGGESTION, proposal),

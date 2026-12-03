@@ -718,7 +718,7 @@ async fn every_setting_round_trips_and_only_changes_are_stored_postgres() {
             _ if name == "soundMove" => json!("none"),
             _ if name == "createTable" => {
                 let mut changed = default.clone();
-                changed["options"]["variantId"] = json!(3);
+                changed["options"]["variant"] = json!("r-y-g-b-p-t");
                 changed["options"]["timeControl"] = json!({"baseSeconds": 60, "perTurnSeconds": 5});
                 changed
             }

@@ -200,8 +200,10 @@ export function expand(data: string): string | undefined {
     playerNames: [...players],
     deck: [...deck],
     actions: [...actions],
-    variant: recipe,
-    options,
+    options: {
+      ...options,
+      variant: recipe,
+    },
     notes: [],
     ...(seed !== "" && { seed }),
   };
@@ -240,7 +242,7 @@ function gameJsonCompress(
   // Add hyphens for URL posting (hyphens make the text wrap).
   out = out.match(new RegExp(`.{1,${HYPHEN_INTERVAL}}`, "gu"))!.join("-");
 
-  const recipe = data.variant ?? DEFAULT_VARIANT_RECIPE;
+  const recipe = data.options?.variant ?? DEFAULT_VARIANT_RECIPE;
   if (!RECIPE_PATTERN.test(recipe)) {
     return undefined;
   }

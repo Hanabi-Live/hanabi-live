@@ -9,8 +9,7 @@ import {
   getVariantName,
   loadVariantNames,
 } from "@hanabi-live/client-core/variantNames.ts";
-import type { VariantId } from "@hanabi-live/game";
-import { DEFAULT_VARIANT_ID } from "@hanabi-live/game";
+import { DEFAULT_VARIANT_RECIPE } from "@hanabi-live/game";
 import equal from "fast-deep-equal";
 import type { CreateTable } from "./createGameForm.ts";
 import * as lobbyPage from "./lobbyPage.ts";
@@ -33,7 +32,7 @@ export function showCreateGame(): void {
 /** Makes a remembered variant that no longer exists the default one. */
 function forgetUnknownVariant() {
   const { createTable } = store.getState().session.settings;
-  if (getVariantName(createTable.options.variantId) === undefined) {
+  if (getVariantName(createTable.options.variant) === undefined) {
     store.dispatch(
       settingsChanged({
         ...store.getState().session.settings,
@@ -41,7 +40,7 @@ function forgetUnknownVariant() {
           ...createTable,
           options: {
             ...createTable.options,
-            variantId: DEFAULT_VARIANT_ID,
+            variant: DEFAULT_VARIANT_RECIPE,
           },
         },
       }),
@@ -76,13 +75,13 @@ export function remember(table: CreateTable): void {
 }
 
 /** Remembers a variant that a chat command chose. */
-export function rememberVariant(variantId: VariantId): void {
+export function rememberVariant(recipe: string): void {
   const { createTable } = store.getState().session.settings;
   remember({
     ...createTable,
     options: {
       ...createTable.options,
-      variantId,
+      variant: recipe,
     },
   });
 }

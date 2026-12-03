@@ -257,15 +257,16 @@ pub(crate) async fn variant_for_recipe(
     )?)
 }
 
-/// The settings that a table request asks for, with the variant of its recipe (see
-/// `variant_for_recipe`).
+/// The settings that a table request asks for, with the recipe of the variant that its recipe names
+/// (see `variant_for_recipe`).
 pub(crate) async fn requested_settings(
     primary: &PgPool,
-    settings: &hanabi_protocol::TableSettingsRequest,
+    settings: &hanabi_protocol::TableSettings,
 ) -> crate::errors::CommandResult<hanabi_protocol::TableSettings> {
-    let variant = variant_for_recipe(primary, &settings.variant).await?;
-    let id = hanabi_protocol::VariantId::try_from(variant.id).map_err(anyhow::Error::from)?;
-    Ok(settings.with_variant(id))
+    let variant = variant_for_recipe(primary, &settings.options.variant).await?;
+    let mut settings = settings.clone();
+    settings.options.variant.clone_from(&variant.recipe);
+    Ok(settings)
 }
 
 /// Records a variant with this recipe, which must be canonical and valid, in the `variants` table,

@@ -248,10 +248,6 @@ pub struct Welcome {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct VariantPreview {
-    /// Absent for a recipe that no variant has yet. The server creates its variant when a table
-    /// first uses it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub variant_id: Option<VariantId>,
     #[schemars(length(min = 1))]
     pub name: String,
     #[schemars(length(min = 1))]
@@ -264,7 +260,10 @@ pub struct VariantPreview {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct GameOptions {
-    pub variant_id: VariantId,
+    /// The recipe of the game's variant. In a request, the server uses the variant of the recipe,
+    /// or of the same suits in another order, or creates it.
+    #[schemars(length(min = 1))]
+    pub variant: String,
     /// The clock of a timed game. Absent when the game is untimed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub time_control: Option<TimeControl>,
@@ -273,44 +272,13 @@ pub struct GameOptions {
     pub one_extra_card: bool,
     pub one_less_card: bool,
     pub all_or_nothing: bool,
-}
-
-/// A game's options without its variant, for the payloads that name the variant by its recipe:
-/// the replay format and the table requests. Missing fields take their defaults.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub struct OptionsWithoutVariant {
-    /// The clock of a timed game. Absent when the game is untimed.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub time_control: Option<TimeControl>,
-    pub deck_plays: bool,
-    pub empty_clues: bool,
-    pub one_extra_card: bool,
-    pub one_less_card: bool,
-    pub all_or_nothing: bool,
-}
-
-impl OptionsWithoutVariant {
-    /// The options of a game of this variant.
-    #[must_use]
-    pub fn with_variant(&self, variant_id: VariantId) -> GameOptions {
-        GameOptions {
-            variant_id,
-            time_control: self.time_control,
-            deck_plays: self.deck_plays,
-            empty_clues: self.empty_clues,
-            one_extra_card: self.one_extra_card,
-            one_less_card: self.one_less_card,
-            all_or_nothing: self.all_or_nothing,
-        }
-    }
 }
 
 /// Must match `hanabi_engine::Options::default()`; a server test checks this.
 impl Default for GameOptions {
     fn default() -> Self {
         Self {
-            variant_id: DEFAULT_VARIANT_ID,
+            variant: DEFAULT_VARIANT_RECIPE.to_owned(),
             time_control: None,
             deck_plays: false,
             empty_clues: false,
@@ -336,6 +304,7 @@ pub struct TimeControl {
 pub struct TableSettings {
     pub name: String,
     pub max_players: NumPlayers,
+    #[serde(default)]
     pub options: GameOptions,
     /// The end of the seed that the table chooses: "123" in a 3-player game of No Variant deals
     /// `p3v0s123`. Absent when the server deals the next seed that none of the players have played.
@@ -344,79 +313,7 @@ pub struct TableSettings {
     pub seed_suffix: Option<String>,
 }
 
-/// The recipe of a variant that a payload does not name: No Variant.
-pub(crate) fn default_variant() -> String {
-    DEFAULT_VARIANT_RECIPE.to_owned()
-}
-
-pub(crate) fn is_default_variant(recipe: &str) -> bool {
-    recipe == DEFAULT_VARIANT_RECIPE
-}
-
-/// A table's settings in `tableCreate`, `tableUpdate`, and `tableSettingsSuggestion`:
-/// `TableSettings` with the variant named by its recipe.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct TableSettingsRequest {
-    pub name: String,
-    pub max_players: NumPlayers,
-    /// The recipe of the table's variant. The server uses the variant of the recipe, or of the same
-    /// suits in another order, or creates it. Absent for No Variant.
-    #[serde(
-        default = "default_variant",
-        skip_serializing_if = "is_default_variant"
-    )]
-    #[schemars(length(min = 1))]
-    pub variant: String,
-    #[serde(default)]
-    pub options: OptionsWithoutVariant,
-    /// See `TableSettings`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[schemars(length(min = 1))]
-    pub seed_suffix: Option<String>,
-}
-
-impl TableSettingsRequest {
-    /// The settings of a table of this variant.
-    #[must_use]
-    pub fn with_variant(&self, variant_id: VariantId) -> TableSettings {
-        TableSettings {
-            name: self.name.clone(),
-            max_players: self.max_players,
-            options: self.options.with_variant(variant_id),
-            seed_suffix: self.seed_suffix.clone(),
-        }
-    }
-}
-
-impl GameOptions {
-    /// These options without the variant.
-    #[must_use]
-    pub const fn without_variant(&self) -> OptionsWithoutVariant {
-        OptionsWithoutVariant {
-            time_control: self.time_control,
-            deck_plays: self.deck_plays,
-            empty_clues: self.empty_clues,
-            one_extra_card: self.one_extra_card,
-            one_less_card: self.one_less_card,
-            all_or_nothing: self.all_or_nothing,
-        }
-    }
-}
-
 impl TableSettings {
-    /// These settings, with the variant named by this recipe.
-    #[must_use]
-    pub fn request(&self, recipe: &str) -> TableSettingsRequest {
-        TableSettingsRequest {
-            name: self.name.clone(),
-            max_players: self.max_players,
-            variant: recipe.to_owned(),
-            options: self.options.without_variant(),
-            seed_suffix: self.seed_suffix.clone(),
-        }
-    }
-
     /// A table with this name and the default settings.
     pub fn named(name: impl Into<String>) -> Self {
         Self {

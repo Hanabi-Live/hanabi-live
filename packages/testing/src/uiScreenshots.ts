@@ -2801,8 +2801,8 @@ async function createBobsTable(
     settings: {
       name,
       maxPlayers: DEFAULT_MAX_PLAYERS,
-      variant: getVariant(variantName).recipe,
       options: {
+        variant: getVariant(variantName).recipe,
         deckPlays: true,
         ...(timed && { timeControl: TIME_CONTROL }),
       },

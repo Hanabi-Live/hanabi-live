@@ -14,7 +14,7 @@ import type { PromptModal as Prompt } from "@hanabi-live/client-core/promptModal
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { getCardImages } from "@hanabi-live/client-game/cardImages.ts";
 import type { Rank } from "@hanabi-live/game";
-import { getVariantById, START_CARD_RANK } from "@hanabi-live/game";
+import { getVariantByRecipe, START_CARD_RANK } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { useState } from "react";
 
@@ -175,7 +175,7 @@ function MorphPrompt({
 }: {
   readonly prompt: Extract<Prompt, { type: "morph" }>;
 }) {
-  const variant = getVariantById(prompt.variantId);
+  const variant = getVariantByRecipe(prompt.recipe);
   const cardImages = getCardImages(variant);
   const [selected, setSelected] = useState<readonly [number, Rank]>([
     prompt.startSuitIndex,

@@ -14,7 +14,7 @@ import type {
   SuitIndex,
   Variant,
 } from "@hanabi-live/game";
-import { getCardName, getVariantById } from "@hanabi-live/game";
+import { getCardName, getVariantByRecipe } from "@hanabi-live/game";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { getLogEntryPlayerIndex, getLogLine, HYPO_PREFIX } from "../logText.ts";
 import type { State } from "../types/State.ts";
@@ -150,7 +150,7 @@ export function getPlayerActions(
   segments: ReadonlyMap<LogEntry, number> = new Map(),
   getTurnTime: (turn: number) => number | undefined = () => undefined,
 ): readonly PlayerActionEntry[] {
-  const variant = getVariantById(metadata.options.variantId);
+  const variant = getVariantByRecipe(metadata.options.variant);
   return entries.map((entry) => {
     const hypothetical =
       "perspective" in entry && entry.perspective === "hypothetical";

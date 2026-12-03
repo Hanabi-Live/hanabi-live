@@ -300,7 +300,6 @@ function previewAnswer(
   return {
     ok: true,
     data: {
-      variantId: variant.id,
       name: variant.name,
       recipe: "r-y-g-b-p",
       maxScore: 25,
@@ -364,7 +363,7 @@ describe("table creation URL", () => {
       "tableCreate",
     ]);
     expect(send.mock.calls[1]?.[1]).toHaveProperty(
-      "settings.variant",
+      "settings.options.variant",
       "r-y-g-b-p",
     );
   });

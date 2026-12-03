@@ -13,7 +13,7 @@ use super::*;
 /// paste. Every field is optional when importing: a seed alone determines the deck, and missing
 /// options take their defaults. The server checks the game itself, such as whether the deck matches
 /// the seed.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ReplayGame {
     /// Empty takes the player count from the seed and names the players "Alice", "Bob", and so on.
@@ -27,15 +27,8 @@ pub struct ReplayGame {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(length(max = MAX_GAME_ACTIONS))]
     pub actions: Vec<ReplayGameAction>,
-    /// The recipe of the game's variant. Absent for No Variant.
-    #[serde(
-        default = "default_variant",
-        skip_serializing_if = "is_default_variant"
-    )]
-    #[schemars(length(min = 1))]
-    pub variant: String,
     #[serde(default, skip_serializing_if = "is_default")]
-    pub options: OptionsWithoutVariant,
+    pub options: GameOptions,
     /// Each player's notes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(with = "Vec<Notes>", length(max = MAX_PLAYERS))]
@@ -45,23 +38,9 @@ pub struct ReplayGame {
     pub seed: Option<Seed>,
 }
 
-impl Default for ReplayGame {
-    fn default() -> Self {
-        Self {
-            player_names: Vec::new(),
-            deck: Vec::new(),
-            actions: Vec::new(),
-            variant: default_variant(),
-            options: OptionsWithoutVariant::default(),
-            notes: Vec::new(),
-            seed: None,
-        }
-    }
-}
-
 /// Whether every option is the default, so that the replay format omits them.
-fn is_default(options: &OptionsWithoutVariant) -> bool {
-    *options == OptionsWithoutVariant::default()
+fn is_default(options: &GameOptions) -> bool {
+    *options == GameOptions::default()
 }
 
 /// The card that an action names, such as the card that a turn plays.

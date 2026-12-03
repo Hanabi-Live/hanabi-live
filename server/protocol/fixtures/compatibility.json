@@ -316,6 +316,7 @@
         "name": "Table",
         "maxPlayers": 5,
         "options": {
+          "variant": "r-y-g-b-p",
           "deckPlays": false,
           "emptyClues": false,
           "oneExtraCard": false,
@@ -543,7 +544,7 @@
         "createTable": {
           "maxPlayers": 5,
           "options": {
-            "variantId": 0,
+            "variant": "r-y-g-b-p",
             "deckPlays": false,
             "emptyClues": false,
             "oneExtraCard": false,
@@ -613,7 +614,7 @@
         "createTable": {
           "maxPlayers": 5,
           "options": {
-            "variantId": 0,
+            "variant": "r-y-g-b-p",
             "deckPlays": true,
             "emptyClues": false,
             "oneExtraCard": false,
@@ -667,6 +668,7 @@
         "name": "Alice's table",
         "maxPlayers": 5,
         "options": {
+          "variant": "r-y-g-b-p",
           "deckPlays": false,
           "emptyClues": false,
           "oneExtraCard": false,
@@ -725,7 +727,27 @@
         "game": {
           "seed": "p2v0s1",
           "playerNames": ["Alice", "Bob"],
-          "variant": "r-y-g-b-p-t"
+          "options": { "variant": "r-y-g-b-p-t" }
+        }
+      },
+      "visibility": {
+        "type": "solo"
+      }
+    },
+    "normalized": {
+      "source": {
+        "type": "imported",
+        "game": {
+          "seed": "p2v0s1",
+          "playerNames": ["Alice", "Bob"],
+          "options": {
+            "variant": "r-y-g-b-p-t",
+            "deckPlays": false,
+            "emptyClues": false,
+            "oneExtraCard": false,
+            "oneLessCard": false,
+            "allOrNothing": false
+          }
         }
       },
       "visibility": {
@@ -924,7 +946,7 @@
         "name": "Alice's game",
         "maxPlayers": 5,
         "options": {
-          "variantId": 0,
+          "variant": "r-y-g-b-p",
           "deckPlays": false,
           "emptyClues": false,
           "oneExtraCard": false,

@@ -122,12 +122,11 @@ pub(super) fn options_suggestion(
     name: &str,
     max_players: usize,
     extra: &ExtraOptions,
-) -> anyhow::Result<TableSettingsSuggestion> {
-    let recipe = &hanabi_engine::get_variant(&options.variant_name)?.recipe;
-    Ok(TableSettingsSuggestion {
+) -> TableSettingsSuggestion {
+    TableSettingsSuggestion {
         table_id: id,
-        settings: table_settings(name, max_players, options, extra).request(recipe),
-    })
+        settings: table_settings(name, max_players, options, extra),
+    }
 }
 pub(super) fn option_changes(
     table: &TableSnapshot,
@@ -278,7 +277,8 @@ pub(super) async fn prepare_table(
                 let mut custom_seed = None;
                 let snapshot = match &r.source {
                     hanabi_protocol::ReplaySource::Imported { game } => {
-                        crate::store::variant_for_recipe(&store.primary, &game.variant).await?;
+                        crate::store::variant_for_recipe(&store.primary, &game.options.variant)
+                            .await?;
                         let imported = super::replay_helpers::parse(game)?;
                         warnings.clone_from(&imported.warnings);
                         custom_seed = Some(imported.custom_seed.clone());

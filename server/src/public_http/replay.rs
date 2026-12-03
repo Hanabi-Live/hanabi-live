@@ -72,7 +72,8 @@ pub(super) async fn export(
             notes.pop();
         }
     }
-    let options = hanabi_protocol::OptionsWithoutVariant {
+    let options = hanabi_protocol::GameOptions {
+        variant: variant.recipe.clone(),
         time_control: row.time_control()?,
         deck_plays: row.deck_plays,
         empty_clues: row.empty_clues,
@@ -96,7 +97,6 @@ pub(super) async fn export(
         player_names: players.iter().map(|p| p.name.clone()).collect(),
         deck,
         actions,
-        variant: variant.recipe.clone(),
         options,
         notes: if notes.iter().any(|n| !n.is_empty()) {
             notes

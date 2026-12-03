@@ -18,21 +18,22 @@ export const SUITS_MAP = suitsInit(COLORS_MAP);
  * catalog, because the server creates variants.
  */
 const variantsByName = new Map<string, Variant>();
-const variantsById = new Map<number, Variant>();
+const variantsByRecipe = new Map<string, Variant>();
 
-/** Adds a variant, in the place of the variant with the same ID. */
+/** Adds a variant, in the place of the variant with the same recipe. */
 function register(variant: Variant) {
-  const previous = variantsById.get(variant.id);
+  const previous = variantsByRecipe.get(variant.recipe);
   if (previous !== undefined) {
     variantsByName.delete(previous.name);
   }
-  variantsById.set(variant.id, variant);
+  variantsByRecipe.set(variant.recipe, variant);
   variantsByName.set(variant.name, variant);
 }
 
 /**
  * Builds a variant from the rules that the server sends, and adds it to the variants that
- * `getVariant` and `getVariantById` find. It takes the place of the variant with the same ID.
+ * `getVariant` and `getVariantByRecipe` find. It takes the place of the variant with the same
+ * recipe.
  */
 export function addVariant(rules: VariantRules): Variant {
   const colors = colorsInit(rules.colors);
@@ -80,11 +81,12 @@ export function getVariant(variantName: string): Variant {
   return variant;
 }
 
-export function getVariantById(variantId: number): Variant {
-  const variant = variantsById.get(variantId);
+/** The variant with this recipe, which must be in its canonical order, as the server sends it. */
+export function getVariantByRecipe(recipe: string): Variant {
+  const variant = variantsByRecipe.get(recipe);
   assertDefined(
     variant,
-    `Failed to find the "${variantId}" variant in the "VARIANTS_BY_ID" map.`,
+    `Failed to find the variant with the recipe "${recipe}".`,
   );
 
   return variant;

@@ -170,8 +170,8 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
             settings: {
               name,
               maxPlayers: DEFAULT_MAX_PLAYERS,
-              variant: recipe,
               options: {
+                variant: recipe,
                 timeControl,
                 deckPlays,
                 emptyClues,

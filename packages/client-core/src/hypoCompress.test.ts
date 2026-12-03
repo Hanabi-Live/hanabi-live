@@ -180,11 +180,15 @@ describe("replay URL options", () => {
 
 describe("replay URL variant", () => {
   test("round-trips the recipe, with its hyphens", () => {
+    const parsed = replayGameSchema.parse(
+      JSON.parse(expand("215abcde,00ab,r-y-g-b-p,")!),
+    );
     const game = {
-      ...replayGameSchema.parse(
-        JSON.parse(expand("215abcde,00ab,r-y-g-b-p,")!),
-      ),
-      variant: "r-y-g-b-p-t_2crit",
+      ...parsed,
+      options: {
+        ...parsed.options,
+        variant: "r-y-g-b-p-t_2crit",
+      },
     };
     const compressed = shrink(JSON.stringify(game));
     expect(compressed).toContain(",r-y-g-b-p-t_2crit,");

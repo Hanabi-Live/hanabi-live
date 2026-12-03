@@ -2,7 +2,7 @@
 
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { CardOrder, Rank } from "@hanabi-live/game";
-import { getVariantById } from "@hanabi-live/game";
+import { DEFAULT_VARIANT_RECIPE, getVariantByRecipe } from "@hanabi-live/game";
 import { cleanup, render } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -61,7 +61,7 @@ function pile(rows: ReadonlyArray<readonly DiscardView[]>) {
         realLifeMode={false}
         reducedMotion={false}
         rows={rows}
-        variant={getVariantById(0)}
+        variant={getVariantByRecipe(DEFAULT_VARIANT_RECIPE)}
         zoneState="idle"
       />
     </Provider>

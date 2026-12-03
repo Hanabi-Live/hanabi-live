@@ -365,10 +365,7 @@ pub(crate) fn client_message(name: &str, data: &Value) -> Result<ClientRequest> 
     if matches!(name, "tableCreate" | "tableUpdate")
         && let Some(settings) = data.get_mut("settings").and_then(Value::as_object_mut)
     {
-        let defaults = serde_json::to_value(
-            hanabi_protocol::TableSettings::named("")
-                .request(hanabi_protocol::DEFAULT_VARIANT_RECIPE),
-        )?;
+        let defaults = serde_json::to_value(hanabi_protocol::TableSettings::named(""))?;
         for field in ["maxPlayers", "options"] {
             settings
                 .entry(field)

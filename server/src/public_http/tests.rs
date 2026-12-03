@@ -473,7 +473,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         );
         for game in games {
             assert_eq!(game["playerNames"].as_array().unwrap().len(), 2);
-            assert!(game["options"]["variantId"].is_u64());
+            assert!(game["options"]["variant"].is_string());
         }
     }
     let (status, body) = request(app.clone(), "/api/v1/seed/same").await;
@@ -489,7 +489,10 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     ] {
         assert_eq!(full[0]["options"][key], true);
     }
-    assert_eq!(full[0]["options"]["variantId"], 1);
+    assert_eq!(
+        full[0]["options"]["variant"],
+        hanabi_engine::get_variant_by_id(1).unwrap().recipe
+    );
     let (_, body) = request(app.clone(), "/api/v1/tags/Alice").await;
     let tagged: Value = serde_json::from_str(&body).unwrap();
     hanabi_protocol::validate::<hanabi_protocol::GamePage>(&tagged).unwrap();
@@ -568,10 +571,9 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert_eq!(export["actions"].as_array().unwrap().len(), 2);
     assert_eq!(export["notes"], json!([["<note>"], []]));
     assert_eq!(
-        export["variant"],
+        export["options"]["variant"],
         hanabi_engine::get_variant_by_id(1).unwrap().recipe
     );
-    assert!(export["options"].get("variantId").is_none());
     let (_, body) = request(app.clone(), "/export/1").await;
     assert_eq!(
         serde_json::from_str::<Value>(&body).unwrap()["seed"],

@@ -34,7 +34,7 @@ export function askForMorph(
         onMove === undefined
           ? "Choose the card that this card becomes."
           : "Choose what this card is in the hypothetical.",
-      variantId: variant.id,
+      recipe: variant.recipe,
       startSuitIndex: target.identity.suitIndex ?? 0,
       startRank: target.identity.rank ?? 1,
       possibilities: target.possibilities,

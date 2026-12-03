@@ -8,7 +8,7 @@ import type {
 } from "@hanabi-live/game";
 import {
   canCardPossiblyBeFromCluesOnly,
-  getVariantById,
+  getVariantByRecipe,
   getVisibleClueType,
   isCardClued,
   isHandLocked,
@@ -68,7 +68,7 @@ export function getSoundType(
     return standardSoundType;
   }
 
-  const variant = getVariantById(metadata.options.variantId);
+  const variant = getVariantByRecipe(metadata.options.variant);
 
   // In some variants, failed plays are treated as normal plays.
   const action: GameAction =
@@ -211,7 +211,7 @@ function isOrderChopMove(
   action: ActionPlay,
   metadata: GameMetadata,
 ): boolean {
-  const variant = getVariantById(metadata.options.variantId);
+  const variant = getVariantByRecipe(metadata.options.variant);
 
   // Do not bother trying to see if this is an Order Chop Move in certain variants, as the logic
   // could be extremely complicated. In "Odds and Evens" and "Chimneys", a rank 1 clue also touches

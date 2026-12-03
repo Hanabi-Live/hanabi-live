@@ -557,7 +557,7 @@ async fn duck_clue_identity_is_private_in_live_history_and_recovery_but_not_comp
             .create(
                 0,
                 "Duck privacy",
-                json!({"variant":hanabi_engine::get_variant_by_id(55)?.recipe}),
+                json!({"options":{"variant":hanabi_engine::get_variant_by_id(55)?.recipe}}),
             )
             .await?;
         for index in 1..3 {
@@ -3405,8 +3405,8 @@ async fn option_proposals_publish_changed_values_but_keep_apply_button_private()
                 h.frames(index);
             }
             h.send(1, "tableUpdate", json!({
-            "tableId":id,"settings":{"name":"Proposal","maxPlayers":2,"variant":"r-y-g-b-p-t",
-            "options":{"timeControl":{"baseSeconds":120,"perTurnSeconds":20},"emptyClues":true}}
+            "tableId":id,"settings":{"name":"Proposal","maxPlayers":2,
+            "options":{"variant":"r-y-g-b-p-t","timeControl":{"baseSeconds":120,"perTurnSeconds":20},"emptyClues":true}}
         })).await?;
             h.barrier(0).await?;
             for index in 0..3 {
@@ -3438,7 +3438,7 @@ async fn option_proposals_publish_changed_values_but_keep_apply_button_private()
                         .first()
                         .context("Owner is missing the apply button")?;
                     ensure!(
-                        suggestion["variant"] == "r-y-g-b-p-t"
+                        suggestion["options"]["variant"] == "r-y-g-b-p-t"
                             && suggestion["maxPlayers"] == 2
                             && suggestion["name"] == "Proposal"
                     );
@@ -3585,7 +3585,7 @@ async fn findvariant_delivers_owner_button_and_guards_the_start_action() -> Resu
         ensure!(suggestions(&bob).is_empty(),"Non-owner received proposal");
         ensure!(chat_messages(&bob).iter().any(|v|v["text"]=="Here is a random variant that everyone needs the 2-player max score in: Rainbow (5 Suits)"),"Wrong team discovery result");
         let suggestion=browser_json(proposal);let options=&suggestion["options"];
-        ensure!(suggestion["variant"]==hanabi_engine::get_variant_by_id(16)?.recipe.as_str()&&suggestion["name"]=="Team discovery"&&suggestion["maxPlayers"]==5&&options["deckPlays"]==true&&options["oneExtraCard"]==true,"Proposal lost table settings");
+        ensure!(options["variant"]==hanabi_engine::get_variant_by_id(16)?.recipe.as_str()&&suggestion["name"]=="Team discovery"&&suggestion["maxPlayers"]==5&&options["deckPlays"]==true&&options["oneExtraCard"]==true,"Proposal lost table settings");
         h.send(0,"tableUpdate",json!({"tableId":id,"settings":suggestion})).await?;
         let before=h.snapshot(id).await?.1;
         let (alice,bob)=(h.users[0].user,h.users[1].user);
@@ -4493,7 +4493,7 @@ async fn a_failed_table_creation_ends_its_seat_reservation() -> Result<()> {
             h.send(
                 0,
                 "tableCreate",
-                json!({"settings":{"name":"Broken","variant":"r-y-g-b-p_cm_nm"}}),
+                json!({"settings":{"name":"Broken","options":{"variant":"r-y-g-b-p_cm_nm"}}}),
             )
             .await
             .is_err(),
@@ -4803,7 +4803,7 @@ async fn actual_actor_split_replay_hypothetical_and_restart_are_durable() -> Res
             "tableUpdate",
             json!({
                 "tableId":id,
-                "settings":{"name":"Split","variant":hanabi_engine::get_variant_by_id(1343)?.recipe},
+                "settings":{"name":"Split","options":{"variant":hanabi_engine::get_variant_by_id(1343)?.recipe}},
             }),
         )
         .await?;
@@ -4869,8 +4869,8 @@ async fn actors_run_multiplayer_variants_and_recover_all_runtime_mutations() -> 
                 json!({
                     "maxPlayers": 5,
                     "seedSuffix": "native",
-                    "variant": hanabi_engine::get_variant_by_id(51)?.recipe,
                     "options": {
+                        "variant": hanabi_engine::get_variant_by_id(51)?.recipe,
                         "timeControl": {"baseSeconds": 120, "perTurnSeconds": 20},
                         "oneExtraCard": true,
                     },

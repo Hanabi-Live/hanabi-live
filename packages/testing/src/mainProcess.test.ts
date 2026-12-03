@@ -594,8 +594,8 @@ databaseDescribe("compiled application entry point (rust)", () => {
         settings: {
           name: "Full-table variant parity",
           maxPlayers: MAX_PLAYERS,
-          variant: getVariant("Rainbow (6 Suits)").recipe,
           options: {
+            variant: getVariant("Rainbow (6 Suits)").recipe,
             oneLessCard: true,
             emptyClues: true,
           },
@@ -645,7 +645,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
       for (const game of games) {
         expect(game.init.playerNames).toHaveLength(MAX_PLAYERS);
         expect(game.init.options).toMatchObject({
-          variantId: getVariant("Rainbow (6 Suits)").id,
+          variant: getVariant("Rainbow (6 Suits)").recipe,
           oneLessCard: true,
           emptyClues: true,
         });
@@ -700,7 +700,9 @@ databaseDescribe("compiled application entry point (rust)", () => {
       expect(exported.status).toBe(200);
       const replayJson = replayGameSchema.parse(await exported.json());
       expect(replayJson.playerNames).toHaveLength(MAX_PLAYERS);
-      expect(replayJson.variant).toBe(getVariant("Rainbow (6 Suits)").recipe);
+      expect(replayJson.options?.variant).toBe(
+        getVariant("Rainbow (6 Suits)").recipe,
+      );
       for (const peer of peers) {
         peer.send("tableUnattend", { tableId });
       }
@@ -765,7 +767,9 @@ databaseDescribe("compiled application entry point (rust)", () => {
             settings: {
               name: "Recover this pregame",
               maxPlayers: 3,
-              variant: getVariant("Rainbow (6 Suits)").recipe,
+              options: {
+                variant: getVariant("Rainbow (6 Suits)").recipe,
+              },
             },
           });
           const pending = await owner.receive(
@@ -792,7 +796,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
               name: "Recover this pregame",
               maxPlayers: 3,
               options: {
-                variantId: getVariant("Rainbow (6 Suits)").id,
+                variant: getVariant("Rainbow (6 Suits)").recipe,
               },
             },
           });

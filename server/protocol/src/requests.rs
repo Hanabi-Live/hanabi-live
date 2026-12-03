@@ -147,7 +147,7 @@ pub struct TagSearchRequest {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TableCreateRequest {
-    pub settings: TableSettingsRequest,
+    pub settings: TableSettings,
     /// Absent for a table without a password.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
@@ -158,7 +158,7 @@ pub struct TableCreateRequest {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TableUpdateRequest {
     pub table_id: TableId,
-    pub settings: TableSettingsRequest,
+    pub settings: TableSettings,
 }
 
 /// Who watches a replay: its creator alone, or anyone who joins it.
@@ -202,9 +202,6 @@ pub enum VariantPreviewRequest {
     Recipe {
         #[schemars(length(min = 1))]
         recipe: String,
-    },
-    Id {
-        variant_id: VariantId,
     },
     /// A name in any case, or the start of one, such as "rainbow (6".
     Name {
