@@ -55,9 +55,10 @@ export default defineConfig(
 
       /**
        * Documentation:
-       * TODO
+       * https://complete-ts.github.io/eslint-plugin-complete/rules/require-variadic-function-argument/
        *
-       * Does not work properly with Redux methods.
+       * The client calls many variadic functions with no arguments on purpose, such as
+       * `element.replaceChildren()` to clear an element, and Redux selectors from `createSelector`.
        */
       "complete/require-variadic-function-argument": "off",
 
