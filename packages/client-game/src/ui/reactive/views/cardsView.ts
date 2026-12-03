@@ -8,13 +8,17 @@ import { getTotalCardsInDeck } from "@hanabi-live/game";
 import { eRange } from "complete-common";
 import { getCardIdentityToShow } from "../../../cardPresentation.ts";
 import { gameStateSource } from "../../../gameStateSource.ts";
+import type {
+  Listener,
+  Selector,
+  Subscription,
+} from "../../../observeStore.ts";
+import { observeStore, SKIP } from "../../../observeStore.ts";
 import type { State } from "../../../types/State.ts";
 import { HanabiCard } from "../../HanabiCard.ts";
 import { globals } from "../../UiGlobals.ts";
 import { getCardOrStackBase } from "../../getCardOrStackBase.ts";
 import { changeStartingHandVisibility } from "../../hypotheticalHands.ts";
-import type { Listener, Selector, Subscription } from "../observeStore.ts";
-import { observeStore, SKIP } from "../observeStore.ts";
 
 export function onCardsPossiblyAdded(length: number): void {
   const totalCardsInDeck = getTotalCardsInDeck(globals.variant);

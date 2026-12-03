@@ -19,14 +19,17 @@ import Konva from "konva";
 import type * as KonvaContext from "konva/lib/Context";
 import type * as KonvaUtil from "konva/lib/Util";
 import type { RectConfig } from "konva/lib/shapes/Rect";
-import { HALF_TURN_DEGREES } from "../constants.ts";
+import {
+  CARD_CENTER,
+  HALF_TURN_DEGREES,
+  RANK_FONT_FAMILY,
+} from "../constants.ts";
 import type { Pips } from "../types/Pips.ts";
 import { globals } from "./UiGlobals.ts";
 import {
   ARROW_STROKE_WIDTH,
   BOTTOM_LEFT_X,
   BOTTOM_LEFT_Y,
-  CARD_CENTER,
   CARD_SHADOW_OFFSET,
   CHOP_MOVE_COLOR,
   CLUED_COLOR,
@@ -34,7 +37,6 @@ import {
   DISCARD_PERMISSION_COLOR,
   FINESSE_COLOR,
   OFF_BLACK,
-  RANK_FONT_FAMILY,
   SMALL_ICON_SIZE,
   TEXT_SHADOW,
   TOP_LEFT_X,

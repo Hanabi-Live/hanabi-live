@@ -1,8 +1,8 @@
 import type { CardState } from "@hanabi-live/game";
-import { movesInHypothetical } from "../controlsHypothetical.ts";
-import { isOurSeat } from "../ourSeat.ts";
-import type { State } from "../types/State.ts";
-import { globals } from "./UiGlobals.ts";
+import { movesInHypothetical } from "./controlsHypothetical.ts";
+import { currentState } from "./gameSession.ts";
+import { isOurSeat } from "./ourSeat.ts";
+import type { State } from "./types/State.ts";
 
 /**
  * Used to determine if it is our turn in the present. (For example, it can be our turn in the
@@ -10,9 +10,10 @@ import { globals } from "./UiGlobals.ts";
  */
 export function isOurTurn(): boolean {
   // In a hypothetical, it is always the turn of whoever controls the hypothetical.
-  return globals.state.replay.hypothetical === undefined
+  const state = currentState();
+  return state.replay.hypothetical === undefined
     ? isOurTurnInOngoingGame()
-    : movesInHypothetical(globals.state);
+    : movesInHypothetical(state);
 }
 
 /**
@@ -21,12 +22,10 @@ export function isOurTurn(): boolean {
  * turn.
  */
 export function isOurTurnInOngoingGame(): boolean {
+  const state = currentState();
   return (
-    globals.state.playing
-    && isOurSeat(
-      globals.state.ongoingGame.turn.currentPlayerIndex,
-      globals.metadata,
-    )
+    state.playing
+    && isOurSeat(state.ongoingGame.turn.currentPlayerIndex, state.metadata)
   );
 }
 

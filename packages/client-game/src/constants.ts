@@ -1,6 +1,21 @@
 // Constants that both game screens use. Constants that only the classic screen uses are in
 // "ui/constants.ts".
 
+import { CARD_H, CARD_W } from "@hanabi-live/client-core/cardArt/constants.ts";
+
+// -----
+// Cards
+// -----
+
+/** The middle of a card, in the card's own coordinates. */
+export const CARD_CENTER = {
+  x: CARD_W / 2,
+  y: CARD_H / 2,
+} as const;
+
+/** The font of the ranks drawn on cards and of the loading screen. */
+export const RANK_FONT_FAMILY = "Arial";
+
 // ---------
 // Rotations
 // ---------

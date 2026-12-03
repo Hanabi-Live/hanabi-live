@@ -36,10 +36,15 @@ import {
 } from "../cardPresentation.ts";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
+  CARD_CENTER,
   FULL_TURN_DEGREES,
   HALF_TURN_DEGREES,
   VORTEX_TURNS,
 } from "../constants.ts";
+import {
+  CARD_IMAGE_STACK_BASE_RANK_NAME,
+  CARD_IMAGE_UNKNOWN_CARD_RANK_NAME,
+} from "../drawCards.ts";
 import { shouldFadeTrash } from "../fadeTrash.ts";
 import { getIdentityFromNote } from "../hypotheticalPlanning.ts";
 import type { MorphTarget } from "../morph.ts";
@@ -52,12 +57,7 @@ import { getViewPlayerIndex } from "../ourSeat.ts";
 import { getSuitDescriptionHtml } from "../suitDescription.ts";
 import type { CardNote } from "../types/CardNote.ts";
 import { shouldOffsetCornerElements } from "../variantDrawing.ts";
-import * as HanabiCardInit from "./HanabiCardInit.ts";
-import * as HanabiCardMouse from "./HanabiCardMouse.ts";
-import { LayoutChild } from "./LayoutChild.ts";
-import { globals } from "./UiGlobals.ts";
 import {
-  CARD_CENTER,
   CARD_FADE,
   CARD_SHADOW_OFFSET,
   DRAGGED_CARD_SHADOW_OFFSET,
@@ -66,12 +66,12 @@ import type { NodeWithTooltip } from "./controls/NodeWithTooltip.ts";
 import type { NoteIndicator } from "./controls/NoteIndicator.ts";
 import { RankPip } from "./controls/RankPip.ts";
 import { suitIndexToSuit, suitToSuitIndex } from "./convert.ts";
-import {
-  CARD_IMAGE_STACK_BASE_RANK_NAME,
-  CARD_IMAGE_UNKNOWN_CARD_RANK_NAME,
-} from "./drawCards.ts";
+import * as HanabiCardInit from "./HanabiCardInit.ts";
+import * as HanabiCardMouse from "./HanabiCardMouse.ts";
 import { animate } from "./konvaHelpers.ts";
+import { LayoutChild } from "./LayoutChild.ts";
 import * as notes from "./notes.ts";
+import { globals } from "./UiGlobals.ts";
 
 const DECK_BACK_IMAGE = "deck-back";
 const UNKNOWN_SUIT = getSuit(UNKNOWN_SUIT_NAME);

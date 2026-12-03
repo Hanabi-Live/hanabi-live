@@ -26,10 +26,10 @@ import {
   getSuit,
 } from "@hanabi-live/game";
 import { assertDefined, assertNotNull } from "complete-common";
-import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
-import { drawStylizedRank } from "../drawStylizedRank.ts";
-import { getDeceptiveRank, getRankLabelFill } from "../rankLabelColors.ts";
+import { getSuitAbbreviationForVariant } from "./abbreviations.ts";
 import { CARD_CENTER, RANK_FONT_FAMILY } from "./constants.ts";
+import { drawStylizedRank } from "./drawStylizedRank.ts";
+import { getDeceptiveRank, getRankLabelFill } from "./rankLabelColors.ts";
 
 enum CardArea {
   Number = "Number",

@@ -14,7 +14,7 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
 }));
 vi.mock("@hanabi-live/client-core/notifications.ts", () => ({ send: vi.fn() }));
 vi.mock("./ui/arrows.ts", () => ({ hideAll: vi.fn() }));
-vi.mock("./ui/isOurTurn.ts", () => ({
+vi.mock("./isOurTurn.ts", () => ({
   isOurTurnInOngoingGame: () => true,
 }));
 const { initialState } =

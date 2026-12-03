@@ -11,6 +11,7 @@ import {
 } from "@hanabi-live/game";
 import { LEFT_MOUSE_BUTTON, RIGHT_MOUSE_BUTTON } from "../constants.ts";
 import { isClueTypeAllowed } from "../isClueAllowed.ts";
+import { hasLeftItsHand } from "../isOurTurn.ts";
 import { sendMove } from "../sendMove.ts";
 import {
   getColorForSpeedrunClue,
@@ -22,7 +23,6 @@ import { RankButton } from "./RankButton.ts";
 import { globals } from "./UiGlobals.ts";
 import { clickRightCheckAddNote } from "./clickNotes.ts";
 import { colorToColorIndex } from "./convert.ts";
-import { hasLeftItsHand } from "./isOurTurn.ts";
 
 export function mouseDownSpeedrun(card: HanabiCard, event: MouseEvent): void {
   if (

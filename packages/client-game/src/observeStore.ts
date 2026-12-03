@@ -1,5 +1,5 @@
 import equal from "fast-deep-equal";
-import type { StateSource } from "../../gameStateSource.ts";
+import type { StateSource } from "./gameStateSource.ts";
 
 /** A selector returns this to skip its listener. Any other value, including undefined, fires it. */
 export const SKIP = Symbol("skip");

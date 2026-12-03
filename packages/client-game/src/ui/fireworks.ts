@@ -2,6 +2,7 @@
 // and the flash and the shock ring of an explosion.
 
 import Konva from "konva";
+import { CARD_CORNER_ROUNDNESS } from "../drawCards.ts";
 import {
   CARD_GLOW_WIDTH,
   FLASH_START_RADIUS,
@@ -15,7 +16,6 @@ import type { Point } from "../motion.ts";
 import { easeInOut, easeOut, interpolate } from "../motion.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
 import { globals } from "./UiGlobals.ts";
-import { CARD_CORNER_ROUNDNESS } from "./drawCards.ts";
 
 /** Something that runs for a while, starting at a fixed time in the animation. */
 interface Track {

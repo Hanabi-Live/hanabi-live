@@ -1,3 +1,4 @@
+import { isOurTurn } from "../../../isOurTurn.ts";
 import type { PauseState } from "../../../types/PauseState.ts";
 import { globals } from "../../UiGlobals.ts";
 import {
@@ -5,7 +6,6 @@ import {
   PAUSED_STAGE_FADE_OPACITY,
   STAGE_FADE_OPACITY,
 } from "../../constants.ts";
-import { isOurTurn } from "../../isOurTurn.ts";
 
 export function onChanged(pause: PauseState): void {
   const paused = pause.pausingPlayerIndex !== undefined;

@@ -3,7 +3,7 @@
 
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { Variant } from "@hanabi-live/game";
-import { drawCards } from "./ui/drawCards.ts";
+import { drawCards } from "./drawCards.ts";
 
 let cached:
   | {

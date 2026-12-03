@@ -8,14 +8,14 @@ import { setBrowserAddressBarPath } from "@hanabi-live/client-core/utils.ts";
 import type { PlayerIndex } from "@hanabi-live/game";
 import * as gameSession from "./gameSession.ts";
 import { gameStateSource } from "./gameStateSource.ts";
+import { isOurTurnInOngoingGame } from "./isOurTurn.ts";
+import type { Listener, Subscription } from "./observeStore.ts";
+import { observeStore, SKIP } from "./observeStore.ts";
 import { dropQueuedMove, onOurTurn, sendQueuedMove } from "./ourTurn.ts";
 import * as replay from "./replay.ts";
 import type { SoundData } from "./soundEffects.ts";
 import { onNewSoundEffect } from "./soundEffects.ts";
 import type { State } from "./types/State.ts";
-import { isOurTurnInOngoingGame } from "./ui/isOurTurn.ts";
-import type { Listener, Subscription } from "./ui/reactive/observeStore.ts";
-import { observeStore, SKIP } from "./ui/reactive/observeStore.ts";
 
 /**
  * Browsers limit how often a page can change its address. (Safari throws after 100 changes in 10

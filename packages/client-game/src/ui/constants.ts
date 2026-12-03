@@ -7,12 +7,6 @@ import type { ReplayBoardElement } from "../highlightArrow.ts";
 // Default qualities of a card
 // ---------------------------
 
-/** The middle of a card, in the card's own coordinates. */
-export const CARD_CENTER = {
-  x: CARD_W / 2,
-  y: CARD_H / 2,
-} as const;
-
 /** The width of the stage divided by its height. */
 export const STAGE_ASPECT_RATIO = 16 / 9;
 
@@ -126,9 +120,6 @@ export const BUTTON_DISABLED_TEXT_COLOR = "#444444";
 
 /** The font of all text drawn on the game board. */
 export const FONT_FAMILY = "Verdana";
-
-/** The font of the ranks drawn on cards and of the loading screen. */
-export const RANK_FONT_FAMILY = "Arial";
 
 /** The smallest font size that text shrinks to when it does not fit. */
 export const MIN_FONT_SIZE = 5;

@@ -12,6 +12,7 @@ import {
   HALF_TURN_DEGREES,
   QUARTER_TURN_DEGREES,
 } from "../constants.ts";
+import { CARD_CORNER_ROUNDNESS } from "../drawCards.ts";
 import {
   EMBER_COLORS,
   EXPLODED_SCORCH_OPACITY,
@@ -59,7 +60,6 @@ import {
   randomBetween,
 } from "../motion.ts";
 import { areReplayAnimationsOn } from "../replayAnimations.ts";
-import { CARD_CORNER_ROUNDNESS } from "./drawCards.ts";
 import { EffectTimeline, absoluteCenter } from "./fireworks.ts";
 import { degreesToRadians } from "./konvaHelpers.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
