@@ -16,13 +16,6 @@ const ALLOWED_IMPORTS = {
   lobby: ["core", "lobby"],
 } as const satisfies Record<Layer, readonly Layer[]>;
 
-/**
- * The imports that break the layers today. Remove an entry when its import goes, and do not add
- * one: move the shared code to the core instead, or have the app connect the two layers.
- */
-const KNOWN_VIOLATIONS: ReadonlySet<string> = new Set([
-]);
-
 /** The path of this file from "src", which the paths of `import.meta.glob` start from. */
 const THIS_FILE = "layers.test.ts";
 
@@ -101,17 +94,6 @@ test("each file imports only from its own layer and the layers below it", () => 
     }
   }
 
-  const added = [...violations].filter(
-    (violation) => !KNOWN_VIOLATIONS.has(violation),
-  );
-  const fixed = [...KNOWN_VIOLATIONS].filter(
-    (violation) => !violations.has(violation),
-  );
-  expect({
-    added,
-    fixed,
-  }).toStrictEqual({
-    added: [],
-    fixed: [],
-  });
+  // To fix one, move the shared code to the core, or let the app connect the two layers.
+  expect([...violations]).toStrictEqual([]);
 });
