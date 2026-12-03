@@ -936,18 +936,21 @@ const VARIANT_NAME_MAX_WIDTH = 160;
 const OWN_ROW_ATTRIBUTE = "data-own-row";
 
 /**
- * How far the bar's contents reach past the start of its right padding, in CSS pixels. Contents
- * that fill the padding do not overflow the bar, but they leave the last button flush with the edge
- * of the screen, with less room on its right than the bar has on its left.
+ * How far the children of an element reach past the start of its right padding, in CSS pixels.
+ * Contents that fill the bar's padding do not overflow the bar, but they leave the last button
+ * flush with the edge of the screen, with less room on its right than the bar has on its left.
+ *
+ * It measures the rectangles of the children, not `scrollWidth`, which is a whole number. Safari 26
+ * rounds contents that reach a fraction of a pixel past an element up to a whole pixel.
  */
-function getPaddingOverlap(footer: HTMLElement): number {
-  const box = footer.getBoundingClientRect();
-  if (footer.offsetWidth === 0) {
+export function getPaddingOverlap(element: HTMLElement): number {
+  const box = element.getBoundingClientRect();
+  if (element.offsetWidth === 0) {
     return 0;
   }
   // The rectangles are in the window's pixels, which the zoomed screen makes larger.
-  const scale = box.width / footer.offsetWidth;
-  const style = getComputedStyle(footer);
+  const scale = box.width / element.offsetWidth;
+  const style = getComputedStyle(element);
   const contentRight =
     box.right
     - (Number(style.paddingRight.replace("px", ""))
@@ -955,14 +958,11 @@ function getPaddingOverlap(footer: HTMLElement): number {
       * scale;
   const reach = Math.max(
     box.left,
-    ...[...footer.children]
+    ...[...element.children]
       .filter((child) => !child.hasAttribute(MODE_FADE_ATTRIBUTE))
       .map((child) => child.getBoundingClientRect().right),
   );
-  return Math.max(
-    footer.scrollWidth - footer.clientWidth,
-    (reach - contentRight) / scale,
-  );
+  return (reach - contentRight) / scale;
 }
 
 /**
@@ -1004,7 +1004,7 @@ function useOwnRow(
     // Less than a pixel is a rounding error of the measurement.
     const overlap = Math.max(
       getPaddingOverlap(footer),
-      group.scrollWidth - group.clientWidth,
+      getPaddingOverlap(group),
     );
     const overflows = overlap >= 1;
     if (hadOwnRow) {
