@@ -1,4 +1,3 @@
-import { WEBSITE_CHAT_COMMANDS } from "@hanabi-live/data";
 import { describe, expect, test, vi } from "vitest";
 
 vi.mock("./chat.ts", () => ({
@@ -13,11 +12,7 @@ vi.mock("./onlineUsers.ts", () => ({
 vi.mock("./Globals.ts", () => ({
   globals: {},
 }));
-vi.mock("./lobby/createGame.ts", () => ({}));
 vi.mock("./modals.ts", () => ({}));
-vi.mock("./lobby/createReplayJson.ts", () => ({
-  createJsonFromReplay: vi.fn(),
-}));
 const { getLastPrivateMessageSender, sendSelfPmFromServer } =
   await import("./chat.ts");
 const { globals } = await import("./Globals.ts");
@@ -75,13 +70,6 @@ describe("functions", () => {
   });
 });
 
-test("runs the chat commands that the server lists as website commands", () => {
-  // The chat box replaces the text of "/shrug" before the player sends it.
-  expect([...chatCommands.keys(), "shrug"].toSorted()).toEqual(
-    [...WEBSITE_CHAT_COMMANDS].toSorted(),
-  );
-});
-
 describe("/r", () => {
   test("sends a private message to the last player who sent us one", () => {
     const send = vi.fn();
@@ -113,43 +101,5 @@ describe("/r", () => {
       undefined,
       undefined,
     );
-  });
-});
-
-describe("/setvariant", () => {
-  test("does nothing outside a pre-game, even after we saw one", async () => {
-    const { store } = await import("./store.ts");
-    const { gameChanged } = await import("./lobby/pregame/pregameSlice.ts");
-    const send = vi.fn();
-    Object.assign(globals, {
-      connection: {
-        send,
-      },
-      tableId: 1,
-    });
-    // The details of a table can arrive while its pre-game does not show.
-    store.dispatch(
-      gameChanged({
-        settings: {
-          options: {},
-        },
-      } as Parameters<typeof gameChanged>[0]),
-    );
-    vi.mocked(sendSelfPmFromServer).mockClear();
-
-    chatCommands.get("sv")?.(undefined, ["Rainbow", "(6", "Suits)"]);
-    expect(send).not.toHaveBeenCalled();
-    expect(sendSelfPmFromServer).toHaveBeenCalledWith(
-      "You can only change the variant before the game starts.",
-      undefined,
-      undefined,
-    );
-
-    // In the pre-game, the command asks the server.
-    const { screenChanged } = await import("./sessionSlice.ts");
-    const { Screen } = await import("./types/Screen.ts");
-    store.dispatch(screenChanged(Screen.PreGame));
-    chatCommands.get("sv")?.(undefined, ["Rainbow", "(6", "Suits)"]);
-    expect(send).toHaveBeenCalledTimes(1);
   });
 });

@@ -8,11 +8,8 @@ import {
   sendSelfPmFromServer,
   showPmHistory,
 } from "./chat.ts";
-import { rememberVariant } from "./lobby/createGame.ts";
-import { createJsonFromReplay } from "./lobby/createReplayJson.ts";
 import { findOnlineUser, getOnlineUserId } from "./onlineUsers.ts";
 import { store } from "./store.ts";
-import { Screen } from "./types/Screen.ts";
 
 /**
  * Runs a chat command. A notice that it writes goes to the chat of the table, or to the lobby chat
@@ -20,11 +17,6 @@ import { Screen } from "./types/Screen.ts";
  */
 type Callback = (tableId: TableId | undefined, args: readonly string[]) => void;
 export const chatCommands = new Map<string, Callback>();
-
-// /copy
-chatCommands.set("copy", (tableId: TableId | undefined) => {
-  createJsonFromReplay(tableId);
-});
 
 // Each command that changes a friend, a linked account, or a blocked user sends one request. The
 // server checks the name, so that a player cannot target themselves.
@@ -264,83 +256,6 @@ function setLeader(tableId: TableId | undefined, args: readonly string[]) {
 }
 chatCommands.set("setleader", setLeader);
 chatCommands.set("sl", setLeader);
-
-// /setvariant [variant]
-function setVariant(tableId: TableId | undefined, args: readonly string[]) {
-  if (globals.tableId === undefined) {
-    sendSelfPmFromServer(
-      [
-        "You are not currently at a table, so you cannot use the ",
-        { code: "/setvariant" },
-        " command.",
-      ],
-      tableId,
-      SelfChatMessageType.Error,
-    );
-    return;
-  }
-
-  const variantName = getVariantFromArgs(args);
-  if (variantName === "") {
-    sendSelfPmFromServer(
-      `The variant of "${args.join(" ")}" is not valid.`,
-      tableId,
-      SelfChatMessageType.Error,
-    );
-    return;
-  }
-
-  // The table's details stay while a pre-game shows.
-  const { game } = store.getState().pregame;
-  if (
-    game === undefined
-    || store.getState().session.screen !== Screen.PreGame
-  ) {
-    sendSelfPmFromServer(
-      "You can only change the variant before the game starts.",
-      tableId,
-      SelfChatMessageType.Error,
-    );
-    return;
-  }
-  const joinedTableId = globals.tableId;
-  // The server finds the variant that the name, or the start of it, names. It explains a name that
-  // names none.
-  globals.connection.send(
-    "variantPreview",
-    {
-      type: "name",
-      name: variantName,
-    },
-    (preview) => {
-      const variantId = preview.ok ? preview.data.variantId : undefined;
-      if (variantId === undefined) {
-        return;
-      }
-      globals.connection.send(
-        "tableUpdate",
-        {
-          tableId: joinedTableId,
-          settings: {
-            ...game.settings,
-            options: {
-              ...game.settings.options,
-              variantId,
-            },
-          },
-        },
-        (reply) => {
-          // Update our stored create table setting to be equal to this variant.
-          if (reply.ok) {
-            rememberVariant(variantId);
-          }
-        },
-      );
-    },
-  );
-}
-chatCommands.set("sv", setVariant);
-chatCommands.set("setvariant", setVariant);
 
 // /tag [tag]
 chatCommands.set(

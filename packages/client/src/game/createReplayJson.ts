@@ -10,15 +10,12 @@ import type {
 import { DEFAULT_PLAYER_NAMES } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { SelfChatMessageType, sendSelfPmFromServer } from "../chat.ts";
-import { currentState } from "../game/gameSession.ts";
-import type {
-  ClientAction,
-  ClientActionClue,
-} from "../game/types/ClientAction.ts";
-import type { ReplayState } from "../game/types/ReplayState.ts";
+import type { GameJson } from "../hypoCompress.ts";
+import { shrink } from "../hypoCompress.ts";
 import { store } from "../store.ts";
-import type { GameJson } from "./hypoCompress.ts";
-import { shrink } from "./hypoCompress.ts";
+import { currentState } from "./gameSession.ts";
+import type { ClientAction, ClientActionClue } from "./types/ClientAction.ts";
+import type { ReplayState } from "./types/ReplayState.ts";
 
 /**
  * The options that change how a game plays, which a copied game keeps. For example, "One Extra

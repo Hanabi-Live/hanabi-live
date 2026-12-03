@@ -32,6 +32,8 @@ import { setBrowserAddressBarPath } from "../utils.ts";
 import { mountApp } from "./App.tsx";
 
 // Console commands for development.
+import { addGameChatCommands } from "../game/gameChatCommands.ts";
+import { addPregameChatCommands } from "../lobby/pregameChatCommands.ts";
 import "../lobby/users/fakeBot.ts"; // eslint-disable-line import-x/no-unassigned-import
 
 initErrorListener();
@@ -83,6 +85,8 @@ function init() {
   // Now that the page has loaded, initialize and define the functionality of various UI elements.
   modals.init();
   mountApp();
+  addGameChatCommands();
+  addPregameChatCommands();
   chat.init();
   game.init();
   gameChat.init();

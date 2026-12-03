@@ -10,6 +10,7 @@ import {
   PATH,
 } from "../constants.ts";
 import { globals } from "../Globals.ts";
+import { expand } from "../hypoCompress.ts";
 import * as modals from "../modals.ts";
 import { store } from "../store.ts";
 import { escapeHtml, setBrowserAddressBarPath } from "../utils.ts";
@@ -17,7 +18,6 @@ import { DEFAULT_TIME_CONTROL } from "./createGameForm.ts";
 import { parseGameJson } from "./gameJson.ts";
 import * as history from "./history.ts";
 import { getOtherScoresSeed } from "./historyHash.ts";
-import { expand } from "./hypoCompress.ts";
 import { returnedTableIdChanged } from "./pregame/pregameSlice.ts";
 import { replayVisibility } from "./replayVisibility.ts";
 

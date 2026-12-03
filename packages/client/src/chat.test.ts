@@ -15,7 +15,7 @@ vi.mock("./Globals.ts", () => ({
 }));
 vi.mock("./modals.ts", () => ({}));
 vi.mock("./lobby/createGame.ts", () => ({}));
-vi.mock("./lobby/createReplayJson.ts", () => ({}));
+vi.mock("./game/createReplayJson.ts", () => ({}));
 const { store } = await import("./store.ts");
 const { onChatInput, onChatKeyDown, add } = await import("./chat.ts");
 const { globals } = await import("./Globals.ts");
