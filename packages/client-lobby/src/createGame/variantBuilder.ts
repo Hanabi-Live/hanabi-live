@@ -2,7 +2,15 @@
 // writes its recipe. Every recipe that the server accepts is a variant: the server gives a recipe
 // that the catalog does not have an ID and a name the first time that a table uses it.
 
-import type { BasicRank, Suit, Variant } from "@hanabi-live/game";
+import type {
+  BasicRank,
+  catalogSpecialRankSchema,
+  ClueRank,
+  Rank,
+  Suit,
+  SuitIndex,
+  Variant,
+} from "@hanabi-live/game";
 import {
   COLORS_MAP,
   createVariant,
@@ -13,12 +21,13 @@ import {
   getRankWord,
   getSuitsById,
   getTotalCardsInDeck,
+  isCardTouchedByClueColor,
+  isCardTouchedByClueRank,
   MAX_CLUES,
   MAX_RANK,
   MAX_SUITS,
   MIN_CARDS_DEALT,
   MIN_PLAYERS,
-  MIN_RANK,
   NORMAL_SUIT_IDS,
   ODD_RANK_CLUE,
   RECIPE_ABUNDANT_RANK,
@@ -34,6 +43,7 @@ import {
   suitFlagSchema,
   SUITS_MAP,
   UNKNOWN_SUIT_ID,
+  VALID_SUIT_INDEXES,
 } from "@hanabi-live/game";
 import { ReadonlySet } from "complete-common";
 import type { z } from "zod";
@@ -628,7 +638,7 @@ function sortSuits(ids: readonly string[]): readonly string[] {
 
 /** How many cards the deck of a choice has. */
 function getDeckSize(choice: Choice): number {
-  return getTotalCardsInDeck(getCopiesVariant(choice));
+  return getTotalCardsInDeck(getRulesVariant(choice));
 }
 
 /**
@@ -858,7 +868,7 @@ export function getSpecialRankTooltip(
 
 /** How many copies of a rank a suit of the deck has. */
 function getCopies(choice: Choice, id: string, rank: number): number {
-  const variant = getCopiesVariant(choice);
+  const variant = getRulesVariant(choice);
   const suit = variant.suits[getDeckSuitIds(choice).indexOf(id)];
   const stackRank = variant.ranks.find((other) => other === rank);
   return suit === undefined || stackRank === undefined
@@ -876,15 +886,17 @@ function getStackRanks(choice: Choice): readonly BasicRank[] {
     : DEFAULT_CARD_RANKS;
 }
 
-const copiesVariants = new WeakMap<Choice, Variant>();
+const rulesVariants = new WeakMap<Choice, Variant>();
 
 /**
- * A variant that has the deck of a choice and the rules that change how many copies each card has,
- * so that the engine counts them.
+ * A variant that has the deck and the rules of a choice, so that the engine can count its cards and
+ * tell which clues touch them. The server decides some of its rules, such as its rank clues, so the
+ * builder works them out as the server does.
  */
-function getCopiesVariant(choice: Choice): Variant {
-  let variant = copiesVariants.get(choice);
+function getRulesVariant(choice: Choice): Variant {
+  let variant = rulesVariants.get(choice);
   if (variant === undefined) {
+    const { flags } = choice;
     const stackRanks = getStackRanks(choice);
     const recipe = getRecipe(choice);
     variant = createVariant(
@@ -903,11 +915,21 @@ function getCopiesVariant(choice: Choice): Variant {
         scarceOnes: choice.scarceOnes || undefined,
         upOrDown: choice.flags.has("updown") || undefined,
         sudoku: choice.flags.has("sudoku") || undefined,
+        // A variant without color clues has no clue colors.
+        clueColors: flags.has("cm") ? [] : undefined,
+        clueRanks: getClueRanks(choice),
+        specialRanks: getSpecialRanks(choice, stackRanks),
+        colorCluesTouchNothing: flags.has("cb") || undefined,
+        rankCluesTouchNothing: flags.has("nb") || undefined,
+        synesthesia: flags.has("syn") || undefined,
+        oddsAndEvens: flags.has("oe") || undefined,
+        funnels: flags.has("funnels") || undefined,
+        chimneys: flags.has("chimneys") || undefined,
       },
       DEFAULT_VARIANT_ID,
       recipe,
     );
-    copiesVariants.set(choice, variant);
+    rulesVariants.set(choice, variant);
   }
   return variant;
 }
@@ -1137,8 +1159,38 @@ function getSpecialRule(
   return getParts().specialRanks.find((rule) => rule.code === code);
 }
 
-/** The rank clues of a deck, as the engine lists them. */
-function getClueRanks(choice: Choice): readonly number[] {
+/** The special ranks of a deck, as a variant lists them. */
+function getSpecialRanks(
+  choice: Choice,
+  stackRanks: readonly BasicRank[],
+): ReadonlyArray<z.infer<typeof catalogSpecialRankSchema>> {
+  const specialRanks: Array<z.infer<typeof catalogSpecialRankSchema>> = [];
+  for (const rank of stackRanks) {
+    const rule = getSpecialRule(choice, rank);
+    if (rule === undefined) {
+      continue;
+    }
+    const { suit } = rule;
+    specialRanks.push(
+      suit === undefined
+        ? {
+            rank,
+            deceptive: true,
+          }
+        : {
+            rank,
+            allClueColors: suit.allClueColors || undefined,
+            allClueRanks: suit.allClueRanks || undefined,
+            noClueColors: suit.noClueColors || undefined,
+            noClueRanks: suit.noClueRanks || undefined,
+          },
+    );
+  }
+  return specialRanks;
+}
+
+/** The rank clues of a deck, as the server lists them. */
+function getClueRanks(choice: Choice): readonly ClueRank[] {
   if (choice.flags.has("nm") || choice.flags.has("syn")) {
     return [];
   }
@@ -1151,78 +1203,21 @@ function getClueRanks(choice: Choice): readonly number[] {
 }
 
 /**
- * Which clues touch a card of a suit of the deck, as the engine decides, with one letter for each
- * clue: the color clues, then the rank clues.
+ * Which clues touch a card of a suit of the deck, with one letter for each clue: the color clues,
+ * then the rank clues.
  */
 function getTouches(
-  choice: Choice,
-  colorNames: readonly string[],
+  variant: Variant,
+  suitIndex: SuitIndex,
   suit: Suit,
-  suitIndex: number,
-  rank: number,
+  rank: Rank,
 ): string {
-  const { flags } = choice;
-  const special = getSpecialRule(choice, rank);
-  const numColors = flags.has("cm") ? 0 : colorNames.length;
-  const colorTouches = colorNames.slice(0, numColors).map((name, color) => {
-    if (flags.has("cb")) {
-      return false;
-    }
-    if (
-      flags.has("syn")
-      && !suit.noClueRanks
-      && (rank - MIN_RANK) % numColors === color
-    ) {
-      return true;
-    }
-    if (suit.allClueColors) {
-      return true;
-    }
-    if (suit.noClueColors) {
-      return false;
-    }
-    if (special?.suit?.allClueColors === true) {
-      return true;
-    }
-    if (special?.suit?.noClueColors === true) {
-      return false;
-    }
-    if (suit.prism) {
-      return color === (rank - MIN_RANK) % numColors;
-    }
-    return suit.clueColors.some((other) => other.name === name);
-  });
-  const clueRanks = getClueRanks(choice);
-  const rankTouches = clueRanks.map((value) => {
-    if (flags.has("nb")) {
-      return false;
-    }
-    if (suit.allClueRanks) {
-      return true;
-    }
-    if (suit.noClueRanks) {
-      return false;
-    }
-    if (flags.has("funnels")) {
-      return rank <= value;
-    }
-    if (flags.has("chimneys")) {
-      return rank >= value;
-    }
-    if (flags.has("oe")) {
-      return rank % 2 === (value === ODD_RANK_CLUE ? 1 : 0);
-    }
-    if (special?.suit?.allClueRanks === true) {
-      return true;
-    }
-    if (special?.suit?.noClueRanks === true) {
-      return false;
-    }
-    if (special?.code === RECIPE_DECEPTIVE_RANK) {
-      return value === clueRanks[suitIndex % clueRanks.length];
-    }
-    return rank === value;
-  });
+  const colorTouches = variant.clueColors.map((color) =>
+    isCardTouchedByClueColor(variant, color, suit, rank),
+  );
+  const rankTouches = variant.clueRanks.map((clueRank) =>
+    isCardTouchedByClueRank(variant, clueRank, suitIndex, suit, rank),
+  );
   return [...colorTouches, ...rankTouches]
     .map((touched) => (touched ? "1" : "0"))
     .join("");
@@ -1238,9 +1233,11 @@ export function getUselessReverseReason(
   choice: Choice,
   id: string,
 ): string | undefined {
+  const suitIndex = VALID_SUIT_INDEXES.find(
+    (index) => index === getDeckSuitIds(choice).indexOf(id),
+  );
   const suit = getSuitsById().get(id);
-  const suitIndex = getDeckSuitIds(choice).indexOf(id);
-  if (suit === undefined || suitIndex === -1) {
+  if (suit === undefined || suitIndex === undefined) {
     return undefined;
   }
   const reversed = {
@@ -1251,15 +1248,15 @@ export function getUselessReverseReason(
     ...choice,
     reversed: without(choice.reversed, id),
   };
-  const colorNames = getDeckVariant(choice, getRecipe(choice)).clueColors.map(
-    ({ name }) => name,
-  );
-  const mirrors = DEFAULT_CARD_RANKS.every((rank) => {
-    const other = MAX_RANK + MIN_RANK - rank;
+  const variant = getRulesVariant(normal);
+  const mirrored = DEFAULT_CARD_RANKS.toReversed();
+  const mirrors = DEFAULT_CARD_RANKS.every((rank, index) => {
+    const other = mirrored[index];
     return (
-      getCopies(reversed, id, rank) === getCopies(normal, id, other)
-      && getTouches(normal, colorNames, suit, suitIndex, rank)
-        === getTouches(normal, colorNames, suit, suitIndex, other)
+      other !== undefined
+      && getCopies(reversed, id, rank) === getCopies(normal, id, other)
+      && getTouches(variant, suitIndex, suit, rank)
+        === getTouches(variant, suitIndex, suit, other)
     );
   });
   return mirrors
