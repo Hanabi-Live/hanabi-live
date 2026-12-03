@@ -1053,6 +1053,12 @@ const EXCLUSIVE_PAIRS = [
   // With only one type of clue, the second clue could never be given.
   ["alt", "cm"],
   ["alt", "nm"],
+  ["alt", "syn"],
+  // With no type of clue, no clue could be given.
+  ["cm", "nm"],
+  ["cm", "syn"],
+  // Synesthesia needs color clues that touch cards.
+  ["cb", "syn"],
   // With only one type of clue, players know each clue's type, so Cow and Pig shows no more than
   // Duck.
   ["cowpig", "cm"],

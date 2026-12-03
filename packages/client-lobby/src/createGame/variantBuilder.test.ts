@@ -137,6 +137,25 @@ describe("variant builder", () => {
     expect([...synesthesia.flags]).toEqual(["syn"]);
   });
 
+  test("turns off a rule that leaves the new rule without the clues that it needs", () => {
+    for (const [first, second] of [
+      // No clue could be given.
+      ["cm", "nm"],
+      ["nm", "cm"],
+      ["cm", "syn"],
+      ["syn", "cm"],
+      // Synesthesia needs color clues that touch cards.
+      ["cb", "syn"],
+      ["syn", "cb"],
+      // Synesthesia leaves only one type of clue.
+      ["alt", "syn"],
+      ["syn", "alt"],
+    ] as const) {
+      const both = toggleFlag(toggleFlag(FIVE_SUITS, first), second);
+      expect([...both.flags], `${first} then ${second}`).toEqual([second]);
+    }
+  });
+
   test("turns off a rule that the rank clues leave nothing to change", () => {
     for (const [first, second] of [
       ["syn", "nm"],
