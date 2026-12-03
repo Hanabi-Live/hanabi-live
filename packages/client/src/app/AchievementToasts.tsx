@@ -10,11 +10,11 @@ import {
   useRef,
   useState,
 } from "react";
-import type { AchievementToast } from "./achievementToastSlice.ts";
-import { achievementToastClosed } from "./achievementToastSlice.ts";
-import { useReducedMotion } from "./fade.ts";
-import { AchievementArt } from "./publicPages/Achievements.tsx";
-import { store, useAppSelector } from "./store.ts";
+import type { AchievementToast } from "../achievementToastSlice.ts";
+import { achievementToastClosed } from "../achievementToastSlice.ts";
+import { useReducedMotion } from "../fade.ts";
+import { AchievementArt } from "../publicPages/Achievements.tsx";
+import { store, useAppSelector } from "../store.ts";
 
 /** How long a toast stays, in milliseconds. */
 const TOAST_TIME_MS = 6000;

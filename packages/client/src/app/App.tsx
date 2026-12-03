@@ -3,7 +3,6 @@
 
 import { useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
-import { AchievementToasts } from "../AchievementToasts.tsx";
 import { EmojiPicker } from "../EmojiPicker.tsx";
 import { rememberTemplateWaitingCard } from "../WaitingCard.tsx";
 import { fadeIn, hideElement } from "../elementVisibility.ts";
@@ -20,6 +19,7 @@ import { EMOJI_MODAL_ID } from "../modals.ts";
 import { renderRoot } from "../renderRoot.tsx";
 import { useAppSelector } from "../store.ts";
 import { getHtmlElement } from "../utils.ts";
+import { AchievementToasts } from "./AchievementToasts.tsx";
 import { MessageModal } from "./MessageModal.tsx";
 import { PromptModal } from "./PromptModal.tsx";
 import { ReconnectingBanner } from "./ReconnectingBanner.tsx";

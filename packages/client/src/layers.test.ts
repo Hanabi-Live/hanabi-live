@@ -21,7 +21,6 @@ const ALLOWED_IMPORTS = {
  * one: move the shared code to the core instead, or have the app connect the two layers.
  */
 const KNOWN_VIOLATIONS: ReadonlySet<string> = new Set([
-  "AchievementToasts.tsx -> publicPages/Achievements.tsx",
 ]);
 
 /** The path of this file from "src", which the paths of `import.meta.glob` start from. */
