@@ -51,7 +51,7 @@ fn variant_name(recipe: &str) -> String {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Games {
     Variant(Recipe),
-    /// The games of every variant with this many players.
+    /// The games of every curated variant with this many players.
     Players(u8),
     /// The games of the 5-suit variants with a special rank, such as "Rainbow-Ones (5 Suits)" and
     /// "Rainbow-Fives (5 Suits)": the rank's name, such as "Muddy-Rainbow", and the code of its
@@ -137,7 +137,7 @@ impl Games {
     fn description(self) -> String {
         match self {
             Self::Variant(recipe) => format!("games of {}", variant_name(recipe)),
-            Self::Players(players) => format!("games with {players} players"),
+            Self::Players(players) => format!("games of curated variants with {players} players"),
             // The text does not name the ranks, which may change.
             Self::SpecialRank(rank, _) => format!(
                 "games with a {} special rank and 5 suits",
@@ -600,7 +600,7 @@ impl QueryRows {
                 0,
             ),
             Games::Players(players) => (
-                hanabi_engine::variants()
+                crate::public_http::curated_variants()?
                     .iter()
                     .map(|v| Ok((i16::try_from(v.id)?, i16::try_from(v.max_score)?)))
                     .collect::<Result<_>>()?,

@@ -984,8 +984,9 @@ async fn profile_counts_wins_toward_achievements() {
     // Games 1 to 9 are wins in No Variant (variant 0). Game 10 uses "One Extra Card", game 11 uses "All
     // or Nothing", and game 12 does not reach the max score. Game 13 is a win in Rainbow
     // (5 Suits) (variant 16). Games 14 and 16 are wins in Rainbow (6 Suits) and Rainbow (4 Suits)
-    // (variants 3 and 17), which do not count toward Rainbow. Game 19 is a win in Pink (5 Suits)
-    // (variant 107) with 4 players. Game 20 is a win in No Variant with 2 players, which does not
+    // (variants 3 and 17), which do not count toward Rainbow. Game 16 has 4 players, and Rainbow
+    // (4 Suits) is not a curated variant, so it does not count toward the 4-player achievement.
+    // Game 19 is a win in Pink (5 Suits) (variant 107) with 4 players. Game 20 is a win in No Variant with 2 players, which does not
     // count. Games 21 and 22 are wins in Rainbow-Fives (5 Suits) and Rainbow-Ones (6 Suits)
     // (variants 527 and 168). Only game 21 counts toward the Rainbow rank. Game 23 is a win in
     // Ambiguous (6 Suits) (variant 8). Games 24 and 25 are wins in Up or Down (5 Suits) and Up or
@@ -993,7 +994,7 @@ async fn profile_counts_wins_toward_achievements() {
     // 28 are wins in Black (6 Suits), Critical Fours (6 Suits), and Totally Blind (5 Suits)
     // (variants 2, 1821, and 152). Totally Blind does not count toward Color Blind or Number
     // Blind. Black is also one of the dark suits. The wins with 3 players are games 1 to 9, 13, 14,
-    // 16, and 21 to 28.
+    // and 21 to 28.
     #[expect(
         clippy::disallowed_methods,
         reason = "test SQL that sets up database state directly"
@@ -1004,7 +1005,7 @@ async fn profile_counts_wins_toward_achievements() {
         INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
           deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
           score,num_turns,end_condition,datetime_started,datetime_finished)
-        SELECT id,'test',CASE id WHEN 20 THEN 2 WHEN 19 THEN 4 ELSE 3 END,variant,NULL,NULL,false,false,id=10,
+        SELECT id,'test',CASE id WHEN 20 THEN 2 WHEN 19 THEN 4 WHEN 16 THEN 4 ELSE 3 END,variant,NULL,NULL,false,false,id=10,
           false,id=11,
           's'||id,score,10,1,
           '2026-01-01T00:00:00Z'::timestamptz+make_interval(days=>id),

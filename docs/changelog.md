@@ -25,6 +25,8 @@ of the repository.
 - `/findvariant` finds a random curated variant. When the team has the max score
   in every curated variant, it finds a random one of the 5 most played variants
   in which no one at the table has the max score.
+- The achievements for wins with 3, 4, or 5 players count only the games of
+  curated variants.
 
 ## December 1st, 2026
 
