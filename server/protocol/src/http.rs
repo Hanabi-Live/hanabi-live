@@ -382,7 +382,7 @@ pub struct CuratedVariantGroup {
     pub label: Option<String>,
     /// Whether a menu of the group shows the color of each variant's suit, such as Pink for
     /// Pink-Ones.
-    pub swatches: bool,
+    pub show_suit_color: bool,
     #[schemars(length(min = 1))]
     pub recipes: Vec<String>,
 }

@@ -1,11 +1,11 @@
 [
   {
-    "swatches": false,
+    "showSuitColor": false,
     "recipes": ["r-y-g-b-p"]
   },
   {
     "label": "Special suits",
-    "swatches": true,
+    "showSuitColor": true,
     "recipes": [
       "r-y-g-b-p-bk",
       "r-y-g-b-ra",
@@ -22,7 +22,7 @@
   },
   {
     "label": "Dark suits",
-    "swatches": true,
+    "showSuitColor": true,
     "recipes": [
       "r-y-g-b-p-ra.dark",
       "r-y-g-b-p-pi.dark",
@@ -38,7 +38,7 @@
   },
   {
     "label": "Special 1s",
-    "swatches": true,
+    "showSuitColor": true,
     "recipes": [
       "r-y-g-b-p_1ra",
       "r-y-g-b-p_1pi",
@@ -53,7 +53,7 @@
   },
   {
     "label": "Special 5s",
-    "swatches": true,
+    "showSuitColor": true,
     "recipes": [
       "r-y-g-b-p_5ra",
       "r-y-g-b-p_5pi",
@@ -68,7 +68,7 @@
   },
   {
     "label": "Rules",
-    "swatches": false,
+    "showSuitColor": false,
     "recipes": [
       "r-y-g-b-p-t_2crit",
       "r-y-g-b-p-t_3crit",
@@ -88,7 +88,7 @@
   },
   {
     "label": "Themed sets",
-    "swatches": false,
+    "showSuitColor": false,
     "recipes": [
       "tomato-mahogany-emerald-olive-berry-navy",
       "tomato-mahogany-carrot-berry-navy-sky",

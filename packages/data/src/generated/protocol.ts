@@ -438,7 +438,7 @@ export const curatedVariantGroupSchema = z
      * Whether a menu of the group shows the color of each variant's suit, such as Pink for
      * Pink-Ones.
      */
-    swatches: z.boolean(),
+    showSuitColor: z.boolean(),
   })
   .readonly();
 
