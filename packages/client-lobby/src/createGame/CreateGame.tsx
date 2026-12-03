@@ -251,6 +251,11 @@ function getInitialForm(mode: Mode, game: Game | undefined): CreateGameForm {
   };
 }
 
+/** Whether the form has a seed or an extra option. */
+function hasExtraOptions(form: CreateGameForm): boolean {
+  return form.seed !== "" || Object.values(form.extraOptions).some(Boolean);
+}
+
 /** The limit of a table name, which the server counts after it trims the name. */
 const TABLE_NAME_LENGTH_LIMIT = {
   max: MAX_TABLE_NAME_LENGTH,
@@ -271,17 +276,31 @@ export function CreateGame(): React.JSX.Element {
   // options.
   const mode = useAppSelector(selectMode);
   const game = useAppSelector((state) => state.pregame.game);
-  const [form, setForm] = useState(() => getInitialForm(mode, game));
+  const initialForm = getInitialForm(mode, game);
+  const [form, setForm] = useState(initialForm);
   // Only show the extra options when one of them is chosen or when the user asks for them.
-  const [extraOptionsShown, setExtraOptionsShown] = useState(
-    () => form.seed !== "" || Object.values(form.extraOptions).some(Boolean),
+  const [extraOptionsShown, setExtraOptionsShown] = useState(() =>
+    hasExtraOptions(form),
   );
+
+  // When the options of the table change, a form without changes follows them, so that it does not
+  // suggest the old options again. A form with changes keeps them.
+  const [lastInitialForm, setLastInitialForm] = useState(initialForm);
+  if (!equal(initialForm, lastInitialForm)) {
+    setLastInitialForm(initialForm);
+    if (equal(form, lastInitialForm)) {
+      setForm(initialForm);
+      if (hasExtraOptions(initialForm)) {
+        setExtraOptionsShown(true);
+      }
+    }
+  }
+
   const errors = getErrors(form);
   const fadeStyle = getFadeStyle(useReducedMotion());
   const extraOptionsClass = useRevealClassName(extraOptionsShown);
   // Changing or suggesting the options that the table already has would do nothing.
-  const unchanged =
-    mode !== "create" && equal(form, getInitialForm(mode, game));
+  const unchanged = mode !== "create" && equal(form, initialForm);
   // From the click on the submit button until the server answers. The page stays open, so that a
   // refusal keeps what the user entered.
   const [waiting, setWaiting] = useState(false);

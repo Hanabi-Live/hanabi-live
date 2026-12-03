@@ -396,18 +396,36 @@ describe("CreateGame", () => {
     showPage();
     expect(getInput("create-game-submit").classList).toContain("disabled");
 
-    // The owner renames the table, so the name in the form is a new option again.
+    // The owner renames the table. The form has no changes, so it follows the table, and it still
+    // has nothing to suggest.
+    const renamed = {
+      ...game,
+      settings: {
+        ...game.settings,
+        name: "Another name",
+      },
+    };
+    act(() => {
+      store.dispatch(gameChanged(renamed));
+    });
+    expect(getInput("createTableName").value).toBe("Another name");
+    expect(getInput("create-game-submit").classList).toContain("disabled");
+
+    // A change in the form stays when the owner changes the table again.
+    click("createTableMaxPlayers-5");
     act(() => {
       store.dispatch(
         gameChanged({
-          ...game,
+          ...renamed,
           settings: {
-            ...game.settings,
-            name: "Another name",
+            ...renamed.settings,
+            name: "A third name",
           },
         }),
       );
     });
+    expect(getInput("createTableName").value).toBe("Another name");
+    expect(getInput("createTableMaxPlayers-5").checked).toBe(true);
     expect(getInput("create-game-submit").classList).not.toContain("disabled");
 
     // The owner leaves, and the table becomes ours.
