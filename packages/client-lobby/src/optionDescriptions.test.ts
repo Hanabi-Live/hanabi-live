@@ -28,3 +28,8 @@ test("the timer tooltip gives a base time of an hour or more in hours", () => {
   expect(getTimerTooltip(3600)).toContain("<strong>1:00:00 hour</strong>");
   expect(getTimerTooltip(5400)).toContain("<strong>1:30:00 hours</strong>");
 });
+
+test("the timer tooltip gives a base time of less than a minute in seconds", () => {
+  expect(getTimerTooltip(30)).toContain("<strong>30 seconds</strong> plus");
+  expect(getTimerTooltip(1)).toContain("<strong>1 second</strong> plus");
+});

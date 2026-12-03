@@ -19,6 +19,24 @@ export interface OptionDescription {
   readonly tooltip: string;
 }
 
+/**
+ * The base time of a timed game with its unit: a count of seconds under one minute, "m:ss" in
+ * minutes, or "h:mm:ss" in hours.
+ */
+function getBaseTimeText(baseSeconds: number): string {
+  if (baseSeconds < SECONDS_PER_MINUTE) {
+    return `${baseSeconds} second${baseSeconds === 1 ? "" : "s"}`;
+  }
+
+  const [unit, unitSeconds] =
+    baseSeconds >= SECONDS_PER_HOUR
+      ? ["hour", SECONDS_PER_HOUR]
+      : ["minute", SECONDS_PER_MINUTE];
+  return `${secondsToClockString(baseSeconds)} ${unit}${
+    baseSeconds === unitSeconds ? "" : "s"
+  }`;
+}
+
 export function getOptionDescriptions(
   settings: ServerEventData["table"]["settings"],
 ): readonly OptionDescription[] {
@@ -28,18 +46,13 @@ export function getOptionDescriptions(
   const { timeControl } = options;
   if (timeControl !== undefined) {
     const timeBase = secondsToClockString(timeControl.baseSeconds);
-    // The base time is "m:ss" in minutes, or "h:mm:ss" in hours.
-    const [timeBaseUnit, timeBaseUnitSeconds] =
-      timeControl.baseSeconds >= SECONDS_PER_HOUR
-        ? ["hour", SECONDS_PER_HOUR]
-        : ["minute", SECONDS_PER_MINUTE];
     descriptions.push({
       name: "timer",
       icon: OptionIcons.Timed,
       label: `${timeBase} + ${secondsToClockString(timeControl.perTurnSeconds)}`,
-      tooltip: `This is a <strong>Timed Game</strong>. The base time is <strong>${timeBase} ${timeBaseUnit}${
-        timeControl.baseSeconds === timeBaseUnitSeconds ? "" : "s"
-      }</strong> plus <strong>${timeControl.perTurnSeconds} second${
+      tooltip: `This is a <strong>Timed Game</strong>. The base time is <strong>${getBaseTimeText(
+        timeControl.baseSeconds,
+      )}</strong> plus <strong>${timeControl.perTurnSeconds} second${
         timeControl.perTurnSeconds === 1 ? "" : "s"
       }</strong> per turn.`,
     });
