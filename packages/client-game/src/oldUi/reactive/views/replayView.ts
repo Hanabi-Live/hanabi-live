@@ -334,15 +334,27 @@ export function onSharedAmLeaderChanged(amLeader: boolean): void {
   globals.layers.UI.batchDraw();
 }
 
-export function onLeaderChanged(leader: string | undefined): void {
+/** How visible the crown is while the leader is disconnected. */
+const AWAY_LEADER_CROWN_OPACITY = 0.4;
+
+/** Names the leader on the crown, and fades the crown while the leader is disconnected. */
+export function onLeaderChanged(
+  leader: { readonly leader: string; readonly away: boolean } | undefined,
+): void {
   if (leader === undefined) {
     return;
   }
 
   tooltips.setContent(
     "leader",
-    `Leader: <strong>${escapeHtml(leader)}</strong>`,
+    leader.away
+      ? `Leader: <strong>${escapeHtml(leader.leader)}</strong> (disconnected)`
+      : `Leader: <strong>${escapeHtml(leader.leader)}</strong>`,
   );
+  globals.elements.sharedReplayLeaderLabel?.opacity(
+    leader.away ? AWAY_LEADER_CROWN_OPACITY : 1,
+  );
+  globals.layers.UI.batchDraw();
 }
 
 /** Paused spectators can see that the leader is in a hypothetical, and join it. */

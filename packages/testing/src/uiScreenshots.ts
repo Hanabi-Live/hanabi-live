@@ -2245,6 +2245,29 @@ function getStates(): readonly State[] {
           .waitFor();
       },
     },
+    // Bob, who leads a five-player shared replay, loses his connection. He still leads it while the
+    // server waits for him to come back. The pointer rests on the leader menu, which shows its
+    // tooltip.
+    {
+      name: "new-ui-leader-away",
+      path: "/",
+      loggedIn: true,
+      isolated: true,
+      setup: async (cast) => {
+        await cast.startBobsGame(5);
+      },
+      prepare: async (page, cast) => {
+        await endBobsGame(page, cast);
+        cast.bobsGame().disconnectBob();
+        await page.locator("[data-leader-away]").waitFor();
+      },
+      hover: async (page) => {
+        await hoverForTooltip(
+          page,
+          page.getByRole("button", { name: `Leader: ${BOB} (disconnected)` }),
+        );
+      },
+    },
     // The leader of the shared replay opens the menu that passes the lead to someone else, and
     // points at the first person in it.
     {
@@ -2572,6 +2595,8 @@ interface BobsGame {
   readonly end: () => Promise<void>;
   /** Makes the browser's account the leader of the shared replay. */
   readonly passLeader: () => void;
+  /** Bob, who leads the shared replay, loses his connection. */
+  readonly disconnectBob: () => void;
   /** Bob, who leads the shared replay, starts a hypothetical that everyone watches. */
   readonly startHypothetical: () => void;
   /**
@@ -3741,6 +3766,9 @@ async function createCast(
           userId: you.userId,
         });
       },
+      disconnectBob: () => {
+        bob.socket.close();
+      },
       startHypothetical: () => {
         bob.send("replayAction", {
           tableId,
@@ -3834,8 +3862,13 @@ async function createCast(
         await endGame?.();
         // The browser's account is still at the table, and would return to it.
         const you = await connect(address, accountName);
+        // A state can disconnect an account, such as the leader of a shared replay.
         await closeTable(
-          [table.owner, ...peers.filter((peer) => peer !== table?.owner), you],
+          [
+            table.owner,
+            ...peers.filter((peer) => peer !== table?.owner),
+            you,
+          ].filter((peer) => peer.socket.readyState === WebSocket.OPEN),
           table.id,
         );
         you.socket.close();

@@ -4,7 +4,7 @@ import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { Spectator } from "@hanabi-live/data";
 import { useLayoutEffect, useRef, useState } from "react";
-import { setLeader } from "../leader.ts";
+import { isLeaderAway, setLeader } from "../leader.ts";
 import { useCloseOnOutsideClick } from "./hooks.ts";
 import { Menu, MENU_BUTTON_CLASS, MenuCaret } from "./Menu.tsx";
 import {
@@ -84,9 +84,9 @@ export function LeaderMenu({
   const others = spectators.filter(
     (spectator) => spectator.username !== leader,
   );
-  const tooltip = amLeader
-    ? "You lead the shared replay. Set someone else as the new leader."
-    : `<strong>${escapeHtml(leader)}</strong> leads the shared replay. Set a new leader, such as yourself.`;
+  // A leader who is away has a broken link and a red name, as a disconnected player has in a game.
+  const away = !amLeader && isLeaderAway(leader, spectators);
+  const { tooltip, nameClass } = leaderLook(leader, amLeader, away);
 
   return (
     <div className="tw:relative tw:flex tw:min-w-0" ref={containerRef}>
@@ -95,7 +95,7 @@ export function LeaderMenu({
         aria-haspopup="menu"
         // The crown says that the name is the leader's, so the text leaves out "Leader:" to save
         // room in the bar.
-        aria-label={`Leader: ${leader}`}
+        aria-label={`Leader: ${leader}${away ? " (disconnected)" : ""}`}
         className={BUTTON_CLASS}
         onClick={() => {
           setOpen(!open);
@@ -116,12 +116,15 @@ export function LeaderMenu({
           // Smaller text would be hard to read. A longer name is cut off, and the tooltip names the
           // leader in full.
           minScale={LEADER_NAME_MIN_SCALE}
-          text={
-            <span className={amLeader ? "tw:text-name-me" : undefined}>
-              {leader}
-            </span>
-          }
+          text={<span className={nameClass}>{leader}</span>}
         />
+        {away && (
+          <i
+            aria-hidden="true"
+            className="fas fa-link-slash tw:text-game-error"
+            data-leader-away
+          />
+        )}
         {/* The caret points the way that the menu opens. */}
         <MenuCaret open={open} />
       </button>
@@ -153,4 +156,32 @@ export function LeaderMenu({
       )}
     </div>
   );
+}
+
+/** The tooltip of the leader menu, and the color of the leader's name. */
+function leaderLook(
+  leader: string,
+  amLeader: boolean,
+  away: boolean,
+): { tooltip: string; nameClass: string | undefined } {
+  if (amLeader) {
+    return {
+      tooltip:
+        "You lead the shared replay. Set someone else as the new leader.",
+      nameClass: "tw:text-name-me",
+    };
+  }
+
+  const name = `<strong>${escapeHtml(leader)}</strong>`;
+  if (away) {
+    return {
+      tooltip: `${name} leads the shared replay, but is disconnected. If they do not come back soon, the lead passes to someone who is here. Set a new leader, such as yourself.`,
+      nameClass: "tw:text-game-error",
+    };
+  }
+
+  return {
+    tooltip: `${name} leads the shared replay. Set a new leader, such as yourself.`,
+    nameClass: undefined,
+  };
 }

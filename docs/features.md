@@ -213,7 +213,7 @@ that have not been played yet and have only one copy remaining.)
   - During a game, players can create "local" arrows by Ctrl + right-clicking.
     These arrows won't be shown to anyone else.
 - The current leader can be seen by hovering over the "👑" icon in the
-  bottom-right-hand corner.
+  bottom-right-hand corner. While the leader is disconnected, the crown fades.
 - The leader role can be transferred by clicking or double-tapping the crown.
 - When the leader disconnects, they stay the leader for 30 seconds, so that they
   can come back. After that, the leader role passes to someone who is there.

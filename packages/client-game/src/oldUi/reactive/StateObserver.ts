@@ -2,6 +2,7 @@ import type { GameState } from "@hanabi-live/game";
 import { getCardsGottenByNotes } from "../../efficiency.ts";
 import { gameStateSource } from "../../gameStateSource.ts";
 import { canPassTurnInHypothetical } from "../../hypothetical.ts";
+import { isLeaderAway } from "../../leader.ts";
 import type { Listener, Selector, Subscription } from "../../observeStore.ts";
 import { observeStore, SKIP } from "../../observeStore.ts";
 import type { State } from "../../types/State.ts";
@@ -332,7 +333,16 @@ const replayObservers: Subscriptions = [
           },
     replayView.onRestartChanged,
   ),
-  subAfterInit((s) => s.replay.shared?.leader, replayView.onLeaderChanged),
+  subAfterInit(
+    (s) =>
+      s.replay.shared === undefined
+        ? undefined
+        : {
+            leader: s.replay.shared.leader,
+            away: isLeaderAway(s.replay.shared.leader, s.spectators),
+          },
+    replayView.onLeaderChanged,
+  ),
 
   // Hypothetical
   subAfterInit(

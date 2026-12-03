@@ -2,7 +2,7 @@
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
-import type { UserId } from "@hanabi-live/data";
+import type { Spectator, UserId } from "@hanabi-live/data";
 import { currentState } from "./gameSession.ts";
 
 /** Asks who should lead the shared replay, with a button for each other person in it. */
@@ -45,4 +45,15 @@ export function setLeader(userId: UserId): void {
     tableId: lobbyGlobals.joinedTableId,
     userId,
   });
+}
+
+/**
+ * Whether the shared replay's leader is away from it, such as after they lost their connection. The
+ * server gives them some time to come back before it passes the lead to someone who is here.
+ */
+export function isLeaderAway(
+  leader: string,
+  spectators: readonly Spectator[],
+): boolean {
+  return spectators.every((spectator) => spectator.username !== leader);
 }
