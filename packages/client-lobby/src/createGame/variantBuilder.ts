@@ -6,9 +6,12 @@ import type { Suit, Variant } from "@hanabi-live/game";
 import {
   COLORS_MAP,
   createVariant,
+  DEFAULT_CARD_RANKS,
   DEFAULT_VARIANT_ID,
   EVEN_RANK_CLUE,
+  getNumCopiesOfCard,
   getRankWord,
+  getTotalCardsInDeck,
   MAX_RANK,
   MAX_SUITS,
   MIN_CARDS_DEALT,
@@ -637,16 +640,9 @@ function sortSuits(ids: readonly string[]): readonly string[] {
   return ids.toSorted((a, b) => getKey(a) - getKey(b));
 }
 
-/** How many cards the deck of a choice has, as the engine counts them. */
+/** How many cards the deck of a choice has. */
 function getDeckSize(choice: Choice): number {
-  // In Up or Down, each suit also has one START card.
-  let cards = choice.flags.has("updown") ? getDeckSuitIds(choice).length : 0;
-  for (const id of getDeckSuitIds(choice)) {
-    for (const rank of RULE_RANKS) {
-      cards += getCopies(choice, id, rank);
-    }
-  }
-  return cards;
+  return getTotalCardsInDeck(getCopiesVariant(choice));
 }
 
 /**
@@ -874,40 +870,54 @@ export function getSpecialRankTooltip(
     : `The ${rule.name} rule changes the ${rank}s.`;
 }
 
-/** How many copies of a rank a suit of the deck has, as the engine counts them. */
+/** How many copies of a rank a suit of the deck has. */
 function getCopies(choice: Choice, id: string, rank: number): number {
-  // A Sudoku stack has one rank for each suit, so no suit has a higher rank.
-  if (choice.flags.has("sudoku") && rank > choice.numSuits) {
-    return 0;
-  }
-  if (
-    getSuitsById().get(id)?.oneOfEach === true
-    || choice.criticalRanks.includes(rank)
-  ) {
-    return 1;
-  }
-  const extraCopies = choice.abundantRanks.includes(rank) ? 1 : 0;
-  return getUsualCopies(choice, id, rank) + extraCopies;
+  const variant = getCopiesVariant(choice);
+  const suit = variant.suits[getDeckSuitIds(choice).indexOf(id)];
+  const stackRank = variant.ranks.find((other) => other === rank);
+  return suit === undefined || stackRank === undefined
+    ? 0
+    : getNumCopiesOfCard(suit, stackRank, variant);
 }
 
-/** The copies of a rank in a suit that is not dark, when the rank is not critical or abundant. */
-function getUsualCopies(choice: Choice, id: string, rank: number): number {
-  const upOrDown = choice.flags.has("updown");
-  const reversed = choice.reversed.has(id) && !upOrDown;
-  if (choice.flags.has("sudoku")) {
-    // A Sudoku stack has one rank for each suit.
-    return rank <= choice.numSuits ? 2 : 0;
+const copiesVariants = new WeakMap<Choice, Variant>();
+
+/**
+ * A variant that has the deck of a choice and the rules that change how many copies each card has,
+ * so that the engine counts them.
+ */
+function getCopiesVariant(choice: Choice): Variant {
+  let variant = copiesVariants.get(choice);
+  if (variant === undefined) {
+    const sudoku = choice.flags.has("sudoku");
+    // A Sudoku stack has one rank for each suit. The server sets this stack size.
+    const stackRanks = DEFAULT_CARD_RANKS.filter(
+      (rank) => !sudoku || rank <= choice.numSuits,
+    );
+    const recipe = getRecipe(choice);
+    variant = createVariant(
+      COLORS_MAP,
+      SUITS_MAP,
+      {
+        name: recipe,
+        suits: getDeckSuitNames(choice),
+        stackSize: stackRanks.at(-1),
+        criticalRanks: stackRanks.filter((rank) =>
+          choice.criticalRanks.includes(rank),
+        ),
+        abundantRanks: stackRanks.filter((rank) =>
+          choice.abundantRanks.includes(rank),
+        ),
+        scarceOnes: choice.scarceOnes || undefined,
+        upOrDown: choice.flags.has("updown") || undefined,
+        sudoku: sudoku || undefined,
+      },
+      DEFAULT_VARIANT_ID,
+      recipe,
+    );
+    copiesVariants.set(choice, variant);
   }
-  if (rank === 1) {
-    if (upOrDown || reversed) {
-      return 1;
-    }
-    return choice.scarceOnes ? 2 : 3;
-  }
-  if (rank === RULE_RANKS.at(-1)) {
-    return reversed ? 3 : 1;
-  }
-  return 2;
+  return variant;
 }
 
 /**
@@ -1579,24 +1589,27 @@ export function getRecipeSuit(recipe: string): Suit | undefined {
  * since the server decides them.
  */
 export function getDeckVariant(choice: Choice, name: string): Variant {
-  const suitNames = getDeckSuitIds(choice).map((id) => {
-    const suit = getSuitsById().get(id);
-    const suitName = suit?.name ?? id;
-    return choice.reversed.has(id)
-      ? `${suitName}${SUIT_REVERSED_SUFFIX}`
-      : suitName;
-  });
   return createVariant(
     COLORS_MAP,
     SUITS_MAP,
     {
       name,
-      suits: suitNames,
+      suits: getDeckSuitNames(choice),
     },
     // The variant has no ID until the server creates it. Nothing reads the ID of this one.
     DEFAULT_VARIANT_ID,
     getRecipe(choice),
   );
+}
+
+/** The names of the suits of the deck of a choice, as a variant lists them. */
+function getDeckSuitNames(choice: Choice): readonly string[] {
+  return getDeckSuitIds(choice).map((id) => {
+    const suitName = getSuitsById().get(id)?.name ?? id;
+    return choice.reversed.has(id)
+      ? `${suitName}${SUIT_REVERSED_SUFFIX}`
+      : suitName;
+  });
 }
 
 let suitsById: ReadonlyMap<string, Suit> | undefined;
