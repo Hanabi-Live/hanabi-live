@@ -27,59 +27,59 @@ type Achievement = ProfileTable["achievements"][number];
  */
 const ACHIEVEMENT_CARDS = {
   noVariant10Wins: {
-    recipe: "r-y-g-b-p", // No Variant
+    variantRecipe: "r-y-g-b-p", // No Variant
     allSuits: true,
   },
   noVariant100Wins: {
-    recipe: "r-y-g-b-p", // No Variant
+    variantRecipe: "r-y-g-b-p", // No Variant
     allSuits: true,
   },
   black10Wins: {
-    recipe: "r-y-g-b-p-bk", // Black (6 Suits)
+    variantRecipe: "r-y-g-b-p-bk", // Black (6 Suits)
     allSuits: false,
   },
   rainbow10Wins: {
-    recipe: "r-y-g-b-ra", // Rainbow (5 Suits)
+    variantRecipe: "r-y-g-b-ra", // Rainbow (5 Suits)
     allSuits: false,
   },
   pink10Wins: {
-    recipe: "r-y-g-b-pi", // Pink (5 Suits)
+    variantRecipe: "r-y-g-b-pi", // Pink (5 Suits)
     allSuits: false,
   },
   white10Wins: {
-    recipe: "r-y-g-b-wh", // White (5 Suits)
+    variantRecipe: "r-y-g-b-wh", // White (5 Suits)
     allSuits: false,
   },
   brown10Wins: {
-    recipe: "r-y-g-b-br", // Brown (5 Suits)
+    variantRecipe: "r-y-g-b-br", // Brown (5 Suits)
     allSuits: false,
   },
   omni10Wins: {
-    recipe: "r-y-g-b-om", // Omni (5 Suits)
+    variantRecipe: "r-y-g-b-om", // Omni (5 Suits)
     allSuits: false,
   },
   null10Wins: {
-    recipe: "r-y-g-b-nu", // Null (5 Suits)
+    variantRecipe: "r-y-g-b-nu", // Null (5 Suits)
     allSuits: false,
   },
   muddyRainbow10Wins: {
-    recipe: "r-y-g-b-brra", // Muddy Rainbow (5 Suits)
+    variantRecipe: "r-y-g-b-brra", // Muddy Rainbow (5 Suits)
     allSuits: false,
   },
   lightPink10Wins: {
-    recipe: "r-y-g-b-whpi", // Light Pink (5 Suits)
+    variantRecipe: "r-y-g-b-whpi", // Light Pink (5 Suits)
     allSuits: false,
   },
   prism10Wins: {
-    recipe: "r-y-g-b-pr", // Prism (5 Suits)
+    variantRecipe: "r-y-g-b-pr", // Prism (5 Suits)
     allSuits: false,
   },
   orange10Wins: {
-    recipe: "r-y-g-b-or", // Orange (5 Suits)
+    variantRecipe: "r-y-g-b-or", // Orange (5 Suits)
     allSuits: false,
   },
   darkSuitsWins: {
-    recipe: "r-y-g-b-p-bk", // Black (6 Suits)
+    variantRecipe: "r-y-g-b-p-bk", // Black (6 Suits)
     allSuits: false,
   },
   rainbowRank10Wins: {
@@ -119,23 +119,23 @@ const ACHIEVEMENT_CARDS = {
     label: "?",
   },
   ambiguous10Wins: {
-    recipe: "tomato-mahogany-emerald-olive-berry-navy", // Ambiguous (6 Suits)
+    variantRecipe: "tomato-mahogany-emerald-olive-berry-navy", // Ambiguous (6 Suits)
     allSuits: true,
   },
   veryAmbiguous10Wins: {
-    recipe: "tomato-mahogany-carrot-berry-navy-sky", // Very Ambiguous (6 Suits)
+    variantRecipe: "tomato-mahogany-carrot-berry-navy-sky", // Very Ambiguous (6 Suits)
     allSuits: true,
   },
   extremelyAmbiguous10Wins: {
-    recipe: "iceea-aquaea-skyea-berryea-navyea-oceanea", // Extremely Ambiguous (6 Suits)
+    variantRecipe: "iceea-aquaea-skyea-berryea-navyea-oceanea", // Extremely Ambiguous (6 Suits)
     allSuits: true,
   },
   dualColor5Suits10Wins: {
-    recipe: "tangerine-lime-cyan-indigo-cardinal", // Dual-Color (5 Suits)
+    variantRecipe: "tangerine-lime-cyan-indigo-cardinal", // Dual-Color (5 Suits)
     allSuits: true,
   },
   dualColor6Suits10Wins: {
-    recipe: "tangerine-violet-maroon-jade-tan-cobalt", // Dual-Color (6 Suits)
+    variantRecipe: "tangerine-violet-maroon-jade-tan-cobalt", // Dual-Color (6 Suits)
     allSuits: true,
   },
   criticalTwos10Wins: {
@@ -204,12 +204,12 @@ const ACHIEVEMENT_CARDS = {
     players: 5,
   },
   noVariant5Streak: {
-    recipe: "r-y-g-b-p", // No Variant
+    variantRecipe: "r-y-g-b-p", // No Variant
     allSuits: true,
   },
 } as const satisfies Record<
   Achievement["id"],
-  | { readonly recipe: string; readonly allSuits: boolean }
+  | { readonly variantRecipe: string; readonly allSuits: boolean }
   | { readonly players: number }
   | { readonly rankOf: string; readonly label: string }
   | { readonly icon: string; readonly suitIndex: number }
@@ -392,8 +392,8 @@ export function AchievementArt({
       </div>
     );
   }
-  const { recipe, allSuits } = art;
-  const variant = getRecipeDeck(recipe);
+  const { variantRecipe, allSuits } = art;
+  const variant = getRecipeDeck(variantRecipe);
   const suitIndexes = allSuits
     ? variant.suits.map((_suit, index) => index)
     : [variant.suits.length - 1];
