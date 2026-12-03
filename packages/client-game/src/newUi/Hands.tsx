@@ -40,7 +40,7 @@ import {
   getClueTokenSize,
   isHandCardBubbleBelow,
 } from "./Card.tsx";
-import { getPointerType, isDragClick } from "./cardClicks.ts";
+import { isDragClick } from "./cardClicks.ts";
 import { HAND_PLACE_PREFIX } from "./cardMotion.ts";
 import type { CardNotes } from "./CardNote.tsx";
 import { CardNote, useNoteFontSize } from "./CardNote.tsx";
@@ -1355,6 +1355,9 @@ function TappableCard({
 }): React.JSX.Element {
   const { popupOpen, popupSide, containerRef } = useNotePopup(order, props);
   const tappable = !props.speedrunClicks && hasNotePopup(order, props);
+  // The pointer of the last press. The click cannot tell: in Safari, a tap clicks with the "mouse"
+  // pointer.
+  const pressPointerRef = useRef("");
 
   return (
     <div
@@ -1366,7 +1369,7 @@ function TappableCard({
           ? (event) => {
               // The popup is inside the card's element, but a tap on it is not a tap on the card.
               if (
-                getPointerType(event) === "touch"
+                pressPointerRef.current === "touch"
                 && (!(event.target instanceof Element)
                   || event.target.closest('[role="menu"]') === null)
               ) {
@@ -1375,6 +1378,9 @@ function TappableCard({
             }
           : undefined
       }
+      onPointerDown={(event) => {
+        pressPointerRef.current = event.pointerType;
+      }}
       ref={containerRef}
     >
       <div aria-label={label} role="img">
