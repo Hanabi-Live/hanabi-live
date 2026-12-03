@@ -2,7 +2,7 @@
 // writes its recipe. Every recipe that the server accepts is a variant: the server gives a recipe
 // that the catalog does not have an ID and a name the first time that a table uses it.
 
-import type { Suit, Variant } from "@hanabi-live/game";
+import type { BasicRank, Suit, Variant } from "@hanabi-live/game";
 import {
   COLORS_MAP,
   createVariant,
@@ -866,6 +866,16 @@ function getCopies(choice: Choice, id: string, rank: number): number {
     : getNumCopiesOfCard(suit, stackRank, variant);
 }
 
+/**
+ * The ranks of each stack of a deck. A Sudoku stack has one rank for each suit. The server decides
+ * this stack size, so the builder has to know it.
+ */
+function getStackRanks(choice: Choice): readonly BasicRank[] {
+  return choice.flags.has("sudoku")
+    ? DEFAULT_CARD_RANKS.filter((rank) => rank <= choice.numSuits)
+    : DEFAULT_CARD_RANKS;
+}
+
 const copiesVariants = new WeakMap<Choice, Variant>();
 
 /**
@@ -875,11 +885,7 @@ const copiesVariants = new WeakMap<Choice, Variant>();
 function getCopiesVariant(choice: Choice): Variant {
   let variant = copiesVariants.get(choice);
   if (variant === undefined) {
-    const sudoku = choice.flags.has("sudoku");
-    // A Sudoku stack has one rank for each suit. The server sets this stack size.
-    const stackRanks = DEFAULT_CARD_RANKS.filter(
-      (rank) => !sudoku || rank <= choice.numSuits,
-    );
+    const stackRanks = getStackRanks(choice);
     const recipe = getRecipe(choice);
     variant = createVariant(
       COLORS_MAP,
@@ -896,7 +902,7 @@ function getCopiesVariant(choice: Choice): Variant {
         ),
         scarceOnes: choice.scarceOnes || undefined,
         upOrDown: choice.flags.has("updown") || undefined,
-        sudoku: sudoku || undefined,
+        sudoku: choice.flags.has("sudoku") || undefined,
       },
       DEFAULT_VARIANT_ID,
       recipe,
@@ -1139,13 +1145,8 @@ function getClueRanks(choice: Choice): readonly number[] {
   if (choice.flags.has("oe")) {
     return [ODD_RANK_CLUE, EVEN_RANK_CLUE];
   }
-  // A Sudoku stack has one rank for each suit.
-  const topRank = choice.flags.has("sudoku")
-    ? Math.min(choice.numSuits, MAX_RANK)
-    : MAX_RANK;
-  return DEFAULT_CARD_RANKS.filter(
-    (rank) =>
-      rank <= topRank && getSpecialRule(choice, rank)?.removesRankClue !== true,
+  return getStackRanks(choice).filter(
+    (rank) => getSpecialRule(choice, rank)?.removesRankClue !== true,
   );
 }
 
