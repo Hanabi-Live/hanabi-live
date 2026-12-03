@@ -3,11 +3,11 @@
 -- server/engine/src/equivalence.rs), with the order of suits.json that sorts the suits that share
 -- clue colors by their colors. A table now gets the variant of that recipe.
 --
--- On 2026-12-03, production had 836 variants whose most canonical recipe deals the same deck
+-- On 2026-12-03, production had 837 variants whose most canonical recipe deals the same deck
 -- from each seed, with each suit and clue color at the same index. They take the new recipe, and
 -- their games stay the same. The startup check gives them their new names.
 --
--- The 26 variants below (the 5-suit Dual-Color family, and 4 others) have a most canonical
+-- The 27 variants below (the 5-suit Dual-Color family, and 5 others) have a most canonical
 -- recipe that puts their suits at other indices. A seed would deal another deck, so their
 -- games cannot be read. They are deleted with their games and statistics. A live table
 -- that uses one of them stops this migration.
@@ -41,6 +41,7 @@ INSERT INTO deleted_variants (id, recipe) VALUES
     (2438, 'r-y-g-b-tomato_1wh'),
     (2453, 'emerald-olive-geas-lime-jade-wh_1abundant_2abundant_3abundant_4abundant_5abundant'),
     (2455, 'emerald-geas-lime-jungle-jade'),
+    (2479, 'r-b-ruby-yam-geas-beatnik-plum-taupe'),
     (2480, 'peach-gold-violet-lime-jade-cyan-indigo-cardinal');
 
 DO $$
@@ -908,6 +909,7 @@ FROM (VALUES
     (2477, 'r-b_1abundant_2abundant_sudoku', 'r-y_1abundant_2abundant_sudoku'),
     (2478, 'r-b_1abundant_sudoku', 'r-y_1abundant_sudoku'),
     (2481, 'r-b_cb_nb', 'r-y_cb_nb'),
-    (2482, 'r-b_cowpig_syn', 'r-y_cowpig_syn')
+    (2482, 'r-b_cowpig_syn', 'r-y_cowpig_syn'),
+    (2483, 'gold-maroon-indigo-whpi-or_syn', 'peach-gold-indigo-whpi-or_syn')
 ) AS renamed (id, old_recipe, recipe)
 WHERE variants.id = renamed.id AND variants.recipe = renamed.old_recipe;
