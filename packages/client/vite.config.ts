@@ -131,6 +131,8 @@ export default defineConfig(({ command, mode }) => ({
     setupFiles: [path.join(REPO_ROOT, "packages/game/test/testVariants.ts")],
     // Vitest's default pool, "forks", does not start under Bun, which lacks "channel.unref":
     // https://github.com/oven-sh/bun/issues/33593
+    // TODO: Use the default pool when a Bun release fixes the bug:
+    // https://github.com/Hanabi-Live/hanabi-live/issues/3536
     pool: "threads",
     // With many threads, Bun gets so slow that tests time out. On a 24-core machine, 4 threads are
     // as fast as 8, and 16 fail.

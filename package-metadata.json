@@ -3,7 +3,7 @@
   "devDependencies": {
     "typescript": {
       "lock-version": true,
-      "lock-reason": "TSESLint does not work yet with TypeScript 7."
+      "lock-reason": "TSESLint does not work yet with TypeScript 7: https://github.com/Hanabi-Live/hanabi-live/issues/3537"
     }
   }
 }
