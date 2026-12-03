@@ -65,11 +65,21 @@ pub struct SimpleResponse {
     lists_commands: bool,
 }
 
+/// The text in a reply of `chatReplyCommands.json` that stands for the Discord invite link.
+const DISCORD_INVITE_PLACEHOLDER: &str = "{discordInviteUrl}";
+
 static RESPONSES: LazyLock<Vec<SimpleResponse>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(
+    let mut responses: Vec<SimpleResponse> = serde_json::from_str(include_str!(
         "../../../packages/data/src/json/chatReplyCommands.json"
     ))
-    .expect("the chat reply commands are valid JSON")
+    .expect("the chat reply commands are valid JSON");
+    for response in &mut responses {
+        response.response = response.response.replace(
+            DISCORD_INVITE_PLACEHOLDER,
+            hanabi_protocol::DISCORD_INVITE_URL,
+        );
+    }
+    responses
 });
 
 /// The reply to a table command outside of a table.

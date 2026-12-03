@@ -787,3 +787,12 @@ async fn settings_outside_the_wire_contract_are_refused_postgres() {
     }
     db.close().await;
 }
+
+#[test]
+fn discord_reply_has_the_invite_link() {
+    let command = ChatCommand::parse("/discord").unwrap();
+    let Some(GeneralResponse::Public(response)) = command.general_response() else {
+        panic!("/discord has a public reply");
+    };
+    assert!(response.ends_with(hanabi_protocol::DISCORD_INVITE_URL));
+}

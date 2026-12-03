@@ -201,7 +201,10 @@ async fn lobby_initial(app: &App) -> Result<Vec<Frame>> {
     initial.push(frame(
         hanabi_protocol::event::CHAT,
         hanabi_protocol::Chat::from(hanabi_protocol::ChatMessage::server(
-            "Find teammates and discuss strategy in the Discord chat: https://discord.gg/FADvkJp",
+            format!(
+                "Find teammates and discuss strategy in the Discord chat: {}",
+                hanabi_protocol::DISCORD_INVITE_URL
+            ),
             hanabi_protocol::Timestamp::from(OffsetDateTime::now_utc()),
         )),
     ));

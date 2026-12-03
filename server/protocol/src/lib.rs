@@ -267,6 +267,8 @@ constants! {
     @data pub const API_PREFIX: &str = "/api/v1";
     /// The URL path of the website's scripts. A client error report must come from one of them.
     @data pub const SCRIPTS_PATH: &str = "/public/js/bundles/";
+    /// The invite link of the H-Group Discord server.
+    @data pub const DISCORD_INVITE_URL: &str = "https://discord.gg/FADvkJp";
     /// The longest search of a list of games, in characters.
     @data pub const MAX_GAME_SEARCH_LENGTH: usize = 100;
     /// The longest game tag, in characters.

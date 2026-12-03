@@ -68,6 +68,7 @@ fn render(state: &PublicState, template: &str, mut values: Value) -> Result<Resp
     values["version"] = json!(&*state.config.client_version);
     values["domain"] = json!(&*state.config.domain);
     values["isDev"] = json!(state.config.is_dev);
+    values["discordInviteUrl"] = json!(hanabi_protocol::DISCORD_INVITE_URL);
     Ok(Html(
         state
             .templates

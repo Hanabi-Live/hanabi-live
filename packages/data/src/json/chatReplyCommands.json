@@ -11,7 +11,7 @@
   },
   {
     "command": "discord",
-    "response": "Join the Discord server for the H-Group: https://discord.gg/FADvkJp"
+    "response": "Join the Discord server for the H-Group: {discordInviteUrl}"
   },
   {
     "command": "rules",

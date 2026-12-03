@@ -4,6 +4,7 @@ import { isTranslated } from "@hanabi-live/client-core/translators.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { ClientRequestData } from "@hanabi-live/data";
 import {
+  DISCORD_INVITE_URL,
   MAX_CLIENT_ERROR_MESSAGE_LENGTH,
   MAX_CLIENT_ERROR_STACK_LENGTH,
   PROJECT_NAME,
@@ -146,7 +147,7 @@ export function initErrorListener(): void {
     const reportInstructions = `
       This error was sent to the developers automatically. If you know what you did to cause it,
       please tell us in
-      <a href="https://discord.gg/FADvkJp" target="_blank" rel="noopener noreferrer">the Hanab Discord server</a>
+      <a href="${DISCORD_INVITE_URL}" target="_blank" rel="noopener noreferrer">the Hanab Discord server</a>
       or on
       <a href="https://github.com/Hanabi-Live/hanabi-live" target="_blank" rel="noopener noreferrer">the GitHub repository</a>.
     `;

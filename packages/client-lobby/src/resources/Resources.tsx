@@ -1,6 +1,6 @@
 // The "Resources" page: links to documentation, the community, and the project.
 
-import { PROJECT_NAME } from "@hanabi-live/data";
+import { DISCORD_INVITE_URL, PROJECT_NAME } from "@hanabi-live/data";
 import { PageTitle } from "../PageTitle.tsx";
 
 interface Resource {
@@ -50,7 +50,7 @@ const GROUPS = [
       {
         icon: "fa-comments",
         title: "The H-Group Discord Server",
-        href: "https://discord.gg/FADvkJp",
+        href: DISCORD_INVITE_URL,
         description: "A place to find teammates and discuss strategy.",
       },
       {
