@@ -181,11 +181,23 @@ const TITLES = {
   suggest: "Suggest Game Options",
 } as const satisfies Record<Mode, string>;
 
-const SUBMIT_LABELS = {
-  create: "Create",
-  change: "Change",
-  suggest: "Suggest to Table Owner",
-} as const satisfies Record<Mode, string>;
+function getSubmitLabel(mode: Mode, game: Game | undefined): string {
+  switch (mode) {
+    case "create": {
+      return "Create";
+    }
+
+    case "change": {
+      return "Change";
+    }
+
+    case "suggest": {
+      return game === undefined
+        ? "Suggest to Table Owner"
+        : `Suggest to Table Owner (${game.owner.username})`;
+    }
+  }
+}
 
 /** What the submit button says while it waits for the server. */
 const WAITING_LABELS = {
@@ -629,7 +641,7 @@ export function CreateGame(): React.JSX.Element {
         type="submit"
       >
         <WaitingLabel waiting={waiting} waitingText={WAITING_LABELS[mode]}>
-          {SUBMIT_LABELS[mode]}
+          {getSubmitLabel(mode, game)}
         </WaitingLabel>
       </button>
     </>
