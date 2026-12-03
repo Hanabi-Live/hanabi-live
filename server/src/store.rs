@@ -1194,6 +1194,39 @@ mod tests {
         Ok(())
     }
     #[test]
+    fn a_checkpoint_takes_the_current_name_of_its_variant() -> Result<()> {
+        let mut table = pregame(TableId::new(1).unwrap());
+        let variant = hanabi_engine::get_variant_by_id(1343)?;
+        table.options.variant_name.clone_from(&variant.name);
+        table.options.variant_id = Some(variant.id);
+        terminal(&mut table)?;
+        table.convert_to_replay()?;
+        let (encoded, _) = crate::checkpoint::encode(&mut table, &SavedParts::default())?;
+        // The server saved the table while the variant had another name.
+        let rename = |text: &str| text.replace(&variant.name, "Old Name (5 Suits)");
+        let head = rename(&encoded.head);
+        let parts: Vec<_> = encoded
+            .changes
+            .written
+            .iter()
+            .map(|(key, value)| (key.clone(), rename(value)))
+            .collect();
+        ensure!(head != encoded.head && parts != encoded.changes.written);
+        let decoded = crate::checkpoint::decode(&head, &parts)?;
+        ensure!(decoded.options.variant_name == variant.name);
+        ensure!(
+            decoded
+                .game()
+                .context("no game")?
+                .game
+                .state()
+                .options
+                .variant_name
+                == variant.name
+        );
+        Ok(())
+    }
+    #[test]
     fn saves_write_only_new_entries_and_rewrite_lists_that_do_not_continue() -> Result<()> {
         let mut table = pregame(TableId::new(1).unwrap());
         terminal(&mut table)?;

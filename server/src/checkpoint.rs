@@ -294,6 +294,24 @@ fn positional<'a>(prefix: &str, entries: Vec<(&str, &'a str)>) -> Result<Vec<&'a
     Ok(indexed.into_iter().map(|(_, part)| part).collect())
 }
 
+/// Gives each set of options in a stored table the current name of its variant. A variant keeps its
+/// ID, but its name can change while the table is stored.
+fn current_variant_names(value: &mut Value) -> Result<()> {
+    match value {
+        Value::Object(object) => {
+            if let Some(id) = object.get("variantId").and_then(Value::as_u64)
+                && object.contains_key("variantName")
+            {
+                let variant = hanabi_engine::get_variant_by_id(u32::try_from(id)?)?;
+                object.insert("variantName".into(), Value::String(variant.name.clone()));
+            }
+            object.values_mut().try_for_each(current_variant_names)
+        }
+        Value::Array(values) => values.iter_mut().try_for_each(current_variant_names),
+        _ => Ok(()),
+    }
+}
+
 /// Rebuilds a table from its head and parts.
 pub fn decode(head: &str, parts: &[(String, String)]) -> Result<TableSnapshot> {
     ensure!(head.len() <= MAX_CHECKPOINT_BYTES, "Oversized checkpoint");
@@ -306,6 +324,7 @@ pub fn decode(head: &str, parts: &[(String, String)]) -> Result<TableSnapshot> {
             "A checkpoint with a game has no game start"
         );
     }
+    current_variant_names(&mut head)?;
     let mut table: TableSnapshot = serde_json::from_value(head)?;
     let mut grouped: HashMap<&str, Vec<(&str, &str)>> = HashMap::new();
     for (key, part) in parts.iter().filter(|(key, _)| key != GAME_START) {
