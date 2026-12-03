@@ -360,4 +360,54 @@ describe("CreateGame", () => {
       expect.any(Function),
     );
   });
+
+  test("the open form follows the table when its owner or options change", () => {
+    const game = {
+      owner: {
+        userId: 2 as UserId,
+        name: "Bob",
+      },
+      settings: {
+        name: "Bob's game",
+        maxPlayers: 4,
+        options: defaultSettings.createTable.options,
+      },
+      variant: getVariantRules(DEFAULT_VARIANT_NAME),
+    } as unknown as Game;
+    store.dispatch(screenChanged(Screen.PreGame));
+    globals.tableId = TABLE_ID;
+    store.dispatch(gameChanged(game));
+    showPage();
+    expect(getInput("create-game-submit").classList).toContain("disabled");
+
+    // The owner renames the table, so the name in the form is a new option again.
+    act(() => {
+      store.dispatch(
+        gameChanged({
+          ...game,
+          settings: {
+            ...game.settings,
+            name: "Another name",
+          },
+        }),
+      );
+    });
+    expect(getInput("create-game-submit").classList).not.toContain("disabled");
+
+    // The owner leaves, and the table becomes ours.
+    act(() => {
+      store.dispatch(
+        gameChanged({
+          ...game,
+          owner: {
+            ...game.owner,
+            userId: OUR_USER_ID,
+          },
+        }),
+      );
+    });
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(
+      "Change Game Options",
+    );
+  });
 });

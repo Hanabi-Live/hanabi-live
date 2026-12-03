@@ -26,7 +26,8 @@ import {
   showCuratedVariantsModal,
 } from "@hanabi-live/client-core/modals.ts";
 import { creatingTableChanged } from "@hanabi-live/client-core/sessionSlice.ts";
-import { store } from "@hanabi-live/client-core/store.ts";
+import type { RootState } from "@hanabi-live/client-core/store.ts";
+import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
@@ -67,6 +68,7 @@ import {
 } from "../createGameForm.ts";
 import * as lobbyPage from "../lobbyPage.ts";
 import { PageTitle } from "../PageTitle.tsx";
+import type { Game } from "../pregame/pregameSlice.ts";
 import { Segmented } from "../Segmented.tsx";
 import { getRecipeSuit, getSuitBackground } from "./variantBuilder.ts";
 import { VariantBuilder } from "./VariantBuilder.tsx";
@@ -207,8 +209,7 @@ function getDefaultTableName(): string {
 }
 
 /** The form from our last table, or from the options of the table that we are at. */
-function getInitialForm(mode: Mode): CreateGameForm {
-  const { game } = store.getState().pregame;
+function getInitialForm(mode: Mode, game: Game | undefined): CreateGameForm {
   if (mode === "create" || game === undefined) {
     const { createTable } = store.getState().session.settings;
     return {
@@ -245,20 +246,20 @@ const TABLE_NAME_LENGTH_LIMIT = {
   tooLongText: "Name is too long.",
 } as const satisfies LengthLimit;
 
-function getMode(): Mode {
-  const { game } = store.getState().pregame;
-  if (game === undefined || store.getState().session.screen === Screen.Lobby) {
+function selectMode(state: RootState): Mode {
+  const { game } = state.pregame;
+  if (game === undefined || state.session.screen === Screen.Lobby) {
     return "create";
   }
-  return game.owner.userId === store.getState().session.userId
-    ? "change"
-    : "suggest";
+  return game.owner.userId === state.session.userId ? "change" : "suggest";
 }
 
 export function CreateGame(): React.JSX.Element {
-  const [mode] = useState(getMode);
-  const [initialForm] = useState(() => getInitialForm(mode));
-  const [form, setForm] = useState(initialForm);
+  // The table can change while the page is open: it can become ours, and its owner can change its
+  // options.
+  const mode = useAppSelector(selectMode);
+  const game = useAppSelector((state) => state.pregame.game);
+  const [form, setForm] = useState(() => getInitialForm(mode, game));
   // Only show the extra options when one of them is chosen or when the user asks for them.
   const [extraOptionsShown, setExtraOptionsShown] = useState(
     () => form.seed !== "" || Object.values(form.extraOptions).some(Boolean),
@@ -267,7 +268,8 @@ export function CreateGame(): React.JSX.Element {
   const fadeStyle = getFadeStyle(useReducedMotion());
   const extraOptionsClass = useRevealClassName(extraOptionsShown);
   // Changing or suggesting the options that the table already has would do nothing.
-  const unchanged = mode !== "create" && equal(form, initialForm);
+  const unchanged =
+    mode !== "create" && equal(form, getInitialForm(mode, game));
   // From the click on the submit button until the server answers. The page stays open, so that a
   // refusal keeps what the user entered.
   const [waiting, setWaiting] = useState(false);
