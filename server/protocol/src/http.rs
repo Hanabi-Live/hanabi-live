@@ -302,7 +302,7 @@ pub struct SeedDifficulty {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SeedStatistics {
     #[schemars(length(min = 1))]
-    pub recipe: String,
+    pub variant_recipe: String,
     #[schemars(length(min = 1))]
     pub variant_name: String,
     pub num_players: NumPlayers,

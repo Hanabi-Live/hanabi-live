@@ -442,7 +442,7 @@ async fn seed_stats(
     .fetch_one(&state.pool)
     .await?;
     let mut statistics = SeedStatistics {
-        recipe: variant.recipe.clone(),
+        variant_recipe: variant.recipe.clone(),
         variant_name: variant.name.clone(),
         num_players: NumPlayers::try_from(game.num_players)?,
         num_games: Count::try_from(games)?,

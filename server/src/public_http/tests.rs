@@ -969,7 +969,7 @@ async fn seed_page_ranks_the_seed_among_seeds_with_its_prefix() {
     assert_eq!(statistics["numGames"], 2);
     assert_eq!(statistics["numMaxScores"], 1);
     assert_eq!(statistics["averageScore"], 20.0);
-    assert_eq!(statistics["recipe"], "r-y-g-b-p");
+    assert_eq!(statistics["variantRecipe"], "r-y-g-b-p");
     assert_eq!(statistics["numPlayers"], 2);
     // Harder than the seed that averages 25, and tied with the other seed that averages 20.
     assert_eq!(statistics["difficulty"]["percentile"], 50.0);

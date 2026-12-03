@@ -1439,8 +1439,8 @@ export const seedStatisticsSchema = z
     numGames: countSchema,
     numMaxScores: countSchema,
     numPlayers: numPlayersSchema,
-    recipe: z.string().min(1),
     variantName: z.string().min(1),
+    variantRecipe: z.string().min(1),
   })
   .readonly();
 
