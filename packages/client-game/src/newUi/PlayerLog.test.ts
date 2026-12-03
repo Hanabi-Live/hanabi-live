@@ -1,8 +1,7 @@
-import type { CardState, LogEntry } from "@hanabi-live/game";
-import { getDefaultMetadata, getDefaultVariant } from "@hanabi-live/game";
-import { play } from "@hanabi-live/game/testing";
+import type { CardOrder, LogEntry, Perspective } from "@hanabi-live/game";
+import { getDefaultMetadata } from "@hanabi-live/game";
+import { colorClue, discard, misplay, play } from "@hanabi-live/game/testing";
 import { describe, expect, test, vi } from "vitest";
-import { getLogLine } from "../logText.ts";
 import type { ClueLogEntry } from "./ClueLog.tsx";
 
 // The modals need a page.
@@ -10,103 +9,102 @@ vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
 const { getPlayerLog, getLogSegments, getPlayerActions } =
   await import("./PlayerLog.tsx");
 
+// Alice is seat 0 and Bob is seat 1.
+const METADATA = getDefaultMetadata(2);
+
+function playEntry(
+  turn: number,
+  action: ReturnType<typeof play> | ReturnType<typeof misplay>,
+  slot: number | undefined,
+  touched: boolean,
+  perspective: Perspective = "spectator",
+): LogEntry {
+  return {
+    type: "play",
+    turn,
+    action,
+    slot,
+    touched,
+    perspective,
+  };
+}
+
+function discardEntry(
+  turn: number,
+  action: ReturnType<typeof discard>,
+  slot: number | undefined,
+  touched: boolean,
+  critical = false,
+): LogEntry {
+  return {
+    type: "discard",
+    turn,
+    action,
+    slot,
+    touched,
+    critical,
+    perspective: "spectator",
+  };
+}
+
+function clueEntry(turn: number): LogEntry {
+  return {
+    type: "clue",
+    turn,
+    action: colorClue(0, 0, [5], 1),
+    targetHand: [5 as CardOrder],
+    perspective: "spectator",
+  };
+}
+
 describe("getPlayerLog", () => {
-  const log = [
+  const log: readonly LogEntry[] = [
     {
+      type: "goesFirst",
       turn: 1,
-      text: "Alice goes first",
+      playerIndex: 0,
     },
-    {
-      turn: 1,
-      text: "Alice plays Red 1 from slot #1",
-    },
-    {
-      turn: 2,
-      text: "Al tells Alice about one red",
-    },
-    {
-      turn: 3,
-      text: "Bob discards Blue 4 from slot #5",
-    },
-    {
-      turn: 4,
-      text: "Alice discards Green 3 from slot #2",
-    },
+    playEntry(1, play(0, 0, 0, 1), 1, true),
+    clueEntry(2),
+    discardEntry(3, discard(1, 9, 3, 4), 5, false),
   ];
-  const playerNames = ["Al", "Alice", "Bob"] as const;
 
   test("lists only the actions of the player", () => {
-    expect(
-      getPlayerLog(log, playerNames, 1).map((entry) => entry.turn),
-    ).toEqual([1, 4]);
-    expect(
-      getPlayerLog(log, playerNames, 0).map((entry) => entry.turn),
-    ).toEqual([2]);
-    expect(
-      getPlayerLog(log, playerNames, 2).map((entry) => entry.turn),
-    ).toEqual([3]);
+    expect(getPlayerLog(log, 0).map((entry) => entry.turn)).toEqual([1, 2]);
+    expect(getPlayerLog(log, 1).map((entry) => entry.turn)).toEqual([3]);
   });
 
-  test.each([
-    "Alice and Bob voted to terminate the game!",
-    "Al, Alice, and Bob voted to terminate the game!",
-  ])("leaves out the line of a vote by several players: %s", (text) => {
-    const voteLog = [
+  test("leaves out the end of a game that several players voted for", () => {
+    const voteLog: readonly LogEntry[] = [
       ...log,
       {
-        turn: 5,
-        text,
+        type: "gameOver",
+        turn: 4,
+        endCondition: "terminatedByVote",
+        playerIndex: undefined,
+        score: 0,
+        voters: [0, 1],
       },
     ];
-    for (const playerIndex of [0, 1, 2] as const) {
+    for (const playerIndex of [0, 1] as const) {
       expect(
-        getPlayerLog(voteLog, playerNames, playerIndex).map(
-          (entry) => entry.turn,
-        ),
-      ).not.toContain(5);
+        getPlayerLog(voteLog, playerIndex).map((entry) => entry.turn),
+      ).not.toContain(4);
     }
   });
 
-  test("leaves out a line about all players, when a name starts it", () => {
-    const teamLog = [
-      {
-        turn: 1,
-        text: "Players score 25 points.",
-      },
-    ];
-    expect(getPlayerLog(teamLog, ["Players", "Bob"], 0)).toEqual([]);
-  });
-
-  test("includes the lines of a hypothetical", () => {
+  test("includes the entries of a hypothetical", () => {
     const hypoLog = [
       ...log,
-      {
-        turn: 5,
-        text: "[Hypo] Alice plays Red 2 from slot #1",
-      },
+      playEntry(5, play(0, 1, 0, 2), 1, true, "hypothetical"),
     ];
-    expect(
-      getPlayerLog(hypoLog, playerNames, 1).map((entry) => entry.turn),
-    ).toEqual([1, 4, 5]);
+    expect(getPlayerLog(hypoLog, 0).map((entry) => entry.turn)).toEqual([
+      1, 2, 5,
+    ]);
   });
 });
 
 describe("getPlayerActions", () => {
-  const variant = getDefaultVariant();
-  const deck = [
-    {
-      suitIndex: 0,
-      rank: 1,
-      segmentPlayed: 0,
-      segmentDiscarded: undefined,
-    },
-    {
-      suitIndex: 3,
-      rank: 4,
-      segmentPlayed: undefined,
-      segmentDiscarded: 2,
-    },
-  ] as unknown as CardState[];
   const clue = {
     segment: 1,
     turn: 2,
@@ -122,38 +120,25 @@ describe("getPlayerActions", () => {
     missedCards: [],
   } as const satisfies ClueLogEntry;
 
-  test("reads the card or the clue that each line names", () => {
+  test("reads the card or the clue of each entry", () => {
     const actions = getPlayerActions(
       [
+        playEntry(1, play(0, 0, 0, 1), 1, false),
+        clueEntry(2),
+        playEntry(3, misplay(0, 9, 3, 4), undefined, true),
+        discardEntry(4, discard(0, 2, undefined, undefined), 2, true),
+        discardEntry(5, discard(0, 3, 2, 5), 3, false, true),
         {
-          turn: 1,
-          text: "Alice plays Red 1 from slot #1 (blind)",
-        },
-        {
-          turn: 2,
-          text: "Alice tells Bob about one red",
-        },
-        {
-          turn: 3,
-          text: "Alice fails to play Blue 4 from the deck",
-        },
-        {
-          turn: 4,
-          text: "Alice discards a card from slot #2 (clued)",
-        },
-        {
-          turn: 5,
-          text: "Alice discards Green 2 from slot #3",
-        },
-        {
+          type: "gameOver",
           turn: 6,
-          text: "Alice ran out of time",
+          endCondition: "timeout",
+          playerIndex: 0,
+          score: 0,
+          voters: [],
         },
       ],
-      "Alice",
-      deck,
+      METADATA,
       [clue],
-      variant,
     );
     expect(actions.map((entry) => entry.action)).toEqual([
       {
@@ -184,14 +169,18 @@ describe("getPlayerActions", () => {
         slot: 2,
         note: "clued",
       },
-      // No card in the deck left a hand on that turn, so the line stays as text.
       {
-        type: "other",
-        text: "Discards Green 2 from slot #3",
+        type: "discard",
+        card: {
+          suitIndex: 2,
+          rank: 5,
+        },
+        slot: 3,
+        note: "critical",
       },
       {
         type: "other",
-        text: "Ran out of time",
+        text: "Ran out of time!",
       },
     ]);
   });
@@ -200,67 +189,30 @@ describe("getPlayerActions", () => {
     const times = [4000, 0, 2500];
     const actions = getPlayerActions(
       [
-        {
-          turn: 1,
-          text: "Alice plays Red 1 from slot #1",
-        },
-        {
-          turn: 3,
-          text: "Alice tells Bob about one red",
-        },
-        {
-          turn: 4,
-          text: "[Hypo] Alice discards Green 2 from slot #3",
-        },
+        playEntry(1, play(0, 0, 0, 1), 1, true),
+        clueEntry(3),
+        playEntry(4, play(0, 1, 0, 2), 1, true, "hypothetical"),
       ],
-      "Alice",
-      deck,
+      METADATA,
       [clue],
-      variant,
       new Map(),
       (turn) => times[turn],
     );
     expect(actions.map((entry) => entry.time)).toEqual([4000, 2500, undefined]);
   });
 
-  test("reads the lines of a hypothetical", () => {
+  test("hides the card of a failed play from a seat in Throw It in a Hole", () => {
     const actions = getPlayerActions(
-      [
-        {
-          turn: 1,
-          text: "[Hypo] Alice plays Red 1 from slot #1",
-        },
-        {
-          turn: 2,
-          text: "[Hypo] Alice tells Bob about one red",
-        },
-        {
-          turn: 6,
-          text: "[Hypo] Alice ran out of time",
-        },
-      ],
-      "Alice",
-      deck,
-      [clue],
-      variant,
+      [playEntry(1, misplay(0, 0, 0, 1), 1, true, "seat")],
+      getDefaultMetadata(2, "Throw It in a Hole (5 Suits)"),
+      [],
     );
     expect(actions.map((entry) => entry.action)).toEqual([
       {
         type: "play",
-        card: {
-          suitIndex: 0,
-          rank: 1,
-        },
+        card: undefined,
         slot: 1,
         note: undefined,
-      },
-      {
-        type: "clue",
-        clue,
-      },
-      {
-        type: "other",
-        text: "Ran out of time",
       },
     ]);
   });
@@ -308,9 +260,7 @@ describe("getLogSegments", () => {
 
   test("gives each line the first segment that has it", () => {
     const segments = getLogSegments(log, states, metadata);
-    expect(
-      log.map((entry) => segments.get(getLogLine(entry, metadata))),
-    ).toEqual([0, 1, 2, 3]);
+    expect(log.map((entry) => segments.get(entry))).toEqual([0, 1, 2, 3]);
   });
 
   test("leaves out the lines of a hypothetical", () => {
@@ -326,8 +276,10 @@ describe("getLogSegments", () => {
       },
     ];
     const segments = getLogSegments(hypoLog, states, metadata);
-    expect(
-      hypoLog.map((entry) => segments.get(getLogLine(entry, metadata))),
-    ).toEqual([0, 1, undefined]);
+    expect(hypoLog.map((entry) => segments.get(entry))).toEqual([
+      0,
+      1,
+      undefined,
+    ]);
   });
 });

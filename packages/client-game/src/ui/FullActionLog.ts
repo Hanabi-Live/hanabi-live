@@ -1,9 +1,8 @@
-import type { NumPlayers } from "@hanabi-live/game";
+import type { NumPlayers, PlayerIndex } from "@hanabi-live/game";
 import type { Tuple } from "complete-common";
 import { assertDefined, eRange, newArray } from "complete-common";
 import Konva from "konva";
 import type { ContainerConfig } from "konva/lib/Container";
-import { getLogLinePlayerIndex } from "../logLinePlayer.ts";
 import { MultiFitText } from "./MultiFitText.ts";
 import { globals } from "./UiGlobals.ts";
 import { getCanvasColors } from "./canvasColors.ts";
@@ -38,7 +37,13 @@ export class FullActionLog extends Konva.Group {
   private readonly numbersOptions: ContainerConfig;
   private readonly textOptions: ContainerConfig;
 
-  buffer: Array<{ turnNum: number; text: string }> = [];
+  buffer: Array<{
+    turnNum: number;
+    text: string;
+    /** The player whose action wrote the line, if any. */
+    playerIndex: PlayerIndex | undefined;
+  }> = [];
+
   logText: MultiFitText | undefined = undefined;
   logNumbers: MultiFitText | undefined = undefined;
   playerLogEmptyMessage: FitText;
@@ -154,10 +159,7 @@ export class FullActionLog extends Konva.Group {
         logEntry.turnNum,
         logEntry.text,
       );
-      const playerIndex = getLogLinePlayerIndex(
-        logEntry.text,
-        globals.metadata.playerNames,
-      );
+      const { playerIndex } = logEntry;
       if (playerIndex === undefined) {
         continue;
       }
@@ -183,10 +185,15 @@ export class FullActionLog extends Konva.Group {
     this.needsRefresh = false;
   }
 
-  addMessage(turn: number, msg: string): void {
+  addMessage(
+    turn: number,
+    msg: string,
+    playerIndex: PlayerIndex | undefined,
+  ): void {
     this.buffer.push({
       turnNum: turn,
       text: msg,
+      playerIndex,
     });
     this.needsRefresh = true;
 

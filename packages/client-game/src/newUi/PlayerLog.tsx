@@ -6,22 +6,17 @@ import {
 } from "@hanabi-live/client-core/Tooltip.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import type {
-  CardState,
   GameMetadata,
   GameState,
   LogEntry,
-  NumPlayers,
   PlayerIndex,
   Rank,
   SuitIndex,
   Variant,
 } from "@hanabi-live/game";
-import { getCardName } from "@hanabi-live/game";
-import type { Tuple } from "complete-common";
+import { getCardName, getVariantById } from "@hanabi-live/game";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { getLogLinePlayerIndex } from "../logLinePlayer.ts";
-import type { LogLine } from "../logText.ts";
-import { getGoesFirstText, getLogLine, HYPO_PREFIX } from "../logText.ts";
+import { getLogEntryPlayerIndex, getLogLine, HYPO_PREFIX } from "../logText.ts";
 import type { State } from "../types/State.ts";
 import { CardFace } from "./Card.tsx";
 import type { ClueLogEntry } from "./ClueLog.tsx";
@@ -36,19 +31,17 @@ const ROW_CARD_WIDTH = 30;
 const ROW_DISC_SIZE = 22;
 
 /**
- * The lines of the action log that a player's actions wrote (see `getLogLinePlayerIndex`). The line
- * that says who goes first is not an action, so the list leaves it out.
+ * The entries of the action log that a player's actions wrote (see `getLogEntryPlayerIndex`). The
+ * entry that says who goes first is not an action, so the list leaves it out.
  */
 export function getPlayerLog(
-  log: readonly LogLine[],
-  playerNames: Readonly<Tuple<string, NumPlayers>>,
+  log: readonly LogEntry[],
   playerIndex: PlayerIndex,
-): readonly LogLine[] {
-  const goesFirstText = getGoesFirstText(playerIndex, playerNames);
+): readonly LogEntry[] {
   return log.filter(
     (entry) =>
-      entry.text !== goesFirstText
-      && getLogLinePlayerIndex(entry.text, playerNames) === playerIndex,
+      entry.type !== "goesFirst"
+      && getLogEntryPlayerIndex(entry) === playerIndex,
   );
 }
 
@@ -89,8 +82,8 @@ export function getLogSegments(
   log: readonly LogEntry[],
   states: ReadonlyArray<{ readonly log: readonly LogEntry[] } | undefined>,
   metadata: GameMetadata,
-): ReadonlyMap<LogLine, number> {
-  const segments = new Map<LogLine, number>();
+): ReadonlyMap<LogEntry, number> {
+  const segments = new Map<LogEntry, number>();
   for (const [segment, state] of states.entries()) {
     if (state === undefined) {
       continue;
@@ -98,13 +91,14 @@ export function getLogSegments(
 
     const end = Math.min(state.log.length, log.length);
     for (let i = segments.size; i < end; i++) {
-      const line = getLogLine(log[i]!, metadata);
+      const entry = log[i]!;
+      const line = getLogLine(entry, metadata);
       const stored = getLogLine(state.log[i]!, metadata);
       // From here, the log is not the log of the game, as in a hypothetical.
       if (stored.turn !== line.turn || stored.text !== line.text) {
         return segments;
       }
-      segments.set(line, segment);
+      segments.set(entry, segment);
     }
   }
   return segments;
@@ -142,43 +136,24 @@ export interface PlayerActionEntry {
   readonly time: number | undefined;
 }
 
-/** The words of the log for each way that a card leaves a hand. */
-const CARD_MOVE_WORDS = {
-  play: "plays",
-  misplay: "fails to play",
-  discard: "discards",
-} as const satisfies Record<CardMove, string>;
-
-/** The words of the log for a card whose identity it does not say. */
-const HIDDEN_CARD_NAME = "a card";
-
-/** A line of the log about a card that left a hand, without the player's name. */
-const CARD_MOVE_PATTERN =
-  /^ (?<words>discards|fails to play|plays) (?<cardName>.+) from (?:slot #(?<slot>\d+)|the deck)(?: \((?<note>blind|clued|critical)\))?$/u;
-
 /**
- * Reads a player's lines of the log (from `getPlayerLog`) as actions. The words of a line say what
- * the player did and what the viewer may know. The state of the game supplies the card or the clue
- * that a line names. A line that does not match them stays as text. `segments` has the segment of
- * each line (see `getLogSegments`). Without it, the segment of a line is its turn. `getTurnTime`
- * gives how long a turn took, from 0. A line of a hypothetical gets no time.
+ * Reads a player's entries of the log (from `getPlayerLog`) as actions, with what the viewer may
+ * know: the card that left a hand, or the clue that the clue log shows for the turn. An entry that
+ * is neither stays as the text of its line. `segments` has the segment of each entry (see
+ * `getLogSegments`). Without it, the segment of an entry is its turn. `getTurnTime` gives how long
+ * a turn took, from 0. An entry of a hypothetical gets no time.
  */
 export function getPlayerActions(
-  entries: readonly LogLine[],
-  name: string,
-  deck: readonly CardState[],
+  entries: readonly LogEntry[],
+  metadata: GameMetadata,
   clues: readonly ClueLogEntry[],
-  variant: Variant,
-  segments: ReadonlyMap<LogLine, number> = new Map(),
+  segments: ReadonlyMap<LogEntry, number> = new Map(),
   getTurnTime: (turn: number) => number | undefined = () => undefined,
 ): readonly PlayerActionEntry[] {
+  const variant = getVariantById(metadata.options.variantId);
   return entries.map((entry) => {
-    // A line of a hypothetical has a prefix before the name.
-    const hypothetical = entry.text.startsWith(HYPO_PREFIX);
-    const line = hypothetical
-      ? entry.text.slice(HYPO_PREFIX.length)
-      : entry.text;
-    const rest = line.slice(name.length);
+    const hypothetical =
+      "perspective" in entry && entry.perspective === "hypothetical";
     // The segment of an action is one less than the turn that the log gives it.
     const segment = entry.turn - 1;
     const shown = {
@@ -187,77 +162,110 @@ export function getPlayerActions(
       time: hypothetical ? undefined : getTurnTime(segment),
     };
 
-    const match = CARD_MOVE_PATTERN.exec(rest);
-    if (match?.groups !== undefined) {
-      const { words, cardName, slot, note } = match.groups;
-      const type = (Object.keys(CARD_MOVE_WORDS) as CardMove[]).find(
-        (key) => CARD_MOVE_WORDS[key] === words,
-      )!;
-      const action = {
-        type,
-        slot: slot === undefined ? undefined : Number(slot),
-        note: note as CardNote | undefined,
-      };
-      if (cardName === HIDDEN_CARD_NAME) {
-        return {
-          ...shown,
-          action: {
-            ...action,
-            card: undefined,
-          },
-        };
-      }
-
-      const card = deck.find(
-        (cardState) =>
-          (type === "play"
-            ? cardState.segmentPlayed
-            : cardState.segmentDiscarded) === segment
-          && cardState.suitIndex !== undefined
-          && cardState.rank !== undefined
-          && getCardName(cardState.suitIndex, cardState.rank, variant)
-            === cardName,
-      );
-      if (card?.suitIndex !== undefined && card.rank !== undefined) {
-        return {
-          ...shown,
-          action: {
-            ...action,
-            card: {
-              suitIndex: card.suitIndex,
-              rank: card.rank,
-            },
-          },
-        };
-      }
-    }
-
-    const clue = clues.find(
-      (clueEntry) =>
-        clueEntry.segment === segment
-        && clueEntry.giverName === name
-        && rest.includes(clueEntry.targetName),
-    );
-    if (clue !== undefined) {
+    if (entry.type === "play" || entry.type === "discard") {
       return {
         ...shown,
-        action: {
-          type: "clue",
-          clue,
-        },
+        action: getCardMove(entry, variant),
       };
     }
 
-    const text = rest.trim();
+    if (entry.type === "clue") {
+      const giverName = metadata.playerNames[entry.action.playerIndex];
+      const targetName = metadata.playerNames[entry.action.receiverIndex];
+      const clue = clues.find(
+        (clueEntry) =>
+          clueEntry.segment === segment
+          && clueEntry.giverName === giverName
+          && clueEntry.targetName === targetName,
+      );
+      if (clue !== undefined) {
+        return {
+          ...shown,
+          action: {
+            type: "clue",
+            clue,
+          },
+        };
+      }
+    }
+
     return {
       ...shown,
       action: {
         type: "other",
-        text: text.charAt(0).toUpperCase() + text.slice(1),
+        text: getTextWithoutName(entry, metadata),
       },
     };
   });
 }
+
+/**
+ * A card that left a hand, as the viewer may know it. A failed play in "Throw It in a Hole" looks
+ * like a play to the players, who do not see the card.
+ */
+function getCardMove(
+  entry: Extract<LogEntry, { type: "play" | "discard" }>,
+  variant: Variant,
+): PlayerAction {
+  const { identity } = entry.action;
+  const hidden =
+    identity === undefined
+    || (entry.type === "play"
+      && variant.throwItInAHole
+      && entry.perspective === "seat");
+  const card = hidden
+    ? undefined
+    : {
+        suitIndex: identity.suitIndex,
+        rank: identity.rank,
+      };
+
+  if (entry.type === "discard") {
+    return {
+      type: "discard",
+      card,
+      slot: entry.slot,
+      note: getDiscardNote(entry),
+    };
+  }
+
+  return {
+    type: !hidden && entry.action.type === "misplay" ? "misplay" : "play",
+    card,
+    slot: entry.slot,
+    note: entry.touched ? undefined : "blind",
+  };
+}
+
+/**
+ * What the log adds about a discarded card. The critical note takes precedence over the clued note.
+ */
+function getDiscardNote(
+  entry: Extract<LogEntry, { type: "discard" }>,
+): CardNote | undefined {
+  if (entry.critical) {
+    return "critical";
+  }
+  return entry.touched ? "clued" : undefined;
+}
+
+/** The line of an entry, without the prefix of a hypothetical or the name of its player. */
+function getTextWithoutName(entry: LogEntry, metadata: GameMetadata): string {
+  const { text } = getLogLine(entry, metadata);
+  const line = text.startsWith(HYPO_PREFIX)
+    ? text.slice(HYPO_PREFIX.length)
+    : text;
+  const playerIndex = getLogEntryPlayerIndex(entry);
+  const name =
+    playerIndex === undefined ? undefined : metadata.playerNames[playerIndex];
+  const rest = (
+    name !== undefined && line.startsWith(name) ? line.slice(name.length) : line
+  ).trim();
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
+/** The name of a card whose identity the viewer may not know. */
+const HIDDEN_CARD_NAME = "a card";
 
 /** The verb at the start of each row, and its color. */
 const ACTION_VERB = {

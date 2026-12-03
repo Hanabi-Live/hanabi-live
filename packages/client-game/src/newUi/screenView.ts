@@ -570,7 +570,7 @@ export function getActionLogEntries(state: State): readonly ActionLogEntry[] {
           text: line.text,
         }
       : {
-          segment: segments.get(line) ?? line.turn,
+          segment: segments.get(entry) ?? line.turn,
           turn: line.turn,
           text: line.text,
         };

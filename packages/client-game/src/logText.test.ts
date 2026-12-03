@@ -1,7 +1,8 @@
 import type { ActionClue, CardOrder, LogEntry } from "@hanabi-live/game";
 import { getDefaultMetadata } from "@hanabi-live/game";
+import { play } from "@hanabi-live/game/testing";
 import { describe, expect, test } from "vitest";
-import { getLogLine } from "./logText.ts";
+import { getLogEntryPlayerIndex, getLogLine } from "./logText.ts";
 
 describe("getLogLine", () => {
   test("writes a hidden Duck clue as a quack", () => {
@@ -52,5 +53,72 @@ describe("getLogLine", () => {
         metadata,
       ).text,
     ).toBe("The total game duration was: 1:05");
+  });
+});
+
+describe("getLogEntryPlayerIndex", () => {
+  test("gives a move to the player who made it", () => {
+    expect(
+      getLogEntryPlayerIndex({
+        type: "play",
+        turn: 1,
+        action: play(1, 0, 0, 1),
+        slot: 1,
+        touched: true,
+        perspective: "seat",
+      }),
+    ).toBe(1);
+  });
+
+  test("gives the end of a game to the player who caused it", () => {
+    const gameOver = {
+      type: "gameOver",
+      turn: 9,
+      playerIndex: 1,
+      score: 0,
+      voters: [],
+    } as const;
+    expect(
+      getLogEntryPlayerIndex({
+        ...gameOver,
+        endCondition: "terminatedByPlayer",
+      }),
+    ).toBe(1);
+    expect(
+      getLogEntryPlayerIndex({
+        ...gameOver,
+        endCondition: "terminatedByVote",
+        voters: [0],
+      }),
+    ).toBe(0);
+  });
+
+  test("gives a vote by several players and the team's lines to no one", () => {
+    const gameOver = {
+      type: "gameOver",
+      turn: 9,
+      playerIndex: 1,
+      score: 0,
+      voters: [0, 1],
+    } as const;
+    expect(
+      getLogEntryPlayerIndex({
+        ...gameOver,
+        endCondition: "terminatedByVote",
+      }),
+    ).toBeUndefined();
+    expect(
+      getLogEntryPlayerIndex({
+        ...gameOver,
+        endCondition: "normal",
+      }),
+    ).toBeUndefined();
+    expect(
+      getLogEntryPlayerIndex({
+        type: "gameDuration",
+        turn: 9,
+        milliseconds: 1000,
+      }),
+    ).toBeUndefined();
   });
 });

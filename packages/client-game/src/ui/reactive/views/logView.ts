@@ -1,12 +1,15 @@
 import type { LogEntry } from "@hanabi-live/game";
 import type { LogLine } from "../../../logText.ts";
-import { getLogLines } from "../../../logText.ts";
+import {
+  getLogEntryPlayerIndex,
+  getLogLine,
+  getLogLines,
+} from "../../../logText.ts";
 import { globals } from "../../UiGlobals.ts";
 
 export function onLogChanged(log: readonly LogEntry[]): void {
-  const lines = getLogLines(log, globals.metadata);
-  updateActionLog(lines);
-  updateFullActionLog(lines);
+  updateActionLog(getLogLines(log, globals.metadata));
+  updateFullActionLog(log);
 }
 
 function updateActionLog(log: readonly LogLine[]) {
@@ -20,15 +23,20 @@ function updateActionLog(log: readonly LogLine[]) {
   globals.layers.UI.batchDraw();
 }
 
-function updateFullActionLog(log: readonly LogLine[]) {
+function updateFullActionLog(log: readonly LogEntry[]) {
   const { fullActionLog } = globals.elements;
   if (fullActionLog === undefined) {
     return;
   }
 
   fullActionLog.reset();
-  for (const line of log) {
-    fullActionLog.addMessage(line.turn, line.text);
+  for (const entry of log) {
+    const line = getLogLine(entry, globals.metadata);
+    fullActionLog.addMessage(
+      line.turn,
+      line.text,
+      getLogEntryPlayerIndex(entry),
+    );
   }
 
   globals.layers.UI2.batchDraw();

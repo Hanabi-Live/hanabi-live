@@ -44,7 +44,7 @@ export function getNumberWord(number: number): string {
   return NUMBER_WORDS[number] ?? "unknown";
 }
 
-export function getGoesFirstText(
+function getGoesFirstText(
   playerIndex: PlayerIndex | undefined,
   playerNames: Readonly<Tuple<string, NumPlayers>>,
 ): string {
@@ -131,20 +131,57 @@ const TEAM = "Players";
 /** The voters of a game that the players voted to end, when they are not known. */
 const UNKNOWN_VOTERS = "The players";
 
-/** How each line about the whole team starts. No line about one player starts like this. */
-const TEAM_TEXT_STARTS = [
-  `${TEAM} score `,
-  `${TEAM} were idle `,
-  `${TEAM} lose!`,
-  `${UNKNOWN_VOTERS} voted `,
-] as const;
-
 /**
- * Whether a line of the action log is about the whole team (see `getGameOverText`), and not about
- * the action of one player. A player can have a name that starts such a line, such as "Players".
+ * The player whose action an entry of the action log records, if any. The end of a game that one
+ * player caused belongs to that player. A vote by several players, and a line about the whole team,
+ * belong to no one.
  */
-export function isTeamLogText(text: string): boolean {
-  return TEAM_TEXT_STARTS.some((start) => text.startsWith(start));
+export function getLogEntryPlayerIndex(
+  entry: LogEntry,
+): PlayerIndex | undefined {
+  switch (entry.type) {
+    case "clue":
+    case "play":
+    case "discard": {
+      return entry.action.playerIndex;
+    }
+
+    case "goesFirst":
+    case "playerTime": {
+      return entry.playerIndex;
+    }
+
+    case "gameOver": {
+      return getGameOverPlayerIndex(entry);
+    }
+
+    case "gameDuration": {
+      return undefined;
+    }
+  }
+}
+
+function getGameOverPlayerIndex(
+  entry: Extract<LogEntry, { type: "gameOver" }>,
+): PlayerIndex | undefined {
+  switch (entry.endCondition) {
+    case "timeout":
+    case "terminatedByPlayer":
+    case "allOrNothingSoftlock": {
+      return entry.playerIndex;
+    }
+
+    case "terminatedByVote": {
+      return entry.voters.length === 1 ? entry.voters[0] : undefined;
+    }
+
+    case "normal":
+    case "strikeout":
+    case "idleTimeout":
+    case "allOrNothingFail": {
+      return undefined;
+    }
+  }
 }
 
 function getGameOverText(
