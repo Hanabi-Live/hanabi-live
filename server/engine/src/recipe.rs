@@ -410,6 +410,10 @@ pub(crate) fn check_rules(
             v.duck && (v.clue_colors.is_empty() || v.clue_ranks.is_empty()),
             "With one type of clue, Duck changes nothing that Cow and Pig does not",
         ),
+        (
+            v.cow_and_pig && v.clue_colors.len() <= 1 && v.clue_ranks.len() <= 1,
+            "With at most one clue of each type, Cow and Pig changes nothing",
+        ),
     ] {
         if broken {
             return Err(invalid_variant(name, &format!("{problem}.")));
@@ -598,6 +602,8 @@ mod tests {
             "r-y-g-b-p_cb_nb",
             "r-y-g-b-ra_4crit_updown_hole",
             "r-y-g-b-p_starved_alt_duck_funnels",
+            // Cow and Pig hides which rank a clue names.
+            "r-y-g-b-p_cm_cowpig",
             "r-y-g-b_sudoku",
             "r-y-g-b-p_1pi_3de_5br_4crit",
         ] {
@@ -625,6 +631,11 @@ mod tests {
             // With one type of clue, players know the type of each clue, as in Cow and Pig.
             ("r-y-g-b-p_cm_duck", "With one type of clue, Duck"),
             ("r-y-g-b-p_nm_duck", "With one type of clue, Duck"),
+            // Deceptive removes the clues of its ranks, so only the 5 clue is left.
+            (
+                "r-y-g-b-p_1de_2de_3de_4de_cm_cowpig",
+                "With at most one clue of each type, Cow and Pig changes nothing",
+            ),
             ("r-y-g-b-p_cb_cm", "Color Blind changes nothing"),
             ("r-y-g-b-p_1scarce_updown", "Scarce Ones changes nothing"),
             // Each 1 already has one copy.
