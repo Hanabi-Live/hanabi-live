@@ -1117,7 +1117,7 @@
     "valid": true
   },
   {
-    "name": "color clues cannot name an eighth color",
+    "name": "color clues cannot name a ninth color",
     "direction": "event",
     "command": "gameEvent",
     "input": {
@@ -1127,7 +1127,7 @@
           "type": "clue",
           "clue": {
             "type": "color",
-            "color": 7
+            "color": 8
           },
           "receiverIndex": 1,
           "orders": [3, 4],
@@ -1224,7 +1224,7 @@
         {
           "type": "draw",
           "playerIndex": 0,
-          "order": 112,
+          "order": 128,
           "identity": {
             "suitIndex": 0,
             "rank": 1
@@ -1235,7 +1235,7 @@
     "valid": false
   },
   {
-    "name": "suits stop at the seventh suit",
+    "name": "suits stop at the eighth suit",
     "direction": "event",
     "command": "gameEvent",
     "input": {
@@ -1246,7 +1246,7 @@
           "playerIndex": 0,
           "order": 0,
           "identity": {
-            "suitIndex": 7,
+            "suitIndex": 8,
             "rank": 1
           }
         }
@@ -1335,7 +1335,7 @@
           "events": [
             {
               "type": "morph",
-              "order": 112,
+              "order": 128,
               "suitIndex": 0,
               "rank": 2
             }
@@ -1431,7 +1431,7 @@
         "type": "arrow",
         "target": {
           "type": "card",
-          "order": 112
+          "order": 128
         }
       }
     },

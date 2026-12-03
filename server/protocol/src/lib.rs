@@ -141,7 +141,7 @@ constants! {
     /// server sends one.
     @game pub const DEFAULT_VARIANT_RECIPE: &str = "r-y-g-b-p";
     /// The most suits a variant can have.
-    @game pub const MAX_SUITS: usize = 7;
+    @game pub const MAX_SUITS: usize = 8;
     /// The number of suits of a normal game. A variant's name gives its number of suits only when
     /// it has another number, such as "Black (6 Suits)".
     @game pub const USUAL_SUITS: usize = 5;

@@ -6,7 +6,7 @@ export const MAX_PLAYERS = 5;
 export const DEFAULT_VARIANT_NAME = "No Variant";
 export const DEFAULT_VARIANT_ID = 0 as z.output<typeof variantIdSchema>;
 export const DEFAULT_VARIANT_RECIPE = "r-y-g-b-p";
-export const MAX_SUITS = 7;
+export const MAX_SUITS = 8;
 export const USUAL_SUITS = 5;
 export const SUIT_REVERSED_SUFFIX = " Reversed";
 export const RECIPE_SUIT_SEPARATOR = "-";
@@ -23,7 +23,7 @@ export const ODD_RANK_CLUE = 1;
 export const EVEN_RANK_CLUE = 2;
 export const MAX_CLUES = 8;
 export const MAX_STRIKES = 3;
-export const MAX_DECK_SIZE = 105;
+export const MAX_DECK_SIZE = 120;
 export const DEFAULT_CARD_RANKS = [1, 2, 3, 4, 5] as const;
 
 /**
@@ -216,13 +216,13 @@ export const cardOrderSchema = z
   .number()
   .int()
   .min(0)
-  .max(111)
+  .max(127)
   .brand<"CardOrder">();
 
 /**
  * The index of a color in the variant's clue colors.
  */
-export const colorIndexSchema = z.literal([0, 1, 2, 3, 4, 5, 6]);
+export const colorIndexSchema = z.literal([0, 1, 2, 3, 4, 5, 6, 7]);
 
 /**
  * A clue's type and value: a color clue names one of the variant's clue colors, and a rank clue
@@ -238,7 +238,7 @@ export const clueSchema = z.discriminatedUnion("type", [
 /**
  * A card's suit.
  */
-export const suitIndexSchema = z.literal([0, 1, 2, 3, 4, 5, 6]);
+export const suitIndexSchema = z.literal([0, 1, 2, 3, 4, 5, 6, 7]);
 
 /**
  * A card's suit and rank.

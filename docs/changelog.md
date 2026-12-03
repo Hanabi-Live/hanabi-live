@@ -33,10 +33,10 @@ of the repository.
 - A `/create-table` link now names its variant by its recipe, such as
   `?variantRecipe=r-y-g-b-p-ra`, since a variant's name can change. Links with
   `variantName` no longer work.
-- A deck can now have up to 7 suits and 105 cards, so every rank can be abundant
-  at once. A seventh suit cannot be a normal suit.
-- A game with 7 suits uses the New UI, since the Classic UI has room for only 6
-  suits.
+- A deck can now have up to 8 suits and 120 cards, so every rank can be abundant
+  at once. A deck has at most 6 normal suits.
+- A game with more than 6 suits uses the New UI, since the Classic UI has room
+  for only 6 suits.
 
 ## December 2nd, 2026
 
