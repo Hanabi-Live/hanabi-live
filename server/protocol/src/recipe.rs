@@ -145,7 +145,7 @@ fn is_word(text: &str) -> bool {
 fn ensure_in_order<T: PartialOrd>(keys: &[T], what: &str, recipe: &str) -> Result<()> {
     ensure!(
         keys.windows(2).all(|pair| pair[0] < pair[1]),
-        "The {what} of recipe \"{recipe}\" repeat or are out of order"
+        "The {what} of recipe \"{recipe}\" repeat or are out of order."
     );
     Ok(())
 }
