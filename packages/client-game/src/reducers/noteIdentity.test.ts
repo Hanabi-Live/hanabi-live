@@ -2,7 +2,11 @@ import type { SuitRankTuple } from "@hanabi-live/game";
 import { getDefaultVariant, getVariantByRecipe } from "@hanabi-live/game";
 import { iRange } from "complete-common";
 import { describe, expect, test } from "vitest";
-import { getPossibilitiesFromKeywords } from "./noteIdentity.ts";
+import {
+  getPossibilitiesFromKeywords,
+  isIdentityKeyword,
+  parseIdentity,
+} from "./noteIdentity.ts";
 
 const DEFAULT_VARIANT = getDefaultVariant();
 const UP_OR_DOWN_VARIANT = getVariantByRecipe("r-y-g-b-p_updown");
@@ -234,6 +238,19 @@ describe("noteIdentity", () => {
         [0, 5],
         [0, 7],
       ]);
+    });
+  });
+
+  describe("the internal rank of the START card", () => {
+    test.each(["7", "r7", "7r", "r 7", "r17"])(
+      "%s is not an identity keyword in Up or Down",
+      (keyword) => {
+        expect(isIdentityKeyword(UP_OR_DOWN_VARIANT, keyword)).toBe(false);
+      },
+    );
+
+    test("r7 does not morph a card in Up or Down", () => {
+      expect(parseIdentity(UP_OR_DOWN_VARIANT, "r7")).toBeUndefined();
     });
   });
 });

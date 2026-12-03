@@ -1,4 +1,5 @@
 import type { Suit, Variant } from "@hanabi-live/game";
+import { START_CARD_RANK } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { getSuitAbbreviations } from "./abbreviations.ts";
 
@@ -29,7 +30,8 @@ export function getIdentityNotePattern(variant: Variant): string {
   if (pattern === undefined) {
     pattern = createIdentityNotePattern(
       variant.suits,
-      variant.ranks,
+      // The START card has its own words. Its internal rank is not a rank in a note.
+      variant.ranks.filter((rank) => rank !== START_CARD_RANK),
       getSuitAbbreviations(variant),
       variant.upOrDown,
     );
