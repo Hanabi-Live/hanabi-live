@@ -770,7 +770,7 @@ export function canBeCritical(choice: Choice, rank: number): boolean {
 /** Why a critical rank would change nothing in a deck. */
 export function getCriticalBlockReason(rank: number): string {
   return rank === RULE_RANKS.at(-1)
-    ? `Every ${rank} is already critical. Critical ${rank}s changes only a deck with a reversed suit, or Sudoku.`
+    ? `Every ${rank} is already critical. Critical ${rank}s changes only Sudoku and decks with a reversed suit.`
     : `Every ${rank} is already critical in this deck.`;
 }
 
