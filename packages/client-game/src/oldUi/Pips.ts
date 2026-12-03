@@ -1,5 +1,5 @@
 import type Konva from "konva";
-import type { RankPip } from "../oldUi/controls/RankPip.ts";
+import type { RankPip } from "./controls/RankPip.ts";
 
 export interface Pips {
   suitPips: Konva.Group;

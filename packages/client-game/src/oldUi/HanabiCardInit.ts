@@ -24,7 +24,7 @@ import {
   HALF_TURN_DEGREES,
   RANK_FONT_FAMILY,
 } from "../constants.ts";
-import type { Pips } from "../types/Pips.ts";
+import type { Pips } from "./Pips.ts";
 import { globals } from "./UiGlobals.ts";
 import {
   ARROW_STROKE_WIDTH,

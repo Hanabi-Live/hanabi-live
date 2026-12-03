@@ -19,13 +19,13 @@ import { CARD_IMAGE_UNKNOWN_CARD_RANK_NAME } from "../drawCards.ts";
 import { getGameInfoTooltip } from "../gameInfoTooltip.ts";
 import { isOurTurn } from "../isOurTurn.ts";
 import { sendMove } from "../sendMove.ts";
-import type { Pips } from "../types/Pips.ts";
 import * as arrows from "./arrows.ts";
 import { FONT_FAMILY, STROKE_WIDTH_UNIT } from "./constants.ts";
 import * as cursor from "./cursor.ts";
 import { updatePip } from "./HanabiCard.ts";
 import * as HanabiCardInit from "./HanabiCardInit.ts";
 import * as konvaTooltips from "./konvaTooltips.ts";
+import type { Pips } from "./Pips.ts";
 import { globals } from "./UiGlobals.ts";
 
 /** The size of the count of cards left in the deck, as a fraction of the deck's height. */
