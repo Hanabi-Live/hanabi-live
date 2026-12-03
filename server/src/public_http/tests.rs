@@ -234,6 +234,24 @@ async fn shell_routes_metadata_and_static_files() {
         variants[0],
         json!({"name": "No Variant", "recipe": "r-y-g-b-p"})
     );
+    // A client that accepts Brotli or gzip gets the API's responses compressed.
+    for encoding in ["br", "gzip"] {
+        let compressed = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/variants")
+                    .header(axum::http::header::ACCEPT_ENCODING, encoding)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            compressed.headers()[axum::http::header::CONTENT_ENCODING],
+            encoding
+        );
+    }
     let (status, _) = request(app.clone(), "/api/v1/variants-full").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     let (status, body) = request(app.clone(), "/public/css/tokens.css").await;

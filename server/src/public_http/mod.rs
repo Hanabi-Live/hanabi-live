@@ -19,6 +19,7 @@ use axum::{
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::{collections::HashMap, net::SocketAddr, path::PathBuf, sync::Arc};
+use tower_http::compression::CompressionLayer;
 
 pub(crate) use hanabi_protocol::API_PREFIX;
 pub(crate) use pages::{curated_variant_groups, curated_variants};
@@ -190,7 +191,8 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),
             usage::count,
-        ));
+        ))
+        .layer(CompressionLayer::new());
     let mut api = Router::new();
     for root in ["history", "shared-missing-scores/{numPlayers}"] {
         let mut path = format!("{API_PREFIX}/{root}");
@@ -230,7 +232,9 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),
             ban_check,
-        ));
+        ))
+        // JSON compresses well. The list of every variant becomes less than a tenth of its size.
+        .layer(CompressionLayer::new());
     let mut public = tower_http::services::ServeDir::new(config.root.join("public"));
     // The client build writes compressed copies of the bundles. A development server rebuilds some
     // bundles without them, so it does not send them.

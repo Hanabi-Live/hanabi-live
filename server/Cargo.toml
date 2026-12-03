@@ -122,7 +122,12 @@ tokio-util = { version = "0.7", features = ["rt"] }
 
 unicode-normalization = "0.1"
 unicode-security = "0.1"
-tower-http = { version = "0.7", features = ["fs", "timeout"] }
+tower-http = { version = "0.7", features = [
+  "compression-br",
+  "compression-gzip",
+  "fs",
+  "timeout"
+] }
 twilight-gateway = { version = "0.18.0", default-features = false, features = [
   "rustls-webpki-roots"
 ] }
