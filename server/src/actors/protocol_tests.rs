@@ -2112,7 +2112,7 @@ async fn a_table_needs_a_deck_that_deals_to_two_players() -> Result<()> {
         return Ok(());
     };
     let outcome = async {
-        // One suit with a single copy of each rank has 5 cards, but 2 players hold 10.
+        // One suit with a single copy of each rank has 5 cards, but 2 players hold at least 8.
         let tiny = json!({"variantRecipe":"r_1crit_2crit_3crit_4crit"});
         let error = h
             .send(
@@ -2127,7 +2127,9 @@ async fn a_table_needs_a_deck_that_deals_to_two_players() -> Result<()> {
             matches!(
                 error.downcast_ref::<CommandError>(),
                 Some(CommandError::Rejected { .. })
-            ) && error.to_string() == "This variant has 5 cards, too few for 2 players.",
+            ) && error
+                .to_string()
+                .ends_with("\nThe deck has 5 cards, too few to deal to 2 players."),
             "Unexpected error: {error:#}"
         );
         let id = h.create(0, "Normal", json!({})).await?;
@@ -2144,8 +2146,15 @@ async fn a_table_needs_a_deck_that_deals_to_two_players() -> Result<()> {
             matches!(
                 error.downcast_ref::<CommandError>(),
                 Some(CommandError::Rejected { .. })
-            ) && error.to_string() == "This variant has 5 cards, too few for 2 players.",
+            ) && error
+                .to_string()
+                .ends_with("\nThe deck has 5 cards, too few to deal to 2 players."),
             "Unexpected error: {error:#}"
+        );
+        // The server does not create a variant for a table that it rejects.
+        ensure!(
+            hanabi_engine::find_variant_by_recipe("r_1crit_2crit_3crit_4crit")?.is_none(),
+            "The rejected variant was created"
         );
         Ok(())
     }

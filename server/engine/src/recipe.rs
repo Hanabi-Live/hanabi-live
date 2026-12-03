@@ -6,9 +6,9 @@ use crate::naming::{flag_name, rank_modifier_name};
 use crate::{ClueType, int};
 use anyhow::{Result, anyhow, bail, ensure};
 use hanabi_protocol::{
-    EVEN_RANK_CLUE, MAX_RANK, MIN_RANK, ODD_RANK_CLUE, RECIPE_ABUNDANT_RANK, RECIPE_CRITICAL_RANK,
-    RECIPE_DECEPTIVE_RANK, RECIPE_SCARCE_RANK, RECIPE_SUIT_FLAG_SEPARATOR, RankRule, Recipe,
-    RecipeFlag, RecipeSuit, SuitFlag,
+    EVEN_RANK_CLUE, MAX_RANK, MIN_PLAYERS, MIN_RANK, ODD_RANK_CLUE, RECIPE_ABUNDANT_RANK,
+    RECIPE_CRITICAL_RANK, RECIPE_DECEPTIVE_RANK, RECIPE_SCARCE_RANK, RECIPE_SUIT_FLAG_SEPARATOR,
+    RankRule, Recipe, RecipeFlag, RecipeSuit, SuitFlag,
 };
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
@@ -363,6 +363,16 @@ pub(crate) fn check_rules(
         .special_ranks
         .iter()
         .any(|special| special.all_clue_ranks || special.no_clue_ranks || special.deceptive);
+    // The fewest cards that a game deals: two players, with One Less Card. A deck needs one more
+    // card, or the deal starts the final round.
+    let fewest_dealt = MIN_PLAYERS * (crate::normal_hand_size(MIN_PLAYERS) - 1);
+    let cards = crate::deck_size(v);
+    if cards <= fewest_dealt {
+        return Err(invalid_variant(
+            name,
+            &format!("The deck has {cards} cards, too few to deal to {MIN_PLAYERS} players."),
+        ));
+    }
     for (broken, problem) in [
         (
             v.sudoku && v.has_reversed_suits(),
@@ -743,6 +753,17 @@ mod tests {
             ("r-y-g-b-beatnik", "Every color clue touches Beatnik"),
         ] {
             assert_rejected(recipe, problem);
+        }
+    }
+
+    #[test]
+    fn rejects_a_deck_too_small_for_any_game() {
+        // Two players hold 8 cards with One Less Card, so the deck needs 9. Two dark suits have 10.
+        if let Err(error) = crate::variant_from_recipe("bk-ra.dark", 0, "test") {
+            panic!("bk-ra.dark was rejected: {error}");
+        }
+        for recipe in ["r_1crit_2crit_3crit_4crit", "bk"] {
+            assert_rejected(recipe, "too few to deal to 2 players");
         }
     }
 
