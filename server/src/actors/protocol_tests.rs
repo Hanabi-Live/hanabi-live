@@ -809,7 +809,7 @@ async fn leader_transfers_announce_the_actor_and_target_once_to_the_table() -> R
         )
         .await?;
         h.barrier(0).await?;
-        let expected = format!("{} has taken table ownership", h.users[0].name);
+        let expected = format!("{} has taken table ownership.", h.users[0].name);
         for index in 0..2 {
             let messages = chat_messages(&h.frames(index));
             ensure!(messages.len() == 1 && messages[0]["text"] == expected);

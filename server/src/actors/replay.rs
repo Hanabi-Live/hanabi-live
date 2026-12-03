@@ -250,7 +250,7 @@ impl TableActor {
             replay.set_leader(target.0);
         }
         let notice = if target.0 == session.user {
-            format!("{} has taken table ownership", session.name)
+            format!("{} has taken table ownership.", session.name)
         } else {
             format!(
                 "{} has passed table ownership to: {}",
