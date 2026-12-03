@@ -4,18 +4,21 @@
        "waiting-card" class in "public/css/app/common.css" turns the card and shows one side at a
        time. The animation is in the page, not in this image, so that every card starts on the first
        side when it appears. (Chrome runs the animation of an image on one clock for each URL.)
-       The suit symbols are copied from "pips/suits/no-variant". -->
+       The suit symbols are copied from "pips/suits/no-variant". The back is the back of a card in a
+       hand ("HAND_CARD_BACK_STYLE" in "packages/client-core/src/cardBack.ts"), with its firework. -->
   <defs>
-    <pattern id="lattice" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="1" height="5" fill="#fff" fill-opacity="0.12" />
-      <rect width="5" height="1" fill="#fff" fill-opacity="0.12" />
+    <pattern id="lattice" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="1" height="7" fill="#fff" fill-opacity="0.07" />
+      <rect width="7" height="1" fill="#fff" fill-opacity="0.07" />
     </pattern>
     <filter id="shadow" x="-30%" y="-20%" width="160%" height="150%">
       <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000" flood-opacity="0.4" />
     </filter>
     <g id="back">
+      <rect x="11.5" y="3.5" width="41" height="57" rx="4.5" fill="none" stroke="#000" stroke-opacity="0.45" />
       <rect x="12" y="4" width="40" height="56" rx="4" fill="#1b242b" />
-      <rect x="12" y="4" width="40" height="56" rx="4" fill="url(#lattice)" stroke="#fff" stroke-width="1.5" />
+      <rect x="12" y="4" width="40" height="56" rx="4" fill="url(#lattice)" />
+      <path transform="translate(17.200 18.791) scale(0.38809) translate(38.21 43.84)" fill="#fff" fill-opacity="0.38" d="M-9.61 -2.76Q-19.36 -7.23 -35.25 -6.15A3.60 3.60 0 1 0 -33.96 0.94Q-18.71 -3.69 -9.61 -2.76ZM-6.56 -7.55Q-13.81 -19.05 -24.87 -30.95A4.20 4.20 0 1 0 -30.24 -24.49Q-16.50 -15.82 -6.56 -7.55ZM-1.56 -9.88Q-1.39 -20.94 -2.19 -37.93A3.80 3.80 0 1 0 -9.70 -36.73Q-5.15 -20.34 -1.56 -9.88ZM3.75 -9.27Q11.08 -21.56 20.52 -37.68A4.40 4.40 0 1 0 12.45 -41.20Q7.05 -23.32 3.75 -9.27ZM7.88 -6.16Q17.62 -11.39 32.17 -15.06A3.90 3.90 0 1 0 29.30 -22.31Q16.18 -15.02 7.88 -6.16ZM9.88 -1.56Q18.47 -1.35 33.49 5.37A3.50 3.50 0 1 0 35.65 -1.29Q19.55 -4.68 9.88 -1.56ZM8.09 5.88Q11.41 9.98 20.56 22.35A2.80 2.80 0 1 0 24.74 18.63Q13.50 8.12 8.09 5.88ZM5.30 8.48Q5.44 10.78 9.72 21.06A2.20 2.20 0 1 0 13.60 18.97Q7.38 9.74 5.30 8.48ZM-5.30 8.48Q-8.05 10.63 -14.83 20.70A2.40 2.40 0 1 0 -10.60 22.97Q-5.94 11.76 -5.30 8.48ZM-9.21 3.91Q-16.18 5.32 -29.59 15.06A3.00 3.00 0 1 0 -25.64 19.57Q-14.20 7.58 -9.21 3.91ZM-8.48 -5.30Q-10.04 -7.49 -18.20 -10.33A2.20 2.20 0 1 0 -19.11 -6.02Q-10.49 -5.34 -8.48 -5.30ZM-4.07 -9.14Q-4.47 -13.11 -7.92 -23.03A2.50 2.50 0 1 0 -12.41 -20.83Q-6.72 -12.01 -4.07 -9.14ZM1.22 -9.93Q2.33 -10.80 4.42 -19.54A2.00 2.00 0 1 0 0.45 -20.03Q0.35 -11.04 1.22 -9.93ZM6.02 -7.99Q9.91 -10.92 18.19 -17.53A2.70 2.70 0 1 0 14.31 -21.29Q7.97 -12.80 6.02 -7.99ZM-0.17 10.00Q-1.01 9.33 -2.00 16.97A1.70 1.70 0 1 0 1.40 17.03Q0.69 9.36 -0.17 10.00ZM-7.66 6.43Q-8.28 5.79 -15.18 12.75A1.80 1.80 0 1 0 -12.40 15.04Q-6.89 6.94 -7.66 6.43ZM-9.99 0.35Q-12.03 -0.53 -21.96 3.49A2.10 2.10 0 1 0 -20.01 7.21Q-11.06 1.33 -9.99 0.35Z" />
     </g>
   </defs>
   <style>
