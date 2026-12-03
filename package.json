@@ -34,7 +34,7 @@
       "@vitejs/plugin-react": "6.3.0",
       "complete-cli": "1.5.35",
       "complete-common": "2.32.0",
-      "complete-lint": "5.28.4",
+      "complete-lint": "5.28.6",
       "complete-node": "18.1.2",
       "esbuild": "0.28.2",
       "eslint-plugin-react-hooks": "7.1.1",
