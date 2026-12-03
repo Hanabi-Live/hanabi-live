@@ -84,5 +84,26 @@ describe("/setvariant", () => {
       "settings.options.variantRecipe",
       "r-y-g-b-bk_1pi",
     );
+
+    // The variant that the table already has is not sent again.
+    store.dispatch(
+      gameChanged({
+        settings: {
+          options: {
+            variantRecipe: "r-y-g-b-bk_1pi",
+          },
+        },
+      } as Parameters<typeof gameChanged>[0]),
+    );
+    vi.mocked(sendSelfPmFromServer).mockClear();
+    chatCommands.get("sv")?.(undefined, ["black", "&", "pink-ones"]);
+    await vi.waitFor(() => {
+      expect(sendSelfPmFromServer).toHaveBeenCalledWith(
+        "The table already has this variant: Pink-Ones & Black",
+        undefined,
+        undefined,
+      );
+    });
+    expect(send).toHaveBeenCalledTimes(2);
   });
 });

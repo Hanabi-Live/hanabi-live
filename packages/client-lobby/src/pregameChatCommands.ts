@@ -17,7 +17,7 @@ import {
   loadVariantNames,
 } from "@hanabi-live/client-core/variantNames.ts";
 import type { TableId } from "@hanabi-live/data";
-import { getNameRecipe } from "@hanabi-live/game";
+import { getNameRecipe, getRecipeName } from "@hanabi-live/game";
 import { rememberVariant } from "./createGame.ts";
 
 /** Adds "/setvariant" and its short form "/sv" to the chat commands. */
@@ -76,6 +76,14 @@ function setVariant(tableId: TableId | undefined, args: readonly string[]) {
       if (recipe === undefined) {
         sendSelfPmFromServer(
           `There is no variant named "${variantName}".`,
+          tableId,
+          SelfChatMessageType.Error,
+        );
+        return;
+      }
+      if (recipe === game.settings.options.variantRecipe) {
+        sendSelfPmFromServer(
+          `The table already has this variant: ${getRecipeName(recipe)}`,
           tableId,
           SelfChatMessageType.Error,
         );
