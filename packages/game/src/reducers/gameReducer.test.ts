@@ -669,7 +669,55 @@ describe("gameReducer", () => {
       expect(state.score).toBe(1);
     });
   });
+
+  describe("the slot in the log", () => {
+    test.each([play(0, 0, 0, 1), misplay(0, 0, 0, 2), discard(0, 0, 0, 1)])(
+      "is absent for a $type of the bottom card of the deck",
+      (action) => {
+        // The server draws the bottom card, and then moves it.
+        let state = stateWithCardsLeft(1);
+        state = applyAction(state, draw(0, 0), DEFAULT_METADATA);
+        state = applyAction(state, action, DEFAULT_METADATA);
+
+        expect(lastSlot(state)).toBeUndefined();
+        expect(state.hands[0]).toEqual([]);
+      },
+    );
+
+    test("is 1 for a play of the last card of the deck on a later turn", () => {
+      let state = stateWithCardsLeft(3);
+      state = applyAction(state, draw(0, 0), DEFAULT_METADATA);
+      state = applyAction(state, draw(1, 1), DEFAULT_METADATA);
+
+      // The first player draws the last card of the deck at the end of their turn.
+      state = applyAction(state, play(0, 0, 0, 1), DEFAULT_METADATA);
+      state = applyAction(state, draw(0, 2), DEFAULT_METADATA);
+      state = applyAction(state, play(1, 1, 1, 1), DEFAULT_METADATA);
+      expect(state.cardsRemainingInTheDeck).toBe(0);
+
+      state = applyAction(state, play(0, 2, 0, 2), DEFAULT_METADATA);
+
+      expect(lastSlot(state)).toBe(1);
+    });
+  });
 });
+
+/** A game after the deal, with this many cards left in the deck. */
+function stateWithCardsLeft(cardsRemainingInTheDeck: number): GameState {
+  return {
+    ...getInitialGameStateTest(DEFAULT_METADATA),
+    cardsRemainingInTheDeck,
+  };
+}
+
+/** The slot in the last line of the log, which is a play or a discard. */
+function lastSlot(state: GameState): number | undefined {
+  const entry = state.log.at(-1);
+  if (entry?.type !== "play" && entry?.type !== "discard") {
+    throw new Error("The last line of the log is not a play or a discard.");
+  }
+  return entry.slot;
+}
 
 function applyAction(
   state: GameState,

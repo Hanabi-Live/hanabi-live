@@ -27,6 +27,7 @@ import {
   getStackStartRank,
 } from "../rules/playStacks.ts";
 import { hasReversedSuits } from "../rules/variants/variantIdentity.ts";
+import type { CardOrder } from "../types/CardOrder.ts";
 import type {
   ActionDiscard,
   ActionMisplay,
@@ -183,8 +184,9 @@ function gameReducerFunction(
       const handIndex = hand.indexOf(action.order);
       let slot: number | undefined;
       if (handIndex !== -1) {
-        // It is possible for players to misplay the deck.
-        slot = hand.length - handIndex;
+        if (!isDeckMove(gameState, action.order)) {
+          slot = hand.length - handIndex;
+        }
         hand.splice(handIndex, 1);
       }
 
@@ -375,7 +377,9 @@ function gameReducerFunction(
       const handIndex = hand.indexOf(action.order);
       let slot: number | undefined;
       if (handIndex !== -1) {
-        slot = hand.length - handIndex;
+        if (!isDeckMove(gameState, action.order)) {
+          slot = hand.length - handIndex;
+        }
         hand.splice(handIndex, 1);
       }
 
@@ -573,6 +577,20 @@ function gameReducerFunction(
       current(gameState.playStackStarts),
       variant,
     ),
+  );
+}
+
+/**
+ * Whether a player moves the bottom card of the deck (with the "Bottom-Deck Blind Plays" option).
+ * The server draws that card and then moves it, so the card is in the hand, but it never had a
+ * slot. Any other card was drawn at the end of an earlier turn, which is an earlier segment.
+ */
+function isDeckMove(gameState: Draft<GameState>, order: CardOrder): boolean {
+  const segmentDrawn = gameState.deck[order]?.segmentDrawn;
+  return (
+    gameState.cardsRemainingInTheDeck === 0
+    && segmentDrawn !== undefined
+    && segmentDrawn === gameState.turn.segment
   );
 }
 
