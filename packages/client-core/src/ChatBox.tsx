@@ -1,6 +1,6 @@
 // The parts that the lobby chat, the pre-game chat, and the game chat share.
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { openEmojiPicker } from "./EmojiPicker.tsx";
 import { LengthCounter } from "./LengthCounter.tsx";
 import type { ChatRoom } from "./chat.ts";
@@ -147,48 +147,54 @@ export function ChatTextBox({
   );
 }
 
-function ChatLineView({
-  line,
-  onAcceptSuggestion,
-}: {
-  readonly line: ChatLine;
-  readonly onAcceptSuggestion: (suggestion: SuggestedSettings) => void;
-}) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const duration = getFadeTimeMs();
-    if (line.fadeIn && duration > 0) {
-      ref.current!.animate([{ opacity: 0 }, { opacity: 1 }], duration);
-    }
-  }, [line.fadeIn]);
+/**
+ * A line of a chat. The lines do not change, so a new line draws only itself. The lobby chat keeps
+ * every line, and drawing them all again for each message made the game stutter.
+ */
+const ChatLineView = memo(
+  ({
+    line,
+    onAcceptSuggestion,
+  }: {
+    readonly line: ChatLine;
+    readonly onAcceptSuggestion: (suggestion: SuggestedSettings) => void;
+  }) => {
+    const ref = useRef<HTMLSpanElement>(null);
+    useEffect(() => {
+      const duration = getFadeTimeMs();
+      if (line.fadeIn && duration > 0) {
+        ref.current!.animate([{ opacity: 0 }, { opacity: 1 }], duration);
+      }
+    }, [line.fadeIn]);
 
-  const { privateMessage, author } = line;
-  return (
-    <span
-      className="tw:block"
-      data-chat-id={line.chatId}
-      data-key={line.key}
-      ref={ref}
-    >
-      [{line.time}]{"\u{A0} "}
-      {privateMessage !== undefined && (
-        <>
-          <span className="red">
-            [PM {privateMessage.direction}{" "}
-            <strong>{privateMessage.name}</strong>]
-          </span>
-          {"\u{A0} "}
-        </>
-      )}
-      {author !== undefined && (
-        <>
-          &lt;<strong>{author}</strong>&gt;{"\u{A0} "}
-        </>
-      )}
-      <ChatLineBody line={line} onAcceptSuggestion={onAcceptSuggestion} />
-    </span>
-  );
-}
+    const { privateMessage, author } = line;
+    return (
+      <span
+        className="tw:block"
+        data-chat-id={line.chatId}
+        data-key={line.key}
+        ref={ref}
+      >
+        [{line.time}]{"\u{A0} "}
+        {privateMessage !== undefined && (
+          <>
+            <span className="red">
+              [PM {privateMessage.direction}{" "}
+              <strong>{privateMessage.name}</strong>]
+            </span>
+            {"\u{A0} "}
+          </>
+        )}
+        {author !== undefined && (
+          <>
+            &lt;<strong>{author}</strong>&gt;{"\u{A0} "}
+          </>
+        )}
+        <ChatLineBody line={line} onAcceptSuggestion={onAcceptSuggestion} />
+      </span>
+    );
+  },
+);
 
 function ChatLineBody({
   line,
