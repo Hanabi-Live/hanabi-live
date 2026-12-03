@@ -12,6 +12,10 @@ import {
   escapeHtml,
   setBrowserAddressBarPath,
 } from "@hanabi-live/client-core/utils.ts";
+import {
+  findVariant,
+  loadVariantNames,
+} from "@hanabi-live/client-core/variantNames.ts";
 import type { ServerEventData, TableId } from "@hanabi-live/data";
 import { DEFAULT_MAX_PLAYERS, tableIdSchema } from "@hanabi-live/data";
 import type { PlayerIndex } from "@hanabi-live/game";
@@ -137,21 +141,10 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
     // A blank seed deals one that none of the players have played.
     const seedSuffix = urlParams.get("seed") ?? "";
 
-    // The server knows every variant, including the ones that it created. The link must name one in
-    // full, in any case.
-    globals.connection.send(
-      "variantPreview",
-      {
-        type: "name",
-        name: variantName,
-      },
-      (preview) => {
-        const recipe =
-          preview.ok
-          && preview.data.name.toLowerCase()
-            === variantName.trim().toLowerCase()
-            ? preview.data.recipe
-            : undefined;
+    // The link must name a variant in full, in any case.
+    loadVariantNames()
+      .then(() => {
+        const recipe = findVariant(variantName)?.recipe;
         if (recipe === undefined) {
           // The warning is HTML, and the name comes from the URL.
           modals.showWarning(
@@ -185,8 +178,14 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
           },
           onReply,
         );
-      },
-    );
+      })
+      .catch((error: unknown) => {
+        console.error(error);
+        onReply({
+          ok: false,
+          refused: false,
+        });
+      });
     return true;
   }
 

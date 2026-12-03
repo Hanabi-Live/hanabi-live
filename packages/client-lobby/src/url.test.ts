@@ -24,8 +24,12 @@ const modals = await import("@hanabi-live/client-core/modals.ts");
 const history = await import("./history.ts");
 const { expand } = await import("@hanabi-live/client-core/hypoCompress.ts");
 const { parseAndGoto, leaveTableLink } = await import("./url.ts");
-const { setBrowserAddressBarPath } =
+const { escapeHtml, setBrowserAddressBarPath } =
   await import("@hanabi-live/client-core/utils.ts");
+const { findVariant } =
+  await import("@hanabi-live/client-core/variantNames.ts");
+const { setTestVariantNames } = await import("./test/variantNames.ts");
+setTestVariantNames();
 
 function welcome(
   data: Partial<ServerEventData["welcome"]> = {},
@@ -287,40 +291,12 @@ describe("replay URL loading", () => {
 type Answer =
   { readonly ok: true } | { readonly ok: false; readonly refused: boolean };
 
-/** The server's answer to the request for the variant of a link: this variant, or a refusal. */
-function previewAnswer(
-  variant: { readonly id: number; readonly name: string } | undefined,
-) {
-  if (variant === undefined) {
-    return {
-      ok: false,
-      refused: true,
-    };
-  }
-  return {
-    ok: true,
-    data: {
-      name: variant.name,
-      recipe: "r-y-g-b-p",
-      maxScore: 25,
-    },
-  };
-}
-
-/**
- * Answers the request for the variant of a link as the server does, and each other request with the
- * reply. Returns the mock of `send`.
- */
-function answer(
-  variant: { readonly id: number; readonly name: string } | undefined,
-  reply: Answer,
-) {
+/** Answers each request with the reply. Returns the mock of `send`. */
+function answer(reply: Answer) {
   return vi
     .spyOn(globals.connection, "send")
-    .mockImplementation((command, _data, onReply) => {
-      const answered =
-        command === "variantPreview" ? previewAnswer(variant) : reply;
-      (onReply as ((reply: unknown) => void) | undefined)?.(answered);
+    .mockImplementation((_command, _data, onReply) => {
+      (onReply as ((reply: unknown) => void) | undefined)?.(reply);
     });
 }
 
@@ -349,22 +325,17 @@ describe("table creation URL", () => {
     parseAndGoto(welcome({ username: "Alice" }), vi.fn<() => void>());
   }
 
-  test("names the variant by its recipe", () => {
-    const send = answer(
-      {
-        id: 3,
-        name: "Rainbow (6 Suits)",
-      },
-      { ok: true },
-    );
+  test("names the variant by its recipe", async () => {
+    const send = answer({ ok: true });
     visit("rainbow (6 suits)");
-    expect(send.mock.calls.map(([command]) => command)).toStrictEqual([
-      "variantPreview",
-      "tableCreate",
-    ]);
-    expect(send.mock.calls[1]?.[1]).toHaveProperty(
+    await vi.waitFor(() => {
+      expect(send.mock.calls.map(([command]) => command)).toStrictEqual([
+        "tableCreate",
+      ]);
+    });
+    expect(send.mock.calls[0]?.[1]).toHaveProperty(
       "settings.options.variantRecipe",
-      "r-y-g-b-p",
+      findVariant("Rainbow (6 Suits)")?.recipe,
     );
   });
 
@@ -373,45 +344,35 @@ describe("table creation URL", () => {
     [false, []],
   ] as const)(
     "leaves the URL only when the server refuses it (refused: %s)",
-    (refused, paths) => {
-      answer(
-        {
-          id: 0,
-          name: "No Variant",
-        },
-        {
-          ok: false,
-          refused,
-        },
-      );
+    async (refused, paths) => {
+      const send = answer({
+        ok: false,
+        refused,
+      });
       visit("No Variant");
+      await vi.waitFor(() => {
+        expect(send).toHaveBeenCalledTimes(1);
+      });
       expect(
         vi.mocked(setBrowserAddressBarPath).mock.calls.map(([path]) => path),
       ).toStrictEqual(paths);
     },
   );
 
-  test("warns about a variant that does not exist, with its name escaped", () => {
-    // The server names the first variant whose name starts with the text, which a link must name in
-    // full.
-    for (const found of [
-      undefined,
-      {
-        id: 0,
-        name: "No Variant",
-      },
-    ]) {
-      const send = answer(found, { ok: true });
-      visit("<img src=x onerror=alert(1)>");
-      expect(send.mock.calls.map(([command]) => command)).toStrictEqual([
-        "variantPreview",
-      ]);
-      expect(modals.showWarning).toHaveBeenCalledWith(
-        'The variant of "&lt;img src=x onerror=alert(1)&gt;" does not exist.',
-      );
-      vi.clearAllMocks();
-    }
-  });
+  // A link must name its variant in full, not by the start of its name.
+  test.each(["<img src=x onerror=alert(1)>", "No Var"])(
+    "warns about a variant that does not exist, with its name escaped: %s",
+    async (name) => {
+      const send = answer({ ok: true });
+      visit(name);
+      await vi.waitFor(() => {
+        expect(modals.showWarning).toHaveBeenCalledWith(
+          `The variant of "${escapeHtml(name)}" does not exist.`,
+        );
+      });
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("going back to a table", () => {

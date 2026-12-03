@@ -45,12 +45,34 @@ describe("/setvariant", () => {
       undefined,
     );
 
-    // In the pre-game, the command asks the server.
+    // In the pre-game, the command names the variant that the start of a name names.
     const { screenChanged } =
       await import("@hanabi-live/client-core/sessionSlice.ts");
     const { Screen } = await import("@hanabi-live/client-core/types/Screen.ts");
+    const { findVariant } =
+      await import("@hanabi-live/client-core/variantNames.ts");
+    const { setTestVariantNames } = await import("./test/variantNames.ts");
+    setTestVariantNames();
     store.dispatch(screenChanged(Screen.PreGame));
-    chatCommands.get("sv")?.(undefined, ["Rainbow", "(6", "Suits)"]);
+    chatCommands.get("sv")?.(undefined, ["rainbow", "(6"]);
+    await vi.waitFor(() => {
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+    expect(send.mock.calls[0]?.[1]).toHaveProperty(
+      "settings.options.variantRecipe",
+      findVariant("Rainbow (6 Suits)")?.recipe,
+    );
+
+    // A name that names no variant is explained.
+    vi.mocked(sendSelfPmFromServer).mockClear();
+    chatCommands.get("sv")?.(undefined, ["Nothing"]);
+    await vi.waitFor(() => {
+      expect(sendSelfPmFromServer).toHaveBeenCalledWith(
+        'There is no variant named "Nothing".',
+        undefined,
+        undefined,
+      );
+    });
     expect(send).toHaveBeenCalledTimes(1);
   });
 });

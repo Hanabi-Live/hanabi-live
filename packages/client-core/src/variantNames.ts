@@ -26,6 +26,9 @@ let loading: Promise<void> | undefined;
 
 /** Loads the names once. A failed load is tried again the next time. */
 export async function loadVariantNames(): Promise<void> {
+  if (loaded !== undefined) {
+    return;
+  }
   loading ??= (async () => {
     const response = await fetch("/api/v1/variants");
     if (!response.ok) {
@@ -66,6 +69,24 @@ export function getVariantName(recipe: string): string | undefined {
 /** The variant that the text names, ignoring case and spaces around it. */
 export function findVariant(text: string): ListedVariant | undefined {
   return loaded?.byLowercaseName.get(text.trim().toLowerCase());
+}
+
+/**
+ * The variant that the text names, or else the first variant whose name starts with it, ignoring
+ * case and spaces around it.
+ */
+export function findVariantByStart(text: string): ListedVariant | undefined {
+  const lowercase = text.trim().toLowerCase();
+  if (loaded === undefined || lowercase === "") {
+    return undefined;
+  }
+  const { names, byLowercaseName } = loaded;
+  const name =
+    names.find((candidate) => candidate.toLowerCase() === lowercase)
+    ?? names.find((candidate) => candidate.toLowerCase().startsWith(lowercase));
+  return name === undefined
+    ? undefined
+    : byLowercaseName.get(name.toLowerCase());
 }
 
 /** Loads the names, and renders again once they have loaded. */

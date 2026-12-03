@@ -11,6 +11,10 @@ import {
 } from "@hanabi-live/client-core/chatCommands.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
+import {
+  findVariantByStart,
+  loadVariantNames,
+} from "@hanabi-live/client-core/variantNames.ts";
 import type { TableId } from "@hanabi-live/data";
 import { rememberVariant } from "./createGame.ts";
 
@@ -59,19 +63,18 @@ function setVariant(tableId: TableId | undefined, args: readonly string[]) {
     return;
   }
   const joinedTableId = globals.tableId;
-  // The server finds the variant that the name, or the start of it, names. It explains a name that
-  // names none.
-  globals.connection.send(
-    "variantPreview",
-    {
-      type: "name",
-      name: variantName,
-    },
-    (preview) => {
-      if (!preview.ok) {
+  // The variant that the name, or the start of it, names.
+  loadVariantNames()
+    .then(() => {
+      const recipe = findVariantByStart(variantName)?.recipe;
+      if (recipe === undefined) {
+        sendSelfPmFromServer(
+          `There is no variant named "${variantName}".`,
+          tableId,
+          SelfChatMessageType.Error,
+        );
         return;
       }
-      const { recipe } = preview.data;
       globals.connection.send(
         "tableUpdate",
         {
@@ -91,6 +94,13 @@ function setVariant(tableId: TableId | undefined, args: readonly string[]) {
           }
         },
       );
-    },
-  );
+    })
+    .catch((error: unknown) => {
+      console.error(error);
+      sendSelfPmFromServer(
+        "Failed to load the variant names.",
+        tableId,
+        SelfChatMessageType.Error,
+      );
+    });
 }
