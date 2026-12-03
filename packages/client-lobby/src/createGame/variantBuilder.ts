@@ -972,8 +972,7 @@ export function getScarceBlockReason(choice: Choice): string | undefined {
 
 /**
  * Turns off the copy rules that a change left with nothing to change, which the server refuses. For
- * example, Critical Ones turns off Scarce Ones, and a sixth suit can turn off an abundant rank that
- * makes the deck too large.
+ * example, Critical Ones turns off Scarce Ones.
  */
 export function dropUselessCopyRules(choice: Choice): Choice {
   const withCritical = {
