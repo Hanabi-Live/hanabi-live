@@ -33,6 +33,7 @@ import { mountApp } from "./App.tsx";
 
 // Console commands for development.
 import { addGameChatCommands } from "../game/gameChatCommands.ts";
+import { scrollLobbyChatToBottom } from "../lobby/chat/LobbyChat.tsx";
 import { addLobbyChatBox } from "../lobby/chat/lobbyChatBox.ts";
 import { addPregameChatBox } from "../lobby/pregame/pregameChatBox.ts";
 import { addPregameChatCommands } from "../lobby/pregameChatCommands.ts";
@@ -94,6 +95,8 @@ function init() {
   addPregameChatCommands();
   chat.init();
   game.init();
+  // The lobby chat shows its newest lines when we come back from a game.
+  game.onHidden(scrollLobbyChatToBottom);
   gameChat.init();
   tooltips.initGame();
   lobbyIdleInit();

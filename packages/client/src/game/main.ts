@@ -11,10 +11,8 @@ import {
   showElement,
 } from "../elementVisibility.ts";
 import { globals } from "../Globals.ts";
-import { scrollLobbyChatToBottom } from "../lobby/chat/LobbyChat.tsx";
-import * as lobbyPage from "../lobby/lobbyPage.ts";
 import * as modals from "../modals.ts";
-import { screenChanged } from "../sessionSlice.ts";
+import { lobbyPageChanged, screenChanged } from "../sessionSlice.ts";
 import * as startupScreen from "../startupScreen.ts";
 import { store } from "../store.ts";
 import * as tooltips from "../tooltips.ts";
@@ -78,7 +76,7 @@ export function show(justStarted: boolean): void {
   }
 
   tooltips.clearPlayerTimeTooltips();
-  lobbyPage.hide();
+  store.dispatch(lobbyPageChanged(undefined));
   store.dispatch(screenChanged(Screen.Game));
   document.body.dataset["screen"] = "game";
   // When the page loads, the login screen's wait stays up while the game draws itself out of sight.
@@ -232,6 +230,18 @@ export function hide(): void {
   // Make sure that there are not any game-related tooltips showing.
   tooltips.closeAllTooltips();
 
-  // Scroll to the bottom of the chat.
-  scrollLobbyChatToBottom();
+  for (const listener of hiddenListeners) {
+    listener();
+  }
+}
+
+/** The functions to call when the game screen gives way to the screen before it. */
+const hiddenListeners: Array<() => void> = [];
+
+/**
+ * Calls the function each time the game screen gives way to the screen before it, after the page
+ * shows that screen. The app uses it to show the newest lines of the lobby chat.
+ */
+export function onHidden(listener: () => void): void {
+  hiddenListeners.push(listener);
 }
