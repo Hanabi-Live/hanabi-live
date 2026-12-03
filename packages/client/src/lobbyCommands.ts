@@ -143,6 +143,13 @@ lobbyCommands.set("tableJoined", (data) => {
   // Transition between screens.
   if (data.stage === "pregame") {
     startupScreen.leave();
+    // The leader of a shared replay remade the table. The server moves us from the replay to the
+    // pre-game without "tableLeft", so that the lobby does not show in between.
+    if (store.getState().session.screen === Screen.Game) {
+      gameMain.hide();
+      // The server does not say that the people in the replay stopped typing.
+      store.dispatch(typingCleared());
+    }
     pregame.show(stillShown);
     return;
   }
@@ -152,6 +159,14 @@ lobbyCommands.set("tableJoined", (data) => {
   ) {
     moveChatDraftToGame();
     pregame.hide(false);
+  }
+  // The leader of a shared replay restarted the game. The game screen stays, and shows the new
+  // game.
+  if (
+    data.stage === "justStarted"
+    && store.getState().session.screen === Screen.Game
+  ) {
+    store.dispatch(typingCleared());
   }
   gameMain.show(data.stage === "justStarted");
 });

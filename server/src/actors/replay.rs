@@ -15,7 +15,7 @@ use crate::{
 };
 use anyhow::Context;
 use hanabi_protocol::MAX_TABLE_NAME_LENGTH;
-use hanabi_protocol::{HypotheticalEvent, MIN_PLAYERS, PregameStats, TableRef, UserId};
+use hanabi_protocol::{HypotheticalEvent, MIN_PLAYERS, PregameStats, UserId};
 use std::{
     collections::{BTreeMap, HashSet},
     sync::Arc,
@@ -536,17 +536,9 @@ impl TableActor {
             a.loaded = false;
             a.synced = false;
         }
-        // Everyone leaves the replay first, then enters the next game or its pregame.
+        // Everyone moves from the replay to the next game or its pregame at the same table. They
+        // do not leave the table first, or their clients would show the lobby in between.
         let mut e = self.effects();
-        let boot = frame(
-            hanabi_protocol::event::TABLE_LEFT,
-            TableRef {
-                table_id: self.table.id,
-            },
-        );
-        for a in self.audience() {
-            e.messages.push((a.session.clone(), boot.clone()));
-        }
         if hide {
             self.start_messages(&mut e);
         } else {

@@ -2816,18 +2816,15 @@ async fn restart_leaves_out_players_who_are_done_playing() -> Result<()> {
             .collect::<Vec<_>>();
         players.sort_unstable();
         ensure!(players == ["Alice", "Bob"], "{remade}");
-        // Everyone stays at the table: they leave the replay, then join its next pregame. Carol
+        // Everyone stays at the table and moves from the replay to its next pregame. They do not
+        // leave the table first, so that their clients do not show the lobby in between. Carol
         // watches it as a spectator.
         for index in 1..3 {
             let frames = h.frames(index);
-            let booted = frames
-                .iter()
-                .position(|(command, _)| command == "tableLeft");
-            let joined = frames.iter().position(|(command, data)| {
-                command == "tableJoined" && data == &json!({"tableId":id,"stage":"pregame"})
-            });
             ensure!(
-                booted < joined && joined.is_some(),
+                !frames.iter().any(|(command, _)| command == "tableLeft")
+                    && frames.iter().any(|(command, data)| command == "tableJoined"
+                        && data == &json!({"tableId":id,"stage":"pregame"})),
                 "Did not move from the replay to the pregame: {frames:?}"
             );
             if index == 2 {

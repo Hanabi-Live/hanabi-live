@@ -103,6 +103,28 @@ describe('the "tableLeft" command', () => {
   });
 });
 
+describe('the "tableJoined" command', () => {
+  beforeEach(() => {
+    vi.mocked(gameMain.hide).mockClear();
+    globals.tableId = TABLE_ID;
+  });
+
+  test("goes from the game screen to the pre-game of a remade table", () => {
+    // The leader of a shared replay remade the table. The server moves everyone to its pre-game
+    // without "tableLeft", so that the lobby does not show in between.
+    store.dispatch(screenChanged(Screen.Game));
+
+    lobbyCommands.get("tableJoined")?.({
+      tableId: TABLE_ID,
+      stage: "pregame",
+    });
+
+    expect(gameMain.hide).toHaveBeenCalledTimes(1);
+    expect(store.getState().session.screen).toBe(Screen.PreGame);
+    expect(globals.tableId).toBe(TABLE_ID);
+  });
+});
+
 describe('the "welcome" command after a reconnect', () => {
   const welcome = {
     settings: {},
