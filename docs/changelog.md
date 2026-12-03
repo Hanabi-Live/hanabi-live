@@ -39,9 +39,16 @@ of the repository.
   for only 6 suits.
 - "Matryoshka (6 Suits)" is no longer a curated variant. You can still make it
   with the variant builder.
-- A variant that plays the same game as an existing variant now uses that
-  variant, so that their players share their scores. For example, Prism with
-  Teal in place of Purple uses the Prism variant.
+- Variants that play the same game are now one variant, so that their players
+  share their scores. It uses the first suits and colors of the catalog that
+  play the game. For example, 3 normal suits are now Red, Yellow, and Green, and
+  Cobalt (blue and black) in a deck with the 4 first normal suits is now
+  Cardinal (red and purple). Many variants have new suits and new names, and
+  their games stay the same.
+- The suits that share colors are listed in a new order: by their number of
+  colors, then by their colors.
+- The games of Dual-Color (5 Suits) and its variants with a sixth suit were
+  deleted. Their new suits deal another deck from each seed.
 
 ## December 2nd, 2026
 

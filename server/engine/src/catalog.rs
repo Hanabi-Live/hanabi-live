@@ -1,10 +1,10 @@
-use crate::equivalence::{GameKey, game_key};
+use crate::equivalence::{GameKey, game_key, recipe_order};
 use crate::recipe::{self, RecipeSuits};
 use crate::{ClueType, int};
 use anyhow::{Result, anyhow, ensure};
 use hanabi_protocol::{
     CatalogColor, CatalogSuit, CatalogVariant, EVEN_RANK_CLUE, MAX_RANK, MIN_RANK, ODD_RANK_CLUE,
-    Recipe, START_CARD_RANK, SuitFlag, VariantRules,
+    Recipe, RecipeSuit, START_CARD_RANK, SuitFlag, VariantRules,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -204,7 +204,7 @@ fn variant(entry: CatalogVariant, suits: &HashMap<String, Suit>) -> Variant {
     }
 }
 
-fn catalog_colors() -> &'static [CatalogColor] {
+pub(crate) fn catalog_colors() -> &'static [CatalogColor] {
     static DATA: OnceLock<Vec<CatalogColor>> = OnceLock::new();
     DATA.get_or_init(|| {
         catalog(
@@ -259,7 +259,7 @@ fn recipe_data() -> &'static RecipeData {
 }
 
 /// Builds the variant that a recipe describes, without checking that its parts work together.
-fn build_variant(recipe: &str, id: u32, name: &str) -> Result<Variant> {
+pub(crate) fn build_variant(recipe: &str, id: u32, name: &str) -> Result<Variant> {
     let data = recipe_data();
     let mut fields = recipe::catalog_fields(recipe, name, &data.by_id)?;
     fields.insert("id".into(), id.into());
@@ -340,41 +340,47 @@ fn suit_group(suit: &CatalogSuit, dark: bool) -> u8 {
     }
 }
 
-/// A recipe with its suits in the canonical order: by `suit_group`, and in each group in the order
-/// of `suits.json`. Every variant's recipe is canonical, so the recipes with the same suits in any
-/// order are the same variant.
-pub fn canonical_recipe(recipe: &str) -> Result<String> {
-    let mut recipe: Recipe = recipe.parse()?;
-    let mut keys = Vec::with_capacity(recipe.suits.len());
-    for suit in &recipe.suits {
-        let dark = suit.flags.contains(&SuitFlag::Dark);
-        let id = if dark {
-            format!(
-                "{}{}{}",
-                suit.id,
-                hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR,
-                SuitFlag::Dark.name()
-            )
-        } else {
-            suit.id.clone()
-        };
-        let (position, entry) = recipe_catalog_suit(&id)?;
-        keys.push((suit_group(entry, dark), position));
-    }
-    let mut suits: Vec<_> = keys.into_iter().zip(recipe.suits).collect();
-    suits.sort_by_key(|(key, _)| *key);
-    recipe.suits = suits.into_iter().map(|(_, suit)| suit).collect();
-    Ok(recipe.to_string())
+/// Where a suit comes in the canonical order: by `suit_group`, and in each group in the order of
+/// `suits.json`.
+pub(crate) fn suit_order(suit: &RecipeSuit) -> Result<(u8, usize)> {
+    let dark = suit.flags.contains(&SuitFlag::Dark);
+    let id = if dark {
+        format!(
+            "{}{}{}",
+            suit.id,
+            hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR,
+            SuitFlag::Dark.name()
+        )
+    } else {
+        suit.id.clone()
+    };
+    let (position, entry) = recipe_catalog_suit(&id)?;
+    Ok((suit_group(entry, dark), position))
 }
 
-/// The entry of `suits.json` that a suit ID of a recipe names, such as `ra.dark`, with its position.
-/// A recipe cannot use the suit of unknown cards.
+/// The entry of `suits.json` that a suit ID of a recipe names, such as `ra.dark`, with its
+/// position. A recipe cannot use the suit of unknown cards.
 pub(crate) fn recipe_catalog_suit(id: &str) -> Result<(usize, &'static CatalogSuit)> {
     catalog_suits()
         .iter()
         .enumerate()
         .find(|(_, entry)| entry.id == id && id != hanabi_protocol::UNKNOWN_SUIT_ID)
         .ok_or_else(|| anyhow!("Unknown suit ID: {id}"))
+}
+
+/// A recipe with its suits in the canonical order (see `suit_order`). Every variant's recipe is
+/// canonical, so the recipes with the same suits in any order are the same variant.
+pub fn canonical_recipe(recipe: &str) -> Result<String> {
+    let mut recipe: Recipe = recipe.parse()?;
+    let keys = recipe
+        .suits
+        .iter()
+        .map(suit_order)
+        .collect::<Result<Vec<_>>>()?;
+    let mut suits: Vec<_> = keys.into_iter().zip(recipe.suits).collect();
+    suits.sort_by_key(|(key, _)| *key);
+    recipe.suits = suits.into_iter().map(|(_, suit)| suit).collect();
+    Ok(recipe.to_string())
 }
 
 /// The codes that a special rank can use: the suits that a special rank can be touched like, such
@@ -395,7 +401,7 @@ struct Registry {
     names: HashMap<String, &'static Variant>,
     ids: HashMap<u32, &'static Variant>,
     recipes: HashMap<String, &'static Variant>,
-    /// The first variant added for each game. See `find_variant_that_plays_like`.
+    /// The most canonical variant added for each game. See `find_variant_that_plays_like`.
     games: HashMap<GameKey, &'static Variant>,
 }
 
@@ -405,7 +411,11 @@ impl Registry {
         self.names.insert(leaked.name.clone(), leaked);
         self.ids.insert(leaked.id, leaked);
         self.recipes.insert(leaked.recipe.clone(), leaked);
-        self.games.entry(game_key(leaked)).or_insert(leaked);
+        let order = |variant: &Variant| recipe_order(&variant.recipe).ok();
+        let best = self.games.entry(game_key(leaked)).or_insert(leaked);
+        if order(leaked) < order(best) {
+            *best = leaked;
+        }
         leaked
     }
 }
@@ -459,8 +469,8 @@ pub fn find_variant_by_recipe(recipe: &str) -> Result<Option<&'static Variant>> 
     Ok(read_registry()?.recipes.get(&recipe).copied())
 }
 
-/// The added variant that plays the same game as `variant`, such as one whose suits differ only in
-/// their colors. When several do, it is the first one added. See `game_key`.
+/// The most canonical added variant that plays the same game as `variant`, such as one whose suits
+/// differ only in their colors. See `game_key` and `recipe_order`.
 pub fn find_variant_that_plays_like(variant: &Variant) -> Result<Option<&'static Variant>> {
     Ok(read_registry()?.games.get(&game_key(variant)).copied())
 }

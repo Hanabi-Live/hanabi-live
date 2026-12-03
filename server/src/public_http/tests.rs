@@ -1077,7 +1077,7 @@ async fn profile_counts_wins_toward_achievements() {
         FROM (SELECT id,0 AS variant,CASE WHEN id=12 THEN 20 ELSE 25 END AS score
           FROM generate_series(1,12) id
           UNION ALL SELECT g.id,variants.id,g.score FROM (VALUES(13,'r-y-g-b-ra',25),
-            (14,'r-y-g-b-p-ra',30),(16,'r-g-b-ra',20),(19,'r-y-g-b-pi',25),(20,'r-y-g-b-p',25),
+            (14,'r-y-g-b-p-ra',30),(16,'r-y-g-ra',20),(19,'r-y-g-b-pi',25),(20,'r-y-g-b-p',25),
             (21,'r-y-g-b-p_5ra',25),(22,'r-y-g-b-p-t_1ra',30),
             (23,'tomato-mahogany-emerald-olive-berry-navy',30),(24,'r-y-g-b-p_updown',25),
             (25,'r-y-g-b-p-t_updown',30),(26,'r-y-g-b-p-bk',30),(27,'r-y-g-b-p-t_4crit',30),
@@ -1293,22 +1293,18 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
 }
 
 #[test]
-fn each_curated_recipe_is_a_valid_recipe_of_its_own_game() {
-    let mut games = HashMap::new();
+fn each_curated_recipe_is_the_most_canonical_recipe_of_its_game() {
     for recipe in curated_variant_groups()
         .iter()
         .flat_map(|group| &group.recipes)
     {
+        let name = hanabi_engine::recipe_name(recipe).unwrap();
+        let variant = hanabi_engine::variant_from_recipe(recipe, 0, &name).unwrap();
+        // A table that asks for a recipe gets the variant of the most canonical one.
         assert_eq!(
-            &hanabi_engine::canonical_recipe(recipe).unwrap(),
+            &hanabi_engine::most_canonical_recipe(&variant).unwrap(),
             recipe,
             "curatedVariants.json"
         );
-        let name = hanabi_engine::recipe_name(recipe).unwrap();
-        let variant = hanabi_engine::variant_from_recipe(recipe, 0, &name).unwrap();
-        // A table that asks for a recipe gets the variant that plays the same game.
-        if let Some(other) = games.insert(hanabi_engine::game_key(&variant), recipe) {
-            panic!("curatedVariants.json: {recipe} plays the same game as {other}");
-        }
     }
 }

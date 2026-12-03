@@ -11,7 +11,7 @@ describe("getTotalCardsInDeck", () => {
   });
 
   test.each([
-    ["r-g-b", 30],
+    ["r-y-g", 30],
     ["r-y-g-b", 40],
     ["r-y-g-b-p-t", 60],
   ])("counts cards for %s", (recipe, cards) => {

@@ -57,8 +57,8 @@ describe("variant builder", () => {
     const missed = TEST_RECIPES.filter(
       (recipe) => getRecipe(getChoice(recipe)) !== recipe,
     );
-    // The other uses normal suits that the builder does not fill in. Players find it by its name.
-    expect(missed).toEqual(["r-g-navy-sky-wh-whpi"]);
+    // The other uses normal suits that the builder does not fill in.
+    expect(missed).toEqual(["g-b-tomato-ruby-yam-geas"]);
   });
 
   test("makes a variant that the catalog does not have", () => {
@@ -164,15 +164,16 @@ describe("variant builder", () => {
   });
 
   test("blocks a suit with shared colors that would play like a simpler suit", () => {
-    const threeSuits = getChoice("r-g-b");
+    const threeSuits = getChoice("r-y-g");
     expect(
       getSharedColorBlockReason(threeSuits, toggleSuit(threeSuits, "emerald")),
     ).toBe(
       "Emerald shares its clue color with no other suit, so it would play like a normal suit.",
     );
+    // Red, Yellow, and Peach have only red and yellow.
     expect(
-      getSharedColorBlockReason(threeSuits, toggleSuit(threeSuits, "magenta")),
-    ).toBe("Every color clue touches Magenta, so it would play like Rainbow.");
+      getSharedColorBlockReason(threeSuits, toggleSuit(threeSuits, "peach")),
+    ).toBe("Every color clue touches Peach, so it would play like Rainbow.");
     // Green shares green with Emerald.
     expect(
       getSharedColorBlockReason(FIVE_SUITS, toggleSuit(FIVE_SUITS, "emerald")),

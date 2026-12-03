@@ -273,6 +273,13 @@
     "clueColors": ["Red"]
   },
   {
+    "name": "Ruby",
+    "id": "ruby",
+    "fill": "#e0115f",
+    "pip": "auto",
+    "clueColors": ["Red"]
+  },
+  {
     "name": "Emerald",
     "id": "emerald",
     "pip": "auto",
@@ -368,46 +375,11 @@
     "clueColors": ["Red", "Yellow"]
   },
   {
-    "name": "Ruby",
-    "id": "ruby",
-    "fill": "#e0115f",
-    "pip": "auto",
-    "clueColors": ["Red"]
-  },
-  {
     "name": "Yam",
     "id": "yam",
     "fill": "#cc9900",
     "pip": "auto",
     "clueColors": ["Red", "Yellow"]
-  },
-  {
-    "name": "Geas",
-    "id": "geas",
-    "fill": "#68b840",
-    "pip": "auto",
-    "clueColors": ["Red", "Yellow", "Green"]
-  },
-  {
-    "name": "Beatnik",
-    "id": "beatnik",
-    "fill": "#3f6fa4",
-    "pip": "auto",
-    "clueColors": ["Red", "Yellow", "Green", "Blue"]
-  },
-  {
-    "name": "Plum",
-    "id": "plum",
-    "fill": "#281a58",
-    "pip": "auto",
-    "clueColors": ["Red", "Yellow", "Green", "Blue", "Purple"]
-  },
-  {
-    "name": "Taupe",
-    "id": "taupe",
-    "fill": "#381c12",
-    "pip": "auto",
-    "clueColors": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"]
   },
   {
     "name": "Gold",
@@ -429,6 +401,13 @@
     "fill": "#7f00ff",
     "pip": "auto",
     "clueColors": ["Red", "Blue"]
+  },
+  {
+    "name": "Cardinal",
+    "id": "cardinal",
+    "fill": "#810735",
+    "pip": "auto",
+    "clueColors": ["Red", "Purple"]
   },
   {
     "name": "Maroon",
@@ -487,10 +466,31 @@
     "clueColors": ["Blue", "Black"]
   },
   {
-    "name": "Cardinal",
-    "id": "cardinal",
-    "fill": "#810735",
+    "name": "Geas",
+    "id": "geas",
+    "fill": "#68b840",
     "pip": "auto",
-    "clueColors": ["Red", "Purple"]
+    "clueColors": ["Red", "Yellow", "Green"]
+  },
+  {
+    "name": "Beatnik",
+    "id": "beatnik",
+    "fill": "#3f6fa4",
+    "pip": "auto",
+    "clueColors": ["Red", "Yellow", "Green", "Blue"]
+  },
+  {
+    "name": "Plum",
+    "id": "plum",
+    "fill": "#281a58",
+    "pip": "auto",
+    "clueColors": ["Red", "Yellow", "Green", "Blue", "Purple"]
+  },
+  {
+    "name": "Taupe",
+    "id": "taupe",
+    "fill": "#381c12",
+    "pip": "auto",
+    "clueColors": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"]
   }
 ]

@@ -6,7 +6,7 @@ import {
   getRankForSpeedrunClue,
 } from "./speedrunClue.ts";
 
-const DUAL_COLOR = getVariantByRecipe("tangerine-lime-cyan-indigo-cardinal-ra");
+const DUAL_COLOR = getVariantByRecipe("peach-cardinal-lime-cyan-indigo-ra");
 const PRISM = getVariantByRecipe("r-y-g-b-pr");
 
 function suitIndexOf(variant: Variant, isSuit: (index: number) => boolean) {

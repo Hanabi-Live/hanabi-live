@@ -15,7 +15,7 @@ import {
 import { describe, expect, test } from "vitest";
 import { getSoundType } from "./getSoundType.ts";
 
-const VARIANT_RECIPE = "r-g-b-pi-om.dark";
+const VARIANT_RECIPE = "r-y-g-pi-om.dark";
 test("concealed Duck clues play the quack sound", () => {
   const metadata = getDefaultMetadata(2, "r-y-g-b-p_duck");
   const state = getInitialGameState(metadata);

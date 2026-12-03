@@ -217,7 +217,9 @@ async fn record_curated_variants(primary: &PgPool) -> Result<()> {
             hanabi_engine::canonical_recipe(&recipe)? == recipe,
             "The suits of the curated recipe \"{recipe}\" are not in the canonical order"
         );
-        variant_for_recipe(primary, &recipe)
+        // A test checks that each curated recipe is the most canonical one of its game, so it needs
+        // no search, which would make the startup slow.
+        add_variant(primary, &recipe)
             .await
             .with_context(|| format!("Failed to create the curated variant \"{recipe}\""))?;
     }
@@ -228,35 +230,70 @@ async fn record_curated_variants(primary: &PgPool) -> Result<()> {
 /// share the engine between databases.
 static CREATING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-/// The variant of a recipe for a new table: the one with this recipe, or with the same suits in
-/// another order, or one that plays the same game (see `hanabi_engine::game_key`), or a new one
-/// that the server creates and names. A recipe whose parts do not work together is refused.
+/// The variant of a recipe for a new table: the variant of the most canonical recipe that plays the
+/// same game (see `hanabi_engine::most_canonical_recipe`), which the server creates and names if no
+/// variant has it. A recipe whose parts do not work together is refused.
 pub(crate) async fn variant_for_recipe(
     primary: &PgPool,
     recipe: &str,
 ) -> crate::errors::CommandResult<&'static hanabi_engine::Variant> {
     use crate::errors::CommandError;
     let rejected = |error: anyhow::Error| CommandError::rejected(format!("{error:#}"));
-    if let Some(variant) = hanabi_engine::find_variant_by_recipe(recipe).map_err(rejected)? {
-        record_variant(primary, variant.recipe.as_str(), Some(variant)).await?;
+    let recipe = hanabi_engine::canonical_recipe(recipe).map_err(rejected)?;
+    // The variants that the server adds have the most canonical recipe of their game, so the search
+    // can only find the same variant.
+    if let Some(variant) = hanabi_engine::find_variant_by_recipe(&recipe).map_err(rejected)?
+        && hanabi_engine::find_variant_that_plays_like(variant)?
+            .is_some_and(|best| best.id == variant.id)
+    {
+        record_variant(primary, &variant.recipe, Some(variant)).await?;
         return Ok(variant);
     }
-    // The variant stores its suits in the canonical order.
-    let recipe = &hanabi_engine::canonical_recipe(recipe).map_err(rejected)?;
-    let generated = hanabi_engine::recipe_name(recipe).map_err(rejected)?;
-    let candidate = hanabi_engine::variant_from_recipe(recipe, 0, &generated).map_err(rejected)?;
+    let requested = hanabi_engine::variant_from_recipe(&recipe, 0, &recipe).map_err(rejected)?;
+    let recipe = most_canonical_recipe(requested).await?;
+    Ok(add_variant(primary, &recipe).await?)
+}
+
+/// The variant of a recipe, which must be canonical and valid: the one that the engine has, or a
+/// new one that the server creates and names.
+async fn add_variant(primary: &PgPool, recipe: &str) -> Result<&'static hanabi_engine::Variant> {
+    let found = |recipe: &str| hanabi_engine::find_variant_by_recipe(recipe);
+    if let Some(variant) = found(recipe)? {
+        record_variant(primary, &variant.recipe, Some(variant)).await?;
+        return Ok(variant);
+    }
+    let generated = hanabi_engine::recipe_name(recipe)?;
+    let variant = hanabi_engine::variant_from_recipe(recipe, 0, &generated)?;
     let _creating = CREATING.lock().await;
-    if let Some(variant) = hanabi_engine::find_variant_that_plays_like(&candidate)? {
+    if let Some(variant) = found(recipe)? {
         record_variant(primary, &variant.recipe, Some(variant)).await?;
         return Ok(variant);
     }
     let (id, name) = record_variant(primary, recipe, None).await?;
-    let id = u32::try_from(id).map_err(anyhow::Error::from)?;
-    Ok(hanabi_engine::add_variant(hanabi_engine::Variant {
+    let id = u32::try_from(id)?;
+    hanabi_engine::add_variant(hanabi_engine::Variant {
         id,
         name,
-        ..candidate
-    })?)
+        ..variant
+    })
+}
+
+/// The most canonical recipe that plays the same game as `variant`. The search takes up to a
+/// second, so it runs on a blocking thread, and the server keeps its result for each game.
+async fn most_canonical_recipe(variant: hanabi_engine::Variant) -> Result<String> {
+    static FOUND: std::sync::LazyLock<
+        std::sync::Mutex<std::collections::HashMap<hanabi_engine::GameKey, String>>,
+    > = std::sync::LazyLock::new(Default::default);
+    let poisoned = |_| anyhow::anyhow!("The variant search is poisoned");
+    let key = hanabi_engine::game_key(&variant);
+    if let Some(recipe) = FOUND.lock().map_err(poisoned)?.get(&key) {
+        return Ok(recipe.clone());
+    }
+    let recipe =
+        tokio::task::spawn_blocking(move || hanabi_engine::most_canonical_recipe(&variant))
+            .await??;
+    FOUND.lock().map_err(poisoned)?.insert(key, recipe.clone());
+    Ok(recipe)
 }
 
 /// The settings that a table request asks for, with the recipe of the variant that its recipe names
@@ -1376,19 +1413,25 @@ mod tests {
         .fetch_one(&db.pool)
         .await?;
         ensure!(rows == 1, "{rows} variants were created");
-        // Suits that differ only in their colors play the same game, so they use it too.
-        let cobalt = variant_for_recipe(&db.pool, "r-y-g-b-cobalt-wh_3crit_alt").await?;
+        // Suits that differ only in their colors play the same game, so they use the variant of
+        // its most canonical recipe, which takes the first colors and suits of the catalog.
+        let cardinal = variant_for_recipe(&db.pool, "r-y-g-b-cobalt-wh_3crit_alt").await?;
+        ensure!(
+            cardinal.recipe == "r-y-g-b-cardinal-wh_3crit_alt",
+            "{}",
+            cardinal.recipe
+        );
         ensure!(
             variant_for_recipe(&db.pool, "r-y-g-b-indigo-wh_3crit_alt")
                 .await?
                 .id
-                == cobalt.id
+                == cardinal.id
         );
         ensure!(
             variant_for_recipe(&db.pool, "r-y-g-b-magenta-wh_3crit_alt")
                 .await?
                 .id
-                != cobalt.id
+                != cardinal.id
         );
         ensure!(
             variant_for_recipe(&db.pool, "r-y-g-b-p_cm_nm")

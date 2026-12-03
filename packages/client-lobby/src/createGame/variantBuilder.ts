@@ -34,23 +34,16 @@ export type RecipeFlag = z.infer<typeof recipeFlagSchema>;
 export const RULE_RANKS = [1, 2, 3, 4, 5] as const;
 
 /**
- * The normal suits that fill a deck beside its chosen suits, by how many there are. The catalog
- * fills its decks this way, so that a deck that it has gets the catalog's recipe.
+ * The normal suits that fill a deck beside its chosen suits: as many of the first ones as the deck
+ * needs. The server gives a variant the first suits that play its game, so a deck that it has gets
+ * its recipe.
  */
-const NORMAL_FILLS = [
-  [],
-  ["r"],
-  ["r", "b"],
-  ["r", "g", "b"],
-  ["r", "y", "g", "b"],
-  ["r", "y", "g", "b", "p"],
-  ["r", "y", "g", "b", "p", "t"],
-] as const satisfies ReadonlyArray<readonly string[]>;
+const NORMAL_SUITS = ["r", "y", "g", "b", "p", "t"] as const;
 
 /** The most normal suits that a deck can have. A larger deck needs another suit. */
-const MAX_NORMAL_SUITS = NORMAL_FILLS.length - 1;
+const MAX_NORMAL_SUITS = NORMAL_SUITS.length;
 
-const NORMAL_SUIT_IDS = new ReadonlySet<string>(NORMAL_FILLS[MAX_NORMAL_SUITS]);
+const NORMAL_SUIT_IDS = new ReadonlySet<string>(NORMAL_SUITS);
 
 /** The suits that the builder lists first, since many variants use them. */
 const SPECIAL_SUIT_IDS = new ReadonlySet([
@@ -486,7 +479,10 @@ function getBaseId(id: string): string {
 
 /** The IDs of the deck's suits: the normal suits that fill it, then the chosen ones. */
 export function getDeckSuitIds(choice: Choice): readonly string[] {
-  const fill = NORMAL_FILLS[choice.numSuits - choice.suits.length] ?? [];
+  const fill = NORMAL_SUITS.slice(
+    0,
+    Math.max(0, choice.numSuits - choice.suits.length),
+  );
   return [...fill, ...choice.suits];
 }
 

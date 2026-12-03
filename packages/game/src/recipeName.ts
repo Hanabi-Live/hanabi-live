@@ -56,26 +56,20 @@ const NORMAL_SUIT_IDS = new ReadonlySet(["b", "g", "p", "r", "t", "y"]);
  */
 const SUIT_SETS = [
   ["Ambiguous", ["tomato", "mahogany"]],
-  ["Ambiguous", ["tomato", "mahogany", "berry", "navy"]],
+  ["Ambiguous", ["tomato", "mahogany", "emerald", "olive"]],
   ["Ambiguous", ["tomato", "mahogany", "emerald", "olive", "berry", "navy"]],
-  ["Very Ambiguous", ["berry", "navy", "sky"]],
+  ["Very Ambiguous", ["tomato", "mahogany", "carrot"]],
   ["Very Ambiguous", ["tomato", "mahogany", "carrot", "berry", "navy", "sky"]],
-  ["Extremely Ambiguous", ["iceea", "aquaea", "skyea", "berryea"]],
-  ["Extremely Ambiguous", ["iceea", "aquaea", "skyea", "berryea", "navyea"]],
-  [
-    "Extremely Ambiguous",
-    ["iceea", "aquaea", "skyea", "berryea", "navyea", "oceanea"],
-  ],
-  // Each Matryoshka suit takes one more clue color than the one before it. Ruby alone is a red
-  // suit.
-  ["Matryoshka", ["ruby", "yam"]],
+  ["Extremely Ambiguous", ["tomato", "mahogany", "carrot", "ruby"]],
+  ["Extremely Ambiguous", ["berry", "navy", "sky", "iceea", "aquaea"]],
+  ["Extremely Ambiguous", ["berry", "navy", "sky", "iceea", "aquaea", "skyea"]],
   ["Matryoshka", ["ruby", "yam", "geas"]],
   ["Matryoshka", ["ruby", "yam", "geas", "beatnik"]],
   ["Matryoshka", ["ruby", "yam", "geas", "beatnik", "plum"]],
   ["Matryoshka", ["ruby", "yam", "geas", "beatnik", "plum", "taupe"]],
-  ["Dual-Color", ["tangerine", "violet", "jade"]],
-  ["Dual-Color", ["tangerine", "lime", "cyan", "indigo", "cardinal"]],
-  ["Dual-Color", ["tangerine", "violet", "maroon", "jade", "tan", "cobalt"]],
+  ["Dual-Color", ["peach", "gold", "lime"]],
+  ["Dual-Color", ["peach", "cardinal", "lime", "cyan", "indigo"]],
+  ["Dual-Color", ["peach", "gold", "magenta", "lime", "jade", "cyan"]],
 ] as const satisfies ReadonlyArray<readonly [string, readonly string[]]>;
 
 const SET_SUIT_IDS = new ReadonlySet<string>(
@@ -84,9 +78,9 @@ const SET_SUIT_IDS = new ReadonlySet<string>(
 
 /** The names of the curated variants whose suits were picked by hand, which no rule makes. */
 const MIX_NAMES = new ReadonlyMap([
+  ["r-y-g-peach-gold-lime", "RGB Mix (6 Suits)"],
   ["peach-tangerine-magenta-violet-lime-jungle", "Ambiguous & Dual-Color Mix"],
-  ["r-g-b-gold-violet-cyan", "RGB Mix (6 Suits)"],
-  ["r-g-navy-sky-wh-whpi", "Holiday Mix (6 Suits)"],
+  ["r-y-emerald-olive-wh-whpi", "Holiday Mix (6 Suits)"],
 ]);
 
 /** The words for the ranks in a name, such as "Ones" in "Pink-Ones". */

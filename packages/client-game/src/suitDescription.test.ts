@@ -71,7 +71,7 @@ describe("getSuitDescriptionHtml", () => {
   // A "Sudoku" variant with 4 suits has the ranks 1 to 4. The tooltip also gives the color of a
   // prism 5.
   test("lists only the ranks of the variant for a prism suit", () => {
-    const variant = getVariantByRecipe("r-g-b-pr_sudoku");
+    const variant = getVariantByRecipe("r-y-g-pr_sudoku");
     const prism = suitIndexOf(variant, "Prism");
     expect(variant.ranks).toEqual([1, 2, 3, 4]);
 

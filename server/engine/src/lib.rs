@@ -31,7 +31,7 @@ mod random;
 
 pub use anyhow::Result;
 pub use catalog::*;
-pub use equivalence::{GameKey, game_key};
+pub use equivalence::{GameKey, game_key, most_canonical_recipe};
 pub use game::*;
 pub use naming::recipe_name;
 pub use rules::{

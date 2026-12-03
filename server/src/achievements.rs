@@ -333,17 +333,17 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
     wins(
         AchievementId::ExtremelyAmbiguous10Wins,
         "Lost in the Fog",
-        "iceea-aquaea-skyea-berryea-navyea-oceanea",
+        "berry-navy-sky-iceea-aquaea-skyea",
     ),
     wins(
         AchievementId::DualColor5Suits10Wins,
         "Two-Tone",
-        "tangerine-lime-cyan-indigo-cardinal",
+        "peach-cardinal-lime-cyan-indigo",
     ),
     wins(
         AchievementId::DualColor6Suits10Wins,
         "Double Vision",
-        "tangerine-violet-maroon-jade-tan-cobalt",
+        "peach-gold-magenta-lime-jade-cyan",
     ),
     wins(
         AchievementId::CriticalTwos10Wins,

@@ -13,33 +13,30 @@ const NORMAL_SUIT_IDS: [&str; 6] = ["r", "y", "g", "b", "p", "t"];
 /// normal suits. A set's name does not tell how many of its suits a deck has, so a deck with normal
 /// suits names each of the set's suits. Otherwise, "r-y-g-b-ruby-yam" and "r-g-b-ruby-yam-geas"
 /// would both be "Matryoshka (6 Suits)".
-const SUIT_SETS: [(&str, &[&str]); 16] = [
+const SUIT_SETS: [(&str, &[&str]); 15] = [
     ("Ambiguous", &["tomato", "mahogany"]),
-    ("Ambiguous", &["tomato", "mahogany", "berry", "navy"]),
+    ("Ambiguous", &["tomato", "mahogany", "emerald", "olive"]),
     (
         "Ambiguous",
         &["tomato", "mahogany", "emerald", "olive", "berry", "navy"],
     ),
-    ("Very Ambiguous", &["berry", "navy", "sky"]),
+    ("Very Ambiguous", &["tomato", "mahogany", "carrot"]),
     (
         "Very Ambiguous",
         &["tomato", "mahogany", "carrot", "berry", "navy", "sky"],
     ),
     (
         "Extremely Ambiguous",
-        &["iceea", "aquaea", "skyea", "berryea"],
+        &["tomato", "mahogany", "carrot", "ruby"],
     ),
     (
         "Extremely Ambiguous",
-        &["iceea", "aquaea", "skyea", "berryea", "navyea"],
+        &["berry", "navy", "sky", "iceea", "aquaea"],
     ),
     (
         "Extremely Ambiguous",
-        &["iceea", "aquaea", "skyea", "berryea", "navyea", "oceanea"],
+        &["berry", "navy", "sky", "iceea", "aquaea", "skyea"],
     ),
-    // Each Matryoshka suit takes one more clue color than the one before it. Ruby alone is a red
-    // suit.
-    ("Matryoshka", &["ruby", "yam"]),
     ("Matryoshka", &["ruby", "yam", "geas"]),
     ("Matryoshka", &["ruby", "yam", "geas", "beatnik"]),
     ("Matryoshka", &["ruby", "yam", "geas", "beatnik", "plum"]),
@@ -47,25 +44,25 @@ const SUIT_SETS: [(&str, &[&str]); 16] = [
         "Matryoshka",
         &["ruby", "yam", "geas", "beatnik", "plum", "taupe"],
     ),
-    ("Dual-Color", &["tangerine", "violet", "jade"]),
+    ("Dual-Color", &["peach", "gold", "lime"]),
     (
         "Dual-Color",
-        &["tangerine", "lime", "cyan", "indigo", "cardinal"],
+        &["peach", "cardinal", "lime", "cyan", "indigo"],
     ),
     (
         "Dual-Color",
-        &["tangerine", "violet", "maroon", "jade", "tan", "cobalt"],
+        &["peach", "gold", "magenta", "lime", "jade", "cyan"],
     ),
 ];
 
 /// The names of the curated variants whose suits were picked by hand, which no rule makes.
 const MIX_NAMES: [(&str, &str); 3] = [
-    ("r-g-b-gold-violet-cyan", "RGB Mix (6 Suits)"),
+    ("r-y-g-peach-gold-lime", "RGB Mix (6 Suits)"),
     (
         "peach-tangerine-magenta-violet-lime-jungle",
         "Ambiguous & Dual-Color Mix",
     ),
-    ("r-g-navy-sky-wh-whpi", "Holiday Mix (6 Suits)"),
+    ("r-y-emerald-olive-wh-whpi", "Holiday Mix (6 Suits)"),
 ];
 
 /// The words for the ranks in a name, such as "Ones" in "Pink-Ones".
@@ -235,12 +232,12 @@ mod tests {
             ("r-ruby-yam-bk-ra", "Ruby & Yam & Black & Rainbow"),
             ("ruby-geas-pi", "Ruby & Geas & Pink (3 Suits)"),
             ("r-y-ruby-bk", "Ruby & Black (4 Suits)"),
-            ("tangerine-violet-jade-br", "Dual-Color & Brown (4 Suits)"),
+            ("peach-gold-lime-br", "Dual-Color & Brown (4 Suits)"),
             (
                 "tomato-mahogany-navy-sky-bk-wh",
                 "Tomato & Mahogany & Navy & Sky & Black & White (6 Suits)",
             ),
-            ("r-g-b-gold-violet-cyan", "RGB Mix (6 Suits)"),
+            ("r-y-g-peach-gold-lime", "RGB Mix (6 Suits)"),
             ("r-y-g-b-p.rev", "Purple Reversed"),
             ("r-y-g-b.rev-ra", "Blue Reversed & Rainbow"),
             ("r-g-b-ra-wh.rev", "Rainbow & White Reversed"),
@@ -274,10 +271,7 @@ mod tests {
         for recipes in [
             ["r-y-g-b-ruby-yam", "r-g-b-ruby-yam-geas"],
             ["y-g-b-p-tomato-mahogany", "y-g-tomato-mahogany-berry-navy"],
-            [
-                "y-g-b-tangerine-violet-jade",
-                "tangerine-violet-maroon-jade-tan-cobalt",
-            ],
+            ["y-g-b-peach-gold-lime", "peach-gold-magenta-lime-jade-cyan"],
         ] {
             let names = recipes.map(|recipe| recipe_name(recipe).unwrap());
             assert_ne!(names[0], names[1], "{recipes:?}");

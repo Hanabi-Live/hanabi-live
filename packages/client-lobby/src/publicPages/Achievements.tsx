@@ -127,15 +127,15 @@ const ACHIEVEMENT_CARDS = {
     allSuits: true,
   },
   extremelyAmbiguous10Wins: {
-    variantRecipe: "iceea-aquaea-skyea-berryea-navyea-oceanea", // Extremely Ambiguous (6 Suits)
+    variantRecipe: "berry-navy-sky-iceea-aquaea-skyea", // Extremely Ambiguous (6 Suits)
     allSuits: true,
   },
   dualColor5Suits10Wins: {
-    variantRecipe: "tangerine-lime-cyan-indigo-cardinal", // Dual-Color
+    variantRecipe: "peach-cardinal-lime-cyan-indigo", // Dual-Color
     allSuits: true,
   },
   dualColor6Suits10Wins: {
-    variantRecipe: "tangerine-violet-maroon-jade-tan-cobalt", // Dual-Color (6 Suits)
+    variantRecipe: "peach-gold-magenta-lime-jade-cyan", // Dual-Color (6 Suits)
     allSuits: true,
   },
   criticalTwos10Wins: {

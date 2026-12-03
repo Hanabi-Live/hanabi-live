@@ -1,8 +1,16 @@
 //! Finds the variants that play the same game, such as two decks whose suits differ only in their
 //! colors. Each game should have one variant, so that its players share their scores and history.
 
-use crate::catalog::{Variant, is_card_touched, num_copies_of_card};
+use crate::catalog::{
+    Suit, Variant, build_variant, canonical_recipe, catalog_colors, catalog_suits,
+    find_variant_that_plays_like, is_card_touched, num_copies_of_card, suit_order, suits_by_id,
+    variant_from_recipe,
+};
 use crate::{ClueType, int};
+use anyhow::Result;
+use hanabi_protocol::{Recipe, RecipeSuit, SuitFlag};
+use std::collections::{HashSet, VecDeque};
+use std::sync::OnceLock;
 
 /// What a variant's rules do in a game, without the names or the order of its suits and colors.
 /// Two variants with the same key play the same game. For example, Cobalt and Indigo each share one
@@ -141,6 +149,281 @@ pub fn game_key(v: &Variant) -> GameKey {
     }
 }
 
+/// The most canonical recipe that plays the same game as `variant` (see `recipe_order`). For
+/// example, "r-y-g-b-cobalt" becomes "r-y-g-b-maroon", "r-tomato-wh" becomes "tomato-mahogany-wh",
+/// and "berry-navy-sky" becomes "tomato-mahogany-carrot".
+///
+/// It searches the recipes that play the same game and that two kinds of changes reach from
+/// `variant`, and from the added variant that plays the same game. One changes a clue color for
+/// another in every suit that has it, so that "r-g-b.rev" reaches "r-y-b.rev" and then "r-y-g.rev".
+/// The other changes a suit for another of the same kind and clue colors (see `kind`), such as Red
+/// for Tomato.
+pub fn most_canonical_recipe(variant: &Variant) -> Result<String> {
+    let key = game_key(variant);
+    let mut best = recipe_order(&variant.recipe)?;
+    let mut seen = HashSet::from([best.4.clone()]);
+    let mut queue = VecDeque::from([best.4.clone()]);
+    if let Some(added) = find_variant_that_plays_like(variant)? {
+        best = best.min(recipe_order(&added.recipe)?);
+        if seen.insert(added.recipe.clone()) {
+            queue.push_back(added.recipe.clone());
+        }
+    }
+    while let Some(text) = queue.pop_front() {
+        let recipe: Recipe = text.parse()?;
+        for other in suit_changes(&recipe).chain(color_changes(&recipe)) {
+            let Ok(order) = recipe_order(&other.to_string()) else {
+                continue;
+            };
+            if !seen.insert(order.4.clone())
+                || build_variant(&order.4, 0, &order.4)
+                    .map(|other| game_key(&other))
+                    .ok()
+                    != Some(key.clone())
+            {
+                continue;
+            }
+            if order < best && variant_from_recipe(&order.4, 0, &order.4).is_ok() {
+                best = order.clone();
+            }
+            queue.push_back(order.4);
+        }
+    }
+    Ok(best.4)
+}
+
+/// How canonical a recipe is, where less is more canonical. See `recipe_order`.
+pub(crate) type RecipeOrder = (usize, usize, Vec<usize>, Vec<(u8, usize, bool)>, String);
+
+/// How canonical a recipe is, where less is more canonical. First comes the number of normal suits
+/// that have the one color of a suit that shares colors, since a color of several suits makes them
+/// all ambiguous: "tomato-mahogany-wh" comes before "r-tomato-wh". Then comes the number of suits
+/// that a Matryoshka suit could take the place of, in a recipe with a Matryoshka suit (see
+/// `matryoshka_stand_ins`). Then come the clue colors of its
+/// suits, in the order of `colors.json`: "peach-gold-magenta-lime-jade-cyan" (red, yellow, green,
+/// and blue) comes before "tangerine-violet-maroon-jade-tan-cobalt" (red, yellow, blue, and black).
+/// Then comes the canonical order of its suits (see `suit_order`, with a suit before its reversed
+/// version), and last its text.
+pub(crate) fn recipe_order(recipe: &str) -> Result<RecipeOrder> {
+    let canonical = canonical_recipe(recipe)?;
+    let parsed: Recipe = canonical.parse()?;
+    let mut suits = Vec::with_capacity(parsed.suits.len());
+    let mut normal = Vec::new();
+    let mut shared = Vec::new();
+    let mut colors = Vec::new();
+    for suit in &parsed.suits {
+        let (group, position) = suit_order(suit)?;
+        suits.push((group, position, suit.flags.contains(&SuitFlag::Reversed)));
+        let entry = &catalog_suits()[position];
+        if group == 0 {
+            normal.push(entry.name.as_str());
+            colors.push(entry.name.as_str());
+        } else if let Some(listed) = entry.clue_colors.as_deref() {
+            colors.extend(listed.iter().map(String::as_str));
+            if let (false, [color]) = (suit.flags.contains(&SuitFlag::Dark), listed) {
+                shared.push(color.as_str());
+            }
+        }
+    }
+    let twins = normal.iter().filter(|name| shared.contains(name)).count();
+    let mut colors: Vec<usize> = colors
+        .into_iter()
+        .filter_map(|name| catalog_colors().iter().position(|color| color.name == name))
+        .collect();
+    colors.sort_unstable();
+    colors.dedup();
+    Ok((
+        twins,
+        matryoshka_stand_ins(&parsed),
+        colors,
+        suits,
+        canonical,
+    ))
+}
+
+/// The Matryoshka suits, each with one more clue color than the one before it.
+const MATRYOSHKA_SUIT_IDS: [&str; 6] = ["ruby", "yam", "geas", "beatnik", "plum", "taupe"];
+
+/// In a recipe with a Matryoshka suit, the number of its other suits that play like a Matryoshka
+/// suit that it does not have. Thus "ruby-yam-geas" comes before "r-peach-geas", which plays the
+/// same.
+fn matryoshka_stand_ins(recipe: &Recipe) -> usize {
+    let is_matryoshka = |suit: &RecipeSuit| {
+        !suit.flags.contains(&SuitFlag::Dark) && MATRYOSHKA_SUIT_IDS.contains(&suit.id.as_str())
+    };
+    if !recipe.suits.iter().any(is_matryoshka) {
+        return 0;
+    }
+    let missing: Vec<&Suit> = MATRYOSHKA_SUIT_IDS
+        .iter()
+        .filter(|id| !recipe.suits.iter().any(|suit| suit.id == **id))
+        .filter_map(|id| recipe_suits().iter().find(|(other, _)| other == id))
+        .map(|(_, suit)| suit)
+        .collect();
+    recipe
+        .suits
+        .iter()
+        .filter(|suit| !is_matryoshka(suit) && !suit.flags.contains(&SuitFlag::Dark))
+        .filter_map(recipe_suit)
+        .filter(|(_, suit)| {
+            missing.iter().any(|matryoshka| {
+                kind(matryoshka) == kind(suit)
+                    && same_colors(&matryoshka.clue_colors, &suit.clue_colors)
+            })
+        })
+        .count()
+}
+
+/// The suits that a recipe can use, each with its ID in `suits.json`, such as `ra.dark`.
+fn recipe_suits() -> &'static [(String, Suit)] {
+    static SUITS: OnceLock<Vec<(String, Suit)>> = OnceLock::new();
+    SUITS.get_or_init(|| {
+        suits_by_id()
+            .into_iter()
+            .filter(|(id, _)| id != hanabi_protocol::UNKNOWN_SUIT_ID)
+            .collect()
+    })
+}
+
+/// What a suit does apart from its name, its clue colors, and whether it is reversed. Red and
+/// Tomato are of the same kind, and Rainbow is of another.
+fn kind(suit: &Suit) -> Suit {
+    Suit {
+        name: String::new(),
+        clue_colors: Vec::new(),
+        reversed: false,
+        ..suit.clone()
+    }
+}
+
+/// The ID of a recipe's suit in `suits.json`, such as `ra.dark`, with its suit.
+fn recipe_suit(suit: &RecipeSuit) -> Option<&'static (String, Suit)> {
+    let dark = suit.flags.contains(&SuitFlag::Dark);
+    recipe_suits().iter().find(|(id, _)| {
+        match id.split_once(hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR) {
+            Some((light, _)) => dark && light == suit.id,
+            None => !dark && *id == suit.id,
+        }
+    })
+}
+
+/// A recipe suit for the suit of `suits.json` with this ID, with the flags of `like`, apart from
+/// whether it is reversed.
+fn with_id(like: &RecipeSuit, id: &str, reversed: bool) -> RecipeSuit {
+    let light = id
+        .split_once(hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR)
+        .map_or(id, |(light, _)| light);
+    let mut flags: Vec<SuitFlag> = like
+        .flags
+        .iter()
+        .copied()
+        .filter(|flag| *flag == SuitFlag::Dark)
+        .collect();
+    if reversed {
+        flags.push(SuitFlag::Reversed);
+    }
+    RecipeSuit {
+        id: light.to_owned(),
+        flags,
+    }
+}
+
+/// Whether two lists of clue colors have the same colors.
+fn same_colors(a: &[String], b: &[String]) -> bool {
+    let sorted = |colors: &[String]| {
+        let mut colors = colors.to_vec();
+        colors.sort();
+        colors
+    };
+    sorted(a) == sorted(b)
+}
+
+/// The recipes that change one suit of `recipe` for another of the same kind and clue colors.
+fn suit_changes(recipe: &Recipe) -> impl Iterator<Item = Recipe> + '_ {
+    recipe
+        .suits
+        .iter()
+        .enumerate()
+        .flat_map(move |(index, suit)| {
+            let current = recipe_suit(suit);
+            recipe_suits()
+                .iter()
+                .filter(move |(_, other)| {
+                    current.is_some_and(|(_, current)| {
+                        kind(current) == kind(other)
+                            && same_colors(&current.clue_colors, &other.clue_colors)
+                    })
+                })
+                .map(move |(id, _)| {
+                    let mut changed = recipe.clone();
+                    changed.suits[index] =
+                        with_id(suit, id, suit.flags.contains(&SuitFlag::Reversed));
+                    changed
+                })
+        })
+}
+
+/// The recipes that change one clue color of `recipe` for another in every suit that has it, such
+/// as Berry, Navy, and Sky for Tomato, Mahogany, and Carrot.
+fn color_changes(recipe: &Recipe) -> impl Iterator<Item = Recipe> + '_ {
+    let suits: Vec<Option<&(String, Suit)>> = recipe.suits.iter().map(recipe_suit).collect();
+    let mut colors: Vec<&str> = suits
+        .iter()
+        .flatten()
+        .flat_map(|(_, suit)| suit.clue_colors.iter().map(String::as_str))
+        .collect();
+    colors.sort_unstable();
+    colors.dedup();
+    let pairs: Vec<(String, String)> = colors
+        .iter()
+        .flat_map(|from| {
+            catalog_colors()
+                .iter()
+                .filter(|to| !colors.contains(&to.name.as_str()))
+                .map(|to| ((*from).to_owned(), to.name.clone()))
+        })
+        .collect();
+    pairs.into_iter().filter_map(move |(from, to)| {
+        let mut changed = recipe.clone();
+        let mut used: Vec<&str> = Vec::new();
+        for (index, suit) in suits.iter().enumerate() {
+            let (id, current) = (*suit)?;
+            if !current.clue_colors.contains(&from) {
+                used.push(id);
+                continue;
+            }
+            let mut wanted: Vec<&str> = current
+                .clue_colors
+                .iter()
+                .map(|color| {
+                    if *color == from {
+                        to.as_str()
+                    } else {
+                        color.as_str()
+                    }
+                })
+                .collect();
+            wanted.sort_unstable();
+            let (id, _) = recipe_suits().iter().find(|(id, other)| {
+                let mut colors: Vec<&str> = other.clue_colors.iter().map(String::as_str).collect();
+                colors.sort_unstable();
+                colors == wanted
+                    && kind(other) == kind(current)
+                    && id.contains(hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR)
+                        == recipe.suits[index].flags.contains(&SuitFlag::Dark)
+                    && !used.contains(&id.as_str())
+            })?;
+            used.push(id);
+            changed.suits[index] = with_id(
+                &recipe.suits[index],
+                id,
+                recipe.suits[index].flags.contains(&SuitFlag::Reversed),
+            );
+        }
+        Some(changed)
+    })
+}
+
 /// Calls `visit` with each order of the suits that keeps each one in its group of positions.
 fn for_each_order(
     order: &mut [usize],
@@ -180,7 +463,7 @@ mod tests {
     use super::*;
 
     fn key(recipe: &str) -> GameKey {
-        let variant = crate::variant_from_recipe(recipe, 0, recipe)
+        let variant = variant_from_recipe(recipe, 0, recipe)
             .unwrap_or_else(|error| panic!("{recipe} was rejected: {error}"));
         game_key(&variant)
     }
@@ -202,6 +485,36 @@ mod tests {
             for recipe in &group[1..] {
                 assert!(key(recipe) == first, "{recipe} differs from {}", group[0]);
             }
+        }
+    }
+
+    #[test]
+    fn finds_the_most_canonical_recipe_of_a_game() {
+        for (recipe, canonical) in [
+            // The first colors of the catalog, then its first suits.
+            ("r-g-b.rev", "r-y-g.rev"),
+            ("r-y-g-b-cobalt", "r-y-g-b-cardinal"),
+            (
+                "tangerine-violet-maroon-jade-tan-cobalt",
+                "peach-gold-magenta-lime-jade-cyan",
+            ),
+            // A color of several suits makes them all ambiguous.
+            ("r-tomato-wh", "tomato-mahogany-wh"),
+            ("berry-navy-sky", "tomato-mahogany-carrot"),
+            // Red has only four ambiguous suits.
+            (
+                "iceea-aquaea-skyea-berryea-navyea-oceanea",
+                "berry-navy-sky-iceea-aquaea-skyea",
+            ),
+            // Rainbow does not take the place of a suit of the only color.
+            ("ra-navy-sky", "tomato-mahogany-ra"),
+        ] {
+            let variant = variant_from_recipe(recipe, 0, recipe).unwrap();
+            assert_eq!(
+                most_canonical_recipe(&variant).unwrap(),
+                canonical,
+                "{recipe}"
+            );
         }
     }
 

@@ -173,7 +173,7 @@ test("the bubble fades out when the card stops showing its holder's view", () =>
   expect(document.querySelector("[data-possible-cards]")).toBeNull();
 });
 
-test.each(["r-g-b", "r-y-g-b", "r-y-g-b-p", "r-y-g-b-p-t"])(
+test.each(["r-y-g", "r-y-g-b", "r-y-g-b-p", "r-y-g-b-p-t"])(
   "the suit pips of a card in %s take at most two rows",
   (variantRecipe) => {
     // Every suit and every rank is still possible, which is the most pips that a card shows.
