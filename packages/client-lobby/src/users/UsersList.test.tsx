@@ -281,7 +281,7 @@ describe("UsersList", () => {
 
     fireEvent.click(screen.getByText("Alice"));
     fireEvent.click(screen.getByText("Private Message"));
-    expect(input.value).toBe("/pm Alice ");
+    expect(store.getState().chatDrafts.lobby).toBe("/pm Alice ");
     expect(store.getState().session.lobbyPanel).toBe("chat");
 
     // The pre-game shows the lobby chat beside its own.

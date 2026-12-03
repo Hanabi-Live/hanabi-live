@@ -2,6 +2,7 @@
 
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { addChatBox } from "@hanabi-live/client-core/chat.ts";
+import { CHAT_INPUT_ID } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import { LOCAL_STORAGE_KEY } from "@hanabi-live/client-core/constants.ts";
 import {
   fadeIn,
@@ -12,7 +13,7 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
 import { parseFloatSafe } from "complete-common";
 import { flushSync } from "react-dom";
-import { GAME_CHAT_INPUT_ID, GAME_CHAT_TEXT_ID } from "./GameChatBox.tsx";
+import { GAME_CHAT_TEXT_ID } from "./GameChatBox.tsx";
 import { gameChatLineAdded, gameChatUnreadChanged } from "./gameChatSlice.ts";
 import { focusChatWindow } from "./newUi/chatWindow.ts";
 import { newUiChatOpenChanged } from "./newUi/newUiSlice.ts";
@@ -81,7 +82,7 @@ export function show(focusInput = true): void {
       store.dispatch(newUiChatOpenChanged(true));
     });
     if (focusInput) {
-      getHtmlElement(`#${GAME_CHAT_INPUT_ID}`).focus();
+      getHtmlElement(`#${CHAT_INPUT_ID.game}`).focus();
     }
     return;
   }
@@ -132,7 +133,7 @@ export function show(focusInput = true): void {
   text.scrollTop = text.scrollHeight;
 
   if (focusInput) {
-    getHtmlElement(`#${GAME_CHAT_INPUT_ID}`).focus();
+    getHtmlElement(`#${CHAT_INPUT_ID.game}`).focus();
   }
 }
 

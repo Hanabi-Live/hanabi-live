@@ -1,5 +1,6 @@
 // Modals (boxes that hover on top of the UI).
 
+import type { ChatRoom } from "./chatDraftsSlice.ts";
 import type {
   Confirmation,
   ErrorCause,
@@ -278,12 +279,12 @@ export function cancelPrompt(): void {
   closeModal(true);
 }
 
-/** Shows the emote and emoji picker, which adds to the chat input with this ID. */
-export function showEmojiModal(inputId: string): void {
+/** Shows the emote and emoji picker, which adds to the draft of a chat. */
+export function showEmojiModal(room: ChatRoom): void {
   showModal(
     {
       kind: "emoji",
-      inputId,
+      room,
     },
     true,
     true,

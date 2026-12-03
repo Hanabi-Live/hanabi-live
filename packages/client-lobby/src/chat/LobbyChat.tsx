@@ -31,7 +31,7 @@ export function LobbyChat(): React.JSX.Element {
         lines={lines}
         onAcceptSuggestion={acceptOptionsFromGuest}
       />
-      <ChatInput id="lobby-chat-input" ref={inputRef} room="lobby" />
+      <ChatInput ref={inputRef} room="lobby" />
     </>
   );
 }

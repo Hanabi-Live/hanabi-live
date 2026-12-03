@@ -2,6 +2,7 @@
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
+import { CHAT_INPUT_ID } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import { isElementShown } from "@hanabi-live/client-core/elementVisibility.ts";
 import { getHotkeyLetter } from "@hanabi-live/client-core/hotkeyLetter.ts";
 import { isModalVisible, showPrompt } from "@hanabi-live/client-core/modals.ts";
@@ -17,7 +18,6 @@ import {
   isDiscardAllowed,
 } from "@hanabi-live/game";
 import { parseIntSafe } from "complete-common";
-import { GAME_CHAT_INPUT_ID } from "./GameChatBox.tsx";
 import { backToLobby } from "./backToLobby.ts";
 import * as gameChat from "./chat.ts";
 import { getClassicScreen } from "./classicScreen.ts";
@@ -394,7 +394,7 @@ function isGameChatInputFocused(): boolean {
   return (
     document.hasFocus()
     && activeElement !== null
-    && activeElement.id === GAME_CHAT_INPUT_ID
+    && activeElement.id === CHAT_INPUT_ID.game
   );
 }
 

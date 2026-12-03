@@ -1,7 +1,7 @@
 // The in-game chat in its own browser window, so that the player can move it away from the table.
 
+import { CHAT_INPUT_ID } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import { GAME_CHAT_INPUT_ID } from "../GameChatBox.tsx";
 import {
   newUiChatOpenChanged,
   newUiChatPoppedOutChanged,
@@ -107,7 +107,7 @@ export function focusChatWindow(focusInput: boolean): void {
   chatWindow.focus();
   if (focusInput) {
     chatWindow.document
-      .querySelector<HTMLElement>(`#${GAME_CHAT_INPUT_ID}`)
+      .querySelector<HTMLElement>(`#${CHAT_INPUT_ID.game}`)
       ?.focus();
   }
 }

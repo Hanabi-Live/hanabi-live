@@ -11,7 +11,6 @@ import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { useRef } from "react";
 
 export const GAME_CHAT_TEXT_ID = "game-chat-text";
-export const GAME_CHAT_INPUT_ID = "game-chat-input";
 
 /**
  * `onAcceptSuggestion` applies the settings that the server suggests to the owner of the table (see
@@ -34,12 +33,7 @@ export function GameChatBox({
         lines={lines}
         onAcceptSuggestion={onAcceptSuggestion}
       />
-      <ChatInput
-        emojiPicker={!poppedOut}
-        id={GAME_CHAT_INPUT_ID}
-        ref={inputRef}
-        room="table"
-      />
+      <ChatInput emojiPicker={!poppedOut} ref={inputRef} room="game" />
       {/* It goes in the space below the chat, so that it does not resize the chat. */}
       <div
         className="tw:relative tw:bottom-[0.3em] tw:h-0 tw:text-[0.75em]"

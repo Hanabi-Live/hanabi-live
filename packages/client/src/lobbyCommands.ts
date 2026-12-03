@@ -1,5 +1,6 @@
 // We will receive WebSocket messages / commands from the server that tell us to do things.
 
+import { chatDraftMovedToGame } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import { PATH } from "@hanabi-live/client-core/constants.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
@@ -45,7 +46,6 @@ import * as url from "@hanabi-live/client-lobby/url.ts";
 import type { ServerEventData, TableId } from "@hanabi-live/data";
 import { setTabAccount } from "@hanabi-live/data";
 import { addVariant } from "@hanabi-live/game";
-import { moveChatDraftToGame } from "./chatDraft.ts";
 
 /** How long the start game button stays disabled after the player count changes. */
 const START_GAME_BUTTON_DISABLED_MILLISECONDS = 500;
@@ -157,7 +157,7 @@ lobbyCommands.set("tableJoined", (data) => {
     data.stage !== "replay"
     && store.getState().session.screen === Screen.PreGame
   ) {
-    moveChatDraftToGame();
+    store.dispatch(chatDraftMovedToGame());
     pregame.hide(false);
   }
   // The leader of a shared replay restarted the game. The game screen stays, and shows the new

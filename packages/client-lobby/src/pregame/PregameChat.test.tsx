@@ -155,10 +155,10 @@ describe("PregameChat", () => {
     const input = screen.getByPlaceholderText<HTMLInputElement>("Chat");
     input.value = "hello";
     expect(() => {
-      onChatInput(input, "table");
+      onChatInput(input, "pregame");
       onChatKeyDown(
         input,
-        "table",
+        "pregame",
         new KeyboardEvent("keydown", { key: "Enter" }),
       );
     }).not.toThrow();

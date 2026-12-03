@@ -179,7 +179,7 @@ test("the modals of a screen close when the screen goes away", async () => {
   // The start of the game hides the pre-game chat. Its picker would add to an input that we cannot
   // see.
   store.dispatch(screenChanged(Screen.PreGame));
-  modals.showEmojiModal("pregame-chat-input");
+  modals.showEmojiModal("pregame");
   store.dispatch(screenChanged(Screen.Game));
   expect(modals.isModalVisible()).toBe(false);
 

@@ -5,8 +5,11 @@ import { CHAT_EMOJI_GROUPS, CHAT_EMOTES } from "@hanabi-live/data";
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { ModalHeader } from "./ModalHeader.tsx";
+import type { ChatRoom } from "./chatDraftsSlice.ts";
+import { CHAT_INPUT_ID, chatDraftChanged } from "./chatDraftsSlice.ts";
 import { useReducedMotion } from "./fade.ts";
 import { closeModals, EMOJI_MODAL_ID, showEmojiModal } from "./modals.ts";
+import { store } from "./store.ts";
 import { getTabClassName } from "./tabClassName.ts";
 import { tooltipRef } from "./tooltipRef.ts";
 import { getHtmlInputElement } from "./utils.ts";
@@ -87,32 +90,37 @@ const BUTTON_CLASS_NAME =
   "tw:flex tw:h-10 tw:min-w-10 tw:cursor-pointer tw:appearance-none tw:items-center tw:justify-center tw:rounded tw:border-0 tw:bg-transparent tw:p-1 tw:hover:bg-surface-sunken";
 
 /** Opens the picker, which adds what we pick to a chat input. */
-export function openEmojiPicker(inputId: string): void {
+export function openEmojiPicker(room: ChatRoom): void {
   // Draw the picker at once, so that the dialog can focus its search input. The search input comes
   // after the close button, so the dialog would focus the button instead.
   flushSync(() => {
-    showEmojiModal(inputId);
+    showEmojiModal(room);
   });
   getHtmlInputElement(`#${EMOJI_MODAL_ID} input`).focus();
 }
 
-/** Adds a picked symbol to the chat input, and closes the picker. */
-function pick(inputId: string, symbol: ChatSymbol) {
-  const input = getHtmlInputElement(`#${inputId}`);
+/** Adds a picked symbol to the chat's draft, and closes the picker. */
+function pick(room: ChatRoom, symbol: ChatSymbol) {
+  const text = store.getState().chatDrafts[room];
   // An emote shows only as a whole word, so it cannot touch the word before it.
   const isEmote = symbol.imagePath !== undefined;
-  const space = isEmote && /\S$/u.test(input.value) ? " " : "";
-  input.value += `${space}${symbol.text}`;
+  const space = isEmote && /\S$/u.test(text) ? " " : "";
+  store.dispatch(
+    chatDraftChanged({
+      room,
+      text: `${text}${space}${symbol.text}`,
+    }),
+  );
   // The page cannot take the focus while the picker is open.
   closeModals();
-  input.focus();
+  getHtmlInputElement(`#${CHAT_INPUT_ID[room]}`).focus();
 }
 
-/** The emote and emoji picker, which adds what we pick to the chat input with this ID. */
+/** The emote and emoji picker, which adds what we pick to the draft of a chat. */
 export function EmojiPicker({
-  inputId,
+  room,
 }: {
-  readonly inputId: string;
+  readonly room: ChatRoom;
 }): React.JSX.Element {
   const [tabIndex, setTabIndex] = useState(0);
   const [search, setSearch] = useState("");
@@ -170,7 +178,7 @@ export function EmojiPicker({
               className={BUTTON_CLASS_NAME}
               key={symbol.title}
               onClick={() => {
-                pick(inputId, symbol);
+                pick(room, symbol);
               }}
               ref={tooltipRef(symbol.title)}
               type="button"

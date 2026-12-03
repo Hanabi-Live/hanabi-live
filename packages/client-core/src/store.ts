@@ -2,6 +2,7 @@ import type { Reducer } from "@reduxjs/toolkit";
 import { combineSlices, configureStore, createAction } from "@reduxjs/toolkit";
 import { useSelector } from "react-redux";
 import { achievementToastReducer } from "./achievementToastSlice.ts";
+import { chatDraftsReducer } from "./chatDraftsSlice.ts";
 import { modalReducer } from "./modalSlice.ts";
 import { sessionReducer } from "./sessionSlice.ts";
 import { tablesReducer } from "./tablesSlice.ts";
@@ -17,6 +18,7 @@ export interface AddedSlices {}
 
 const rootReducer = combineSlices({
   achievementToast: achievementToastReducer,
+  chatDrafts: chatDraftsReducer,
   modal: modalReducer,
   session: sessionReducer,
   tables: tablesReducer,

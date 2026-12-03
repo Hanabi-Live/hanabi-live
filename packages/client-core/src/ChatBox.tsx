@@ -2,13 +2,15 @@
 
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { openEmojiPicker } from "./EmojiPicker.tsx";
-import { LengthCounter } from "./LengthCounter.tsx";
-import type { ChatRoom } from "./chat.ts";
+import { getLengthCounterPadding, LengthCounter } from "./LengthCounter.tsx";
 import { CHAT_LENGTH_LIMIT, onChatInput, onChatKeyDown } from "./chat.ts";
+import type { ChatRoom } from "./chatDraftsSlice.ts";
+import { CHAT_INPUT_ID } from "./chatDraftsSlice.ts";
 import type { SuggestedSettings } from "./chatKind.ts";
 import type { ChatSegment, ChatTextOptions } from "./chatText.ts";
 import { chatSegments } from "./chatText.ts";
 import { getFadeTimeMs } from "./elementVisibility.ts";
+import { useAppSelector } from "./store.ts";
 import { tooltipRef } from "./tooltipRef.ts";
 
 /** How far from the bottom the chat can be scrolled and still count as at the bottom. */
@@ -430,27 +432,32 @@ export function TypingMessage({
   }
 }
 
-/** The input of a chat, with a button that opens the emoji picker. */
+/** The input of a chat, with a button that opens the emoji picker. It shows the chat's draft. */
 export function ChatInput({
-  id,
   room,
   ref,
   emojiPicker = true,
 }: {
-  readonly id: string;
   readonly room: ChatRoom;
   readonly ref: React.RefObject<HTMLInputElement | null>;
 
   /** Whether the input has the button. The picker opens only in the page's own window. */
   readonly emojiPicker?: boolean;
 }): React.JSX.Element {
+  const text = useAppSelector((state) => state.chatDrafts[room]);
+  const counterPadding = getLengthCounterPadding(
+    CHAT_LENGTH_LIMIT,
+    text,
+    emojiPicker,
+  );
+
   return (
     <div className="tw:relative">
       <input
         autoComplete="off"
         className={emojiPicker ? "tw:pr-10" : undefined}
-        id={id}
-        onInput={(event) => {
+        id={CHAT_INPUT_ID[room]}
+        onChange={(event) => {
           onChatInput(event.currentTarget, room);
         }}
         onKeyDown={(event) => {
@@ -458,13 +465,19 @@ export function ChatInput({
         }}
         placeholder="Chat"
         ref={ref}
+        style={
+          counterPadding === undefined
+            ? undefined
+            : { paddingRight: counterPadding }
+        }
         type="text"
+        value={text}
       />
       {emojiPicker && (
         <button
           className="tw:absolute tw:top-1/2 tw:right-4 tw:-translate-y-1/2 tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-0 tw:text-text-label tw:hover:text-text"
           onClick={() => {
-            openEmojiPicker(id);
+            openEmojiPicker(room);
           }}
           ref={tooltipRef("Emote picker")}
           type="button"
@@ -476,6 +489,7 @@ export function ChatInput({
         besideButton={emojiPicker}
         input={ref}
         limit={CHAT_LENGTH_LIMIT}
+        text={text}
       />
     </div>
   );

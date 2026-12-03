@@ -4,6 +4,7 @@
 import type { Rank, SuitRankTuple } from "@hanabi-live/game";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
+import type { ChatRoom } from "./chatDraftsSlice.ts";
 import type { Screen } from "./types/Screen.ts";
 
 /**
@@ -88,8 +89,8 @@ export type PromptModal =
 export type ModalContent =
   | { readonly kind: "message"; readonly message: MessageModal }
   | { readonly kind: "prompt"; readonly prompt: PromptModal }
-  /** The emote and emoji picker, which adds to the chat input with this ID. */
-  | { readonly kind: "emoji"; readonly inputId: string }
+  /** The emote and emoji picker, which adds to the draft of this chat. */
+  | { readonly kind: "emoji"; readonly room: ChatRoom }
   /** The menu of curated variants of Create Game, which renders into the modal itself. */
   | { readonly kind: "curatedVariants" };
 

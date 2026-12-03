@@ -3,6 +3,7 @@
 
 import { EmojiPicker } from "@hanabi-live/client-core/EmojiPicker.tsx";
 import { rememberTemplateWaitingCard } from "@hanabi-live/client-core/WaitingCard.tsx";
+import { CHAT_INPUT_ID } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import {
   fadeIn,
   hideElement,
@@ -71,9 +72,9 @@ export function mountApp(): void {
 
 function App({ targets }: { readonly targets: Targets }): React.JSX.Element {
   const newUiShown = useAppSelector((state) => state.newUi.shown);
-  const emojiInputId = useAppSelector((state) => {
+  const emojiRoom = useAppSelector((state) => {
     const content = state.modal.open?.content;
-    return content?.kind === "emoji" ? content.inputId : undefined;
+    return content?.kind === "emoji" ? content.room : undefined;
   });
   const loginPage = useAppSelector((state) => state.login.page);
 
@@ -89,11 +90,8 @@ function App({ targets }: { readonly targets: Targets }): React.JSX.Element {
       {createPortal(<Lobby />, targets.lobby)}
       {createPortal(<MessageModal />, targets.messageModal)}
       {createPortal(<PromptModal />, targets.promptModal)}
-      {emojiInputId !== undefined
-        && createPortal(
-          <EmojiPicker inputId={emojiInputId} />,
-          targets.emojiModal,
-        )}
+      {emojiRoom !== undefined
+        && createPortal(<EmojiPicker room={emojiRoom} />, targets.emojiModal)}
       {createPortal(
         <GameChatBox onAcceptSuggestion={acceptOptionsFromGuest} />,
         targets.gameChat,
@@ -137,7 +135,7 @@ function showLoginPage(page: LoginPage, targets: Targets) {
   document.body.style.overflow = "hidden";
 
   targets.lobby.classList.remove("hidden");
-  document.querySelector<HTMLElement>("#lobby-chat-input")?.focus();
+  document.querySelector<HTMLElement>(`#${CHAT_INPUT_ID.lobby}`)?.focus();
 
   // Scroll to the bottom of the chat. (This is necessary if we are going to the lobby after the
   // tutorial.)

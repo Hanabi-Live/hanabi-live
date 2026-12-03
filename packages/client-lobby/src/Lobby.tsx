@@ -2,6 +2,7 @@
 // page or a history screen replaces both halves. On small screens, buttons at the bottom switch
 // between the halves.
 
+import { CHAT_INPUT_ID } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import {
   FADE_LAYER_PARENT_CLASS,
@@ -19,7 +20,7 @@ import { LobbyChat, scrollLobbyChatToBottom } from "./chat/LobbyChat.tsx";
 import { HistoryList, OtherScoresList } from "./gameHistory/HistoryLists.tsx";
 import { LobbyPages } from "./LobbyPages.tsx";
 import { Pregame } from "./pregame/Pregame.tsx";
-import { PREGAME_CHAT_INPUT_ID, PregameChat } from "./pregame/PregameChat.tsx";
+import { PregameChat } from "./pregame/PregameChat.tsx";
 import { TablesList } from "./tables/TablesList.tsx";
 import { UsersList, UsersTitle } from "./users/UsersList.tsx";
 
@@ -83,7 +84,7 @@ export function Lobby(): React.JSX.Element {
   // hidden chat would still receive what the player types.
   useEffect(() => {
     scrollLobbyChatToBottom();
-    const input = getHtmlInputElement(`#${PREGAME_CHAT_INPUT_ID}`);
+    const input = getHtmlInputElement(`#${CHAT_INPUT_ID.pregame}`);
     if (inPregame) {
       input.focus();
     } else if (document.activeElement === input) {

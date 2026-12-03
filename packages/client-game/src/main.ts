@@ -1,6 +1,6 @@
 // The Hanabi game UI.
 
-import { setChatInputText } from "@hanabi-live/client-core/chat.ts";
+import { chatDraftChanged } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import { HISTORY_HASH, PATH } from "@hanabi-live/client-core/constants.ts";
 import {
   fadeIn,
@@ -28,7 +28,6 @@ import { setHideGameScreen } from "./backToLobby.ts";
 import { getClassicScreen, withClassicScreen } from "./classicScreen.ts";
 import * as clock from "./clock.ts";
 import { CLASSIC_MAX_SUITS, CLASSIC_MAX_SUITS_MESSAGE } from "./constants.ts";
-import { GAME_CHAT_INPUT_ID } from "./GameChatBox.tsx";
 import { gameChatCleared } from "./gameChatSlice.ts";
 import { loadGameInit } from "./gameCommands.ts";
 import { releaseGameObservers } from "./gameObservers.ts";
@@ -244,7 +243,12 @@ export function hide(): void {
   document.body.dataset["screen"] = "lobby";
 
   // What we typed belongs to this table, so it does not carry over to the next one.
-  setChatInputText(GAME_CHAT_INPUT_ID, "");
+  store.dispatch(
+    chatDraftChanged({
+      room: "game",
+      text: "",
+    }),
+  );
 
   newUi.unmount();
   closeGame();

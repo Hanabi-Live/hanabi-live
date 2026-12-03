@@ -5,11 +5,10 @@ import {
   ChatTextBox,
   TypingMessage,
 } from "@hanabi-live/client-core/ChatBox.tsx";
-import { useAppSelector } from "@hanabi-live/client-core/store.ts";
+import { chatDraftChanged } from "@hanabi-live/client-core/chatDraftsSlice.ts";
+import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { useRef } from "react";
 import { acceptOptionsFromGuest } from "../createGame.ts";
-
-export const PREGAME_CHAT_INPUT_ID = "lobby-chat-pregame-input";
 
 export function PregameChat(): React.JSX.Element {
   const lines = useAppSelector((state) => state.pregame.chatLines);
@@ -35,12 +34,16 @@ export function PregameChat(): React.JSX.Element {
           }
 
           event.preventDefault();
-          const input = inputRef.current!;
-          input.value = suggestion.textContent;
-          input.focus();
+          store.dispatch(
+            chatDraftChanged({
+              room: "pregame",
+              text: suggestion.textContent,
+            }),
+          );
+          inputRef.current!.focus();
         }}
       />
-      <ChatInput id={PREGAME_CHAT_INPUT_ID} ref={inputRef} room="table" />
+      <ChatInput ref={inputRef} room="pregame" />
       <div
         className="tw:relative tw:bottom-[0.3em] tw:h-0 tw:text-[0.75em]"
         id="lobby-chat-pregame-istyping"

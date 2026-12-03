@@ -54,7 +54,8 @@ vi.mock("./controlsHypothetical.ts", () => ({
   controlsHypothetical: () => false,
   movesInHypothetical: vi.fn(() => false),
 }));
-const { GAME_CHAT_INPUT_ID } = await import("./GameChatBox.tsx");
+const { CHAT_INPUT_ID } =
+  await import("@hanabi-live/client-core/chatDraftsSlice.ts");
 const { Screen } = await import("@hanabi-live/client-core/types/Screen.ts");
 const { screenChanged } =
   await import("@hanabi-live/client-core/sessionSlice.ts");
@@ -110,7 +111,7 @@ describe("Alt hotkeys", () => {
   test("do not run while we type in the chat", () => {
     showGame();
     const input = document.createElement("input");
-    input.id = GAME_CHAT_INPUT_ID;
+    input.id = CHAT_INPUT_ID.game;
     document.body.append(input);
     input.focus();
 

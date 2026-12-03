@@ -16,9 +16,6 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { gameStarted } from "./gameSlice.ts";
 import type { State } from "./types/State.ts";
 
-vi.mock("@hanabi-live/client-core/chat.ts", () => ({
-  setChatInputText: vi.fn(),
-}));
 vi.mock("@hanabi-live/client-core/elementVisibility.ts", () => ({
   fadeIn: vi.fn(),
   hideElement: vi.fn(),
@@ -52,7 +49,6 @@ vi.mock(
   }),
 );
 vi.mock("./clock.ts", () => ({ reset: vi.fn() }));
-vi.mock("./GameChatBox.tsx", () => ({ GAME_CHAT_INPUT_ID: "game-chat-input" }));
 vi.mock("./gameCommands.ts", () => ({ loadGameInit: vi.fn() }));
 vi.mock("./gameObservers.ts", () => ({ releaseGameObservers: vi.fn() }));
 vi.mock("./newUi/newUi.ts", () => ({

@@ -11,12 +11,15 @@ import {
   TYPING_TIMEOUT_MS,
 } from "@hanabi-live/data";
 import { eRange, isArray, trimPrefix } from "complete-common";
+import { flushSync } from "react-dom";
 import type { ChatLine, LocalPart } from "./ChatBox.tsx";
 import { globals } from "./Globals.ts";
 import type { LengthLimit } from "./LengthCounter.tsx";
 import { countCharacters, rejectTooLong } from "./LengthCounter.tsx";
 import { chatCommands } from "./chatCommands.ts";
 import { LobbyChatDeletionState } from "./chatDeletion.ts";
+import type { ChatRoom } from "./chatDraftsSlice.ts";
+import { chatDraftChanged } from "./chatDraftsSlice.ts";
 import { chatHistoryId, withoutShown } from "./chatHistory.ts";
 import type { SuggestedSettings } from "./chatKind.ts";
 import { chatAuthor, chatAuthorName, chatRecipient } from "./chatKind.ts";
@@ -65,9 +68,6 @@ const chatBoxes = new Map<ChatBoxName, ChatBoxTarget>();
 export function addChatBox(name: ChatBoxName, target: ChatBoxTarget): void {
   chatBoxes.set(name, target);
 }
-
-/** The chat of a chat input: the lobby's, or that of the table that we are at. */
-export type ChatRoom = "lobby" | "table";
 
 export enum SelfChatMessageType {
   Normal = "Normal",
@@ -122,8 +122,8 @@ let typedChatHistoryBrowse:
 let tabCompleteWordListIndex: number | undefined;
 let tabCompleteWordList: string[] = [];
 let tabCompleteOriginalText = "";
-/** The text box that the matches above are for. */
-let tabCompleteElement: HTMLInputElement | undefined;
+/** The text box that the matches above are for: a chat, or another input, such as a note's. */
+let tabCompleteBox: ChatRoom | HTMLInputElement | undefined;
 /**
  * The text that the last completion wrote. Code such as the emoji picker can change the text
  * without an "input" event, so a different text starts a new completion.
@@ -179,15 +179,23 @@ export function init(): void {
   }
 }
 
-/** Sets the text of a chat input, if it is on the page. */
-export function setChatInputText(id: string, text: string): void {
-  const element = document.querySelector<HTMLInputElement>(`#${id}`);
-  if (element === null) {
-    return;
-  }
+function getDraft(room: ChatRoom): string {
+  return store.getState().chatDrafts[room];
+}
 
-  element.value = text;
-  tabResetAutoCompleteList();
+/**
+ * Changes what a chat input shows. The input shows it at once, so that the caller can then place
+ * the caret. (A new text moves the caret to the end.)
+ */
+function setDraft(room: ChatRoom, text: string) {
+  flushSync(() => {
+    store.dispatch(
+      chatDraftChanged({
+        room,
+        text,
+      }),
+    );
+  });
 }
 
 /** Handles a change to a chat input's text. */
@@ -222,7 +230,7 @@ export function onChatKeyDown(
     send(room, element);
     return;
   }
-  keydown(element, event);
+  keydown(element, room, event);
 }
 
 function input(element: HTMLInputElement, room: ChatRoom) {
@@ -231,7 +239,7 @@ function input(element: HTMLInputElement, room: ChatRoom) {
   // If this is a pregame or game input, report to the server that we are typing. (But do not spam
   // the server with more than one message per interval.) The input of a table that we left can
   // still have the focus while it is hidden.
-  if (room === "table" && globals.tableId !== undefined) {
+  if (room !== "lobby" && globals.tableId !== undefined) {
     const datetimeNow = Date.now();
     if (datetimeNow - datetimeLastChatInput >= TYPING_REPORT_INTERVAL_MS) {
       datetimeLastChatInput = datetimeNow;
@@ -243,13 +251,13 @@ function input(element: HTMLInputElement, room: ChatRoom) {
 
   // /r - A PM reply.
   if (text === "/r " && lastPrivateMessageSender !== undefined) {
-    element.value = `/pm ${lastPrivateMessageSender} `;
+    setDraft(room, `/pm ${lastPrivateMessageSender} `);
     return;
   }
 
   // /shrug, in any case, as with the other commands.
   if (text.toLowerCase() === SHRUG_COMMAND) {
-    element.value = SHRUG;
+    setDraft(room, SHRUG);
     return;
   }
 
@@ -258,12 +266,13 @@ function input(element: HTMLInputElement, room: ChatRoom) {
   // For example, :100: --> 💯
   const newText = substituteEmoji(text);
   if (newText === undefined) {
+    setDraft(room, text);
     return;
   }
 
   // A new value moves the caret to the end. Put it back after the text that was before it.
   const caret = element.selectionStart;
-  element.value = newText;
+  setDraft(room, newText);
   if (caret === null) {
     return;
   }
@@ -277,19 +286,19 @@ function input(element: HTMLInputElement, room: ChatRoom) {
 
 function send(room: ChatRoom, element: HTMLInputElement) {
   // A hidden input of a table that we left can still have the focus.
-  if (room === "table" && globals.tableId === undefined) {
+  if (room !== "lobby" && globals.tableId === undefined) {
     return;
   }
-
-  const msg = element.value.trim();
 
   // Keep a message that is too long, so that the player can shorten it.
   if (rejectTooLong(element, CHAT_LENGTH_LIMIT)) {
     return;
   }
 
+  const msg = getDraft(room).trim();
+
   if (msg === "") {
-    element.value = "";
+    setDraft(room, "");
     return;
   }
 
@@ -300,17 +309,17 @@ function send(room: ChatRoom, element: HTMLInputElement) {
     return;
   }
   if (!globals.connection.canSend()) {
-    showNotSent(room === "table" ? globals.tableId : undefined);
+    showNotSent(room === "lobby" ? undefined : globals.tableId);
     return;
   }
 
   // Clear the chat box. A message that does not reach the server comes back, so that the player can
   // send it again.
-  element.value = "";
+  setDraft(room, "");
 
   sendText(room, msg, (tableId) => {
-    if (element.value === "") {
-      element.value = msg;
+    if (getDraft(room) === "") {
+      setDraft(room, msg);
     }
     showNotSent(tableId);
   });
@@ -341,7 +350,7 @@ function sendText(
   // phone keyboard adds a space after it, or when a paste has text after it, so replace it here.
   const msg = fillShortcuts(msgRaw);
 
-  const tableId = room === "table" ? globals.joinedTableId : undefined;
+  const tableId = room === "lobby" ? undefined : globals.joinedTableId;
 
   // Add the chat message to the start of the typed history so that we can use the up arrow later,
   // and remove its older copy. Keep the history at its maximum length.
@@ -403,7 +412,11 @@ function sendText(
   );
 }
 
-function keydown(element: HTMLInputElement, event: KeyboardEvent) {
+function keydown(
+  element: HTMLInputElement,
+  room: ChatRoom,
+  event: KeyboardEvent,
+) {
   // The up and down arrows are only caught in the "keydown" event:
   // https://stackoverflow.com/questions/5597060/detecting-arrow-key-presses-in-javascript
   // The tab key is only caught in the "keydown" event because it switches the input focus.
@@ -416,19 +429,19 @@ function keydown(element: HTMLInputElement, event: KeyboardEvent) {
 
     case "Tab": {
       event.preventDefault();
-      tab(element, event.shiftKey);
+      setDraft(room, completeFinalWord(room, getDraft(room), event.shiftKey));
       break;
     }
 
     case "ArrowUp": {
       event.preventDefault();
-      arrowUp(element);
+      arrowUp(element, room);
       break;
     }
 
     case "ArrowDown": {
       event.preventDefault();
-      arrowDown(element);
+      arrowDown(element, room);
       break;
     }
 
@@ -485,7 +498,7 @@ function historyMatchNext(current: string, older: boolean): string | undefined {
  * When typed text is shown (not a history entry), the up arrow first moves the caret to the start
  * of the text, as in Discord. Only a second press browses the history.
  */
-function arrowUp(element: HTMLInputElement) {
+function arrowUp(element: HTMLInputElement, room: ChatRoom) {
   if (
     typedChatHistoryBrowse === undefined
     && (element.selectionStart !== 0 || element.selectionEnd !== 0)
@@ -494,35 +507,48 @@ function arrowUp(element: HTMLInputElement) {
     return;
   }
 
-  element.value = historyMatchNext(element.value, true) ?? element.value;
+  const text = getDraft(room);
+  setDraft(room, historyMatchNext(text, true) ?? text);
 }
 
 /**
  * When typed text is shown (not a history entry), the down arrow only moves the caret to the end of
  * the text. It never removes the text.
  */
-function arrowDown(element: HTMLInputElement) {
-  const retrievedHistory = historyMatchNext(element.value, false);
+function arrowDown(element: HTMLInputElement, room: ChatRoom) {
+  const text = getDraft(room);
+  const retrievedHistory = historyMatchNext(text, false);
   if (retrievedHistory === undefined) {
-    const end = element.value.length;
-    element.setSelectionRange(end, end);
+    element.setSelectionRange(text.length, text.length);
     return;
   }
 
-  element.value = retrievedHistory;
+  setDraft(room, retrievedHistory);
 }
 
-/** Completes the final word of a text box. Shift-tab goes backwards through the matches. */
+/**
+ * Completes the final word of a text box that is not a chat input, such as a note's. Shift-tab goes
+ * backwards through the matches.
+ */
 export function tab(element: HTMLInputElement, shiftKey: boolean): void {
+  element.value = completeFinalWord(element, element.value, shiftKey);
+}
+
+/** Returns the text of a text box with its final word completed. */
+function completeFinalWord(
+  box: ChatRoom | HTMLInputElement,
+  text: string,
+  shiftKey: boolean,
+): string {
   // Parse the final word from what we have typed so far.
-  const message = element.value.trim();
+  const message = text.trim();
   const messageWords = message.split(" ");
   const finalWord = messageWords.at(-1)!;
 
   // The matches of another text box, or of a text that changed since, are not for this one.
-  if (tabCompleteElement !== element || element.value !== tabCompleteText) {
+  if (tabCompleteBox !== box || text !== tabCompleteText) {
     tabResetAutoCompleteList();
-    tabCompleteElement = element;
+    tabCompleteBox = box;
   }
 
   // Increment the tab counter.
@@ -544,16 +570,15 @@ export function tab(element: HTMLInputElement, shiftKey: boolean): void {
     // We have rotated through all of the possible auto-complete entries (or there are no
     // auto-complete matches for this particular sequence of text), so return the original text.
     messageWords[messageWords.length - 1] = tabCompleteOriginalText;
-    element.value = messageWords.join(" ");
-    tabCompleteText = element.value;
-    return;
+    tabCompleteText = messageWords.join(" ");
+    return tabCompleteText;
   }
 
   // Replace the final word with the new auto-complete word.
   const autoCompleteWord = tabCompleteWordList[tabCompleteWordListIndex]!;
   messageWords[messageWords.length - 1] = autoCompleteWord;
-  element.value = messageWords.join(" ");
-  tabCompleteText = element.value;
+  tabCompleteText = messageWords.join(" ");
+  return tabCompleteText;
 }
 
 /** This is the first time we are pressing tab on this particular sequence of text. */

@@ -2,6 +2,10 @@
 
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
+import {
+  CHAT_INPUT_ID,
+  chatDraftChanged,
+} from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import { lobbyPanelChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
@@ -204,7 +208,11 @@ function startPrivateMessage(name: string) {
     });
   }
 
-  const input = getHtmlInputElement("#lobby-chat-input");
-  input.value = `/pm ${name} `;
-  input.focus();
+  store.dispatch(
+    chatDraftChanged({
+      room: "lobby",
+      text: `/pm ${name} `,
+    }),
+  );
+  getHtmlInputElement(`#${CHAT_INPUT_ID.lobby}`).focus();
 }

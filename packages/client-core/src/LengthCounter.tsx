@@ -63,6 +63,26 @@ export function rejectTooLong(
   return true;
 }
 
+/** Whether the counter shows for a number of characters left. */
+function isShown(limit: LengthLimit, left: number): boolean {
+  return left <= limit.max * SHOWN_FRACTION;
+}
+
+/**
+ * The right padding that an input needs while its counter shows, so that the text does not run
+ * under the counter. An input that passes its text to the counter applies it itself.
+ */
+export function getLengthCounterPadding(
+  limit: LengthLimit,
+  text: string,
+  besideButton = false,
+): string | undefined {
+  if (!isShown(limit, limit.left(text))) {
+    return undefined;
+  }
+  return besideButton ? INPUT_PADDING_BESIDE_BUTTON : INPUT_PADDING;
+}
+
 /** Shows the counter of an input that is not rendered by React. */
 export function mountLengthCounter(
   container: HTMLElement,
@@ -84,27 +104,38 @@ export function mountLengthCounter(
  * The number of characters left in an input. Render it in the input's positioned container. With
  * `besideButton`, it leaves room for a button at the input's right edge, such as the emoji button
  * of a chat input.
+ *
+ * An input whose text is in React's state passes it as `text`, and makes room for the counter
+ * itself (see `getLengthCounterPadding`). Otherwise, the counter reads the input's text after each
+ * change, and sets the input's padding.
  */
 export function LengthCounter({
   besideButton = false,
   input,
   limit,
+  text,
 }: {
   readonly besideButton?: boolean;
   readonly input: React.RefObject<HTMLInputElement | null>;
   readonly limit: LengthLimit;
+  readonly text?: string;
 }): React.JSX.Element | null {
-  const [left, setLeft] = useState(limit.max);
+  const [inputLeft, setInputLeft] = useState(limit.max);
+  const left = text === undefined ? inputLeft : limit.left(text);
   const ref = useRef<HTMLSpanElement>(null);
   const reducedMotion = useReducedMotion();
-  const shown = left <= limit.max * SHOWN_FRACTION;
+  const shown = isShown(limit, left);
   const tooLong = left < 0;
+  const readsInput = text === undefined;
 
   useEffect(() => {
+    if (!readsInput) {
+      return undefined;
+    }
     const element = input.current!;
     const controller = new AbortController();
     function update() {
-      setLeft(limit.left(element.value));
+      setInputLeft(limit.left(element.value));
     }
     for (const type of TEXT_CHANGE_EVENTS) {
       element.addEventListener(type, update, { signal: controller.signal });
@@ -113,10 +144,10 @@ export function LengthCounter({
     return () => {
       controller.abort();
     };
-  }, [input, limit]);
+  }, [input, limit, readsInput]);
 
   useEffect(() => {
-    if (!shown) {
+    if (!readsInput || !shown) {
       return undefined;
     }
     const element = input.current!;
@@ -126,7 +157,7 @@ export function LengthCounter({
     return () => {
       element.style.paddingRight = "";
     };
-  }, [input, shown, besideButton]);
+  }, [input, readsInput, shown, besideButton]);
 
   // Over the limit, the counter explains itself on hover, and when the player tries to submit.
   useEffect(() => {
