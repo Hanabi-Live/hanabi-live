@@ -187,7 +187,7 @@ The pips that are assigned to each suit are documented on the
   - Tomato (red)
   - Mahogany (red)
   - Emerald (green)
-  - Lime (green)
+  - Olive (green)
   - Sky (blue)
   - Navy (blue)
 - In the 4-suit version, the green suits are removed.
@@ -245,13 +245,13 @@ The pips that are assigned to each suit are documented on the
 - In the 5-suit version, there are 5 different colors:
   - Tangerine (red / yellow)
   - Lime (yellow / green)
-  - Teal (green / blue)
+  - Cyan (green / blue)
   - Indigo (blue / purple)
   - Cardinal (purple / red)
 - In the 3-suit version, there are 3 different colors:
   - Tangerine (red / yellow)
-  - Purple (red / blue)
-  - Green (yellow / blue)
+  - Violet (red / blue)
+  - Jade (yellow / blue)
 - There are also dual-color variants with one standard special suit in addition
   to either the 3-suit or 5-suit versions above.
 
@@ -259,90 +259,23 @@ The pips that are assigned to each suit are documented on the
 
 - There are three colors and six suits:
   - Red
-  - Yellow (red / green)
+  - Gold (red / green)
   - Green
-  - Teal (green / blue)
+  - Cyan (green / blue)
   - Blue
-  - Purple (red / blue)
+  - Violet (red / blue)
 - The color names are taken from the
   [colors of light in the RGB model](https://en.wikipedia.org/wiki/RGB_color_model).
-
-### Special Mix
-
-- This is a mix of several variants. The suits are as follows:
-  1. Black (one of each)
-  1. Rainbow (all colors)
-  1. Pink (all ranks)
-  1. White (colorless)
-  1. Brown (rankless)
-
-### Special Mix (6 Suits)
-
-- This is a mix of several variants. The suits are as follows:
-  1. Black (one of each)
-  1. Rainbow (all colors)
-  1. Pink (all ranks)
-  1. White (colorless)
-  1. Brown (rankless)
-  1. Null (clueless)
-
-### Ambiguous Mix
-
-- This is a mix of several variants. The suits are as follows:
-  1. Tomato (red)
-  1. Mahogany (red)
-  1. Sky (blue)
-  1. Navy (blue)
-  1. Black (one of each)
-  1. White (colorless)
-
-### Dual-Color Mix
-
-- This is a mix of several variants. The suits are as follows:
-  1. Tangerine (red / yellow)
-  1. Purple (red / blue)
-  1. Green (yellow / blue)
-  1. Black (one of each)
-  1. Rainbow (all colors)
-  1. White (colorless)
 
 ### Ambiguous & Dual-Color Mix
 
 - This is a mix of several variants. The suits are as follows:
   1. Peach (red / yellow)
   1. Tangerine (red / yellow)
-  1. Orchid (red / blue)
+  1. Magenta (red / blue)
   1. Violet (red / blue)
-  1. Lime (yellow / blue)
-  1. Forest (yellow / blue)
-
-### Candy Corn Mix
-
-- This is a mix of several variants. The suits are as follows:
-  1. Red
-  1. Tangerine (red / yellow)
-  1. Yellow
-  1. White (colorless)
-  1. Brown (rankless)
-
-### Candy Corn Mix (6 Suits)
-
-- This is a mix of several variants. The suits are as follows:
-  1. Red
-  1. Tangerine (red / yellow)
-  1. Yellow
-  1. White (colorless)
-  1. Brown (rankless)
-  1. Cocoa Rainbow (all colors, rankless, one of each)
-
-### Holiday Mix
-
-- This is a mix of several variants. The suits are as follows:
-  1. Dark Pink (all ranks, one of each)
-  1. Green
-  1. White (colorless)
-  1. Sky (blue)
-  1. Navy (blue)
+  1. Lime (yellow / green)
+  1. Jungle (yellow / green)
 
 ### Holiday Mix (6 Suits)
 
@@ -354,26 +287,7 @@ The pips that are assigned to each suit are documented on the
   1. Sky (blue)
   1. Navy (blue)
 
-### Valentine Mix
-
-- This is a mix of several variants. The suits are as follows:
-  1. Red
-  1. Pink (all ranks)
-  1. White (colorless)
-  1. Light pink (colorless and all ranks)
-  1. Cocoa rainbow (all colors, rankless, one of each)
-
-### Valentine Mix (6 Suits)
-
-- This is a mix of several variants. The suits are as follows:
-  1. Red
-  1. Pink (all ranks)
-  1. White (colorless)
-  1. Light pink (colorless and all ranks)
-  1. Cocoa rainbow (all colors, rankless, one of each)
-  1. Null (rankless and colorless)
-
-<!-- The variants are listed in order of how they appear in "VariantDescription.ts". -->
+<!-- The variants are listed in order of how they appear in "server/protocol/src/catalog.rs". -->
 
 ### Critical Fours
 
@@ -499,50 +413,3 @@ The pips that are assigned to each suit are documented on the
 - Cards of rank 5 are removed from the game. Therefore, stacks only consist of 4
   cards each and will wrap around from 4 to 1.
 - Playing the fourth card of a suit gives back a clue.
-
-## Variant Order Summary
-
-- Normal Variants
-- Black
-- Rainbow
-- Pink
-- White
-- Brown
-- Omni
-- Null
-- Muddy Rainbow
-- Light Pink
-- Prism
-- Orange
-- Dark [Suit] / Gray / Cocoa Rainbow / Gray Pink
-- Special Suit Combinations (such as Black & Rainbow)
-- Suit-Ones (such as Rainbow-Ones, Pink-Ones, and White-Ones)
-- Suit-Fives (such as Rainbow-Fives, Pink-Fives, and White-Fives)
-- Deceptive-Ones
-- Deceptive-Fives
-- Suit-Ones or Suit-Fives with Another Special Suit (such as Rainbow-Ones &
-  Pink)
-- Ambiguous
-- Very Ambiguous
-- Extremely Ambiguous
-- Dual-Color
-- Mixes
-- Critical Fours
-- Scarce Ones
-- Clue Starved
-- Color Blind
-- Number Blind
-- Totally Blind
-- Color Mute
-- Number Mute
-- Alternating Clues
-- Cow and Pig
-- Duck
-- Odds and Evens
-- Synesthesia
-- Reversed
-- Up or Down
-- Throw It in a Hole
-- Funnels
-- Chimneys
-- Sudoku
