@@ -2,12 +2,13 @@
 //! module looks up its suits and applies its modifiers.
 
 use crate::catalog::{Suit, Variant, is_card_touched, num_copies_of_card};
+use crate::naming::{flag_name, rank_modifier_name};
 use crate::{ClueType, int};
 use anyhow::{Result, anyhow, bail, ensure};
 use hanabi_protocol::{
     EVEN_RANK_CLUE, MAX_RANK, MIN_RANK, ODD_RANK_CLUE, RECIPE_ABUNDANT_RANK, RECIPE_CRITICAL_RANK,
-    RECIPE_DECEPTIVE_RANK, RECIPE_MODIFIER_SEPARATOR, RECIPE_SCARCE_RANK,
-    RECIPE_SUIT_FLAG_SEPARATOR, RankRule, Recipe, RecipeFlag, SuitFlag,
+    RECIPE_DECEPTIVE_RANK, RECIPE_SCARCE_RANK, RECIPE_SUIT_FLAG_SEPARATOR, RankRule, Recipe,
+    RecipeFlag, SuitFlag,
 };
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
@@ -341,7 +342,7 @@ pub(crate) fn check_rules(
     build: impl Fn(&str) -> Result<Variant>,
 ) -> Result<()> {
     let v = variant;
-    let recipe = &v.recipe;
+    let name = &v.name;
     let has_rank_clue_rule = v
         .special_ranks
         .iter()
@@ -380,25 +381,29 @@ pub(crate) fn check_rules(
             "Funnels and Chimneys decide which cards a rank clue touches, so no other rule may",
         ),
     ] {
-        ensure!(!broken, "Recipe \"{recipe}\": {problem}.");
+        ensure!(!broken, "{name}: {problem}.");
     }
 
-    // The modifiers come after the suits, and none of them contains the separator.
-    let tokens: Vec<&str> = recipe.split(RECIPE_MODIFIER_SEPARATOR).collect();
+    let recipe: Recipe = v.recipe.parse()?;
     let behavior = Behavior::of(v);
-    for index in 1..tokens.len() {
-        let without = tokens
-            .iter()
-            .enumerate()
-            .filter(|&(other, _)| other != index)
-            .map(|(_, token)| *token)
-            .collect::<Vec<_>>()
-            .join(RECIPE_MODIFIER_SEPARATOR);
-        if build(&without).is_ok_and(|other| Behavior::of(&other) == behavior) {
+    let changes_nothing = |without: Recipe| {
+        build(&without.to_string()).is_ok_and(|other| Behavior::of(&other) == behavior)
+    };
+    for index in 0..recipe.ranks.len() {
+        let mut without = recipe.clone();
+        let modifier = without.ranks.remove(index);
+        if changes_nothing(without) {
             bail!(
-                "Recipe \"{recipe}\": \"{}\" changes nothing.",
-                tokens[index]
+                "{name}: {} changes nothing.",
+                rank_modifier_name(&modifier)?
             );
+        }
+    }
+    for index in 0..recipe.flags.len() {
+        let mut without = recipe.clone();
+        let flag = without.flags.remove(index);
+        if changes_nothing(without) {
+            bail!("{name}: {} changes nothing.", flag_name(flag));
         }
     }
     Ok(())
@@ -466,34 +471,43 @@ mod tests {
             ("r-y-g-b-p_1pi_nb", "Rank clues touch nothing"),
             ("r-y-g-b-p_oe_funnels", "Funnels and Chimneys"),
             ("r-y-g-b-p_1de_chimneys", "Funnels and Chimneys"),
-            ("r-y-g-b-p_funnels_chimneys", "\"chimneys\" changes nothing"),
-            ("r-y-g-b-p_cowpig_duck", "\"cowpig\" changes nothing"),
-            ("r-y-g-b-p_cb_cm", "\"cb\" changes nothing"),
-            ("r-y-g-b-p_1scarce_updown", "\"1scarce\" changes nothing"),
+            ("r-y-g-b-p_funnels_chimneys", "Chimneys changes nothing"),
+            ("r-y-g-b-p_cowpig_duck", "Cow and Pig changes nothing"),
+            ("r-y-g-b-p_cb_cm", "Color Blind changes nothing"),
+            ("r-y-g-b-p_1scarce_updown", "Scarce Ones changes nothing"),
             // Each 1 already has one copy.
-            ("r-y-g-b-p_1crit_1scarce", "\"1scarce\" changes nothing"),
+            ("r-y-g-b-p_1crit_1scarce", "Scarce Ones changes nothing"),
             (
                 "r-y-g-b-p_1abundant_1scarce",
                 "Scarce Ones and Abundant Ones",
             ),
             // A critical rank has one copy, abundant or not.
-            ("r-y-g-b-p_2crit_2abundant", "\"2abundant\" changes nothing"),
+            ("r-y-g-b-p_2crit_2abundant", "Abundant Twos changes nothing"),
             // A dark suit has one copy of each card, abundant or not.
             (
                 "ra.dark-pi.dark-wh.dark_3abundant",
-                "\"3abundant\" changes nothing",
+                "Abundant Threes changes nothing",
             ),
             // Each dark suit already has one copy of each card.
-            ("ra.dark-pi.dark-wh.dark_4crit", "\"4crit\" changes nothing"),
+            (
+                "ra.dark-pi.dark-wh.dark_4crit",
+                "Critical Fours changes nothing",
+            ),
             // Each 5 already has one copy.
-            ("r-y-ra.dark_1crit_5crit", "\"5crit\" changes nothing"),
+            ("r-y-ra.dark_1crit_5crit", "Critical Fives changes nothing"),
             // A Sudoku stack of four suits has no fives.
-            ("r-y-g-b_5ra_sudoku", "\"5ra\" changes nothing"),
+            ("r-y-g-b_5ra_sudoku", "Rainbow-Fives changes nothing"),
         ] {
-            let error = crate::variant_from_recipe(recipe, 0, recipe)
+            let name = crate::recipe_name(recipe).expect("the recipe has a name");
+            let error = crate::variant_from_recipe(recipe, 0, &name)
                 .err()
                 .unwrap_or_else(|| panic!("{recipe} was accepted"));
-            assert!(error.to_string().contains(problem), "{recipe}: {error}");
+            let message = error.to_string();
+            assert!(
+                message.starts_with(&format!("{name}: ")),
+                "{recipe}: {error}"
+            );
+            assert!(message.contains(problem), "{recipe}: {error}");
         }
     }
 

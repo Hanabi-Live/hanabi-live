@@ -2,7 +2,7 @@
 
 use crate::catalog::catalog_suits;
 use anyhow::{Context, Result};
-use hanabi_protocol::{RankRule, Recipe, RecipeFlag, SuitFlag};
+use hanabi_protocol::{RankModifier, RankRule, Recipe, RecipeFlag, SuitFlag};
 
 /// The suits that fill a deck beside its other suits. A name leaves them out, unless they are
 /// reversed.
@@ -78,7 +78,7 @@ fn rank_word(rank: i32) -> String {
         .map_or_else(|| format!("{rank}s"), |word| (*word).to_owned())
 }
 
-const fn flag_name(flag: RecipeFlag) -> &'static str {
+pub(crate) const fn flag_name(flag: RecipeFlag) -> &'static str {
     match flag {
         RecipeFlag::ClueStarved => "Clue Starved",
         RecipeFlag::ColorBlind => "Color Blind",
@@ -108,6 +108,18 @@ fn suit_name(id: &str) -> Result<&'static str> {
     Ok(suit.display_name.as_deref().unwrap_or(&suit.name))
 }
 
+/// The name of a rank modifier, such as "Pink-Ones" or "Critical Fours".
+pub(crate) fn rank_modifier_name(modifier: &RankModifier) -> Result<String> {
+    let word = rank_word(modifier.rank);
+    Ok(match &modifier.rule {
+        RankRule::Suit(id) => format!("{}-{word}", suit_name(id)?.replace(' ', "-")),
+        RankRule::Deceptive => format!("Deceptive-{word}"),
+        RankRule::Critical => format!("Critical {word}"),
+        RankRule::Abundant => format!("Abundant {word}"),
+        RankRule::Scarce => format!("Scarce {word}"),
+    })
+}
+
 /// The name of the rules that together blind both kinds of clue.
 const TOTALLY_BLIND: &str = "Totally Blind";
 
@@ -128,14 +140,7 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
     let recipe: Recipe = recipe.parse()?;
     let mut names = Vec::new();
     for modifier in &recipe.ranks {
-        let word = rank_word(modifier.rank);
-        names.push(match &modifier.rule {
-            RankRule::Suit(id) => format!("{}-{word}", suit_name(id)?.replace(' ', "-")),
-            RankRule::Deceptive => format!("Deceptive-{word}"),
-            RankRule::Critical => format!("Critical {word}"),
-            RankRule::Abundant => format!("Abundant {word}"),
-            RankRule::Scarce => format!("Scarce {word}"),
-        });
+        names.push(rank_modifier_name(modifier)?);
     }
     let totally_blind = recipe.flags.contains(&RecipeFlag::ColorBlind)
         && recipe.flags.contains(&RecipeFlag::NumberBlind);
