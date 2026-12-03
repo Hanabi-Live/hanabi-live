@@ -49,6 +49,8 @@
     "/\\$argon2id\\$[^\"\\r\\n]+/g",
     "/\"flagWords\": \\[[^\\]]*\\]/g",
   ],
+  // @template-customization-end
+  // @template-customization-start
   // The dictionaries accept these words, but here they are almost always typos.
   "flagWords": [
     "adn",
