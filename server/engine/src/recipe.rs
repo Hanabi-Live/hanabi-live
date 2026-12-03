@@ -5,8 +5,8 @@ use crate::catalog::{Suit, Variant, is_card_touched, num_copies_of_card};
 use crate::{ClueType, int};
 use anyhow::{Result, anyhow, bail, ensure};
 use hanabi_protocol::{
-    EVEN_RANK_CLUE, MAX_DECK_SIZE, MAX_RANK, MIN_RANK, ODD_RANK_CLUE, RECIPE_ABUNDANT_RANK,
-    RECIPE_CRITICAL_RANK, RECIPE_DECEPTIVE_RANK, RECIPE_MODIFIER_SEPARATOR, RECIPE_SCARCE_RANK,
+    EVEN_RANK_CLUE, MAX_RANK, MIN_RANK, ODD_RANK_CLUE, RECIPE_ABUNDANT_RANK, RECIPE_CRITICAL_RANK,
+    RECIPE_DECEPTIVE_RANK, RECIPE_MODIFIER_SEPARATOR, RECIPE_SCARCE_RANK,
     RECIPE_SUIT_FLAG_SEPARATOR, RankRule, Recipe, RecipeFlag, SuitFlag,
 };
 use serde_json::{Map, Value, json};
@@ -346,11 +346,6 @@ pub(crate) fn check_rules(
         .special_ranks
         .iter()
         .any(|special| special.all_clue_ranks || special.no_clue_ranks || special.deceptive);
-    let cards = crate::deck_size(v);
-    ensure!(
-        cards <= MAX_DECK_SIZE,
-        "Recipe \"{recipe}\": The deck has {cards} cards, but a deck has at most {MAX_DECK_SIZE}."
-    );
     for (broken, problem) in [
         (
             v.sudoku && v.has_reversed_suits(),
@@ -481,8 +476,6 @@ mod tests {
                 "r-y-g-b-p_1abundant_1scarce",
                 "Scarce Ones and Abundant Ones",
             ),
-            // Five suits have 50 cards, and each abundant rank adds one card to each suit.
-            ("r-y-g-b-p_1abundant_2abundant_3abundant", "at most"),
             // A critical rank has one copy, abundant or not.
             ("r-y-g-b-p_2crit_2abundant", "\"2abundant\" changes nothing"),
             // A dark suit has one copy of each card, abundant or not.
@@ -502,6 +495,19 @@ mod tests {
                 .unwrap_or_else(|| panic!("{recipe} was accepted"));
             assert!(error.to_string().contains(problem), "{recipe}: {error}");
         }
+    }
+
+    #[test]
+    fn the_largest_deck_has_max_deck_size_cards() -> Result<()> {
+        // Six suits, with one more copy of every rank. A reversed suit has as many cards.
+        for recipe in [
+            "r-y-g-b-p-t_1abundant_2abundant_3abundant_4abundant_5abundant",
+            "r-y-g-b-p-t.rev_1abundant_2abundant_3abundant_4abundant_5abundant",
+        ] {
+            let variant = crate::variant_from_recipe(recipe, 0, "test")?;
+            assert_eq!(crate::deck_size(&variant), hanabi_protocol::MAX_DECK_SIZE);
+        }
+        Ok(())
     }
 
     #[test]

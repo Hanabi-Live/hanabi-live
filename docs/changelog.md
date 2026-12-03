@@ -33,6 +33,8 @@ of the repository.
 - A `/create-table` link now names its variant by its recipe, such as
   `?variantRecipe=r-y-g-b-p-ra`, since a variant's name can change. Links with
   `variantName` no longer work.
+- A deck can now have up to 90 cards, so every rank can be abundant at once,
+  even with 6 suits.
 
 ## December 2nd, 2026
 

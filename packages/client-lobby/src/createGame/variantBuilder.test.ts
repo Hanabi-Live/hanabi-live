@@ -178,18 +178,15 @@ describe("variant builder", () => {
       "No suit of this deck can have another 3.",
     );
 
-    // Five suits have 50 cards, and each abundant rank adds 5, up to 60.
-    const two = toggleAbundantRank(abundant, 3);
-    expect(getAbundantBlockReason(two, 4)).toBe(
-      "The deck would have 65 cards, but a deck has at most 60.",
+    // Every rank can be abundant at once, in a deck of the most suits.
+    let everyRank = setNumSuits(FIVE_SUITS, 6);
+    for (const rank of [1, 2, 3, 4, 5]) {
+      expect(getAbundantBlockReason(everyRank, rank)).toBeUndefined();
+      everyRank = toggleAbundantRank(everyRank, rank);
+    }
+    expect(getRecipe(everyRank)).toBe(
+      "r-y-g-b-p-t_1abundant_2abundant_3abundant_4abundant_5abundant",
     );
-    expect(getAbundantBlockReason(setNumSuits(FIVE_SUITS, 6), 1)).toBe(
-      "The deck would have 66 cards, but a deck has at most 60.",
-    );
-
-    // A change that makes the deck too large turns the rank off.
-    const sixSuits = dropUselessCopyRules(setNumSuits(abundant, 6));
-    expect(getRecipe(sixSuits)).toBe("r-y-g-b-p-t");
   });
 
   test("ends every reversal when Up or Down or Sudoku turns on", () => {

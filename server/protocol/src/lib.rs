@@ -188,8 +188,11 @@ constants! {
     @game pub const MAX_CLUES: i32 = 8;
     /// The strikes that end a game.
     @game pub const MAX_STRIKES: i32 = 3;
+    /// The most cards a suit can have. It has 10 cards (three 1s, two each of the 2s to 4s, and one
+    /// 5), and each abundant rank adds one.
+    const MAX_SUIT_SIZE: usize = 15;
     /// The most cards a deck can have.
-    @game pub const MAX_DECK_SIZE: usize = 60;
+    @game pub const MAX_DECK_SIZE: usize = MAX_SUITS * MAX_SUIT_SIZE;
     /// The most actions a game can record.
     pub const MAX_GAME_ACTIONS: usize = 512;
     /// The most events a shared replay's hypothetical can hold.

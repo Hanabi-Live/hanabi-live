@@ -2,7 +2,7 @@ import {
   replaySoundEffectSchema,
   SERVER_EVENT_SCHEMAS,
 } from "@hanabi-live/data";
-import { toGameAction } from "@hanabi-live/game";
+import { MAX_DECK_SIZE, MAX_SUITS, toGameAction } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { toCardIdentity, toSoundType } from "./wire.ts";
 
@@ -109,7 +109,8 @@ describe("server game events", () => {
       event({
         type: "draw",
         playerIndex: 0,
-        order: 66,
+        // The orders after the cards of the largest deck are its stack bases, one for each suit.
+        order: MAX_DECK_SIZE + MAX_SUITS,
         identity: {
           suitIndex: 0,
           rank: 1,

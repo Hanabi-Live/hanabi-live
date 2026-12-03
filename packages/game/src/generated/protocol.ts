@@ -23,7 +23,7 @@ export const ODD_RANK_CLUE = 1;
 export const EVEN_RANK_CLUE = 2;
 export const MAX_CLUES = 8;
 export const MAX_STRIKES = 3;
-export const MAX_DECK_SIZE = 60;
+export const MAX_DECK_SIZE = 90;
 export const DEFAULT_CARD_RANKS = [1, 2, 3, 4, 5] as const;
 
 /**
@@ -216,7 +216,7 @@ export const cardOrderSchema = z
   .number()
   .int()
   .min(0)
-  .max(65)
+  .max(95)
   .brand<"CardOrder">();
 
 /**

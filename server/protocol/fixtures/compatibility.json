@@ -1224,7 +1224,7 @@
         {
           "type": "draw",
           "playerIndex": 0,
-          "order": 66,
+          "order": 96,
           "identity": {
             "suitIndex": 0,
             "rank": 1
@@ -1335,7 +1335,7 @@
           "events": [
             {
               "type": "morph",
-              "order": 66,
+              "order": 96,
               "suitIndex": 0,
               "rank": 2
             }
@@ -1431,7 +1431,7 @@
         "type": "arrow",
         "target": {
           "type": "card",
-          "order": 66
+          "order": 96
         }
       }
     },

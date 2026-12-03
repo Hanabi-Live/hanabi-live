@@ -8,7 +8,6 @@ import {
   createVariant,
   DEFAULT_VARIANT_ID,
   getRankWord,
-  MAX_DECK_SIZE,
   MAX_SUITS,
   RECIPE_ABUNDANT_RANK,
   RECIPE_CRITICAL_RANK,
@@ -854,22 +853,6 @@ function getUsualCopies(choice: Choice, id: string, rank: number): number {
   return 2;
 }
 
-/** How many cards the deck has, as the engine counts them. */
-function getDeckSize(choice: Choice): number {
-  // Up or Down adds one START card to each suit.
-  const startCards = choice.flags.has("updown") ? 1 : 0;
-  return getDeckSuitIds(choice)
-    .map(
-      (id) =>
-        startCards
-        + RULE_RANKS.map((rank) => getCopies(choice, id, rank)).reduce(
-          (sum, copies) => sum + copies,
-          0,
-        ),
-    )
-    .reduce((sum, copies) => sum + copies, 0);
-}
-
 /**
  * Whether a critical rank changes the deck: some suit has more than one copy of the rank. For
  * example, every 5 already has one copy, unless its suit is reversed or the variant is Sudoku.
@@ -906,8 +889,7 @@ function getCriticalBlockReason(rank: number): string {
 
 /**
  * Why a rank cannot be abundant in a deck, or `undefined` when it can. The server refuses a rule
- * that changes nothing, or that cancels another rule out, and a deck of more than `MAX_DECK_SIZE`
- * cards.
+ * that changes nothing, or that cancels another rule out.
  */
 export function getAbundantBlockReason(
   choice: Choice,
@@ -923,21 +905,12 @@ export function getAbundantBlockReason(
     ...choice,
     abundantRanks: choice.abundantRanks.filter((other) => other !== rank),
   };
-  if (
-    getDeckSuitIds(choice).every(
-      (id) =>
-        getCopies(withoutRank, id, rank) === 0
-        || getSuitsById().get(id)?.oneOfEach === true,
-    )
-  ) {
-    return `No suit of this deck can have another ${rank}.`;
-  }
-  const cards = getDeckSize({
-    ...withoutRank,
-    abundantRanks: [...withoutRank.abundantRanks, rank],
-  });
-  return cards > MAX_DECK_SIZE
-    ? `The deck would have ${cards} cards, but a deck has at most ${MAX_DECK_SIZE}.`
+  return getDeckSuitIds(choice).every(
+    (id) =>
+      getCopies(withoutRank, id, rank) === 0
+      || getSuitsById().get(id)?.oneOfEach === true,
+  )
+    ? `No suit of this deck can have another ${rank}.`
     : undefined;
 }
 
