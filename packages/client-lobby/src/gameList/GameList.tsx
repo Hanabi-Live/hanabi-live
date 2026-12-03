@@ -143,8 +143,10 @@ export function GameList({
   readonly table: GameListData;
   readonly actions?: GameActions;
 }): React.JSX.Element {
-  // The variant filter suggests names and finds the one that the text names.
-  useVariantNames();
+  // The variant filter suggests names and finds the one that the text names. Few players use it, so
+  // the names load once they type in it.
+  const [namesWanted, setNamesWanted] = useState(false);
+  const namesLoaded = useVariantNames(namesWanted);
   const seed = table.list === "seed";
   const [sortIndex, setSortIndex] = useState(seed ? 2 : 0);
   const [variant, setVariant] = useState("");
@@ -162,8 +164,8 @@ export function GameList({
   const sort = SORT_CHOICES[sortIndex] ?? SORT_CHOICES[0];
   /** The variant that the box names, when a search for its name also finds other variants. */
   const containedVariant = useMemo(
-    () => findContainedVariant(variant),
-    [variant],
+    () => (namesLoaded ? findContainedVariant(variant) : undefined),
+    [variant, namesLoaded],
   );
   const exactRecipe = exactMatch ? containedVariant?.recipe : undefined;
   const filtered =
@@ -268,6 +270,9 @@ export function GameList({
                 setVariant(value);
                 setExactMatch(true);
               });
+            }}
+            onType={() => {
+              setNamesWanted(true);
             }}
             placeholder="Any"
             suggest={suggestVariants}

@@ -83,11 +83,14 @@ export function findVariantByStart(text: string): ListedVariant | undefined {
     : byLowercaseName.get(name.toLowerCase());
 }
 
-/** Loads the names, and renders again once they have loaded. */
-export function useVariantNames(): void {
-  const [, setLoaded] = useState(loaded !== undefined);
+/**
+ * Loads the names once `wanted` is true, and renders again once they have loaded. Returns whether
+ * they have loaded.
+ */
+export function useVariantNames(wanted: boolean): boolean {
+  const [isLoaded, setLoaded] = useState(loaded !== undefined);
   useEffect(() => {
-    if (loaded !== undefined) {
+    if (!wanted || loaded !== undefined) {
       return;
     }
     loadVariantNames()
@@ -97,5 +100,6 @@ export function useVariantNames(): void {
       .catch((error: unknown) => {
         console.error(error);
       });
-  }, []);
+  }, [wanted]);
+  return isLoaded;
 }
