@@ -597,7 +597,7 @@ export const DRAW_PIP_FUNCTIONS = {
     // 2. Draw the blunt starting edge up to the "top-outer" corner
     ctx.lineTo(52, 152);
 
-    // 3. Curve up to the "outer elbow" (the highest, thickest point outside) The first pair (70,
+    // 3. Curve up to the "outer elbow" (the highest, thickest point outside). The first pair (70,
     //    100) is the control point determining the curve shape.
     ctx.quadraticCurveTo(70, 100, 85, 45);
 
@@ -605,7 +605,7 @@ export const DRAW_PIP_FUNCTIONS = {
     //    before diving down.
     ctx.quadraticCurveTo(160, 60, 228, 198); // Ends at sharp tip
 
-    // 5. Curve back up to the "inner elbow" (the thickest point inside) Control point (170, 150)
+    // 5. Curve back up to the "inner elbow" (the thickest point inside). Control point (170, 150)
     //    creates the "belly" of the bottom stroke.
     ctx.quadraticCurveTo(170, 150, 115, 92);
 
