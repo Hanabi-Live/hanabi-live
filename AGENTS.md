@@ -181,9 +181,12 @@ text.
 
 Before you commit a change that adds or modifies a UI element, take a screenshot
 of each new or changed element with `bun run ui-screenshots` and show it to the
-user, so that they can decide on it. Show only these screenshots. Do not show
-screenshots that only check that a change, such as a refactor, keeps a screen
-the same. Check those yourself, and report the result in text.
+user, so that they can decide on it. Before you show a screenshot, open it and
+look at it. Check that it shows what the `--reason` text says, such as an open
+tooltip. If it does not, fix the state and take it again. Show only these
+screenshots. Do not show screenshots that only check that a change, such as a
+refactor, keeps a screen the same. Check those yourself, and report the result
+in text.
 
 Show game screens in a 5-player game, so that the user sees a crowded table. If
 the state that you need has fewer players, add a 5-player state to
