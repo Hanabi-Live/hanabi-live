@@ -121,8 +121,8 @@
   // The options for the game. This field is optional.
   "options": {
     // Any website option can be specified, such as "deckPlays" or "emptyClues". A full list
-    // of options can be found in the "ReplayOptions" struct, located here:
-    // https://github.com/Hanabi-Live/hanabi-live/blob/main/server/protocol/src/replay.rs
+    // of options can be found in the "OptionsWithoutVariant" struct, located here:
+    // https://github.com/Hanabi-Live/hanabi-live/blob/main/server/protocol/src/lobby.rs
     // The various options are documented here:
     // https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/features.md#custom-game-options
     // If an option is not specified, the default will be assumed (such as false or 0).

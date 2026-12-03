@@ -122,11 +122,12 @@ pub(super) fn options_suggestion(
     name: &str,
     max_players: usize,
     extra: &ExtraOptions,
-) -> TableSettingsSuggestion {
-    TableSettingsSuggestion {
+) -> anyhow::Result<TableSettingsSuggestion> {
+    let recipe = &hanabi_engine::get_variant(&options.variant_name)?.recipe;
+    Ok(TableSettingsSuggestion {
         table_id: id,
-        settings: table_settings(name, max_players, options, extra),
-    }
+        settings: table_settings(name, max_players, options, extra).request(recipe),
+    })
 }
 pub(super) fn option_changes(
     table: &TableSnapshot,
@@ -304,11 +305,7 @@ pub(super) async fn prepare_table(
                 return Ok((table, saved, warnings));
             }
         };
-        let mut settings = r.settings;
-        if let Some(recipe) = &r.variant_recipe {
-            let variant = crate::store::variant_for_recipe(&store.primary, recipe).await?;
-            settings.options.variant_id = hanabi_protocol::VariantId::try_from(variant.id)?;
-        }
+        let settings = crate::store::requested_settings(&store.primary, &r.settings).await?;
         let name = table_name(&settings.name)?;
         let mut options = engine_options(&settings.options)?;
         normalize_options(&mut options);

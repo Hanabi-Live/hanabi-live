@@ -257,6 +257,17 @@ pub(crate) async fn variant_for_recipe(
     )?)
 }
 
+/// The settings that a table request asks for, with the variant of its recipe (see
+/// `variant_for_recipe`).
+pub(crate) async fn requested_settings(
+    primary: &PgPool,
+    settings: &hanabi_protocol::TableSettingsRequest,
+) -> crate::errors::CommandResult<hanabi_protocol::TableSettings> {
+    let variant = variant_for_recipe(primary, &settings.variant).await?;
+    let id = hanabi_protocol::VariantId::try_from(variant.id).map_err(anyhow::Error::from)?;
+    Ok(settings.with_variant(id))
+}
+
 /// Records a variant with this recipe, which must be canonical and valid, in the `variants` table,
 /// unless the table has one. Returns its ID and name.
 async fn create_variant(primary: &PgPool, recipe: &str) -> Result<(i16, String)> {

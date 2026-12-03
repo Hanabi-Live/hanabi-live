@@ -13,6 +13,7 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import type { TableId } from "@hanabi-live/data";
 import { rememberVariant } from "./createGame.ts";
+import { requestSettings } from "./createGameForm.ts";
 
 /** Adds "/setvariant" and its short form "/sv" to the chat commands. */
 export function addPregameChatCommands(): void {
@@ -68,7 +69,10 @@ function setVariant(tableId: TableId | undefined, args: readonly string[]) {
       name: variantName,
     },
     (preview) => {
-      const variantId = preview.ok ? preview.data.variantId : undefined;
+      if (!preview.ok) {
+        return;
+      }
+      const { recipe, variantId } = preview.data;
       if (variantId === undefined) {
         return;
       }
@@ -76,13 +80,7 @@ function setVariant(tableId: TableId | undefined, args: readonly string[]) {
         "tableUpdate",
         {
           tableId: joinedTableId,
-          settings: {
-            ...game.settings,
-            options: {
-              ...game.settings.options,
-              variantId,
-            },
-          },
+          settings: requestSettings(game.settings, recipe),
         },
         (reply) => {
           // Update our stored create table setting to be equal to this variant.

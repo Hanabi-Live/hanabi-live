@@ -695,7 +695,7 @@ async fn native_browser_login_ws_bootstrap_and_command_routing_postgres() {
         &mut alice,
         6,
         "tableCreate",
-        json!({"settings":{"name":"Browser game","maxPlayers":5,"options":{"variantId":0}}}),
+        json!({"settings":{"name":"Browser game","maxPlayers":5}}),
     )
     .await;
     let table = receive(&mut alice, "table").await;

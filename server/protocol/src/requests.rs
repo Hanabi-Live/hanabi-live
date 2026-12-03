@@ -147,12 +147,7 @@ pub struct TagSearchRequest {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TableCreateRequest {
-    pub settings: TableSettings,
-    /// The recipe of the table's variant, in place of `settings.options.variantId`. The server
-    /// uses the variant of the recipe, or of the same suits in another order, or creates it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[schemars(length(min = 1))]
-    pub variant_recipe: Option<String>,
+    pub settings: TableSettingsRequest,
     /// Absent for a table without a password.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
@@ -163,12 +158,7 @@ pub struct TableCreateRequest {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TableUpdateRequest {
     pub table_id: TableId,
-    pub settings: TableSettings,
-    /// The recipe of the table's variant, in place of `settings.options.variantId`. The server
-    /// uses the variant of the recipe, or of the same suits in another order, or creates it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[schemars(length(min = 1))]
-    pub variant_recipe: Option<String>,
+    pub settings: TableSettingsRequest,
 }
 
 /// Who watches a replay: its creator alone, or anyone who joins it.

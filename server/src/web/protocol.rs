@@ -177,7 +177,8 @@ mod tests {
         )
         .unwrap()
         .data();
-        assert_eq!(create["settings"]["options"]["variantId"], 0);
+        // A table without a variant has No Variant, which the encoding leaves out.
+        assert!(create["settings"].get("variant").is_none());
     }
 
     #[test]

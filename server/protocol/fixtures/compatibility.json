@@ -316,7 +316,6 @@
         "name": "Table",
         "maxPlayers": 5,
         "options": {
-          "variantId": 0,
           "deckPlays": false,
           "emptyClues": false,
           "oneExtraCard": false,
@@ -668,7 +667,6 @@
         "name": "Alice's table",
         "maxPlayers": 5,
         "options": {
-          "variantId": 0,
           "deckPlays": false,
           "emptyClues": false,
           "oneExtraCard": false,
@@ -678,6 +676,19 @@
       }
     },
     "valid": true
+  },
+  {
+    "name": "table creation refuses a variant ID",
+    "direction": "request",
+    "command": "tableCreate",
+    "input": {
+      "settings": {
+        "name": "Alice's table",
+        "maxPlayers": 5,
+        "options": { "variantId": 1 }
+      }
+    },
+    "valid": false
   },
   {
     "name": "table creation needs a player limit and options",

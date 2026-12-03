@@ -73,6 +73,10 @@ export function getVariantName(id: VariantId): string | undefined {
   return loaded?.byId.get(id)?.name;
 }
 
+export function getVariantRecipe(id: VariantId): string | undefined {
+  return loaded?.byId.get(id)?.recipe;
+}
+
 /** The variant that the text names, ignoring case and spaces around it. */
 export function findVariant(text: string): ListedVariant | undefined {
   return loaded?.byLowercaseName.get(text.trim().toLowerCase());

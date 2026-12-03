@@ -125,16 +125,13 @@ impl TableActor {
     ) -> CommandResult<()> {
         ensure_or_reject!(self.attending(&session), "You must attend this table.");
         self.seat(&session)?;
-        let mut wire_options = request.settings.options.clone();
-        if let Some(recipe) = &request.variant_recipe {
-            let variant = crate::store::variant_for_recipe(&self.store.primary, recipe).await?;
-            wire_options.variant_id = hanabi_protocol::VariantId::try_from(variant.id)?;
-        }
-        let mut options = engine_options(&wire_options)?;
+        let settings =
+            crate::store::requested_settings(&self.store.primary, &request.settings).await?;
+        let mut options = engine_options(&settings.options)?;
         normalize_options(&mut options);
-        let name = table_name(&request.settings.name)?;
-        let max_players = usize::from(request.settings.max_players);
-        let extra = requested_extra(&request.settings)?;
+        let name = table_name(&settings.name)?;
+        let max_players = usize::from(settings.max_players);
+        let extra = requested_extra(&settings)?;
         let variant = hanabi_engine::get_variant(&options.variant_name)?;
         options.variant_id = Some(variant.id);
         let changes = option_changes(&self.table, &options, &name, max_players, &extra);
@@ -159,7 +156,7 @@ impl TableActor {
             self.add_chat(&mut e, &message);
             if let Some(owner) = self.attendees.get(&self.table.owner.user_id) {
                 let suggestion =
-                    options_suggestion(self.table.id, &options, &name, max_players, &extra);
+                    options_suggestion(self.table.id, &options, &name, max_players, &extra)?;
                 e.messages.push((
                     owner.session.clone(),
                     frame(

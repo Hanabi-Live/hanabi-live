@@ -35,7 +35,7 @@ pub struct ReplayGame {
     #[schemars(length(min = 1))]
     pub variant: String,
     #[serde(default, skip_serializing_if = "is_default")]
-    pub options: ReplayOptions,
+    pub options: OptionsWithoutVariant,
     /// Each player's notes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(with = "Vec<Notes>", length(max = MAX_PLAYERS))]
@@ -52,55 +52,16 @@ impl Default for ReplayGame {
             deck: Vec::new(),
             actions: Vec::new(),
             variant: default_variant(),
-            options: ReplayOptions::default(),
+            options: OptionsWithoutVariant::default(),
             notes: Vec::new(),
             seed: None,
         }
     }
 }
 
-fn default_variant() -> String {
-    DEFAULT_VARIANT_RECIPE.to_owned()
-}
-
-fn is_default_variant(recipe: &str) -> bool {
-    recipe == DEFAULT_VARIANT_RECIPE
-}
-
-/// A game's options in the replay format: `GameOptions` without the variant, which the replay
-/// names by its recipe. Missing fields take their defaults.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub struct ReplayOptions {
-    /// The clock of a timed game. Absent when the game is untimed.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub time_control: Option<TimeControl>,
-    pub deck_plays: bool,
-    pub empty_clues: bool,
-    pub one_extra_card: bool,
-    pub one_less_card: bool,
-    pub all_or_nothing: bool,
-}
-
-impl ReplayOptions {
-    /// The options of a game of this variant.
-    #[must_use]
-    pub fn with_variant(&self, variant_id: VariantId) -> GameOptions {
-        GameOptions {
-            variant_id,
-            time_control: self.time_control,
-            deck_plays: self.deck_plays,
-            empty_clues: self.empty_clues,
-            one_extra_card: self.one_extra_card,
-            one_less_card: self.one_less_card,
-            all_or_nothing: self.all_or_nothing,
-        }
-    }
-}
-
 /// Whether every option is the default, so that the replay format omits them.
-fn is_default(options: &ReplayOptions) -> bool {
-    *options == ReplayOptions::default()
+fn is_default(options: &OptionsWithoutVariant) -> bool {
+    *options == OptionsWithoutVariant::default()
 }
 
 /// The card that an action names, such as the card that a turn plays.

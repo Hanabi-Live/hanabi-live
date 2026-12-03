@@ -5,7 +5,7 @@ import {
   SERVER_EVENT_SCHEMAS,
   VERSION,
 } from "@hanabi-live/data";
-import { DEFAULT_VARIANT_ID, getVariant, MAX_PLAYERS } from "@hanabi-live/game";
+import { getVariant, MAX_PLAYERS } from "@hanabi-live/game";
 import { expect, test } from "bun:test";
 import { assertDefined } from "complete-common";
 import { once } from "node:events";
@@ -168,7 +168,6 @@ databaseDescribe("compiled application entry point (rust)", () => {
             name: "Compiled smoke table",
             maxPlayers: DEFAULT_MAX_PLAYERS,
             options: {
-              variantId: DEFAULT_VARIANT_ID,
               timeControl: restart
                 ? {
                     baseSeconds: 600,
@@ -595,8 +594,8 @@ databaseDescribe("compiled application entry point (rust)", () => {
         settings: {
           name: "Full-table variant parity",
           maxPlayers: MAX_PLAYERS,
+          variant: getVariant("Rainbow (6 Suits)").recipe,
           options: {
-            variantId: getVariant("Rainbow (6 Suits)").id,
             oneLessCard: true,
             emptyClues: true,
           },
@@ -766,9 +765,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
             settings: {
               name: "Recover this pregame",
               maxPlayers: 3,
-              options: {
-                variantId: getVariant("Rainbow (6 Suits)").id,
-              },
+              variant: getVariant("Rainbow (6 Suits)").recipe,
             },
           });
           const pending = await owner.receive(

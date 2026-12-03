@@ -350,7 +350,7 @@ describe("table creation URL", () => {
     parseAndGoto(welcome({ username: "Alice" }), vi.fn<() => void>());
   }
 
-  test("names the variant by its ID", () => {
+  test("names the variant by its recipe", () => {
     const send = answer(
       {
         id: 3,
@@ -364,8 +364,8 @@ describe("table creation URL", () => {
       "tableCreate",
     ]);
     expect(send.mock.calls[1]?.[1]).toHaveProperty(
-      "settings.options.variantId",
-      3,
+      "settings.variant",
+      "r-y-g-b-p",
     );
   });
 

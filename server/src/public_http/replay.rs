@@ -72,7 +72,7 @@ pub(super) async fn export(
             notes.pop();
         }
     }
-    let options = hanabi_protocol::ReplayOptions {
+    let options = hanabi_protocol::OptionsWithoutVariant {
         time_control: row.time_control()?,
         deck_plays: row.deck_plays,
         empty_clues: row.empty_clues,

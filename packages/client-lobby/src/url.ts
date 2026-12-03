@@ -146,13 +146,13 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
         name: variantName,
       },
       (preview) => {
-        const variantId =
+        const recipe =
           preview.ok
           && preview.data.name.toLowerCase()
             === variantName.trim().toLowerCase()
-            ? preview.data.variantId
+            ? preview.data.recipe
             : undefined;
-        if (variantId === undefined) {
+        if (recipe === undefined) {
           // The warning is HTML, and the name comes from the URL.
           modals.showWarning(
             `The variant of "${escapeHtml(variantName)}" does not exist.`,
@@ -170,8 +170,8 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
             settings: {
               name,
               maxPlayers: DEFAULT_MAX_PLAYERS,
+              variant: recipe,
               options: {
-                variantId,
                 timeControl,
                 deckPlays,
                 emptyClues,

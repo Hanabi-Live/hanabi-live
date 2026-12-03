@@ -1139,6 +1139,24 @@ export const noticeSchema = z
   .readonly();
 
 /**
+ * A game's options without its variant, for the payloads that name the variant by its recipe:
+ * the replay format and the table requests. Missing fields take their defaults.
+ */
+export const optionsWithoutVariantSchema = z
+  .strictObject({
+    allOrNothing: z.boolean().prefault(false),
+    deckPlays: z.boolean().prefault(false),
+    emptyClues: z.boolean().prefault(false),
+    oneExtraCard: z.boolean().prefault(false),
+    oneLessCard: z.boolean().prefault(false),
+    /**
+     * The clock of a timed game. Absent when the game is untimed.
+     */
+    timeControl: timeControlSchema.optional(),
+  })
+  .readonly();
+
+/**
  * The `/password-reset` request: a new password for an administrator to set.
  */
 export const passwordHashRequestSchema = z
@@ -1698,24 +1716,6 @@ const replayGameActionSchema = z.discriminatedUnion("type", [
 ]);
 
 /**
- * A game's options in the replay format: `GameOptions` without the variant, which the replay
- * names by its recipe. Missing fields take their defaults.
- */
-export const replayOptionsSchema = z
-  .strictObject({
-    allOrNothing: z.boolean().prefault(false),
-    deckPlays: z.boolean().prefault(false),
-    emptyClues: z.boolean().prefault(false),
-    oneExtraCard: z.boolean().prefault(false),
-    oneLessCard: z.boolean().prefault(false),
-    /**
-     * The clock of a timed game. Absent when the game is untimed.
-     */
-    timeControl: timeControlSchema.optional(),
-  })
-  .readonly();
-
-/**
  * A game in the replay format, which the server exports and imports, and which clients copy and
  * paste. Every field is optional when importing: a seed alone determines the deck, and missing
  * options take their defaults. The server checks the game itself, such as whether the deck matches
@@ -1732,7 +1732,7 @@ export const replayGameSchema = z
      * Each player's notes.
      */
     notes: z.array(notesSchema).max(5).readonly().optional(),
-    options: replayOptionsSchema.optional(),
+    options: optionsWithoutVariantSchema.optional(),
     /**
      * Empty takes the player count from the seed and names the players "Alice", "Bob", and so on.
      */
@@ -2027,18 +2027,40 @@ export const tableSchema = z
     variantName: z.string().min(1),
   })
   .readonly();
+
+/**
+ * A table's settings in `tableCreate`, `tableUpdate`, and `tableSettingsSuggestion`:
+ * `TableSettings` with the variant named by its recipe.
+ */
+export const tableSettingsRequestSchema = z
+  .strictObject({
+    maxPlayers: numPlayersSchema,
+    name: z.string(),
+    options: optionsWithoutVariantSchema.prefault({
+      allOrNothing: false,
+      deckPlays: false,
+      emptyClues: false,
+      oneExtraCard: false,
+      oneLessCard: false,
+    }),
+    /**
+     * See `TableSettings`.
+     */
+    seedSuffix: z.string().min(1).optional(),
+    /**
+     * The recipe of the table's variant. The server uses the variant of the recipe, or of the same
+     * suits in another order, or creates it. Absent for No Variant.
+     */
+    variant: z.string().min(1).optional(),
+  })
+  .readonly();
 export const tableCreateRequestSchema = z
   .strictObject({
     /**
      * Absent for a table without a password.
      */
     password: z.string().min(1).optional(),
-    settings: tableSettingsSchema,
-    /**
-     * The recipe of the table's variant, in place of `settings.options.variantId`. The server
-     * uses the variant of the recipe, or of the same suits in another order, or creates it.
-     */
-    variantRecipe: z.string().min(1).optional(),
+    settings: tableSettingsRequestSchema,
   })
   .readonly();
 export const tableJoinRequestSchema = z
@@ -2124,7 +2146,10 @@ export const tableSetOwnerRequestSchema = z
  * table's chat with a button that applies them.
  */
 export const tableSettingsSuggestionSchema = z
-  .strictObject({ settings: tableSettingsSchema, tableId: tableIdSchema })
+  .strictObject({
+    settings: tableSettingsRequestSchema,
+    tableId: tableIdSchema,
+  })
   .readonly();
 
 /**
@@ -2157,13 +2182,8 @@ export const tableTerminateVoteRequestSchema = z
   .readonly();
 export const tableUpdateRequestSchema = z
   .strictObject({
-    settings: tableSettingsSchema,
+    settings: tableSettingsRequestSchema,
     tableId: tableIdSchema,
-    /**
-     * The recipe of the table's variant, in place of `settings.options.variantId`. The server
-     * uses the variant of the recipe, or of the same suits in another order, or creates it.
-     */
-    variantRecipe: z.string().min(1).optional(),
   })
   .readonly();
 

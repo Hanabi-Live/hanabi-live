@@ -12,7 +12,11 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import type { TableId, UserId } from "@hanabi-live/data";
 import { defaultSettings } from "@hanabi-live/data";
-import { DEFAULT_VARIANT_NAME, getVariant } from "@hanabi-live/game";
+import {
+  DEFAULT_VARIANT_NAME,
+  DEFAULT_VARIANT_RECIPE,
+  getVariant,
+} from "@hanabi-live/game";
 import {
   act,
   cleanup,
@@ -74,6 +78,10 @@ const send = vi.fn();
 const OUR_USER_ID = 1 as UserId;
 const TABLE_ID = 7 as TableId;
 
+/** The remembered options, as a table request sends them: without the variant. */
+const { variantId: _variantId, ...REQUESTED_OPTIONS } =
+  defaultSettings.createTable.options;
+
 function getInput(id: string) {
   return document.querySelector<HTMLInputElement>(`#${id}`)!;
 }
@@ -125,7 +133,8 @@ describe("CreateGame", () => {
         settings: {
           name: "Alice's table",
           maxPlayers: defaultSettings.createTable.maxPlayers,
-          options: defaultSettings.createTable.options,
+          variant: DEFAULT_VARIANT_RECIPE,
+          options: REQUESTED_OPTIONS,
         },
         password: "secret",
       },
@@ -146,7 +155,8 @@ describe("CreateGame", () => {
         settings: {
           name: "Alice's table",
           maxPlayers: 4,
-          options: defaultSettings.createTable.options,
+          variant: DEFAULT_VARIANT_RECIPE,
+          options: REQUESTED_OPTIONS,
         },
       },
       expect.any(Function),
@@ -374,7 +384,8 @@ describe("CreateGame", () => {
         settings: {
           name: "Bob's other game",
           maxPlayers: 4,
-          options: defaultSettings.createTable.options,
+          variant: DEFAULT_VARIANT_RECIPE,
+          options: REQUESTED_OPTIONS,
           seedSuffix: "abc",
         },
       },
