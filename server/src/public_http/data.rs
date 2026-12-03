@@ -79,9 +79,10 @@ pub(super) struct Selection {
     pub tag_user: Option<i32>,
     /// Each column's required value.
     pub filters: Vec<(&'static str, i64)>,
-    /// The variants whose names contain the text of `filter[variant]`, and that have the recipe of
-    /// `filter[recipe]`, if either has text.
-    pub variant_ids: Option<Vec<i16>>,
+    /// The pattern of `filter[variant]`, which the name of each game's variant matches.
+    pub variant_pattern: Option<String>,
+    /// The canonical recipe of `filter[recipe]`, which each game's variant has.
+    pub variant_recipe: Option<String>,
     /// The patterns of `filter[player]`. Each game has a player whose name matches each one.
     pub player_patterns: Vec<String>,
 }
@@ -112,16 +113,6 @@ fn text_filter<'a>(q: &'a Query, name: &str) -> Result<Option<&'a str>> {
     }
     let text = text.trim();
     Ok((!text.is_empty()).then_some(text))
-}
-
-/// The IDs of the variants whose names contain the text, ignoring case.
-fn variant_ids(text: &str) -> Vec<i16> {
-    let lowercase = text.to_lowercase();
-    hanabi_engine::every_variant()
-        .into_iter()
-        .filter(|variant| variant.name.to_lowercase().contains(&lowercase))
-        .filter_map(|variant| i16::try_from(variant.id).ok())
-        .collect()
 }
 
 /// A pattern for `ILIKE` that finds the names that contain the text, with the text's wildcard
@@ -269,8 +260,15 @@ fn selected(s: Selection) -> QueryBuilder<Postgres> {
     for (column, value) in s.filters {
         push_compare(&mut qb, column, "=", value);
     }
-    if let Some(ids) = s.variant_ids {
-        qb.push(" AND g.variant_id=ANY(").push_bind(ids).push(")");
+    if let Some(pattern) = s.variant_pattern {
+        qb.push(" AND g.variant_id IN (SELECT id FROM variants WHERE name ILIKE ")
+            .push_bind(pattern)
+            .push(")");
+    }
+    if let Some(recipe) = s.variant_recipe {
+        qb.push(" AND g.variant_id IN (SELECT id FROM variants WHERE recipe=")
+            .push_bind(recipe)
+            .push(")");
     }
     for pattern in s.player_patterns {
         qb.push(" AND EXISTS(SELECT 1 FROM game_participants o JOIN users u ON u.id=o.user_id WHERE o.game_id=g.id AND u.username ILIKE ")
@@ -324,17 +322,13 @@ pub(super) async fn list(
     }
     s.filters = filters;
     if mode != "seed" {
-        s.variant_ids = text_filter(q, VARIANT_FILTER)?.map(variant_ids);
-        if let Some(recipe) = text_filter(q, RECIPE_FILTER)? {
-            // A recipe that no variant has yet has no games.
-            let id = hanabi_engine::find_variant_by_recipe(recipe)
-                .map_err(|error| HttpError::bad(format!("{error:#}")))?
-                .and_then(|variant| i16::try_from(variant.id).ok());
-            let ids = s
-                .variant_ids
-                .get_or_insert_with(|| id.into_iter().collect());
-            ids.retain(|&other| Some(other) == id);
-        }
+        s.variant_pattern = text_filter(q, VARIANT_FILTER)?.map(contains_pattern);
+        s.variant_recipe = text_filter(q, RECIPE_FILTER)?
+            .map(|recipe| {
+                hanabi_engine::canonical_recipe(recipe)
+                    .map_err(|error| HttpError::bad(format!("{error:#}")))
+            })
+            .transpose()?;
     }
     if let Some(text) = text_filter(q, PLAYER_FILTER)? {
         s.player_patterns = text
@@ -419,21 +413,4 @@ async fn history(
         .into_iter()
         .map(|row| row.game.summary(row.names, row.tags, row.seed_count))
         .collect::<anyhow::Result<Vec<_>>>()?)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_variant_filter_finds_a_variant_that_the_server_created() {
-        let recipe = "r-y-g-b-ra-wh_4crit_funnels";
-        let name = hanabi_engine::recipe_name(recipe).unwrap();
-        let variant = hanabi_engine::add_variant(
-            hanabi_engine::variant_from_recipe(recipe, 20_000, &name).unwrap(),
-        )
-        .unwrap();
-        assert!(variant_ids("critical fours & funnels").contains(&20_000));
-        assert_eq!(variant.id, 20_000);
-    }
 }
