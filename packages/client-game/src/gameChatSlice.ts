@@ -2,6 +2,7 @@
 // zen mode hides it.
 
 import type { ChatLine } from "@hanabi-live/client-core/ChatBox.tsx";
+import { withChatLine } from "@hanabi-live/client-core/chatHistory.ts";
 import { addSlice } from "@hanabi-live/client-core/store.ts";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
@@ -28,8 +29,20 @@ const gameChatSlice = createSlice({
   name: "gameChat",
   initialState,
   reducers: {
-    gameChatLineAdded(state, action: PayloadAction<ChatLine>) {
-      state.lines.push(castDraft(action.payload));
+    gameChatLineAdded: {
+      reducer(
+        state,
+        action: PayloadAction<ChatLine, string, number | undefined>,
+      ) {
+        state.lines = castDraft(
+          withChatLine(state.lines, action.payload, action.meta),
+        );
+      },
+      /** With `beforeKey`, the line goes above the line that has this key. */
+      prepare: (line: ChatLine, beforeKey?: number) => ({
+        payload: line,
+        meta: beforeKey,
+      }),
     },
     gameChatCleared(state) {
       state.lines = [];

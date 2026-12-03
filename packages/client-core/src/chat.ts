@@ -43,8 +43,15 @@ type ChatBoxName = "lobby" | "pregame" | "game";
 export interface ChatBoxTarget {
   /** The lines that the box shows. */
   readonly getLines: () => readonly ChatLine[];
-  /** Adds a line, which shows the message `data`. */
-  readonly addLine: (line: ChatLine, data: ChatData) => void;
+  /**
+   * Adds a line, which shows the message `data`. With `beforeKey`, the line goes above the line
+   * that has this key. Otherwise, it goes last.
+   */
+  readonly addLine: (
+    line: ChatLine,
+    data: ChatData,
+    beforeKey: number | undefined,
+  ) => void;
 }
 
 const chatBoxes = new Map<ChatBoxName, ChatBoxTarget>();
@@ -629,8 +636,45 @@ export function addList(messages: readonly ChatData[]): void {
     return;
   }
 
-  const shown = getChatBoxLines(box).flatMap((line) => line.historyId ?? []);
-  for (const message of withoutShown(messages, shown)) {
+  // A message can arrive before the list that holds it, such as while a game loads. The older
+  // messages of the list go above its line, so that the chat stays in the order of time.
+  const lines = getChatBoxLines(box);
+  const missing = new Set(
+    withoutShown(
+      messages,
+      lines.flatMap((line) => line.historyId ?? []),
+    ),
+  );
+  /** The keys of the lines that show each message, from the top of the chat. */
+  const shownKeys = new Map<string, number[]>();
+  for (const line of lines) {
+    if (line.historyId === undefined) {
+      continue;
+    }
+
+    const keys = shownKeys.get(line.historyId) ?? [];
+    keys.push(line.key);
+    shownKeys.set(line.historyId, keys);
+  }
+  /** How many lines of each message the list has matched so far. */
+  const matched = new Map<string, number>();
+  let above: ChatData[] = [];
+  for (const message of messages) {
+    if (missing.has(message)) {
+      above.push(message);
+      continue;
+    }
+
+    const id = chatHistoryId(message);
+    const numMatched = matched.get(id) ?? 0;
+    matched.set(id, numMatched + 1);
+    const beforeKey = shownKeys.get(id)?.[numMatched];
+    for (const older of above) {
+      addInternal(older, true, true, undefined, beforeKey);
+    }
+    above = [];
+  }
+  for (const message of above) {
     addInternal(message, true, true);
   }
 }
@@ -695,6 +739,7 @@ function addInternal(
   fast: boolean,
   updateLiveState: boolean,
   local?: LocalLine,
+  beforeKey?: number,
 ) {
   if (lobbyChatDeletionState.shouldSkipMessage(data.tableId, data.chatId)) {
     return;
@@ -748,7 +793,7 @@ function addInternal(
     ...(local?.tone !== undefined && { tone: local.tone }),
     ...(suggestion !== undefined && { suggestion }),
   };
-  chatBoxes.get(box)?.addLine(line, data);
+  chatBoxes.get(box)?.addLine(line, data, beforeKey);
 
   // Someone who sends a message has stopped typing.
   if (

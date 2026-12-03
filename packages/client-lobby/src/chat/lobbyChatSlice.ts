@@ -2,6 +2,7 @@
 // table.
 
 import type { ChatLine } from "@hanabi-live/client-core/ChatBox.tsx";
+import { withChatLine } from "@hanabi-live/client-core/chatHistory.ts";
 import { addSlice } from "@hanabi-live/client-core/store.ts";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
@@ -26,8 +27,20 @@ const lobbyChatSlice = createSlice({
   name: "lobbyChat",
   initialState,
   reducers: {
-    lobbyChatLineAdded(state, action: PayloadAction<ChatLine>) {
-      state.lines.push(castDraft(action.payload));
+    lobbyChatLineAdded: {
+      reducer(
+        state,
+        action: PayloadAction<ChatLine, string, number | undefined>,
+      ) {
+        state.lines = castDraft(
+          withChatLine(state.lines, action.payload, action.meta),
+        );
+      },
+      /** With `beforeKey`, the line goes above the line that has this key. */
+      prepare: (line: ChatLine, beforeKey?: number) => ({
+        payload: line,
+        meta: beforeKey,
+      }),
     },
     /**
      * The server sent the lobby's past messages, which have these IDs. It does so after each

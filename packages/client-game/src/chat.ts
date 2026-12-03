@@ -191,8 +191,8 @@ function isOffscreen(element: HTMLElement) {
 export function addGameChatBox(): void {
   addChatBox("game", {
     getLines: () => store.getState().gameChat.lines,
-    addLine: (line) => {
-      store.dispatch(gameChatLineAdded(line));
+    addLine: (line, _data, beforeKey) => {
+      store.dispatch(gameChatLineAdded(line, beforeKey));
     },
   });
 }

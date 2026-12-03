@@ -17,7 +17,7 @@ vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
 vi.mock("@hanabi-live/client-lobby/createGame.ts", () => ({}));
 vi.mock("@hanabi-live/client-game/createReplayJson.ts", () => ({}));
 const { store } = await import("@hanabi-live/client-core/store.ts");
-const { onChatInput, onChatKeyDown, add } =
+const { onChatInput, onChatKeyDown, add, addList } =
   await import("@hanabi-live/client-core/chat.ts");
 const { globals } = await import("@hanabi-live/client-core/Globals.ts");
 const { Screen } = await import("@hanabi-live/client-core/types/Screen.ts");
@@ -100,4 +100,39 @@ test("a message of a table that we left does not show in the chat of the next ta
   );
 
   expect(store.getState().pregame.chatLines).toEqual([]);
+});
+
+test("the past messages of a table go above a message that arrived before them", () => {
+  store.dispatch(screenChanged(Screen.PreGame));
+  Object.assign(globals, { tableId: 3 });
+  function message(text: string, minute: number) {
+    return {
+      text,
+      sentAt: `2026-11-30T00:0${minute}:00.000Z`,
+      tableId: 3,
+      kind: {
+        type: "public",
+        author: {
+          type: "user",
+          username: "Alice",
+        },
+      },
+    } as unknown as Parameters<typeof add>[0];
+  }
+
+  // The server sends the past messages of a game with its state. A new message can arrive first.
+  add(message("third", 3), false);
+  addList([
+    message("first", 1),
+    message("second", 2),
+    message("third", 3),
+    message("fourth", 4),
+  ]);
+
+  expect(store.getState().pregame.chatLines.map((line) => line.text)).toEqual([
+    "first",
+    "second",
+    "third",
+    "fourth",
+  ]);
 });

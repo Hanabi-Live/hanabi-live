@@ -1,6 +1,7 @@
 // The table that we are at before its game starts: its players and options, and its chat.
 
 import type { ChatLine } from "@hanabi-live/client-core/ChatBox.tsx";
+import { withChatLine } from "@hanabi-live/client-core/chatHistory.ts";
 import { addSlice } from "@hanabi-live/client-core/store.ts";
 import type { ServerEventData, TableId } from "@hanabi-live/data";
 import type { PayloadAction } from "@reduxjs/toolkit";
@@ -53,8 +54,20 @@ const pregameSlice = createSlice({
       game: action.payload,
       startGameSent: false,
     }),
-    pregameChatLineAdded(state, action: PayloadAction<ChatLine>) {
-      state.chatLines.push(castDraft(action.payload));
+    pregameChatLineAdded: {
+      reducer(
+        state,
+        action: PayloadAction<ChatLine, string, number | undefined>,
+      ) {
+        state.chatLines = castDraft(
+          withChatLine(state.chatLines, action.payload, action.meta),
+        );
+      },
+      /** With `beforeKey`, the line goes above the line that has this key. */
+      prepare: (line: ChatLine, beforeKey?: number) => ({
+        payload: line,
+        meta: beforeKey,
+      }),
     },
     pregameChatCleared(state) {
       state.chatLines = [];

@@ -43,3 +43,16 @@ export function withoutShown<T extends Chat>(
     return false;
   });
 }
+
+/**
+ * Returns the lines with one more line. It goes above the line that has the key `beforeKey`, or
+ * last without such a line.
+ */
+export function withChatLine<T extends { readonly key: number }>(
+  lines: readonly T[],
+  line: T,
+  beforeKey: number | undefined,
+): readonly T[] {
+  const index = lines.findIndex((value) => value.key === beforeKey);
+  return index === -1 ? [...lines, line] : lines.toSpliced(index, 0, line);
+}

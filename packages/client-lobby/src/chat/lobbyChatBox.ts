@@ -16,7 +16,7 @@ import {
 export function addLobbyChatBox(): void {
   addChatBox("lobby", {
     getLines: () => store.getState().lobbyChat.lines,
-    addLine: (line, data) => {
+    addLine: (line, data, beforeKey) => {
       // A notice of the server to the whole lobby, before any message, introduces the lobby.
       const intro =
         store.getState().lobbyChat.intro
@@ -25,12 +25,15 @@ export function addLobbyChatBox(): void {
         && data.tableId === undefined
         && data.chatId === undefined;
       store.dispatch(
-        lobbyChatLineAdded({
-          ...line,
-          ...(intro && { intro: true }),
-          ...(data.tableId === undefined
-            && data.chatId !== undefined && { chatId: data.chatId }),
-        }),
+        lobbyChatLineAdded(
+          {
+            ...line,
+            ...(intro && { intro: true }),
+            ...(data.tableId === undefined
+              && data.chatId !== undefined && { chatId: data.chatId }),
+          },
+          beforeKey,
+        ),
       );
     },
   });

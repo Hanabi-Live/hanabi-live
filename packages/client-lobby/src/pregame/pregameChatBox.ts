@@ -9,12 +9,15 @@ export function addPregameChatBox(): void {
   addChatBox("pregame", {
     getLines: () => store.getState().pregame.chatLines,
     // Only the pre-game chat suggests commands.
-    addLine: (line) => {
+    addLine: (line, _data, beforeKey) => {
       store.dispatch(
-        pregameChatLineAdded({
-          ...line,
-          commands: true,
-        }),
+        pregameChatLineAdded(
+          {
+            ...line,
+            commands: true,
+          },
+          beforeKey,
+        ),
       );
     },
   });
