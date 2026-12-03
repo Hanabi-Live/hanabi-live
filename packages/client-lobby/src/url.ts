@@ -266,7 +266,8 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
   // Automatically go into a replay if we are using a "/replay-json/string" or
   // "/shared-replay-json/string" URL.
   const gameJsonStringCompressed =
-    /\/(?:shared-)?replay-json\/(?<gameJson>[\d,\-A-Za-z]+)$/u.exec(
+    // The text has the game's recipe, such as "r-y-g-b-p.rev_2crit".
+    /\/(?:shared-)?replay-json\/(?<gameJson>[\w,\-.]+)$/u.exec(
       globalThis.location.pathname,
     )?.groups?.["gameJson"];
   if (gameJsonStringCompressed !== undefined) {

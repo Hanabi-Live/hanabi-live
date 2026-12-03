@@ -116,6 +116,39 @@ describe("replay URL loading", () => {
     expect(globalThis.location.hash).toBe("#42");
   });
 
+  test("opens a link whose recipe has a rule and a reversed suit", () => {
+    const recipe = "r-y-g-b-p.rev_2crit";
+    const send = vi.spyOn(globals.connection, "send");
+    Object.defineProperties(globalThis, {
+      location: {
+        configurable: true,
+        value: new URL(
+          `https://hanab.live/replay-json/215abcde,00aab,${recipe},`,
+        ),
+      },
+      localStorage: {
+        configurable: true,
+        value: {
+          setItem: vi.fn<() => void>(),
+        },
+      },
+    });
+
+    parseAndGoto(welcome(), vi.fn<() => void>());
+
+    const request = send.mock.lastCall?.[1] as
+      | {
+          readonly source: {
+            readonly game: {
+              readonly options: { readonly variantRecipe: string };
+            };
+          };
+        }
+      | undefined;
+    expect(send.mock.lastCall?.[0]).toBe("replayCreate");
+    expect(request?.source.game.options.variantRecipe).toBe(recipe);
+  });
+
   test("restores the personal history route", () => {
     const show = vi.spyOn(history, "show");
     Object.defineProperty(globalThis, "location", {
