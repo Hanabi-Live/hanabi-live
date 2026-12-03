@@ -1,5 +1,5 @@
 import { replayGameSchema } from "@hanabi-live/data";
-import { endConditionSchema } from "@hanabi-live/game";
+import { endConditionSchema, MAX_DECK_SIZE } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { expand, shrink } from "./hypoCompress.ts";
 
@@ -89,6 +89,25 @@ describe("replay URL actions", () => {
           type: "gameOver",
           endCondition: "terminatedByPlayer",
           playerIndex: 1,
+        },
+      ],
+    };
+    const compressed = shrink(JSON.stringify(game));
+    expect(compressed).toBeDefined();
+    expect(expandGame(compressed!)).toEqual(game);
+  });
+
+  test("round-trips the last card of the largest deck", () => {
+    const game = {
+      ...replayGameSchema.parse(JSON.parse(expand(payload)!)),
+      deck: Array.from({ length: MAX_DECK_SIZE }, (_, i) => ({
+        suitIndex: i % 6,
+        rank: (i % 5) + 1,
+      })),
+      actions: [
+        {
+          type: "discard",
+          order: MAX_DECK_SIZE - 1,
         },
       ],
     };

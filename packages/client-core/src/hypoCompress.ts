@@ -86,10 +86,16 @@ const HYPHEN_INTERVAL = 20;
 /** The length of the min and max digits that start a compressed deck or list of actions. */
 const RANGE_HEADER_LENGTH = 2;
 
-/** The length of a compressed action: one character for its type and value, one for its target. */
-const COMPRESSED_ACTION_LENGTH = 2;
-
 const BASE62 = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+/**
+ * The characters of an action's target. One character holds an absent target and the card orders
+ * below `BASE62.length - 1`, which every deck of up to that many cards needs. A larger deck takes
+ * two.
+ */
+function getTargetLength(deckSize: number): number {
+  return deckSize < BASE62.length ? 1 : 2;
+}
 
 /** A compressed game over stores its end condition as its position in this list. */
 const END_CONDITIONS: readonly EndCondition[] = endConditionSchema.options;
@@ -190,7 +196,7 @@ export function expand(data: string): string | undefined {
     return undefined;
   }
 
-  const actions = decompressActions(actionsString);
+  const actions = decompressActions(actionsString, deck.length);
   if (actions === undefined) {
     return undefined;
   }
@@ -236,7 +242,7 @@ function gameJsonCompress(
   out += `${deck},`;
 
   // Actions
-  const actions = compressActions(data.actions ?? []);
+  const actions = compressActions(data.actions ?? [], data.deck?.length ?? 0);
   out += actions;
 
   // Add hyphens for URL posting (hyphens make the text wrap).
@@ -381,10 +387,10 @@ function stringToDeckCard(
 
 /**
  * Compresses an array of `Action` into a string. The first two characters of the string are numbers
- * containing the min and max values of `Action.type`. The rest of the string contains series of
- * strings two characters long, each representing an `Action`.
+ * containing the min and max values of `Action.type`. The rest of the string contains an `Action`
+ * after another: one character for its type and value, then its target (see `getTargetLength`).
  */
-function compressActions(actions: readonly Action[]): string {
+function compressActions(actions: readonly Action[], deckSize: number): string {
   const compactActions = actions.map(toCompactAction);
 
   // Find min/max values of Action.type.
@@ -395,17 +401,20 @@ function compressActions(actions: readonly Action[]): string {
   }
 
   const actionStrings = compactActions.map((action) =>
-    actionToString(action, typeRange),
+    actionToString(action, typeRange, getTargetLength(deckSize)),
   );
   return `${typeRange.min}${typeRange.max}${actionStrings.join("")}`;
 }
 
 /**
  * Decompresses a string into an array of `Action`. The first two characters of the string must be
- * numbers containing the min and max values of `Action.type`. The rest of the string must be
- * composed of series of strings two characters long, each representing an `Action`.
+ * numbers containing the min and max values of `Action.type`. The rest of the string must be an
+ * `Action` after another, as `compressActions` writes them.
  */
-function decompressActions(src: string): readonly Action[] | undefined {
+function decompressActions(
+  src: string,
+  deckSize: number,
+): readonly Action[] | undefined {
   const actions: Action[] = [];
 
   const minVal = src.charAt(0);
@@ -428,28 +437,42 @@ function decompressActions(src: string): readonly Action[] | undefined {
     return [];
   }
 
+  const actionLength = 1 + getTargetLength(deckSize);
   let s = RANGE_HEADER_LENGTH;
   while (s < src.length) {
-    const compressedAction = src.slice(s, s + COMPRESSED_ACTION_LENGTH);
+    const compressedAction = src.slice(s, s + actionLength);
+    if (compressedAction.length < actionLength) {
+      return undefined;
+    }
     const action = stringToAction(compressedAction, typeRange);
     if (action === undefined) {
       return undefined;
     }
     actions.push(action);
-    s += COMPRESSED_ACTION_LENGTH;
+    s += actionLength;
   }
 
   return actions;
 }
 
 /**
- * Converts an `Action` into a string. The returned string is two characters long, the first one
- * representing `Action.type` and `Action.value` and the second representing the `Action.target`.
+ * Converts an `Action` into a string: one character for `Action.type` and `Action.value`, then
+ * `targetLength` characters for `Action.target`.
  */
-function actionToString(action: CompactAction, typeRange: MinMax): string {
+function actionToString(
+  action: CompactAction,
+  typeRange: MinMax,
+  targetLength: number,
+): string {
   const r = typeRange.max - typeRange.min + 1;
   const index = encodeOptional(action.value) * r + action.type - typeRange.min;
-  return BASE62.charAt(index) + BASE62.charAt(encodeOptional(action.target));
+  let target = encodeOptional(action.target);
+  let targetString = "";
+  for (let i = 0; i < targetLength; i++) {
+    targetString = BASE62.charAt(target % BASE62.length) + targetString;
+    target = Math.floor(target / BASE62.length);
+  }
+  return BASE62.charAt(index) + targetString;
 }
 
 /** A compressed action stores a number that may be absent as 0 when absent, or as one more. */
@@ -462,9 +485,8 @@ function decodeOptional(encoded: number): number | undefined {
 }
 
 /**
- * Converts a compressed string into an `Action`. The string must be two characters long, the first
- * one representing `Action.type` and `Action.value` and the second representing the
- * `Action.target`.
+ * Converts a compressed string into an `Action`. Its first character represents `Action.type` and
+ * `Action.value`, and the rest represents `Action.target`.
  */
 function stringToAction(src: string, typeRange: MinMax): Action | undefined {
   const r = typeRange.max - typeRange.min + 1;
@@ -472,9 +494,13 @@ function stringToAction(src: string, typeRange: MinMax): Action | undefined {
   let type = index % r;
   const val = Math.floor((index - type) / r);
   type += typeRange.min;
-  const target = BASE62.indexOf(src.charAt(1));
-  if (target === -1) {
-    return undefined;
+  let target = 0;
+  for (const character of src.slice(1)) {
+    const digit = BASE62.indexOf(character);
+    if (digit === -1) {
+      return undefined;
+    }
+    target = target * BASE62.length + digit;
   }
   const recordedType = z.enum(CompactType).safeParse(type);
   if (!recordedType.success) {
