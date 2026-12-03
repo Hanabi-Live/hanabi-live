@@ -303,6 +303,12 @@ cover), then run `bash scripts/dev/generate-protocol.sh`. Commit the generated
 TypeScript files; do not edit them by hand. `bash lint.sh` checks for generation
 drift. Keep legacy compatibility differences explicit.
 
+Bots also use the protocol. The two most popular bots are
+[will-hanabi-bot/scala-bot](https://github.com/will-hanabi-bot/scala-bot) and
+[michielbaird/hanab-bot-rs](https://github.com/michielbaird/hanab-bot-rs). When
+a change to the protocol breaks a bot, tell the user, so that they can send a
+pull request to it.
+
 ## Production server
 
 You can SSH to the production server with `ssh root@hanab.live`. The server runs
