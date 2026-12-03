@@ -24,6 +24,8 @@ of the repository.
 - A profile's longest streak now counts only the curated variants.
 - Variant names no longer end in "(5 Suits)", since 5 suits is the normal
   amount. For example, "Rainbow (5 Suits)" is now "Rainbow".
+- A variant can have special rules on several ranks, such as "Pink-Ones &
+  Brown-Fives". Pick them in the variant builder.
 
 ## December 2nd, 2026
 

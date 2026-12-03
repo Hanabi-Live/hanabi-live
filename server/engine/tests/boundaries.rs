@@ -665,3 +665,83 @@ fn a_failed_play_looks_like_a_play_to_the_players_of_throw_it_in_a_hole() {
         assert_eq!(hidden_plays, plays);
     }
 }
+
+#[test]
+fn two_deceptive_ranks_each_take_a_remaining_rank_clue_by_suit() {
+    let variant = test_variants::variant("r-y-g-b-p_1de_5de");
+    assert_eq!(variant.clue_ranks, [2, 3, 4]);
+    for suit_index in 0..variant.suits.len() {
+        let deceptive_clue = variant.clue_ranks[suit_index % variant.clue_ranks.len()];
+        for rank in [1, 5] {
+            for &clue in &variant.clue_ranks {
+                assert_eq!(
+                    is_card_touched(variant, ClueType::Rank, clue, suit_index, rank),
+                    clue == deceptive_clue,
+                    "suit {suit_index}, rank {rank}, clue {clue}"
+                );
+            }
+        }
+        for &clue in &variant.clue_ranks {
+            assert_eq!(
+                is_card_touched(variant, ClueType::Rank, clue, suit_index, 3),
+                clue == 3
+            );
+        }
+    }
+}
+
+#[test]
+fn suit_rules_take_precedence_over_each_special_rank() {
+    // Ones are touched like Rainbow, and fives like Brown.
+    let variant = test_variants::variant("r-g-b-pi-wh_1ra_5br");
+    assert_eq!(variant.clue_ranks, [1, 2, 3, 4]);
+    let suit = |name: &str| {
+        variant
+            .suits
+            .iter()
+            .position(|suit| suit.name == name)
+            .unwrap()
+    };
+    let colors = 0..int(variant.clue_colors.len());
+    let red = int(variant.clue_colors.iter().position(|c| c == "Red").unwrap());
+    let touched_by_colors = |suit_index: usize, rank: i32| -> Vec<bool> {
+        colors
+            .clone()
+            .map(|color| is_card_touched(variant, ClueType::Color, color, suit_index, rank))
+            .collect()
+    };
+    let touched_by_ranks = |suit_index: usize, rank: i32| -> Vec<bool> {
+        variant
+            .clue_ranks
+            .iter()
+            .map(|&clue| is_card_touched(variant, ClueType::Rank, clue, suit_index, rank))
+            .collect()
+    };
+    let all_colors = vec![true; variant.clue_colors.len()];
+    let no_colors = vec![false; variant.clue_colors.len()];
+    // Each color touches a one, unless its suit has no color clues.
+    assert_eq!(touched_by_colors(suit("Red"), 1), all_colors);
+    assert_eq!(touched_by_colors(suit("White"), 1), no_colors);
+    // No rank touches a five, unless its suit is touched by every rank.
+    assert_eq!(touched_by_ranks(suit("Red"), 5), [false; 4]);
+    assert_eq!(touched_by_ranks(suit("Pink"), 5), [true; 4]);
+    // The other rule of the ranks still applies.
+    assert_eq!(
+        touched_by_ranks(suit("Red"), 1),
+        [true, false, false, false]
+    );
+    assert!(is_card_touched(
+        variant,
+        ClueType::Color,
+        red,
+        suit("Red"),
+        5
+    ));
+    assert!(!is_card_touched(
+        variant,
+        ClueType::Color,
+        red,
+        suit("Pink"),
+        5
+    ));
+}

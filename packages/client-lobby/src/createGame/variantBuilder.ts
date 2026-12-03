@@ -157,10 +157,12 @@ interface SuitPart {
 }
 
 /** A rule that makes a rank touched as a suit is, such as Pink for Pink-Ones, or Deceptive. */
-interface SpecialRankRule {
+export interface SpecialRankRule {
   /** The suit's ID, or the code of Deceptive. */
   readonly code: string;
   readonly name: string;
+  /** The suit that the rank is touched like. Deceptive has none. */
+  readonly suit: Suit | undefined;
   readonly description: string;
   /**
    * Whether the variant has no clue for the rank, as the engine decides: a rank that every rank
@@ -190,12 +192,10 @@ export interface Choice {
   readonly suits: readonly string[];
   /** The suits of the deck that play from 5 down to 1, by ID. */
   readonly reversed: ReadonlySet<string>;
-  readonly specialRank:
-    | {
-        readonly code: string;
-        readonly rank: number;
-      }
-    | undefined;
+  /** The rule of each special rank, by rank. A rule is a code of `SpecialRankRule`. */
+  readonly specialRanks: ReadonlyMap<number, string>;
+  /** The special rule whose ranks the player picks. */
+  readonly editedRule: string | undefined;
   /** The rank with one copy in each suit. */
   readonly criticalRank: number | undefined;
   readonly scarceOnes: boolean;
@@ -206,7 +206,8 @@ const EMPTY_CHOICE = {
   numSuits: 5,
   suits: [],
   reversed: new Set(),
-  specialRank: undefined,
+  specialRanks: new ReadonlyMap<number, string>(),
+  editedRule: undefined,
   criticalRank: undefined,
   scarceOnes: false,
   flags: new Set(),
@@ -247,6 +248,7 @@ function readParts(): Parts {
     specialRanks.push({
       code: id,
       name: suit.displayName,
+      suit,
       description: `The cards of one rank are touched like ${suit.displayName} cards. ${getClueText(suit, "them")}${removesRankClue ? ` ${NO_RANK_CLUE}` : ""}`,
       removesRankClue,
     });
@@ -254,6 +256,7 @@ function readParts(): Parts {
   specialRanks.push({
     code: RECIPE_DECEPTIVE_RANK,
     name: "Deceptive",
+    suit: undefined,
     description: `The clue of their own rank does not touch the cards of one rank. Instead, one other rank clue touches each of them: the lowest for the first suit, the next for the second suit, and so on. ${NO_RANK_CLUE}`,
     removesRankClue: true,
   });
@@ -479,8 +482,11 @@ export function getRecipe(choice: Choice): string {
       : id,
   );
   const modifiers: string[] = [];
-  if (choice.specialRank !== undefined) {
-    modifiers.push(`${choice.specialRank.rank}${choice.specialRank.code}`);
+  for (const rank of RULE_RANKS) {
+    const code = choice.specialRanks.get(rank);
+    if (code !== undefined) {
+      modifiers.push(`${rank}${code}`);
+    }
   }
   if (choice.criticalRank !== undefined) {
     modifiers.push(`${choice.criticalRank}${RECIPE_CRITICAL_RANK}`);
@@ -560,10 +566,8 @@ export function getChoice(recipe: string): Choice {
     } else {
       choice = {
         ...choice,
-        specialRank: {
-          code,
-          rank,
-        },
+        specialRanks: new ReadonlyMap([...choice.specialRanks, [rank, code]]),
+        editedRule: choice.editedRule ?? code,
       };
     }
   }
@@ -711,30 +715,78 @@ export function toggleReversed(choice: Choice, id: string): Choice {
   };
 }
 
-/** Chooses the rule of the special rank, or removes it. A new rule starts on rank 1. */
+/** The rule of the lowest special rank, if there is one. */
+function getFirstSpecialRule(
+  specialRanks: ReadonlyMap<number, string>,
+): string | undefined {
+  return RULE_RANKS.map((rank) => specialRanks.get(rank)).find(
+    (code) => code !== undefined,
+  );
+}
+
+/**
+ * Picks the special rule whose ranks the player chooses. A rule that no rank has starts on the
+ * lowest rank without a rule. Picking the rule a second time removes it from every rank.
+ */
 export function toggleSpecialRule(choice: Choice, code: string): Choice {
+  if (choice.editedRule === code) {
+    const specialRanks = new ReadonlyMap(
+      [...choice.specialRanks].filter(([, rule]) => rule !== code),
+    );
+    return {
+      ...choice,
+      specialRanks,
+      editedRule: getFirstSpecialRule(specialRanks),
+    };
+  }
+
+  const used = [...choice.specialRanks.values()].includes(code);
+  const freeRank = RULE_RANKS.find((rank) => !choice.specialRanks.has(rank));
   return {
     ...choice,
-    specialRank:
-      choice.specialRank?.code === code
-        ? undefined
-        : {
-            code,
-            rank: choice.specialRank?.rank ?? 1,
-          },
+    specialRanks:
+      used || freeRank === undefined
+        ? choice.specialRanks
+        : new ReadonlyMap([...choice.specialRanks, [freeRank, code]]),
+    editedRule: code,
   };
 }
 
-export function setSpecialRank(choice: Choice, rank: number): Choice {
-  return choice.specialRank === undefined
-    ? choice
-    : {
-        ...choice,
-        specialRank: {
-          ...choice.specialRank,
-          rank,
-        },
-      };
+/**
+ * The tooltip of a rank in the row of the rule that the player picks. `current` is the rule that
+ * the rank has now.
+ */
+export function getSpecialRankTooltip(
+  rule: SpecialRankRule,
+  rank: number,
+  current: SpecialRankRule | undefined,
+): string {
+  const sentences = [`The rule above changes the ${rank}s.`];
+  if (rule.removesRankClue) {
+    sentences.push(`There is no ${rank} clue.`);
+  }
+  if (current !== undefined && current.code !== rule.code) {
+    sentences.push(`It replaces their ${current.name} rule.`);
+  }
+  return sentences.join(" ");
+}
+
+/** Gives a rank the rule that the player picks, or takes it away. */
+export function toggleSpecialRank(choice: Choice, rank: number): Choice {
+  const { editedRule } = choice;
+  if (editedRule === undefined) {
+    return choice;
+  }
+  const specialRanks = new Map(choice.specialRanks);
+  if (specialRanks.get(rank) === editedRule) {
+    specialRanks.delete(rank);
+  } else {
+    specialRanks.set(rank, editedRule);
+  }
+  return {
+    ...choice,
+    specialRanks,
+  };
 }
 
 /** How many copies of a rank a suit of the deck has, as the engine counts them. */
@@ -891,12 +943,12 @@ export function getSuitBackground(suit: Suit): string {
 }
 
 /**
- * The suit that a recipe is about, for its color in a menu: the suit of its special rank, such as
- * Pink for Pink-Ones, or else its last special suit, such as Black for Black.
+ * The suit that a recipe is about, for its color in a menu: the suit of its lowest special rank,
+ * such as Pink for Pink-Ones, or else its last special suit, such as Black for Black.
  */
 export function getRecipeSuit(recipe: string): Suit | undefined {
   const choice = getChoice(recipe);
-  const id = choice.specialRank?.code ?? choice.suits.at(-1);
+  const id = getFirstSpecialRule(choice.specialRanks) ?? choice.suits.at(-1);
   return id === undefined ? undefined : getSuitsById().get(id);
 }
 

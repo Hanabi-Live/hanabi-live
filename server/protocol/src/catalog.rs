@@ -114,6 +114,24 @@ catalog_entry! {
     }
 }
 
+catalog_entry! {
+    /// A rank of a variant that clues touch in a special way, such as the ones in "Rainbow-Ones".
+    /// The flags say how clues touch the rank, as the flags of a suit do, or that the rank is
+    /// deceptive.
+    #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    pub struct CatalogSpecialRank {
+        pub rank: CardRank,
+        flag all_clue_colors,
+        flag all_clue_ranks,
+        flag no_clue_colors,
+        flag no_clue_ranks,
+        /// A rank clue does not touch the rank, but the other rank clues do, each in its own
+        /// suits.
+        flag deceptive,
+    }
+}
+
 /// The rules of a variant, from which a client builds it: its entry (see `CatalogVariant`), and
 /// the entries of the suits and colors that it uses. A client needs no catalog to build it.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
@@ -155,13 +173,10 @@ catalog_entry! {
         /// The number of cards in each stack. When omitted, 5.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub stack_size: Option<StackSize>,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        pub special_rank: Option<CardRank>,
-        flag special_rank_all_clue_colors,
-        flag special_rank_all_clue_ranks,
-        flag special_rank_no_clue_colors,
-        flag special_rank_no_clue_ranks,
-        flag special_rank_deceptive,
+        /// The ranks that clues touch in a special way, in increasing order of rank. A rank has
+        /// at most one entry.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub special_ranks: Vec<CatalogSpecialRank>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub critical_rank: Option<CardRank>,
         flag scarce_ones,

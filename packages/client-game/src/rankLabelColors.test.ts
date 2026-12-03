@@ -37,3 +37,32 @@ describe("a pink 1 in a Deceptive-Ones variant", () => {
     expect(getDeceptiveRank(variant, PINK, 1)).toBeUndefined();
   });
 });
+
+describe("a variant with two deceptive ranks", () => {
+  const twoDeceptive = getVariant("Deceptive-Ones & Deceptive-Fives");
+
+  test("both ranks pretend to be the same remaining rank in each suit", () => {
+    expect(twoDeceptive.clueRanks).toEqual([2, 3, 4]);
+    for (const [suitIndex, suit] of twoDeceptive.suits.entries()) {
+      const deceptiveRank =
+        twoDeceptive.clueRanks[suitIndex % twoDeceptive.clueRanks.length];
+      for (const rank of [1, 5] as const) {
+        expect(getDeceptiveRank(twoDeceptive, suitIndex, rank)).toBe(
+          deceptiveRank,
+        );
+        expect(
+          twoDeceptive.clueRanks.filter((clueRank) =>
+            isCardTouchedByClueRank(
+              twoDeceptive,
+              clueRank,
+              suitIndex as SuitIndex,
+              suit,
+              rank,
+            ),
+          ),
+        ).toEqual([deceptiveRank]);
+      }
+      expect(getDeceptiveRank(twoDeceptive, suitIndex, 3)).toBeUndefined();
+    }
+  });
+});

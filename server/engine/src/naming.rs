@@ -255,6 +255,7 @@ mod tests {
             ),
             ("r-y-g-b-p_1scarce_cb", "Scarce Ones & Color Blind"),
             ("r-y-g-b-p_5de", "Deceptive-Fives"),
+            ("r-y-g-b-p_1pi_5br", "Pink-Ones & Brown-Fives"),
         ] {
             assert_eq!(recipe_name(recipe).unwrap(), name, "{recipe}");
         }

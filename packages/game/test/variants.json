@@ -136,8 +136,7 @@
     "recipe": "r-y-g-b-p_1ra",
     "name": "Rainbow-Ones",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
-    "specialRank": 1,
-    "specialRankAllClueColors": true
+    "specialRanks": [{ "rank": 1, "allClueColors": true }]
   },
   {
     "id": 23,
@@ -145,16 +144,14 @@
     "name": "Pink-Ones",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueRanks": [2, 3, 4, 5],
-    "specialRank": 1,
-    "specialRankAllClueRanks": true
+    "specialRanks": [{ "rank": 1, "allClueRanks": true }]
   },
   {
     "id": 24,
     "recipe": "r-y-g-b-p_1wh",
     "name": "White-Ones",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
-    "specialRank": 1,
-    "specialRankNoClueColors": true
+    "specialRanks": [{ "rank": 1, "noClueColors": true }]
   },
   {
     "id": 25,
@@ -162,8 +159,7 @@
     "name": "Brown-Ones",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueRanks": [2, 3, 4, 5],
-    "specialRank": 1,
-    "specialRankNoClueRanks": true
+    "specialRanks": [{ "rank": 1, "noClueRanks": true }]
   },
   {
     "id": 26,
@@ -171,9 +167,7 @@
     "name": "Omni-Ones",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueRanks": [2, 3, 4, 5],
-    "specialRank": 1,
-    "specialRankAllClueColors": true,
-    "specialRankAllClueRanks": true
+    "specialRanks": [{ "rank": 1, "allClueColors": true, "allClueRanks": true }]
   },
   {
     "id": 27,
@@ -181,9 +175,7 @@
     "name": "Null-Ones",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueRanks": [2, 3, 4, 5],
-    "specialRank": 1,
-    "specialRankNoClueColors": true,
-    "specialRankNoClueRanks": true
+    "specialRanks": [{ "rank": 1, "noClueColors": true, "noClueRanks": true }]
   },
   {
     "id": 28,
@@ -191,9 +183,7 @@
     "name": "Muddy-Rainbow-Ones",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueRanks": [2, 3, 4, 5],
-    "specialRank": 1,
-    "specialRankAllClueColors": true,
-    "specialRankNoClueRanks": true
+    "specialRanks": [{ "rank": 1, "allClueColors": true, "noClueRanks": true }]
   },
   {
     "id": 29,
@@ -201,9 +191,7 @@
     "name": "Light-Pink-Ones",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueRanks": [2, 3, 4, 5],
-    "specialRank": 1,
-    "specialRankAllClueRanks": true,
-    "specialRankNoClueColors": true
+    "specialRanks": [{ "rank": 1, "allClueRanks": true, "noClueColors": true }]
   },
   {
     "id": 30,
@@ -211,16 +199,14 @@
     "name": "Deceptive-Ones",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueRanks": [2, 3, 4, 5],
-    "specialRank": 1,
-    "specialRankDeceptive": true
+    "specialRanks": [{ "rank": 1, "deceptive": true }]
   },
   {
     "id": 31,
     "recipe": "r-y-g-b-p_5ra",
     "name": "Rainbow-Fives",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
-    "specialRank": 5,
-    "specialRankAllClueColors": true
+    "specialRanks": [{ "rank": 5, "allClueColors": true }]
   },
   {
     "id": 32,
@@ -228,16 +214,14 @@
     "name": "Pink-Fives",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueRanks": [1, 2, 3, 4],
-    "specialRank": 5,
-    "specialRankAllClueRanks": true
+    "specialRanks": [{ "rank": 5, "allClueRanks": true }]
   },
   {
     "id": 33,
     "recipe": "r-y-g-b-p_5wh",
     "name": "White-Fives",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
-    "specialRank": 5,
-    "specialRankNoClueColors": true
+    "specialRanks": [{ "rank": 5, "noClueColors": true }]
   },
   {
     "id": 34,
@@ -245,8 +229,7 @@
     "name": "Brown-Fives",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueRanks": [1, 2, 3, 4],
-    "specialRank": 5,
-    "specialRankNoClueRanks": true
+    "specialRanks": [{ "rank": 5, "noClueRanks": true }]
   },
   {
     "id": 35,
@@ -254,9 +237,7 @@
     "name": "Omni-Fives",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueRanks": [1, 2, 3, 4],
-    "specialRank": 5,
-    "specialRankAllClueColors": true,
-    "specialRankAllClueRanks": true
+    "specialRanks": [{ "rank": 5, "allClueColors": true, "allClueRanks": true }]
   },
   {
     "id": 36,
@@ -264,9 +245,7 @@
     "name": "Null-Fives",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueRanks": [1, 2, 3, 4],
-    "specialRank": 5,
-    "specialRankNoClueColors": true,
-    "specialRankNoClueRanks": true
+    "specialRanks": [{ "rank": 5, "noClueColors": true, "noClueRanks": true }]
   },
   {
     "id": 37,
@@ -274,9 +253,7 @@
     "name": "Muddy-Rainbow-Fives",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueRanks": [1, 2, 3, 4],
-    "specialRank": 5,
-    "specialRankAllClueColors": true,
-    "specialRankNoClueRanks": true
+    "specialRanks": [{ "rank": 5, "allClueColors": true, "noClueRanks": true }]
   },
   {
     "id": 38,
@@ -284,9 +261,7 @@
     "name": "Light-Pink-Fives",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueRanks": [1, 2, 3, 4],
-    "specialRank": 5,
-    "specialRankAllClueRanks": true,
-    "specialRankNoClueColors": true
+    "specialRanks": [{ "rank": 5, "allClueRanks": true, "noClueColors": true }]
   },
   {
     "id": 39,
@@ -294,8 +269,7 @@
     "name": "Deceptive-Fives",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueRanks": [1, 2, 3, 4],
-    "specialRank": 5,
-    "specialRankDeceptive": true
+    "specialRanks": [{ "rank": 5, "deceptive": true }]
   },
   {
     "id": 40,
@@ -527,32 +501,28 @@
     "recipe": "r-y-g-b-pi_1ra",
     "name": "Rainbow-Ones & Pink",
     "suits": ["Red", "Yellow", "Green", "Blue", "Pink"],
-    "specialRank": 1,
-    "specialRankAllClueColors": true
+    "specialRanks": [{ "rank": 1, "allClueColors": true }]
   },
   {
     "id": 76,
     "recipe": "r-y-g-b-p-br_1ra",
     "name": "Rainbow-Ones & Brown (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Brown"],
-    "specialRank": 1,
-    "specialRankAllClueColors": true
+    "specialRanks": [{ "rank": 1, "allClueColors": true }]
   },
   {
     "id": 77,
     "recipe": "r-y-g-b-pr_1ra",
     "name": "Rainbow-Ones & Prism",
     "suits": ["Red", "Yellow", "Green", "Blue", "Prism"],
-    "specialRank": 1,
-    "specialRankAllClueColors": true
+    "specialRanks": [{ "rank": 1, "allClueColors": true }]
   },
   {
     "id": 78,
     "recipe": "r-y-g-b-p-or_1ra",
     "name": "Rainbow-Ones & Orange (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Orange"],
-    "specialRank": 1,
-    "specialRankAllClueColors": true
+    "specialRanks": [{ "rank": 1, "allClueColors": true }]
   },
   {
     "id": 79,
@@ -560,16 +530,14 @@
     "name": "Pink-Ones (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "clueRanks": [2, 3, 4, 5],
-    "specialRank": 1,
-    "specialRankAllClueRanks": true
+    "specialRanks": [{ "rank": 1, "allClueRanks": true }]
   },
   {
     "id": 80,
     "recipe": "r-y-g-b-p-t_1wh",
     "name": "White-Ones (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
-    "specialRank": 1,
-    "specialRankNoClueColors": true
+    "specialRanks": [{ "rank": 1, "noClueColors": true }]
   },
   {
     "id": 81,
@@ -577,8 +545,7 @@
     "name": "Deceptive-Ones & Pink",
     "suits": ["Red", "Yellow", "Green", "Blue", "Pink"],
     "clueRanks": [2, 3, 4, 5],
-    "specialRank": 1,
-    "specialRankDeceptive": true
+    "specialRanks": [{ "rank": 1, "deceptive": true }]
   },
   {
     "id": 82,
@@ -586,8 +553,7 @@
     "name": "Brown-Fives & Prism (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Prism"],
     "clueRanks": [1, 2, 3, 4],
-    "specialRank": 5,
-    "specialRankNoClueRanks": true
+    "specialRanks": [{ "rank": 5, "noClueRanks": true }]
   },
   {
     "id": 83,
@@ -829,8 +795,7 @@
     "recipe": "r-y-g-b-p-t_1ra",
     "name": "Rainbow-Ones (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
-    "specialRank": 1,
-    "specialRankAllClueColors": true
+    "specialRanks": [{ "rank": 1, "allClueColors": true }]
   },
   {
     "id": 118,
@@ -850,5 +815,27 @@
     "recipe": "r-g-b-ruby-yam-geas",
     "name": "Ruby & Yam & Geas (6 Suits)",
     "suits": ["Red", "Green", "Blue", "Ruby", "Yam", "Geas"]
+  },
+  {
+    "id": 121,
+    "recipe": "r-y-g-b-p_1de_5de",
+    "name": "Deceptive-Ones & Deceptive-Fives",
+    "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
+    "clueRanks": [2, 3, 4],
+    "specialRanks": [
+      { "rank": 1, "deceptive": true },
+      { "rank": 5, "deceptive": true }
+    ]
+  },
+  {
+    "id": 122,
+    "recipe": "r-g-b-pi-wh_1ra_5br",
+    "name": "Rainbow-Ones & Brown-Fives & Pink & White",
+    "suits": ["Red", "Green", "Blue", "Pink", "White"],
+    "clueRanks": [1, 2, 3, 4],
+    "specialRanks": [
+      { "rank": 1, "allClueColors": true },
+      { "rank": 5, "noClueRanks": true }
+    ]
   }
 ]

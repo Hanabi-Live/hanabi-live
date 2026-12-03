@@ -1,27 +1,33 @@
 // The description of a suit that both game screens show on its play stack: its name, and the rules
 // that make it special.
 
-import type { Color, SuitIndex, Variant } from "@hanabi-live/game";
-import { START_CARD_RANK, getColorForPrismCard } from "@hanabi-live/game";
+import type { Color, Rank, SuitIndex, Variant } from "@hanabi-live/game";
+import {
+  START_CARD_RANK,
+  getColorForPrismCard,
+  getSpecialRank,
+} from "@hanabi-live/game";
 import { getSuitAbbreviationForVariant } from "./abbreviations.ts";
-import { getDeceptiveRankOfSuit } from "./rankLabelColors.ts";
+import {
+  getDeceptiveRankOfSuit,
+  getDeceptiveRanks,
+} from "./rankLabelColors.ts";
 
 function getColorHtml(color: Color): string {
   return `<span style="color: ${color.fillColorblind}">${color.name}</span>`;
 }
 
 /**
- * The color that touches a prism card of a rank, as HTML. The rule of the variant's special rank
- * wins over the color of the prism card.
+ * The color that touches a prism card of a rank, as HTML. The rule of a special rank wins over the
+ * color of the prism card.
  */
-function getPrismColorHtml(variant: Variant, rank: number): string {
-  if (rank === variant.specialRank) {
-    if (variant.specialRankAllClueColors) {
-      return "every color";
-    }
-    if (variant.specialRankNoClueColors) {
-      return "no color";
-    }
+function getPrismColorHtml(variant: Variant, rank: Rank): string {
+  const specialRank = getSpecialRank(variant, rank);
+  if (specialRank?.allClueColors === true) {
+    return "every color";
+  }
+  if (specialRank?.noClueColors === true) {
+    return "no color";
   }
 
   return getColorHtml(getColorForPrismCard(variant, rank));
@@ -83,8 +89,10 @@ function getSuitRuleLines(
 
   const deceptiveRank = getDeceptiveRankOfSuit(variant, suitIndex);
   if (deceptiveRank !== undefined) {
+    const ranks = getDeceptiveRanks(variant);
+    const verb = ranks.length === 1 ? "is" : "are";
     lines.push(
-      `Deceptive: ${variant.specialRank} is touched by number ${deceptiveRank} clue.`,
+      `Deceptive: ${ranks.join(" and ")} ${verb} touched by number ${deceptiveRank} clue.`,
     );
   }
 

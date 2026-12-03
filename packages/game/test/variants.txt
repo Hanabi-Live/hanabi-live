@@ -56,3 +56,5 @@ r-y-g-b-p-t_1ra
 r-y-g-b-p-ra_4crit
 r-y-g-b-ruby-yam
 r-g-b-ruby-yam-geas
+r-y-g-b-p_1de_5de
+r-g-b-pi-wh_1ra_5br

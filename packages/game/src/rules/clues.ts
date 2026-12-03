@@ -20,6 +20,7 @@ import type { MsgClue } from "../types/MsgClue.ts";
 import type { Rank } from "../types/Rank.ts";
 import type { SuitIndex } from "../types/SuitIndex.ts";
 import type { ActionClue } from "../types/gameActions.ts";
+import { getSpecialRank } from "./variants/variantIdentity.ts";
 
 /**
  * In a hypothetical, a player can pass the turn, spending a clue without giving one. It is recorded
@@ -159,12 +160,13 @@ export function isCardTouchedByClueColor(
     return false;
   }
 
-  if (cardRank === variant.specialRank) {
-    if (variant.specialRankAllClueColors) {
+  const specialRank = getSpecialRank(variant, cardRank);
+  if (specialRank !== undefined) {
+    if (specialRank.allClueColors) {
       return true;
     }
 
-    if (variant.specialRankNoClueColors) {
+    if (specialRank.noClueColors) {
       return false;
     }
   }
@@ -242,17 +244,18 @@ export function isCardTouchedByClueRank(
     return touchedRanks.includes(cardRank);
   }
 
-  if (cardRank === variant.specialRank) {
-    if (variant.specialRankAllClueRanks) {
+  const specialRank = getSpecialRank(variant, cardRank);
+  if (specialRank !== undefined) {
+    if (specialRank.allClueRanks) {
       return true;
     }
 
-    if (variant.specialRankNoClueRanks) {
+    if (specialRank.noClueRanks) {
       return false;
     }
 
     // The rank that touches a deceptive card is contingent upon the card's suit.
-    if (variant.specialRankDeceptive) {
+    if (specialRank.deceptive) {
       const deceptiveRankIndex = cardSuitIndex % variant.clueRanks.length;
       const deceptiveRank = variant.clueRanks[deceptiveRankIndex];
       return clueRank === deceptiveRank;

@@ -39,6 +39,7 @@ import {
   getParts,
   getRecipe,
   getReverseBlocker,
+  getSpecialRankTooltip,
   getSuitBackground,
   getSuitDescription,
   getSuitDescriptionById,
@@ -48,12 +49,12 @@ import {
   RULE_RANKS,
   SCARCE_ONES_DESCRIPTION,
   setNumSuits,
-  setSpecialRank,
   toggleCriticalRank,
   toggleDark,
   toggleFlag,
   toggleReversed,
   toggleScarceOnes,
+  toggleSpecialRank,
   toggleSpecialRule,
   toggleSuit,
 } from "./variantBuilder.ts";
@@ -145,10 +146,10 @@ export function VariantBuilder({
   }
 
   const deckIds = getDeckSuitIds(choice);
-  const specialRule = parts.specialRanks.find(
-    ({ code }) => code === choice.specialRank?.code,
+  const editedRule = parts.specialRanks.find(
+    ({ code }) => code === choice.editedRule,
   );
-  const removesRankClue = specialRule?.removesRankClue === true;
+  const usedRules = new Set(choice.specialRanks.values());
   const deck = getDeckVariant(choice, getRecipeName(recipe));
 
   return (
@@ -217,7 +218,7 @@ export function VariantBuilder({
         </PartRow>
       ))}
 
-      <PartRow label="Special rank">
+      <PartRow label="Special ranks">
         {parts.specialRanks.map(({ code, name, description }) => (
           <Chip
             enabled
@@ -228,29 +229,34 @@ export function VariantBuilder({
             onClick={() => {
               choose(toggleSpecialRule(choice, code));
             }}
-            pressed={choice.specialRank?.code === code}
+            pressed={usedRules.has(code)}
             tooltip={description}
           />
         ))}
       </PartRow>
 
-      {specialRule !== undefined && (
-        <PartRow label="Which rank">
-          {RULE_RANKS.map((rank) => (
-            <Chip
-              enabled
-              key={rank}
-              label={rank.toString()}
-              name={`Special rank ${rank}`}
-              onClick={() => {
-                choose(setSpecialRank(choice, rank));
-              }}
-              pressed={choice.specialRank?.rank === rank}
-              tooltip={`The rule above changes the ${rank}s.${
-                removesRankClue ? ` There is no ${rank} clue.` : ""
-              }`}
-            />
-          ))}
+      {editedRule !== undefined && (
+        <PartRow label={`${editedRule.name} ranks`}>
+          {RULE_RANKS.map((rank) => {
+            const current = parts.specialRanks.find(
+              ({ code }) => code === choice.specialRanks.get(rank),
+            );
+            return (
+              <Chip
+                enabled
+                key={rank}
+                label={rank.toString()}
+                name={`Special rank ${rank}`}
+                onClick={() => {
+                  choose(toggleSpecialRank(choice, rank));
+                }}
+                pressed={current?.code === editedRule.code}
+                // The dot shows the rule that the rank has, which can be another one.
+                suit={current?.suit}
+                tooltip={getSpecialRankTooltip(editedRule, rank, current)}
+              />
+            );
+          })}
         </PartRow>
       )}
 

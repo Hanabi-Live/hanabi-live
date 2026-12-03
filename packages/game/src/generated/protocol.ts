@@ -45,6 +45,31 @@ export const catalogColorSchema = z
   .readonly();
 
 /**
+ * A card's rank. 7 is the rank of a stack's start card.
+ */
+export const cardRankSchema = z.literal([1, 2, 3, 4, 5, 7]);
+
+/**
+ * A rank of a variant that clues touch in a special way, such as the ones in "Rainbow-Ones".
+ * The flags say how clues touch the rank, as the flags of a suit do, or that the rank is
+ * deceptive.
+ */
+export const catalogSpecialRankSchema = z
+  .strictObject({
+    allClueColors: z.literal(true).optional(),
+    allClueRanks: z.literal(true).optional(),
+    /**
+     * A rank clue does not touch the rank, but the other rank clues do, each in its own
+     * suits.
+     */
+    deceptive: z.literal(true).optional(),
+    noClueColors: z.literal(true).optional(),
+    noClueRanks: z.literal(true).optional(),
+    rank: cardRankSchema,
+  })
+  .readonly();
+
+/**
  * An entry in `suits.json`. This is similar to `Suit`, but it only has primitive types.
  */
 export const catalogSuitSchema = z
@@ -96,11 +121,6 @@ export const catalogSuitSchema = z
     prism: z.literal(true).optional(),
   })
   .readonly();
-
-/**
- * A card's rank. 7 is the rank of a stack's start card.
- */
-export const cardRankSchema = z.literal([1, 2, 3, 4, 5, 7]);
 
 /**
  * A rank that clues can name.
@@ -160,12 +180,11 @@ export const catalogVariantSchema = z
      */
     recipe: z.string().min(1),
     scarceOnes: z.literal(true).optional(),
-    specialRank: cardRankSchema.optional(),
-    specialRankAllClueColors: z.literal(true).optional(),
-    specialRankAllClueRanks: z.literal(true).optional(),
-    specialRankDeceptive: z.literal(true).optional(),
-    specialRankNoClueColors: z.literal(true).optional(),
-    specialRankNoClueRanks: z.literal(true).optional(),
+    /**
+     * The ranks that clues touch in a special way, in increasing order of rank. A rank has
+     * at most one entry.
+     */
+    specialRanks: z.array(catalogSpecialRankSchema).readonly().optional(),
     /**
      * The number of cards in each stack. When omitted, 5.
      */

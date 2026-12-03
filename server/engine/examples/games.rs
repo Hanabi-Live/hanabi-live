@@ -24,17 +24,13 @@ use std::collections::HashSet;
 mod test_variants;
 
 /// The properties of a variant that only decide which cards a clue touches, or that only name it.
-const CLUE_PROPERTIES: [&str; 16] = [
+const CLUE_PROPERTIES: [&str; 12] = [
     "id",
     "recipe",
     "name",
     "clueColors",
     "clueRanks",
-    "specialRankAllClueColors",
-    "specialRankAllClueRanks",
-    "specialRankNoClueColors",
-    "specialRankNoClueRanks",
-    "specialRankDeceptive",
+    "specialRanks",
     "colorCluesTouchNothing",
     "rankCluesTouchNothing",
     "cowAndPig",

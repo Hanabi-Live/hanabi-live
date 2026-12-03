@@ -128,9 +128,11 @@ impl RecipeSuits {
     }
 }
 
-/// The ranks that players can clue when a special rank removes its own rank clue.
-fn clue_ranks_without(rank: i32) -> Vec<i32> {
-    (MIN_RANK..=MAX_RANK).filter(|clue| *clue != rank).collect()
+/// The ranks that players can clue when special ranks remove their own rank clues.
+fn clue_ranks_without(removed: &[i32]) -> Vec<i32> {
+    (MIN_RANK..=MAX_RANK)
+        .filter(|clue| !removed.contains(clue))
+        .collect()
 }
 
 /// The fields of the `CatalogVariant` entry that `recipe` describes, apart from `id` and `name`.
@@ -164,6 +166,8 @@ pub(crate) fn catalog_fields(recipe: &str, suits: &RecipeSuits) -> Result<Map<St
     }
     set("suits", json!(names))?;
 
+    let mut special_ranks = Vec::new();
+    let mut removed_clue_ranks = Vec::new();
     for modifier in &parsed.ranks {
         let rank = modifier.rank;
         match &modifier.rule {
@@ -171,29 +175,41 @@ pub(crate) fn catalog_fields(recipe: &str, suits: &RecipeSuits) -> Result<Map<St
                 let touch = suits.special.get(id).ok_or_else(|| {
                     anyhow!("Recipe \"{recipe}\" has an unknown rank modifier: \"{rank}{id}\"")
                 })?;
-                set("specialRank", json!(rank))?;
+                let mut special = Map::new();
+                special.insert("rank".to_owned(), json!(rank));
                 for (field, value) in [
-                    ("specialRankAllClueColors", touch.all_clue_colors),
-                    ("specialRankAllClueRanks", touch.all_clue_ranks),
-                    ("specialRankNoClueColors", touch.no_clue_colors),
-                    ("specialRankNoClueRanks", touch.no_clue_ranks),
+                    ("allClueColors", touch.all_clue_colors),
+                    ("allClueRanks", touch.all_clue_ranks),
+                    ("noClueColors", touch.no_clue_colors),
+                    ("noClueRanks", touch.no_clue_ranks),
                 ] {
                     if value {
-                        set(field, json!(true))?;
+                        special.insert(field.to_owned(), json!(true));
                     }
                 }
+                special_ranks.push(Value::Object(special));
                 if touch.removes_rank_clue() {
-                    set("clueRanks", json!(clue_ranks_without(rank)))?;
+                    removed_clue_ranks.push(rank);
                 }
             }
             RankRule::Deceptive => {
-                set("specialRank", json!(rank))?;
-                set("specialRankDeceptive", json!(true))?;
-                set("clueRanks", json!(clue_ranks_without(rank)))?;
+                special_ranks.push(json!({ "rank": rank, "deceptive": true }));
+                removed_clue_ranks.push(rank);
             }
             RankRule::Critical => set("criticalRank", json!(rank))?,
             RankRule::Scarce => set("scarceOnes", json!(true))?,
         }
+    }
+    if !special_ranks.is_empty() {
+        set("specialRanks", Value::Array(special_ranks))?;
+    }
+    if !removed_clue_ranks.is_empty() {
+        let clue_ranks = clue_ranks_without(&removed_clue_ranks);
+        ensure!(
+            !clue_ranks.is_empty(),
+            "Recipe \"{recipe}\" has special ranks that remove every rank clue"
+        );
+        set("clueRanks", json!(clue_ranks))?;
     }
 
     for flag in &parsed.flags {
@@ -316,8 +332,10 @@ pub(crate) fn check_rules(
 ) -> Result<()> {
     let v = variant;
     let recipe = &v.recipe;
-    let has_rank_clue_rule =
-        v.special_rank_all_clue_ranks || v.special_rank_no_clue_ranks || v.special_rank_deceptive;
+    let has_rank_clue_rule = v
+        .special_ranks
+        .iter()
+        .any(|special| special.all_clue_ranks || special.no_clue_ranks || special.deceptive);
     for (broken, problem) in [
         (
             v.sudoku && v.has_reversed_suits(),
@@ -385,6 +403,8 @@ mod tests {
             "r-g-b_1pi_nm",
             "r-g-b_oe_syn",
             "r-g-b_nm_syn",
+            // Special ranks may not remove every rank clue.
+            "r-g-b_1de_2pi_3br_4de_5de",
             // Black is not touched in a special way, and dark suits are not rank modifiers.
             "r-g-b_1bk",
             "r-g-b_1x",
@@ -413,6 +433,7 @@ mod tests {
             "r-y-g-b-ra_4crit_updown_hole",
             "r-y-g-b-p_starved_alt_duck_funnels",
             "r-y-g-b_sudoku",
+            "r-y-g-b-p_1pi_3de_5br_4crit",
         ] {
             if let Err(error) = crate::variant_from_recipe(recipe, 0, recipe) {
                 panic!("{recipe} was rejected: {error}");

@@ -975,7 +975,8 @@ function getStates(): readonly State[] {
       },
     },
     {
-      // The variant builder, with two special suits that it combines into one variant.
+      // The variant builder, with two special suits and two special ranks that it combines into one
+      // variant.
       name: "create-game-variant-builder",
       path: "/",
       loggedIn: true,
@@ -1001,11 +1002,27 @@ function getStates(): readonly State[] {
             exact: true,
           })
           .click();
+        // Pink starts on the ones and Brown on the twos, which move to the fives.
+        for (const name of [
+          "Pink rank",
+          "Brown rank",
+          "Special rank 2",
+          "Special rank 5",
+        ]) {
+          await builder
+            .getByRole("button", {
+              name,
+              exact: true,
+            })
+            .click();
+        }
         // The dropdown shows the variant that the builder chose, which the server creates when a
         // table uses it.
         await page
           .locator("#create-game-variant-dropdown1")
-          .locator("option", { hasText: "Black & Rainbow (6 Suits)" })
+          .locator("option", {
+            hasText: "Pink-Ones & Brown-Fives & Black & Rainbow (6 Suits)",
+          })
           .waitFor({ state: "attached" });
         // The menu of a deck card, which makes its suit dark or reversed. The deck comes before the
         // suit buttons of the same name.

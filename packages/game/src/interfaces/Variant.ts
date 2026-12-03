@@ -1,4 +1,6 @@
+import type { z } from "zod";
 import type { Pip } from "../enums/Pip.ts";
+import type { catalogSpecialRankSchema } from "../generated/protocol.ts";
 import type { BasicRank, Rank } from "../types/Rank.ts";
 import type { CatalogFlags } from "./CatalogFlags.ts";
 import type { Color } from "./Color.ts";
@@ -7,20 +9,26 @@ import type { VariantJson } from "./VariantJson.ts";
 
 /**
  * - `suits` and `clueColors` are object arrays instead of string arrays.
- * - `specialRank` and `criticalRank` are allowed to be undefined.
+ * - `specialRanks` is always present, and its flags are always set.
+ * - `criticalRank` is allowed to be undefined.
  * - `stackSize` can be the default of 5, which the catalog omits.
  */
 type VariantJsonModified = CatalogFlags<
   Omit<
     VariantJson,
-    "suits" | "clueColors" | "specialRank" | "criticalRank" | "stackSize"
+    "suits" | "clueColors" | "specialRanks" | "criticalRank" | "stackSize"
   >
+>;
+
+/** A rank that clues touch in a special way, such as the ones in "Rainbow-Ones". */
+export type SpecialRank = CatalogFlags<
+  z.infer<typeof catalogSpecialRankSchema>
 >;
 
 export interface Variant extends VariantJsonModified {
   readonly suits: readonly Suit[];
   readonly clueColors: readonly Color[];
-  readonly specialRank: Rank | undefined;
+  readonly specialRanks: readonly SpecialRank[];
   readonly criticalRank: Rank | undefined;
   readonly stackSize: BasicRank;
 

@@ -1,11 +1,12 @@
 // The colors of the rank in the corner of a card, when they are not the suit's own colors. Both
 // game screens use them.
 
-import type { Rank, Suit, Variant } from "@hanabi-live/game";
+import type { Rank, SpecialRank, Suit, Variant } from "@hanabi-live/game";
 import {
   DARK_OMNI_SUIT_NAME,
   OMNI_SUIT_NAME,
   getColorForRank,
+  getSpecialRank,
   getSuit,
 } from "@hanabi-live/game";
 
@@ -18,8 +19,8 @@ export type RankLabelFill =
  * suit:
  *
  * - In "Synesthesia" variants, the rank has the color that it adds to the card.
- * - The special rank of a variant (such as "Rainbow-Ones") has the colors of the suit whose clues
- *   it follows, such as the colors of a rainbow.
+ * - A special rank of a variant (such as "Rainbow-Ones") has the colors of the suit whose clues it
+ *   follows, such as the colors of a rainbow.
  *
  * Returns `undefined` for a rank that has its suit's colors.
  */
@@ -43,11 +44,13 @@ export function getRankLabelFill(
       : { fillColors: suit.fillColors };
   }
 
-  if (rank === undefined || rank !== variant.specialRank) {
+  const specialRank =
+    rank === undefined ? undefined : getSpecialRank(variant, rank);
+  if (specialRank === undefined) {
     return undefined;
   }
 
-  const specialSuitName = getSpecialRankSuitName(variant, suit);
+  const specialSuitName = getSpecialRankSuitName(specialRank, suit);
   if (specialSuitName === undefined) {
     return undefined;
   }
@@ -58,21 +61,19 @@ export function getRankLabelFill(
     : { fillColors: specialSuit.fillColors };
 }
 
-/** The suit whose clues the special rank of a suit follows, such as "Rainbow" or "Pink". */
+/** The suit whose clues a special rank of a suit follows, such as "Rainbow" or "Pink". */
 function getSpecialRankSuitName(
-  variant: Variant,
+  specialRank: SpecialRank,
   suit: Suit,
 ): string | undefined {
   const allClueColors =
-    suit.allClueColors
-    || (variant.specialRankAllClueColors && !suit.noClueColors);
+    suit.allClueColors || (specialRank.allClueColors && !suit.noClueColors);
   const noClueColors =
-    suit.noClueColors
-    || (variant.specialRankNoClueColors && !suit.allClueColors);
+    suit.noClueColors || (specialRank.noClueColors && !suit.allClueColors);
   const allClueRanks =
-    suit.allClueRanks || (variant.specialRankAllClueRanks && !suit.noClueRanks);
+    suit.allClueRanks || (specialRank.allClueRanks && !suit.noClueRanks);
   const noClueRanks =
-    suit.noClueRanks || (variant.specialRankNoClueRanks && !suit.allClueRanks);
+    suit.noClueRanks || (specialRank.noClueRanks && !suit.allClueRanks);
   const dark = suit.oneOfEach;
 
   if (allClueColors) {
@@ -107,7 +108,7 @@ function getSpecialRankSuitName(
 }
 
 /**
- * Returns the rank that a card of the special rank pretends to be in "Deceptive" variants, which
+ * Returns the rank that a card of a deceptive rank pretends to be in "Deceptive" variants, which
  * its corner shows beside its real rank. Returns `undefined` for other cards.
  */
 export function getDeceptiveRank(
@@ -115,13 +116,20 @@ export function getDeceptiveRank(
   suitIndex: number,
   rank: Rank | undefined,
 ): Rank | undefined {
-  return rank === variant.specialRank
-    ? getDeceptiveRankOfSuit(variant, suitIndex)
-    : undefined;
+  const deceptive =
+    rank !== undefined && getSpecialRank(variant, rank)?.deceptive === true;
+  return deceptive ? getDeceptiveRankOfSuit(variant, suitIndex) : undefined;
+}
+
+/** The ranks of a variant that are deceptive, from the lowest to the highest. */
+export function getDeceptiveRanks(variant: Variant): readonly Rank[] {
+  return variant.specialRanks
+    .filter((specialRank) => specialRank.deceptive)
+    .map((specialRank) => specialRank.rank);
 }
 
 /**
- * Returns the rank that the card of the special rank pretends to be in a suit of a "Deceptive"
+ * Returns the rank that the cards of the deceptive ranks pretend to be in a suit of a "Deceptive"
  * variant. Returns `undefined` for a suit whose own rule decides which rank clues touch it, such as
  * Pink or Brown.
  */
@@ -131,7 +139,7 @@ export function getDeceptiveRankOfSuit(
 ): Rank | undefined {
   const suit = variant.suits[suitIndex];
   const deceptive =
-    variant.specialRankDeceptive
+    getDeceptiveRanks(variant).length > 0
     && suit !== undefined
     && !suit.allClueRanks
     && !suit.noClueRanks;

@@ -157,41 +157,26 @@ export function createVariant(
   // Special rank properties (from `VariantJson`)
   // --------------------------------------------
 
-  // Validate the "specialRank" property (such as for "Rainbow-Ones"). If it is not specified,
-  // assume `undefined` (that is, there are no special ranks).
-  if (
-    variantDescription.specialRank !== undefined
-    && !ranks.includes(variantDescription.specialRank)
-  ) {
-    throw new Error(
-      `The "specialRank" property for the variant "${variantDescription.name}" is invalid: ${variantDescription.specialRank}`,
-    );
-  }
-  const { specialRank } = variantDescription;
+  // Validate the "specialRanks" property (such as for "Rainbow-Ones"). If it is not specified,
+  // assume that there are no special ranks.
+  const specialRanks = (variantDescription.specialRanks ?? []).map(
+    (special) => {
+      if (!ranks.includes(special.rank)) {
+        throw new Error(
+          `The "specialRanks" property for the variant "${variantDescription.name}" has an invalid rank: ${special.rank}`,
+        );
+      }
 
-  // If "specialRankAllClueColors" is not specified, assume false (that is, cluing ranks in this
-  // variant works normally).
-  const specialRankAllClueColors =
-    variantDescription.specialRankAllClueColors ?? false;
-
-  // If "specialRankAllClueRanks" is not specified, assume false (that is, cluing ranks in this
-  // variant works normally).
-  const specialRankAllClueRanks =
-    variantDescription.specialRankAllClueRanks ?? false;
-
-  // If "specialRankNoClueColors" is not specified, assume false (that is, cluing ranks in this
-  // variant works normally).
-  const specialRankNoClueColors =
-    variantDescription.specialRankNoClueColors ?? false;
-
-  // If "specialRankNoClueRanks" is not specified, assume false (that is, cluing ranks in this
-  // variant works normally).
-  const specialRankNoClueRanks =
-    variantDescription.specialRankNoClueRanks ?? false;
-
-  // If "specialRankDeceptive" is not specified, assume false (that is, cluing ranks in this variant
-  // works normally).
-  const specialRankDeceptive = variantDescription.specialRankDeceptive ?? false;
+      return {
+        rank: special.rank,
+        allClueColors: special.allClueColors ?? false,
+        allClueRanks: special.allClueRanks ?? false,
+        noClueColors: special.noClueColors ?? false,
+        noClueRanks: special.noClueRanks ?? false,
+        deceptive: special.deceptive ?? false,
+      };
+    },
+  );
 
   // Validate the "criticalRank" property. If it is not specified, assume `undefined` (that is,
   // there are no critical ranks).
@@ -228,12 +213,7 @@ export function createVariant(
     clueRanks,
     stackSize,
 
-    specialRank,
-    specialRankAllClueColors,
-    specialRankAllClueRanks,
-    specialRankNoClueColors,
-    specialRankNoClueRanks,
-    specialRankDeceptive,
+    specialRanks,
 
     criticalRank,
     scarceOnes,

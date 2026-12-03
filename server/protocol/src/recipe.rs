@@ -65,8 +65,8 @@ pub enum RankRule {
 }
 
 impl RankRule {
-    /// The rules in the order that a recipe writes them. A variant has at most one special rank,
-    /// which is a `Suit` or `Deceptive` rule.
+    /// The rules in the order that a recipe writes them. The special ranks, which are `Suit` and
+    /// `Deceptive` rules, come first.
     const fn order(&self) -> u8 {
         match self {
             Self::Suit(_) | Self::Deceptive => 0,
@@ -106,6 +106,18 @@ pub struct RecipeSuit {
 pub struct RankModifier {
     pub rank: i32,
     pub rule: RankRule,
+}
+
+impl RankModifier {
+    /// The modifiers in the order that a recipe writes them: the special ranks from the lowest
+    /// rank to the highest, then the critical rank, then the scarce rank. Each rank has at most one
+    /// special rule, and a variant has at most one critical rank.
+    const fn order(&self) -> (u8, i32) {
+        match self.rule {
+            RankRule::Suit(_) | RankRule::Deceptive => (self.rule.order(), self.rank),
+            RankRule::Critical | RankRule::Scarce => (self.rule.order(), 0),
+        }
+    }
 }
 
 /// A parsed recipe, which writes itself back as the same text.
@@ -216,7 +228,7 @@ impl std::str::FromStr for Recipe {
                 bail!("Recipe \"{recipe}\" has an unknown modifier: \"{token}\"");
             }
         }
-        let rank_order: Vec<u8> = ranks.iter().map(|modifier| modifier.rule.order()).collect();
+        let rank_order: Vec<(u8, i32)> = ranks.iter().map(RankModifier::order).collect();
         ensure_in_order(&rank_order, "rank modifiers", recipe)?;
         let flag_order: Vec<usize> = flags
             .iter()
@@ -285,6 +297,7 @@ mod tests {
             "r-y-g-b-p-ra.dark",
             "r-y-g-b-p-ra_1pi",
             "r-g-b-wh_5de_4crit_1scarce_starved_cb_nb_sudoku",
+            "r-y-g-b-p_1pi_3de_5br_4crit",
         ] {
             assert_eq!(parse(recipe)?.to_string(), recipe);
         }
@@ -298,7 +311,13 @@ mod tests {
             "r-y-g_nb_cb",
             "r-y-g_cb_cb",
             "r-y-g_4crit_1pi",
-            "r-y-g_1pi_2ra",
+            "r-y-g_2ra_1pi",
+            // Two special rules on one rank.
+            "r-y-g_1pi_1ra",
+            "r-y-g_1pi_1pi",
+            "r-y-g_5br_5de",
+            // A second critical rank.
+            "r-y-g_2crit_4crit",
             "r-y-g_cb_1pi",
             "r-y-g-ra.rev.dark",
             "r-y-g-ra.dark.dark",

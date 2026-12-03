@@ -29,6 +29,19 @@ pub struct Suit {
     pub reversed: bool,
 }
 
+/// A rank that clues touch in a special way, as the rules use it. The game library derives the same
+/// values in `variantsInit.ts`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpecialRank {
+    pub rank: i32,
+    pub all_clue_colors: bool,
+    pub all_clue_ranks: bool,
+    pub no_clue_colors: bool,
+    pub no_clue_ranks: bool,
+    pub deceptive: bool,
+}
+
 /// A variant as the rules use it. The game library derives the same values in `variantsInit.ts`;
 /// the `catalog` example prints these so that its tests can compare them.
 #[derive(Clone, Debug, Serialize)]
@@ -43,12 +56,8 @@ pub struct Variant {
     pub clue_ranks: Vec<i32>,
     pub stack_size: i32,
     pub max_score: i32,
-    pub special_rank: Option<i32>,
-    pub special_rank_all_clue_colors: bool,
-    pub special_rank_all_clue_ranks: bool,
-    pub special_rank_no_clue_colors: bool,
-    pub special_rank_no_clue_ranks: bool,
-    pub special_rank_deceptive: bool,
+    /// The ranks that clues touch in a special way, in increasing order of rank.
+    pub special_ranks: Vec<SpecialRank>,
     pub critical_rank: Option<i32>,
     pub scarce_ones: bool,
     pub clue_starved: bool,
@@ -67,6 +76,13 @@ pub struct Variant {
     pub has_inverted: bool,
 }
 impl Variant {
+    /// The special rule of `rank`, if it has one.
+    pub fn special_rank(&self, rank: i32) -> Option<&SpecialRank> {
+        self.special_ranks
+            .iter()
+            .find(|special| special.rank == rank)
+    }
+
     pub fn has_reversed_suits(&self) -> bool {
         self.up_or_down || self.suits.iter().any(|s| s.reversed)
     }
@@ -155,12 +171,18 @@ fn variant(entry: CatalogVariant, suits: &HashMap<String, Suit>) -> Variant {
             |ranks| ranks.into_iter().map(i32::from).collect(),
         ),
         stack_size,
-        special_rank: entry.special_rank.map(i32::from),
-        special_rank_all_clue_colors: entry.special_rank_all_clue_colors,
-        special_rank_all_clue_ranks: entry.special_rank_all_clue_ranks,
-        special_rank_no_clue_colors: entry.special_rank_no_clue_colors,
-        special_rank_no_clue_ranks: entry.special_rank_no_clue_ranks,
-        special_rank_deceptive: entry.special_rank_deceptive,
+        special_ranks: entry
+            .special_ranks
+            .into_iter()
+            .map(|special| SpecialRank {
+                rank: special.rank.into(),
+                all_clue_colors: special.all_clue_colors,
+                all_clue_ranks: special.all_clue_ranks,
+                no_clue_colors: special.no_clue_colors,
+                no_clue_ranks: special.no_clue_ranks,
+                deceptive: special.deceptive,
+            })
+            .collect(),
         critical_rank: entry.critical_rank.map(i32::from),
         scarce_ones: entry.scarce_ones,
         clue_starved: entry.clue_starved,
@@ -535,11 +557,11 @@ pub fn is_card_touched(
             if suit.no_clue_colors {
                 return false;
             }
-            if variant.special_rank == Some(rank) {
-                if variant.special_rank_all_clue_colors {
+            if let Some(special) = variant.special_rank(rank) {
+                if special.all_clue_colors {
                     return true;
                 }
-                if variant.special_rank_no_clue_colors {
+                if special.no_clue_colors {
                     return false;
                 }
             }
@@ -579,14 +601,14 @@ pub fn is_card_touched(
                 };
                 return (MIN_RANK..=MAX_RANK).contains(&rank) && (rank % 2 == 1) == odd;
             }
-            if variant.special_rank == Some(rank) {
-                if variant.special_rank_all_clue_ranks {
+            if let Some(special) = variant.special_rank(rank) {
+                if special.all_clue_ranks {
                     return true;
                 }
-                if variant.special_rank_no_clue_ranks {
+                if special.no_clue_ranks {
                     return false;
                 }
-                if variant.special_rank_deceptive {
+                if special.deceptive {
                     return value == variant.clue_ranks[suit_index % variant.clue_ranks.len()];
                 }
             }

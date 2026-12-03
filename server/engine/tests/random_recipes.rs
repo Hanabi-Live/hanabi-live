@@ -71,10 +71,19 @@ fn random_recipe(random: &mut Random, parts: &Parts) -> String {
     tokens.push(suits.join("-"));
     let ranks: Vec<i32> = (MIN_RANK..=MAX_RANK).collect();
     let rank = |random: &mut Random| *random.pick(&ranks);
+    // Most recipes with a special rank have one, and some have two.
+    let mut special_ranks = Vec::new();
     if random.chance(30) {
+        special_ranks.push(rank(random));
+        if random.chance(30) {
+            special_ranks.push(rank(random));
+        }
+    }
+    special_ranks.sort_unstable();
+    special_ranks.dedup();
+    for special_rank in special_ranks {
         tokens.push(format!(
-            "{}{}",
-            rank(random),
+            "{special_rank}{}",
             random.pick(&parts.special_ranks)
         ));
     }
