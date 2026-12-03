@@ -1,4 +1,4 @@
-use super::{TableActor, pending::Completed, setup::options_suggestion};
+use super::{Effects, TableActor, pending::Completed, setup::options_suggestion};
 use crate::errors::OrReject;
 use crate::errors::{CommandError, CommandResult};
 use crate::{
@@ -559,6 +559,7 @@ impl TableActor {
             for message in messages {
                 self.add_chat(&mut e, &message);
             }
+            self.stop_typing(&mut e, &session);
             return self.publish(e).await;
         }
         if let Some(ChatCommand {
@@ -588,16 +589,22 @@ impl TableActor {
         let mut next = self.candidate();
         push_chat(&mut next, [(Some(session.user), message.clone())])?;
         self.persist(next).await?;
+        let mut e = self.effects();
+        self.add_chat(&mut e, &message);
+        self.stop_typing(&mut e, &session);
+        self.publish(e).await
+    }
+    /// The author of a message that everyone sees no longer types. The clients take the author off
+    /// their lists when they get the message, so the server must forget too. Otherwise, it does
+    /// not announce the next time that the author types.
+    fn stop_typing(&mut self, e: &mut Effects, session: &Session) {
         let typing = self
             .attendees
             .get_mut(&session.user)
             .is_some_and(|a| a.typing_until.take().is_some());
-        let mut e = self.effects();
-        self.add_chat(&mut e, &message);
         if typing {
-            self.typing_messages(&mut e, session.user, &session.name, false);
+            self.typing_messages(e, session.user, &session.name, false);
         }
-        self.publish(e).await
     }
     pub(super) async fn chat_command(
         &mut self,
@@ -667,6 +674,7 @@ impl TableActor {
             for message in std::iter::once(command).chain(messages) {
                 self.add_chat(&mut e, &message);
             }
+            self.stop_typing(&mut e, &session);
             return self.publish(e).await;
         }
         if let TableChatCommand::Split { automatic } = command {
@@ -754,6 +762,7 @@ impl TableActor {
         self.pregame_messages(&mut e);
         self.add_chat(&mut e, &authored);
         self.add_chat(&mut e, &notice);
+        self.stop_typing(&mut e, &session);
         self.publish(e).await
     }
 }

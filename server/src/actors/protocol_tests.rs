@@ -1308,6 +1308,35 @@ async fn a_typing_player_who_leaves_stops_typing() -> Result<()> {
 }
 
 #[tokio::test]
+async fn a_typing_player_who_sends_a_public_command_stops_typing() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        let id = h.create(0, "Typing", json!({})).await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        h.send(1, "chatTyping", json!({"tableId":id})).await?;
+        ensure!(h.receive(0, "chatTyping").await?["typing"] == true);
+        // A client takes the author of a message off its list of typing users. The server must do
+        // the same, or it does not announce the next time that the author types.
+        h.send(1, "chat", json!({"tableId":id,"text":"/random 1 6"}))
+            .await?;
+        h.send(1, "chatTyping", json!({"tableId":id})).await?;
+        h.barrier(0).await?;
+        let typing_again = h
+            .frames(0)
+            .into_iter()
+            .rfind(|(name, typing)| name == "chatTyping" && typing["username"] == "Bob")
+            .is_some_and(|(_, typing)| typing["typing"] == true);
+        ensure!(typing_again, "Bob types again and is not shown as typing");
+        Ok(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn a_typing_spectator_who_joins_stops_typing() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());
