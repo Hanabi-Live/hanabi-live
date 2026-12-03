@@ -3,6 +3,7 @@
 
 import { MAX_STRIKES } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
+import { getScreenScale, measure } from "../../screenScale.ts";
 import { store } from "../../store.ts";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
@@ -26,7 +27,6 @@ import {
   onEnd,
   raiseMovingCard,
 } from "./playMotion.ts";
-import { getScreenScale, measure } from "./screenScale.ts";
 
 /**
  * Where each card is, by card order, and where the deck is. The place names the hand and slot, the

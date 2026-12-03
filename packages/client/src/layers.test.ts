@@ -1,8 +1,8 @@
-// The client has four layers. The core (the files at the top of "src", "types", and "enums") is
-// what every screen shares. The lobby ("lobby", "gameList", and "publicPages") and the game
-// ("game") each build on the core, and not on each other. The app ("app" and "standalone") puts
-// them together. Each file imports only from its own layer and the layers below it, so that the
-// lobby and the game can become their own packages.
+// The client has four layers. The core (the files at the top of "src", "cardArt", "types", and
+// "enums") is what every screen shares. The lobby ("lobby", "gameList", and "publicPages") and the
+// game ("game") each build on the core, and not on each other. The app ("app" and "standalone")
+// puts them together. Each file imports only from its own layer and the layers below it, so that
+// the lobby and the game can become their own packages.
 
 import { expect, test } from "vitest";
 
@@ -22,8 +22,6 @@ const ALLOWED_IMPORTS = {
  */
 const KNOWN_VIOLATIONS: ReadonlySet<string> = new Set([
   "AchievementToasts.tsx -> publicPages/Achievements.tsx",
-  "publicPages/Achievements.tsx -> game/newUi/Card.tsx",
-  "publicPages/Achievements.tsx -> game/newUi/Pip.tsx",
 ]);
 
 /** The path of this file from "src", which the paths of `import.meta.glob` start from. */
@@ -51,6 +49,7 @@ function getLayer(path: string): Layer {
     return "core";
   }
   switch (top) {
+    case "cardArt":
     case "enums":
     case "types": {
       return "core";

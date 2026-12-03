@@ -2,8 +2,8 @@ import type { Clue, Suit, Variant } from "@hanabi-live/game";
 import { isDualColor } from "@hanabi-live/game";
 import Konva from "konva";
 import type * as KonvaContext from "konva/lib/Context";
+import { drawPip } from "../../cardArt/drawPip.ts";
 import { store } from "../../store.ts";
-import { drawPip } from "../drawPip.ts";
 import { globals } from "./UiGlobals.ts";
 import {
   BUTTON_CORNER_RADIUS,

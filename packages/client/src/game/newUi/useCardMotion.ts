@@ -5,6 +5,7 @@ import type { CardOrder, GameState, StateClue } from "@hanabi-live/game";
 import { getUnadjustedClueTokens } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
+import { getScreenScaleForWindow, setScreenScale } from "../../screenScale.ts";
 import { store } from "../../store.ts";
 import { currentVariant } from "../gameSession.ts";
 import { areReplayAnimationsOn } from "../replayAnimations.ts";
@@ -32,7 +33,6 @@ import {
   finishScoreSignals,
   stopFinale,
 } from "./scoreMotion.ts";
-import { getScreenScaleForWindow, setScreenScale } from "./screenScale.ts";
 import { getClueForTurn } from "./screenView.ts";
 
 /**

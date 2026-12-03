@@ -18,6 +18,8 @@ import {
 } from "react";
 import { SoundType } from "../../SoundType.ts";
 import { pauseHoverTooltips } from "../../Tooltip.ts";
+import { CARD_CORNER_PER_WIDTH } from "../../cardArt/constants.ts";
+import { measure } from "../../screenScale.ts";
 import * as sounds from "../../sounds.ts";
 import {
   EFFICIENCY_DECIMAL_PLACES,
@@ -51,7 +53,7 @@ import { getSpectatorsTooltip } from "../spectatorsTooltip.ts";
 import type { ClientAction, ClientClue } from "../types/ClientAction.ts";
 import { canChooseSeat, getViewedSeat, viewAs } from "../viewAs.ts";
 import type { CardClueMarker } from "./Card.tsx";
-import { CARD_CORNER_PER_WIDTH, CardFace } from "./Card.tsx";
+import { CardFace } from "./Card.tsx";
 import type { CardNotes } from "./CardNote.tsx";
 import { rightClickNote } from "./CardNote.tsx";
 import { CHAT_RAIL_WIDTH, ChatButton, ChatPanel } from "./ChatPanel.tsx";
@@ -158,7 +160,6 @@ import {
   toggleReplay,
 } from "./screenActions.ts";
 import { getScreenMode, getScreenModeStyle } from "./screenMode.ts";
-import { measure } from "./screenScale.ts";
 import {
   getActionLogEntries,
   getClueForTurn,

@@ -15,10 +15,20 @@ import {
 } from "@hanabi-live/game";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import {
+  CARD_CORNER_PER_WIDTH,
+  CARD_FACE_SHADOW_BLUR,
+  CARD_H,
+  CARD_HEIGHT_PER_WIDTH,
+  CARD_IMAGE_SHADOW_COLOR,
+  CARD_W,
+} from "../../cardArt/constants.ts";
+import { Pip } from "../../cardArt/Pip.tsx";
 import { HAND_CARD_BACK_STYLE } from "../../cardBack.ts";
 import { START_CARD_RANK_LABEL } from "../../constants.ts";
 import { useReducedMotion } from "../../fade.ts";
 import { getOpacityTransition } from "../../FadeLayer.tsx";
+import { getScreenScale } from "../../screenScale.ts";
 import { store } from "../../store.ts";
 import {
   ARROW_SIZE_IN_PIXELS,
@@ -29,19 +39,11 @@ import {
 import { tooltipRef } from "../../tooltipRef.ts";
 import { getVisibleEdge } from "../../visibleEdge.ts";
 import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
-import {
-  ARROW_COLOR,
-  CARD_FACE_SHADOW_BLUR,
-  CARD_H,
-  CARD_IMAGE_SHADOW_COLOR,
-  CARD_W,
-} from "../constants.ts";
+import { ARROW_COLOR } from "../constants.ts";
 import { RANK_PATHS } from "../drawStylizedRank.ts";
 import { getDeceptiveRank, getRankLabelFill } from "../rankLabelColors.ts";
 import { AnimalEmoji } from "./AnimalEmoji.tsx";
 import { fadeOutCopy, useFade } from "./motion.ts";
-import { Pip } from "./Pip.tsx";
-import { getScreenScale } from "./screenScale.ts";
 import type {
   CardPipsView,
   NoteBorder,
@@ -51,15 +53,6 @@ import type {
   RuledOutBy,
   SuitPipView,
 } from "./tableView.ts";
-
-/** Cards keep the proportions of the classic card images. */
-export const CARD_HEIGHT_PER_WIDTH = CARD_H / CARD_W;
-
-/**
- * How round the corners of a card face are, as a fraction of its width. The corners are tight, as
- * on a playing card, so that a card does not look like an app icon.
- */
-export const CARD_CORNER_PER_WIDTH = 0.06;
 
 /**
  * How opaque a trash card is. It fades more than on the classic screen (`CARD_FADE`), so that it

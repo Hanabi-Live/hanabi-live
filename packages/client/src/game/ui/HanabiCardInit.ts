@@ -12,9 +12,14 @@ import type * as KonvaContext from "konva/lib/Context";
 import type * as KonvaUtil from "konva/lib/Util";
 import type { RectConfig } from "konva/lib/shapes/Rect";
 import { globals as lobbyGlobals } from "../../Globals.ts";
+import { CARD_H, CARD_W } from "../../cardArt/constants.ts";
+import {
+  SUIT_PIP_SCALE,
+  drawPip,
+  getSuitPipRingPosition,
+} from "../../cardArt/drawPip.ts";
 import { START_CARD_RANK_LABEL } from "../../constants.ts";
-import { CARD_H, CARD_W, HALF_TURN_DEGREES } from "../constants.ts";
-import { SUIT_PIP_SCALE, drawPip, getSuitPipRingPosition } from "../drawPip.ts";
+import { HALF_TURN_DEGREES } from "../constants.ts";
 import type { Pips } from "../types/Pips.ts";
 import { globals } from "./UiGlobals.ts";
 import {

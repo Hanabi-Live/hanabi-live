@@ -1,6 +1,6 @@
 import type { MAX_STRIKES } from "@hanabi-live/game";
 import type { Tuple } from "complete-common";
-import { CARD_H, CARD_W } from "../constants.ts";
+import { CARD_H, CARD_W } from "../../cardArt/constants.ts";
 import type { ReplayBoardElement } from "../highlightArrow.ts";
 
 // ---------------------------

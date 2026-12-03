@@ -11,6 +11,7 @@ import {
 import Konva from "konva";
 import type * as KonvaContext from "konva/lib/Context";
 import type { KonvaEventObject } from "konva/lib/Node";
+import { drawPip } from "../../cardArt/drawPip.ts";
 import { store } from "../../store.ts";
 import * as tooltips from "../../tooltips.ts";
 import {
@@ -20,7 +21,6 @@ import {
   HALF_TURN_DEGREES,
   RIGHT_MOUSE_BUTTON,
 } from "../constants.ts";
-import { drawPip } from "../drawPip.ts";
 import type { ArrowTarget } from "../highlightArrow.ts";
 import { canDrawArrow, getToggledArrow, sendArrow } from "../highlightArrow.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";

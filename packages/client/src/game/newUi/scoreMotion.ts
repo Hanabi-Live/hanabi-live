@@ -19,6 +19,8 @@
 
 import type { Suit } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
+import { CARD_CORNER_PER_WIDTH } from "../../cardArt/constants.ts";
+import { toScreenPixels } from "../../screenScale.ts";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
   EMPTY_DECK_COLOR,
@@ -110,7 +112,6 @@ import {
   randomBetween,
   rectCenter,
 } from "../motion.ts";
-import { CARD_CORNER_PER_WIDTH } from "./Card.tsx";
 import { getPlayLandingSeconds } from "./cardMotion.ts";
 import {
   EFFECT_Z_INDEX,
@@ -118,7 +119,6 @@ import {
   getFadeBackPercent,
   onEnd,
 } from "./playMotion.ts";
-import { toScreenPixels } from "./screenScale.ts";
 
 /** Something that the canvas draws for a while, starting at a time in seconds. */
 interface Track {

@@ -8,11 +8,16 @@ import {
   useState,
 } from "react";
 import {
+  CARD_CORNER_PER_WIDTH,
+  CARD_HEIGHT_PER_WIDTH,
+} from "../../cardArt/constants.ts";
+import {
   FADE_LAYER_PARENT_CLASS,
   FadeLayer,
   getButtonTextColorStyle,
 } from "../../FadeLayer.tsx";
 import { FitText } from "../../FitText.tsx";
+import { measure } from "../../screenScale.ts";
 import { store } from "../../store.ts";
 import {
   CLOSE_DURATION_IN_MILLISECONDS,
@@ -23,8 +28,6 @@ import { escapeHtml } from "../../utils.ts";
 import type { PauseAction } from "../pause.ts";
 import type { CardClueMarker, CardFaceProps, ClueMarkerView } from "./Card.tsx";
 import {
-  CARD_CORNER_PER_WIDTH,
-  CARD_HEIGHT_PER_WIDTH,
   CardFace,
   CLUE_TOKEN_REACH_PER_WIDTH,
   CLUED_BORDER_WIDTH,
@@ -49,7 +52,6 @@ import { useCloseOnOutsideClick } from "./hooks.ts";
 import { Menu, MENU_BUTTON_CLASS } from "./Menu.tsx";
 import { getVisibilityTransition } from "./motion.ts";
 import { newUiNoteRead } from "./newUiSlice.ts";
-import { measure } from "./screenScale.ts";
 import { SendingMark } from "./SendingMark.tsx";
 import {
   HOVER_CLASS,

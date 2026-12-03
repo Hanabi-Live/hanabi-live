@@ -11,8 +11,6 @@ import {
   getSuit,
 } from "@hanabi-live/game";
 import { assertDefined, assertNotNull } from "complete-common";
-import { START_CARD_RANK_LABEL } from "../../constants.ts";
-import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
 import {
   CARD_FACE_SHADOW_BLUR,
   CARD_H,
@@ -20,13 +18,15 @@ import {
   CARD_W,
   FULL_CIRCLE_RADIANS,
   NO_SHADOW_COLOR,
-} from "../constants.ts";
+} from "../../cardArt/constants.ts";
 import {
   FACE_PIP_SCALE,
   SUIT_PIP_SCALE,
   drawPip,
   getSuitPipRingPosition,
-} from "../drawPip.ts";
+} from "../../cardArt/drawPip.ts";
+import { START_CARD_RANK_LABEL } from "../../constants.ts";
+import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
 import { drawStylizedRank } from "../drawStylizedRank.ts";
 import { getDeceptiveRank, getRankLabelFill } from "../rankLabelColors.ts";
 import { CARD_CENTER, RANK_FONT_FAMILY } from "./constants.ts";

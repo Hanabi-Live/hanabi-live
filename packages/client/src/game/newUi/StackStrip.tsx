@@ -1,9 +1,9 @@
 import type { Variant } from "@hanabi-live/game";
 import { useEffect, useRef, useState } from "react";
+import { Pip } from "../../cardArt/Pip.tsx";
 import { getOpacityTransition } from "../../FadeLayer.tsx";
 import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
 import { getFaceColors, getRankLabel } from "./Card.tsx";
-import { Pip } from "./Pip.tsx";
 import type { StackView } from "./SharedCards.tsx";
 
 /** The height of the strip, in CSS pixels. */

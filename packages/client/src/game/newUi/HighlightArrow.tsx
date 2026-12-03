@@ -4,11 +4,11 @@
 import type { CardState } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { getScreenScale } from "../../screenScale.ts";
 import { CLOSE_DURATION_IN_MILLISECONDS } from "../../Tooltip.ts";
 import type { ArrowTarget } from "../highlightArrow.ts";
 import { findArrowAnchor, measureArrowAnchor } from "./arrowAnchor.ts";
 import { fadeOutCopy, SLIDE } from "./motion.ts";
-import { getScreenScale } from "./screenScale.ts";
 
 /** The size of the arrow's box, in the screen's CSS pixels. Its outline fits inside it. */
 const ARROW_WIDTH = 38;

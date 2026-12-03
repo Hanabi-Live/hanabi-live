@@ -10,6 +10,7 @@ import {
   FONT_SIZE_IN_EMS as TOOLTIP_FONT_SIZE_IN_EMS,
 } from "../../Tooltip.ts";
 import * as chat from "../../chat.ts";
+import { getScreenScaleForWindow } from "../../screenScale.ts";
 import { store } from "../../store.ts";
 import {
   closeTooltip,
@@ -34,7 +35,6 @@ import {
 } from "./Menu.tsx";
 import { useWindowSize } from "./hooks.ts";
 import { newUiNoteRead } from "./newUiSlice.ts";
-import { getScreenScaleForWindow } from "./screenScale.ts";
 
 /** The width of the box to type a note in, in CSS pixels. */
 const NOTE_EDITOR_WIDTH = 260;

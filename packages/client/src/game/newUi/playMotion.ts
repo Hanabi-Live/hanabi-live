@@ -9,6 +9,8 @@
 
 import { MAX_STRIKES } from "@hanabi-live/game";
 import { clamp } from "complete-common";
+import { CARD_CORNER_PER_WIDTH } from "../../cardArt/constants.ts";
+import { getScreenScale, measure } from "../../screenScale.ts";
 import { QUARTER_TURN_DEGREES, WARNING_COLOR } from "../constants.ts";
 import {
   FLASH_START_RADIUS,
@@ -67,8 +69,6 @@ import {
   randomBetween,
   rectCenter,
 } from "../motion.ts";
-import { CARD_CORNER_PER_WIDTH } from "./Card.tsx";
-import { getScreenScale, measure } from "./screenScale.ts";
 
 /** The ID of every card movement, so that the page can tell them from other animations. */
 export const CARD_MOVE_ANIMATION_ID = "card-move";

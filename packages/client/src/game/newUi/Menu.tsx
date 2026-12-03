@@ -5,13 +5,13 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "../../fade.ts";
+import { getScreenScale } from "../../screenScale.ts";
 import { store } from "../../store.ts";
 import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
 } from "../../Tooltip.ts";
 import { fadeOutCopy } from "./motion.ts";
-import { getScreenScale } from "./screenScale.ts";
 
 /**
  * The button that opens a menu. It stays pressed down while its menu is open, so that it shows

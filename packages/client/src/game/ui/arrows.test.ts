@@ -20,7 +20,7 @@ vi.mock("./getCardOrStackBase.ts", () => ({
   getCardOrStackBase: vi.fn(),
 }));
 vi.mock("./konvaHelpers.ts", () => ({}));
-vi.mock("../drawPip.ts", () => ({ drawPip: vi.fn() }));
+vi.mock("../../cardArt/drawPip.ts", () => ({ drawPip: vi.fn() }));
 vi.mock("../../tooltips.ts", () => ({}));
 const { globals } = await import("./UiGlobals.ts");
 const { set } = await import("./arrows.ts");

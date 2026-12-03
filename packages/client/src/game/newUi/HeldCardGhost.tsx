@@ -5,7 +5,10 @@
 
 import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
-import { CARD_CORNER_PER_WIDTH, CARD_HEIGHT_PER_WIDTH } from "./Card.tsx";
+import {
+  CARD_CORNER_PER_WIDTH,
+  CARD_HEIGHT_PER_WIDTH,
+} from "../../cardArt/constants.ts";
 import type { HeldCard } from "./useCardDrag.ts";
 
 /** How much larger the card is while lifted, and while over a target that takes it. */

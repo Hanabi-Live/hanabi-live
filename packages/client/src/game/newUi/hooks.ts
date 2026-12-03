@@ -6,8 +6,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { STACKED_MAX_WIDTH } from "../../screenScale.ts";
 import { onEscapeKey } from "./escapeKey.ts";
-import { STACKED_MAX_WIDTH } from "./screenScale.ts";
 
 /** The current time, updated at the given interval, for clocks that count down. */
 export function useNow(intervalMilliseconds: number): number {

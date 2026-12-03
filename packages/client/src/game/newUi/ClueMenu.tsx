@@ -6,13 +6,13 @@ import {
   FadeLayer,
   getOpacityTransition,
 } from "../../FadeLayer.tsx";
+import { measure } from "../../screenScale.ts";
 import { tooltipRef } from "../../tooltipRef.ts";
 import { ColorSymbolView, getRankClueLabel } from "./Card.tsx";
 import { getColorSymbol } from "./clueMarkers.ts";
 import { ClueTokenIcon } from "./ClueTokenIcon.tsx";
 import { onEscapeKey } from "./escapeKey.ts";
 import { fadeOutCopy, SLIDE, SLIDE_BACK, useFade } from "./motion.ts";
-import { measure } from "./screenScale.ts";
 import { HOVER_CLASS, RAISED_BUTTON_CLASS, WELL_CLASS } from "./surfaces.ts";
 
 interface ClueMenuProps {

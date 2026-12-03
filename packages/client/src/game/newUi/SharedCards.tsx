@@ -20,6 +20,11 @@ import {
   useRef,
   useState,
 } from "react";
+import {
+  CARD_CORNER_PER_WIDTH,
+  CARD_HEIGHT_PER_WIDTH,
+} from "../../cardArt/constants.ts";
+import { Pip } from "../../cardArt/Pip.tsx";
 import { CARD_BACK_STYLE } from "../../cardBack.ts";
 import {
   FADE_LAYER_PARENT_CLASS,
@@ -44,8 +49,6 @@ import { PACE_HIGH_RISK_COLOR } from "../paceRiskColor.ts";
 import { getSuitDescriptionHtml } from "../suitDescription.ts";
 import { shouldShowSuitNames } from "../variantDrawing.ts";
 import {
-  CARD_CORNER_PER_WIDTH,
-  CARD_HEIGHT_PER_WIDTH,
   CardFace,
   CORNER_INSET_PER_WIDTH,
   describeCard,
@@ -66,7 +69,6 @@ import { DROP_ZONE_FADE_MILLISECONDS } from "./DropZones.tsx";
 import { useCloseOnOutsideClick, useElementSize } from "./hooks.ts";
 import { Menu } from "./Menu.tsx";
 import { useFade } from "./motion.ts";
-import { Pip } from "./Pip.tsx";
 import {
   HOVER_CLASS,
   MENU_ICON_CLASS,

@@ -9,8 +9,8 @@ import type * as z from "zod";
 import {
   CARD_CORNER_PER_WIDTH,
   CARD_HEIGHT_PER_WIDTH,
-} from "../game/newUi/Card.tsx";
-import { Pip } from "../game/newUi/Pip.tsx";
+} from "../cardArt/constants.ts";
+import { Pip } from "../cardArt/Pip.tsx";
 import { tooltipRef } from "../tooltipRef.ts";
 
 type ProfileTable = Extract<

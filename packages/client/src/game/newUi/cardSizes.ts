@@ -1,11 +1,8 @@
 // The sizes of the cards on the redesigned game screen, from the space that the screen has.
 
 import { clamp } from "complete-common";
-import {
-  CARD_HEIGHT_PER_WIDTH,
-  CLUE_TOKEN_REACH_PER_WIDTH,
-  CLUED_RAISE_PER_WIDTH,
-} from "./Card.tsx";
+import { CARD_HEIGHT_PER_WIDTH } from "../../cardArt/constants.ts";
+import { CLUE_TOKEN_REACH_PER_WIDTH, CLUED_RAISE_PER_WIDTH } from "./Card.tsx";
 import { CLUE_BUTTON_RIGHT_ROOM } from "./ClueMenu.tsx";
 import {
   CARD_GAP,

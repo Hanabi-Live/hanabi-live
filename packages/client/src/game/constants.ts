@@ -1,27 +1,6 @@
 // Constants that both game screens use. Constants that only the classic screen uses are in
 // "ui/constants.ts".
 
-// -----
-// Cards
-// -----
-
-export const CARD_W = 286;
-export const CARD_H = 406;
-
-/** The shadow that the card images cast under their pips and rank labels. */
-export const CARD_IMAGE_SHADOW_COLOR = "rgba(0, 0, 0, 0.9)";
-
-/**
- * How far the shadows under the pips and rank labels on a card image spread, in the card's units.
- */
-export const CARD_FACE_SHADOW_BLUR = 10;
-
-/** A full circle, for the canvas functions that take an angle. */
-export const FULL_CIRCLE_RADIANS = 2 * Math.PI;
-
-/** Turns off a canvas shadow. */
-export const NO_SHADOW_COLOR = "rgba(0, 0, 0, 0)";
-
 // ---------
 // Rotations
 // ---------

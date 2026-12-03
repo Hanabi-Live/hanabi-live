@@ -23,6 +23,7 @@ import {
 } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import Konva from "konva";
+import { CARD_H, CARD_W } from "../../cardArt/constants.ts";
 import { store } from "../../store.ts";
 import type { GameTooltipName } from "../../tooltips.ts";
 import * as tooltips from "../../tooltips.ts";
@@ -35,8 +36,6 @@ import {
 } from "../cardPresentation.ts";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
-  CARD_H,
-  CARD_W,
   FULL_TURN_DEGREES,
   HALF_TURN_DEGREES,
   VORTEX_TURNS,

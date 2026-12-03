@@ -1,6 +1,6 @@
 import type { Rank } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
-import { tracePath } from "./tracePath.ts";
+import { tracePath } from "../cardArt/tracePath.ts";
 
 /** Where the top-left corner of a stylized rank shape is drawn on the card, in pixels. */
 const SHAPE_ORIGIN = {
