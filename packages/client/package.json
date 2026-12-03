@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "lint": "bash ../../scripts/lint/check-typescript.sh --concurrency=4",
+    "lint": "bash ../../scripts/lint/check-typescript.sh",
     "test": "vitest run"
   },
   "dependencies": {
