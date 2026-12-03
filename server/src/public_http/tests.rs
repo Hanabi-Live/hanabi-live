@@ -115,6 +115,53 @@ async fn rendered_shell_preserves_modal_and_game_container_nesting() {
 }
 
 #[tokio::test]
+async fn sends_the_compressed_copy_of_a_bundle() {
+    let pool = PgPoolOptions::new()
+        .connect_lazy("postgres://unused@127.0.0.1/unused")
+        .unwrap();
+    let root = std::env::temp_dir().join(format!("hanabi-public-{}", std::process::id()));
+    let bundles = root.join("public/js/bundles");
+    std::fs::create_dir_all(&bundles).unwrap();
+    std::fs::write(bundles.join("main.test-version.min.js"), "plain").unwrap();
+    std::fs::write(bundles.join("main.test-version.min.js.br"), "brotli").unwrap();
+    std::fs::write(bundles.join("main.test-version.min.js.gz"), "gzip").unwrap();
+    for (is_dev, accepted, encoding, expected) in [
+        (false, "gzip, br", Some("br"), "brotli"),
+        (false, "gzip", Some("gzip"), "gzip"),
+        (false, "identity", None, "plain"),
+        // A development server can have rebuilt the bundle after its copies.
+        (true, "gzip, br", None, "plain"),
+    ] {
+        let mut config = config();
+        config.root.clone_from(&root);
+        config.is_dev = is_dev;
+        let response = router(pool.clone(), &config)
+            .oneshot(
+                Request::builder()
+                    .uri("/public/js/bundles/main.test-version.min.js")
+                    .header("accept-encoding", accepted)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let sent = response
+            .headers()
+            .get("content-encoding")
+            .map(|value| value.to_str().unwrap().to_owned());
+        let (status, body) = self::response(response).await;
+        assert_eq!(status, StatusCode::OK, "{accepted}");
+        assert_eq!(
+            sent.as_deref(),
+            encoding,
+            "{accepted}, development: {is_dev}"
+        );
+        assert_eq!(body, expected, "{accepted}, development: {is_dev}");
+    }
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+#[tokio::test]
 async fn content_security_policy_allows_each_inline_script() {
     let pool = PgPoolOptions::new()
         .connect_lazy("postgres://unused@127.0.0.1/unused")

@@ -45,6 +45,12 @@ CSS_DIR="$REPO_ROOT/public/css"
 bun "$REPO_ROOT/packages/scripts/src/buildCss.ts" "$CSS_DIR/main.$VERSION.min.css"
 echo
 
+# A release server sends these copies instead of compressing each response.
+echo "Compressing the JavaScript and CSS..."
+bun "$REPO_ROOT/packages/scripts/src/compressAssets.ts" "$JS_BUNDLES_DIR"/*.js \
+  "$CSS_DIR/main.$VERSION.min.css"
+echo
+
 echo "$VERSION" > "$JS_BUNDLES_DIR/version.txt"
 echo "$VERSION" > "$JS_BUNDLES_DIR/git_revision.txt"
 date > "$JS_BUNDLES_DIR/date_compiled.txt"
@@ -65,7 +71,7 @@ done
 
 # Clean up the bundles and fonts of older versions in the CSS directory.
 cd "$CSS_DIR"
-for file in main.*.min.css main.*.icons.woff2; do
+for file in main.*.min.css main.*.min.css.br main.*.min.css.gz main.*.icons.woff2; do
   if [[ -f $file && $file != "main.$VERSION."* ]]; then
     rm "$file"
   fi

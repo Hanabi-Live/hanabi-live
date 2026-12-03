@@ -35,6 +35,7 @@ const config = {
     "packages/scripts": {
       entry: [
         "src/buildCss.ts", // Run from shell scripts.
+        "src/compressAssets.ts", // Run from shell scripts.
         "src/checkUnusedCss.ts", // Run from shell scripts.
       ],
     },

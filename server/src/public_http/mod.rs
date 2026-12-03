@@ -231,15 +231,19 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
             state.clone(),
             ban_check,
         ));
+    let mut public = tower_http::services::ServeDir::new(config.root.join("public"));
+    // The client build writes compressed copies of the bundles. A development server rebuilds some
+    // bundles without them, so it does not send them.
+    if !config.is_dev {
+        public = public.precompressed_br().precompressed_gzip();
+    }
     router
         .merge(export)
         .merge(api)
         .nest_service(
             "/public",
             Router::new()
-                .fallback_service(tower_http::services::ServeDir::new(
-                    config.root.join("public"),
-                ))
+                .fallback_service(public)
                 .layer(axum::middleware::from_fn_with_state(
                     state.clone(),
                     cache_public_assets,

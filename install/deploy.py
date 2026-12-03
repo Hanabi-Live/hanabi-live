@@ -31,8 +31,8 @@ START_REQUEST = ".start-request"
 GATE_JOBS = ("client-build", "server-build", "lint", "test")
 # The client files that are named after their revision, by directory. Each deployment adds a set.
 REVISION_FILES = {
-    "public/js/bundles": re.compile(r"main\.([a-f0-9]{40})\.min\.js(?:\.map)?"),
-    "public/css": re.compile(r"main\.([a-f0-9]{40})\.(?:min\.css|icons\.woff2)"),
+    "public/js/bundles": re.compile(r"main\.([a-f0-9]{40})\.min\.js(?:\.map|\.br|\.gz)?"),
+    "public/css": re.compile(r"main\.([a-f0-9]{40})\.(?:min\.css(?:\.br|\.gz)?|icons\.woff2)"),
 }
 
 
