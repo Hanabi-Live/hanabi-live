@@ -460,6 +460,8 @@ mod tests {
             ("r-y-g-b-p_cowpig_duck", "\"cowpig\" changes nothing"),
             ("r-y-g-b-p_cb_cm", "\"cb\" changes nothing"),
             ("r-y-g-b-p_1scarce_updown", "\"1scarce\" changes nothing"),
+            // Each 1 already has one copy.
+            ("r-y-g-b-p_1crit_1scarce", "\"1scarce\" changes nothing"),
             // Each dark suit already has one copy of each card.
             ("ra.dark-pi.dark-wh.dark_4crit", "\"4crit\" changes nothing"),
             // Each 5 already has one copy.

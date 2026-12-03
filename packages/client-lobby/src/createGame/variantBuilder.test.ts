@@ -5,6 +5,7 @@ import type { Choice } from "./variantBuilder.ts";
 import {
   addSpecialRank,
   canBeCritical,
+  dropUselessCopyRules,
   getCatalogName,
   getChoice,
   getFlagTooltip,
@@ -12,6 +13,7 @@ import {
   getParts,
   getRecipe,
   getReverseBlocker,
+  getScarceBlockReason,
   getSuitDescription,
   removeSpecialRank,
   setNumSuits,
@@ -136,6 +138,17 @@ describe("variant builder", () => {
     expect(getRecipe(choice)).toBe("r-y-g-b-p_2crit_4crit");
     expect(getChoice(getRecipe(choice))).toEqual(choice);
     expect(getRecipe(toggleCriticalRank(choice, 4))).toBe("r-y-g-b-p_2crit");
+  });
+
+  test("turns off Scarce 1s when it changes nothing", () => {
+    const scarce = toggleScarceOnes(FIVE_SUITS);
+    const critical = dropUselessCopyRules(toggleCriticalRank(scarce, 1));
+    expect(getRecipe(critical)).toBe("r-y-g-b-p_1crit");
+    expect(getScarceBlockReason(critical)).toBe("Every 1 is already critical.");
+    const upOrDown = dropUselessCopyRules(toggleFlag(scarce, "updown"));
+    expect(getRecipe(upOrDown)).toBe("r-y-g-b-p_updown");
+    expect(getScarceBlockReason(upOrDown)).toBeDefined();
+    expect(getScarceBlockReason(FIVE_SUITS)).toBeUndefined();
   });
 
   test("ends every reversal when Up or Down or Sudoku turns on", () => {

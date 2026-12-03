@@ -28,6 +28,7 @@ import {
   addSpecialRank,
   canAddSuit,
   canBeCritical,
+  dropUselessCopyRules,
   getCatalogName,
   getChoice,
   getChosenVersion,
@@ -41,6 +42,7 @@ import {
   getParts,
   getRecipe,
   getReverseBlocker,
+  getScarceBlockReason,
   getSpecialRankTooltip,
   getSuitBackground,
   getSuitDescription,
@@ -128,13 +130,7 @@ export function VariantBuilder({
   }, [variantName]);
 
   function choose(changed: Choice) {
-    // A change can leave a critical rank with nothing to change, which the server refuses.
-    const next = {
-      ...changed,
-      criticalRanks: changed.criticalRanks.filter((rank) =>
-        canBeCritical(changed, rank),
-      ),
-    };
+    const next = dropUselessCopyRules(changed);
     setChoice(next);
     const nextRecipe = getRecipe(next);
     const name = getCatalogName(nextRecipe);
@@ -301,6 +297,9 @@ export function VariantBuilder({
           />
         ))}
         <Chip
+          disabledReason={
+            choice.scarceOnes ? undefined : getScarceBlockReason(choice)
+          }
           enabled
           label="Scarce 1s"
           onClick={() => {

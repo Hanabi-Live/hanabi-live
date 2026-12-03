@@ -839,6 +839,44 @@ export function toggleCriticalRank(choice: Choice, rank: number): Choice {
   };
 }
 
+/**
+ * Why Scarce 1s would change nothing in a deck, or `undefined` when it changes the deck. It changes
+ * the deck when some suit has three 1s without it.
+ */
+export function getScarceBlockReason(choice: Choice): string | undefined {
+  if (choice.criticalRanks.includes(1)) {
+    return "Every 1 is already critical.";
+  }
+  const withoutScarce = {
+    ...choice,
+    scarceOnes: false,
+  };
+  return getDeckSuitIds(choice).some(
+    (id) => getCopies(withoutScarce, id, 1) === 3,
+  )
+    ? undefined
+    : "No suit of this deck has three 1s.";
+}
+
+/**
+ * Turns off the copy rules that a change left with nothing to change, which the server refuses. For
+ * example, Critical 1s turns off Scarce 1s.
+ */
+export function dropUselessCopyRules(choice: Choice): Choice {
+  const withCritical = {
+    ...choice,
+    criticalRanks: choice.criticalRanks.filter((rank) =>
+      canBeCritical(choice, rank),
+    ),
+  };
+  return {
+    ...withCritical,
+    scarceOnes:
+      withCritical.scarceOnes
+      && getScarceBlockReason(withCritical) === undefined,
+  };
+}
+
 export function toggleScarceOnes(choice: Choice): Choice {
   return {
     ...choice,
