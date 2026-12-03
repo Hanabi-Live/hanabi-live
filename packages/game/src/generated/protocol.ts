@@ -17,6 +17,7 @@ export const RECIPE_DECEPTIVE_RANK = "de";
 export const RECIPE_CRITICAL_RANK = "crit";
 export const RECIPE_ABUNDANT_RANK = "abundant";
 export const RECIPE_SCARCE_RANK = "scarce";
+export const NORMAL_SUIT_IDS = ["r", "y", "g", "b", "p", "t"] as const;
 export const MIN_RANK = 1;
 export const MAX_RANK = 5;
 export const START_CARD_RANK = 7;

@@ -17,6 +17,7 @@ import {
   MIN_CARDS_DEALT,
   MIN_PLAYERS,
   MIN_RANK,
+  NORMAL_SUIT_IDS,
   ODD_RANK_CLUE,
   RECIPE_ABUNDANT_RANK,
   RECIPE_CRITICAL_RANK,
@@ -39,17 +40,10 @@ export type RecipeFlag = z.infer<typeof recipeFlagSchema>;
 /** The ranks that a rank rule can name. */
 export const RULE_RANKS = [1, 2, 3, 4, 5] as const;
 
-/**
- * The normal suits that fill a deck beside its chosen suits: as many of the first ones as the deck
- * needs. The server gives a variant the first suits that play its game, so a deck that it has gets
- * its recipe.
- */
-const NORMAL_SUITS = ["r", "y", "g", "b", "p", "t"] as const;
-
 /** The most normal suits that a deck can have. A larger deck needs another suit. */
-const MAX_NORMAL_SUITS = NORMAL_SUITS.length;
+const MAX_NORMAL_SUITS = NORMAL_SUIT_IDS.length;
 
-const NORMAL_SUIT_IDS = new ReadonlySet<string>(NORMAL_SUITS);
+const NORMAL_SUITS = new ReadonlySet<string>(NORMAL_SUIT_IDS);
 
 /** The suits that the builder lists first, since many variants use them. */
 const SPECIAL_SUIT_IDS = new ReadonlySet([
@@ -237,7 +231,7 @@ function readParts(): Parts {
   const specialRanks: SpecialRankRule[] = [];
   for (const suit of SUITS_MAP.values()) {
     const { id } = suit;
-    if (id === UNKNOWN_SUIT_ID || suit.reversed || NORMAL_SUIT_IDS.has(id)) {
+    if (id === UNKNOWN_SUIT_ID || suit.reversed || NORMAL_SUITS.has(id)) {
       continue;
     }
     suits.push({
@@ -485,7 +479,9 @@ function getBaseId(id: string): string {
 
 /** The IDs of the deck's suits: the normal suits that fill it, then the chosen ones. */
 export function getDeckSuitIds(choice: Choice): readonly string[] {
-  const fill = NORMAL_SUITS.slice(
+  // The normal suits fill the deck: as many of the first ones as it needs. The server gives a
+  // variant the first suits that play its game, so a deck that it has gets its recipe.
+  const fill = NORMAL_SUIT_IDS.slice(
     0,
     Math.max(0, choice.numSuits - choice.suits.length),
   );

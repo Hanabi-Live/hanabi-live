@@ -6,6 +6,7 @@ import type { z } from "zod";
 import {
   DEFAULT_VARIANT_NAME,
   DEFAULT_VARIANT_RECIPE,
+  NORMAL_SUIT_IDS,
   RECIPE_ABUNDANT_RANK,
   RECIPE_CRITICAL_RANK,
   RECIPE_DECEPTIVE_RANK,
@@ -41,11 +42,7 @@ export const RECIPE_FLAG_NAMES = {
   sudoku: "Sudoku",
 } as const satisfies Record<RecipeFlag, string>;
 
-/**
- * The suits that fill a deck beside its other suits. A name leaves them out, unless they are
- * reversed.
- */
-const NORMAL_SUIT_IDS = new ReadonlySet(["b", "g", "p", "r", "t", "y"]);
+const NORMAL_SUITS = new ReadonlySet<string>(NORMAL_SUIT_IDS);
 
 /**
  * The sets of suits that a name calls by one name, such as "Matryoshka" for Ruby, Yam, and Geas. A
@@ -194,7 +191,7 @@ export function getRecipeName(recipe: string): string {
     };
   });
   const groupSuitIds = suits.filter((suit) => inSet(suit)).map(({ id }) => id);
-  const hasNormalSuit = suits.some(({ id }) => NORMAL_SUIT_IDS.has(id));
+  const hasNormalSuit = suits.some(({ id }) => NORMAL_SUITS.has(id));
   const groupName = SUIT_SETS.find(
     ([, ids]) =>
       !hasNormalSuit
@@ -213,7 +210,7 @@ export function getRecipeName(recipe: string): string {
       continue;
     }
     const reversed = suitFlags.includes(suitFlagSchema.enum.rev);
-    if (!reversed && NORMAL_SUIT_IDS.has(id)) {
+    if (!reversed && NORMAL_SUITS.has(id)) {
       continue;
     }
     const name = getSuitName(

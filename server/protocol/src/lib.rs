@@ -164,6 +164,9 @@ constants! {
     @game pub const RECIPE_ABUNDANT_RANK: &str = "abundant";
     /// The rank modifier of a Scarce Ones variant: `1scarce`.
     @game pub const RECIPE_SCARCE_RANK: &str = "scarce";
+    /// The suits that fill a deck beside its other suits, in the order that a deck takes them. A
+    /// variant's name leaves them out, unless they are reversed.
+    @game pub const NORMAL_SUIT_IDS: &[&str] = &["r", "y", "g", "b", "p", "t"];
     /// The highest suit index.
     pub(crate) const MAX_SUIT_INDEX: usize = MAX_SUITS - 1;
     /// The lowest rank.

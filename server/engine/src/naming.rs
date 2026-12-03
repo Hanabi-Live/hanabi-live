@@ -2,11 +2,9 @@
 
 use crate::catalog::recipe_catalog_suit;
 use anyhow::Result;
-use hanabi_protocol::{RankModifier, RankRule, Recipe, RecipeFlag, RecipeSuit, SuitFlag};
-
-/// The suits that fill a deck beside its other suits. A name leaves them out, unless they are
-/// reversed.
-const NORMAL_SUIT_IDS: [&str; 6] = ["r", "y", "g", "b", "p", "t"];
+use hanabi_protocol::{
+    NORMAL_SUIT_IDS, RankModifier, RankRule, Recipe, RecipeFlag, RecipeSuit, SuitFlag,
+};
 
 /// The sets of suits that a name calls by one name, such as "Matryoshka" for Ruby, Yam, and Geas.
 /// A deck takes the name when its suits from these sets are exactly one of them and it has no
