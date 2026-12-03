@@ -145,7 +145,7 @@ describe("PregameChat", () => {
       button.click();
     });
     expect(acceptOptionsFromGuest).toHaveBeenCalledWith(suggestion);
-    expect(button.textContent).toBe("sent");
+    expect(button.textContent).toBe("applied");
     expect(button.disabled).toBe(true);
   });
 
