@@ -5,7 +5,6 @@
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { PlayerIndex } from "@hanabi-live/game";
-import { backToLobby } from "./backToLobby.ts";
 import { currentState } from "./gameSession.ts";
 import { gameUpdated } from "./gameSlice.ts";
 
@@ -36,12 +35,16 @@ export function viewAs(playerIndex: PlayerIndex | undefined): void {
     return;
   }
 
-  // An ongoing game: watch it again, shadowing the player.
+  // An ongoing game: watch it again, shadowing the player. We stay at the table, so the game screen
+  // stays until the game opens again (see "show" in "main.ts"), and the lobby does not show
+  // between.
   if (!currentState().finished) {
+    const tableId = lobbyGlobals.joinedTableId;
     setTimeout(() => {
-      // Going back to the lobby clears the table ID.
-      const tableId = lobbyGlobals.joinedTableId;
-      backToLobby();
+      // We may have left the table meanwhile.
+      if (lobbyGlobals.tableId !== tableId) {
+        return;
+      }
       lobbyGlobals.connection.send("tableSpectate", {
         tableId,
         shadowingPlayerIndex: playerIndex,
