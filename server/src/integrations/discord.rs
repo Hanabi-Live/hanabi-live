@@ -6,7 +6,7 @@ use crate::transport::Outgoing;
 use crate::{
     accounts::normalize_discord_chat,
     actors::{HubCommand, request},
-    lobby::{self, ExternalReply, SavedChat},
+    lobby::{self, SavedChat},
 };
 use anyhow::{Context, Result, ensure};
 use sqlx::PgPool;
@@ -488,23 +488,6 @@ impl Bridge {
         Ok(())
     }
 
-    /// Publishes the reply to a public chat command from Discord.
-    async fn publish_reply(&self, reply: Option<ExternalReply>) -> Result<()> {
-        let saved = match reply {
-            None => return Ok(()),
-            Some(ExternalReply::Saved(saved)) => vec![saved],
-            Some(ExternalReply::Runtime { command, args }) => {
-                self.available()?;
-                let mut saved = vec![];
-                for response in self.server.info.runtime_response(command, &args) {
-                    saved.push(lobby::server_chat(&self.pool, &response).await?);
-                }
-                saved
-            }
-        };
-        self.publish_saved(saved).await
-    }
-
     /// Posts a lifecycle message to the development channel. With `lobby`, also saves it to the
     /// lobby chat and posts it to the lobby channel.
     async fn announce(&self, message: &str, lobby: bool) -> Result<()> {
@@ -601,13 +584,6 @@ impl Bridge {
                 let Ok(text) = normalize_discord_chat(&message.content) else {
                     return Ok(());
                 };
-                let class = lobby::classify_chat(&text);
-                if matches!(
-                    class,
-                    lobby::Classification::Private | lobby::Classification::Unknown
-                ) {
-                    return Ok(());
-                }
                 let name = self.nickname(author).await;
                 let rendered = self.render(&text).await;
                 let inserted = insert_message(&self.pool, &name, &rendered, &id).await?;
@@ -628,10 +604,6 @@ impl Bridge {
                     }),
                 )])
                 .await?;
-                if class == lobby::Classification::Public {
-                    self.publish_reply(lobby::external_command(&self.pool, &text).await?)
-                        .await?;
-                }
             }
             Event::MessageDelete(deleted) if deleted.channel_id == self.config.lobby => {
                 self.delete(&[deleted.id.to_string()]).await?;

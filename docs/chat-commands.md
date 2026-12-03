@@ -2,44 +2,40 @@
 
 If you need general help with the website, then read the
 [features page](features.md). If you need the list of chat commands, read on.
+Chat commands work only on the website, not from Discord.
 
-## General Commands (that work everywhere)
+## General Commands
 
-| Command                                  | Description                                                                                                                        |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `/help`                                  | Get the link for the [Hanab Live Manual & List of Features](https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/features.md) |
-| `/bga`                                   | Get the link for the [Board Game Arena transition guide](https://github.com/hanabi/hanabi.github.io/blob/main/misc/BGA.md)         |
-| `/discord`                               | Get the link for the [Discord server](https://discord.gg/FADvkJp)                                                                  |
-| `/doc`                                   | Get the link for the [H-Group reference document](https://hanabi.github.io/reference)                                              |
-| `/new`                                   | Get the link for the [H-Group beginner's guide](https://hanabi.github.io/beginner)                                                 |
-| `/path`                                  | Get the link for the [H-Group level summary](https://hanabi.github.io/learning-path/#level-summary)                                |
-| `/random [max]` or `/random [min] [max]` | Get a random integer (the minimum is 1 if you do not give one)                                                                     |
-| `/replay [game ID] [turn]`               | Generate a link to a replay so that you can share it with others                                                                   |
-| `/rules`                                 | Get the link for the [Community Guidelines](https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/community-guidelines.md)     |
-| `/sin`                                   | Show a reminder to not make the same mistake twice                                                                                 |
-
-## General Commands (that work everywhere except for Discord)
-
-| Command                                         | Description                                                          |
-| ----------------------------------------------- | -------------------------------------------------------------------- |
-| `/commands`                                     | Show a list of the available commands and the link to this page      |
-| `/pm [username] [msg]` or `/w [username] [msg]` | Send a private message                                               |
-| `/pmhistory [username] [amount]`                | Show recent private messages with a player (default 5, maximum 100)  |
-| `/pmhistory [amount]`                           | Show recent private messages with anyone (default 5, maximum 100)    |
-| `/r [msg]`                                      | Reply to a private message                                           |
-| `/shrug`                                        | Replace the chat box text with `¯\_(ツ)_/¯`, ready to send           |
-| `/friend [username]`                            | Add someone to your friends list                                     |
-| `/friends`                                      | Show a list of all your friends                                      |
-| `/unfriend [username]`                          | Remove someone from your friends list                                |
-| `/link [username]`                              | Add someone to your linked accounts                                  |
-| `/links`                                        | Show a list of all your linked accounts                              |
-| `/unlink [username]`                            | Remove someone from your linked accounts                             |
-| `/block [username]`                             | Stop someone from joining or spectating your tables or messaging you |
-| `/blocked`                                      | Show a list of everyone you have blocked                             |
-| `/unblock [username]`                           | Remove someone from your blocked list                                |
-| `/tagsearch [tag]`                              | Search through all games for a specific tag                          |
-| `/token`                                        | Get a token (valid for one day) that tells another site who you are  |
-| `/uptime`                                       | Get how long the server has been online                              |
+| Command                                         | Description                                                                                                                        |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `/help`                                         | Get the link for the [Hanab Live Manual & List of Features](https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/features.md) |
+| `/bga`                                          | Get the link for the [Board Game Arena transition guide](https://github.com/hanabi/hanabi.github.io/blob/main/misc/BGA.md)         |
+| `/discord`                                      | Get the link for the [Discord server](https://discord.gg/FADvkJp)                                                                  |
+| `/doc`                                          | Get the link for the [H-Group reference document](https://hanabi.github.io/reference)                                              |
+| `/new`                                          | Get the link for the [H-Group beginner's guide](https://hanabi.github.io/beginner)                                                 |
+| `/path`                                         | Get the link for the [H-Group level summary](https://hanabi.github.io/learning-path/#level-summary)                                |
+| `/random [max]` or `/random [min] [max]`        | Get a random integer (the minimum is 1 if you do not give one)                                                                     |
+| `/replay [game ID] [turn]`                      | Generate a link to a replay so that you can share it with others                                                                   |
+| `/rules`                                        | Get the link for the [Community Guidelines](https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/community-guidelines.md)     |
+| `/sin`                                          | Show a reminder to not make the same mistake twice                                                                                 |
+| `/commands`                                     | Show a list of the available commands and the link to this page                                                                    |
+| `/pm [username] [msg]` or `/w [username] [msg]` | Send a private message                                                                                                             |
+| `/pmhistory [username] [amount]`                | Show recent private messages with a player (default 5, maximum 100)                                                                |
+| `/pmhistory [amount]`                           | Show recent private messages with anyone (default 5, maximum 100)                                                                  |
+| `/r [msg]`                                      | Reply to a private message                                                                                                         |
+| `/shrug`                                        | Replace the chat box text with `¯\_(ツ)_/¯`, ready to send                                                                         |
+| `/friend [username]`                            | Add someone to your friends list                                                                                                   |
+| `/friends`                                      | Show a list of all your friends                                                                                                    |
+| `/unfriend [username]`                          | Remove someone from your friends list                                                                                              |
+| `/link [username]`                              | Add someone to your linked accounts                                                                                                |
+| `/links`                                        | Show a list of all your linked accounts                                                                                            |
+| `/unlink [username]`                            | Remove someone from your linked accounts                                                                                           |
+| `/block [username]`                             | Stop someone from joining or spectating your tables or messaging you                                                               |
+| `/blocked`                                      | Show a list of everyone you have blocked                                                                                           |
+| `/unblock [username]`                           | Remove someone from your blocked list                                                                                              |
+| `/tagsearch [tag]`                              | Search through all games for a specific tag                                                                                        |
+| `/token`                                        | Get a token (valid for one day) that tells another site who you are                                                                |
+| `/uptime`                                       | Get how long the server has been online                                                                                            |
 
 ## Pre-game Commands (table-owner-only)
 

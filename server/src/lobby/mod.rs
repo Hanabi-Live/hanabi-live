@@ -11,7 +11,7 @@ mod tests;
 pub use chat::LOBBY_CHAT_LIMIT;
 pub use chat::{
     ChatCommand, Classification, CommandKind, GeneralResponse, LobbyChatLimit, RuntimeCommand,
-    TableChatCommand, classify_chat, external_command, lobby_history, server_chat, too_quickly,
+    TableChatCommand, classify_chat, lobby_history, server_chat, too_quickly,
 };
 use relationships::Change;
 pub use relationships::{block_relations, blocked, blocked_between, friends};
@@ -102,17 +102,6 @@ pub struct SavedChat {
     pub broadcast: Outgoing,
     /// The message as it was saved, for Discord.
     pub message: String,
-}
-
-/// The reply to a public chat command from Discord.
-#[derive(Debug)]
-pub enum ExternalReply {
-    Saved(SavedChat),
-    /// The reply needs the server's runtime information.
-    Runtime {
-        command: RuntimeCommand,
-        args: Vec<String>,
-    },
 }
 
 /// Refuses a lobby command. The player sees the message, which is plain text.

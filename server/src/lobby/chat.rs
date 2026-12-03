@@ -1,4 +1,4 @@
-use super::{Effect, ExternalReply, OnlineUser, Publication, SavedChat, notice, refused};
+use super::{Effect, OnlineUser, Publication, SavedChat, notice, refused};
 use crate::accounts::{is_muted, normalize_chat, normalize_string, regenerate_token};
 use crate::transport::{Identity, Outgoing};
 use anyhow::{Context, Result, ensure};
@@ -72,10 +72,6 @@ static RESPONSES: LazyLock<Vec<SimpleResponse>> = LazyLock::new(|| {
     .expect("the chat reply commands are valid JSON")
 });
 
-/// The reply to a command that the website runs itself, when it comes from Discord.
-const WEBSITE_ONLY_RESPONSE: &str =
-    "You cannot perform that command from Discord; please use the website instead.";
-
 /// The reply to a table command outside of a table.
 const TABLE_ONLY_RESPONSE: &str = "You can only perform this command while in a game.";
 
@@ -127,7 +123,8 @@ pub enum RuntimeCommand {
 pub enum CommandKind {
     /// A fixed reply from `chatReplyCommands.json`.
     Reply(&'static SimpleResponse),
-    /// A command that the website runs itself, so that only Discord sends it to the server.
+    /// A command that the website runs itself. The server gets one only when the website did not
+    /// see it, such as behind a character that the server removes.
     Website,
     Table(TableChatCommand),
     Random,
@@ -215,6 +212,14 @@ impl<'a> ChatCommand<'a> {
         }
     }
 
+    /// The reply to a command that the website runs itself, when the server gets it.
+    fn hidden_character_response(&self) -> String {
+        format!(
+            "The /{} command did not run, because the message has a hidden character. Type the command again.",
+            self.name
+        )
+    }
+
     /// The reply to a command that the server does not know. The client sends the same reply
     /// without asking the server.
     pub fn invalid_response(&self) -> String {
@@ -224,7 +229,7 @@ impl<'a> ChatCommand<'a> {
         )
     }
 
-    /// The reply to a command that runs the same way in the lobby, at a table, and from Discord.
+    /// The reply to a command that runs the same way in the lobby and at a table.
     pub fn general_response(&self) -> Option<GeneralResponse> {
         Some(match self.kind {
             CommandKind::Reply(response) => {
@@ -243,7 +248,8 @@ impl<'a> ChatCommand<'a> {
                     GeneralResponse::Public(content)
                 }
             }
-            CommandKind::Website => GeneralResponse::Public(WEBSITE_ONLY_RESPONSE.into()),
+            // It can hold a private message, so only its sender sees it.
+            CommandKind::Website => GeneralResponse::Private(self.hidden_character_response()),
             CommandKind::Random => GeneralResponse::Public(random_response(&self.args)),
             CommandKind::Runtime(RuntimeCommand::Replay) => GeneralResponse::Runtime {
                 command: RuntimeCommand::Replay,
@@ -273,26 +279,6 @@ fn simple(command: &str) -> Option<&'static SimpleResponse> {
 
 pub fn classify_chat(message: &str) -> Classification {
     ChatCommand::parse(message).map_or(Classification::Text, |command| command.classification())
-}
-
-pub async fn external_command(pool: &PgPool, message: &str) -> Result<Option<ExternalReply>> {
-    let Some(command) = ChatCommand::parse(message) else {
-        return Ok(None);
-    };
-    if command.classification() != Classification::Public {
-        return Ok(None);
-    }
-    let response = match command.general_response() {
-        Some(GeneralResponse::Public(response)) => response,
-        Some(GeneralResponse::Runtime { command, args }) => {
-            return Ok(Some(ExternalReply::Runtime { command, args }));
-        }
-        // Every public command has a public or runtime response.
-        Some(GeneralResponse::Private(_)) | None => return Ok(None),
-    };
-    Ok(Some(ExternalReply::Saved(
-        server_chat(pool, &response).await?,
-    )))
 }
 
 fn command_list() -> String {
@@ -473,18 +459,13 @@ pub async fn lobby_chat(
         Err(error) => return refused(error),
     };
     let command = ChatCommand::parse(&message);
-    // The website runs these commands itself, so one arrives here only when the website did not see
-    // it, such as behind a character that the server removes. It can hold a private message, so
-    // only its sender sees it.
+    // It can hold a private message, so it must not continue to a table's public chat.
     if let Some(command) = &command
         && matches!(command.kind, CommandKind::Website)
     {
         return Ok(Some(vec![notice(
             &caller.name,
-            &format!(
-                "The /{} command did not run, because the message has a hidden character. Type the command again.",
-                command.name
-            ),
+            &command.hidden_character_response(),
         )]));
     }
     match command

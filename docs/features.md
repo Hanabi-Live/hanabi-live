@@ -767,7 +767,8 @@ situation.
 - There are various chat commands. The full list can be found on
   [the chat commands page](chat-commands.md).
 - All lobby chat will be replicated to (and from) the
-  [Discord server](https://discord.gg/FADvkJp).
+  [Discord server](https://discord.gg/FADvkJp). Chat commands do not work from
+  Discord.
 - During an ongoing game, right-clicking the chat button will mute notifications
   from chat and hide the spectator count ("zen mode", indicated by ☯️).
   Right-clicking again reverts this.

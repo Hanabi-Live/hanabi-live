@@ -441,18 +441,19 @@ async fn discord_mock_transport_public_privacy_rendering_and_status_postgres() {
     })
     .await
     .unwrap();
-    for (id, text) in [
-        ("111111111111111110", "/token"),
-        ("111111111111111112", "/unknown secret"),
-    ] {
-        bridge.event(posted(id, text)).await.unwrap();
-    }
-    assert_eq!(
-        sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM chat_log WHERE source='discord' AND discord_message_id IS NOT NULL")
+    // A chat command from Discord is plain text. The server does not reply to it, so the command
+    // is the last message.
+    bridge
+        .event(posted("111111111111111110", "/new"))
+        .await
+        .unwrap();
+    let last = sqlx::query!("SELECT source,message FROM chat_log ORDER BY id DESC LIMIT 1")
         .fetch_one(&fixture.db.pool)
         .await
-        .unwrap(),
-        0
+        .unwrap();
+    assert_eq!(
+        (last.source.as_str(), last.message.as_str()),
+        ("discord", "/new")
     );
     bridge
         .event(posted(

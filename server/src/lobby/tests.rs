@@ -65,12 +65,6 @@ async fn uptime_is_private_before_history_or_discord_publication_postgres() {
         ));
     }
     assert!(matches!(classify_chat("/UpTiMe"), Classification::Private));
-    assert!(
-        external_command(&db.pool, "/uptime")
-            .await
-            .unwrap()
-            .is_none()
-    );
     assert_eq!(
         sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM chat_log")
             .fetch_one(&db.pool)

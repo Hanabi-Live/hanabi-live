@@ -57,6 +57,7 @@ of the repository.
   apart, since it then plays the same as the normal suit.
 - A shared replay leader who disconnects, such as when the server restarts, now
   stays the leader for 30 seconds, so that they can come back.
+- Chat commands no longer work from Discord. Use them on the website.
 
 ## December 2nd, 2026
 
