@@ -467,26 +467,7 @@ additional UI elements are enabled:
 - If this behavior is undesired, append a question mark to the end of your note.
   (For example, "r1?".)
 
-| Suit Name       | Abbreviation                                   |
-| --------------- | ---------------------------------------------- |
-| Black           | K                                              |
-| Rainbow         | M                                              |
-| Muddy Rainbow   | M                                              |
-| Cocoa Rainbow   | M                                              |
-| Pink            | I                                              |
-| Light Pink      | I                                              |
-| Gray Pink       | I                                              |
-| Brown           | N                                              |
-| Omni            | O                                              |
-| Null            | U                                              |
-| Prism           | I                                              |
-| [any dark suit] | [the same as the "normal" version of the suit] |
-| Gray            | A                                              |
-
-- If there are two suits with the same abbreviation, the second suit
-  abbreviation will be changed to be the leftmost unused letter.
-  - For example, in "Rainbow & Muddy Rainbow (6 Suits)", muddy rainbow will have
-    an abbreviation of "U".
+- To see the abbreviation of a suit, hover over its play stack.
 
 ### Card Partial Identity Notes
 
