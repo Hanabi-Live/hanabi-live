@@ -27,6 +27,14 @@ const MAX_BLOCKED_WAIT: Duration = Duration::from_secs(10);
 /// How often `apply_watched` looks for queries that the migration blocks.
 const BLOCKED_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
+/// A comment line at the top of a migration that must run while no server runs, such as one that
+/// counts statistics that a game that saves meanwhile would change. `migrate apply` refuses such a
+/// migration while a server owns the live tables, and `deploy.py` stops the server for it.
+const REQUIRES_STOP: &str = "-- requires-stop";
+/// What `migrate status` writes after a pending migration that `REQUIRES_STOP` marks. `deploy.py`
+/// looks for it.
+const REQUIRES_STOP_NOTE: &str = "(requires a stopped server)";
+
 /// The command that brings a database to `SCHEMA_VERSION`. A debug build runs from a source
 /// checkout, where `bun run dev` builds the server and there is no `hanabi-live` binary to run.
 pub const APPLY_COMMAND: &str = if cfg!(debug_assertions) {
@@ -93,20 +101,43 @@ async fn inspect(connection: &mut PgConnection) -> Result<State> {
     Ok(State::Empty)
 }
 
-/// Describes each step that `apply` would perform, in order.
-fn pending(state: &State, migrator: &Migrator) -> Vec<String> {
-    let applied: BTreeSet<_> = match state {
-        State::Empty => {
-            return vec![format!("install the schema at version {SCHEMA_VERSION}")];
-        }
-        State::History(applied) => applied.iter().map(|migration| migration.version).collect(),
+/// Whether a migration's comments at its top have `REQUIRES_STOP`.
+fn requires_stop(migration: &Migration) -> bool {
+    migration
+        .sql
+        .as_str()
+        .lines()
+        .take_while(|line| line.starts_with("--"))
+        .any(|line| line.trim() == REQUIRES_STOP)
+}
+
+/// The pending migrations, in order.
+fn pending_migrations<'a>(state: &State, migrator: &'a Migrator) -> Vec<&'a Migration> {
+    let State::History(applied) = state else {
+        return Vec::new();
     };
+    let applied: BTreeSet<_> = applied.iter().map(|migration| migration.version).collect();
     migrator
         .iter()
         .filter(|migration| !applied.contains(&migration.version))
+        .collect()
+}
+
+/// Describes each step that `apply` would perform, in order.
+fn pending(state: &State, migrator: &Migrator) -> Vec<String> {
+    if matches!(state, State::Empty) {
+        return vec![format!("install the schema at version {SCHEMA_VERSION}")];
+    }
+    pending_migrations(state, migrator)
+        .into_iter()
         .map(|migration| {
+            let note = if requires_stop(migration) {
+                format!(" {REQUIRES_STOP_NOTE}")
+            } else {
+                String::new()
+            };
             format!(
-                "migration {:03} {}",
+                "migration {:03} {}{note}",
                 migration.version, migration.description
             )
         })
@@ -157,12 +188,36 @@ pub async fn apply(connection: &mut PgConnection) -> Result<Vec<String>> {
     connection.lock().await?;
     let state = inspect(connection).await?;
     let steps = pending(&state, &migrator);
+    if let Some(migration) = pending_migrations(&state, &migrator)
+        .into_iter()
+        .find(|migration| requires_stop(migration))
+    {
+        ensure!(
+            !live_tables_owned(connection).await?,
+            "Migration {} requires a stopped server, but a server is running. Stop it with /gracefulStop first.",
+            migration.version
+        );
+    }
     if matches!(state, State::Empty) {
         install(connection, &migrator).await?;
     }
     migrator.run(&mut *connection).await?;
     connection.unlock().await?;
     Ok(steps)
+}
+
+/// Whether a running server owns the live tables, which it does for as long as it runs.
+async fn live_tables_owned(connection: &mut PgConnection) -> Result<bool> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+               SELECT FROM pg_locks
+               WHERE locktype = 'advisory' AND classid = $1 AND granted
+                   AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+           ) AS "owned!""#,
+        crate::store::LockSpace::LiveState as i32
+    )
+    .fetch_one(connection)
+    .await?)
 }
 
 /// Runs `apply`, cancelling the statement in progress if a live query waits on the migration's

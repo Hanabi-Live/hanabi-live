@@ -366,6 +366,11 @@ Migrations normally run in transactions. Operations such as concurrent index
 creation require `-- no-transaction` as the file's first line and safe recovery
 after partial failure.
 
+A migration that must run while no server runs, such as one that counts
+statistics that a saving game would change, has `-- requires-stop` among the
+comment lines at its top. `./deploy.sh` then stops the server for it, and
+`migrate apply` refuses it while a server runs.
+
 Some tables (such as `chat_log`) are very large:
 
 - Adding a nullable column or a constant default is safe while the server is

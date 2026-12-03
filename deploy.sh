@@ -87,8 +87,21 @@ REMOTE
   done
   cat << 'REMOTE'
 # Deploy as the account that owns the installation, so it can read what is published.
-# A rollback uploads no release.
-sudo --user=hanabi --preserve-env=GH_TOKEN python3 -B "$tools/deploy.py" ${ARCHIVE:+--archive "$UPLOAD/$ARCHIVE"} "$@"
+# A rollback uploads no release. It reads no input, which is the rest of this script.
+start_request=backups/.start-request
+rm -f -- "$start_request"
+sudo --user=hanabi --preserve-env=GH_TOKEN python3 -B "$tools/deploy.py" \
+  ${ARCHIVE:+--archive "$UPLOAD/$ARCHIVE"} "$@" < /dev/null &
+deployer=$!
+# A migration that needs a stopped server stops it, and only root can start it again.
+while kill -0 "$deployer" 2> /dev/null; do
+  if [[ -e $start_request ]]; then
+    rm -f -- "$start_request"
+    systemctl start hanabi-live
+  fi
+  sleep 1
+done
+wait "$deployer"
 REMOTE
 } | ssh -T root@hanab.live "bash -l -s -- $*"; then
   if [[ $check == false ]]; then

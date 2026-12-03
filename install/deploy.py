@@ -22,6 +22,11 @@ from release import GitHub, REPOSITORY
 
 RESERVE_BYTES = 256 * 1024 * 1024
 KEEP_DEPLOYMENTS = 5  # Replaced files from recent deployments are kept for rollback.
+SERVICE = "hanabi-live"
+# What "migrate status" writes after a pending migration that needs a stopped server.
+REQUIRES_STOP_NOTE = "(requires a stopped server)"
+# The file in "backups" that asks deploy.sh, which runs as root, to start the server.
+START_REQUEST = ".start-request"
 # The CI jobs that must pass before a revision is deployed. A matrix job is named "lint (rust)".
 GATE_JOBS = ("client-build", "server-build", "lint", "test")
 # The client files that are named after their revision, by directory. Each deployment adds a set.
@@ -310,7 +315,23 @@ def prepare(root, staged):
     status = subprocess.run([str(staged / "hanabi-live"), "migrate", "status"],
                             check=True, capture_output=True, text=True).stdout
     print(status, end="", flush=True)
-    return any(line.startswith("Pending: ") for line in status.splitlines())
+    pending = [line for line in status.splitlines() if line.startswith("Pending: ")]
+    return bool(pending), any(line.endswith(REQUIRES_STOP_NOTE) for line in pending)
+
+
+def await_stop(timeout=180):
+    """Waits until the server process exits, after a graceful stop."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if subprocess.run(["systemctl", "is-active", "--quiet", SERVICE], check=False).returncode != 0:
+            return
+        time.sleep(1)
+    raise ValueError(f"The server did not stop within {timeout} seconds.")
+
+
+def request_start(backups):
+    """Asks deploy.sh, which runs as root, to start the stopped server."""
+    (backups / START_REQUEST).touch()
 
 
 def await_restart(port, revision, timeout=180):
@@ -395,11 +416,13 @@ def deploy(root, archive, check, apply_migrations):
         # Record the deployment before staging, so that pruning can find a failed one.
         save()
 
+        needs_stop = False
         try:
             staged, metadata = stage_upload(archive, revision, work)
-            pending = prepare(root, staged)
+            pending, needs_stop = prepare(root, staged)
             if check:
-                print(f"Preflight passed; pending migrations: {pending}. No deployment or restart performed.")
+                print(f"Preflight passed; pending migrations: {pending}; a stopped server: {needs_stop}. "
+                      "No deployment or restart performed.")
                 phase("checked")
                 prune(backups)
                 return
@@ -410,6 +433,11 @@ def deploy(root, archive, check, apply_migrations):
             record["checkout"] = command(root, "git", "rev-parse", "HEAD")
             backup(root, staged, runtime_files(metadata), work)
             phase("backed-up")
+            if needs_stop:
+                # A migration needs a stopped server. The site is down until the new server starts.
+                phase("stopping")
+                require(control(port, "/gracefulStop", "POST") == "success", "Stop request was not acknowledged.")
+                await_stop()
             if pending:
                 phase("migrating")
                 subprocess.run([str(staged / "hanabi-live"), "migrate", "apply"], check=True)
@@ -422,7 +450,10 @@ def deploy(root, archive, check, apply_migrations):
             publish(root, staged, metadata)
             subprocess.run([str(root / "hanabi-live"), "--check-startup"], cwd=root, check=True)
             phase("restarting")
-            require(control(port, "/gracefulRestart", "POST") == "success", "Restart request was not acknowledged.")
+            if needs_stop:
+                request_start(backups)
+            else:
+                require(control(port, "/gracefulRestart", "POST") == "success", "Restart request was not acknowledged.")
             await_restart(port, revision)
             for name in runtime_files(metadata):
                 require(release.digest(root / name) == metadata["files"][name], f"Published file differs: {name}")
@@ -435,6 +466,8 @@ def deploy(root, archive, check, apply_migrations):
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
             print(f"Deployment stopped in phase {record['phase']}. Preserve {work}; "
                   "no automatic rollback, forced restart, or state deletion was attempted.", file=sys.stderr)
+            if record["phase"] in ("stopping", "migrating", "publishing", "restarting") and needs_stop:
+                print(f"The server is stopped. Start it with: systemctl start {SERVICE}", file=sys.stderr)
             raise
 
 
