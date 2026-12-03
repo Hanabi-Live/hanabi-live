@@ -397,7 +397,7 @@ export function promptTurn(): void {
   // The moves of a hypothetical are not spoilers: everyone has seen them.
   const last = inHypothetical
     ? getLastHypotheticalPosition(hypothetical)
-    : currentState().ongoingGame.turn.segment!;
+    : getLastSegment();
   const current = inHypothetical ? position : getCurrentReplaySegment();
   const hideLast = !inHypothetical && isSpoilerFree();
 

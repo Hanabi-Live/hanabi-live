@@ -1,3 +1,4 @@
+import type { PromptModal } from "@hanabi-live/client-core/promptModalSlice.ts";
 import type { GameAction } from "@hanabi-live/game";
 import { getDefaultMetadata } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
@@ -6,7 +7,10 @@ import type { State } from "./types/State.ts";
 vi.mock("./oldUi/UiGlobals.ts", () => ({
   globals: {},
 }));
-vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
+const showPrompt = vi.hoisted(() =>
+  vi.fn<(prompt: PromptModal, onSubmit: (answer: string) => void) => void>(),
+);
+vi.mock("@hanabi-live/client-core/modals.ts", () => ({ showPrompt }));
 // The leader's steps through a hypothetical send the place that they show to the server.
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
@@ -25,6 +29,9 @@ vi.mock("@hanabi-live/client-core/utils.ts", () => ({
 const { initialState } =
   await import("./reducers/initialStates/initialState.ts");
 const replay = await import("./replay.ts");
+const { store } = await import("@hanabi-live/client-core/store.ts");
+const { gameStarted } = await import("./gameSlice.ts");
+const { newUiShownChanged } = await import("./newUi/newUiSlice.ts");
 
 const FINAL_SEGMENT = 3;
 
@@ -75,5 +82,31 @@ describe("the last segment of the replay controls", () => {
     expect(replay.getLastSegment(finishedGame([gameOver]), true)).toBe(
       FINAL_SEGMENT,
     );
+  });
+});
+
+describe("the turn prompt", () => {
+  test("the New UI does not offer the segment that only adds the players' times", () => {
+    // The New UI shows the last turn of the replay.
+    const game = finishedGame([playerTimes]);
+    store.dispatch(
+      gameStarted({
+        ...game,
+        finished: true,
+        replay: {
+          ...game.replay,
+          segment: FINAL_SEGMENT - 1,
+        },
+      }),
+    );
+    store.dispatch(newUiShownChanged(true));
+
+    replay.promptTurn();
+
+    const [prompt] = showPrompt.mock.lastCall!;
+    expect(prompt).toMatchObject({
+      value: FINAL_SEGMENT.toString(),
+      max: FINAL_SEGMENT.toString(),
+    });
   });
 });
