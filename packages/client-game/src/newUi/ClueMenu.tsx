@@ -514,10 +514,13 @@ export function ClueMenu({
               reducedMotion={reducedMotion}
               shown={cluePreview}
             />
-            {/* The image is a white shape, so it masks the text color to follow the button's state. */}
+            {/* The image is a white shape, so it masks the text color to follow the button's state.
+                The URL is in "style" because the server serves the image: in a Tailwind class, Vite
+                tries to find the file when it builds and warns that it cannot. */}
             <span
               aria-hidden="true"
-              className="tw:size-4 tw:shrink-0 tw:bg-current tw:mask-[url(/public/img/flashlight.png)] tw:mask-contain tw:mask-center tw:mask-no-repeat"
+              className="tw:size-4 tw:shrink-0 tw:bg-current tw:mask-contain tw:mask-center tw:mask-no-repeat"
+              style={{ maskImage: "url(/public/img/flashlight.png)" }}
             />
           </button>
           <button
