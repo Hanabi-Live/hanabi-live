@@ -1,22 +1,69 @@
-//! The names that the server gives variants that the catalog does not have.
+//! The name of each variant, which the server makes from its recipe.
 
 use crate::catalog::catalog_suits;
 use anyhow::{Context, Result};
-use hanabi_protocol::{RankRule, Recipe, RecipeFlag, RecipeSuit, SuitFlag};
+use hanabi_protocol::{RankRule, Recipe, RecipeFlag, SuitFlag};
 
 /// The suits that fill a deck beside its other suits. A name leaves them out, unless they are
 /// reversed.
 const NORMAL_SUIT_IDS: [&str; 6] = ["r", "y", "g", "b", "p", "t"];
 
-/// The Matryoshka suits, in order. Each one takes one more clue color than the one before it.
-const MATRYOSHKA_SUIT_IDS: [&str; 6] = ["ruby", "yam", "geas", "beatnik", "plum", "taupe"];
-/// The name of a deck's Matryoshka suits when they are the first ones of `MATRYOSHKA_SUIT_IDS`.
-const MATRYOSHKA: &str = "Matryoshka";
-/// The fewest Matryoshka suits that the name calls "Matryoshka". Ruby alone is a red suit.
-const MIN_MATRYOSHKA_SUITS: usize = 2;
+/// The sets of suits that a name calls by one name, such as "Matryoshka" for Ruby, Yam, and Geas.
+/// A deck takes the name when its suits from these sets are exactly one of them.
+const SUIT_SETS: [(&str, &[&str]); 16] = [
+    ("Ambiguous", &["tomato", "mahogany"]),
+    ("Ambiguous", &["tomato", "mahogany", "berry", "navy"]),
+    (
+        "Ambiguous",
+        &["tomato", "mahogany", "emerald", "olive", "berry", "navy"],
+    ),
+    ("Very Ambiguous", &["berry", "navy", "sky"]),
+    (
+        "Very Ambiguous",
+        &["tomato", "mahogany", "carrot", "berry", "navy", "sky"],
+    ),
+    (
+        "Extremely Ambiguous",
+        &["iceea", "aquaea", "skyea", "berryea"],
+    ),
+    (
+        "Extremely Ambiguous",
+        &["iceea", "aquaea", "skyea", "berryea", "navyea"],
+    ),
+    (
+        "Extremely Ambiguous",
+        &["iceea", "aquaea", "skyea", "berryea", "navyea", "oceanea"],
+    ),
+    // Each Matryoshka suit takes one more clue color than the one before it. Ruby alone is a red
+    // suit.
+    ("Matryoshka", &["ruby", "yam"]),
+    ("Matryoshka", &["ruby", "yam", "geas"]),
+    ("Matryoshka", &["ruby", "yam", "geas", "beatnik"]),
+    ("Matryoshka", &["ruby", "yam", "geas", "beatnik", "plum"]),
+    (
+        "Matryoshka",
+        &["ruby", "yam", "geas", "beatnik", "plum", "taupe"],
+    ),
+    ("Dual-Color", &["tangerine", "violet", "jade"]),
+    (
+        "Dual-Color",
+        &["tangerine", "lime", "cyan", "indigo", "cardinal"],
+    ),
+    (
+        "Dual-Color",
+        &["tangerine", "violet", "maroon", "jade", "tan", "cobalt"],
+    ),
+];
 
-/// The name of a deck whose last normal suit plays from 5 down to 1.
-const REVERSED: &str = "Reversed";
+/// The names of the curated variants whose suits were picked by hand, which no rule makes.
+const MIX_NAMES: [(&str, &str); 3] = [
+    ("r-g-b-gold-violet-cyan", "RGB Mix (6 Suits)"),
+    (
+        "peach-tangerine-magenta-violet-lime-jungle",
+        "Ambiguous & Dual-Color Mix",
+    ),
+    ("r-g-navy-sky-wh-whpi", "Holiday Mix (6 Suits)"),
+];
 
 /// The words for the ranks in a name, such as "Ones" in "Pink-Ones".
 const RANK_WORDS: [&str; 5] = ["Ones", "Twos", "Threes", "Fours", "Fives"];
@@ -61,15 +108,18 @@ fn suit_name(id: &str) -> Result<&'static str> {
 /// The name of the rules that together blind both kinds of clue.
 const TOTALLY_BLIND: &str = "Totally Blind";
 
-/// The name of the variant that a recipe describes, for a variant that the catalog does not have.
-/// It names the rank rules, then the other rules in the order of the recipe, then each suit other
-/// than the normal ones, then the number of suits, such as "Pink-Ones & Throw It in a Hole & Black
-/// & Rainbow (6 Suits)". A reversed suit is named even when it is a normal one, such as "Purple
-/// Reversed". Color Blind and Number Blind together are "Totally Blind", and the default recipe is
-/// "No Variant".
+/// The name of the variant that a recipe describes. It names the rank rules, then the other rules
+/// in the order of the recipe, then each suit other than the normal ones, then the number of
+/// suits, such as "Pink-Ones & Throw It in a Hole & Black & Rainbow (6 Suits)". A reversed suit is
+/// named even when it is a normal one, such as "Purple Reversed". Color Blind and Number Blind
+/// together are "Totally Blind", a set of `SUIT_SETS` takes its one name, and the default recipe
+/// is "No Variant".
 pub fn recipe_name(recipe: &str) -> Result<String> {
     if recipe == hanabi_protocol::DEFAULT_VARIANT_RECIPE {
         return Ok(hanabi_protocol::DEFAULT_VARIANT_NAME.to_owned());
+    }
+    if let Some((_, name)) = MIX_NAMES.iter().find(|(mix, _)| *mix == recipe) {
+        return Ok((*name).to_owned());
     }
     let recipe: Recipe = recipe.parse()?;
     let mut names = Vec::new();
@@ -92,48 +142,34 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
             _ => names.push(flag_name(*flag).to_owned()),
         }
     }
-    let is_normal = |suit: &&RecipeSuit| NORMAL_SUIT_IDS.contains(&suit.id.as_str());
-    let is_reversed = |suit: &&RecipeSuit| suit.flags.contains(&SuitFlag::Reversed);
-    // When the last normal suit is the only reversed normal one, the name says only "Reversed".
-    let last_normal = recipe.suits.iter().rfind(is_normal);
-    let only_last_reversed = last_normal.is_some_and(|last| {
-        recipe
-            .suits
-            .iter()
-            .filter(is_normal)
-            .filter(is_reversed)
-            .all(|suit| std::ptr::eq(suit, last))
-    });
-    // When the deck's Matryoshka suits are the first ones, in any place, the name says only
-    // "Matryoshka", where the first of them is.
-    let matryoshka: Vec<&str> = recipe
+    let in_set = |id: &str| SUIT_SETS.iter().any(|(_, set)| set.contains(&id));
+    let set_suits: Vec<&str> = recipe
         .suits
         .iter()
         .map(|suit| suit.id.as_str())
-        .filter(|id| MATRYOSHKA_SUIT_IDS.contains(id))
+        .filter(|id| in_set(id))
         .collect();
-    let named_matryoshka = matryoshka.len() >= MIN_MATRYOSHKA_SUITS
-        && MATRYOSHKA_SUIT_IDS[..matryoshka.len()]
-            .iter()
-            .all(|id| matryoshka.contains(id));
-    let mut matryoshka_named = false;
+    let set_name = SUIT_SETS
+        .iter()
+        .find(|(_, set)| {
+            set.len() == set_suits.len() && set.iter().all(|id| set_suits.contains(id))
+        })
+        .map(|(name, _)| *name);
+    let mut set_named = false;
     for suit in &recipe.suits {
-        if named_matryoshka && MATRYOSHKA_SUIT_IDS.contains(&suit.id.as_str()) {
-            if !matryoshka_named {
-                names.push(MATRYOSHKA.to_owned());
-                matryoshka_named = true;
+        if let Some(set_name) = set_name
+            && in_set(&suit.id)
+        {
+            // The set's name goes where its first suit is.
+            if !set_named {
+                names.push(set_name.to_owned());
+                set_named = true;
             }
             continue;
         }
         let reversed = suit.flags.contains(&SuitFlag::Reversed);
-        if NORMAL_SUIT_IDS.contains(&suit.id.as_str()) {
-            if reversed && only_last_reversed {
-                names.push(REVERSED.to_owned());
-                continue;
-            }
-            if !reversed {
-                continue;
-            }
+        if NORMAL_SUIT_IDS.contains(&suit.id.as_str()) && !reversed {
+            continue;
         }
         let id = if suit.flags.contains(&SuitFlag::Dark) {
             format!(
@@ -184,9 +220,15 @@ mod tests {
             ("r-ruby-yam-bk-ra", "Matryoshka & Black & Rainbow (5 Suits)"),
             ("ruby-geas-pi", "Ruby & Geas & Pink (3 Suits)"),
             ("r-y-ruby-bk", "Ruby & Black (4 Suits)"),
-            ("r-y-g-b-p.rev", "Reversed (5 Suits)"),
-            ("r-g-b.rev", "Reversed (3 Suits)"),
-            ("r-y-g-b.rev-ra", "Reversed & Rainbow (5 Suits)"),
+            ("tangerine-violet-jade-br", "Dual-Color & Brown (4 Suits)"),
+            (
+                "tomato-mahogany-navy-sky-bk-wh",
+                "Tomato & Mahogany & Navy & Sky & Black & White (6 Suits)",
+            ),
+            ("r-g-b-gold-violet-cyan", "RGB Mix (6 Suits)"),
+            ("r-y-g-b-p.rev", "Purple Reversed (5 Suits)"),
+            ("r-y-g-b.rev-ra", "Blue Reversed & Rainbow (5 Suits)"),
+            ("r-g-b-ra-wh.rev", "Rainbow & White Reversed (5 Suits)"),
             ("r.rev-y-g-b-p", "Red Reversed (5 Suits)"),
             (
                 "r-y-g-b.rev-p.rev",
@@ -198,6 +240,10 @@ mod tests {
                 "Pink-Ones & Throw It in a Hole & Black & Rainbow (6 Suits)",
             ),
             ("r-y-g-b-p_2crit", "Critical Twos (5 Suits)"),
+            (
+                "r-y-g-b-p-t_4crit_1scarce",
+                "Critical Fours & Scarce Ones (6 Suits)",
+            ),
             (
                 "r-y-g-b-p_1scarce_cb",
                 "Scarce Ones & Color Blind (5 Suits)",

@@ -10,8 +10,13 @@ describe("hasReversedSuits", () => {
     expect(hasReversedSuits(DEFAULT_VARIANT)).toBe(false);
   });
 
-  test.each([3, 4, 5, 6])("returns true for Reversed (%i Suits)", (n) => {
-    const reversedVariant = getVariant(`Reversed (${n} Suits)`);
+  test.each([
+    "Blue Reversed (3 Suits)",
+    "Blue Reversed (4 Suits)",
+    "Purple Reversed (5 Suits)",
+    "Teal Reversed (6 Suits)",
+  ])("returns true for %s", (name) => {
+    const reversedVariant = getVariant(name);
     expect(hasReversedSuits(reversedVariant)).toBe(true);
   });
 

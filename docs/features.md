@@ -741,7 +741,8 @@ situation.
   game and the variant. For example, in the seed `p3v2070s5`:
   - The "p3" part means that it is a 3-player game.
   - The "v2070" part means that it is variant number 2070, which in this case is
-    "Valentine Mix (6 Suits)". (Variant number 0 would be equal to no variant.)
+    "Pink & White & Null & Light Pink & Cocoa Rainbow (6 Suits)". (Variant
+    number 0 would be equal to no variant.)
   - The "s5" part means that it is seed 5. In other words, it is the 5th
     generated deal for this player number and variant combination.
 - You can force the server to give you a specific deal by entering a seed in the

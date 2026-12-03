@@ -22,7 +22,7 @@ describe("getStackDirectionLabel", () => {
   });
 
   test("labels only the reversed suit", () => {
-    const variant = getVariant("Reversed (5 Suits)");
+    const variant = getVariant("Purple Reversed (5 Suits)");
     const reversed = variant.suits.findIndex((suit) => suit.reversed);
     const normal = variant.suits.findIndex((suit) => !suit.reversed);
     expect(

@@ -179,14 +179,17 @@ fn variant(entry: CatalogVariant, suits: &HashMap<String, Suit>) -> Variant {
     }
 }
 
-/// Panics unless the entry has exactly the rules that its recipe describes. The client builds its
-/// variants from the entry's fields, and the recipe is the variant's identity, so both must agree.
+/// Panics unless the entry has exactly the rules and the name that its recipe describes. The client
+/// builds its variants from the entry's fields, and the recipe is the variant's identity, so both
+/// must agree.
 fn check_recipe(entry: &CatalogVariant, suits: &RecipeSuits) {
     let mut expected = recipe::catalog_fields(&entry.recipe, suits)
         .unwrap_or_else(|error| panic!("variants.json: {}: {error:#}", entry.name));
     expected.insert("id".into(), serde_json::json!(entry.id));
     expected.insert("recipe".into(), serde_json::json!(entry.recipe));
-    expected.insert("name".into(), serde_json::json!(entry.name));
+    let name = crate::recipe_name(&entry.recipe)
+        .unwrap_or_else(|error| panic!("variants.json: {}: {error:#}", entry.name));
+    expected.insert("name".into(), serde_json::json!(name));
     let actual = serde_json::to_value(entry).expect("a catalog entry serializes");
     assert!(
         actual == Value::Object(expected.clone()),

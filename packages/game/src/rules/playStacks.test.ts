@@ -19,7 +19,7 @@ import {
 const NUM_PLAYERS = 2;
 const DEFAULT_VARIANT = getDefaultVariant();
 const UP_OR_DOWN_VARIANT = getVariant("Up or Down (6 Suits)");
-const REVERSED_VARIANT = getVariant("Reversed (6 Suits)");
+const REVERSED_VARIANT = getVariant("Teal Reversed (6 Suits)");
 const SUDOKU_VARIANT = getVariant("Sudoku (5 Suits)");
 
 const DEFAULT_PLAY_STACK_STARTS = newArray(

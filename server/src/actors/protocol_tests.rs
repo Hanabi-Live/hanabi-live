@@ -4840,7 +4840,7 @@ async fn actual_actor_split_replay_hypothetical_and_restart_are_durable() -> Res
             .find(|(t, _)| t.id == id)
             .context("Lost the restarted table")?;
         ensure!(
-            table.options.variant_name == "Reversed (5 Suits)" && table.players().len() == 2,
+            table.options.variant_name == "Purple Reversed (5 Suits)" && table.players().len() == 2,
             "Restart lost rules or seats"
         );
         ensure!(

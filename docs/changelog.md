@@ -7,6 +7,16 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## December 3rd, 2026
+
+- Each variant's name now comes from its suits and rules, so some variants have
+  new names. A Reversed variant is named by its reversed suit, such as "Purple
+  Reversed (5 Suits)". "White Reversed & Rainbow" is now "Rainbow & White
+  Reversed", and "Scarce Ones & Critical Fours (6 Suits)" is now "Critical Fours
+  & Scarce Ones (6 Suits)". The Special Mix, Ambiguous Mix, Dual-Color Mix,
+  Candy Corn Mix, Valentine Mix, and Holiday Mix (5 Suits) variants are now
+  named by their suits.
+
 ## December 2nd, 2026
 
 - Detrimental Characters were removed.

@@ -15022,25 +15022,25 @@
   {
     "id": 159,
     "recipe": "bk-ra-pi-wh-br",
-    "name": "Special Mix (5 Suits)",
+    "name": "Black & Rainbow & Pink & White & Brown (5 Suits)",
     "suits": ["Black", "Rainbow", "Pink", "White", "Brown"]
   },
   {
     "id": 185,
     "recipe": "bk-ra-pi-wh-br-nu",
-    "name": "Special Mix (6 Suits)",
+    "name": "Black & Rainbow & Pink & White & Brown & Null (6 Suits)",
     "suits": ["Black", "Rainbow", "Pink", "White", "Brown", "Null"]
   },
   {
     "id": 20,
     "recipe": "tomato-mahogany-navy-sky-bk-wh",
-    "name": "Ambiguous Mix",
+    "name": "Tomato & Mahogany & Navy & Sky & Black & White (6 Suits)",
     "suits": ["Tomato", "Mahogany", "Navy", "Sky", "Black", "White"]
   },
   {
     "id": 7,
     "recipe": "tangerine-violet-jade-bk-ra-wh",
-    "name": "Dual-Color Mix",
+    "name": "Dual-Color & Black & Rainbow & White (6 Suits)",
     "suits": ["Tangerine", "Violet", "Jade", "Black", "Rainbow", "White"]
   },
   {
@@ -15052,19 +15052,19 @@
   {
     "id": 2016,
     "recipe": "r-y-tangerine-wh-br",
-    "name": "Candy Corn Mix (5 Suits)",
+    "name": "Tangerine & White & Brown (5 Suits)",
     "suits": ["Red", "Yellow", "Tangerine", "White", "Brown"]
   },
   {
     "id": 2017,
     "recipe": "r-y-tangerine-wh-br-brra.dark",
-    "name": "Candy Corn Mix (6 Suits)",
+    "name": "Tangerine & White & Brown & Cocoa Rainbow (6 Suits)",
     "suits": ["Red", "Yellow", "Tangerine", "White", "Brown", "Cocoa Rainbow"]
   },
   {
     "id": 2018,
     "recipe": "g-navy-sky-wh-pi.dark",
-    "name": "Holiday Mix (5 Suits)",
+    "name": "Navy & Sky & White & Dark Pink (5 Suits)",
     "suits": ["Green", "Navy", "Sky", "White", "Dark Pink"]
   },
   {
@@ -15076,13 +15076,13 @@
   {
     "id": 2069,
     "recipe": "r-pi-wh-whpi-brra.dark",
-    "name": "Valentine Mix (5 Suits)",
+    "name": "Pink & White & Light Pink & Cocoa Rainbow (5 Suits)",
     "suits": ["Red", "Pink", "White", "Light Pink", "Cocoa Rainbow"]
   },
   {
     "id": 2070,
     "recipe": "r-pi-wh-nu-whpi-brra.dark",
-    "name": "Valentine Mix (6 Suits)",
+    "name": "Pink & White & Null & Light Pink & Cocoa Rainbow (6 Suits)",
     "suits": ["Red", "Pink", "White", "Null", "Light Pink", "Cocoa Rainbow"]
   },
   {
@@ -15339,7 +15339,7 @@
   {
     "id": 2427,
     "recipe": "r-y-g-b-p-t_4crit_1scarce",
-    "name": "Scarce Ones & Critical Fours (6 Suits)",
+    "name": "Critical Fours & Scarce Ones (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "scarceOnes": true,
     "criticalRank": 4
@@ -17196,25 +17196,25 @@
   {
     "id": 1342,
     "recipe": "r-y-g-b-p-t.rev",
-    "name": "Reversed (6 Suits)",
+    "name": "Teal Reversed (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal Reversed"]
   },
   {
     "id": 1343,
     "recipe": "r-y-g-b-p.rev",
-    "name": "Reversed (5 Suits)",
+    "name": "Purple Reversed (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple Reversed"]
   },
   {
     "id": 1344,
     "recipe": "r-y-g-b.rev",
-    "name": "Reversed (4 Suits)",
+    "name": "Blue Reversed (4 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue Reversed"]
   },
   {
     "id": 1345,
     "recipe": "r-g-b.rev",
-    "name": "Reversed (3 Suits)",
+    "name": "Blue Reversed (3 Suits)",
     "suits": ["Red", "Green", "Blue Reversed"]
   },
   {
@@ -17390,19 +17390,19 @@
   {
     "id": 2127,
     "recipe": "r-y-g-b-ra-wh.rev",
-    "name": "White Reversed & Rainbow (6 Suits)",
+    "name": "Rainbow & White Reversed (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Rainbow", "White Reversed"]
   },
   {
     "id": 2128,
     "recipe": "r-g-b-ra-wh.rev",
-    "name": "White Reversed & Rainbow (5 Suits)",
+    "name": "Rainbow & White Reversed (5 Suits)",
     "suits": ["Red", "Green", "Blue", "Rainbow", "White Reversed"]
   },
   {
     "id": 2129,
     "recipe": "r-b-ra-wh.rev",
-    "name": "White Reversed & Rainbow (4 Suits)",
+    "name": "Rainbow & White Reversed (4 Suits)",
     "suits": ["Red", "Blue", "Rainbow", "White Reversed"]
   },
   {

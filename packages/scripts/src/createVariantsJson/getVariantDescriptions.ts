@@ -681,19 +681,19 @@ function getDualColorsVariants(
 function getMixVariants(): readonly VariantDescription[] {
   return [
     {
-      name: "Special Mix (5 Suits)",
+      name: "Black & Rainbow & Pink & White & Brown (5 Suits)",
       suits: ["Black", "Rainbow", "Pink", "White", "Brown"],
     },
     {
-      name: "Special Mix (6 Suits)",
+      name: "Black & Rainbow & Pink & White & Brown & Null (6 Suits)",
       suits: ["Black", "Rainbow", "Pink", "White", "Brown", "Null"],
     },
     {
-      name: "Ambiguous Mix",
+      name: "Tomato & Mahogany & Navy & Sky & Black & White (6 Suits)",
       suits: ["Tomato", "Mahogany", "Navy", "Sky", "Black", "White"],
     },
     {
-      name: "Dual-Color Mix",
+      name: "Dual-Color & Black & Rainbow & White (6 Suits)",
       suits: ["Tangerine", "Violet", "Jade", "Black", "Rainbow", "White"],
     },
     {
@@ -701,15 +701,15 @@ function getMixVariants(): readonly VariantDescription[] {
       suits: ["Peach", "Tangerine", "Magenta", "Violet", "Lime", "Jungle"],
     },
     {
-      name: "Candy Corn Mix (5 Suits)",
+      name: "Tangerine & White & Brown (5 Suits)",
       suits: ["Red", "Yellow", "Tangerine", "White", "Brown"],
     },
     {
-      name: "Candy Corn Mix (6 Suits)",
+      name: "Tangerine & White & Brown & Cocoa Rainbow (6 Suits)",
       suits: ["Red", "Yellow", "Tangerine", "White", "Brown", "Cocoa Rainbow"],
     },
     {
-      name: "Holiday Mix (5 Suits)",
+      name: "Navy & Sky & White & Dark Pink (5 Suits)",
       suits: ["Green", "Navy", "Sky", "White", "Dark Pink"],
     },
     {
@@ -717,11 +717,11 @@ function getMixVariants(): readonly VariantDescription[] {
       suits: ["Red", "Green", "Navy", "Sky", "White", "Light Pink"],
     },
     {
-      name: "Valentine Mix (5 Suits)",
+      name: "Pink & White & Light Pink & Cocoa Rainbow (5 Suits)",
       suits: ["Red", "Pink", "White", "Light Pink", "Cocoa Rainbow"],
     },
     {
-      name: "Valentine Mix (6 Suits)",
+      name: "Pink & White & Null & Light Pink & Cocoa Rainbow (6 Suits)",
       suits: ["Red", "Pink", "White", "Null", "Light Pink", "Cocoa Rainbow"],
     },
     {
@@ -782,7 +782,7 @@ function getScarceOnesVariants(
   }
 
   variantDescriptions.push({
-    name: "Scarce Ones & Critical Fours (6 Suits)",
+    name: "Critical Fours & Scarce Ones (6 Suits)",
     suits: basicVariantSuits[6],
     scarceOnes: true,
     criticalRank: 4,
@@ -1056,7 +1056,6 @@ function getReversedVariants(
 
   // Create the basic variants.
   for (const numSuits of STANDARD_VARIANT_SUIT_AMOUNTS) {
-    const variantName = `Reversed (${numSuits} Suits)`;
     const basicSuits = basicVariantSuits[numSuits];
     const variantSuits = [...basicSuits];
 
@@ -1065,7 +1064,8 @@ function getReversedVariants(
     variantSuits[variantSuits.length - 1]! += SUIT_REVERSED_SUFFIX;
 
     variantDescriptions.push({
-      name: variantName,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      name: `${variantSuits.at(-1)!} (${numSuits} Suits)`,
       suits: variantSuits,
     });
   }
@@ -1102,15 +1102,15 @@ function getReversedVariants(
 function getWhiteReversedAndRainbowVariants(): readonly VariantDescription[] {
   return [
     {
-      name: "White Reversed & Rainbow (6 Suits)",
+      name: "Rainbow & White Reversed (6 Suits)",
       suits: ["Red", "Yellow", "Green", "Blue", "Rainbow", "White Reversed"],
     },
     {
-      name: "White Reversed & Rainbow (5 Suits)",
+      name: "Rainbow & White Reversed (5 Suits)",
       suits: ["Red", "Green", "Blue", "Rainbow", "White Reversed"],
     },
     {
-      name: "White Reversed & Rainbow (4 Suits)",
+      name: "Rainbow & White Reversed (4 Suits)",
       suits: ["Red", "Blue", "Rainbow", "White Reversed"],
     },
   ];
@@ -1360,7 +1360,7 @@ function isVariantAllowed(
     getTotalCardsInDeck(variant) >= MINIMUM_CARD_COUNT
     && minVariantPace(variant) >= 0
     // The requested double-dark combination can exceed the normal efficiency limit.
-    && (variantDescription.name === "Scarce Ones & Critical Fours (6 Suits)"
+    && (variantDescription.name === "Critical Fours & Scarce Ones (6 Suits)"
       || maxRequiredVariantEfficiency(variant)
         <= MAX_ALLOWED_EFFICIENCY_THRESHOLD)
   );

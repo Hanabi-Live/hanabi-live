@@ -48,7 +48,7 @@ describe("getTotalCardsInDeck", () => {
   test("counts both missing Double Darks", () => {
     const blackAndDarkOrange = getVariant("Black & Dark Orange (6 Suits)");
     const scarceAndCriticalFours = getVariant(
-      "Scarce Ones & Critical Fours (6 Suits)",
+      "Critical Fours & Scarce Ones (6 Suits)",
     );
 
     expect(getTotalCardsInDeck(blackAndDarkOrange)).toBe(50);
