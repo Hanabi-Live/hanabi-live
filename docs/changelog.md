@@ -53,6 +53,8 @@ of the repository.
   Down & Deceptive-Ones & Black".
 - A variant with only one type of clue now uses Duck instead of Cow and Pig,
   since the two play the same there, such as "Duck & Synesthesia".
+- A suit such as Brown can no longer be reversed when no rule tells its ranks
+  apart, since it then plays the same as the normal suit.
 
 ## December 2nd, 2026
 

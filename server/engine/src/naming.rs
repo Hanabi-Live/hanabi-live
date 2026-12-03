@@ -2,7 +2,7 @@
 
 use crate::catalog::recipe_catalog_suit;
 use anyhow::Result;
-use hanabi_protocol::{RankModifier, RankRule, Recipe, RecipeFlag, SuitFlag};
+use hanabi_protocol::{RankModifier, RankRule, Recipe, RecipeFlag, RecipeSuit, SuitFlag};
 
 /// The suits that fill a deck beside its other suits. A name leaves them out, unless they are
 /// reversed.
@@ -102,6 +102,26 @@ fn suit_name(id: &str) -> Result<&'static str> {
     Ok(suit.display_name.as_deref().unwrap_or(&suit.name))
 }
 
+/// The name of a suit of a recipe, such as "Dark Brown Reversed" for `br.dark.rev`.
+pub(crate) fn recipe_suit_name(suit: &RecipeSuit) -> Result<String> {
+    let id = if suit.flags.contains(&SuitFlag::Dark) {
+        format!(
+            "{}{}{}",
+            suit.id,
+            hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR,
+            SuitFlag::Dark.name()
+        )
+    } else {
+        suit.id.clone()
+    };
+    let name = suit_name(&id)?;
+    Ok(if suit.flags.contains(&SuitFlag::Reversed) {
+        format!("{name}{}", hanabi_protocol::SUIT_REVERSED_SUFFIX)
+    } else {
+        name.to_owned()
+    })
+}
+
 /// The name of a rank modifier, such as "Pink-Ones" or "Critical Fours".
 pub(crate) fn rank_modifier_name(modifier: &RankModifier) -> Result<String> {
     let word = rank_word(modifier.rank);
@@ -181,22 +201,7 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
         if NORMAL_SUIT_IDS.contains(&suit.id.as_str()) && !reversed {
             continue;
         }
-        let id = if suit.flags.contains(&SuitFlag::Dark) {
-            format!(
-                "{}{}{}",
-                suit.id,
-                hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR,
-                SuitFlag::Dark.name()
-            )
-        } else {
-            suit.id.clone()
-        };
-        let name = suit_name(&id)?;
-        names.push(if reversed {
-            format!("{name}{}", hanabi_protocol::SUIT_REVERSED_SUFFIX)
-        } else {
-            name.to_owned()
-        });
+        names.push(recipe_suit_name(suit)?);
     }
     let count = recipe.suits.len();
     let suits = format!("{count} {}", if count == 1 { "Suit" } else { "Suits" });

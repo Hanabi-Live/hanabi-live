@@ -26,6 +26,7 @@ import {
   addSpecialRank,
   canAddSuit,
   dropUselessCopyRules,
+  dropUselessReversals,
   getAbundantBlockReason,
   getAbundantDescription,
   getAddSuitBlockReason,
@@ -52,6 +53,7 @@ import {
   getSuitDescription,
   getSuitDescriptionById,
   getSuitName,
+  getUselessReverseReason,
   isDark,
   removeSpecialRank,
   REVERSED_DESCRIPTION,
@@ -115,7 +117,7 @@ export function VariantBuilder({
   }, [formRecipe]);
 
   function choose(changed: Choice) {
-    const next = dropUselessCopyRules(changed);
+    const next = dropUselessReversals(dropUselessCopyRules(changed));
     setChoice(next);
     onChange(getRecipe(next));
   }
@@ -148,6 +150,8 @@ export function VariantBuilder({
             },
             getDarkBlockReason: (id) =>
               getSmallDeckBlockReason(choice, toggleDark(choice, id)),
+            getUselessReverseReason: (id) =>
+              getUselessReverseReason(choice, id),
             getRemoveBlockReason: (id) => {
               const next = toggleSuit(choice, id);
               return (
@@ -452,6 +456,8 @@ interface DeckActions {
   readonly getDarkBlockReason: (id: string) => string | undefined;
   /** Why a suit cannot leave the deck, if it cannot. */
   readonly getRemoveBlockReason: (id: string) => string | undefined;
+  /** Why reversing a suit would change nothing, if it would. */
+  readonly getUselessReverseReason: (id: string) => string | undefined;
 }
 
 /** The buttons that add or remove a normal suit. Each is absent when it cannot. */
@@ -768,7 +774,10 @@ function SuitMenu({
       />
       <MenuCheckbox
         checked={reversed}
-        disabledReason={getReverseBlockReason(reverseBlocker)}
+        disabledReason={
+          getReverseBlockReason(reverseBlocker)
+          ?? (reversed ? undefined : actions.getUselessReverseReason(id))
+        }
         label="Reversed"
         note={REVERSED_DESCRIPTION}
         onChange={() => {

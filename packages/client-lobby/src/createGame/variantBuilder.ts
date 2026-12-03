@@ -7,11 +7,14 @@ import {
   COLORS_MAP,
   createVariant,
   DEFAULT_VARIANT_ID,
+  EVEN_RANK_CLUE,
   getRankWord,
   MAX_RANK,
   MAX_SUITS,
   MIN_CARDS_DEALT,
   MIN_PLAYERS,
+  MIN_RANK,
+  ODD_RANK_CLUE,
   RECIPE_ABUNDANT_RANK,
   RECIPE_CRITICAL_RANK,
   RECIPE_DECEPTIVE_RANK,
@@ -1081,6 +1084,162 @@ const ONE_WAY_FLAGS = new ReadonlySet<RecipeFlag>(["sudoku", "updown"]);
  */
 export function getReverseBlocker(choice: Choice): RecipeFlag | undefined {
   return [...ONE_WAY_FLAGS].find((flag) => choice.flags.has(flag));
+}
+
+/** The special rank rule of a rank, if it has one. */
+function getSpecialRule(
+  choice: Choice,
+  rank: number,
+): SpecialRankRule | undefined {
+  const code = choice.specialRanks.find(
+    (special) => special.rank === rank,
+  )?.code;
+  return getParts().specialRanks.find((rule) => rule.code === code);
+}
+
+/** The rank clues of a deck, as the engine lists them. */
+function getClueRanks(choice: Choice): readonly number[] {
+  if (choice.flags.has("syn")) {
+    return [];
+  }
+  if (choice.flags.has("oe")) {
+    return [ODD_RANK_CLUE, EVEN_RANK_CLUE];
+  }
+  return RULE_RANKS.filter(
+    (rank) => getSpecialRule(choice, rank)?.removesRankClue !== true,
+  );
+}
+
+/**
+ * Which clues touch a card of a suit of the deck, as the engine decides, with one letter for each
+ * clue: the color clues, then the rank clues.
+ */
+function getTouches(
+  choice: Choice,
+  colorNames: readonly string[],
+  suit: Suit,
+  suitIndex: number,
+  rank: number,
+): string {
+  const { flags } = choice;
+  const special = getSpecialRule(choice, rank);
+  const numColors = flags.has("cm") ? 0 : colorNames.length;
+  const colorTouches = colorNames.slice(0, numColors).map((name, color) => {
+    if (flags.has("cb")) {
+      return false;
+    }
+    if (
+      flags.has("syn")
+      && !suit.noClueRanks
+      && (rank - MIN_RANK) % numColors === color
+    ) {
+      return true;
+    }
+    if (suit.allClueColors) {
+      return true;
+    }
+    if (suit.noClueColors) {
+      return false;
+    }
+    if (special?.suit?.allClueColors === true) {
+      return true;
+    }
+    if (special?.suit?.noClueColors === true) {
+      return false;
+    }
+    if (suit.prism) {
+      return color === (rank - MIN_RANK) % numColors;
+    }
+    return suit.clueColors.some((other) => other.name === name);
+  });
+  const clueRanks = getClueRanks(choice);
+  const rankTouches = clueRanks.map((value) => {
+    if (flags.has("nb")) {
+      return false;
+    }
+    if (suit.allClueRanks) {
+      return true;
+    }
+    if (suit.noClueRanks) {
+      return false;
+    }
+    if (flags.has("funnels")) {
+      return rank <= value;
+    }
+    if (flags.has("chimneys")) {
+      return rank >= value;
+    }
+    if (flags.has("oe")) {
+      return rank % 2 === (value === ODD_RANK_CLUE ? 1 : 0);
+    }
+    if (special?.suit?.allClueRanks === true) {
+      return true;
+    }
+    if (special?.suit?.noClueRanks === true) {
+      return false;
+    }
+    if (special?.code === RECIPE_DECEPTIVE_RANK) {
+      return value === clueRanks[suitIndex % clueRanks.length];
+    }
+    return rank === value;
+  });
+  return [...colorTouches, ...rankTouches]
+    .map((touched) => (touched ? "1" : "0"))
+    .join("");
+}
+
+/**
+ * Why a suit of the deck cannot be reversed because it would change nothing, or `undefined` when it
+ * can. A reversed suit has the copies of a normal one from the top down, and plays from the top
+ * down. When no rule tells its ranks apart, it plays like the normal suit with its ranks swapped
+ * end to end, and the server refuses it.
+ */
+export function getUselessReverseReason(
+  choice: Choice,
+  id: string,
+): string | undefined {
+  const suit = getSuitsById().get(id);
+  const suitIndex = getDeckSuitIds(choice).indexOf(id);
+  if (suit === undefined || suitIndex === -1) {
+    return undefined;
+  }
+  const reversed = {
+    ...choice,
+    reversed: new Set(choice.reversed).add(id),
+  };
+  const normal = {
+    ...choice,
+    reversed: without(choice.reversed, id),
+  };
+  const colorNames = getDeckVariant(choice, getRecipe(choice)).clueColors.map(
+    ({ name }) => name,
+  );
+  const mirrors = RULE_RANKS.every((rank) => {
+    const other = MAX_RANK + MIN_RANK - rank;
+    return (
+      getCopies(reversed, id, rank) === getCopies(normal, id, other)
+      && getTouches(normal, colorNames, suit, suitIndex, rank)
+        === getTouches(normal, colorNames, suit, suitIndex, other)
+    );
+  });
+  return mirrors
+    ? `No rule tells the ranks of ${suit.displayName} apart, so reversing it changes nothing.`
+    : undefined;
+}
+
+/**
+ * Turns off each reversed suit that a change left with nothing to change, which the server refuses.
+ */
+export function dropUselessReversals(choice: Choice): Choice {
+  const reversed = [...choice.reversed].filter(
+    (id) => getUselessReverseReason(choice, id) === undefined,
+  );
+  return reversed.length === choice.reversed.size
+    ? choice
+    : {
+        ...choice,
+        reversed: new Set(reversed),
+      };
 }
 
 /** A type of clue. */

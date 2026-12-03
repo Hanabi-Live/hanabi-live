@@ -7,6 +7,7 @@ import {
   canAddSuit,
   canBeCritical,
   dropUselessCopyRules,
+  dropUselessReversals,
   getAbundantBlockReason,
   getAddSuitBlockReason,
   getChoice,
@@ -24,6 +25,7 @@ import {
   getSpecialRankBlockReason,
   getSuitBlockReason,
   getSuitDescription,
+  getUselessReverseReason,
   removeSpecialRank,
   setNumSuits,
   setSpecialRank,
@@ -251,6 +253,39 @@ describe("variant builder", () => {
     expect(getRecipe(upOrDown)).toBe("r-y-g-b-p_updown");
     expect(getScarceBlockReason(upOrDown)).toBeDefined();
     expect(getScarceBlockReason(FIVE_SUITS)).toBeUndefined();
+  });
+
+  test("blocks a reversal that changes nothing", () => {
+    for (const [recipe, id] of [
+      ["r-y-g-b-br", "br"],
+      ["r-y-g-b-p-nu.dark", "nu.dark"],
+      ["r-y-g-b-pi_1de", "pi"],
+      ["r-y-g-b-p_oe", "p"],
+    ] as const) {
+      expect(getUselessReverseReason(getChoice(recipe), id)).toBeDefined();
+    }
+    for (const [recipe, id] of [
+      ["r-y-g-b-p", "p"],
+      ["r-y-g-b-br_1scarce", "br"],
+      ["r-y-g-b-br_4crit", "br"],
+      ["r-y-g-b-br_1ra", "br"],
+      ["r-y-g-b-pi_syn", "pi"],
+    ] as const) {
+      expect(getUselessReverseReason(getChoice(recipe), id)).toBeUndefined();
+    }
+    const scarce = getChoice("r-y-g-b-br.rev_1scarce");
+    expect(getRecipe(dropUselessReversals(scarce))).toBe(
+      "r-y-g-b-br.rev_1scarce",
+    );
+    const plain = dropUselessReversals(toggleScarceOnes(scarce));
+    expect(getRecipe(plain)).toBe("r-y-g-b-br");
+    const useless = TEST_RECIPES.flatMap((recipe) => {
+      const choice = getChoice(recipe);
+      return [...choice.reversed]
+        .filter((id) => getUselessReverseReason(choice, id) !== undefined)
+        .map((id) => `${recipe} ${id}`);
+    });
+    expect(useless).toEqual([]);
   });
 
   test("blocks an abundant rank that conflicts with another copy rule", () => {

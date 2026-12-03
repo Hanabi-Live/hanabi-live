@@ -2,7 +2,7 @@
 //! module looks up its suits and applies its modifiers.
 
 use crate::catalog::{Suit, Variant, is_card_touched, num_copies_of_card};
-use crate::naming::{flag_name, rank_modifier_name};
+use crate::naming::{flag_name, rank_modifier_name, recipe_suit_name};
 use crate::{ClueType, int};
 use anyhow::{Result, anyhow, bail, ensure};
 use hanabi_protocol::{
@@ -296,7 +296,7 @@ struct Behavior {
     reversed: Vec<bool>,
     num_clue_colors: usize,
     clue_ranks: Vec<i32>,
-    /// Whether each clue touches each card, by clue, then suit, then rank.
+    /// Whether each clue touches each card, by suit, then rank, then clue.
     touches: Vec<bool>,
     /// How much of a clue the other players see: all of it, its type, or nothing.
     hidden: u8,
@@ -350,6 +350,27 @@ impl Behavior {
             throw_it_in_a_hole: variant.throw_it_in_a_hole,
             sudoku: variant.sudoku,
         }
+    }
+}
+
+impl Behavior {
+    /// The behavior with the ranks of a suit swapped end to end, and its direction swapped. A
+    /// reversed suit has the copies of a normal one in this order and plays in this order, so the
+    /// two play the same game when no rule tells their ranks apart.
+    fn mirrored(mut self, suit: usize) -> Self {
+        let num_ranks = self.ranks.len();
+        let num_clues = self.num_clue_colors + self.clue_ranks.len();
+        let start = suit * num_ranks;
+        self.copies[start..start + num_ranks].reverse();
+        if num_clues > 0 {
+            let cards = &mut self.touches[start * num_clues..(start + num_ranks) * num_clues];
+            let mut ranks: Vec<&[bool]> = cards.chunks(num_clues).collect();
+            ranks.reverse();
+            let swapped = ranks.concat();
+            cards.copy_from_slice(&swapped);
+        }
+        self.reversed[suit] = !self.reversed[suit];
+        self
     }
 }
 
@@ -451,6 +472,21 @@ pub(crate) fn check_rules(
         if changes_nothing(without) {
             let flag = flag_name(flag);
             return Err(invalid_variant(name, &format!("{flag} changes nothing.")));
+        }
+    }
+    for (index, suit) in recipe.suits.iter().enumerate() {
+        if !suit.flags.contains(&SuitFlag::Reversed) {
+            continue;
+        }
+        let mut without = recipe.clone();
+        without.suits[index]
+            .flags
+            .retain(|flag| *flag != SuitFlag::Reversed);
+        let plays_the_same = build(&without.to_string())
+            .is_ok_and(|other| Behavior::of(&other).mirrored(index) == behavior);
+        if plays_the_same {
+            let suit = recipe_suit_name(suit)?;
+            return Err(invalid_variant(name, &format!("{suit} changes nothing.")));
         }
     }
     Ok(())
@@ -603,6 +639,12 @@ mod tests {
         for recipe in [
             "r-y-g-b-p_1ra_hole",
             "r-y-g-b-p.rev_1scarce",
+            // A rule for some ranks tells the ranks of a suit apart, even when no clue does.
+            "r-y-g-b-br.rev_1scarce",
+            "r-y-g-b-br.rev_4crit",
+            "r-y-g-b-br.rev_1ra",
+            // Synesthesia makes color clues touch Pink by rank.
+            "r-y-g-b-pi.rev_syn",
             "r-y-g-b-p_cb_nb",
             "r-y-g-b-ra_4crit_updown_hole",
             "r-y-g-b-p_starved_alt_duck_funnels",
@@ -633,6 +675,17 @@ mod tests {
             ("r-y-g-b-p_1de_chimneys", "Funnels and Chimneys"),
             ("r-y-g-b-p_funnels_chimneys", "Chimneys changes nothing"),
             ("r-y-g-b-p_cowpig_duck", "Cow and Pig changes nothing"),
+            // No clue tells the ranks of these suits apart, so a reversed one plays like a normal
+            // one with its ranks swapped.
+            ("r-y-g-b-br.rev", "Brown Reversed changes nothing"),
+            (
+                "r-y-g-b-p-nu.dark.rev",
+                "Dark Null Reversed changes nothing",
+            ),
+            ("r-y-g-b-pi.rev_1de", "Pink Reversed changes nothing"),
+            // The odd clue touches 1s, 3s, and 5s, and the even clue 2s and 4s, the same from
+            // either end.
+            ("r-y-g-b-p.rev_oe", "Purple Reversed changes nothing"),
             // With one type of clue, players know the type of each clue, so Cow and Pig shows
             // them only the touched cards, as Duck does.
             ("r-y-g-b-p_cm_cowpig", "With one type of clue, Cow and Pig"),
