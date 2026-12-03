@@ -1139,8 +1139,8 @@ impl Hub {
         let hidden = entry.view.visible() && !effects.view.visible();
         let changed = !entry.published || entry.view != effects.view;
         entry.view = effects.view;
-        // A user can disconnect while a table adds them. The hub then handled the logout before
-        // the table listed the user, so it did not wake the table (see `wake_tables_of`). It wakes
+        // A user can disconnect while a table adds them. The hub can then handle the logout before
+        // the table lists the user, so it does not wake the table (see `wake_tables_of`). It wakes
         // the table now, so that the table removes the user. The same holds for a user whose
         // connection was replaced: the new connection is not at the table.
         let gone = effects

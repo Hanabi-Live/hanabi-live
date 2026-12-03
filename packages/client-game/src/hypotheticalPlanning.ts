@@ -45,7 +45,7 @@ export interface HypotheticalCardView {
   readonly visibleRank: CardState["rank"];
 }
 
-/** A UI independent representation of a card while planning a hypothetical action. */
+/** A UI-independent representation of a card while planning a hypothetical action. */
 export interface HypotheticalCard {
   readonly order: CardOrder;
   readonly identity: CardIdentity;

@@ -262,8 +262,8 @@ async function migrate(env: ReadonlyMap<string, string>): Promise<boolean> {
         `${SHARED_DATABASE} Another checkout applied a migration that this checkout does not have.`,
       );
     } else {
-      // A migration can fail for a reason that a run again fixes, such as a lock that it waited too
-      // long for, so the reset comes last.
+      // A migration can fail for a reason that a second run fixes, such as a lock that it waited
+      // too long for, so the reset comes last.
       explainReset(
         env,
         "A migration failed. Run this again. If it fails again, fix the migration, or reset the database.",

@@ -432,7 +432,7 @@ export function goTo(turnString: string): void {
     return;
   }
 
-  // A turn is an approximation for a segment. We minus one from the turn since turns are
+  // A turn is an approximation for a segment. We subtract one from the turn since turns are
   // represented to the user as starting from 1 (instead of from 0).
   const segment = turn - 1;
 

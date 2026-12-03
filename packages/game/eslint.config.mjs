@@ -61,7 +61,7 @@ export default defineConfig(
             {
               group: ["@hanabi-live/game"],
               message:
-                "You cannot import from this package. Use a relative import import.",
+                "You cannot import from this package. Use a relative import.",
             },
 
             {

@@ -255,7 +255,7 @@ export function openEditTooltip(card: HanabiCard, isDesktop = true): void {
     event.preventDefault();
   });
 
-  // Automatically add a pipe to a non empty note input box when it is focused.
+  // Automatically add a pipe to a non-empty note input box when it is focused.
   inputElement.addEventListener("focus", () => {
     const oldNote = inputElement.value;
 

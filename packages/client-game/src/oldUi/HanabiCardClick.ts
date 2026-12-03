@@ -102,7 +102,7 @@ function clickLeft(card: HanabiCard, event: MouseEvent) {
       // The card was drawn during the initial deal before the first turn.
       classicReplay.goToSegmentAndIndicateCard(0, card.order);
     } else {
-      // The card was drawn after the initial deal. Go to the segment that it was drawn and then
+      // The card was drawn after the initial deal. Go to the segment in which it was drawn and then
       // fast-forward one segment in order to show the card tweening into the hand. (We have to
       // record the segment because it will be cleared after the first "goToTurn()".)
       const { segmentDrawn } = card.state;
