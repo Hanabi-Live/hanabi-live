@@ -84,7 +84,7 @@ export const DEFAULT_PER_TURN_SECONDS = 20;
 export const DEFAULT_PAGE_LIMIT = 10;
 export const MAX_PAGE_LIMIT = 100;
 export const PAGE_SIZES = [10, 20, 50, 100] as const;
-export const MAX_EFFICIENCY_MODIFIER = 90;
+export const MAX_EFFICIENCY_MODIFIER = 105;
 
 /**
  * An achievement that a player can unlock.
@@ -501,7 +501,7 @@ const activeHypotheticalSchema = z
 /**
  * How far a shared replay's leader moved the count of cards that the efficiency uses.
  */
-const efficiencyModifierSchema = z.number().int().min(-90).max(90);
+const efficiencyModifierSchema = z.number().int().min(-105).max(105);
 
 /**
  * A user's ID.
@@ -595,7 +595,7 @@ export const gameFinishedSchema = z
      * Every card's identity, by card order. The client rebuilds the game as a replay, which needs
      * the cards that were hidden from it.
      */
-    deck: z.array(cardIdentitySchema).max(90).readonly(),
+    deck: z.array(cardIdentitySchema).max(105).readonly(),
     /**
      * Every event of the game, with nothing hidden. A player saw some clues without their type
      * or value, as in a "Duck" variant, and the replay shows them in full.
@@ -633,7 +633,7 @@ const variantRulesSchema = z
     /**
      * Each suit of the variant once, without its reversed version, which the client derives.
      */
-    suits: z.array(catalogSuitSchema).min(1).max(6).readonly(),
+    suits: z.array(catalogSuitSchema).min(1).max(7).readonly(),
     variant: catalogVariantSchema,
   })
   .readonly();
@@ -739,7 +739,7 @@ export const gameListColumnSchema = z.enum(["gameId", "numPlayers", "score"]);
 /**
  * A game's score: the cards played, or less in a variant that scores some cards lower.
  */
-const scoreSchema = z.number().int().min(0).max(30);
+const scoreSchema = z.number().int().min(0).max(35);
 
 /**
  * A saved game, as the lists of games show it: a player's history, the games on a seed, and the
@@ -883,7 +883,7 @@ const gamePhaseSchema = z.discriminatedUnion("type", [
       /**
        * Every card's identity, by card order.
        */
-      deck: z.array(cardIdentitySchema).max(90).readonly(),
+      deck: z.array(cardIdentitySchema).max(105).readonly(),
       /**
        * Present for a shared replay.
        */
@@ -1699,7 +1699,7 @@ export const replayGameSchema = z
     /**
      * The deck, by card order. Empty deals the seed's deck.
      */
-    deck: z.array(cardIdentitySchema).max(90).readonly().optional(),
+    deck: z.array(cardIdentitySchema).max(105).readonly().optional(),
     /**
      * Each player's notes.
      */

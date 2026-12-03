@@ -8,6 +8,7 @@ import {
   canBeCritical,
   dropUselessCopyRules,
   getAbundantBlockReason,
+  getAddSuitBlockReason,
   getChoice,
   getCriticalRankBlockReason,
   getFlagBlockReason,
@@ -208,7 +209,7 @@ describe("variant builder", () => {
 
     const sudoku = toggleFlag(FIVE_SUITS, "sudoku");
     expect(getMaxSuits(sudoku)).toBe(5);
-    expect(getMaxSuits(FIVE_SUITS)).toBe(6);
+    expect(getMaxSuits(FIVE_SUITS)).toBe(7);
     const special = build(
       sudoku,
       (c) => toggleSuit(c, "ra"),
@@ -247,6 +248,25 @@ describe("variant builder", () => {
     expect(full.numSuits).toBe(2);
     expect(getRecipe(full)).toBe("bk-ra");
     expect(setNumSuits(full, 1).numSuits).toBe(2);
+  });
+
+  test("needs a suit that is not normal for a seventh suit", () => {
+    const sixSuits = setNumSuits(FIVE_SUITS, 6);
+    expect(getAddSuitBlockReason(sixSuits)).toBe(
+      "A deck has at most 6 normal suits. Pick another suit to make it larger.",
+    );
+
+    const withRainbow = toggleSuit(sixSuits, "ra");
+    expect(getRecipe(withRainbow)).toBe("r-y-g-b-p-ra");
+    expect(getAddSuitBlockReason(withRainbow)).toBeUndefined();
+    const sevenSuits = setNumSuits(withRainbow, 7);
+    expect(getRecipe(sevenSuits)).toBe("r-y-g-b-p-t-ra");
+    expect(getAddSuitBlockReason(sevenSuits)).toBe(
+      "A deck has at most 7 suits.",
+    );
+
+    // Without Rainbow, a normal suit cannot take its place.
+    expect(getRecipe(toggleSuit(sevenSuits, "ra"))).toBe("r-y-g-b-p-t");
   });
 
   test("offers every suit and rule", () => {

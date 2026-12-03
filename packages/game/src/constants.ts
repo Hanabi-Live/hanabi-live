@@ -2,8 +2,10 @@ import {
   DEFAULT_CARD_RANKS,
   MAX_RANK,
   START_CARD_RANK,
+  colorIndexSchema,
   numPlayersSchema,
   playerIndexSchema,
+  suitIndexSchema,
 } from "./generated/protocol.ts";
 
 /** The suit used to draw cards whose suit is not known. */
@@ -40,14 +42,11 @@ export const VALID_NUM_PLAYERS = [...numPlayersSchema.values] as const;
 /** The seat index of each player in the largest game, from first to last. */
 export const VALID_PLAYER_INDEXES = [...playerIndexSchema.values] as const;
 
-export const VALID_SUIT_INDEXES = [0, 1, 2, 3, 4, 5] as const;
+/** The index of each suit in the largest deck, from first to last. */
+export const VALID_SUIT_INDEXES = [...suitIndexSchema.values] as const;
 
-/**
- * A variant can never have more colors than suits, so we repurpose the existing array.
- *
- * @alias
- */
-export const VALID_CLUE_COLOR_INDEXES = VALID_SUIT_INDEXES;
+/** The index of each clue color in the variant with the most colors, from first to last. */
+export const VALID_CLUE_COLOR_INDEXES = [...colorIndexSchema.values] as const;
 
 export const DEFAULT_PLAYER_NAMES = [
   "Alice",

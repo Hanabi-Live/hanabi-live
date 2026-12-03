@@ -2,9 +2,8 @@ import type { z } from "zod";
 import type { cardOrderSchema } from "../generated/protocol.ts";
 
 /**
- * A number from 0 to 65, representing the order of the card in the initial deck. (65 is the maximum
- * card order because the biggest possible deck with 6 suits is of length 60 and the stack bases for
- * each suit are appended at the end.)
+ * A number representing the order of the card in the initial deck. The stack bases come after the
+ * cards, one for each suit, so the highest order is `MAX_DECK_SIZE + MAX_SUITS - 1`.
  *
  * The card order is used as an identifier. (Even though the card can be removed from the deck and
  * dealt to the players, it still retains its card order.)

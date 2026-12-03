@@ -38,7 +38,6 @@ import {
   getFlagBlockReason,
   getFlagTooltip,
   getFreeSpecialRank,
-  getMaxSuits,
   getOtherVersion,
   getParts,
   getRecipe,
@@ -118,6 +117,7 @@ export function VariantBuilder({
   }
 
   const deckIds = getDeckSuitIds(choice);
+  const newSuitBlockReason = getAddSuitBlockReason(choice);
   const freeSpecialRank = getFreeSpecialRank(choice);
   const deck = getDeckVariant(choice, getRecipeName(recipe));
 
@@ -140,11 +140,12 @@ export function VariantBuilder({
           chosen={choice.suits}
           count={{
             onAdd:
-              choice.numSuits < getMaxSuits(choice)
+              newSuitBlockReason === undefined
                 ? () => {
                     choose(setNumSuits(choice, choice.numSuits + 1));
                   }
                 : undefined,
+            addBlockedReason: newSuitBlockReason ?? "",
             // Only a normal suit goes, since the player picked the others.
             onRemove:
               choice.numSuits > Math.max(choice.suits.length, 1)
@@ -152,7 +153,6 @@ export function VariantBuilder({
                     choose(setNumSuits(choice, choice.numSuits - 1));
                   }
                 : undefined,
-            addBlockedReason: getAddSuitBlockReason(choice),
             removeBlockedReason:
               choice.numSuits === 1
                 ? "A deck has at least one suit."

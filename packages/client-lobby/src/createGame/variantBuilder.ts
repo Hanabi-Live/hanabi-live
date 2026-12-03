@@ -44,7 +44,10 @@ const NORMAL_FILLS = [
   ["r", "y", "g", "b", "p", "t"],
 ] as const satisfies ReadonlyArray<readonly string[]>;
 
-const NORMAL_SUIT_IDS = new ReadonlySet<string>(NORMAL_FILLS[MAX_SUITS]);
+/** The most normal suits that a deck can have. A larger deck needs another suit. */
+const MAX_NORMAL_SUITS = NORMAL_FILLS.length - 1;
+
+const NORMAL_SUIT_IDS = new ReadonlySet<string>(NORMAL_FILLS[MAX_NORMAL_SUITS]);
 
 /** The suit that stands for a card whose suit is not known. No variant has it. */
 const UNKNOWN_SUIT_ID = "uk";
@@ -643,11 +646,17 @@ export function getMaxSuits(choice: Choice): number {
   return choice.flags.has("sudoku") ? MAX_RANK : MAX_SUITS;
 }
 
-/** Why the deck of a choice cannot have another suit. */
-export function getAddSuitBlockReason(choice: Choice): string {
-  return choice.flags.has("sudoku")
-    ? SUDOKU_SUITS_REASON
-    : `A deck has at most ${MAX_SUITS} suits.`;
+/** Why the deck of a choice cannot have another normal suit, or `undefined` when it can. */
+export function getAddSuitBlockReason(choice: Choice): string | undefined {
+  if (choice.numSuits >= getMaxSuits(choice)) {
+    return choice.flags.has("sudoku")
+      ? SUDOKU_SUITS_REASON
+      : `A deck has at most ${MAX_SUITS} suits.`;
+  }
+  if (choice.numSuits - choice.suits.length >= MAX_NORMAL_SUITS) {
+    return `A deck has at most ${MAX_NORMAL_SUITS} normal suits. Pick another suit to make it larger.`;
+  }
+  return undefined;
 }
 
 /** Whether the deck can take this suit: it has room, or it already has a version of the suit. */
@@ -667,9 +676,12 @@ export function canAddSuit(choice: Choice, id: string): boolean {
 export function toggleSuit(choice: Choice, id: string): Choice {
   const present = getChosenVersion(choice, id);
   if (present !== undefined) {
+    const suits = choice.suits.filter((other) => other !== present);
     return {
       ...choice,
-      suits: choice.suits.filter((other) => other !== present),
+      // A normal suit cannot take its place in a deck that has the most normal suits.
+      numSuits: Math.min(choice.numSuits, suits.length + MAX_NORMAL_SUITS),
+      suits,
       reversed: without(choice.reversed, present),
     };
   }

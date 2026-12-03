@@ -123,7 +123,7 @@ describe("server game events", () => {
         playerIndex: 0,
         order: 0,
         identity: {
-          suitIndex: 6,
+          suitIndex: MAX_SUITS,
           rank: 1,
         },
       }),

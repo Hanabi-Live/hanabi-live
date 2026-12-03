@@ -355,7 +355,7 @@ mod tests {
             "r-y_0pi",
             "r-y_1",
             "r-y_2scarce",
-            "r-y-g-b-p-t-bk",
+            "r-y-g-b-p-t-bk-ra",
         ] {
             assert!(parse(recipe).is_err(), "{recipe} was accepted");
         }

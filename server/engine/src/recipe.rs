@@ -499,10 +499,10 @@ mod tests {
 
     #[test]
     fn the_largest_deck_has_max_deck_size_cards() -> Result<()> {
-        // Six suits, with one more copy of every rank. A reversed suit has as many cards.
+        // Seven suits, with one more copy of every rank. A reversed suit has as many cards.
         for recipe in [
-            "r-y-g-b-p-t_1abundant_2abundant_3abundant_4abundant_5abundant",
-            "r-y-g-b-p-t.rev_1abundant_2abundant_3abundant_4abundant_5abundant",
+            "r-y-g-b-p-t-ra_1abundant_2abundant_3abundant_4abundant_5abundant",
+            "r-y-g-b-p-t-ra.rev_1abundant_2abundant_3abundant_4abundant_5abundant",
         ] {
             let variant = crate::variant_from_recipe(recipe, 0, "test")?;
             assert_eq!(crate::deck_size(&variant), hanabi_protocol::MAX_DECK_SIZE);
