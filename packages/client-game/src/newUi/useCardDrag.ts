@@ -225,8 +225,19 @@ export function useCardDrag(onTap: (order: CardOrder) => void): CardDrag {
         return;
       }
 
+      // A long press only shows the card's bubble of possible cards, so it is not a tap.
+      const press = pressRef.current;
+      const tapped =
+        event !== undefined
+        && event.timeStamp - press.time < LONG_PRESS_MILLISECONDS
+        && Math.hypot(
+          toScreenPixels(event.clientX) - press.x,
+          toScreenPixels(event.clientY) - press.y,
+        ) <= TAP_DISTANCE;
+      // A card that the player lets go of where they pressed it is not dropped. The deck is inside
+      // the box that plays a card, so a tap on it would play its card.
       const zone =
-        event === undefined
+        event === undefined || tapped || !current.moved
           ? undefined
           : zoneAt(current, event.clientX, event.clientY);
       if (zone === "play" || zone === "discard") {
@@ -265,17 +276,9 @@ export function useCardDrag(onTap: (order: CardOrder) => void): CardDrag {
           phase: "return",
           zone: undefined,
         });
-        // A long press only shows the card's bubble of possible cards, so it is not a tap.
-        const press = pressRef.current;
-        if (
-          event !== undefined
-          && press.pointerType !== "mouse"
-          && event.timeStamp - press.time < LONG_PRESS_MILLISECONDS
-          && Math.hypot(
-            toScreenPixels(event.clientX) - press.x,
-            toScreenPixels(event.clientY) - press.y,
-          ) <= TAP_DISTANCE
-        ) {
+        // A mouse opens the note popup of a card in a hand when it rests on the card, not with a
+        // click. The deck has only its menu.
+        if (tapped && (press.pointerType !== "mouse" || current.fromDeck)) {
           onTapRef.current(current.order);
         }
       }
