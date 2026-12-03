@@ -997,6 +997,52 @@ async fn abandoned_shared_reviews_expire_without_a_new_visitor() -> Result<()> {
 }
 
 #[tokio::test]
+async fn a_disconnected_replay_leader_keeps_the_lead_for_a_grace_period() -> Result<()> {
+    let Some(h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        let id = h.store.allocate_table().await?;
+        let table = tests::review(id, EndCondition::TerminatedByPlayer)?;
+        let revision = h.store.save_at(&table, 0).await?;
+        let (hub, _notifications) = mpsc::channel(32);
+        let capacity = Arc::new(Semaphore::new(1));
+        let saved = h.store.saved_at(table.id, revision).await?;
+        let mut actor = TableActor::new(
+            table,
+            saved,
+            h.store.clone(),
+            hub,
+            capacity.try_acquire_owned()?,
+            crate::server_info::test_info(),
+        );
+        let alice = UserId::new(1).unwrap();
+        ensure!(actor.table.owner.user_id == alice);
+        for user in &h.users {
+            actor
+                .reattend(user.clone(), &BTreeSet::new(), true, None)
+                .await?;
+        }
+        h.users[0].cancel.cancel();
+        let now = Instant::now();
+        actor.cleanup(now).await?;
+        ensure!(
+            actor.table.owner.user_id == alice,
+            "The lead passed on as soon as the leader disconnected"
+        );
+        actor.cleanup(now + LEADER_RECONNECT_GRACE).await?;
+        ensure!(
+            actor.table.owner.user_id == UserId::new(2).unwrap(),
+            "The lead did not pass on after the grace period"
+        );
+        Ok(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn rejoining_a_shared_review_cancels_its_empty_room_deadline() -> Result<()> {
     let Some(h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());
@@ -3082,7 +3128,7 @@ async fn pregame_leader_moves_to_first_seat_without_reordering_live_players() ->
 }
 
 #[tokio::test]
-async fn a_replay_whose_leader_is_away_passes_leadership_to_the_first_to_return() -> Result<()> {
+async fn a_replay_keeps_its_leader_while_they_return_after_a_restart() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());
     };
@@ -3096,16 +3142,16 @@ async fn a_replay_whose_leader_is_away_passes_leadership_to_the_first_to_return(
         h.send(1, "gameStateLoad", json!({"tableId":id})).await?;
         let state = h.receive(1, "gameState").await?;
         ensure!(
-            state["phase"]["sharedReplay"]["owner"]["userId"] == 2,
-            "The returning viewer did not lead the replay: {state}"
+            state["phase"]["sharedReplay"]["owner"]["userId"] == 1,
+            "The first viewer to return took the lead: {state}"
         );
-        ensure!(h.snapshot(id).await?.0.owner.user_id == UserId::new(2).unwrap());
-        // Alice returns to a replay that Bob now leads.
+        ensure!(h.snapshot(id).await?.0.owner.user_id == UserId::new(1).unwrap());
+        // Alice returns to a replay that she still leads.
         h.send(0, "tableReattend", json!({"tableId":id})).await?;
         h.request(0, "gameInitLoad", json!({"tableId":id})).await?;
         h.send(0, "gameStateLoad", json!({"tableId":id})).await?;
         let state = h.receive(0, "gameState").await?;
-        ensure!(state["phase"]["sharedReplay"]["owner"]["userId"] == 2);
+        ensure!(state["phase"]["sharedReplay"]["owner"]["userId"] == 1);
         Ok::<(), anyhow::Error>(())
     }
     .await;

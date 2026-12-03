@@ -55,6 +55,8 @@ of the repository.
   since the two play the same there, such as "Duck & Synesthesia".
 - A suit such as Brown can no longer be reversed when no rule tells its ranks
   apart, since it then plays the same as the normal suit.
+- A shared replay leader who disconnects, such as when the server restarts, now
+  stays the leader for 30 seconds, so that they can come back.
 
 ## December 2nd, 2026
 

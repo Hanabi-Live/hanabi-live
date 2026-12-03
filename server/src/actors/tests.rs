@@ -1177,16 +1177,17 @@ async fn a_failed_cleanup_save_still_replaces_a_departed_leader_on_retry() -> Re
     }
     published(&mut notifications, "");
     leader.cancel.cancel();
-    // Another save makes the cleanup's save fail.
-    let newer = store.save_at(&actor.table, actor.saved.revision).await?;
     let now = Instant::now();
-    actor.run_cleanup().await;
+    actor.cleanup(now).await?;
+    // Another save makes the save of the new leader fail.
+    let newer = store.save_at(&actor.table, actor.saved.revision).await?;
+    let due = now + LEADER_RECONNECT_GRACE;
     ensure!(
-        actor.timer_retry.is_some(),
-        "The failed cleanup is not retried"
+        actor.cleanup(due).await.is_err(),
+        "The cleanup saved over a newer table"
     );
     actor.saved = store.saved_at(id, newer).await?;
-    actor.cleanup(now).await?;
+    actor.cleanup(due).await?;
     ensure!(
         actor.table.owner.user_id == viewer.user,
         "The departed leader still leads the replay"

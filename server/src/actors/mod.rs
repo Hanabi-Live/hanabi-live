@@ -74,6 +74,9 @@ pub const MUTED: &str = "You have been muted by an administrator.";
 
 const PREGAME_RECONNECT_GRACE: Duration = Duration::from_secs(60);
 const REPLAY_RECONNECT_GRACE: Duration = Duration::from_secs(60);
+/// How long a shared replay keeps a leader who lost their connection, so that they can return to
+/// it. After it, the lead passes to someone who is present.
+const LEADER_RECONNECT_GRACE: Duration = Duration::from_secs(30);
 
 pub struct Allocation {
     pub id: TableId,
@@ -453,6 +456,9 @@ struct TableActor {
     candidate_at: std::sync::Mutex<Option<Instant>>,
     /// When the table may retry timed work that failed.
     timer_retry: Option<Instant>,
+    /// When a replay's leader who is not at the table passes the lead to someone who is. Kept in
+    /// memory: after a restart, the leader has a new grace period to return.
+    leader_away_until: Option<Instant>,
     /// Each player's recent table chat. Kept in memory: a restart forgives it.
     chat_limit: crate::accounts::Counter<i32>,
     /// The serialized size of the table's chat, to keep only its newest messages.

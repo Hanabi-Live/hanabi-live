@@ -227,7 +227,7 @@ impl TableActor {
         let mut next = self.candidate();
         next.shadows.insert(session.user, shadow);
         // The user receives the leader with the replay.
-        let leader = self.present_leader(&mut next, Some(&session));
+        let leader = self.present_leader(&mut next, Some(&session), Instant::now());
         // A spectator who comes back after a reconnect keeps their saved shadow, and was not
         // announced as leaving.
         let notice = if pregame

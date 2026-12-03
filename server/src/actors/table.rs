@@ -1,6 +1,6 @@
 use super::request;
 use super::{
-    Allocation, Attendance, Blocks, Command, Effects, GameInfo, HubCommand,
+    Allocation, Attendance, Blocks, Command, Effects, GameInfo, HubCommand, LEADER_RECONNECT_GRACE,
     PREGAME_RECONNECT_GRACE, REPLAY_RECONNECT_GRACE, RequestReply, Status, TableActor,
     TableCommand, TableView,
     chat::{TABLE_CHAT_LIMIT, TABLE_CHAT_WINDOW, variant_discovery},
@@ -146,6 +146,7 @@ impl TableActor {
             anchor: Instant::now(),
             candidate_at: std::sync::Mutex::new(None),
             timer_retry: None,
+            leader_away_until: None,
             chat_limit: crate::accounts::Counter::new(TABLE_CHAT_LIMIT, TABLE_CHAT_WINDOW),
             chat_bytes: super::chat::ChatBytes::default(),
             chat_dropped: 0,
@@ -308,21 +309,34 @@ impl TableActor {
     pub(super) fn audience(&self) -> impl Iterator<Item = &Attendance> {
         self.attendees.values().filter(|a| a.session.active())
     }
-    /// Gives a replay whose leader has left a leader who is present: the first of the audience, or
-    /// else `joining`, a user who is joining it. Returns the new leader.
+    /// Gives a replay whose leader is away a leader who is present: the first of the audience, or
+    /// else `joining`, a user who is joining it. The leader first has `LEADER_RECONNECT_GRACE`
+    /// from `now` to return, such as after they lose their connection or the server restarts.
+    /// Returns the new leader.
     pub(super) fn present_leader(
-        &self,
+        &mut self,
         next: &mut TableSnapshot,
         joining: Option<&Session>,
+        now: Instant,
     ) -> Option<hanabi_protocol::UserRef> {
         if self.attendees.contains_key(&next.owner.user_id)
             || joining.is_some_and(|session| session.user == next.owner.user_id)
         {
+            self.leader_away_until = None;
             return None;
         }
         let Phase::Replay { replay, .. } = &mut next.phase else {
             return None;
         };
+        // The deadline stays until the leader is present, so that a failed save does not restart
+        // it.
+        if now
+            < *self
+                .leader_away_until
+                .get_or_insert(now + LEADER_RECONNECT_GRACE)
+        {
+            return None;
+        }
         let successor = self
             .audience()
             .map(|a| a.session.as_ref())
@@ -521,7 +535,13 @@ impl TableActor {
             Phase::Pregame { runtime, .. } => {
                 deadlines.extend(runtime.absent_until.values().copied());
             }
-            Phase::Replay { runtime, .. } => deadlines.extend(runtime.absent_until),
+            Phase::Replay { runtime, .. } => {
+                deadlines.extend(runtime.absent_until);
+                // A leader who is away passes the lead only to someone who is present.
+                if self.audience().next().is_some() {
+                    deadlines.extend(self.leader_away_until);
+                }
+            }
             Phase::Live { .. } => {}
         }
         deadlines.extend(self.timer_retry);
@@ -723,7 +743,7 @@ impl TableActor {
         )?;
         if finished {
             // The players receive the leader with the replay.
-            self.present_leader(&mut next, None);
+            self.present_leader(&mut next, None, Instant::now());
         }
         work.archive = finished && !next.extra.no_write_to_database;
         let archived = work.archive;
@@ -1051,9 +1071,10 @@ impl TableActor {
             }
         }
         let mut leader = None;
-        if before != self.attendees.len() {
+        let leader_due = self.leader_away_until.is_some_and(|until| now >= until);
+        if before != self.attendees.len() || leader_due {
             let mut next = self.candidate();
-            leader = self.present_leader(&mut next, None);
+            leader = self.present_leader(&mut next, None, now);
             if leader.is_some()
                 && let Err(error) = self.persist(next).await
             {
@@ -1064,7 +1085,7 @@ impl TableActor {
             }
         }
         self.credit_review(departed.iter().map(|(_, a)| a), now);
-        if before != self.attendees.len() {
+        if before != self.attendees.len() || leader.is_some() {
             let mut e = self.effects();
             if let Some(owner) = leader {
                 self.leader_messages(&mut e, &owner, None);
