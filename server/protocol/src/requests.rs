@@ -189,27 +189,6 @@ pub struct ReplayCreateRequest {
     pub visibility: ReplayVisibility,
 }
 
-/// Asks which variant a recipe, an ID, or a name is. It creates no variant.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
-#[serde(
-    tag = "type",
-    rename_all = "camelCase",
-    rename_all_fields = "camelCase",
-    deny_unknown_fields
-)]
-pub enum VariantPreviewRequest {
-    /// A recipe, or one with the same suits in another order.
-    Recipe {
-        #[schemars(length(min = 1))]
-        recipe: String,
-    },
-    /// A name in any case, or the start of one, such as "rainbow (6".
-    Name {
-        #[schemars(length(min = 1))]
-        name: String,
-    },
-}
-
 /// The finished game that a replay shows: one from the database, or one imported in the replay
 /// format.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]

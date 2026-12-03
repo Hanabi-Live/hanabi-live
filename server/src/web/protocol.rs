@@ -131,7 +131,6 @@ mod tests {
                 "friendAdd" | "friendRemove" | "linkAdd" | "linkRemove" | "blockAdd"
                 | "blockRemove" => json!({"username":"Alice"}),
                 "tagSearch" => json!({"tag":"test"}),
-                "variantPreview" => json!({"type":"recipe","recipe":"r-y-g-b-p"}),
                 "tableCreate" => json!({"settings":{"name":"Table","maxPlayers":5,"options":{}}}),
                 "tableUpdate" => {
                     json!({"tableId":1,"settings":{"name":"Table","maxPlayers":5,"options":{}}})

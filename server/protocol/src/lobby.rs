@@ -244,17 +244,6 @@ pub struct Welcome {
     pub tables: Vec<Table>,
 }
 
-/// The variant that a `variantPreview` request names.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct VariantPreview {
-    #[schemars(length(min = 1))]
-    pub name: String,
-    #[schemars(length(min = 1))]
-    pub recipe: String,
-    pub max_score: Score,
-}
-
 /// A game's options. Missing fields take their defaults. The player count is not an option: a game
 /// has one player name for each seat, and a table counts the players who join it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]

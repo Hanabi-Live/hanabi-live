@@ -53,7 +53,6 @@ macro_rules! request_contracts {
             UserInactive "userInactive" => UserInactiveRequest;
             ClientError "clientError" => ClientErrorRequest;
             TagSearch "tagSearch" => TagSearchRequest;
-            VariantPreview "variantPreview" => VariantPreviewRequest, reply VARIANT_PREVIEW: VariantPreview;
             TableCreate "tableCreate" => TableCreateRequest;
             TableUpdate "tableUpdate" => TableUpdateRequest;
             ReplayCreate "replayCreate" => ReplayCreateRequest;
