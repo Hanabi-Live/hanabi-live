@@ -195,6 +195,41 @@ describe("GameList", () => {
     expect(lastFilter("variant")).toBe("No Variant");
   });
 
+  test("two groups of one day, with another day between them, are separate", async () => {
+    // The list is in the order of the game IDs, which a game gets when it starts. So a game that
+    // finished on the day before can be between two games of one day.
+    fetchMock.mockImplementation(async () => {
+      await Promise.resolve();
+      return Response.json({
+        games: [
+          {
+            ...GAME,
+            gameId: 3,
+            finishedAt: "2026-01-03T12:00:00.000Z",
+          },
+          {
+            ...GAME,
+            gameId: 2,
+            finishedAt: "2026-01-01T12:00:00.000Z",
+          },
+          {
+            ...GAME,
+            gameId: 1,
+            finishedAt: "2026-01-03T12:00:00.000Z",
+          },
+        ],
+        total: 3,
+      });
+    });
+    // React logs an error for two children with the same key.
+    const logged = vi.spyOn(console, "error").mockReturnValue();
+
+    await renderHistory();
+
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(3);
+    expect(logged).not.toHaveBeenCalled();
+  });
+
   test("the button of a replay that opens is disabled until it opens", async () => {
     await renderHistory({
       watchReplay: vi.fn<GameActions["watchReplay"]>(),

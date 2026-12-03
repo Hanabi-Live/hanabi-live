@@ -543,7 +543,8 @@ function DayGroups({
   return (
     <>
       {groupByDay(games).map((group) => (
-        <section key={group.day}>
+        // A day can have two groups, with another day between them, so the day is not a key.
+        <section key={group.games[0]?.gameId}>
           <h3 className="tw:m-0 tw:mt-8 tw:mb-1 tw:px-3 tw:text-[1em] tw:font-semibold tw:text-text-label tw:narrow-640:px-1">
             {group.day}
           </h3>
