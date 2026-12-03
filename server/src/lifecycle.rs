@@ -328,18 +328,21 @@ pub async fn drain_game_runtime(
                 let mut acknowledgements = Vec::with_capacity(handles.len());
                 let notifications = handles.into_iter().map(|table| async move {
                     let (reply, drained) = oneshot::channel();
-                    if table.sender.send(TableCommand::Drain(reply)).await.is_err() {
-                        None
+                    if table.sender.send(TableCommand::Drain(reply)).await.is_ok() {
+                        Ok(Some(drained))
+                    } else if table.retired.load(Ordering::Acquire) {
+                        // The table retired after the hub listed it, such as an empty replay whose
+                        // time ran out. It removed itself, so it has nothing to save.
+                        Ok(None)
                     } else {
-                        Some(drained)
+                        Err("Table stopped before its drain was acknowledged")
                     }
                 });
                 // A full mailbox must not delay freeze notifications to other tables.
                 for drained in futures_util::future::join_all(notifications).await {
-                    if let Some(drained) = drained {
-                        acknowledgements.push(drained);
-                    } else {
-                        failures.push("Table stopped before its drain was acknowledged".to_owned());
+                    match drained {
+                        Ok(drained) => acknowledgements.extend(drained),
+                        Err(failure) => failures.push(failure.to_owned()),
                     }
                 }
                 for drained in acknowledgements {

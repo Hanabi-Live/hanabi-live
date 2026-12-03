@@ -2516,6 +2516,48 @@ async fn a_spectator_who_left_while_offline_can_tell_the_server_after_reconnecti
 }
 
 #[tokio::test]
+async fn a_table_that_retires_during_a_drain_says_so_in_its_handle() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        let id = h.replay(0).await?;
+        // A graceful stop takes the handles of the tables, and then asks each table to drain.
+        let handle = request(&h.hub, HubCommand::Quiesce)
+            .await?
+            .pop()
+            .context("Missing table handle")?;
+        ensure!(
+            !handle.retired.load(std::sync::atomic::Ordering::Acquire),
+            "An open table is marked as retired"
+        );
+        // Between the two, the replay closes, here because its last viewer leaves.
+        let leave = client_message("tableUnattend", &json!({"tableId":id}))?;
+        let (reply, replied) = oneshot::channel();
+        let left = TableCommand::Client {
+            session: h.users[0].clone(),
+            blocks: Blocks::default(),
+            command: Command::Client(Box::new(leave)),
+            reply,
+        };
+        ensure!(
+            handle.sender.send(left).await.is_ok(),
+            "The table is closed"
+        );
+        replied.await??;
+        handle.sender.closed().await;
+        ensure!(
+            handle.retired.load(std::sync::atomic::Ordering::Acquire),
+            "A table that retired looks like a table that crashed"
+        );
+        Ok(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn default_table_names_keep_the_creator_and_remain_editable() -> Result<()> {
     let names = ["Alice", "Ren\u{e9}"];
     let Some(mut h) = Harness::new(&names).await? else {

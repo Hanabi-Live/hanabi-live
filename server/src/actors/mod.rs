@@ -20,7 +20,7 @@ use hanabi_protocol::UserId;
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
-    sync::Arc,
+    sync::{Arc, atomic::AtomicBool},
     time::{Duration, Instant},
 };
 use tokio::sync::{Notify, OwnedSemaphorePermit, mpsc, oneshot};
@@ -180,6 +180,9 @@ impl TableView {
 pub struct TableHandle {
     pub sender: mpsc::Sender<TableCommand>,
     pub cleanup: Arc<Notify>,
+    /// Whether the table retired: it removed itself, such as an empty replay, and then closed its
+    /// mailbox. A table that crashed also has a closed mailbox, but it did not retire.
+    pub retired: Arc<AtomicBool>,
 }
 struct Entry {
     handle: TableHandle,
@@ -442,6 +445,8 @@ struct TableActor {
     /// What the database holds for the table.
     saved: Saved,
     retired: bool,
+    /// Tells the holders of the table's handle that the table retired.
+    retired_flag: Arc<AtomicBool>,
     attendees: HashMap<UserId, Attendance>,
     /// The connections of the players who returned to the lobby from the pregame. They keep their
     /// seat until they leave or disconnect.

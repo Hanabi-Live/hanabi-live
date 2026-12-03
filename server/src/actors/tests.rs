@@ -1392,6 +1392,7 @@ async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_ef
             handle: TableHandle {
                 sender: table_sender,
                 cleanup: Arc::new(Notify::new()),
+                retired: Arc::default(),
             },
             view: view.clone(),
             attendees: BTreeSet::new(),
@@ -1518,6 +1519,7 @@ async fn a_table_that_panics_is_removed_and_frees_its_players() -> Result<()> {
             handle: TableHandle {
                 sender: table_sender,
                 cleanup: Arc::new(Notify::new()),
+                retired: Arc::default(),
             },
             view: TableView {
                 players: vec![UserId::new(1).unwrap()],
@@ -1821,6 +1823,7 @@ async fn a_table_that_adds_a_replaced_connection_is_woken_to_remove_it() -> Resu
             handle: TableHandle {
                 sender: table_sender,
                 cleanup: cleanup.clone(),
+                retired: Arc::default(),
             },
             view: view.clone(),
             attendees: BTreeSet::new(),

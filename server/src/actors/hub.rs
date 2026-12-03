@@ -172,6 +172,7 @@ impl Hub {
         let handle = TableHandle {
             sender,
             cleanup: actor.cleanup.clone(),
+            retired: actor.retired_flag.clone(),
         };
         self.supervise(actor.table.id, actor.run(receiver, initial));
         handle

@@ -49,21 +49,22 @@ async fn drains_notify_all_tables_before_waiting_for_acknowledgements() -> Resul
             while let Some(command) = commands.recv().await {
                 match command {
                     HubCommand::Quiesce(reply) => {
+                        let handle = |sender: &mpsc::Sender<TableCommand>, retired: bool| {
+                            crate::actors::TableHandle {
+                                sender: sender.clone(),
+                                cleanup: Arc::new(tokio::sync::Notify::new()),
+                                retired: Arc::new(retired.into()),
+                            }
+                        };
+                        // A table that retired closed its mailbox, and has nothing to save.
                         let mut handles = vec![
-                            crate::actors::TableHandle {
-                                sender: table_sender.clone(),
-                                cleanup: Arc::new(tokio::sync::Notify::new()),
-                            },
-                            crate::actors::TableHandle {
-                                sender: second_sender.clone(),
-                                cleanup: Arc::new(tokio::sync::Notify::new()),
-                            },
+                            handle(&table_sender, false),
+                            handle(&second_sender, false),
+                            handle(&closed_sender, true),
                         ];
+                        // A table that stopped in another way did not save its state.
                         if !successful {
-                            handles.push(crate::actors::TableHandle {
-                                sender: closed_sender.clone(),
-                                cleanup: Arc::new(tokio::sync::Notify::new()),
-                            });
+                            handles.push(handle(&closed_sender, false));
                         }
                         let _ = reply.send(handles);
                     }

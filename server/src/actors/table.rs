@@ -137,6 +137,7 @@ impl TableActor {
             table,
             saved,
             retired: false,
+            retired_flag: Arc::default(),
             attendees: HashMap::new(),
             seated_in_lobby: HashMap::new(),
             chat_read: HashMap::new(),
@@ -958,6 +959,12 @@ impl TableActor {
             }
         }
         pending.close();
+        // The flag is set before the mailbox closes, so whoever finds the mailbox closed can tell
+        // a table that retired from a table that crashed.
+        if self.retired {
+            self.retired_flag
+                .store(true, std::sync::atomic::Ordering::Release);
+        }
         receiver.close();
         while let Some(command) = receiver.recv().await {
             match command {
