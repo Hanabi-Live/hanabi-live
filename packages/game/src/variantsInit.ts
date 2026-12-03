@@ -19,6 +19,9 @@ const AUTO_PIP_PRIORITY = [
   Pip.hanabiBlue4,
   Pip.hanabiWhite5,
   Pip.hanabiAltWhite6,
+  Pip.hanabiAltBlue7,
+  // A deck can have more suits than there are Hanabi pips, so the other pips come after them.
+  ...Object.values(Pip),
 ] as const;
 
 export function createVariant(
