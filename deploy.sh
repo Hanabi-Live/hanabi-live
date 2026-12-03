@@ -48,7 +48,14 @@ if [[ $rollback == false ]]; then
   git -C "$DIR" worktree add --quiet --detach "$build/source" "$revision"
   (
     cd "$build/source"
-    bun install --frozen-lockfile
+    # Show the install output only when it fails or warns.
+    install_output=$(bun install --frozen-lockfile 2>&1) || {
+      printf '%s\n' "$install_output" >&2
+      exit 1
+    }
+    if grep --quiet --ignore-case --extended-regexp 'warn|error' <<< "$install_output"; then
+      printf '%s\n' "$install_output" >&2
+    fi
     CARGO_TARGET_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/hanabi-live/release-target" \
       bash install/build-release.sh "$build/release"
   )
