@@ -2,7 +2,6 @@
 // list as a player's history page and a seed's page, and load it again each time they open.
 
 import { PATH } from "@hanabi-live/client-core/constants.ts";
-import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { API_PREFIX } from "@hanabi-live/data";
@@ -10,7 +9,7 @@ import type { GameActions } from "../gameList/GameList.tsx";
 import { GameList } from "../gameList/GameList.tsx";
 import { showOtherScoresFromHistory } from "../history.ts";
 import { TITLE_TEXT } from "../PageTitle.tsx";
-import { replayVisibility } from "../replayVisibility.ts";
+import { watchReplay } from "./watchReplay.ts";
 
 /** The lobby opens a replay through its connection, so that the site does not load again. */
 const LOBBY_ACTIONS = {
@@ -94,18 +93,4 @@ function ScreenFrame({
       <div className="tw:mx-auto tw:max-w-[64em] tw:pb-4">{children}</div>
     </div>
   );
-}
-
-/**
- * Opens the replay of a game. The history stays until the replay opens. Leaving a shared replay
- * goes to the lobby (see "hide" in "client-game/src/main.ts").
- */
-function watchReplay(gameId: number, shared: boolean) {
-  globals.connection.send("replayCreate", {
-    source: {
-      type: "saved",
-      gameId,
-    },
-    visibility: replayVisibility(shared),
-  });
 }
