@@ -26,7 +26,7 @@ import {
   RIGHT_MOUSE_BUTTON,
 } from "../constants.ts";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
-import { isClueTypeAllowed } from "../isClueAllowed.ts";
+import { getLastClueType, isClueTypeAllowed } from "../isClueAllowed.ts";
 import {
   getColorForSpeedrunClue,
   getRankForSpeedrunClue,
@@ -150,7 +150,7 @@ export function getSpeedrunCommand(
   }
 
   const clueAvailable = ongoingGame.clueTokens >= getClueCost(variant);
-  const lastClueType = ongoingGame.clues.at(-1)?.type;
+  const lastClueType = getLastClueType(ongoingGame.clues);
   const identity = identities[order];
   if (click.button === LEFT_MOUSE_BUTTON) {
     if (!clueAvailable || !isClueTypeAllowed("color", lastClueType, variant)) {

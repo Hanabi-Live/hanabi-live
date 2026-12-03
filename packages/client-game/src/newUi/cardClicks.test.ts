@@ -275,6 +275,35 @@ describe("getSpeedrunCommand", () => {
     });
   });
 
+  test("refuses a clue of the type of the last clue, whose value is hidden", () => {
+    const variant = getVariantByRecipe("r-y-br_alt_cowpig");
+    const base = context();
+    const afterMoo = {
+      ...base,
+      variant,
+      state: {
+        ...base.state,
+        ongoingGame: {
+          ...base.state.ongoingGame,
+          // The players of a "Cow & Pig" game get the type of a clue, but not its value.
+          clues: [
+            {
+              type: undefined,
+              visibleType: "color",
+            },
+          ],
+        },
+      } as unknown as State,
+    };
+
+    expect(
+      getSpeedrunCommand(click(LEFT), TEAMMATE_CARD, afterMoo),
+    ).toStrictEqual({ type: "refuse" });
+    expect(
+      getSpeedrunCommand(click(RIGHT), TEAMMATE_CARD, afterMoo)?.type,
+    ).toBe("clue");
+  });
+
   test("gives a teammate a color clue or a rank clue", () => {
     expect(
       getSpeedrunCommand(click(LEFT), TEAMMATE_CARD, context()),

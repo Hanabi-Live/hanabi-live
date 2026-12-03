@@ -21,7 +21,7 @@ import {
 import { getClassicScreen } from "./classicScreen.ts";
 import { PREPLAY_DELAY_MILLISECONDS } from "./constants.ts";
 import { gameUpdated, moveSent, sentMoveCleared } from "./gameSlice.ts";
-import { isClueAllowed } from "./isClueAllowed.ts";
+import { getLastClueType, isClueAllowed } from "./isClueAllowed.ts";
 import { isOurTurnInOngoingGame } from "./isOurTurn.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
@@ -151,7 +151,7 @@ function isPremoveAllowed(state: State, premove: ClientAction): boolean {
         {
           clue,
           numTouched,
-          lastClueType: clues.at(-1)?.type,
+          lastClueType: getLastClueType(clues),
         },
         variant,
         metadata.options,

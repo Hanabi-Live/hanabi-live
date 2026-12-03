@@ -2,6 +2,7 @@ import type { GameState } from "@hanabi-live/game";
 import { getCardsGottenByNotes } from "../../efficiency.ts";
 import { gameStateSource } from "../../gameStateSource.ts";
 import { canPassTurnInHypothetical } from "../../hypothetical.ts";
+import { getLastClueType } from "../../isClueAllowed.ts";
 import { isLeaderAway } from "../../leader.ts";
 import type { Listener, Selector, Subscription } from "../../observeStore.ts";
 import { observeStore, SKIP } from "../../observeStore.ts";
@@ -261,10 +262,9 @@ const ongoingGameObservers: Subscriptions = [
     turnView.shouldEnableBottomDeckBlindPlayChanged,
   ),
 
-  // Alternating Clues UI. The last clue's type is undefined before the first clue and for a hidden
-  // clue.
+  // Alternating Clues UI.
   subAfterInit(
-    (s) => s.visibleState!.clues.at(-1)?.type,
+    (s) => getLastClueType(s.visibleState!.clues),
     turnView.onLastClueTypeChanged,
   ),
 

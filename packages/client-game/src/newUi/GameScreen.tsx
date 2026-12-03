@@ -43,7 +43,7 @@ import { getShownGameEnd } from "../gameEnd.ts";
 import { getGameInfoTooltip } from "../gameInfoTooltip.ts";
 import { currentVariant } from "../gameSession.ts";
 import { getArrowTargetKey } from "../highlightArrow.ts";
-import { isClueAllowed } from "../isClueAllowed.ts";
+import { getLastClueType, isClueAllowed } from "../isClueAllowed.ts";
 import * as notes from "../notes.ts";
 import { getPaceRiskColor } from "../paceRiskColor.ts";
 import { getPauseAction, pause, unpause } from "../pause.ts";
@@ -837,7 +837,7 @@ export function GameScreen(): React.JSX.Element {
       {
         clue: choice,
         numTouched: getTouched(target, choice).length,
-        lastClueType: visibleState.clues.at(-1)?.type,
+        lastClueType: getLastClueType(visibleState.clues),
       },
       variant,
       options,

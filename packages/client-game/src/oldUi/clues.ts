@@ -1,7 +1,7 @@
 import type { CardOrder, Clue, PlayerIndex } from "@hanabi-live/game";
 import { getClueCost, isCardTouchedByClue } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS, assertDefined, eRange } from "complete-common";
-import { isClueAllowed } from "../isClueAllowed.ts";
+import { getLastClueType, isClueAllowed } from "../isClueAllowed.ts";
 import { isOurSeat } from "../ourSeat.ts";
 import { sendMove } from "../sendMove.ts";
 import type { ClientActionClue } from "../types/ClientAction.ts";
@@ -59,7 +59,7 @@ export function checkLegal(): void {
     {
       clue: clueButton.clue,
       numTouched: touchedAtLeastOneCard ? 1 : 0,
-      lastClueType: globals.state.visibleState!.clues.at(-1)?.type,
+      lastClueType: getLastClueType(globals.state.visibleState!.clues),
     },
     globals.variant,
     globals.options,

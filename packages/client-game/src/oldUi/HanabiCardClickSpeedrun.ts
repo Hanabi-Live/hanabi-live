@@ -10,7 +10,7 @@ import {
   isDiscardAllowed,
 } from "@hanabi-live/game";
 import { LEFT_MOUSE_BUTTON, RIGHT_MOUSE_BUTTON } from "../constants.ts";
-import { isClueTypeAllowed } from "../isClueAllowed.ts";
+import { getLastClueType, isClueTypeAllowed } from "../isClueAllowed.ts";
 import { hasLeftItsHand } from "../isOurTurn.ts";
 import { sendMove } from "../sendMove.ts";
 import {
@@ -210,7 +210,7 @@ function isClueTokenAvailable(): boolean {
 function isClueTypeAvailable(clueType: ClueType): boolean {
   return isClueTypeAllowed(
     clueType,
-    getActionState().clues.at(-1)?.type,
+    getLastClueType(getActionState().clues),
     globals.variant,
   );
 }
