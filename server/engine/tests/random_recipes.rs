@@ -200,16 +200,23 @@ fn play(random: &mut Random, variant: &'static Variant, num_players: usize, seed
         });
         state = match scoring {
             Some(next) if random.chance(90) => next,
-            _ => loop {
-                assert!(!actions.is_empty(), "{recipe}: no legal action");
-                let action = actions.remove(random.below(actions.len()));
-                let mut next = state.clone();
-                if apply_action(&mut next, actor, &action, None).is_ok()
-                    && (next.strikes == state.strikes || random.chance(10))
-                {
-                    break next;
+            _ => {
+                // A misplay is seldom taken, unless every legal action is one.
+                let mut misplay = None;
+                loop {
+                    if actions.is_empty() {
+                        break misplay.unwrap_or_else(|| panic!("{recipe}: no legal action"));
+                    }
+                    let action = actions.remove(random.below(actions.len()));
+                    let mut next = state.clone();
+                    if apply_action(&mut next, actor, &action, None).is_ok() {
+                        if next.strikes == state.strikes || random.chance(10) {
+                            break next;
+                        }
+                        misplay = Some(next);
+                    }
                 }
-            },
+            }
         };
         check(&state, variant, max_score, recipe);
         max_score = state.max_score;
