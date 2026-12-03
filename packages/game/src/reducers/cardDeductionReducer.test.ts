@@ -62,7 +62,7 @@ describe("filterCardPossibilities", () => {
 describe("getDeckPossibilities", () => {
   test("rules out identities whose copies are all seen or deduced", () => {
     const metadata = getDefaultMetadata(2);
-    const variant = getVariantByRecipe(metadata.options.variant);
+    const variant = getVariantByRecipe(metadata.options.variantRecipe);
     const red = 0 as SuitIndex;
     function card(order: number): CardState {
       return getInitialCardState(order as CardOrder, variant, 2);

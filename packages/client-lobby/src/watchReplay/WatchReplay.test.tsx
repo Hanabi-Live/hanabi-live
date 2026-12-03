@@ -153,7 +153,7 @@ describe("WatchReplay", () => {
     const text = JSON.stringify({
       seed: "p2v0s1",
       options: {
-        variant: "r-y-g-b-p",
+        variantRecipe: "r-y-g-b-p",
       },
     });
     fireEvent.change(jsonBox, {

@@ -60,7 +60,7 @@ export function currentVariant(): Variant {
   const { current } = store.getState().game;
   return current === undefined
     ? getDefaultVariant()
-    : getVariantByRecipe(current.metadata.options.variant);
+    : getVariantByRecipe(current.metadata.options.variantRecipe);
 }
 
 export function getLastNote(): string {

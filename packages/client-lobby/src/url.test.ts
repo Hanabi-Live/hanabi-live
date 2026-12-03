@@ -363,7 +363,7 @@ describe("table creation URL", () => {
       "tableCreate",
     ]);
     expect(send.mock.calls[1]?.[1]).toHaveProperty(
-      "settings.options.variant",
+      "settings.options.variantRecipe",
       "r-y-g-b-p",
     );
   });

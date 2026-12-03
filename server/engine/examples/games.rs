@@ -274,7 +274,7 @@ fn play_game(index: usize, variant_name: &str) -> anyhow::Result<Game> {
             "allOrNothing": options.all_or_nothing,
             "deckPlays": options.deck_plays,
             "emptyClues": options.empty_clues,
-            "variant": variant.recipe,
+            "variantRecipe": variant.recipe,
         }),
         events: state.events.iter().map(wire_event).collect(),
         checkpoints,

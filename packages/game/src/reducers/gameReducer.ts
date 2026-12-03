@@ -59,7 +59,7 @@ function gameReducerFunction(
   perspective: Perspective,
   metadata: GameMetadata,
 ) {
-  const variant = getVariantByRecipe(metadata.options.variant);
+  const variant = getVariantByRecipe(metadata.options.variantRecipe);
 
   switch (action.type) {
     /**

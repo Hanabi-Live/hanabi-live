@@ -263,7 +263,7 @@ pub struct GameOptions {
     /// The recipe of the game's variant. In a request, the server uses the variant of the recipe,
     /// or of the same suits in another order, or creates it.
     #[schemars(length(min = 1))]
-    pub variant: String,
+    pub variant_recipe: String,
     /// The clock of a timed game. Absent when the game is untimed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub time_control: Option<TimeControl>,
@@ -278,7 +278,7 @@ pub struct GameOptions {
 impl Default for GameOptions {
     fn default() -> Self {
         Self {
-            variant: DEFAULT_VARIANT_RECIPE.to_owned(),
+            variant_recipe: DEFAULT_VARIANT_RECIPE.to_owned(),
             time_control: None,
             deck_plays: false,
             empty_clues: false,

@@ -179,7 +179,7 @@ mod tests {
         .data();
         // A table without a variant has No Variant.
         assert_eq!(
-            create["settings"]["options"]["variant"],
+            create["settings"]["options"]["variantRecipe"],
             hanabi_protocol::DEFAULT_VARIANT_RECIPE
         );
     }

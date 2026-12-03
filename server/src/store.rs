@@ -263,9 +263,9 @@ pub(crate) async fn requested_settings(
     primary: &PgPool,
     settings: &hanabi_protocol::TableSettings,
 ) -> crate::errors::CommandResult<hanabi_protocol::TableSettings> {
-    let variant = variant_for_recipe(primary, &settings.options.variant).await?;
+    let variant = variant_for_recipe(primary, &settings.options.variant_recipe).await?;
     let mut settings = settings.clone();
-    settings.options.variant.clone_from(&variant.recipe);
+    settings.options.variant_recipe.clone_from(&variant.recipe);
     Ok(settings)
 }
 

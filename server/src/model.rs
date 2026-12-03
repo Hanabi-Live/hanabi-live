@@ -728,7 +728,7 @@ pub(crate) fn wire_options(options: &Options) -> hanabi_protocol::GameOptions {
     let variant = hanabi_engine::get_variant(variant_name)
         .expect("the server holds only options whose variant the engine has");
     hanabi_protocol::GameOptions {
-        variant: variant.recipe.clone(),
+        variant_recipe: variant.recipe.clone(),
         time_control: *time_control,
         deck_plays: *deck_plays,
         empty_clues: *empty_clues,
@@ -742,7 +742,7 @@ pub(crate) fn wire_options(options: &Options) -> hanabi_protocol::GameOptions {
 /// its suits.
 pub(crate) fn engine_options(options: &hanabi_protocol::GameOptions) -> Result<Options> {
     let hanabi_protocol::GameOptions {
-        variant,
+        variant_recipe,
         time_control,
         deck_plays,
         empty_clues,
@@ -750,8 +750,8 @@ pub(crate) fn engine_options(options: &hanabi_protocol::GameOptions) -> Result<O
         one_less_card,
         all_or_nothing,
     } = options;
-    let variant = hanabi_engine::find_variant_by_recipe(variant)?
-        .with_context(|| format!("No variant has the recipe \"{variant}\""))?;
+    let variant = hanabi_engine::find_variant_by_recipe(variant_recipe)?
+        .with_context(|| format!("No variant has the recipe \"{variant_recipe}\""))?;
     Ok(Options {
         // A table sets its player count when its game starts.
         num_players: hanabi_protocol::MIN_PLAYERS,

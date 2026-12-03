@@ -58,7 +58,7 @@ function statsReducerFunction(
   perspective: Perspective,
   metadata: GameMetadata,
 ) {
-  const variant = getVariantByRecipe(metadata.options.variant);
+  const variant = getVariantByRecipe(metadata.options.variantRecipe);
 
   // The players of an ongoing "Throw It in a Hole" game do not see whether a play succeeded.
   const misplayHidden =

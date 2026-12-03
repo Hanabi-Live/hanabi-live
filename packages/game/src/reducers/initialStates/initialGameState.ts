@@ -35,7 +35,7 @@ import { getInitialTurnState } from "./initialTurnState.ts";
 export function getInitialGameState(metadata: GameMetadata): GameState {
   // Calculate some things before we get the game state properties.
   const { options } = metadata;
-  const variant = getVariantByRecipe(options.variant);
+  const variant = getVariantByRecipe(options.variantRecipe);
   const playStacks = newArray<readonly CardOrder[]>(
     variant.suits.length,
     [],

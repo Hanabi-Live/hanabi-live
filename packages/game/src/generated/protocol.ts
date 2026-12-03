@@ -427,7 +427,7 @@ export const gameOptionsSchema = z
      * The recipe of the game's variant. In a request, the server uses the variant of the recipe,
      * or of the same suits in another order, or creates it.
      */
-    variant: z.string().min(1).prefault("r-y-g-b-p"),
+    variantRecipe: z.string().min(1).prefault("r-y-g-b-p"),
   })
   .readonly();
 

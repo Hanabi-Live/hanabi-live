@@ -596,7 +596,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
           name: "Full-table variant parity",
           maxPlayers: MAX_PLAYERS,
           options: {
-            variant: getVariant("Rainbow (6 Suits)").recipe,
+            variantRecipe: getVariant("Rainbow (6 Suits)").recipe,
             oneLessCard: true,
             emptyClues: true,
           },
@@ -646,7 +646,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
       for (const game of games) {
         expect(game.init.playerNames).toHaveLength(MAX_PLAYERS);
         expect(game.init.options).toMatchObject({
-          variant: getVariant("Rainbow (6 Suits)").recipe,
+          variantRecipe: getVariant("Rainbow (6 Suits)").recipe,
           oneLessCard: true,
           emptyClues: true,
         });
@@ -701,7 +701,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
       expect(exported.status).toBe(200);
       const replayJson = replayGameSchema.parse(await exported.json());
       expect(replayJson.playerNames).toHaveLength(MAX_PLAYERS);
-      expect(replayJson.options?.variant).toBe(
+      expect(replayJson.options?.variantRecipe).toBe(
         getVariant("Rainbow (6 Suits)").recipe,
       );
       for (const peer of peers) {
@@ -769,7 +769,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
               name: "Recover this pregame",
               maxPlayers: 3,
               options: {
-                variant: getVariant("Rainbow (6 Suits)").recipe,
+                variantRecipe: getVariant("Rainbow (6 Suits)").recipe,
               },
             },
           });
@@ -797,7 +797,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
               name: "Recover this pregame",
               maxPlayers: 3,
               options: {
-                variant: getVariant("Rainbow (6 Suits)").recipe,
+                variantRecipe: getVariant("Rainbow (6 Suits)").recipe,
               },
             },
           });

@@ -7,7 +7,7 @@ describe("pasted game JSON", () => {
       JSON.stringify({
         seed: "p2v0s1",
         options: {
-          variant: "r-y-g-b-p",
+          variantRecipe: "r-y-g-b-p",
         },
       }),
     );

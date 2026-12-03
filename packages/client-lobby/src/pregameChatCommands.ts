@@ -80,7 +80,7 @@ function setVariant(tableId: TableId | undefined, args: readonly string[]) {
             ...game.settings,
             options: {
               ...game.settings.options,
-              variant: recipe,
+              variantRecipe: recipe,
             },
           },
         },

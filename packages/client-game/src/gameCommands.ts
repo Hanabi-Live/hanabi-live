@@ -590,7 +590,7 @@ function setUrl(tableId: number, data: GameInit) {
 }
 
 function initStateStore(data: GameInit) {
-  const variant = getVariantByRecipe(data.options.variant);
+  const variant = getVariantByRecipe(data.options.variantRecipe);
 
   const playerNames = toPlayerTuple(data.playerNames, "player names");
   const options: Options = {

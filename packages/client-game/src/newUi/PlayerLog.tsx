@@ -150,7 +150,7 @@ export function getPlayerActions(
   segments: ReadonlyMap<LogEntry, number> = new Map(),
   getTurnTime: (turn: number) => number | undefined = () => undefined,
 ): readonly PlayerActionEntry[] {
-  const variant = getVariantByRecipe(metadata.options.variant);
+  const variant = getVariantByRecipe(metadata.options.variantRecipe);
   return entries.map((entry) => {
     const hypothetical =
       "perspective" in entry && entry.perspective === "hypothetical";

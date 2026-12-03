@@ -23,7 +23,7 @@ const state = {
   metadata: {
     ourPlayerIndex: 0,
     options: {
-      variant: "r-y-g-b-p",
+      variantRecipe: "r-y-g-b-p",
     },
   },
 } as unknown as State;

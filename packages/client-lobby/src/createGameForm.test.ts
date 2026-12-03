@@ -122,6 +122,6 @@ describe("readTable", () => {
       },
       DEFAULT_TIME_CONTROL,
     );
-    expect(table.options.variant).toBe(getVariant("No Variant").recipe);
+    expect(table.options.variantRecipe).toBe(getVariant("No Variant").recipe);
   });
 });

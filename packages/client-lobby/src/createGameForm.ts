@@ -18,7 +18,10 @@ import { parseFloatSafe, parseIntSafe } from "complete-common";
 export type CreateTable = Settings["createTable"];
 
 /** The options that a checkbox under "Extra Options" sets. */
-export type ExtraOption = Exclude<keyof GameOptions, "variant" | "timeControl">;
+export type ExtraOption = Exclude<
+  keyof GameOptions,
+  "variantRecipe" | "timeControl"
+>;
 
 type TimeControl = NonNullable<GameOptions["timeControl"]>;
 
@@ -183,7 +186,8 @@ export function readTable(
   return {
     maxPlayers: form.maxPlayers,
     options: {
-      variant: findVariant(form.variantName)?.recipe ?? DEFAULT_VARIANT_RECIPE,
+      variantRecipe:
+        findVariant(form.variantName)?.recipe ?? DEFAULT_VARIANT_RECIPE,
       ...(form.timed && {
         timeControl: {
           baseSeconds:

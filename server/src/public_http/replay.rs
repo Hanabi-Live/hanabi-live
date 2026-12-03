@@ -73,7 +73,7 @@ pub(super) async fn export(
         }
     }
     let options = hanabi_protocol::GameOptions {
-        variant: variant.recipe.clone(),
+        variant_recipe: variant.recipe.clone(),
         time_control: row.time_control()?,
         deck_plays: row.deck_plays,
         empty_clues: row.empty_clues,

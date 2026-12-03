@@ -16,7 +16,7 @@ export function cardPossibilitiesReducer(
   positive: boolean,
   metadata: GameMetadata,
 ): CardState {
-  const variant = getVariantByRecipe(metadata.options.variant);
+  const variant = getVariantByRecipe(metadata.options.variantRecipe);
 
   let { positiveColorClues } = state;
   if (

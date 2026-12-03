@@ -44,7 +44,7 @@ function table(id: number, name: string, fields: Partial<Table> = {}): Table {
       name,
       maxPlayers: 5,
       options: {
-        variant: "r-y-g-b-p",
+        variantRecipe: "r-y-g-b-p",
       },
     },
     phase: {

@@ -337,7 +337,7 @@ function isHypotheticalOver(
   gameState: GameState,
   metadata: GameMetadata,
 ): boolean {
-  const variant = getVariantByRecipe(metadata.options.variant);
+  const variant = getVariantByRecipe(metadata.options.variantRecipe);
   const stackBaseOrder = getTotalCardsInDeck(variant);
   const isStackBaseMorphed = variant.suits.some(
     (_suit, suitIndex) =>

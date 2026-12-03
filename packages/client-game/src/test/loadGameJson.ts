@@ -58,7 +58,7 @@ export function loadGameJson(gameJson: JsonGame): State {
   const numPlayers = potentialNumPlayers as NumPlayers;
 
   const metadata = getDefaultMetadata(numPlayers, gameJson.options.variant);
-  const variant = getVariantByRecipe(metadata.options.variant);
+  const variant = getVariantByRecipe(metadata.options.variantRecipe);
 
   const cardsPerHand = getCardsPerHand(metadata.options);
 

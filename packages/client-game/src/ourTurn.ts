@@ -129,7 +129,7 @@ export function sendQueuedMove(state: State): void {
 function isPremoveAllowed(state: State, premove: ClientAction): boolean {
   const { clueTokens, hands, clues } = state.ongoingGame;
   const { metadata } = state;
-  const variant = getVariantByRecipe(metadata.options.variant);
+  const variant = getVariantByRecipe(metadata.options.variantRecipe);
   switch (premove.type) {
     // Prevent pre-cluing if there is not a clue available, or if the clue now breaks a rule, such
     // as when the cards that it touched have left the hand.

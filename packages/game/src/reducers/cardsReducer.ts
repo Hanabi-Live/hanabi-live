@@ -29,7 +29,7 @@ export function cardsReducer(
   game: GameState,
   metadata: GameMetadata,
 ): readonly CardState[] {
-  const variant = getVariantByRecipe(metadata.options.variant);
+  const variant = getVariantByRecipe(metadata.options.variantRecipe);
   const newDeck = [...deck];
   const hands = arrayCopyTwoDimensional(
     game.hands as unknown as number[][],

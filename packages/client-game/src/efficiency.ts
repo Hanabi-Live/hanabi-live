@@ -118,7 +118,7 @@ export function getCardsGottenByNotes(state: State): number | undefined {
         visibleState.playStacks,
         visibleState.playStackDirections,
         visibleState.playStackStarts,
-        getVariantByRecipe(state.metadata.options.variant),
+        getVariantByRecipe(state.metadata.options.variantRecipe),
         state.notes.ourNotes,
       );
 }

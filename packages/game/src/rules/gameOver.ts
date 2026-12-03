@@ -27,11 +27,11 @@ export function isGameOver(
       gameState.playStacks,
       gameState.playStackDirections,
       gameState.playStackStarts,
-      getVariantByRecipe(metadata.options.variant),
+      getVariantByRecipe(metadata.options.variantRecipe),
     ),
 ): boolean {
   const { options } = metadata;
-  const variant = getVariantByRecipe(options.variant);
+  const variant = getVariantByRecipe(options.variantRecipe);
   const { turnNum, currentPlayerIndex, endTurnNum } = gameState.turn;
   if (currentPlayerIndex === undefined) {
     return true;
@@ -85,7 +85,7 @@ function hasLegalClue(
   giverIndex: PlayerIndex,
 ): boolean {
   const { options } = metadata;
-  const variant = getVariantByRecipe(options.variant);
+  const variant = getVariantByRecipe(options.variantRecipe);
   if (gameState.clueTokens < getClueCost(variant)) {
     return false;
   }

@@ -34,7 +34,7 @@ function notesReducerFunction(
   playing: boolean,
   finished: boolean,
 ) {
-  const variant = getVariantByRecipe(metadata.options.variant);
+  const variant = getVariantByRecipe(metadata.options.variantRecipe);
   switch (action.type) {
     case "setEfficiencyModifier": {
       notes.efficiencyModifier = action.efficiencyModifier;

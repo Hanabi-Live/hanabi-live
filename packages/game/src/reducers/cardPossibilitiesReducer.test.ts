@@ -13,7 +13,7 @@ import { getInitialCardState } from "./initialStates/initialCardState.ts";
 
 const NUM_PLAYERS = 3;
 const DEFAULT_METADATA = getDefaultMetadata(NUM_PLAYERS);
-const VARIANT = getVariantByRecipe(DEFAULT_METADATA.options.variant);
+const VARIANT = getVariantByRecipe(DEFAULT_METADATA.options.variantRecipe);
 const DEFAULT_CARD = getInitialCardState(0 as CardOrder, VARIANT, NUM_PLAYERS);
 
 const FIRST_CLUE_COLOR = VARIANT.clueColors[0];
@@ -98,7 +98,9 @@ describe("cardPossibilitiesReducer", () => {
       NUM_PLAYERS,
       "Rainbow-Ones & Brown (6 Suits)",
     );
-    const rainbowOnesAndBrown = getVariantByRecipe(metadata.options.variant);
+    const rainbowOnesAndBrown = getVariantByRecipe(
+      metadata.options.variantRecipe,
+    );
 
     const redClue = newColorClue(FIRST_CLUE_COLOR);
     const oneClue = newRankClue(FIRST_CLUE_RANK);

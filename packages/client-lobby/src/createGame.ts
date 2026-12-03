@@ -32,7 +32,7 @@ export function showCreateGame(): void {
 /** Makes a remembered variant that no longer exists the default one. */
 function forgetUnknownVariant() {
   const { createTable } = store.getState().session.settings;
-  if (getVariantName(createTable.options.variant) === undefined) {
+  if (getVariantName(createTable.options.variantRecipe) === undefined) {
     store.dispatch(
       settingsChanged({
         ...store.getState().session.settings,
@@ -40,7 +40,7 @@ function forgetUnknownVariant() {
           ...createTable,
           options: {
             ...createTable.options,
-            variant: DEFAULT_VARIANT_RECIPE,
+            variantRecipe: DEFAULT_VARIANT_RECIPE,
           },
         },
       }),
@@ -81,7 +81,7 @@ export function rememberVariant(recipe: string): void {
     ...createTable,
     options: {
       ...createTable.options,
-      variant: recipe,
+      variantRecipe: recipe,
     },
   });
 }

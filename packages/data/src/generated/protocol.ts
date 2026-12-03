@@ -1310,7 +1310,7 @@ const tableSettingsSchema = z
       emptyClues: false,
       oneExtraCard: false,
       oneLessCard: false,
-      variant: "r-y-g-b-p",
+      variantRecipe: "r-y-g-b-p",
     }),
     /**
      * The end of the seed that the table chooses: "123" in a 3-player game of No Variant deals
@@ -1783,7 +1783,7 @@ const createTableSettingsSchema = z
       emptyClues: false,
       oneExtraCard: false,
       oneLessCard: false,
-      variant: "r-y-g-b-p",
+      variantRecipe: "r-y-g-b-p",
     }),
   })
   .readonly();
@@ -1818,7 +1818,7 @@ export const settingsSchema = z
         emptyClues: false,
         oneExtraCard: false,
         oneLessCard: false,
-        variant: "r-y-g-b-p",
+        variantRecipe: "r-y-g-b-p",
       },
     }),
     /**

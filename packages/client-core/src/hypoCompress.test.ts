@@ -187,7 +187,7 @@ describe("replay URL variant", () => {
       ...parsed,
       options: {
         ...parsed.options,
-        variant: "r-y-g-b-p-t_2crit",
+        variantRecipe: "r-y-g-b-p-t_2crit",
       },
     };
     const compressed = shrink(JSON.stringify(game));

@@ -111,7 +111,7 @@ export function isInitialDealFinished(
   currentDeckSize: number,
   metadata: GameMetadata,
 ): boolean {
-  const variant = getVariantByRecipe(metadata.options.variant);
+  const variant = getVariantByRecipe(metadata.options.variantRecipe);
   const totalCardsInDeck = getTotalCardsInDeck(variant);
   const numCardsPerHand = getCardsPerHand(metadata.options);
   return (

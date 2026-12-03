@@ -98,7 +98,7 @@ export function Pregame(): React.JSX.Element | undefined {
   const optionDescriptions = getOptionDescriptions(game.settings);
   const hasOptions = game.passwordProtected || optionDescriptions.length > 0;
 
-  const variant = getVariantByRecipe(game.settings.options.variant);
+  const variant = getVariantByRecipe(game.settings.options.variantRecipe);
   const cardsPerHand = getCardsPerHand({
     ...game.settings.options,
     numPlayers: game.settings.maxPlayers,
@@ -224,7 +224,7 @@ function StartingStats({
   readonly numPlayers: NumPlayers;
   readonly options: GameOptions;
 }) {
-  const variant = getVariantByRecipe(options.variant);
+  const variant = getVariantByRecipe(options.variantRecipe);
   const fullOptions = {
     ...options,
     numPlayers,

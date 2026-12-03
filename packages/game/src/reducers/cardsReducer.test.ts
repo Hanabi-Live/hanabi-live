@@ -28,7 +28,7 @@ const THROW_IT_IN_A_HOLE_METADATA = getDefaultMetadata(
   NUM_PLAYERS,
   "Throw It in a Hole (4 Suits)",
 );
-const VARIANT = getVariantByRecipe(DEFAULT_METADATA.options.variant);
+const VARIANT = getVariantByRecipe(DEFAULT_METADATA.options.variantRecipe);
 const GAME_STATE = getInitialGameState(DEFAULT_METADATA);
 const THROW_IT_IN_A_HOLE_GAME_STATE = getInitialGameState(
   THROW_IT_IN_A_HOLE_METADATA,

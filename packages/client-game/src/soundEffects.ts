@@ -81,7 +81,7 @@ export function onNewSoundEffect(
   const adjustedSoundType = getAdjustedSoundType(
     soundType,
     ourTurn,
-    getVariantByRecipe(state.metadata.options.variant).throwItInAHole,
+    getVariantByRecipe(state.metadata.options.variantRecipe).throwItInAHole,
   );
   // The turn sound and the game finished sound will be played back-to-back, so we want to mute the
   // former.

@@ -229,9 +229,9 @@ describe("CreateGame", () => {
     });
 
     expect(getInput("create-game-variant-dropdown1").value).toBe("6 Suits");
-    expect(store.getState().session.settings.createTable.options.variant).toBe(
-      getVariant("6 Suits").recipe,
-    );
+    expect(
+      store.getState().session.settings.createTable.options.variantRecipe,
+    ).toBe(getVariant("6 Suits").recipe);
   });
 
   test("a variant name in the wrong case becomes the variant's name", () => {
@@ -250,9 +250,9 @@ describe("CreateGame", () => {
     fireEvent.blur(search);
 
     expect(search.value).toBe("Rainbow (5 Suits)");
-    expect(store.getState().session.settings.createTable.options.variant).toBe(
-      getVariant("Rainbow (5 Suits)").recipe,
-    );
+    expect(
+      store.getState().session.settings.createTable.options.variantRecipe,
+    ).toBe(getVariant("Rainbow (5 Suits)").recipe);
   });
 
   test("an unknown variant keeps the page open and explains why", () => {
@@ -313,7 +313,7 @@ describe("CreateGame", () => {
           ...defaultSettings.createTable,
           options: {
             ...defaultSettings.createTable.options,
-            variant: getVariant("Rainbow (5 Suits)").recipe,
+            variantRecipe: getVariant("Rainbow (5 Suits)").recipe,
           },
         },
       }),

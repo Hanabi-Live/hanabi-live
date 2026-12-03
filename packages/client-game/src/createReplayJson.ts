@@ -28,7 +28,7 @@ export function getReplayOptions(
   options: Options,
 ): NonNullable<GameJson["options"]> {
   return {
-    variant: options.variant,
+    variantRecipe: options.variantRecipe,
     deckPlays: options.deckPlays,
     emptyClues: options.emptyClues,
     oneExtraCard: options.oneExtraCard,

@@ -11,7 +11,7 @@ export function initialState(metadata: GameMetadata): State {
   const gameState = getInitialGameState(metadata);
 
   const { options } = metadata;
-  const variant = getVariantByRecipe(options.variant);
+  const variant = getVariantByRecipe(options.variantRecipe);
   const totalCardsInDeck = getTotalCardsInDeck(variant);
   // Notes are indexed by card order. The stack bases use the orders after the deck's final card.
   const numNoteOrders = totalCardsInDeck + variant.suits.length;

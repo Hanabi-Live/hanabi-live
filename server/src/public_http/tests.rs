@@ -473,7 +473,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         );
         for game in games {
             assert_eq!(game["playerNames"].as_array().unwrap().len(), 2);
-            assert!(game["options"]["variant"].is_string());
+            assert!(game["options"]["variantRecipe"].is_string());
         }
     }
     let (status, body) = request(app.clone(), "/api/v1/seed/same").await;
@@ -490,7 +490,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         assert_eq!(full[0]["options"][key], true);
     }
     assert_eq!(
-        full[0]["options"]["variant"],
+        full[0]["options"]["variantRecipe"],
         hanabi_engine::get_variant_by_id(1).unwrap().recipe
     );
     let (_, body) = request(app.clone(), "/api/v1/tags/Alice").await;
@@ -571,7 +571,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert_eq!(export["actions"].as_array().unwrap().len(), 2);
     assert_eq!(export["notes"], json!([["<note>"], []]));
     assert_eq!(
-        export["options"]["variant"],
+        export["options"]["variantRecipe"],
         hanabi_engine::get_variant_by_id(1).unwrap().recipe
     );
     let (_, body) = request(app.clone(), "/export/1").await;

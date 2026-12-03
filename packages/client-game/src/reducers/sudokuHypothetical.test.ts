@@ -19,7 +19,7 @@ import { initialState } from "./initialStates/initialState.ts";
 
 const replay = loadGameJson(sudokuGame);
 const { metadata } = replay;
-const variant = getVariantByRecipe(metadata.options.variant);
+const variant = getVariantByRecipe(metadata.options.variantRecipe);
 const notes = initialState(metadata).notes.ourNotes;
 const cardIdentities = sudokuGame.deck as unknown as readonly CardIdentity[];
 

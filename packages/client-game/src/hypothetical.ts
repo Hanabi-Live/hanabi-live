@@ -226,7 +226,7 @@ export function canPassTurnInHypothetical(state: State): boolean {
     && movesInHypothetical(state)
     && hypothetical.ongoing.turn.currentPlayerIndex !== undefined
     && hypothetical.ongoing.clueTokens
-      >= getClueCost(getVariantByRecipe(state.metadata.options.variant))
+      >= getClueCost(getVariantByRecipe(state.metadata.options.variantRecipe))
   );
 }
 
@@ -338,7 +338,7 @@ function planAndSendHypotheticalAction(
   const actions = planClientHypotheticalAction(intent, {
     gameState,
     metadata: state.metadata,
-    variant: getVariantByRecipe(state.metadata.options.variant),
+    variant: getVariantByRecipe(state.metadata.options.variantRecipe),
     cardIdentities: state.cardIdentities,
     morphedIdentities: hypothetical.morphedIdentities,
     showDrawnCards: hypothetical.showDrawnCards,

@@ -212,7 +212,8 @@ function getInitialForm(mode: Mode): CreateGameForm {
       seed: "",
       ...formFromTable(
         createTable,
-        getVariantName(createTable.options.variant) ?? DEFAULT_VARIANT_NAME,
+        getVariantName(createTable.options.variantRecipe)
+          ?? DEFAULT_VARIANT_NAME,
       ),
     };
   }
