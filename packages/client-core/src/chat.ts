@@ -124,6 +124,11 @@ let tabCompleteWordList: string[] = [];
 let tabCompleteOriginalText = "";
 /** The text box that the matches above are for. */
 let tabCompleteElement: HTMLInputElement | undefined;
+/**
+ * The text that the last completion wrote. Code such as the emoji picker can change the text
+ * without an "input" event, so a different text starts a new completion.
+ */
+let tabCompleteText: string | undefined;
 
 export function init(): void {
   // (The chat inputs are React components that attach themselves.)
@@ -514,8 +519,8 @@ export function tab(element: HTMLInputElement, shiftKey: boolean): void {
   const messageWords = message.split(" ");
   const finalWord = messageWords.at(-1)!;
 
-  // The matches of another text box are not for this one.
-  if (tabCompleteElement !== element) {
+  // The matches of another text box, or of a text that changed since, are not for this one.
+  if (tabCompleteElement !== element || element.value !== tabCompleteText) {
     tabResetAutoCompleteList();
     tabCompleteElement = element;
   }
@@ -540,6 +545,7 @@ export function tab(element: HTMLInputElement, shiftKey: boolean): void {
     // auto-complete matches for this particular sequence of text), so return the original text.
     messageWords[messageWords.length - 1] = tabCompleteOriginalText;
     element.value = messageWords.join(" ");
+    tabCompleteText = element.value;
     return;
   }
 
@@ -547,6 +553,7 @@ export function tab(element: HTMLInputElement, shiftKey: boolean): void {
   const autoCompleteWord = tabCompleteWordList[tabCompleteWordListIndex]!;
   messageWords[messageWords.length - 1] = autoCompleteWord;
   element.value = messageWords.join(" ");
+  tabCompleteText = element.value;
 }
 
 /** This is the first time we are pressing tab on this particular sequence of text. */
@@ -588,6 +595,7 @@ function tabInitAutoCompleteList(shiftKey: boolean, finalWord: string) {
 export function tabResetAutoCompleteList(): void {
   tabCompleteWordList = [];
   tabCompleteWordListIndex = undefined;
+  tabCompleteText = undefined;
 }
 
 // eslint-disable-next-line complete/prefer-readonly-parameter-types

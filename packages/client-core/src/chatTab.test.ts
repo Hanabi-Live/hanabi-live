@@ -21,3 +21,15 @@ test("each text box completes its own word", () => {
   tab(pregame, false);
   expect(pregame.value).toBe("hello Quentin");
 });
+
+test("a completion starts again after the text changes without an input event", () => {
+  // The emoji picker adds to the text without one.
+  const input = document.createElement("input");
+  input.value = "Quin";
+  tab(input, false);
+  expect(input.value).toBe("Quincy");
+
+  input.value += " :)";
+  tab(input, false);
+  expect(input.value).toBe("Quincy :)");
+});
