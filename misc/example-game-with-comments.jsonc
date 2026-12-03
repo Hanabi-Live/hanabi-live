@@ -1,7 +1,7 @@
 // - This is a JSON object that represents a game of Hanabi. This also matches how games are stored
 //   in the database for the "Hanab Live" website.
 // - Created by: Zamiel
-// - Format version: 4.0.0
+// - Format version: 5.0.0
 {
   // "playerNames" is an array that contains the names of the players. The 0th player will always go
   // first. If omitted or empty, the player count is taken from a seed such as "p4v0s1", and the
