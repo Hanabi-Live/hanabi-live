@@ -1,6 +1,7 @@
 // The values of the "Create Game" form, how to check them, and the table that they describe. It
 // does not touch the page, so the rules can be tested alone.
 
+import { DEFAULT_TABLE_NAME_SUFFIX } from "@hanabi-live/client-core/constants.ts";
 import type { Settings } from "@hanabi-live/data";
 import {
   DEFAULT_BASE_SECONDS,
@@ -22,6 +23,18 @@ export type ExtraOption = Exclude<
 >;
 
 type TimeControl = NonNullable<GameOptions["timeControl"]>;
+
+/**
+ * What a table name cannot have. A username can have some of it, such as a degree sign. The rule is
+ * `validate_table_name` of the server.
+ */
+const INVALID_TABLE_NAME_CHARACTERS =
+  /[^\p{Alphabetic}\p{M}\p{N} !#$'()+,\-.:;=?@_]/gu;
+
+/** The name of a table that its creator did not name, which the server accepts. */
+export function getDefaultTableName(username: string): string {
+  return `${username.replaceAll(INVALID_TABLE_NAME_CHARACTERS, "")}${DEFAULT_TABLE_NAME_SUFFIX}`;
+}
 
 /** The checkboxes under "Extra Options", in the order that the form shows them. */
 const EXTRA_OPTION_NAMES = [

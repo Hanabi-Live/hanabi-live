@@ -2,7 +2,6 @@
 // that we created last time, or from the options of the table that we are at.
 
 import {
-  DEFAULT_TABLE_NAME_SUFFIX,
   DIMMED_OPACITY,
   LOCAL_STORAGE_KEY,
 } from "@hanabi-live/client-core/constants.ts";
@@ -62,6 +61,7 @@ import type {
 import {
   DEFAULT_TIME_CONTROL,
   formFromTable,
+  getDefaultTableName,
   getErrors,
   readFormSeedSuffix,
   readTable,
@@ -204,8 +204,8 @@ function rememberedTimeControl(): NonNullable<GameOptions["timeControl"]> {
   );
 }
 
-function getDefaultTableName(): string {
-  return `${store.getState().session.username}${DEFAULT_TABLE_NAME_SUFFIX}`;
+function getOurDefaultTableName(): string {
+  return getDefaultTableName(store.getState().session.username);
 }
 
 /** The form from our last table, or from the options of the table that we are at. */
@@ -215,7 +215,7 @@ function getInitialForm(mode: Mode, game: Game | undefined): CreateGameForm {
     return {
       name:
         localStorage.getItem(LOCAL_STORAGE_KEY.CREATE_TABLE_NAME)
-        ?? getDefaultTableName(),
+        ?? getOurDefaultTableName(),
       // Passwords are not stored on the server, so the last one is stored here.
       password:
         localStorage.getItem(LOCAL_STORAGE_KEY.CREATE_TABLE_PASSWORD) ?? "",
@@ -329,7 +329,7 @@ export function CreateGame(): React.JSX.Element {
     // Table names are stored locally. The default name is not stored, so that it follows the
     // current username.
     if (isNew) {
-      if (name.trim() === "" || name === getDefaultTableName()) {
+      if (name.trim() === "" || name === getOurDefaultTableName()) {
         localStorage.removeItem(LOCAL_STORAGE_KEY.CREATE_TABLE_NAME);
       } else {
         localStorage.setItem(LOCAL_STORAGE_KEY.CREATE_TABLE_NAME, name);
@@ -340,7 +340,7 @@ export function CreateGame(): React.JSX.Element {
     // Seeds are not saved, so that a new game does not accidentally repeat a deal.
     const seedSuffix = readFormSeedSuffix(form);
     const settings = {
-      name: name.trim() === "" ? getDefaultTableName() : name,
+      name: name.trim() === "" ? getOurDefaultTableName() : name,
       maxPlayers: table.maxPlayers,
       options: table.options,
       ...(seedSuffix !== undefined && { seedSuffix }),

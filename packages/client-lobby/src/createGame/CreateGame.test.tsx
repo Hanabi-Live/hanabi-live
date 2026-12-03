@@ -163,6 +163,22 @@ describe("CreateGame", () => {
     expect(localStorage.getItem("createTablePassword")).toBe("secret");
   });
 
+  test("the default name leaves out what a table name cannot have", () => {
+    // A username can have symbols that the server refuses in a table name.
+    store.dispatch(usernameChanged("50\u{B0}_x"));
+    showPage();
+    expect(getInput("createTableName").value).toBe("50_x's table");
+
+    click("create-game-submit");
+    expect(send).toHaveBeenCalledWith(
+      "tableCreate",
+      {
+        settings: expect.objectContaining({ name: "50_x's table" }) as unknown,
+      },
+      expect.any(Function),
+    );
+  });
+
   test("creates a table with the chosen number of players", () => {
     showPage();
     click("createTableMaxPlayers-4");

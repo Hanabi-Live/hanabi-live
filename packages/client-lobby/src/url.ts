@@ -1,5 +1,4 @@
 import {
-  DEFAULT_TABLE_NAME_SUFFIX,
   HISTORY_HASH,
   LOCAL_STORAGE_KEY,
   PATH,
@@ -14,7 +13,7 @@ import { DEFAULT_MAX_PLAYERS, tableIdSchema } from "@hanabi-live/data";
 import type { PlayerIndex } from "@hanabi-live/game";
 import { DEFAULT_VARIANT_RECIPE, isValidPlayerIndex } from "@hanabi-live/game";
 import { parseIntSafe } from "complete-common";
-import { DEFAULT_TIME_CONTROL } from "./createGameForm.ts";
+import { DEFAULT_TIME_CONTROL, getDefaultTableName } from "./createGameForm.ts";
 import { parseGameJson } from "./gameJson.ts";
 import * as history from "./history.ts";
 import { getOtherScoresSeed } from "./historyHash.ts";
@@ -109,9 +108,7 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
     // Without a name, the table is named after us.
     const nameParam = urlParams.get("name")?.trim() ?? "";
     const name =
-      nameParam === ""
-        ? `${data.username}${DEFAULT_TABLE_NAME_SUFFIX}`
-        : nameParam;
+      nameParam === "" ? getDefaultTableName(data.username) : nameParam;
     // The server refuses a recipe that is not valid, and says why.
     const variantRecipe =
       urlParams.get("variantRecipe") ?? DEFAULT_VARIANT_RECIPE;
