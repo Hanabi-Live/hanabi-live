@@ -1902,63 +1902,71 @@ export function DiscardPile({
                           : (column - previousColumn) * cardStep - cardWidth,
                     }}
                   >
-                    <button
-                      aria-label={`${describeCard(variant, card.suitIndex, card.rank)}. Show the turn it was discarded`}
-                      className={`tw:relative tw:block tw:cursor-pointer tw:border-0 tw:bg-transparent tw:p-0 tw:transition-transform ${HOVER_CLASS} tw:hover:-translate-y-1.5 tw:focus-visible:-translate-y-1.5`}
+                    {/* The card moves on this element, and the button inside it rises under the
+                        mouse. The move must be on an element without a transition: Firefox
+                        starts a transition from the moving card each time the card is measured
+                        (see "holdStill" in "cardMotion.ts"), and the card jumps. */}
+                    <div
+                      className="tw:relative"
                       data-card-order={card.order}
                       data-card-place={`${DISCARD_PLACE_PREFIX}${rowIndex}-${i}`}
-                      onClick={() => {
-                        onShowDiscard(card.order);
-                      }}
-                      style={{
-                        borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
-                      }}
-                      type="button"
                     >
-                      <CardFace
-                        colorblindMode={colorblindMode}
-                        note={notes.notesHtml.has(card.order)}
-                        noteUnread={notes.unreadNotes.has(card.order)}
-                        rank={card.rank}
-                        suitIndex={card.suitIndex}
-                        suitLetterHidden
-                        variant={variant}
-                        width={cardWidth}
-                      />
-                      {moved && (
-                        // The moved card stays under the cards that cover it, so that their ranks
-                        // still show. Its outline goes around the part of it that shows, over the
-                        // cards around it.
-                        <span
-                          aria-hidden="true"
-                          className="tw:pointer-events-none tw:absolute tw:top-0 tw:left-0 tw:z-10 tw:outline-4 tw:outline-offset-4 tw:outline-white tw:outline-solid"
-                          data-moved-card-marker
-                          style={{
-                            ...getVisibleDiscardSize(
-                              rows,
-                              columns,
-                              rowIndex,
-                              i,
-                              {
-                                cardWidth,
-                                cardHeight: height,
-                                cardStep,
-                                rowStep,
-                              },
-                            ),
-                            borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
-                          }}
+                      <button
+                        aria-label={`${describeCard(variant, card.suitIndex, card.rank)}. Show the turn it was discarded`}
+                        className={`tw:relative tw:block tw:cursor-pointer tw:border-0 tw:bg-transparent tw:p-0 tw:transition-transform ${HOVER_CLASS} tw:hover:-translate-y-1.5 tw:focus-visible:-translate-y-1.5`}
+                        onClick={() => {
+                          onShowDiscard(card.order);
+                        }}
+                        style={{
+                          borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
+                        }}
+                        type="button"
+                      >
+                        <CardFace
+                          colorblindMode={colorblindMode}
+                          note={notes.notesHtml.has(card.order)}
+                          noteUnread={notes.unreadNotes.has(card.order)}
+                          rank={card.rank}
+                          suitIndex={card.suitIndex}
+                          suitLetterHidden
+                          variant={variant}
+                          width={cardWidth}
                         />
-                      )}
-                      {moved && movedCard.slot !== undefined && (
-                        <SlotTab
-                          cardWidth={cardWidth}
-                          label={movedCard.label}
-                          playerName={movedCard.playerName}
-                          slot={movedCard.slot}
-                        />
-                      )}
-                    </button>
+                        {moved && (
+                          // The moved card stays under the cards that cover it, so that their ranks
+                          // still show. Its outline goes around the part of it that shows, over the
+                          // cards around it.
+                          <span
+                            aria-hidden="true"
+                            className="tw:pointer-events-none tw:absolute tw:top-0 tw:left-0 tw:z-10 tw:outline-4 tw:outline-offset-4 tw:outline-white tw:outline-solid"
+                            data-moved-card-marker
+                            style={{
+                              ...getVisibleDiscardSize(
+                                rows,
+                                columns,
+                                rowIndex,
+                                i,
+                                {
+                                  cardWidth,
+                                  cardHeight: height,
+                                  cardStep,
+                                  rowStep,
+                                },
+                              ),
+                              borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
+                            }}
+                          />
+                        )}
+                        {moved && movedCard.slot !== undefined && (
+                          <SlotTab
+                            cardWidth={cardWidth}
+                            label={movedCard.label}
+                            playerName={movedCard.playerName}
+                            slot={movedCard.slot}
+                          />
+                        )}
+                      </button>
+                    </div>
                   </CardNote>
                 );
               })}
