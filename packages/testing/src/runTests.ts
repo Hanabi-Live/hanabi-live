@@ -21,8 +21,8 @@ const run = promisify(execFile);
 
 // The client's tests run with Vitest from the root "test" script.
 const TEST_DIRECTORIES = ["packages/game/src", "packages/testing/src"] as const;
-/** Adds the server's catalog of variants before each test file. */
-const CATALOG_SETUP = "packages/game/test/catalog.ts";
+/** Adds the variants that the engine builds for the tests before each test file. */
+const VARIANTS_SETUP = "packages/game/test/testVariants.ts";
 
 /**
  * The connections that the disposable PostgreSQL server accepts. Rust runs one test per core, and
@@ -330,8 +330,9 @@ async function runSuite(
           "test",
           "--parallel=4",
           "--isolate",
-          // The tests read the catalog's variants, which the game library does not have.
-          `--preload=./${CATALOG_SETUP}`,
+          // The tests read the variants that the engine builds for them, since the game library has
+          // none.
+          `--preload=./${VARIANTS_SETUP}`,
           ...TEST_DIRECTORIES,
           ...args,
         ],

@@ -24,12 +24,12 @@ import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Game } from "../pregame/pregameSlice.ts";
 import { gameChanged } from "../pregame/pregameSlice.ts";
-import { setCatalogVariantNames } from "../test/variantNames.ts";
+import { setTestVariantNames } from "../test/variantNames.ts";
 import { getVariantRules } from "../test/variantRules.ts";
 import { CreateGame } from "./CreateGame.tsx";
 
 // The server sends the names of the variants.
-setCatalogVariantNames();
+setTestVariantNames();
 
 const hide = vi.fn();
 vi.mock("../lobbyPage.ts", () => ({

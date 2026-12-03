@@ -66,6 +66,8 @@ const CLUE_CHANCE: u64 = 50;
 #[serde(rename_all = "camelCase")]
 struct Game {
     variant_name: String,
+    /// The rules that the client builds the variant from, since the game library has no catalog.
+    rules: hanabi_protocol::VariantRules,
     num_players: usize,
     options: Value,
     events: Vec<hanabi_protocol::GameEvent>,
@@ -267,6 +269,7 @@ fn play_game(index: usize, variant_name: &str) -> anyhow::Result<Game> {
     anyhow::ensure!(state.end.is_some(), "The {variant_name} game did not end.");
     Ok(Game {
         variant_name: variant_name.into(),
+        rules: hanabi_engine::variant_rules(variant)?,
         num_players,
         options: serde_json::json!({
             "oneExtraCard": options.one_extra_card,

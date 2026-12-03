@@ -1,14 +1,14 @@
 /* eslint-disable import-x/no-relative-packages */
 
-// Gives tests the variants that the server sends, from the catalog. The catalog's files are not
-// part of the game library's interface, so this reads them directly.
+// Gives tests the names of the variants that the server sends, from the test variants. The game
+// library's test files are not part of its interface, so this reads them directly.
 
 import { setVariantNames } from "@hanabi-live/client-core/variantNames.ts";
-import { CATALOG_VARIANTS } from "../../../game/test/catalog.ts";
+import { TEST_VARIANTS } from "../../../game/test/testVariants.ts";
 
-export function setCatalogVariantNames(): void {
+export function setTestVariantNames(): void {
   setVariantNames(
-    CATALOG_VARIANTS.map(({ name, recipe }) => ({
+    TEST_VARIANTS.map(({ name, recipe }) => ({
       name,
       recipe,
     })),

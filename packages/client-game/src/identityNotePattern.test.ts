@@ -8,7 +8,7 @@ import {
 } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 // eslint-disable-next-line import-x/no-relative-packages -- The game library has no catalog.
-import { VARIANT_NAMES } from "../../game/test/catalog.ts";
+import { TEST_VARIANT_NAMES } from "../../game/test/testVariants.ts";
 import { ALL_RESERVED_NOTES, getSuitAbbreviations } from "./abbreviations.ts";
 import { getIdentityNotePattern } from "./identityNotePattern.ts";
 
@@ -48,7 +48,7 @@ describe("getIdentityNotePattern", () => {
   });
 });
 
-describe("the catalog's suit abbreviations", () => {
+describe("the suit abbreviations", () => {
   test("no suit's abbreviation is a reserved note word", () => {
     const reserved = [...SUITS_MAP.values()]
       .filter((suit) => ALL_RESERVED_NOTES.has(suit.abbreviation.toLowerCase()))
@@ -57,7 +57,7 @@ describe("the catalog's suit abbreviations", () => {
   });
 
   test("every variant has an abbreviation for each suit and an identity note pattern", () => {
-    for (const name of VARIANT_NAMES) {
+    for (const name of TEST_VARIANT_NAMES) {
       const variant = getVariant(name);
       expect(getSuitAbbreviations(variant)).toHaveLength(variant.suits.length);
       expect(

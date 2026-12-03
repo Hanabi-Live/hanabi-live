@@ -11,4 +11,7 @@
     "module": "nodenext",
     "moduleResolution": "nodenext",
   },
+
+  // The test helpers load the variants that the engine builds for the tests.
+  "include": ["src/**/*.ts", "test/**/*.ts"],
 }

@@ -12,6 +12,7 @@ status=0
 
 echo "Checking generated wire contracts."
 bash scripts/dev/generate-protocol.sh --check || status=1
+bash scripts/dev/generate-test-variants.sh --check || status=1
 
 cd server
 echo "Checking Rust formatting and static analysis."

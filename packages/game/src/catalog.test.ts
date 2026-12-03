@@ -1,11 +1,6 @@
 import { expect, test } from "bun:test";
 import type { z } from "zod";
-import { CATALOG_VARIANTS } from "../test/catalog.ts";
-import {
-  catalogColorSchema,
-  catalogSuitSchema,
-  catalogVariantSchema,
-} from "./generated/protocol.ts";
+import { catalogColorSchema, catalogSuitSchema } from "./generated/protocol.ts";
 import colorsJson from "./json/colors.json" with { type: "json" };
 import suitsJson from "./json/suits.json" with { type: "json" };
 
@@ -14,7 +9,6 @@ import suitsJson from "./json/suits.json" with { type: "json" };
 const catalogFiles: ReadonlyArray<readonly [string, z.ZodType, unknown]> = [
   ["colors.json", catalogColorSchema, colorsJson],
   ["suits.json", catalogSuitSchema, suitsJson],
-  ["variants.json", catalogVariantSchema, CATALOG_VARIANTS],
 ];
 
 test.each(catalogFiles)(

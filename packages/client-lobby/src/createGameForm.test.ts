@@ -8,10 +8,10 @@ import {
   getErrors,
   readTable,
 } from "./createGameForm.ts";
-import { setCatalogVariantNames } from "./test/variantNames.ts";
+import { setTestVariantNames } from "./test/variantNames.ts";
 
 // The server sends the names of the variants.
-setCatalogVariantNames();
+setTestVariantNames();
 
 const defaultForm: CreateGameForm = {
   name: "",

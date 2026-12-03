@@ -118,10 +118,7 @@ fn read(stored: &crate::state::StoredState) -> Result<TableSnapshot> {
     Ok(table)
 }
 
-/// The ID of the first variant that the server creates, which the catalog does not have. The
-/// catalog's IDs stay below it, so that a variant that the catalog adds never takes the ID of one
-/// that the server created.
-pub(crate) const FIRST_CREATED_VARIANT_ID: i16 = 10_000;
+use hanabi_engine::FIRST_CREATED_VARIANT_ID;
 
 /// Adds the catalog's new variants to the `variants` table, records the name of each, and checks
 /// that each variant ID keeps its recipe. Then it creates each curated variant that the table does

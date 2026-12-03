@@ -463,6 +463,11 @@ fn added_variants() -> &'static RwLock<Added> {
     ADDED.get_or_init(RwLock::default)
 }
 
+/// The ID of the first variant that the server creates, which the catalog does not have. The
+/// catalog's IDs stay below it, so that a variant that the catalog adds never takes the ID of one
+/// that the server created.
+pub const FIRST_CREATED_VARIANT_ID: i16 = 10_000;
+
 /// Adds a variant outside the catalog, such as one from `variant_from_recipe`, so that games can
 /// use it by name and by ID. Adding the same variant again does nothing. It fails for a name or an
 /// ID that another variant has, or for the suits and rules of another variant.

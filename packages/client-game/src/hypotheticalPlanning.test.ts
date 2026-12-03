@@ -23,7 +23,7 @@ import {
 import { getInitialGameStateTest } from "@hanabi-live/game/testing";
 import { describe, expect, test } from "vitest";
 // eslint-disable-next-line import-x/no-relative-packages -- The game library has no catalog.
-import { VARIANT_NAMES } from "../../game/test/catalog.ts";
+import { TEST_VARIANT_NAMES } from "../../game/test/testVariants.ts";
 import type {
   HypotheticalCardInput,
   HypotheticalCardView,
@@ -326,8 +326,8 @@ describe("hypothetical planning", () => {
   test.each(["play", "discard"] as const)(
     "draws before an inverted bottom-deck %s",
     (type) => {
-      const invertedVariant = VARIANT_NAMES.map(getVariant).find((candidate) =>
-        candidate.suits.some((suit) => suit.inverted),
+      const invertedVariant = TEST_VARIANT_NAMES.map(getVariant).find(
+        (candidate) => candidate.suits.some((suit) => suit.inverted),
       );
       expect(invertedVariant).toBeDefined();
       const suitIndex = invertedVariant!.suits.findIndex(
@@ -506,8 +506,8 @@ describe("hypothetical planning", () => {
   });
 
   test("inverts play and discard for inverted suits", () => {
-    const invertedVariant = VARIANT_NAMES.map(getVariant).find((candidate) =>
-      candidate.suits.some((suit) => suit.inverted),
+    const invertedVariant = TEST_VARIANT_NAMES.map(getVariant).find(
+      (candidate) => candidate.suits.some((suit) => suit.inverted),
     );
     expect(invertedVariant).toBeDefined();
     const suitIndex = invertedVariant!.suits.findIndex((suit) => suit.inverted);
@@ -1083,7 +1083,7 @@ describe("hypothetical plays on a morphed stack base", () => {
   });
 
   test("treats a start card morph on an undecided stack like the played start card", () => {
-    const upOrDown = VARIANT_NAMES.map(getVariant).find(
+    const upOrDown = TEST_VARIANT_NAMES.map(getVariant).find(
       (candidate) => candidate.upOrDown,
     );
     expect(upOrDown).toBeDefined();

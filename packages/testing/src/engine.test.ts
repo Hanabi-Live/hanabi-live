@@ -1,3 +1,4 @@
+import { gameInitSchema } from "@hanabi-live/data";
 import type {
   GameAction,
   GameMetadata,
@@ -6,12 +7,12 @@ import type {
 } from "@hanabi-live/game";
 import {
   StackDirection,
+  addVariant,
   gameEventSchema,
   gameOptionsSchema,
   gameReducer,
   getDefaultMetadata,
   getInitialGameState,
-  getVariant,
   hasReversedSuits,
   toGameAction,
 } from "@hanabi-live/game";
@@ -52,6 +53,7 @@ const checkpointSchema = z.strictObject({
 
 const gameSchema = z.strictObject({
   variantName: z.string(),
+  rules: gameInitSchema.unwrap().shape.variant,
   numPlayers: z.number(),
   options: gameOptionsSchema,
   events: z.array(gameEventSchema),
@@ -140,6 +142,9 @@ test(
     const games = z.array(gameSchema).parse(JSON.parse(output));
 
     for (const game of games) {
+      // The game library has no catalog, so it builds each variant from the rules that the server
+      // sends.
+      const variant = addVariant(game.rules);
       const defaults = getDefaultMetadata(
         game.numPlayers as NumPlayers,
         game.variantName,
@@ -152,7 +157,7 @@ test(
           numPlayers,
         },
       };
-      const reversible = hasReversedSuits(getVariant(game.variantName));
+      const reversible = hasReversedSuits(variant);
       let state = getInitialGameState(metadata);
       let applied = 0;
       for (const checkpoint of game.checkpoints) {

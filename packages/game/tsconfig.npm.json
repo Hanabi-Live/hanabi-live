@@ -14,5 +14,7 @@
     "sourceMap": true,
   },
 
+  // The published package has no tests or test helpers.
+  "include": ["src/**/*.ts"],
   "exclude": ["**/*.test.ts"],
 }

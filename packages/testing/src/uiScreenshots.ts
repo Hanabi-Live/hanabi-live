@@ -88,10 +88,10 @@ import {
   stopChild,
 } from "./mainProcessSupport.ts";
 // eslint-disable-next-line import-x/no-relative-packages -- The game library has no catalog.
-import { addCatalog } from "../../game/test/catalog.ts";
+import { addTestVariants } from "../../game/test/testVariants.ts";
 
-// The screenshots create tables and draw cards of the catalog's variants, by their names.
-addCatalog();
+// The screenshots create tables and draw cards of the test variants, by their names.
+addTestVariants();
 
 // eslint-disable-next-line @typescript-eslint/strict-void-return -- promisify ignores the ChildProcess return value.
 const run = promisify(execFile);
