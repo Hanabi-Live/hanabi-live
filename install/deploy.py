@@ -436,7 +436,7 @@ def deploy(root, archive, check, apply_migrations):
             if needs_stop:
                 # A migration needs a stopped server. The site is down until the new server starts.
                 phase("stopping")
-                require(control(port, "/gracefulStop", "POST") == "success", "Stop request was not acknowledged.")
+                require(control(port, "/gracefulStop?message=Updating+the+database.", "POST") == "success", "Stop request was not acknowledged.")
                 await_stop()
             if pending:
                 phase("migrating")

@@ -158,7 +158,9 @@ pub enum StopReason {
     Shutdown,
     /// The optional message is an administrator's plain-text reason for the downtime.
     Restart(Option<String>),
-    GracefulStop(Option<String>),
+    /// The message is an administrator's plain-text reason for the downtime. A stop always needs
+    /// one, because players cannot play until someone starts the server again.
+    GracefulStop(String),
     OwnershipLost,
     Failure(String),
 }
@@ -172,7 +174,8 @@ impl StopReason {
     }
     fn message(&self) -> Option<&str> {
         match self {
-            Self::Restart(message) | Self::GracefulStop(message) => message.as_deref(),
+            Self::Restart(message) => message.as_deref(),
+            Self::GracefulStop(message) => Some(message),
             _ => None,
         }
     }
@@ -246,7 +249,7 @@ impl Control {
     pub async fn inspect(&self) -> Result<()> {
         request(&self.hub, HubCommand::Inspect).await?
     }
-    pub async fn graceful_stop(&self, message: Option<String>) -> Result<()> {
+    pub async fn graceful_stop(&self, message: String) -> Result<()> {
         self.request_stop(StopReason::GracefulStop(message)).await
     }
     pub async fn request_stop(&self, reason: StopReason) -> Result<()> {
@@ -357,7 +360,7 @@ pub async fn drain_game_runtime(
     if failures.is_empty() {
         match reason {
             StopReason::Restart(message) => app.announce_restart(message.as_deref()).await,
-            StopReason::GracefulStop(message) => app.announce_stop(message.as_deref()).await,
+            StopReason::GracefulStop(message) => app.announce_stop(message).await,
             _ => {}
         }
         let closed = request(&app.hub, |reply| HubCommand::Drained {

@@ -129,6 +129,13 @@ async fn graceful_stop_is_loopback_only_and_rejects_repeated_requests() {
         StatusCode::BAD_REQUEST
     );
     assert!(h.stops.try_recv().is_err());
+    // A stop needs a reason, because the server stays down until someone starts it.
+    for missing in ["/gracefulStop", "/gracefulStop?message=+"] {
+        let (status, text) = request(app.clone(), missing, None).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{missing}");
+        assert!(text.contains("message"), "{missing}: {text}");
+    }
+    assert!(h.stops.try_recv().is_err());
     assert_eq!(
         request(
             app.clone(),
@@ -141,11 +148,11 @@ async fn graceful_stop_is_loopback_only_and_rejects_repeated_requests() {
     );
     assert!(matches!(
         h.stops.recv().await,
-        Some(StopReason::GracefulStop(Some(message))) if message == "Upgrading the database."
+        Some(StopReason::GracefulStop(message)) if message == "Upgrading the database."
     ));
     assert!(h.operations.lock().unwrap().is_empty());
     assert_eq!(
-        request(app, "/gracefulStop", None).await.0,
+        request(app, "/gracefulStop?message=Again", None).await.0,
         StatusCode::SERVICE_UNAVAILABLE
     );
     h.close().await;
@@ -235,7 +242,9 @@ async fn loopback_routes_admission() {
     );
     h.control.lifecycle.drain().await;
     assert_eq!(
-        request(app, "/gracefulStop", None).await.0,
+        request(app, "/gracefulStop?message=Upgrading", None)
+            .await
+            .0,
         StatusCode::SERVICE_UNAVAILABLE
     );
     h.close().await;

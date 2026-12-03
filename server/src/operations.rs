@@ -270,7 +270,11 @@ async fn handle(State(control): State<Arc<Control>>, request: Request) -> Result
                 )?))
                 .await?;
         }
-        Command::GracefulStop => control.graceful_stop(downtime_message(&query)?).await?,
+        Command::GracefulStop => {
+            let message = downtime_message(&query)?
+                .ok_or_else(|| bad("You must specify a \"message\" that explains the downtime."))?;
+            control.graceful_stop(message).await?;
+        }
         Command::Metrics => return metrics_report(&control).await,
         Command::Version => return Ok(format!("{}\n", control.version).into_response()),
     }

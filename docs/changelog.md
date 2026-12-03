@@ -30,6 +30,8 @@ of the repository.
 - Each achievement for a rule, such as Up or Down, counts only the wins in one
   variant, such as Up or Down (6 Suits).
 - The "Lean Times" achievement for Clue Starved is removed.
+- A graceful stop (`/gracefulStop`) now needs a message that explains the
+  downtime.
 
 ## December 1st, 2026
 

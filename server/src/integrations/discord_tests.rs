@@ -176,7 +176,7 @@ async fn lifecycle_announcements_reach_both_channels_despite_network_latency_pos
             .announce_restart(Duration::from_mins(78), Some("Deploying"))
             .await;
         integrations
-            .announce_stop(Duration::from_mins(78), None)
+            .announce_stop(Duration::from_mins(78), "Deploying")
             .await;
     })
     .await

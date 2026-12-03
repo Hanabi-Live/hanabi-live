@@ -6,11 +6,8 @@ async fn drains_notify_all_tables_before_waiting_for_acknowledgements() -> Resul
     for (successful, reason) in [
         (true, StopReason::Restart(Some("Upgrading <db>".into()))),
         (false, StopReason::Restart(None)),
-        (
-            true,
-            StopReason::GracefulStop(Some("Upgrading <db>".into())),
-        ),
-        (false, StopReason::GracefulStop(None)),
+        (true, StopReason::GracefulStop("Upgrading <db>".into())),
+        (false, StopReason::GracefulStop("Upgrading".into())),
     ] {
         let restart = matches!(reason, StopReason::Restart(_));
         let Some(db) = crate::accounts::test_support::TestDb::create().await else {
@@ -168,14 +165,14 @@ async fn graceful_stop_does_not_wait_for_or_terminate_games() {
         .connect_lazy("postgres://unused@127.0.0.1/unused")
         .unwrap();
     let mut h = crate::operations_tests::Harness::new(pool);
-    h.control.graceful_stop(None).await.unwrap();
+    h.control.graceful_stop("Upgrading".into()).await.unwrap();
     assert!(matches!(
         h.stops.recv().await,
-        Some(StopReason::GracefulStop(None))
+        Some(StopReason::GracefulStop(message)) if message == "Upgrading"
     ));
     assert!(h.control.lifecycle.draining());
     assert!(h.operations.lock().unwrap().is_empty());
-    assert!(h.control.graceful_stop(None).await.is_err());
+    assert!(h.control.graceful_stop("Upgrading".into()).await.is_err());
     h.close().await;
 }
 

@@ -290,7 +290,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
             const crashedClosed = once(crashed, "close");
             if (signal === "HTTP_STOP") {
               const response = await fetch(
-                `${operationsAddress}/gracefulStop`,
+                `${operationsAddress}/gracefulStop?message=Testing`,
                 { method: "POST" },
               );
               expect(response.status).toBe(200);
@@ -511,9 +511,10 @@ databaseDescribe("compiled application entry point (rust)", () => {
             "banned",
           );
           const stopped = once(processState.child, "close");
-          const stop = await fetch(`${operationsAddress}/gracefulStop`, {
-            method: "POST",
-          });
+          const stop = await fetch(
+            `${operationsAddress}/gracefulStop?message=Testing`,
+            { method: "POST" },
+          );
           expect(stop.status).toBe(200);
           await stop.text();
           await bounded(stopped, "empty server graceful stop", 5000);

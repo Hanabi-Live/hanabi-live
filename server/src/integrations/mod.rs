@@ -120,8 +120,8 @@ impl Integrations {
         self.announce_shutdown(uptime, false, message).await;
     }
 
-    pub async fn announce_stop(&self, uptime: Duration, message: Option<&str>) {
-        self.announce_shutdown(uptime, true, message).await;
+    pub async fn announce_stop(&self, uptime: Duration, message: &str) {
+        self.announce_shutdown(uptime, true, Some(message)).await;
     }
 
     async fn announce_shutdown(

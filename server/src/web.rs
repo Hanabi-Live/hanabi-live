@@ -91,7 +91,7 @@ impl App {
         }
     }
 
-    pub async fn announce_stop(&self, message: Option<&str>) {
+    pub async fn announce_stop(&self, message: &str) {
         if let Some(integrations) = self.integrations.get() {
             integrations
                 .announce_stop(self.info.uptime(), message)
