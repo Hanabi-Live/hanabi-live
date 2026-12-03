@@ -1,4 +1,3 @@
-import { isOurTurnInOngoingGame } from "../../../isOurTurn.ts";
 import type { PauseState } from "../../../types/PauseState.ts";
 import { globals } from "../../UiGlobals.ts";
 import {
@@ -6,6 +5,7 @@ import {
   PAUSED_STAGE_FADE_OPACITY,
   STAGE_FADE_OPACITY,
 } from "../../constants.ts";
+import { showsSecondTimer } from "../../timer.ts";
 
 export function onChanged(pause: PauseState): void {
   const paused = pause.pausingPlayerIndex !== undefined;
@@ -23,7 +23,7 @@ export function onChanged(pause: PauseState): void {
 
   // The timer elements may not be initialized under certain conditions (such as an untimed game).
   globals.elements.timer1?.visible(!paused && globals.state.playing);
-  globals.elements.timer2?.visible(!paused && !isOurTurnInOngoingGame());
+  globals.elements.timer2?.visible(!paused && showsSecondTimer());
   globals.elements.timer1Circle?.visible(pause.queued);
 
   if (pause.pausingPlayerIndex !== undefined) {

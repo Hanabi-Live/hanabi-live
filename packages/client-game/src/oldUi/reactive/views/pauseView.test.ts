@@ -22,11 +22,18 @@ const OTHER_PLAYER_TURN = {
 const gameState = vi.hoisted<{ current: unknown }>(() => ({
   current: undefined,
 }));
+/** The player whose clock runs, as the last "clock" message gave it. */
+const clockState = vi.hoisted<{ activePlayerIndex: number | undefined }>(
+  () => ({ activePlayerIndex: undefined }),
+);
 vi.mock("../../UiGlobals.ts", () => ({
   globals: {},
 }));
 vi.mock("../../../gameSession.ts", () => ({
   currentState: () => gameState.current,
+}));
+vi.mock("../../../clock.ts", () => ({
+  getActivePlayerIndex: () => clockState.activePlayerIndex,
 }));
 const { globals } = await import("../../UiGlobals.ts");
 const { onChanged } = await import("./pauseView.ts");
@@ -45,6 +52,7 @@ describe("onChanged", () => {
     vi.clearAllMocks();
     fullActionLogVisible = false;
     gameState.current = OTHER_PLAYER_TURN;
+    clockState.activePlayerIndex = 1;
     Object.assign(globals, {
       elements: {
         stageFade: {
@@ -61,6 +69,7 @@ describe("onChanged", () => {
       state: {
         playing: true,
       },
+      metadata: OTHER_PLAYER_TURN.metadata,
       layers: {
         UI: {
           batchDraw: vi.fn(),
@@ -105,5 +114,18 @@ describe("onChanged", () => {
     onChanged(NOT_PAUSED);
 
     expect(timer2Visible).toHaveBeenLastCalledWith(true);
+  });
+
+  test("hides the timer of the other player when no clock runs", () => {
+    // The game ended, so the server sent no active player. A queued pause then goes away.
+    clockState.activePlayerIndex = undefined;
+    gameState.current = {
+      ...OTHER_PLAYER_TURN,
+      playing: false,
+    };
+
+    onChanged(NOT_PAUSED);
+
+    expect(timer2Visible).toHaveBeenLastCalledWith(false);
   });
 });

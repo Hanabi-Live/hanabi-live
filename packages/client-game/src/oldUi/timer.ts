@@ -39,10 +39,8 @@ export function draw(): void {
     return;
   }
 
-  const ourTurn =
-    globals.state.playing && isOurSeat(activePlayerIndex, globals.metadata);
   if (timer1 !== undefined && timer2 !== undefined) {
-    updateTimerDisplays(timer1, timer2, activePlayerIndex, ourTurn);
+    updateTimerDisplays(timer1, timer2, activePlayerIndex);
   }
 
   // Update the timer tooltips for each player.
@@ -50,6 +48,20 @@ export function draw(): void {
     setPlayerNameTooltip(i as PlayerIndex);
   }
   setCurrentPlayerTooltip();
+}
+
+/**
+ * Whether the second timer shows: the clock of another player runs. It does not show on our turn,
+ * or when no clock runs, such as after the game ended.
+ */
+export function showsSecondTimer(): boolean {
+  const activePlayerIndex = clock.getActivePlayerIndex();
+  return (
+    activePlayerIndex !== undefined
+    && !(
+      globals.state.playing && isOurSeat(activePlayerIndex, globals.metadata)
+    )
+  );
 }
 
 /** Draws the active player's clock after it counted. */
@@ -82,7 +94,6 @@ function updateTimerDisplays(
   timer1: TimerDisplay,
   timer2: TimerDisplay,
   activePlayerIndex: PlayerIndex | undefined,
-  ourTurn: boolean,
 ) {
   if (globals.state.playing) {
     // The visibility of the first timer does not change during a game.
@@ -94,7 +105,7 @@ function updateTimerDisplays(
     }
   }
 
-  if (!ourTurn && activePlayerIndex !== undefined) {
+  if (activePlayerIndex !== undefined && showsSecondTimer()) {
     // Update the UI with the value of the timer for the active player.
     timer2.setTimerText(
       millisecondsToClockString(clock.getPlayerTime(activePlayerIndex)!),
@@ -106,7 +117,7 @@ function updateTimerDisplays(
     }
   }
 
-  timer2.visible(!ourTurn && activePlayerIndex !== undefined);
+  timer2.visible(showsSecondTimer());
   globals.layers.timer.batchDraw();
 
   // Clear the low-time warning from both timers.
