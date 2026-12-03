@@ -140,15 +140,16 @@ fn clue_ranks_without(removed: &[i32]) -> Vec<i32> {
         .collect()
 }
 
-/// The fields of the `CatalogVariant` entry that `recipe` describes, apart from `id` and `name`.
-/// Each modifier sets its own fields, and two modifiers may not set the same one, so that the order
-/// of the modifiers never changes the result.
 /// The error of a variant whose rules do not work together. Its name goes on the first line and
 /// the problem on the second, so that a long name does not run into the problem.
 fn invalid_variant(name: &str, problem: &str) -> anyhow::Error {
     anyhow!("Invalid variant: {name}\n{problem}")
 }
 
+/// The fields of the `CatalogVariant` entry that `recipe` describes, apart from `id` and `name`.
+/// Each modifier sets its own fields, and two modifiers may not set the same one, so that the order
+/// of the modifiers never changes the result. The rank clues come from several modifiers, so they
+/// are set once, after all of them.
 pub(crate) fn catalog_fields(
     recipe: &str,
     name: &str,
@@ -227,16 +228,6 @@ pub(crate) fn catalog_fields(
     if !abundant_ranks.is_empty() {
         set("abundantRanks", json!(abundant_ranks))?;
     }
-    if !removed_clue_ranks.is_empty() {
-        let clue_ranks = clue_ranks_without(&removed_clue_ranks);
-        if clue_ranks.is_empty() {
-            return Err(invalid_variant(
-                name,
-                "The special ranks remove every rank clue.",
-            ));
-        }
-        set("clueRanks", json!(clue_ranks))?;
-    }
 
     for flag in &parsed.flags {
         match flag {
@@ -244,18 +235,13 @@ pub(crate) fn catalog_fields(
             RecipeFlag::ColorBlind => set("colorCluesTouchNothing", json!(true))?,
             RecipeFlag::NumberBlind => set("rankCluesTouchNothing", json!(true))?,
             RecipeFlag::ColorMute => set("clueColors", json!([]))?,
-            RecipeFlag::NumberMute => set("clueRanks", json!([]))?,
+            // These and Sudoku change the rank clues, which are set below.
+            RecipeFlag::NumberMute => {}
             RecipeFlag::AlternatingClues => set("alternatingClues", json!(true))?,
             RecipeFlag::CowAndPig => set("cowAndPig", json!(true))?,
             RecipeFlag::Duck => set("duck", json!(true))?,
-            RecipeFlag::OddsAndEvens => {
-                set("oddsAndEvens", json!(true))?;
-                set("clueRanks", json!([ODD_RANK_CLUE, EVEN_RANK_CLUE]))?;
-            }
-            RecipeFlag::Synesthesia => {
-                set("synesthesia", json!(true))?;
-                set("clueRanks", json!([]))?;
-            }
+            RecipeFlag::OddsAndEvens => set("oddsAndEvens", json!(true))?,
+            RecipeFlag::Synesthesia => set("synesthesia", json!(true))?,
             RecipeFlag::UpOrDown => set("upOrDown", json!(true))?,
             RecipeFlag::ThrowItInAHole => set("throwItInAHole", json!(true))?,
             RecipeFlag::Funnels => set("funnels", json!(true))?,
@@ -274,13 +260,35 @@ pub(crate) fn catalog_fields(
                 let stack_size = i32::try_from(num_suits)?;
                 if stack_size != MAX_RANK {
                     set("stackSize", json!(stack_size))?;
-                    set(
-                        "clueRanks",
-                        json!((MIN_RANK..=stack_size).collect::<Vec<_>>()),
-                    )?;
                 }
             }
         }
+    }
+
+    let has = |flag| parsed.flags.contains(&flag);
+    let top_rank = if has(RecipeFlag::Sudoku) {
+        i32::try_from(num_suits)?.min(MAX_RANK)
+    } else {
+        MAX_RANK
+    };
+    let clue_ranks: Vec<i32> = if has(RecipeFlag::NumberMute) || has(RecipeFlag::Synesthesia) {
+        Vec::new()
+    } else if has(RecipeFlag::OddsAndEvens) {
+        vec![ODD_RANK_CLUE, EVEN_RANK_CLUE]
+    } else {
+        let clue_ranks: Vec<i32> = (MIN_RANK..=top_rank)
+            .filter(|rank| !removed_clue_ranks.contains(rank))
+            .collect();
+        if clue_ranks.is_empty() {
+            return Err(invalid_variant(
+                name,
+                "The special ranks remove every rank clue.",
+            ));
+        }
+        clue_ranks
+    };
+    if clue_ranks != clue_ranks_without(&[]) {
+        set("clueRanks", json!(clue_ranks))?;
     }
     Ok(fields)
 }
@@ -609,10 +617,6 @@ mod tests {
         let suits = RecipeSuits::new(&crate::catalog::suits_by_id())?;
         assert!(catalog_fields("r-g-b_1ra_cb_nb", "test", &suits).is_ok());
         for recipe in [
-            // Each sets the clue ranks, so the result would depend on which one wins.
-            "r-g-b_1pi_nm",
-            "r-g-b_oe_syn",
-            "r-g-b_nm_syn",
             // Special ranks may not remove every rank clue.
             "r-g-b_1de_2pi_3br_4de_5de",
             // Black is not touched in a special way, and dark suits are not rank modifiers.
@@ -645,6 +649,9 @@ mod tests {
             "r-y-g-b-br.rev_1ra",
             // Synesthesia makes color clues touch Pink by rank.
             "r-y-g-b-pi.rev_syn",
+            // Sudoku leaves 3 ranks, and Synesthesia takes away their rank clues.
+            "r-y-g_syn_sudoku",
+            "r-y-g_1de_sudoku",
             "r-y-g-b-p_cb_nb",
             "r-y-g-b-ra_4crit_updown_hole",
             "r-y-g-b-p_starved_alt_duck_funnels",
@@ -686,6 +693,12 @@ mod tests {
             // The odd clue touches 1s, 3s, and 5s, and the even clue 2s and 4s, the same from
             // either end.
             ("r-y-g-b-p.rev_oe", "Purple Reversed changes nothing"),
+            // Synesthesia and Number Mute each take away the rank clues.
+            ("r-y-g-b-p_nm_syn", "Number Mute changes nothing"),
+            ("r-b_oe_syn", "Odds and Evens changes nothing"),
+            ("r-b_nm_oe", "Odds and Evens changes nothing"),
+            ("r-y-g-b-p_1de_nm", "Deceptive-Ones changes nothing"),
+            ("r-g-b_1pi_nm", "Pink-Ones changes nothing"),
             // With one type of clue, players know the type of each clue, so Cow and Pig shows
             // them only the touched cards, as Duck does.
             ("r-y-g-b-p_cm_cowpig", "With one type of clue, Cow and Pig"),
