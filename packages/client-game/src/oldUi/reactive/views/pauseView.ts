@@ -13,7 +13,11 @@ export function onChanged(pause: PauseState): void {
     ? PAUSED_STAGE_FADE_OPACITY
     : STAGE_FADE_OPACITY;
   globals.elements.stageFade?.opacity(stageFadeOpacity);
-  globals.elements.stageFade?.visible(paused);
+  // The full action log uses the same backdrop. A click on the backdrop closes the log, so the
+  // backdrop stays while the log is open.
+  globals.elements.stageFade?.visible(
+    paused || globals.elements.fullActionLog?.visible() === true,
+  );
 
   globals.elements.pauseArea?.visible(paused);
 
