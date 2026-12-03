@@ -64,7 +64,6 @@ async fn uptime_is_private_before_history_or_discord_publication_postgres() {
             }]
         ));
     }
-    assert!(matches!(classify_chat("/UpTiMe"), Classification::Private));
     assert_eq!(
         sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM chat_log")
             .fetch_one(&db.pool)
@@ -434,7 +433,6 @@ async fn lobby_private_messages_and_command_privacy_postgres() {
     )
     .await;
     assert_eq!(self_data(&result, "chatPmHistory")["messages"], json!([]));
-    assert!(matches!(classify_chat("/help"), Classification::Public));
     for text in [
         "/not-a-command private",
         "/token extra",

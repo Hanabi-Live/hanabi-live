@@ -420,20 +420,13 @@ impl Bridge {
         if source == "discord" || row.discord_message_id.clone().is_some() {
             return Ok(());
         }
-        let raw = &row.message;
-        if matches!(
-            lobby::classify_chat(raw),
-            lobby::Classification::Private | lobby::Classification::Unknown
-        ) {
-            return Ok(());
-        }
         let username = if source == "server" {
             None
         } else {
             row.username.as_deref()
         };
         let id = self
-            .send_to(self.config.lobby, &outbound_text(username, raw))
+            .send_to(self.config.lobby, &outbound_text(username, &row.message))
             .await?;
         if link_copy(&self.pool, chat_id, &id).await? {
             self.broadcast(vec![Outgoing::new(

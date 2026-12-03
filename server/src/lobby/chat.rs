@@ -152,19 +152,6 @@ const SERVER_COMMANDS: &[(&str, CommandKind)] = &[
     ("uptime", CommandKind::Runtime(RuntimeCommand::Uptime)),
 ];
 
-/// How the lobby and Discord treat a chat message.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Classification {
-    /// Not a command.
-    Text,
-    /// A command that everyone sees, with its reply.
-    Public,
-    /// A command that only its sender sees, with its reply.
-    Private,
-    /// A command that the server does not know.
-    Unknown,
-}
-
 pub enum GeneralResponse {
     Public(String),
     Private(String),
@@ -208,18 +195,6 @@ impl<'a> ChatCommand<'a> {
             kind,
             args: words.collect(),
         })
-    }
-
-    pub fn classification(&self) -> Classification {
-        match self.kind {
-            // A table command in the lobby only tells its sender to use it at a table.
-            CommandKind::Token
-            | CommandKind::Runtime(RuntimeCommand::Uptime)
-            | CommandKind::Table(_) => Classification::Private,
-            CommandKind::Reply(response) if response.private => Classification::Private,
-            CommandKind::Unknown => Classification::Unknown,
-            _ => Classification::Public,
-        }
     }
 
     /// The reply to a command that the website runs itself, when the server gets it.
@@ -285,10 +260,6 @@ impl TableChatCommand {
 
 fn simple(command: &str) -> Option<&'static SimpleResponse> {
     RESPONSES.iter().find(|r| r.command == command)
-}
-
-pub fn classify_chat(message: &str) -> Classification {
-    ChatCommand::parse(message).map_or(Classification::Text, |command| command.classification())
 }
 
 fn command_list() -> String {

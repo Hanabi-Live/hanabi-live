@@ -10,8 +10,8 @@ mod tests;
 #[cfg(test)]
 pub use chat::LOBBY_CHAT_LIMIT;
 pub use chat::{
-    ChatCommand, Classification, CommandKind, GeneralResponse, LobbyChatLimit, RuntimeCommand,
-    TableChatCommand, classify_chat, lobby_history, server_chat, too_quickly,
+    ChatCommand, CommandKind, GeneralResponse, LobbyChatLimit, RuntimeCommand, TableChatCommand,
+    lobby_history, server_chat, too_quickly,
 };
 use relationships::Change;
 pub use relationships::{block_relations, blocked, blocked_between, friends};
