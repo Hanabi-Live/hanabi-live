@@ -203,7 +203,7 @@ function statsReducerFunction(
     unadjustedClueTokens,
   );
 
-  // Check if final round has effectively started because it is guaranteed to start in a fixed
+  // Check if the final round has effectively started because it is guaranteed to start in a fixed
   // number of turns.
   statsState.finalRoundEffectivelyStarted =
     gameState.cardsRemainingInTheDeck <= 0

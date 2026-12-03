@@ -224,7 +224,7 @@ describe("noteIdentity", () => {
       ]);
     });
 
-    // The note keyword `r,!2,!3` would return `[[0,1], [0,4], [0,5]`.
+    // The note keyword `r,!2,!3` would return `[[0,1], [0,4], [0,5]]`.
     test("positive and negative", () => {
       const possibilities = getPossibilitiesFromKeywords(DEFAULT_VARIANT, [
         "r,!2,!3",

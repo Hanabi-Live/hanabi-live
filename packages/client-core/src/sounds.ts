@@ -38,7 +38,7 @@ export function play(file: SoundType, mute = false): void {
   const path = `${SOUNDS_PATH}/${file}.mp3`;
   soundEffect = new Audio(path);
 
-  // HTML5 audio volume is a range between 0.0 to 1.0, but volume is stored in the settings as an
+  // HTML5 audio volume is a range from 0.0 to 1.0, but volume is stored in the settings as an
   // integer from 0 to MAX_VOLUME.
   const { volume } = store.getState().session.settings;
   soundEffect.volume =

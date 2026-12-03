@@ -510,7 +510,7 @@ export function drawHands(winW: number, winH: number): void {
       handH = maxCardWidth / relativeCardRatio;
     } else {
       handW = maxCardHeight * relativeCardRatio * widthRatio;
-      handH = maxCardHeight; // The height of cards and hands are the same.
+      handH = maxCardHeight; // The height of cards and hands is the same.
       handX = (rightX + leftX - handW) / 2;
       handY = topY;
     }

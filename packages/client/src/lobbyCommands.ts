@@ -73,7 +73,7 @@ lobbyCommands.set("friends", (data) => {
   store.dispatch(friendsChanged([...data.friends]));
 
   // Since our list of friends has changed, we need to redraw the spectators of the game so that
-  // users that happen to be our friend will be shown in the correct color.
+  // users that happen to be our friends will be shown in the correct color.
   const state = store.getState().game.current;
   if (
     state !== undefined
@@ -248,7 +248,7 @@ function welcome(data: ServerEventData["welcome"], reconnect: boolean) {
   // Store some variables (mostly relating to our user account).
   store.dispatch(userIdChanged(data.userId));
   setTabAccount(data.userId);
-  store.dispatch(usernameChanged(data.username)); // We might have logged-in with a different stylization
+  store.dispatch(usernameChanged(data.username)); // We might have logged in with a different stylization
   globals.muted = data.muted;
   store.dispatch(settingsChanged(data.settings));
   theme.setDarkMode(data.settings.darkMode);

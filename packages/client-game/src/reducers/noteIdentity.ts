@@ -211,7 +211,7 @@ function identityMapToArray(
  * - `red 3, blue 3` --> `[[0,3], [3,3]]`
  * - `rb23` --> `[[0,2], [3,2], [0,3], [3,3]]`
  * - `r,b,2,3` --> all reds, blues, 2's, and 3's
- * - `r,!2,!3` --> `[[0,1], [0,4], [0,5]`
+ * - `r,!2,!3` --> `[[0,1], [0,4], [0,5]]`
  */
 function getPossibilitiesFromKeyword(
   variant: Variant,

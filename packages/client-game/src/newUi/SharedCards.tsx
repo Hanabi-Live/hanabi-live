@@ -2399,7 +2399,7 @@ function getClueTokensTooltipHtml(
 
 /**
  * The X drawn inside a box for each strike. A shape, not only a color, so that players who cannot
- * tell red apart still see the strikes.
+ * tell red from other colors still see the strikes.
  */
 function StrikeMark({
   sizeClass,

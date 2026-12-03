@@ -99,7 +99,7 @@ export function useWindowSize(): { width: number; height: number } {
 }
 
 /**
- * Window widths at or below which the game screen makes room: first chat covers the table when
+ * Window widths at or below which the game screen makes room: first the chat covers the table when
  * open, and then the columns stack and the page scrolls (the phone layout, see the "phone"
  * variant). Before that, the parts beside the hands give up room when the hands need it (see
  * "getWideLayoutRoom"). The first is a breakpoint from "public/css/tokens.css".

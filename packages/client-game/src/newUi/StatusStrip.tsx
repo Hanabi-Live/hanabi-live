@@ -1471,15 +1471,16 @@ export function StatusStrip({
         {shownControls}
       </div>
     );
-    // When a replay starts, its controls go where the rest of the panel stays where it was. Without
-    // tabs, they are at the top, and the panel grows up into the clue log's space. With tabs, the
-    // panel fills its tab, with the numbers at the top and the buttons at the bottom, and the
-    // controls go between them. The gaps between the three groups are larger than the gaps in them,
-    // so that each group reads as one. A pressed button moves down by "--button-press-depth", and
-    // the tab scrolls, so the buttons stand that far above the bottom of the tab. Otherwise a press
-    // makes the tab overflow and show a scroll bar, which makes it narrower and wraps the buttons
-    // again. The panel's padding is that much smaller at the bottom, so that the buttons stay in
-    // place. The "ui-screenshots" command checks that no press makes a scroll area overflow.
+    // When a replay starts, its controls appear, and the rest of the panel stays where it was.
+    // Without tabs, they are at the top, and the panel grows up into the clue log's space. With
+    // tabs, the panel fills its tab, with the numbers at the top and the buttons at the bottom, and
+    // the controls go between them. The gaps between the three groups are larger than the gaps in
+    // them, so that each group reads as one. A pressed button moves down by "--button-press-depth",
+    // and the tab scrolls, so the buttons stand that far above the bottom of the tab. Otherwise a
+    // press makes the tab overflow and show a scroll bar, which makes it narrower and wraps the
+    // buttons again. The panel's padding is that much smaller at the bottom, so that the buttons
+    // stay in place. The "ui-screenshots" command checks that no press makes a scroll area
+    // overflow.
     const status = (
       <div
         className={`tw:flex tw:flex-col tw:gap-5 ${tabbed ? "tw:min-h-full tw:pb-(--button-press-depth)" : ""}`}

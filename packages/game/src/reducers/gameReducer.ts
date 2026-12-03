@@ -332,7 +332,7 @@ function gameReducerFunction(
      *   endCondition: "normal",
      *   playerIndex: 0,
      * }
-     * ```ts
+     * ```
      */
     case "gameOver": {
       if (action.endCondition !== "normal") {

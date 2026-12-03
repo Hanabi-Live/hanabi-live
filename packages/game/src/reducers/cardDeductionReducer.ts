@@ -568,7 +568,7 @@ function canBeUsedToDisprovePossibility(
   return (
     card !== undefined
     && card.order !== excludeCardOrder
-    // It's revealed to the player / we know more than nothing about it, so it could be useful
+    // It's revealed to the player / we know more than nothing about it, so it could be useful for
     // disproving a possibility in the player's hand.
     && (card.revealedToPlayer[playerIndex] === true || card.hasClueApplied)
   );
