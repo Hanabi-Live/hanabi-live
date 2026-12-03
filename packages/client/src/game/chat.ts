@@ -4,12 +4,13 @@ import { parseFloatSafe } from "complete-common";
 import interact from "interactjs";
 import { flushSync } from "react-dom";
 import { globals } from "../Globals.ts";
+import { addChatBox } from "../chat.ts";
 import { LOCAL_STORAGE_KEY } from "../constants.ts";
 import { fadeIn, fadeOut, isElementShown } from "../elementVisibility.ts";
 import { store } from "../store.ts";
 import { getHtmlElement } from "../utils.ts";
 import { GAME_CHAT_INPUT_ID, GAME_CHAT_TEXT_ID } from "./GameChatBox.tsx";
-import { gameChatUnreadChanged } from "./gameChatSlice.ts";
+import { gameChatLineAdded, gameChatUnreadChanged } from "./gameChatSlice.ts";
 import { focusChatWindow } from "./newUi/chatWindow.ts";
 import { newUiChatOpenChanged } from "./newUi/newUiSlice.ts";
 
@@ -284,4 +285,14 @@ function isOffscreen(element: HTMLElement) {
     || rect.left < 0 // Left of the left edge
     || rect.right > window.innerWidth // Right of the right edge
   );
+}
+
+/** Lets the chat of the page write the lines of the game's chat. */
+export function addGameChatBox(): void {
+  addChatBox("game", {
+    getLines: () => store.getState().gameChat.lines,
+    addLine: (line) => {
+      store.dispatch(gameChatLineAdded(line));
+    },
+  });
 }

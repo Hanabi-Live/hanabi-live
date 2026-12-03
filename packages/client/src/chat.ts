@@ -21,16 +21,6 @@ import { chatHistoryId, withoutShown } from "./chatHistory.ts";
 import type { SuggestedSettings } from "./chatKind.ts";
 import { chatAuthor, chatAuthorName, chatRecipient } from "./chatKind.ts";
 import { LOCAL_STORAGE_KEY, TYPED_HISTORY_MAX_LENGTH } from "./constants.ts";
-import { gameChatLineAdded } from "./game/gameChatSlice.ts";
-import {
-  lobbyChatLineAdded,
-  lobbyChatLineDeleted,
-  lobbyChatListed,
-} from "./lobby/chat/lobbyChatSlice.ts";
-import {
-  pregameChatLineAdded,
-  typingStopped,
-} from "./lobby/pregame/pregameSlice.ts";
 import * as modals from "./modals.ts";
 import { getOnlineUsernames } from "./onlineUsers.ts";
 import { store } from "./store.ts";
@@ -43,7 +33,35 @@ const chatTimeFormatter = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h23",
 });
 
-type ChatData = ServerEventData["chat"];
+export type ChatData = ServerEventData["chat"];
+
+/** The chat boxes that a message can go to (see `getChatBox`). */
+type ChatBoxName = "lobby" | "pregame" | "game";
+
+/** A chat box that the chat writes its lines to. The lobby and the game add theirs. */
+export interface ChatBoxTarget {
+  /** The lines that the box shows. */
+  readonly getLines: () => readonly ChatLine[];
+  /** Adds a line, which shows the message `data`. */
+  readonly addLine: (line: ChatLine, data: ChatData) => void;
+}
+
+const chatBoxes = new Map<ChatBoxName, ChatBoxTarget>();
+
+/** The functions that hear who sent each new message (see `onChatMessageFrom`). */
+const messageAuthorListeners: Array<(authorName: string) => void> = [];
+
+/** Lets the chat write the lines of a chat box. The app adds every box when the page starts. */
+export function addChatBox(name: ChatBoxName, target: ChatBoxTarget): void {
+  chatBoxes.set(name, target);
+}
+
+/** Calls the function with the name of the author of each new message. */
+export function onChatMessageFrom(
+  listener: (authorName: string) => void,
+): void {
+  messageAuthorListeners.push(listener);
+}
 
 /** The chat of a chat input: the lobby's, or that of the table that we are at. */
 export type ChatRoom = "lobby" | "table";
@@ -597,13 +615,7 @@ export function add(data: ChatData, fast: boolean): void {
  * reconnect, so this skips the messages that the chat already shows. The lines that the client
  * wrote itself stay, such as the notice about a message that was not sent.
  */
-export function addList(messages: readonly ChatData[], lobby: boolean): void {
-  if (lobby) {
-    store.dispatch(
-      lobbyChatListed(messages.flatMap((message) => message.chatId ?? [])),
-    );
-  }
-
+export function addList(messages: readonly ChatData[]): void {
   const first = messages[0];
   const box = first === undefined ? undefined : getChatBox(first);
   if (box === undefined) {
@@ -616,21 +628,8 @@ export function addList(messages: readonly ChatData[], lobby: boolean): void {
   }
 }
 
-function getChatBoxLines(box: "lobby" | "pregame" | "game") {
-  const state = store.getState();
-  switch (box) {
-    case "lobby": {
-      return state.lobbyChat.lines;
-    }
-
-    case "pregame": {
-      return state.pregame.chatLines;
-    }
-
-    case "game": {
-      return state.gameChat.lines;
-    }
-  }
+function getChatBoxLines(box: ChatBoxName) {
+  return chatBoxes.get(box)?.getLines() ?? [];
 }
 
 /**
@@ -659,10 +658,12 @@ export function addSettingsSuggestion(
   );
 }
 
-export function removeDeletedLobbyMessage(chatId: number): void {
-  // Retain recent deletions so a late live message or chatList cannot revive one.
+/**
+ * Remembers a lobby message that a moderator deleted, so that a late live message or list cannot
+ * show it again. The lobby removes its line.
+ */
+export function markLobbyMessageDeleted(chatId: number): void {
   lobbyChatDeletionState.markDeleted(chatId);
-  store.dispatch(lobbyChatLineDeleted(chatId));
 }
 
 /** Shows the private messages that a "/pmhistory" command asked for. */
@@ -717,12 +718,6 @@ function addInternal(
     key,
     // A line that the client wrote itself is in no list of past messages.
     ...(local === undefined && { historyId: chatHistoryId(data) }),
-    ...(box === "lobby"
-      && store.getState().lobbyChat.intro
-      && fromServer
-      && recipient === undefined
-      && data.tableId === undefined
-      && data.chatId === undefined && { intro: true }),
     fadeIn: !fast,
     time: chatTimeFormatter.format(new Date(data.sentAt)),
     ...(recipient !== undefined && {
@@ -745,44 +740,18 @@ function addInternal(
     ...(local?.parts !== undefined && { localParts: local.parts }),
     ...(local?.tone !== undefined && { tone: local.tone }),
     ...(suggestion !== undefined && { suggestion }),
-    // Only the pre-game chat suggests commands.
-    ...(box === "pregame" && { commands: true }),
   };
-  switch (box) {
-    case "lobby": {
-      store.dispatch(
-        lobbyChatLineAdded({
-          ...line,
-          ...(data.tableId === undefined
-            && data.chatId !== undefined && { chatId: data.chatId }),
-        }),
-      );
-      break;
-    }
+  chatBoxes.get(box)?.addLine(line, data);
 
-    case "pregame": {
-      store.dispatch(pregameChatLineAdded(line));
-      break;
+  if (updateLiveState && authorName !== undefined) {
+    for (const listener of messageAuthorListeners) {
+      listener(authorName);
     }
-
-    case "game": {
-      store.dispatch(gameChatLineAdded(line));
-      break;
-    }
-  }
-
-  // Remove the person from the typing list, if present.
-  if (
-    updateLiveState
-    && authorName !== undefined
-    && store.getState().pregame.typing.includes(authorName)
-  ) {
-    store.dispatch(typingStopped(authorName));
   }
 }
 
 /** Finds out which chat box we should add the new chat message to. */
-function getChatBox(data: ChatData): "lobby" | "pregame" | "game" | undefined {
+function getChatBox(data: ChatData): ChatBoxName | undefined {
   // A private message (PM) or private notice outside of a table has no room, so we display it on
   // the chat window that the user currently has open.
   const isPm = data.tableId === undefined && chatRecipient(data) !== undefined;

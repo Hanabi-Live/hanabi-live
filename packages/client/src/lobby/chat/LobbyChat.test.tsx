@@ -12,11 +12,17 @@ import {
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { globals } from "../../Globals.ts";
-import { add, addList, removeDeletedLobbyMessage } from "../../chat.ts";
+import type { ChatData } from "../../chat.ts";
+import { add, addList } from "../../chat.ts";
 import { screenChanged, usernameChanged } from "../../sessionSlice.ts";
 import { store } from "../../store.ts";
 import { Screen } from "../../types/Screen.ts";
 import { LobbyChat } from "./LobbyChat.tsx";
+import {
+  addLobbyChatBox,
+  listLobbyChat,
+  removeDeletedLobbyMessage,
+} from "./lobbyChatBox.ts";
 
 vi.mock("../../chatCommands.ts", () => ({ chatCommands: new Map() }));
 vi.mock("../../modals.ts", () => ({}));
@@ -29,6 +35,14 @@ class ResizeObserverStub {
   disconnect = vi.fn();
 }
 vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+
+addLobbyChatBox();
+
+/** Adds the past lobby messages that the server lists, as the app does. */
+function addLobbyList(messages: readonly ChatData[]) {
+  listLobbyChat(messages);
+  addList(messages);
+}
 
 function message(
   fields: Partial<ServerEventData["chat"]>,
@@ -155,19 +169,16 @@ describe("LobbyChat", () => {
       text: "notice",
     });
     act(() => {
-      addList(list, true);
+      addLobbyList(list);
       add(notice, false);
       // After a reconnect, the server sends the list and its notice again, with what we missed.
-      addList(
-        [
-          ...list,
-          message({
-            chatId: chatIdSchema.parse(102),
-            text: "missed",
-          }),
-        ],
-        true,
-      );
+      addLobbyList([
+        ...list,
+        message({
+          chatId: chatIdSchema.parse(102),
+          text: "missed",
+        }),
+      ]);
       add(notice, false);
     });
 

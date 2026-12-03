@@ -33,6 +33,8 @@ import { mountApp } from "./App.tsx";
 
 // Console commands for development.
 import { addGameChatCommands } from "../game/gameChatCommands.ts";
+import { addLobbyChatBox } from "../lobby/chat/lobbyChatBox.ts";
+import { addPregameChatBox } from "../lobby/pregame/pregameChatBox.ts";
 import { addPregameChatCommands } from "../lobby/pregameChatCommands.ts";
 import "../lobby/users/fakeBot.ts"; // eslint-disable-line import-x/no-unassigned-import
 
@@ -85,6 +87,9 @@ function init() {
   // Now that the page has loaded, initialize and define the functionality of various UI elements.
   modals.init();
   mountApp();
+  addLobbyChatBox();
+  addPregameChatBox();
+  gameChat.addGameChatBox();
   addGameChatCommands();
   addPregameChatCommands();
   chat.init();

@@ -18,12 +18,16 @@ import { store } from "../../store.ts";
 import { Screen } from "../../types/Screen.ts";
 import { acceptOptionsFromGuest } from "../createGame.ts";
 import { PregameChat } from "./PregameChat.tsx";
+import { addPregameChatBox } from "./pregameChatBox.ts";
 import { pregameChatCleared, typingStarted } from "./pregameSlice.ts";
 
 vi.mock("../../chatCommands.ts", () => ({ chatCommands: new Map() }));
 vi.mock("../../modals.ts", () => ({}));
 vi.mock("../../tooltips.ts", () => ({}));
 vi.mock("../createGame.ts", () => ({ acceptOptionsFromGuest: vi.fn() }));
+
+// The app adds the chat box when the page starts.
+addPregameChatBox();
 // The test page has no layout, so it has no ResizeObserver.
 class ResizeObserverStub {
   observe = vi.fn();

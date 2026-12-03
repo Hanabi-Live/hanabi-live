@@ -8,6 +8,10 @@ import { gameChatUnreadChanged } from "../game/gameChatSlice.ts";
 import * as gameSession from "../game/gameSession.ts";
 import { CHAT_OVERLAY_WIDTH_QUERY } from "../game/newUi/hooks.ts";
 import { globals } from "../Globals.ts";
+import {
+  listLobbyChat,
+  removeDeletedLobbyMessage,
+} from "../lobby/chat/lobbyChatBox.ts";
 import { typingStarted, typingStopped } from "../lobby/pregame/pregameSlice.ts";
 import * as modals from "../modals.ts";
 import { noticeHtml } from "../notice.ts";
@@ -57,7 +61,7 @@ commands.set("tableSettingsSuggestion", (data) => {
 });
 
 commands.set("chatDeleted", (data) => {
-  chat.removeDeletedLobbyMessage(data.chatId);
+  removeDeletedLobbyMessage(data.chatId);
 });
 
 function acknowledgeChatRead(
@@ -130,6 +134,9 @@ commands.set("chatTyping", (data) => {
 // with the table's ID and the number of unread messages.
 commands.set("chatList", (data) => {
   const { table } = data;
+  if (table === undefined) {
+    listLobbyChat(data.messages);
+  }
   chat.addList(
     // The list names its table once, not in each message.
     table === undefined
@@ -138,7 +145,6 @@ commands.set("chatList", (data) => {
           ...line,
           tableId: table.tableId,
         })),
-    table === undefined,
   );
   if (table === undefined) {
     return;
