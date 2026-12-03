@@ -53,11 +53,11 @@ If you need general help with the website, then read the
 
 ## Pre-game, Game, and Replay Commands
 
-| Command                                     | Description                                                                                                |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `/setleader [username]` or `/sl [username]` | Change the owner/leader of the game                                                                        |
-| `/findvariant` or `/fv`                     | Find a random variant that everyone needs the max score in                                                 |
-| `/missing` or `/m`                          | Get the curated variants that the team needs a max score in, or else the most played variant that it needs |
+| Command                                     | Description                                                                                     |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `/setleader [username]` or `/sl [username]` | Change the owner/leader of the game                                                             |
+| `/findvariant` or `/fv`                     | Find a random variant that everyone needs the max score in                                      |
+| `/missing` or `/m`                          | Get the curated variants that the team needs a max score in (or the most played custom variant) |
 
 ## Game or Replay Commands
 
