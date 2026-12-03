@@ -310,6 +310,12 @@ The pips that are assigned to each suit are documented on the
 The variant builder allows for customizations that are considered to be too
 wacky or too difficult.
 
+### Non-Standard Suit Amounts
+
+- Custom variants can be played with anywhere between 1 and 8 suits.
+- However, there are only 6 normal suits, so the 7th and 8th suit must always be
+  a special suit of some kind.
+
 ### Suit-Ones or Suit-Fives with Another Special Suit (such as Rainbow-Ones & Pink)
 
 - Suit-Ones or Suit-Fives of a special suit inherit the special suit's
