@@ -498,7 +498,8 @@ export function Achievements({
       </h3>
       <p className="tw:mb-3 tw:text-[0.85em] tw:leading-snug tw:text-text-label">
         Only games with {MIN_ACHIEVEMENT_PLAYERS} or more players count. Games
-        with an option, such as &quot;One Extra Card&quot;, do not count.
+        with a bot, or with an option such as &quot;One Extra Card&quot;, do not
+        count.
       </p>
       <div className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(min(100%,19em),1fr))] tw:gap-2.5">
         {achievements.map((achievement) => (
