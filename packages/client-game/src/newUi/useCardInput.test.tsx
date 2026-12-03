@@ -53,21 +53,31 @@ function Screen({
   );
 }
 
-/** Sends a pointer event of a touch at a time, in milliseconds. */
-function sendTouch(element: Element, type: string, time: number) {
+/** Sends a pointer event at a time, in milliseconds. */
+function sendPointer(
+  element: Element,
+  type: string,
+  pointerType: string,
+  time: number,
+) {
   const event = new MouseEvent(type, {
     bubbles: true,
     cancelable: true,
   });
   Object.defineProperties(event, {
     pointerType: {
-      value: "touch",
+      value: pointerType,
     },
     timeStamp: {
       value: time,
     },
   });
   element.dispatchEvent(event);
+}
+
+/** Sends a pointer event of a touch at a time, in milliseconds. */
+function sendTouch(element: Element, type: string, time: number) {
+  sendPointer(element, type, "touch", time);
 }
 
 /** Sends the menu event that a right-click or a long touch makes, and says if it went through. */
@@ -106,6 +116,20 @@ test("a long touch on a card is not a tap", () => {
   sendTouch(card, "pointerdown", 2 * LONG_PRESS_MILLISECONDS);
   sendTouch(card, "click", 2 * LONG_PRESS_MILLISECONDS + 1);
   expect(onCardTap).toHaveBeenCalledOnce();
+});
+
+test("a key that presses a card after a touch is not a long touch", () => {
+  const onCardTap = vi.fn<() => void>();
+  const { getByText } = render(<Screen onCardTap={onCardTap} />);
+  const card = getByText("card");
+
+  sendTouch(card, "pointerdown", 1);
+  sendTouch(card, "click", 2);
+  expect(onCardTap).toHaveBeenCalledOnce();
+
+  // Enter or Space on the card makes a click with no pointer, and with no press before it.
+  sendPointer(card, "click", "", 2 + LONG_PRESS_MILLISECONDS);
+  expect(onCardTap).toHaveBeenCalledTimes(2);
 });
 
 /** Taps an element twice with a finger. */

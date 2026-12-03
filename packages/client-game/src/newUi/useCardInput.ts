@@ -200,10 +200,18 @@ export function useCardInput(
         return;
       }
 
+      // Enter or Space on a card makes a click with no press before it, so the last press says
+      // nothing about it. Its pointer type is empty. A browser that gives a click no pointer type
+      // counts as the pointer of the last press.
+      const { nativeEvent } = event;
+      const keyClick =
+        "pointerType" in nativeEvent && nativeEvent.pointerType === "";
+      const touch = pointerTypeRef.current === "touch" && !keyClick;
+
       // A long press shows the holder's view of the hand while it lasts, so it is not a tap, which
       // would open the card's note popup.
       if (
-        pointerTypeRef.current === "touch"
+        touch
         && event.timeStamp - touchTimeRef.current >= LONG_PRESS_MILLISECONDS
       ) {
         lastTapRef.current = undefined;
@@ -218,7 +226,7 @@ export function useCardInput(
       }
 
       // A double tap edits the note, since a touch screen has no right-click.
-      if (pointerTypeRef.current === "touch") {
+      if (touch) {
         const lastTap = lastTapRef.current;
         const now = performance.now();
         if (
