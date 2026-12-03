@@ -52,8 +52,11 @@ fn suit_name(id: &str) -> Result<&'static str> {
 /// It names the rank rules, then the other rules in the order of the recipe, then each suit other
 /// than the normal ones, then the number of suits, such as "Pink-Ones & Throw It in a Hole & Black
 /// & Rainbow (6 Suits)". A reversed suit is named even when it is a normal one, such as "Purple
-/// Reversed".
+/// Reversed". The default recipe is "No Variant".
 pub fn recipe_name(recipe: &str) -> Result<String> {
+    if recipe == hanabi_protocol::DEFAULT_VARIANT_RECIPE {
+        return Ok(hanabi_protocol::DEFAULT_VARIANT_NAME.to_owned());
+    }
     let recipe: Recipe = recipe.parse()?;
     let mut names = Vec::new();
     for modifier in &recipe.ranks {
@@ -104,7 +107,8 @@ mod tests {
     #[test]
     fn names_each_rule_then_each_suit_that_is_not_normal() {
         for (recipe, name) in [
-            ("r-y-g-b-p", "5 Suits"),
+            ("r-y-g-b-p", "No Variant"),
+            ("r-y-g-b-p-t", "6 Suits"),
             ("r", "1 Suit"),
             ("r-y-g-b-p-bk", "Black (6 Suits)"),
             ("r-y-g-b-ra.dark", "Dark Rainbow (5 Suits)"),
