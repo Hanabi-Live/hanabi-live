@@ -280,7 +280,7 @@ function replayReducerFunction(
     case "hypotheticalEnd": {
       assertDefined(
         getHypothetical(state, action.shared),
-        `A "${action.type}" action was dispatched with a undefined hypothetical state.`,
+        `A "${action.type}" action was dispatched with an undefined hypothetical state.`,
       );
 
       setHypothetical(state, action.shared, undefined);
@@ -293,7 +293,7 @@ function replayReducerFunction(
       const hypotheticalDraft = getHypothetical(state, action.shared);
       assertDefined(
         hypotheticalDraft,
-        `A "${action.type}" action was dispatched with a undefined hypothetical state.`,
+        `A "${action.type}" action was dispatched with an undefined hypothetical state.`,
       );
 
       let hypothetical: HypotheticalState = snapshot(hypotheticalDraft);

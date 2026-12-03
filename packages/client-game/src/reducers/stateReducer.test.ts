@@ -38,7 +38,7 @@ describe("stateReducer", () => {
     expect(newState).not.toStrictEqual(state);
     expect(state).toStrictEqual(unchangedState);
   });
-  test("has a undefined visibleState until the game's state is loaded", () => {
+  test("has an undefined visibleState until the game's state is loaded", () => {
     let state = initialState(defaultMetadata);
     expect(state.visibleState).toBeUndefined();
 

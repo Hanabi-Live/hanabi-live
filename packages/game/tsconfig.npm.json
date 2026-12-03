@@ -8,7 +8,7 @@
     // Thus, we need to manually revert the setting.
     "rootDir": "./src",
 
-    // Needed this this package is an npm library.
+    // Needed because this package is an npm library.
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
