@@ -737,17 +737,18 @@ function VariantPicker({
           ref={selectRef}
           value={getDropdownValue(newRecipe, variantName, other)}
         >
+          {BASIC_VARIANT_NAMES.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+          {/* After the basic variants, so that they keep their places. */}
           {newRecipe !== undefined && (
             <option value={NEW_VARIANT}>{getRecipeName(newRecipe)}</option>
           )}
           {newRecipe === undefined && other && (
             <option value={variantName}>{variantName}</option>
           )}
-          {BASIC_VARIANT_NAMES.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
           <hr />
           <option value={CURATED_VARIANTS}>{CURATED_VARIANTS}</option>
         </select>
