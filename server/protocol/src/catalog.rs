@@ -114,8 +114,8 @@ catalog_entry! {
     }
 }
 
-/// The rules of a variant, from which a client builds it: its entry, as `variants.json` writes
-/// it, and the entries of the suits and colors that it uses. A client needs no catalog to build it.
+/// The rules of a variant, from which a client builds it: its entry (see `CatalogVariant`), and
+/// the entries of the suits and colors that it uses. A client needs no catalog to build it.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct VariantRules {
@@ -128,7 +128,8 @@ pub struct VariantRules {
 }
 
 catalog_entry! {
-    /// An entry in `variants.json`. This is similar to `Variant`, but it only has primitive types.
+    /// A variant's rules, as the engine makes them from its recipe. This is similar to `Variant`,
+    /// but it only has primitive types.
     #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
     pub struct CatalogVariant {

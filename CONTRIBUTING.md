@@ -19,18 +19,12 @@ With pull requests:
 - Next, create the variant on your local computer by following the below steps.
 - If your variant adds new suits into the game, modify "suits.json" and add them
   at the end.
-- You do not have to manually change "variants.json" or "variants.txt", as those
-  files are automatically created by the "create-variants-json" script.
-- Instead, find the file "getVariantDescriptions.ts" and look for the
-  "variantDescriptions" variable. This contains the functions that create each
-  variant. You need to create a new function and add it to this list. (You can
-  use an existing function as a template.)
+- A variant is its recipe, such as `r-y-g-b-p-bk_1pi`. The server reads recipes
+  in "server/engine/src/recipe.rs" and names variants in
+  "server/engine/src/naming.rs". A new rule needs a code in both, and in the
+  variant builder of Create Game.
 - Note that the clue color palette will add clue colors from left to right for
   the variant in the order that the suits are listed for that variant.
-- Once your modifications are complete, run `bun run create-variants-json` to
-  create a new version of "variants.json" and "variants.txt". (The server reads
-  its named variants from "variants.json". It creates other variants from their
-  recipes.)
 - Run a test game to make sure everything in the new variant works as intended.
 - Run "./lint.sh" to make sure that your changes pass the linter.
 - Submit a pull request.

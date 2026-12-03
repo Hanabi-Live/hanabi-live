@@ -71,7 +71,6 @@ run_parallel javascript run_repository_check check-emoji
 run_parallel javascript run_repository_check check-knip
 run_parallel javascript run_repository_check check-shellcheck
 run_parallel javascript run_repository_check check-templates
-run_parallel javascript run_repository_check check-variant-files
 run_parallel javascript run_repository_check lint-package-json
 run_parallel rust lint_rust
 

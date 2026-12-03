@@ -3,12 +3,13 @@
 //! library's rules and compares the numbers.
 //!
 //! Most variants differ only in which cards a clue touches, which does not change the numbers. So
-//! the variants are grouped by their other rules, and the first variant of each group is played.
+//! the test variants are grouped by their other rules, and the first variant of each group is
+//! played.
 
 use anyhow::Context;
 use hanabi_engine::{
     EngineCard, EngineState, GameSetup, Options, PlayerAction, StackDirection, apply_action,
-    create_game, create_shuffled_deck, validate_action, variants, wire_event,
+    create_game, create_shuffled_deck, validate_action, wire_event,
 };
 use hanabi_protocol::{
     CardOrder, Clue, ClueRank, ClueTurn, ColorIndex, MAX_PLAYERS, MIN_PLAYERS, PlayerIndex,
@@ -17,6 +18,10 @@ use hanabi_protocol::{
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashSet;
+
+#[path = "../tests/support/test_variants.rs"]
+#[expect(dead_code, reason = "Each test uses only some of the helpers.")]
+mod test_variants;
 
 /// The properties of a variant that only decide which cards a clue touches, or that only name it.
 const CLUE_PROPERTIES: [&str; 16] = [
@@ -313,7 +318,7 @@ fn rule_set(variant: &hanabi_engine::Variant) -> anyhow::Result<String> {
 fn main() -> anyhow::Result<()> {
     let mut played = HashSet::new();
     let mut games = Vec::new();
-    for (index, variant) in variants().iter().enumerate() {
+    for (index, variant) in test_variants::test_variants().iter().enumerate() {
         if played.insert(rule_set(variant)?) {
             games.push(play_game(index, &variant.name)?);
         }

@@ -620,8 +620,8 @@ export const gameFinishedSchema = z
   .readonly();
 
 /**
- * The rules of a variant, from which a client builds it: its entry, as `variants.json` writes
- * it, and the entries of the suits and colors that it uses. A client needs no catalog to build it.
+ * The rules of a variant, from which a client builds it: its entry (see `CatalogVariant`), and
+ * the entries of the suits and colors that it uses. A client needs no catalog to build it.
  */
 const variantRulesSchema = z
   .strictObject({

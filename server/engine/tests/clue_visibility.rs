@@ -1,6 +1,10 @@
 use hanabi_engine::*;
 use serde_json::json;
 
+#[path = "support/test_variants.rs"]
+#[expect(dead_code, reason = "Each test uses only some of the helpers.")]
+mod test_variants;
+
 fn clues(events: &[EngineEvent]) -> Vec<EngineEvent> {
     events
         .iter()
@@ -19,16 +23,16 @@ enum Visible {
 
 #[test]
 fn projection_hides_what_players_and_shadows_may_not_see_of_a_clue() -> Result<()> {
-    for (variant_name, visible) in [
-        ("No Variant", Visible::All),
-        ("Duck (5 Suits)", Visible::Nothing),
-        ("Cow and Pig (5 Suits)", Visible::Type),
+    for (recipe, visible) in [
+        (hanabi_protocol::DEFAULT_VARIANT_RECIPE, Visible::All),
+        ("r-y-g-b-p_duck", Visible::Nothing),
+        ("r-y-g-b-p_cowpig", Visible::Type),
     ] {
         let mut state = create_game(GameSetup {
             player_names: vec!["Alice".into(), "Bob".into(), "Carol".into()],
             options: Options {
                 num_players: 3,
-                variant_name: variant_name.into(),
+                variant_name: test_variants::name(recipe),
                 ..Options::default()
             },
             seed: Some("p3v0s17".into()),

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE variants SET name = 'Six Suits' WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "10c03b7b6afeab47eb2b822fc19ef6a5675e543351225dd83c0f5718ea45a4db"
+}

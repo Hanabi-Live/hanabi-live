@@ -774,10 +774,10 @@ async fn counted_games(
     .await?)
 }
 
-/// The max score of each variant in the catalog, by ID.
+/// The max score of each variant, by ID.
 fn max_scores() -> HashMap<i16, i16> {
-    hanabi_engine::variants()
-        .iter()
+    hanabi_engine::every_variant()
+        .into_iter()
         .filter_map(|v| Some((i16::try_from(v.id).ok()?, i16::try_from(v.max_score).ok()?)))
         .collect()
 }

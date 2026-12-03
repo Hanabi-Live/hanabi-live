@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, recipe FROM variants",
+  "query": "SELECT id FROM variants WHERE id > 0 ORDER BY id",
   "describe": {
     "columns": [
       {
@@ -13,26 +13,14 @@
             "name": "id"
           }
         }
-      },
-      {
-        "ordinal": 1,
-        "name": "recipe",
-        "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "variants",
-            "name": "recipe"
-          }
-        }
       }
     ],
     "parameters": {
       "Left": []
     },
     "nullable": [
-      false,
       false
     ]
   },
-  "hash": "9eba02a04da815507608d7776f556b9b4c1f57856af2f7041047dbf2d84040f4"
+  "hash": "82d740ff7d9b4c3fe798e6b033d6d0be495105da2daec93a999baf2013e4ed11"
 }

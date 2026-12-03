@@ -353,7 +353,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
           deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
           seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-        SELECT id,'test',2,CASE WHEN id=3 THEN 1 ELSE 0 END,
+        SELECT id,'test',2,CASE WHEN id=3 THEN (SELECT id FROM variants WHERE recipe='r-y-g-b-p-t') ELSE 0 END,
           CASE WHEN id=3 THEN 120 END,CASE WHEN id=3 THEN 20 END,
           id=3,id=3,id=3,id=3,id=3,
           CASE WHEN id=3 THEN 'custom-seed' ELSE 'same' END,
@@ -536,10 +536,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     ] {
         assert_eq!(full[0]["options"][key], true);
     }
-    assert_eq!(
-        full[0]["options"]["variantRecipe"],
-        hanabi_engine::get_variant_by_id(1).unwrap().recipe
-    );
+    assert_eq!(full[0]["options"]["variantRecipe"], "r-y-g-b-p-t");
     let (_, body) = request(app.clone(), "/api/v1/tags/Alice").await;
     let tagged: Value = serde_json::from_str(&body).unwrap();
     hanabi_protocol::validate::<hanabi_protocol::GamePage>(&tagged).unwrap();
@@ -610,17 +607,20 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert_eq!(status, StatusCode::OK, "{body}");
     let export: Value = serde_json::from_str(&body).unwrap();
     assert_eq!(export["seed"], "custom-seed");
-    // Game 3 is in variant 1.
+    // Game 3 is in 6 Suits.
+    let six_suits = hanabi_engine::find_variant_by_recipe("r-y-g-b-p-t")
+        .unwrap()
+        .unwrap();
     assert_eq!(
         export["deck"],
-        serde_json::to_value(crate::game::seeded_deck(1, "custom-seed").unwrap()).unwrap()
+        serde_json::to_value(
+            crate::game::seeded_deck(i32::try_from(six_suits.id).unwrap(), "custom-seed").unwrap()
+        )
+        .unwrap()
     );
     assert_eq!(export["actions"].as_array().unwrap().len(), 2);
     assert_eq!(export["notes"], json!([["<note>"], []]));
-    assert_eq!(
-        export["options"]["variantRecipe"],
-        hanabi_engine::get_variant_by_id(1).unwrap().recipe
-    );
+    assert_eq!(export["options"]["variantRecipe"], "r-y-g-b-p-t");
     let (_, body) = request(app.clone(), "/export/1").await;
     assert_eq!(
         serde_json::from_str::<Value>(&body).unwrap()["seed"],
@@ -1028,20 +1028,17 @@ async fn profile_counts_wins_toward_achievements() {
     let Some(db) = crate::accounts::test_support::TestDb::create().await else {
         return;
     };
-    // Games 1 to 9 are wins in No Variant (variant 0). Game 10 uses "One Extra Card", game 11 uses "All
+    // Games 1 to 9 are wins in No Variant. Game 10 uses "One Extra Card", game 11 uses "All
     // or Nothing", and game 12 does not reach the max score. Game 13 is a win in Rainbow
-    // (5 Suits) (variant 16). Games 14 and 16 are wins in Rainbow (6 Suits) and Rainbow (4 Suits)
-    // (variants 3 and 17), which do not count toward Rainbow. Game 16 has 4 players, and Rainbow
+    // (5 Suits). Games 14 and 16 are wins in Rainbow (6 Suits) and Rainbow (4 Suits) which do not count toward Rainbow. Game 16 has 4 players, and Rainbow
     // (4 Suits) is not a curated variant, so it does not count toward the 4-player achievement.
-    // Game 19 is a win in Pink (5 Suits) (variant 107) with 4 players. Game 20 is a win in No Variant with 2 players, which does not
-    // count. Games 21 and 22 are wins in Rainbow-Fives (5 Suits) and Rainbow-Ones (6 Suits)
-    // (variants 527 and 168). Only game 21 counts toward the Rainbow rank. Game 23 is a win in
-    // Ambiguous (6 Suits) (variant 8). Games 24 and 25 are wins in Up or Down (5 Suits) and Up or
-    // Down (6 Suits) (variants 24 and 40). Only game 25 counts toward Up or Down. Games 26, 27, and
-    // 28 are wins in Black (6 Suits), Critical Fours (6 Suits), and Totally Blind (5 Suits)
-    // (variants 2, 1821, and 152). Totally Blind does not count toward Color Blind or Number
+    // Game 19 is a win in Pink (5 Suits) with 4 players. Game 20 is a win in No Variant with 2 players, which does not
+    // count. Games 21 and 22 are wins in Rainbow-Fives (5 Suits) and Rainbow-Ones (6 Suits) Only game 21 counts toward the Rainbow rank. Game 23 is a win in
+    // Ambiguous (6 Suits). Games 24 and 25 are wins in Up or Down (5 Suits) and Up or
+    // Down (6 Suits). Only game 25 counts toward Up or Down. Games 26, 27, and
+    // 28 are wins in Black (6 Suits), Critical Fours (6 Suits), and Totally Blind (5 Suits) Totally Blind does not count toward Color Blind or Number
     // Blind. Black is also one of the dark suits. Game 29 is a win in Critical Fours & Rainbow
-    // (6 Suits) (variant 1823), which does not count toward Critical Fours. The wins with 3 players
+    // (6 Suits), which does not count toward Critical Fours. The wins with 3 players
     // in curated variants are games 1 to 9, 13, 14, and 21 to 28.
     #[expect(
         clippy::disallowed_methods,
@@ -1060,9 +1057,13 @@ async fn profile_counts_wins_toward_achievements() {
           '2026-01-01T01:00:00Z'::timestamptz+make_interval(days=>id)
         FROM (SELECT id,0 AS variant,CASE WHEN id=12 THEN 20 ELSE 25 END AS score
           FROM generate_series(1,12) id
-          UNION ALL VALUES(13,16,25),(14,3,30),(16,17,20),(19,107,25),(20,0,25),(21,527,25),
-            (22,168,30),(23,8,30),(24,24,25),
-            (25,40,30),(26,2,30),(27,1821,30),(28,152,25),(29,1823,30)) AS g(id,variant,score);
+          UNION ALL SELECT g.id,variants.id,g.score FROM (VALUES(13,'r-y-g-b-ra',25),
+            (14,'r-y-g-b-p-ra',30),(16,'r-g-b-ra',20),(19,'r-y-g-b-pi',25),(20,'r-y-g-b-p',25),
+            (21,'r-y-g-b-p_5ra',25),(22,'r-y-g-b-p-t_1ra',30),
+            (23,'tomato-mahogany-emerald-olive-berry-navy',30),(24,'r-y-g-b-p_updown',25),
+            (25,'r-y-g-b-p-t_updown',30),(26,'r-y-g-b-p-bk',30),(27,'r-y-g-b-p-t_4crit',30),
+            (28,'r-y-g-b-p_cb_nb',25),(29,'r-y-g-b-p-ra_4crit',30)) AS g(id,recipe,score)
+            JOIN variants USING (recipe)) AS g(id,variant,score);
         INSERT INTO game_participants(game_id,user_id,seat) SELECT id,1,0 FROM generate_series(1,16) id WHERE id<>15;
         INSERT INTO game_participants(game_id,user_id,seat) VALUES(19,1,0),(20,1,0),(21,1,0),(22,1,0),(23,1,0),
           (24,1,0),(25,1,0),(26,1,0),(27,1,0),(28,1,0),(29,1,0);",
@@ -1195,10 +1196,7 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
     .iter()
     .map(|suit| {
         let name = format!("{suit} (6 Suits)");
-        let variant = hanabi_engine::variants()
-            .iter()
-            .find(|variant| variant.name == name)
-            .unwrap();
+        let variant = hanabi_engine::get_variant(&name).unwrap();
         i16::try_from(variant.id).unwrap()
     })
     .collect();

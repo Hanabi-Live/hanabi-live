@@ -50,6 +50,11 @@ pub(crate) struct RecipeSuits {
 }
 
 impl RecipeSuits {
+    /// The IDs of the suits that a special rank may use.
+    pub(crate) fn special_ids(&self) -> impl Iterator<Item = &str> {
+        self.special.keys().map(String::as_str)
+    }
+
     /// Checks the suits' IDs, and indexes them. `suits` pairs each ID with its suit.
     pub(crate) fn new(suits: &[(String, Suit)]) -> Result<Self> {
         let by_id: HashMap<&str, &Suit> =
@@ -128,7 +133,7 @@ fn clue_ranks_without(rank: i32) -> Vec<i32> {
     (MIN_RANK..=MAX_RANK).filter(|clue| *clue != rank).collect()
 }
 
-/// The fields of the `variants.json` entry that `recipe` describes, apart from `id` and `name`.
+/// The fields of the `CatalogVariant` entry that `recipe` describes, apart from `id` and `name`.
 /// Each modifier sets its own fields, and two modifiers may not set the same one, so that the order
 /// of the modifiers never changes the result.
 pub(crate) fn catalog_fields(recipe: &str, suits: &RecipeSuits) -> Result<Map<String, Value>> {

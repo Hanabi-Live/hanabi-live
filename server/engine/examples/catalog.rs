@@ -1,11 +1,15 @@
-//! Prints the variants the rules use, and the rules that clients build each one from, as JSON. A
-//! test compares them with the game library's.
+//! Prints the test variants, and the rules that clients build each one from, as JSON. A test
+//! compares them with the game library's.
+
+#[path = "../tests/support/test_variants.rs"]
+#[expect(dead_code, reason = "Each test uses only some of the helpers.")]
+mod test_variants;
 
 fn main() -> anyhow::Result<()> {
-    let variants = hanabi_engine::variants();
+    let variants = test_variants::test_variants();
     let rules = variants
         .iter()
-        .map(hanabi_engine::variant_rules)
+        .map(|variant| hanabi_engine::variant_rules(variant))
         .collect::<anyhow::Result<Vec<_>>>()?;
     println!(
         "{}",

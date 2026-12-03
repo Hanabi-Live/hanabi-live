@@ -118,63 +118,63 @@ fn read(stored: &crate::state::StoredState) -> Result<TableSnapshot> {
     Ok(table)
 }
 
-use hanabi_engine::FIRST_CREATED_VARIANT_ID;
+/// Adds each variant of the `variants` table to the engine, so that games and live tables can use
+/// it. Returns the ID and the name of each one that it added. A variant that the engine refuses,
+/// such as one whose rules a new release changed, is left out, with why, so that it does not stop
+/// the server. Its games cannot be read.
+async fn add_variants(database: impl sqlx::PgExecutor<'_>) -> Result<(Vec<i16>, Vec<String>)> {
+    let rows = sqlx::query!("SELECT id, recipe FROM variants ORDER BY id")
+        .fetch_all(database)
+        .await
+        .context("Failed to read the variants")?;
+    let mut ids = Vec::with_capacity(rows.len());
+    let mut names = Vec::with_capacity(rows.len());
+    for row in rows {
+        let added = u32::try_from(row.id)
+            .map_err(anyhow::Error::from)
+            .and_then(|id| {
+                let generated = hanabi_engine::recipe_name(&row.recipe)?;
+                // Two recipes should never have the same name, but a name must name one variant.
+                let name =
+                    if hanabi_engine::get_variant(&generated).is_ok_and(|other| other.id != id) {
+                        format!("{generated} #{id}")
+                    } else {
+                        generated
+                    };
+                hanabi_engine::add_variant(hanabi_engine::variant_from_recipe(
+                    &row.recipe,
+                    id,
+                    &name,
+                )?)
+            });
+        match added {
+            Ok(variant) => {
+                ids.push(row.id);
+                names.push(variant.name.clone());
+            }
+            Err(error) => tracing::error!(
+                "Variant {} (\"{}\") was not added: {error:#}",
+                row.id,
+                row.recipe
+            ),
+        }
+    }
+    Ok((ids, names))
+}
 
-/// Adds the catalog's new variants to the `variants` table, records the name of each, and checks
-/// that each variant ID keeps its recipe. Then it creates each curated variant that the table does
-/// not have, and adds the variants that the server created to the engine, so that their games and
-/// live tables can be read. Games name their variant by ID, so a new recipe for an ID
-/// would change the rules of its old games. A name can change, so the catalog's name replaces the
-/// recorded one.
+/// Adds the variants of the `variants` table to the engine (see `add_variants`), and records the
+/// name that the engine gives each one. Then it creates each curated variant that the table does
+/// not have.
 pub(crate) async fn record_variants(primary: &PgPool) -> Result<()> {
-    let catalog = hanabi_engine::variants();
-    let mut ids = Vec::with_capacity(catalog.len());
-    let mut recipes = Vec::with_capacity(catalog.len());
-    let mut names = Vec::with_capacity(catalog.len());
-    for variant in catalog {
-        ids.push(i16::try_from(variant.id)?);
-        recipes.push(variant.recipe.clone());
-        names.push(variant.name.clone());
-    }
-    sqlx::query!(
-        "INSERT INTO variants (id, recipe)
-         SELECT id, recipe FROM UNNEST($1::smallint[], $2::text[]) AS catalog(id, recipe)
-         ON CONFLICT DO NOTHING",
-        &ids,
-        &recipes
-    )
-    .execute(primary)
-    .await
-    .context("Failed to record the variants")?;
-    let stored: std::collections::HashMap<i16, String> =
-        sqlx::query!("SELECT id, recipe FROM variants")
-            .fetch_all(primary)
-            .await?
-            .into_iter()
-            .map(|row| (row.id, row.recipe))
-            .collect();
-    for (variant, id) in catalog.iter().zip(&ids) {
-        let recorded = stored.get(id);
-        ensure!(
-            recorded == Some(&variant.recipe),
-            "Variant {id} ({}) has the recipe \"{}\" in variants.json, but the database records {}. A variant ID must keep its recipe.",
-            variant.name,
-            variant.recipe,
-            recorded.map_or_else(
-                || "it for another variant ID".to_owned(),
-                |recipe| format!("\"{recipe}\" for this ID")
-            )
-        );
-    }
+    let (ids, names) = add_variants(primary).await?;
     // A name is unique, and the database checks that for each row that a statement changes. Thus,
-    // first clear each recorded name that the catalog now gives to another ID. Such a row is a
-    // variant that got a new name, or one that left the catalog.
+    // first clear each recorded name that now names another ID.
     let mut transaction = primary.begin().await?;
     sqlx::query!(
         "UPDATE variants SET name = NULL
          WHERE name = ANY($2) AND NOT EXISTS (
-             SELECT FROM UNNEST($1::smallint[], $2::text[]) AS catalog(id, name)
-             WHERE catalog.id = variants.id AND catalog.name = variants.name
+             SELECT FROM UNNEST($1::smallint[], $2::text[]) AS named(id, name)
+             WHERE named.id = variants.id AND named.name = variants.name
          )",
         &ids,
         &names
@@ -183,9 +183,9 @@ pub(crate) async fn record_variants(primary: &PgPool) -> Result<()> {
     .await
     .context("Failed to clear the old variant names")?;
     sqlx::query!(
-        "UPDATE variants SET name = catalog.name
-         FROM UNNEST($1::smallint[], $2::text[]) AS catalog(id, name)
-         WHERE variants.id = catalog.id AND variants.name IS DISTINCT FROM catalog.name",
+        "UPDATE variants SET name = named.name
+         FROM UNNEST($1::smallint[], $2::text[]) AS named(id, name)
+         WHERE variants.id = named.id AND variants.name IS DISTINCT FROM named.name",
         &ids,
         &names
     )
@@ -193,8 +193,7 @@ pub(crate) async fn record_variants(primary: &PgPool) -> Result<()> {
     .await
     .context("Failed to record the variant names")?;
     transaction.commit().await?;
-    record_curated_variants(primary).await?;
-    add_created_variants(primary).await
+    record_curated_variants(primary).await
 }
 
 /// Creates each curated variant that the `variants` table does not have, so that every curated
@@ -218,9 +217,7 @@ async fn record_curated_variants(primary: &PgPool) -> Result<()> {
             hanabi_engine::canonical_recipe(&recipe)? == recipe,
             "The suits of the curated recipe \"{recipe}\" are not in the canonical order"
         );
-        let name = hanabi_engine::recipe_name(&recipe)?;
-        hanabi_engine::variant_from_recipe(&recipe, 0, &name)?;
-        create_variant(primary, &recipe)
+        variant_for_recipe(primary, &recipe)
             .await
             .with_context(|| format!("Failed to create the curated variant \"{recipe}\""))?;
     }
@@ -235,19 +232,16 @@ pub(crate) async fn variant_for_recipe(
     recipe: &str,
 ) -> crate::errors::CommandResult<&'static hanabi_engine::Variant> {
     use crate::errors::CommandError;
-    if let Some(variant) = hanabi_engine::find_variant_by_recipe(recipe)
-        .map_err(|error| CommandError::rejected(format!("{error:#}")))?
-    {
+    let rejected = |error: anyhow::Error| CommandError::rejected(format!("{error:#}"));
+    if let Some(variant) = hanabi_engine::find_variant_by_recipe(recipe).map_err(rejected)? {
+        record_variant(primary, variant.recipe.as_str(), Some(variant)).await?;
         return Ok(variant);
     }
     // The variant stores its suits in the canonical order.
-    let recipe = &hanabi_engine::canonical_recipe(recipe)
-        .map_err(|error| CommandError::rejected(format!("{error:#}")))?;
-    let generated = hanabi_engine::recipe_name(recipe)
-        .map_err(|error| CommandError::rejected(format!("{error:#}")))?;
-    hanabi_engine::variant_from_recipe(recipe, 0, &generated)
-        .map_err(|error| CommandError::rejected(format!("{error:#}")))?;
-    let (id, name) = create_variant(primary, recipe).await?;
+    let recipe = &hanabi_engine::canonical_recipe(recipe).map_err(rejected)?;
+    let generated = hanabi_engine::recipe_name(recipe).map_err(rejected)?;
+    hanabi_engine::variant_from_recipe(recipe, 0, &generated).map_err(rejected)?;
+    let (id, name) = record_variant(primary, recipe, None).await?;
     let id = u32::try_from(id).map_err(anyhow::Error::from)?;
     Ok(hanabi_engine::add_variant(
         hanabi_engine::variant_from_recipe(recipe, id, &name)?,
@@ -267,30 +261,59 @@ pub(crate) async fn requested_settings(
 }
 
 /// Records a variant with this recipe, which must be canonical and valid, in the `variants` table,
-/// unless the table has one. Returns its ID and name.
-async fn create_variant(primary: &PgPool, recipe: &str) -> Result<(i16, String)> {
+/// unless the table has one. A variant that the engine has keeps its ID. A new one takes the next ID
+/// that neither the table nor the engine has. Returns its ID and name.
+async fn record_variant(
+    primary: &PgPool,
+    recipe: &str,
+    known: Option<&hanabi_engine::Variant>,
+) -> Result<(i16, String)> {
     let generated = hanabi_engine::recipe_name(recipe)?;
+    let recorded = |row: Option<(i16, Option<String>)>| -> Result<Option<(i16, String)>> {
+        let Some((id, name)) = row else {
+            return Ok(None);
+        };
+        if let Some(known) = known {
+            ensure!(
+                u32::try_from(id)? == known.id,
+                "The database records the recipe \"{recipe}\" as variant {id}, but the engine has it as variant {}",
+                known.id
+            );
+        }
+        Ok(Some((id, name.unwrap_or_else(|| generated.clone()))))
+    };
+    let row = sqlx::query!("SELECT id, name FROM variants WHERE recipe = $1", recipe)
+        .fetch_optional(primary)
+        .await?;
+    if let Some(found) = recorded(row.map(|row| (row.id, row.name)))? {
+        return Ok(found);
+    }
     // One creation at a time, so that two new variants never take the same ID. Plain reads of the
     // table go on meanwhile.
     let mut transaction = primary.begin().await?;
     sqlx::query!("LOCK TABLE variants IN EXCLUSIVE MODE")
         .execute(&mut *transaction)
         .await?;
-    let created = sqlx::query!("SELECT id, name FROM variants WHERE recipe = $1", recipe)
+    let row = sqlx::query!("SELECT id, name FROM variants WHERE recipe = $1", recipe)
         .fetch_optional(&mut *transaction)
         .await?;
-    let (id, name) = if let Some(row) = created {
-        // Another request created it since the engine was checked.
-        (row.id, row.name.unwrap_or(generated))
+    // Another request can have created it since the first read.
+    let (id, name) = if let Some(found) = recorded(row.map(|row| (row.id, row.name)))? {
+        found
     } else {
-        let id = sqlx::query_scalar!(
-            r#"SELECT COALESCE(MAX(id) + 1, $1::smallint)::smallint AS "id!"
-               FROM variants WHERE id >= $1::smallint"#,
-            FIRST_CREATED_VARIANT_ID
-        )
-        .fetch_one(&mut *transaction)
-        .await?;
-        // A catalog variant can have the generated name with other suits.
+        let id = if let Some(known) = known {
+            i16::try_from(known.id)?
+        } else {
+            let recorded = sqlx::query_scalar!(r#"SELECT MAX(id) AS "id" FROM variants"#)
+                .fetch_one(&mut *transaction)
+                .await?;
+            let added = hanabi_engine::every_variant()
+                .last()
+                .map(|variant| i16::try_from(variant.id))
+                .transpose()?;
+            recorded.max(added).map_or(0, |id| id + 1)
+        };
+        // Two recipes should never have the same name, but a name must name one variant.
         let taken = sqlx::query_scalar!(
             r#"SELECT EXISTS (SELECT FROM variants WHERE name = $1) AS "taken!""#,
             generated
@@ -314,43 +337,6 @@ async fn create_variant(primary: &PgPool, recipe: &str) -> Result<(i16, String)>
     };
     transaction.commit().await?;
     Ok((id, name))
-}
-
-/// Adds the variants that the server created to the engine. A variant that the engine refuses,
-/// such as one whose rules a new release changed, is left out, with why, so that it does not stop
-/// the server. Its games cannot be read.
-async fn add_created_variants(database: impl sqlx::PgExecutor<'_>) -> Result<()> {
-    let rows = sqlx::query!(
-        "SELECT id, recipe, name FROM variants WHERE id >= $1 ORDER BY id",
-        FIRST_CREATED_VARIANT_ID
-    )
-    .fetch_all(database)
-    .await
-    .context("Failed to read the created variants")?;
-    for row in rows {
-        let added = u32::try_from(row.id)
-            .map_err(anyhow::Error::from)
-            .and_then(|id| {
-                // The catalog can take a created variant's name, which leaves it without one.
-                let name = match row.name {
-                    Some(name) => name,
-                    None => format!("{} #{id}", hanabi_engine::recipe_name(&row.recipe)?),
-                };
-                hanabi_engine::add_variant(hanabi_engine::variant_from_recipe(
-                    &row.recipe,
-                    id,
-                    &name,
-                )?)
-            });
-        if let Err(error) = added {
-            tracing::error!(
-                "Variant {} (\"{}\") was not added: {error:#}",
-                row.id,
-                row.recipe
-            );
-        }
-    }
-    Ok(())
 }
 
 impl Store {
@@ -532,8 +518,8 @@ impl Store {
             println!("The live tables are checked after the pending migrations.");
             return Ok(());
         }
-        // A live table can use a variant that the server created.
-        add_created_variants(&mut connection).await?;
+        // A live table uses a variant of the database.
+        add_variants(&mut connection).await?;
         let count = check_saved(&mut connection).await?;
         println!("This release reads all {count} live tables.");
         Ok(())
@@ -1193,7 +1179,8 @@ mod tests {
     #[test]
     fn a_checkpoint_takes_the_current_name_of_its_variant() -> Result<()> {
         let mut table = pregame(TableId::new(1).unwrap());
-        let variant = hanabi_engine::get_variant_by_id(1343)?;
+        let variant =
+            hanabi_engine::find_variant_by_recipe("r-y-g-b-p.rev")?.context("a test variant")?;
         table.options.variant_name.clone_from(&variant.name);
         table.options.variant_id = Some(variant.id);
         terminal(&mut table)?;
@@ -1280,72 +1267,64 @@ mod tests {
         Ok(Some((db, pool)))
     }
     #[tokio::test]
-    async fn startup_refuses_a_variant_id_whose_recipe_changed() -> Result<()> {
-        let Some(db) = TestDb::create().await else {
-            return Ok(());
-        };
-        // `TestDb` already recorded the catalog, so this only checks it again.
-        record_variants(&db.pool).await?;
-        sqlx::query!("UPDATE variants SET recipe = 'r-y-g-b-p_cb_nb_cm_nm' WHERE id = 0")
-            .execute(&db.pool)
-            .await?;
-        let error = record_variants(&db.pool).await.unwrap_err();
-        assert!(
-            error.to_string().contains("Variant 0 (No Variant)"),
-            "{error:#}"
-        );
-        Ok(())
-    }
-    #[tokio::test]
     async fn startup_records_the_name_of_each_variant() -> Result<()> {
         let Some(db) = TestDb::create().await else {
             return Ok(());
         };
-        // A database from before names, and a name that the catalog changed since.
-        sqlx::query!("UPDATE variants SET name = NULL WHERE id <> 1")
-            .execute(&db.pool)
+        let ids = sqlx::query_scalar!("SELECT id FROM variants WHERE id > 0 ORDER BY id")
+            .fetch_all(&db.pool)
             .await?;
-        sqlx::query!("UPDATE variants SET name = 'Six Suits' WHERE id = 1")
-            .execute(&db.pool)
-            .await?;
-        // Names that the catalog now gives to other IDs: of a variant that it still has, and of
-        // one that left it.
-        let reused =
-            |id: u32| Ok::<_, anyhow::Error>(hanabi_engine::get_variant_by_id(id)?.name.clone());
-        sqlx::query!("UPDATE variants SET name = $1 WHERE id = 2", reused(3)?)
-            .execute(&db.pool)
-            .await?;
+        let [first, second, third, ..] = ids[..] else {
+            anyhow::bail!("The test database has only {} variants", ids.len());
+        };
+        // A database from before names, a name that changed since, and a name that now names
+        // another variant.
         sqlx::query!(
-            "INSERT INTO variants (id, recipe, name) VALUES (9000, 'left the catalog', $1)",
-            reused(4)?
+            "UPDATE variants SET name = NULL WHERE id <> $1 AND id <> $2",
+            first,
+            second
+        )
+        .execute(&db.pool)
+        .await?;
+        sqlx::query!(
+            "UPDATE variants SET name = 'Six Suits' WHERE id = $1",
+            first
+        )
+        .execute(&db.pool)
+        .await?;
+        let third_name = hanabi_engine::get_variant_by_id(u32::try_from(third)?)?
+            .name
+            .clone();
+        sqlx::query!(
+            "UPDATE variants SET name = $1 WHERE id = $2",
+            third_name,
+            second
         )
         .execute(&db.pool)
         .await?;
         record_variants(&db.pool).await?;
-        let recorded: std::collections::HashMap<i16, Option<String>> =
-            sqlx::query!("SELECT id, name FROM variants")
-                .fetch_all(&db.pool)
-                .await?
-                .into_iter()
-                .map(|row| (row.id, row.name))
-                .collect();
-        for variant in hanabi_engine::variants() {
-            let id = i16::try_from(variant.id)?;
+        for row in sqlx::query!("SELECT id, name FROM variants")
+            .fetch_all(&db.pool)
+            .await?
+        {
+            let variant = hanabi_engine::get_variant_by_id(u32::try_from(row.id)?)?;
             ensure!(
-                recorded.get(&id) == Some(&Some(variant.name.clone())),
-                "Variant {id} was recorded as {:?}, not {}",
-                recorded.get(&id),
+                row.name.as_ref() == Some(&variant.name),
+                "Variant {} was recorded as {:?}, not {}",
+                row.id,
+                row.name,
                 variant.name
             );
         }
         Ok(())
     }
     #[tokio::test]
-    async fn startup_adds_the_variants_that_the_server_created() -> Result<()> {
+    async fn startup_adds_the_variants_of_the_database() -> Result<()> {
         let Some(db) = TestDb::create().await else {
             return Ok(());
         };
-        let id = FIRST_CREATED_VARIANT_ID + 500;
+        // Far above the IDs that the other tests create.
+        let id: i16 = 30_000;
         let recipe = "r-y-g-b-ra-wh_2crit_cb";
         let name = hanabi_engine::recipe_name(recipe)?;
         sqlx::query!(
@@ -1368,7 +1347,6 @@ mod tests {
         };
         let recipe = "r-y-g-b-bk-wh_3crit_alt";
         let created = variant_for_recipe(&db.pool, recipe).await?;
-        ensure!(i16::try_from(created.id)? >= FIRST_CREATED_VARIANT_ID);
         ensure!(created.name == hanabi_engine::recipe_name(recipe)?);
         // The same recipe, and the same suits in another order, use it.
         ensure!(variant_for_recipe(&db.pool, recipe).await?.id == created.id);

@@ -6,17 +6,12 @@
 import { setVariantNames } from "@hanabi-live/client-core/variantNames.ts";
 import { TEST_VARIANTS } from "../../../game/test/testVariants.ts";
 
-/** The server lists only its catalog. It gives the variants that it creates IDs from this one. */
-const FIRST_CREATED_VARIANT_ID = 10_000;
-
 export function setTestVariantNames(): void {
   setVariantNames(
-    TEST_VARIANTS.filter(({ id }) => id < FIRST_CREATED_VARIANT_ID).map(
-      ({ name, recipe }) => ({
-        name,
-        recipe,
-      }),
-    ),
+    TEST_VARIANTS.map(({ name, recipe }) => ({
+      name,
+      recipe,
+    })),
   );
 }
 

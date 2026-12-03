@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE variants SET name = NULL WHERE id <> $1 AND id <> $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int2",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "538f957497bf810e3524c7ac9c80ba97eab6095a131ef0cc3cd2566a2d042c67"
+}

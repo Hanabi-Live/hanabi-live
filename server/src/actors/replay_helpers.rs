@@ -257,14 +257,14 @@ mod tests {
 
     #[test]
     fn imports_accept_the_longest_seed_a_table_makes() {
-        let variant = hanabi_engine::variants()
-            .iter()
-            .max_by_key(|v| v.id)
-            .unwrap();
+        // A variant ID is a SMALLINT in the database.
         let suffix = "a".repeat(hanabi_protocol::MAX_SEED_LENGTH);
-        let seed = format!("p{}v{}s{suffix}", hanabi_protocol::MAX_PLAYERS, variant.id);
-        let imported =
-            import(&json!({"seed": seed, "options": {"variantRecipe": variant.recipe}})).unwrap();
+        let seed = format!("p{}v{}s{suffix}", hanabi_protocol::MAX_PLAYERS, i16::MAX);
+        let imported = import(&json!({
+            "seed": seed,
+            "options": {"variantRecipe": hanabi_protocol::DEFAULT_VARIANT_RECIPE},
+        }))
+        .unwrap();
         assert_eq!(imported.custom_seed.as_deref(), Some(seed.as_str()));
     }
 

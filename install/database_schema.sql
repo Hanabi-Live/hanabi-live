@@ -80,8 +80,8 @@ CREATE INDEX users_index_lookalike_key ON users (lookalike_key);
 
 /**
  * The recipe of each variant ID, such as "r-y-g-b-p" for "No Variant". Games name their variant by
- * ID, so an ID must keep its recipe. The server adds new variants from the catalog at startup, and
- * records their names.
+ * ID, so an ID must keep its recipe. The server creates a variant the first time that a table uses
+ * its recipe, with the next ID, and records the name that it gives each variant at startup.
  */
 DROP TABLE IF EXISTS variants CASCADE;
 CREATE TABLE variants (
@@ -89,6 +89,7 @@ CREATE TABLE variants (
     recipe  TEXT      NOT NULL  UNIQUE,
     name    TEXT      NULL      UNIQUE /* NULL until the server records it. */
 );
+INSERT INTO variants (id, recipe, name) VALUES (0, 'r-y-g-b-p', 'No Variant');
 
 /* The achievements that each player has unlocked. The server works them out from the saved games. */
 DROP TABLE IF EXISTS user_achievements CASCADE;

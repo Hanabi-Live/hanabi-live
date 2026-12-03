@@ -4,6 +4,11 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
+/// The variants that the tests use, which the engine's tests share.
+#[path = "../../engine/tests/support/test_variants.rs"]
+#[expect(dead_code, reason = "The server's tests use only some of the helpers.")]
+pub(crate) mod test_variants;
+
 static DATABASE_ID: AtomicU64 = AtomicU64::new(0);
 const DEFAULT_MAX_CONNECTIONS: u32 = 6;
 
@@ -53,6 +58,28 @@ impl TestDb {
         crate::migrations::apply(&mut pool.acquire().await.unwrap())
             .await
             .unwrap();
+        // The engine is shared by every test database, so each one records the test variants with
+        // the engine's IDs. A test can then use them by name, and the variants that a test creates
+        // take IDs after them.
+        let variants = test_variants::test_variants();
+        let ids: Vec<i16> = variants
+            .iter()
+            .map(|variant| i16::try_from(variant.id).unwrap())
+            .collect();
+        let recipes: Vec<&str> = variants
+            .iter()
+            .map(|variant| variant.recipe.as_str())
+            .collect();
+        sqlx::query!(
+            "INSERT INTO variants (id, recipe)
+             SELECT id, recipe FROM UNNEST($1::smallint[], $2::text[]) AS test(id, recipe)
+             ON CONFLICT DO NOTHING",
+            &ids,
+            &recipes as &[&str]
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
         // Games refer to the variants, which the server records at startup.
         crate::store::record_variants(&pool).await.unwrap();
         Some(Self { pool, admin, name })

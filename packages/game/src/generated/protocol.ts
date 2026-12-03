@@ -112,7 +112,7 @@ export const clueRankSchema = z.literal([1, 2, 3, 4, 5]);
 export const stackSizeSchema = z.literal([1, 2, 3, 4, 5]);
 
 /**
- * A variant's number in `variants.json`. "No Variant" is 0. The database stores it as a
+ * A variant's number in the `variants` table. "No Variant" is 0. The database stores it as a
  * `SMALLINT`.
  */
 export const variantIdSchema = z
@@ -123,7 +123,8 @@ export const variantIdSchema = z
   .brand<"VariantId">();
 
 /**
- * An entry in `variants.json`. This is similar to `Variant`, but it only has primitive types.
+ * A variant's rules, as the engine makes them from its recipe. This is similar to `Variant`,
+ * but it only has primitive types.
  */
 export const catalogVariantSchema = z
   .strictObject({

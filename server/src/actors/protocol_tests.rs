@@ -557,7 +557,7 @@ async fn duck_clue_identity_is_private_in_live_history_and_recovery_but_not_comp
             .create(
                 0,
                 "Duck privacy",
-                json!({"options":{"variantRecipe":hanabi_engine::get_variant_by_id(55)?.recipe}}),
+                json!({"options":{"variantRecipe":"r-y-g-b-p_duck"}}),
             )
             .await?;
         for index in 1..3 {
@@ -3291,7 +3291,7 @@ async fn pregame_total_counts_only_normal_games() -> Result<()> {
         let games: Vec<i32> = sqlx::query_scalar!("INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
              deck_plays,empty_clues,one_extra_card,one_less_card,
              all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-             SELECT 'Stats fixture',2,CASE WHEN n=2 THEN 1 ELSE 0 END,NULL,NULL,
+             SELECT 'Stats fixture',2,CASE WHEN n=2 THEN (SELECT id FROM variants WHERE recipe='r-y-g-b-p-t') ELSE 0 END,NULL,NULL,
              false,false,false,false,false,
              'stats-'||n,CASE WHEN n=1 THEN 25 ELSE 0 END,30,
              CASE n WHEN 3 THEN 2 WHEN 4 THEN 3 WHEN 5 THEN 5 WHEN 6 THEN 4
@@ -3585,7 +3585,7 @@ async fn findvariant_delivers_owner_button_and_guards_the_start_action() -> Resu
         ensure!(suggestions(&bob).is_empty(),"Non-owner received proposal");
         ensure!(chat_messages(&bob).iter().any(|v|v["text"]=="Here is a random variant that everyone needs the 2-player max score in: Rainbow (5 Suits)"),"Wrong team discovery result");
         let suggestion=browser_json(proposal);let options=&suggestion["options"];
-        ensure!(options["variantRecipe"]==hanabi_engine::get_variant_by_id(16)?.recipe.as_str()&&suggestion["name"]=="Team discovery"&&suggestion["maxPlayers"]==5&&options["deckPlays"]==true&&options["oneExtraCard"]==true,"Proposal lost table settings");
+        ensure!(options["variantRecipe"]=="r-y-g-b-ra"&&suggestion["name"]=="Team discovery"&&suggestion["maxPlayers"]==5&&options["deckPlays"]==true&&options["oneExtraCard"]==true,"Proposal lost table settings");
         h.send(0,"tableUpdate",json!({"tableId":id,"settings":suggestion})).await?;
         let before=h.snapshot(id).await?.1;
         let (alice,bob)=(h.users[0].user,h.users[1].user);
@@ -3609,7 +3609,8 @@ async fn findvariant_does_not_count_a_max_score_with_an_easier_option() -> Resul
     let outcome = async {
         mark_complete(&h, 2, None).await?;
         // Both players have the max score of this variant, but with "One Extra Card".
-        sqlx::query!("UPDATE user_stats SET best_score2_mod=4 WHERE variant_id=16")
+        sqlx::query!("UPDATE user_stats SET best_score2_mod=4
+             WHERE variant_id=(SELECT id FROM variants WHERE recipe='r-y-g-b-ra')")
             .execute(&h.store.primary)
             .await?;
         let id = h.create(0, "Team discovery", json!({})).await?;
@@ -3683,8 +3684,8 @@ async fn findvariant_picks_one_of_the_most_played_needed_variants_once_every_cur
             .iter()
             .flat_map(|group| &group.recipes)
             .collect();
-        let needed: Vec<_> = hanabi_engine::variants()
-            .iter()
+        let needed: Vec<_> = hanabi_engine::every_variant()
+            .into_iter()
             .filter(|v| !curated.contains(&&v.recipe))
             .take(6)
             .map(|v| v.name.as_str())
@@ -4803,7 +4804,7 @@ async fn actual_actor_split_replay_hypothetical_and_restart_are_durable() -> Res
             "tableUpdate",
             json!({
                 "tableId":id,
-                "settings":{"name":"Split","options":{"variantRecipe":hanabi_engine::get_variant_by_id(1343)?.recipe}},
+                "settings":{"name":"Split","options":{"variantRecipe":"r-y-g-b-p.rev"}},
             }),
         )
         .await?;
@@ -4870,7 +4871,7 @@ async fn actors_run_multiplayer_variants_and_recover_all_runtime_mutations() -> 
                     "maxPlayers": 5,
                     "seedSuffix": "native",
                     "options": {
-                        "variantRecipe": hanabi_engine::get_variant_by_id(51)?.recipe,
+                        "variantRecipe": "r-y-g-b-p-t_starved",
                         "timeControl": {"baseSeconds": 120, "perTurnSeconds": 20},
                         "oneExtraCard": true,
                     },

@@ -6,7 +6,6 @@ use hanabi_protocol::{
     EndCondition, MAX_CLUES, MAX_RANK, MAX_SUITS, MIN_PLAYERS, MIN_RANK, RecipeFlag,
 };
 use serde_json::json;
-use std::collections::BTreeSet;
 
 /// The recipes that the test tries. Many of them are invalid; the test plays the others.
 const RECIPES: usize = 3000;
@@ -51,21 +50,9 @@ fn parts() -> Parts {
         .iter()
         .map(|suit| suit["id"].as_str().expect("each suit has an ID").to_owned())
         .collect();
-    // The catalog uses every special rank, so its recipes list their codes.
-    let special_ranks: BTreeSet<String> = variants()
-        .iter()
-        .flat_map(|variant| variant.recipe.split('_').skip(1))
-        .filter(|token| token.starts_with(|c: char| c.is_ascii_digit()))
-        .map(|token| {
-            token
-                .trim_start_matches(|c: char| c.is_ascii_digit())
-                .to_owned()
-        })
-        .filter(|code| code != "crit" && code != "scarce")
-        .collect();
     Parts {
         suits,
-        special_ranks: special_ranks.into_iter().collect(),
+        special_ranks: special_rank_codes(),
     }
 }
 

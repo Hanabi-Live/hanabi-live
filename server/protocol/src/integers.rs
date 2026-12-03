@@ -179,7 +179,7 @@ wire_integer! {
 }
 
 wire_integer! {
-    /// A variant's number in `variants.json`. "No Variant" is 0. The database stores it as a
+    /// A variant's number in the `variants` table. "No Variant" is 0. The database stores it as a
     /// `SMALLINT`.
     VariantId(pub(crate) u32), 0, i16::MAX, brand = "VariantId"
 }

@@ -6,133 +6,133 @@
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"]
   },
   {
-    "id": 2,
+    "id": 1,
     "recipe": "r-y-g-b-p-bk",
     "name": "Black (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Black"]
   },
   {
-    "id": 16,
+    "id": 2,
     "recipe": "r-y-g-b-ra",
     "name": "Rainbow (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Rainbow"]
   },
   {
-    "id": 107,
+    "id": 3,
     "recipe": "r-y-g-b-pi",
     "name": "Pink (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Pink"]
   },
   {
-    "id": 22,
+    "id": 4,
     "recipe": "r-y-g-b-wh",
     "name": "White (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "White"]
   },
   {
-    "id": 70,
+    "id": 5,
     "recipe": "r-y-g-b-br",
     "name": "Brown (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Brown"]
   },
   {
-    "id": 177,
+    "id": 6,
     "recipe": "r-y-g-b-om",
     "name": "Omni (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Omni"]
   },
   {
-    "id": 181,
+    "id": 7,
     "recipe": "r-y-g-b-nu",
     "name": "Null (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Null"]
   },
   {
-    "id": 161,
+    "id": 8,
     "recipe": "r-y-g-b-brra",
     "name": "Muddy Rainbow (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Muddy Rainbow"]
   },
   {
-    "id": 165,
+    "id": 9,
     "recipe": "r-y-g-b-whpi",
     "name": "Light Pink (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Light Pink"]
   },
   {
-    "id": 1465,
+    "id": 10,
     "recipe": "r-y-g-b-pr",
     "name": "Prism (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Prism"]
   },
   {
-    "id": 2131,
+    "id": 11,
     "recipe": "r-y-g-b-or",
     "name": "Orange (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Orange"]
   },
   {
-    "id": 11,
+    "id": 12,
     "recipe": "r-y-g-b-p-ra.dark",
     "name": "Dark Rainbow (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Dark Rainbow"]
   },
   {
-    "id": 137,
+    "id": 13,
     "recipe": "r-y-g-b-p-pi.dark",
     "name": "Dark Pink (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Dark Pink"]
   },
   {
-    "id": 59,
+    "id": 14,
     "recipe": "r-y-g-b-p-wh.dark",
     "name": "Gray (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Gray"]
   },
   {
-    "id": 89,
+    "id": 15,
     "recipe": "r-y-g-b-p-br.dark",
     "name": "Dark Brown (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Dark Brown"]
   },
   {
-    "id": 242,
+    "id": 16,
     "recipe": "r-y-g-b-p-om.dark",
     "name": "Dark Omni (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Dark Omni"]
   },
   {
-    "id": 255,
+    "id": 17,
     "recipe": "r-y-g-b-p-nu.dark",
     "name": "Dark Null (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Dark Null"]
   },
   {
-    "id": 290,
+    "id": 18,
     "recipe": "r-y-g-b-p-brra.dark",
     "name": "Cocoa Rainbow (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Cocoa Rainbow"]
   },
   {
-    "id": 292,
+    "id": 19,
     "recipe": "r-y-g-b-p-whpi.dark",
     "name": "Gray Pink (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Gray Pink"]
   },
   {
-    "id": 1468,
+    "id": 20,
     "recipe": "r-y-g-b-p-pr.dark",
     "name": "Dark Prism (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Dark Prism"]
   },
   {
-    "id": 2134,
+    "id": 21,
     "recipe": "r-y-g-b-p-or.dark",
     "name": "Dark Orange (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Dark Orange"]
   },
   {
-    "id": 169,
+    "id": 22,
     "recipe": "r-y-g-b-p_1ra",
     "name": "Rainbow-Ones (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -140,7 +140,7 @@
     "specialRankAllClueColors": true
   },
   {
-    "id": 327,
+    "id": 23,
     "recipe": "r-y-g-b-p_1pi",
     "name": "Pink-Ones (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -149,7 +149,7 @@
     "specialRankAllClueRanks": true
   },
   {
-    "id": 367,
+    "id": 24,
     "recipe": "r-y-g-b-p_1wh",
     "name": "White-Ones (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -157,7 +157,7 @@
     "specialRankNoClueColors": true
   },
   {
-    "id": 407,
+    "id": 25,
     "recipe": "r-y-g-b-p_1br",
     "name": "Brown-Ones (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -166,7 +166,7 @@
     "specialRankNoClueRanks": true
   },
   {
-    "id": 447,
+    "id": 26,
     "recipe": "r-y-g-b-p_1om",
     "name": "Omni-Ones (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -176,7 +176,7 @@
     "specialRankAllClueRanks": true
   },
   {
-    "id": 487,
+    "id": 27,
     "recipe": "r-y-g-b-p_1nu",
     "name": "Null-Ones (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -186,7 +186,7 @@
     "specialRankNoClueRanks": true
   },
   {
-    "id": 1012,
+    "id": 28,
     "recipe": "r-y-g-b-p_1brra",
     "name": "Muddy-Rainbow-Ones (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -196,7 +196,7 @@
     "specialRankNoClueRanks": true
   },
   {
-    "id": 1064,
+    "id": 29,
     "recipe": "r-y-g-b-p_1whpi",
     "name": "Light-Pink-Ones (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -206,7 +206,7 @@
     "specialRankNoClueColors": true
   },
   {
-    "id": 1672,
+    "id": 30,
     "recipe": "r-y-g-b-p_1de",
     "name": "Deceptive-Ones (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -215,7 +215,7 @@
     "specialRankDeceptive": true
   },
   {
-    "id": 527,
+    "id": 31,
     "recipe": "r-y-g-b-p_5ra",
     "name": "Rainbow-Fives (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -223,7 +223,7 @@
     "specialRankAllClueColors": true
   },
   {
-    "id": 46,
+    "id": 32,
     "recipe": "r-y-g-b-p_5pi",
     "name": "Pink-Fives (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -232,7 +232,7 @@
     "specialRankAllClueRanks": true
   },
   {
-    "id": 599,
+    "id": 33,
     "recipe": "r-y-g-b-p_5wh",
     "name": "White-Fives (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -240,7 +240,7 @@
     "specialRankNoClueColors": true
   },
   {
-    "id": 639,
+    "id": 34,
     "recipe": "r-y-g-b-p_5br",
     "name": "Brown-Fives (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -249,7 +249,7 @@
     "specialRankNoClueRanks": true
   },
   {
-    "id": 679,
+    "id": 35,
     "recipe": "r-y-g-b-p_5om",
     "name": "Omni-Fives (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -259,7 +259,7 @@
     "specialRankAllClueRanks": true
   },
   {
-    "id": 719,
+    "id": 36,
     "recipe": "r-y-g-b-p_5nu",
     "name": "Null-Fives (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -269,7 +269,7 @@
     "specialRankNoClueRanks": true
   },
   {
-    "id": 1116,
+    "id": 37,
     "recipe": "r-y-g-b-p_5brra",
     "name": "Muddy-Rainbow-Fives (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -279,7 +279,7 @@
     "specialRankNoClueRanks": true
   },
   {
-    "id": 1168,
+    "id": 38,
     "recipe": "r-y-g-b-p_5whpi",
     "name": "Light-Pink-Fives (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -289,7 +289,7 @@
     "specialRankNoClueColors": true
   },
   {
-    "id": 1732,
+    "id": 39,
     "recipe": "r-y-g-b-p_5de",
     "name": "Deceptive-Fives (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -298,49 +298,49 @@
     "specialRankDeceptive": true
   },
   {
-    "id": 10000,
+    "id": 40,
     "recipe": "r-y-g-b-p-t_2crit",
     "name": "Critical Twos (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "criticalRank": 2
   },
   {
-    "id": 10001,
+    "id": 41,
     "recipe": "r-y-g-b-p-t_3crit",
     "name": "Critical Threes (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "criticalRank": 3
   },
   {
-    "id": 1821,
+    "id": 42,
     "recipe": "r-y-g-b-p-t_4crit",
     "name": "Critical Fours (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "criticalRank": 4
   },
   {
-    "id": 2393,
+    "id": 43,
     "recipe": "r-y-g-b-p-t_1scarce",
     "name": "Scarce Ones (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "scarceOnes": true
   },
   {
-    "id": 33,
+    "id": 44,
     "recipe": "r-y-g-b-p_cb",
     "name": "Color Blind (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "colorCluesTouchNothing": true
   },
   {
-    "id": 103,
+    "id": 45,
     "recipe": "r-y-g-b-p_nb",
     "name": "Number Blind (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "rankCluesTouchNothing": true
   },
   {
-    "id": 152,
+    "id": 46,
     "recipe": "r-y-g-b-p_cb_nb",
     "name": "Totally Blind (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -348,21 +348,21 @@
     "rankCluesTouchNothing": true
   },
   {
-    "id": 99,
+    "id": 47,
     "recipe": "r-y-g-b-p_cowpig",
     "name": "Cow and Pig (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "cowAndPig": true
   },
   {
-    "id": 55,
+    "id": 48,
     "recipe": "r-y-g-b-p_duck",
     "name": "Duck (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "duck": true
   },
   {
-    "id": 1808,
+    "id": 49,
     "recipe": "r-y-g-b-p_oe",
     "name": "Odds and Evens (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -370,160 +370,160 @@
     "oddsAndEvens": true
   },
   {
-    "id": 1343,
+    "id": 50,
     "recipe": "r-y-g-b-p.rev",
     "name": "Purple Reversed (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple Reversed"]
   },
   {
-    "id": 40,
+    "id": 51,
     "recipe": "r-y-g-b-p-t_updown",
     "name": "Up or Down (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "upOrDown": true
   },
   {
-    "id": 279,
+    "id": 52,
     "recipe": "r-y-g-b-p-t_hole",
     "name": "Throw It in a Hole (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "throwItInAHole": true
   },
   {
-    "id": 2072,
+    "id": 53,
     "recipe": "r-y-g-b-p_sudoku",
     "name": "Sudoku (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "sudoku": true
   },
   {
-    "id": 8,
+    "id": 54,
     "recipe": "tomato-mahogany-emerald-olive-berry-navy",
     "name": "Ambiguous (6 Suits)",
     "suits": ["Tomato", "Mahogany", "Emerald", "Olive", "Berry", "Navy"]
   },
   {
-    "id": 9,
+    "id": 55,
     "recipe": "tomato-mahogany-carrot-berry-navy-sky",
     "name": "Very Ambiguous (6 Suits)",
     "suits": ["Tomato", "Mahogany", "Carrot", "Berry", "Navy", "Sky"]
   },
   {
-    "id": 288,
+    "id": 56,
     "recipe": "iceea-aquaea-skyea-berryea-navyea-oceanea",
     "name": "Extremely Ambiguous (6 Suits)",
     "suits": ["Ice EA", "Aqua EA", "Sky EA", "Berry EA", "Navy EA", "Ocean EA"]
   },
   {
-    "id": 150,
+    "id": 57,
     "recipe": "ruby-yam-geas-beatnik-plum-taupe",
     "name": "Matryoshka (6 Suits)",
     "suits": ["Ruby", "Yam", "Geas", "Beatnik", "Plum", "Taupe"]
   },
   {
-    "id": 36,
+    "id": 58,
     "recipe": "tangerine-lime-cyan-indigo-cardinal",
     "name": "Dual-Color (5 Suits)",
     "suits": ["Tangerine", "Lime", "Cyan", "Indigo", "Cardinal"]
   },
   {
-    "id": 4,
+    "id": 59,
     "recipe": "tangerine-violet-maroon-jade-tan-cobalt",
     "name": "Dual-Color (6 Suits)",
     "suits": ["Tangerine", "Violet", "Maroon", "Jade", "Tan", "Cobalt"]
   },
   {
-    "id": 2071,
+    "id": 60,
     "recipe": "r-g-b-gold-violet-cyan",
     "name": "RGB Mix (6 Suits)",
     "suits": ["Red", "Green", "Blue", "Gold", "Violet", "Cyan"]
   },
   {
-    "id": 184,
+    "id": 61,
     "recipe": "peach-tangerine-magenta-violet-lime-jungle",
     "name": "Ambiguous & Dual-Color Mix",
     "suits": ["Peach", "Tangerine", "Magenta", "Violet", "Lime", "Jungle"]
   },
   {
-    "id": 2019,
+    "id": 62,
     "recipe": "r-g-navy-sky-wh-whpi",
     "name": "Holiday Mix (6 Suits)",
     "suits": ["Red", "Green", "Navy", "Sky", "White", "Light Pink"]
   },
   {
-    "id": 1,
+    "id": 63,
     "recipe": "r-y-g-b-p-t",
     "name": "6 Suits",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"]
   },
   {
-    "id": 15,
+    "id": 64,
     "recipe": "r-y-g-b",
     "name": "4 Suits",
     "suits": ["Red", "Yellow", "Green", "Blue"]
   },
   {
-    "id": 18,
+    "id": 65,
     "recipe": "r-g-b",
     "name": "3 Suits",
     "suits": ["Red", "Green", "Blue"]
   },
   {
-    "id": 21,
+    "id": 66,
     "recipe": "r-y-g-b-bk",
     "name": "Black (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Black"]
   },
   {
-    "id": 3,
+    "id": 67,
     "recipe": "r-y-g-b-p-ra",
     "name": "Rainbow (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Rainbow"]
   },
   {
-    "id": 69,
+    "id": 68,
     "recipe": "r-y-g-b-p-br",
     "name": "Brown (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Brown"]
   },
   {
-    "id": 183,
+    "id": 69,
     "recipe": "r-b-nu",
     "name": "Null (3 Suits)",
     "suits": ["Red", "Blue", "Null"]
   },
   {
-    "id": 2130,
+    "id": 70,
     "recipe": "r-y-g-b-p-or",
     "name": "Orange (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Orange"]
   },
   {
-    "id": 2133,
+    "id": 71,
     "recipe": "r-b-or",
     "name": "Orange (3 Suits)",
     "suits": ["Red", "Blue", "Orange"]
   },
   {
-    "id": 2135,
+    "id": 72,
     "recipe": "r-y-g-b-or.dark",
     "name": "Dark Orange (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Dark Orange"]
   },
   {
-    "id": 2426,
+    "id": 73,
     "recipe": "r-y-g-b-bk-or.dark",
     "name": "Black & Dark Orange (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Black", "Dark Orange"]
   },
   {
-    "id": 248,
+    "id": 74,
     "recipe": "r-g-b-pi-om.dark",
     "name": "Pink & Dark Omni (5 Suits)",
     "suits": ["Red", "Green", "Blue", "Pink", "Dark Omni"]
   },
   {
-    "id": 173,
+    "id": 75,
     "recipe": "r-y-g-b-pi_1ra",
     "name": "Rainbow-Ones & Pink (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Pink"],
@@ -531,7 +531,7 @@
     "specialRankAllClueColors": true
   },
   {
-    "id": 302,
+    "id": 76,
     "recipe": "r-y-g-b-p-br_1ra",
     "name": "Rainbow-Ones & Brown (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Brown"],
@@ -539,7 +539,7 @@
     "specialRankAllClueColors": true
   },
   {
-    "id": 1546,
+    "id": 77,
     "recipe": "r-y-g-b-pr_1ra",
     "name": "Rainbow-Ones & Prism (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Prism"],
@@ -547,7 +547,7 @@
     "specialRankAllClueColors": true
   },
   {
-    "id": 2217,
+    "id": 78,
     "recipe": "r-y-g-b-p-or_1ra",
     "name": "Rainbow-Ones & Orange (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Orange"],
@@ -555,7 +555,7 @@
     "specialRankAllClueColors": true
   },
   {
-    "id": 326,
+    "id": 79,
     "recipe": "r-y-g-b-p-t_1pi",
     "name": "Pink-Ones (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
@@ -564,7 +564,7 @@
     "specialRankAllClueRanks": true
   },
   {
-    "id": 366,
+    "id": 80,
     "recipe": "r-y-g-b-p-t_1wh",
     "name": "White-Ones (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
@@ -572,7 +572,7 @@
     "specialRankNoClueColors": true
   },
   {
-    "id": 1682,
+    "id": 81,
     "recipe": "r-y-g-b-pi_1de",
     "name": "Deceptive-Ones & Pink (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Pink"],
@@ -581,7 +581,7 @@
     "specialRankDeceptive": true
   },
   {
-    "id": 1611,
+    "id": 82,
     "recipe": "r-y-g-b-p-pr_5br",
     "name": "Brown-Fives & Prism (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Prism"],
@@ -590,13 +590,13 @@
     "specialRankNoClueRanks": true
   },
   {
-    "id": 5,
+    "id": 83,
     "recipe": "tangerine-lime-cyan-indigo-cardinal-ra",
     "name": "Dual-Color & Rainbow (6 Suits)",
     "suits": ["Tangerine", "Lime", "Cyan", "Indigo", "Cardinal", "Rainbow"]
   },
   {
-    "id": 2427,
+    "id": 84,
     "recipe": "r-y-g-b-p-t_4crit_1scarce",
     "name": "Critical Fours & Scarce Ones (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
@@ -604,42 +604,42 @@
     "scarceOnes": true
   },
   {
-    "id": 51,
+    "id": 85,
     "recipe": "r-y-g-b-p-t_starved",
     "name": "Clue Starved (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "clueStarved": true
   },
   {
-    "id": 2345,
+    "id": 86,
     "recipe": "r-y-g-b-p-or_starved",
     "name": "Clue Starved & Orange (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Orange"],
     "clueStarved": true
   },
   {
-    "id": 284,
+    "id": 87,
     "recipe": "r-y-g-b-p_alt",
     "name": "Alternating Clues (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "alternatingClues": true
   },
   {
-    "id": 98,
+    "id": 88,
     "recipe": "r-y-g-b-p-t_cowpig",
     "name": "Cow and Pig (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "cowAndPig": true
   },
   {
-    "id": 54,
+    "id": 89,
     "recipe": "r-y-g-b-p-t_duck",
     "name": "Duck (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "duck": true
   },
   {
-    "id": 1646,
+    "id": 90,
     "recipe": "r-y-g-b-p-t_oe",
     "name": "Odds and Evens (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
@@ -647,7 +647,7 @@
     "oddsAndEvens": true
   },
   {
-    "id": 1793,
+    "id": 91,
     "recipe": "r-y-g-b-p-wh_syn",
     "name": "Synesthesia & White (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "White"],
@@ -655,7 +655,7 @@
     "synesthesia": true
   },
   {
-    "id": 1794,
+    "id": 92,
     "recipe": "r-y-g-b-wh_syn",
     "name": "Synesthesia & White (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "White"],
@@ -663,7 +663,7 @@
     "synesthesia": true
   },
   {
-    "id": 1802,
+    "id": 93,
     "recipe": "r-y-g-b-nu_syn",
     "name": "Synesthesia & Null (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Null"],
@@ -671,97 +671,97 @@
     "synesthesia": true
   },
   {
-    "id": 1342,
+    "id": 94,
     "recipe": "r-y-g-b-p-t.rev",
     "name": "Teal Reversed (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal Reversed"]
   },
   {
-    "id": 1344,
+    "id": 95,
     "recipe": "r-y-g-b.rev",
     "name": "Blue Reversed (4 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue Reversed"]
   },
   {
-    "id": 1345,
+    "id": 96,
     "recipe": "r-g-b.rev",
     "name": "Blue Reversed (3 Suits)",
     "suits": ["Red", "Green", "Blue Reversed"]
   },
   {
-    "id": 1356,
+    "id": 97,
     "recipe": "r-y-g-b-p-wh.rev",
     "name": "White Reversed (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "White Reversed"]
   },
   {
-    "id": 1357,
+    "id": 98,
     "recipe": "r-y-g-b-wh.rev",
     "name": "White Reversed (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "White Reversed"]
   },
   {
-    "id": 1358,
+    "id": 99,
     "recipe": "r-g-b-wh.rev",
     "name": "White Reversed (4 Suits)",
     "suits": ["Red", "Green", "Blue", "White Reversed"]
   },
   {
-    "id": 1359,
+    "id": 100,
     "recipe": "r-b-wh.rev",
     "name": "White Reversed (3 Suits)",
     "suits": ["Red", "Blue", "White Reversed"]
   },
   {
-    "id": 1668,
+    "id": 101,
     "recipe": "r-y-g-b-pr.dark.rev",
     "name": "Dark Prism Reversed (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Dark Prism Reversed"]
   },
   {
-    "id": 24,
+    "id": 102,
     "recipe": "r-y-g-b-p_updown",
     "name": "Up or Down (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "upOrDown": true
   },
   {
-    "id": 157,
+    "id": 103,
     "recipe": "r-y-g-b-p-br_updown",
     "name": "Up or Down & Brown (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Brown"],
     "upOrDown": true
   },
   {
-    "id": 1670,
+    "id": 104,
     "recipe": "r-y-g-b-pr_updown",
     "name": "Up or Down & Prism (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Prism"],
     "upOrDown": true
   },
   {
-    "id": 280,
+    "id": 105,
     "recipe": "r-y-g-b-p_hole",
     "name": "Throw It in a Hole (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "throwItInAHole": true
   },
   {
-    "id": 281,
+    "id": 106,
     "recipe": "r-y-g-b_hole",
     "name": "Throw It in a Hole (4 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue"],
     "throwItInAHole": true
   },
   {
-    "id": 1957,
+    "id": 107,
     "recipe": "r-y-g-b-p_chimneys",
     "name": "Chimneys (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "chimneys": true
   },
   {
-    "id": 2092,
+    "id": 108,
     "recipe": "r-y-g-b_sudoku",
     "name": "Sudoku (4 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue"],
@@ -770,7 +770,7 @@
     "sudoku": true
   },
   {
-    "id": 2101,
+    "id": 109,
     "recipe": "r-g-b-pr_sudoku",
     "name": "Sudoku & Prism (4 Suits)",
     "suits": ["Red", "Green", "Blue", "Prism"],
@@ -779,31 +779,31 @@
     "sudoku": true
   },
   {
-    "id": 65,
+    "id": 110,
     "recipe": "r-y-g-b-bk-ra",
     "name": "Black & Rainbow (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Black", "Rainbow"]
   },
   {
-    "id": 10002,
+    "id": 111,
     "recipe": "r-ruby-yam-bk-ra",
     "name": "Matryoshka & Black & Rainbow (5 Suits)",
     "suits": ["Red", "Ruby", "Yam", "Black", "Rainbow"]
   },
   {
-    "id": 10003,
+    "id": 112,
     "recipe": "ruby-geas-pi",
     "name": "Ruby & Geas & Pink (3 Suits)",
     "suits": ["Ruby", "Geas", "Pink"]
   },
   {
-    "id": 10004,
+    "id": 113,
     "recipe": "r-y-g-b.rev-p.rev",
     "name": "Blue Reversed & Purple Reversed (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue Reversed", "Purple Reversed"]
   },
   {
-    "id": 10005,
+    "id": 114,
     "recipe": "r-y-g-b-p_starved_cb_nb_alt",
     "name": "Clue Starved & Totally Blind & Alternating Clues (5 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -811,5 +811,32 @@
     "colorCluesTouchNothing": true,
     "rankCluesTouchNothing": true,
     "alternatingClues": true
+  },
+  {
+    "id": 115,
+    "recipe": "r-y-g-b-p-pi",
+    "name": "Pink (6 Suits)",
+    "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Pink"]
+  },
+  {
+    "id": 116,
+    "recipe": "r-g-b-ra",
+    "name": "Rainbow (4 Suits)",
+    "suits": ["Red", "Green", "Blue", "Rainbow"]
+  },
+  {
+    "id": 117,
+    "recipe": "r-y-g-b-p-t_1ra",
+    "name": "Rainbow-Ones (6 Suits)",
+    "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
+    "specialRank": 1,
+    "specialRankAllClueColors": true
+  },
+  {
+    "id": 118,
+    "recipe": "r-y-g-b-p-ra_4crit",
+    "name": "Critical Fours & Rainbow (6 Suits)",
+    "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Rainbow"],
+    "criticalRank": 4
   }
 ]

@@ -79,8 +79,6 @@
     "check-knip": "bunx --bun --no-install knip --treat-config-hints-as-errors",
     "check-shellcheck": "bash scripts/lint/check-shellcheck.sh",
     "check-templates": "bash scripts/lint/check-templates.sh",
-    "check-variant-files": "bun ./packages/scripts/src/createVariantsJson/checkVariantFiles.ts",
-    "create-variants-json": "bun ./packages/scripts/src/createVariantsJson/createVariantsJsonScript.ts",
     "dev": "bun ./packages/scripts/src/dev.ts",
     "postinstall": "bun packages/scripts/src/copyFontAwesome.ts",
     "lint": "bash ./lint.sh",

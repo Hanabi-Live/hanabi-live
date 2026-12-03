@@ -179,27 +179,6 @@ fn variant(entry: CatalogVariant, suits: &HashMap<String, Suit>) -> Variant {
     }
 }
 
-/// Panics unless the entry has exactly the rules and the name that its recipe describes. The client
-/// builds its variants from the entry's fields, and the recipe is the variant's identity, so both
-/// must agree.
-fn check_recipe(entry: &CatalogVariant, suits: &RecipeSuits) {
-    let mut expected = recipe::catalog_fields(&entry.recipe, suits)
-        .unwrap_or_else(|error| panic!("variants.json: {}: {error:#}", entry.name));
-    expected.insert("id".into(), serde_json::json!(entry.id));
-    expected.insert("recipe".into(), serde_json::json!(entry.recipe));
-    let name = crate::recipe_name(&entry.recipe)
-        .unwrap_or_else(|error| panic!("variants.json: {}: {error:#}", entry.name));
-    expected.insert("name".into(), serde_json::json!(name));
-    let actual = serde_json::to_value(entry).expect("a catalog entry serializes");
-    assert!(
-        actual == Value::Object(expected.clone()),
-        "variants.json: {} does not match its recipe \"{}\"\nentry:  {actual}\nrecipe: {}",
-        entry.name,
-        entry.recipe,
-        Value::Object(expected)
-    );
-}
-
 fn catalog_colors() -> &'static [CatalogColor] {
     static DATA: OnceLock<Vec<CatalogColor>> = OnceLock::new();
     DATA.get_or_init(|| {
@@ -265,7 +244,7 @@ fn build_variant(recipe: &str, id: u32, name: &str) -> Result<Variant> {
     Ok(variant(entry, &data.by_name))
 }
 
-/// The variant's entry as `variants.json` writes it, from its recipe.
+/// The variant's entry, from its recipe. See `CatalogVariant`.
 fn catalog_entry(variant: &Variant) -> Result<CatalogVariant> {
     let mut fields = recipe::catalog_fields(&variant.recipe, &recipe_data().by_id)?;
     fields.insert("id".into(), variant.id.into());
@@ -313,45 +292,6 @@ pub fn variant_from_recipe(recipe: &str, id: u32, name: &str) -> Result<Variant>
     let variant = build_variant(recipe, id, name)?;
     recipe::check_rules(&variant, |other| build_variant(other, id, name))?;
     Ok(variant)
-}
-
-pub fn variants() -> &'static [Variant] {
-    static DATA: OnceLock<Vec<Variant>> = OnceLock::new();
-    DATA.get_or_init(|| {
-        let data = recipe_data();
-        let mut recipes = HashSet::new();
-        catalog::<CatalogVariant>("variants.json", include_str!("../data/variants.json"))
-            .into_iter()
-            .map(|entry| {
-                check_recipe(&entry, &data.by_id);
-                assert!(
-                    canonical_recipe(&entry.recipe).ok().as_deref() == Some(entry.recipe.as_str()),
-                    "variants.json: the suits of \"{}\" are not in the canonical order",
-                    entry.recipe
-                );
-                assert!(
-                    recipes.insert(entry.recipe.clone()),
-                    "variants.json: two variants have the recipe \"{}\"",
-                    entry.recipe
-                );
-                let (id, name) = (entry.id.get(), entry.name.clone());
-                let variant = variant(entry, &data.by_name);
-                recipe::check_rules(&variant, |other| build_variant(other, id, &name))
-                    .unwrap_or_else(|error| panic!("variants.json: {name}: {error:#}"));
-                variant
-            })
-            .collect()
-    })
-}
-
-/// A catalog index, built once.
-fn catalog_index<K: std::hash::Hash + Eq>(
-    key: impl Fn(&'static Variant) -> K,
-) -> HashMap<K, &'static Variant> {
-    variants()
-        .iter()
-        .map(|variant| (key(variant), variant))
-        .collect()
 }
 
 /// The groups of suits in the canonical order of a recipe: normal suits, then the suits that share
@@ -406,86 +346,102 @@ pub fn canonical_recipe(recipe: &str) -> Result<String> {
     Ok(recipe.to_string())
 }
 
-fn catalog_by_name(name: &str) -> Option<&'static Variant> {
-    static INDEX: OnceLock<HashMap<&'static str, &'static Variant>> = OnceLock::new();
-    INDEX
-        .get_or_init(|| catalog_index(|variant| variant.name.as_str()))
-        .get(name)
-        .copied()
+/// The codes that a special rank can use: the suits that a special rank can be touched like, such
+/// as `pi` in `1pi`, and the deceptive rank.
+pub fn special_rank_codes() -> Vec<String> {
+    let mut codes: Vec<String> = recipe_data()
+        .by_id
+        .special_ids()
+        .map(str::to_owned)
+        .collect();
+    codes.sort();
+    codes.push(hanabi_protocol::RECIPE_DECEPTIVE_RANK.to_owned());
+    codes
 }
 
-fn catalog_by_id(id: u32) -> Option<&'static Variant> {
-    static INDEX: OnceLock<HashMap<u32, &'static Variant>> = OnceLock::new();
-    INDEX
-        .get_or_init(|| catalog_index(|variant| variant.id))
-        .get(&id)
-        .copied()
-}
-
-fn catalog_by_recipe(recipe: &str) -> Option<&'static Variant> {
-    static INDEX: OnceLock<HashMap<&'static str, &'static Variant>> = OnceLock::new();
-    INDEX
-        .get_or_init(|| catalog_index(|variant| variant.recipe.as_str()))
-        .get(recipe)
-        .copied()
-}
-
-pub fn get_variant(name: &str) -> Result<&'static Variant> {
-    catalog_by_name(name)
-        .or_else(|| added_variants().read().ok()?.names.get(name).copied())
-        .ok_or_else(|| anyhow!("Unknown game variant: {name}"))
-}
-
-pub fn get_variant_by_id(id: u32) -> Result<&'static Variant> {
-    catalog_by_id(id)
-        .or_else(|| added_variants().read().ok()?.ids.get(&id).copied())
-        .ok_or_else(|| anyhow!("Unknown game variant ID: {id}"))
-}
-
-/// The variant of a recipe, in the catalog or added, whose suits can be in any order. See
-/// `canonical_recipe`.
-pub fn find_variant_by_recipe(recipe: &str) -> Result<Option<&'static Variant>> {
-    let recipe = canonical_recipe(recipe)?;
-    Ok(catalog_by_recipe(&recipe)
-        .or_else(|| added_variants().read().ok()?.recipes.get(&recipe).copied()))
-}
-
-/// The variants outside the catalog that `add_variant` added.
-#[derive(Default)]
-struct Added {
+/// The variants that games can use: "No Variant", and each variant that `add_variant` added.
+struct Registry {
     names: HashMap<String, &'static Variant>,
     ids: HashMap<u32, &'static Variant>,
     recipes: HashMap<String, &'static Variant>,
 }
 
-fn added_variants() -> &'static RwLock<Added> {
-    static ADDED: OnceLock<RwLock<Added>> = OnceLock::new();
-    ADDED.get_or_init(RwLock::default)
+impl Registry {
+    fn insert(&mut self, variant: Variant) -> &'static Variant {
+        let leaked: &'static Variant = Box::leak(Box::new(variant));
+        self.names.insert(leaked.name.clone(), leaked);
+        self.ids.insert(leaked.id, leaked);
+        self.recipes.insert(leaked.recipe.clone(), leaked);
+        leaked
+    }
 }
 
-/// The ID of the first variant that the server creates, which the catalog does not have. The
-/// catalog's IDs stay below it, so that a variant that the catalog adds never takes the ID of one
-/// that the server created.
-pub const FIRST_CREATED_VARIANT_ID: i16 = 10_000;
+fn registry() -> &'static RwLock<Registry> {
+    static REGISTRY: OnceLock<RwLock<Registry>> = OnceLock::new();
+    REGISTRY.get_or_init(|| {
+        let mut registry = Registry {
+            names: HashMap::new(),
+            ids: HashMap::new(),
+            recipes: HashMap::new(),
+        };
+        registry.insert(
+            variant_from_recipe(
+                hanabi_protocol::DEFAULT_VARIANT_RECIPE,
+                hanabi_protocol::DEFAULT_VARIANT_ID.get(),
+                hanabi_protocol::DEFAULT_VARIANT_NAME,
+            )
+            .expect("the default recipe is a variant"),
+        );
+        RwLock::new(registry)
+    })
+}
 
-/// Adds a variant outside the catalog, such as one from `variant_from_recipe`, so that games can
-/// use it by name and by ID. Adding the same variant again does nothing. It fails for a name or an
-/// ID that another variant has, or for the suits and rules of another variant.
+fn read_registry() -> Result<std::sync::RwLockReadGuard<'static, Registry>> {
+    registry()
+        .read()
+        .map_err(|_| anyhow!("The variant registry is poisoned"))
+}
+
+pub fn get_variant(name: &str) -> Result<&'static Variant> {
+    read_registry()?
+        .names
+        .get(name)
+        .copied()
+        .ok_or_else(|| anyhow!("Unknown game variant: {name}"))
+}
+
+pub fn get_variant_by_id(id: u32) -> Result<&'static Variant> {
+    read_registry()?
+        .ids
+        .get(&id)
+        .copied()
+        .ok_or_else(|| anyhow!("Unknown game variant ID: {id}"))
+}
+
+/// The added variant of a recipe, whose suits can be in any order. See `canonical_recipe`.
+pub fn find_variant_by_recipe(recipe: &str) -> Result<Option<&'static Variant>> {
+    let recipe = canonical_recipe(recipe)?;
+    Ok(read_registry()?.recipes.get(&recipe).copied())
+}
+
+/// Adds a variant, such as one from `variant_from_recipe`, so that games can use it by name and by
+/// ID. Adding the same variant again does nothing. It fails for a name or an ID that another
+/// variant has, or for the suits and rules of another variant.
 pub fn add_variant(variant: Variant) -> Result<&'static Variant> {
     ensure!(
         canonical_recipe(&variant.recipe)? == variant.recipe,
         "The suits of the recipe \"{}\" are not in the canonical order",
         variant.recipe
     );
-    let mut added = added_variants()
+    let mut registry = registry()
         .write()
-        .map_err(|_| anyhow!("The added variants are poisoned"))?;
+        .map_err(|_| anyhow!("The variant registry is poisoned"))?;
     let existing = [
-        catalog_by_name(&variant.name).or_else(|| added.names.get(&variant.name).copied()),
-        catalog_by_id(variant.id).or_else(|| added.ids.get(&variant.id).copied()),
-        catalog_by_recipe(&variant.recipe).or_else(|| added.recipes.get(&variant.recipe).copied()),
+        registry.names.get(&variant.name),
+        registry.ids.get(&variant.id),
+        registry.recipes.get(&variant.recipe),
     ];
-    if let Some(existing) = existing.into_iter().flatten().next() {
+    if let Some(&existing) = existing.into_iter().flatten().next() {
         ensure!(
             existing.name == variant.name
                 && existing.id == variant.id
@@ -500,25 +456,17 @@ pub fn add_variant(variant: Variant) -> Result<&'static Variant> {
         );
         return Ok(existing);
     }
-    let leaked: &'static Variant = Box::leak(Box::new(variant));
-    added.names.insert(leaked.name.clone(), leaked);
-    added.ids.insert(leaked.id, leaked);
-    added.recipes.insert(leaked.recipe.clone(), leaked);
-    Ok(leaked)
+    Ok(registry.insert(variant))
 }
 
-/// Every variant: the catalog's, then the added ones by ID.
+/// Every variant that games can use, by ID.
 pub fn every_variant() -> Vec<&'static Variant> {
-    let mut added: Vec<&'static Variant> = added_variants().read().map_or_else(
+    let mut variants: Vec<&'static Variant> = read_registry().map_or_else(
         |_| Vec::new(),
-        |added| added.ids.values().copied().collect(),
+        |registry| registry.ids.values().copied().collect(),
     );
-    added.sort_by_key(|variant| variant.id);
-    variants().iter().chain(added).collect()
-}
-
-pub fn variant_names() -> impl Iterator<Item = &'static str> {
-    variants().iter().map(|v| v.name.as_str())
+    variants.sort_by_key(|variant| variant.id);
+    variants
 }
 
 /// The number of cards in a variant's deck.

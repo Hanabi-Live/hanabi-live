@@ -135,7 +135,7 @@ constants! {
     @data pub const MIN_ACHIEVEMENT_PLAYERS: u8 = 3;
     /// The variant of a game or table that does not choose one.
     @game pub const DEFAULT_VARIANT_NAME: &str = "No Variant";
-    /// The ID of `DEFAULT_VARIANT_NAME` in `variants.json`.
+    /// The ID of `DEFAULT_VARIANT_NAME`.
     @game pub const DEFAULT_VARIANT_ID: VariantId = VariantId(0);
     /// The recipe of `DEFAULT_VARIANT_NAME`, from which a client builds the variant before the
     /// server sends one.

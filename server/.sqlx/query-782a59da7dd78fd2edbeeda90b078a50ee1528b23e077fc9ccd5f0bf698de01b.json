@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE variants SET name = named.name\n         FROM UNNEST($1::smallint[], $2::text[]) AS named(id, name)\n         WHERE variants.id = named.id AND variants.name IS DISTINCT FROM named.name",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int2Array",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "782a59da7dd78fd2edbeeda90b078a50ee1528b23e077fc9ccd5f0bf698de01b"
+}

@@ -97,19 +97,6 @@
       ],
       "outputs": []
     },
-    "//#check-variant-files": {
-      "dependsOn": ["@hanabi-live/scripts#transit"],
-      "inputs": ["bun.lock", "misc/variants.txt", "package.json"],
-      "env": [
-        "CI",
-        "ImageOS",
-        "ImageVersion",
-        "NODE_ENV",
-        "RUNNER_ARCH",
-        "RUNNER_OS"
-      ],
-      "outputs": []
-    },
     "//#lint-package-json": {
       "dependsOn": ["@hanabi-live/scripts#transit"],
       "inputs": ["bun.lock", "package.json", "packages/*/package.json"],

@@ -159,12 +159,10 @@
       "dependencies": {
         "@fortawesome/fontawesome-free": "catalog:",
         "@hanabi-live/data": "workspace:*",
-        "@hanabi-live/game": "workspace:*",
         "complete-common": "catalog:",
         "complete-node": "catalog:",
         "fast-png": "catalog:",
         "lightningcss": "catalog:",
-        "prettier": "catalog:",
         "purgecss": "catalog:",
         "subset-font": "catalog:",
       },

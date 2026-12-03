@@ -1,6 +1,10 @@
 use hanabi_engine::*;
 use serde_json::json;
 
+#[path = "support/test_variants.rs"]
+#[expect(dead_code, reason = "Each test uses only some of the helpers.")]
+mod test_variants;
+
 fn setup(options: Options) -> GameSetup {
     GameSetup {
         player_names: (0..options.num_players)
@@ -332,25 +336,25 @@ fn custom_shortened_decks_are_preserved_without_reshuffling() {
         assert!(create_game(input).is_err());
     }
     // Only "Up or Down" variants have START cards.
-    for (variant_name, valid) in [
-        (hanabi_protocol::DEFAULT_VARIANT_NAME, false),
-        ("Sudoku (5 Suits)", false),
-        ("Up or Down (5 Suits)", true),
+    for (recipe, valid) in [
+        (hanabi_protocol::DEFAULT_VARIANT_RECIPE, false),
+        ("r-y-g-b-p_sudoku", false),
+        ("r-y-g-b-p_updown", true),
     ] {
         let mut input = setup(Options {
-            variant_name: variant_name.into(),
+            variant_name: test_variants::name(recipe),
             ..Options::default()
         });
         input.deck = Some(vec![DeckCard {
             suit_index: 0,
             rank: hanabi_protocol::START_CARD_RANK,
         }]);
-        assert_eq!(create_game(input).is_ok(), valid, "{variant_name}");
+        assert_eq!(create_game(input).is_ok(), valid, "{recipe}");
     }
     // A rank that the variant does not have could start a Sudoku stack that is longer than the
     // variant's stacks.
     let mut input = setup(Options {
-        variant_name: "Sudoku (4 Suits)".into(),
+        variant_name: test_variants::name("r-y-g-b_sudoku"),
         ..Options::default()
     });
     input.deck = Some(vec![DeckCard {
@@ -403,13 +407,13 @@ fn first_accepted(
 #[test]
 fn all_or_nothing_eventually_exhausts_resources_without_final_round() {
     let mut input = setup(Options {
-        variant_name: "6 Suits".into(),
+        variant_name: test_variants::name("r-y-g-b-p-t"),
         all_or_nothing: true,
         empty_clues: true,
         one_extra_card: true,
         ..Options::default()
     });
-    let mut deck = create_shuffled_deck(get_variant("6 Suits").unwrap(), "p2v0s1");
+    let mut deck = create_shuffled_deck(test_variants::variant("r-y-g-b-p-t"), "p2v0s1");
     deck.sort_by_key(|c| (c.rank, c.suit_index));
     input.deck = Some(deck);
     let mut state = create_game(input).unwrap();
@@ -440,14 +444,14 @@ fn all_or_nothing_eventually_exhausts_resources_without_final_round() {
 /// spare red 1 and the Null 5, which no clue touches. Every other card that the team needs is
 /// played. It is Bob's turn.
 fn null_endgame(empty_clues: bool) -> EngineState {
-    const VARIANT_NAME: &str = "Null (3 Suits)";
+    const VARIANT_RECIPE: &str = "r-y-nu";
     let mut input = setup(Options {
-        variant_name: VARIANT_NAME.into(),
+        variant_name: test_variants::name(VARIANT_RECIPE),
         all_or_nothing: true,
         empty_clues,
         ..Options::default()
     });
-    let variant = get_variant(VARIANT_NAME).expect("the catalog has the variant");
+    let variant = test_variants::variant(VARIANT_RECIPE);
     input.deck = Some(create_deck(variant));
     let mut state = create_game(input).expect("the options are valid");
     let null = state.stacks.len() - 1;
@@ -524,16 +528,16 @@ fn all_or_nothing_ends_when_a_player_without_cards_has_no_legal_clue() {
 
 #[test]
 fn sudoku_max_score_counts_only_cards_reachable_from_distinct_starts() {
-    for (name, discarded, expected) in [
-        ("Sudoku (5 Suits)", vec![5], 10),
-        ("Sudoku (5 Suits)", vec![3], 10),
-        ("Sudoku (5 Suits)", vec![2, 5], 4),
-        ("Sudoku (4 Suits)", vec![4], 6),
-        ("Sudoku (4 Suits)", vec![3], 6),
-        ("Sudoku (4 Suits)", vec![1, 4], 3),
+    for (recipe, discarded, expected) in [
+        ("r-y-g-b-p_sudoku", vec![5], 10),
+        ("r-y-g-b-p_sudoku", vec![3], 10),
+        ("r-y-g-b-p_sudoku", vec![2, 5], 4),
+        ("r-y-g-b_sudoku", vec![4], 6),
+        ("r-y-g-b_sudoku", vec![3], 6),
+        ("r-y-g-b_sudoku", vec![1, 4], 3),
     ] {
         let mut state = create_game(setup(Options {
-            variant_name: name.into(),
+            variant_name: test_variants::name(recipe),
             ..Options::default()
         }))
         .unwrap();
@@ -543,7 +547,7 @@ fn sudoku_max_score_counts_only_cards_reachable_from_distinct_starts() {
         assert_eq!(
             calculate_max_score(&state),
             expected,
-            "{name}, discarded ranks {discarded:?}"
+            "{recipe}, discarded ranks {discarded:?}"
         );
     }
 }
@@ -551,7 +555,7 @@ fn sudoku_max_score_counts_only_cards_reachable_from_distinct_starts() {
 #[test]
 fn sudoku_started_stack_cannot_count_available_ranks_before_its_start() {
     let mut state = create_game(setup(Options {
-        variant_name: "Sudoku (5 Suits)".into(),
+        variant_name: test_variants::name("r-y-g-b-p_sudoku"),
         ..Options::default()
     }))
     .unwrap();
@@ -566,8 +570,8 @@ fn sudoku_started_stack_cannot_count_available_ranks_before_its_start() {
 
 #[test]
 fn synesthesia_touches_white_but_not_null_by_rank() {
-    for (suit, touched) in [("White", true), ("Null", false)] {
-        let variant = get_variant(&format!("Synesthesia & {suit} (5 Suits)")).unwrap();
+    for (suit, touched) in [("wh", true), ("nu", false)] {
+        let variant = test_variants::variant(&format!("r-y-g-b-{suit}_syn"));
         let green = variant
             .clue_colors
             .iter()
@@ -615,7 +619,7 @@ fn a_game_needs_cards_left_after_the_deal() {
 #[test]
 fn a_failed_play_looks_like_a_play_to_the_players_of_throw_it_in_a_hole() {
     let options = Options {
-        variant_name: "Throw It in a Hole (6 Suits)".into(),
+        variant_name: test_variants::name("r-y-g-b-p-t_hole"),
         ..Options::default()
     };
     let mut state = create_game(setup(options)).unwrap();

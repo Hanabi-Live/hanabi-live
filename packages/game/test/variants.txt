@@ -50,3 +50,7 @@ r-ruby-yam-bk-ra
 ruby-geas-pi
 r-y-g-b.rev-p.rev
 r-y-g-b-p_starved_cb_nb_alt
+r-y-g-b-p-pi
+r-g-b-ra
+r-y-g-b-p-t_1ra
+r-y-g-b-p-ra_4crit

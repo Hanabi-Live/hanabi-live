@@ -500,10 +500,6 @@ The pips that are assigned to each suit are documented on the
   cards each and will wrap around from 4 to 1.
 - Playing the fourth card of a suit gives back a clue.
 
-## Full Variant Listing
-
-- See [this page](/misc/variants.txt).
-
 ## Variant Order Summary
 
 - Normal Variants

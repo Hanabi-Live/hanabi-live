@@ -1,10 +1,12 @@
-use hanabi_engine::{
-    add_variant, find_variant_by_recipe, get_variant, get_variant_by_id, variant_from_recipe,
-};
+use hanabi_engine::{add_variant, find_variant_by_recipe, get_variant_by_id, variant_from_recipe};
+
+#[path = "support/test_variants.rs"]
+#[expect(dead_code, reason = "Each test uses only some of the helpers.")]
+mod test_variants;
 
 #[test]
 fn a_recipe_with_its_suits_in_another_order_is_the_same_variant() {
-    let black = get_variant("Black (6 Suits)").unwrap();
+    let black = test_variants::variant("r-y-g-b-p-bk");
     let mut suits: Vec<&str> = black.recipe.split('-').collect();
     suits.reverse();
     let found = find_variant_by_recipe(&suits.join("-")).unwrap().unwrap();
