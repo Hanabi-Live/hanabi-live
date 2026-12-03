@@ -1,5 +1,4 @@
 import { defaultSettings } from "@hanabi-live/data";
-import { getVariant } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import type { CreateGameForm } from "./createGameForm.ts";
 import {
@@ -8,16 +7,12 @@ import {
   getErrors,
   readTable,
 } from "./createGameForm.ts";
-import { setTestVariantNames } from "./test/variantNames.ts";
-
-// The server sends the names of the variants.
-setTestVariantNames();
 
 const defaultForm: CreateGameForm = {
   name: "",
   password: "",
   seed: "",
-  ...formFromTable(defaultSettings.createTable, "No Variant"),
+  ...formFromTable(defaultSettings.createTable),
 };
 
 describe("getErrors", () => {
@@ -40,23 +35,6 @@ describe("getErrors", () => {
         }),
       ),
     ).toStrictEqual(["timeBaseMinutes", "timePerTurnSeconds"]);
-  });
-
-  test("accepts a variant name in any case, and refuses an unknown one", () => {
-    expect(
-      getErrors({
-        ...defaultForm,
-        variantName: " rainbow ",
-      }),
-    ).toStrictEqual({});
-    expect(
-      Object.keys(
-        getErrors({
-          ...defaultForm,
-          variantName: "Not a variant",
-        }),
-      ),
-    ).toStrictEqual(["variantName"]);
   });
 
   test("names each character that a seed cannot have once", () => {
@@ -114,14 +92,14 @@ describe("readTable", () => {
     expect(table.options.timeControl).toBeUndefined();
   });
 
-  test("uses the default for an unknown variant", () => {
+  test("keeps the recipe of the variant", () => {
     const table = readTable(
       {
         ...defaultForm,
-        variantName: "Not a variant",
+        variantRecipe: "r-y-g-b-bk-ra",
       },
       DEFAULT_TIME_CONTROL,
     );
-    expect(table.options.variantRecipe).toBe(getVariant("No Variant").recipe);
+    expect(table.options.variantRecipe).toBe("r-y-g-b-bk-ra");
   });
 });

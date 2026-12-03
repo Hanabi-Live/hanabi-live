@@ -5,34 +5,24 @@ import type { SuggestedSettings } from "@hanabi-live/client-core/chatKind.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { settingsChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import {
-  getVariantName,
-  loadVariantNames,
-} from "@hanabi-live/client-core/variantNames.ts";
-import { DEFAULT_VARIANT_RECIPE } from "@hanabi-live/game";
+import { DEFAULT_VARIANT_RECIPE, getRecipeName } from "@hanabi-live/game";
 import equal from "fast-deep-equal";
 import type { CreateTable } from "./createGameForm.ts";
 import * as lobbyPage from "./lobbyPage.ts";
 
-/**
- * Shows the page from the lobby (to create a game) or the pre-game screen (to change options), once
- * the names of the variants have loaded. If they cannot load, the page shows without them.
- */
+/** Shows the page from the lobby (to create a game) or the pre-game screen (to change options). */
 export function showCreateGame(): void {
-  loadVariantNames()
-    .then(forgetUnknownVariant)
-    .catch((error: unknown) => {
-      console.error(error);
-    })
-    .finally(() => {
-      lobbyPage.show("createGame");
-    });
+  forgetInvalidVariant();
+  lobbyPage.show("createGame");
 }
 
-/** Makes a remembered variant that no longer exists the default one. */
-function forgetUnknownVariant() {
+/**
+ * Makes a remembered recipe that the client cannot read, such as one with a removed suit, the
+ * default one.
+ */
+function forgetInvalidVariant() {
   const { createTable } = store.getState().session.settings;
-  if (getVariantName(createTable.options.variantRecipe) === undefined) {
+  if (!isValidRecipe(createTable.options.variantRecipe)) {
     store.dispatch(
       settingsChanged({
         ...store.getState().session.settings,
@@ -45,6 +35,15 @@ function forgetUnknownVariant() {
         },
       }),
     );
+  }
+}
+
+function isValidRecipe(recipe: string): boolean {
+  try {
+    getRecipeName(recipe);
+    return true;
+  } catch {
+    return false;
   }
 }
 

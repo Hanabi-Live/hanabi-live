@@ -1,6 +1,6 @@
 // The name and recipe of every variant, which the server sends, including the variants that it
-// created. The client has no catalog, so the forms that take a variant's name, such as Create Game,
-// read these.
+// created. The boxes that take a variant's name, such as the Variant box of a game list, read
+// these.
 
 import { variantListSchema } from "@hanabi-live/data";
 import { ReadonlyMap } from "complete-common";
@@ -16,7 +16,6 @@ export interface ListedVariant {
 interface VariantNames {
   /** In the order of `/api/v1/variants`. */
   readonly names: readonly string[];
-  readonly byRecipe: ReadonlyMap<string, ListedVariant>;
   /** By the lowercase spelling of each name. */
   readonly byLowercaseName: ReadonlyMap<string, ListedVariant>;
 }
@@ -50,7 +49,6 @@ export function setVariantNames(
 ): void {
   loaded = {
     names: entries.map(({ name }) => name),
-    byRecipe: new ReadonlyMap(entries.map((entry) => [entry.recipe, entry])),
     byLowercaseName: new ReadonlyMap(
       entries.map((entry) => [entry.name.toLowerCase(), entry]),
     ),
@@ -60,10 +58,6 @@ export function setVariantNames(
 /** The names of every variant, or none before `loadVariantNames` finishes. */
 export function getVariantNames(): readonly string[] {
   return loaded?.names ?? [];
-}
-
-export function getVariantName(recipe: string): string | undefined {
-  return loaded?.byRecipe.get(recipe)?.name;
 }
 
 /** The variant that the text names, ignoring case and spaces around it. */

@@ -2,7 +2,6 @@
 // writes its recipe. Every recipe that the server accepts is a variant: the server gives a recipe
 // that the catalog does not have an ID and a name the first time that a table uses it.
 
-import { getVariantName as getListedName } from "@hanabi-live/client-core/variantNames.ts";
 import type { Suit, Variant } from "@hanabi-live/game";
 import {
   COLORS_MAP,
@@ -994,11 +993,6 @@ export function getRecipeSuit(recipe: string): Suit | undefined {
   const choice = getChoice(recipe);
   const id = getFirstSpecialRule(choice.specialRanks) ?? choice.suits.at(-1);
   return id === undefined ? undefined : getSuitsById().get(id);
-}
-
-/** The name of the variant with this recipe, if the server has listed it. */
-export function getCatalogName(recipe: string): string | undefined {
-  return getListedName(recipe);
 }
 
 /**

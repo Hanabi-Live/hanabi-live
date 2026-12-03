@@ -6,7 +6,6 @@ import {
   addSpecialRank,
   canBeCritical,
   dropUselessCopyRules,
-  getCatalogName,
   getChoice,
   getFlagTooltip,
   getOtherVersion,
@@ -58,7 +57,7 @@ describe("variant builder", () => {
       (c) => toggleSuit(c, "ra"),
     );
     expect(getRecipe(choice)).toBe("r-y-g-b-bk-ra");
-    expect(getCatalogName(getRecipe(choice))).toBe("Black & Rainbow (6 Suits)");
+    expect(getRecipeName(getRecipe(choice))).toBe("Black & Rainbow (6 Suits)");
 
     const combined = build(
       choice,
@@ -72,7 +71,6 @@ describe("variant builder", () => {
     expect(getRecipe(combined)).toBe(
       "r-y-g-b-bk.rev-ra_3pi_1scarce_duck_funnels",
     );
-    expect(getCatalogName(getRecipe(combined))).toBeUndefined();
     expect(getRecipeName(getRecipe(combined))).toBe(
       "Pink-Threes & Scarce Ones & Duck & Funnels & Black Reversed & Rainbow (6 Suits)",
     );

@@ -1,7 +1,6 @@
 // The values of the "Create Game" form, how to check them, and the table that they describe. It
 // does not touch the page, so the rules can be tested alone.
 
-import { findVariant } from "@hanabi-live/client-core/variantNames.ts";
 import type { Settings } from "@hanabi-live/data";
 import {
   DEFAULT_BASE_SECONDS,
@@ -11,7 +10,6 @@ import {
   SECONDS_PER_MINUTE,
 } from "@hanabi-live/data";
 import type { GameOptions, NumPlayers } from "@hanabi-live/game";
-import { DEFAULT_VARIANT_RECIPE } from "@hanabi-live/game";
 import { parseFloatSafe, parseIntSafe } from "complete-common";
 
 /** The table that the form starts from: the last one that we created, which our settings keep. */
@@ -46,15 +44,11 @@ const SEED_CHARACTER_REGEX = /^[\d\-A-Za-z]$/u;
 /** The largest database ID, and the latest turn, that the server accepts. */
 const MAX_INTEGER_FIELD = 2_147_483_647;
 
-/** The name of the variant that the text spells, ignoring case and spaces around it, if any. */
-function findVariantName(text: string): string | undefined {
-  return findVariant(text)?.name;
-}
-
 /** What the form shows. Text boxes keep their text, so that it can be invalid while it is typed. */
 export interface CreateGameForm {
   readonly name: string;
-  readonly variantName: string;
+  /** The recipe of the variant, which is its identity. */
+  readonly variantRecipe: string;
   readonly maxPlayers: NumPlayers;
   readonly password: string;
   readonly timed: boolean;
@@ -65,8 +59,7 @@ export interface CreateGameForm {
 }
 
 /** The text boxes that turn red and explain why while their value is invalid. */
-type CheckedField =
-  "variantName" | "timeBaseMinutes" | "timePerTurnSeconds" | "seed";
+type CheckedField = "timeBaseMinutes" | "timePerTurnSeconds" | "seed";
 
 /** Why each invalid text box is invalid. */
 export type FormErrors = Partial<Record<CheckedField, string>>;
@@ -75,13 +68,13 @@ export type FormErrors = Partial<Record<CheckedField, string>>;
  * Fills in the form from a table. The name, password, and seed come from elsewhere. An untimed
  * table offers the default clock.
  */
-export function formFromTable(
-  { maxPlayers, options }: CreateTable,
-  variantName: string,
-): Omit<CreateGameForm, "name" | "password" | "seed"> {
+export function formFromTable({
+  maxPlayers,
+  options,
+}: CreateTable): Omit<CreateGameForm, "name" | "password" | "seed"> {
   const timeControl = options.timeControl ?? DEFAULT_TIME_CONTROL;
   return {
-    variantName,
+    variantRecipe: options.variantRecipe,
     maxPlayers,
     timed: options.timeControl !== undefined,
     timeBaseMinutes: (timeControl.baseSeconds / SECONDS_PER_MINUTE).toString(),
@@ -94,7 +87,6 @@ export function formFromTable(
 
 export function getErrors(form: CreateGameForm): FormErrors {
   const errors: Record<CheckedField, string | undefined> = {
-    variantName: getVariantNameError(form.variantName),
     timeBaseMinutes: form.timed
       ? getTimeBaseError(form.timeBaseMinutes)
       : undefined,
@@ -106,16 +98,6 @@ export function getErrors(form: CreateGameForm): FormErrors {
   return Object.fromEntries(
     Object.entries(errors).filter(([, error]) => error !== undefined),
   );
-}
-
-function getVariantNameError(text: string): string | undefined {
-  if (text.trim() === "") {
-    return 'The variant name cannot be empty. Use "No Variant" if you do not want to play a variant.';
-  }
-  if (findVariantName(text) === undefined) {
-    return "There is no variant with this name.";
-  }
-  return undefined;
 }
 
 function getTimeBaseError(text: string): string | undefined {
@@ -175,7 +157,7 @@ function toSeconds(minutes: number): number {
 
 /**
  * Reads the table that the form shows, with a clock only when it is timed. An invalid time keeps
- * the one in `remembered`, and an unknown variant becomes the default.
+ * the one in `remembered`.
  */
 export function readTable(
   form: CreateGameForm,
@@ -186,8 +168,7 @@ export function readTable(
   return {
     maxPlayers: form.maxPlayers,
     options: {
-      variantRecipe:
-        findVariant(form.variantName)?.recipe ?? DEFAULT_VARIANT_RECIPE,
+      variantRecipe: form.variantRecipe,
       ...(form.timed && {
         timeControl: {
           baseSeconds:

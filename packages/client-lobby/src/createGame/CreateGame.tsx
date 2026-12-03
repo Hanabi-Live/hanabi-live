@@ -24,10 +24,6 @@ import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import {
-  findVariant,
-  getVariantName,
-} from "@hanabi-live/client-core/variantNames.ts";
-import {
   WaitingLabel,
   getWaitingButtonClass,
 } from "@hanabi-live/client-core/WaitingCard.tsx";
@@ -39,7 +35,7 @@ import {
 } from "@hanabi-live/data";
 import type { GameOptions } from "@hanabi-live/game";
 import {
-  DEFAULT_VARIANT_NAME,
+  DEFAULT_VARIANT_RECIPE,
   VALID_NUM_PLAYERS,
   getRecipeName,
   isValidNumPlayers,
@@ -75,19 +71,19 @@ import { VariantBuilder } from "./VariantBuilder.tsx";
 const CURATED_VARIANT_RECIPES: readonly string[] =
   CURATED_VARIANT_GROUPS.flatMap(({ recipes }) => recipes);
 
-const BASIC_VARIANT_NAMES = [
-  "No Variant",
-  "Black (6 Suits)",
-  "Rainbow",
+/** No Variant, Black (6 Suits), and Rainbow (5 Suits). */
+const BASIC_VARIANT_RECIPES = [
+  DEFAULT_VARIANT_RECIPE,
+  "r-y-g-b-p-bk",
+  "r-y-g-b-ra",
 ] as const;
 
-const BASIC_VARIANT_NAMES_SET = new ReadonlySet<string>(BASIC_VARIANT_NAMES);
+const BASIC_VARIANT_RECIPES_SET = new ReadonlySet<string>(
+  BASIC_VARIANT_RECIPES,
+);
 
 /** The choice of the dropdown that opens the menu of curated variants. */
 const CURATED_VARIANTS = "Other curated variants";
-
-/** The value of the dropdown's choice that shows a new variant, which has no catalog name. */
-const NEW_VARIANT = "new-variant";
 
 export const DOCS_URL =
   "https://github.com/Hanabi-Live/hanabi-live/blob/main/docs";
@@ -216,11 +212,7 @@ function getInitialForm(mode: Mode): CreateGameForm {
       password:
         localStorage.getItem(LOCAL_STORAGE_KEY.CREATE_TABLE_PASSWORD) ?? "",
       seed: "",
-      ...formFromTable(
-        createTable,
-        getVariantName(createTable.options.variantRecipe)
-          ?? DEFAULT_VARIANT_NAME,
-      ),
+      ...formFromTable(createTable),
     };
   }
 
@@ -230,16 +222,12 @@ function getInitialForm(mode: Mode): CreateGameForm {
     name: settings.name,
     password: "",
     seed: settings.seedSuffix ?? "",
-    ...formFromTable(
-      {
-        maxPlayers: isValidNumPlayers(settings.maxPlayers)
-          ? settings.maxPlayers
-          : defaultSettings.createTable.maxPlayers,
-        options,
-      },
-      // The pre-game has the rules of its variant, which name it.
-      game.variant.variant.name,
-    ),
+    ...formFromTable({
+      maxPlayers: isValidNumPlayers(settings.maxPlayers)
+        ? settings.maxPlayers
+        : defaultSettings.createTable.maxPlayers,
+      options,
+    }),
   };
 }
 
@@ -277,12 +265,8 @@ export function CreateGame(): React.JSX.Element {
   // refusal keeps what the user entered.
   const [waiting, setWaiting] = useState(false);
   const [building, setBuilding] = useState(false);
-  // The recipe of a variant that the builder made and the catalog does not have. The server cannot
-  // create a table with it yet.
-  const [newRecipe, setNewRecipe] = useState<string | undefined>();
-  const newVariant = newRecipe !== undefined;
-  const blocked = unchanged || newVariant;
-  const blockedReason = getBlockedReason(unchanged, newVariant);
+  const blocked = unchanged;
+  const blockedReason = unchanged ? "Nothing has changed." : undefined;
   const nameRef = useRef<HTMLInputElement>(null);
 
   /** Changes the form. Changes to the table are remembered for next time when `save` is true. */
@@ -429,36 +413,22 @@ export function CreateGame(): React.JSX.Element {
             </div>
             <VariantPicker
               building={building}
-              newRecipe={newRecipe}
               onBuild={() => {
                 setBuilding(!building);
               }}
-              onChange={(variantName) => {
-                setNewRecipe(undefined);
-                change({ variantName }, true);
+              onChange={(variantRecipe) => {
+                change({ variantRecipe }, true);
               }}
-              onPickRecipe={(recipe) => {
-                const name = getVariantName(recipe);
-                if (name === undefined) {
-                  setNewRecipe(recipe);
-                } else {
-                  setNewRecipe(undefined);
-                  change({ variantName: name }, true);
-                }
-              }}
-              variantName={form.variantName}
+              recipe={form.variantRecipe}
             />
           </li>
           {building && (
             <li className="lobby-row" id="create-game-variant-builder">
               <VariantBuilder
-                newRecipe={newRecipe}
-                onNew={setNewRecipe}
-                onPick={(variantName) => {
-                  setNewRecipe(undefined);
-                  change({ variantName }, true);
+                onChange={(variantRecipe) => {
+                  change({ variantRecipe }, true);
                 }}
-                variantName={form.variantName}
+                recipe={form.variantRecipe}
               />
             </li>
           )}
@@ -659,26 +629,20 @@ export function CreateGame(): React.JSX.Element {
 
 /**
  * The basic variants in a dropdown. Its last choice opens a menu of curated variants. A variant
- * from elsewhere, such as the variant builder, shows as the dropdown's first choice.
+ * from elsewhere, such as the variant builder, shows after the basic variants.
  */
 function VariantPicker({
   building,
-  newRecipe,
   onBuild,
   onChange,
-  onPickRecipe,
-  variantName,
+  recipe,
 }: {
   /** Whether the variant builder is open. */
   readonly building: boolean;
-  /** The recipe of a new variant that the form shows, which the catalog does not have. */
-  readonly newRecipe: string | undefined;
   readonly onBuild: () => void;
-  /** A variant of the catalog was chosen, which the form remembers. */
-  readonly onChange: (variantName: string) => void;
-  /** A curated variant was chosen, which can be a new variant. */
-  readonly onPickRecipe: (recipe: string) => void;
-  readonly variantName: string;
+  /** A variant was chosen, by its recipe. */
+  readonly onChange: (recipe: string) => void;
+  readonly recipe: string;
 }) {
   const selectRef = useRef<HTMLSelectElement>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -706,11 +670,6 @@ function VariantPicker({
     selectRef.current?.focus();
   }
 
-  const other =
-    !BASIC_VARIANT_NAMES_SET.has(variantName)
-    && findVariant(variantName) !== undefined;
-  const currentRecipe = newRecipe ?? findVariant(variantName)?.recipe;
-
   return (
     <div className={`tw:flex tw:items-center tw:gap-[0.9em] ${FIELD_WIDTH}`}>
       <div className="tw:min-w-0 tw:flex-1" ref={anchorRef}>
@@ -718,9 +677,6 @@ function VariantPicker({
           className="tw:w-full"
           id="create-game-variant-dropdown1"
           onChange={(event) => {
-            if (event.target.value === NEW_VARIANT) {
-              return;
-            }
             if (event.target.value === CURATED_VARIANTS) {
               // The dropdown keeps showing the variant, since its value does not change.
               menuRef.current?.openUntilClickElsewhere();
@@ -734,19 +690,16 @@ function VariantPicker({
             }
           }}
           ref={selectRef}
-          value={getDropdownValue(newRecipe, variantName, other)}
+          value={recipe}
         >
-          {BASIC_VARIANT_NAMES.map((name) => (
-            <option key={name} value={name}>
-              {name}
+          {BASIC_VARIANT_RECIPES.map((basic) => (
+            <option key={basic} value={basic}>
+              {getRecipeName(basic)}
             </option>
           ))}
           {/* After the basic variants, so that they keep their places. */}
-          {newRecipe !== undefined && (
-            <option value={NEW_VARIANT}>{getRecipeName(newRecipe)}</option>
-          )}
-          {newRecipe === undefined && other && (
-            <option value={variantName}>{variantName}</option>
+          {!BASIC_VARIANT_RECIPES_SET.has(recipe) && (
+            <option value={recipe}>{getRecipeName(recipe)}</option>
           )}
           <hr />
           <option value={CURATED_VARIANTS}>{CURATED_VARIANTS}</option>
@@ -757,11 +710,9 @@ function VariantPicker({
         className="tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-0 tw:text-[1.2em] tw:text-green-text tw:hover:text-(--dice-hover)"
         onClick={() => {
           // A different variant each time, so that a click always changes it.
-          onPickRecipe(
+          onChange(
             getRandomArrayElement(
-              CURATED_VARIANT_RECIPES.filter(
-                (recipe) => recipe !== currentRecipe,
-              ),
+              CURATED_VARIANT_RECIPES.filter((curated) => curated !== recipe),
             ),
           );
         }}
@@ -783,11 +734,11 @@ function VariantPicker({
       </button>
       {createPortal(
         <CuratedVariantMenu
-          currentRecipe={currentRecipe}
+          currentRecipe={recipe}
           onClose={closeMenu}
-          onPick={(recipe) => {
+          onPick={(curated) => {
             closeMenu();
-            onPickRecipe(recipe);
+            onChange(curated);
           }}
         />,
         menu,
@@ -808,7 +759,7 @@ function CuratedVariantMenu({
   onClose,
   onPick,
 }: {
-  readonly currentRecipe: string | undefined;
+  readonly currentRecipe: string;
   readonly onClose: () => void;
   readonly onPick: (recipe: string) => void;
 }) {
@@ -870,7 +821,7 @@ function CuratedList({
   recipes,
   swatches,
 }: {
-  readonly currentRecipe: string | undefined;
+  readonly currentRecipe: string;
   readonly onPick: (recipe: string) => void;
   readonly recipes: readonly string[];
   readonly swatches: boolean;
@@ -1018,32 +969,4 @@ function CheckboxRow({
       </span>
     </li>
   );
-}
-
-/** The choice that the variant dropdown shows. */
-function getDropdownValue(
-  newRecipe: string | undefined,
-  variantName: string,
-  other: boolean,
-): string {
-  if (newRecipe !== undefined) {
-    return NEW_VARIANT;
-  }
-  return other || BASIC_VARIANT_NAMES_SET.has(variantName)
-    ? variantName
-    : DEFAULT_VARIANT_NAME;
-}
-
-/** Why the submit button does nothing, if it does nothing. */
-function getBlockedReason(
-  unchanged: boolean,
-  newVariant: boolean,
-): string | undefined {
-  if (unchanged) {
-    return "Nothing has changed.";
-  }
-  if (newVariant) {
-    return "The server cannot create new variants yet.";
-  }
-  return undefined;
 }

@@ -24,12 +24,8 @@ import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Game } from "../pregame/pregameSlice.ts";
 import { gameChanged } from "../pregame/pregameSlice.ts";
-import { setTestVariantNames } from "../test/variantNames.ts";
 import { getVariantRules } from "../test/variantRules.ts";
 import { CreateGame } from "./CreateGame.tsx";
-
-// The server sends the names of the variants.
-setTestVariantNames();
 
 const hide = vi.fn();
 vi.mock("../lobbyPage.ts", () => ({
@@ -243,13 +239,39 @@ describe("CreateGame", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Pink" }));
 
-    expect(dropdown.value).toBe("Pink");
+    const select = document.querySelector<HTMLSelectElement>(
+      "#create-game-variant-dropdown1",
+    )!;
+    expect(select.selectedOptions[0]?.textContent).toBe("Pink");
     expect(
       store.getState().session.settings.createTable.options.variantRecipe,
     ).toBe(getVariant("Pink").recipe);
     expect(
       screen.queryByRole("navigation", { name: "Other curated variants" }),
     ).toBe(null);
+  });
+
+  test("creates a table with a variant from the builder", () => {
+    showPage();
+    fireEvent.click(screen.getByRole("button", { name: "Build a variant" }));
+    fireEvent.click(screen.getByRole("button", { name: "Black" }));
+    fireEvent.click(screen.getByRole("button", { name: "Duck" }));
+    click("create-game-submit");
+
+    expect(send).toHaveBeenCalledWith(
+      "tableCreate",
+      {
+        settings: {
+          name: "Alice's table",
+          maxPlayers: defaultSettings.createTable.maxPlayers,
+          options: {
+            ...defaultSettings.createTable.options,
+            variantRecipe: "r-y-g-b-bk_duck",
+          },
+        },
+      },
+      expect.any(Function),
+    );
   });
 
   test("a deck card's menu reverses its suit, and Escape closes it", () => {

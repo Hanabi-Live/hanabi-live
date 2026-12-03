@@ -8,10 +8,8 @@ import {
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
 import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
-import { findVariant } from "@hanabi-live/client-core/variantNames.ts";
 import type { Suit, SuitIndex, Variant } from "@hanabi-live/game";
 import {
-  DEFAULT_VARIANT_RECIPE,
   getRecipeName,
   MAX_SUITS,
   VALID_SUIT_INDEXES,
@@ -29,7 +27,6 @@ import {
   canAddSuit,
   canBeCritical,
   dropUselessCopyRules,
-  getCatalogName,
   getChoice,
   getChosenVersion,
   getCriticalBlockReason,
@@ -87,58 +84,32 @@ const SUIT_GROUPS = [
 }>;
 
 export function VariantBuilder({
-  newRecipe,
-  onNew,
-  onPick,
-  variantName,
+  onChange,
+  recipe: formRecipe,
 }: {
-  /** The recipe of a new variant that the form shows, such as one from the curated menu. */
-  readonly newRecipe: string | undefined;
-  /** The chosen parts make a variant that the catalog does not have. */
-  readonly onNew: (recipe: string) => void;
-  /** The chosen parts make a variant of the catalog, and the form takes it. */
-  readonly onPick: (variantName: string) => void;
-  readonly variantName: string;
+  /** The chosen parts make a variant, by its recipe, which the form takes. */
+  readonly onChange: (recipe: string) => void;
+  /** The recipe of the variant that the form shows. */
+  readonly recipe: string;
 }): React.JSX.Element {
   const parts = getParts();
-  // The field above holds a partial name while the player types a search, such as "n".
-  const [choice, setChoice] = useState<Choice>(() =>
-    getChoice(
-      newRecipe ?? findVariant(variantName)?.recipe ?? DEFAULT_VARIANT_RECIPE,
-    ),
-  );
+  const [choice, setChoice] = useState<Choice>(() => getChoice(formRecipe));
   const recipe = getRecipe(choice);
-  const catalogName = getCatalogName(recipe);
 
-  // A new variant that the player chose outside of the builder starts a new choice.
+  // A variant that the player chose outside of the builder, such as from the curated menu, starts a
+  // new choice.
   useEffect(() => {
-    if (newRecipe !== undefined && newRecipe !== recipe) {
-      setChoice(getChoice(newRecipe));
+    if (formRecipe !== recipe) {
+      setChoice(getChoice(formRecipe));
     }
-    // Only a new recipe from outside the builder changes it.
+    // Only a new variant from outside the builder changes it, not a new choice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newRecipe]);
-
-  // A variant that the player chose in the field above starts a new choice.
-  useEffect(() => {
-    const listed = findVariant(variantName);
-    if (catalogName !== variantName && listed !== undefined) {
-      setChoice(getChoice(listed.recipe));
-    }
-    // Only a new variant from the field starts a new choice, not a new choice.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variantName]);
+  }, [formRecipe]);
 
   function choose(changed: Choice) {
     const next = dropUselessCopyRules(changed);
     setChoice(next);
-    const nextRecipe = getRecipe(next);
-    const name = getCatalogName(nextRecipe);
-    if (name === undefined) {
-      onNew(nextRecipe);
-    } else {
-      onPick(name);
-    }
+    onChange(getRecipe(next));
   }
 
   const deckIds = getDeckSuitIds(choice);
