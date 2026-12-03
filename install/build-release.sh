@@ -26,13 +26,16 @@ cp LICENSE "$release/"
 
 (
   cd server
+  # Rustup installs targets for each toolchain, so a new pinned toolchain lacks the target until
+  # this adds it. When the target is already there, this does nothing.
+  rustup target add x86_64-unknown-linux-musl
   case $(rustc -vV | sed -n 's/^host: //p') in
     x86_64-unknown-linux-gnu)
       cargo build --release --locked --target x86_64-unknown-linux-musl
       ;;
     *-apple-darwin)
-      # A Mac cross-compiles with Zig as the linker. It needs `rustup target add
-      # x86_64-unknown-linux-musl`, `brew install zig`, and `cargo install --locked cargo-zigbuild`.
+      # A Mac cross-compiles with Zig as the linker. It needs `brew install zig` and
+      # `cargo install --locked cargo-zigbuild`.
       cargo zigbuild --release --locked --target x86_64-unknown-linux-musl
       ;;
     *)
