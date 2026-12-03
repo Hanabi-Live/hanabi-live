@@ -434,8 +434,9 @@ pub(crate) async fn insert(
     Ok(())
 }
 
-/// Adds a game that ended normally to its players' game counts on its variant. It runs in the transaction that saves the
-/// game, so each game is counted once. `stats::refresh` updates the best scores later.
+/// Adds a game that ended normally to its players' game counts on its variant. It runs in the
+/// transaction that saves the game, so each game is counted once. `stats::refresh` updates the best
+/// scores later.
 async fn count_game(
     tx: &mut Transaction<'static, Postgres>,
     variant: &hanabi_engine::Variant,

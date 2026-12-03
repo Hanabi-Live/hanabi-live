@@ -628,8 +628,8 @@ fn add_streak(
         .insert((variant_recipe, length), Streak { best, reached });
 }
 
-/// The streaks in `variant_recipe` of every player, for each length in `lengths`. A game that could count
-/// extends the streak of its variant and number of players when it is a win, and breaks it
+/// The streaks in `variant_recipe` of every player, for each length in `lengths`. A game that could
+/// count extends the streak of its variant and number of players when it is a win, and breaks it
 /// otherwise. The query numbers each game, and each game among the wins or among the others; the
 /// difference of the two numbers is the same for each game of a run. A player's best streak is the
 /// longest at any player count, and they reach a length when the first of their streaks does.
@@ -900,9 +900,9 @@ fn records_of(rows: &QueryRows, games: &[PlayedGame]) -> Result<Records> {
     Ok(records)
 }
 
-/// A player's longest streak in any curated variant, as the streak achievements count one: each variant
-/// and number of players has its own streak. Of two streaks that are as long, it is the one that
-/// ended first.
+/// A player's longest streak in any curated variant, as the streak achievements count one: each
+/// variant and number of players has its own streak. Of two streaks that are as long, it is the one
+/// that ended first.
 pub(crate) struct BestStreak {
     pub length: i64,
     pub variant_id: i16,

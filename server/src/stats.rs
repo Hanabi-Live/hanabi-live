@@ -76,7 +76,8 @@ pub(crate) async fn pregame_stats_of(
 }
 
 /// Updates the seed count and the best scores with a finished game, and records the game that set a
-/// best score. A game with a bot sets no best score. Running it again for the same game changes nothing. The game counts are updated when the game is saved (`archive::insert`).
+/// best score. A game with a bot sets no best score. Running it again for the same game changes
+/// nothing. The game counts are updated when the game is saved (`archive::insert`).
 pub(crate) async fn refresh(pool: &PgPool, s: &Snapshot) -> Result<()> {
     let variant = hanabi_engine::get_variant(&s.game.options.variant_name)?;
     let v = i16::try_from(variant.id)?;
