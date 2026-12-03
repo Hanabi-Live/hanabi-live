@@ -255,13 +255,14 @@ export function VariantBuilder({
         );
       })}
 
-      <PartRow label="Copies">
+      <PartRow label="Critical ranks">
         {RULE_RANKS.map((rank) => (
           <Chip
             disabledReason={getCriticalRankBlockReason(choice, rank)}
             enabled
             key={rank}
-            label={`Critical ${getRankWord(rank)}`}
+            label={rank.toString()}
+            name={`Critical ${getRankWord(rank)}`}
             onClick={() => {
               choose(toggleCriticalRank(choice, rank));
             }}
@@ -269,6 +270,8 @@ export function VariantBuilder({
             tooltip={getCriticalDescription(rank)}
           />
         ))}
+      </PartRow>
+      <PartRow label="Abundant ranks">
         {RULE_RANKS.map((rank) => (
           <Chip
             disabledReason={
@@ -278,7 +281,8 @@ export function VariantBuilder({
             }
             enabled
             key={rank}
-            label={`Abundant ${getRankWord(rank)}`}
+            label={rank.toString()}
+            name={`Abundant ${getRankWord(rank)}`}
             onClick={() => {
               choose(toggleAbundantRank(choice, rank));
             }}
@@ -286,12 +290,15 @@ export function VariantBuilder({
             tooltip={getAbundantDescription(rank)}
           />
         ))}
+      </PartRow>
+      <PartRow label="Scarce ranks">
         <Chip
           disabledReason={
             choice.scarceOnes ? undefined : getScarceBlockReason(choice)
           }
           enabled
-          label="Scarce Ones"
+          label="1"
+          name="Scarce Ones"
           onClick={() => {
             choose(toggleScarceOnes(choice));
           }}
