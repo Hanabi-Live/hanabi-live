@@ -1,6 +1,6 @@
 // What a click on a card does on the redesigned game screen, as on the classic screen (see
-// "ui/HanabiCardClick.ts" and "ui/HanabiCardClickSpeedrun.ts"). These functions only decide; the
-// game screen carries out the result.
+// "oldUi/HanabiCardClick.ts" and "oldUi/HanabiCardClickSpeedrun.ts"). These functions only decide;
+// the game screen carries out the result.
 
 import type {
   CardIdentity,

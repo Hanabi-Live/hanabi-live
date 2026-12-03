@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-vi.mock("./ui/UiGlobals.ts", () => ({
+vi.mock("./oldUi/UiGlobals.ts", () => ({
   globals: {},
 }));
 // The tests set the game's state and variant on the classic screen's globals.
 vi.mock("./gameSession.ts", async () => {
-  const { globals } = await import("./ui/UiGlobals.ts");
+  const { globals } = await import("./oldUi/UiGlobals.ts");
   return {
     currentState: () => globals.state,
     currentVariant: () => globals.variant,
   };
 });
 vi.mock("./classicScreen.ts", async () => {
-  const hotkeys = await import("./ui/hotkeys.ts");
+  const hotkeys = await import("./oldUi/hotkeys.ts");
   return {
     getClassicScreen: () => ({
       arrows: {
@@ -30,11 +30,11 @@ vi.mock("@hanabi-live/client-core/modals.ts", () => ({
   isModalVisible: () => false,
   showPrompt: vi.fn(),
 }));
-vi.mock("./ui/HanabiCard.ts", () => ({ HanabiCard: vi.fn() }));
-vi.mock("./ui/arrows.ts", () => ({}));
-vi.mock("./ui/clues.ts", () => ({}));
-vi.mock("./ui/cursor.ts", () => ({}));
-vi.mock("./ui/notes.ts", () => ({ canEditNote: () => true }));
+vi.mock("./oldUi/HanabiCard.ts", () => ({ HanabiCard: vi.fn() }));
+vi.mock("./oldUi/arrows.ts", () => ({}));
+vi.mock("./oldUi/clues.ts", () => ({}));
+vi.mock("./oldUi/cursor.ts", () => ({}));
+vi.mock("./oldUi/notes.ts", () => ({ canEditNote: () => true }));
 vi.mock("./replay.ts", () => ({
   back: vi.fn(),
   exit: vi.fn(),
@@ -60,12 +60,12 @@ const { screenChanged } =
   await import("@hanabi-live/client-core/sessionSlice.ts");
 const { store } = await import("@hanabi-live/client-core/store.ts");
 const { backToLobby } = await import("./backToLobby.ts");
-const { globals } = await import("./ui/UiGlobals.ts");
+const { globals } = await import("./oldUi/UiGlobals.ts");
 const replay = await import("./replay.ts");
 const hypothetical = await import("./hypothetical.ts");
 const { movesInHypothetical } = await import("./controlsHypothetical.ts");
 const { showPrompt } = await import("@hanabi-live/client-core/modals.ts");
-const { HanabiCard } = await import("./ui/HanabiCard.ts");
+const { HanabiCard } = await import("./oldUi/HanabiCard.ts");
 const { newUiShownChanged } = await import("./newUi/newUiSlice.ts");
 const keyboard = await import("./keyboard.ts");
 

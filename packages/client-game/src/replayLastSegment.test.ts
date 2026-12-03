@@ -3,7 +3,7 @@ import { getDefaultMetadata } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
 import type { State } from "./types/State.ts";
 
-vi.mock("./ui/UiGlobals.ts", () => ({
+vi.mock("./oldUi/UiGlobals.ts", () => ({
   globals: {},
 }));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
@@ -15,9 +15,9 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
     },
   },
 }));
-vi.mock("./ui/arrows.ts", () => ({}));
-vi.mock("./ui/getCardOrStackBase.ts", () => ({}));
-vi.mock("./ui/konvaHelpers.ts", () => ({}));
+vi.mock("./oldUi/arrows.ts", () => ({}));
+vi.mock("./oldUi/getCardOrStackBase.ts", () => ({}));
+vi.mock("./oldUi/konvaHelpers.ts", () => ({}));
 vi.mock("@hanabi-live/client-core/utils.ts", () => ({
   getHtmlElement: vi.fn(),
   getHtmlInputElement: vi.fn(),

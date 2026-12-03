@@ -1,6 +1,6 @@
-// Only "classicScreen.ts" loads the classic screen ("ui"), which draws with Konva, and only when a
-// player first uses it. Then the players of the New UI do not download Konva. Code that both
-// screens use goes outside of "ui", and calls the classic screen through "classicScreen.ts".
+// Only "classicScreen.ts" loads the classic screen ("oldUi"), which draws with Konva, and only when
+// a player first uses it. Then the players of the New UI do not download Konva. Code that both
+// screens use goes outside of "oldUi", and calls the classic screen through "classicScreen.ts".
 
 import { expect, test } from "vitest";
 
@@ -45,7 +45,7 @@ const SOURCES = Object.fromEntries(
 function getImportChains(): ReadonlyMap<string, readonly string[]> {
   const chains = new Map<string, readonly string[]>();
   let level = Object.keys(SOURCES).filter(
-    (path) => !path.startsWith("ui/") && !path.includes(".test."),
+    (path) => !path.startsWith("oldUi/") && !path.includes(".test."),
   );
   for (const path of level) {
     chains.set(path, [path]);
@@ -76,7 +76,7 @@ function getImportChains(): ReadonlyMap<string, readonly string[]> {
 
 test("only a dynamic import loads the classic screen or Konva", () => {
   const classicChains = [...getImportChains()]
-    .filter(([path]) => path.startsWith("ui/") || path === "konva")
+    .filter(([path]) => path.startsWith("oldUi/") || path === "konva")
     .map(([, chain]) => chain.join(" -> "));
 
   expect(classicChains).toStrictEqual([]);

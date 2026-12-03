@@ -20,7 +20,7 @@ class NoResizeObserver {
 vi.stubGlobal("ResizeObserver", NoResizeObserver);
 
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
-vi.mock("../ui/UiGlobals.ts", () => ({
+vi.mock("../oldUi/UiGlobals.ts", () => ({
   globals: {},
 }));
 const { DiscardPile } = await import("./SharedCards.tsx");

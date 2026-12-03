@@ -20,7 +20,7 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
 }));
 vi.mock("@hanabi-live/client-game/main.ts", () => ({ hide: vi.fn() }));
 vi.mock(
-  "@hanabi-live/client-game/ui/reactive/views/spectatorsView.ts",
+  "@hanabi-live/client-game/oldUi/reactive/views/spectatorsView.ts",
   () => ({}),
 );
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));

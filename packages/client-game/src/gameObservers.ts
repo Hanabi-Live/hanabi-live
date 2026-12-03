@@ -1,6 +1,6 @@
 // The observers of the game's state that do work for both game screens: they tell the server when
 // the game has loaded, play sounds, send our premove on our turn, and keep a shared replay on the
-// leader's turn. The classic screen's observers ("ui/reactive/StateObserver.ts") only draw it.
+// leader's turn. The classic screen's observers ("oldUi/reactive/StateObserver.ts") only draw it.
 
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import * as startupScreen from "@hanabi-live/client-core/startupScreen.ts";

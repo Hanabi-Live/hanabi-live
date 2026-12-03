@@ -1,6 +1,6 @@
 // The colors, sizes, and timing of the effects that show a completed stack, a perfect score, and a
 // drop of the maximum score. Both game screens draw them: the classic screen in
-// "./ui/stackCompleteAnimation.ts" and "./ui/signalAnimations.ts", and the new one in
+// "./oldUi/stackCompleteAnimation.ts" and "./oldUi/signalAnimations.ts", and the new one in
 // "./newUi/scoreMotion.ts".
 
 import type { Suit } from "@hanabi-live/game";

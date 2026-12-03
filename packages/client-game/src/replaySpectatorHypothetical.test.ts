@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 import type { State } from "./types/State.ts";
 import type { Action } from "./types/actions.ts";
 
-vi.mock("./ui/UiGlobals.ts", () => ({
+vi.mock("./oldUi/UiGlobals.ts", () => ({
   globals: {},
 }));
 const showPrompt = vi.hoisted(() =>
@@ -20,9 +20,9 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
     },
   },
 }));
-vi.mock("./ui/arrows.ts", () => ({}));
-vi.mock("./ui/getCardOrStackBase.ts", () => ({}));
-vi.mock("./ui/konvaHelpers.ts", () => ({}));
+vi.mock("./oldUi/arrows.ts", () => ({}));
+vi.mock("./oldUi/getCardOrStackBase.ts", () => ({}));
+vi.mock("./oldUi/konvaHelpers.ts", () => ({}));
 vi.mock("@hanabi-live/client-core/utils.ts", () => ({
   getHtmlElement: vi.fn(),
   getHtmlInputElement: vi.fn(),
@@ -30,7 +30,7 @@ vi.mock("@hanabi-live/client-core/utils.ts", () => ({
 const { initialState } =
   await import("./reducers/initialStates/initialState.ts");
 const replay = await import("./replay.ts");
-const { globals } = await import("./ui/UiGlobals.ts");
+const { globals } = await import("./oldUi/UiGlobals.ts");
 const { store: appStore } = await import("@hanabi-live/client-core/store.ts");
 const { gameStarted, gameUpdated } = await import("./gameSlice.ts");
 const { newUiShownChanged } = await import("./newUi/newUiSlice.ts");

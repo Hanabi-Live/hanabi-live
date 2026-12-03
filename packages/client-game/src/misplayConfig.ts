@@ -1,6 +1,6 @@
 // The timing, sizes, and colors of the "dud rocket" misplay and of the flash of the strike that
-// ends the game. Both game screens draw them: the classic screen in "./ui/misplayAnimation.ts" and
-// "./ui/signalAnimations.ts", and the new one in "./newUi/playMotion.ts".
+// ends the game. Both game screens draw them: the classic screen in "./oldUi/misplayAnimation.ts"
+// and "./oldUi/signalAnimations.ts", and the new one in "./newUi/playMotion.ts".
 
 /** The card rises over its play stack. */
 export const LAUNCH_SECONDS = 0.35;

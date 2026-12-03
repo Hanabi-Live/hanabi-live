@@ -25,7 +25,7 @@ function isTextBox(target: EventTarget | null): boolean {
 
 function onKeyDown(event: KeyboardEvent) {
   // While the player types, Escape belongs to the text box. The note of a card closes itself, and
-  // the game's hotkeys take the focus away from the chat (see "ui/keyboard.ts").
+  // the game's hotkeys take the focus away from the chat (see "../keyboard.ts").
   if (event.key !== "Escape" || isModalVisible() || isTextBox(event.target)) {
     return;
   }
@@ -45,7 +45,7 @@ function onKeyDown(event: KeyboardEvent) {
 
 /**
  * Calls `onEscape` when the player presses Escape, and returns a function that stops listening. The
- * key press then does nothing else: the hotkeys of the game (see "ui/keyboard.ts") listen on the
+ * key press then does nothing else: the hotkeys of the game (see "../keyboard.ts") listen on the
  * document, where Escape ends a hypothetical, or leaves a replay or the in-game replay. This
  * listener comes first, because it listens on the window as the event goes down to the page. While
  * a modal shows, Escape closes the modal instead (see "modals.ts").

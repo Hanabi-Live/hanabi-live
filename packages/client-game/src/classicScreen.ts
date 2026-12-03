@@ -2,7 +2,7 @@
 // players of the New UI do not download it.
 
 import { reloadOutdatedClient } from "@hanabi-live/client-core/outdatedClient.ts";
-import type * as Classic from "./ui/classic.ts";
+import type * as Classic from "./oldUi/classic.ts";
 
 type ClassicModule = typeof Classic;
 
@@ -27,7 +27,7 @@ export function withClassicScreen(
     return;
   }
 
-  loading ??= import("./ui/classic.ts");
+  loading ??= import("./oldUi/classic.ts");
   loading
     .then((module) => {
       loaded = module;

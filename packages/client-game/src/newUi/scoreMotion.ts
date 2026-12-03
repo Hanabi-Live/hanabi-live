@@ -1,5 +1,5 @@
 // The animations that show a change of the score, as on the classic screen (see
-// "../ui/stackCompleteAnimation.ts" and "../ui/signalAnimations.ts"):
+// "../oldUi/stackCompleteAnimation.ts" and "../oldUi/signalAnimations.ts"):
 // - A play that completes a stack makes the card flash gold, and a firework bursts by the stack. If
 //   the team gets a clue back, one spark flies from the firework to the clue count, which goes up
 //   when the spark arrives.

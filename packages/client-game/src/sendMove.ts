@@ -57,7 +57,7 @@ export function sendMove(
     replay.exit(); // Close the in-game replay in case we preplayed a card in the replay.
 
     // Until the server's answer arrives, the classic screen shows an animation in place of the clue
-    // area (see "ui/turn.ts"), and the New UI marks the place where the player acted (see
+    // area (see "oldUi/turn.ts"), and the New UI marks the place where the player acted (see
     // "newUi/SendingMark.tsx").
     store.dispatch(
       moveSent({

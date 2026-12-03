@@ -1,5 +1,5 @@
 // Constants that both game screens use. Constants that only the classic screen uses are in
-// "ui/constants.ts".
+// "oldUi/constants.ts".
 
 import { CARD_H, CARD_W } from "@hanabi-live/client-core/cardArt/constants.ts";
 

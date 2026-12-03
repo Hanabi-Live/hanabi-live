@@ -51,6 +51,6 @@ export function request(startNow: boolean): void {
 }
 
 function setPending(pending: boolean) {
-  // The classic screen shows it (see "ui/restart.ts").
+  // The classic screen shows it (see "oldUi/restart.ts").
   gameSession.setRestartPending(pending);
 }

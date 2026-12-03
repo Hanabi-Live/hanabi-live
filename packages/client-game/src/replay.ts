@@ -1,5 +1,5 @@
 // Functions for progressing forward and backward through time, on both game screens. The classic
-// screen's replay bar and shuttles are in "ui/replay.ts".
+// screen's replay bar and shuttles are in "oldUi/replay.ts".
 
 import { showPrompt } from "@hanabi-live/client-core/modals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";

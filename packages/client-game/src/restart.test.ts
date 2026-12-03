@@ -24,7 +24,7 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
     },
   },
 }));
-vi.mock("./ui/UiGlobals.ts", () => ({
+vi.mock("./oldUi/UiGlobals.ts", () => ({
   globals: {
     elements: {
       restartButton: {
@@ -53,7 +53,7 @@ vi.mock("./ui/UiGlobals.ts", () => ({
 }));
 const gameSession = await import("./gameSession.ts");
 const { request } = await import("./restart.ts");
-const { showPending, observePending } = await import("./ui/restart.ts");
+const { showPending, observePending } = await import("./oldUi/restart.ts");
 
 // The classic screen shows the request while it waits.
 observePending();

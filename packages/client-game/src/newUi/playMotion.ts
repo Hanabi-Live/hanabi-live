@@ -1,7 +1,7 @@
 // The animation of a misplay in a game in progress. A misplayed card is a "dud rocket", as on the
-// classic screen (see "../ui/misplayAnimation.ts"): it launches onto its stack, sputters, misfires
-// into its strike box, explodes there, and goes to the discard pile as a discarded card does. (A
-// played card moves to its stack in a straight line, and lands with a small bounce; see
+// classic screen (see "../oldUi/misplayAnimation.ts"): it launches onto its stack, sputters,
+// misfires into its strike box, explodes there, and goes to the discard pile as a discarded card
+// does. (A played card moves to its stack in a straight line, and lands with a small bounce; see
 // "cardMotion.ts".)
 
 // These animations last longer than a normal card move, so the next update of the game does not

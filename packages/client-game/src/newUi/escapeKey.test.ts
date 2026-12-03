@@ -8,7 +8,7 @@ vi.mock("@hanabi-live/client-core/modals.ts", () => ({
 }));
 const { onEscapeKey } = await import("./escapeKey.ts");
 
-/** Stands for the hotkeys of "ui/keyboard.ts", which listen on the document. */
+/** Stands for the hotkeys of "../keyboard.ts", which listen on the document. */
 const gameHotkey = vi.fn<(event: KeyboardEvent) => void>();
 
 function pressEscape() {

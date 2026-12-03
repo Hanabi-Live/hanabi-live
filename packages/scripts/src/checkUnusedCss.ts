@@ -24,7 +24,7 @@ const STYLESHEETS: readonly string[] = [
 
 const SAFELIST = {
   standard: [
-    // "game/ui/cursor.ts" builds these names from the cursor type.
+    // "client-game/src/oldUi/cursor.ts" builds these names from the cursor type.
     /^game-cursor-/u,
     // Konva gives this class to the element that holds its canvases.
     "konvajs-content",

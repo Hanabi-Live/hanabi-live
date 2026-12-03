@@ -1,5 +1,5 @@
 // Users can right-click cards to record information on them. This file holds what both game screens
-// use. The classic screen draws and edits notes in "ui/notes.ts".
+// use. The classic screen draws and edits notes in "oldUi/notes.ts".
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import type { LengthLimit } from "@hanabi-live/client-core/LengthCounter.tsx";
@@ -123,6 +123,6 @@ export function set(order: CardOrder, text: string): void {
     }),
   );
 
-  // The classic screen draws the note on its card (see "ui/notes.ts").
+  // The classic screen draws the note on its card (see "oldUi/notes.ts").
   checkOurNote(order);
 }
