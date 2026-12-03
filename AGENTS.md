@@ -340,6 +340,11 @@ commands. If needed, you can inspect that file for more information.
 (A new client version requires a graceful restart even if only TypeScript
 changed.)
 
+After a deployment, tell the user only that it succeeded, unless something did
+not. Report a warning, an error, a failed check, or anything else that is not a
+plain success. Do not list the checks that passed or the other commits that the
+deployment included.
+
 Live tables are in PostgreSQL, so `database-backup.sh` covers them. A binary
 rollback cannot convert live state to another format.
 
