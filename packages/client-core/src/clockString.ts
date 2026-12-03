@@ -7,7 +7,7 @@ import {
 } from "complete-common";
 
 const SECONDS_PER_MINUTE = MINUTE_IN_MILLISECONDS / SECOND_IN_MILLISECONDS;
-const SECONDS_PER_HOUR = HOUR_IN_MILLISECONDS / SECOND_IN_MILLISECONDS;
+export const SECONDS_PER_HOUR = HOUR_IN_MILLISECONDS / SECOND_IN_MILLISECONDS;
 
 /** Formats a duration in milliseconds as `secondsToClockString` does. A negative one is 0. */
 export function millisecondsToClockString(milliseconds: number): string {

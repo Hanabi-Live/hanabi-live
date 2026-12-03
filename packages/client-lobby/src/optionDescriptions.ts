@@ -1,6 +1,9 @@
 // The icons that summarize a table's options in the lobby, with the tooltips that explain them.
 
-import { secondsToClockString } from "@hanabi-live/client-core/clockString.ts";
+import {
+  SECONDS_PER_HOUR,
+  secondsToClockString,
+} from "@hanabi-live/client-core/clockString.ts";
 import { OptionIcons } from "@hanabi-live/client-core/enums/OptionIcons.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { ServerEventData } from "@hanabi-live/data";
@@ -25,12 +28,17 @@ export function getOptionDescriptions(
   const { timeControl } = options;
   if (timeControl !== undefined) {
     const timeBase = secondsToClockString(timeControl.baseSeconds);
+    // The base time is "m:ss" in minutes, or "h:mm:ss" in hours.
+    const [timeBaseUnit, timeBaseUnitSeconds] =
+      timeControl.baseSeconds >= SECONDS_PER_HOUR
+        ? ["hour", SECONDS_PER_HOUR]
+        : ["minute", SECONDS_PER_MINUTE];
     descriptions.push({
       name: "timer",
       icon: OptionIcons.Timed,
       label: `${timeBase} + ${secondsToClockString(timeControl.perTurnSeconds)}`,
-      tooltip: `This is a <strong>Timed Game</strong>. The base time is <strong>${timeBase} minute${
-        timeControl.baseSeconds === SECONDS_PER_MINUTE ? "" : "s"
+      tooltip: `This is a <strong>Timed Game</strong>. The base time is <strong>${timeBase} ${timeBaseUnit}${
+        timeControl.baseSeconds === timeBaseUnitSeconds ? "" : "s"
       }</strong> plus <strong>${timeControl.perTurnSeconds} second${
         timeControl.perTurnSeconds === 1 ? "" : "s"
       }</strong> per turn.`,
