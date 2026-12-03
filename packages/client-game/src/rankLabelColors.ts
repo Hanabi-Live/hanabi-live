@@ -6,6 +6,7 @@ import {
   DARK_OMNI_SUIT_NAME,
   OMNI_SUIT_NAME,
   getColorForRank,
+  getDeceptiveClueRank,
   getSpecialRank,
   getSuit,
 } from "@hanabi-live/game";
@@ -143,7 +144,5 @@ export function getDeceptiveRankOfSuit(
     && suit !== undefined
     && !suit.allClueRanks
     && !suit.noClueRanks;
-  return deceptive
-    ? variant.clueRanks[suitIndex % variant.clueRanks.length]
-    : undefined;
+  return deceptive ? getDeceptiveClueRank(variant, suitIndex) : undefined;
 }

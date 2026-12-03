@@ -254,15 +254,23 @@ export function isCardTouchedByClueRank(
       return false;
     }
 
-    // The rank that touches a deceptive card is contingent upon the card's suit.
     if (specialRank.deceptive) {
-      const deceptiveRankIndex = cardSuitIndex % variant.clueRanks.length;
-      const deceptiveRank = variant.clueRanks[deceptiveRankIndex];
-      return clueRank === deceptiveRank;
+      return clueRank === getDeceptiveClueRank(variant, cardSuitIndex);
     }
   }
 
   return clueRank === cardRank;
+}
+
+/**
+ * The rank clue that touches the deceptive cards of a suit. It depends on the suit: the first suit
+ * takes the lowest rank clue, the second suit the next one, and so on.
+ */
+export function getDeceptiveClueRank(
+  variant: Variant,
+  suitIndex: number,
+): ClueRank | undefined {
+  return variant.clueRanks[suitIndex % variant.clueRanks.length];
 }
 
 /** Whether a clue's receiver learns from it which cards it touches and what it says. */
