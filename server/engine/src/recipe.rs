@@ -120,7 +120,7 @@ impl RecipeSuits {
         let name = self
             .names
             .get(&key)
-            .ok_or_else(|| anyhow!("There is no suit {key}"))?;
+            .ok_or_else(|| anyhow!("Unknown suit ID: {key}"))?;
         Ok(if reversed {
             format!("{name}{}", hanabi_protocol::SUIT_REVERSED_SUFFIX)
         } else {

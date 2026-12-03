@@ -104,7 +104,7 @@ fn suit_name(id: &str) -> Result<&'static str> {
     let suit = catalog_suits()
         .iter()
         .find(|suit| suit.id == id)
-        .with_context(|| format!("There is no suit with the ID {id}"))?;
+        .with_context(|| format!("Unknown suit ID: {id}"))?;
     Ok(suit.display_name.as_deref().unwrap_or(&suit.name))
 }
 

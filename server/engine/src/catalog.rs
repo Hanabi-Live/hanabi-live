@@ -361,7 +361,7 @@ pub fn canonical_recipe(recipe: &str) -> Result<String> {
             .iter()
             .enumerate()
             .find(|(_, entry)| entry.id == id)
-            .ok_or_else(|| anyhow!("There is no suit with the ID {id}"))?;
+            .ok_or_else(|| anyhow!("Unknown suit ID: {id}"))?;
         keys.push((suit_group(entry, dark), position));
     }
     let mut suits: Vec<_> = keys.into_iter().zip(recipe.suits).collect();
