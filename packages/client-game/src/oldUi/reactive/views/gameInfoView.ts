@@ -61,16 +61,19 @@ export function onCurrentPlayerIndexChanged(
   if (currentPlayerIndex === undefined) {
     // The game has ended. Ensure that the clue UI is not showing.
     arrows.hideAll();
-  } else if (store.getState().session.settings.keldonMode) {
+  }
+
+  // After the game ends, no hand has the mark of the current player.
+  if (store.getState().session.settings.keldonMode) {
     // In addition to bolding the player's name, change the color of their black line to signify
     // that it is their turn.
     for (const rect of globals.elements.playerHandBlackLines) {
       rect.fill(OFF_BLACK);
     }
-    const currentPlayerRect =
-      globals.elements.playerHandBlackLines[currentPlayerIndex];
-    if (currentPlayerRect !== undefined) {
-      currentPlayerRect.fill(CURRENT_TURN_COLOR);
+    if (currentPlayerIndex !== undefined) {
+      globals.elements.playerHandBlackLines[currentPlayerIndex]?.fill(
+        CURRENT_TURN_COLOR,
+      );
     }
   } else {
     // In addition to bolding the player's name, show a black rectangle around the player's hand to
@@ -78,10 +81,8 @@ export function onCurrentPlayerIndexChanged(
     for (const rect of globals.elements.playerHandTurnRects) {
       rect.hide();
     }
-    const currentPlayerRect =
-      globals.elements.playerHandTurnRects[currentPlayerIndex];
-    if (currentPlayerRect !== undefined) {
-      currentPlayerRect.show();
+    if (currentPlayerIndex !== undefined) {
+      globals.elements.playerHandTurnRects[currentPlayerIndex]?.show();
     }
   }
 
