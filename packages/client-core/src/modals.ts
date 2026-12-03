@@ -11,12 +11,19 @@ import type { PromptModal } from "./promptModalSlice.ts";
 import { promptModalClosed, promptModalShown } from "./promptModalSlice.ts";
 import { errorOccurredChanged } from "./sessionSlice.ts";
 import { store } from "./store.ts";
+import type { Screen } from "./types/Screen.ts";
 import { getHtmlElement } from "./utils.ts";
 
 let allowCloseModal = true;
 /** An administrator's reason for a restart or stop, shown until its warning modal is closed. */
 let downtimeMessage: string | undefined;
 let currentModal: HTMLElement | undefined;
+/**
+ * The screen that the current modal belongs to, such as the game screen for a prompt of the game.
+ * The modal closes when that screen goes away. It is undefined for a modal about the whole site,
+ * such as a warning or an error.
+ */
+let currentModalScreen: Screen | undefined;
 /**
  * The element that had focus before the current modal opened, which gets focus back when the modal
  * closes. Only some modals record it.
@@ -54,6 +61,19 @@ function getModalDialog(): HTMLDialogElement {
 }
 
 export function init(): void {
+  // Screens are hidden, not removed, so a modal of a screen would stay open over the next one.
+  store.subscribe(() => {
+    if (
+      currentModalScreen === undefined
+      || store.getState().session.screen === currentModalScreen
+    ) {
+      return;
+    }
+
+    // This includes a modal that the player cannot close, such as the prompt for a card's identity.
+    allowCloseModal = true;
+    closeModals();
+  });
   // The dialog covers the screen, so a click on the dialog itself is a click beside the modal.
   modalDialog.addEventListener("pointerdown", (event) => {
     if (event.target === modalDialog) {
@@ -226,7 +246,7 @@ export function showPrompt(
   onCancel?: () => void,
   allowClose = true,
 ): void {
-  showModal(`#${PROMPT_MODAL_ID}`, allowClose);
+  showModal(`#${PROMPT_MODAL_ID}`, allowClose, true);
   store.dispatch(promptModalShown(prompt));
   // Showing the modal closes any previous one (and cancels its prompt), so the new callbacks must
   // be stored afterward.
@@ -252,7 +272,7 @@ export function cancelPrompt(): void {
 
 /** Shows the emote and emoji picker, with the focus in its search input. */
 export function showEmojiModal(searchInput: HTMLInputElement): void {
-  showModal(`#${EMOJI_MODAL_ID}`, true, () => {
+  showModal(`#${EMOJI_MODAL_ID}`, true, true, () => {
     searchInput.focus();
   });
 }
@@ -263,7 +283,7 @@ export function showEmojiModal(searchInput: HTMLInputElement): void {
  */
 export function showCuratedVariantsModal(ready: () => void): void {
   const focused = getFocusToRestore();
-  showModal(`#${CURATED_VARIANTS_MODAL_ID}`, true, ready);
+  showModal(`#${CURATED_VARIANTS_MODAL_ID}`, true, true, ready);
   lastActiveElement = focused;
 }
 
@@ -279,6 +299,7 @@ export function closeModals(): void {
     return;
   }
 
+  currentModalScreen = undefined;
   downtimeMessage = undefined;
   idleModalKeepPlaying = undefined;
   if (currentModal?.id === MESSAGE_MODAL_ID) {
@@ -339,11 +360,20 @@ export function isModalVisible(): boolean {
 
 /** Shows a message modal. Its buttons focus themselves once it renders. */
 function showMessageModal(modal: MessageModal, allowClose = true) {
-  showModal(`#${MESSAGE_MODAL_ID}`, allowClose);
+  // A confirmation is about an action on the screen. The other messages, such as a warning, are
+  // about the whole site. (The game screen closes its idle warning when it goes away.) A password
+  // can be asked for at the start, before the login screen goes away.
+  showModal(`#${MESSAGE_MODAL_ID}`, allowClose, modal.type === "confirm");
   store.dispatch(messageModalShown(modal));
 }
 
-function showModal(selector: string, allowClose: boolean, ready?: () => void) {
+/** `ofScreen` is whether the modal belongs to the screen that shows now, and closes with it. */
+function showModal(
+  selector: string,
+  allowClose: boolean,
+  ofScreen: boolean,
+  ready?: () => void,
+) {
   // A new modal replaces the one before it, even one that the player cannot close, such as the
   // prompt for a card's identity. Otherwise, that one would stay in the dialog beside the new one.
   allowCloseModal = true;
@@ -352,6 +382,7 @@ function showModal(selector: string, allowClose: boolean, ready?: () => void) {
   const element = getHtmlElement(selector);
 
   currentModal = element;
+  currentModalScreen = ofScreen ? store.getState().session.screen : undefined;
   allowCloseModal = allowClose;
 
   element.classList.add("modal");

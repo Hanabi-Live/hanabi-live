@@ -135,6 +135,52 @@ test("a confirmation runs exactly one of its callbacks", async () => {
   expect(onConfirm).toHaveBeenCalledTimes(1);
 });
 
+test("the modals of a screen close when the screen goes away", async () => {
+  const modals = await import("./modals.ts");
+  const { store } = await import("./store.ts");
+  const { screenChanged } = await import("./sessionSlice.ts");
+  const { Screen } = await import("./types/Screen.ts");
+  store.dispatch(screenChanged(Screen.Game));
+
+  // The prompt for a card's identity in a hypothetical cannot be closed, and its answer would
+  // change a card of a game that is no longer open.
+  const onSubmit = vi.fn<(answer: string) => void>();
+  const onCancel = vi.fn<() => void>();
+  modals.showPrompt(
+    {
+      type: "morph",
+      description: "Description",
+      variantRecipe: "No Variant",
+      startSuitIndex: 0,
+      startRank: 1,
+      possibilities: [],
+    },
+    onSubmit,
+    onCancel,
+    false,
+  );
+  store.dispatch(screenChanged(Screen.Lobby));
+  expect(modals.isModalVisible()).toBe(false);
+  expect(store.getState().promptModal.prompt).toBeUndefined();
+  expect(onCancel).toHaveBeenCalledTimes(1);
+  expect(onSubmit).not.toHaveBeenCalled();
+
+  store.dispatch(screenChanged(Screen.Game));
+  const onConfirm = vi.fn<() => void>();
+  const onConfirmCancel = vi.fn<() => void>();
+  modals.askForConfirmation(CONFIRMATION, onConfirm, onConfirmCancel);
+  store.dispatch(screenChanged(Screen.Lobby));
+  expect(modals.isModalVisible()).toBe(false);
+  expect(onConfirmCancel).toHaveBeenCalledTimes(1);
+  expect(onConfirm).not.toHaveBeenCalled();
+
+  // A warning is about the whole site, so it stays.
+  modals.showWarning("Warning");
+  store.dispatch(screenChanged(Screen.Game));
+  expect(modals.isModalVisible()).toBe(true);
+  modals.closeModals();
+});
+
 test("only the modal that recorded the focused element gives the focus back", async () => {
   const modals = await import("./modals.ts");
   const { document } = dom.window;
