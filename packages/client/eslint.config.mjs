@@ -55,15 +55,6 @@ export default defineConfig(
 
       /**
        * Documentation:
-       * https://complete-ts.github.io/eslint-plugin-complete/rules/require-variadic-function-argument/
-       *
-       * The client calls many variadic functions with no arguments on purpose, such as
-       * `element.replaceChildren()` to clear an element, and Redux selectors from `createSelector`.
-       */
-      "complete/require-variadic-function-argument": "off",
-
-      /**
-       * Documentation:
        * https://github.com/un-ts/eslint-plugin-import-x/blob/master/docs/rules/no-cycle.md
        *
        * The client uses cyclical dependencies because various objects are attached to the global
