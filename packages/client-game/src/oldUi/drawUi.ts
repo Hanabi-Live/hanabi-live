@@ -14,7 +14,6 @@ import {
   MAX_CARDS_PER_HAND,
   MAX_CLUES,
   MAX_STRIKES,
-  MAX_SUITS,
   MIN_PLAYERS,
   ODD_RANK_CLUE,
   getTotalCardsInDeck,
@@ -33,6 +32,7 @@ import { backToLobby } from "../backToLobby.ts";
 import * as gameChat from "../chat.ts";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
+  CLASSIC_MAX_SUITS,
   HARD_VARIANT_EFFICIENCY_COLOR,
   LEFT_MOUSE_BUTTON,
   RIGHT_MOUSE_BUTTON,
@@ -1002,12 +1002,12 @@ function drawHoleCounter(centerX: number, centerY: number): Konva.Group {
 function drawPlayStacks() {
   const numSuits = globals.variant.suits.length;
 
-  // The row has room for MAX_SUITS small stacks or one fewer full-size stack. Suit names need the
-  // space of the small stacks.
-  const fullSizeStackSlots = MAX_SUITS - 1;
+  // The row has room for CLASSIC_MAX_SUITS small stacks or one fewer full-size stack. Suit names
+  // need the space of the small stacks.
+  const fullSizeStackSlots = CLASSIC_MAX_SUITS - 1;
   const smallStacks =
-    numSuits === MAX_SUITS || shouldShowSuitNames(globals.variant);
-  const numStackSlots = smallStacks ? MAX_SUITS : fullSizeStackSlots;
+    numSuits === CLASSIC_MAX_SUITS || shouldShowSuitNames(globals.variant);
+  const numStackSlots = smallStacks ? CLASSIC_MAX_SUITS : fullSizeStackSlots;
 
   let yOffset: number;
   if (smallStacks) {
@@ -1178,7 +1178,7 @@ function drawPlayStacks() {
 
 function drawDiscardStacks() {
   const discardStackSpacing =
-    globals.variant.suits.length === MAX_SUITS
+    globals.variant.suits.length === CLASSIC_MAX_SUITS
       ? DISCARD_STACK_SPACING.maxSuits
       : DISCARD_STACK_SPACING.fewerSuits;
 
@@ -2405,7 +2405,8 @@ function drawClueArea() {
 
   // In a hypo, the lower part of the clue UI slides left independently of the clue target buttons.
   // The limiting factor on how far it can slide is when there is a color button for every suit.
-  const maxColorWidth = buttonW * MAX_SUITS + buttonXSpacing * (MAX_SUITS - 1);
+  const maxColorWidth =
+    buttonW * CLASSIC_MAX_SUITS + buttonXSpacing * (CLASSIC_MAX_SUITS - 1);
   lowerClueAreaSlideX = (clueAreaValues.w! - maxColorWidth) / 2;
   const offsetX = -lowerClueAreaSlideX * winW;
   function setLeft(this: SlidableGroup) {

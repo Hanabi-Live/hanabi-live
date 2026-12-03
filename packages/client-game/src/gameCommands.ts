@@ -29,6 +29,7 @@ import {
 } from "@hanabi-live/game";
 import { getClassicScreen } from "./classicScreen.ts";
 import * as clock from "./clock.ts";
+import { CLASSIC_MAX_SUITS } from "./constants.ts";
 import { setEfficiencyModifier } from "./efficiencyModifier.ts";
 import { registerGameObservers } from "./gameObservers.ts";
 import * as gameSession from "./gameSession.ts";
@@ -287,9 +288,14 @@ function showsTable(conn: Connection, tableId: number): boolean {
 
 /**
  * Asks the server for what we need to draw the game, such as the players and the variant, and for
- * the game's state ("gameStateLoad") once the screen can show it.
+ * the game's state ("gameStateLoad") once the screen can show it. `showNewUiInstead` replaces the
+ * classic screen with the New UI, for a game that the classic screen has no room for.
  */
-export function loadGameInit(conn: Connection, tableId: number): void {
+export function loadGameInit(
+  conn: Connection,
+  tableId: number,
+  showNewUiInstead: () => void,
+): void {
   // The New UI can show the state as soon as it knows the game, so it asks for both at once. The
   // table answers its requests in order, so the state arrives after the game's description. The
   // classic screen first loads its images and draws itself, which needs the description.
@@ -301,9 +307,16 @@ export function loadGameInit(conn: Connection, tableId: number): void {
     }
     const metadata: GameInit = reply.data;
     // The game reads its variant from the rules that the server sends, not from the catalog.
-    addVariant(metadata.variant);
+    const variant = addVariant(metadata.variant);
     setUrl(tableId, metadata);
     initStateStore(metadata);
+
+    if (classic !== undefined && variant.suits.length > CLASSIC_MAX_SUITS) {
+      showNewUiInstead();
+      keyboard.init();
+      requestGameState(conn, tableId);
+      return;
+    }
 
     if (classic === undefined) {
       keyboard.init();

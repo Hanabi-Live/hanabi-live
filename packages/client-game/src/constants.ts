@@ -3,6 +3,12 @@
 
 import { CARD_H, CARD_W } from "@hanabi-live/client-core/cardArt/constants.ts";
 
+/** The most suits that the classic screen has room for. A game with more shows the New UI. */
+export const CLASSIC_MAX_SUITS = 6;
+
+/** Why a game shows the New UI in place of the classic screen. */
+export const CLASSIC_MAX_SUITS_MESSAGE = `The Classic UI shows at most ${CLASSIC_MAX_SUITS} suits, so this game uses the New UI.`;
+
 // -----
 // Cards
 // -----

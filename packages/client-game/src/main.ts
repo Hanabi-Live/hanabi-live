@@ -27,6 +27,7 @@ import {
 import { setHideGameScreen } from "./backToLobby.ts";
 import { getClassicScreen, withClassicScreen } from "./classicScreen.ts";
 import * as clock from "./clock.ts";
+import { CLASSIC_MAX_SUITS, CLASSIC_MAX_SUITS_MESSAGE } from "./constants.ts";
 import { GAME_CHAT_INPUT_ID } from "./GameChatBox.tsx";
 import { gameChatCleared } from "./gameChatSlice.ts";
 import { loadGameInit } from "./gameCommands.ts";
@@ -130,7 +131,7 @@ export function show(justStarted: boolean): void {
   // request the game's state once the UI is drawn.
   const { connection, joinedTableId } = globals;
   if (usesNewUi) {
-    loadGameInit(connection, joinedTableId);
+    loadGameInit(connection, joinedTableId, showNewUiInsteadOfClassic);
     return;
   }
   withClassicScreen((loaded) => {
@@ -138,7 +139,7 @@ export function show(justStarted: boolean): void {
       return;
     }
     globals.ui = new loaded.HanabiUi();
-    loadGameInit(connection, joinedTableId);
+    loadGameInit(connection, joinedTableId, showNewUiInsteadOfClassic);
   });
 }
 
@@ -159,8 +160,20 @@ function showNewUi() {
   newUi.mount();
 }
 
+/** Shows the New UI for a game that the classic screen has no room for, and says why. */
+function showNewUiInsteadOfClassic() {
+  globals.ui?.destroy();
+  globals.ui = undefined;
+  showNewUi();
+  modals.showWarning(CLASSIC_MAX_SUITS_MESSAGE);
+}
+
 /** Shows the classic game screen in place of the new one, for the rest of this game. */
 function switchToClassic() {
+  if (gameSession.currentVariant().suits.length > CLASSIC_MAX_SUITS) {
+    modals.showWarning(CLASSIC_MAX_SUITS_MESSAGE);
+    return;
+  }
   const game = shownGames;
   withClassicScreen((classic) => {
     // React cannot render again while it is rendering, so wait until it finishes.
