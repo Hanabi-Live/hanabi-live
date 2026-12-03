@@ -74,5 +74,15 @@ describe("/setvariant", () => {
       );
     });
     expect(send).toHaveBeenCalledTimes(1);
+
+    // A name that the server has not seen yet names a custom variant.
+    chatCommands.get("sv")?.(undefined, ["Black", "&", "Pink-Ones"]);
+    await vi.waitFor(() => {
+      expect(send).toHaveBeenCalledTimes(2);
+    });
+    expect(send.mock.calls[1]?.[1]).toHaveProperty(
+      "settings.options.variantRecipe",
+      "r-y-g-b-bk_1pi",
+    );
   });
 });

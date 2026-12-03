@@ -58,6 +58,8 @@ of the repository.
 - A shared replay leader who disconnects, such as when the server restarts, now
   stays the leader for 30 seconds, so that they can come back.
 - Chat commands no longer work from Discord. Use them on the website.
+- The `/setvariant` command now takes the name of any variant, such as "Black &
+  Rainbow (6 Suits)", even one that no table has used yet.
 
 ## December 2nd, 2026
 

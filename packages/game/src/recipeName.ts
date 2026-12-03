@@ -17,6 +17,7 @@ import {
   recipeFlagSchema,
   SUIT_REVERSED_SUFFIX,
   suitFlagSchema,
+  UNKNOWN_SUIT_ID,
   USUAL_SUITS,
 } from "./generated/protocol.ts";
 import { getSuitsById } from "./recipeDeck.ts";
@@ -228,4 +229,244 @@ export function getRecipeName(recipe: string): string {
   return suits.length === USUAL_SUITS
     ? names.join(" & ")
     : `${names.join(" & ")} (${count})`;
+}
+
+/** The rule of each name in a variant's name that sets no suit, by its lowercase spelling. */
+let nameFlags: ReadonlyMap<string, readonly RecipeFlag[]> | undefined;
+
+function getNameFlags(): ReadonlyMap<string, readonly RecipeFlag[]> {
+  nameFlags ??= new ReadonlyMap<string, readonly RecipeFlag[]>([
+    ...Object.entries(RECIPE_FLAG_NAMES).map(
+      ([flag, name]) =>
+        [name.toLowerCase(), [recipeFlagSchema.parse(flag)]] as const,
+    ),
+    [TOTALLY_BLIND.toLowerCase(), ["cb", "nb"]],
+  ]);
+  return nameFlags;
+}
+
+/**
+ * The recipe ID of each suit, by the lowercase spelling of its name. A name that two suits have,
+ * such as "Berry", means the first of them, which is the one that players choose.
+ */
+let suitIdsByName: ReadonlyMap<string, string> | undefined;
+
+function getSuitIdsByName(): ReadonlyMap<string, string> {
+  if (suitIdsByName === undefined) {
+    const ids = new Map<string, string>();
+    for (const [id, suit] of getSuitsById()) {
+      const name = suit.displayName.toLowerCase();
+      if (id !== UNKNOWN_SUIT_ID && !ids.has(name)) {
+        ids.set(name, id);
+      }
+    }
+    suitIdsByName = ids;
+  }
+  return suitIdsByName;
+}
+
+/** The rank of a word such as "Ones" or "6s", ignoring case. */
+function getWordRank(word: string): number | undefined {
+  const index = RANK_WORDS.findIndex(
+    (rankWord) => rankWord.toLowerCase() === word,
+  );
+  if (index !== -1) {
+    return index + 1;
+  }
+  const digits = /^(?<digits>\d+)s$/u.exec(word)?.groups?.["digits"];
+  return digits === undefined ? undefined : Number(digits);
+}
+
+/** The codes of the rank rules whose names put a space before the rank, such as "Critical Ones". */
+const SPACED_RANK_CODES = new ReadonlyMap([
+  ["critical", RECIPE_CRITICAL_RANK],
+  ["abundant", RECIPE_ABUNDANT_RANK],
+  ["scarce", RECIPE_SCARCE_RANK],
+]);
+
+/** A rank rule of a recipe, such as rank 1 and code "pi" for "1pi". */
+interface RankRule {
+  readonly rank: number;
+  readonly code: string;
+}
+
+/** The rank rule of a part of a variant's name, such as "Pink-Ones". */
+function getRankRule(part: string): RankRule | undefined {
+  const spaced = /^(?<rule>\S+) (?<word>\S+)$/u.exec(part)?.groups;
+  if (spaced !== undefined) {
+    const code = SPACED_RANK_CODES.get(spaced["rule"] ?? "");
+    const rank = getWordRank(spaced["word"] ?? "");
+    return code === undefined || rank === undefined
+      ? undefined
+      : {
+          rank,
+          code,
+        };
+  }
+  const hyphened = /^(?<rule>.+)-(?<word>[^-]+)$/u.exec(part)?.groups;
+  if (hyphened === undefined) {
+    return undefined;
+  }
+  const rank = getWordRank(hyphened["word"] ?? "");
+  // A name writes the spaces of a suit's name as hyphens, such as "Light-Pink-Ones".
+  const rule = hyphened["rule"] ?? "";
+  const code =
+    rule === "deceptive"
+      ? RECIPE_DECEPTIVE_RANK
+      : [...getSuitIdsByName()].find(
+          ([suitName]) => suitName.replaceAll(" ", "-") === rule,
+        )?.[1];
+  return code === undefined || rank === undefined
+    ? undefined
+    : {
+        rank,
+        code,
+      };
+}
+
+/** A suit in a variant's name, as its recipe writes it, such as "ra.dark.rev". */
+function getNamedSuit(part: string): string | undefined {
+  const suffix = SUIT_REVERSED_SUFFIX.toLowerCase();
+  const reversed = part.endsWith(suffix);
+  const id = getSuitIdsByName().get(
+    reversed ? part.slice(0, -suffix.length) : part,
+  );
+  if (id === undefined) {
+    return undefined;
+  }
+  if (reversed) {
+    return `${id}${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.rev}`;
+  }
+  // A name leaves out a normal suit that is not reversed.
+  return NORMAL_SUITS.has(id) ? undefined : id;
+}
+
+/** The kinds of rank rules that follow the others in a recipe, in their order. */
+const LATER_RANK_CODES = [
+  RECIPE_CRITICAL_RANK,
+  RECIPE_ABUNDANT_RANK,
+  RECIPE_SCARCE_RANK,
+] as const;
+
+/** Sorts rank rules in the order of a recipe. */
+function compareRankRules(a: RankRule, b: RankRule): number {
+  const kindA = LATER_RANK_CODES.findIndex((code) => code === a.code);
+  const kindB = LATER_RANK_CODES.findIndex((code) => code === b.code);
+  return kindA === kindB ? a.rank - b.rank : kindA - kindB;
+}
+
+/**
+ * The suits of a deck from the suits of its name, or `undefined` when they cannot have the number
+ * of suits. The first normal suits fill the deck. A set's name stands for all of the set's suits,
+ * and then the deck has no normal suits.
+ */
+function getNamedDeck(
+  named: readonly string[],
+  groupName: string | undefined,
+  numSuits: number,
+): readonly string[] | undefined {
+  let suits: readonly string[];
+  if (groupName === undefined) {
+    const namedIds = new Set(
+      named.map((suit) => suit.split(RECIPE_SUIT_FLAG_SEPARATOR)[0]),
+    );
+    const fill = NORMAL_SUIT_IDS.filter((id) => !namedIds.has(id)).slice(
+      0,
+      numSuits - named.length,
+    );
+    suits = [...fill, ...named];
+  } else {
+    const groupSize = numSuits - named.length + 1;
+    const group = SUIT_SETS.find(
+      ([candidate, ids]) => candidate === groupName && ids.length === groupSize,
+    );
+    if (group === undefined) {
+      return undefined;
+    }
+    suits = named.flatMap((suit) => (suit === groupName ? group[1] : suit));
+  }
+  return suits.length === numSuits ? suits : undefined;
+}
+
+/**
+ * The recipe of a variant's name, the reverse of `getRecipeName`, or `undefined` when the text is
+ * not a name. It ignores case and the spaces around each part. The name can list its parts in any
+ * order, but the recipe has its rules in the usual order. Its suits are the first normal suits that
+ * fill the deck, then the named suits in the order of the name. The server checks that the recipe
+ * makes a game.
+ */
+export function getNameRecipe(name: string): string | undefined {
+  const text = name.trim().toLowerCase();
+  if (text === DEFAULT_VARIANT_NAME.toLowerCase()) {
+    return DEFAULT_VARIANT_RECIPE;
+  }
+  for (const [recipe, mixName] of MIX_NAMES) {
+    if (mixName.toLowerCase() === text) {
+      return recipe;
+    }
+  }
+
+  // The number of suits ends the name, such as "(6 Suits)", unless the deck has the usual number. A
+  // name with no other part is only the number, such as "6 Suits".
+  const countStart = text.endsWith(")") ? text.lastIndexOf("(") : -1;
+  const countText = countStart === -1 ? text : text.slice(countStart + 1, -1);
+  const count = /^(?<count>\d+) suits?$/u.exec(countText)?.groups?.["count"];
+  const numSuits = count === undefined ? USUAL_SUITS : Number(count);
+  let rest = text;
+  if (count !== undefined) {
+    rest = countStart === -1 ? "" : text.slice(0, countStart).trim();
+  }
+  const parts = rest === "" ? [] : rest.split("&").map((part) => part.trim());
+
+  const flags = new Set<RecipeFlag>();
+  const rankRules: RankRule[] = [];
+  const named: string[] = [];
+  let groupName: string | undefined;
+  for (const part of parts) {
+    const partFlags = getNameFlags().get(part);
+    if (partFlags !== undefined) {
+      for (const flag of partFlags) {
+        flags.add(flag);
+      }
+      continue;
+    }
+    const group = SUIT_SETS.find(
+      ([candidate]) => candidate.toLowerCase() === part,
+    )?.[0];
+    if (group !== undefined) {
+      // A name has at most one set.
+      if (groupName !== undefined) {
+        return undefined;
+      }
+      groupName = group;
+      named.push(group);
+      continue;
+    }
+    const suit = getNamedSuit(part);
+    if (suit !== undefined) {
+      named.push(suit);
+      continue;
+    }
+    const rankRule = getRankRule(part);
+    if (rankRule === undefined) {
+      return undefined;
+    }
+    rankRules.push(rankRule);
+  }
+
+  const suits = getNamedDeck(named, groupName, numSuits);
+  if (suits === undefined) {
+    return undefined;
+  }
+
+  // The order of the builder of Create Game: the ranks touched like a suit or Deceptive, from the
+  // lowest up, then the critical, abundant, and scarce ranks, then the rules.
+  rankRules.sort(compareRankRules);
+  const modifiers = [
+    ...rankRules.map(({ rank, code }) => `${rank}${code}`),
+    ...recipeFlagSchema.options.filter((flag) => flags.has(flag)),
+  ];
+  return [suits.join(RECIPE_SUIT_SEPARATOR), ...modifiers].join(
+    RECIPE_MODIFIER_SEPARATOR,
+  );
 }

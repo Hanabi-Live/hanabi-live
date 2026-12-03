@@ -39,13 +39,18 @@ Chat commands work only on the website, not from Discord.
 
 ## Pre-game Commands (table-owner-only)
 
-| Command                                    | Description                                                                                                                   |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `/impostor`                                | Randomly tells one of the players they are an impostor and the others they are crewmates                                      |
-| `/kick [username]`                         | Remove a player from the table                                                                                                |
-| `/setvariant [variant]` or `/sv [variant]` | Change the variant of the current game                                                                                        |
-| `/split [username1] [username2] ...`       | Move specified players to a new lobby with the same settings. The first player in the list becomes the owner of the new lobby |
-| `/splitauto`, `/autosplit`, or `/sa`       | Automatically split players into two lobbies based on total game count                                                        |
+| Command                              | Description                                                                                                                   |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `/impostor`                          | Randomly tells one of the players they are an impostor and the others they are crewmates                                      |
+| `/kick [username]`                   | Remove a player from the table                                                                                                |
+| `/split [username1] [username2] ...` | Move specified players to a new lobby with the same settings. The first player in the list becomes the owner of the new lobby |
+| `/splitauto`, `/autosplit`, or `/sa` | Automatically split players into two lobbies based on total game count                                                        |
+
+## Pre-game Commands
+
+| Command                                    | Description                                                                                                                                                                                                                          |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/setvariant [variant]` or `/sv [variant]` | Change the variant of the current game to the variant with this name, such as "Black & Rainbow (6 Suits)", or to the first variant whose name starts with it. A player who is not the table owner proposes the variant to the owner. |
 
 ## Pre-game, Game, and Replay Commands
 

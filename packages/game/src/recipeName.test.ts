@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { TEST_VARIANTS } from "../test/testVariants.ts";
-import { getRecipeName } from "./recipeName.ts";
+import { getNameRecipe, getRecipeName } from "./recipeName.ts";
 
 describe("getRecipeName", () => {
   test("names each test variant as the server does", () => {
@@ -15,5 +15,33 @@ describe("getRecipeName", () => {
     expect(getRecipeName("ruby-yam-geas.rev")).toBe(
       "Ruby & Yam & Geas Reversed (3 Suits)",
     );
+  });
+});
+
+describe("getNameRecipe", () => {
+  test("gives a recipe that has the name of each test variant", () => {
+    const wrong = TEST_VARIANTS.filter(({ name }) => {
+      const recipe = getNameRecipe(name);
+      return recipe === undefined || getRecipeName(recipe) !== name;
+    }).map(({ name }) => [name, getNameRecipe(name)]);
+    expect(wrong).toEqual([]);
+  });
+
+  test("reads a custom name in any case and order", () => {
+    expect(getNameRecipe("rainbow & black (6 suits)")).toBe("r-y-g-b-ra-bk");
+    expect(
+      getNameRecipe("Up or Down & Clue Starved & Pink-Ones & Critical Fours"),
+    ).toBe("r-y-g-b-p_1pi_4crit_starved_updown");
+    expect(getNameRecipe("Totally Blind & Purple Reversed")).toBe(
+      "r-y-g-b-p.rev_cb_nb",
+    );
+    expect(getNameRecipe("Matryoshka (4 Suits)")).toBe("ruby-yam-geas-beatnik");
+    expect(getNameRecipe("No Variant")).toBe("r-y-g-b-p");
+  });
+
+  test("refuses text that is not a name", () => {
+    expect(getNameRecipe("Nothing")).toBeUndefined();
+    expect(getNameRecipe("Red")).toBeUndefined();
+    expect(getNameRecipe("Rainbow (9 Suits)")).toBeUndefined();
   });
 });

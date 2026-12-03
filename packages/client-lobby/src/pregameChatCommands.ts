@@ -12,10 +12,12 @@ import {
 import { store } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import {
+  findVariant,
   findVariantByStart,
   loadVariantNames,
 } from "@hanabi-live/client-core/variantNames.ts";
 import type { TableId } from "@hanabi-live/data";
+import { getNameRecipe } from "@hanabi-live/game";
 import { rememberVariant } from "./createGame.ts";
 
 /** Adds "/setvariant" and its short form "/sv" to the chat commands. */
@@ -63,10 +65,14 @@ function setVariant(tableId: TableId | undefined, args: readonly string[]) {
     return;
   }
   const joinedTableId = globals.tableId;
-  // The variant that the name, or the start of it, names.
+  // The variant that the name names, even one that no table has used yet. Otherwise, the first
+  // variant whose name starts with the text.
   loadVariantNames()
     .then(() => {
-      const recipe = findVariantByStart(variantName)?.recipe;
+      const recipe =
+        findVariant(variantName)?.recipe
+        ?? getNameRecipe(variantName)
+        ?? findVariantByStart(variantName)?.recipe;
       if (recipe === undefined) {
         sendSelfPmFromServer(
           `There is no variant named "${variantName}".`,
@@ -75,6 +81,7 @@ function setVariant(tableId: TableId | undefined, args: readonly string[]) {
         );
         return;
       }
+      // The server makes the command of a player who is not the owner a proposal to the owner.
       globals.connection.send(
         "tableUpdate",
         {
