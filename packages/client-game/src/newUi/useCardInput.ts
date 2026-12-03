@@ -15,6 +15,7 @@ import {
   getPointerType,
   getSpeedrunCommand,
   LONG_PRESS_MILLISECONDS,
+  takesNote,
 } from "./cardClicks.ts";
 import { isGameKey } from "./useHotkeys.ts";
 
@@ -224,6 +225,7 @@ export function useCardInput(
           lastTap?.order === order
           && now - lastTap.time < DOUBLE_TAP_DELAY_MILLISECONDS
           && !current.context.state.finished
+          && takesNote(order, current.context.variant)
         ) {
           lastTapRef.current = undefined;
           run(event, { type: "editNote" });

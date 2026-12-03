@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 
+import type { CardOrder } from "@hanabi-live/game";
+import { getDefaultVariant, getTotalCardsInDeck } from "@hanabi-live/game";
 import { cleanup, render } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, expect, test, vi } from "vitest";
+import type { State } from "../types/State.ts";
+import type { CardCommand } from "./cardClicks.ts";
 import { LONG_PRESS_MILLISECONDS } from "./cardClicks.ts";
 import type { CardInput } from "./useCardInput.ts";
 import { useCardInput } from "./useCardInput.ts";
@@ -11,19 +15,40 @@ vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
 
 afterEach(cleanup);
 
+const VARIANT = getDefaultVariant();
+const STACK_BASE = getTotalCardsInDeck(VARIANT) as CardOrder;
+
 function Screen({
   onCardMenu,
   onCardTap,
+  run,
 }: {
   readonly onCardMenu?: () => void;
   readonly onCardTap?: () => void;
+  /** Runs the commands of a game in progress. Without it, the screen shows no game. */
+  readonly run?: (command: CardCommand, order: CardOrder) => void;
 }) {
   const input = useRef<CardInput>(undefined);
+  input.current =
+    run === undefined
+      ? undefined
+      : {
+          context: {
+            state: { finished: false } as State,
+            variant: VARIANT,
+            identities: [],
+          },
+          speedrunClicks: false,
+          run,
+          deleteNote: undefined,
+          onHoverCard: vi.fn<() => void>(),
+        };
   return (
     <div {...useCardInput(input)}>
       <div data-card-order="0" onClick={onCardTap} onContextMenu={onCardMenu}>
         card
       </div>
+      <div data-stack-base={STACK_BASE}>stack base</div>
     </div>
   );
 }
@@ -81,4 +106,30 @@ test("a long touch on a card is not a tap", () => {
   sendTouch(card, "pointerdown", 2 * LONG_PRESS_MILLISECONDS);
   sendTouch(card, "click", 2 * LONG_PRESS_MILLISECONDS + 1);
   expect(onCardTap).toHaveBeenCalledOnce();
+});
+
+/** Taps an element twice with a finger. */
+function doubleTap(element: Element) {
+  sendTouch(element, "pointerdown", 1);
+  sendTouch(element, "click", 2);
+  sendTouch(element, "pointerdown", 3);
+  sendTouch(element, "click", 4);
+}
+
+test("a double tap edits the note of a card", () => {
+  const run = vi.fn<(command: CardCommand, order: CardOrder) => void>();
+  const { getByText } = render(<Screen run={run} />);
+
+  doubleTap(getByText("card"));
+
+  expect(run).toHaveBeenCalledWith({ type: "editNote" }, 0);
+});
+
+test("a double tap does not edit the note of a stack base that takes no notes", () => {
+  const run = vi.fn<(command: CardCommand, order: CardOrder) => void>();
+  const { getByText } = render(<Screen run={run} />);
+
+  doubleTap(getByText("stack base"));
+
+  expect(run).not.toHaveBeenCalled();
 });

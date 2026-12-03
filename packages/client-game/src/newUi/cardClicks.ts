@@ -111,6 +111,11 @@ function isStackBase(order: CardOrder, variant: Variant): boolean {
   return order >= getTotalCardsInDeck(variant);
 }
 
+/** Whether a card takes notes. Only the stack bases of "Throw It in a Hole" variants do. */
+export function takesNote(order: CardOrder, variant: Variant): boolean {
+  return !isStackBase(order, variant) || variant.throwItInAHole;
+}
+
 /**
  * The move that a speedrun click makes when the mouse button goes down, if any (see
  * `usesSpeedrunClicks`). It applies to the cards in the hands of the game as it stands.
@@ -206,13 +211,12 @@ export function getCardClickCommand(
 ): CardCommand | undefined {
   const stackBase = isStackBase(order, variant);
 
-  // Ctrl + left-click also edits the note, since some Mac computers have no right-click. Only the
-  // stack bases of "Throw It in a Hole" variants take notes.
+  // Ctrl + left-click also edits the note, since some Mac computers have no right-click.
   if (
     click.button === LEFT_MOUSE_BUTTON
     && isOnlyCtrl(click)
     && !state.finished
-    && (!stackBase || variant.throwItInAHole)
+    && takesNote(order, variant)
   ) {
     return { type: "editNote" };
   }
