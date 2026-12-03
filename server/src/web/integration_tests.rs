@@ -599,7 +599,8 @@ async fn native_browser_login_ws_bootstrap_and_command_routing_postgres() {
     let Some(fixture) = test_support::Fixture::start().await else {
         return;
     };
-    // Intentionally use Unicode to verify the username survives login, storage, and WebSocket messages.
+    // Intentionally use Unicode to verify the username survives login, storage, and WebSocket
+    // messages.
     let alice_cookie = login(&fixture, "Alicè").await;
     let bob_cookie = login(&fixture, "Bob").await;
     let alice_id: i32 = sqlx::query_scalar!("SELECT id FROM users WHERE username='Alicè'")

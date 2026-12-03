@@ -189,7 +189,8 @@ impl Session {
         self.superseded.load(Ordering::Acquire)
     }
 
-    /// Queues a frame. Sending one frame to many sessions shares its bytes rather than copying them.
+    /// Queues a frame. Sending one frame to many sessions shares its bytes rather than copying
+    /// them.
     pub fn emit(&self, message: &Frame) {
         if !self.active() || self.closing.load(Ordering::Acquire) {
             return;

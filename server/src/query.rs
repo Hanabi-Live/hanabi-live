@@ -1,5 +1,5 @@
-//! Strict query strings. Each endpoint lists the parameters it accepts, and a request that sends any
-//! other parameter, or repeats one, is rejected instead of having the parameter ignored.
+//! Strict query strings. Each endpoint lists the parameters it accepts, and a request that sends
+//! any other parameter, or repeats one, is rejected instead of having the parameter ignored.
 
 /// A query string's parameters, each accepted and named once.
 #[derive(Debug, Default)]

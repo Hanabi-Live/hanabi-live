@@ -69,7 +69,8 @@ pub struct GameOverTurn {
     pub player_index: Option<PlayerIndex>,
 }
 
-/// What a player does on their turn: the `playerAction` command, and the turns of the replay format.
+/// What a player does on their turn: the `playerAction` command, and the turns of the replay
+/// format.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum PlayerAction {

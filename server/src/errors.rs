@@ -255,8 +255,8 @@ impl<T, E> OrReject<T> for Result<T, E> {
 }
 
 /// The description of an unexpected failure, which the server wrote for the player to see, such as
-/// one from `internal!`. A failure that the report does not recognize shows its whole error chain to
-/// the player only when the chain starts from one of these.
+/// one from `internal!`. A failure that the report does not recognize shows its whole error chain
+/// to the player only when the chain starts from one of these.
 #[derive(Debug)]
 pub struct Described(pub String);
 

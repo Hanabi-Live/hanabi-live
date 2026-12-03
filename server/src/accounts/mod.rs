@@ -699,9 +699,9 @@ async fn test_login(
     )
 }
 
-/// Signs out of the requested account, or the most recent sign-in, without affecting other accounts.
-/// It ends every session of that account, so that a copy of the cookie stops working too. It takes
-/// only POST, so that the origin check stops other sites from signing a player out.
+/// Signs out of the requested account, or the most recent sign-in, without affecting other
+/// accounts. It ends every session of that account, so that a copy of the cookie stops working too.
+/// It takes only POST, so that the origin check stops other sites from signing a player out.
 async fn logout(State(state): State<Arc<Accounts>>, uri: Uri, headers: HeaderMap) -> Response {
     let query = match account_query(uri.query(), &["account", "dev"]) {
         Ok(query) => query,

@@ -9,10 +9,10 @@ use hanabi_protocol::{RankRule, Recipe, RecipeFlag, SuitFlag};
 const NORMAL_SUIT_IDS: [&str; 6] = ["r", "y", "g", "b", "p", "t"];
 
 /// The sets of suits that a name calls by one name, such as "Matryoshka" for Ruby, Yam, and Geas.
-/// A deck takes the name when its suits from these sets are exactly one of them and it has no normal
-/// suits. A set's name does not tell how many of its suits a deck has, so a deck with normal suits
-/// names each of the set's suits. Otherwise, "r-y-g-b-ruby-yam" and "r-g-b-ruby-yam-geas" would
-/// both be "Matryoshka (6 Suits)".
+/// A deck takes the name when its suits from these sets are exactly one of them and it has no
+/// normal suits. A set's name does not tell how many of its suits a deck has, so a deck with normal
+/// suits names each of the set's suits. Otherwise, "r-y-g-b-ruby-yam" and "r-g-b-ruby-yam-geas"
+/// would both be "Matryoshka (6 Suits)".
 const SUIT_SETS: [(&str, &[&str]); 16] = [
     ("Ambiguous", &["tomato", "mahogany"]),
     ("Ambiguous", &["tomato", "mahogany", "berry", "navy"]),

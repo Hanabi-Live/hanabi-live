@@ -11,8 +11,8 @@ use std::ops::Deref;
 pub struct Game {
     state: EngineState,
     log: GameLog,
-    /// How long each turn took, in milliseconds, by turn. It comes from the steps. A turn whose step
-    /// has no time, such as one from before the server recorded times, has 0.
+    /// How long each turn took, in milliseconds, by turn. It comes from the steps. A turn whose
+    /// step has no time, such as one from before the server recorded times, has 0.
     turn_times: Vec<i64>,
 }
 

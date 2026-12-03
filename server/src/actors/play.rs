@@ -22,8 +22,8 @@ use hanabi_protocol::{CardOrder, Chat, MIN_PLAYERS, TableRef, ViewMode};
 use hanabi_protocol::{PlayerIndex, UserId};
 use std::sync::Arc;
 
-/// Spectators can fill only part of a table's checkpoint with notes, so the game can still be saved.
-/// Their notes stay after they leave, so the budget covers every spectator who wrote one.
+/// Spectators can fill only part of a table's checkpoint with notes, so the game can still be
+/// saved. Their notes stay after they leave, so the budget covers every spectator who wrote one.
 pub(super) const MAX_SPECTATOR_NOTE_BYTES: usize = crate::state::MAX_CHECKPOINT_BYTES / 8;
 
 /// The size of all spectators' notes at a table, with their names.
@@ -273,8 +273,9 @@ impl TableActor {
         }
         self.persist_with(next, Commit::default()).await?;
         let mut e = self.effects();
-        // A vote that ends the game has already made it a replay. Only the voter learns of the vote:
-        // the votes of others would tell a player what their teammates think of the game.
+        // A vote that ends the game has already made it a replay. Only the voter learns of the
+        // vote: the votes of others would tell a player what their teammates think of the
+        // game.
         if vote && !terminate {
             e.messages.push((
                 session.clone(),
@@ -300,8 +301,8 @@ impl TableActor {
         self.live()?;
         let mut next = self.candidate();
         next.game_mut().context("Missing game")?.idle_remaining = IDLE_TIMEOUT_MS;
-        // Like arrows and sounds, an idle reset only restarts the idle timer, so it skips the durable
-        // write.
+        // Like arrows and sounds, an idle reset only restarts the idle timer, so it skips the
+        // durable write.
         self.apply_without_checkpoint(next)?;
         let mut e = self.effects();
         self.add_all(

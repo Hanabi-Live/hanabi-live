@@ -344,7 +344,8 @@ impl TableActor {
         }
     }
     pub(super) async fn leave(&mut self, session: Arc<Session>, remove: bool) -> CommandResult<()> {
-        // Players can leave a pregame that they returned to the lobby from, such as to join another.
+        // Players can leave a pregame that they returned to the lobby from, such as to join
+        // another.
         let attending = self.attending(&session);
         ensure_or_reject!(
             attending

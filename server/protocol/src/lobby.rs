@@ -88,8 +88,8 @@ pub struct Blocked {
 }
 
 /// A problem that the client shows: an `error` message, after which the connection closes, a
-/// recoverable `warning`, a lobby statistics failure, or the body of a JSON HTTP error response. The
-/// text is plain text, which the client escapes; a newline starts a new line. A server failure
+/// recoverable `warning`, a lobby statistics failure, or the body of a JSON HTTP error response.
+/// The text is plain text, which the client escapes; a newline starts a new line. A server failure
 /// also names its typed cause, and its text ends with the diagnostic ID that its log entry carries.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -233,10 +233,10 @@ pub struct Welcome {
     pub blocked: Vec<Username>,
     /// Ongoing games the user is a player in.
     pub playing_at_tables: Vec<TableId>,
-    /// The tables that the user spectated and did not leave, newest table first, each with the seat
-    /// they shadowed there, if any. A user who closes the page while spectating stays at that table,
-    /// so this can list more than one. The client sends one back as a `tableSpectate` request to
-    /// return to it.
+    /// The tables that the user spectated and did not leave, newest table first, each with the
+    /// seat they shadowed there, if any. A user who closes the page while spectating stays at
+    /// that table, so this can list more than one. The client sends one back as a
+    /// `tableSpectate` request to return to it.
     pub spectating_at_tables: Vec<TableSpectateRequest>,
     /// The users who are online. The `user` and `userRemoved` events change the list.
     pub users: Vec<User>,
@@ -296,7 +296,8 @@ pub struct TableSettings {
     #[serde(default)]
     pub options: GameOptions,
     /// The end of the seed that the table chooses: "123" in a 3-player game of No Variant deals
-    /// `p3v0s123`. Absent when the server deals the next seed that none of the players have played.
+    /// `p3v0s123`. Absent when the server deals the next seed that none of the players have
+    /// played.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub seed_suffix: Option<String>,

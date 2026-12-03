@@ -454,7 +454,8 @@ pub struct SharedReplayView {
     /// play it again: the leader by restarting, and the other players by saying if they are ready.
     pub can_play_again: bool,
     /// When the replay began: when the game ended, for a review of a game just played, or when the
-    /// table was created, for a replay of an older game. `GameInit.startedAt` is when the game began.
+    /// table was created, for a replay of an older game. `GameInit.startedAt` is when the game
+    /// began.
     pub replay_started_at: Timestamp,
 }
 

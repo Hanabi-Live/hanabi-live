@@ -265,7 +265,8 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
 /// Lets browsers cache the current release's assets for good. Their URLs carry the client version,
 /// either in the file name or as the query string. Every other file (such as images and sounds) can
 /// change under the same URL, so browsers must check that their copy is current before using it.
-/// Development builds reuse the version of the checked-out commit, so their assets always revalidate.
+/// Development builds reuse the version of the checked-out commit, so their assets always
+/// revalidate.
 async fn cache_public_assets(
     State(state): State<PublicState>,
     request: axum::extract::Request,

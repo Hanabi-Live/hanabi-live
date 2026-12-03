@@ -175,8 +175,8 @@ impl TableActor {
         } else {
             None
         };
-        // A replay posts the tag to its chat, so tagging is charged like a message. The tag is still
-        // saved when its notice does not fit.
+        // A replay posts the tag to its chat, so tagging is charged like a message. The tag is
+        // still saved when its notice does not fit.
         let message = if replay {
             self.charge_chat(session.user)?;
             table_notice(&mut next, &text)
@@ -301,8 +301,8 @@ impl TableActor {
             bail_internal!("A replay command ran outside a replay.");
         };
         // The leader can undo a turn, show the drawn cards, or show another place on the timeline
-        // just after the hypothetical ends, before the end reaches them. There is nothing to change,
-        // and the clients have no hypothetical to change, so the server ignores it.
+        // just after the hypothetical ends, before the end reaches them. There is nothing to
+        // change, and the clients have no hypothetical to change, so the server ignores it.
         if let R::Hypothetical {
             control: H::Back {} | H::ShowDrawnCards { .. } | H::Show { .. },
         } = &r.action

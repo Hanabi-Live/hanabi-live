@@ -439,7 +439,8 @@ pub enum PublicPageTable {
         /// Only a player's history and tagged games have them.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         players: Vec<Username>,
-        /// The statistics of the games on the seed. Only a seed's page has them, when it has games.
+        /// The statistics of the games on the seed. Only a seed's page has them, when it has
+        /// games.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         statistics: Option<SeedStatistics>,
     },

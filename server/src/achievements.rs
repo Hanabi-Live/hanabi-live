@@ -1194,8 +1194,8 @@ mod tests {
         achievements(connection, user, &games).await
     }
 
-    /// Saves `games` wins in No Variant with 3 players, from game `first`, on consecutive days, with
-    /// `users` as the players.
+    /// Saves `games` wins in No Variant with 3 players, from game `first`, on consecutive days,
+    /// with `users` as the players.
     async fn win(pool: &PgPool, first: i32, games: i32, users: &[i32]) {
         #[expect(
             clippy::disallowed_methods,

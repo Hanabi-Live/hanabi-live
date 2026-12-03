@@ -67,8 +67,8 @@ macro_rules! try_from_primitives {
 
 /// Defines an integer of the wire, from `min` to `max`. `values` lists the values that it can have
 /// within that range, and `brand` gives its TypeScript type a brand. The value is private to this
-/// crate. Elsewhere, `new` and `TryFrom` build one only when the wire accepts the value, so that the
-/// server cannot send a value that the clients' schema rejects.
+/// crate. Elsewhere, `new` and `TryFrom` build one only when the wire accepts the value, so that
+/// the server cannot send a value that the clients' schema rejects.
 macro_rules! wire_integer {
     (
         $(#[doc = $doc:literal])+

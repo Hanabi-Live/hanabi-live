@@ -575,7 +575,8 @@ const sharedReplayViewSchema = z
     ourPlayerIndex: playerIndexSchema.optional(),
     /**
      * When the replay began: when the game ended, for a review of a game just played, or when the
-     * table was created, for a replay of an older game. `GameInit.startedAt` is when the game began.
+     * table was created, for a replay of an older game. `GameInit.startedAt` is when the game
+     * began.
      */
     replayStartedAt: z.iso.datetime({ precision: 3 }),
     /**
@@ -685,7 +686,8 @@ const viewModeSchema = z.discriminatedUnion("type", [
       ourPlayerIndex: playerIndexSchema.optional(),
       /**
        * When the replay began: when the game ended, for a review of a game just played, or when the
-       * table was created, for a replay of an older game. `GameInit.startedAt` is when the game began.
+       * table was created, for a replay of an older game. `GameInit.startedAt` is when the game
+       * began.
        */
       replayStartedAt: z.iso.datetime({ precision: 3 }),
       /**
@@ -1156,8 +1158,8 @@ export const noteRequestSchema = z
 
 /**
  * A problem that the client shows: an `error` message, after which the connection closes, a
- * recoverable `warning`, a lobby statistics failure, or the body of a JSON HTTP error response. The
- * text is plain text, which the client escapes; a newline starts a new line. A server failure
+ * recoverable `warning`, a lobby statistics failure, or the body of a JSON HTTP error response.
+ * The text is plain text, which the client escapes; a newline starts a new line. A server failure
  * also names its typed cause, and its text ends with the diagnostic ID that its log entry carries.
  */
 export const noticeSchema = z
@@ -1222,7 +1224,8 @@ export const pauseRequestSchema = z
   .readonly();
 
 /**
- * What a player does on their turn: the `playerAction` command, and the turns of the replay format.
+ * What a player does on their turn: the `playerAction` command, and the turns of the replay
+ * format.
  */
 const playerActionSchema = z.discriminatedUnion("type", [
   z
@@ -1385,7 +1388,8 @@ const tableSettingsSchema = z
     }),
     /**
      * The end of the seed that the table chooses: "123" in a 3-player game of No Variant deals
-     * `p3v0s123`. Absent when the server deals the next seed that none of the players have played.
+     * `p3v0s123`. Absent when the server deals the next seed that none of the players have
+     * played.
      */
     seedSuffix: z.string().min(1).optional(),
   })
@@ -1531,7 +1535,8 @@ export const publicPageTableSchema = z.discriminatedUnion("type", [
        */
       players: z.array(z.string().min(1)).readonly().optional(),
       /**
-       * The statistics of the games on the seed. Only a seed's page has them, when it has games.
+       * The statistics of the games on the seed. Only a seed's page has them, when it has
+       * games.
        */
       statistics: seedStatisticsSchema.optional(),
       type: z.literal("games"),
@@ -2211,10 +2216,10 @@ export const welcomeSchema = z
     playingAtTables: z.array(tableIdSchema).readonly(),
     settings: settingsSchema,
     /**
-     * The tables that the user spectated and did not leave, newest table first, each with the seat
-     * they shadowed there, if any. A user who closes the page while spectating stays at that table,
-     * so this can list more than one. The client sends one back as a `tableSpectate` request to
-     * return to it.
+     * The tables that the user spectated and did not leave, newest table first, each with the
+     * seat they shadowed there, if any. A user who closes the page while spectating stays at
+     * that table, so this can list more than one. The client sends one back as a
+     * `tableSpectate` request to return to it.
      */
     spectatingAtTables: z.array(tableSpectateRequestSchema).readonly(),
     /**

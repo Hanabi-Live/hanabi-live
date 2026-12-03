@@ -72,8 +72,8 @@ pub(super) fn record(app: &App, session: &Session, request: &ClientErrorRequest)
     }
 }
 
-/// Whether `file` is a script of the client of `version`: its main module, such as "main.abc.min.js"
-/// (see "server/templates/main.html"), or a file that it loads, such as
+/// Whether `file` is a script of the client of `version`: its main module, such as
+/// "main.abc.min.js" (see "server/templates/main.html"), or a file that it loads, such as
 /// "main.abc.classic-x1.min.js".
 fn is_client_script(file: &str, version: &str) -> bool {
     file.strip_prefix(&format!("main.{version}."))

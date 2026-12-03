@@ -350,8 +350,8 @@ pub(super) async fn list(
             .transpose()?;
     }
     let total = count(state, s.clone()).await?;
-    // A score that an option changed, such as one with an extra card, does not compare with a normal
-    // one, so those games come after the others.
+    // A score that an option changed, such as one with an extra card, does not compare with a
+    // normal one, so those games come after the others.
     let modified = if column == Column::Score {
         format!("{MODIFIED_SCORE},")
     } else {

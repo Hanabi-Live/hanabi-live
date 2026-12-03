@@ -738,8 +738,8 @@ pub(crate) fn wire_options(options: &Options) -> hanabi_protocol::GameOptions {
     }
 }
 
-/// Converts wire options to the engine's. It fails for a recipe that no variant has, in any order of
-/// its suits.
+/// Converts wire options to the engine's. It fails for a recipe that no variant has, in any order
+/// of its suits.
 pub(crate) fn engine_options(options: &hanabi_protocol::GameOptions) -> Result<Options> {
     let hanabi_protocol::GameOptions {
         variant_recipe,

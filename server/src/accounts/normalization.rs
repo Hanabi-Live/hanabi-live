@@ -144,7 +144,8 @@ pub fn validate_username(input: &str) -> Result<&str, String> {
         return Err(RESERVED_USERNAME.into());
     }
     // A period, hyphen, or underscore between the words still names the site, such as "Hanab.Live".
-    // A lookalike of the site's name, such as "HanabLive" with a capital i for the L, also names it.
+    // A lookalike of the site's name, such as "HanabLive" with a capital i for the L, also names
+    // it.
     let without_punctuation = |key: String| -> String {
         key.chars()
             .filter(|ch| !ch.is_ascii_punctuation())

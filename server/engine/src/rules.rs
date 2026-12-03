@@ -186,7 +186,8 @@ fn reversible_walk(available: &HashSet<i32>, up_or_down: bool, down: bool) -> i3
 fn next_sudoku_rank(rank: i32, size: i32) -> i32 {
     (rank - MIN_RANK + 1) % size + MIN_RANK
 }
-/// The rank before `rank` on a sudoku stack of `size` ranks, which wraps from the bottom to the top.
+/// The rank before `rank` on a sudoku stack of `size` ranks, which wraps from the bottom to the
+/// top.
 fn previous_sudoku_rank(rank: i32, size: i32) -> i32 {
     (rank - MIN_RANK + size - 1) % size + MIN_RANK
 }

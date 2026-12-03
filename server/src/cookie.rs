@@ -35,8 +35,8 @@ const DEVICE_NAME: &str = "hanabi.device";
 /// it is not held back by the failed logins of other clients, so that they cannot lock the owner
 /// out (see `accounts::lockout`). Its cookie is signed together with the account's password
 /// version, which every password change raises, so a password change ends every device cookie of
-/// the account. Otherwise, someone who knew the old password could keep guessing at the new one outside
-/// the account's limit.
+/// the account. Otherwise, someone who knew the old password could keep guessing at the new one
+/// outside the account's limit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Device {
     pub id: i32,

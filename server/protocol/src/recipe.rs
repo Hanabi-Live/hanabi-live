@@ -1,4 +1,5 @@
-//! The recipe of a variant: the text that names its suits and modifiers, such as `r-y-g-b-p-ra_1pi`.
+//! The recipe of a variant: the text that names its suits and modifiers, such as
+//! `r-y-g-b-p-ra_1pi`.
 //!
 //! Each variant has exactly one recipe. The parser rejects every other spelling of the same
 //! variant, such as modifiers in another order, so that two recipes never mean the same variant.

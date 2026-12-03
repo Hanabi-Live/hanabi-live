@@ -123,8 +123,8 @@ fn typed_game_frames_preserve_wire_schema_and_projected_identities() -> Result<(
         let list = hanabi_engine::events_for_recipient(game.state(), recipient, None)?;
         let body = serde_json::to_value(game_events(&list))?;
         // The engine names some fields differently, and marks a missing value with null, which the
-        // wire omits. The wire also omits a clue's turn, names a clue's value by its type, and holds
-        // a card's suit and rank in its identity.
+        // wire omits. The wire also omits a clue's turn, names a clue's value by its type, and
+        // holds a card's suit and rank in its identity.
         let mut expected = serde_json::to_value(&list)?;
         for event in expected.as_array_mut().unwrap() {
             let event = event.as_object_mut().unwrap();

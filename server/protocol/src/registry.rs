@@ -364,7 +364,8 @@ macro_rules! event_messages {
     };
 }
 
-/// Every event that the server can send. Building a frame requires one of these and its payload type.
+/// Every event that the server can send. Building a frame requires one of these and its payload
+/// type.
 pub mod event {
     event_contracts!(event_messages);
 }

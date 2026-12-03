@@ -167,7 +167,8 @@ fn expression(schema: &Value) -> Result<String> {
                 "z.number()".into()
             }
             "boolean" => "z.boolean()".into(),
-            // A map, such as variant names keyed by ID: string keys, each with a value of one schema.
+            // A map, such as variant names keyed by ID: string keys, each with a value of one
+            // schema.
             "object" if schema["additionalProperties"].is_object() => {
                 ensure!(
                     schema.get("properties").is_none() && schema.get("required").is_none(),

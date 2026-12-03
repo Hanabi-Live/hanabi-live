@@ -16,8 +16,8 @@ use hanabi_protocol::{
 
 pub(crate) use hanabi_protocol::MAX_SAFE_INTEGER;
 /// The longest seed, and the longest player, variant, or table name, that the engine accepts, in
-/// bytes. It bounds memory. It is not the protocol's `MAX_SEED_LENGTH`, which limits the seed that a
-/// player can request.
+/// bytes. It bounds memory. It is not the protocol's `MAX_SEED_LENGTH`, which limits the seed that
+/// a player can request.
 const MAX_SETUP_TEXT_BYTES: usize = 4096;
 
 pub(crate) fn validate_options(options: &Options) -> Result<()> {
