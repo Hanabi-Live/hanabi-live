@@ -462,6 +462,9 @@ function ExactMatch({
   );
 }
 
+/** No variant has a max score of more digits. */
+const MAX_SCORE_DIGITS = 3;
+
 /** A box for an exact score, which applies once the typing pauses. */
 function ScoreFilter({
   value,
@@ -485,8 +488,12 @@ function ScoreFilter({
         className="tw:h-8 tw:w-[4em] tw:px-3 tw:text-[1em]"
         inputMode="numeric"
         onChange={(event) => {
-          setText(event.target.value);
-          applyLater(event.target.value.trim());
+          // The server refuses a score that is not a number.
+          const digits = event.target.value
+            .replaceAll(/\D/gu, "")
+            .slice(0, MAX_SCORE_DIGITS);
+          setText(digits);
+          applyLater(digits);
         }}
         placeholder="Any"
         type="text"

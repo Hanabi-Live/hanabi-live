@@ -70,7 +70,9 @@ function urlOf(url: Parameters<typeof fetch>[0]): URL {
 }
 
 /** A filter of the last request for games, or undefined if it had none. */
-function lastFilter(name: "variant" | "recipe" | "player"): string | undefined {
+function lastFilter(
+  name: "variant" | "recipe" | "player" | "score",
+): string | undefined {
   const [url] = fetchMock.mock.calls.at(-1)!;
   return urlOf(url).searchParams.get(`filter[${name}]`) ?? undefined;
 }
@@ -97,7 +99,7 @@ async function renderHistory(actions?: GameActions) {
   await settle();
 }
 
-function box(name: "Variant" | "With"): HTMLInputElement {
+function box(name: "Variant" | "With" | "Score"): HTMLInputElement {
   return screen.getByLabelText<HTMLInputElement>(name);
 }
 
@@ -114,7 +116,7 @@ function suggestions(): readonly HTMLElement[] {
   );
 }
 
-async function type(name: "Variant" | "With", text: string) {
+async function type(name: "Variant" | "With" | "Score", text: string) {
   fireEvent.focus(box(name));
   fireEvent.change(box(name), {
     target: {
@@ -151,6 +153,18 @@ describe("GameList", () => {
 
     expect(lastFilter("variant")).toBe("rain");
     expect(lastFilter("player")).toBe("Bob, carol");
+  });
+
+  test("the Score box sends only digits to the server", async () => {
+    await renderHistory();
+    // The server answers a score that is not a number with an error.
+    await type("Score", "abc");
+    expect(box("Score").value).toBe("");
+    expect(lastFilter("score")).toBeUndefined();
+
+    await type("Score", " 2x4 ");
+    expect(box("Score").value).toBe("24");
+    expect(lastFilter("score")).toBe("24");
   });
 
   test("a picked variant name fills the Variant box", async () => {
