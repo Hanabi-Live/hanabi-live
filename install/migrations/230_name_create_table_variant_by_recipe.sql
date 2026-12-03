@@ -1,3 +1,4 @@
+-- requires-stop
 -- Name the variant of each user's stored "Create Game" settings by its recipe instead of its ID. An
 -- ID that no variant has becomes No Variant, the default. Stop the server before this migration
 -- (with /gracefulStop): the old server refuses the new settings, and the new server refuses the old

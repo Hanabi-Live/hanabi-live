@@ -1,3 +1,4 @@
+-- requires-stop
 -- Mark each game that a bot played in before games recorded it, and take those games out of the
 -- statistics of their players. A game has a bot when one of its players has a bot account now.
 -- Stop the server before this migration (with /gracefulStop), because a game that saves meanwhile
