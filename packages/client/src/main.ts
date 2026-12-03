@@ -115,7 +115,7 @@ function init() {
   // Start preloading some images that we will need for when a game starts.
   globals.loader = new Loader();
 
-  // Now that the UI is initialized, automatically login if the user has cached credentials.
+  // Now that the UI is initialized, automatically log in if the user has cached credentials.
   lobbyLogin.automaticLogin(websocketInit);
 }
 

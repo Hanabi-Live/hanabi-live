@@ -2557,9 +2557,13 @@ interface BobsGame {
   readonly cluedCard: () => CardOrder | undefined;
   /** A note that names a card's identity, such as "r3". */
   readonly identityNote: (order: CardOrder) => Promise<string>;
-  /** The account writes a note on each card in its hand. It can only until the page loads. */
+  /**
+   * The account writes a note on each card in its hand. It can do this only until the page loads.
+   */
   readonly noteHand: (text: string) => Promise<void>;
-  /** In a timed game, the account pauses it on its turn. It can only until the page loads. */
+  /**
+   * In a timed game, the account pauses it on its turn. It can do this only until the page loads.
+   */
   readonly pause: () => Promise<void>;
   /** Bob ends the game, which turns it into a shared replay that he leads. */
   readonly end: () => Promise<void>;

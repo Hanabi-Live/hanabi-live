@@ -43,7 +43,7 @@ const CIRCLE_FONT_SIZE = 0.38;
 /** The scale of the suit pip that replaces the clue number in colorblind mode. */
 const CIRCLE_SUIT_PIP_SCALE = 0.2;
 
-// These are arrows used to show which cards that are touched by a clue (and for pointing to various
+// These are arrows used to show which cards are touched by a clue (and for pointing to various
 // things in a shared replay).
 export class Arrow extends Konva.Group {
   pointingTo: Konva.Node | undefined;

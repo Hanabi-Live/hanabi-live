@@ -170,7 +170,7 @@ export function getCardsGotten(
         && cardState.location === "discard"
         && cardState.isMisplayed
         && variant.throwItInAHole)
-      // Clued cards in player's hands are considered to be gotten, since they will eventually be
+      // Clued cards in players' hands are considered to be gotten, since they will eventually be
       // played from Good Touch Principle (unless the card is globally known to be trash).
       || (isCardInPlayerHand(cardState)
         && isCardClued(cardState)

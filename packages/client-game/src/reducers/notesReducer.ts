@@ -295,7 +295,7 @@ export function parseNote(variant: Variant, text: string): CardNote {
   // No special handling is needed for the -1 case.
   const textAfterLastPipe = text.slice(lastPipeIndex + 1);
 
-  // We make all letters lowercase to simply the matching logic below.
+  // We make all letters lowercase to simplify the matching logic below.
   const fullNote = textAfterLastPipe.toLowerCase().trim();
 
   const keywords = splitTrailingMarks(

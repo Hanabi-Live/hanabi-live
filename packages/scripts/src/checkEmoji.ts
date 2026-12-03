@@ -1,4 +1,4 @@
-// Checks that each group in "emojis.json", and "emotes.json", are in alphabetical order, that no
+// Checks that each group in "emojis.json", and "emotes.json", is in alphabetical order, that no
 // emoji name is in two groups, that each emote list in "emotes.json" matches the images in its
 // directory, and that the Twitch, BetterTTV, and FrankerFaceZ directories hold exactly the global
 // emotes of those services, each showing the same pixels as the PNG that the service serves. It

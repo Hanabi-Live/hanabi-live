@@ -69,7 +69,7 @@ export class HanabiUi implements ClassicScreen {
 
     // On mobile, only trigger a resize when the screen orientation changes (when the user turns
     // their phone). This is a compromise to avoid resizes that occur when editing a note, which
-    // shows on-screen keyboard, causing a resize event, then causing the tooltip to close.
+    // shows the on-screen keyboard, causing a resize event, then causing the tooltip to close.
     if ("ontouchstart" in document.documentElement) {
       window.screen.orientation.addEventListener("change", this.resizeHandler);
     } else {

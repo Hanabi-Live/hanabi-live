@@ -509,7 +509,7 @@ function visualStateToShow(
     return state.replay.hypothetical.ongoing;
   }
 
-  // After an ongoing game ends, do not automatically show the final segment with the player's times
+  // After an ongoing game ends, do not automatically show the final segment with the players' times
   // by default in order to avoid drowning out the reason why the game ended. Show the penultimate
   // segment instead. Otherwise, show the final segment of the current game.
   return action.type === "playerTimes"

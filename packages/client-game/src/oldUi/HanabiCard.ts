@@ -435,7 +435,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
   }
 
   private shouldBeRaisedFromClues() {
-    // On Keldon mode, only the player should see the cards raised on their own hand.
+    // In Keldon mode, only the player should see the cards raised on their own hand.
     const shouldShowOnKeldonMode =
       this.state.location === getViewPlayerIndex(globals.metadata)
       && !globals.state.finished;
@@ -596,7 +596,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     }
 
     // We do not track the card identities for the stack bases. (For stack bases, the suit and rank
-    // is always baked into the state from the get-go.)
+    // are always baked into the state from the get-go.)
     if (this.isStackBase) {
       return {
         suitIndex: this.state.suitIndex,
@@ -660,7 +660,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     }
 
     // We do not track the card identities for the stack bases. (For stack bases, the suit and rank
-    // is always baked into the state from the get-go.)
+    // are always baked into the state from the get-go.)
     if (this.isStackBase) {
       return this.state;
     }
@@ -716,7 +716,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     suitToShow: Suit | undefined,
     rankToShow: Rank | undefined,
   ): string {
-    // If a card is morphed to a undefined identity, the card should appear blank no matter what.
+    // If a card is morphed to an undefined identity, the card should appear blank no matter what.
     if (morphedBlank) {
       return DECK_BACK_IMAGE;
     }
@@ -1193,7 +1193,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     discardStack.addChild(this.layout);
 
     // We need to bring the discarded card to the top so that when it tweens to the discard pile, it
-    // will fly on top of the play stacks and other player's hands. However, if we use
+    // will fly on top of the play stacks and other players' hands. However, if we use
     // "globals.elements.discardStacks.get(suit).moveToTop()" like we do in the
     // "animateToPlayStacks()" function, then the discard stacks will not be arranged in the correct
     // order. Thus, move all of the discard piles to the top in order so that they will be properly

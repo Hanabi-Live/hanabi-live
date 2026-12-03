@@ -497,7 +497,7 @@ export function sudokuGetMaxScorePerStack(
       }
 
       if (localSuitIndex < unassignedSuits.length - 1) {
-        // Reset all assignment of the higher-indexed suits.
+        // Reset all assignments of the higher-indexed suits.
         for (const higherLocalSuitIndex of eRange5(
           incrementFiveStackIndex(localSuitIndex),
           unassignedSuits.length,

@@ -169,11 +169,11 @@ export function expand(data: string): string | undefined {
   const [playersAndDeck, actionsString] = normal.split(",", RECIPE_PART);
   assertDefined(
     playersAndDeck,
-    "Failed to parse the players and deck from the compress hypothetical string.",
+    "Failed to parse the players and deck from the compressed hypothetical string.",
   );
   assertDefined(
     actionsString,
-    "Failed to parse the actions from the compress hypothetical string.",
+    "Failed to parse the actions from the compressed hypothetical string.",
   );
 
   const numberPlayersString = playersAndDeck.charAt(0);
@@ -214,7 +214,7 @@ export function expand(data: string): string | undefined {
   return JSON.stringify(original);
 }
 
-/** Compresses a `GameJson` object into a string. Returns undefined if decompression fails. */
+/** Compresses a `GameJson` object into a string. Returns undefined if compression fails. */
 function gameJsonCompress(
   data: z.output<typeof replayGameSchema>,
 ): string | undefined {
@@ -295,7 +295,7 @@ function decompressOptions(
 /**
  * Compresses an array of `DeckCard` into a string. The first two characters of the string are
  * numbers containing the min and max values of `DeckCard.rank`. The rest of the string contains
- * series of strings one characters long, each representing a `DeckCard`.
+ * series of strings one character long, each representing a `DeckCard`.
  */
 function compressDeck(deck: readonly DeckCard[]): string | undefined {
   const rankRange = getMinMax(deck.map((card) => card.rank));
@@ -353,7 +353,7 @@ function decompressDeck(src: string): readonly DeckCard[] | undefined {
 }
 
 /**
- * Converts a `DeckCard` into a string. The returned string is one characters long, representing
+ * Converts a `DeckCard` into a string. The returned string is one character long, representing
  * `DeckCard.suitIndex` and `DeckCard.rank`.
  */
 function deckCardToString(card: DeckCard, rankRange: MinMax): string {

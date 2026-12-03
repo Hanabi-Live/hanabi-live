@@ -143,7 +143,7 @@ export class NameFrame extends Konva.Group {
     this.add(this.rightLine);
 
     // Draw the tooltips on the player names that show the time. (We do not use the "tooltip.init()"
-    // function because we need the extra condition in the "mouseover" and "mouseout" event.)
+    // function because we need the extra condition in the "mouseover" and "mouseout" events.)
     this.on("mouseover touchstart", function mouseOver(this: NameFrame) {
       // Do not do anything if the tooltip is currently disabled.
       if (

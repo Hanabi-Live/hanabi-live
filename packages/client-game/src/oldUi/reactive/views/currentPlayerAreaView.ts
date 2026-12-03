@@ -47,7 +47,7 @@ const LINE_OFFSETS = {
 
 export function isVisible(state: State): boolean {
   return (
-    // Do not show it we happen to have the in-game replay open.
+    // Do not show it if we happen to have the in-game replay open.
     state.replay.segment === undefined
     // The clue UI should take precedence over the "Current Player" area.
     && (!isOurSeat(state.ongoingGame.turn.currentPlayerIndex, state.metadata)
@@ -185,7 +185,7 @@ export function onChanged(
     || !previousData.visible
   ) {
     // Immediately snap the arrow in position and do not tween if:
-    // 1) we performed an action on our turn and now the "Current Player" area is now visible again
+    // 1) we performed an action on our turn and now the "Current Player" area is visible again
     //    after being hidden
     // 2) we are exiting an in-game replay
     currentPlayerArea.arrow.rotation(rotation);

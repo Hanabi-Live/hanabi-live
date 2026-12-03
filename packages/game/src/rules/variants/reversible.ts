@@ -112,7 +112,7 @@ export function reversibleGetRanksUsefulForMaxScore(
     }
   }
 
-  // Same logic than Up, but reversed.
+  // Same logic as Up, but reversed.
   if (direction === StackDirection.Down) {
     if (
       allDiscardedSet.has(MAX_RANK)

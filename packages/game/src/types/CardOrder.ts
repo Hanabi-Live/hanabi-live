@@ -8,7 +8,7 @@ import type { cardOrderSchema } from "../generated/protocol.ts";
  * The card order is used as an identifier. (Even though the card can be removed from the deck and
  * dealt to the players, it still retains its card order.)
  *
- * This type it is branded for extra type safety.
+ * This type is branded for extra type safety.
  */
 // Adding `& number` makes the type opaque, which makes for cleaner mouseover tooltips.
 export type CardOrder = z.infer<typeof cardOrderSchema> & number;

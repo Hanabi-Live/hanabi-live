@@ -420,7 +420,7 @@ function getCardPossibilitiesForPlayer(
   }
 
   if (card.location === playerIndex) {
-    // If this card is in the players hand, then use our best (empathy) guess.
+    // If this card is in the player's hand, then use our best (empathy) guess.
     return card.possibleCardsForEmpathy;
   }
 
@@ -455,9 +455,9 @@ function getCardPossibilitiesForPlayer(
     return card.possibleCards;
   }
 
-  // This is an unrevealed card outside of the players hand but not revealed to them. That can
+  // This is an unrevealed card outside of the player's hand but not revealed to them. That can
   // happen with a variant such as Throw It in a Hole. We can't use our best (empathy) guess,
-  // because it might be in our own hand and we might know more about the card then the other player
+  // because it might be in our own hand and we might know more about the card than the other player
   // does. We know the other player at least knows about the clues for it, so we will use that set
   // of possibilities.
   return card.possibleCardsFromClues;
@@ -569,7 +569,7 @@ function canBeUsedToDisprovePossibility(
     card !== undefined
     && card.order !== excludeCardOrder
     // It's revealed to the player / we know more than nothing about it, so it could be useful
-    // disproving a possibility in the players hand.
+    // disproving a possibility in the player's hand.
     && (card.revealedToPlayer[playerIndex] === true || card.hasClueApplied)
   );
 }

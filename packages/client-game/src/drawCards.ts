@@ -215,7 +215,7 @@ function cloneCanvas(oldCvs: HTMLCanvasElement): HTMLCanvasElement {
   return cvs;
 }
 
-/** Returns an object containing all of the drawn cards images (on individual canvases). */
+/** Returns an object containing all of the drawn card images (on individual canvases). */
 export function drawCards(
   variant: Variant,
   colorblindMode: boolean,

@@ -187,8 +187,8 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
         return false;
       }
 
-      // Here we unconditionally send password from cookies. If the game has no password, the server
-      // will ignore it.
+      // Here we unconditionally send the password from cookies. If the game has no password, the
+      // server will ignore it.
       const password =
         localStorage.getItem(LOCAL_STORAGE_KEY.JOIN_TABLE_PASSWORD) ?? "";
       globals.connection.send(

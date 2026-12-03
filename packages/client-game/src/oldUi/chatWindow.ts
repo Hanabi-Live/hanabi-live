@@ -43,7 +43,7 @@ export function makeChatWindowDraggable(): void {
         const oldX = parseFloatSafe(oldXString) ?? 0;
         const oldY = parseFloatSafe(oldYString) ?? 0;
 
-        // Move it,
+        // Move it.
         const newX = oldX + event.dx;
         const newY = oldY + event.dy;
         moveElement(event.target, newX, newY);

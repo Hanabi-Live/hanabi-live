@@ -20,7 +20,7 @@ export enum SoundType {
   /** When a misplay (bomb) happens. */
   Fail1 = "turn-fail1",
 
-  /** When a two misplays (bombs) happen in a row. */
+  /** When two misplays (bombs) happen in a row. */
   Fail2 = "turn-fail2",
 
   /** When a blind play happens. */

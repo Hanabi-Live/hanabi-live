@@ -20,7 +20,7 @@ export interface GameState {
   readonly cardsRemainingInTheDeck: number;
 
   /**
-   * Card statues are indexed by suit index and rank.
+   * Card statuses are indexed by suit index and rank.
    *
    * This only depends on a card's identity, not the card itself, so it is stored here rather than
    * as a sub-property of `CardState`.

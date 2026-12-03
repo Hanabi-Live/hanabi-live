@@ -213,7 +213,7 @@ export class Deck extends Konva.Group {
   }
 
   // When dragging the deck, change the cursor to emulate the behavior when dragging a card. It does
-  // not emulate the full cursor behavior in order to minimum complexity.
+  // not emulate the full cursor behavior in order to minimize complexity.
   initCursors(): void {
     this.on("mouseenter", () => {
       if (this.canDragDeck()) {

@@ -383,7 +383,7 @@ function sendText(
     }
   }
 
-  // This is not a command, so send a the chat message to the server.
+  // This is not a command, so send the chat message to the server.
   globals.connection.send(
     "chat",
     {
@@ -574,7 +574,7 @@ function tabInitAutoCompleteList(shiftKey: boolean, finalWord: string) {
     }
   }
 
-  // If there were no possible matches, keep the "tabCompleteWordListIndex" as undefined as return.
+  // If there were no possible matches, keep the "tabCompleteWordListIndex" as undefined and return.
   if (tabCompleteWordList.length === 0) {
     return;
   }

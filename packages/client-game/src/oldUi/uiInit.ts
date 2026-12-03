@@ -43,7 +43,7 @@ export function uiInit(onDrawn: () => void): void {
   // all of the game-related images to be downloaded. Show the loading screen so that the user can
   // see how many images are left to download.
 
-  // The Loader object was not instantiated without a progress callback or a finished callback, so
+  // The Loader object was instantiated without a progress callback or a finished callback, so
   // attach those now.
   imageLoader.progressCallback = (done: number, total: number) => {
     progressLabel.text(`${done}/${total}`);

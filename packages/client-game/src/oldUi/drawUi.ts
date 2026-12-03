@@ -824,8 +824,8 @@ function drawBackground() {
 
   globals.layers.UI.add(background);
 
-  // The dark overlay that appears when you click the action log is clicked, when a player's name is
-  // clicked, when the game is paused, etc.
+  // The dark overlay that appears when the action log is clicked, when a player's name is clicked,
+  // when the game is paused, etc.
   globals.elements.stageFade = new Konva.Rect({
     x: 0,
     y: 0,
@@ -1131,7 +1131,7 @@ function drawPlayStacks() {
     }
 
     if (globals.variant.sudoku) {
-      // Do not show anything here, the starting values will be written by the state observers
+      // Do not show anything here. The starting values will be written by the state observers
       // updating when the starting or the played cards value changes.
       text = "";
     }
@@ -1158,7 +1158,7 @@ function drawPlayStacks() {
   }
 
   // This is the invisible rectangle that players drag cards to in order to play them. Make it a
-  // little big bigger than the stacks.
+  // little bit bigger than the stacks.
   const overlap = PLAY_AREA_OVERHANG;
   playAreaValues = {
     x: playStackValues.x,
@@ -2103,7 +2103,7 @@ function drawStatistics() {
       && store.getState().session.settings.hGroupConventions
         ? HARD_VARIANT_EFFICIENCY_COLOR
         : LABEL_COLOR,
-    // If colorblindMode is activated, indicate make font bold if "Hard".
+    // If colorblindMode is activated, make the font bold if "Hard".
     fontStyle:
       globals.metadata.hardVariant
       && store.getState().session.settings.hGroupConventions

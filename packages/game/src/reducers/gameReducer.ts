@@ -236,7 +236,7 @@ function gameReducerFunction(
 
       const touched = isCardClued(cardState);
 
-      // We do not want include the "(critical)" text for dead suits.
+      // We do not want to include the "(critical)" text for dead suits.
       const critical =
         isCardCritical(
           action.identity?.suitIndex,
@@ -510,8 +510,8 @@ function gameReducerFunction(
     }
   }
 
-  // Discarding or playing cards can make other card cards in that suit not playable anymore and can
-  // make other cards critical.
+  // Discarding or playing cards can make other cards in that suit not playable anymore and can make
+  // other cards critical.
   if (
     (action.type === "play"
       || action.type === "discard"
@@ -558,7 +558,7 @@ function gameReducerFunction(
     ),
   );
 
-  // After stats calculated, compute DDA property on all card states.
+  // After stats are calculated, compute DDA property on all card states.
   gameState.deck = castDraft(
     ddaReducer(
       gameState.deck,
@@ -605,8 +605,8 @@ function throwItInAHolePlayedOrMisplayed(
   }
 
   if (action.type === "misplay" || action.type === "play") {
-    // In "Throw It in a Hole" variants, plays and unknown misplayed cards go the hole instead of
-    // the play stack / discard pile.
+    // In "Throw It in a Hole" variants, plays and unknown misplayed cards go into the hole instead
+    // of the play stack / discard pile.
     gameState.hole.push(action.order);
 
     return true;

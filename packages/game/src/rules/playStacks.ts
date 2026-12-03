@@ -47,8 +47,8 @@ export function getNextPlayableRanksAfter(
 
     case StackDirection.Up: {
       if (!variant.sudoku) {
-        // In non-Sudoku variants, the next playable card is 1 if the stack is not stared yet or the
-        // N+1 rank.
+        // In non-Sudoku variants, the next playable card is 1 if the stack is not started yet or
+        // the N+1 rank.
         return [
           currentlyPlayedRank === undefined ? 1 : currentlyPlayedRank + 1,
         ];
@@ -73,7 +73,7 @@ export function getNextPlayableRanksAfter(
     }
 
     case StackDirection.Down: {
-      // In non-Sudoku variants, the next playable card is 5 if the stack is not stared yet or the
+      // In non-Sudoku variants, the next playable card is 5 if the stack is not started yet or the
       // N-1 rank.
       return [currentlyPlayedRank === undefined ? 5 : currentlyPlayedRank - 1];
     }

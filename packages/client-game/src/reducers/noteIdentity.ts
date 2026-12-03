@@ -237,7 +237,7 @@ function getPossibilitiesFromKeyword(
     identityMap[rank] = identityArray as boolean[];
   }
 
-  // Add positive items and remove negatives items.
+  // Add positive items and remove negative items.
   for (const cardIdentitiesArray of [
     positiveCardIdentities,
     negativeCardIdentities,

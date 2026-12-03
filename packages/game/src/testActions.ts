@@ -53,7 +53,7 @@ export function rankClue(
   };
 }
 
-/** Helper functions to build a `ActionDraw` with a compact syntax. For use in tests. */
+/** Helper functions to build an `ActionDraw` with a compact syntax. For use in tests. */
 export function draw(
   playerIndex: PlayerIndex,
   order: number, // We do not want to force the consumer to brand their numbers.
@@ -71,7 +71,7 @@ export function draw(
   };
 }
 
-/** Helper functions to build a `ActionDiscard` with a compact syntax. For use in tests. */
+/** Helper functions to build an `ActionDiscard` with a compact syntax. For use in tests. */
 export function discard(
   playerIndex: PlayerIndex,
   order: number, // We do not want to force the consumer to brand their numbers.
@@ -89,7 +89,7 @@ export function discard(
   };
 }
 
-/** Helper functions to build a `ActionMisplay` with a compact syntax. For use in tests. */
+/** Helper functions to build an `ActionMisplay` with a compact syntax. For use in tests. */
 export function misplay(
   playerIndex: PlayerIndex,
   order: number, // We do not want to force the consumer to brand their numbers.
@@ -107,7 +107,7 @@ export function misplay(
   };
 }
 
-/** Helper functions to build a `ActionPlay` with a compact syntax. For use in tests. */
+/** Helper functions to build an `ActionPlay` with a compact syntax. For use in tests. */
 export function play(
   playerIndex: PlayerIndex,
   order: number, // We do not want to force the consumer to brand their numbers.

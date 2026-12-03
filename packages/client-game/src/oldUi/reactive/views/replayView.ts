@@ -122,7 +122,7 @@ export function onSharedSegmentChanged(
   globals.elements.useSharedTurnsButton?.visible(!data.useSharedSegments);
 
   // There are two replay shuttles, so we have to adjust them whenever the "segment" or the
-  // "sharedSegment" changes The first time we go into a shared replay, always animate fast. (The
+  // "sharedSegment" changes. The first time we go into a shared replay, always animate fast. (The
   // condition is needed in case we are in an in-game replay when the game ends.)
   classicReplay.adjustShuttles(
     previousData === undefined || previousData.sharedSegment === undefined,
@@ -149,7 +149,7 @@ export function enterHypoButtonLocationChanged(data: {
 }
 
 // In shared replays, it can be confusing as to what the shared replay leader is doing, so play an
-// appropriate animations to indicate what is going on (and cancel the other tween if it is going).
+// appropriate animation to indicate what is going on (and cancel the other tween if it is going).
 // Do not play it though if we are resuming shared segments (such as going back to where the shared
 // replay leader is).
 function playSharedReplayTween(

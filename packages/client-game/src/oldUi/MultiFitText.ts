@@ -35,9 +35,9 @@ export class MultiFitText extends Konva.Group {
   setMultiText(text: string): void {
     this.smallHistory = [...this.smallHistory, text].slice(-this.maxLines);
 
-    // Performance optimization: setText on the children is slow, so do not actually do it until its
-    // time to display things. We also have to call refreshText after any time we manipulate replay
-    // position.
+    // Performance optimization: setText on the children is slow, so do not actually do it until
+    // it's time to display things. We also have to call refreshText after any time we manipulate
+    // replay position.
     if (globals.state.replay.segment === undefined || !globals.animateFast) {
       this.refreshText();
     }
