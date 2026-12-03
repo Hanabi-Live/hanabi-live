@@ -327,6 +327,45 @@ export function GameScreen(): React.JSX.Element {
   const closeClueMenu = useCallback(() => {
     chooseClueTarget(undefined);
   }, [chooseClueTarget]);
+
+  // A new turn clears the clue being chosen and any open note popup. In a hypothetical, its own
+  // turns count. In a 2-player game, the clue menu also opens again when the viewer leaves the
+  // in-game replay, and when a hypothetical starts or ends. The first turn of a hypothetical can be
+  // the turn on which the viewer closed the menu, such as with a click on "Replay". The state
+  // changes during the render, so that the first frame of the turn already shows it.
+  const turnNum =
+    state === undefined ? undefined : getActionState(state).turn.turnNum;
+  const replaying = state?.replay.segment !== undefined;
+  const inHypothetical = state?.replay.hypothetical !== undefined;
+  const [shownTurn, setShownTurn] = useState({
+    turnNum,
+    replaying,
+    inHypothetical,
+  });
+  if (
+    turnNum !== shownTurn.turnNum
+    || replaying !== shownTurn.replaying
+    || inHypothetical !== shownTurn.inHypothetical
+  ) {
+    setShownTurn({
+      turnNum,
+      replaying,
+      inHypothetical,
+    });
+    if (
+      !replaying
+      || turnNum !== shownTurn.turnNum
+      || inHypothetical !== shownTurn.inHypothetical
+    ) {
+      setClueMenuClosed(false);
+    }
+    if (turnNum !== shownTurn.turnNum) {
+      setClueTarget(undefined);
+      setClue(undefined);
+      setPopupCard(undefined);
+      setCluePreview(false);
+    }
+  }
   // The card that the mouse is over, for the clue log.
   const [hoveredCard, setHoveredCard] = useState<HoveredCard>();
   const [editingCardsOn, setEditingCards] = useState(false);
@@ -404,26 +443,6 @@ export function GameScreen(): React.JSX.Element {
     }
   }, [chatOverlay]);
 
-  // A new turn clears the clue being chosen and any open note popup. In a hypothetical, its own
-  // turns count.
-  const turnNum =
-    state === undefined ? undefined : getActionState(state).turn.turnNum;
-  useEffect(() => {
-    setClueTarget(undefined);
-    setClueMenuClosed(false);
-    setClue(undefined);
-    setPopupCard(undefined);
-    setCluePreview(false);
-  }, [turnNum]);
-
-  // In a 2-player game, the clue menu opens again when the viewer leaves the in-game replay.
-  const replaying = state?.replay.segment !== undefined;
-  useEffect(() => {
-    if (!replaying) {
-      setClueMenuClosed(false);
-    }
-  }, [replaying]);
-
   // The arrow goes away when the screen shows another turn, so that it does not come back with the
   // turn.
   const arrowView = state === undefined ? undefined : getArrowView(state);
@@ -432,14 +451,6 @@ export function GameScreen(): React.JSX.Element {
       store.dispatch(newUiArrowChanged(undefined));
     }
   }, [arrow, arrowView]);
-
-  // In a 2-player game, the clue menu also opens again when a hypothetical starts or ends. Its
-  // first turn can be the turn on which the viewer closed the menu, such as with a click on
-  // "Replay".
-  const inHypothetical = state?.replay.hypothetical !== undefined;
-  useEffect(() => {
-    setClueMenuClosed(false);
-  }, [inHypothetical]);
 
   // Editing cards ends with the hypothetical, or when another player takes the lead in it.
   const canEditCards = state !== undefined && movesInHypothetical(state);
