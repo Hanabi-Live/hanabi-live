@@ -301,8 +301,8 @@ wacky or too difficult.
 ### Non-Standard Suit Amounts
 
 - Custom variants can be played with anywhere between 1 and 8 suits.
-- However, there are only 6 normal suits, so the 7th and 8th suit must always be
-  a special suit of some kind.
+- However, there are only 6 normal suits, so the 7th and 8th suits must always
+  be special suits of some kind.
 
 ### Suit-Ones or Suit-Fives with Another Special Suit (such as Rainbow-Ones & Pink)
 

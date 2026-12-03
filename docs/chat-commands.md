@@ -39,12 +39,12 @@ Chat commands work only on the website, not from Discord.
 
 ## Pre-game Commands (table-owner-only)
 
-| Command                              | Description                                                                                                                   |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `/impostor`                          | Randomly tells one of the players they are an impostor and the others they are crewmates                                      |
-| `/kick [username]`                   | Remove a player from the table                                                                                                |
-| `/split [username1] [username2] ...` | Move specified players to a new lobby with the same settings. The first player in the list becomes the owner of the new lobby |
-| `/splitauto`, `/autosplit`, or `/sa` | Automatically split players into two lobbies based on total game count                                                        |
+| Command                              | Description                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `/impostor`                          | Randomly tells one of the players they are an impostor and the others they are crewmates                                       |
+| `/kick [username]`                   | Remove a player from the table                                                                                                 |
+| `/split [username1] [username2] ...` | Move specified players to a new lobby with the same settings. The first player in the list becomes the owner of the new lobby. |
+| `/splitauto`, `/autosplit`, or `/sa` | Automatically split players into two lobbies based on total game count                                                         |
 
 ## Pre-game Commands
 

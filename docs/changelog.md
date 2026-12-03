@@ -42,7 +42,7 @@ of the repository.
 - Variants that play the same game are now one variant, so that their players
   share their scores. It uses the first suits and colors of the catalog that
   play the game. For example, 3 normal suits are now Red, Yellow, and Green, and
-  Cobalt (blue and black) in a deck with the 4 first normal suits is now
+  Cobalt (blue and black) in a deck with the first 4 normal suits is now
   Cardinal (red and purple). Many variants have new suits and new names, and
   their games stay the same.
 - The suits that share colors are listed in a new order: by their number of
