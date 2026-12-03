@@ -984,9 +984,10 @@ function getStates(): readonly State[] {
         await clickNav(page, "create-game");
         await page.click('button[aria-label="Build a variant"]');
         const builder = page.locator("#create-game-variant-builder");
+        // Fewer than the most suits, so that the deck shows its empty slots.
         await builder
           .getByRole("button", {
-            name: "Add a suit",
+            name: "Remove a suit",
             exact: true,
           })
           .click();
@@ -1020,7 +1021,7 @@ function getStates(): readonly State[] {
         await page
           .locator("#create-game-variant-dropdown1")
           .locator("option", {
-            hasText: "Pink-Ones & Brown-Fives & Black & Rainbow (6 Suits)",
+            hasText: "Pink-Ones & Brown-Fives & Black & Rainbow (4 Suits)",
           })
           .waitFor({ state: "attached" });
         // The menu of a deck card, which makes its suit dark or reversed. The deck comes before the

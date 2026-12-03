@@ -463,6 +463,10 @@ function Deck({
             )
           );
         })}
+        {/* Empty slots fill the deck to the most suits, so that the buttons stay in place. */}
+        {VALID_SUIT_INDEXES.slice(variant.suits.length).map((suitIndex) => (
+          <EmptySlot key={suitIndex} onAdd={count.onAdd} />
+        ))}
         <span className="tw:flex tw:items-center tw:gap-[0.3em] tw:pl-[0.2em]">
           <CountButton
             icon="fa-minus"
@@ -490,6 +494,30 @@ function Deck({
           grows or shrinks. */}
       <figcaption className="tw:font-bold">{variant.name}</figcaption>
     </figure>
+  );
+}
+
+/**
+ * The place of a suit that the deck does not have. A click adds a suit, like the plus button. It is
+ * not in the tab order, because the plus button already does this.
+ */
+function EmptySlot({ onAdd }: { readonly onAdd: (() => void) | undefined }) {
+  const enabled = onAdd !== undefined;
+  return (
+    <div
+      aria-hidden
+      className={`tw:group tw:flex tw:items-center tw:justify-center tw:border tw:border-dashed tw:border-border ${enabled ? "tw:cursor-pointer tw:hover:border-green" : ""}`}
+      onClick={onAdd}
+      style={{
+        width: DECK_CARD_WIDTH,
+        height: DECK_CARD_WIDTH * CARD_HEIGHT_PER_WIDTH,
+        borderRadius: DECK_CARD_WIDTH * CARD_CORNER_PER_WIDTH,
+      }}
+    >
+      {enabled && (
+        <i className="fas fa-plus tw:text-[0.8em] tw:text-text-label tw:opacity-0 tw:group-hover:opacity-100" />
+      )}
+    </div>
   );
 }
 
