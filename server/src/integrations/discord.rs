@@ -163,7 +163,6 @@ pub struct Bridge {
     http: Client,
     bot_id: Id<UserMarker>,
     outbound: Mutex<()>,
-    incoming: Mutex<()>,
     status: AtomicU8,
     announced: AtomicBool,
 }
@@ -201,7 +200,6 @@ impl Bridge {
             http,
             bot_id,
             outbound: Mutex::new(()),
-            incoming: Mutex::new(()),
             status: AtomicU8::new(Status::Connecting as u8),
             announced: AtomicBool::new(false),
         }))
@@ -526,8 +524,8 @@ impl Bridge {
         .await
     }
 
+    /// Handles one gateway event. The task that `handle` starts runs the events one at a time.
     pub async fn event(&self, event: Event) -> Result<()> {
-        let _guard = self.incoming.lock().await;
         self.available()?;
         match event {
             Event::Ready(_) | Event::Resumed => {

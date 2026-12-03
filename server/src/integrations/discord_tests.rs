@@ -434,13 +434,32 @@ async fn discord_mock_transport_public_privacy_rendering_and_status_postgres() {
         ),
     );
     gateway.send(Event::Resumed).await.unwrap();
+    // The test's own events must not run during the startup announcement, which posts to the
+    // lobby and development channels.
     tokio::time::timeout(Duration::from_secs(2), async {
-        while bridge.status() != "ready" {
+        loop {
+            let announced = mock
+                .requests
+                .lock()
+                .await
+                .iter()
+                .filter(|(_, _, body)| {
+                    body.as_ref().is_some_and(|body| {
+                        body["content"].as_str().is_some_and(|content| {
+                            content.starts_with("The server has successfully started")
+                        })
+                    })
+                })
+                .count();
+            if announced == 2 {
+                break;
+            }
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
     })
     .await
     .unwrap();
+    assert_eq!(bridge.status(), "ready");
     // A chat command from Discord is plain text. The server does not reply to it, so the command
     // is the last message.
     bridge
