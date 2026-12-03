@@ -271,6 +271,21 @@ export function VariantBuilder({
           />
         ))}
       </PartRow>
+      <PartRow label="Scarce ranks">
+        <Chip
+          disabledReason={
+            choice.scarceOnes ? undefined : getScarceBlockReason(choice)
+          }
+          enabled
+          label="1"
+          name="Scarce Ones"
+          onClick={() => {
+            choose(toggleScarceOnes(choice));
+          }}
+          pressed={choice.scarceOnes}
+          tooltip={SCARCE_ONES_DESCRIPTION}
+        />
+      </PartRow>
       <PartRow label="Abundant ranks">
         {RULE_RANKS.map((rank) => (
           <Chip
@@ -290,21 +305,6 @@ export function VariantBuilder({
             tooltip={getAbundantDescription(rank)}
           />
         ))}
-      </PartRow>
-      <PartRow label="Scarce ranks">
-        <Chip
-          disabledReason={
-            choice.scarceOnes ? undefined : getScarceBlockReason(choice)
-          }
-          enabled
-          label="1"
-          name="Scarce Ones"
-          onClick={() => {
-            choose(toggleScarceOnes(choice));
-          }}
-          pressed={choice.scarceOnes}
-          tooltip={SCARCE_ONES_DESCRIPTION}
-        />
       </PartRow>
 
       <FlagRow
