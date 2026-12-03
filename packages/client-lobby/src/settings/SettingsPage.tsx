@@ -59,11 +59,14 @@ export function SettingsPage(): React.JSX.Element {
           <CheckboxRow icon="fa-circle-half-stroke" setting="darkMode">
             Dark mode
           </CheckboxRow>
-          <CheckboxRow icon="fa-table-columns" setting="keldonMode">
-            Keldon mode (hands spread around the table)
-          </CheckboxRow>
           <CheckboxRow icon="fa-shapes" setting="newUi">
             New UI (redesigned game screen, in testing)
+          </CheckboxRow>
+          <CheckboxRow icon="fa-table-columns" setting="keldonMode">
+            Keldon mode (hands spread around the table; legacy UI only)
+          </CheckboxRow>
+          <CheckboxRow icon="fa-paintbrush" setting="styleNumbers">
+            Make numbers on cards match the art style (legacy UI only)
           </CheckboxRow>
           <CheckboxRow icon="fa-eye" setting="colorblindMode">
             Colorblind mode
@@ -73,9 +76,6 @@ export function SettingsPage(): React.JSX.Element {
           </CheckboxRow>
           <CheckboxRow icon="fa-right-left" setting="reverseHands">
             Reverse hand direction (new cards go on the right)
-          </CheckboxRow>
-          <CheckboxRow icon="fa-paintbrush" setting="styleNumbers">
-            Make numbers on cards match the art style
           </CheckboxRow>
           <CheckboxRow icon="fa-clock" setting="showTimerInUntimed">
             Show turn timers in untimed games
