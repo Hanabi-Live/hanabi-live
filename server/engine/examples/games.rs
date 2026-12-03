@@ -163,7 +163,7 @@ fn card(order: usize) -> TargetCard {
 /// Picks the active player's next move: usually a play that works, otherwise a clue or a discard.
 fn pick_move(state: &EngineState, random: &mut Random) -> PlayerAction {
     let actor = state.active_player_index;
-    let variant = hanabi_engine::get_variant(&state.options.variant_name).expect("a variant");
+    let variant = state.options.variant().expect("a variant");
     let hand = &state.players[actor].hand;
     let legal = |action: &PlayerAction| validate_action(state, actor, action).is_ok();
     let plays: Vec<_> = hand
@@ -233,9 +233,10 @@ fn play_game(index: usize, variant_name: &str) -> anyhow::Result<Game> {
     let mut random = Random(0x9E37_79B9_7F4A_7C15 ^ u64::try_from(index)?);
     let num_players = MIN_PLAYERS + index % (MAX_PLAYERS - MIN_PLAYERS + 1);
     // Each game turns on a different option, and every fifth game none.
+    let variant = hanabi_engine::get_variant(variant_name)?;
     let mut options = Options {
         num_players,
-        variant_name: variant_name.into(),
+        variant_id: variant.id,
         ..Options::default()
     };
     match index % 5 {
@@ -247,7 +248,6 @@ fn play_game(index: usize, variant_name: &str) -> anyhow::Result<Game> {
     }
     options.empty_clues = index.is_multiple_of(2);
     let seed = format!("p{num_players}v{index}s1");
-    let variant = hanabi_engine::get_variant(variant_name)?;
     let mut state = create_game(GameSetup {
         player_names: (0..num_players)
             .map(|seat| format!("Player {seat}"))

@@ -180,7 +180,7 @@ impl GameRecord {
         num_games_on_seed: i32,
     ) -> Result<hanabi_protocol::GameSummary> {
         let options = options(&self)?;
-        let variant = hanabi_engine::get_variant(&options.variant_name)?;
+        let variant = options.variant()?;
         Ok(hanabi_protocol::GameSummary {
             game_id: GameId::try_from(self.id)?,
             variant_name: variant.name.clone(),
@@ -260,7 +260,7 @@ pub(crate) async fn replay(
     })?;
     let row = archive.game;
     let options = options(&row)?;
-    let variant = hanabi_engine::get_variant(&options.variant_name)?;
+    let variant = options.variant()?;
     let deck = hanabi_engine::create_shuffled_deck(variant, &row.seed);
     ensure!(
         deck.len() <= hanabi_engine::create_deck(variant).len()
@@ -356,7 +356,7 @@ pub(crate) async fn insert(
         .as_deref()
         .context("Cannot archive a game without a seed")?;
     let o = &s.game.options;
-    let variant = hanabi_engine::get_variant(&o.variant_name)?;
+    let variant = o.variant()?;
     let tx = transaction;
     sqlx::query!("INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished,has_bot) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)", id.get(), &s.name, i16::try_from(o.num_players)?, i16::try_from(variant.id)?, o.time_control.map(|t| i32::try_from(t.base_seconds.get())).transpose()?, o.time_control.map(|t| i32::try_from(t.per_turn_seconds.get())).transpose()?, o.deck_plays, o.empty_clues, o.one_extra_card, o.one_less_card, o.all_or_nothing, seed, i16::try_from(s.game.score)?, i16::try_from(s.game.turn)?, end_condition_to_db(end.condition), s.started, finished, s.has_bot()).execute(&mut **tx).await?;
     let mut users = vec![];
@@ -476,8 +476,7 @@ pub fn options(row: &GameRecord) -> Result<Options> {
     let variant = hanabi_engine::get_variant_by_id(u32::try_from(row.variant_id)?)?;
     Ok(Options {
         num_players: usize::try_from(row.num_players)?,
-        variant_name: variant.name.clone(),
-        variant_id: Some(variant.id),
+        variant_id: variant.id,
         time_control: row.time_control()?,
         deck_plays: row.deck_plays,
         empty_clues: row.empty_clues,

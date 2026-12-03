@@ -3449,7 +3449,7 @@ async fn option_proposals_publish_changed_values_but_keep_apply_button_private()
             ensure!(chat_messages(&h.frames(3)).is_empty());
             let table = h.snapshot(id).await?.0;
             ensure!(
-                table.options.variant_name == "No Variant"
+                table.options.variant_id == hanabi_protocol::DEFAULT_VARIANT_ID.get()
                     && table.name == "Original"
                     && table.max_players == 5
             );
@@ -4841,7 +4841,7 @@ async fn actual_actor_split_replay_hypothetical_and_restart_are_durable() -> Res
             .find(|(t, _)| t.id == id)
             .context("Lost the restarted table")?;
         ensure!(
-            table.options.variant_name == "Purple Reversed" && table.players().len() == 2,
+            table.options.variant()?.name == "Purple Reversed" && table.players().len() == 2,
             "Restart lost rules or seats"
         );
         ensure!(

@@ -1,5 +1,5 @@
 use hanabi_protocol::{
-    CardOrder, Clue as WireClue, ClueTurn, DEFAULT_VARIANT_NAME, GameOverTurn, MIN_PLAYERS,
+    CardOrder, Clue as WireClue, ClueTurn, DEFAULT_VARIANT_ID, GameOverTurn, MIN_PLAYERS,
     PlayerIndex, TargetCard,
 };
 pub use hanabi_protocol::{ClueType, EndCondition, TimeControl};
@@ -9,9 +9,7 @@ use serde::{Deserialize, Serialize};
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct Options {
     pub num_players: usize,
-    pub variant_name: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub variant_id: Option<u32>,
+    pub variant_id: u32,
     /// The clock of a timed game. `None` when the game is untimed.
     pub time_control: Option<TimeControl>,
     pub deck_plays: bool,
@@ -30,8 +28,7 @@ impl Default for Options {
     fn default() -> Self {
         Self {
             num_players: MIN_PLAYERS,
-            variant_name: DEFAULT_VARIANT_NAME.into(),
-            variant_id: None,
+            variant_id: DEFAULT_VARIANT_ID.get(),
             time_control: None,
             deck_plays: false,
             empty_clues: false,
@@ -41,6 +38,13 @@ impl Default for Options {
             table_name: None,
             max_players: None,
         }
+    }
+}
+
+impl Options {
+    /// The variant of the game, which the engine looks up by its ID.
+    pub fn variant(&self) -> anyhow::Result<&'static crate::Variant> {
+        crate::get_variant_by_id(self.variant_id)
     }
 }
 

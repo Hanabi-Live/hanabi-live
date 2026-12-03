@@ -112,7 +112,7 @@ impl TableActor {
                 "The table password changed. Please try again."
             );
         }
-        let variant = hanabi_engine::get_variant(&self.table.options.variant_name)?;
+        let variant = self.table.options.variant()?;
         let player =
             crate::stats::player(&self.store.primary, &session.identity, variant.id).await?;
         ensure_or_reject!(session.active(), "Session changed during join.");

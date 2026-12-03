@@ -64,7 +64,7 @@ pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
         "Invalid players."
     );
     options.num_players = players.len();
-    options.variant_id = Some(variant.id);
+    options.variant_id = variant.id;
     let mut deck: Vec<Card> = input
         .deck
         .iter()

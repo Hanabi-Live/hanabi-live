@@ -158,7 +158,7 @@ fn play(random: &mut Random, variant: &'static Variant, num_players: usize, seed
     let recipe = &variant.recipe;
     let options = Options {
         num_players,
-        variant_name: variant.name.clone(),
+        variant_id: variant.id,
         ..Options::default()
     };
     let setup = GameSetup {

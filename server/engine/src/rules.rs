@@ -1,12 +1,12 @@
 use crate::{
-    Clue, EngineEvent, EngineState, PlayerAction, StackDirection, Variant, get_variant, int,
-    is_card_touched, types::Move,
+    Clue, EngineEvent, EngineState, PlayerAction, StackDirection, Variant, int, is_card_touched,
+    types::Move,
 };
 use hanabi_protocol::{MAX_RANK, MIN_RANK, START_CARD_RANK};
 use std::collections::HashSet;
 
 pub(crate) fn variant_for(state: &EngineState) -> &'static Variant {
-    get_variant(&state.options.variant_name).expect("validated engine variant")
+    state.options.variant().expect("validated engine variant")
 }
 pub fn clue_cost(state: &EngineState) -> i32 {
     clue_cost_for(variant_for(state))

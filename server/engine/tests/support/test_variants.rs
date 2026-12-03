@@ -62,9 +62,9 @@ pub fn variant(recipe: &str) -> &'static Variant {
         .unwrap_or_else(|error| panic!("{recipe}: {error:#}"))
 }
 
-/// The name of a recipe's variant, for the options of a game.
-pub fn name(recipe: &str) -> String {
-    variant(recipe).name.clone()
+/// The ID of a recipe's variant, for the options of a game.
+pub fn id(recipe: &str) -> u32 {
+    variant(recipe).id
 }
 
 /// Adds each curated variant and each recipe of `packages/game/test/variants.txt` once, and returns

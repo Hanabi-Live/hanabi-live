@@ -179,16 +179,16 @@ pub(super) struct VariantDiscovery {
 /// What a variant search found.
 pub(super) enum Found {
     /// For `/findvariant`: a random curated variant that the participants need.
-    RandomCurated(String),
+    RandomCurated(&'static hanabi_engine::Variant),
     /// For `/findvariant`: the participants have every curated max score, and this is a random
     /// one of the most played variants that they need, out of this many.
-    RandomPopular(String, usize),
+    RandomPopular(&'static hanabi_engine::Variant, usize),
     /// For `/missing`: the participants need a curated variant, which the shared missing scores
     /// page lists.
     CuratedMissing,
     /// For `/missing`: the participants have every curated max score, and this is the most played
     /// variant that they need.
-    MostPlayed(String),
+    MostPlayed(&'static hanabi_engine::Variant),
     /// The participants have a max score in every variant.
     AllMaxed,
 }
@@ -318,9 +318,9 @@ impl TableActor {
             if !curated.is_empty() {
                 return Ok(match kind {
                     DiscoveryKind::MissingScores => Found::CuratedMissing,
-                    DiscoveryKind::FindVariant => Found::RandomCurated(
-                        curated[rand::random_range(0..curated.len())].name.clone(),
-                    ),
+                    DiscoveryKind::FindVariant => {
+                        Found::RandomCurated(curated[rand::random_range(0..curated.len())])
+                    }
                 });
             }
             // Each player's count of games in a variant adds up to how much it is played.
@@ -343,7 +343,7 @@ impl TableActor {
                     continue;
                 };
                 if !completed.contains(&variant.id) {
-                    needed.push(variant.name.clone());
+                    needed.push(variant);
                 }
             }
             Ok(match kind {
@@ -424,24 +424,27 @@ impl TableActor {
         );
         let count = query.participants.len();
         let (text, selected) = match found? {
-            Found::RandomCurated(name) => (
+            Found::RandomCurated(variant) => (
                 format!(
-                    "Here is a random variant that everyone needs the {count}-player max score in: {name}"
+                    "Here is a random variant that everyone needs the {count}-player max score in: {}",
+                    variant.name
                 ),
-                Some(name),
+                Some(variant.id),
             ),
-            Found::RandomPopular(name, choices) => (
+            Found::RandomPopular(variant, choices) => (
                 format!(
-                    "This team has the {count}-player max score in every curated variant. Here is a random variant out of the {choices} most played that no one here has the {count}-player max score in: {name}"
+                    "This team has the {count}-player max score in every curated variant. Here is a random variant out of the {choices} most played that no one here has the {count}-player max score in: {}",
+                    variant.name
                 ),
-                Some(name),
+                Some(variant.id),
             ),
             Found::CuratedMissing => (self.missing_scores_link(&query.participants), None),
-            Found::MostPlayed(name) => (
+            Found::MostPlayed(variant) => (
                 format!(
-                    "This team has the {count}-player max score in every curated variant. The most played variant that no one here has the {count}-player max score in: {name}"
+                    "This team has the {count}-player max score in every curated variant. The most played variant that no one here has the {count}-player max score in: {}",
+                    variant.name
                 ),
-                Some(name),
+                Some(variant.id),
             ),
             Found::AllMaxed => (
                 format!(
@@ -470,7 +473,7 @@ impl TableActor {
                 .filter(|a| self.attending(&a.session))
         {
             let mut options = self.table.options.clone();
-            options.variant_name = variant;
+            options.variant_id = variant;
             let proposal = options_suggestion(
                 self.table.id,
                 &options,

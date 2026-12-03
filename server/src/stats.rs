@@ -79,7 +79,7 @@ pub(crate) async fn pregame_stats_of(
 /// best score. A game with a bot sets no best score. Running it again for the same game changes
 /// nothing. The game counts are updated when the game is saved (`archive::insert`).
 pub(crate) async fn refresh(pool: &PgPool, s: &Snapshot) -> Result<()> {
-    let variant = hanabi_engine::get_variant(&s.game.options.variant_name)?;
+    let variant = s.game.options.variant()?;
     let v = i16::try_from(variant.id)?;
     let players = i32::try_from(s.players.len())?;
     let mut tx = pool.begin().await?;

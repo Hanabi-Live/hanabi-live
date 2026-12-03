@@ -132,8 +132,7 @@ impl TableActor {
         let name = table_name(&settings.name)?;
         let max_players = usize::from(settings.max_players);
         let extra = requested_extra(&settings)?;
-        let variant = hanabi_engine::get_variant(&options.variant_name)?;
-        options.variant_id = Some(variant.id);
+        let variant = options.variant()?;
         let changes = option_changes(&self.table, &options, &name, max_players, &extra);
         if session.user != self.table.owner.user_id {
             ensure_or_reject!(!changes.is_empty(), "There are no new options proposed.");
@@ -239,7 +238,7 @@ impl TableActor {
             "You need at least {MIN_PLAYERS} players."
         );
         let mut players = players.to_vec();
-        let variant = hanabi_engine::get_variant(&next.options.variant_name)?;
+        let variant = next.options.variant()?;
         let prefix = crate::game::seed_prefix(players.len(), variant.id, &next.options);
         let seed = match &next.extra.set_seed_suffix {
             None => self.store.next_seed(&players, prefix).await?,

@@ -430,7 +430,7 @@ impl TableActor {
         // The replay may be visible before its background statistics finish.
         let finished = (snapshot.game_id.is_some() && !self.table.extra.no_write_to_database)
             .then(|| snapshot.clone());
-        let variant = hanabi_engine::get_variant(&self.table.options.variant_name)?.id;
+        let variant = self.table.options.variant()?.id;
         let users = self.table.seated_users().collect::<Vec<_>>();
         let pool = self.store.primary.clone();
         let session = session.clone();

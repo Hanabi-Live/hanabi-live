@@ -144,8 +144,14 @@ pub(super) fn option_changes(
     if name != table.name {
         add("Table Name", name);
     }
-    if options.variant_name != current.variant_name {
-        add("Variant", &options.variant_name);
+    if options.variant_id != current.variant_id {
+        add(
+            "Variant",
+            &options
+                .variant()
+                .expect("the server holds only options whose variant the engine has")
+                .name,
+        );
     }
     if options.time_control != current.time_control {
         match options.time_control {
@@ -313,8 +319,7 @@ pub(super) async fn prepare_table(
         let mut options = engine_options(&settings.options)?;
         normalize_options(&mut options);
         let extra = requested_extra(&settings)?;
-        let variant = hanabi_engine::get_variant(&options.variant_name)?;
-        options.variant_id = Some(variant.id);
+        let variant = options.variant()?;
         let player = crate::stats::player(&store.primary, &session.identity, variant.id).await?;
         let max_players = usize::from(settings.max_players);
         let password_hash = match r.password {

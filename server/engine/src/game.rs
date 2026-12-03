@@ -1,7 +1,7 @@
 use crate::{
     Clue, ClueType, CompletionTiming, EndCondition, EngineCard, EngineEvent, EnginePlayer,
     EngineState, GameSetup, Interpretation, Options, PlayerAction, RecordedAction, StackDirection,
-    Termination, create_shuffled_deck, get_variant, index, int,
+    Termination, create_shuffled_deck, index, int,
     rules::{
         calculate_max_score, clue_cost, clue_cost_for, draw_card, has_remaining_play, remove_card,
         touched_by, try_play, variant_for,
@@ -33,10 +33,6 @@ pub(crate) fn validate_options(options: &Options) -> Result<()> {
         "Invalid game timing."
     );
     ensure!(
-        !options.variant_name.is_empty() && options.variant_name.len() <= MAX_SETUP_TEXT_BYTES,
-        "Invalid variant name."
-    );
-    ensure!(
         options
             .table_name
             .as_ref()
@@ -49,7 +45,7 @@ pub(crate) fn validate_options(options: &Options) -> Result<()> {
             .is_none_or(|n| (options.num_players..=MAX_PLAYERS).contains(&n)),
         "Invalid player capacity."
     );
-    let variant = get_variant(&options.variant_name)?;
+    let variant = options.variant()?;
     // A deck that the deal empties starts the final round at once, so the game ends before anyone
     // can reach the maximum score.
     let cards = crate::deck_size(variant);
@@ -75,7 +71,7 @@ pub fn create_game(setup: GameSetup) -> Result<EngineState> {
                 .all(|n| n.len() <= MAX_SETUP_TEXT_BYTES),
         "Game text is too long."
     );
-    let variant = get_variant(&setup.options.variant_name)?;
+    let variant = setup.options.variant()?;
     let identities = match (setup.deck, &setup.seed) {
         (Some(deck), _) => deck,
         (None, Some(seed)) => create_shuffled_deck(variant, seed),

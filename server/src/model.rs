@@ -416,7 +416,7 @@ impl TableSnapshot {
                 && hanabi_protocol::is_player_count(self.max_players),
             "Invalid table metadata"
         );
-        hanabi_engine::get_variant(&self.options.variant_name)?;
+        self.options.variant()?;
         ensure!(
             self.owner.user_id.get() > 0
                 && hanabi_protocol::is_player_count(self.options.num_players),
@@ -712,7 +712,6 @@ pub(crate) fn wire_options(options: &Options) -> hanabi_protocol::GameOptions {
     let Options {
         // The wire counts the players by their names.
         num_players: _,
-        variant_name,
         // The wire names the variant by its recipe.
         variant_id: _,
         time_control,
@@ -725,7 +724,8 @@ pub(crate) fn wire_options(options: &Options) -> hanabi_protocol::GameOptions {
         table_name: _,
         max_players: _,
     } = options;
-    let variant = hanabi_engine::get_variant(variant_name)
+    let variant = options
+        .variant()
         .expect("the server holds only options whose variant the engine has");
     hanabi_protocol::GameOptions {
         variant_recipe: variant.recipe.clone(),
@@ -755,8 +755,7 @@ pub(crate) fn engine_options(options: &hanabi_protocol::GameOptions) -> Result<O
     Ok(Options {
         // A table sets its player count when its game starts.
         num_players: hanabi_protocol::MIN_PLAYERS,
-        variant_name: variant.name.clone(),
-        variant_id: Some(variant.id),
+        variant_id: variant.id,
         time_control: *time_control,
         deck_plays: *deck_plays,
         empty_clues: *empty_clues,
@@ -844,13 +843,6 @@ mod tests {
         let defaults = Options::default();
         let wire = hanabi_protocol::GameOptions::default();
         assert_eq!(wire_options(&defaults), wire);
-        // The engine's options also hold the ID of the variant that the wire names.
-        assert_eq!(
-            engine_options(&wire).unwrap(),
-            Options {
-                variant_id: Some(hanabi_protocol::DEFAULT_VARIANT_ID.get()),
-                ..defaults
-            }
-        );
+        assert_eq!(engine_options(&wire).unwrap(), defaults);
     }
 }

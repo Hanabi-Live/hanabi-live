@@ -32,7 +32,7 @@ fn projection_hides_what_players_and_shadows_may_not_see_of_a_clue() -> Result<(
             player_names: vec!["Alice".into(), "Bob".into(), "Carol".into()],
             options: Options {
                 num_players: 3,
-                variant_name: test_variants::name(recipe),
+                variant_id: test_variants::id(recipe),
                 ..Options::default()
             },
             seed: Some("p3v0s17".into()),

@@ -537,7 +537,7 @@ pub(crate) fn counts(s: &Snapshot) -> bool {
         return false;
     }
     let o = &s.game.options;
-    let Ok(variant) = hanabi_engine::get_variant(&o.variant_name) else {
+    let Ok(variant) = o.variant() else {
         return false;
     };
     s.game
