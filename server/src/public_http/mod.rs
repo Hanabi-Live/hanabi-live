@@ -7,6 +7,7 @@ mod replay;
 pub(crate) mod security;
 #[cfg(test)]
 mod tests;
+mod usage;
 
 use axum::{
     Json, Router,
@@ -41,6 +42,7 @@ struct PublicState {
     config: PublicConfig,
     templates: Arc<minijinja::Environment<'static>>,
     seed_averages: Arc<std::sync::Mutex<pages::SeedAverages>>,
+    api_usage: Arc<usage::ApiUsage>,
 }
 
 use crate::errors::HttpError;
@@ -139,6 +141,7 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         config: config.clone(),
         templates: Arc::new(pages::templates()),
         seed_averages: Arc::default(),
+        api_usage: Arc::default(),
     };
     let mut router = Router::new();
     for path in [
@@ -166,7 +169,7 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
             .route(&format!("/{root}"), get(pages::page))
             .route(&format!("/{root}/{{player1}}"), get(pages::page));
     }
-    for (root, param) in [("seed", "seed"), ("tag", "tag"), ("export", "databaseId")] {
+    for (root, param) in [("seed", "seed"), ("tag", "tag")] {
         router = router
             .route(&format!("/{root}"), get(pages::page))
             .route(&format!("/{root}/{{{param}}}"), get(pages::page));
@@ -180,6 +183,14 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         }
     }
     router = router.route("/password-reset", get(pages::page));
+    // Outside tools read games from the export routes, so their requests are counted with the API.
+    let export = Router::new()
+        .route("/export", get(pages::page))
+        .route("/export/{databaseId}", get(pages::page))
+        .route_layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            usage::count,
+        ));
     let mut api = Router::new();
     let mut path = format!("{API_PREFIX}/history");
     api = api.route(&path, get(api_handler));
@@ -209,9 +220,14 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         .route(&format!("{API_PREFIX}/variants-full"), get(api_handler))
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),
+            usage::count,
+        ))
+        .route_layer(axum::middleware::from_fn_with_state(
+            state.clone(),
             ban_check,
         ));
     router
+        .merge(export)
         .merge(api)
         .nest_service(
             "/public",

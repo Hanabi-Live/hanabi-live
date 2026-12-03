@@ -26,6 +26,7 @@ of the repository.
 - `/findvariant` finds a random curated variant. When the team has the max score
   in every curated variant, it finds a random one of the 5 most played variants
   in which no one at the table has the max score.
+- The server logs how many requests each public API route got, once a day.
 
 ## December 1st, 2026
 
