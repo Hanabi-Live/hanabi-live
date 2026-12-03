@@ -25,8 +25,6 @@ const KNOWN_VIOLATIONS: ReadonlySet<string> = new Set([
   "game/main.ts -> lobby/chat/LobbyChat.tsx",
   "game/main.ts -> lobby/lobbyPage.ts",
   "lobby/login.ts -> app/websocketInit.ts",
-  "lobby/pregame/Pregame.tsx -> game/efficiency.ts",
-  "lobby/pregame/Pregame.tsx -> game/newUi/tableView.ts",
   "publicPages/Achievements.tsx -> game/newUi/Card.tsx",
   "publicPages/Achievements.tsx -> game/newUi/Pip.tsx",
   "startupScreen.ts -> game/main.ts",

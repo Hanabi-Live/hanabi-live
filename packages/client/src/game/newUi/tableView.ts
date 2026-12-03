@@ -608,19 +608,6 @@ export function getCluePreviewDeck(
   );
 }
 
-/** Returns the pace as the classic screen shows it, or "-" when pace no longer matters. */
-export function formatPace(
-  pace: number | undefined,
-  finalRoundEffectivelyStarted: boolean,
-  allOrNothing: boolean,
-): string {
-  if (pace === undefined || finalRoundEffectivelyStarted || allOrNothing) {
-    return "-";
-  }
-
-  return pace > 0 ? `+${pace}` : pace.toString();
-}
-
 /** The note on a card that has none. */
 export const BLANK_NOTE = {
   possibilities: [],

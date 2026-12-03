@@ -16,7 +16,7 @@ import {
   isCardClued,
   isCardInPlayerHand,
 } from "@hanabi-live/game";
-import { EFFICIENCY_DECIMAL_PLACES } from "./constants.ts";
+import { formatEfficiency } from "../statFormat.ts";
 import type { CardNote } from "./types/CardNote.ts";
 import type { State } from "./types/State.ts";
 
@@ -184,13 +184,6 @@ function getCardsGottenByNotesAdjustment(
   const isCluedByNotes =
     (note.clued || note.finessed) && !note.unclued && !note.knownTrash;
   return isCluedByNotes ? 1 : 0;
-}
-
-/** Returns an efficiency with its decimal places, or "-" when there is none. */
-export function formatEfficiency(efficiency: number | undefined): string {
-  return efficiency === undefined
-    ? "-"
-    : efficiency.toFixed(EFFICIENCY_DECIMAL_PLACES);
 }
 
 /**

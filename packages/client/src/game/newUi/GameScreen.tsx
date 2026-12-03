@@ -19,14 +19,17 @@ import {
 import { SoundType } from "../../SoundType.ts";
 import { pauseHoverTooltips } from "../../Tooltip.ts";
 import * as sounds from "../../sounds.ts";
+import {
+  EFFICIENCY_DECIMAL_PLACES,
+  formatEfficiency,
+  formatPace,
+} from "../../statFormat.ts";
 import { store, useAppSelector } from "../../store.ts";
 import { backToLobby } from "../backToLobby.ts";
 import * as gameChat from "../chat.ts";
 import { getFinishedTurnTime } from "../clock.ts";
-import { EFFICIENCY_DECIMAL_PLACES } from "../constants.ts";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import {
-  formatEfficiency,
   getCardsGottenByNotes,
   getEfficiencyStats,
   getMaxTurns,
@@ -175,11 +178,7 @@ import {
   BOTTOM_BAR_BUTTON_COLOR_CLASS,
   RAISED_BUTTON_CLASS,
 } from "./surfaces.ts";
-import {
-  formatPace,
-  getCluePreviewDeck,
-  getTouchedCards,
-} from "./tableView.ts";
+import { getCluePreviewDeck, getTouchedCards } from "./tableView.ts";
 import { useCardDrag } from "./useCardDrag.ts";
 import type { CardInput, HoveredCard } from "./useCardInput.ts";
 import { useCardInput } from "./useCardInput.ts";

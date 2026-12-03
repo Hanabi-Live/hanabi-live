@@ -1,8 +1,8 @@
 import type { NumPlayers, PaceRisk, StatsState } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
+import { formatEfficiency } from "../../../../statFormat.ts";
 import { MODIFIED_EFFICIENCY_COLOR } from "../../../constants.ts";
 import {
-  formatEfficiency,
   getEfficiencyStats,
   getEfficiencyTooltip,
   getMaxTurns,

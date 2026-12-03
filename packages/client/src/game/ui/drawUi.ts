@@ -28,12 +28,12 @@ import {
 import Konva from "konva";
 import { globals as lobbyGlobals } from "../../Globals.ts";
 import { getCanvasColors } from "../../canvasColors.ts";
+import { EFFICIENCY_DECIMAL_PLACES } from "../../statFormat.ts";
 import { store } from "../../store.ts";
 import { backToLobby } from "../backToLobby.ts";
 import * as gameChat from "../chat.ts";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
-  EFFICIENCY_DECIMAL_PLACES,
   HARD_VARIANT_EFFICIENCY_COLOR,
   LEFT_MOUSE_BUTTON,
   RIGHT_MOUSE_BUTTON,

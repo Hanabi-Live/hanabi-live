@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { FadeInLabel } from "../../FadeLayer.tsx";
+import { formatEfficiency } from "../../statFormat.ts";
 import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
@@ -12,10 +13,7 @@ import {
   MODIFIED_EFFICIENCY_COLOR,
 } from "../constants.ts";
 import type { EfficiencyStats } from "../efficiency.ts";
-import {
-  formatEfficiency,
-  LOW_SCORE_PHASE_CARDS_PER_SUIT,
-} from "../efficiency.ts";
+import { LOW_SCORE_PHASE_CARDS_PER_SUIT } from "../efficiency.ts";
 import type { LogTab } from "./ClueLog.tsx";
 import { ACTION_LOG_TAB, CLUE_LOG_TAB, getClueLogHeight } from "./ClueLog.tsx";
 import { useElementSize } from "./hooks.ts";

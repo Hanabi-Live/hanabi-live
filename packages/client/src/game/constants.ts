@@ -71,13 +71,6 @@ export const WARNING_COLOR = "#df1c2d";
 /** Amber, for the count of an empty deck (since each player then has one turn left). */
 export const EMPTY_DECK_COLOR = "#ffb13b";
 
-// ----------
-// Statistics
-// ----------
-
-/** The number of decimal places shown for each efficiency figure. */
-export const EFFICIENCY_DECIMAL_PLACES = 2;
-
 // --------------
 // Time constants
 // --------------
