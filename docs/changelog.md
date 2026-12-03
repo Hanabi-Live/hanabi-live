@@ -30,6 +30,9 @@ of the repository.
   Critical Fours".
 - Abundant Ones to Abundant Fives give each suit one more card of a rank. Pick
   them in the variant builder.
+- A `/create-table` link now names its variant by its recipe, such as
+  `?variantRecipe=r-y-g-b-p-ra`, since a variant's name can change. Links with
+  `variantName` no longer work.
 
 ## December 2nd, 2026
 

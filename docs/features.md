@@ -843,17 +843,17 @@ situation.
 - As mentioned previously, the website offers pages to show statistics on
   specific players, variants, and so forth.
 
-| URL                                                | Description                                                                                              |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `/profile/[username]`                              | Shows the player's profile and achievements.                                                             |
-| `/history/[username]`                              | Lists the player's past games.                                                                           |
-| `/history/[username1]/[username2]`                 | Lists the past games that 2 players were in together. (You can specify up to 5 players.)                 |
-| `/shared-missing-scores/2/[username1]/[username2]` | Lists the curated variants in which 2 players both need a max score. (You can specify up to 5 players.)  |
-| `/tags/[username]`                                 | Lists the player's tagged games.                                                                         |
-| `/best-scores/[username]`                          | Shows the player's best scores in the curated variants.                                                  |
-| `/seed/[seed]`                                     | Lists the games played on a specific seed.                                                               |
-| `/tag/[tag]`                                       | Lists all the games that match the specified tag.                                                        |
-| `/create-table`                                    | Creates a table. Query parameters (such as `?variantName=Rainbow (6 Suits)&timed=true`) set its options. |
+| URL                                                | Description                                                                                             |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `/profile/[username]`                              | Shows the player's profile and achievements.                                                            |
+| `/history/[username]`                              | Lists the player's past games.                                                                          |
+| `/history/[username1]/[username2]`                 | Lists the past games that 2 players were in together. (You can specify up to 5 players.)                |
+| `/shared-missing-scores/2/[username1]/[username2]` | Lists the curated variants in which 2 players both need a max score. (You can specify up to 5 players.) |
+| `/tags/[username]`                                 | Lists the player's tagged games.                                                                        |
+| `/best-scores/[username]`                          | Shows the player's best scores in the curated variants.                                                 |
+| `/seed/[seed]`                                     | Lists the games played on a specific seed.                                                              |
+| `/tag/[tag]`                                       | Lists all the games that match the specified tag.                                                       |
+| `/create-table`                                    | Creates a table. Query parameters (such as `?variantRecipe=r-y-g-b-p-ra&timed=true`) set its options.   |
 
 ## JSON Games
 

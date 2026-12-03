@@ -6,20 +6,12 @@ import {
 } from "@hanabi-live/client-core/constants.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { expand } from "@hanabi-live/client-core/hypoCompress.ts";
-import * as modals from "@hanabi-live/client-core/modals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import {
-  escapeHtml,
-  setBrowserAddressBarPath,
-} from "@hanabi-live/client-core/utils.ts";
-import {
-  findVariant,
-  loadVariantNames,
-} from "@hanabi-live/client-core/variantNames.ts";
+import { setBrowserAddressBarPath } from "@hanabi-live/client-core/utils.ts";
 import type { ServerEventData, TableId } from "@hanabi-live/data";
 import { DEFAULT_MAX_PLAYERS, tableIdSchema } from "@hanabi-live/data";
 import type { PlayerIndex } from "@hanabi-live/game";
-import { DEFAULT_VARIANT_NAME, isValidPlayerIndex } from "@hanabi-live/game";
+import { DEFAULT_VARIANT_RECIPE, isValidPlayerIndex } from "@hanabi-live/game";
 import { parseIntSafe } from "complete-common";
 import { DEFAULT_TIME_CONTROL } from "./createGameForm.ts";
 import { parseGameJson } from "./gameJson.ts";
@@ -119,8 +111,9 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
       nameParam === ""
         ? `${data.username}${DEFAULT_TABLE_NAME_SUFFIX}`
         : nameParam;
-    // The URL names its variant, as people write it.
-    const variantName = urlParams.get("variantName") ?? DEFAULT_VARIANT_NAME;
+    // The server refuses a recipe that is not valid, and says why.
+    const variantRecipe =
+      urlParams.get("variantRecipe") ?? DEFAULT_VARIANT_RECIPE;
     const timeControl =
       urlParams.get("timed") === "true"
         ? {
@@ -141,51 +134,27 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
     // A blank seed deals one that none of the players have played.
     const seedSuffix = urlParams.get("seed") ?? "";
 
-    // The link must name a variant in full, in any case.
-    loadVariantNames()
-      .then(() => {
-        const recipe = findVariant(variantName)?.recipe;
-        if (recipe === undefined) {
-          // The warning is HTML, and the name comes from the URL.
-          modals.showWarning(
-            `The variant of "${escapeHtml(variantName)}" does not exist.`,
-          );
-          // The link is refused, like a table that the server refuses.
-          onReply({
-            ok: false,
-            refused: true,
-          });
-          return;
-        }
-        globals.connection.send(
-          "tableCreate",
-          {
-            settings: {
-              name,
-              maxPlayers: DEFAULT_MAX_PLAYERS,
-              options: {
-                variantRecipe: recipe,
-                timeControl,
-                deckPlays,
-                emptyClues,
-                oneExtraCard,
-                oneLessCard,
-                allOrNothing,
-              },
-              ...(seedSuffix !== "" && { seedSuffix }),
-            },
-            ...(password !== "" && { password }),
+    globals.connection.send(
+      "tableCreate",
+      {
+        settings: {
+          name,
+          maxPlayers: DEFAULT_MAX_PLAYERS,
+          options: {
+            variantRecipe,
+            timeControl,
+            deckPlays,
+            emptyClues,
+            oneExtraCard,
+            oneLessCard,
+            allOrNothing,
           },
-          onReply,
-        );
-      })
-      .catch((error: unknown) => {
-        console.error(error);
-        onReply({
-          ok: false,
-          refused: false,
-        });
-      });
+          ...(seedSuffix !== "" && { seedSuffix }),
+        },
+        ...(password !== "" && { password }),
+      },
+      onReply,
+    );
     return true;
   }
 

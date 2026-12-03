@@ -18,18 +18,12 @@ vi.mock("@hanabi-live/client-core/utils.ts", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   setBrowserAddressBarPath: vi.fn(),
 }));
-vi.mock("@hanabi-live/client-core/modals.ts", () => ({ showWarning: vi.fn() }));
 const { globals } = await import("@hanabi-live/client-core/Globals.ts");
-const modals = await import("@hanabi-live/client-core/modals.ts");
 const history = await import("./history.ts");
 const { expand } = await import("@hanabi-live/client-core/hypoCompress.ts");
 const { parseAndGoto, leaveTableLink } = await import("./url.ts");
-const { escapeHtml, setBrowserAddressBarPath } =
+const { setBrowserAddressBarPath } =
   await import("@hanabi-live/client-core/utils.ts");
-const { findVariant } =
-  await import("@hanabi-live/client-core/variantNames.ts");
-const { setTestVariantNames } = await import("./test/variantNames.ts");
-setTestVariantNames();
 
 function welcome(
   data: Partial<ServerEventData["welcome"]> = {},
@@ -315,27 +309,22 @@ describe("table creation URL", () => {
     vi.clearAllMocks();
   });
 
-  function visit(variantName: string) {
+  function visit(variantRecipe: string) {
     Object.defineProperty(globalThis, "location", {
       configurable: true,
       value: new URL(
-        `https://hanab.live/create-table?variantName=${encodeURIComponent(variantName)}`,
+        `https://hanab.live/create-table?variantRecipe=${encodeURIComponent(variantRecipe)}`,
       ),
     });
     parseAndGoto(welcome({ username: "Alice" }), vi.fn<() => void>());
   }
 
-  test("names the variant by its recipe", async () => {
+  test("sends the variant's recipe", () => {
     const send = answer({ ok: true });
-    visit("rainbow (6 suits)");
-    await vi.waitFor(() => {
-      expect(send.mock.calls.map(([command]) => command)).toStrictEqual([
-        "tableCreate",
-      ]);
-    });
+    visit("r-y-g-b-p-ra");
     expect(send.mock.calls[0]?.[1]).toHaveProperty(
       "settings.options.variantRecipe",
-      findVariant("Rainbow (6 Suits)")?.recipe,
+      "r-y-g-b-p-ra",
     );
   });
 
@@ -344,33 +333,16 @@ describe("table creation URL", () => {
     [false, []],
   ] as const)(
     "leaves the URL only when the server refuses it (refused: %s)",
-    async (refused, paths) => {
+    (refused, paths) => {
       const send = answer({
         ok: false,
         refused,
       });
-      visit("No Variant");
-      await vi.waitFor(() => {
-        expect(send).toHaveBeenCalledTimes(1);
-      });
+      visit("r-y-g-b-p");
+      expect(send).toHaveBeenCalledTimes(1);
       expect(
         vi.mocked(setBrowserAddressBarPath).mock.calls.map(([path]) => path),
       ).toStrictEqual(paths);
-    },
-  );
-
-  // A link must name its variant in full, not by the start of its name.
-  test.each(["<img src=x onerror=alert(1)>", "No Var"])(
-    "warns about a variant that does not exist, with its name escaped: %s",
-    async (name) => {
-      const send = answer({ ok: true });
-      visit(name);
-      await vi.waitFor(() => {
-        expect(modals.showWarning).toHaveBeenCalledWith(
-          `The variant of "${escapeHtml(name)}" does not exist.`,
-        );
-      });
-      expect(send).not.toHaveBeenCalled();
     },
   );
 });
