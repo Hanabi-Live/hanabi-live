@@ -19,7 +19,7 @@ import type { EfficiencyStats } from "../efficiency.ts";
 import { LOW_SCORE_PHASE_CARDS_PER_SUIT } from "../efficiency.ts";
 import type { LogTab } from "./ClueLog.tsx";
 import { ACTION_LOG_TAB, CLUE_LOG_TAB, getClueLogHeight } from "./ClueLog.tsx";
-import { useElementSize } from "./hooks.ts";
+import { useElementSize, useNow } from "./hooks.ts";
 import {
   getVisibilityTransition,
   SLIDE,
@@ -122,8 +122,8 @@ interface StatusStripProps {
   readonly colorblindMode: boolean;
   readonly variantName: string;
 
-  /** The HTML of the tooltip on the variant: the game's seed, options, and table. */
-  readonly gameInfoTooltip: string;
+  /** Returns the HTML of the tooltip on the variant: the game's seed, options, and table. */
+  readonly getGameInfoTooltip: () => string;
   /**
    * The button that goes into the in-game replay and back out. A finished game is all replay, so it
    * has none.
@@ -253,6 +253,28 @@ function HelpIcon({
     >
       <i aria-hidden="true" className={`fas ${icon}`} />
     </button>
+  );
+}
+
+/** How often the game's information updates the lengths of the game and of the shared replay. */
+const GAME_INFO_TICK_MILLISECONDS = 500;
+
+/**
+ * The icon that shows the game's information. The lengths of the game and of the shared replay in
+ * it change with time, so it draws again on its own, and the rest of the screen does not.
+ */
+function GameInfoButton({
+  getGameInfoTooltip,
+}: {
+  readonly getGameInfoTooltip: () => string;
+}): React.JSX.Element {
+  useNow(GAME_INFO_TICK_MILLISECONDS);
+  return (
+    <HelpIcon
+      icon="fa-circle-info"
+      label={"Show the game's information: its table, options, and seed"}
+      tooltip={getGameInfoTooltip()}
+    />
   );
 }
 
@@ -1149,7 +1171,7 @@ export function StatusStrip({
   hardVariant,
   colorblindMode,
   variantName,
-  gameInfoTooltip,
+  getGameInfoTooltip,
   replayToggle,
   replayControls,
   viewAsMenu,
@@ -1375,11 +1397,7 @@ export function StatusStrip({
   // narrower window never takes a row away. When the replay controls have a row of their own on a
   // wide window, the name shares the next row with the buttons, with the same minimum.
   const gameInfoButton = (
-    <HelpIcon
-      icon="fa-circle-info"
-      label={"Show the game's information: its table, options, and seed"}
-      tooltip={gameInfoTooltip}
-    />
+    <GameInfoButton getGameInfoTooltip={getGameInfoTooltip} />
   );
   const variant = (
     <div

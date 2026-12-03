@@ -43,7 +43,7 @@ function renderStrip(score: number, maxScore: number) {
         spareClues: undefined,
       }}
       futureEfficiency="-"
-      gameInfoTooltip=""
+      getGameInfoTooltip={() => ""}
       hardVariant={false}
       lastTurn={undefined}
       logTab="clue-log-tab"

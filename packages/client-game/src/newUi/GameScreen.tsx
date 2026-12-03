@@ -29,7 +29,7 @@ import {
 } from "react";
 import { backToLobby } from "../backToLobby.ts";
 import * as gameChat from "../chat.ts";
-import { getFinishedTurnTime } from "../clock.ts";
+import * as clock from "../clock.ts";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import {
   getCardsGottenByNotes,
@@ -142,7 +142,6 @@ import {
   STACKED_WIDTH_QUERY,
   useElementSize,
   useMediaQuery,
-  useNow,
 } from "./hooks.ts";
 import { newUiArrowChanged } from "./newUiSlice.ts";
 import {
@@ -213,9 +212,6 @@ const BAR_ONE_ROW_WIDTH = 1600;
 /** The tokens of no clue. */
 const NO_CLUE_MARKERS: ReadonlyMap<CardOrder, CardClueMarker> = new Map();
 
-/** How often the clock on the current player's name updates. */
-const CLOCK_TICK_MILLISECONDS = 500;
-
 /** The move that gives a clue, as the server takes it. */
 function getClueAction(
   receiverIndex: PlayerIndex,
@@ -246,8 +242,31 @@ function getClueAction(
   };
 }
 
+/**
+ * Draws the screen again when the clocks on the names change. The clocks are not in the store. A
+ * game without clocks on its names does not draw again, since each draw measures the whole screen.
+ */
+function useClocks() {
+  const [, setClockChanges] = useState(0);
+  useEffect(
+    () =>
+      clock.subscribe(() => {
+        const state = store.getState();
+        const game = state.game.current;
+        const shown =
+          game !== undefined
+          && (game.metadata.options.timeControl !== undefined
+            || state.session.settings.showTimerInUntimed);
+        if (shown) {
+          setClockChanges((changes) => changes + 1);
+        }
+      }),
+    [],
+  );
+}
+
 export function GameScreen(): React.JSX.Element {
-  useNow(CLOCK_TICK_MILLISECONDS);
+  useClocks();
   const state = useAppSelector((root) => root.game.current);
   const votes = useAppSelector((root) => root.game.votes);
   const connections = useAppSelector((root) => root.game.connections);
@@ -1294,8 +1313,7 @@ export function GameScreen(): React.JSX.Element {
       efficiencyModified={efficiencyStats.modified}
       efficiencyStats={efficiencyStats}
       futureEfficiency={formatEfficiency(efficiencyStats.futureEfficiency)}
-      // The game's length changes as the clock ticks, and the screen draws again with it.
-      gameInfoTooltip={getGameInfoTooltip()}
+      getGameInfoTooltip={getGameInfoTooltip}
       hardVariant={metadata.hardVariant && settings.hGroupConventions}
       lastTurn={
         (state.replay.segment !== undefined || state.finished)
@@ -1828,7 +1846,7 @@ export function GameScreen(): React.JSX.Element {
             // The times show when the clocks do.
             metadata.options.timeControl !== undefined
               || settings.showTimerInUntimed
-              ? getFinishedTurnTime
+              ? clock.getFinishedTurnTime
               : undefined,
           )}
           name={metadata.playerNames[logSeat] ?? ""}
