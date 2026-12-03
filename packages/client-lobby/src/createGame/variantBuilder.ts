@@ -8,6 +8,7 @@ import {
   createVariant,
   DEFAULT_VARIANT_ID,
   getRankWord,
+  MAX_RANK,
   MAX_SUITS,
   RECIPE_ABUNDANT_RANK,
   RECIPE_CRITICAL_RANK,
@@ -634,11 +635,26 @@ function sortSuits(ids: readonly string[]): readonly string[] {
   return ids.toSorted((a, b) => getKey(a) - getKey(b));
 }
 
+/** Why a Sudoku deck cannot have more suits. */
+const SUDOKU_SUITS_REASON = `Sudoku has at most ${MAX_RANK} suits, since a Sudoku stack has one rank for each suit.`;
+
+/** The most suits that the deck of a choice can have. A Sudoku stack has one rank for each suit. */
+export function getMaxSuits(choice: Choice): number {
+  return choice.flags.has("sudoku") ? MAX_RANK : MAX_SUITS;
+}
+
+/** Why the deck of a choice cannot have another suit. */
+export function getAddSuitBlockReason(choice: Choice): string {
+  return choice.flags.has("sudoku")
+    ? SUDOKU_SUITS_REASON
+    : `A deck has at most ${MAX_SUITS} suits.`;
+}
+
 /** Whether the deck can take this suit: it has room, or it already has a version of the suit. */
 export function canAddSuit(choice: Choice, id: string): boolean {
   const base = getBaseId(id);
   return (
-    choice.suits.length < MAX_SUITS
+    choice.suits.length < getMaxSuits(choice)
     || choice.suits.some((other) => getBaseId(other) === base)
   );
 }
@@ -1022,6 +1038,18 @@ const ONE_WAY_FLAGS = new ReadonlySet<RecipeFlag>(["sudoku", "updown"]);
  */
 export function getReverseBlocker(choice: Choice): RecipeFlag | undefined {
   return [...ONE_WAY_FLAGS].find((flag) => choice.flags.has(flag));
+}
+
+/** Why a rule cannot turn on, or `undefined` when it can. */
+export function getFlagBlockReason(
+  choice: Choice,
+  flag: RecipeFlag,
+): string | undefined {
+  return flag === "sudoku"
+    && !choice.flags.has(flag)
+    && choice.numSuits > MAX_RANK
+    ? SUDOKU_SUITS_REASON
+    : undefined;
 }
 
 /**

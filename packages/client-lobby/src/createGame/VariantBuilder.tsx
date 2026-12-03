@@ -12,7 +12,6 @@ import type { Suit, SuitIndex, Variant } from "@hanabi-live/game";
 import {
   getRankWord,
   getRecipeName,
-  MAX_SUITS,
   VALID_SUIT_INDEXES,
 } from "@hanabi-live/game";
 import { useEffect, useId, useRef, useState } from "react";
@@ -29,14 +28,17 @@ import {
   dropUselessCopyRules,
   getAbundantBlockReason,
   getAbundantDescription,
+  getAddSuitBlockReason,
   getChoice,
   getChosenVersion,
   getCriticalDescription,
   getCriticalRankBlockReason,
   getDeckSuitIds,
   getDeckVariant,
+  getFlagBlockReason,
   getFlagTooltip,
   getFreeSpecialRank,
+  getMaxSuits,
   getOtherVersion,
   getParts,
   getRecipe,
@@ -138,7 +140,7 @@ export function VariantBuilder({
           chosen={choice.suits}
           count={{
             onAdd:
-              choice.numSuits < MAX_SUITS
+              choice.numSuits < getMaxSuits(choice)
                 ? () => {
                     choose(setNumSuits(choice, choice.numSuits + 1));
                   }
@@ -150,6 +152,7 @@ export function VariantBuilder({
                     choose(setNumSuits(choice, choice.numSuits - 1));
                   }
                 : undefined,
+            addBlockedReason: getAddSuitBlockReason(choice),
             removeBlockedReason:
               choice.numSuits === 1
                 ? "A deck has at least one suit."
@@ -328,6 +331,7 @@ function FlagRow({
     <PartRow label={label}>
       {flags.map(({ flag, name }) => (
         <Chip
+          disabledReason={getFlagBlockReason(choice, flag)}
           enabled
           key={flag}
           label={name}
@@ -395,6 +399,8 @@ interface DeckActions {
 /** The buttons that add or remove a normal suit. Each is absent when it cannot. */
 interface CountActions {
   readonly onAdd: (() => void) | undefined;
+  /** Why no suit can be added, while `onAdd` is absent. */
+  readonly addBlockedReason: string;
   readonly onRemove: (() => void) | undefined;
   /** Why no suit can be removed, while `onRemove` is absent. */
   readonly removeBlockedReason: string;
@@ -474,7 +480,7 @@ function Deck({
             onClick={count.onAdd}
             tooltip={
               count.onAdd === undefined
-                ? `A deck has at most ${MAX_SUITS} suits.`
+                ? count.addBlockedReason
                 : "Add a normal suit."
             }
           />

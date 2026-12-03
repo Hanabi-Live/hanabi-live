@@ -4,12 +4,15 @@ import { TEST_RECIPES, setTestVariantNames } from "../test/variantNames.ts";
 import type { Choice } from "./variantBuilder.ts";
 import {
   addSpecialRank,
+  canAddSuit,
   canBeCritical,
   dropUselessCopyRules,
   getAbundantBlockReason,
   getChoice,
   getCriticalRankBlockReason,
+  getFlagBlockReason,
   getFlagTooltip,
+  getMaxSuits,
   getOtherVersion,
   getParts,
   getRecipe,
@@ -195,6 +198,29 @@ describe("variant builder", () => {
     expect(getRecipe(toggleFlag(reversed, "updown"))).toBe("r-y-g-b-p_updown");
     expect(getRecipe(toggleFlag(reversed, "sudoku"))).toBe("r-y-g-b-p_sudoku");
     expect(getReverseBlocker(toggleFlag(FIVE_SUITS, "sudoku"))).toBe("sudoku");
+  });
+
+  test("keeps a Sudoku deck to one suit for each rank", () => {
+    expect(getFlagBlockReason(setNumSuits(FIVE_SUITS, 6), "sudoku")).toBe(
+      "Sudoku has at most 5 suits, since a Sudoku stack has one rank for each suit.",
+    );
+    expect(getFlagBlockReason(FIVE_SUITS, "sudoku")).toBeUndefined();
+
+    const sudoku = toggleFlag(FIVE_SUITS, "sudoku");
+    expect(getMaxSuits(sudoku)).toBe(5);
+    expect(getMaxSuits(FIVE_SUITS)).toBe(6);
+    const special = build(
+      sudoku,
+      (c) => toggleSuit(c, "ra"),
+      (c) => toggleSuit(c, "pi"),
+      (c) => toggleSuit(c, "wh"),
+      (c) => toggleSuit(c, "br"),
+      (c) => toggleSuit(c, "om"),
+    );
+    expect(special.numSuits).toBe(5);
+    // A sixth special suit would grow the deck past five suits.
+    expect(canAddSuit(special, "nu")).toBe(false);
+    expect(canAddSuit(special, "ra.dark")).toBe(true);
   });
 
   test("keeps each suit once, and grows a full deck", () => {
