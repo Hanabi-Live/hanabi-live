@@ -578,12 +578,12 @@ async fn login_inner(
 }
 
 /// Renames the account named `username`, for an administrator. The new name follows the rules of a
-/// new account's name. Returns why the account cannot be renamed, if it cannot.
+/// new account's name. Returns the ID of the account, or why the account cannot be renamed.
 pub(crate) async fn rename(
     pool: &PgPool,
     username: &str,
     new_username: &str,
-) -> Result<std::result::Result<(), String>> {
+) -> Result<std::result::Result<i32, String>> {
     let new_username = match validate_username(new_username) {
         Ok(name) => name,
         Err(message) => return Ok(Err(message)),
@@ -626,7 +626,7 @@ pub(crate) async fn rename(
     .execute(&mut *transaction)
     .await?;
     transaction.commit().await?;
-    Ok(Ok(()))
+    Ok(Ok(id))
 }
 
 /// The versions of an account's sessions and password.

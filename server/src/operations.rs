@@ -14,6 +14,11 @@ pub enum Operation {
     SignOut {
         user_id: UserId,
     },
+    /// Closes the account's connections after its name changes. A connection keeps the name that
+    /// it started with, so the account connects again with the new one.
+    Rename {
+        user_id: UserId,
+    },
 }
 
 use crate::store::PoolReport;
@@ -247,11 +252,17 @@ async fn handle(State(control): State<Arc<Control>>, request: Request) -> Result
                     .filter(|value| !value.is_empty())
                     .ok_or_else(|| bad(&format!("You must specify \"{field}\".")))
             };
-            if let Err(message) =
-                crate::accounts::rename(&control.pool, name("username")?, name("newUsername")?)
-                    .await?
+            match crate::accounts::rename(&control.pool, name("username")?, name("newUsername")?)
+                .await?
             {
-                return Ok(format!("{message}\n").into_response());
+                Ok(id) => {
+                    control
+                        .operation(Operation::Rename {
+                            user_id: UserId::try_from(id)?,
+                        })
+                        .await?;
+                }
+                Err(message) => return Ok(format!("{message}\n").into_response()),
             }
         }
         Command::GracefulRestart => {

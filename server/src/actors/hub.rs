@@ -667,7 +667,9 @@ impl Hub {
             return;
         }
         match command {
-            Operation::Mute { user_id } | Operation::SignOut { user_id } => {
+            Operation::Mute { user_id }
+            | Operation::SignOut { user_id }
+            | Operation::Rename { user_id } => {
                 self.disconnect(&[user_id]);
             }
             Operation::Ban { user_id, ip } => {

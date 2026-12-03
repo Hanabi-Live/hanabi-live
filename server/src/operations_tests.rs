@@ -416,6 +416,13 @@ async fn rename_follows_the_rules_of_new_names_postgres() {
         rename("username=alice&newUsername=Alicia").await.1,
         "success\n"
     );
+    // A connection keeps the name that it started with, so the account must connect again.
+    assert!(
+        h.operations.lock().unwrap().iter().any(
+            |o| matches!(o, Operation::Rename { user_id } if *user_id == UserId::new(alice).unwrap())
+        ),
+        "The rename did not close the connections of the account"
+    );
     let renamed = sqlx::query!(
         "SELECT username,normalized_username,lookalike_key FROM users WHERE id=$1",
         alice
