@@ -13,6 +13,7 @@ import {
   getReverseBlocker,
   getSuitDescription,
   setNumSuits,
+  toggleCriticalRank,
   toggleDark,
   toggleFlag,
   toggleReversed,
@@ -131,6 +132,17 @@ describe("variant builder", () => {
     expect(canBeCritical(toggleReversed(FIVE_SUITS, "p"), 5)).toBe(true);
     expect(canBeCritical(toggleFlag(FIVE_SUITS, "sudoku"), 5)).toBe(true);
     expect(canBeCritical(toggleFlag(FIVE_SUITS, "updown"), 1)).toBe(false);
+  });
+
+  test("makes several ranks critical, from the lowest up", () => {
+    const choice = build(
+      FIVE_SUITS,
+      (c) => toggleCriticalRank(c, 4),
+      (c) => toggleCriticalRank(c, 2),
+    );
+    expect(getRecipe(choice)).toBe("r-y-g-b-p_2crit_4crit");
+    expect(getChoice(getRecipe(choice))).toEqual(choice);
+    expect(getRecipe(toggleCriticalRank(choice, 4))).toBe("r-y-g-b-p_2crit");
   });
 
   test("ends every reversal when Up or Down or Sudoku turns on", () => {

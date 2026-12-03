@@ -178,17 +178,16 @@ export function createVariant(
     },
   );
 
-  // Validate the "criticalRank" property. If it is not specified, assume `undefined` (that is,
+  // Validate the "criticalRanks" property. If it is not specified, assume an empty array (that is,
   // there are no critical ranks).
-  if (
-    variantDescription.criticalRank !== undefined
-    && !ranks.includes(variantDescription.criticalRank)
-  ) {
-    throw new Error(
-      `The "criticalRank" property for the variant "${variantDescription.name}" is invalid: ${variantDescription.criticalRank}`,
-    );
+  const criticalRanks = variantDescription.criticalRanks ?? [];
+  for (const criticalRank of criticalRanks) {
+    if (!ranks.includes(criticalRank)) {
+      throw new Error(
+        `The "criticalRanks" property for the variant "${variantDescription.name}" has an invalid rank: ${criticalRank}`,
+      );
+    }
   }
-  const { criticalRank } = variantDescription;
 
   // If "scarceOnes" is not specified, assume false (that is, there is the usual number of ones per
   // suit).
@@ -215,7 +214,7 @@ export function createVariant(
 
     specialRanks,
 
-    criticalRank,
+    criticalRanks,
     scarceOnes,
     clueStarved,
     colorCluesTouchNothing,

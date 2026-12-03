@@ -168,6 +168,7 @@ pub(crate) fn catalog_fields(recipe: &str, suits: &RecipeSuits) -> Result<Map<St
 
     let mut special_ranks = Vec::new();
     let mut removed_clue_ranks = Vec::new();
+    let mut critical_ranks = Vec::new();
     for modifier in &parsed.ranks {
         let rank = modifier.rank;
         match &modifier.rule {
@@ -196,12 +197,15 @@ pub(crate) fn catalog_fields(recipe: &str, suits: &RecipeSuits) -> Result<Map<St
                 special_ranks.push(json!({ "rank": rank, "deceptive": true }));
                 removed_clue_ranks.push(rank);
             }
-            RankRule::Critical => set("criticalRank", json!(rank))?,
+            RankRule::Critical => critical_ranks.push(rank),
             RankRule::Scarce => set("scarceOnes", json!(true))?,
         }
     }
     if !special_ranks.is_empty() {
         set("specialRanks", Value::Array(special_ranks))?;
+    }
+    if !critical_ranks.is_empty() {
+        set("criticalRanks", json!(critical_ranks))?;
     }
     if !removed_clue_ranks.is_empty() {
         let clue_ranks = clue_ranks_without(&removed_clue_ranks);
@@ -458,6 +462,8 @@ mod tests {
             ("r-y-g-b-p_1scarce_updown", "\"1scarce\" changes nothing"),
             // Each dark suit already has one copy of each card.
             ("ra.dark-pi.dark-wh.dark_4crit", "\"4crit\" changes nothing"),
+            // Each 5 already has one copy.
+            ("r-y-ra.dark_1crit_5crit", "\"5crit\" changes nothing"),
             // A Sudoku stack of four suits has no fives.
             ("r-y-g-b_5ra_sudoku", "\"5ra\" changes nothing"),
         ] {
@@ -466,5 +472,14 @@ mod tests {
                 .unwrap_or_else(|| panic!("{recipe} was accepted"));
             assert!(error.to_string().contains(problem), "{recipe}: {error}");
         }
+    }
+
+    #[test]
+    fn makes_each_critical_rank_one_copy() -> Result<()> {
+        let variant = crate::variant_from_recipe("r-y-g-b-p_2crit_4crit", 0, "test")?;
+        assert_eq!(variant.critical_ranks, [2, 4]);
+        // Each suit loses one 2 and one 4.
+        assert_eq!(crate::deck_size(&variant), 50 - 2 * 5);
+        Ok(())
     }
 }

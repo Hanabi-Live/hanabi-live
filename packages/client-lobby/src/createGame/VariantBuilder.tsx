@@ -126,15 +126,13 @@ export function VariantBuilder({
   }, [variantName]);
 
   function choose(changed: Choice) {
-    // A change can leave the critical rank with nothing to change, which the server refuses.
-    const next =
-      changed.criticalRank === undefined
-      || canBeCritical(changed, changed.criticalRank)
-        ? changed
-        : {
-            ...changed,
-            criticalRank: undefined,
-          };
+    // A change can leave a critical rank with nothing to change, which the server refuses.
+    const next = {
+      ...changed,
+      criticalRanks: changed.criticalRanks.filter((rank) =>
+        canBeCritical(changed, rank),
+      ),
+    };
     setChoice(next);
     const nextRecipe = getRecipe(next);
     const name = getCatalogName(nextRecipe);
@@ -264,7 +262,7 @@ export function VariantBuilder({
         {RULE_RANKS.map((rank) => (
           <Chip
             disabledReason={
-              choice.criticalRank === rank || canBeCritical(choice, rank)
+              choice.criticalRanks.includes(rank) || canBeCritical(choice, rank)
                 ? undefined
                 : getCriticalBlockReason(rank)
             }
@@ -274,7 +272,7 @@ export function VariantBuilder({
             onClick={() => {
               choose(toggleCriticalRank(choice, rank));
             }}
-            pressed={choice.criticalRank === rank}
+            pressed={choice.criticalRanks.includes(rank)}
             tooltip={getCriticalDescription(rank)}
           />
         ))}

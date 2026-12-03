@@ -36,7 +36,7 @@ export function getNumCopiesOfCard(
   rank: Rank,
   variant: Variant,
 ): number {
-  if (suit.oneOfEach || variant.criticalRank === rank) {
+  if (suit.oneOfEach || variant.criticalRanks.includes(rank)) {
     return 1;
   }
 

@@ -196,8 +196,8 @@ export interface Choice {
   readonly specialRanks: ReadonlyMap<number, string>;
   /** The special rule whose ranks the player picks. */
   readonly editedRule: string | undefined;
-  /** The rank with one copy in each suit. */
-  readonly criticalRank: number | undefined;
+  /** The ranks with one copy in each suit, from the lowest up. */
+  readonly criticalRanks: readonly number[];
   readonly scarceOnes: boolean;
   readonly flags: ReadonlySet<RecipeFlag>;
 }
@@ -208,7 +208,7 @@ const EMPTY_CHOICE = {
   reversed: new Set(),
   specialRanks: new ReadonlyMap<number, string>(),
   editedRule: undefined,
-  criticalRank: undefined,
+  criticalRanks: [],
   scarceOnes: false,
   flags: new Set(),
 } as const satisfies Choice;
@@ -488,8 +488,8 @@ export function getRecipe(choice: Choice): string {
       modifiers.push(`${rank}${code}`);
     }
   }
-  if (choice.criticalRank !== undefined) {
-    modifiers.push(`${choice.criticalRank}${RECIPE_CRITICAL_RANK}`);
+  for (const rank of choice.criticalRanks) {
+    modifiers.push(`${rank}${RECIPE_CRITICAL_RANK}`);
   }
   if (choice.scarceOnes) {
     modifiers.push(`1${RECIPE_SCARCE_RANK}`);
@@ -556,7 +556,7 @@ export function getChoice(recipe: string): Choice {
     if (code === RECIPE_CRITICAL_RANK) {
       choice = {
         ...choice,
-        criticalRank: rank,
+        criticalRanks: [...choice.criticalRanks, rank],
       };
     } else if (code === RECIPE_SCARCE_RANK) {
       choice = {
@@ -829,7 +829,9 @@ export function getCriticalBlockReason(rank: number): string {
 export function toggleCriticalRank(choice: Choice, rank: number): Choice {
   return {
     ...choice,
-    criticalRank: choice.criticalRank === rank ? undefined : rank,
+    criticalRanks: choice.criticalRanks.includes(rank)
+      ? choice.criticalRanks.filter((other) => other !== rank)
+      : [...choice.criticalRanks, rank].toSorted((a, b) => a - b),
   };
 }
 

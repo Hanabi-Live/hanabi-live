@@ -276,21 +276,21 @@
     "recipe": "r-y-g-b-p-t_2crit",
     "name": "Critical Twos (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
-    "criticalRank": 2
+    "criticalRanks": [2]
   },
   {
     "id": 41,
     "recipe": "r-y-g-b-p-t_3crit",
     "name": "Critical Threes (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
-    "criticalRank": 3
+    "criticalRanks": [3]
   },
   {
     "id": 42,
     "recipe": "r-y-g-b-p-t_4crit",
     "name": "Critical Fours (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
-    "criticalRank": 4
+    "criticalRanks": [4]
   },
   {
     "id": 43,
@@ -566,7 +566,7 @@
     "recipe": "r-y-g-b-p-t_4crit_1scarce",
     "name": "Critical Fours & Scarce Ones (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
-    "criticalRank": 4,
+    "criticalRanks": [4],
     "scarceOnes": true
   },
   {
@@ -802,7 +802,7 @@
     "recipe": "r-y-g-b-p-ra_4crit",
     "name": "Critical Fours & Rainbow (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Rainbow"],
-    "criticalRank": 4
+    "criticalRanks": [4]
   },
   {
     "id": 119,

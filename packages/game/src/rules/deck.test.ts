@@ -39,10 +39,19 @@ describe("getTotalCardsInDeck", () => {
     const combinedVariant = {
       ...DEFAULT_VARIANT,
       scarceOnes: true,
-      criticalRank: 4,
+      criticalRanks: [4],
     } as const;
 
     expect(getTotalCardsInDeck(combinedVariant)).toBe(40);
+  });
+
+  test("counts one copy of each critical rank", () => {
+    const criticalTwosAndFours = {
+      ...DEFAULT_VARIANT,
+      criticalRanks: [2, 4],
+    } as const;
+
+    expect(getTotalCardsInDeck(criticalTwosAndFours)).toBe(40);
   });
 
   test("counts both missing Double Darks", () => {

@@ -58,7 +58,7 @@ pub struct Variant {
     pub max_score: i32,
     /// The ranks that clues touch in a special way, in increasing order of rank.
     pub special_ranks: Vec<SpecialRank>,
-    pub critical_rank: Option<i32>,
+    pub critical_ranks: Vec<i32>,
     pub scarce_ones: bool,
     pub clue_starved: bool,
     pub color_clues_touch_nothing: bool,
@@ -183,7 +183,7 @@ fn variant(entry: CatalogVariant, suits: &HashMap<String, Suit>) -> Variant {
                 deceptive: special.deceptive,
             })
             .collect(),
-        critical_rank: entry.critical_rank.map(i32::from),
+        critical_ranks: entry.critical_ranks.into_iter().map(i32::from).collect(),
         scarce_ones: entry.scarce_ones,
         clue_starved: entry.clue_starved,
         color_clues_touch_nothing: entry.color_clues_touch_nothing,
@@ -506,7 +506,7 @@ pub fn deck_size(variant: &Variant) -> usize {
 }
 
 pub fn num_copies_of_card(variant: &Variant, suit: &Suit, rank: i32) -> usize {
-    if suit.one_of_each || variant.critical_rank == Some(rank) {
+    if suit.one_of_each || variant.critical_ranks.contains(&rank) {
         return 1;
     }
     if variant.sudoku {

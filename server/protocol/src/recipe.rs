@@ -111,12 +111,14 @@ pub struct RankModifier {
 
 impl RankModifier {
     /// The modifiers in the order that a recipe writes them: the special ranks from the lowest
-    /// rank to the highest, then the critical rank, then the scarce rank. Each rank has at most one
-    /// special rule, and a variant has at most one critical rank.
+    /// rank to the highest, then the critical ranks from the lowest rank to the highest, then the
+    /// scarce rank. Each rank has at most one special rule.
     const fn order(&self) -> (u8, i32) {
         match self.rule {
-            RankRule::Suit(_) | RankRule::Deceptive => (self.rule.order(), self.rank),
-            RankRule::Critical | RankRule::Scarce => (self.rule.order(), 0),
+            RankRule::Suit(_) | RankRule::Deceptive | RankRule::Critical => {
+                (self.rule.order(), self.rank)
+            }
+            RankRule::Scarce => (self.rule.order(), 0),
         }
     }
 }
@@ -298,6 +300,7 @@ mod tests {
             "r-y-g-b-p-ra.dark",
             "r-y-g-b-p-ra_1pi",
             "r-g-b-wh_5de_4crit_1scarce_starved_cb_nb_sudoku",
+            "r-y-g-b-p_2crit_4crit",
             "r-y-g-b-p_1pi_3de_5br_4crit",
         ] {
             assert_eq!(parse(recipe)?.to_string(), recipe);
@@ -317,8 +320,9 @@ mod tests {
             "r-y-g_1pi_1ra",
             "r-y-g_1pi_1pi",
             "r-y-g_5br_5de",
-            // A second critical rank.
-            "r-y-g_2crit_4crit",
+            // Critical ranks out of order, or repeated.
+            "r-y-g_4crit_2crit",
+            "r-y-g_2crit_2crit",
             "r-y-g_cb_1pi",
             "r-y-g-ra.rev.dark",
             "r-y-g-ra.dark.dark",

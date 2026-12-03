@@ -249,6 +249,7 @@ mod tests {
                 "Pink-Ones & Throw It in a Hole & Black & Rainbow (6 Suits)",
             ),
             ("r-y-g-b-p_2crit", "Critical Twos"),
+            ("r-y-g-b-p_2crit_4crit", "Critical Twos & Critical Fours"),
             (
                 "r-y-g-b-p-t_4crit_1scarce",
                 "Critical Fours & Scarce Ones (6 Suits)",

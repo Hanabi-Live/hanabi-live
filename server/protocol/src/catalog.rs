@@ -177,8 +177,9 @@ catalog_entry! {
         /// at most one entry.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub special_ranks: Vec<CatalogSpecialRank>,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        pub critical_rank: Option<CardRank>,
+        /// The ranks that have one copy in each suit, in increasing order.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub critical_ranks: Vec<CardRank>,
         flag scarce_ones,
         flag clue_starved,
         flag color_clues_touch_nothing,

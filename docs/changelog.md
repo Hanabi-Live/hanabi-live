@@ -26,6 +26,8 @@ of the repository.
   amount. For example, "Rainbow (5 Suits)" is now "Rainbow".
 - A variant can have special rules on several ranks, such as "Pink-Ones &
   Brown-Fives". Pick them in the variant builder.
+- A variant can have more than one critical rank, such as "Critical Twos &
+  Critical Fours".
 
 ## December 2nd, 2026
 

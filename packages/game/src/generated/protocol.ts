@@ -162,7 +162,10 @@ export const catalogVariantSchema = z
     clueStarved: z.literal(true).optional(),
     colorCluesTouchNothing: z.literal(true).optional(),
     cowAndPig: z.literal(true).optional(),
-    criticalRank: cardRankSchema.optional(),
+    /**
+     * The ranks that have one copy in each suit, in increasing order.
+     */
+    criticalRanks: z.array(cardRankSchema).readonly().optional(),
     duck: z.literal(true).optional(),
     funnels: z.literal(true).optional(),
     /**
