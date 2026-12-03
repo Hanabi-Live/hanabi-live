@@ -10,7 +10,7 @@ function expandGame(compressed: string) {
 
 describe("replay URL seed metadata", () => {
   // Two players, one card of each rank, one play, No Variant, and no seed.
-  const payload = "215abcde,00ab,r-y-g-b-p,";
+  const payload = "215abcde,00aab,r-y-g-b-p,";
 
   test.each(["p4v0s3", undefined, "A-very-long-seed-with-hyphens-1234567890"])(
     "round-trips seed %s without changing the game",
@@ -45,7 +45,7 @@ describe("replay URL seed metadata", () => {
 
 describe("replay URL actions", () => {
   // Two players, one card of each rank, one play, No Variant, and no seed.
-  const payload = "215abcde,00ab,r-y-g-b-p,";
+  const payload = "215abcde,00aab,r-y-g-b-p,";
 
   test("reads a compressed action", () => {
     const game: unknown = JSON.parse(expand(payload)!);
@@ -137,7 +137,7 @@ describe("replay URL actions", () => {
 
 describe("replay URL options", () => {
   // Two players, one card of each rank, one play, No Variant, and no seed.
-  const payload = "215abcde,00ab,r-y-g-b-p,";
+  const payload = "215abcde,00aab,r-y-g-b-p,";
 
   test("keeps the options that change how a game plays", () => {
     const game = replayGameSchema.parse(JSON.parse(expand(payload)!));
@@ -200,7 +200,7 @@ describe("replay URL options", () => {
 describe("replay URL variant", () => {
   test("round-trips the recipe, with its hyphens", () => {
     const parsed = replayGameSchema.parse(
-      JSON.parse(expand("215abcde,00ab,r-y-g-b-p,")!),
+      JSON.parse(expand("215abcde,00aab,r-y-g-b-p,")!),
     );
     const game = {
       ...parsed,
@@ -215,6 +215,6 @@ describe("replay URL variant", () => {
   });
 
   test("rejects a part that is not a recipe", () => {
-    expect(expand("215abcde,00ab,R/Y,")).toBeUndefined();
+    expect(expand("215abcde,00aab,R/Y,")).toBeUndefined();
   });
 });
