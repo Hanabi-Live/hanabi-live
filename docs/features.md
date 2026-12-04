@@ -845,7 +845,7 @@ situation.
   [the following format](https://raw.githubusercontent.com/Hanabi-Live/hanabi-live/main/misc/example-game-with-comments.jsonc)
   to specify a game.
 - The website supports watching arbitrary games from JSON files. Simply select
-  "Watch Specific Replay" from the menu, select "JSON Data" as the source, and
+  "Watch a Specific Replay" from the menu, select "JSON Data" as the source, and
   then paste in the JSON data.
 - This is useful for researchers and bot-makers because you can take one of the
   games that your bot plays and then plug it into the website in order to more

@@ -179,7 +179,7 @@ export function createJsonFromReplay(tableId: TableId | undefined): void {
       .writeText(json)
       .then(() => {
         sendSelfPmFromServer(
-          'A link cannot hold this game, so its JSON data is copied to your clipboard instead. Paste it into "Watch Specific Replay".',
+          'A link cannot hold this game, so its JSON data is copied to your clipboard instead. Paste it into "Watch a Specific Replay".',
           tableId,
           SelfChatMessageType.Info,
         );
