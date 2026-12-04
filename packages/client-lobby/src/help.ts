@@ -61,7 +61,6 @@ export const HELP = {
     label: "About Empty Clues",
     paragraphs: [
       'Players can give "empty" clues, which touch no cards. Without this option, they cannot.',
-      "The H-Group conventions tell the history of empty clues.",
     ],
   },
 
