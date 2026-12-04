@@ -307,7 +307,10 @@ function OutOf({
   readonly reserve?: boolean;
 }): React.JSX.Element {
   const maxRef = useRef<HTMLSpanElement>(null);
-  useFade(maxRef, !fades, undefined, fadesIn);
+  useFade(maxRef, {
+    reducedMotion: !fades,
+    fadesIn,
+  });
   return (
     <>
       {value}{" "}

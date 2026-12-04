@@ -436,7 +436,12 @@ function ShownZoneLabel({
   reducedMotion,
 }: ZoneLabelProps): React.JSX.Element {
   const ref = useRef<HTMLSpanElement>(null);
-  useFade(ref, reducedMotion, DROP_ZONE_FADE_MILLISECONDS);
+  // A label shows only while the viewer drags a card.
+  useFade(ref, {
+    reducedMotion,
+    fadesIn: true,
+    milliseconds: DROP_ZONE_FADE_MILLISECONDS,
+  });
   // The color is a layer that fades in and out. Only its opacity animates, never a color. The text
   // is white on the dark red, as on the clue count's badge with no clues.
   const lit = state === "hovered" || state === "blocked";
@@ -2110,7 +2115,10 @@ function DoubleDiscardOutline({
   readonly reducedMotion: boolean;
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
-  useFade(ref, reducedMotion, undefined, appeared);
+  useFade(ref, {
+    reducedMotion,
+    fadesIn: appeared,
+  });
   return (
     <div
       aria-hidden="true"
@@ -2141,7 +2149,10 @@ function NoDiscardOutline({
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
   // It fades out when the team can discard again.
-  useFade(ref, reducedMotion, undefined, appeared);
+  useFade(ref, {
+    reducedMotion,
+    fadesIn: appeared,
+  });
   // Only when it appears, not when the setting changes.
   const pulses = useRef(appeared);
   useEffect(() => {
@@ -2281,7 +2292,11 @@ function NoEntrySign({
 }): React.JSX.Element {
   // It fades in and out as the card moves over the pile and away.
   const ref = useRef<HTMLDivElement>(null);
-  useFade(ref, reducedMotion);
+  // The sign shows only while the viewer holds a card over the pile.
+  useFade(ref, {
+    reducedMotion,
+    fadesIn: true,
+  });
   return (
     <div
       className="tw:pointer-events-none tw:absolute tw:inset-3 tw:z-10"

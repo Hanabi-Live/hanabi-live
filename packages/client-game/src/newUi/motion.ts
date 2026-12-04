@@ -148,18 +148,30 @@ export function fadeOutCopy<Copied extends HTMLElement | SVGElement>(
   return copy;
 }
 
+interface FadeOptions {
+  /** Whether the "Reduced motion" setting leaves out both fades. */
+  readonly reducedMotion: boolean;
+
+  /**
+   * Whether the element fades in. It must not when the screen opens with it, since nothing
+   * happened: use `useAppeared`. It can be `true` when only something that the viewer does makes
+   * the element appear, such as a drag. Only its value when the element appears counts.
+   */
+  readonly fadesIn: boolean;
+
+  /**
+   * How long both fades take, for an element that fades with something that takes that long. By
+   * default, it fades as fast as a tooltip opens and closes.
+   */
+  readonly milliseconds?: number;
+}
+
 /**
  * An element fades in when it appears, and a copy of it fades out when it goes (see `fadeOutCopy`).
- * By default, it fades as fast as a tooltip opens and closes. Give `milliseconds` to fade with
- * something that takes that long both ways. The "Reduced motion" setting leaves out both fades.
- * Give `fadesIn` as false for an element that did not appear, such as one that is there when the
- * screen opens (see `useAppeared`). Only its value when the element appears counts.
  */
 export function useFade(
   ref: React.RefObject<HTMLElement | null>,
-  reducedMotion: boolean,
-  milliseconds?: number,
-  fadesIn = true,
+  { reducedMotion, fadesIn, milliseconds }: FadeOptions,
 ): void {
   const fadeIn = useRef(fadesIn);
   useLayoutEffect(() => {

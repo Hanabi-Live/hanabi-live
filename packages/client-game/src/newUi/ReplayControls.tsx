@@ -37,7 +37,7 @@ import * as replay from "../replay.ts";
 import type { State } from "../types/State.ts";
 import { ChainIcon } from "./ChainIcon.tsx";
 import { LeaderMenu } from "./LeaderMenu.tsx";
-import { SLIDE, useFade } from "./motion.ts";
+import { SLIDE, useAppeared, useFade } from "./motion.ts";
 import {
   HOVER_CLASS,
   HOVER_MILLISECONDS,
@@ -228,6 +228,7 @@ function Timeline({
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
   const knobLeft = timelineLeft(segment, lastSegment);
+  const leaderAppeared = useAppeared(leader !== undefined);
 
   function showTurnAt(clientX: number) {
     const track = ref.current;
@@ -295,7 +296,11 @@ function Timeline({
         />
       )}
       {leader !== undefined && (
-        <LeaderMark lastSegment={lastSegment} leader={leader} />
+        <LeaderMark
+          fadesIn={leaderAppeared}
+          lastSegment={lastSegment}
+          leader={leader}
+        />
       )}
       <span
         className={`tw:absolute tw:top-1/2 tw:size-5 tw:-translate-x-1/2 tw:-translate-y-1/2 tw:rounded-full tw:bg-game-text tw:shadow-[0_0_0_4px_var(--game-screen-mode)] tw:transition-transform ${HOVER_CLASS} tw:group-hover:scale-115`}
@@ -344,12 +349,19 @@ function HypotheticalStartMark({
 function LeaderMark({
   leader,
   lastSegment,
+  fadesIn,
 }: {
   readonly leader: TimelineLeader;
   readonly lastSegment: number;
+
+  /** Whether the mark fades in, which it does only when it appears while the screen shows. */
+  readonly fadesIn: boolean;
 }): React.JSX.Element {
   const ref = useRef<HTMLButtonElement | null>(null);
-  useFade(ref, useReducedMotion());
+  useFade(ref, {
+    reducedMotion: useReducedMotion(),
+    fadesIn,
+  });
   const tooltip = tooltipRefHtml(leaderMarkTooltip(leader));
   return (
     <button

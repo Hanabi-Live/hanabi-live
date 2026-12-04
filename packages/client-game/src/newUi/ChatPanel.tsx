@@ -22,7 +22,13 @@ import {
   getChatWindow,
   popOutChat,
 } from "./chatWindow.ts";
-import { fadeOutCopy, SLIDE, SLIDE_BACK, useFade } from "./motion.ts";
+import {
+  fadeOutCopy,
+  SLIDE,
+  SLIDE_BACK,
+  useAppeared,
+  useFade,
+} from "./motion.ts";
 import { RAISED_BUTTON_CLASS } from "./surfaces.ts";
 
 /**
@@ -483,6 +489,8 @@ export function ChatButton({
   const unreadMessages = useAppSelector((root) => root.gameChat.unread);
   const unread = zen ? 0 : unreadMessages;
   const collapses = open && !poppedOut;
+  const showsUnread = unread > 0 && !collapses;
+  const unreadAppeared = useAppeared(showsUnread);
   const reducedMotion = useReducedMotion();
   let action = "Open chat";
   if (poppedOut) {
@@ -534,8 +542,12 @@ export function ChatButton({
         />
       )}
       <i aria-hidden="true" className={`fas ${icon}`} />
-      {unread > 0 && !collapses && (
-        <UnreadBadge reducedMotion={reducedMotion} unread={unread} />
+      {showsUnread && (
+        <UnreadBadge
+          fadesIn={unreadAppeared}
+          reducedMotion={reducedMotion}
+          unread={unread}
+        />
       )}
     </button>
   );
@@ -545,12 +557,19 @@ export function ChatButton({
 function UnreadBadge({
   unread,
   reducedMotion,
+  fadesIn,
 }: {
   readonly unread: number;
   readonly reducedMotion: boolean;
+
+  /** Whether the badge fades in, which it does only when it appears while the screen shows. */
+  readonly fadesIn: boolean;
 }): React.JSX.Element {
   const ref = useRef<HTMLSpanElement>(null);
-  useFade(ref, reducedMotion);
+  useFade(ref, {
+    reducedMotion,
+    fadesIn,
+  });
   return (
     <span
       className="tw:absolute tw:-top-1 tw:-right-1 tw:flex tw:h-5 tw:min-w-5 tw:items-center tw:justify-center tw:rounded-full tw:bg-clue tw:px-1.5 tw:text-xs tw:font-bold tw:text-card-ink"

@@ -560,8 +560,11 @@ function ClueMarker({
 }): React.JSX.Element {
   const ref = useRef<HTMLSpanElement>(null);
   // Only the token of a clue being chosen fades in and out. A real token comes and goes with the
-  // turn that shows.
-  useFade(ref, reducedMotion || !preview);
+  // turn that shows. The viewer chooses the clue, so the token appears only while the screen shows.
+  useFade(ref, {
+    reducedMotion: reducedMotion || !preview,
+    fadesIn: true,
+  });
   const fullSize = getClueTokenSize(width);
   const size = touchedBefore ? Math.round(fullSize * CLUE_DOT_SCALE) : fullSize;
   const partAboveCard = touchedBefore
