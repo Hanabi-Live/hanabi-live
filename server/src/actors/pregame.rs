@@ -461,11 +461,7 @@ impl TableActor {
         for id in &selected_ids {
             source.shadows.remove(id);
         }
-        let names = selected
-            .iter()
-            .map(|p| p.name.as_str())
-            .collect::<Vec<_>>()
-            .join(", ");
+        let names = join_names(&selected.iter().map(|p| p.name.as_str()).collect::<Vec<_>>());
         let mut notices = vec![];
         if !retire {
             notices.extend(table_notice(
@@ -505,5 +501,30 @@ impl TableActor {
             .collect();
         self.transfer(source, destination, allocation, moving, retire, notices)
             .await
+    }
+}
+
+/// Joins names into a list for a sentence.
+fn join_names(names: &[&str]) -> String {
+    match names {
+        [] => String::new(),
+        [name] => (*name).to_owned(),
+        [first, second] => format!("{first} and {second}"),
+        [rest @ .., last] => format!("{}, and {last}", rest.join(", ")),
+    }
+}
+
+#[cfg(test)]
+mod join_names_tests {
+    use super::join_names;
+
+    #[test]
+    fn joins_names_with_and() {
+        assert_eq!(join_names(&["Bob"]), "Bob");
+        assert_eq!(join_names(&["Bob", "Carol"]), "Bob and Carol");
+        assert_eq!(
+            join_names(&["Bob", "Carol", "Dave"]),
+            "Bob, Carol, and Dave"
+        );
     }
 }
