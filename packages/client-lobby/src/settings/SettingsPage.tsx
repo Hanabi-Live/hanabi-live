@@ -78,7 +78,7 @@ export function SettingsPage(): React.JSX.Element {
             Reverse hand direction (new cards go on the right)
           </CheckboxRow>
           <CheckboxRow icon="fa-clock" setting="showTimerInUntimed">
-            Show turn timers in untimed games
+            Show timers in untimed games
           </CheckboxRow>
           <CheckboxRow icon="fa-wind" setting="reducedMotion">
             Reduced motion (fewer animations)
