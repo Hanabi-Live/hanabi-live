@@ -122,7 +122,11 @@ SQL
   if ((total > 0)); then
     sql --command="VACUUM (ANALYZE) chat_log"
   fi
-  echo "Deleted $total chat messages older than one year."
+  local messages="messages"
+  if ((total == 1)); then
+    messages="message"
+  fi
+  echo "Deleted $total chat $messages older than one year."
 }
 delete_old_chat
 
