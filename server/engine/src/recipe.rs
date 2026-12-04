@@ -60,7 +60,7 @@ impl RecipeSuits {
     pub(crate) fn new(suits: &[(String, Suit)]) -> Result<Self> {
         let by_id: HashMap<&str, &Suit> =
             suits.iter().map(|(id, suit)| (id.as_str(), suit)).collect();
-        ensure!(by_id.len() == suits.len(), "Two suits have the same ID");
+        ensure!(by_id.len() == suits.len(), "Two suits have the same ID.");
         let mut names = HashMap::new();
         let mut special = HashMap::new();
         for (id, suit) in suits {
@@ -71,7 +71,7 @@ impl RecipeSuits {
             if let Some(light_id) = id.strip_suffix(&dark_suffix) {
                 let light = by_id
                     .get(light_id)
-                    .ok_or_else(|| anyhow!("The dark suit {id} has no light suit {light_id}"))?;
+                    .ok_or_else(|| anyhow!("The dark suit {id} has no light suit: {light_id}"))?;
                 let as_light = Suit {
                     name: light.name.clone(),
                     one_of_each: false,
@@ -79,12 +79,12 @@ impl RecipeSuits {
                 };
                 ensure!(
                     suit.one_of_each && as_light == **light,
-                    "The dark suit {id} must have the rules of {light_id}, with one card of each rank"
+                    "The dark suit {id} must have the rules of {light_id}, with one card of each rank."
                 );
             } else {
                 ensure!(
                     !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_lowercase()),
-                    "Suit ID {id} is not lowercase letters, with an optional {dark_suffix}"
+                    "Suit ID {id} is not lowercase letters with an optional suffix: {dark_suffix}"
                 );
                 ensure!(
                     ![
@@ -94,13 +94,13 @@ impl RecipeSuits {
                         RECIPE_SCARCE_RANK
                     ]
                     .contains(&id.as_str()),
-                    "Suit ID {id} is a rank modifier"
+                    "Suit ID {id} is a rank modifier."
                 );
                 let touch = Touch::of(suit);
                 if touch.is_special() && !suit.one_of_each && !suit.prism && !suit.inverted {
                     ensure!(
                         !special.values().any(|other| *other == touch),
-                        "Suit {id} is touched like another suit, so a special rank would have two recipes"
+                        "Suit {id} is touched like another suit, so a special rank would have two recipes."
                     );
                     special.insert(id.clone(), touch);
                 }

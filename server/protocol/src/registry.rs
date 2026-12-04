@@ -173,7 +173,7 @@ fn schema_value<T: JsonSchema>() -> Value {
         .with_transform(omit_null)
         .into_generator()
         .into_root_schema_for::<T>();
-    serde_json::to_value(schema).expect("A schema serializes to JSON")
+    serde_json::to_value(schema).expect("A schema serializes to JSON.")
 }
 
 /// Every schema that the TypeScript generator can write, keyed by type name: the request, reply,
@@ -246,7 +246,7 @@ fn validator<T: JsonSchema + 'static>() -> Arc<jsonschema::Validator> {
         jsonschema::options()
             .should_validate_formats(true)
             .build(&schema)
-            .expect("Wire DTO schemas must be valid"),
+            .expect("Wire DTO schemas must be valid."),
     );
     Arc::clone(
         VALIDATORS
@@ -262,7 +262,7 @@ pub fn validate<T: JsonSchema + 'static>(value: &Value) -> Result<()> {
     if let Err(error) = validator::<T>().validate(value) {
         // Do not put private message contents in parser errors or logs.
         bail!(
-            "Invalid {} payload at {}",
+            "Invalid {} payload at: {}",
             T::schema_name(),
             error.instance_path()
         );

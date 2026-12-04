@@ -33,7 +33,7 @@ async fn websocket_errors_explain_invalid_fields_and_database_failures_postgres(
         (
             1,
             json!({"limit":"bad"}),
-            "Invalid ChatPmHistoryRequest payload at /limit",
+            "Invalid ChatPmHistoryRequest payload at: /limit",
         ),
         (2, json!({"limit":10}), "database connection pool is closed"),
     ] {

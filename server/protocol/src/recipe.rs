@@ -153,7 +153,7 @@ fn ensure_in_order<T: PartialOrd>(keys: &[T], what: &str, recipe: &str) -> Resul
 fn index_of<T: PartialEq>(all: &[T], item: &T) -> usize {
     all.iter()
         .position(|member| member == item)
-        .expect("ALL lists every member")
+        .expect("ALL lists every member.")
 }
 
 fn parse_suit(token: &str, recipe: &str) -> Result<RecipeSuit> {

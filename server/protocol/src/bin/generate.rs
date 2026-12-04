@@ -52,7 +52,7 @@ fn expression(schema: &Value) -> Result<String> {
     // The schemas omit null, so each one has a single type.
     ensure!(
         !object.get("type").is_some_and(Value::is_array),
-        "Only single types are supported"
+        "Only single types are supported."
     );
     for key in object.keys() {
         ensure!(
@@ -87,7 +87,7 @@ fn expression(schema: &Value) -> Result<String> {
         );
     }
     let mut result = if let Some(variants) = schema["oneOf"].as_array() {
-        ensure!(variants.len() >= 2, "Union needs multiple variants");
+        ensure!(variants.len() >= 2, "A union needs multiple variants.");
         // Serde's internally tagged enums give every variant the same required string tag.
         let discriminator = variants[0]["properties"]
             .as_object()
@@ -102,7 +102,7 @@ fn expression(schema: &Value) -> Result<String> {
                 })
             })
             .map(|(name, _)| name.clone())
-            .context("Only tagged disjoint unions are supported")?;
+            .context("Only tagged disjoint unions are supported.")?;
         let mut tags = BTreeSet::new();
         for variant in variants {
             ensure!(
@@ -122,13 +122,13 @@ fn expression(schema: &Value) -> Result<String> {
     } else if let Some(value) = schema.get("const") {
         ensure!(
             value.is_string() || value.is_i64() || value.is_boolean(),
-            "Only string, integer, and boolean constants are supported"
+            "Only string, integer, and boolean constants are supported."
         );
         format!("z.literal({value})")
     } else if let Some(reference) = schema["$ref"].as_str() {
         let name = reference
             .strip_prefix("#/$defs/")
-            .context("Only local schema references are supported")?;
+            .context("Only local schema references are supported.")?;
         variable(name)
     } else if let Some(values) = schema["enum"].as_array() {
         ensure!(!values.is_empty(), "Empty enum");
@@ -140,7 +140,7 @@ fn expression(schema: &Value) -> Result<String> {
         } else {
             ensure!(
                 values.iter().all(Value::is_string),
-                "Non-string enums need an explicit translation"
+                "Non-string enums need an explicit translation."
             );
             format!("z.enum({})", serde_json::to_string(values)?)
         }
@@ -155,14 +155,14 @@ fn expression(schema: &Value) -> Result<String> {
                         && schema["maximum"]
                             .as_i64()
                             .is_some_and(|value| value <= hanabi_protocol::MAX_SAFE_INTEGER),
-                    "Wire integers must declare JavaScript-safe bounds"
+                    "Wire integers must declare JavaScript-safe bounds."
                 );
                 "z.number().int()".into()
             }
             "number" => {
                 ensure!(
                     schema["format"] == "double",
-                    "Wire numbers must be finite doubles"
+                    "Wire numbers must be finite doubles."
                 );
                 "z.number()".into()
             }
@@ -172,7 +172,7 @@ fn expression(schema: &Value) -> Result<String> {
             "object" if schema["additionalProperties"].is_object() => {
                 ensure!(
                     schema.get("properties").is_none() && schema.get("required").is_none(),
-                    "Maps cannot also have named fields"
+                    "Maps cannot also have named fields."
                 );
                 format!(
                     "z.record(z.string(), {})",
@@ -183,7 +183,7 @@ fn expression(schema: &Value) -> Result<String> {
             "object" => {
                 ensure!(
                     schema["additionalProperties"] == false,
-                    "Wire objects must reject unknown fields"
+                    "Wire objects must reject unknown fields."
                 );
                 let required = schema["required"].as_array().cloned().unwrap_or_default();
                 let mut fields = Vec::new();
@@ -197,7 +197,7 @@ fn expression(schema: &Value) -> Result<String> {
                     if let Some(default) = property.get("default") {
                         ensure!(
                             !required.iter().any(|value| value == name),
-                            "Required fields cannot acquire client-only defaults"
+                            "Required fields cannot acquire client-only defaults."
                         );
                         // `prefault` parses the default, as the wire form that it is, so it also
                         // suits a branded type.
@@ -243,7 +243,7 @@ fn expression(schema: &Value) -> Result<String> {
         // milliseconds.
         ensure!(
             result == "z.string()",
-            "Dates are strings without other constraints"
+            "Dates are strings without other constraints."
         );
         result = format!(
             "z.iso.datetime({{ precision: {} }})",
@@ -252,7 +252,7 @@ fn expression(schema: &Value) -> Result<String> {
     } else {
         ensure!(
             schema.get("pattern").is_none(),
-            "Only timestamps can have a pattern"
+            "Only timestamps can have a pattern."
         );
     }
     if let Some(brand) = schema.get("x-brand") {
@@ -348,7 +348,7 @@ fn references(schema: &Value, output: &mut BTreeSet<String>) -> Result<()> {
                 let name = reference
                     .as_str()
                     .and_then(|value| value.strip_prefix("#/$defs/"))
-                    .context("Only local schema references are supported")?;
+                    .context("Only local schema references are supported.")?;
                 output.insert(name.into());
             }
             for value in object.values() {
@@ -404,7 +404,7 @@ impl<'a> Module<'a> {
         }
         ensure!(
             self.active.insert(name.into()),
-            "Recursive wire schemas require an explicit generator implementation"
+            "Recursive wire schemas require an explicit generator implementation."
         );
         let schema = self
             .definitions

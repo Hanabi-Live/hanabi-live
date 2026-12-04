@@ -96,7 +96,7 @@ fn catalog<T: hanabi_protocol::JsonSchema + DeserializeOwned + 'static>(
     json: &str,
 ) -> Vec<T> {
     let entries: Vec<Value> = serde_json::from_str(json).expect("checked-in catalog JSON");
-    assert!(!entries.is_empty(), "{file} is empty");
+    assert!(!entries.is_empty(), "{file} is empty.");
     entries
         .iter()
         .map(|entry| {
@@ -112,7 +112,7 @@ fn suit(entry: CatalogSuit, colors: &[CatalogColor]) -> Suit {
         } else {
             assert!(
                 colors.iter().any(|color| color.name == entry.name),
-                "The {} suit has no clue colors and no color of the same name",
+                "The {} suit has no clue colors and no color of the same name.",
                 entry.name
             );
             vec![entry.name.clone()]
@@ -286,7 +286,7 @@ pub fn variant_rules(variant: &Variant) -> Result<VariantRules> {
             let entry = catalog_suits()
                 .iter()
                 .find(|entry| entry.name == suit.name)
-                .ok_or_else(|| anyhow!("There is no suit named {}", suit.name))?;
+                .ok_or_else(|| anyhow!("No suit has this name: {}", suit.name))?;
             suits.push(entry.clone());
         }
     }
@@ -444,7 +444,7 @@ fn registry() -> &'static RwLock<Registry> {
 fn read_registry() -> Result<std::sync::RwLockReadGuard<'static, Registry>> {
     registry()
         .read()
-        .map_err(|_| anyhow!("The variant registry is poisoned"))
+        .map_err(|_| anyhow!("The variant registry is poisoned."))
 }
 
 pub fn get_variant(name: &str) -> Result<&'static Variant> {
@@ -481,12 +481,12 @@ pub fn find_variant_that_plays_like(variant: &Variant) -> Result<Option<&'static
 pub fn add_variant(variant: Variant) -> Result<&'static Variant> {
     ensure!(
         canonical_recipe(&variant.recipe)? == variant.recipe,
-        "The suits of the recipe \"{}\" are not in the canonical order",
+        "The suits of the recipe \"{}\" are not in the canonical order.",
         variant.recipe
     );
     let mut registry = registry()
         .write()
-        .map_err(|_| anyhow!("The variant registry is poisoned"))?;
+        .map_err(|_| anyhow!("The variant registry is poisoned."))?;
     let existing = [
         registry.names.get(&variant.name),
         registry.ids.get(&variant.id),
@@ -497,7 +497,7 @@ pub fn add_variant(variant: Variant) -> Result<&'static Variant> {
             existing.name == variant.name
                 && existing.id == variant.id
                 && existing.recipe == variant.recipe,
-            "The variant {} ({}, ID {}) has the name, ID, or suits of {} ({}, ID {})",
+            "The variant {} ({}, ID {}) has the name, ID, or suits of {} ({}, ID {}).",
             variant.name,
             variant.recipe,
             variant.id,

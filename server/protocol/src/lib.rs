@@ -534,7 +534,7 @@ impl From<time::OffsetDateTime> for Timestamp {
         Self(
             time.to_offset(time::UtcOffset::UTC)
                 .format(TIMESTAMP_FORMAT)
-                .expect("A UTC time with a four-digit year formats as a timestamp"),
+                .expect("A UTC time with a four-digit year formats as a timestamp."),
         )
     }
 }
@@ -590,7 +590,7 @@ mod tests {
                 .unwrap_or(case["valid"].as_bool().unwrap());
             assert_eq!(result.is_ok(), valid, "{}", case["name"]);
             if let Ok(data) = result {
-                let data = data.expect("Fixture must exercise a registered wire contract");
+                let data = data.expect("A fixture must exercise a registered wire contract.");
                 assert_eq!(
                     data,
                     case.get("normalized").unwrap_or(&case["input"]).clone(),
