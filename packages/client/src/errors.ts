@@ -13,7 +13,7 @@ import {
 
 /**
  * Where the Brave browser on iOS reports errors from code it injects: the character directly after
- * the opening `<!doctype HTML>` of each page.
+ * the opening `<!doctype html>` of each page.
  */
 const INJECTED_ERROR_LOCATION = {
   lineno: 1,

@@ -5,7 +5,7 @@
 {
   // "playerNames" is an array that contains the names of the players. The 0th player will always go
   // first. If omitted or empty, the player count is taken from a seed such as "p4v0s1", and the
-  // names default to Alice, Bob, Cathy, Donald, Emily, and Frank (up to that player count).
+  // names default to Alice, Bob, Cathy, Donald, and Emily (up to that player count).
   // Otherwise, "playerNames" must be provided.
   "playerNames": ["Alice", "Bob", "Cathy", "Donald", "Emily"],
 

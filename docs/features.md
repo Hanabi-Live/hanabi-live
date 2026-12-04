@@ -188,7 +188,7 @@ that have not been played yet and have only one copy remaining.)
 - On the "Watch a Specific Replay" page, select "Spoiler-free review" to see
   only what has already happened at each turn.
 - After a game, "Restart game" starts the next game with the same players, and
-  "Remake table" returns everyone to a pre-game table first. Players can click
+  "Remake table" returns everyone to a pre-game table first. Players can uncheck
   "Ready" to tell the leader that they will not play another game.
 
 ### Shared Replays

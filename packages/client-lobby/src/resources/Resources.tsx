@@ -75,7 +75,7 @@ const GROUPS = [
         title: "The Code Repository",
         href: GITHUB_URL,
         description:
-          "This client and server are open-source, hosted on GitHub.",
+          "The client and server of this site are open source and hosted on GitHub.",
       },
       {
         icon: "fa-bug",

@@ -1001,7 +1001,7 @@ function drawHoleCounter(centerX: number, centerY: number): Konva.Group {
 function drawPlayStacks() {
   const numSuits = globals.variant.suits.length;
 
-  // The row has room for CLASSIC_MAX_SUITS small stacks or one fewer full-size stack. Suit names
+  // The row has room for CLASSIC_MAX_SUITS small stacks or one fewer full-size stacks. Suit names
   // need the space of the small stacks.
   const fullSizeStackSlots = CLASSIC_MAX_SUITS - 1;
   const smallStacks =

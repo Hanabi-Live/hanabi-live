@@ -57,8 +57,8 @@ const KELDON_5P_TOP_NAME_FRAME_GAP_Y = 0.005;
 /**
  * In the Keldon layout for 5 players, where the name frames of the hands that run down the left and
  * right sides of the board are, in fractions of the stage. The left frame starts `leftX` to the
- * left of its hand. The left and right frames sit `leftY` and `rightY` below the top of the left
- * side hand.
+ * left of its hand. The left and right frames sit `leftY` and `rightY` below the top of the
+ * left-side hand.
  */
 const KELDON_SIDE_NAME_FRAME_OFFSET = {
   5: {
