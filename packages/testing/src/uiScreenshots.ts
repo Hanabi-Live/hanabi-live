@@ -418,6 +418,82 @@ async function openMenu(button: Locator) {
   }
 }
 
+/** The attribute of an element whose animation may start while the page loads. */
+const ANIMATES_ON_LOAD_ATTRIBUTE = "data-animates-on-load";
+
+/**
+ * The page's record of the animations that started while it loaded (see `recordLoadAnimations`).
+ */
+interface LoadAnimations {
+  recording: boolean;
+  readonly animations: Array<{
+    readonly element: Element;
+    readonly animation: Animation;
+  }>;
+}
+
+/**
+ * Runs in the page, before its scripts. Records each element that starts an animation while the
+ * page loads, until `getLoadAnimations` stops it. An animation such as a fade or a flip says that
+ * something just happened, so it must not play when a screen opens on it.
+ */
+function recordLoadAnimations() {
+  const record: LoadAnimations = {
+    recording: true,
+    animations: [],
+  };
+  Object.assign(globalThis, { loadAnimations: record });
+  const original = Object.getOwnPropertyDescriptor(Element.prototype, "animate")
+    ?.value as Element["animate"];
+  Element.prototype.animate = function animate(
+    this: Element,
+    ...args: Parameters<Element["animate"]>
+  ) {
+    const animation = original.apply(this, args);
+    if (record.recording) {
+      record.animations.push({
+        element: this,
+        animation,
+      });
+    }
+    return animation;
+  };
+}
+
+/**
+ * Runs in the page. Stops `recordLoadAnimations`, and describes each element that started an
+ * animation while the page loaded, unless the element has the given attribute. An animation that
+ * was canceled at once never showed, such as the second run of an effect that React's strict mode
+ * makes in development.
+ */
+function getLoadAnimations(allowedAttribute: string): readonly string[] {
+  const record = (globalThis as unknown as { loadAnimations?: LoadAnimations })
+    .loadAnimations;
+  if (record === undefined) {
+    return [];
+  }
+  record.recording = false;
+  const descriptions = record.animations
+    .filter(
+      ({ element, animation }) =>
+        animation.playState !== "idle"
+        && !element.hasAttribute(allowedAttribute),
+    )
+    .map(({ element }) => {
+      const attributes = [...element.attributes]
+        .filter(
+          (attribute) =>
+            attribute.name.startsWith("data-")
+            || attribute.name.startsWith("aria-")
+            || attribute.name === "id",
+        )
+        .map((attribute) => `${attribute.name}="${attribute.value}"`);
+      const text = element.textContent.trim().slice(0, 40);
+      return `<${[element.tagName.toLowerCase(), ...attributes].join(" ")}>${text}`;
+    });
+  return [...new Set(descriptions)];
+}
+
 /**
  * Runs in the page. Waits until no animation runs that ends on its own, including the fireworks
  * that the New UI draws on a canvas over the page. Two frames first let a change of style start its
@@ -4068,6 +4144,7 @@ async function capture(
   for (const state of states) {
     const page = await context.newPage();
     page.setDefaultTimeout(STEP_TIMEOUT_MILLISECONDS);
+    await page.addInitScript(recordLoadAnimations);
     page.on("pageerror", (error) => {
       results.errors.push(`${state.name}: ${error.message}`);
     });
@@ -4379,6 +4456,14 @@ async function captureState(
     // would hide the rules that only it applies.
     await page.evaluate(useStylesheet, bundleHref);
     await settle(page);
+    for (const element of await page.evaluate(
+      getLoadAnimations,
+      ANIMATES_ON_LOAD_ATTRIBUTE,
+    )) {
+      results.errors.push(
+        `${state.name}: An animation started while the page loaded, though nothing happened. Play it only when its change happens while the screen shows (see "useAppeared"), or give its element the "${ANIMATES_ON_LOAD_ATTRIBUTE}" attribute: ${element}`,
+      );
+    }
     await state.prepare?.(page, cast);
     const openedWindow = await state.openWindow?.(page);
     // Keep the pointer off of the page, so that no element shows its hover style.

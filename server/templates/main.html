@@ -101,11 +101,12 @@
   <div id="lobby" class="container max hidden"></div>
 </div>
 
-<!-- Game (the UI when playing a game) -->
-<div id="game" class="hidden"></div>
+<!-- Game (the UI when playing a game). A game screen fades in when it shows, also when the page
+     loads, so "bun run ui-screenshots" allows its animation then ("data-animates-on-load"). -->
+<div id="game" class="hidden" data-animates-on-load></div>
 
 <!-- The redesigned game screen, for players who turned on the "New UI" setting -->
-<div id="game-new-ui" class="hidden"></div>
+<div id="game-new-ui" class="hidden" data-animates-on-load></div>
 
 <!-- Game tooltips (which are initialized in "tooltips.ts") -->
 <span id="game-tooltips"></span><!-- This span cannot be hidden -->
