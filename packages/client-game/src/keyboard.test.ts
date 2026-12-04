@@ -155,6 +155,26 @@ describe("arrow keys in a hypothetical that we control", () => {
   });
 });
 
+describe("the left and right arrow keys in a replay", () => {
+  test("move the same way with Ctrl held", () => {
+    showGame();
+    Object.assign(globals.state, {
+      replay: {},
+    });
+    for (const key of ["ArrowLeft", "ArrowRight"]) {
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          bubbles: true,
+          ctrlKey: true,
+          key,
+        }),
+      );
+    }
+    expect(replay.back).toHaveBeenCalledOnce();
+    expect(replay.forward).toHaveBeenCalledOnce();
+  });
+});
+
 describe("the up and down arrow keys in our own hypothetical", () => {
   test("do not leave the in-game replay under the hypothetical", () => {
     showGame();

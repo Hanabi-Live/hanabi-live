@@ -28,6 +28,8 @@ of the repository.
   "Pitch Black" already counts.
 - Every suit except Black now has a dark version, such as Dark Red or Dark
   Maroon. The variant builder can make any of them dark.
+- In a replay, Ctrl + Left and Ctrl + Right move back and forward, as the arrow
+  keys alone do.
 
 ## December 3rd, 2026
 

@@ -192,11 +192,11 @@ function keydown(event: KeyboardEvent) {
   }
 
   // The rest of the hotkeys should be disabled if we are typing in the in-game chat or if a
-  // modifier key is pressed. Shift is allowed only with the left and right arrows, which then move
-  // by a full rotation.
+  // modifier key is pressed. Shift and Ctrl are allowed only with the left and right arrows. Shift
+  // then moves by a full rotation. Ctrl changes nothing.
   const isLeftOrRight = event.key === "ArrowLeft" || event.key === "ArrowRight";
   if (
-    event.ctrlKey
+    (!isLeftOrRight && event.ctrlKey)
     || event.altKey
     || event.metaKey
     || (!isLeftOrRight && event.shiftKey)
