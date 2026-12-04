@@ -1426,7 +1426,7 @@ function Deck({
       aria-label={
         finalRound
           ? `0 cards in the deck. ${turnsLeft} ${turns} left. Then the game ends.`
-          : `${cardsInDeck} cards in the deck`
+          : `${cardsInDeck} ${cardsInDeck === 1 ? "card" : "cards"} in the deck`
       }
       className="tw:flex tw:flex-col tw:items-center tw:gap-1.5"
       ref={tooltipRefHtml(
