@@ -520,7 +520,7 @@ function visualStateToShow(
 /**
  * The server sends us "draw" actions about cards in our own hand that have scrubbed information (to
  * prevent cheating). After a game finishes, the server sends us a list of all of the card
- * identities. With those, we can go through and "fill-in" all of the scrubbed actions.
+ * identities. With those, we can go through and "fill in" all of the scrubbed actions.
  */
 function rehydrateScrubbedActions(
   state: State,

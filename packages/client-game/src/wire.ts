@@ -35,7 +35,7 @@ export function toPlayerTuple<T>(
 ): Tuple<T, NumPlayers> {
   if (!isValidNumPlayers(values.length)) {
     throw new TypeError(
-      `The server sent ${values.length} ${description}, which is not a valid number of players.`,
+      `The number of ${description} that the server sent is not a valid number of players: ${values.length}`,
     );
   }
   return [...values] as unknown as Tuple<T, NumPlayers>;

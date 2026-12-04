@@ -3188,7 +3188,10 @@ async function createCast(
 
     function seat(player: "account" | "bob") {
       const index = seats.get(player === "bob" ? bob : you);
-      assertDefined(index, `The ${player} has no seat.`);
+      assertDefined(
+        index,
+        `${player === "bob" ? "Bob" : "The account"} has no seat.`,
+      );
       return index;
     }
 
@@ -3294,7 +3297,9 @@ async function createCast(
 
     async function play(player: "account" | "bob", playable: boolean) {
       if ((await turnOf()) !== player) {
-        throw new Error(`It is not the turn of the ${player}.`);
+        throw new Error(
+          `It is not the turn of ${player === "bob" ? "Bob" : "the account"}.`,
+        );
       }
       const variant = getVariantByRecipe(LONG_VARIANT_RECIPE);
       // A play of a card of an inverted suit, such as orange, discards it instead.
@@ -3306,7 +3311,7 @@ async function createCast(
       );
       assertDefined(
         card,
-        `The ${player} has no card to ${playable ? "play" : "misplay"}. Choose another seed for Bob's game.`,
+        `${player === "bob" ? "Bob" : "The account"} has no card to ${playable ? "play" : "misplay"}. Choose another seed for Bob's game.`,
       );
       await move(player, {
         type: "play",

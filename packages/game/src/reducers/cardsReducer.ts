@@ -181,7 +181,7 @@ export function cardsReducer(
         && game.turn.turnNum > 0
       ) {
         console.warn(
-          `The currentPlayerIndex on a draw from the client and the server do not match on turn ${game.turn.turnNum}`,
+          `The client and the server do not agree on the currentPlayerIndex of a draw on turn ${game.turn.turnNum}.`,
         );
         console.warn(
           `Client = ${game.turn.currentPlayerIndex}, Server = ${action.playerIndex}`,

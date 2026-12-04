@@ -40,7 +40,7 @@ export function createVariant(
 
   // Validate the name.
   if (variantDescription.name === "") {
-    throw new Error("Attempted to create variant with an empty name.");
+    throw new Error("Attempted to create a variant with an empty name.");
   }
   const { name } = variantDescription;
 

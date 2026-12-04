@@ -35,6 +35,6 @@ for target in "packages/game/src/generated/protocol.ts --game" "packages/data/sr
 done
 
 if ((status != 0)); then
-  echo "Wire contracts are stale. Run bash scripts/dev/generate-protocol.sh." >&2
+  echo "Wire contracts are stale. Run: bash scripts/dev/generate-protocol.sh" >&2
 fi
 exit "$status"
