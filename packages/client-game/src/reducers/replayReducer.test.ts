@@ -4,6 +4,7 @@ import { assertDefined } from "complete-common";
 import { beforeAll, describe, expect, test } from "vitest";
 
 import testGame from "../../test_data/up_or_down.json";
+import { morphedOrders } from "../test/morphedOrders.ts";
 import type { ReplayState } from "../types/ReplayState.ts";
 import type { State } from "../types/State.ts";
 
@@ -45,7 +46,7 @@ describe("replayReducer", () => {
       );
       expect(state.hypothetical.showDrawnCards).toBe(false);
       expect(state.hypothetical.drawnCardsInHypothetical).toEqual([]);
-      expect(state.hypothetical.morphedIdentities).toEqual([]);
+      expect(morphedOrders(state.hypothetical.morphedIdentities)).toEqual([]);
     });
 
     test("can start with drawn cards shown", () => {
@@ -147,9 +148,7 @@ describe("replayReducer", () => {
         }),
         metadata,
       );
-      expect(Object.keys(state.hypothetical?.morphedIdentities ?? [])).toEqual(
-        [],
-      );
+      expect(morphedOrders(state.hypothetical?.morphedIdentities)).toEqual([]);
       expect(state.hypothetical?.ongoing).toBe(ongoing);
       expect(state.hypothetical?.states).toBe(states);
     });

@@ -5,15 +5,18 @@ import {
   gameReducer,
   getDefaultMetadata,
   getInitialGameState,
+  getVariantByRecipe,
 } from "@hanabi-live/game";
 import { draw, misplay, rankClue } from "@hanabi-live/game/testing";
 import { describe, expect, test, vi } from "vitest";
+import { getNumCardOrders } from "./cardOrders.ts";
 import type { ActionIncludingHypothetical } from "./hypotheticalState.ts";
 import {
   hypotheticalStateReducer,
   initializeHypotheticalState,
   undoHypotheticalTurn,
 } from "./hypotheticalState.ts";
+import { morphedOrders } from "./test/morphedOrders.ts";
 
 vi.mock("@hanabi-live/game", async (importOriginal) => {
   const original = await importOriginal<typeof Game>();
@@ -50,7 +53,10 @@ describe("hypothetical state", () => {
       expect(state.startingPlayerIndex).toBe(0);
       expect(state.showDrawnCards).toBe(showDrawnCards);
       expect(state.drawnCardsInHypothetical).toEqual([]);
-      expect(state.morphedIdentities).toEqual([]);
+      expect(morphedOrders(state.morphedIdentities)).toEqual([]);
+      expect(state.morphedIdentities).toHaveLength(
+        getNumCardOrders(getVariantByRecipe(metadata.options.variantRecipe)),
+      );
     },
   );
 
@@ -156,12 +162,44 @@ describe("hypothetical state", () => {
       },
       metadata,
     );
-    // The card shows its own identity again, so no entry may remain, not even an undefined one.
-    expect(Object.keys(state.morphedIdentities)).toEqual([]);
+    expect(morphedOrders(state.morphedIdentities)).toEqual([]);
     expect(state.ongoing).toBe<unknown>(startingState);
     expect(state.states).toBe<unknown>(initial.states);
-    expect(initial.morphedIdentities).toEqual([]);
+    expect(morphedOrders(initial.morphedIdentities)).toEqual([]);
   });
+
+  test.each(["morph", "unmorph"] as const)(
+    "ignores a %s of a card order that does not exist",
+    (type) => {
+      const initial = initializeHypotheticalState(
+        startingState,
+        false,
+        [],
+        metadata,
+      );
+      const order = initial.morphedIdentities.length as CardOrder;
+      const state = hypotheticalStateReducer(
+        initial,
+        type === "morph"
+          ? {
+              type,
+              order,
+              identity: {
+                suitIndex: 0,
+                rank: 1,
+              },
+            }
+          : {
+              type,
+              order,
+            },
+        metadata,
+      );
+      expect(state.morphedIdentities).toHaveLength(
+        initial.morphedIdentities.length,
+      );
+    },
+  );
 
   test.each([
     {
@@ -326,8 +364,8 @@ describe("hypothetical state", () => {
       metadata,
     );
     expect(state.showDrawnCards).toBe(true);
-    // The cards drawn while hidden show their identities, so no entry may remain for them.
-    expect(Object.keys(state.morphedIdentities)).toEqual(["0"]);
+    // The cards drawn while hidden show their identities.
+    expect(morphedOrders(state.morphedIdentities)).toEqual([0]);
     expect(state.ongoing).toBe(ongoing);
     state = hypotheticalStateReducer(state, draw(0, order + 2, 0, 2), metadata);
     expect(state.morphedIdentities[order + 2]).toBeUndefined();

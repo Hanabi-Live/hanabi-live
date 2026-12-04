@@ -58,12 +58,10 @@ import {
  */
 export function getShownIdentities(state: State): readonly CardIdentity[] {
   const morphs = state.replay.hypothetical?.morphedIdentities;
-  if (morphs === undefined || morphs.length === 0) {
+  if (morphs === undefined || morphs.every((morph) => morph === undefined)) {
     return state.cardIdentities;
   }
 
-  // A card that keeps its identity has no entry, or an undefined one: changing a sparse array can
-  // fill its holes.
   const identities = [...state.cardIdentities];
   for (const [order, morph] of morphs.entries()) {
     if (morph !== undefined) {

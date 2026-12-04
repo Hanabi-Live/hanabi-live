@@ -21,9 +21,11 @@ import {
   isGameOver,
   recalculateDeductions,
 } from "@hanabi-live/game";
+import { newArray } from "complete-common";
 import type { Draft } from "immer";
 import { castDraft, produce } from "immer";
 import type { z } from "zod";
+import { getNumCardOrders } from "./cardOrders.ts";
 
 export interface HypotheticalState {
   readonly ongoing: GameState;
@@ -38,10 +40,9 @@ export interface HypotheticalState {
   readonly drawnCardsInHypothetical: readonly number[];
 
   /**
-   * A sparse array indexed by card order.
-   *
-   * If a card is in this array, it is being shown with an alternate identity. If the alternate
-   * identity is undefined/undefined, it is shown as blank.
+   * The identity that each card is shown as, indexed by card order, with an entry for every order.
+   * The entry is undefined for a card that is shown as itself. A card whose identity has an
+   * undefined suit and rank is shown as blank.
    */
   readonly morphedIdentities: ReadonlyArray<CardIdentity | undefined>;
 
@@ -121,7 +122,10 @@ export function initializeHypotheticalState(
     states: [ongoing],
     showDrawnCards,
     drawnCardsInHypothetical: [],
-    morphedIdentities: [],
+    morphedIdentities: newArray(
+      getNumCardOrders(getVariantByRecipe(metadata.options.variantRecipe)),
+      undefined,
+    ),
     startingPlayerIndex: ongoing.turn.currentPlayerIndex,
     deducedFromShownIdentities: false,
   };
@@ -140,7 +144,6 @@ export function hypotheticalStateReducer(
   metadata: GameMetadata,
 ): HypotheticalState {
   const newState = produceHypotheticalState(state, action, metadata);
-  // The array is sparse, so reading a card without an entry gives undefined.
   const shownIdentities: ReadonlyArray<CardIdentity | undefined> =
     newState.morphedIdentities;
 
@@ -212,25 +215,22 @@ function hypotheticalStateReducerFunction(
 
     case "showDrawnCards": {
       state.showDrawnCards = action.showDrawnCards;
-      if (action.showDrawnCards) {
-        state.morphedIdentities = castDraft(
-          withoutMorphs(
-            state.morphedIdentities,
-            state.drawnCardsInHypothetical,
-          ),
-        );
-      } else {
-        for (const order of state.drawnCardsInHypothetical) {
-          state.morphedIdentities[order] = {
-            rank: undefined,
-            suitIndex: undefined,
-          };
-        }
+      for (const order of state.drawnCardsInHypothetical) {
+        state.morphedIdentities[order] = action.showDrawnCards
+          ? undefined
+          : {
+              rank: undefined,
+              suitIndex: undefined,
+            };
       }
       return;
     }
 
     case "morph": {
+      // A persisted shared replay action can name a card order that does not exist.
+      if (action.order >= state.morphedIdentities.length) {
+        return;
+      }
       state.morphedIdentities[action.order] = {
         suitIndex: action.identity.suitIndex,
         rank: action.identity.rank,
@@ -239,9 +239,10 @@ function hypotheticalStateReducerFunction(
     }
 
     case "unmorph": {
-      state.morphedIdentities = castDraft(
-        withoutMorphs(state.morphedIdentities, [action.order]),
-      );
+      if (action.order >= state.morphedIdentities.length) {
+        return;
+      }
+      state.morphedIdentities[action.order] = undefined;
       return;
     }
 
@@ -308,24 +309,6 @@ function hypotheticalStateReducerFunction(
     state.ongoing.turn.segment = oldSegment + 1;
     state.states.push(state.ongoing);
   }
-}
-
-/**
- * Returns the sparse array of shown identities without the entries of `orders`. Immer turns
- * `delete` on an array into an `undefined` entry, which a reader that lists the entries would show
- * as an unknown card, so this builds a new array.
- */
-function withoutMorphs(
-  morphedIdentities: ReadonlyArray<CardIdentity | undefined>,
-  orders: readonly number[],
-): readonly CardIdentity[] {
-  const result: CardIdentity[] = [];
-  for (const [order, identity] of morphedIdentities.entries()) {
-    if (identity !== undefined && !orders.includes(order)) {
-      result[order] = identity;
-    }
-  }
-  return result;
 }
 
 /**

@@ -7,6 +7,7 @@ import {
 import { draw } from "@hanabi-live/game/testing";
 import { describe, expect, test, vi } from "vitest";
 import { toHypotheticalAction } from "./hypotheticalState.ts";
+import { morphedOrders } from "./test/morphedOrders.ts";
 import type { State } from "./types/State.ts";
 import type { Action } from "./types/actions.ts";
 
@@ -264,7 +265,7 @@ describe("a new leader's own hypothetical", () => {
     expect(replay.shared?.useSharedSegments).toBe(true);
     // The moves come back from the server, as the moves of a leader do.
     expect(replay.hypothetical).toBe(replay.shared?.hypothetical);
-    expect(replay.hypothetical?.morphedIdentities).toEqual([]);
+    expect(morphedOrders(replay.hypothetical?.morphedIdentities)).toEqual([]);
   });
 
   test("is left alone while another player leads", () => {
@@ -483,7 +484,9 @@ describe("the leader of a shared hypothetical", () => {
       suitIndex: 0,
       rank: 1,
     });
-    expect(store.getState().replay.hypothetical?.morphedIdentities).toEqual([]);
+    expect(
+      morphedOrders(store.getState().replay.hypothetical?.morphedIdentities),
+    ).toEqual([]);
 
     expect(
       sendHypotheticalAction({
