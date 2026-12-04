@@ -3,20 +3,10 @@ import {
   OPEN_DURATION_IN_MILLISECONDS,
 } from "@hanabi-live/client-core/Tooltip.ts";
 import { useLayoutEffect, useRef } from "react";
-import { fadeOutCopy } from "./motion.ts";
+import { fadeOutCopy, useAppeared } from "./motion.ts";
 import { RAISED_BUTTON_CLASS } from "./surfaces.ts";
 
-/**
- * The panel that covers the hands while the game is paused. It says who paused the game, and a
- * player can unpause it from here. The chat and the way back to the lobby stay in their usual
- * places.
- */
-export function PausePanel({
-  pausedBy,
-  unpauseSent,
-  onUnpause,
-  reducedMotion,
-}: {
+interface PausePanelProps {
   readonly pausedBy: string;
 
   /** Whether the server has not yet answered our unpause, which disables the button. */
@@ -25,26 +15,58 @@ export function PausePanel({
   /** Unpauses the game. It is `undefined` for a spectator, who cannot unpause it. */
   readonly onUnpause: (() => void) | undefined;
   readonly reducedMotion: boolean;
+}
+
+/**
+ * The panel that covers the hands while the game is paused. It says who paused the game, and a
+ * player can unpause it from here. The chat and the way back to the lobby stay in their usual
+ * places. It is `undefined` while the game is not paused.
+ */
+export function PausePanel({
+  pausedBy,
+  ...props
+}: Omit<PausePanelProps, "pausedBy"> & {
+  readonly pausedBy: string | undefined;
+}): React.JSX.Element | undefined {
+  const appeared = useAppeared(pausedBy !== undefined);
+  return pausedBy === undefined ? undefined : (
+    <Panel {...props} fadesIn={appeared} pausedBy={pausedBy} />
+  );
+}
+
+function Panel({
+  pausedBy,
+  unpauseSent,
+  onUnpause,
+  reducedMotion,
+  fadesIn,
+}: PausePanelProps & {
+  /** Whether the panel fades in, which it does only when the game pauses while the screen shows. */
+  readonly fadesIn: boolean;
 }): React.JSX.Element {
   const panelRef = useRef<HTMLDivElement>(null);
 
   // The panel fades in as fast as a tooltip opens, so that the pause reads as something that just
   // happened. The hands under it hide only once it has faded in. When the game goes on, a copy of
-  // it fades out over the hands as fast as a tooltip closes (see `fadeOutCopy`).
+  // it fades out over the hands as fast as a tooltip closes (see `fadeOutCopy`). It fades in only
+  // when it appears, not when the setting changes.
+  const fadeIn = useRef(fadesIn);
   useLayoutEffect(() => {
     const panel = panelRef.current;
     if (panel === null || reducedMotion) {
       return undefined;
     }
 
-    const animation = panel.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: OPEN_DURATION_IN_MILLISECONDS,
-      easing: "ease-out",
-    });
+    const animation = fadeIn.current
+      ? panel.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: OPEN_DURATION_IN_MILLISECONDS,
+          easing: "ease-out",
+        })
+      : undefined;
     // The panel is still on the page when the cleanup runs: React removes it after that.
     return () => {
       const shown = Number(getComputedStyle(panel).opacity);
-      animation.cancel();
+      animation?.cancel();
       fadeOutCopy(panel, [{ opacity: shown }, { opacity: 0 }], {
         duration: CLOSE_DURATION_IN_MILLISECONDS,
         easing: "ease-in",

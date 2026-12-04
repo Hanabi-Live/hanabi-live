@@ -1827,14 +1827,12 @@ export function GameScreen(): React.JSX.Element {
                   variant={variant}
                 />
                 {queuedMove?.type === "clue" && queuedMoveElement}
-                {paused && !inReplay && (
-                  <PausePanel
-                    onUnpause={state.playing ? unpause : undefined}
-                    pausedBy={pausedBy}
-                    reducedMotion={settings.reducedMotion}
-                    unpauseSent={pauseSent}
-                  />
-                )}
+                <PausePanel
+                  onUnpause={state.playing ? unpause : undefined}
+                  pausedBy={paused && !inReplay ? pausedBy : undefined}
+                  reducedMotion={settings.reducedMotion}
+                  unpauseSent={pauseSent}
+                />
                 {reconnecting && (
                   <ReconnectingPanel reducedMotion={settings.reducedMotion} />
                 )}

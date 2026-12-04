@@ -3,7 +3,7 @@ import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
 } from "@hanabi-live/client-core/Tooltip.ts";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useState } from "react";
 
 /** The control points of the cubic Bezier curve of `SLIDE`. */
 const SLIDE_CURVE = [0.33, 1, 0.68, 1] as const;
@@ -178,4 +178,17 @@ export function useFade(
       });
     };
   }, [ref, reducedMotion, milliseconds]);
+}
+
+/**
+ * Returns whether something that shows now appeared while the screen was open: `shown` was false on
+ * an earlier render. Something that shows from the first render, such as the pause panel when the
+ * screen opens on a paused game, did not appear, so it does not play the animation of its arrival.
+ */
+export function useAppeared(shown: boolean): boolean {
+  const [hidden, setHidden] = useState(!shown);
+  if (!shown && !hidden) {
+    setHidden(true);
+  }
+  return shown && hidden;
 }
