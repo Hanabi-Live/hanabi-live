@@ -55,7 +55,7 @@ import {
 } from "./ClueMenu.tsx";
 import { useClock, useCloseOnOutsideClick } from "./hooks.ts";
 import { Menu, MENU_BUTTON_CLASS } from "./Menu.tsx";
-import { getVisibilityTransition } from "./motion.ts";
+import { getVisibilityTransition, useAppeared } from "./motion.ts";
 import { newUiNoteRead } from "./newUiSlice.ts";
 import { SendingMark } from "./SendingMark.tsx";
 import {
@@ -178,7 +178,12 @@ interface HandsProps {
   /** The player whose clue menu is open, if any. Their hand stands out. */
   readonly clueTarget: PlayerIndex | undefined;
   readonly onChooseClueTarget: (playerIndex: PlayerIndex | undefined) => void;
-  readonly clueMenu: React.ReactNode;
+
+  /**
+   * Draws the clue menu of `clueTarget`. It slides out only when it opens while the screen shows
+   * (`slides`), not when the screen opens with it open, as on the viewer's turn of a 2-player game.
+   */
+  readonly clueMenu: ((slides: boolean) => React.ReactNode) | undefined;
 
   /** The cards that the clue being chosen would touch. */
   readonly touchedCards: ReadonlySet<CardOrder>;
@@ -1763,6 +1768,7 @@ function Hand({
   const editing = props.onEditCard !== undefined;
   const canClueSeat = props.canChooseClueTarget && !seat.acting && !editing;
   const chosen = canClueSeat && props.clueTarget === seat.playerIndex;
+  const menuAppeared = useAppeared(chosen);
 
   let boxClass =
     "tw:bg-black/12 tw:inset-ring-1 tw:inset-ring-game-raised tw:inset-shadow-[0_2px_6px_rgb(0_0_0/35%)]";
@@ -2051,7 +2057,7 @@ function Hand({
       )}
       {(buttonPlacement === "right" || buttonPlacement === "belowHand")
         && clueButton}
-      {chosen && props.clueMenu}
+      {chosen && props.clueMenu?.(menuAppeared)}
     </div>
   );
 }

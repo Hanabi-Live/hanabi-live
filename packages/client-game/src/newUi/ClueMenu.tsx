@@ -44,6 +44,12 @@ interface ClueMenuProps {
   readonly openedItself: boolean;
 
   /**
+   * Whether the drawer slides out. It does not when the screen opens with it open, as on the
+   * viewer's turn of a 2-player game.
+   */
+  readonly slides: boolean;
+
+  /**
    * Whether the drawer opens below the hand: in the phone layout, where the page scrolls to show
    * it, and below the lowest hand of a 2-player game when the table has room for it there (see
    * `clueDrawerFitsBelow`). Otherwise, it opens to the right of the hand, so that it does not cover
@@ -232,6 +238,7 @@ export function ClueMenu({
   onShowActions,
   onClose,
   openedItself,
+  slides,
   below,
 }: ClueMenuProps): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
@@ -375,9 +382,16 @@ export function ClueMenu({
 
   // The drawer slides out from behind the edge of the hand, and the part that is still behind the
   // hand is cut off. Its content fades in (see `CONTENT_FADE_IN`). The sliding only decorates.
+  // Whether it slides is set when it opens, not when it is measured again.
+  const slidesRef = useRef(slides);
   useLayoutEffect(() => {
     const menu = ref.current;
-    if (measuredSide === undefined || reducedMotion || menu === null) {
+    if (
+      measuredSide === undefined
+      || reducedMotion
+      || menu === null
+      || !slidesRef.current
+    ) {
       return undefined;
     }
     const animation = menu.animate(

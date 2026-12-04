@@ -1707,34 +1707,39 @@ export function GameScreen(): React.JSX.Element {
                     chopMoved,
                   )}
                   clueMenu={
-                    menuTarget === undefined ? undefined : (
-                      <ClueMenu
-                        below={
-                          stacked
-                          || (clueBelowLowestHand
-                            && seats.at(-1)?.playerIndex === menuTarget)
-                        }
-                        canGive={canGive}
-                        clue={clue}
-                        cluePreview={cluePreview}
-                        colorblindMode={settings.colorblindMode}
-                        isAllowed={(choice) => isAllowed(menuTarget, choice)}
-                        name={metadata.playerNames[menuTarget] ?? ""}
-                        onChooseClue={setClue}
-                        onClose={closeClueMenu}
-                        onGive={giveClue}
-                        onShowActions={() => {
-                          closeClueMenu();
-                          setLogSeat(menuTarget);
-                        }}
-                        onToggleCluePreview={() => {
-                          setCluePreview(!cluePreview);
-                        }}
-                        openedItself={clueTarget === undefined}
-                        reducedMotion={settings.reducedMotion}
-                        variant={variant}
-                      />
-                    )
+                    menuTarget === undefined
+                      ? undefined
+                      : (slides: boolean) => (
+                          <ClueMenu
+                            below={
+                              stacked
+                              || (clueBelowLowestHand
+                                && seats.at(-1)?.playerIndex === menuTarget)
+                            }
+                            canGive={canGive}
+                            clue={clue}
+                            cluePreview={cluePreview}
+                            colorblindMode={settings.colorblindMode}
+                            isAllowed={(choice) =>
+                              isAllowed(menuTarget, choice)
+                            }
+                            name={metadata.playerNames[menuTarget] ?? ""}
+                            onChooseClue={setClue}
+                            onClose={closeClueMenu}
+                            onGive={giveClue}
+                            onShowActions={() => {
+                              closeClueMenu();
+                              setLogSeat(menuTarget);
+                            }}
+                            onToggleCluePreview={() => {
+                              setCluePreview(!cluePreview);
+                            }}
+                            openedItself={clueTarget === undefined}
+                            reducedMotion={settings.reducedMotion}
+                            slides={slides}
+                            variant={variant}
+                          />
+                        )
                   }
                   cluesSpent={couldClue && !clueAvailable}
                   clueTarget={menuTarget}

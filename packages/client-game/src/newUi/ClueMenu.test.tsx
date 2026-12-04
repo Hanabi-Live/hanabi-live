@@ -82,6 +82,7 @@ test.each([
             onToggleCluePreview={vi.fn<() => void>()}
             openedItself={false}
             reducedMotion
+            slides
             variant={getVariantByRecipe("r-y-g-b-p")}
           />
         </div>
@@ -116,6 +117,7 @@ test("a press on a clue button or on a hand leaves the menu open", () => {
           onToggleCluePreview={vi.fn<() => void>()}
           openedItself={false}
           reducedMotion
+          slides
           variant={getVariantByRecipe("r-y-g-b-p")}
         />
       </div>
