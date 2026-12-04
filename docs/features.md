@@ -335,6 +335,9 @@ that have not been played yet and have only one copy remaining.)
 
 - Each game has the option to be created with a password.
 - This allows private tables to be created.
+- Note that password-protected games can still be spectated by anyone without a
+  password. Spectators can even join the pre-game without a password. This means
+  that any chat in a password-protected game should be considered public.
 
 ## Other Options
 
