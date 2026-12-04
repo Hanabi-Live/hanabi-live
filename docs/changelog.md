@@ -13,6 +13,8 @@ of the repository.
   the turn.
 - The sound for a timer below 10 seconds no longer plays in games that add 5
   seconds or less per turn.
+- A note of "needs fix" no longer marks a card as needing a fix. Use "fix" or
+  "fixme" instead.
 
 ## December 3rd, 2026
 

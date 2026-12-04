@@ -41,7 +41,7 @@ export const FINESSED_NOTES = [
 ] as const;
 
 export const DISCARD_PERMISSION_NOTES = ["ptd", "ctd", "discard"] as const;
-export const NEEDS_FIX_NOTES = ["fix", "fixme", "needs fix"] as const;
+export const NEEDS_FIX_NOTES = ["fix", "fixme"] as const;
 export const BLANK_NOTES = ["blank", "unknown"] as const;
 export const CLUED_NOTES = ["clued", "cl"] as const;
 export const UNCLUED_NOTES = ["unclued", "x", "xf", "ctp"] as const;
