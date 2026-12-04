@@ -83,7 +83,7 @@ export function onNewSoundEffect(
     ourTurn,
     getVariantByRecipe(state.metadata.options.variantRecipe).throwItInAHole,
   );
-  // The turn sound and the game finished sound will be played back-to-back, so we want to mute the
+  // The turn sound and the game-finished sound will be played back-to-back, so we want to mute the
   // former.
   const muteExistingSoundEffects = adjustedSoundType.startsWith("finished-");
   sounds.play(adjustedSoundType, muteExistingSoundEffects);
