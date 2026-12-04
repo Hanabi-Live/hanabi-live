@@ -402,7 +402,10 @@ pub(crate) fn check_rules(
     if cards <= fewest_dealt {
         return Err(invalid_variant(
             name,
-            &format!("The deck has {cards} cards, too few to deal to {MIN_PLAYERS} players."),
+            &format!(
+                "The deck has {cards} {}, too few to deal to {MIN_PLAYERS} players.",
+                if cards == 1 { "card" } else { "cards" }
+            ),
         ));
     }
     for (broken, problem) in [
@@ -862,6 +865,14 @@ mod tests {
         for recipe in ["r_1crit_2crit_3crit_4crit", "bk"] {
             assert_rejected(recipe, "too few to deal to 2 players");
         }
+    }
+
+    #[test]
+    fn a_deck_of_one_card_is_singular() {
+        assert_rejected(
+            "bk_sudoku",
+            "The deck has 1 card, too few to deal to 2 players.",
+        );
     }
 
     #[test]
