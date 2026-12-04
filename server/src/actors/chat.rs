@@ -185,8 +185,8 @@ pub(super) struct VariantDiscovery {
 
 /// What a variant search found.
 pub(super) enum Found {
-    /// For `/findvariant`: a random curated variant that the participants need.
-    RandomCurated(&'static hanabi_engine::Variant),
+    /// For `/findvariant`: a random curated variant that the participants need, out of this many.
+    RandomCurated(&'static hanabi_engine::Variant, usize),
     /// For `/findvariant`: the participants have every curated max score, and this is a random
     /// one of the most played variants that they need, out of this many.
     RandomPopular(&'static hanabi_engine::Variant, usize),
@@ -326,9 +326,10 @@ impl TableActor {
             if !curated.is_empty() {
                 return Ok(match kind {
                     DiscoveryKind::MissingScores => Found::CuratedMissing,
-                    DiscoveryKind::FindVariant => {
-                        Found::RandomCurated(curated[rand::random_range(0..curated.len())])
-                    }
+                    DiscoveryKind::FindVariant => Found::RandomCurated(
+                        curated[rand::random_range(0..curated.len())],
+                        curated.len(),
+                    ),
                 });
             }
             // Each player's count of games in a variant adds up to how much it is played.
@@ -433,11 +434,18 @@ impl TableActor {
         );
         let count = query.participants.len();
         let (text, selected) = match found? {
-            Found::RandomCurated(variant) => (
-                format!(
-                    "Here is a random variant that everyone needs the {count}-player max score in: {}",
-                    variant.name
-                ),
+            Found::RandomCurated(variant, choices) => (
+                if choices == 1 {
+                    format!(
+                        "There is only one variant left that everyone needs the {count}-player max score in: {}",
+                        variant.name
+                    )
+                } else {
+                    format!(
+                        "Here is a random variant (of {choices} total) that everyone needs the {count}-player max score in: {}",
+                        variant.name
+                    )
+                },
                 Some(variant.id),
             ),
             Found::RandomPopular(variant, choices) => (

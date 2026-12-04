@@ -3944,7 +3944,7 @@ async fn findvariant_delivers_owner_button_and_guards_the_start_action() -> Resu
         let proposal=suggestions(&alice).into_iter().next().context("Owner did not receive proposal")?;
         ensure!(suggestions(&bob).is_empty(),"Non-owner received proposal");
         let chats=chat_messages(&bob);
-        ensure!(chats.iter().map(|v|v["text"].as_str().unwrap_or("")).collect::<Vec<_>>()==vec!["/findvariant","Here is a random variant that everyone needs the 2-player max score in: Rainbow"],"Wrong team discovery result: {chats:?}");
+        ensure!(chats.iter().map(|v|v["text"].as_str().unwrap_or("")).collect::<Vec<_>>()==vec!["/findvariant","There is only one variant left that everyone needs the 2-player max score in: Rainbow"],"Wrong team discovery result: {chats:?}");
         ensure!(chats[0]["kind"]["author"]==json!({"type":"user","username":"Bob"}),"The command did not show who ran it");
         let suggestion=browser_json(proposal);let options=&suggestion["options"];
         ensure!(options["variantRecipe"]=="r-y-g-b-ra"&&suggestion["name"]=="Team discovery"&&suggestion["maxPlayers"]==5&&options["deckPlays"]==true&&options["oneExtraCard"]==true,"Proposal lost table settings");
@@ -3984,7 +3984,7 @@ async fn findvariant_does_not_count_a_max_score_with_an_easier_option() -> Resul
         let bob = h.frames(1);
         ensure!(
             chat_messages(&bob).iter().any(|v| v["text"]
-                == "Here is a random variant that everyone needs the 2-player max score in: Rainbow"),
+                == "There is only one variant left that everyone needs the 2-player max score in: Rainbow"),
             "A max score with an easier option counted: {bob:?}"
         );
         Ok::<(), anyhow::Error>(())
@@ -4027,6 +4027,44 @@ async fn missing_names_the_most_played_needed_variant_once_every_curated_one_is_
                 == "This team has the 2-player max score in every variant. Create a new variant!"),
             "{messages:?}"
         );
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
+async fn findvariant_says_how_many_curated_variants_the_team_needs() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        let curated: Vec<_> = crate::public_http::curated_variant_groups()
+            .iter()
+            .flat_map(|group| &group.recipes)
+            .collect();
+        let needed: Vec<_> = hanabi_engine::every_variant()
+            .into_iter()
+            .filter(|v| curated.contains(&&v.recipe))
+            .take(2)
+            .map(|v| v.name.as_str())
+            .collect();
+        ensure!(
+            needed.len() == 2,
+            "The test needs two curated variants: {needed:?}"
+        );
+        mark_complete_except(&h, 2, &needed).await?;
+        let id = h.create(0, "Find variant", json!({})).await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        let messages = chat_reply(&mut h, id, "/findvariant").await?;
+        let prefix =
+            "Here is a random variant (of 2 total) that everyone needs the 2-player max score in: ";
+        let name = messages
+            .iter()
+            .find_map(|m| m["text"].as_str()?.strip_prefix(prefix))
+            .with_context(|| format!("{messages:?}"))?;
+        ensure!(needed.contains(&name), "{name} is not in {needed:?}");
         Ok::<(), anyhow::Error>(())
     }
     .await;
@@ -4111,7 +4149,7 @@ async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_command
         for index in 0..3{
             let frames=h.frames(index);let chats=chat_messages(&frames);
             ensure!(suggestions(&frames).is_empty(),"Stale roster received an actionable proposal");
-            if index==1{ensure!(chats.iter().any(|v|v["text"]=="Here is a random variant that everyone needs the 2-player max score in: Rainbow"),"Lookup did not preserve its captured team");}
+            if index==1{ensure!(chats.iter().any(|v|v["text"]=="There is only one variant left that everyone needs the 2-player max score in: Rainbow"),"Lookup did not preserve its captured team");}
         }
         Ok::<(),anyhow::Error>(())
     }.await;
