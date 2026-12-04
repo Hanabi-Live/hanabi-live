@@ -60,6 +60,8 @@ of the repository.
 - Chat commands no longer work from Discord. Use them on the website.
 - The `/setvariant` command now takes the name of any variant, such as "Black &
   Rainbow (6 Suits)", even one that no table has used yet.
+- "RGB Mix (6 Suits)" is no longer a curated variant. You can still make it with
+  the variant builder.
 
 ## December 2nd, 2026
 
