@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 
 vi.mock("./chat.ts", () => ({}));
+vi.mock("@hanabi-live/client-core/Globals.ts", () => ({}));
 const { store } = await import("@hanabi-live/client-core/store.ts");
 const { gameChatUnreadChanged, gameChatZenChanged } =
   await import("./gameChatSlice.ts");

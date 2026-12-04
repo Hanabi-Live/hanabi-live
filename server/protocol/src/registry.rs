@@ -52,6 +52,7 @@ macro_rules! request_contracts {
             Settings "settings" => SettingsRequest;
             UserInactive "userInactive" => UserInactiveRequest;
             ClientError "clientError" => ClientErrorRequest;
+            ZenOn "zenOn" => Empty;
             TagSearch "tagSearch" => TagSearchRequest;
             TableCreate "tableCreate" => TableCreateRequest;
             TableUpdate "tableUpdate" => TableUpdateRequest;

@@ -2282,6 +2282,7 @@ export const CLIENT_REQUEST_SCHEMAS = {
   tagRemove: tagRequestSchema,
   tagSearch: tagSearchRequestSchema,
   userInactive: userInactiveRequestSchema,
+  zenOn: emptySchema,
 } as const;
 export const REPLY_SCHEMAS = {
   chatPmHistory: chatPmHistorySchema,

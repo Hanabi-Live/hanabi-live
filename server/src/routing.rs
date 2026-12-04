@@ -19,8 +19,9 @@ pub enum Route<'a> {
     Hub,
     /// The table with this ID runs the command.
     Table(TableId, TableRequest<'a>),
-    /// The connection logs a client error and alerts about it.
-    ClientError,
+    /// The connection only logs the command: a client error, which it also alerts about, or a
+    /// player who turned zen mode on.
+    Log,
 }
 
 /// A command that the lobby runs, borrowed from its client request.
@@ -96,7 +97,7 @@ impl<'a> Route<'a> {
         match self {
             Route::Lobby(request) => Some(request),
             Route::TableChat(_, request) => Some(LobbyRequest::Chat(request)),
-            Route::Hub | Route::Table(..) | Route::ClientError => None,
+            Route::Hub | Route::Table(..) | Route::Log => None,
         }
     }
 
@@ -105,7 +106,7 @@ impl<'a> Route<'a> {
         match self {
             Route::Table(id, request) => Some((id, request)),
             Route::TableChat(id, request) => Some((id, TableRequest::Chat(request))),
-            Route::Hub | Route::Lobby(_) | Route::ClientError => None,
+            Route::Hub | Route::Lobby(_) | Route::Log => None,
         }
     }
 }
@@ -116,7 +117,7 @@ pub fn route(message: &ClientRequest) -> Route<'_> {
     use PhaseRequest as P;
     use TableRequest as T;
     match message {
-        M::ClientError(_) => Route::ClientError,
+        M::ClientError(_) | M::ZenOn(_) => Route::Log,
         M::TableCreate(_) | M::ReplayCreate(_) => Route::Hub,
         M::Settings(r) => Route::Lobby(L::Settings(r)),
         M::UserInactive(r) => Route::Lobby(L::UserInactive(r)),

@@ -197,6 +197,11 @@ pub(super) async fn dispatch(
         client_errors::record(app, &session, request);
         return Ok(None);
     }
+    // Temporary: measures how often zen mode is used, to decide whether to remove it.
+    if let ClientRequest::ZenOn(_) = &message {
+        tracing::info!("Turned zen mode on for user: {}", session.user);
+        return Ok(None);
+    }
     let _admission = match app.lifecycle.admit().await {
         Ok(admission) => admission,
         Err(Refusal::Unavailable) => {
