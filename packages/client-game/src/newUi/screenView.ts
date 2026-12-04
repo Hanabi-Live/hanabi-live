@@ -1,7 +1,7 @@
-// What the redesigned game screen shows, from the game's state and the rest of the app. Unlike
-// "tableView.ts", these functions read the store and the notes.
+// What the redesigned game screen shows, from the game's state, the settings, and the variant.
+// Unlike "tableView.ts", these functions read the notes.
 
-import { store } from "@hanabi-live/client-core/store.ts";
+import type { Settings } from "@hanabi-live/data";
 import type {
   CardIdentity,
   CardOrder,
@@ -11,6 +11,7 @@ import type {
   Rank,
   StateClue,
   SuitIndex,
+  Variant,
 } from "@hanabi-live/game";
 import {
   StackDirection,
@@ -21,12 +22,10 @@ import {
 } from "@hanabi-live/game";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { getShownGameEnd } from "../gameEnd.ts";
-import { currentVariant } from "../gameSession.ts";
 import { getNewestState } from "../hypotheticalTimeline.ts";
 import { getLogLine } from "../logText.ts";
 import * as notes from "../notes.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
-import * as replay from "../replay.ts";
 import {
   getStackDirectionLabel,
   getSudokuStackLabels,
@@ -91,15 +90,15 @@ const handCardsCache = new WeakMap<State, Map<string, readonly CardView[]>>();
  */
 export function getSeats(
   state: State,
+  settings: Settings,
+  variant: Variant,
   empathyPlayers: ReadonlySet<PlayerIndex>,
   connections: readonly boolean[],
   cluePreview?: CluePreview,
 ): readonly Seat[] {
   const visibleState = state.visibleState!;
   const { metadata } = state;
-  const { settings } = store.getState().session;
   const { numPlayers } = metadata.options;
-  const variant = currentVariant();
   const hasSeat = state.playing || state.shadowing;
   // In the replay of a game that we played, our hand stays first.
   const firstPlayerIndex = getViewPlayerIndex(metadata);
@@ -237,10 +236,12 @@ export function getSeats(
   return seats;
 }
 
-export function getStacks(state: State): readonly StackView[] {
+export function getStacks(
+  state: State,
+  variant: Variant,
+): readonly StackView[] {
   const visibleState = state.visibleState!;
   const identities = getShownIdentities(state);
-  const variant = currentVariant();
   const sudokuLabels = variant.sudoku
     ? getSudokuStackLabels(
         variant,
@@ -265,7 +266,7 @@ export function getStacks(state: State): readonly StackView[] {
       belowRank: rankOf(stack.at(-2)),
       baseRank:
         identities[getStackBase(variant, suitIndex)]?.rank
-        ?? getNotedBaseRank(state, suitIndex),
+        ?? getNotedBaseRank(state, variant, suitIndex),
       label:
         sudokuLabels?.[i]
         ?? getStackDirectionLabel(
@@ -284,9 +285,10 @@ export function getStacks(state: State): readonly StackView[] {
  */
 function getNotedBaseRank(
   state: State,
+  variant: Variant,
   suitIndex: SuitIndex,
 ): Rank | undefined {
-  const order = getNotedStackBase(currentVariant(), suitIndex);
+  const order = getNotedStackBase(variant, suitIndex);
   if (order === undefined || state.finished) {
     return undefined;
   }
@@ -302,9 +304,9 @@ function getNotedBaseRank(
  * Hole" variants. Players and those who shadow them see the game from a seat, and the cards that
  * they play go into the hole. Spectators and replays see everything.
  */
-export function isScoreHidden(state: State): boolean {
+export function isScoreHidden(state: State, variant: Variant): boolean {
   return (
-    currentVariant().throwItInAHole
+    variant.throwItInAHole
     && (state.playing || state.shadowing)
     && !state.finished
   );
@@ -314,13 +316,13 @@ export function isScoreHidden(state: State): boolean {
  * The hole of a "Throw It in a Hole" variant. It is `undefined` in other variants, and when it is
  * empty for a viewer who does not count it.
  */
-export function getHole(state: State): HoleView | undefined {
-  if (!currentVariant().throwItInAHole) {
+export function getHole(state: State, variant: Variant): HoleView | undefined {
+  if (!variant.throwItInAHole) {
     return undefined;
   }
 
   const visibleState = state.visibleState!;
-  const count = isScoreHidden(state)
+  const count = isScoreHidden(state, variant)
     ? visibleState.stats.numAttemptedCardsPlayed
     : undefined;
   const topOrder = visibleState.hole.at(-1);
@@ -340,12 +342,11 @@ export function getHole(state: State): HoleView | undefined {
  * The suits and ranks that the cards left in the deck can still be, from the viewer's point of
  * view. The classic screen shows them on the deck while the viewer holds the mouse button on it.
  */
-export function getDeckEmpathy(state: State): DeckEmpathy {
+export function getDeckEmpathy(state: State, variant: Variant): DeckEmpathy {
   const possibilities = getDeckPossibilities(
     state.visibleState!.deck,
     state.metadata,
   );
-  const variant = currentVariant();
   return {
     possibleSuitIndexes: variant.suits
       .map((_suit, i) => i as SuitIndex)
@@ -543,16 +544,19 @@ export function getActionLogEntries(state: State): readonly ActionLogEntry[] {
 }
 
 /** The clues of the game so far, for the clue log. */
-export function getClueLogEntries(state: State): readonly ClueLogEntry[] {
+export function getClueLogEntries(
+  state: State,
+  variant: Variant,
+  colorblindMode: boolean,
+): readonly ClueLogEntry[] {
   const { playerNames } = state.metadata;
-  const { colorblindMode } = store.getState().session.settings;
   return state.visibleState!.clues.map((clue) => ({
     segment: clue.segment,
     turn: clue.segment + 1,
     giverName: playerNames[clue.giver] ?? "",
     targetName: playerNames[clue.target] ?? "",
-    clueName: getClueName(clue, currentVariant()),
-    marker: getClueMarker(clue, colorblindMode),
+    clueName: getClueName(clue, variant),
+    marker: getClueMarker(variant, clue, colorblindMode),
     touchedCards: clue.list,
     missedCards: clue.negativeList,
   }));
@@ -566,14 +570,16 @@ export function getClueLogEntries(state: State): readonly ClueLogEntry[] {
  */
 export function getStrikeSegments(
   state: State,
+  variant: Variant,
 ): ReadonlyArray<number | undefined> {
-  if (isScoreHidden(state)) {
+  if (isScoreHidden(state, variant)) {
     return [];
   }
 
-  const { strikes } = replay.isSpoilerFree()
-    ? state.visibleState!
-    : getNewestState(state.replay, state.ongoingGame);
+  const { strikes } =
+    state.replay.shared?.spoilerFree === true
+      ? state.visibleState!
+      : getNewestState(state.replay, state.ongoingGame);
   return strikes.map((strike) => strike.segment);
 }
 

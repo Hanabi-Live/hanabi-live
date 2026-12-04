@@ -1,5 +1,5 @@
 import type { CardOrder, GameState } from "@hanabi-live/game";
-import { getDefaultMetadata } from "@hanabi-live/game";
+import { getDefaultMetadata, getVariantByRecipe } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
 import type { State } from "../types/State.ts";
 
@@ -20,8 +20,6 @@ vi.mock("@hanabi-live/client-core/utils.ts", () => ({
 const { initialState } =
   await import("../reducers/initialStates/initialState.ts");
 const { getStrikeSegments } = await import("./screenView.ts");
-const { store } = await import("@hanabi-live/client-core/store.ts");
-const { gameStarted } = await import("../gameSlice.ts");
 
 function withDiscards(
   gameState: GameState,
@@ -102,10 +100,12 @@ function withStrike(own: boolean): State {
   };
 }
 
-/** The strike boxes of a state that is also the state of the game screen. */
+/** The strike boxes of a state. */
 function strikeSegments(state: State): ReadonlyArray<number | undefined> {
-  store.dispatch(gameStarted(state));
-  return getStrikeSegments(state);
+  return getStrikeSegments(
+    state,
+    getVariantByRecipe(state.metadata.options.variantRecipe),
+  );
 }
 
 describe("getStrikeSegments", () => {

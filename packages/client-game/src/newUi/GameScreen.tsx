@@ -41,7 +41,6 @@ import {
 import { askForEfficiency } from "../efficiencyModifier.ts";
 import { getShownGameEnd } from "../gameEnd.ts";
 import { getGameInfoTooltip } from "../gameInfoTooltip.ts";
-import { currentVariant } from "../gameSession.ts";
 import { getArrowTargetKey } from "../highlightArrow.ts";
 import { getLastClueType, isClueAllowed } from "../isClueAllowed.ts";
 import * as notes from "../notes.ts";
@@ -143,6 +142,7 @@ import {
   useClock,
   useElementSize,
   useMediaQuery,
+  useVariant,
 } from "./hooks.ts";
 import { newUiArrowChanged } from "./newUiSlice.ts";
 import {
@@ -262,6 +262,7 @@ export function GameScreen(): React.JSX.Element {
   const arrow = useAppSelector((root) => root.newUi.arrow);
   const sentMove = useAppSelector((root) => root.game.sentMove);
   const settings = useAppSelector((root) => root.session.settings);
+  const variant = useVariant();
   const chatOverlay = useMediaQuery(CHAT_OVERLAY_WIDTH_QUERY);
   const narrowWindow = useMediaQuery(STACKED_WIDTH_QUERY);
   // The phone layout: the columns stack, and the page scrolls.
@@ -534,7 +535,7 @@ export function GameScreen(): React.JSX.Element {
         options.numPlayers,
         getCardsPerHand(options),
         nameWidth,
-        getClueDrawerWidth(currentVariant()),
+        getClueDrawerWidth(variant),
       );
     }
 
@@ -596,7 +597,7 @@ export function GameScreen(): React.JSX.Element {
         && clueDrawerFitsBelow(
           measure(lowestHand),
           measure(handsElement).bottom,
-          currentVariant(),
+          variant,
         ),
     );
   });
@@ -611,7 +612,6 @@ export function GameScreen(): React.JSX.Element {
 
   const { visibleState, ongoingGame, metadata } = state;
   const shownArrow = getShownArrowTarget(arrow, state);
-  const variant = currentVariant();
   const { options } = metadata;
   const inReplay = state.replay.segment !== undefined;
   // Zen mode is for players in a game. A finished game shows the chat as usual.
@@ -667,7 +667,7 @@ export function GameScreen(): React.JSX.Element {
   const movableCards = new Set(
     actingPlayerIndex === undefined ? [] : actionState.hands[actingPlayerIndex],
   );
-  const canDiscard = canDiscardNow();
+  const canDiscard = isDiscardAllowed(actionState.clueTokens, variant);
   const clueAvailable = actionState.clueTokens >= getClueCost(variant);
   // At 0 clues, the clue buttons still show, crossed out, so that the viewer sees that they cannot
   // clue.
@@ -701,6 +701,8 @@ export function GameScreen(): React.JSX.Element {
       : getTouchedCards(variant, previewHand, getShownIdentities(state), clue);
   const seats = getSeats(
     state,
+    settings,
+    variant,
     empathyPlayers,
     connections,
     previewTarget === undefined
@@ -754,7 +756,7 @@ export function GameScreen(): React.JSX.Element {
               : metadata.playerNames[shownMove.player],
         }
       : undefined;
-  const stacks = getStacks(state);
+  const stacks = getStacks(state, variant);
   const discardRows = getDiscardRows(state);
   const cardNotes: CardNotes = {
     // The cards on the screen: in the hands, on top of the play stacks, and in the discard pile,
@@ -860,7 +862,7 @@ export function GameScreen(): React.JSX.Element {
     if (clue === undefined) {
       return new Map<CardOrder, CardClueMarker>();
     }
-    const marker = getPreviewMarker(clue, settings.colorblindMode);
+    const marker = getPreviewMarker(variant, clue, settings.colorblindMode);
     const touchedBefore = getCardsTouchedBefore(visibleState.clues);
     return new Map(
       touched.map((order) => [
@@ -1155,7 +1157,7 @@ export function GameScreen(): React.JSX.Element {
     && !editingCards
     && canSendMove
     && actionState.cardsRemainingInTheDeck === 1;
-  const scoreHidden = isScoreHidden(state);
+  const scoreHidden = isScoreHidden(state, variant);
   // The move that the viewer queued shows only in the game as it stands, not in a replay of it.
   const queuedMove = inReplay || hypo !== undefined ? undefined : queued.move;
   const queuedView =
@@ -1247,7 +1249,7 @@ export function GameScreen(): React.JSX.Element {
     realLifeMode: settings.realLifeMode,
     reducedMotion: settings.reducedMotion,
     strikes: visibleState.strikes.length,
-    strikeSegments: getStrikeSegments(state),
+    strikeSegments: getStrikeSegments(state, variant),
     strikesHidden: scoreHidden,
   };
   const pileWidths = {
@@ -1279,7 +1281,7 @@ export function GameScreen(): React.JSX.Element {
     <ClueLog
       actions={getActionLogEntries(state)}
       dragging={held !== undefined}
-      entries={getClueLogEntries(state)}
+      entries={getClueLogEntries(state, variant, settings.colorblindMode)}
       // No card counts while the player holds a card: the held card is under the pointer, not the
       // card below it.
       hoveredCard={held === undefined ? getHoveredCardInPlace() : undefined}
@@ -1420,7 +1422,7 @@ export function GameScreen(): React.JSX.Element {
         ),
         visibleState.turn.turnNum,
       )}
-      variantName={currentVariant().name}
+      variantName={variant.name}
       viewAsMenu={
         canChooseSeat() && (
           <ViewAsMenu
@@ -1573,7 +1575,7 @@ export function GameScreen(): React.JSX.Element {
                   // Holding the space bar shows every player's view, and the deck's too.
                   empathy:
                     deckEmpathy || globalEmpathy
-                      ? getDeckEmpathy(state)
+                      ? getDeckEmpathy(state, variant)
                       : undefined,
                   onHoldEmpathy: setDeckEmpathy,
                   showPossibleCards: !draggingCard,
@@ -1583,7 +1585,7 @@ export function GameScreen(): React.JSX.Element {
                   reducedMotion: settings.reducedMotion,
                 }}
                 gameEnd={shownGameEnd}
-                hole={getHole(state)}
+                hole={getHole(state, variant)}
                 movedCard={outlinedMove}
                 notes={cardNotes}
                 queueing={queueingMove}
@@ -1636,6 +1638,7 @@ export function GameScreen(): React.JSX.Element {
                   clueBelowLowestHand={clueBelowLowestHand}
                   clueButtonBesideName={clueButtonBesideName}
                   clueMarkers={getClueMarkers(
+                    variant,
                     shownClue,
                     visibleState.clues,
                     settings.colorblindMode,
@@ -1749,6 +1752,7 @@ export function GameScreen(): React.JSX.Element {
                           giver: shownClue.giver,
                           target: shownClue.target,
                           marker: getClueMarker(
+                            variant,
                             shownClue,
                             settings.colorblindMode,
                           ),
@@ -1846,7 +1850,7 @@ export function GameScreen(): React.JSX.Element {
           entries={getPlayerActions(
             getPlayerLog(visibleState.log, logSeat),
             metadata,
-            getClueLogEntries(state),
+            getClueLogEntries(state, variant, settings.colorblindMode),
             getLogSegments(visibleState.log, getLogStates(state), metadata),
             // The times show when the clocks do.
             turnTimesShown ? clock.getFinishedTurnTime : undefined,

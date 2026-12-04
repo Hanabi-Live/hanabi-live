@@ -1,9 +1,13 @@
 import { STACKED_MAX_WIDTH } from "@hanabi-live/client-core/screenScale.ts";
+import { useAppSelector } from "@hanabi-live/client-core/store.ts";
+import type { Variant } from "@hanabi-live/game";
+import { getDefaultVariant, getVariantByRecipe } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -18,6 +22,21 @@ import { onEscapeKey } from "./escapeKey.ts";
  */
 export function useClock<T>(read: () => T): T {
   return useSyncExternalStore(clock.subscribe, read);
+}
+
+/**
+ * The game's variant, or the default variant before the server has described the game. It is the
+ * same object until the variant changes.
+ */
+export function useVariant(): Variant {
+  const recipe = useAppSelector(
+    (root) => root.game.current?.metadata.options.variantRecipe,
+  );
+  return useMemo(
+    () =>
+      recipe === undefined ? getDefaultVariant() : getVariantByRecipe(recipe),
+    [recipe],
+  );
 }
 
 /** The current time, updated at the given interval, for clocks that count down. */

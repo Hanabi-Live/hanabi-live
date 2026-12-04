@@ -10,7 +10,6 @@ import type {
   Variant,
 } from "@hanabi-live/game";
 import { getRankClueLabel, isDualColor } from "@hanabi-live/game";
-import { currentVariant } from "../gameSession.ts";
 import type { CardClueMarker, ClueMarkerView, ColorSymbol } from "./Card.tsx";
 
 /** The animal that stands for a clue that the variant hides, after the clue's sound. */
@@ -64,12 +63,12 @@ export function getColorSymbol(
  * replays the real clue.
  */
 function getMarker(
+  variant: Variant,
   visibleType: ClueType | undefined,
   color: Color | undefined,
   rank: ClueRank | undefined,
   colorblindMode: boolean,
 ): ClueMarkerView {
-  const variant = currentVariant();
   if (visibleType === undefined || variant.duck) {
     return {
       type: "sound",
@@ -113,35 +112,44 @@ function getMarker(
 
 /** How the clue being chosen shows on the cards that it would touch. */
 export function getPreviewMarker(
+  variant: Variant,
   clue: Clue,
   colorblindMode: boolean,
 ): ClueMarkerView {
   return clue.type === "color"
-    ? getMarker("color", clue.value, undefined, colorblindMode)
-    : getMarker("rank", undefined, clue.value, colorblindMode);
+    ? getMarker(variant, "color", clue.value, undefined, colorblindMode)
+    : getMarker(variant, "rank", undefined, clue.value, colorblindMode);
 }
 
 /** How a clue shows on the arrows and beside the name of the player who gave it. */
 export function getClueMarker(
+  variant: Variant,
   clue: StateClue,
   colorblindMode: boolean,
 ): ClueMarkerView {
   switch (clue.type) {
     case "color": {
       return getMarker(
+        variant,
         "color",
-        currentVariant().clueColors[clue.color],
+        variant.clueColors[clue.color],
         undefined,
         colorblindMode,
       );
     }
 
     case "rank": {
-      return getMarker("rank", undefined, clue.rank, colorblindMode);
+      return getMarker(variant, "rank", undefined, clue.rank, colorblindMode);
     }
 
     case undefined: {
-      return getMarker(clue.visibleType, undefined, undefined, colorblindMode);
+      return getMarker(
+        variant,
+        clue.visibleType,
+        undefined,
+        undefined,
+        colorblindMode,
+      );
     }
   }
 }
@@ -164,6 +172,7 @@ export function getCardsTouchedBefore(
  * `chopMoved` that the clue touches for the first time gets a gray ring (see `CardClueMarker`).
  */
 export function getClueMarkers(
+  variant: Variant,
   clue: StateClue | undefined,
   clues: readonly StateClue[],
   colorblindMode: boolean,
@@ -174,7 +183,7 @@ export function getClueMarkers(
     return markers;
   }
 
-  const marker = getClueMarker(clue, colorblindMode);
+  const marker = getClueMarker(variant, clue, colorblindMode);
   const touchedBefore = getCardsTouchedBefore(clues, clue.segment);
   for (const order of clue.list) {
     markers.set(order, {
