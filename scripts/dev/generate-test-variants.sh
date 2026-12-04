@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 
 # Writes the catalog entries of the variants that the TypeScript tests use. Add a recipe to
-# "packages/game/test/variants.txt" when a test needs its variant. With "--check", it fails when the
-# entries are out of date.
+# "packages/game/test/testRecipes.txt" when a test needs its variant. With "--check", it fails when
+# the entries are out of date.
 
 set -o errexit -o nounset -o pipefail
 
 DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 REPO_ROOT="$DIR/../.."
-OUTPUT="packages/game/test/variants.json"
+OUTPUT="packages/game/test/testVariants.json"
 
 cd "$REPO_ROOT"
 

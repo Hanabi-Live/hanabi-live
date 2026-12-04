@@ -1,6 +1,6 @@
 //! Prints the catalog entries of the variants that the TypeScript tests use, as JSON. Only the
 //! engine turns a recipe into its rules, so the tests read these entries.
-//! `scripts/dev/generate-test-variants.sh` writes them to `packages/game/test/variants.json`.
+//! `scripts/dev/generate-test-variants.sh` writes them to `packages/game/test/testVariants.json`.
 
 #[path = "../tests/support/test_variants.rs"]
 #[expect(dead_code, reason = "Each test uses only some of the helpers.")]

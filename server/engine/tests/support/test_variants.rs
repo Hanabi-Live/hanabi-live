@@ -8,7 +8,7 @@ use std::sync::{Mutex, OnceLock};
 /// The curated variants, which the lobby's tests show by their names.
 const CURATED: &str = include_str!("../../../../packages/data/src/json/curatedVariants.json");
 /// The other recipes that the tests use.
-const RECIPES: &str = include_str!("../../../../packages/game/test/variants.txt");
+const RECIPES: &str = include_str!("../../../../packages/game/test/testRecipes.txt");
 
 /// The test recipes: the curated ones, then the others.
 fn test_recipes() -> Result<Vec<String>> {
@@ -67,8 +67,8 @@ pub fn id(recipe: &str) -> u32 {
     variant(recipe).id
 }
 
-/// Adds each curated variant and each recipe of `packages/game/test/variants.txt` once, and returns
-/// them in that order.
+/// Adds each curated variant and each recipe of `packages/game/test/testRecipes.txt` once, and
+/// returns them in that order.
 pub fn test_variants() -> &'static [&'static Variant] {
     static VARIANTS: OnceLock<Vec<&'static Variant>> = OnceLock::new();
     VARIANTS.get_or_init(|| {
