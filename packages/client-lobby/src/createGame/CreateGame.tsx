@@ -16,6 +16,7 @@ import type { LengthLimit } from "@hanabi-live/client-core/LengthCounter.tsx";
 import {
   LengthCounter,
   countCharacters,
+  getLengthCounterPadding,
   rejectTooLong,
 } from "@hanabi-live/client-core/LengthCounter.tsx";
 import {
@@ -433,10 +434,20 @@ export function CreateGame(): React.JSX.Element {
                 }}
                 placeholder="Name"
                 ref={nameRef}
+                style={{
+                  paddingRight: getLengthCounterPadding(
+                    TABLE_NAME_LENGTH_LIMIT,
+                    form.name,
+                  ),
+                }}
                 type="text"
                 value={form.name}
               />
-              <LengthCounter input={nameRef} limit={TABLE_NAME_LENGTH_LIMIT} />
+              <LengthCounter
+                input={nameRef}
+                limit={TABLE_NAME_LENGTH_LIMIT}
+                text={form.name}
+              />
             </span>
           </li>
           <li className="lobby-row">
