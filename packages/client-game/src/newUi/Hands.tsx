@@ -1353,7 +1353,7 @@ function MovableCard({
       <button
         aria-expanded={hasPopup ? popupOpen : undefined}
         aria-haspopup={hasPopup ? "menu" : undefined}
-        aria-label={`${label}. Drag it to the play stacks or the discard pile`}
+        aria-label={`${label}. Drag it to the play stacks or the discard pile.`}
         // Under the mouse, a card that the player can drag rises a little, to invite them to pick
         // it up. Pressed, it is picked up (see "HeldCardGhost.tsx"). The shadow is a filter, so
         // that it follows a clued card, which is drawn raised. A touch that lets go of the card
@@ -1457,7 +1457,7 @@ function EditableCard({
 }): React.JSX.Element {
   return (
     <button
-      aria-label={`${describeCard(props.variant, card.suitIndex, card.rank)}. Change it into another card`}
+      aria-label={`${describeCard(props.variant, card.suitIndex, card.rank)}. Change it into another card.`}
       // It is a block, so that it does not sit on a line of text, which would make the hand taller.
       className={`tw:block tw:border-0 tw:bg-transparent tw:p-0 tw:transition-[translate,filter] ${HOVER_CLASS} tw:hover:-translate-y-0.5 tw:hover:drop-shadow-[0_4px_5px_rgb(0_0_0/35%)]`}
       data-card-order={card.order}
