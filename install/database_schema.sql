@@ -23,7 +23,7 @@ CREATE TABLE users (
     username             TEXT         NOT NULL  UNIQUE,
 
     /**
-     * PostgreSQL is not case-sensitive unique by default, meaning that it will allow a username of
+     * PostgreSQL unique constraints are case-sensitive by default, meaning that they allow both
      * "Alice" and "alice" to exist. Furthermore, because of Unicode, it would be possible for
      * "Αlice" with a Greek letter A (0x391) and "Alice" with a normal A (0x41) to exist. To guard
      * against users impersonating each other and phishing attacks, we also store a normalized
@@ -48,7 +48,7 @@ CREATE TABLE users (
     datetime_created     TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
     datetime_last_login  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
 
-    /* Counts of games, kept by the "count_games_of_participant" triggers. */
+    /* Counts of games, kept by the "count_games_of_participant" trigger. */
     num_games         INTEGER  NOT NULL  DEFAULT 0, /* However each game ended. */
     num_normal_games  INTEGER  NOT NULL  DEFAULT 0, /* Games that ended normally. */
 
@@ -532,8 +532,8 @@ CREATE TABLE live_tables (
 
 /*
  * A live table's game start, chat messages, game steps, and notes, each stored apart from its
- * checkpoint. A change then rewrites only the parts that changed. Keys are such as "game/start"
- * (the game's players and setup), "chat/3", "step/12", "notes/0" (a seat), and
+ * checkpoint. A change then rewrites only the parts that changed. Keys are, for example,
+ * "game/start" (the game's players and setup), "chat/3", "step/12", "notes/0" (a seat), and
  * "spectatorNotes/42" (a user ID).
  */
 DROP TABLE IF EXISTS live_table_parts CASCADE;

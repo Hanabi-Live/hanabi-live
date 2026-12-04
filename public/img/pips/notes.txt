@@ -22,7 +22,7 @@ In order to get the Canvas path from an svg file, proceed as follows:
 
 Then, proceed as follows, using the other pips in drawPip.ts as reference:
 
-- Check that, on line 8 of the file, the maximum dimension is 42 (150 px correspond to 42 mm). If it is not, you will have to rescale the image accordingly using ctx.scale(42 / max_size, 42 / max_size);
+- Check that, on line 8 of the file, the maximum dimension is 42 (150 px corresponds to 42 mm). If it is not, you will have to rescale the image accordingly using ctx.scale(42 / max_size, 42 / max_size);
 - On line 14, there should be a ctx.transform(a, b, c, d, x, y) command. Check that the transformation matrix is (1, 0, 0, 1). Otherwise, you will need to apply the inverse transformation after the code.
 - Copy-paste that line after ctx.beginPath(); in the drawPip.ts file
 - Copy-paste everything from the first occurrence of ctx.moveTo(x,y); (included) to ctx.fill(); (excluded) in the drawPip.ts file

@@ -122,7 +122,7 @@ The pips that are assigned to each suit are documented on the
 ### Special Ranks
 
 - Specific ranks are given the property of a suit. For example, in the
-  "Rainbow-Ones" variant, all 1's are "touched" by all colors.
+  "Rainbow-Ones" variant, all 1s are "touched" by all colors.
 
 ### Deceptive Ranks
 

@@ -50,7 +50,7 @@
   padding-left: 0.9em;
 }
 
-/* prevent unwanted selection when double clicking */
+/* Prevent unwanted selection when double-clicking. */
 .konvajs-content canvas {
   user-select: none;
 }
@@ -58,7 +58,7 @@
 #game-chat-modal {
   position: absolute;
   z-index: 1;
-  /* The modal is automatically positioned in the "chat.js" file */
+  /* The modal is automatically positioned in "packages/client-game/src/chat.ts". */
   background-color: var(--game-chat-bg);
   border-radius: 10px;
   border: 3px solid var(--border);

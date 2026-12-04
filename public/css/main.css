@@ -6,7 +6,7 @@
   - "app": the rules for the site's own screens, one file per screen. Their order matters: at equal
     specificity, a rule in a later file beats one in an earlier file.
   - "overrides": rules that must beat every screen's rules, such as ".hidden".
-  Tailwind's utilities ("packages/client/src/tailwind.css") are not in a layer, so they beat all of
+  Tailwind's utilities ("packages/client-core/src/tailwind.css") are not in a layer, so they beat all of
   these.
 */
 

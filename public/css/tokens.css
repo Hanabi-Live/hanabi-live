@@ -7,8 +7,8 @@
 
 /*
   The colors, the lobby cursors, and the stacking order. Rules use these variables instead of literal
-  values. "packages/client/src/canvasColors.ts" reads the canvas colors, and
-  "packages/client/src/tailwind.css" makes the general colors available to Tailwind.
+  values. "packages/client-game/src/oldUi/canvasColors.ts" reads the canvas colors, and
+  "packages/client-core/src/tailwind.css" makes the general colors available to Tailwind.
 */
 
 :root {
@@ -349,7 +349,7 @@
 }
 
 /*
-  The dark theme, which the "Dark mode" setting turns on (see "packages/client/src/theme.ts"). The
+  The dark theme, which the "Dark mode" setting turns on (see "packages/client-core/src/theme.ts"). The
   page is near-black with a little green, and a faint light from the top. A box on it is light glass,
   and a row in the list of games is a faint wash of its color. Only the colors that differ from the
   light theme are here.

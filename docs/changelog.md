@@ -290,8 +290,8 @@ of the repository.
 
 - A lost card that lowers the maximum score no longer flashes in red in a
   replay.
-- The lobby has the green felt table of the new UI, and its buttons look like
-  the buttons of the new UI. The dark theme uses the dark green of the new UI.
+- The lobby has the green felt table of the New UI, and its buttons look like
+  the buttons of the New UI. The dark theme uses the dark green of the New UI.
 - In the lobby, `Alt + s` opens the settings.
 - On the profile and password reset pages, the logo at the top goes back to the
   lobby.
