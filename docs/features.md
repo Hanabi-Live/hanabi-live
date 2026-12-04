@@ -15,7 +15,7 @@ before asking any questions in the chat.
 1. [Lobby Features](#lobby-features)
 1. [Game Options](#game-options)
 1. [Other Options](#other-options)
-1. [Notes](#notes)
+1. [Card Notes](#card-notes)
 1. [Sounds](#sounds)
 1. [Keyboard Shortcuts](#keyboard-shortcuts)
 1. [Similar Deals and Competitive Play](#similar-deals-and-competitive-play)
@@ -399,32 +399,12 @@ in from a new computer.
   left-to-right.
 - "Show timers in untimed games" shows how long each player has taken in total.
 - "Reduced motion" leaves out the fireworks, explosions, pulses, and most fades.
-  Cards and clues still move.
+  (Cards and clue arrows still move normally.)
 
-### Pre-Playing
+### H-Group Features
 
-- Each player has the option to enable the ability to pre-play cards, which is
-  similar to "pre-moves" in chess.
-- Players can pre-play or pre-discard by clicking and dragging a card to the
-  respective location and releasing the mouse button. Once done, the card will
-  hover over the location until their turn has arrived, and then the action will
-  be automatically performed. Its "Cancel" button takes it back.
-
-### Speedrun Controls
-
-- "Enable speedrun controls" changes the controls for faster play:
-  - Left-clicking on a card in your hand will play it.
-  - Right-clicking on a card in your hand will discard it.
-  - Left-clicking on a card in your teammate's hand will give it a color clue.
-  - Right-clicking on a card in your teammate's hand will give it a rank clue.
-  - Ctrl + right-clicking on a card in your hand opens a note on the card.
-  - Cards cannot be dragged.
-  - Empathy can still be used by holding down the space bar.
-
-### H-Group Conventions
-
-If you are playing with the [H-Group](https://hanabi.github.io/), some
-additional UI elements are enabled:
+This option is designed for people playing with the
+[H-Group](https://hanabi.github.io/), which enables some additional UI elements:
 
 - an "H" indicator next to the username in the "Online Users" section
 - your highest H-Group level (which you can set on the "Settings" page) beside
@@ -448,7 +428,25 @@ additional UI elements are enabled:
 - a
   [special sound effect when playing a 1 out of order](../public/sounds/turn-order-chop-move.mp3)
 
-## Notes
+### Pre-Playing
+
+- Allows pre-playing or pre-discarding a card by clicking and dragging a card to
+  the respective location and releasing the mouse button. Once done, the card
+  will hover over the location until your turn has arrived, and then the action
+  will be automatically performed.
+
+### Speedrun Controls
+
+- "Enable speedrun controls" changes the controls for faster play:
+  - Left-clicking on a card in your hand will play it.
+  - Right-clicking on a card in your hand will discard it.
+  - Left-clicking on a card in your teammate's hand will give it a color clue.
+  - Right-clicking on a card in your teammate's hand will give it a rank clue.
+  - Ctrl + right-clicking on a card opens a note on the card.
+  - Cards cannot be dragged. (Empathy can still be used by holding down the
+    space bar.)
+
+## Card Notes
 
 ### Basic Description
 
@@ -462,8 +460,6 @@ additional UI elements are enabled:
   as "they should know that this card is exactly red 2 from the clue on turn 3".
 - Notes can also be written during an in-game replay as a way to track a card as
   it moves throughout your hand.
-- Since notes are tracked by the server, players can switch computers mid-game
-  and keep any notes written.
 - Notes are saved in the database and will persist into the replay.
 - Everyone's notes are combined and shown to spectators, which is fun to see.
 - Spectators can write their own notes too. They are kept after the spectator
