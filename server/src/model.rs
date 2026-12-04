@@ -250,7 +250,7 @@ where
         .find(|key| !stored.contains_key(*key))
     {
         return Err(D::Error::custom(format!(
-            "Missing checkpoint option {missing}"
+            "Missing checkpoint option: {missing}"
         )));
     }
     serde_json::from_value(Value::Object(stored)).map_err(D::Error::custom)

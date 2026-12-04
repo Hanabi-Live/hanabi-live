@@ -63,7 +63,7 @@ function main {
   sshd -t
   systemctl reload ssh
 
-  # Create the service accounts.
+  # Create the service account.
   if ! id "$APP_USER" &> /dev/null; then
     useradd --system --user-group --no-create-home --home-dir "/home/$APP_USER" --shell /usr/sbin/nologin "$APP_USER"
   fi

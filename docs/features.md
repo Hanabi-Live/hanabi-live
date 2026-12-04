@@ -185,8 +185,8 @@ that have not been played yet and have only one copy remaining.)
 - Any past game can be viewed as a replay or a shared replay.
 - Similar to an in-game replay, in a post-game replay, you can review the game
   turn by turn.
-- On the "Watch Replay" page, select "Spoiler-free review" to see only what has
-  already happened at each turn.
+- On the "Watch a Specific Replay" page, select "Spoiler-free review" to see
+  only what has already happened at each turn.
 - After a game, "Restart game" starts the next game with the same players, and
   "Remake table" returns everyone to a pre-game table first. Players can click
   "Ready" to tell the leader that they will not play another game.
@@ -366,9 +366,9 @@ These options are on the "Settings" page.
 - (This is named after [Keldon Jones](http://www.keldon.net/), since he is the
   person who originally created this mode and the UI more generally.)
 
-### Color-Blind Mode
+### Colorblind Mode
 
-- Each player has the option to toggle a color-blind mode that will add a letter
+- Each player has the option to toggle a colorblind mode that will add a letter
   to each card that signifies which suit it is.
 
 ### Real-Life Mode

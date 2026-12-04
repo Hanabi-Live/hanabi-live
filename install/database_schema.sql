@@ -518,10 +518,11 @@ CREATE TABLE muted_ips (
     FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-/* The latest checkpoint of each live table. */
+/* The IDs of the live tables. */
 DROP SEQUENCE IF EXISTS live_table_ids CASCADE;
 CREATE SEQUENCE live_table_ids MAXVALUE 9007199254740991;
 
+/* The latest checkpoint of each live table. */
 DROP TABLE IF EXISTS live_tables CASCADE;
 CREATE TABLE live_tables (
     id        BIGINT  PRIMARY KEY,

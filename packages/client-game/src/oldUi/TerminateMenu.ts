@@ -14,7 +14,10 @@ import {
 } from "./constants.ts";
 import { Button } from "./controls/Button.ts";
 import { resetActiveHover } from "./konvaTooltips.ts";
-/** Sizes as fractions of the stage width (`w`) or height (everything else). */
+/**
+ * Sizes as fractions of the stage width (`w`, `paddingX`, `stageMargin`, and `arrowW`) or height
+ * (everything else).
+ */
 const MENU = {
   w: 0.25,
   paddingX: 0.0125,

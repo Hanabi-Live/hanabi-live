@@ -10,7 +10,7 @@
 }
 
 /*
-  Grouped rows on lobby pages ("Create Game", "Watch Replay", and "Settings")
+  Grouped rows on lobby pages ("Create Game", "Watch a Specific Replay", and "Settings")
 */
 .lobby-group + .lobby-group {
   margin-top: 1.5em;

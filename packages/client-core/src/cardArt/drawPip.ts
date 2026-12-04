@@ -182,7 +182,7 @@ export function drawPip(
     drawPipFunction(ctx);
     ctx.fill();
   } else {
-    // Rainbow and omni cards have a multiple color fill which is passed as an array to the drawing
+    // Rainbow and omni cards have a multiple-color fill, which is passed as an array to the drawing
     // function; the drawing function will handle the filling.
     drawPipFunction(ctx, suit.fillColors);
   }

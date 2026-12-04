@@ -707,7 +707,7 @@ describe("cardsReducer", () => {
       expect(isPossibleViaEmpathy(deck[1]!, 0, 5)).toBe(false);
     });
 
-    test("removes inferred negative possibilities on newly drawn card in own hand", () => {
+    test("removes inferred negative possibilities on a newly drawn card in our own hand", () => {
       let deck: readonly CardState[] = [FIRST_CARD, SECOND_CARD, THIRD_CARD];
       let nextGameState: GameState = getGameStateWithHands([[0], []]);
       deck = cardsReducer(deck, draw(0, 0), nextGameState, DEFAULT_METADATA);
@@ -735,7 +735,7 @@ describe("cardsReducer", () => {
       expect(isPossibleViaEmpathy(deck[2]!, 4, 5)).toBe(false);
     });
 
-    test("removes inferred negative possibilities on newly drawn card in other hand", () => {
+    test("removes inferred negative possibilities on a newly drawn card in another hand", () => {
       let deck: readonly CardState[] = [FIRST_CARD, SECOND_CARD, THIRD_CARD];
       let nextGameState: GameState = getGameStateWithHands([[0], []]);
       deck = cardsReducer(deck, draw(0, 0), nextGameState, DEFAULT_METADATA);

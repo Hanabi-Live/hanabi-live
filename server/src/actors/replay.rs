@@ -411,7 +411,7 @@ impl TableActor {
     /// Starts a restart of a shared replay. Saving the finished game's statistics and reading the
     /// players' statistics can take a while, so the table keeps answering other commands while
     /// they run; `finish_restart` does the rest. Returns `None` for a restart outside a replay,
-    /// which `replay_command` refuses.
+    /// which the command of the table's phase then refuses.
     pub(super) fn start_restart(
         &self,
         session: &Arc<Session>,

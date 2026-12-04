@@ -1512,7 +1512,7 @@ function HandCard({
   props,
 }: {
   readonly card: CardView;
-  /** The card's slot, counted from 1 on the left. */
+  /** The card's slot, counted from 1 at the newest card. */
   readonly slot: number;
   readonly seat: Seat;
   readonly editing: boolean;

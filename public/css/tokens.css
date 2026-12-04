@@ -192,8 +192,6 @@
   --modal-message-edge: rgb(255 255 255 / 14%);
   --modal-message-shadow:
     inset 0 1px 0 rgb(255 255 255 / 10%), 0 1.5em 4em rgb(0 0 0 / 60%);
-  /* The options of the dialog that morphs a card */
-
   /* The chat box. A box on the page gives it a well (see "--box-chat-bg"). */
   --chat-bg: transparent;
 
