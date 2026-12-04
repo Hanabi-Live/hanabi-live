@@ -159,7 +159,7 @@ function isPremoveAllowed(state: State, premove: ClientAction): boolean {
       );
     }
 
-    // Prevent discarding if the team is at the maximum amount of clues.
+    // Prevent discarding if the team is at the maximum number of clues.
     case "discard": {
       return isDiscardAllowed(clueTokens, variant);
     }

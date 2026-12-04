@@ -523,7 +523,7 @@ describe("replayReducer", () => {
       expect(state.hypothetical).toBeUndefined();
     });
 
-    test("can end hypothetical after giving a clue", () => {
+    test("can end the hypothetical after giving a clue", () => {
       let state = replayReducer(testState.replay, hypoStart(), metadata);
 
       const hypoClue = hypoAction(rankClue(3, 0, [], 1));

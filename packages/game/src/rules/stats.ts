@@ -446,7 +446,7 @@ export function getDoubleDiscardCard(
   }
 
   // It is never a double discard situation if another player has a copy of the card in their hand
-  // that happens to be fully "fill-in" from clues.
+  // that happens to be fully "filled-in" from clues.
   for (const cardInDeck of gameState.deck) {
     if (
       cardInDeck.order !== cardDiscarded.order

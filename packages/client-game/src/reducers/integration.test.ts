@@ -25,7 +25,7 @@ describe("integration", () => {
     });
 
     describe("at turn 5", () => {
-      test("has the correct cards on each player's hands", () => {
+      test("has the correct cards in each player's hand", () => {
         const turn5State = getTurn5GameState(testState);
         expect(turn5State.hands).toEqual<unknown>([
           [0, 1, 2, 3],
@@ -80,7 +80,7 @@ describe("integration", () => {
     });
 
     describe("final state", () => {
-      test("has the correct cards on each player's hands", () => {
+      test("has the correct cards in each player's hand", () => {
         const finalState = getFinalState(testState);
         expect(finalState.hands).toEqual<unknown>([
           [27, 32, 35],
@@ -141,7 +141,7 @@ describe("integration", () => {
     });
 
     describe("final state", () => {
-      test("has the correct cards on each player's hands", () => {
+      test("has the correct cards in each player's hand", () => {
         const finalState = getFinalState(testState);
         expect(finalState.hands).toEqual<unknown>([
           [34, 37, 39, 43],

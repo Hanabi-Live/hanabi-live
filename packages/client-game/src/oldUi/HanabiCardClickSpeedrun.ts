@@ -135,7 +135,7 @@ function clickRight(card: HanabiCard, event: MouseEvent) {
     && !event.altKey
     && !event.metaKey
   ) {
-    // Prevent a discard that the rules do not allow, such as at the maximum amount of clues.
+    // Prevent a discard that the rules do not allow, such as at the maximum number of clues.
     if (!isDiscardAllowed(getActionState().clueTokens, globals.variant)) {
       rejectClueTokenAction();
       return;

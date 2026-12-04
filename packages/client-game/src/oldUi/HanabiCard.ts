@@ -1230,7 +1230,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
       tooltips.close(this.tooltipName);
     }
 
-    // Remove the card from the player's hand in preparation of adding it to either the play stacks
+    // Remove the card from the player's hand in preparation for adding it to either the play stacks
     // or the discard pile.
     if (this.layout.parent === null) {
       // If a tween is destroyed in the middle of animation, it can cause a card to be orphaned.

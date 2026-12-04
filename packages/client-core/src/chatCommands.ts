@@ -140,7 +140,7 @@ chatCommands.set(
   },
 );
 
-/** The amount of private messages that "/pmhistory" requests when none is given. */
+/** The number of private messages that "/pmhistory" requests when none is given. */
 const DEFAULT_PM_HISTORY_AMOUNT = 5;
 
 interface PmHistoryCommandArgs {

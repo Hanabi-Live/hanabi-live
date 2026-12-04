@@ -53,7 +53,7 @@ interface JsonAction {
 export function loadGameJson(gameJson: JsonGame): State {
   const potentialNumPlayers = gameJson.players.length;
   if (potentialNumPlayers < MIN_PLAYERS || potentialNumPlayers > MAX_PLAYERS) {
-    throw new Error("The game JSON does not have a valid amount of players.");
+    throw new Error("The game JSON does not have a valid number of players.");
   }
   const numPlayers = potentialNumPlayers as NumPlayers;
 

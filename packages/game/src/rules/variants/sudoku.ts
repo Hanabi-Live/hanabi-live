@@ -369,8 +369,7 @@ function findNextAssignment(
  * distribution of playable cards to the stacks matters for how many clues we can get back before
  * the extra round starts). We find an optimum solution (in terms of score) such that the
  * distribution of the played cards to the stacks is lexicographically minimal (after sorting the
- * values) as well, since this allows for the most amount of clues to be gotten back before the
- * extra-round.
+ * values) as well, since this allows for the most clues to be gotten back before the extra-round.
  */
 export function sudokuGetMaxScorePerStack(
   deck: readonly CardState[],

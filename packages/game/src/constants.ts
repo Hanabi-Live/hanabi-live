@@ -31,12 +31,12 @@ export const EVEN_CARD_RANKS: ReadonlyArray<
 > = DEFAULT_CARD_RANKS.filter((rank) => rank % 2 === 0);
 
 /**
- * The amount of cards that need to be played on a play stack in order for it to be considered
+ * The number of cards that need to be played on a play stack in order for it to be considered
  * finished. In a no variant game, this is 5 because we need to play 1, 2, 3, 4, and 5.
  */
 export const DEFAULT_FINISHED_STACK_LENGTH = MAX_RANK;
 
-/** The valid amount of players that can be in a game, from fewest to most. */
+/** The valid number of players that can be in a game, from fewest to most. */
 export const VALID_NUM_PLAYERS = [...numPlayersSchema.values] as const;
 
 /** The seat index of each player in the largest game, from first to last. */

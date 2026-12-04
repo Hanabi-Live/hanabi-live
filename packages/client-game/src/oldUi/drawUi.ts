@@ -276,7 +276,7 @@ const STRIKE_QUESTION_MARK = {
 const WARNING_BORDER_WIDTH = {
   /** Around the score area when the team cannot afford to spend more clues. */
   scoreArea: 0.003,
-  /** Around the discard area when the team is at the maximum amount of clues. */
+  /** Around the discard area when the team is at the maximum number of clues. */
   noDiscard: 0.005,
   /** Around the discard area in a "Double Discard" situation. */
   doubleDiscard: 0.004,
@@ -396,7 +396,7 @@ const PLAY_STACKS = {
 
 /**
  * The vertical distance between the tops of adjacent discard stacks, in fractions of the stage
- * height. The stacks are closer together when there are the maximum amount of suits.
+ * height. The stacks are closer together when there is the maximum number of suits.
  */
 const DISCARD_STACK_SPACING = {
   maxSuits: 0.038,

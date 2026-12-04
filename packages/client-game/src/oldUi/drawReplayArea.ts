@@ -328,7 +328,7 @@ export function drawReplayArea(winW: number, winH: number): void {
     replay.toggleSharedSegments,
   );
   globals.elements.pauseSharedTurnsButton.setCenter = setCenter;
-  globals.elements.pauseSharedTurnsButton.setCenter(); // Set it to be center by default
+  globals.elements.pauseSharedTurnsButton.setCenter(); // Set it to be centered by default
   globals.elements.pauseSharedTurnsButton.setLeft = setLeft;
   globals.elements.replayArea.add(globals.elements.pauseSharedTurnsButton);
 
@@ -346,7 +346,7 @@ export function drawReplayArea(winW: number, winH: number): void {
     replay.toggleSharedSegments,
   );
   globals.elements.useSharedTurnsButton.setCenter = setCenter;
-  globals.elements.useSharedTurnsButton.setCenter(); // Set it to be center by default
+  globals.elements.useSharedTurnsButton.setCenter(); // Set it to be centered by default
   globals.elements.useSharedTurnsButton.setLeft = setLeft;
   globals.elements.replayArea.add(globals.elements.useSharedTurnsButton);
 

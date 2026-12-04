@@ -330,7 +330,7 @@ export function drawHands(winW: number, winH: number): void {
   const numCardsPerHand = getCardsPerHand(globals.options);
   const { keldonMode } = store.getState().session.settings;
 
-  // In Keldon mode, the hand positions are different depending on the amount of players, so they
+  // In Keldon mode, the hand positions are different depending on the number of players, so they
   // have to be hard-coded.
   const keldonHandH = FULL_CARD_STAGE_SIZE.H;
   const handPos: Record<NumPlayers, HandConfig[]> = {
