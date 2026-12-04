@@ -965,16 +965,20 @@ export function ClueButton({
   name,
   placement,
   reducedMotion,
+  fadesIn,
   onOpen,
 }: {
   readonly cluesSpent: boolean;
   readonly name: string;
   readonly placement: ClueButtonPlacement;
   readonly reducedMotion: boolean;
+
+  /** Whether the button fades in, which it does only when it appears while the screen shows. */
+  readonly fadesIn: boolean;
   readonly onOpen: () => void;
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
-  useFade(ref, reducedMotion);
+  useFade(ref, reducedMotion, undefined, fadesIn);
   // In the name's row, the button fills the room that the row keeps for it (see "Hands.tsx").
   const wide = placement === "right" || placement === "belowHand";
   const labeled = placement === "right";

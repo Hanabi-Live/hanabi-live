@@ -3,7 +3,7 @@ import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
 } from "@hanabi-live/client-core/Tooltip.ts";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 /** The control points of the cubic Bezier curve of `SLIDE`. */
 const SLIDE_CURVE = [0.33, 1, 0.68, 1] as const;
@@ -152,26 +152,32 @@ export function fadeOutCopy<Copied extends HTMLElement | SVGElement>(
  * An element fades in when it appears, and a copy of it fades out when it goes (see `fadeOutCopy`).
  * By default, it fades as fast as a tooltip opens and closes. Give `milliseconds` to fade with
  * something that takes that long both ways. The "Reduced motion" setting leaves out both fades.
+ * Give `fadesIn` as false for an element that did not appear, such as one that is there when the
+ * screen opens (see `useAppeared`). Only its value when the element appears counts.
  */
 export function useFade(
   ref: React.RefObject<HTMLElement | null>,
   reducedMotion: boolean,
   milliseconds?: number,
+  fadesIn = true,
 ): void {
+  const fadeIn = useRef(fadesIn);
   useLayoutEffect(() => {
     const element = ref.current;
     if (element === null || reducedMotion) {
       return undefined;
     }
-    const animation = element.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: milliseconds ?? OPEN_DURATION_IN_MILLISECONDS,
-      easing: "ease-out",
-    });
+    const animation = fadeIn.current
+      ? element.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: milliseconds ?? OPEN_DURATION_IN_MILLISECONDS,
+          easing: "ease-out",
+        })
+      : undefined;
 
     // The element is still on the page when the cleanup runs: React removes it after that.
     return () => {
       const shown = Number(getComputedStyle(element).opacity);
-      animation.cancel();
+      animation?.cancel();
       fadeOutCopy(element, [{ opacity: shown }, { opacity: 0 }], {
         duration: milliseconds ?? CLOSE_DURATION_IN_MILLISECONDS,
         easing: "ease-in",

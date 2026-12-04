@@ -1851,9 +1851,11 @@ function Hand({
     (canClueSeat || (props.cluesSpent && !seat.acting && !editing))
     && !chosen
     && !props.draggingCard;
+  const clueButtonAppeared = useAppeared(showClueButton);
   const clueButton = showClueButton && (
     <ClueButton
       cluesSpent={!canClueSeat}
+      fadesIn={clueButtonAppeared}
       name={seat.name}
       onOpen={() => {
         props.onChooseClueTarget(seat.playerIndex);
