@@ -440,9 +440,9 @@ export function goTo(turnString: string): void {
   goToSegment(segment, true);
 }
 
-// --------------------------------
+// -------------------------------------------------------
 // The "Pause Shared Turns" and "Use Shared Turns" buttons
-// --------------------------------
+// -------------------------------------------------------
 
 export function toggleSharedSegments(): void {
   // The reducer rejects this action when we are not in a replay. This can happen in a shared replay
