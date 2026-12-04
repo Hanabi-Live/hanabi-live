@@ -71,7 +71,7 @@ import { ClueTokenIcon } from "./ClueTokenIcon.tsx";
 import { DROP_ZONE_FADE_MILLISECONDS } from "./DropZones.tsx";
 import { useCloseOnOutsideClick, useElementSize } from "./hooks.ts";
 import { Menu } from "./Menu.tsx";
-import { useFade } from "./motion.ts";
+import { useAppeared, useFade } from "./motion.ts";
 import {
   HOVER_CLASS,
   MENU_ICON_CLASS,
@@ -761,10 +761,7 @@ export function PlayArea({
 
   // The result turns over only when the game reaches its end on this screen. It does not when the
   // screen opens on the last turn, such as in a replay.
-  const [sawDeck, setSawDeck] = useState(gameEnd === undefined);
-  if (gameEnd === undefined && !sawDeck) {
-    setSawDeck(true);
-  }
+  const resultAppeared = useAppeared(gameEnd !== undefined);
 
   return (
     // One column: the stacks, the deck, and the tokens. The boxes are as wide as the widest, and
@@ -995,7 +992,7 @@ export function PlayArea({
           ) : (
             <DeckResult
               cardWidth={cardWidth}
-              flip={sawDeck && !deck.reducedMotion}
+              flip={resultAppeared && !deck.reducedMotion}
               gameEnd={gameEnd}
             />
           )}
