@@ -156,8 +156,8 @@ that have not been played yet and have only one copy remaining.)
 - After a game is completed, it will be recorded in the database.
 - Players will be able to see their past games in the "History" screen.
 - The "History" screen shows the same list as a player's history page.
-- You can click on a player's name in the lobby to view their profile, which
-  will show all of their past games and some extra statistics.
+- A player's profile shows all of their past games and some extra statistics. To
+  open it, click on their name in the lobby and choose "Profile".
 - A player's history groups the games by day. The "Variant" box finds games by
   part of a variant's name, and suggests variant names as you type. If the box
   has a variant's full name, and other variants' names contain it, then an
