@@ -60,7 +60,7 @@ describe("functions", () => {
       ["   Brown-Fives   &  Prism   (6   Suits)    ", brownFivesPrism6Suits],
       ["   Brown -Fives& Prism(  6 Suits   )  ", brownFivesPrism6Suits],
       ["  bROWN -FivES   &prism(6 suits )", brownFivesPrism6Suits],
-      ["rgb mix (6", "Rgb Mix (6"],
+      ["black & rainbow (6", "Black & Rainbow (6"],
     ])("cleans up the spaces and case of %j", (input, expected) => {
       expect(getVariantFromArgs(input.split(" "))).toBe(expected);
     });

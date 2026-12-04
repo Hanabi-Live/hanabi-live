@@ -76,7 +76,6 @@ const SET_SUIT_IDS = new ReadonlySet<string>(
 
 /** The names of the curated variants whose suits were picked by hand, which no rule makes. */
 const MIX_NAMES = new ReadonlyMap([
-  ["r-y-g-peach-gold-lime", "RGB Mix (6 Suits)"],
   ["peach-tangerine-magenta-violet-lime-jungle", "Ambiguous & Dual-Color Mix"],
   ["r-y-emerald-olive-wh-whpi", "Holiday Mix (6 Suits)"],
 ]);

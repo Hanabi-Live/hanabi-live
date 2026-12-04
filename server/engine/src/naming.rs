@@ -54,8 +54,7 @@ const SUIT_SETS: [(&str, &[&str]); 15] = [
 ];
 
 /// The names of the curated variants whose suits were picked by hand, which no rule makes.
-const MIX_NAMES: [(&str, &str); 3] = [
-    ("r-y-g-peach-gold-lime", "RGB Mix (6 Suits)"),
+const MIX_NAMES: [(&str, &str); 2] = [
     (
         "peach-tangerine-magenta-violet-lime-jungle",
         "Ambiguous & Dual-Color Mix",
@@ -246,7 +245,7 @@ mod tests {
                 "tomato-mahogany-navy-sky-bk-wh",
                 "Tomato & Mahogany & Navy & Sky & Black & White (6 Suits)",
             ),
-            ("r-y-g-peach-gold-lime", "RGB Mix (6 Suits)"),
+            ("r-y-g-peach-gold-lime", "Peach & Gold & Lime (6 Suits)"),
             ("r-y-g-b-p.rev", "Purple Reversed"),
             ("ruby-yam-geas.rev", "Ruby & Yam & Geas Reversed (3 Suits)"),
             ("r-y-g-b.rev-ra", "Blue Reversed & Rainbow"),

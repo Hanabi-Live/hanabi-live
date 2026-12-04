@@ -372,13 +372,3 @@ wacky or too difficult.
   - Taupe (red / yellow / green / blue / purple / teal)
 - The name of the variant comes from
   [nested doll sets](https://en.wikipedia.org/wiki/Matryoshka_doll).
-
-### RGB Mix (6 Suits)
-
-- There are three colors and six suits:
-  - Red
-  - Yellow
-  - Green
-  - Peach (red / yellow)
-  - Gold (red / green)
-  - Lime (yellow / green)
