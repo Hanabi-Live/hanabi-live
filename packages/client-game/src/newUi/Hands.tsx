@@ -267,9 +267,9 @@ interface HandsProps {
 
   /**
    * The hands that show their player's view of them ("empathy"): only what the clues have told the
-   * player. A hand shows it while the viewer holds the pointer down on it.
+   * player. A hand shows it while the viewer holds the pointer down on it. `byFinger` is whether a
+   * finger holds the hand, not a mouse or a pen.
    */
-  /** `byFinger` is whether a finger holds the hand, not a mouse or a pen. */
   readonly onHoldEmpathy: (
     playerIndex: PlayerIndex | undefined,
     byFinger?: boolean,
@@ -358,12 +358,6 @@ const CLUE_RAIL_HEAD = {
 } as const;
 
 /**
- * A rail to the left of the hands, from the name of the player who gave the clue on the turn that
- * shows to the name of the player who got it, with an arrowhead at the receiver. At a crowded
- * table, it shows who clued whom at a glance. A clue token in the middle of the rail shows which
- * clue it was. It draws itself from the giver when the clue is given (see "cardMotion.ts").
- */
-/**
  * The opacity of a part of the clue on the turn that shows, which fades out while the viewer
  * chooses a clue in the menu, and back in after.
  */
@@ -376,6 +370,12 @@ function getPreviewFadeStyle(props: HandsProps): React.CSSProperties {
   };
 }
 
+/**
+ * A rail to the left of the hands, from the name of the player who gave the clue on the turn that
+ * shows to the name of the player who got it, with an arrowhead at the receiver. At a crowded
+ * table, it shows who clued whom at a glance. A clue token in the middle of the rail shows which
+ * clue it was. It draws itself from the giver when the clue is given (see "cardMotion.ts").
+ */
 function ClueRail({
   giver,
   target,

@@ -231,10 +231,6 @@ async function pointAtNextPlayersClueButton(page: Page) {
 }
 
 /**
- * Opens the New UI's clue menu on the next player's hand, and chooses the first clue that the rules
- * allow, so that its cards show which ones it would touch.
- */
-/**
  * Scrolls the New UI's table to its bottom, which shows the discard pile in the phone layout. It
  * runs at each size, since the table scrolls only in the phone layout.
  */
@@ -254,6 +250,10 @@ function scrollToBottom() {
   }
 }
 
+/**
+ * Opens the New UI's clue menu on the next player's hand, and chooses the first clue that the rules
+ * allow, so that its cards show which ones it would touch.
+ */
 async function chooseClueForNextPlayer(page: Page) {
   await page
     .locator("#game-new-ui [data-hand]")
@@ -3888,10 +3888,6 @@ async function createCast(
   };
 }
 
-/**
- * Runs in the page. Sends an error event, as an error that the page did not catch does. Its stack
- * trace is not in the website's scripts, so the page does not report it.
- */
 /** Runs in the page. Closes its connection to the server. */
 function closeConnection() {
   const page = globalThis as unknown as {
@@ -3900,6 +3896,10 @@ function closeConnection() {
   page.globals2.conn?.ws.close();
 }
 
+/**
+ * Runs in the page. Sends an error event, as an error that the page did not catch does. Its stack
+ * trace is not in the website's scripts, so the page does not report it.
+ */
 function dispatchUncaughtError() {
   const error = new TypeError("Cannot read properties of undefined");
   globalThis.dispatchEvent(

@@ -297,11 +297,6 @@ export interface DiscardView {
 }
 
 /**
- * The column of each discarded card, so that cards of the same rank line up in every row. Each rank
- * of the variant gets a column for each copy that a suit can have of it, so that no card moves when
- * another card is discarded. Cards of unknown rank go last. The rows are already in order of rank.
- */
-/**
  * The part of a card in the discard pile that the cards after it leave uncovered, from its top-left
  * corner, in CSS pixels. The next card in its row covers its right side, and the first row below
  * that has a card over it covers its bottom.
@@ -350,6 +345,11 @@ function getVisibleDiscardSize(
   };
 }
 
+/**
+ * The column of each discarded card, so that cards of the same rank line up in every row. Each rank
+ * of the variant gets a column for each copy that a suit can have of it, so that no card moves when
+ * another card is discarded. Cards of unknown rank go last. The rows are already in order of rank.
+ */
 function getDiscardColumns(
   rows: ReadonlyArray<readonly DiscardView[]>,
   variant: Variant,
@@ -506,11 +506,6 @@ const HOLE_COUNT_SIZE_PER_WIDTH = 0.45;
 const HOLE_CAPTION_SIZE_PER_WIDTH = 0.18;
 
 /**
- * The hole of a "Throw It in a Hole" variant: a dark pit over the middle of the play stacks, as on
- * the classic screen. A played card falls into it and sinks out of sight. For a player, who cannot
- * see the score, the pit shows how many cards went into it.
- */
-/**
  * The card that a player played or discarded on the last move, with the slot that it left, so that
  * the players see what happened without watching the move again.
  */
@@ -634,6 +629,11 @@ function SlotTab({
   );
 }
 
+/**
+ * The hole of a "Throw It in a Hole" variant: a dark pit over the middle of the play stacks, as on
+ * the classic screen. A played card falls into it and sinks out of sight. For a player, who cannot
+ * see the score, the pit shows how many cards went into it.
+ */
 function Hole({
   hole,
   variant,

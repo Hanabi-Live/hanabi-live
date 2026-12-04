@@ -465,7 +465,6 @@ function SuitFace({
   );
 }
 
-/** The variant's suits, drawn as the cards of a game, without ranks. */
 /** What a deck card's menu can change about its suit. */
 interface DeckActions {
   readonly onToggleDark: (id: string) => void;
@@ -489,6 +488,7 @@ interface CountActions {
   readonly removeBlockedReason: string;
 }
 
+/** The variant's suits, drawn as the cards of a game, without ranks. */
 function Deck({
   actions,
   chosen,
