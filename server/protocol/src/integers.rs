@@ -42,7 +42,7 @@ pub struct OutOfRange {
 
 impl std::fmt::Display for OutOfRange {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} is not a valid {}", self.value, self.type_name)
+        write!(f, "Not a valid {}: {}", self.type_name, self.value)
     }
 }
 
