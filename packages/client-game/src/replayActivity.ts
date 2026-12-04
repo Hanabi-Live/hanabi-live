@@ -3,6 +3,7 @@
 // tell it that the viewer is there.
 
 import { globals } from "@hanabi-live/client-core/Globals.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { MINUTE_IN_MILLISECONDS } from "complete-common";
 import * as gameSession from "./gameSession.ts";
@@ -49,14 +50,10 @@ function onActivity() {
   }
 
   lastReport = now;
-  globals.conn.send(
-    "idleReset",
-    { tableId: globals.joinedTableId },
-    (reply) => {
-      // The report did not reach the server, so the next activity sends it again.
-      if (!reply.ok && !reply.refused) {
-        lastReport = 0;
-      }
-    },
-  );
+  globals.conn.send("idleReset", { tableId: getJoinedTableId() }, (reply) => {
+    // The report did not reach the server, so the next activity sends it again.
+    if (!reply.ok && !reply.refused) {
+      lastReport = 0;
+    }
+  });
 }

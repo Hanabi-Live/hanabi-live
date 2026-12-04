@@ -13,6 +13,11 @@ const showPrompt = vi.hoisted(() =>
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({ showPrompt }));
 // The leader's steps through a hypothetical send the place that they show to the server.
 const send = vi.hoisted(() => vi.fn());
+// The moves name no table here.
+vi.mock("@hanabi-live/client-core/joinedTable.ts", () => ({
+  getJoinedTableId: () => undefined,
+  getTableId: () => undefined,
+}));
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
     connection: {

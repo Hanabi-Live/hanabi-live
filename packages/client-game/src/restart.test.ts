@@ -16,9 +16,12 @@ const start = vi.fn();
 const stop = vi.fn();
 const show = vi.fn();
 
+vi.mock("@hanabi-live/client-core/joinedTable.ts", () => ({
+  getJoinedTableId: () => 42,
+  getTableId: () => 42,
+}));
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
-    joinedTableId: 42,
     connection: {
       send,
     },

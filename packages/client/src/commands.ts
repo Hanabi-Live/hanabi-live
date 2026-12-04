@@ -4,6 +4,10 @@ import { achievementUnlocked } from "@hanabi-live/client-core/achievementToastSl
 import * as chat from "@hanabi-live/client-core/chat.ts";
 import { chatRecipient } from "@hanabi-live/client-core/chatKind.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
+import {
+  getJoinedTableId,
+  getTableId,
+} from "@hanabi-live/client-core/joinedTable.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
 import { noticeHtml } from "@hanabi-live/client-core/notice.ts";
 import { ServerHandlers } from "@hanabi-live/client-core/serverHandlers.ts";
@@ -52,7 +56,7 @@ commands.set("error", (data) => {
 commands.set("chat", (data) => {
   chat.add(data, false); // The second argument is "fast".
   // The chat does not show a message from a table that we just left, so we did not read it.
-  if (data.tableId !== undefined && data.tableId !== globals.tableId) {
+  if (data.tableId !== undefined && data.tableId !== getTableId()) {
     return;
   }
   // The server already counts the message as read, such as a pause notice, which the game shows.
@@ -85,7 +89,7 @@ function acknowledgeChatRead(
   if (store.getState().session.screen === Screen.PreGame) {
     // Notify the server that we have read the chat message that was just received.
     globals.connection.send("chatRead", {
-      tableId: globals.joinedTableId,
+      tableId: getJoinedTableId(),
     });
   } else if (
     store.getState().session.screen === Screen.Game
@@ -95,7 +99,7 @@ function acknowledgeChatRead(
       // The chat window was open; notify the server that we have read the chat message that was
       // just received.
       globals.connection.send("chatRead", {
-        tableId: globals.joinedTableId,
+        tableId: getJoinedTableId(),
       });
       return;
     }
@@ -114,7 +118,7 @@ function acknowledgeChatRead(
     if (isSpectator && !chatCoversTable && !chatState.zen) {
       gameChat.toggle(false);
       globals.connection.send("chatRead", {
-        tableId: globals.joinedTableId,
+        tableId: getJoinedTableId(),
       });
     } else {
       // Keep it closed. Change the "Chat" button to say "Chat (1)" (or "Chat (2)", if they have
@@ -128,7 +132,7 @@ function acknowledgeChatRead(
 // Received by the client when someone either starts or stops typing.
 commands.set("chatTyping", (data) => {
   // A message from a table that we just left must not show its players as typing at the next one.
-  if (data.tableId !== globals.tableId) {
+  if (data.tableId !== getTableId()) {
     return;
   }
   store.dispatch(
@@ -163,7 +167,7 @@ commands.set("chatList", (data) => {
     store.getState().session.screen === Screen.PreGame
     || (gameSession.isOpen() && gameChat.isOpen());
   if (chatShown) {
-    if (table.numUnread > 0 && table.tableId === globals.tableId) {
+    if (table.numUnread > 0 && table.tableId === getTableId()) {
       globals.connection.send("chatRead", {
         tableId: table.tableId,
       });

@@ -3,6 +3,7 @@
 // leader's turn. The classic screen's observers ("oldUi/reactive/StateObserver.ts") only draw it.
 
 import { globals } from "@hanabi-live/client-core/Globals.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import * as startupScreen from "@hanabi-live/client-core/startupScreen.ts";
 import { setBrowserAddressBarPath } from "@hanabi-live/client-core/utils.ts";
 import type { PlayerIndex } from "@hanabi-live/game";
@@ -114,7 +115,7 @@ function onShownChanged(shown: boolean) {
   gameSession.finishLoading();
   startupScreen.onGameShown();
   globals.connection.send("gameLoaded", {
-    tableId: globals.joinedTableId,
+    tableId: getJoinedTableId(),
   });
 }
 
@@ -144,7 +145,7 @@ function onSharedSegmentChanged(
 
   if (previousData !== undefined && data.amLeader === true) {
     globals.connection.send("replayAction", {
-      tableId: globals.joinedTableId,
+      tableId: getJoinedTableId(),
       action: {
         type: "turn",
         turn: data.sharedSegment,

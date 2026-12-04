@@ -8,6 +8,7 @@ import {
   sendSelfPmFromServer,
   showPmHistory,
 } from "./chat.ts";
+import { getTableId } from "./joinedTable.ts";
 import { findOnlineUser, getOnlineUserId } from "./onlineUsers.ts";
 import { store } from "./store.ts";
 
@@ -219,7 +220,8 @@ chatCommands.set("pmhistory", pmHistory);
 
 // /setleader [username]
 function setLeader(tableId: TableId | undefined, args: readonly string[]) {
-  if (globals.tableId === undefined) {
+  const joinedTableId = getTableId();
+  if (joinedTableId === undefined) {
     sendSelfPmFromServer(
       [
         "You are not currently at a table, so you cannot use the ",
@@ -250,7 +252,7 @@ function setLeader(tableId: TableId | undefined, args: readonly string[]) {
     return;
   }
   globals.connection.send("tableSetOwner", {
-    tableId: globals.tableId,
+    tableId: joinedTableId,
     userId,
   });
 }
@@ -261,7 +263,8 @@ chatCommands.set("sl", setLeader);
 chatCommands.set(
   "tag",
   (tableId: TableId | undefined, args: readonly string[]) => {
-    if (globals.tableId === undefined) {
+    const joinedTableId = getTableId();
+    if (joinedTableId === undefined) {
       sendSelfPmFromServer(
         [
           "You are not currently at a table, so you cannot use the ",
@@ -276,14 +279,15 @@ chatCommands.set(
 
     const tag = args.join(" ");
     globals.connection.send("tagAdd", {
-      tableId: globals.tableId,
+      tableId: joinedTableId,
       tag,
     });
   },
 );
 
 function untag(tableId: TableId | undefined, args: readonly string[]) {
-  if (globals.tableId === undefined) {
+  const joinedTableId = getTableId();
+  if (joinedTableId === undefined) {
     sendSelfPmFromServer(
       [
         "You are not currently at a table, so you cannot use the ",
@@ -298,7 +302,7 @@ function untag(tableId: TableId | undefined, args: readonly string[]) {
 
   const tag = args.join(" ");
   globals.connection.send("tagRemove", {
-    tableId: globals.tableId,
+    tableId: joinedTableId,
     tag,
   });
 }

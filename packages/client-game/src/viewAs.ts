@@ -3,6 +3,10 @@
 // which hand is first and what we deduce about each card.
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
+import {
+  getJoinedTableId,
+  getTableId,
+} from "@hanabi-live/client-core/joinedTable.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { PlayerIndex } from "@hanabi-live/game";
 import { currentState } from "./gameSession.ts";
@@ -39,10 +43,10 @@ export function viewAs(playerIndex: PlayerIndex | undefined): void {
   // stays until the game opens again (see "show" in "main.ts"), and the lobby does not show
   // between.
   if (!currentState().finished) {
-    const tableId = lobbyGlobals.joinedTableId;
+    const tableId = getJoinedTableId();
     setTimeout(() => {
       // We may have left the table meanwhile.
-      if (lobbyGlobals.tableId !== tableId) {
+      if (getTableId() !== tableId) {
         return;
       }
       lobbyGlobals.connection.send("tableSpectate", {

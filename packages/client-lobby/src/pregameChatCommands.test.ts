@@ -20,13 +20,15 @@ describe("/setvariant", () => {
   test("does nothing outside a pre-game, even after we saw one", async () => {
     const { store } = await import("@hanabi-live/client-core/store.ts");
     const { gameChanged } = await import("./pregame/pregameSlice.ts");
+    const { joinedTableChanged } =
+      await import("@hanabi-live/client-core/sessionSlice.ts");
     const send = vi.fn();
     Object.assign(globals, {
       connection: {
         send,
       },
-      tableId: 1,
     });
+    store.dispatch(joinedTableChanged(1 as never));
     // The details of a table can arrive while its pre-game does not show.
     store.dispatch(
       gameChanged({

@@ -9,6 +9,7 @@
 // - It is dropped when the game no longer allows it.
 
 import { globals } from "@hanabi-live/client-core/Globals.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import * as notifications from "@hanabi-live/client-core/notifications.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import {
@@ -112,7 +113,7 @@ export function sendQueuedMove(state: State): void {
 
     globals.connection.send(
       "playerAction",
-      toWireAction(globals.joinedTableId, oldPremove),
+      toWireAction(getJoinedTableId(), oldPremove),
       (reply) => {
         if (!reply.ok) {
           clearSentMove();

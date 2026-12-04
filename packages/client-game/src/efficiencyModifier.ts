@@ -2,6 +2,7 @@
 // that is finessed. Both game screens set it, and a shared replay leader sends it to the others.
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { MAX_EFFICIENCY_MODIFIER } from "@hanabi-live/data";
@@ -24,7 +25,7 @@ export function setEfficiencyModifier(efficiencyModifier: number): void {
 
   if (state.replay.shared !== undefined && state.replay.shared.amLeader) {
     lobbyGlobals.connection.send("replayAction", {
-      tableId: lobbyGlobals.joinedTableId,
+      tableId: getJoinedTableId(),
       action: {
         type: "efficiency",
         modifier: efficiencyModifier,

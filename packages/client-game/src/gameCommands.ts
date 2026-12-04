@@ -6,6 +6,7 @@ import type { Connection } from "@hanabi-live/client-core/Connection.ts";
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
 import { PATH } from "@hanabi-live/client-core/constants.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
 import { ServerHandlers } from "@hanabi-live/client-core/serverHandlers.ts";
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
@@ -282,7 +283,7 @@ function showsTable(conn: Connection, tableId: number): boolean {
     lobbyGlobals.conn === conn
     && store.getState().session.screen === Screen.Game
     && gameSession.isOpen()
-    && lobbyGlobals.joinedTableId === tableId
+    && getJoinedTableId() === tableId
   );
 }
 
@@ -443,13 +444,12 @@ gameCommands.set("gameState", (data) => {
   // In an ongoing game, the hash is only the turn that the screen last showed. Going to it after a
   // reconnection would put a player into the in-game replay on an old turn.
   if (phase.type === "playing") {
-    inProgressTableId = lobbyGlobals.joinedTableId;
+    inProgressTableId = getJoinedTableId();
     return;
   }
 
   // If the game ended while we were away, the hash is still the last turn that we saw of it.
-  const hashIsFromGameInProgress =
-    inProgressTableId === lobbyGlobals.joinedTableId;
+  const hashIsFromGameInProgress = inProgressTableId === getJoinedTableId();
   inProgressTableId = undefined;
 
   // We might need to go to a specific turn if we loaded a URL such as:
@@ -478,7 +478,7 @@ function showIdleWarning(remainingMs: number) {
     gameSession.currentState().playing
       ? () => {
           lobbyGlobals.connection.send("idleReset", {
-            tableId: lobbyGlobals.joinedTableId,
+            tableId: getJoinedTableId(),
           });
         }
       : undefined,

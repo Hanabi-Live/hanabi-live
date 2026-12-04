@@ -1,3 +1,5 @@
+import { getTableId } from "@hanabi-live/client-core/joinedTable.ts";
+import { joinedTableChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { tableIdSchema } from "@hanabi-live/data";
 import { expect, test, vi } from "vitest";
@@ -19,10 +21,8 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
       send,
       canSend: () => true,
     },
-    tableId: undefined,
     leftTableId: undefined,
     spectatingInsteadTableId: undefined,
-    joinedTableId: TABLE_ID,
   },
 }));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({ askForPassword }));
@@ -53,7 +53,7 @@ const { tableSpectate } = await import("../tables/tableActions.ts");
 const { joinGame, spectateGame, leaveGame } = await import("./navActions.ts");
 
 test("spectating instead of playing ignores the reply to our leave", () => {
-  globals.tableId = TABLE_ID;
+  store.dispatch(joinedTableChanged(TABLE_ID));
 
   spectateGame();
 
@@ -67,12 +67,12 @@ test("spectating instead of playing ignores the reply to our leave", () => {
   );
   // "tableLeft" then does not hide the pre-game. The table stays ours, so that the pre-game's
   // buttons and chat still work before "tableJoined" arrives.
-  expect(globals.tableId).toBe(TABLE_ID);
+  expect(getTableId()).toBe(TABLE_ID);
   expect(globals.spectatingInsteadTableId).toBe(TABLE_ID);
 });
 
 test("a refused spectate after our leave hides the pre-game", () => {
-  globals.tableId = TABLE_ID;
+  store.dispatch(joinedTableChanged(TABLE_ID));
   store.dispatch(screenChanged(Screen.PreGame));
 
   spectateGame();
@@ -82,10 +82,11 @@ test("a refused spectate after our leave hides the pre-game", () => {
   onRefused?.();
 
   expect(pregame.hide).toHaveBeenCalledWith();
-  expect(globals.tableId).toBeUndefined();
+  expect(getTableId()).toBeUndefined();
 });
 
 test("leaving a pre-game sends one leave when the button is double-clicked", () => {
+  store.dispatch(joinedTableChanged(TABLE_ID));
   send.mockClear();
 
   leaveGame();

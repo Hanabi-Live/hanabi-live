@@ -4,6 +4,7 @@
 // draw it.
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import type {
   replayBoardElementSchema,
   ServerEventData,
@@ -136,7 +137,7 @@ export function sendArrow(state: State, target: ArrowTarget | undefined): void {
           target: toWireArrowTarget(target),
         };
   lobbyGlobals.connection.send("replayAction", {
-    tableId: lobbyGlobals.joinedTableId,
+    tableId: getJoinedTableId(),
     action,
   });
 }

@@ -4,11 +4,16 @@
 import { Connection } from "@hanabi-live/client-core/Connection.ts";
 import { PATH } from "@hanabi-live/client-core/constants.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
+import {
+  getJoinedTableId,
+  getTableId,
+} from "@hanabi-live/client-core/joinedTable.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
 import { reloadOutdatedClient } from "@hanabi-live/client-core/outdatedClient.ts";
 import {
   blockedChanged,
   friendsChanged,
+  joinedTableChanged,
   reconnectingChanged,
   settingsChanged,
 } from "@hanabi-live/client-core/sessionSlice.ts";
@@ -311,7 +316,7 @@ function openConnection(isReconnect: boolean) {
         theme.setDarkMode(data.settings.darkMode);
         store.dispatch(friendsChanged(data.friends));
         store.dispatch(blockedChanged(data.blocked));
-        const retained = globals.joinedTableId;
+        const retained = getJoinedTableId();
         conn.on("tableJoined", (table) => {
           if (!isCurrentConnection(conn)) {
             return;
@@ -349,7 +354,7 @@ function openConnection(isReconnect: boolean) {
           // The game can open again while we reconnect, such as for another table. Then this state
           // does not fit it, and the game asks for its own state once the server describes it.
           if (
-            state.tableId !== globals.tableId
+            state.tableId !== getTableId()
             || store.getState().game.current === undefined
           ) {
             finishReconnecting(conn);
@@ -366,7 +371,7 @@ function openConnection(isReconnect: boolean) {
           gameCommands.get("gameState")?.(state);
           finishReconnecting(conn);
           if (!rebuilding) {
-            conn.send("gameLoaded", { tableId: globals.joinedTableId });
+            conn.send("gameLoaded", { tableId: getJoinedTableId() });
           }
           initCommands(conn);
         });
@@ -403,7 +408,7 @@ function openConnection(isReconnect: boolean) {
               setBrowserAddressBarPath(PATH.LOBBY);
               gameMain.hide();
             }
-            globals.tableId = undefined;
+            store.dispatch(joinedTableChanged(undefined));
             store.dispatch(returnedTableIdChanged(undefined));
             finishReconnecting(conn);
             initCommands(conn);
@@ -549,7 +554,7 @@ function gameCallback<Command extends ServerEvent>(
     }
     // A message from a table that we left can arrive after we open another game. Its events do not
     // fit this game, such as a clue to a seat that this game does not have.
-    if ("tableId" in data && data.tableId !== globals.tableId) {
+    if ("tableId" in data && data.tableId !== getTableId()) {
       return;
     }
     if (commandName !== "gameState" && gameSession.isLoading()) {

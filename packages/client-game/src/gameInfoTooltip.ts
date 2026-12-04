@@ -6,7 +6,7 @@ import {
   secondsToClockString,
 } from "@hanabi-live/client-core/clockString.ts";
 import { OptionIcons } from "@hanabi-live/client-core/enums/OptionIcons.ts";
-import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { selectTable } from "@hanabi-live/client-core/tablesSlice.ts";
 import { selectHGroupLevel } from "@hanabi-live/client-core/usersSlice.ts";
@@ -25,10 +25,7 @@ export function getGameInfoTooltip(): string {
   let content = "<strong>Game Info:</strong>";
   content += '<ul class="game-tooltips-ul">';
 
-  const currentTable = selectTable(
-    store.getState(),
-    lobbyGlobals.joinedTableId,
-  );
+  const currentTable = selectTable(store.getState(), getJoinedTableId());
   if (currentTable !== undefined) {
     content += tooltipField(
       "fas fa-signature",

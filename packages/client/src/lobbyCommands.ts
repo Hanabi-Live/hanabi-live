@@ -3,12 +3,14 @@
 import { chatDraftMovedToGame } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import { PATH } from "@hanabi-live/client-core/constants.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
+import { getTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
 import { noticeHtml } from "@hanabi-live/client-core/notice.ts";
 import { ServerHandlers } from "@hanabi-live/client-core/serverHandlers.ts";
 import {
   blockedChanged,
   friendsChanged,
+  joinedTableChanged,
   settingsChanged,
   userIdChanged,
   usernameChanged,
@@ -111,7 +113,7 @@ lobbyCommands.set("pregame", (data) => {
     sounds.play(SoundType.SomeoneJoined);
   }
   store.dispatch(gameChanged(data));
-  globals.tableId = data.tableId;
+  store.dispatch(joinedTableChanged(data.tableId));
   if (previousPlayers?.length === data.players.length) {
     return;
   }
@@ -134,10 +136,10 @@ lobbyCommands.set("tableJoined", (data) => {
   // After a reconnect, the server takes us back to the pre-game that we still show.
   const stillShown =
     store.getState().session.screen === Screen.PreGame
-    && globals.tableId === data.tableId;
+    && getTableId() === data.tableId;
 
   // Record the table ID for later.
-  globals.tableId = data.tableId;
+  store.dispatch(joinedTableChanged(data.tableId));
   globals.spectatingInsteadTableId = undefined;
 
   // Transition between screens.
@@ -181,7 +183,7 @@ lobbyCommands.set("tableLeft", (data) => {
   }
   // After we leave a table ourselves, we have already returned to the lobby or a history screen,
   // and we may have joined another table since.
-  if (data.tableId !== globals.tableId) {
+  if (data.tableId !== getTableId()) {
     return;
   }
   if (store.getState().session.screen === Screen.PreGame) {
@@ -193,7 +195,7 @@ lobbyCommands.set("tableLeft", (data) => {
     // The server does not say that the people at the table stopped typing.
     store.dispatch(typingCleared());
   }
-  globals.tableId = undefined;
+  store.dispatch(joinedTableChanged(undefined));
   store.dispatch(returnedTableIdChanged(undefined));
 });
 
@@ -209,10 +211,10 @@ lobbyCommands.set("tableRemoved", (data) => {
   // If we were spectating the pre-game of this table, return to the lobby.
   if (
     store.getState().session.screen === Screen.PreGame
-    && globals.tableId === data.tableId
+    && getTableId() === data.tableId
   ) {
     pregame.hide();
-    globals.tableId = undefined;
+    store.dispatch(joinedTableChanged(undefined));
   }
 
   // If we followed a link to this table, it no longer exists, so stay in the lobby.
@@ -270,7 +272,7 @@ function welcome(data: ServerEventData["welcome"], reconnect: boolean) {
   // After a reconnect, we can still show the pre-game of a table. The server took us out of it.
   const pregameTableId =
     store.getState().session.screen === Screen.PreGame
-      ? globals.tableId
+      ? getTableId()
       : undefined;
   function stayInLobby(refused: boolean) {
     startupScreen.leave();
@@ -311,11 +313,11 @@ function welcome(data: ServerEventData["welcome"], reconnect: boolean) {
 function leaveStalePregame(tableId: TableId | undefined) {
   if (
     store.getState().session.screen !== Screen.PreGame
-    || globals.tableId !== tableId
+    || getTableId() !== tableId
   ) {
     return;
   }
   pregame.hide();
-  globals.tableId = undefined;
+  store.dispatch(joinedTableChanged(undefined));
   store.dispatch(returnedTableIdChanged(undefined));
 }

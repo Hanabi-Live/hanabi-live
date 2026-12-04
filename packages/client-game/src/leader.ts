@@ -1,6 +1,7 @@
 // Passing the lead of a shared replay to someone else.
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
 import type { Spectator, UserId } from "@hanabi-live/data";
 import { currentState } from "./gameSession.ts";
@@ -42,7 +43,7 @@ export function showPassLeaderDialog(): void {
 export function setLeader(userId: UserId): void {
   modals.closeModals();
   lobbyGlobals.connection.send("tableSetOwner", {
-    tableId: lobbyGlobals.joinedTableId,
+    tableId: getJoinedTableId(),
     userId,
   });
 }

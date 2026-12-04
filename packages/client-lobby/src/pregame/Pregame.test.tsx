@@ -4,6 +4,7 @@ import type { Connection } from "@hanabi-live/client-core/Connection.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import {
   friendsChanged,
+  joinedTableChanged,
   usernameChanged,
 } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
@@ -95,7 +96,7 @@ vi.stubGlobal("ResizeObserver", ResizeObserverStub);
 beforeEach(() => {
   store.dispatch(usernameChanged("me"));
   store.dispatch(friendsChanged(["dave"]));
-  globals.tableId = TABLE_ID;
+  store.dispatch(joinedTableChanged(TABLE_ID));
   globals.conn = { send } as unknown as Connection;
   send.mockClear();
   store.dispatch(tableChanged(table));

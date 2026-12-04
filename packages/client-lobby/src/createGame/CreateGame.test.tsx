@@ -3,6 +3,7 @@
 import type { Connection } from "@hanabi-live/client-core/Connection.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import {
+  joinedTableChanged,
   screenChanged,
   settingsChanged,
   userIdChanged,
@@ -324,7 +325,7 @@ describe("CreateGame", () => {
 
   test("a guest suggests the options of the table to its owner", () => {
     store.dispatch(screenChanged(Screen.PreGame));
-    globals.tableId = TABLE_ID;
+    store.dispatch(joinedTableChanged(TABLE_ID));
     store.dispatch(
       gameChanged({
         owner: {
@@ -391,7 +392,7 @@ describe("CreateGame", () => {
       variant: getVariantRules(DEFAULT_VARIANT_NAME),
     } as unknown as Game;
     store.dispatch(screenChanged(Screen.PreGame));
-    globals.tableId = TABLE_ID;
+    store.dispatch(joinedTableChanged(TABLE_ID));
     store.dispatch(gameChanged(game));
     showPage();
     expect(getInput("create-game-submit").classList).toContain("disabled");

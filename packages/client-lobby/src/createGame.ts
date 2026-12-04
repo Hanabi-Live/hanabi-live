@@ -3,6 +3,7 @@
 
 import type { SuggestedSettings } from "@hanabi-live/client-core/chatKind.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { settingsChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { DEFAULT_VARIANT_RECIPE, getRecipeName } from "@hanabi-live/game";
@@ -49,7 +50,7 @@ function isValidRecipe(recipe: string): boolean {
 
 export function acceptOptionsFromGuest(suggestion: SuggestedSettings): void {
   globals.connection.send("tableUpdate", {
-    tableId: globals.joinedTableId,
+    tableId: getJoinedTableId(),
     settings: suggestion,
   });
 }

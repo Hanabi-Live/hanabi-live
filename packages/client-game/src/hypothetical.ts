@@ -2,6 +2,7 @@
 // would happen. Both game screens start, play, and end hypotheticals with these functions.
 
 import { globals } from "@hanabi-live/client-core/Globals.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { ClientRequestData } from "@hanabi-live/data";
 import type { CardIdentity, CardOrder } from "@hanabi-live/game";
@@ -42,7 +43,7 @@ type HypotheticalControl = Extract<
 /** Sends the leader's change to the shared hypothetical. */
 function sendControl(control: HypotheticalControl, onReply?: () => void) {
   const data = {
-    tableId: globals.joinedTableId,
+    tableId: getJoinedTableId(),
     action: {
       type: "hypothetical",
       control,

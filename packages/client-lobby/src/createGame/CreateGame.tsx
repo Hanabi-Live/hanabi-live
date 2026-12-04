@@ -11,6 +11,7 @@ import {
   useRevealClassName,
 } from "@hanabi-live/client-core/fade.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import type { LengthLimit } from "@hanabi-live/client-core/LengthCounter.tsx";
 import {
   LengthCounter,
@@ -396,7 +397,7 @@ export function CreateGame(): React.JSX.Element {
       globals.connection.send(
         "tableUpdate",
         {
-          tableId: globals.joinedTableId,
+          tableId: getJoinedTableId(),
           settings,
         },
         (reply) => {

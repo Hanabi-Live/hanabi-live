@@ -23,10 +23,13 @@ vi.mock("@hanabi-live/client-core/elementVisibility.ts", () => ({
   releaseElement: vi.fn(),
   revealElement: vi.fn(),
 }));
+vi.mock("@hanabi-live/client-core/joinedTable.ts", () => ({
+  getJoinedTableId: () => 1,
+  getTableId: () => 1,
+}));
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
     connection: {},
-    joinedTableId: 1,
     ui: undefined,
   },
 }));

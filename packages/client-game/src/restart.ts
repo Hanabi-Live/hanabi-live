@@ -1,4 +1,5 @@
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { MIN_PLAYERS } from "@hanabi-live/game";
 import * as gameSession from "./gameSession.ts";
 import type { SharedReplayState } from "./types/SharedReplayState.ts";
@@ -11,7 +12,7 @@ export function decline(declined: boolean, onReply?: () => void): void {
   lobbyGlobals.connection.send(
     "tableRestartDecline",
     {
-      tableId: lobbyGlobals.joinedTableId,
+      tableId: getJoinedTableId(),
       declined,
     },
     onReply,
@@ -45,7 +46,7 @@ export function request(startNow: boolean): void {
   lobbyGlobals.connection.send(
     "tableRestart",
     {
-      tableId: lobbyGlobals.joinedTableId,
+      tableId: getJoinedTableId(),
       startNow,
     },
     (reply) => {

@@ -1,6 +1,7 @@
 // Sends the player's move from either game screen.
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { currentState } from "./gameSession.ts";
 import { gameUpdated, moveSent, sentMoveCleared } from "./gameSlice.ts";
@@ -69,7 +70,7 @@ export function sendMove(
 
     lobbyGlobals.connection.send(
       "playerAction",
-      toWireAction(lobbyGlobals.joinedTableId, clientAction),
+      toWireAction(getJoinedTableId(), clientAction),
       (reply) => {
         // The server refused the move, or it never reached the server (such as when the connection
         // is down), so the move no longer waits. A move that succeeds ends the turn instead.

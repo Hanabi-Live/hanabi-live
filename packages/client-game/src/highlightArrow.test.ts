@@ -3,12 +3,15 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { State } from "./types/State.ts";
 
 const send = vi.fn();
+vi.mock("@hanabi-live/client-core/joinedTable.ts", () => ({
+  getJoinedTableId: () => 42,
+  getTableId: () => 42,
+}));
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
     connection: {
       send,
     },
-    joinedTableId: 42,
   },
 }));
 const { canDrawArrow, sendArrow } = await import("./highlightArrow.ts");

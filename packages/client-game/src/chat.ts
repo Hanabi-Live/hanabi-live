@@ -9,6 +9,7 @@ import {
   fadeOut,
   isElementShown,
 } from "@hanabi-live/client-core/elementVisibility.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
 import { parseFloatSafe } from "complete-common";
@@ -156,7 +157,7 @@ function markRead() {
 
   // We need to notify the server that we have read everything.
   globals.connection.send("chatRead", {
-    tableId: globals.joinedTableId,
+    tableId: getJoinedTableId(),
   });
 
   // Reset the classic screen's "Chat" button back to normal.

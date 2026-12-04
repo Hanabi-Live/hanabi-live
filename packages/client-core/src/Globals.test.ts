@@ -3,6 +3,8 @@ import { tableIdSchema } from "@hanabi-live/data";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Connection, Reply } from "./Connection.ts";
 import { globals } from "./Globals.ts";
+import { joinedTableChanged } from "./sessionSlice.ts";
+import { store } from "./store.ts";
 
 const TABLE_ID = tableIdSchema.parse(1);
 
@@ -23,7 +25,7 @@ describe("a table that we left while the connection was down", () => {
   beforeEach(() => {
     send.mockClear();
     globals.conn = { send } as unknown as Connection;
-    globals.tableId = TABLE_ID;
+    store.dispatch(joinedTableChanged(TABLE_ID));
     globals.unattendTable();
     dropLastRequest();
     send.mockClear();
@@ -66,7 +68,7 @@ describe("a table that we left while the connection was down", () => {
   });
 
   test("is not left when we came back to it", () => {
-    globals.tableId = TABLE_ID;
+    store.dispatch(joinedTableChanged(TABLE_ID));
 
     globals.resendDroppedUnattend([TABLE_ID]);
 

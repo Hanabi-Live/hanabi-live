@@ -24,6 +24,7 @@ import { chatHistoryId, withoutShown } from "./chatHistory.ts";
 import type { SuggestedSettings } from "./chatKind.ts";
 import { chatAuthor, chatAuthorName, chatRecipient } from "./chatKind.ts";
 import { LOCAL_STORAGE_KEY, TYPED_HISTORY_MAX_LENGTH } from "./constants.ts";
+import { getJoinedTableId, getTableId } from "./joinedTable.ts";
 import * as modals from "./modals.ts";
 import { getOnlineUsernames } from "./onlineUsers.ts";
 import { store } from "./store.ts";
@@ -239,12 +240,12 @@ function input(element: HTMLInputElement, room: ChatRoom) {
   // If this is a pregame or game input, report to the server that we are typing. (But do not spam
   // the server with more than one message per interval.) The input of a table that we left can
   // still have the focus while it is hidden.
-  if (room !== "lobby" && globals.tableId !== undefined) {
+  if (room !== "lobby" && getTableId() !== undefined) {
     const datetimeNow = Date.now();
     if (datetimeNow - datetimeLastChatInput >= TYPING_REPORT_INTERVAL_MS) {
       datetimeLastChatInput = datetimeNow;
       globals.connection.send("chatTyping", {
-        tableId: globals.joinedTableId,
+        tableId: getJoinedTableId(),
       });
     }
   }
@@ -286,7 +287,7 @@ function input(element: HTMLInputElement, room: ChatRoom) {
 
 function send(room: ChatRoom, element: HTMLInputElement) {
   // A hidden input of a table that we left can still have the focus.
-  if (room !== "lobby" && globals.tableId === undefined) {
+  if (room !== "lobby" && getTableId() === undefined) {
     return;
   }
 
@@ -309,7 +310,7 @@ function send(room: ChatRoom, element: HTMLInputElement) {
     return;
   }
   if (!globals.connection.canSend()) {
-    showNotSent(room === "lobby" ? undefined : globals.tableId);
+    showNotSent(room === "lobby" ? undefined : getTableId());
     return;
   }
 
@@ -350,7 +351,7 @@ function sendText(
   // phone keyboard adds a space after it, or when a paste has text after it, so replace it here.
   const msg = fillShortcuts(msgRaw);
 
-  const tableId = room === "lobby" ? undefined : globals.joinedTableId;
+  const tableId = room === "lobby" ? undefined : getJoinedTableId();
 
   // Add the chat message to the start of the typed history so that we can use the up arrow later,
   // and remove its older copy. Keep the history at its maximum length.
@@ -866,7 +867,7 @@ function getChatBox(data: ChatData): ChatBoxName | undefined {
   }
 
   // A message from a table that we just left must not show in the chat of the next one.
-  if (data.tableId !== undefined && data.tableId !== globals.tableId) {
+  if (data.tableId !== undefined && data.tableId !== getTableId()) {
     return undefined;
   }
 

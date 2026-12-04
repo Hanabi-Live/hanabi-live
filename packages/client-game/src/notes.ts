@@ -6,6 +6,7 @@ import type { LengthLimit } from "@hanabi-live/client-core/LengthCounter.tsx";
 import { countCharacters } from "@hanabi-live/client-core/LengthCounter.tsx";
 import * as chat from "@hanabi-live/client-core/chat.ts";
 import { chatTextHtml } from "@hanabi-live/client-core/chatText.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import { MAX_NOTE_LENGTH } from "@hanabi-live/data";
@@ -109,7 +110,7 @@ export function set(order: CardOrder, text: string): void {
   // Send the note to the server.
   if (text !== oldNote && !state.finished) {
     lobbyGlobals.connection.send("note", {
-      tableId: lobbyGlobals.joinedTableId,
+      tableId: getJoinedTableId(),
       order,
       text,
     });

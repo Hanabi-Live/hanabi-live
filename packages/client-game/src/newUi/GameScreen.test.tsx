@@ -14,6 +14,11 @@ import { Provider } from "react-redux";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import type { State } from "../types/State.ts";
 
+// The moves name no table here.
+vi.mock("@hanabi-live/client-core/joinedTable.ts", () => ({
+  getJoinedTableId: () => undefined,
+  getTableId: () => undefined,
+}));
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
     connection: {

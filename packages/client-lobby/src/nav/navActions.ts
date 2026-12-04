@@ -1,7 +1,12 @@
 // What the buttons of the navigation bar do, which their hotkeys also do.
 
 import { globals } from "@hanabi-live/client-core/Globals.ts";
+import {
+  getJoinedTableId,
+  getTableId,
+} from "@hanabi-live/client-core/joinedTable.ts";
 import { showWarning } from "@hanabi-live/client-core/modals.ts";
+import { joinedTableChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import type { RootState } from "@hanabi-live/client-core/store.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import {
@@ -87,7 +92,7 @@ export function startGame(): void {
   globals.connection.send(
     "tableStart",
     {
-      tableId: globals.joinedTableId,
+      tableId: getJoinedTableId(),
       intendedPlayerIds:
         store.getState().pregame.game?.players.map((player) => player.userId)
         ?? [],
@@ -101,7 +106,7 @@ export function startGame(): void {
 }
 
 export function joinGame(): void {
-  const table = selectTable(store.getState(), globals.joinedTableId);
+  const table = selectTable(store.getState(), getJoinedTableId());
   if (table === undefined || isTableRequestSent()) {
     return;
   }
@@ -122,7 +127,7 @@ export function joinGame(): void {
 }
 
 export function spectateGame(): void {
-  const table = selectTable(store.getState(), globals.joinedTableId);
+  const table = selectTable(store.getState(), getJoinedTableId());
   // The connection drops a request that it cannot send. A second click before the server answers
   // the first would send a leave after the spectate, and take us out of the table.
   if (
@@ -146,13 +151,13 @@ export function spectateGame(): void {
     // We left the table, and the server does not let us watch it, such as when a player there
     // blocked us. So we are no longer at the table, and "tableLeft" did not hide its pre-game.
     if (
-      globals.tableId !== table.tableId
+      getTableId() !== table.tableId
       || store.getState().session.screen !== Screen.PreGame
     ) {
       return;
     }
     pregame.hide();
-    globals.tableId = undefined;
+    store.dispatch(joinedTableChanged(undefined));
     store.dispatch(returnedTableIdChanged(undefined));
   });
 }
@@ -164,7 +169,7 @@ export function returnToLobby(): void {
 
 export function leaveGame(): void {
   // "Leave Game" and "Return to Lobby" are the same for spectators.
-  const table = selectTable(store.getState(), globals.joinedTableId);
+  const table = selectTable(store.getState(), getJoinedTableId());
   if (table === undefined) {
     return;
   }
@@ -176,7 +181,7 @@ export function leaveGame(): void {
   ) {
     returnToLobby();
   } else {
-    const tableId = globals.joinedTableId;
+    const tableId = getJoinedTableId();
     sendTableRequest((onReply) => {
       globals.connection.send("tableLeave", { tableId }, onReply);
     });

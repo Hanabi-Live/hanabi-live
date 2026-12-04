@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+import { getTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import {
+  joinedTableChanged,
   lobbyPageChanged,
   lobbyPanelChanged,
   screenChanged,
@@ -15,7 +17,6 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
     currentScreen: "Lobby",
-    tableId: undefined,
     resendDroppedUnattend: vi.fn<() => void>(),
   },
 }));
@@ -60,7 +61,7 @@ describe('the "tableLeft" command', () => {
   beforeEach(() => {
     vi.mocked(pregame.hide).mockClear();
     vi.mocked(gameMain.hide).mockClear();
-    globals.tableId = TABLE_ID;
+    store.dispatch(joinedTableChanged(TABLE_ID));
   });
 
   test.each([
@@ -80,7 +81,7 @@ describe('the "tableLeft" command', () => {
 
       expect(pregame.hide).toHaveBeenCalledTimes(pregameCalls);
       expect(gameMain.hide).toHaveBeenCalledTimes(gameCalls);
-      expect(globals.tableId).toBeUndefined();
+      expect(getTableId()).toBeUndefined();
     },
   );
 
@@ -100,14 +101,14 @@ describe('the "tableLeft" command', () => {
     lobbyCommands.get("tableLeft")?.({ tableId: tableIdSchema.parse(2) });
 
     expect(gameMain.hide).not.toHaveBeenCalled();
-    expect(globals.tableId).toBe(TABLE_ID);
+    expect(getTableId()).toBe(TABLE_ID);
   });
 });
 
 describe('the "tableJoined" command', () => {
   beforeEach(() => {
     vi.mocked(gameMain.hide).mockClear();
-    globals.tableId = TABLE_ID;
+    store.dispatch(joinedTableChanged(TABLE_ID));
   });
 
   test("goes from the game screen to the pre-game of a remade table", () => {
@@ -122,7 +123,7 @@ describe('the "tableJoined" command', () => {
 
     expect(gameMain.hide).toHaveBeenCalledTimes(1);
     expect(store.getState().session.screen).toBe(Screen.PreGame);
-    expect(globals.tableId).toBe(TABLE_ID);
+    expect(getTableId()).toBe(TABLE_ID);
   });
 });
 
@@ -139,7 +140,7 @@ describe('the "welcome" command after a reconnect', () => {
 
   beforeEach(() => {
     vi.mocked(pregame.hide).mockClear();
-    globals.tableId = TABLE_ID;
+    store.dispatch(joinedTableChanged(TABLE_ID));
     store.dispatch(screenChanged(Screen.PreGame));
   });
 
@@ -152,7 +153,7 @@ describe('the "welcome" command after a reconnect', () => {
     welcomeAfterReconnect(welcome);
 
     expect(pregame.hide).toHaveBeenCalledTimes(1);
-    expect(globals.tableId).toBeUndefined();
+    expect(getTableId()).toBeUndefined();
   });
 
   test("stays in the pre-game when the request did not reach the server", () => {
@@ -164,7 +165,7 @@ describe('the "welcome" command after a reconnect', () => {
     welcomeAfterReconnect(welcome);
 
     expect(pregame.hide).not.toHaveBeenCalled();
-    expect(globals.tableId).toBe(TABLE_ID);
+    expect(getTableId()).toBe(TABLE_ID);
   });
 
   test("goes back only to the pre-game that we still show", () => {
@@ -184,7 +185,7 @@ describe('the "welcome" command after a reconnect', () => {
   test("stays in the lobby, away from a table that we left", () => {
     vi.mocked(url.parseAndGoto).mockReturnValue(false);
     store.dispatch(screenChanged(Screen.Lobby));
-    globals.tableId = undefined;
+    store.dispatch(joinedTableChanged(undefined));
 
     welcomeAfterReconnect({
       ...welcome,
@@ -229,7 +230,7 @@ describe('the "welcome" command after a reconnect', () => {
 
 describe('the "tableJoined" command', () => {
   test("keeps the page and the panel of a pre-game that we still show", () => {
-    globals.tableId = TABLE_ID;
+    store.dispatch(joinedTableChanged(TABLE_ID));
     store.dispatch(screenChanged(Screen.PreGame));
     store.dispatch(lobbyPageChanged("createGame"));
     store.dispatch(lobbyPanelChanged("gameChat"));
@@ -250,8 +251,8 @@ describe('a "tableJoined" that the server sent before it read our "tableUnattend
     // We were at the table, and pressed "Return to Lobby": `globals.unattendTable` sent
     // "tableUnattend", forgot the table, and recorded it as the table that we left.
     store.dispatch(screenChanged(Screen.Lobby));
+    store.dispatch(joinedTableChanged(undefined));
     Object.assign(globals, {
-      tableId: undefined,
       leftTableId: TABLE_ID,
     });
 
@@ -269,7 +270,7 @@ describe('a "tableJoined" that the server sent before it read our "tableUnattend
 
     // We stay in the lobby, where we asked to go. The server no longer sends us this table.
     expect(store.getState().session.screen).toBe(Screen.Lobby);
-    expect(globals.tableId).toBeUndefined();
+    expect(getTableId()).toBeUndefined();
   });
 });
 
@@ -283,8 +284,8 @@ describe('a "pregame" that the server sent before it read our "tableUnattend"', 
       players: [],
     } as unknown as ServerEventData["pregame"]);
     store.dispatch(screenChanged(Screen.PreGame));
+    store.dispatch(joinedTableChanged(otherTableId));
     Object.assign(globals, {
-      tableId: otherTableId,
       leftTableId: TABLE_ID,
     });
 
@@ -295,6 +296,6 @@ describe('a "pregame" that the server sent before it read our "tableUnattend"', 
     } as unknown as ServerEventData["pregame"]);
 
     expect(store.getState().pregame.game?.tableId).toBe(otherTableId);
-    expect(globals.tableId).toBe(otherTableId);
+    expect(getTableId()).toBe(otherTableId);
   });
 });

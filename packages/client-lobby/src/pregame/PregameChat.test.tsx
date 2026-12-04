@@ -6,8 +6,8 @@ import {
   onChatInput,
   onChatKeyDown,
 } from "@hanabi-live/client-core/chat.ts";
-import { globals } from "@hanabi-live/client-core/Globals.ts";
 import {
+  joinedTableChanged,
   screenChanged,
   usernameChanged,
 } from "@hanabi-live/client-core/sessionSlice.ts";
@@ -62,7 +62,7 @@ function message(
 }
 
 beforeEach(() => {
-  globals.tableId = TABLE_ID;
+  store.dispatch(joinedTableChanged(TABLE_ID));
   store.dispatch(usernameChanged("me"));
   store.dispatch(screenChanged(Screen.PreGame));
   store.dispatch(pregameChatCleared());
@@ -151,7 +151,7 @@ describe("PregameChat", () => {
 
   // The hidden input can keep the focus after we leave the table.
   test("ignores what is typed after we leave the table", () => {
-    globals.tableId = undefined;
+    store.dispatch(joinedTableChanged(undefined));
     const input = screen.getByPlaceholderText<HTMLInputElement>("Chat");
     input.value = "hello";
     expect(() => {

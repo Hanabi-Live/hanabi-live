@@ -3,6 +3,7 @@
 import type { Connection } from "@hanabi-live/client-core/Connection.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import {
+  joinedTableChanged,
   screenChanged,
   userIdChanged,
   usernameChanged,
@@ -61,7 +62,7 @@ function button(id: string) {
 beforeEach(() => {
   store.dispatch(userIdChanged(userIdSchema.parse(1)));
   store.dispatch(usernameChanged("alice"));
-  globals.tableId = TABLE_ID;
+  store.dispatch(joinedTableChanged(TABLE_ID));
   globals.conn = { send } as unknown as Connection;
   store.dispatch(screenChanged(Screen.PreGame));
   send.mockClear();

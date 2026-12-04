@@ -32,13 +32,15 @@ const state = {
 let gameOpen = false;
 let chatOpen = false;
 
+vi.mock("@hanabi-live/client-core/joinedTable.ts", () => ({
+  getJoinedTableId: () => 1,
+  getTableId: () => 1,
+}));
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
     connection: {
       send,
     },
-    joinedTableId: 1,
-    tableId: 1,
   },
 }));
 vi.mock("@hanabi-live/client-core/store.ts", () => ({

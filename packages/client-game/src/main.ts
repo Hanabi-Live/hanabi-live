@@ -11,6 +11,7 @@ import {
   showElement,
 } from "@hanabi-live/client-core/elementVisibility.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
 import {
   lobbyPageChanged,
@@ -128,7 +129,8 @@ export function show(justStarted: boolean): void {
 
   // Request what we need to start drawing the UI, such as the number of players and the variant. We
   // request the game's state once the UI is drawn.
-  const { connection, joinedTableId } = globals;
+  const { connection } = globals;
+  const joinedTableId = getJoinedTableId();
   if (usesNewUi) {
     loadGameInit(connection, joinedTableId, showNewUiInsteadOfClassic);
     return;

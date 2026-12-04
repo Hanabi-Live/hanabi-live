@@ -1,8 +1,8 @@
 // Shows and hides the pre-game screen.
 
-import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { chatDraftChanged } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import { PATH } from "@hanabi-live/client-core/constants.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import {
   creatingTableChanged,
   lobbyPanelChanged,
@@ -38,7 +38,7 @@ export function show(stillShown = false): void {
 
   // Set the browser address bar.
   setBrowserAddressBarPath(
-    `${PATH.PRE_GAME}/${globals.joinedTableId}`,
+    `${PATH.PRE_GAME}/${getJoinedTableId()}`,
     undefined,
     globalThis.location.pathname === PATH.LOBBY ? "push" : "replace",
   );

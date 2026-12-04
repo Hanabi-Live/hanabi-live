@@ -3,6 +3,7 @@
 // Both game screens use these.
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { gameUpdated, pauseSentChanged } from "./gameSlice.ts";
 import { isOurSeat } from "./ourSeat.ts";
@@ -46,7 +47,7 @@ function sendPause(paused: boolean) {
   lobbyGlobals.connection.send(
     "pause",
     {
-      tableId: lobbyGlobals.joinedTableId,
+      tableId: getJoinedTableId(),
       paused,
     },
     () => {
@@ -77,7 +78,7 @@ export function pause(): void {
     }),
   );
   lobbyGlobals.connection.send("pauseQueue", {
-    tableId: lobbyGlobals.joinedTableId,
+    tableId: getJoinedTableId(),
     queued,
   });
 }

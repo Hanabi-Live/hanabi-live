@@ -9,6 +9,7 @@ import {
   chatCommands,
   getVariantFromArgs,
 } from "@hanabi-live/client-core/chatCommands.ts";
+import { getTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import {
@@ -28,7 +29,8 @@ export function addPregameChatCommands(): void {
 
 // /setvariant [variant]
 function setVariant(tableId: TableId | undefined, args: readonly string[]) {
-  if (globals.tableId === undefined) {
+  const joinedTableId = getTableId();
+  if (joinedTableId === undefined) {
     sendSelfPmFromServer(
       [
         "You are not currently at a table, so you cannot use the ",
@@ -64,7 +66,6 @@ function setVariant(tableId: TableId | undefined, args: readonly string[]) {
     );
     return;
   }
-  const joinedTableId = globals.tableId;
   // The variant that the name names, even one that no table has used yet. Otherwise, the first
   // variant whose name starts with the text.
   loadVariantNames()

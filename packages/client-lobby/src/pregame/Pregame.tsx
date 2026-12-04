@@ -11,6 +11,7 @@ import {
   getFadeStyle,
   useReducedMotion,
 } from "@hanabi-live/client-core/fade.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import {
   formatEfficiency,
   formatPace,
@@ -579,7 +580,7 @@ function HGroupLevelBadge({ name }: { readonly name: string }) {
  * request.
  */
 function changeShadow(shadowingPlayerIndex: PlayerIndex | undefined) {
-  const tableId = globals.joinedTableId;
+  const tableId = getJoinedTableId();
   sendTableRequest((onReply) => {
     globals.connection.send(
       "tableSpectate",

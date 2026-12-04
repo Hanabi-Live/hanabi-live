@@ -1,7 +1,7 @@
 // State about our own session. React components read it with `useAppSelector`, and other code reads
 // it with `store.getState()`.
 
-import type { Settings, UserId } from "@hanabi-live/data";
+import type { Settings, TableId, UserId } from "@hanabi-live/data";
 import { defaultSettings } from "@hanabi-live/data";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
@@ -18,6 +18,8 @@ interface SessionState {
   readonly blocked: readonly string[];
   readonly settings: Settings;
   readonly screen: Screen;
+  /** The table that we are joined to, if any (see "joinedTable.ts"). */
+  readonly tableId: TableId | undefined;
   /** The lobby page, such as "Create Game" or "Settings", that replaces the lobby. */
   readonly lobbyPage: LobbyPage | undefined;
   /** The half of the lobby that small screens show. */
@@ -40,6 +42,7 @@ const initialState: SessionState = {
   blocked: [],
   settings: defaultSettings,
   screen: Screen.Login,
+  tableId: undefined,
   lobbyPage: undefined,
   lobbyPanel: "tables",
   creatingTable: false,
@@ -69,6 +72,9 @@ const sessionSlice = createSlice({
     screenChanged(state, action: PayloadAction<Screen>) {
       state.screen = action.payload;
     },
+    joinedTableChanged(state, action: PayloadAction<TableId | undefined>) {
+      state.tableId = action.payload;
+    },
     lobbyPageChanged(state, action: PayloadAction<LobbyPage | undefined>) {
       state.lobbyPage = action.payload;
     },
@@ -94,6 +100,7 @@ export const {
   blockedChanged,
   settingsChanged,
   screenChanged,
+  joinedTableChanged,
   lobbyPageChanged,
   lobbyPanelChanged,
   creatingTableChanged,

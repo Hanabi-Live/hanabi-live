@@ -5,6 +5,9 @@ import { assertDefined } from "complete-common";
 import type { ClassicScreen } from "./ClassicScreen.ts";
 import type { Connection } from "./Connection.ts";
 import type { Loader } from "./Loader.ts";
+import { getJoinedTableId, getTableId } from "./joinedTable.ts";
+import { joinedTableChanged } from "./sessionSlice.ts";
+import { store } from "./store.ts";
 
 class Globals {
   /** The WebSocket connection (set in "app/websocketInit.ts"). */
@@ -19,9 +22,6 @@ class Globals {
   // -----------------------
   // Miscellaneous variables
   // -----------------------
-
-  /** The table we are joined to, if any. */
-  tableId: TableId | undefined = undefined;
 
   /**
    * The table that we returned to the lobby from, until the server answers that we left it. A
@@ -61,23 +61,17 @@ class Globals {
     return this.loader;
   }
 
-  /** The table we are joined to, for code that only runs at a table. */
-  get joinedTableId(): TableId {
-    assertDefined(this.tableId, "We are not joined to a table.");
-    return this.tableId;
-  }
-
   /**
    * Tells the server that we no longer look at our table, and forgets the table. Every way that we
-   * leave a table ourselves goes through here. After it, `joinedTableId` throws, so a caller that
-   * still needs the table must read it first.
+   * leave a table ourselves goes through here. After it, `getJoinedTableId` throws, so a caller
+   * that still needs the table must read it first.
    */
   unattendTable(): void {
-    const tableId = this.joinedTableId;
+    const tableId = getJoinedTableId();
     // A message about the table can still be on its way, and must not put us back at it. The server
     // sends its answer after every such message.
     this.leftTableId = tableId;
-    this.tableId = undefined;
+    store.dispatch(joinedTableChanged(undefined));
     sendUnattend(this, tableId, () => {
       if (this.leftTableId === tableId) {
         this.leftTableId = undefined;
@@ -95,7 +89,7 @@ class Globals {
     this.droppedUnattendTableId = undefined;
     if (
       tableId !== undefined
-      && tableId !== this.tableId
+      && tableId !== getTableId()
       && spectatedTableIds.includes(tableId)
     ) {
       sendUnattend(this, tableId);

@@ -2,12 +2,13 @@
 // screen's "End game" menu.
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { MIN_PLAYERS } from "@hanabi-live/game";
 
 /** Casts our vote to end the game, or takes it back. */
 export function setVote(voted: boolean): void {
   lobbyGlobals.connection.send("tableTerminateVote", {
-    tableId: lobbyGlobals.joinedTableId,
+    tableId: getJoinedTableId(),
     voted,
   });
 }
@@ -15,7 +16,7 @@ export function setVote(voted: boolean): void {
 /** Ends the game for everyone right away. */
 export function endNow(): void {
   lobbyGlobals.connection.send("tableTerminate", {
-    tableId: lobbyGlobals.joinedTableId,
+    tableId: getJoinedTableId(),
   });
 }
 

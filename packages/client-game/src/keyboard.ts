@@ -5,6 +5,7 @@ import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
 import { CHAT_INPUT_ID } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import { isElementShown } from "@hanabi-live/client-core/elementVisibility.ts";
 import { getHotkeyLetter } from "@hanabi-live/client-core/hotkeyLetter.ts";
+import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { isModalVisible, showPrompt } from "@hanabi-live/client-core/modals.ts";
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
@@ -418,7 +419,7 @@ function sharedReplaySendSound(sound: "buzz" | "clap" | "holy" | "nooo") {
 
   // Send it
   lobbyGlobals.connection.send("replayAction", {
-    tableId: lobbyGlobals.joinedTableId,
+    tableId: getJoinedTableId(),
     action: {
       type: "sound",
       sound,

@@ -33,7 +33,7 @@ const { commands } = await import("./commands.ts");
 const { Connection } = await import("@hanabi-live/client-core/Connection.ts");
 const { websocketInit } = await import("./websocketInit.ts");
 const { store } = await import("@hanabi-live/client-core/store.ts");
-const { userIdChanged, screenChanged } =
+const { userIdChanged, screenChanged, joinedTableChanged } =
   await import("@hanabi-live/client-core/sessionSlice.ts");
 const { Screen } = await import("@hanabi-live/client-core/types/Screen.ts");
 const gameSession = await import("@hanabi-live/client-game/gameSession.ts");
@@ -340,7 +340,7 @@ describe("initial WebSocket handshake watchdog", () => {
 function leaveGame() {
   gameSession.closeGame();
   store.dispatch(screenChanged(Screen.Lobby));
-  Object.assign(globals, { tableId: undefined });
+  store.dispatch(joinedTableChanged(undefined));
 }
 
 describe("a reconnect on the game screen", () => {
@@ -355,10 +355,7 @@ describe("a reconnect on the game screen", () => {
     store.dispatch(userIdChanged(USER_ID as never));
     store.dispatch(screenChanged(Screen.Game));
     gameSession.openGame();
-    Object.assign(globals, {
-      tableId: TABLE_ID,
-      joinedTableId: TABLE_ID,
-    });
+    store.dispatch(joinedTableChanged(TABLE_ID as never));
 
     const on = vi.spyOn(Connection.prototype, "on");
     sockets[0]?.emit("close");

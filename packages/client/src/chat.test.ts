@@ -6,7 +6,6 @@ const send = vi.fn();
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
     muted: false,
-    tableId: undefined,
     connection: {
       send,
       canSend: () => true,
@@ -19,9 +18,8 @@ vi.mock("@hanabi-live/client-game/createReplayJson.ts", () => ({}));
 const { store } = await import("@hanabi-live/client-core/store.ts");
 const { onChatInput, onChatKeyDown, add, addList } =
   await import("@hanabi-live/client-core/chat.ts");
-const { globals } = await import("@hanabi-live/client-core/Globals.ts");
 const { Screen } = await import("@hanabi-live/client-core/types/Screen.ts");
-const { screenChanged } =
+const { screenChanged, joinedTableChanged } =
   await import("@hanabi-live/client-core/sessionSlice.ts");
 const { addLobbyChatBox } =
   await import("@hanabi-live/client-lobby/chat/lobbyChatBox.ts");
@@ -86,7 +84,7 @@ test('a message is too long when it is past the limit after "/shrug" becomes the
 test("a message of a table that we left does not show in the chat of the next table", () => {
   // We left table 1 for table 2. Table 1 sent the message before the server read that we left.
   store.dispatch(screenChanged(Screen.PreGame));
-  Object.assign(globals, { tableId: 2 });
+  store.dispatch(joinedTableChanged(2 as never));
 
   add(
     {
@@ -109,7 +107,7 @@ test("a message of a table that we left does not show in the chat of the next ta
 
 test("the past messages of a table go above a message that arrived before them", () => {
   store.dispatch(screenChanged(Screen.PreGame));
-  Object.assign(globals, { tableId: 3 });
+  store.dispatch(joinedTableChanged(3 as never));
   function message(text: string, minute: number) {
     return {
       text,
@@ -144,7 +142,7 @@ test("the past messages of a table go above a message that arrived before them",
 
 test("a private message in a solo replay, which has no chat, shows in the lobby chat", () => {
   store.dispatch(screenChanged(Screen.Game));
-  Object.assign(globals, { tableId: 4 });
+  store.dispatch(joinedTableChanged(4 as never));
   store.dispatch(
     gameStarted({
       finished: true,
