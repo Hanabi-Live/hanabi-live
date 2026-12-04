@@ -24,6 +24,7 @@ before asking any questions in the chat.
 1. [Linked Accounts](#linked-accounts)
 1. [Tags](#tags)
 1. [Website Endpoints](#website-endpoints)
+1. [API Endpoints](#api-endpoints)
 1. [JSON Games](#json-games)
 1. [Bots](#bots)
 1. [Password Reset](#password-reset)
@@ -727,8 +728,8 @@ There are different sounds for:
 
 ## Website Endpoints
 
-- As mentioned previously, the website offers pages to show statistics on
-  specific players, seeds, and so forth.
+The website offers pages to show statistics on specific players, seeds, and so
+forth.
 
 | URL                                                | Description                                                                                             |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -741,25 +742,12 @@ There are different sounds for:
 | `/seed/[seed]`                                     | Lists the games played on a specific seed.                                                              |
 | `/tag/[tag]`                                       | Lists all the games that match the specified tag.                                                       |
 | `/create-table`                                    | Creates a table. Query parameters (such as `?variantRecipe=r-y-g-b-p-ra&timed=true`) set its options.   |
+| `/export/[game ID]`                                | Provides the data for an arbitrary game from the database.                                              |
 
-## JSON Games
-
-- A game can be stored as a [JSON](https://www.json.org/json-en.html) object.
-  The community uses
-  [the following format](https://raw.githubusercontent.com/Hanabi-Live/hanabi-live/main/misc/example-game-with-comments.jsonc)
-  to specify a game.
-- The website supports watching arbitrary games from JSON files. Simply select
-  "Watch Replay" from the menu, select "JSON Data" as the source, and then paste
-  in the JSON data.
-- This is useful for researchers and bot-makers because you can take one of the
-  games that your bot plays and then plug it into the website in order to more
-  easily see what kinds of strategies it uses.
-
-### JSON Endpoints
+## API Endpoints
 
 | URL                                                              | Description                                                                                                   |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `/export/[game ID]`                                              | Provides the data for an arbitrary game from the database.                                                    |
 | `/api/v1/variants`                                               | Displays a list of every variant, with the name and recipe of each.                                           |
 | `/api/v1/history/[username]`                                     | Provides a paginated list of the player's past games.                                                         |
 | `/api/v1/history/[username]/[username2]`                         | Provides a paginated list of past games that the players were in together. (You can specify up to 5 players.) |
@@ -771,10 +759,9 @@ There are different sounds for:
 | `/api/v1/best-scores/[username]`                                 | Shows the player's best scores in each curated variant.                                                       |
 | `/api/v1/shared-missing-scores/[players]/[username]/[username2]` | Shows the curated variants that have no max score by these players with `[players]` players.                  |
 
-Notes: The paginated lists take the following query parameters, added with a `?`
-at the end of the URL (for example,
-`/api/v1/history/Alice?limit=50&offset=100`). A request with any other
-parameter, or with a parameter repeated, is rejected.
+The paginated lists take the following query parameters, added with a `?` at the
+end of the URL (for example, `/api/v1/history/Alice?limit=50&offset=100`). A
+request with any other parameter, or with a parameter repeated, is rejected.
 
 | Parameter | Type    | Explanation                     | Values          |
 | --------- | ------- | ------------------------------- | --------------- |
@@ -800,6 +787,21 @@ whose name contains each of its names, which commas separate (for example,
 text filter takes up to 100 characters. A history leaves out the players in its
 URL. Seed lists do not take `filter[variant]` or `filter[recipe]`.
 
+## JSON Games
+
+- A game can be stored as a [JSON](https://www.json.org/json-en.html) object.
+  The community uses
+  [the following format](https://raw.githubusercontent.com/Hanabi-Live/hanabi-live/main/misc/example-game-with-comments.jsonc)
+  to specify a game.
+- The website supports watching arbitrary games from JSON files. Simply select
+  "Watch Replay" from the menu, select "JSON Data" as the source, and then paste
+  in the JSON data.
+- The website also can convert database games into JSON with the "/export"
+  endpoint. For example: https://hanab.live/export/2906
+- This kind of thing is useful for researchers and bot-makers because you can
+  take one of the games that your bot plays and then plug it into the website in
+  order to more easily see what kinds of strategies it uses.
+
 ## Bots
 
 - It is possible to program a bot to play on the website with other players.
@@ -824,11 +826,6 @@ URL. Seed lists do not take `filter[variant]` or `filter[recipe]`.
 - A game with a bot in it does not count toward the statistics, best scores, or
   achievements of any of its players, because a person can make a bot cheat for
   them. It is still in the game history.
-
-## Password Reset
-
-If you need to reset your password, visit
-[this page](https://hanab.live/password-reset) to learn more.
 
 ## Project History
 
