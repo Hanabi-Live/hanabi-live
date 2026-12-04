@@ -55,7 +55,7 @@ class GitHub:
         token = next((os.environ[key] for key in (
             "GH_TOKEN", "GITHUB_TOKEN_PERSONAL_CLASSIC", "GITHUB_TOKEN"
         ) if os.environ.get(key)), None)
-        require(token, "Set GH_TOKEN or GITHUB_TOKEN_PERSONAL_CLASSIC to access approved releases.")
+        require(token, "Set GH_TOKEN, GITHUB_TOKEN_PERSONAL_CLASSIC, or GITHUB_TOKEN to read the CI status of the release.")
         self.headers = {
             "Authorization": f"Bearer {token}",
             "Accept": "application/vnd.github+json",
@@ -230,7 +230,7 @@ def init_root(value):
 
 
 def stage(root, archive, checksum):
-    require(re.fullmatch(r"[a-f0-9]{64}", checksum), "Supply the trusted CI archive SHA-256.")
+    require(re.fullmatch(r"[a-f0-9]{64}", checksum), "Supply the archive's SHA-256 from its .sha256 file.")
     # Extract the exact bytes verified, even if the download path is replaced.
     archive_bytes = archive.read_bytes()
     require(hashlib.sha256(archive_bytes).hexdigest() == checksum, "Archive SHA-256 mismatch")
@@ -297,7 +297,7 @@ def main():
     stage_parser = commands.add_parser("stage")
     stage_parser.add_argument("root")
     stage_parser.add_argument("archive", type=Path)
-    stage_parser.add_argument("sha256", help="Expected checksum obtained from trusted CI, not an untrusted download")
+    stage_parser.add_argument("sha256", help="The checksum from the .sha256 file that the release build wrote")
     args = parser.parse_args()
     try:
         if args.command == "manifest":
