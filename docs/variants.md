@@ -318,8 +318,11 @@ wacky or too difficult.
 
 ### Clue Starved
 
-- Each discard or 5 played only generates 0.5 clues. (The team still starts with
-  8 clues.)
+- Each discard or finished stack only generates 0.5 clues. (The team still
+  starts with 8 clues.)
+- A stack is usually finished by a 5. In reversed suits and Up or Down, a stack
+  that goes down is finished by a 1. In Sudoku, it is finished by the last rank
+  that it needs.
 
 ### Color Mute
 
@@ -342,8 +345,11 @@ wacky or too difficult.
 - Only color clues may be given.
 - In addition to their normal color, cards with rank 1 count as the first color,
   cards with rank 2 count as the second color, and so on.
-- If the brown suit is in use, its cards only get clued by brown, and not as the
-  color of their rank.
+- If there are fewer colors than ranks, the ranks wrap around. For example, with
+  4 colors, cards with rank 5 count as the first color.
+- Suits that rank clues do not touch (Brown, Muddy Rainbow, Null, and their dark
+  versions) do not count as the color of their rank. They only get the color
+  clues of their own suit.
 
 ### Funnels
 
