@@ -1902,8 +1902,8 @@ function drawSharedReplay() {
   sharedReplayLeaderLabel.tooltipContent = "";
   initKonvaTooltips(sharedReplayLeaderLabel, false, true);
 
-  // The user can click on the crown to pass the replay leader to an arbitrary person. Require a
-  // double tap to prevent accidentally opening the dialog when hovering over the crown.
+  // The user can click on the crown to make another person the replay leader. Require a double tap
+  // to prevent accidentally opening the dialog when hovering over the crown.
   sharedReplayLeaderLabel.on("click dbltap", showPassLeaderDialog);
 }
 

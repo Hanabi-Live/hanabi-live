@@ -643,7 +643,7 @@ pub(super) async fn missing_scores(
     let seat_count = usize::try_from(p)? - hanabi_protocol::MIN_PLAYERS;
     for variant in curated_variants()? {
         let max = i64::from(variant.max_score);
-        // The highest score among the players, with the fewest options that make it easier.
+        // The highest score among the players, with the lowest modifier.
         let mut best: Option<(i16, i16)> = None;
         let id = i64::from(variant.id);
         for score in statistics

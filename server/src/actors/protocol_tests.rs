@@ -3626,7 +3626,8 @@ fn suggestions(frames: &[(String, Value)]) -> Vec<Value> {
         .map(|(_, data)| data["settings"].clone())
         .collect()
 }
-/// Gives a player the 2-player max score in every variant of the test's database but one.
+/// Gives a player the 2-player max score in every variant of the test's database, except `except`
+/// if it is given.
 async fn mark_complete(h: &Harness, user: i32, except: Option<&str>) -> Result<()> {
     mark_complete_except(h, user, except.as_slice()).await
 }

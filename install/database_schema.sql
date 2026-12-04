@@ -319,7 +319,7 @@ BEGIN
 
     /*
      * A best score that this game set goes to the player's next best game, as "stats::refresh"
-     * picks it: the highest score, then the fewest options, then the first game. Only the players
+     * picks it: the highest score, then the lowest modifier, then the first game. Only the players
      * whose best score this game set are searched, because a player can have many games.
      */
     UPDATE user_stats SET

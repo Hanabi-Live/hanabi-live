@@ -1,6 +1,7 @@
 // The players' clocks in a game in progress: the time left in a timed game, or the time taken in an
 // untimed one. The server sends them in a "clock" message at the start of every turn, and the
-// client counts the active player's clock between messages. Both game screens read it.
+// client counts the active player's clock between messages. Both game screens read them from this
+// module.
 
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
 import { SoundType } from "@hanabi-live/client-core/SoundType.ts";

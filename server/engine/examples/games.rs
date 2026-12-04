@@ -232,7 +232,7 @@ fn pick_move(state: &EngineState, random: &mut Random) -> PlayerAction {
 fn play_game(index: usize, variant: &hanabi_engine::Variant) -> anyhow::Result<Game> {
     let mut random = Random(0x9E37_79B9_7F4A_7C15 ^ u64::try_from(index)?);
     let num_players = MIN_PLAYERS + index % (MAX_PLAYERS - MIN_PLAYERS + 1);
-    // Each game turns on a different option, and every fifth game none.
+    // Four of every five games turn on one of four options, and every other game has empty clues.
     let mut options = Options {
         num_players,
         variant_id: variant.id,
