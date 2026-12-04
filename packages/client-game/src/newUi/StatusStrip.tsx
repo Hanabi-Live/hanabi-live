@@ -24,6 +24,7 @@ import {
   getVisibilityTransition,
   SLIDE,
   SLIDE_BACK,
+  useAppeared,
   useFade,
 } from "./motion.ts";
 import type { ScreenMode } from "./screenMode.ts";
@@ -283,6 +284,7 @@ function OutOf({
   max,
   maxStyle,
   fades = false,
+  fadesIn = true,
   reserve = false,
 }: {
   readonly value: React.ReactNode;
@@ -295,6 +297,9 @@ function OutOf({
    */
   readonly fades?: boolean;
 
+  /** Whether the maximum fades in, which it does only when it appears while the screen shows. */
+  readonly fadesIn?: boolean;
+
   /**
    * Whether this is an invisible copy that holds the space of the value. The animations and the
    * arrows do not find its maximum.
@@ -302,7 +307,7 @@ function OutOf({
   readonly reserve?: boolean;
 }): React.JSX.Element {
   const maxRef = useRef<HTMLSpanElement>(null);
-  useFade(maxRef, !fades);
+  useFade(maxRef, !fades, undefined, fadesIn);
   return (
     <>
       {value}{" "}
@@ -1187,6 +1192,7 @@ export function StatusStrip({
   onLogTab,
 }: StatusStripProps): React.JSX.Element {
   const reservedTurn = Math.max(lastTurn ?? turn, FIRST_TWO_DIGIT_NUMBER);
+  const lastTurnAppeared = useAppeared(lastTurn !== undefined);
   const reservedScore = Math.max(score, FIRST_TWO_DIGIT_NUMBER);
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   const inReplay = replayControls !== undefined;
@@ -1274,7 +1280,12 @@ export function StatusStrip({
               {lastTurn === undefined ? (
                 turn
               ) : (
-                <OutOf fades={!reducedMotion} max={lastTurn} value={turn} />
+                <OutOf
+                  fades={!reducedMotion}
+                  fadesIn={lastTurnAppeared}
+                  max={lastTurn}
+                  value={turn}
+                />
               )}
             </span>
           </span>
