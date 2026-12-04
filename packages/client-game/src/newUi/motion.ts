@@ -210,3 +210,50 @@ export function useAppeared(shown: boolean): boolean {
   }
   return shown && hidden;
 }
+
+interface EntranceOptions<T extends Element> {
+  /**
+   * Whether the element appeared while the screen showed (see `useAppeared`). Only its value when
+   * the element mounts counts, so that a change of a setting does not play the animation again.
+   */
+  readonly appeared: boolean;
+
+  /** Whether the "Reduced motion" setting leaves out the animation. */
+  readonly reducedMotion: boolean;
+
+  /**
+   * Whether the element is ready to play the animation, such as once it is measured. It plays each
+   * time that this becomes true. By default, it is ready when it mounts.
+   */
+  readonly ready?: boolean;
+
+  /** Starts the animations of the element's arrival. They are canceled when it goes. */
+  readonly play: (element: T) => ReadonlyArray<Animation | undefined>;
+}
+
+/**
+ * Plays the animation of an element's arrival, such as a flip or a pulse that says that something
+ * just happened. It does not play when the screen opens with the element (see `useAppeared`). For a
+ * fade in, use `useFade`.
+ */
+export function useEntrance<T extends Element>(
+  ref: React.RefObject<T | null>,
+  { appeared, reducedMotion, ready = true, play }: EntranceOptions<T>,
+): void {
+  const appearedRef = useRef(appeared);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (element === null || !ready || reducedMotion || !appearedRef.current) {
+      return undefined;
+    }
+    const animations = play(element);
+    return () => {
+      for (const animation of animations) {
+        animation?.cancel();
+      }
+    };
+    // It plays when the element gets ready, with the values of that render, and not again when they
+    // change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+}

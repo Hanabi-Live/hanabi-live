@@ -71,7 +71,7 @@ import { ClueTokenIcon } from "./ClueTokenIcon.tsx";
 import { DROP_ZONE_FADE_MILLISECONDS } from "./DropZones.tsx";
 import { useCloseOnOutsideClick, useElementSize } from "./hooks.ts";
 import { Menu } from "./Menu.tsx";
-import { useAppeared, useFade } from "./motion.ts";
+import { useAppeared, useEntrance, useFade } from "./motion.ts";
 import {
   HOVER_CLASS,
   MENU_ICON_CLASS,
@@ -996,9 +996,10 @@ export function PlayArea({
             <Deck {...deck} cardWidth={cardWidth} />
           ) : (
             <DeckResult
+              appeared={resultAppeared}
               cardWidth={cardWidth}
-              flip={resultAppeared && !deck.reducedMotion}
               gameEnd={gameEnd}
+              reducedMotion={deck.reducedMotion}
             />
           )}
         </div>
@@ -1656,13 +1657,15 @@ const FLIP_MILLISECONDS = 400;
 function DeckResult({
   gameEnd,
   cardWidth,
-  flip,
+  appeared,
+  reducedMotion,
 }: {
   readonly gameEnd: GameEnd;
   readonly cardWidth: number;
 
-  /** Whether the card turns over when it appears. */
-  readonly flip: boolean;
+  /** Whether the game ended while the screen showed, so that the card turns over. */
+  readonly appeared: boolean;
+  readonly reducedMotion: boolean;
 }): React.JSX.Element {
   const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const face = RESULT_FACES[gameEnd.endCondition];
@@ -1673,31 +1676,26 @@ function DeckResult({
   );
 
   const cardRef = useRef<HTMLDivElement>(null);
-  // Only when it appears, not when the setting changes.
-  const flipOnAppear = useRef(flip);
-  useLayoutEffect(() => {
-    const card = cardRef.current;
-    if (card === null || !flipOnAppear.current) {
-      return undefined;
-    }
-    const animation = card.animate(
-      [
-        { transform: "perspective(600px) rotateY(90deg)" },
+  useEntrance(cardRef, {
+    appeared,
+    reducedMotion,
+    play: (card) => [
+      card.animate(
+        [
+          { transform: "perspective(600px) rotateY(90deg)" },
+          {
+            transform: "perspective(600px) rotateY(-8deg) scale(1.08)",
+            offset: 0.7,
+          },
+          { transform: "none" },
+        ],
         {
-          transform: "perspective(600px) rotateY(-8deg) scale(1.08)",
-          offset: 0.7,
+          duration: FLIP_MILLISECONDS,
+          easing: "ease-out",
         },
-        { transform: "none" },
-      ],
-      {
-        duration: FLIP_MILLISECONDS,
-        easing: "ease-out",
-      },
-    );
-    return () => {
-      animation.cancel();
-    };
-  }, []);
+      ),
+    ],
+  });
 
   return (
     <div
@@ -2153,28 +2151,22 @@ function NoDiscardOutline({
     reducedMotion,
     fadesIn: appeared,
   });
-  // Only when it appears, not when the setting changes.
-  const pulses = useRef(appeared);
-  useEffect(() => {
-    const outline = ref.current;
-    if (outline === null || reducedMotion || !pulses.current) {
-      return undefined;
-    }
-
-    const animation = outline.animate(
-      [
-        { boxShadow: "inset 0 0 0 12px var(--critical)" },
-        { boxShadow: "inset 0 0 0 0 transparent" },
-      ],
-      {
-        duration: NO_DISCARD_PULSE_MILLISECONDS,
-        easing: "ease-out",
-      },
-    );
-    return () => {
-      animation.cancel();
-    };
-  }, [reducedMotion]);
+  useEntrance(ref, {
+    appeared,
+    reducedMotion,
+    play: (outline) => [
+      outline.animate(
+        [
+          { boxShadow: "inset 0 0 0 12px var(--critical)" },
+          { boxShadow: "inset 0 0 0 0 transparent" },
+        ],
+        {
+          duration: NO_DISCARD_PULSE_MILLISECONDS,
+          easing: "ease-out",
+        },
+      ),
+    ],
+  });
 
   return (
     <div
@@ -2202,39 +2194,33 @@ function NoDiscardSign({
   readonly reducedMotion: boolean;
 }): React.JSX.Element {
   const ref = useRef<SVGSVGElement>(null);
-  // Only when it appears, not when the setting changes.
-  const pops = useRef(appeared);
-  useEffect(() => {
-    const sign = ref.current;
-    if (sign === null || reducedMotion || !pops.current) {
-      return undefined;
-    }
-
-    const animation = sign.animate(
-      [
+  useEntrance(ref, {
+    appeared,
+    reducedMotion,
+    play: (sign) => [
+      sign.animate(
+        [
+          {
+            opacity: 0,
+            scale: 0.6,
+          },
+          {
+            opacity: 1,
+            scale: 1.12,
+            offset: 0.6,
+          },
+          {
+            opacity: 1,
+            scale: 1,
+          },
+        ],
         {
-          opacity: 0,
-          scale: 0.6,
+          duration: NO_DISCARD_PULSE_MILLISECONDS / 2,
+          easing: "ease-out",
         },
-        {
-          opacity: 1,
-          scale: 1.12,
-          offset: 0.6,
-        },
-        {
-          opacity: 1,
-          scale: 1,
-        },
-      ],
-      {
-        duration: NO_DISCARD_PULSE_MILLISECONDS / 2,
-        easing: "ease-out",
-      },
-    );
-    return () => {
-      animation.cancel();
-    };
-  }, [reducedMotion]);
+      ),
+    ],
+  });
 
   return (
     <div

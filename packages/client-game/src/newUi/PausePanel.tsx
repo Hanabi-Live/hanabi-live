@@ -1,9 +1,5 @@
-import {
-  CLOSE_DURATION_IN_MILLISECONDS,
-  OPEN_DURATION_IN_MILLISECONDS,
-} from "@hanabi-live/client-core/Tooltip.ts";
-import { useLayoutEffect, useRef } from "react";
-import { fadeOutCopy, useAppeared } from "./motion.ts";
+import { useRef } from "react";
+import { useAppeared, useFade } from "./motion.ts";
 import { RAISED_BUTTON_CLASS } from "./surfaces.ts";
 
 interface PausePanelProps {
@@ -48,31 +44,11 @@ function Panel({
 
   // The panel fades in as fast as a tooltip opens, so that the pause reads as something that just
   // happened. The hands under it hide only once it has faded in. When the game goes on, a copy of
-  // it fades out over the hands as fast as a tooltip closes (see `fadeOutCopy`). It fades in only
-  // when it appears, not when the setting changes.
-  const fadeIn = useRef(fadesIn);
-  useLayoutEffect(() => {
-    const panel = panelRef.current;
-    if (panel === null || reducedMotion) {
-      return undefined;
-    }
-
-    const animation = fadeIn.current
-      ? panel.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: OPEN_DURATION_IN_MILLISECONDS,
-          easing: "ease-out",
-        })
-      : undefined;
-    // The panel is still on the page when the cleanup runs: React removes it after that.
-    return () => {
-      const shown = Number(getComputedStyle(panel).opacity);
-      animation?.cancel();
-      fadeOutCopy(panel, [{ opacity: shown }, { opacity: 0 }], {
-        duration: CLOSE_DURATION_IN_MILLISECONDS,
-        easing: "ease-in",
-      });
-    };
-  }, [reducedMotion]);
+  // it fades out over the hands as fast as a tooltip closes (see `fadeOutCopy`).
+  useFade(panelRef, {
+    reducedMotion,
+    fadesIn,
+  });
 
   return (
     // Over all of the hands, so that no one studies the cards while the game is paused. The hands

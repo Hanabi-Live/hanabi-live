@@ -12,7 +12,13 @@ import { ColorSymbolView } from "./Card.tsx";
 import { getColorSymbol } from "./clueMarkers.ts";
 import { ClueTokenIcon } from "./ClueTokenIcon.tsx";
 import { onEscapeKey } from "./escapeKey.ts";
-import { fadeOutCopy, SLIDE, SLIDE_BACK, useFade } from "./motion.ts";
+import {
+  fadeOutCopy,
+  SLIDE,
+  SLIDE_BACK,
+  useEntrance,
+  useFade,
+} from "./motion.ts";
 import { HOVER_CLASS, RAISED_BUTTON_CLASS, WELL_CLASS } from "./surfaces.ts";
 
 interface ClueMenuProps {
@@ -381,33 +387,20 @@ export function ClueMenu({
   }, []);
 
   // The drawer slides out from behind the edge of the hand, and the part that is still behind the
-  // hand is cut off. Its content fades in (see `CONTENT_FADE_IN`). The sliding only decorates.
-  // Whether it slides is set when it opens, not when it is measured again.
-  const slidesRef = useRef(slides);
-  useLayoutEffect(() => {
-    const menu = ref.current;
-    if (
-      measuredSide === undefined
-      || reducedMotion
-      || menu === null
-      || !slidesRef.current
-    ) {
-      return undefined;
-    }
-    const animation = menu.animate(
-      [getHiddenDrawer(menu, measuredSide), getShownDrawer(measuredSide)],
-      SLIDE,
-    );
-    const contentAnimation = contentRef.current?.animate([...CONTENT_FADE_IN], {
-      duration: SLIDE.duration,
-      easing: "linear",
-    });
-    return () => {
-      animation.cancel();
-      contentAnimation?.cancel();
-    };
-    // It slides only when the drawer opens, not when it is measured again.
-  }, [name, measuredSide, reducedMotion]);
+  // hand is cut off. Its content fades in (see `CONTENT_FADE_IN`). The sliding only decorates. It
+  // slides out once it is measured, and again when it moves to the other side of the hand.
+  useEntrance(ref, {
+    appeared: slides,
+    reducedMotion,
+    ready: measuredSide !== undefined,
+    play: (menu) => [
+      menu.animate([getHiddenDrawer(menu, side), getShownDrawer(side)], SLIDE),
+      contentRef.current?.animate([...CONTENT_FADE_IN], {
+        duration: SLIDE.duration,
+        easing: "linear",
+      }),
+    ],
+  });
 
   // On a narrow window, the page scrolls, so it scrolls to show all of the menu. It waits until the
   // drawer is in its place, and until the drawer has slid out, because the drawer is not in its
