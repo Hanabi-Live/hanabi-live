@@ -441,7 +441,7 @@ export function goTo(turnString: string): void {
 }
 
 // --------------------------------
-// The "Pause Shared Turns" and "Use Shared Turns" button
+// The "Pause Shared Turns" and "Use Shared Turns" buttons
 // --------------------------------
 
 export function toggleSharedSegments(): void {
