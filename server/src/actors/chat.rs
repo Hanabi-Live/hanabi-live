@@ -442,7 +442,12 @@ impl TableActor {
             ),
             Found::RandomPopular(variant, choices) => (
                 format!(
-                    "This team has the {count}-player max score in every curated variant. Here is a random variant out of the {choices} most played that no one here has the {count}-player max score in: {}",
+                    "This team has the {count}-player max score in every curated variant. Here is {} that no one here has the {count}-player max score in: {}",
+                    if choices == 1 {
+                        "the most played variant".to_owned()
+                    } else {
+                        format!("a random variant out of the {choices} most played")
+                    },
                     variant.name
                 ),
                 Some(variant.id),
