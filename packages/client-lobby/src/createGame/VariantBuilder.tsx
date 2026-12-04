@@ -353,8 +353,20 @@ export function VariantBuilder({
       <FlagRow
         choice={choice}
         choose={choose}
-        flags={parts.clueFlags}
-        label="Clues"
+        flags={parts.allClueFlags}
+        label="All clues"
+      />
+      <FlagRow
+        choice={choice}
+        choose={choose}
+        flags={parts.colorClueFlags}
+        label="Color clues"
+      />
+      <FlagRow
+        choice={choice}
+        choose={choose}
+        flags={parts.rankClueFlags}
+        label="Rank clues"
       />
       <FlagRow
         choice={choice}

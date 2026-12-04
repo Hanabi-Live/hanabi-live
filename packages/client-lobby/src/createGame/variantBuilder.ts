@@ -137,20 +137,43 @@ const FLAGS = {
   }
 >;
 
-/** The flags about clues. The others change how cards are played. */
-const CLUE_FLAGS = new ReadonlySet<RecipeFlag>([
-  "alt",
-  "cb",
+/** The rules that take away the rank clues, or leave them touching nothing. */
+const NO_RANK_CLUE_FLAGS = [
+  "nm",
+  "nb",
+  "syn",
+] as const satisfies readonly RecipeFlag[];
+
+/** The rules that decide which cards a rank clue touches. */
+const RANK_TOUCH_FLAGS = [
+  "oe",
+  "funnels",
   "chimneys",
-  "cm",
+] as const satisfies readonly RecipeFlag[];
+
+/**
+ * The rules about rank clues, of which at most one can be on. Without rank clues that touch cards,
+ * another such rule changes nothing, and two rules cannot both decide which cards a rank clue
+ * touches.
+ */
+const RANK_CLUE_FLAGS = [
+  ...NO_RANK_CLUE_FLAGS,
+  ...RANK_TOUCH_FLAGS,
+] as const satisfies readonly RecipeFlag[];
+
+function isRankClueFlag(flag: RecipeFlag): boolean {
+  return (RANK_CLUE_FLAGS as readonly RecipeFlag[]).includes(flag);
+}
+
+/** The rules about color clues. */
+const COLOR_CLUE_FLAGS = new ReadonlySet<RecipeFlag>(["cb", "cm"]);
+
+/** The rules about every clue, of either type. */
+const ALL_CLUE_FLAGS = new ReadonlySet<RecipeFlag>([
+  "alt",
   "cowpig",
   "duck",
-  "funnels",
-  "nb",
-  "nm",
-  "oe",
   "starved",
-  "syn",
 ]);
 
 /** The groups of suits that the builder shows, in order. */
@@ -190,7 +213,10 @@ export interface FlagPart {
 export interface Parts {
   readonly suits: readonly SuitPart[];
   readonly specialRanks: readonly SpecialRankRule[];
-  readonly clueFlags: readonly FlagPart[];
+  readonly allClueFlags: readonly FlagPart[];
+  readonly colorClueFlags: readonly FlagPart[];
+  readonly rankClueFlags: readonly FlagPart[];
+  /** The rules that change how cards are played. */
   readonly playFlags: readonly FlagPart[];
 }
 
@@ -291,8 +317,15 @@ function readParts(): Parts {
         .toSorted(compareDualColors),
     ],
     specialRanks,
-    clueFlags: flags.filter(({ flag }) => CLUE_FLAGS.has(flag)),
-    playFlags: flags.filter(({ flag }) => !CLUE_FLAGS.has(flag)),
+    allClueFlags: flags.filter(({ flag }) => ALL_CLUE_FLAGS.has(flag)),
+    colorClueFlags: flags.filter(({ flag }) => COLOR_CLUE_FLAGS.has(flag)),
+    rankClueFlags: flags.filter(({ flag }) => isRankClueFlag(flag)),
+    playFlags: flags.filter(
+      ({ flag }) =>
+        !ALL_CLUE_FLAGS.has(flag)
+        && !COLOR_CLUE_FLAGS.has(flag)
+        && !isRankClueFlag(flag),
+    ),
   };
 }
 
@@ -1097,30 +1130,6 @@ const EXCLUSIVE_PAIRS = [
   // A Sudoku stack plays up from any rank, so it cannot also go either way.
   ["sudoku", "updown"],
 ] as const satisfies ReadonlyArray<readonly [RecipeFlag, RecipeFlag]>;
-
-/** The rules that take away the rank clues, or leave them touching nothing. */
-const NO_RANK_CLUE_FLAGS = [
-  "nm",
-  "nb",
-  "syn",
-] as const satisfies readonly RecipeFlag[];
-
-/** The rules that decide which cards a rank clue touches. */
-const RANK_TOUCH_FLAGS = [
-  "oe",
-  "funnels",
-  "chimneys",
-] as const satisfies readonly RecipeFlag[];
-
-/**
- * The rules about rank clues, of which at most one can be on. Without rank clues that touch cards,
- * another such rule changes nothing, and two rules cannot both decide which cards a rank clue
- * touches.
- */
-const RANK_CLUE_FLAGS = [
-  ...NO_RANK_CLUE_FLAGS,
-  ...RANK_TOUCH_FLAGS,
-] as const satisfies readonly RecipeFlag[];
 
 /** The rules that each rule turns off when it turns on. */
 const EXCLUDED_FLAGS: ReadonlyMap<RecipeFlag, readonly RecipeFlag[]> = (() => {

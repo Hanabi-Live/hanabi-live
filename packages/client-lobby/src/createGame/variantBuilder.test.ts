@@ -585,16 +585,38 @@ describe("variant builder", () => {
     expect(parts.suits.map(({ id }) => id)).toContain("gold");
     expect(parts.specialRanks.map(({ code }) => code)).toContain("de");
     expect(
-      [...parts.clueFlags, ...parts.playFlags].map(({ name }) => name),
+      [
+        ...parts.allClueFlags,
+        ...parts.colorClueFlags,
+        ...parts.rankClueFlags,
+        ...parts.playFlags,
+      ].map(({ name }) => name),
     ).toContain("Cow and Pig");
   });
 
-  test("puts the rules about rank clues in the clue row", () => {
-    const { clueFlags, playFlags } = getParts();
-    const clueFlagNames = clueFlags.map(({ flag }) => flag);
-    expect(clueFlagNames).toContain("funnels");
-    expect(clueFlagNames).toContain("chimneys");
-    expect(playFlags.map(({ flag }) => flag)).not.toContain("funnels");
+  test("groups the rules about clues by clue type", () => {
+    const { allClueFlags, colorClueFlags, rankClueFlags, playFlags } =
+      getParts();
+    expect(allClueFlags.map(({ flag }) => flag)).toEqual([
+      "starved",
+      "alt",
+      "cowpig",
+      "duck",
+    ]);
+    expect(colorClueFlags.map(({ flag }) => flag)).toEqual(["cb", "cm"]);
+    expect(rankClueFlags.map(({ flag }) => flag)).toEqual([
+      "nb",
+      "nm",
+      "oe",
+      "syn",
+      "funnels",
+      "chimneys",
+    ]);
+    expect(playFlags.map(({ flag }) => flag)).toEqual([
+      "updown",
+      "hole",
+      "sudoku",
+    ]);
   });
 
   test("describes each suit from its rules", () => {
