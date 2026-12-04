@@ -1128,8 +1128,8 @@ describe("hypothetical plays of hidden cards with a note", () => {
     rank: undefined,
   };
 
-  test("uses the note for a card hidden by a blank morph while playing", () => {
-    expect(playWithNote(hidden, true)?.[0]).toMatchObject({
+  test("uses the note for a hidden card while playing", () => {
+    expect(playWithNote(undefined, true)?.[0]).toMatchObject({
       type: "play",
       order: 0,
       identity: {
@@ -1137,6 +1137,10 @@ describe("hypothetical plays of hidden cards with a note", () => {
         rank: 1,
       },
     });
+  });
+
+  test("keeps a card blank despite the note while playing", () => {
+    expect(playWithNote(hidden, true)).toBeUndefined();
   });
 
   test("ignores notes outside of an ongoing game", () => {

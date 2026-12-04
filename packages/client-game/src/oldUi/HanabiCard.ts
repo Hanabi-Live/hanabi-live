@@ -76,6 +76,12 @@ import { globals } from "./UiGlobals.ts";
 const DECK_BACK_IMAGE = "deck-back";
 const UNKNOWN_SUIT = getSuit(UNKNOWN_SUIT_NAME);
 
+/** The identity of a card that shows as blank. */
+const BLANK_IDENTITY = {
+  suitIndex: undefined,
+  rank: undefined,
+} as const satisfies CardIdentity;
+
 /** How long a card takes to rise, fall, or move its shadow. */
 const RAISE_DURATION_SECONDS = 0.05;
 
@@ -320,7 +326,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
       state: this.state,
       note: this.note,
       empathy: this.showsEmpathy,
-      morphedIdentity: this.isMorphed() ? this.getMorph() : undefined,
+      morphedIdentity: this.isMorphedBlank() ? BLANK_IDENTITY : this.getMorph(),
       isStackBase: this.isStackBase,
       finished: globals.state.finished,
     };
@@ -551,13 +557,9 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     const suitToShow = this.getSuitToShow(cardIdentity);
     const rankToShow = this.getRankToShow(cardIdentity);
 
-    // Cards that are morphed to be blank should not be draggable, unless the player's own note
-    // identifies them (such as a card drawn during an in-game hypothetical).
+    // Cards that are morphed to be blank should not be draggable
     const morphedBlank = this.isMorphedBlank();
-    this.layout.blank = // Also let the LayoutChild know about it
-      morphedBlank
-      && getIdentityFromNote(this.note, this.state, globals.state.playing)
-        === undefined;
+    this.layout.blank = morphedBlank; // Also let the LayoutChild know about it
     this.layout.checkSetDraggable();
 
     // Set the visible state. (This must be after the morphed blank check.)
@@ -637,11 +639,13 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
   }
 
   getMorphedIdentity(): CardIdentity {
-    // A blank morph only hides the card (for example, a card drawn during the hypothetical), so the
-    // player's own note still identifies it.
+    // A morph wins over the note, and a blank card stays blank.
+    if (this.isMorphedBlank()) {
+      return BLANK_IDENTITY;
+    }
     const morph = this.getMorph();
-    if (this.isMorphed() && !this.isMorphedBlank()) {
-      return morph!;
+    if (morph !== undefined) {
+      return morph;
     }
 
     if (globals.state.replay.hypothetical !== undefined) {
@@ -655,17 +659,11 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
       }
     }
 
-    if (this.isMorphed()) {
-      return morph!;
-    }
-
     // We do not track the card identities for the stack bases. (For stack bases, the suit and rank
     // are always baked into the state from the get-go.)
-    if (this.isStackBase) {
-      return this.state;
-    }
-
-    return globals.state.cardIdentities[this.order]!;
+    return this.isStackBase
+      ? this.state
+      : globals.state.cardIdentities[this.order]!;
   }
 
   /** The card as the morph dialog starts with it. */

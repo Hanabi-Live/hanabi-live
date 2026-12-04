@@ -75,6 +75,16 @@ export function getCardIdentityToShow({
   isStackBase,
   finished,
 }: CardIdentityPresentationOptions): CardIdentity {
+  // A blank morph (such as on a card drawn during a hypothetical) keeps the card blank, whatever
+  // its clues and note say.
+  if (
+    morphedIdentity !== undefined
+    && morphedIdentity.suitIndex === undefined
+    && morphedIdentity.rank === undefined
+  ) {
+    return morphedIdentity;
+  }
+
   let suitIndex: CardIdentity["suitIndex"];
   let rank: CardIdentity["rank"];
 

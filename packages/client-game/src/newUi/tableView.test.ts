@@ -131,6 +131,31 @@ describe("getCardView", () => {
     expect(view.rank).toBeUndefined();
   });
 
+  test("keeps a blank card in our hand blank despite an identity note", () => {
+    const blankIdentity = {
+      suitIndex: undefined,
+      rank: undefined,
+    };
+    const view = getCardView({
+      gameState,
+      cardState,
+      cardIdentity: blankIdentity,
+      morphedIdentity: blankIdentity,
+      note: {
+        ...BLANK_NOTE,
+        possibilities: [[0, 1]],
+      },
+      variant: VARIANT,
+      empathy: true,
+      empathyIncludesNotes: true,
+      showsRevealedIdentity: true,
+      finished: false,
+      realLifeMode: false,
+    });
+    expect(view.suitIndex).toBeUndefined();
+    expect(view.rank).toBeUndefined();
+  });
+
   /** The view of a card that its holder cannot see. */
   function getEmpathyView(
     state: Partial<typeof cardState>,

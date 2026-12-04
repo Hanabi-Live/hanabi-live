@@ -214,6 +214,10 @@ interface CardViewOptions {
   readonly gameState: GameState;
   readonly cardState: CardState;
   readonly cardIdentity: CardIdentity;
+
+  /** The identity that a hypothetical shows the card as. A blank one keeps the card blank. */
+  readonly morphedIdentity?: CardIdentity;
+
   readonly note: CardNote;
   readonly variant: Variant;
 
@@ -249,6 +253,7 @@ export function getCardView({
   gameState,
   cardState,
   cardIdentity,
+  morphedIdentity,
   note,
   variant,
   empathy,
@@ -265,6 +270,7 @@ export function getCardView({
     note,
     empathy: empathy && !showsRevealedIdentity,
     empathyIncludesNotes,
+    morphedIdentity,
     isStackBase: false,
     finished,
   };

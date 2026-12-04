@@ -103,20 +103,14 @@ export function getHypotheticalCard(
     visibleRank,
   } = input;
 
-  // A blank morph only hides the card (for example, a card drawn during the hypothetical), so the
-  // player's own note still identifies it.
-  const blankMorph =
-    morphedIdentity !== undefined
-    && morphedIdentity.suitIndex === undefined
-    && morphedIdentity.rank === undefined;
+  // A morph wins over the note. A blank morph (such as on a card drawn during the hypothetical)
+  // keeps the card blank.
   const noteIdentity = getIdentityFromNote(note, state, playing);
   let morphedCardIdentity: CardIdentity;
-  if (morphedIdentity !== undefined && !blankMorph) {
+  if (morphedIdentity !== undefined) {
     morphedCardIdentity = morphedIdentity;
   } else if (noteIdentity !== undefined) {
     morphedCardIdentity = noteIdentity;
-  } else if (morphedIdentity !== undefined) {
-    morphedCardIdentity = morphedIdentity;
   } else if (isStackBase) {
     morphedCardIdentity = {
       suitIndex: state.suitIndex,

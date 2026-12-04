@@ -73,6 +73,27 @@ describe("card presentation", () => {
       ).toEqual(unknownIdentity);
     });
 
+    test.each([false, true])(
+      "keeps a blank card blank despite an identity note (empathy: %s)",
+      (empathy) => {
+        expect(
+          getCardIdentityToShow({
+            cardIdentity: unknownIdentity,
+            state: baseCard,
+            note: {
+              ...emptyNote,
+              possibilities: [[0, 1]],
+            },
+            empathy,
+            empathyIncludesNotes: true,
+            morphedIdentity: unknownIdentity,
+            isStackBase: false,
+            finished: false,
+          }),
+        ).toEqual(unknownIdentity);
+      },
+    );
+
     test("shows a known suit while leaving an unknown rank hidden", () => {
       expect(
         getIdentity(emptyNote, {

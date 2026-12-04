@@ -155,6 +155,8 @@ export function getSeats(
               suitIndex: undefined,
               rank: undefined,
             },
+            morphedIdentity:
+              state.replay.hypothetical?.morphedIdentities[order],
             note: state.notes.ourNotes[order] ?? BLANK_NOTE,
             variant,
             empathy,
