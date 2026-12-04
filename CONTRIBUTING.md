@@ -20,9 +20,11 @@ With pull requests:
 - If your variant adds new suits into the game, modify "suits.json" and add them
   at the end.
 - A variant is its recipe, such as `r-y-g-b-p-bk_1pi`. The server reads recipes
-  in "server/engine/src/recipe.rs" and names variants in
-  "server/engine/src/naming.rs". A new rule needs a code in both, and in the
-  variant builder of Create Game.
+  in "server/protocol/src/recipe.rs", builds variants from them in
+  "server/engine/src/recipe.rs", and names variants in
+  "server/engine/src/naming.rs". The client names variants in
+  "packages/game/src/recipeName.ts". A new rule needs a change in each of these
+  files, and a place in the variant builder of Create Game.
 - Note that the clue color palette will add clue colors from left to right for
   the variant in the order that the suits are listed for that variant.
 - Run a test game to make sure everything in the new variant works as intended.

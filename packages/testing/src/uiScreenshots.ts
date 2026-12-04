@@ -1293,7 +1293,7 @@ function getStates(): readonly State[] {
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
         await game.discardUntilAccountsTurn();
-        // No card of 5 can be played at the start.
+        // No 5 can be played at the start.
         await game.noteHand("r5");
       },
       prepare: async (page) => {

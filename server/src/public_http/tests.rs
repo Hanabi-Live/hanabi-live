@@ -1210,8 +1210,8 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
         i16::try_from(variant.id).unwrap()
     })
     .collect();
-    // Game N is a win in the Nth dark variant, on day N. Game 1 has a second win (game 11), on day
-    // 11, which does not count again. The last dark variant has no win yet.
+    // Game N is a win in the Nth dark variant, on day N. The first dark variant has a second win
+    // (game 11), on day 11, which does not count again. The last dark variant has no win yet.
     let games = |rows: &[(usize, i16)]| {
         let values = rows
             .iter()

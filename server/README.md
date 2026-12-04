@@ -100,10 +100,10 @@ Replay rooms with no connected viewers also expire after a 60-second reconnect
 grace, including after server recovery. Rejoining cancels that deadline;
 explicitly leaving the last seat still removes the room immediately.
 
-Review rooms have a 30-minute idle window. Joining or reconnecting, replay
-controls, and user chat in shared reviews refresh it; server announcements do
-not. Normal game completion starts a fresh review window, including recovery of
-an interrupted completion. Idle-ended games retain their expiry behavior.
+Review rooms have a 30-minute idle window. Replay controls and user chat refresh
+it; joining, reconnecting, and server announcements do not. Normal game
+completion starts a fresh review window, including recovery of an interrupted
+completion. Idle-ended games retain their expiry behavior.
 
 One coordinator owns sessions and table handles; each table actor exclusively
 owns its mutable state. The coordinator never waits for table processing or

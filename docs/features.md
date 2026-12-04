@@ -154,8 +154,8 @@ that have not been played yet and have only one copy remaining.)
 ### Game History and Profiles
 
 - After a game is completed, it will be recorded in the database.
-- Players will be able to see their past games in the "Show History" screen.
-- The "Show History" screen shows the same list as a player's history page.
+- Players will be able to see their past games in the "History" screen.
+- The "History" screen shows the same list as a player's history page.
 - You can click on a player's name in the lobby to view their profile, which
   will show all of their past games and some extra statistics.
 - A player's history groups the games by day. The "Variant" box finds games by
@@ -717,9 +717,10 @@ situation.
   (based on a seed) that none of the players have played before.
 - If there are no old deals that match these criteria, the server will generate
   a new random deal.
-- After the game is completed, the "Other Scores" button on the game history
-  screen will show other players who played the same deal, if any. You can even
-  view the replay of other people's games to see how they played the deal.
+- After the game is completed, the button that counts the other games (such as
+  "2 others") on the game history screen will show other players who played the
+  same deal, if any. You can even view the replay of other people's games to see
+  how they played the deal.
 - When inside of a replay, you can mouse over the deck to get a popup that
   contains the seed that the deal was based on. For example, the seed might be:
   `p3v2070s5`
@@ -845,8 +846,8 @@ situation.
   [the following format](https://raw.githubusercontent.com/Hanabi-Live/hanabi-live/main/misc/example-game-with-comments.jsonc)
   to specify a game.
 - The website supports watching arbitrary games from JSON files. Simply select
-  "Watch a Specific Replay" from the menu, select "JSON Data" as the source, and
-  then paste in the JSON data.
+  "Watch Replay" from the menu, select "JSON Data" as the source, and then paste
+  in the JSON data.
 - This is useful for researchers and bot-makers because you can take one of the
   games that your bot plays and then plug it into the website in order to more
   easily see what kinds of strategies it uses.

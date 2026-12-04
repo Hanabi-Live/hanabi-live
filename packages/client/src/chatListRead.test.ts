@@ -1,8 +1,8 @@
-// The client does not tell the server that we read the past messages of a table's chat when it
-// shows them in a chat that is open. The server sends "chatList" with `numUnread` when we come to a
-// table. The client sends "chatRead" only for a live "chat" message, or when the game chat opens
-// with an unread count. So the server keeps counting messages that we saw as unread, and the next
-// "chatList" (the game after the pre-game, a reconnect, or a return to the table) shows them as
+// The client did not tell the server that we read the past messages of a table's chat when it
+// showed them in a chat that is open. The server sends "chatList" with `numUnread` when we come to
+// a table. The client sent "chatRead" only for a live "chat" message, or when the game chat opened
+// with an unread count. So the server kept counting messages that we saw as unread, and the next
+// "chatList" (the game after the pre-game, a reconnect, or a return to the table) showed them as
 // unread.
 
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";

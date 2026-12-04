@@ -14,7 +14,7 @@ bunx --bun --no-install tsc --noEmit &
 TSC_PID=$!
 
 # Use ESLint to lint the TypeScript.
-# "--max-warnings 0" makes warnings fail in CI, since we set all ESLint errors to warnings.
+# "--max-warnings 0" makes warnings fail too.
 STATUS=0
 bunx --bun --no-install eslint --max-warnings 0 "$@" . || STATUS=1
 wait "$TSC_PID" || STATUS=1

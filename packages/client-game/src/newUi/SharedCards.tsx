@@ -270,8 +270,8 @@ export interface StackView {
 /** The hole of a "Throw It in a Hole" variant, where the players' played cards go. */
 export interface HoleView {
   /**
-   * The cards that the viewer has seen go into the hole, for a player, who cannot see the score.
-   * Spectators do not see it.
+   * The number of cards that the viewer has seen go into the hole, for a player, who cannot see the
+   * score. Spectators do not see it.
    */
   readonly count: number | undefined;
 

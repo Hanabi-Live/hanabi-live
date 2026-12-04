@@ -14,7 +14,8 @@
   Hanabi), or any of the real-life publishers of the game (of which there are
   many).
 - The client is programmed in [TypeScript](https://www.typescriptlang.org/). It
-  is located in the [`packages/client`](packages/client) directory.
+  is located in the [`packages`](packages) directory, in `client` and the
+  `client-*` packages.
   - A lot of the code was originally taken from
     [Keldon Jones'](http://keldon.net/) implementation of the game. (His site no
     longer exists.)

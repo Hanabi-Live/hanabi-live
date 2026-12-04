@@ -55,7 +55,7 @@ pub fn main() -> Result<()> {
     } else {
         release::Mode::Inspect
     })?;
-    // Logs go to standard error as text. journald, which runs the server, adds the time.
+    // Logs go to standard error as text. journald, which records them, adds the time.
     tracing_subscriber::fmt()
         .with_writer(std::io::stderr)
         .with_ansi(false)

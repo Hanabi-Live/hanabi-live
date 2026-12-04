@@ -15,6 +15,9 @@ source "$DIR/../lib/env.sh"
 # - game_participants
 # - game_actions
 # - seeds
+# - variants
+# - user_achievements
+# - login_failures
 
 PGPASSWORD="$DB_PASSWORD" psql --host="$DB_HOST" --port="$DB_PORT" --username="$DB_USER" --dbname="$DB_NAME" --set=ON_ERROR_STOP=1 --single-transaction << EOF
 TRUNCATE
