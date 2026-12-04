@@ -292,7 +292,7 @@ function send(room: ChatRoom, element: HTMLInputElement) {
   }
 
   // Keep a message that is too long, so that the player can shorten it.
-  if (rejectTooLong(element, CHAT_LENGTH_LIMIT)) {
+  if (rejectTooLong(element, getDraft(room), CHAT_LENGTH_LIMIT)) {
     return;
   }
 

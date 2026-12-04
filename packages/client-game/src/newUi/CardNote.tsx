@@ -481,7 +481,7 @@ function NoteEditor({
               // can shorten it.
               if (
                 key !== "Enter"
-                || rejectTooLong(input, notes.NOTE_LENGTH_LIMIT)
+                || rejectTooLong(input, input.value, notes.NOTE_LENGTH_LIMIT)
               ) {
                 return;
               }

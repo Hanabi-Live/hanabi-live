@@ -226,7 +226,7 @@ export function openEditTooltip(card: HanabiCard, isDesktop = true): void {
       const val = inputElement.value;
 
       // Keep a note that is too long open, so that the player can shorten it.
-      if (rejectTooLong(inputElement, NOTE_LENGTH_LIMIT)) {
+      if (rejectTooLong(inputElement, val, NOTE_LENGTH_LIMIT)) {
         return;
       }
 

@@ -330,7 +330,7 @@ export function CreateGame(): React.JSX.Element {
     if (
       waiting
       || blocked
-      || rejectTooLong(nameRef.current!, TABLE_NAME_LENGTH_LIMIT)
+      || rejectTooLong(nameRef.current!, form.name, TABLE_NAME_LENGTH_LIMIT)
     ) {
       return;
     }

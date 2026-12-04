@@ -49,14 +49,15 @@ export function countCharacters(text: string): number {
 }
 
 /**
- * Whether an input's text is too long to submit. If it is, the counter opens its tooltip, so that
- * the player knows why nothing happened.
+ * Whether an input's text is too long to submit. If it is, the input's counter opens its tooltip,
+ * so that the player knows why nothing happened.
  */
 export function rejectTooLong(
   input: HTMLInputElement,
+  text: string,
   limit: LengthLimit,
 ): boolean {
-  if (limit.left(input.value) >= 0) {
+  if (limit.left(text) >= 0) {
     return false;
   }
   input.dispatchEvent(new Event(TOO_LONG_EVENT));
