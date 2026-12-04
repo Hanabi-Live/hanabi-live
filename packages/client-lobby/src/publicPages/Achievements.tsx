@@ -82,45 +82,85 @@ const ACHIEVEMENT_CARDS = {
     variantRecipe: "r-y-g-b-p-bk", // Black (6 Suits)
     allSuits: false,
   },
-  rainbowRank10Wins: {
+  rainbowOnes10Wins: {
     rankOf: "r-y-g-b-ra", // Rainbow
     label: "1",
   },
-  pinkRank10Wins: {
+  rainbowFives10Wins: {
+    rankOf: "r-y-g-b-ra", // Rainbow
+    label: "5",
+  },
+  pinkOnes10Wins: {
     rankOf: "r-y-g-b-pi", // Pink
     label: "1",
   },
-  whiteRank10Wins: {
+  pinkFives10Wins: {
+    rankOf: "r-y-g-b-pi", // Pink
+    label: "5",
+  },
+  whiteOnes10Wins: {
     rankOf: "r-y-g-b-wh", // White
     label: "1",
   },
-  brownRank10Wins: {
+  whiteFives10Wins: {
+    rankOf: "r-y-g-b-wh", // White
+    label: "5",
+  },
+  brownOnes10Wins: {
     rankOf: "r-y-g-b-br", // Brown
     label: "1",
   },
-  omniRank10Wins: {
+  brownFives10Wins: {
+    rankOf: "r-y-g-b-br", // Brown
+    label: "5",
+  },
+  omniOnes10Wins: {
     rankOf: "r-y-g-b-om", // Omni
     label: "1",
   },
-  nullRank10Wins: {
+  omniFives10Wins: {
+    rankOf: "r-y-g-b-om", // Omni
+    label: "5",
+  },
+  nullOnes10Wins: {
     rankOf: "r-y-g-b-nu", // Null
     label: "1",
   },
-  muddyRainbowRank10Wins: {
+  nullFives10Wins: {
+    rankOf: "r-y-g-b-nu", // Null
+    label: "5",
+  },
+  muddyRainbowOnes10Wins: {
     rankOf: "r-y-g-b-brra", // Muddy Rainbow
     label: "1",
   },
-  lightPinkRank10Wins: {
+  muddyRainbowFives10Wins: {
+    rankOf: "r-y-g-b-brra", // Muddy Rainbow
+    label: "5",
+  },
+  lightPinkOnes10Wins: {
     rankOf: "r-y-g-b-whpi", // Light Pink
     label: "1",
   },
-  deceptiveRank10Wins: {
+  lightPinkFives10Wins: {
+    rankOf: "r-y-g-b-whpi", // Light Pink
+    label: "5",
+  },
+  deceptiveOnes10Wins: {
     rankOf: "r-y-g-b-p", // No Variant
     label: "?",
   },
-  orangeRank10Wins: {
+  deceptiveFives10Wins: {
+    rankOf: "r-y-g-b-p", // No Variant
+    label: "?",
+  },
+  orangeOnes10Wins: {
     rankOf: "r-y-g-b-or", // Orange
     label: "1",
+  },
+  orangeFives10Wins: {
+    rankOf: "r-y-g-b-or", // Orange
+    label: "5",
   },
   ambiguous10Wins: {
     variantRecipe: "tomato-mahogany-emerald-olive-berry-navy", // Ambiguous (6 Suits)

@@ -1045,7 +1045,7 @@ async fn profile_counts_wins_toward_achievements() {
     // Rainbow. Game 16 has 4 players, and Rainbow (4 Suits) is not a curated variant, so it does
     // not count toward the 4-player achievement. Game 19 is a win in Pink with 4 players. Game 20
     // is a win in No Variant with 2 players, which does not count. Games 21 and 22 are wins in
-    // Rainbow-Fives and Rainbow-Ones (6 Suits). Only game 21 counts toward the Rainbow rank.
+    // Rainbow-Fives and Rainbow-Ones (6 Suits). Only game 21 counts toward Rainbow-Fives.
     // Game 23 is a win in Ambiguous (6 Suits). Games 24 and 25 are wins in Up or Down and
     // Up or Down (6 Suits). Only game 25 counts toward Up or Down. Games 26, 27, and 28 are wins
     // in Black (6 Suits), Critical Fours (6 Suits), and Totally Blind. Totally Blind does not
@@ -1103,7 +1103,7 @@ async fn profile_counts_wins_toward_achievements() {
         ("threePlayers10Wins", 10),
         ("fourPlayers10Wins", 1),
         ("noVariant5Streak", 5),
-        ("rainbowRank10Wins", 1),
+        ("rainbowFives10Wins", 1),
         ("ambiguous10Wins", 1),
         ("upOrDown10Wins", 1),
         ("black10Wins", 1),

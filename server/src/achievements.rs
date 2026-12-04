@@ -53,30 +53,13 @@ pub(crate) enum Games {
     Variant(Recipe),
     /// The games of every curated variant with this many players.
     Players(u8),
-    /// The games of the 5-suit variants with a special rank, such as "Rainbow-Ones" and
-    /// "Rainbow-Fives": the rank's name, such as "Muddy-Rainbow", and the code of its
-    /// suit in a recipe, such as "brra".
-    SpecialRank(&'static str, &'static str),
 }
-
-/// The ranks that have special-rank achievements.
-const SPECIAL_RANKS: [u8; 2] = [1, 5];
 
 impl Games {
     fn description(self) -> String {
         match self {
             Self::Variant(recipe) => format!("games of {}", variant_name(recipe)),
             Self::Players(players) => format!("games of curated variants with {players} players"),
-            // The text does not name the ranks, which may change.
-            Self::SpecialRank(rank, _) => format!(
-                "games with {} {} special rank and 5 suits",
-                if rank.starts_with(['A', 'E', 'I', 'O', 'U']) {
-                    "an"
-                } else {
-                    "a"
-                },
-                rank.replace('-', " ")
-            ),
         }
     }
 }
@@ -195,24 +178,6 @@ const fn players(id: AchievementId, name: &'static str, players: u8) -> Definiti
     }
 }
 
-/// An achievement for `WINS` wins in the 5-suit variants of a special rank. See
-/// `Games::SpecialRank`.
-const fn special_rank(
-    id: AchievementId,
-    name: &'static str,
-    rank: &'static str,
-    suit: &'static str,
-) -> Definition {
-    Definition {
-        id,
-        name,
-        rule: Rule::Wins {
-            games: Games::SpecialRank(rank, suit),
-            goal: WINS,
-        },
-    }
-}
-
 /// Every achievement, in the order that a profile shows them.
 pub(crate) const ACHIEVEMENTS: &[Definition] = &[
     Definition {
@@ -286,50 +251,89 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
             ],
         },
     },
-    special_rank(
-        AchievementId::RainbowRank10Wins,
+    wins(
+        AchievementId::RainbowOnes10Wins,
+        "First Light",
+        "r-y-g-b-p_1ra",
+    ),
+    wins(
+        AchievementId::RainbowFives10Wins,
         "Rainbow's End",
-        "Rainbow",
-        "ra",
+        "r-y-g-b-p_5ra",
     ),
-    special_rank(AchievementId::PinkRank10Wins, "Pink Slip", "Pink", "pi"),
-    special_rank(
-        AchievementId::WhiteRank10Wins,
+    wins(
+        AchievementId::PinkOnes10Wins,
+        "In the Pink",
+        "r-y-g-b-p_1pi",
+    ),
+    wins(AchievementId::PinkFives10Wins, "Pink Slip", "r-y-g-b-p_5pi"),
+    wins(
+        AchievementId::WhiteOnes10Wins,
+        "Blank Slate",
+        "r-y-g-b-p_1wh",
+    ),
+    wins(
+        AchievementId::WhiteFives10Wins,
         "White Knuckles",
-        "White",
-        "wh",
+        "r-y-g-b-p_5wh",
     ),
-    special_rank(AchievementId::BrownRank10Wins, "Brownout", "Brown", "br"),
-    special_rank(AchievementId::OmniRank10Wins, "Omnivore", "Omni", "om"),
-    special_rank(
-        AchievementId::NullRank10Wins,
+    wins(
+        AchievementId::BrownOnes10Wins,
+        "Brown Sugar",
+        "r-y-g-b-p_1br",
+    ),
+    wins(AchievementId::BrownFives10Wins, "Brownout", "r-y-g-b-p_5br"),
+    wins(AchievementId::OmniOnes10Wins, "Omnivore", "r-y-g-b-p_1om"),
+    wins(
+        AchievementId::OmniFives10Wins,
+        "Omniscient",
+        "r-y-g-b-p_5om",
+    ),
+    wins(
+        AchievementId::NullOnes10Wins,
         "Null Hypothesis",
-        "Null",
-        "nu",
+        "r-y-g-b-p_1nu",
     ),
-    special_rank(
-        AchievementId::MuddyRainbowRank10Wins,
+    wins(AchievementId::NullFives10Wins, "Null Set", "r-y-g-b-p_5nu"),
+    wins(
+        AchievementId::MuddyRainbowOnes10Wins,
         "Mud Season",
-        "Muddy-Rainbow",
-        "brra",
+        "r-y-g-b-p_1brra",
     ),
-    special_rank(
-        AchievementId::LightPinkRank10Wins,
+    wins(
+        AchievementId::MuddyRainbowFives10Wins,
+        "Mudslide",
+        "r-y-g-b-p_5brra",
+    ),
+    wins(
+        AchievementId::LightPinkOnes10Wins,
         "Rose-Tinted",
-        "Light-Pink",
-        "whpi",
+        "r-y-g-b-p_1whpi",
     ),
-    special_rank(
-        AchievementId::DeceptiveRank10Wins,
+    wins(
+        AchievementId::LightPinkFives10Wins,
+        "Pretty in Pink",
+        "r-y-g-b-p_5whpi",
+    ),
+    wins(
+        AchievementId::DeceptiveOnes10Wins,
         "Smoke and Mirrors",
-        "Deceptive",
-        "de",
+        "r-y-g-b-p_1de",
     ),
-    special_rank(
-        AchievementId::OrangeRank10Wins,
+    wins(
+        AchievementId::DeceptiveFives10Wins,
+        "Sleight of Hand",
+        "r-y-g-b-p_5de",
+    ),
+    wins(
+        AchievementId::OrangeOnes10Wins,
         "Squeeze Play",
-        "Orange",
-        "or",
+        "r-y-g-b-p_1or",
+    ),
+    wins(
+        AchievementId::OrangeFives10Wins,
+        "Fresh Squeezed",
+        "r-y-g-b-p_5or",
     ),
     wins(
         AchievementId::Ambiguous10Wins,
@@ -485,14 +489,6 @@ impl QueryRows {
         let row = i64::try_from(self.games.len())?;
         let (variants, players): (Vec<(i16, i16)>, i16) = match games {
             Games::Variant(recipe) => (find(recipe)?.into_iter().collect(), 0),
-            Games::SpecialRank(_, suit) => (
-                SPECIAL_RANKS
-                    .iter()
-                    .map(|rank| find(&format!("r-y-g-b-p_{rank}{suit}")))
-                    .filter_map(Result::transpose)
-                    .collect::<Result<_>>()?,
-                0,
-            ),
             Games::Players(players) => (
                 crate::public_http::curated_variants()?
                     .iter()
@@ -1203,18 +1199,6 @@ pub(crate) async fn assert_both_ways_agree(connection: &mut PgConnection) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_rank_that_starts_with_a_vowel_takes_an() {
-        let omni = ACHIEVEMENTS
-            .iter()
-            .find(|achievement| matches!(achievement.id, AchievementId::OmniRank10Wins))
-            .unwrap();
-        assert_eq!(
-            omni.description(),
-            "Get the max score in 10 games with an Omni special rank and 5 suits."
-        );
-    }
 
     /// A player's progress toward each achievement, as their profile shows it.
     async fn achievements_of(connection: &mut PgConnection, user: i32) -> Result<Vec<Achievement>> {
