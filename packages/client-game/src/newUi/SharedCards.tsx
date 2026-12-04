@@ -1782,7 +1782,7 @@ export function DiscardPile({
 
   /**
    * Whether the last discard makes a "Double Discard" situation, which the pile shows with the
-   * "H-Group Conventions" setting, as on the classic screen.
+   * "Enable H-Group features" setting, as on the classic screen.
    */
   readonly doubleDiscard: boolean;
 

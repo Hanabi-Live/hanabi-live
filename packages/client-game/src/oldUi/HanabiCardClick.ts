@@ -85,7 +85,7 @@ function clickLeft(card: HanabiCard, event: MouseEvent) {
   }
 
   if (
-    event.ctrlKey // No actions in this function use modifiers other than alt.
+    event.ctrlKey // No actions in this function use modifiers other than Alt.
     || event.shiftKey
     || event.metaKey
     || card.isStackBase  // Disable clicking on the stack base

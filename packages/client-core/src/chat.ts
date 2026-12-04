@@ -344,8 +344,8 @@ function sendText(
   msgRaw: string,
   onNotSent: (tableId: TableId | undefined) => void,
 ) {
-  // Emojis are normally replaced before the user presses enter. However, if they tab-complete an
-  // emoji and then press enter before entering in any other keystrokes, then the non-replaced emoji
+  // Emojis are normally replaced before the user presses Enter. However, if they tab-complete an
+  // emoji and then press Enter before entering in any other keystrokes, then the non-replaced emoji
   // will be sent over the wire. Replace any non-replaced emoji before that happens. In the same
   // way, the chat box replaces "/shrug" as the user types it. It does not see the command when a
   // phone keyboard adds a space after it, or when a paste has text after it, so replace it here.
@@ -420,7 +420,7 @@ function keydown(
 ) {
   // The up and down arrows are only caught in the "keydown" event:
   // https://stackoverflow.com/questions/5597060/detecting-arrow-key-presses-in-javascript
-  // The tab key is only caught in the "keydown" event because it switches the input focus.
+  // The Tab key is only caught in the "keydown" event because it switches the input focus.
   switch (event.key) {
     case "Backspace":
     case "Delete": {
@@ -528,7 +528,7 @@ function arrowDown(element: HTMLInputElement, room: ChatRoom) {
 }
 
 /**
- * Completes the final word of a text box that is not a chat input, such as a note's. Shift-tab goes
+ * Completes the final word of a text box that is not a chat input, such as a note's. Shift-Tab goes
  * backwards through the matches.
  */
 export function tab(element: HTMLInputElement, shiftKey: boolean): void {
@@ -556,7 +556,7 @@ function completeFinalWord(
   if (tabCompleteWordListIndex === undefined) {
     tabInitAutoCompleteList(shiftKey, finalWord);
   } else if (shiftKey) {
-    // Shift-tab goes backwards.
+    // Shift-Tab goes backwards.
     tabCompleteWordListIndex =
       tabCompleteWordListIndex === 0 ? undefined : tabCompleteWordListIndex - 1;
   } else {
@@ -582,7 +582,7 @@ function completeFinalWord(
   return tabCompleteText;
 }
 
-/** This is the first time we are pressing tab on this particular sequence of text. */
+/** This is the first time we are pressing Tab on this particular sequence of text. */
 function tabInitAutoCompleteList(shiftKey: boolean, finalWord: string) {
   // Save our current partially-completed word in case we need to cycle back to it later.
   tabCompleteOriginalText = finalWord;
@@ -612,8 +612,8 @@ function tabInitAutoCompleteList(shiftKey: boolean, finalWord: string) {
     return;
   }
 
-  // Set the starting index, depending on whether or not we are pressing shift:
-  // - Shift-tab goes backwards.
+  // Set the starting index, depending on whether or not we are pressing Shift:
+  // - Shift-Tab goes backwards.
   // - Tab goes forwards.
   tabCompleteWordListIndex = shiftKey ? tabCompleteWordList.length - 1 : 0;
 }

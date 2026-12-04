@@ -79,7 +79,7 @@ export function barClick(this: Konva.Rect): void {
   goToSegment(segmentFromBarPosition(rectX, w), true);
 }
 
-// Called when a position in the bar is clicked.
+// Called when the bar is scrolled.
 export function barScroll(
   this: Konva.Rect,
   e: Konva.KonvaEventObject<WheelEvent>,

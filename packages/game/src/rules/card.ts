@@ -77,7 +77,7 @@ export function isCardNeededForMaxScore(
     );
   }
 
-  // In Sudoku, checking this is also a bit tricky, since we might be able to play higher ranked
+  // In Sudoku, checking this is also a bit tricky, since we might be able to play higher-ranked
   // cards, even though lower ones are dead due to the ability to start stacks anywhere.
   if (variant.sudoku) {
     return sudokuIsCardNeededForMaxScore(

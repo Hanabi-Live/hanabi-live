@@ -760,7 +760,7 @@ function traceX(
 ) {
   let x = positionX;
   let y = positionY;
-  // Start at the top left corner and draw an X.
+  // Start at the top-left corner and draw an X.
   ctx.beginPath();
   x -= size;
   y -= size;

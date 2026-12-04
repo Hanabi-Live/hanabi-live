@@ -116,8 +116,8 @@ export function loadGameJson(gameJson: JsonGame): State {
     });
   }
 
-  // Run the list of states through the state reducer. We need to fix the list of cards touched in a
-  // clue, since that is not saved in the JSON. We also need to figure out if plays are successful
+  // Run the list of actions through the state reducer. We need to fix the list of cards touched in
+  // a clue, since that is not saved in the JSON. We also need to figure out if plays are successful
   // or not, since they both show up as plays in the JSON.
   const state = initialState(metadata);
 

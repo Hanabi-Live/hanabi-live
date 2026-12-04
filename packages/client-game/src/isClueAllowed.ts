@@ -19,8 +19,8 @@ export interface ClueChoice {
 
 /**
  * The type of the last clue, or undefined before the first clue and for a clue whose type the
- * server hid. In a "Cow & Pig" variant, the players do not get the value of a clue, but they do get
- * its type.
+ * server hid. In a "Cow and Pig" variant, the players do not get the value of a clue, but they do
+ * get its type.
  */
 export function getLastClueType(
   clues: GameState["clues"],

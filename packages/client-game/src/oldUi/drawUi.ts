@@ -2324,7 +2324,7 @@ function drawClueArea() {
     : CLUE_TARGET_BUTTON.bgaH;
   const playerButtonSpacing = CLUE_TARGET_BUTTON.spacing;
 
-  // If this is a two player game, we can slide the clue UI down by a bit (since the clue target
+  // If this is a two-player game, we can slide the clue UI down by a bit (since the clue target
   // buttons won't be shown).
   const playerButtonAdjustment =
     numPlayers === MIN_PLAYERS ? playerButtonH / 2 : 0;

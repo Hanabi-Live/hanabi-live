@@ -144,7 +144,7 @@ export function openEditTooltip(card: HanabiCard, isDesktop = true): void {
     return;
   }
 
-  // If a note tooltip is open on a card and we right click on the card again, the "focusout"
+  // If a note tooltip is open on a card and we right-click on the card again, the "focusout"
   // handler will automatically close the tooltip, but then this code will run and immediately
   // re-open the tooltip. Detect if this is happening and do nothing. The "focusout" event does not
   // fire on mobile, therefore we only check for desktop clients.

@@ -1,4 +1,4 @@
-// The "Watch Specific Replay" page. It starts with what was used last time.
+// The "Watch a Specific Replay" page. It starts with what was used last time.
 
 import { LOCAL_STORAGE_KEY } from "@hanabi-live/client-core/constants.ts";
 import {

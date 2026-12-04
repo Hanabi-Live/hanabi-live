@@ -166,7 +166,7 @@ function walkLength(usefulRanks: ReadonlySet<Rank>, startRank: Rank): number {
  * discarded cards.
  *
  * This function mirrors the server function "variantReversibleGetMaxScore()", except that it
- * creates a per stack array, instead.
+ * creates a per-stack array, instead.
  */
 export function reversibleGetMaxScorePerStack(
   deck: readonly CardState[],

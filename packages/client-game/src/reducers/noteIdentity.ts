@@ -203,7 +203,7 @@ function identityMapToArray(
 }
 
 /**
- * Examines a single square bracket-enclosed part of a note (a keyword) and returns the set of card
+ * Examines a single square-bracket-enclosed part of a note (a keyword) and returns the set of card
  * possibilities that it declares.
  *
  * Examples:

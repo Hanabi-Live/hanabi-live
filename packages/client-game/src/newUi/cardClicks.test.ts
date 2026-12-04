@@ -285,7 +285,7 @@ describe("getSpeedrunCommand", () => {
         ...base.state,
         ongoingGame: {
           ...base.state.ongoingGame,
-          // The players of a "Cow & Pig" game get the type of a clue, but not its value.
+          // The players of a "Cow and Pig" game get the type of a clue, but not its value.
           clues: [
             {
               type: undefined,

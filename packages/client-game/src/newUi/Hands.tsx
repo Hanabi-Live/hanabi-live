@@ -885,10 +885,10 @@ const TURN_WARNING = {
 const TURN_WARNINGS = Object.keys(TURN_WARNING) as readonly TurnWarning[];
 
 /**
- * The H-Group warning for the current player, under their clock. The player sets "Use H-Group
- * conventions" to see it. Every hand keeps room for the widest warning, with all of the warnings
- * drawn in one cell and only the current one visible. A warning that comes or goes then does not
- * change the size of the hand, which would move the cards.
+ * The H-Group warning for the current player, under their clock. The player turns on "Enable
+ * H-Group features" to see it. Every hand keeps room for the widest warning, with all of the
+ * warnings drawn in one cell and only the current one visible. A warning that comes or goes then
+ * does not change the size of the hand, which would move the cards.
  */
 function TurnWarningTag({
   warning,

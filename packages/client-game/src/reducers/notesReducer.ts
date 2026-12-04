@@ -102,7 +102,7 @@ function notesReducerFunction(
 
       // Set the new notes.
       for (const { notes: noteTextList, spectator, username } of action.notes) {
-        // If we are a spectator, copy our notes from combined list.
+        // If we are a spectator, copy our notes from the combined list.
         if (!playing && !finished && username === metadata.ourUsername) {
           for (const [order, text] of noteTextList.entries()) {
             const newNote = parseNote(variant, text);

@@ -587,7 +587,7 @@ function cardBorderPath(ctx: CanvasRenderingContext2D) {
   const roundedCornerSeverity = CARD_CORNER_ROUNDNESS.withShadow;
   const xRadians = CARD_W * roundedCornerSeverity;
   const yRadians = CARD_W * roundedCornerSeverity;
-  // (We want them to both have the same value so that the curve has a 45 degree angle.)
+  // (We want them to both have the same value so that the curve has a 45-degree angle.)
   ctx.beginPath();
   ctx.moveTo(padding, yRadians + padding); // Top-left corner
   ctx.lineTo(padding, CARD_H - yRadians - padding); // Bottom-left corner
