@@ -384,7 +384,7 @@ def deploy(root, archive, check, apply_migrations):
                            cwd=root, check=False).returncode == 0,
             f"The release's revision {revision} is not on main.")
     if revision != main:
-        print(f"Main moved on to {main}; deploying the built revision {revision}.", flush=True)
+        print(f"Main moved on to {main}. Deploying the built revision: {revision}", flush=True)
     run = await_approved_run(github, revision)
     print(f"Approved main revision {revision} in CI run: {run['id']}", flush=True)
     if running == revision:
