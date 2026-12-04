@@ -89,8 +89,8 @@ function Facts({ statistics }: { readonly statistics: SeedStatistics }) {
         <li className="tw:p-0">
           Harder than{" "}
           <span className={strong}>{Math.round(difficulty.percentile)}%</span>{" "}
-          of the {difficulty.numSeeds} other {difficulty.numPlayers}-player
-          seeds of this variant.
+          of the {difficulty.numSeeds} other {difficulty.numPlayers}-player{" "}
+          {difficulty.numSeeds === 1 ? "seed" : "seeds"} of this variant.
         </li>
       )}
     </ul>
