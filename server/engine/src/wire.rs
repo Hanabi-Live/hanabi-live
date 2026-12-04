@@ -93,7 +93,7 @@ pub fn wire_event(event: &EngineEvent) -> GameEvent {
                     match clue.clue_type {
                         ClueType::Color => Clue::Color {
                             color: ColorIndex::new(clue.value)
-                                .expect("engine clue colors are suit indexes"),
+                                .expect("engine clue colors are color indexes"),
                         },
                         ClueType::Rank => Clue::Rank {
                             rank: ClueRank::new(clue.value).expect("engine clue ranks are 1 to 5"),

@@ -346,8 +346,8 @@ export class Deck extends Konva.Group {
   }
 
   /**
-   * Puts the count in its place. On an empty deck, the count is lower. If the game ID also shows
-   * there, the count is lower still, centered between the game ID and the other labels.
+   * Puts the count in its place. On an empty deck, the count is higher. If the game ID also shows
+   * there, the count moves down a little, to center it between the game ID and the other labels.
    */
   positionCount(): void {
     let numLeftY = NUM_LEFT_Y;

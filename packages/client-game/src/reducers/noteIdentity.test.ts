@@ -147,7 +147,7 @@ describe("noteIdentity", () => {
       ).toEqual(identityMap);
     });
 
-    // The note keyword `r,b,2,3` would return all red, blue, 2's OR 3's.
+    // The note keyword `r,3,b,2` would return all red cards, blue cards, 2's, or 3's.
     test("positive suit and rank", () => {
       const possibilities = getPossibilitiesFromKeywords(DEFAULT_VARIANT, [
         "r,3,b,2",

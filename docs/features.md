@@ -229,7 +229,7 @@ that have not been played yet and have only one copy remaining.)
   cannot go back to previous turns. While the leader is in a hypothetical, the
   "Use Shared Turns" button says "Join Hypothetical".
 - The leader can Alt + right-click on a card to morph it into an arbitrary card.
-  (Or, check "Edit Cards" and then left-click on the card.) This can be useful
+  (Or, check "Edit cards" and then left-click on the card.) This can be useful
   for showing how players have to account for different kinds of situations or
   to create specific game states.
 - The "Pass" button (or the right arrow key) spends a clue to pass the turn to

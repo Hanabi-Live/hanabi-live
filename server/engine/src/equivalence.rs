@@ -150,8 +150,8 @@ pub fn game_key(v: &Variant) -> GameKey {
 }
 
 /// The most canonical recipe that plays the same game as `variant` (see `recipe_order`). For
-/// example, "r-y-g-b-cobalt" becomes "r-y-g-b-maroon", "r-tomato-wh" becomes "tomato-mahogany-wh",
-/// and "berry-navy-sky" becomes "tomato-mahogany-carrot".
+/// example, "r-y-g-b-cobalt" becomes "r-y-g-b-cardinal", "r-tomato-wh" becomes
+/// "tomato-mahogany-wh", and "berry-navy-sky" becomes "tomato-mahogany-carrot".
 ///
 /// It searches the recipes that play the same game and that two kinds of changes reach from
 /// `variant`, and from the added variant that plays the same game. One changes a clue color for

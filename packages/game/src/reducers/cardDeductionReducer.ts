@@ -319,8 +319,7 @@ function shouldUpdateCardPossibilities(
   oldDeck: readonly CardState[],
 ): boolean {
   if (playerIndex !== ourPlayerIndex && playerIndex !== card.location) {
-    // Both possibleCards and possibleCardsFromEmpathy are not calculated by the player at
-    // playerIndex.
+    // The player at playerIndex calculates neither possibleCards nor possibleCardsFromEmpathy.
     return false;
   }
 

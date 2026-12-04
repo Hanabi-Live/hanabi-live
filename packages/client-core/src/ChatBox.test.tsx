@@ -19,7 +19,10 @@ vi.mock("./chatText.ts", async (importOriginal) => {
 });
 const { ChatTextBox } = await import("./ChatBox.tsx");
 
-/** A stand-in for jsdom, which has no layout. So nothing changes size. */
+/**
+ * A stand-in for `ResizeObserver`, which jsdom does not have. Since jsdom has no layout, nothing
+ * changes size.
+ */
 class NoResizeObserver {
   readonly observe = vi.fn();
   readonly disconnect = vi.fn();
