@@ -814,9 +814,8 @@ situation.
   specific game so that you can more easily find it later.
 - For example, if you performed a massive _Quadruple Finesse_, then you could do
   a `/tag Quadruple Finesse`.
-- You can have an unlimited number of tags per game. Anyone can add a tag to a
-  game, regardless of whether they played in it or not. Everyone's tags are
-  shared.
+- You can add up to 10 tags to each game. Anyone can add a tag to a game,
+  regardless of whether they played in it or not. Everyone's tags are shared.
 - You can add tags during an ongoing game. The server will not reveal what the
   tag is to the other players (in order to avoid leaking information about the
   game).
