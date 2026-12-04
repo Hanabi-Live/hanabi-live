@@ -9,7 +9,8 @@ const storeState = {
       },
       metadata: {
         options: {
-          timeControl: undefined,
+          timeControl: undefined as
+            { baseSeconds: number; perTurnSeconds: number } | undefined,
         },
       },
     },
@@ -29,10 +30,13 @@ vi.mock("@hanabi-live/client-core/store.ts", () => ({
 }));
 vi.mock("@hanabi-live/client-core/sounds.ts", () => ({ play: vi.fn() }));
 const clock = await import("./clock.ts");
+const sounds = await import("@hanabi-live/client-core/sounds.ts");
 
 beforeEach(() => {
   vi.useFakeTimers();
   storeState.game.current.pause.pausingPlayerIndex = undefined;
+  storeState.game.current.metadata.options.timeControl = undefined;
+  vi.mocked(sounds.play).mockClear();
 });
 afterEach(() => {
   clock.reset();
@@ -85,3 +89,24 @@ test("the clocks do not count while the game is paused", () => {
   // The clocks show, such as after a reload during a pause, but they do not count.
   expect(clock.getPlayerTimes()).toEqual([5000, 0]);
 });
+
+test.each([
+  [5, false],
+  [6, true],
+])(
+  "with %i seconds per turn, the low-time warning sounding is %s",
+  (perTurnSeconds, warns) => {
+    storeState.game.current.metadata.options.timeControl = {
+      baseSeconds: 60,
+      perTurnSeconds,
+    };
+    clock.update({
+      playerTimesMs: [5000, 0],
+      currentPlayerIndex: 0,
+      turnElapsedMs: 0,
+      turnTimesMs: [],
+    });
+    vi.advanceTimersByTime(1000);
+    expect(sounds.play).toHaveBeenCalledTimes(warns ? 1 : 0);
+  },
+);

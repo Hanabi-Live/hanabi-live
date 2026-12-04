@@ -20,6 +20,12 @@ const TICK_TOLERANCE_MILLISECONDS = 100;
 const LOW_TIME_WARNING_MILLISECONDS = 10 * SECOND_IN_MILLISECONDS;
 
 /**
+ * The largest time added per turn at which the low-time warning never sounds. In such a fast game,
+ * every turn ends with little time left, so the warning would only be noise.
+ */
+const MAX_PER_TURN_SECONDS_WITHOUT_WARNING = 5;
+
+/**
  * Whether a clock in a timed game is almost out of time, so that its player hears the low-time
  * warning while it runs. A clock at 0 has run out.
  */
@@ -152,7 +158,8 @@ function tick() {
 
   // A timed game's clock counts down the time left and stops at 0. An untimed game's clock counts
   // up the time taken.
-  const timed = state.metadata.options.timeControl !== undefined;
+  const { timeControl } = state.metadata.options;
+  const timed = timeControl !== undefined;
   const clock = playerTimes[activePlayerIndex]!;
   const milliseconds = timed
     ? Math.max(clock - elapsedTime, 0)
@@ -164,6 +171,7 @@ function tick() {
   const { session } = store.getState();
   const warning =
     timed
+    && timeControl.perTurnSeconds > MAX_PER_TURN_SECONDS_WITHOUT_WARNING
     && session.settings.soundTimer
     && isLowOnTime(milliseconds)
     && Math.abs(elapsedTime - TICK_MILLISECONDS) < TICK_TOLERANCE_MILLISECONDS

@@ -370,7 +370,8 @@ These options are on the "Settings" page.
 - You can get a desktop notification when it reaches your turn.
 - You can choose to play a sound when any move is made, only when it is your
   turn, or never.
-- You can play a sound when a timer is below 10 seconds, and set the volume.
+- You can play a sound when a timer is below 10 seconds, and set the volume. It
+  does not play in games that add 5 seconds or less per turn.
 
 ### Dark Mode
 

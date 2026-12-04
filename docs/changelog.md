@@ -11,6 +11,8 @@ of the repository.
 
 - Hypotheticals no longer have a "Pass" button or the right arrow key to pass
   the turn.
+- The sound for a timer below 10 seconds no longer plays in games that add 5
+  seconds or less per turn.
 
 ## December 3rd, 2026
 
