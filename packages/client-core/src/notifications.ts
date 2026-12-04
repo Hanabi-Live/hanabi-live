@@ -12,7 +12,7 @@ export function test(): void {
   }
 
   const notificationAdvice =
-    "You may have previously denied notifications for this page. Please explicitly enable permission. For example, on Google Chrome, click the lock in the top-left hand corner.";
+    "You may have previously denied notifications for this page. Please explicitly enable permission. For example, on Google Chrome, click the lock in the top-left corner.";
   Notification.requestPermission()
     .then((permission) => {
       // If they have previously denied the permission pop-up dialog, then nothing will appear when
