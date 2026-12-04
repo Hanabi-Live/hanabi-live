@@ -114,6 +114,7 @@ const achievementIdSchema = z.enum([
   "muddyRainbowRank10Wins",
   "lightPinkRank10Wins",
   "deceptiveRank10Wins",
+  "orangeRank10Wins",
   "ambiguous10Wins",
   "veryAmbiguous10Wins",
   "extremelyAmbiguous10Wins",

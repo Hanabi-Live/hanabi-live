@@ -325,6 +325,12 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
         "Deceptive",
         "de",
     ),
+    special_rank(
+        AchievementId::OrangeRank10Wins,
+        "Squeeze Play",
+        "Orange",
+        "or",
+    ),
     wins(
         AchievementId::Ambiguous10Wins,
         "Mixed Signals",

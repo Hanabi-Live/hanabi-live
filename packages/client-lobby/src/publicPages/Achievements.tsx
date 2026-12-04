@@ -118,6 +118,10 @@ const ACHIEVEMENT_CARDS = {
     rankOf: "r-y-g-b-p", // No Variant
     label: "?",
   },
+  orangeRank10Wins: {
+    rankOf: "r-y-g-b-or", // Orange
+    label: "1",
+  },
   ambiguous10Wins: {
     variantRecipe: "tomato-mahogany-emerald-olive-berry-navy", // Ambiguous (6 Suits)
     allSuits: true,

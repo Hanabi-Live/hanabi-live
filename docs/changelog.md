@@ -18,6 +18,8 @@ of the repository.
 - The variant builder can make the cards of a rank inverted, as orange cards
   are, such as in "Orange-Ones".
 - The curated variants include "Orange-Ones" and "Orange-Fives".
+- Added the "Squeeze Play" achievement, for 10 max scores with an Orange special
+  rank and 5 suits.
 
 ## December 3rd, 2026
 

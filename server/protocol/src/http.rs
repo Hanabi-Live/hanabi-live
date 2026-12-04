@@ -232,6 +232,7 @@ named_enum! {
         MuddyRainbowRank10Wins => "muddyRainbowRank10Wins",
         LightPinkRank10Wins => "lightPinkRank10Wins",
         DeceptiveRank10Wins => "deceptiveRank10Wins",
+        OrangeRank10Wins => "orangeRank10Wins",
         Ambiguous10Wins => "ambiguous10Wins",
         VeryAmbiguous10Wins => "veryAmbiguous10Wins",
         ExtremelyAmbiguous10Wins => "extremelyAmbiguous10Wins",
