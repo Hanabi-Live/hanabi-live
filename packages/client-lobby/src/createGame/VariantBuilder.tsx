@@ -74,6 +74,9 @@ import {
   toggleSuit,
 } from "./variantBuilder.ts";
 
+/** The letters that take "an" before a name that starts with them. */
+const VOWELS: ReadonlySet<string> = new Set(["A", "E", "I", "O", "U"]);
+
 /** The rows of suits, in the order that the builder shows them. */
 const SUIT_GROUPS = [
   {
@@ -234,7 +237,7 @@ export function VariantBuilder({
             key={rule.code}
             label={rule.name}
             // A suit of the same name can be in the rows above.
-            name={`Add a ${rule.name} rank`}
+            name={`Add ${VOWELS.has(rule.name.charAt(0)) ? "an" : "a"} ${rule.name} rank`}
             onClick={() => {
               choose(addSpecialRank(choice, rule.code));
             }}
