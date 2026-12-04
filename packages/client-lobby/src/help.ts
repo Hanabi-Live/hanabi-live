@@ -22,7 +22,7 @@ export const HELP = {
     paragraphs: [
       "A variant changes the rules of the game. The manual lists every variant.",
       'The dropdown lists the basic variants. "Other curated variants" opens a menu of variants that players know to be fun.',
-      "The sliders button beside the variant opens the variant builder, where you can make your own variant.",
+      "The sliders button beside the dropdown opens the variant builder, where you can make your own variant.",
     ],
   },
 

@@ -290,8 +290,15 @@ remaining.)
   [a separate page](https://github.com/Hanabi-Live/hanabi-live/tree/main/docs/variants.md).
 - When you create a game, the variant dropdown lists the basic variants. "Other
   curated variants" opens a menu of variants that players know to be fun.
-- When you create a game, the sliders button beside the variant opens the
-  variant builder, which allows you to create a custom variant.
+- The sliders button beside the dropdown opens the variant builder, where you
+  can make your own variant.
+
+### Password-Protected Games
+
+- Each game has the option to be created with a password, which makes the table
+  private: only players who know it can join the game.
+- Anyone can still spectate the game without the password. Spectators can even
+  join the pre-game. Thus, treat any chat in the game as public.
 
 ### Timed Games
 
@@ -353,14 +360,6 @@ remaining.)
   hand and cannot give a clue.
 - This is the fourth
   [official variant](https://github.com/hanabi/hanabi.github.io/blob/main/misc/rules.md#multicolor-variants).
-
-### Password-Protected Games
-
-- Each game has the option to be created with a password.
-- This allows private tables to be created.
-- Note that password-protected games can still be spectated by anyone without a
-  password. Spectators can even join the pre-game without a password. This means
-  that any chat in a password-protected game should be considered public.
 
 ## Other Options
 
