@@ -670,7 +670,7 @@ impl TableActor {
 /// How many votes end a game with this many players.
 fn votes_needed(players: usize) -> usize {
     if players == MIN_PLAYERS {
-        // A majority of two players would let either one end the game alone.
+        // Half the players, rounded up, would let either of two players end the game alone.
         players
     } else {
         players.div_ceil(2)
