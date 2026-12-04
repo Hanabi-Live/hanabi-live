@@ -7,13 +7,18 @@ import {
 } from "@hanabi-live/client-core/ChatBox.tsx";
 import { chatDraftChanged } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { acceptOptionsFromGuest } from "../createGame.ts";
 
 export function PregameChat(): React.JSX.Element {
   const lines = useAppSelector((state) => state.pregame.chatLines);
   const typing = useAppSelector((state) => state.typing);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // The chat shows when we join a table, and takes the focus.
+  useEffect(() => {
+    inputRef.current!.focus();
+  }, []);
 
   return (
     <>

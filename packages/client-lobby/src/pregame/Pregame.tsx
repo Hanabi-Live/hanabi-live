@@ -22,9 +22,9 @@ import {
   tooltipRef,
   tooltipRefHtml,
 } from "@hanabi-live/client-core/tooltipRef.ts";
-import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { selectHGroupLevel } from "@hanabi-live/client-core/usersSlice.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
+import type { TableId } from "@hanabi-live/data";
 import type { GameOptions, NumPlayers, PlayerIndex } from "@hanabi-live/game";
 import {
   MIN_PLAYERS,
@@ -71,14 +71,10 @@ export function Pregame(): React.JSX.Element | undefined {
   );
   // The people who are at the table when we join it show at once, with the table. The people who
   // come after them fade in, and so does our own seat, to show that we took it. When we go back to
-  // a seat that we already had, it shows at once. The table's details come before the screen shows,
-  // and an element that stops being hidden plays its starting style again, so we wait for the
-  // screen.
-  const shown = useAppSelector(
-    (state) => state.session.screen === Screen.PreGame,
-  );
-  const shownTableId = shown ? game?.tableId : undefined;
-  const [fadingTableId, setFadingTableId] = useState(shownTableId);
+  // a seat that we already had, it shows at once. Nothing fades until the first drawing of a table
+  // is done.
+  const shownTableId = game?.tableId;
+  const [fadingTableId, setFadingTableId] = useState<TableId>();
   useEffect(() => {
     setFadingTableId(shownTableId);
   }, [shownTableId]);

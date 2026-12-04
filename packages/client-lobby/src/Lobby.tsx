@@ -2,7 +2,6 @@
 // page or a history screen replaces both halves. On small screens, buttons at the bottom switch
 // between the halves.
 
-import { CHAT_INPUT_ID } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import {
   FADE_LAYER_PARENT_CLASS,
@@ -14,7 +13,6 @@ import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import type { LobbyPanel } from "@hanabi-live/client-core/types/LobbyPanel.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { selectUserCount } from "@hanabi-live/client-core/usersSlice.ts";
-import { getHtmlInputElement } from "@hanabi-live/client-core/utils.ts";
 import { useEffect } from "react";
 import { LobbyChat, scrollLobbyChatToBottom } from "./chat/LobbyChat.tsx";
 import { HistoryList, OtherScoresList } from "./gameHistory/HistoryLists.tsx";
@@ -80,20 +78,12 @@ export function Lobby(): React.JSX.Element {
   const inPregame = screen === Screen.PreGame;
 
   // The pre-game chat takes room from the lobby chat, which keeps it scrolled to the bottom.
-  // Joining a table moves the focus to its chat, and leaving it takes the focus away, since the
-  // hidden chat would still receive what the player types.
   useEffect(() => {
     scrollLobbyChatToBottom();
-    const input = getHtmlInputElement(`#${CHAT_INPUT_ID.pregame}`);
-    if (inPregame) {
-      input.focus();
-    } else if (document.activeElement === input) {
-      input.blur();
-    }
   }, [inPregame]);
 
-  // The halves stay rendered while they are hidden, so that the chats keep what was typed. Small
-  // screens show one half at a time.
+  // The pre-game and its chat show only at a table. The other parts stay rendered while they are
+  // hidden. Small screens show one half at a time.
   return (
     <>
       <div
@@ -124,7 +114,7 @@ export function Lobby(): React.JSX.Element {
             )}
             id="lobby-pregame"
           >
-            <Pregame />
+            {inPregame && <Pregame />}
           </section>
         </div>
       </div>
@@ -170,7 +160,7 @@ export function Lobby(): React.JSX.Element {
           id="lobby-chat-pregame-container"
         >
           <section className={CHAT_SECTION} id="lobby-chat-pregame">
-            <PregameChat />
+            {inPregame && <PregameChat />}
           </section>
         </div>
 
