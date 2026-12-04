@@ -41,7 +41,7 @@ export type ActionDiscard = Event<"discard">;
 export type ActionDraw = Event<"draw">;
 
 /**
- * `playerIndex` is undefined when no player caused the end of the game. `votes` holds the players
+ * `playerIndex` is undefined when no player caused the end of the game. `voters` holds the players
  * who voted to terminate the game. It is empty when no vote ended the game, and in a replay,
  * because the server does not store who voted to kill the game in the database.
  */

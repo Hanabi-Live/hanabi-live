@@ -136,7 +136,7 @@ pub async fn dispatch(
 ) -> Result<Option<Vec<Effect>>> {
     let request = route(&message)
         .lobby()
-        .with_context(|| format!("The lobby does not run {}", message.name()))?;
+        .with_context(|| format!("The lobby does not run: {}", message.name()))?;
     ensure!(caller.user.get() > 0, "Invalid caller");
     let effects = match request {
         LobbyRequest::Settings(request) => {

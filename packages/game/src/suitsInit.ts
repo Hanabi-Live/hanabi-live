@@ -177,8 +177,8 @@ function getSuitFill(
   const potentialMatchingColorName = suitJson.displayName ?? suitJson.name;
   const color = COLORS.get(potentialMatchingColorName);
   if (color !== undefined) {
-    // The "fill" and the "fillColorblind" properties are validated to not be empty in
-    // "colorsInit.ts".
+    // The catalog contract (`catalogColorSchema`) does not allow an empty "fill" or
+    // "fillColorblind".
     return {
       fill: color.fill,
       fillColorblind: color.fillColorblind,
@@ -187,8 +187,8 @@ function getSuitFill(
 
   const firstClueColor = clueColors[0];
   if (firstClueColor !== undefined) {
-    // The "fill" and the "fillColorblind" properties are validated to not be empty in
-    // "colorsInit.ts".
+    // The catalog contract (`catalogColorSchema`) does not allow an empty "fill" or
+    // "fillColorblind".
     return {
       fill: firstClueColor.fill,
       fillColorblind: firstClueColor.fillColorblind,

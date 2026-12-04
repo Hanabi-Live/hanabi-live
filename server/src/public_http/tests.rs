@@ -1051,7 +1051,7 @@ async fn profile_counts_wins_toward_achievements() {
     // in Black (6 Suits), Critical Fours (6 Suits), and Totally Blind. Totally Blind does not
     // count toward Color Blind or Number Blind. Black is also one of the dark suits. Game 29 is a
     // win in Critical Fours & Rainbow (6 Suits), which does not count toward Critical Fours. The
-    // wins with 3 players in curated variants are games 1 to 9, 13, 14, and 21 to 28.
+    // wins with 3 players in curated variants are games 1 to 9, 13, 21, 23, and 25 to 28.
     #[expect(
         clippy::disallowed_methods,
         reason = "test SQL that sets up database state directly"

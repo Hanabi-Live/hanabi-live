@@ -54,7 +54,7 @@ pub struct ExtraOptions {
     pub custom_seed: Option<String>,
     pub no_write_to_database: bool,
     /// The seed that the table requested, without the player count and variant that prefix it.
-    /// Absent deals the next seed that none of the players have played.
+    /// Absent deals the next seed that none of the human players have played.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub set_seed_suffix: Option<String>,
 }
