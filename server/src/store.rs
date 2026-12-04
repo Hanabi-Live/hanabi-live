@@ -103,9 +103,11 @@ async fn check_saved(connection: &mut sqlx::PgConnection) -> Result<usize> {
         .collect();
     ensure!(
         unreadable.is_empty(),
-        "This release cannot read {} of the {} live tables, so a restart would not restore them:\n{}",
+        "This release cannot read {} of the {} live {}, so a restart would not restore {}:\n{}",
         unreadable.len(),
         tables.len(),
+        if tables.len() == 1 { "table" } else { "tables" },
+        if unreadable.len() == 1 { "it" } else { "them" },
         unreadable.join("\n")
     );
     Ok(tables.len())
@@ -573,7 +575,11 @@ impl Store {
         // A live table uses a variant of the database.
         add_variants(&mut connection).await?;
         let count = check_saved(&mut connection).await?;
-        println!("This release reads all {count} live tables.");
+        if count == 1 {
+            println!("This release reads the 1 live table.");
+        } else {
+            println!("This release reads all {count} live tables.");
+        }
         Ok(())
     }
     /// The saved live tables, for tests, which fail if any table cannot be read.
