@@ -97,7 +97,7 @@ function getUsualNumCopiesOfCard(
   }
 }
 
-/** Returns how many cards of a specific suit/rank that have been already discarded. */
+/** Returns how many cards of a specific suit/rank have already been discarded. */
 export function getNumDiscardedCopiesOfCard(
   deck: readonly CardState[],
   suitIndex: SuitIndex,

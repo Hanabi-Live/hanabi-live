@@ -236,16 +236,16 @@ export function isCardTouchedByClueRank(
   }
 
   if (variant.funnels) {
-    // Rank clues in Funnels touch also all lower ranked cards.
+    // Rank clues in Funnels also touch all lower-ranked cards.
     return cardRank <= clueRank;
   }
 
   if (variant.chimneys) {
-    // Rank clues in Chimneys touch also all lower ranked cards.
+    // Rank clues in Chimneys also touch all lower-ranked cards.
     return cardRank >= clueRank;
   }
 
-  // Clue ranks in Odds And Evens can only be odd or even.
+  // Clue ranks in Odds and Evens can only be odd or even.
   if (variant.oddsAndEvens) {
     const touchedRanks: readonly number[] =
       clueRank === ODD_RANK_CLUE ? ODD_CARD_RANKS : EVEN_CARD_RANKS;

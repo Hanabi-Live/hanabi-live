@@ -32,7 +32,7 @@ export const EVEN_CARD_RANKS: ReadonlyArray<
 
 /**
  * The number of cards that need to be played on a play stack in order for it to be considered
- * finished. In a no variant game, this is 5 because we need to play 1, 2, 3, 4, and 5.
+ * finished. In a "No Variant" game, this is 5 because we need to play 1, 2, 3, 4, and 5.
  */
 export const DEFAULT_FINISHED_STACK_LENGTH = MAX_RANK;
 

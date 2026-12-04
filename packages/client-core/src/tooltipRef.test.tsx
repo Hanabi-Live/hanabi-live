@@ -29,7 +29,7 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
-  // A tooltip whose element went fades out first. The next test starts without it.
+  // A tooltip whose element went away fades out first. The next test starts without it.
   for (const bubble of document.querySelectorAll(".tooltip-bubble")) {
     bubble.remove();
   }

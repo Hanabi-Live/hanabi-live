@@ -31,7 +31,7 @@ export function hideElement(element: HTMLElement): void {
   element.style.display = "none";
 }
 
-/** Whether an element takes up space on the page, as jQuery's ":visible" selector. */
+/** Whether an element takes up space on the page, as jQuery's ":visible" selector does. */
 export function isElementShown(element: HTMLElement): boolean {
   return (
     element.offsetWidth > 0

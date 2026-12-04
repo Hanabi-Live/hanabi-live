@@ -69,7 +69,7 @@ export interface CardState {
   /** Track whether the card is known-trash from empathy alone. */
   readonly isKnownTrashFromEmpathy: boolean;
 
-  /** Needed so that we can animate a misplayed card different from a discarded card. */
+  /** Needed so that we can animate a misplayed card differently from a discarded card. */
   readonly isMisplayed: boolean;
 
   /** Needed for special sound effects. */

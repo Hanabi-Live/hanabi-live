@@ -94,7 +94,7 @@ const TARGET_LENGTH = 2;
 /** The length of a compressed action: one character for its type and value, then its target. */
 const COMPRESSED_ACTION_LENGTH = 1 + TARGET_LENGTH;
 
-/** A compressed game over stores its end condition as its position in this list. */
+/** A compressed game-over action stores its end condition as its position in this list. */
 const END_CONDITIONS: readonly EndCondition[] = endConditionSchema.options;
 
 /** The end condition that a compressed action names, or undefined when it names none. */
@@ -601,7 +601,7 @@ function fromCompactAction(action: CompactAction): Action | undefined {
   return result.success ? result.data : undefined;
 }
 
-/** Returns a string array of hypothetical players (Alice, Bob, etc). */
+/** Returns a string array of hypothetical players (Alice, Bob, etc.). */
 function getPlayers(size: number): readonly string[] {
   return size < MIN_PLAYERS || size > MAX_PLAYERS
     ? []

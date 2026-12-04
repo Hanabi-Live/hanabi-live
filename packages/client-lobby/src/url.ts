@@ -52,7 +52,7 @@ export function parseAndGoto(
   }
 
   // A link to a specific game or replay takes precedence over returning to the table that we were
-  // at before we disconnected. (Custom paths are disabled for first time users.)
+  // at before we disconnected. (Custom paths are disabled for first-time users.)
   if (!data.firstTimeUser && gotoPath(data, onReply)) {
     return true;
   }

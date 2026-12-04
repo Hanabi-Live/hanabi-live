@@ -68,7 +68,7 @@ export function getAdjustedClueTokens(
   return variant.clueStarved ? clueTokens * 2 : clueTokens;
 }
 
-/** The clue tokens that giving a clue costs. Clue-starved variants count each token twice. */
+/** The clue tokens that giving a clue costs. "Clue Starved" variants count each token twice. */
 export function getClueCost(variant: Variant): number {
   return getAdjustedClueTokens(1, variant);
 }

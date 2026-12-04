@@ -31,7 +31,7 @@ export function SeedSummary({
   readonly seed: string;
   readonly statistics: SeedStatistics | undefined;
   readonly frequencies: readonly ScoreFrequency[];
-  /** The score that the list shows only, if any. */
+  /** The only score that the list shows, if any. */
   readonly selectedScore: number | undefined;
   readonly onSelectScore: (score: number | undefined) => void;
 }): React.JSX.Element {

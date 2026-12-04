@@ -59,7 +59,7 @@ export function lobbyKeyboardInit(): void {
       return;
     }
 
-    // The rest of the lobby hotkeys only use alt; do not do anything if other modifiers are pressed
+    // The rest of the lobby hotkeys only use Alt; do not do anything if other modifiers are pressed
     // or if a modal is open.
     if (event.ctrlKey || event.shiftKey || event.metaKey || isModalVisible()) {
       return;
@@ -68,7 +68,7 @@ export function lobbyKeyboardInit(): void {
     const state = store.getState();
     const { screen } = state.session;
 
-    // If a modal is open, pressing escape should close it. Otherwise, pressing escape should go
+    // If a modal is open, pressing Escape should close it. Otherwise, pressing Escape should go
     // "back" one screen.
     if (event.key === "Escape") {
       returnFromScreen(screen);
@@ -175,7 +175,7 @@ export function lobbyKeyboardInit(): void {
         break;
       }
 
-      // Alt + r. Go "back" one screen, as escape does.
+      // Alt + r. Go "back" one screen, as Escape does.
       case "r": {
         returnFromScreen(screen);
         break;

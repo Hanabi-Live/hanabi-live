@@ -271,7 +271,7 @@ function possibilitiesEqual(
   );
 }
 
-/** Mutates the deck in-place. */
+/** Mutates the deck in place. */
 function updateAllCardPossibilities(
   playerIndex: PlayerIndex,
   ourPlayerIndex: PlayerIndex | undefined,
@@ -358,7 +358,7 @@ function shouldUpdateCardPossibilities(
   );
 }
 
-/** Mutates the deck in-place. */
+/** Mutates the deck in place. */
 function updateCardPossibilities(
   card: CardState,
   playerIndex: PlayerIndex,
@@ -531,7 +531,7 @@ function generateDeckPossibilities(
  * When we are in a hypo and morph cards, we can create impossible decks. If we do, the empathy will
  * be broken. Remove cards from possibilities that we know are from an impossible deck.
  *
- * Mutates the `cardCountMap` in-place.
+ * Mutates the `cardCountMap` in place.
  */
 function isPossibleCard(
   possibilities: readonly SuitRankTuple[],
@@ -625,7 +625,7 @@ function deckPossibilitiesDifferent(
   // always remain in that set, even if it has only one possibility. So if we have the same number
   // of unknown cards, then they will be the same set of unknown cards. Similar logic can be applied
   // to the possibilities for each unknown card. The new possible values for an unknown card can
-  // only be a subset of the possible values. In other words, if an unknown card could not
+  // only be a subset of the old possible values. In other words, if an unknown card could not
   // previously be a red 5, then it won't suddenly regain the ability to be a red 5 in a later turn.
   // Therefore, if the count of possible suit/rank combinations remains the same, then the
   // underlying suit/rank combinations should also be the same.

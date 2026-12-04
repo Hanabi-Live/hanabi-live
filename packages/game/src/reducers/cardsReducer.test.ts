@@ -886,7 +886,7 @@ describe("cardsReducer", () => {
       const gameStatePlayR5 = getGameStateWithHands([[1], [], []]);
       deck = cardsReducer(deck, play(0, 0, 0, 5), gameStatePlayR5, metadata);
 
-      // Expect the red 2 to remove red 5 possibility.
+      // Expect the red 2 to remove the red 5 possibility.
       expect(isRedFivePossible(deck[1]!)).toBe(false);
       expect(isPossibleViaEmpathy(deck[1]!, 0, 5)).toBe(false);
     });
@@ -915,7 +915,7 @@ describe("cardsReducer", () => {
       const gameStatePlayR5 = getGameStateWithHands([[1], [], []]);
       deck = cardsReducer(deck, play(0, 0, 0, 5), gameStatePlayR5, metadata);
 
-      // Expect the red 2 to remove red 5 possibility.
+      // Expect the red 2 to remove the red 5 possibility.
       expect(isRedFivePossible(deck[1]!)).toBe(false);
       expect(isPossibleViaEmpathy(deck[1]!, 0, 5)).toBe(false);
     });

@@ -1,5 +1,5 @@
 // Helper methods for variants where suits may have a different direction than up. This is currently
-// used for "Up Or Down" and "Reversed" variants.
+// used for "Up or Down" and "Reversed" variants.
 
 import type { Tuple } from "complete-common";
 import { iRange, newArray } from "complete-common";

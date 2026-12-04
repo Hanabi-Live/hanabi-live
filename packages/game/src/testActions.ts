@@ -13,7 +13,7 @@ import type {
   ActionPlay,
 } from "./types/gameActions.ts";
 
-/** Helper functions to build a color `ActionClue` with a compact syntax. For use in tests. */
+/** Helper function to build a color `ActionClue` with a compact syntax. For use in tests. */
 export function colorClue(
   value: ColorIndex,
   giver: PlayerIndex,
@@ -33,7 +33,7 @@ export function colorClue(
   };
 }
 
-/** Helper functions to build a rank `ActionClue` with a compact syntax. For use in tests. */
+/** Helper function to build a rank `ActionClue` with a compact syntax. For use in tests. */
 export function rankClue(
   value: ClueRank,
   giver: PlayerIndex,
@@ -53,7 +53,7 @@ export function rankClue(
   };
 }
 
-/** Helper functions to build an `ActionDraw` with a compact syntax. For use in tests. */
+/** Helper function to build an `ActionDraw` with a compact syntax. For use in tests. */
 export function draw(
   playerIndex: PlayerIndex,
   order: number, // We do not want to force the consumer to brand their numbers.
@@ -71,7 +71,7 @@ export function draw(
   };
 }
 
-/** Helper functions to build an `ActionDiscard` with a compact syntax. For use in tests. */
+/** Helper function to build an `ActionDiscard` with a compact syntax. For use in tests. */
 export function discard(
   playerIndex: PlayerIndex,
   order: number, // We do not want to force the consumer to brand their numbers.
@@ -89,7 +89,7 @@ export function discard(
   };
 }
 
-/** Helper functions to build an `ActionMisplay` with a compact syntax. For use in tests. */
+/** Helper function to build an `ActionMisplay` with a compact syntax. For use in tests. */
 export function misplay(
   playerIndex: PlayerIndex,
   order: number, // We do not want to force the consumer to brand their numbers.
@@ -107,7 +107,7 @@ export function misplay(
   };
 }
 
-/** Helper functions to build an `ActionPlay` with a compact syntax. For use in tests. */
+/** Helper function to build an `ActionPlay` with a compact syntax. For use in tests. */
 export function play(
   playerIndex: PlayerIndex,
   order: number, // We do not want to force the consumer to brand their numbers.

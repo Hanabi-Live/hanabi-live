@@ -270,7 +270,7 @@ function revealCard(
     return false;
   }
 
-  // If the card was already fully-clued, we have already revealed it and updated the possibilities
+  // If the card was already fully clued, we have already revealed it and updated the possibilities
   // on other cards.
   if (card.suitDetermined && card.rankDetermined) {
     return true;

@@ -242,7 +242,7 @@ function isBlindPlay(
   gameState: GameState,
   variant: Variant,
 ): boolean {
-  // In "Throw it in a Hole" variants, bombs should appear as successful plays.
+  // In "Throw It in a Hole" variants, bombs should appear as successful plays.
   const possiblePlay =
     action.type === "play"
     || (variant.throwItInAHole && action.type === "misplay");

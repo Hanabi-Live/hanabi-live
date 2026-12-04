@@ -36,8 +36,8 @@ export function getMaxScorePerStack(
   playStackStarts: GameState["playStackStarts"],
   variant: Variant,
 ): Tuple<number, NumSuits> {
-  // Sudoku-variants are quite complicated, since we need to solve an assignment problem for these.
-  // The other function handles the maximum scores in Reversed or "Up Or Down" variants.
+  // Sudoku variants are quite complicated, since we need to solve an assignment problem for these.
+  // The other function handles the maximum scores in Reversed or "Up or Down" variants.
   return variant.sudoku
     ? sudokuGetMaxScorePerStack(deck, playStackStarts, variant)
     : reversibleGetMaxScorePerStack(deck, playStackDirections, variant);

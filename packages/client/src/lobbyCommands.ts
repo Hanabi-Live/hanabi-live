@@ -260,7 +260,7 @@ function welcome(data: ServerEventData["welcome"], reconnect: boolean) {
   store.dispatch(tablesListed(data.tables));
 
   // When the page loads and we go to a table, the login screen's wait stays up until the table
-  // shows. A first time user goes to the tutorial, which a reconnect does not end. An account is
+  // shows. A first-time user goes to the tutorial, which a reconnect does not end. An account is
   // still new for some seconds, so a reconnect in the lobby must not show the tutorial again.
   const loginPage = store.getState().login.page;
   if (loginPage === "login" && !data.firstTimeUser) {
