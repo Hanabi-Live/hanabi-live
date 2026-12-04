@@ -74,7 +74,7 @@ function renderStrip(score: number, maxScore: number) {
 }
 
 describe("StatusStrip", () => {
-  // The invisible "10 / 30" that holds the score's space has its own maximum. The drop of the
+  // The invisible "10 / 29" that holds the score's space has its own maximum. The drop of the
   // maximum score once covered that copy instead of the maximum on the screen, so that the old and
   // the new maximum overlapped.
   test("the animations find the maximum score on the screen", () => {
