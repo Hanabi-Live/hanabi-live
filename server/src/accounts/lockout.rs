@@ -6,7 +6,7 @@
 //! groups of them. NIST SP 800-63B asks for such a limit. A plain limit would let anyone lock an
 //! owner out, so it does not apply to a browser that signed in to the account before, which a
 //! device cookie marks (see `cookie::Device`, and "device cookies" in the OWASP guide to blocking
-//! brute force attacks). Such a browser has its own limit in `rate_limit`.
+//! brute-force attacks). Such a browser has its own limit in `rate_limit`.
 //!
 //! The counts are in the database, so that a restart does not forgive them, and so that guessing
 //! at many accounts cannot push one out of memory.

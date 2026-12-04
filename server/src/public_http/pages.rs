@@ -431,8 +431,8 @@ async fn seed_stats(
     }
     let others = i64::try_from(lower + ties + higher)?;
     if others > 0 {
-        // A seed is harder than each seed with a higher average and half as hard as each tie, as
-        // in duplicate bridge's match points.
+        // A seed counts as harder than each seed with a higher average, and each tie counts half,
+        // as in duplicate bridge's match points.
         statistics.difficulty = Some(SeedDifficulty {
             percentile: float(2 * i64::try_from(higher)? + i64::try_from(ties)?) * 50.0
                 / float(others),

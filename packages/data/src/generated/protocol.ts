@@ -1009,7 +1009,7 @@ export const lobbyStatusSchema = z.discriminatedUnion("type", [
   z
     .strictObject({
       /**
-       * The typed cause of a server failure.
+       * The typed cause of the notice, such as a server failure.
        */
       code: noticeCodeSchema.optional(),
       /**
@@ -1171,7 +1171,7 @@ export const noteRequestSchema = z
 export const noticeSchema = z
   .strictObject({
     /**
-     * The typed cause of a server failure.
+     * The typed cause of the notice, such as a server failure.
      */
     code: noticeCodeSchema.optional(),
     /**

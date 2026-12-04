@@ -300,7 +300,7 @@ pub(crate) async fn require_current(connection: &mut PgConnection) -> Result<()>
     let state = inspect(connection).await?;
     ensure!(
         matches!(state, State::History(_)) && pending(&state, &migrator()).is_empty(),
-        "Server requires database schema version {SCHEMA_VERSION}; run `{APPLY_COMMAND}`"
+        "Server requires database schema version {SCHEMA_VERSION}; run: `{APPLY_COMMAND}`"
     );
     Ok(())
 }

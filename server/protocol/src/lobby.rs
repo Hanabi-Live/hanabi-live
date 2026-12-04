@@ -96,7 +96,7 @@ pub struct Blocked {
 pub struct Notice {
     #[schemars(length(min = 1))]
     pub message: String,
-    /// The typed cause of a server failure.
+    /// The typed cause of the notice, such as a server failure.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub code: Option<NoticeCode>,
     /// The server's client release, with the code `outdatedClient`, so that the client can show

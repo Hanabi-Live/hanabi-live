@@ -229,7 +229,7 @@ impl App {
         let (id, path) = match (value(APP_ID), value(PRIVATE_KEY_FILE)) {
             (None, None) => return Ok(None),
             (Some(id), Some(path)) => (id, path),
-            _ => bail!("{APP_ID} and {PRIVATE_KEY_FILE} must both be provided"),
+            _ => bail!("{APP_ID} and {PRIVATE_KEY_FILE} must both be provided."),
         };
         let pem =
             std::fs::read_to_string(path).with_context(|| format!("Reading {PRIVATE_KEY_FILE}"))?;

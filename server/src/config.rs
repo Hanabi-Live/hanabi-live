@@ -125,7 +125,7 @@ impl Config {
         let key = field("TLS_KEY_FILE", "");
         ensure!(
             cert.is_empty() == key.is_empty(),
-            "TLS_CERT_FILE and TLS_KEY_FILE must both be provided"
+            "TLS_CERT_FILE and TLS_KEY_FILE must both be provided."
         );
         let resolve = |value: &str| {
             if value.is_empty() {
