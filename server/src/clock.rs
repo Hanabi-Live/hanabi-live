@@ -38,7 +38,7 @@ mod tests {
     #[test]
     fn reads_the_forms_that_checkpoints_and_the_database_hold() {
         let time = OffsetDateTime::from_unix_timestamp_nanos(1_767_268_800_123_456_000).unwrap();
-        // The form that chrono wrote in checkpoints before the server used the `time` crate.
+        // The form that `rfc3339` writes in checkpoints.
         assert_eq!(parse_rfc3339("2026-01-01T12:00:00.123456Z"), Some(time));
         // The form of PostgreSQL's "to_jsonb".
         assert_eq!(
