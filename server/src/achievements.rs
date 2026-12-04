@@ -271,7 +271,7 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
         id: AchievementId::DarkSuitsWins,
         name: "Lights Out",
         rule: Rule::OneWinEach {
-            kind: "dark suit other than Black",
+            kind: "special dark suit",
             suit_count: 6,
             suits: &[
                 ("Dark Rainbow", "r-y-g-b-p-ra.dark"),
