@@ -68,21 +68,21 @@ async fn table_exists(connection: &mut PgConnection, table: &str) -> Result<bool
 async fn inspect(connection: &mut PgConnection) -> Result<State> {
     if table_exists(connection, HISTORY_TABLE).await? {
         if let Some(version) = connection.dirty_version(HISTORY_TABLE).await? {
-            bail!("Migration {version} failed partway; repair the database before continuing");
+            bail!("Migration {version} failed partway; repair the database before continuing.");
         }
         let applied = connection.list_applied_migrations(HISTORY_TABLE).await?;
         let Some(current) = applied.last().map(|migration| migration.version) else {
             bail!(
-                "Database has an empty migration history, older than baseline {BASELINE}; upgrade it with an earlier release first"
+                "Database has an empty migration history, older than baseline {BASELINE}; upgrade it with an earlier release first."
             );
         };
         ensure!(
             current >= BASELINE,
-            "Database schema version {current} is older than baseline {BASELINE}; upgrade it with an earlier release first"
+            "Database schema version {current} is older than baseline {BASELINE}; upgrade it with an earlier release first."
         );
         ensure!(
             current <= SCHEMA_VERSION,
-            "Database schema version {current} is newer than this release's {SCHEMA_VERSION}; refusing a downgrade"
+            "Database schema version {current} is newer than this release's {SCHEMA_VERSION}; refusing a downgrade."
         );
         check_unchanged(&applied, &migrator())?;
         return Ok(State::History(applied));
@@ -94,7 +94,7 @@ async fn inspect(connection: &mut PgConnection) -> Result<State> {
     .await?;
     ensure!(
         empty,
-        "Database has tables but no migration history; install the schema into an empty database"
+        "Database has tables but no migration history; install the schema into an empty database."
     );
     Ok(State::Empty)
 }
@@ -109,7 +109,7 @@ fn check_unchanged(applied: &[AppliedMigration], migrator: &Migrator) -> Result<
         {
             ensure!(
                 embedded.checksum == migration.checksum,
-                "Migration {} was applied, but this release has changed its SQL; restore the applied SQL",
+                "Migration {} was applied, but this release has changed its SQL; restore the applied SQL.",
                 migration.version
             );
         }
