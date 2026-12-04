@@ -27,7 +27,6 @@ before asking any questions in the chat.
 1. [API Endpoints](#api-endpoints)
 1. [JSON Games](#json-games)
 1. [Bots](#bots)
-1. [Password Reset](#password-reset)
 1. [Project History](#project-history)
 
 ## Basic How-To
