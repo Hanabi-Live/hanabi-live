@@ -61,11 +61,13 @@ export function getShownIdentities(state: State): readonly CardIdentity[] {
     return state.cardIdentities;
   }
 
-  // The array is sparse, with no entry for the cards that keep their identities.
+  // A card that keeps its identity has no entry, or an undefined one: changing a sparse array can
+  // fill its holes.
   const identities = [...state.cardIdentities];
-  for (const key of Object.keys(morphs)) {
-    const order = Number(key);
-    identities[order] = morphs[order]!;
+  for (const [order, morph] of morphs.entries()) {
+    if (morph !== undefined) {
+      identities[order] = morph;
+    }
   }
   return identities;
 }

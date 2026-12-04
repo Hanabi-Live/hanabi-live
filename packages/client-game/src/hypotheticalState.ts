@@ -43,7 +43,7 @@ export interface HypotheticalState {
    * If a card is in this array, it is being shown with an alternate identity. If the alternate
    * identity is undefined/undefined, it is shown as blank.
    */
-  readonly morphedIdentities: readonly CardIdentity[];
+  readonly morphedIdentities: ReadonlyArray<CardIdentity | undefined>;
 
   readonly startingPlayerIndex: PlayerIndex | undefined;
 

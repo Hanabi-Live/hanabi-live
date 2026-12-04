@@ -67,12 +67,12 @@ export function onCardsPossiblyRemoved(length: number): void {
 export function onMorphedIdentitiesChanged(
   data: {
     hypotheticalActive: boolean;
-    morphedIdentities: readonly CardIdentity[] | undefined;
+    morphedIdentities: ReadonlyArray<CardIdentity | undefined> | undefined;
   },
   previousData:
     | {
         hypotheticalActive: boolean;
-        morphedIdentities: readonly CardIdentity[] | undefined;
+        morphedIdentities: ReadonlyArray<CardIdentity | undefined> | undefined;
       }
     | undefined,
 ): void {
@@ -107,7 +107,7 @@ export function onMorphedIdentitiesChanged(
 }
 
 function updateMorphedCardVisuals(
-  morphedIdentities: readonly CardIdentity[] | undefined,
+  morphedIdentities: ReadonlyArray<CardIdentity | undefined> | undefined,
 ) {
   if (morphedIdentities === undefined) {
     return;
