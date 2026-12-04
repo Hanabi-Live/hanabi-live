@@ -112,7 +112,7 @@ def await_approved_run(github, revision):
                 require(run["status"] != "completed",
                         f"CI finished without the jobs: {', '.join(missing)}\n{detail}")
             else:
-                detail = (f"No CI run found for main {revision}. Check "
+                detail = (f"No CI run found for main {revision}. Check the CI runs: "
                           f"https://github.com/{REPOSITORY}/actions/workflows/ci.yml")
             if detail != last:
                 print(f"Waiting for CI (5-minute limit).\n{detail}", flush=True)
