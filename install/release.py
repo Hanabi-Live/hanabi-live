@@ -138,9 +138,9 @@ def manifest(directory):
 
 
 def verify(directory):
-    require(not directory.is_symlink(), "Release directory cannot be a symlink")
+    require(not directory.is_symlink(), "Release directory cannot be a symlink.")
     metadata_path = directory / "release.json"
-    require(not metadata_path.is_symlink(), "Manifest cannot be a symlink")
+    require(not metadata_path.is_symlink(), "Manifest cannot be a symlink.")
     metadata = json.loads(metadata_path.read_text())
     require(isinstance(metadata, dict), "Invalid release metadata")
     revision = metadata.get("revision", "")
@@ -157,7 +157,7 @@ def verify(directory):
         ),
         "Unsafe manifest path or checksum",
     )
-    require(files_in(directory) == expected, "Release file checksums or file set differ")
+    require(files_in(directory) == expected, "Release file checksums or file set differ.")
     for name in (
         "hanabi-live",
         "public/js/bundles/version.txt",
@@ -182,17 +182,17 @@ def verify(directory):
             text=True,
             timeout=10,
         ).strip() == revision,
-        "Compiled server revision does not match manifest",
+        "Compiled server revision does not match manifest.",
     )
     return metadata
 
 
 def deployment_root(value):
     root = Path(value)
-    require(root.is_absolute(), "Deployment root must be absolute")
-    require(root == root.resolve(), "Deployment root must be canonical, without symlinks")
+    require(root.is_absolute(), "Deployment root must be absolute.")
+    require(root == root.resolve(), "Deployment root must be canonical, without symlinks.")
     require(root.parent != root and root.name not in ("", ".", ".."), "Unsafe deployment root")
-    require((root / ".hanabi-releases").is_file(), "Run init on a NEW dedicated deployment root first")
+    require((root / ".hanabi-releases").is_file(), "Run init on a NEW dedicated deployment root first.")
     for name in ("shared", "releases"):
         require((root / name).is_dir() and not (root / name).is_symlink(), f"Invalid {name} directory")
     return root
@@ -217,8 +217,8 @@ def locked(root):
 
 def init_root(value):
     root = Path(value)
-    require(root.is_absolute() and root == root.resolve(), "Use a canonical absolute deployment path")
-    require(not root.exists(), "Deployment root must not already exist")
+    require(root.is_absolute() and root == root.resolve(), "Use a canonical absolute deployment path.")
+    require(not root.exists(), "Deployment root must not already exist.")
     root.mkdir(mode=0o750)
     (root / ".hanabi-releases").touch()
     (root / "releases").mkdir()
@@ -226,17 +226,17 @@ def init_root(value):
     for name in ("logs", "letsencrypt"):
         (root / "shared" / name).mkdir(mode=0o750)
     (root / "shared/.lifecycle.lock").touch(mode=0o600)
-    print(f"Initialized {root}.")
+    print(f"Initialized: {root}")
 
 
 def stage(root, archive, checksum):
-    require(re.fullmatch(r"[a-f0-9]{64}", checksum), "Supply the trusted CI archive SHA-256")
+    require(re.fullmatch(r"[a-f0-9]{64}", checksum), "Supply the trusted CI archive SHA-256.")
     # Extract the exact bytes verified, even if the download path is replaced.
     archive_bytes = archive.read_bytes()
     require(hashlib.sha256(archive_bytes).hexdigest() == checksum, "Archive SHA-256 mismatch")
     with locked(root):
         staging = root / "releases/.staging"
-        require(not staging.exists(), "Staging directory already exists; investigate the interrupted install")
+        require(not staging.exists(), "Staging directory already exists; investigate the interrupted install.")
         staging.mkdir()
         try:
             with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as stream:
@@ -247,18 +247,18 @@ def stage(root, archive, checksum):
                     if name in ("", ".") and member.isdir():
                         continue
                     require(safe_name(name) and name not in seen, "Unsafe or duplicate archive path")
-                    require(member.isfile() or member.isdir(), "Archive links and special files are forbidden")
+                    require(member.isfile() or member.isdir(), "Archive links and special files are forbidden.")
                     require(
                         name.split("/")[0] not in RUNTIME_LINKS
                         and not sensitive_path(name),
-                        "Runtime state and Git data are forbidden in releases",
+                        "Runtime state and Git data are forbidden in releases.",
                     )
-                    require(member.mode & 0o7000 == 0, "Special archive permissions are forbidden")
+                    require(member.mode & 0o7000 == 0, "Special archive permissions are forbidden.")
                     seen.add(name)
                 stream.extractall(staging, members=members, filter="data")
             metadata = verify(staging)
             destination = root / "releases" / metadata["revision"]
-            require(not destination.exists(), "This revision is already installed")
+            require(not destination.exists(), "This revision is already installed.")
             for name, target in RUNTIME_LINKS.items():
                 (staging / name).symlink_to(Path("../../shared") / target)
             # Make the verified payload durable before it is renamed into place.
@@ -282,7 +282,7 @@ def stage(root, archive, checksum):
                     "Staged durability is uncertain. Inspect the staged release and repair storage "
                     "before using it."
                 ) from error
-            print(f"Verified and staged {destination}.")
+            print(f"Verified and staged: {destination}")
         finally:
             if staging.exists():
                 shutil.rmtree(staging)

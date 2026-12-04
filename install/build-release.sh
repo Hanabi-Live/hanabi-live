@@ -65,4 +65,4 @@ COPYFILE_DISABLE=1 tar -czf "$output/$archive" -C "$release" .
   cd "$output"
   sha256sum "$archive" > "$archive.sha256"
 )
-echo "Built $output/$archive"
+echo "Built: $output/$archive"

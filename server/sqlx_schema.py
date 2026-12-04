@@ -18,7 +18,7 @@ CRATE = Path(__file__).resolve().parent
 
 def require_explicit_columns(query):
     if re.search(r"(?:\bSELECT|,)\s*(?:\w+\.)?\*\s*(?:,|\bFROM)", query, re.IGNORECASE):
-        raise ValueError("SQLx checked queries must name columns explicitly, not SELECT *")
+        raise ValueError("SQLx checked queries must name columns explicitly, not SELECT *.")
 
 
 def database_urls(url):
@@ -34,7 +34,7 @@ def database_urls(url):
         )
         or {"hostaddr", "service"} & parse_qs(parsed.query).keys()
     ):
-        raise ValueError("HANABI_TEST_DATABASE_URL must identify disposable local PostgreSQL")
+        raise ValueError("HANABI_TEST_DATABASE_URL must identify disposable local PostgreSQL.")
     name = f"hanabi_sqlx_{uuid.uuid4().hex}"
     return name, urlunsplit(parsed._replace(path=f"/{name}"))
 
@@ -49,7 +49,7 @@ def main():
         ["cargo", "sqlx", "--version"], cwd=CRATE, text=True
     ).strip()
     if version.split()[-1] != SQLX_VERSION:
-        raise ValueError(f"Install sqlx-cli {SQLX_VERSION} before preparing metadata")
+        raise ValueError(f"Install sqlx-cli {SQLX_VERSION} before preparing metadata.")
     env = os.environ.copy()
     # Never inherit a host-address override or use the application's .env.
     for key in ("PGHOSTADDR", "PGSERVICE", "PGSERVICEFILE"):

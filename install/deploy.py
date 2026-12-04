@@ -339,7 +339,7 @@ def await_restart(port, revision, timeout=180):
             serving = control(port, "/version")
             if serving == revision and healthy(control(port, "/metrics")):
                 return
-            detail = f"Serving {serving}; target revision and healthy recovery are required"
+            detail = f"Serving {serving}; target revision and healthy recovery are required."
         except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
             detail = f"Waiting for restart: {error}"
         if detail != last:
@@ -386,7 +386,7 @@ def deploy(root, archive, check, apply_migrations):
     if revision != main:
         print(f"Main moved on to {main}; deploying the built revision {revision}.", flush=True)
     run = await_approved_run(github, revision)
-    print(f"Approved main revision {revision}, CI run {run['id']}", flush=True)
+    print(f"Approved main revision {revision} in CI run: {run['id']}", flush=True)
     if running == revision:
         print("Already serving the approved revision with healthy recovery.")
         return
@@ -492,7 +492,7 @@ def rollback(root, check_only):
         require("hanabi-live" in names and "public/js/bundles/version.txt" in names,
                 f"{saved} does not hold a server and its client version.")
         require(command(root, str(saved / "hanabi-live"), "--version") == previous,
-                f"The saved server is not the previous revision {previous}.")
+                f"The saved server is not the previous revision: {previous}")
         work = Path(tempfile.mkdtemp(prefix="deploy-", dir=backups))
         action = "Checking a rollback of" if check_only else "Rolling back"
         print(f"{action} {running} to {previous}. Records and file backups: {work}", flush=True)
@@ -537,7 +537,7 @@ def rollback(root, check_only):
             require(control(port, "/gracefulRestart", "POST") == "success", "Restart request was not acknowledged.")
             await_restart(port, previous)
             phase("verified")
-            print(f"Rolled back to {previous}.")
+            print(f"Rolled back to: {previous}")
             prune(backups)
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
             print(f"Rollback stopped in phase {record['phase']}. Preserve {work}; "

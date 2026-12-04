@@ -44,7 +44,7 @@ if [[ $rollback == false ]]; then
     rm -rf -- "$build"
   }
   trap cleanup EXIT
-  echo "Building main $revision."
+  echo "Building main: $revision"
   git -C "$DIR" worktree add --quiet --detach "$build/source" "$revision"
   (
     cd "$build/source"
@@ -142,7 +142,7 @@ REMOTE
     fi
     # A successful deployment prints one result. Checks that pass print nothing.
     if [[ $rollback == false ]]; then
-      echo "Deployed $revision."
+      echo "Deployed: $revision"
     fi
   fi
 else
