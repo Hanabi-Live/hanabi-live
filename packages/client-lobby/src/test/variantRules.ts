@@ -4,7 +4,11 @@
 // game library's files are not part of its interface, so this reads them directly.
 
 import type { SuitJson, VariantRules } from "@hanabi-live/game";
-import { SUIT_REVERSED_SUFFIX } from "@hanabi-live/game";
+import {
+  COLORS_MAP,
+  SUIT_REVERSED_SUFFIX,
+  withDarkSuits,
+} from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import colorsJson from "../../../game/src/json/colors.json" with { type: "json" };
 import suitsJson from "../../../game/src/json/suits.json" with { type: "json" };
@@ -19,8 +23,8 @@ export function getVariantRules(name: string): VariantRules {
   );
   return {
     variant,
-    suits: (suitsJson as readonly SuitJson[]).filter((suit) =>
-      suitNames.has(suit.name),
+    suits: withDarkSuits(suitsJson as readonly SuitJson[], COLORS_MAP).filter(
+      (suit) => suitNames.has(suit.name),
     ),
     colors: colorsJson,
   };

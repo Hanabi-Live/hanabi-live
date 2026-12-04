@@ -111,6 +111,34 @@ catalog_entry! {
         flag no_clue_ranks,
         flag prism,
         flag inverted,
+        /// The suit's dark version, if it has one. It has the rules of this suit, with one card of
+        /// each rank, and its ID is this suit's ID with `.dark` added. Each side adds it to the
+        /// catalog after the suits of `suits.json`. The rules of a variant list it as a suit of its
+        /// own, without this field.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub dark: Option<CatalogDarkSuit>,
+    }
+}
+
+catalog_entry! {
+    /// How the dark version of a suit looks. It has `fill` or `fillColors`, but not both.
+    #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    pub struct CatalogDarkSuit {
+        /// When omitted, "Dark" and the name of the light suit, such as "Dark Rainbow".
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[schemars(length(min = 1))]
+        pub name: Option<String>,
+        /// When omitted, the abbreviation of the light suit.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[schemars(length(min = 1, max = 1))]
+        pub abbreviation: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[schemars(length(min = 1))]
+        pub fill: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[schemars(length(min = 2))]
+        pub fill_colors: Option<Vec<String>>,
     }
 }
 

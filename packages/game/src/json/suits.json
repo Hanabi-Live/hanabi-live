@@ -50,14 +50,20 @@
     "createVariants": true,
     "fillColors": ["#ff0000", "#ffff00", "#02ec00", "#0037ff", "#8000ff"],
     "pip": "rainbow",
-    "allClueColors": true
+    "allClueColors": true,
+    "dark": {
+      "fillColors": ["#a00000", "#a0a000", "#00a000", "#0000a0", "#5000a0"]
+    }
   },
   {
     "name": "Pink",
     "id": "pi",
     "createVariants": true,
     "pip": "hashtag",
-    "allClueRanks": true
+    "allClueRanks": true,
+    "dark": {
+      "fill": "#800040"
+    }
   },
   {
     "name": "White",
@@ -65,14 +71,22 @@
     "createVariants": true,
     "fill": "#d9d9d9",
     "pip": "moon",
-    "noClueColors": true
+    "noClueColors": true,
+    "dark": {
+      "name": "Gray",
+      "abbreviation": "A",
+      "fill": "#555555"
+    }
   },
   {
     "name": "Brown",
     "id": "br",
     "createVariants": true,
     "pip": "katakanaNu",
-    "noClueRanks": true
+    "noClueRanks": true,
+    "dark": {
+      "fill": "#271a0c"
+    }
   },
   {
     "name": "Omni",
@@ -89,7 +103,18 @@
     ],
     "pip": "infinity",
     "allClueColors": true,
-    "allClueRanks": true
+    "allClueRanks": true,
+    "dark": {
+      "fillColors": [
+        "#000000",
+        "#5000a0",
+        "#0000a0",
+        "#00a000",
+        "#a0a000",
+        "#a00000",
+        "#000000"
+      ]
+    }
   },
   {
     "name": "Null",
@@ -99,7 +124,10 @@
     "fill": "#ffffff",
     "pip": "emptySet",
     "noClueColors": true,
-    "noClueRanks": true
+    "noClueRanks": true,
+    "dark": {
+      "fill": "#a6a6a6"
+    }
   },
   {
     "name": "Muddy Rainbow",
@@ -109,7 +137,11 @@
     "fillColors": ["#bb4321", "#bb8021", "#808000", "#8080ff", "#500030"],
     "pip": "rainbow",
     "allClueColors": true,
-    "noClueRanks": true
+    "noClueRanks": true,
+    "dark": {
+      "name": "Cocoa Rainbow",
+      "fillColors": ["#662211", "#664011", "#404000", "#404080", "#280018"]
+    }
   },
   {
     "name": "Light Pink",
@@ -119,7 +151,11 @@
     "fill": "#ffbbdd",
     "pip": "hashtag",
     "noClueColors": true,
-    "allClueRanks": true
+    "allClueRanks": true,
+    "dark": {
+      "name": "Gray Pink",
+      "fill": "#b05080"
+    }
   },
   {
     "name": "Prism",
@@ -128,129 +164,20 @@
     "createVariants": true,
     "fill": "#d9d9d9",
     "pip": "triangle",
-    "prism": true
+    "prism": true,
+    "dark": {
+      "fill": "#d9d9d9"
+    }
   },
   {
     "name": "Orange",
     "id": "or",
     "createVariants": true,
     "pip": "unoReverse",
-    "inverted": true
-  },
-  {
-    "name": "Dark Rainbow",
-    "id": "ra.dark",
-    "abbreviation": "M",
-    "createVariants": true,
-    "fillColors": ["#a00000", "#a0a000", "#00a000", "#0000a0", "#5000a0"],
-    "pip": "rainbow",
-    "oneOfEach": true,
-    "allClueColors": true
-  },
-  {
-    "name": "Dark Pink",
-    "id": "pi.dark",
-    "abbreviation": "I",
-    "createVariants": true,
-    "fill": "#800040",
-    "pip": "hashtag",
-    "oneOfEach": true,
-    "clueColors": ["Pink"],
-    "allClueRanks": true
-  },
-  {
-    "name": "Gray",
-    "id": "wh.dark",
-    "abbreviation": "A",
-    "createVariants": true,
-    "fill": "#555555",
-    "pip": "moon",
-    "oneOfEach": true,
-    "noClueColors": true
-  },
-  {
-    "name": "Dark Brown",
-    "id": "br.dark",
-    "abbreviation": "N",
-    "createVariants": true,
-    "fill": "#271a0c",
-    "pip": "katakanaNu",
-    "oneOfEach": true,
-    "clueColors": ["Brown"],
-    "noClueRanks": true
-  },
-  {
-    "name": "Dark Omni",
-    "id": "om.dark",
-    "abbreviation": "O",
-    "createVariants": true,
-    "fillColors": [
-      "#000000",
-      "#5000a0",
-      "#0000a0",
-      "#00a000",
-      "#a0a000",
-      "#a00000",
-      "#000000"
-    ],
-    "pip": "infinity",
-    "oneOfEach": true,
-    "allClueColors": true,
-    "allClueRanks": true
-  },
-  {
-    "name": "Dark Null",
-    "id": "nu.dark",
-    "abbreviation": "U",
-    "createVariants": true,
-    "fill": "#a6a6a6",
-    "pip": "emptySet",
-    "oneOfEach": true,
-    "noClueColors": true,
-    "noClueRanks": true
-  },
-  {
-    "name": "Cocoa Rainbow",
-    "id": "brra.dark",
-    "abbreviation": "M",
-    "createVariants": true,
-    "fillColors": ["#662211", "#664011", "#404000", "#404080", "#280018"],
-    "pip": "rainbow",
-    "oneOfEach": true,
-    "allClueColors": true,
-    "noClueRanks": true
-  },
-  {
-    "name": "Gray Pink",
-    "id": "whpi.dark",
-    "abbreviation": "I",
-    "createVariants": true,
-    "fill": "#b05080",
-    "pip": "hashtag",
-    "oneOfEach": true,
-    "noClueColors": true,
-    "allClueRanks": true
-  },
-  {
-    "name": "Dark Prism",
-    "id": "pr.dark",
-    "abbreviation": "I",
-    "createVariants": true,
-    "fill": "#d9d9d9",
-    "pip": "triangle",
-    "oneOfEach": true,
-    "prism": true
-  },
-  {
-    "name": "Dark Orange",
-    "id": "or.dark",
-    "abbreviation": "O",
-    "createVariants": true,
-    "fill": "#b05e00",
-    "pip": "unoReverse",
-    "oneOfEach": true,
-    "clueColors": ["Orange"],
-    "inverted": true
+    "inverted": true,
+    "dark": {
+      "fill": "#b05e00"
+    }
   },
   {
     "name": "Tomato",

@@ -75,20 +75,9 @@ impl RecipeSuits {
                 continue;
             }
             let dark_suffix = format!("{RECIPE_SUIT_FLAG_SEPARATOR}{}", SuitFlag::Dark.name());
-            if let Some(light_id) = id.strip_suffix(&dark_suffix) {
-                let light = by_id
-                    .get(light_id)
-                    .ok_or_else(|| anyhow!("The dark suit {id} has no light suit: {light_id}"))?;
-                let as_light = Suit {
-                    name: light.name.clone(),
-                    one_of_each: false,
-                    ..suit.clone()
-                };
-                ensure!(
-                    suit.one_of_each && as_light == **light,
-                    "The dark suit {id} must have the rules of {light_id}, with one card of each rank."
-                );
-            } else {
+            // The catalog makes each dark suit from its light suit, so only a light ID needs a
+            // check.
+            if !id.ends_with(&dark_suffix) {
                 ensure!(
                     !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_lowercase()),
                     "Suit ID {id} is not lowercase letters with an optional suffix: {dark_suffix}"

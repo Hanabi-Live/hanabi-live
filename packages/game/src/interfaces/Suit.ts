@@ -3,9 +3,11 @@ import type { CatalogFlags } from "./CatalogFlags.ts";
 import type { Color } from "./Color.ts";
 import type { SuitJson } from "./SuitJson.ts";
 
-/** `clueColors` is an object array instead of a string array. */
+/**
+ * `clueColors` is an object array instead of a string array. A dark version is a suit of its own.
+ */
 type SuitJsonModified = CatalogFlags<
-  Omit<SuitJson, "clueColors" | "fill" | "fillColors">
+  Omit<SuitJson, "clueColors" | "dark" | "fill" | "fillColors">
 >;
 
 /** A suit's background: one color, or a gradient of several. */

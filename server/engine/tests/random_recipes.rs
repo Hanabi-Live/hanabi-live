@@ -48,7 +48,12 @@ fn parts() -> Parts {
             .expect("suits.json is JSON");
     let suits: Vec<String> = suits
         .iter()
-        .map(|suit| suit["id"].as_str().expect("each suit has an ID").to_owned())
+        .flat_map(|suit| {
+            let id = suit["id"].as_str().expect("each suit has an ID");
+            // A suit with a dark version also gives the ID of that version, such as `ra.dark`.
+            let dark = suit.get("dark").map(|_| format!("{id}.dark"));
+            std::iter::once(id.to_owned()).chain(dark)
+        })
         .collect();
     Parts {
         suits,

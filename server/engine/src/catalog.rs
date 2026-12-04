@@ -226,13 +226,72 @@ pub(crate) fn catalog_colors() -> &'static [CatalogColor] {
     })
 }
 
+/// The suits of `suits.json`, then the dark version of each suit that has one, in the same order.
+/// The game library adds them the same way in `suitsInit.ts`.
 pub(crate) fn catalog_suits() -> &'static [CatalogSuit] {
     static DATA: OnceLock<Vec<CatalogSuit>> = OnceLock::new();
     DATA.get_or_init(|| {
-        catalog(
+        let entries: Vec<CatalogSuit> = catalog(
             "suits.json",
             include_str!("../../../packages/game/src/json/suits.json"),
-        )
+        );
+        let dark: Vec<CatalogSuit> = entries
+            .iter()
+            .filter_map(|light| dark_suit(light, catalog_colors()))
+            .collect();
+        entries.into_iter().chain(dark).collect()
+    })
+}
+
+/// The dark version of a suit, if it has one: its rules, with one card of each rank. See
+/// `CatalogDarkSuit`.
+fn dark_suit(light: &CatalogSuit, colors: &[CatalogColor]) -> Option<CatalogSuit> {
+    let look = light.dark.as_ref()?;
+    assert!(
+        look.fill.is_some() != look.fill_colors.is_some(),
+        "The dark version of {} must have a fill or fill colors, but not both.",
+        light.name
+    );
+    // A suit without clue colors takes the color of its name, which the dark name does not have.
+    let clue_colors = light.clue_colors.clone().or_else(|| {
+        (!light.all_clue_colors && !light.no_clue_colors && !light.prism)
+            .then(|| vec![light.name.clone()])
+    });
+    let abbreviation = look
+        .abbreviation
+        .clone()
+        .or_else(|| light.abbreviation.clone())
+        // As `suitsInit.ts` does: the abbreviation of the color of the same name, or else the
+        // first letter of the name.
+        .or_else(|| {
+            colors
+                .iter()
+                .find(|color| color.name == light.name)
+                .and_then(|color| color.abbreviation.clone())
+        })
+        .unwrap_or_else(|| light.name.chars().take(1).collect());
+    Some(CatalogSuit {
+        name: look
+            .name
+            .clone()
+            .unwrap_or_else(|| format!("Dark {}", light.name)),
+        id: format!(
+            "{}{}{}",
+            light.id,
+            hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR,
+            SuitFlag::Dark.name()
+        ),
+        abbreviation: Some(abbreviation),
+        display_name: match (&look.name, &light.display_name) {
+            (None, Some(name)) => Some(format!("Dark {name}")),
+            _ => None,
+        },
+        fill: look.fill.clone(),
+        fill_colors: look.fill_colors.clone(),
+        one_of_each: true,
+        clue_colors,
+        dark: None,
+        ..light.clone()
     })
 }
 
@@ -299,7 +358,11 @@ pub fn variant_rules(variant: &Variant) -> Result<VariantRules> {
                 .iter()
                 .find(|entry| entry.name == suit.name)
                 .ok_or_else(|| anyhow!("No suit has this name: {}", suit.name))?;
-            suits.push(entry.clone());
+            // The rules list a dark suit as a suit of its own.
+            suits.push(CatalogSuit {
+                dark: None,
+                ..entry.clone()
+            });
         }
     }
     // A suit takes the color of its own name, unless it lists its clue colors.

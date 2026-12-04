@@ -133,7 +133,7 @@ macro_rules! exported_types {
 macro_rules! game_library_types {
     ($apply:ident) => {
         $apply! {
-            CatalogColor, CatalogSpecialRank, CatalogSuit, CatalogVariant, CardOrder, Clue, GameEvent,
+            CatalogColor, CatalogDarkSuit, CatalogSpecialRank, CatalogSuit, CatalogVariant, CardOrder, Clue, GameEvent,
             GameOptions, HypotheticalEvent, NumPlayers, PlayerIndex, RecipeFlag, SuitFlag,
             VariantId,
         }

@@ -1,6 +1,10 @@
 import { assertDefined, assertEnumValue } from "complete-common";
 import { Pip } from "./enums/Pip.ts";
-import { SUIT_REVERSED_SUFFIX } from "./generated/protocol.ts";
+import {
+  RECIPE_SUIT_FLAG_SEPARATOR,
+  SUIT_REVERSED_SUFFIX,
+  suitFlagSchema,
+} from "./generated/protocol.ts";
 import type { Color } from "./interfaces/Color.ts";
 import type { Suit, SuitFill } from "./interfaces/Suit.ts";
 import type { SuitJson } from "./interfaces/SuitJson.ts";
@@ -17,7 +21,7 @@ export function suitsInit(
 ): ReadonlyMap<string, Suit> {
   const suits = new Map<string, Suit>();
 
-  for (const suitJson of entries) {
+  for (const suitJson of withDarkSuits(entries, COLORS)) {
     const { id, name, pip } = suitJson;
 
     // Validate the "pip" property.
@@ -102,6 +106,71 @@ export function suitsInit(
   }
 
   return suits;
+}
+
+/**
+ * The suits, then the dark version of each suit that has one, as the server lists them. Each suit
+ * is as the rules of a variant list it, without its `dark` field.
+ */
+export function withDarkSuits(
+  entries: readonly SuitJson[],
+  COLORS: ReadonlyMap<string, Color>,
+): readonly SuitJson[] {
+  const darkEntries = entries.flatMap((light) => {
+    const dark = getDarkSuitJson(light, COLORS);
+    return dark === undefined ? [] : [dark];
+  });
+  return [...entries.map(({ dark: _dark, ...suit }) => suit), ...darkEntries];
+}
+
+/**
+ * The dark version of a suit, if it has one: its rules, with one card of each rank. The server
+ * makes it the same way in `catalog.rs`.
+ */
+function getDarkSuitJson(
+  light: SuitJson,
+  COLORS: ReadonlyMap<string, Color>,
+): SuitJson | undefined {
+  const { dark: look, ...rest } = light;
+  if (look === undefined) {
+    return undefined;
+  }
+  if ((look.fill === undefined) === (look.fillColors === undefined)) {
+    throw new Error(
+      `The dark version of the "${light.name}" suit must have a fill or fill colors, but not both.`,
+    );
+  }
+
+  // A suit without clue colors takes the color of its name, which the dark name does not have.
+  const takesOwnColor =
+    light.allClueColors !== true
+    && light.noClueColors !== true
+    && light.prism !== true;
+  const clueColors =
+    light.clueColors ?? (takesOwnColor ? [light.name] : undefined);
+
+  const abbreviation =
+    look.abbreviation
+    ?? light.abbreviation
+    ?? COLORS.get(light.name)?.abbreviation
+    ?? light.name.charAt(0);
+
+  const { displayName, fill: _fill, fillColors: _fillColors, ...rules } = rest;
+  const darkDisplayName =
+    displayName !== undefined && look.name === undefined
+      ? `Dark ${displayName}`
+      : undefined;
+  return {
+    ...rules,
+    name: look.name ?? `Dark ${light.name}`,
+    id: `${light.id}${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`,
+    abbreviation,
+    ...(darkDisplayName !== undefined && { displayName: darkDisplayName }),
+    ...(look.fill !== undefined && { fill: look.fill }),
+    ...(look.fillColors !== undefined && { fillColors: look.fillColors }),
+    oneOfEach: true,
+    ...(clueColors !== undefined && { clueColors }),
+  };
 }
 
 function getSuitClueColors(
