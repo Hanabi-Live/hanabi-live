@@ -238,6 +238,18 @@ mod tests {
         }
     }
 
+    // docs/features.md links to this file as the format of an import.
+    #[test]
+    fn imports_accept_the_example_game() {
+        let text = include_str!("../../../misc/example-game-with-comments.jsonc")
+            .lines()
+            .filter(|line| !line.trim_start().starts_with("//"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let imported = import(&serde_json::from_str(&text).unwrap()).unwrap();
+        assert!(imported.warnings.is_empty(), "{:?}", imported.warnings);
+    }
+
     #[test]
     fn imports_accept_a_game_that_ended_for_being_idle() {
         let game_over = |end: Value| import(&json!({"seed": "p2v0s1", "actions": [end]}));

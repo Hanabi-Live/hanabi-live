@@ -79,17 +79,12 @@
       "order": 2
     },
     {
-      // A discard. "order" is the index of the card in the deck.
-      "type": "discard",
-      "order": 5
-    },
-    {
       // A color clue. "receiverIndex" is the index of the player who receives the clue. For
       // example, 0 corresponds to the 1st player. "color" is the index of the color in the
       // variant's clue colors, from left to right. For example, in a "No Variant" game, 0
       // corresponds to red, 1 corresponds to yellow, and so on.
       "type": "clue",
-      "receiverIndex": 1,
+      "receiverIndex": 2,
       "clue": { "type": "color", "color": 0 }
     },
     {
@@ -97,6 +92,12 @@
       "type": "clue",
       "receiverIndex": 1,
       "clue": { "type": "rank", "rank": 3 }
+    },
+    {
+      // A discard. "order" is the index of the card in the deck. A team with the maximum number
+      // of clues cannot discard.
+      "type": "discard",
+      "order": 12
     },
     {
       // The end of the game. "endCondition" is the name of a value of the "EndCondition" enum:
@@ -137,9 +138,8 @@
     [],
     [],
     []
-  ],
+  ]
 
-  // "seed" is a string corresponding to the seed of the game on the "Hanab Live" website. This
-  // field is optional.
-  "seed": "p2v0s0"
+  // "seed" is a string corresponding to the seed of the game on the "Hanab Live" website, such as
+  // "p5v0s1". This field is optional. This example has no seed, because it gives its own deck.
 }
