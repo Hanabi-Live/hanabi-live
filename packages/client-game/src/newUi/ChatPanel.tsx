@@ -6,6 +6,7 @@ import {
 import { SpectatorsIcon } from "@hanabi-live/client-core/SpectatorsIcon.tsx";
 import { CHAT_WINDOW_ID } from "@hanabi-live/client-core/Tooltip.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
+import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import {
   tooltipRef,
   tooltipRefHtml,
@@ -187,7 +188,6 @@ export function ChatPanel({
   zenAvailable,
   poppedOut,
   overlay,
-  unread,
   spectators,
   ourUsername,
   friends,
@@ -203,8 +203,8 @@ export function ChatPanel({
   readonly railHidden: boolean;
 
   /**
-   * Whether zen mode is on. The chat button then shows a yin-yang, and the screen passes no unread
-   * messages and no spectators.
+   * Whether zen mode is on. The chat button then shows a yin-yang and no unread messages, and the
+   * screen passes no spectators.
    */
   readonly zen: boolean;
 
@@ -219,7 +219,6 @@ export function ChatPanel({
 
   /** Whether the open panel covers the table, on windows too narrow to fit both side by side. */
   readonly overlay: boolean;
-  readonly unread: number;
 
   /**
    * The people watching the game. In an ongoing game, a spectator who shadows a player has the
@@ -300,7 +299,6 @@ export function ChatPanel({
           className={`tw:size-11 tw:bg-game-raised tw:text-game-text tw:hover:bg-game-line ${RAISED_BUTTON_CLASS}`}
           open={false}
           poppedOut={poppedOut}
-          unread={unread}
           zen={zen}
           zenAvailable={zenAvailable}
         />
@@ -459,7 +457,6 @@ export function ChatButton({
   zenAvailable,
   open,
   poppedOut,
-  unread,
   className,
   pressedClassName,
 }: {
@@ -471,7 +468,6 @@ export function ChatButton({
   /** Whether the chat panel is open. */
   readonly open: boolean;
   readonly poppedOut: boolean;
-  readonly unread: number;
 
   /** The button's size and colors. */
   readonly className: string;
@@ -482,6 +478,10 @@ export function ChatButton({
    */
   readonly pressedClassName?: string;
 }): React.JSX.Element {
+  // The button reads the count itself, so that a new message draws only the button again. Zen mode
+  // hides the unread messages, as on the classic screen.
+  const unreadMessages = useAppSelector((root) => root.gameChat.unread);
+  const unread = zen ? 0 : unreadMessages;
   const collapses = open && !poppedOut;
   const reducedMotion = useReducedMotion();
   let action = "Open chat";

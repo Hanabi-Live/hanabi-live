@@ -343,7 +343,6 @@ export function GameScreen(): React.JSX.Element {
   const chatOpen = useAppSelector((root) => root.newUi.chatOpen) && hasChat;
   const chatPoppedOut =
     useAppSelector((root) => root.newUi.chatPoppedOut) && hasChat;
-  const chatUnread = useAppSelector((root) => root.gameChat.unread);
   const zenOn = useAppSelector((root) => root.gameChat.zen);
   const unreadNotes = useAppSelector((root) => root.newUi.unreadNotes);
   const arrow = useAppSelector((root) => root.newUi.arrow);
@@ -1370,7 +1369,6 @@ export function GameScreen(): React.JSX.Element {
             open={chatOpen}
             poppedOut={chatPoppedOut}
             pressedClassName="tw:bg-game-text tw:group-hover/layer:bg-white"
-            unread={zen ? 0 : chatUnread}
             zen={zen}
             zenAvailable={!state.finished}
           />
@@ -1864,7 +1862,7 @@ export function GameScreen(): React.JSX.Element {
           <ChatPanel
             friends={friends}
             open={chatOpen}
-            // Zen mode hides who is watching and the unread messages, as on the classic screen.
+            // Zen mode hides who is watching, as on the classic screen.
             ourUsername={metadata.ourUsername}
             overlay={chatOverlay}
             poppedOut={chatPoppedOut}
@@ -1888,7 +1886,6 @@ export function GameScreen(): React.JSX.Element {
               state.finished,
               "Watching",
             )}
-            unread={zen ? 0 : chatUnread}
             zen={zen}
             zenAvailable={!state.finished}
           />
