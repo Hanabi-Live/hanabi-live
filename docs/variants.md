@@ -320,9 +320,6 @@ wacky or too difficult.
 
 - Each discard or finished stack only generates 0.5 clues. (The team still
   starts with 8 clues.)
-- A stack is usually finished by a 5. In reversed suits and Up or Down, a stack
-  that goes down is finished by a 1. In Sudoku, it is finished by the last rank
-  that it needs.
 
 ### Color Mute
 
