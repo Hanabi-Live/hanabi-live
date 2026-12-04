@@ -200,6 +200,8 @@ export function swapUi(): void {
  * and removes the classic screen.
  */
 export function closeGame(): void {
+  // A prompt or a confirmation of the game must not answer the next game on this screen.
+  modals.closeModalOfScreen(Screen.Game);
   gameSession.closeGame();
   releaseGameObservers();
   clock.reset();

@@ -33,9 +33,6 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
     ui: undefined,
   },
 }));
-vi.mock("@hanabi-live/client-core/modals.ts", () => ({
-  closeIdleWarning: vi.fn(),
-}));
 vi.mock("@hanabi-live/client-core/startupScreen.ts", () => ({
   isWaiting: () => false,
   leave: vi.fn(),
@@ -75,6 +72,7 @@ vi.mock("./classicScreen.ts", () => {
 });
 vi.mock("./keyboard.ts", () => ({ destroy: vi.fn() }));
 const gameMain = await import("./main.ts");
+const modals = await import("@hanabi-live/client-core/modals.ts");
 
 beforeEach(() => {
   globalThis.history.replaceState(null, "", `${PATH.LOBBY}${HISTORY_HASH}`);
@@ -139,4 +137,32 @@ test("opening a game while another is open destroys the old classic screen", asy
 
   expect(destroy).toHaveBeenCalled();
   expect(globals.ui).not.toBe(oldUi);
+});
+
+test("the prompt of a game closes when another game opens on the game screen", () => {
+  gameMain.show(false);
+  const onSubmit = vi.fn<(answer: string) => void>();
+  const onCancel = vi.fn<() => void>();
+  modals.showPrompt(
+    {
+      type: "number",
+      title: "Go to turn",
+      description: undefined,
+      current: undefined,
+      label: "Turn",
+      value: "1",
+      min: "1",
+      max: "10",
+    },
+    onSubmit,
+    onCancel,
+  );
+
+  // The leader of a shared replay starts the game again. The game screen stays, and shows the new
+  // game, so the answer would go to a game that is gone.
+  gameMain.show(true);
+
+  expect(modals.isModalVisible()).toBe(false);
+  expect(onCancel).toHaveBeenCalledTimes(1);
+  expect(onSubmit).not.toHaveBeenCalled();
 });

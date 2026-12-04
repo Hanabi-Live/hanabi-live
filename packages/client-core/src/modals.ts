@@ -11,6 +11,7 @@ import type {
 import { modalClosed, modalShown, selectMessageModal } from "./modalSlice.ts";
 import { errorOccurredChanged } from "./sessionSlice.ts";
 import { store } from "./store.ts";
+import type { Screen } from "./types/Screen.ts";
 
 /** The functions of an open modal, which cannot go in the store with the rest of it. */
 interface ModalCallbacks {
@@ -277,6 +278,16 @@ export function showCuratedVariantsModal(
 export function closeCuratedVariantsModal(): void {
   if (store.getState().modal.open?.content.kind === "curatedVariants") {
     closeModals();
+  }
+}
+
+/**
+ * Closes the modal of a screen, even one that the player cannot close. A screen calls this when it
+ * shows something else without going away, such as the game screen when another game opens.
+ */
+export function closeModalOfScreen(screen: Screen): void {
+  if (store.getState().modal.open?.screen === screen) {
+    closeModal(true);
   }
 }
 
