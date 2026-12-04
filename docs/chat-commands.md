@@ -65,7 +65,7 @@ Chat commands work only on the website, not from Discord.
 | Command        | Description                                                       |
 | -------------- | ----------------------------------------------------------------- |
 | `/tag [tag]`   | Tag this game with a word or phrase so that you can find it later |
-| `/untag [tag]` | Delete an existing tag from the game                              |
+| `/untag [tag]` | Delete a tag that you added to the game                           |
 | `/seed`        | Show the seed of this game (after it ends)                        |
 | `/id`          | Show the database ID of this game (after it ends)                 |
 
