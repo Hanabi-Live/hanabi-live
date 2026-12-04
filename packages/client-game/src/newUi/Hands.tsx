@@ -1971,12 +1971,15 @@ function Hand({
         onPointerDown={(event) => {
           // A click with Ctrl, Shift, Alt, or Meta does something else, such as Ctrl + click
           // editing the note, so it does not show the view. Neither does a click in a card's note
-          // box, which is inside the hand.
+          // box or note popup, which are inside the hand. A press on the popup's button would
+          // otherwise open the bubble and the note of the card under it, which cover the button. On
+          // an iPhone, the tap then does not press the button.
           if (
             !empathyHold
             || event.button !== 0
             || (event.target instanceof Element
-              && event.target.closest("[data-note-editor]") !== null)
+              && event.target.closest('[data-note-editor], [role="menu"]')
+                !== null)
             || event.ctrlKey
             || event.shiftKey
             || event.altKey
