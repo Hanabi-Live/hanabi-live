@@ -651,7 +651,7 @@ export function getSmallDeckBlockReason(
 ): string | undefined {
   const cards = getDeckSize(next);
   return cards <= MIN_CARDS_DEALT && cards < getDeckSize(choice)
-    ? `This deck would have ${cards} cards, too few to deal to ${MIN_PLAYERS} players.`
+    ? `This deck would have ${cards} ${cards === 1 ? "card" : "cards"}, too few to deal to ${MIN_PLAYERS} players.`
     : undefined;
 }
 

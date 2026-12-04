@@ -304,6 +304,11 @@ describe("variant builder", () => {
     expect(
       getSmallDeckBlockReason(twoSuits, setNumSuits(twoSuits, 1)),
     ).toContain("7 cards");
+    // A Sudoku deck of one dark suit has one card.
+    const oneSudoku = getChoice("r_sudoku");
+    expect(
+      getSmallDeckBlockReason(oneSudoku, toggleSuit(oneSudoku, "bk")),
+    ).toBe("This deck would have 1 card, too few to deal to 2 players.");
   });
 
   test("blocks a special rank above the ranks of a Sudoku deck", () => {
