@@ -32,11 +32,23 @@ game state:
 
 ```ts
 import {
+  addCatalogVariants,
   gameReducer,
   getDefaultMetadata,
   getInitialGameState,
 } from "@hanabi-live/game";
 import { draw } from "@hanabi-live/game/testing";
+
+// The library has no variants of its own. The server sends the rules of each
+// variant that a game uses.
+addCatalogVariants([
+  {
+    id: 0,
+    recipe: "r-y-g-b-p",
+    name: "No Variant",
+    suits: ["Red", "Yellow", "Green", "Blue", "Purple"],
+  },
+]);
 
 const numPlayers = 2;
 const metadata = getDefaultMetadata(numPlayers);
