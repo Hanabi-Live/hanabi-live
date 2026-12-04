@@ -122,6 +122,13 @@ describe("TablesList", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 
+  test("says that one seat is taken in the singular", () => {
+    store.dispatch(tablesListed([table(1, "one")]));
+    renderList();
+
+    expect(screen.getByLabelText("1 of 5 seats is taken.")).toBeDefined();
+  });
+
   test("lists our game, then our friends' tables, then each kind of table", () => {
     store.dispatch(
       tablesListed([

@@ -294,8 +294,9 @@ function SeatPips({
   readonly numSeats: number;
   readonly numTaken: number;
 }) {
-  const label = `${numTaken} of ${numSeats} seats are taken.`;
-  const tooltip = `<strong>${numTaken}</strong> of <strong>${numSeats}</strong> seats are taken.`;
+  const verb = numTaken === 1 ? "is" : "are";
+  const label = `${numTaken} of ${numSeats} seats ${verb} taken.`;
+  const tooltip = `<strong>${numTaken}</strong> of <strong>${numSeats}</strong> seats ${verb} taken.`;
 
   return (
     <span
