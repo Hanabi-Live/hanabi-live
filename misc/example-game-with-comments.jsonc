@@ -1,5 +1,5 @@
 // - This is a JSON object that represents a game of Hanabi. This is also the format that the
-//   "Hanab Live" website exports and imports.
+//   "Hanab Live" website imports and exports.
 // - Created by: Zamiel
 {
   // "playerNames" is an array that contains the names of the players. The 0th player will always go

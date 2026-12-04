@@ -9,7 +9,7 @@
 )]
 use super::*;
 
-/// A game in the replay format, which the server exports and imports, and which clients copy and
+/// A game in the replay format, which the server imports and exports, and which clients copy and
 /// paste. Every field is optional when importing: a seed alone determines the deck, and missing
 /// options take their defaults. The server checks the game itself, such as whether the deck matches
 /// the seed.
