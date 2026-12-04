@@ -69,7 +69,12 @@ impl Games {
             Self::Players(players) => format!("games of curated variants with {players} players"),
             // The text does not name the ranks, which may change.
             Self::SpecialRank(rank, _) => format!(
-                "games with a {} special rank and 5 suits",
+                "games with {} {} special rank and 5 suits",
+                if rank.starts_with(['A', 'E', 'I', 'O', 'U']) {
+                    "an"
+                } else {
+                    "a"
+                },
                 rank.replace('-', " ")
             ),
         }
@@ -1187,6 +1192,18 @@ pub(crate) async fn assert_both_ways_agree(connection: &mut PgConnection) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_rank_that_starts_with_a_vowel_takes_an() {
+        let omni = ACHIEVEMENTS
+            .iter()
+            .find(|achievement| matches!(achievement.id, AchievementId::OmniRank10Wins))
+            .unwrap();
+        assert_eq!(
+            omni.description(),
+            "Get the max score in 10 games with an Omni special rank and 5 suits."
+        );
+    }
 
     /// A player's progress toward each achievement, as their profile shows it.
     async fn achievements_of(connection: &mut PgConnection, user: i32) -> Result<Vec<Achievement>> {
