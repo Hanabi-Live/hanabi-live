@@ -213,7 +213,7 @@
     "pip": "auto",
     "clueColors": ["Red"],
     "dark": {
-      "fill": "#3d0000"
+      "fill": "#570000"
     }
   },
   {
@@ -271,7 +271,7 @@
     "pip": "auto",
     "clueColors": ["Blue"],
     "dark": {
-      "fill": "#00102e"
+      "fill": "#001e57"
     }
   },
   {
@@ -314,7 +314,7 @@
     "pip": "auto",
     "clueColors": ["Blue"],
     "dark": {
-      "fill": "#000510"
+      "fill": "#00153d"
     }
   },
   {
@@ -414,7 +414,7 @@
     "pip": "auto",
     "clueColors": ["Yellow", "Green"],
     "dark": {
-      "fill": "#003c00"
+      "fill": "#005700"
     }
   },
   {
@@ -464,7 +464,7 @@
     "pip": "auto",
     "clueColors": ["Blue", "Black"],
     "dark": {
-      "fill": "#00003d"
+      "fill": "#000057"
     }
   },
   {
@@ -494,7 +494,7 @@
     "pip": "auto",
     "clueColors": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "dark": {
-      "fill": "#181035"
+      "fill": "#1a0d4a"
     }
   },
   {
@@ -504,7 +504,7 @@
     "pip": "auto",
     "clueColors": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "dark": {
-      "fill": "#22110b"
+      "fill": "#4a1d0d"
     }
   }
 ]
