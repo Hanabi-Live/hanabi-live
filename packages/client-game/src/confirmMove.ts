@@ -3,6 +3,7 @@ import type { CardState, SuitRankTuple } from "@hanabi-live/game";
 import {
   CardStatus,
   MAX_STRIKES,
+  isCardInverted,
   isCardPotentiallyNextOnPlayStack,
   isCardPotentiallyPlayable,
 } from "@hanabi-live/game";
@@ -12,7 +13,7 @@ import { isOurSeat } from "./ourSeat.ts";
 /**
  * Plays a card, first asking the user for confirmation if the card is known to be unplayable, if
  * the identities written in our note on it are all unplayable, or if the play is known to discard a
- * critical card (a play discards a card of an inverted suit, such as orange).
+ * critical card (a play discards an inverted card, such as an orange one).
  *
  * @param cardState The state of the card being played.
  * @param play Called if the play should proceed.
@@ -185,15 +186,15 @@ function handHasKnownPlayableCard(cardState: CardState): boolean {
 }
 
 /**
- * Whether the discard could play the card: one of its possible identities is of an inverted suit
- * (such as orange) and can be played now.
+ * Whether the discard could play the card: one of its possible identities is inverted (such as an
+ * orange card) and can be played now.
  */
 function discardCouldPlayCard(cardState: CardState): boolean {
   const { ongoingGame } = currentState();
   const variant = currentVariant();
   return cardState.possibleCards.some(
     (possibleCard) =>
-      variant.suits[possibleCard[0]]?.inverted === true
+      isCardInverted(variant, possibleCard[0], possibleCard[1])
       && isCardPotentiallyNextOnPlayStack(
         {
           ...cardState,
@@ -222,22 +223,22 @@ function isKnownCritical(cardState: CardState): boolean {
 
 /**
  * Whether the play is known to discard a critical card: its every possible identity is critical and
- * of an inverted suit (such as orange), which a play discards.
+ * inverted (such as an orange card), which a play discards.
  */
 function playDiscardsCriticalCard(cardState: CardState): boolean {
-  const { suits } = currentVariant();
+  const variant = currentVariant();
   return (
     isKnownCritical(cardState)
-    && cardState.possibleCards.every(
-      ([suitIndex]) => suits[suitIndex]?.inverted === true,
+    && cardState.possibleCards.every(([suitIndex, rank]) =>
+      isCardInverted(variant, suitIndex, rank),
     )
   );
 }
 
 function couldBeInverted(cardState: CardState): boolean {
-  const { suits } = currentVariant();
-  return cardState.possibleCards.some(
-    ([suitIndex]) => suits[suitIndex]?.inverted === true,
+  const variant = currentVariant();
+  return cardState.possibleCards.some(([suitIndex, rank]) =>
+    isCardInverted(variant, suitIndex, rank),
   );
 }
 

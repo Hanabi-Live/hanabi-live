@@ -21,7 +21,10 @@ import {
   sudokuIsCardCritical,
   sudokuIsCardNeededForMaxScore,
 } from "./variants/sudoku.ts";
-import { hasReversedSuits } from "./variants/variantIdentity.ts";
+import {
+  hasReversedSuits,
+  isCardInverted,
+} from "./variants/variantIdentity.ts";
 
 export function getCardName(
   suitIndex: SuitIndex,
@@ -193,9 +196,9 @@ export function isCardPotentiallyPlayable(
 ): boolean {
   return card.possibleCards.some((possibleCard) => {
     // Always consider inverted cards to be "playable".
-    const suit = variant.suits[possibleCard[0]];
+    const [suitIndex, rank] = possibleCard;
     return (
-      (suit !== undefined && suit.inverted)
+      isCardInverted(variant, suitIndex, rank)
       || isNextOnPlayStack(
         possibleCard,
         deck,
@@ -211,7 +214,7 @@ export function isCardPotentiallyPlayable(
 /**
  * Whether one of the card's possible identities is the next card of its play stack. The server
  * engine ends the game when no player left to act holds such a card (`has_remaining_play`). Unlike
- * `isCardPotentiallyPlayable`, this treats inverted suits like any other suit, as the engine does.
+ * `isCardPotentiallyPlayable`, this treats inverted cards like any other card, as the engine does.
  */
 export function isCardPotentiallyNextOnPlayStack(
   card: CardState,

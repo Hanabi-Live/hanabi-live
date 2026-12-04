@@ -747,3 +747,61 @@ fn suit_rules_take_precedence_over_each_special_rank() {
         5
     ));
 }
+
+/// In "Orange-Ones", a discard request plays a 1, and a play request discards it. A discard is
+/// allowed at the maximum clues. The other ranks play as usual.
+#[test]
+fn orange_ones_swap_play_and_discard_only_for_ones() -> Result<()> {
+    const RECIPE: &str = "r-y-g-b-p_1or";
+    let mut input = setup(Options {
+        variant_id: test_variants::id(RECIPE),
+        ..Options::default()
+    });
+    // Each player holds 1s and 2s.
+    let mut deck = create_shuffled_deck(test_variants::variant(RECIPE), "p2v0s1");
+    deck.sort_by_key(|card| (card.rank > 2, card.suit_index, card.rank));
+    input.deck = Some(deck);
+    let state = create_game(input)?;
+    let card_of_rank = |state: &EngineState, player: usize, rank: i32| -> usize {
+        state.players[player]
+            .hand
+            .iter()
+            .copied()
+            .find(|&order| state.deck[order].rank == rank)
+            .expect("the player holds a card of the rank")
+    };
+
+    let one = card_of_rank(&state, 0, 1);
+    let state = applied(
+        &state,
+        0,
+        action(RecordedActionType::Discard, int(one), 0),
+        None,
+    )?
+    .state;
+    assert!(state.deck[one].played);
+    assert_eq!(state.score, 1);
+
+    let two = card_of_rank(&state, 1, 2);
+    let state = applied(
+        &state,
+        1,
+        action(RecordedActionType::Play, int(two), 0),
+        None,
+    )?
+    .state;
+    assert!(state.deck[two].failed);
+    assert_eq!(state.strikes, 1);
+
+    let one = card_of_rank(&state, 0, 1);
+    let state = applied(
+        &state,
+        0,
+        action(RecordedActionType::Play, int(one), 0),
+        None,
+    )?
+    .state;
+    assert!(state.deck[one].discarded && !state.deck[one].failed);
+    assert_eq!(state.strikes, 1);
+    Ok(())
+}

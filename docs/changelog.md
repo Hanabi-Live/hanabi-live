@@ -15,6 +15,8 @@ of the repository.
   seconds or less per turn.
 - A note of "needs fix" no longer marks a card as needing a fix. Use "fix" or
   "fixme" instead.
+- The variant builder can make the cards of a rank inverted, as orange cards
+  are, such as in "Orange-Ones".
 
 ## December 3rd, 2026
 

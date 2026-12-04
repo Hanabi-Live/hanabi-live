@@ -115,9 +115,9 @@ catalog_entry! {
 }
 
 catalog_entry! {
-    /// A rank of a variant that clues touch in a special way, such as the ones in "Rainbow-Ones".
-    /// The flags say how clues touch the rank, as the flags of a suit do, or that the rank is
-    /// deceptive.
+    /// A rank of a variant with a special rule, such as the ones in "Rainbow-Ones". The flags say
+    /// how clues touch the rank, as the flags of a suit do, that the rank is deceptive, or that
+    /// it is inverted, as the cards of Orange are.
     #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
     pub struct CatalogSpecialRank {
@@ -129,6 +129,8 @@ catalog_entry! {
         /// A rank clue does not touch the rank, but the other rank clues do, each in its own
         /// suits.
         flag deceptive,
+        /// A play request discards a card of the rank, and a discard request plays it.
+        flag inverted,
     }
 }
 

@@ -13,7 +13,7 @@
 //! effects inside the engine.
 //!
 //! `Interpretation::Recorded` applies recorded actions as they are, without
-//! swapping inverted-suit plays and discards again, and suppresses completion
+//! swapping the plays and discards of inverted cards again, and suppresses completion
 //! timing. Custom engine decks can be shorter than a catalog deck (the separate
 //! public replay-import validator may impose stricter import requirements).
 mod catalog;

@@ -53,9 +53,9 @@ export const catalogColorSchema = z
 export const cardRankSchema = z.literal([1, 2, 3, 4, 5, 7]);
 
 /**
- * A rank of a variant that clues touch in a special way, such as the ones in "Rainbow-Ones".
- * The flags say how clues touch the rank, as the flags of a suit do, or that the rank is
- * deceptive.
+ * A rank of a variant with a special rule, such as the ones in "Rainbow-Ones". The flags say
+ * how clues touch the rank, as the flags of a suit do, that the rank is deceptive, or that
+ * it is inverted, as the cards of Orange are.
  */
 export const catalogSpecialRankSchema = z
   .strictObject({
@@ -66,6 +66,10 @@ export const catalogSpecialRankSchema = z
      * suits.
      */
     deceptive: z.literal(true).optional(),
+    /**
+     * A play request discards a card of the rank, and a discard request plays it.
+     */
+    inverted: z.literal(true).optional(),
     noClueColors: z.literal(true).optional(),
     noClueRanks: z.literal(true).optional(),
     rank: cardRankSchema,

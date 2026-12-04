@@ -160,8 +160,8 @@ export function createVariant(
   // Special rank properties (from `VariantJson`)
   // --------------------------------------------
 
-  // Validate the "specialRanks" property (such as for "Rainbow-Ones"). If it is not specified,
-  // assume that there are no special ranks.
+  // Validate the "specialRanks" property (such as for "Rainbow-Ones" or "Orange-Ones"). If it is
+  // not specified, assume that there are no special ranks.
   const specialRanks = (variantDescription.specialRanks ?? []).map(
     (special) => {
       if (!ranks.includes(special.rank)) {
@@ -177,6 +177,7 @@ export function createVariant(
         noClueColors: special.noClueColors ?? false,
         noClueRanks: special.noClueRanks ?? false,
         deceptive: special.deceptive ?? false,
+        inverted: special.inverted ?? false,
       };
     },
   );
@@ -213,7 +214,9 @@ export function createVariant(
 
   const maxScore = suits.length * stackSize;
 
-  const hasInverted = suits.some((suit: Suit) => suit.inverted);
+  const hasInverted =
+    suits.some((suit: Suit) => suit.inverted)
+    || specialRanks.some((special) => special.inverted);
 
   // Add it to the map.
   const variant: Variant = {

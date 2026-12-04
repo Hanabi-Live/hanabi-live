@@ -846,5 +846,12 @@
     "suits": ["Red", "Yellow", "Brown"],
     "alternatingClues": true,
     "cowAndPig": true
+  },
+  {
+    "id": 124,
+    "recipe": "r-y-g-b-p_1or",
+    "name": "Orange-Ones",
+    "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
+    "specialRanks": [{ "rank": 1, "inverted": true }]
   }
 ]

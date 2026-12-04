@@ -94,6 +94,15 @@ function getSuitRuleLines(
 
   if (suit.inverted) {
     lines.push("Inverted: Plays on an attempted discard and vice versa.");
+  } else {
+    const invertedRanks = variant.specialRanks
+      .filter((specialRank) => specialRank.inverted)
+      .map((specialRank) => specialRank.rank);
+    if (invertedRanks.length > 0) {
+      lines.push(
+        `Inverted ${invertedRanks.join(" and ")}: Plays on an attempted discard and vice versa.`,
+      );
+    }
   }
 
   return lines;

@@ -13,13 +13,15 @@ use hanabi_protocol::{
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
 
-/// How clues touch a suit, or a special rank that is touched like it.
+/// The rules of a suit that a special rank can take: how clues touch it, and whether it is
+/// inverted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 struct Touch {
     all_clue_colors: bool,
     all_clue_ranks: bool,
     no_clue_colors: bool,
     no_clue_ranks: bool,
+    inverted: bool,
 }
 
 impl Touch {
@@ -29,11 +31,16 @@ impl Touch {
             all_clue_ranks: suit.all_clue_ranks,
             no_clue_colors: suit.no_clue_colors,
             no_clue_ranks: suit.no_clue_ranks,
+            inverted: suit.inverted,
         }
     }
 
     const fn is_special(self) -> bool {
-        self.all_clue_colors || self.all_clue_ranks || self.no_clue_colors || self.no_clue_ranks
+        self.all_clue_colors
+            || self.all_clue_ranks
+            || self.no_clue_colors
+            || self.no_clue_ranks
+            || self.inverted
     }
 
     /// Whether a rank touched like this has a rank clue of its own that would be pointless or too
@@ -97,7 +104,7 @@ impl RecipeSuits {
                     "Suit ID {id} is a rank modifier."
                 );
                 let touch = Touch::of(suit);
-                if touch.is_special() && !suit.one_of_each && !suit.prism && !suit.inverted {
+                if touch.is_special() && !suit.one_of_each && !suit.prism {
                     ensure!(
                         !special.values().any(|other| *other == touch),
                         "Suit {id} is touched like another suit, so a special rank would have two recipes."
@@ -200,6 +207,7 @@ pub(crate) fn catalog_fields(
                     ("allClueRanks", touch.all_clue_ranks),
                     ("noClueColors", touch.no_clue_colors),
                     ("noClueRanks", touch.no_clue_ranks),
+                    ("inverted", touch.inverted),
                 ] {
                     if value {
                         special.insert(field.to_owned(), json!(true));
@@ -302,6 +310,8 @@ struct Behavior {
     copies: Vec<usize>,
     /// Whether each suit plays from the top down.
     reversed: Vec<bool>,
+    /// Whether each card is inverted, by suit and then by rank.
+    inverted: Vec<bool>,
     num_clue_colors: usize,
     clue_ranks: Vec<i32>,
     /// Whether each clue touches each card, by suit, then rank, then clue.
@@ -328,9 +338,11 @@ impl Behavior {
             .collect();
         let mut copies = Vec::new();
         let mut touches = Vec::new();
+        let mut inverted = Vec::new();
         for (index, suit) in variant.suits.iter().enumerate() {
             for &rank in &variant.ranks {
                 copies.push(num_copies_of_card(variant, suit, rank));
+                inverted.push(variant.is_inverted(index, rank));
                 for &(clue_type, value) in &clues {
                     touches.push(is_card_touched(variant, clue_type, value, index, rank));
                 }
@@ -344,6 +356,7 @@ impl Behavior {
                 .iter()
                 .map(|suit| suit.reversed && !variant.up_or_down)
                 .collect(),
+            inverted,
             num_clue_colors: variant.clue_colors.len(),
             clue_ranks: variant.clue_ranks.clone(),
             touches,
@@ -370,6 +383,7 @@ impl Behavior {
         let num_clues = self.num_clue_colors + self.clue_ranks.len();
         let start = suit * num_ranks;
         self.copies[start..start + num_ranks].reverse();
+        self.inverted[start..start + num_ranks].reverse();
         if num_clues > 0 {
             let cards = &mut self.touches[start * num_clues..(start + num_ranks) * num_clues];
             let mut ranks: Vec<&[bool]> = cards.chunks(num_clues).collect();

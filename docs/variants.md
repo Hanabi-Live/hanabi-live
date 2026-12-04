@@ -123,6 +123,9 @@ The pips that are assigned to each suit are documented on the
 
 - Specific ranks are given the property of a suit. For example, in the
   "Rainbow-Ones" variant, all 1s are "touched" by all colors.
+- In the "Orange-Ones" variant, all 1s are inverted, as the cards of the orange
+  suit are. When one tries to discard a 1, it is played instead. When one tries
+  to play a 1, it is discarded instead.
 
 ### Deceptive Ranks
 

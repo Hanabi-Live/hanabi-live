@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { getVariantByRecipe } from "../../gameData.ts";
 import { getDefaultVariant } from "../../recipeDeck.ts";
-import { hasReversedSuits } from "./variantIdentity.ts";
+import { hasReversedSuits, isCardInverted } from "./variantIdentity.ts";
 
 const DEFAULT_VARIANT = getDefaultVariant();
 
@@ -27,5 +27,21 @@ describe("hasReversedSuits", () => {
     "r-y-g-b-p-t_updown",
   ])("returns true for %s", (recipe) => {
     expect(hasReversedSuits(getVariantByRecipe(recipe))).toBe(true);
+  });
+});
+
+describe("isCardInverted", () => {
+  test("inverts only the 1s of Orange-Ones", () => {
+    const variant = getVariantByRecipe("r-y-g-b-p_1or");
+    expect(variant.hasInverted).toBe(true);
+    expect(isCardInverted(variant, 0, 1)).toBe(true);
+    expect(isCardInverted(variant, 4, 1)).toBe(true);
+    expect(isCardInverted(variant, 0, 2)).toBe(false);
+  });
+
+  test("inverts every card of the Orange suit", () => {
+    const variant = getVariantByRecipe("r-y-g-b-or");
+    expect(isCardInverted(variant, 4, 3)).toBe(true);
+    expect(isCardInverted(variant, 0, 3)).toBe(false);
   });
 });

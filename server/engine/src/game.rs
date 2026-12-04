@@ -200,7 +200,7 @@ pub fn validate_action(state: &EngineState, actor: usize, action: &PlayerAction)
                 if deck_move {
                     if !variant.has_inverted {
                         return reject(
-                            "You cannot discard the last card of the deck unless a suit is inverted, such as Orange.",
+                            "You cannot discard the last card of the deck unless some cards are inverted, such as Orange.",
                         );
                     }
                     return Ok(());
@@ -474,8 +474,9 @@ pub fn apply_action(
             let deck_move = state.options.deck_plays
                 && state.deck_index + 1 == state.deck.len()
                 && order == state.deck_index;
+            let card = &state.deck[order];
             let inverted = state.interpretation == Interpretation::Live
-                && variant_for(state).suits[state.deck[order].suit_index].inverted;
+                && variant_for(state).is_inverted(card.suit_index, card.rank);
             let is_play = chose_play != inverted;
             if !is_play && state.clue_tokens < MAX_CLUES * clue_cost(state) {
                 state.clue_tokens += 1;

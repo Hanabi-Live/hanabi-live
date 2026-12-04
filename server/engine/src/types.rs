@@ -51,8 +51,8 @@ impl Options {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Interpretation {
-    /// Actions are what players request. For a card of an inverted suit, a play request
-    /// discards it and a discard request plays it.
+    /// Actions are what players request. For an inverted card, such as an orange one, a play
+    /// request discards it and a discard request plays it.
     #[default]
     Live,
     /// Actions are what happened, as games record them. The engine does not swap them again,

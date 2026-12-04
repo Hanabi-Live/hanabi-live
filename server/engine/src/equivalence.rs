@@ -49,7 +49,8 @@ struct SuitRules {
     /// The copies of each rank.
     copies: Vec<usize>,
     reversed: bool,
-    inverted: bool,
+    /// Whether each rank is inverted.
+    inverted: Vec<bool>,
     /// The ranks that each rank clue touches.
     rank_clues: Vec<Vec<bool>>,
 }
@@ -91,7 +92,11 @@ pub fn game_key(v: &Variant) -> GameKey {
                     .map(|&rank| num_copies_of_card(v, suit, rank))
                     .collect(),
                 reversed: suit.reversed,
-                inverted: suit.inverted,
+                inverted: v
+                    .ranks
+                    .iter()
+                    .map(|&rank| v.is_inverted(index, rank))
+                    .collect(),
                 rank_clues: v
                     .clue_ranks
                     .iter()

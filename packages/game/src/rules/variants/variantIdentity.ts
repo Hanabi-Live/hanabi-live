@@ -2,6 +2,7 @@
 
 import type { SpecialRank, Variant } from "../../interfaces/Variant.ts";
 import type { Rank } from "../../types/Rank.ts";
+import type { SuitIndex } from "../../types/SuitIndex.ts";
 
 export function isDualColor(variant: Variant): boolean {
   return variant.suits.some((suit) => suit.clueColors.length >= 2);
@@ -13,6 +14,21 @@ export function getSpecialRank(
   rank: Rank,
 ): SpecialRank | undefined {
   return variant.specialRanks.find((special) => special.rank === rank);
+}
+
+/**
+ * Whether a play request discards the card, and a discard request plays it, as for the cards of
+ * Orange and of Orange-Ones.
+ */
+export function isCardInverted(
+  variant: Variant,
+  suitIndex: SuitIndex,
+  rank: Rank,
+): boolean {
+  return (
+    variant.suits[suitIndex]?.inverted === true
+    || getSpecialRank(variant, rank)?.inverted === true
+  );
 }
 
 export function isColorMute(variant: Variant): boolean {

@@ -188,12 +188,15 @@ interface SuitPart {
   readonly group: SuitGroup;
 }
 
-/** A rule that makes a rank touched as a suit is, such as Pink for Pink-Ones, or Deceptive. */
+/**
+ * A rule that gives a rank the rule of a suit, such as Pink for Pink-Ones or Orange for
+ * Orange-Ones, or Deceptive.
+ */
 export interface SpecialRankRule {
   /** The suit's ID, or the code of Deceptive. */
   readonly code: string;
   readonly name: string;
-  /** The suit that the rank is touched like. Deceptive has none. */
+  /** The suit whose rule the rank takes. Deceptive has none. */
   readonly suit: Suit | undefined;
   readonly description: string;
   /**
@@ -277,13 +280,14 @@ function readParts(): Parts {
       group: getSuitGroup(id, suit),
     });
 
-    // A rank can be touched as a suit that clues touch in a special way, as the engine allows.
-    const special =
+    // A rank can take the rule of a suit that clues touch in a special way, or of an inverted suit,
+    // as the engine allows.
+    const touchedSpecially =
       suit.allClueColors
       || suit.allClueRanks
       || suit.noClueColors
       || suit.noClueRanks;
-    if (!special || suit.oneOfEach || suit.prism || suit.inverted) {
+    if (!(touchedSpecially || suit.inverted) || suit.oneOfEach || suit.prism) {
       continue;
     }
     const removesRankClue = suit.allClueRanks || suit.noClueRanks;
@@ -291,7 +295,9 @@ function readParts(): Parts {
       code: id,
       name: suit.displayName,
       suit,
-      description: `The cards of one rank are touched like ${suit.displayName} cards. ${getClueText(suit, "them")}${removesRankClue ? ` ${NO_RANK_CLUE}` : ""}`,
+      description: touchedSpecially
+        ? `The cards of one rank are touched like ${suit.displayName} cards. ${getClueText(suit, "them")}${removesRankClue ? ` ${NO_RANK_CLUE}` : ""}`
+        : `Playing a card of one rank discards it, and discarding one plays it, as for ${suit.displayName} cards.`,
       removesRankClue,
     });
   }

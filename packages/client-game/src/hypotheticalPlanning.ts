@@ -19,6 +19,7 @@ import {
   getNextPlayableRanksAfter,
   getTotalCardsInDeck,
   identityField,
+  isCardInverted,
   isCardTouchedByClue,
   msgClueToClue,
 } from "@hanabi-live/game";
@@ -293,9 +294,8 @@ export function planHypotheticalAction(
     }
 
     const { suitIndex, rank } = card.identity;
-    const suit = variant.suits[suitIndex];
     let actionType: "play" | "discard" = intent.type;
-    if (suit?.inverted === true) {
+    if (isCardInverted(variant, suitIndex, rank)) {
       actionType = actionType === "play" ? "discard" : "play";
     }
 

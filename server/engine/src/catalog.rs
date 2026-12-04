@@ -30,8 +30,8 @@ pub struct Suit {
     pub reversed: bool,
 }
 
-/// A rank that clues touch in a special way, as the rules use it. The game library derives the same
-/// values in `variantsInit.ts`.
+/// A rank with a special rule, such as how clues touch it, as the rules use it. The game library
+/// derives the same values in `variantsInit.ts`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SpecialRank {
@@ -41,6 +41,7 @@ pub struct SpecialRank {
     pub no_clue_colors: bool,
     pub no_clue_ranks: bool,
     pub deceptive: bool,
+    pub inverted: bool,
 }
 
 /// A variant as the rules use it. The game library derives the same values in `variantsInit.ts`;
@@ -83,6 +84,15 @@ impl Variant {
         self.special_ranks
             .iter()
             .find(|special| special.rank == rank)
+    }
+
+    /// Whether a play request discards the card, and a discard request plays it, as for the cards
+    /// of Orange and of Orange-Ones.
+    pub fn is_inverted(&self, suit_index: usize, rank: i32) -> bool {
+        self.suits[suit_index].inverted
+            || self
+                .special_rank(rank)
+                .is_some_and(|special| special.inverted)
     }
 
     pub fn has_reversed_suits(&self) -> bool {
@@ -164,7 +174,8 @@ fn variant(entry: CatalogVariant, suits: &HashMap<String, Suit>) -> Variant {
         recipe: entry.recipe,
         name: entry.name,
         max_score: int(variant_suits.len()) * stack_size,
-        has_inverted: variant_suits.iter().any(|suit| suit.inverted),
+        has_inverted: variant_suits.iter().any(|suit| suit.inverted)
+            || entry.special_ranks.iter().any(|special| special.inverted),
         suits: variant_suits,
         ranks,
         clue_colors,
@@ -183,6 +194,7 @@ fn variant(entry: CatalogVariant, suits: &HashMap<String, Suit>) -> Variant {
                 no_clue_colors: special.no_clue_colors,
                 no_clue_ranks: special.no_clue_ranks,
                 deceptive: special.deceptive,
+                inverted: special.inverted,
             })
             .collect(),
         critical_ranks: entry.critical_ranks.into_iter().map(i32::from).collect(),
