@@ -9,6 +9,8 @@ import {
   getDeceptiveRanks,
 } from "./rankLabelColors.ts";
 
+const COLOR_LIST_FORMAT = new Intl.ListFormat("en", { type: "conjunction" });
+
 function getColorHtml(color: Color): string {
   return `<span style="color: ${color.fillColorblind}">${color.name}</span>`;
 }
@@ -44,7 +46,7 @@ function getSuitRuleLines(
 
   if (suit.clueColors.length > 1) {
     const colors = suit.clueColors.map((color) => getColorHtml(color));
-    lines.push(`Touched by ${colors.join(", ")} color clues.`);
+    lines.push(`Touched by ${COLOR_LIST_FORMAT.format(colors)} color clues.`);
   }
 
   if (suit.prism) {

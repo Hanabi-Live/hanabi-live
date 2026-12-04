@@ -86,4 +86,15 @@ describe("getSuitDescriptionHtml", () => {
       /Colors: START is [^S]*5 is [^S]*$/u,
     );
   });
+
+  // A suit of two colors listed them with only a comma: "Touched by Red, Yellow color clues."
+  test("joins the colors of a suit with and", () => {
+    const variant = getVariantByRecipe("peach-gold-magenta-lime-jade-cyan");
+    const description = getSuitDescriptionHtml(
+      variant,
+      suitIndexOf(variant, "Peach"),
+    );
+    expect(description).toContain("Red</span> and <span");
+    expect(description).toContain("Yellow</span> color clues.");
+  });
 });
