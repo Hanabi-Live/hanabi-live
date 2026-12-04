@@ -320,6 +320,18 @@ const DUAL_COLOR_VARIANT_RECIPE = "peach-cardinal-lime-cyan-indigo-ra";
 const HOLE_VARIANT_RECIPE = "r-y-g-b-p_hole";
 
 /**
+ * The variants of Bob's games, with the IDs that their seeds deal from. `LONG_VARIANT_RECIPE` has
+ * the ID that it has on hanab.live, for which `BOBS_GAME_SEED_SUFFIX` was chosen. The IDs are above
+ * those of the curated variants, which the server creates when it starts.
+ */
+const BOBS_GAME_VARIANT_IDS: ReadonlyMap<string, number> = new Map([
+  [ANIMAL_CLUE_VARIANT_RECIPE, 87],
+  [DUAL_COLOR_VARIANT_RECIPE, 82],
+  [HOLE_VARIANT_RECIPE, 104],
+  [LONG_VARIANT_RECIPE, 2217],
+]);
+
+/**
  * The seed of Bob's game, so that every state deals the same cards. Each player has a card that the
  * team can play, and the account has one that it cannot.
  */
@@ -4527,6 +4539,20 @@ function escapeHtml(text: string): string {
 }
 
 /**
+ * Gives each variant of Bob's games its ID in `BOBS_GAME_VARIANT_IDS`. A seed names the ID of its
+ * variant, so the ID decides the cards of Bob's games. Otherwise, the server gives a new variant
+ * the lowest free ID, which changes with the number of curated variants and with the state that
+ * first makes a table of the variant. The server reads these rows when it starts.
+ */
+async function addBobsGameVariants(
+  sql: ReturnType<Awaited<ReturnType<typeof evaluationDatabase>>["connect"]>,
+) {
+  for (const [recipe, id] of BOBS_GAME_VARIANT_IDS) {
+    await sql`INSERT INTO variants (id, recipe) VALUES (${id}, ${recipe})`;
+  }
+}
+
+/**
  * Changes the seeded database for the states. The server shows the tutorial to an account that is a
  * few seconds old, and the browser's accounts are not new. A player whom no other score state shows
  * gets best scores, so that the "Best scores" tab has max scores, a lower score, and a max score
@@ -4727,6 +4753,10 @@ async function main() {
     await linkPublicFiles(directory);
     await buildRust(directory);
     await installSchema(directory);
+    {
+      await using sql = database.connect();
+      await addBobsGameVariants(sql);
+    }
     server = startProcess(directory);
     const localAddress = await withTimeout("Starting the server", server.ready);
     const { port } = new URL(localAddress);
