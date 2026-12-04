@@ -88,7 +88,10 @@ const RANGE_HEADER_LENGTH = 2;
 
 const BASE62 = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-/** The characters of an action's target, which hold an absent target and every card order. */
+/**
+ * The number of characters of an action's target, which can hold an absent target and every card
+ * order.
+ */
 const TARGET_LENGTH = 2;
 
 /** The length of a compressed action: one character for its type and value, then its target. */
