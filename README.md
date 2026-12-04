@@ -56,6 +56,6 @@ See the
   you should purchase a physical copy of the game, since he will presumably
   receive a portion of the proceeds.
 - [Keldon Jones](https://web.archive.org/web/20260813173811/http://keldon.net/)
-  was the original creator of the slick client-side user interface.
+  was the original creator of the client-side user interface.
 - [Hyphen-ated](https://github.com/Hyphen-ated/) coded many useful add-on
   features for Keldon's site that are integrated into Hanab Live.

@@ -836,7 +836,7 @@ The Hanab Live website was released in July 2017 by Zamiel as an attempt to
 emulate
 [Keldon Jones'](https://web.archive.org/web/20260813173811/http://keldon.net/)
 excellent implementation of the game (which is now deleted). Since then, many
-new features have been added and the code is vastly different.
+new features have been added and the code has been completely rewritten.
 
 Development on the site continues to the present day. There have been many
 helpful contributions from various community members. If you can code,
