@@ -1828,7 +1828,7 @@ async fn pregame_changes_announce_new_owners_and_splits() -> Result<()> {
             .find(|table| table.name == "Notices (split)")
             .context("Missing the split table")?;
         ensure!(
-            notices(&split) == ["This lobby was created by splitting Notices."],
+            notices(&split) == ["This lobby was split from: Notices"],
             "Unexpected split notices: {:#?}",
             notices(&split)
         );

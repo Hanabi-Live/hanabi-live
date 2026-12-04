@@ -492,7 +492,7 @@ impl TableActor {
         destination.shadows.clear();
         table_notice(
             &mut destination,
-            &format!("This lobby was created by splitting {}.", self.table.name),
+            &format!("This lobby was split from: {}", self.table.name),
         );
         let moving = self
             .audience()
