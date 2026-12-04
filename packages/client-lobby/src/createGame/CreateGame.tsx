@@ -811,7 +811,13 @@ export function HelpLink({
   readonly text: string;
 }): React.JSX.Element {
   return (
-    <a aria-label={text} href={href} rel="noopener noreferrer" target="_blank">
+    <a
+      aria-label={text}
+      href={href}
+      ref={tooltipRef(text, { tapOpens: false })}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
       <i className="fas fa-circle-question tw:hover:text-(--link)" />
     </a>
   );
