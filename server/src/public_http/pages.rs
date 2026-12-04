@@ -94,7 +94,7 @@ const MAIN_PAGE_PARAMETERS: &[&str] = &[
     "timeBaseSeconds",
     "timed",
     "timePerTurnSeconds",
-    "variantName",
+    "variantRecipe",
 ];
 
 pub(super) async fn main_page(

@@ -206,6 +206,8 @@ async fn shell_routes_metadata_and_static_files() {
         "/replay-json/abc",
         "/shared-replay-json/abc",
         "/create-table",
+        // The link that docs/features.md gives.
+        "/create-table?variantRecipe=r-y-g-b-p-ra&timed=true",
     ] {
         let (status, body) = request(app.clone(), path).await;
         assert_eq!(status, StatusCode::OK, "{path}: {body}");
