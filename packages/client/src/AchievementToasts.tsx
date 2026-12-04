@@ -7,7 +7,10 @@ import type { AchievementToast } from "@hanabi-live/client-core/achievementToast
 import { achievementToastClosed } from "@hanabi-live/client-core/achievementToastSlice.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
-import { AchievementArt } from "@hanabi-live/client-lobby/publicPages/Achievements.tsx";
+import {
+  AchievementArt,
+  AchievementDescription,
+} from "@hanabi-live/client-lobby/publicPages/Achievements.tsx";
 import {
   useCallback,
   useEffect,
@@ -146,7 +149,7 @@ function Toast({
         </span>
         <span className="tw:block tw:font-semibold">{achievement.name}</span>
         <span className="tw:block tw:text-[0.85em] tw:leading-snug tw:text-text-label">
-          {achievement.description}
+          <AchievementDescription description={achievement.description} />
         </span>
       </span>
     </button>

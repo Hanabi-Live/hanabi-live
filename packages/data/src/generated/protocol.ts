@@ -151,11 +151,18 @@ const achievementIdSchema = z.enum([
 ]);
 
 /**
+ * A part of a text. Clients show a highlighted part, such as the name of a variant, in bold.
+ */
+const textPartSchema = z
+  .strictObject({ highlighted: z.boolean().optional(), text: z.string() })
+  .readonly();
+
+/**
  * An achievement that the player just unlocked, with the game that they just finished.
  */
 export const achievementUnlockedSchema = z
   .strictObject({
-    description: z.string(),
+    description: z.array(textPartSchema).readonly(),
     id: achievementIdSchema,
     name: z.string(),
   })
@@ -1279,7 +1286,7 @@ const achievementSchema = z
      * When the player unlocked the achievement. Absent until they unlock it.
      */
     dateUnlocked: z.iso.datetime({ precision: 3 }).optional(),
-    description: z.string(),
+    description: z.array(textPartSchema).readonly(),
     /**
      * The progress that unlocks the achievement.
      */

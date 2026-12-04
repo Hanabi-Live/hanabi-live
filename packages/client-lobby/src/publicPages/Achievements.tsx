@@ -456,6 +456,27 @@ export function AchievementArt({
   );
 }
 
+/** What an achievement asks for, with the parts that change from one to the next in bold. */
+export function AchievementDescription({
+  description,
+}: {
+  readonly description: Achievement["description"];
+}): React.JSX.Element {
+  return (
+    <>
+      {description.map((part, index) =>
+        part.highlighted === true ? (
+          <span className="tw:font-semibold" key={index}>
+            {part.text}
+          </span>
+        ) : (
+          part.text
+        ),
+      )}
+    </>
+  );
+}
+
 function AchievementCard({
   achievement,
 }: {
@@ -493,7 +514,7 @@ function AchievementCard({
           </span>
         </div>
         <div className="tw:text-[0.85em] tw:leading-snug tw:text-text-label">
-          {description}
+          <AchievementDescription description={description} />
         </div>
         {unlocked ? (
           <div className="tw:mt-1 tw:text-[0.85em] tw:text-green-text">

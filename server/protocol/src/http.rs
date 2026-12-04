@@ -275,7 +275,16 @@ named_enum! {
 pub struct AchievementUnlocked {
     pub id: AchievementId,
     pub name: String,
-    pub description: String,
+    pub description: Vec<TextPart>,
+}
+
+/// A part of a text. Clients show a highlighted part, such as the name of a variant, in bold.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TextPart {
+    pub text: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub highlighted: bool,
 }
 
 /// A player's progress toward an achievement.
@@ -284,7 +293,7 @@ pub struct AchievementUnlocked {
 pub struct Achievement {
     pub id: AchievementId,
     pub name: String,
-    pub description: String,
+    pub description: Vec<TextPart>,
     /// How far the player has come, up to `goal`.
     pub progress: Count,
     /// The progress that unlocks the achievement.

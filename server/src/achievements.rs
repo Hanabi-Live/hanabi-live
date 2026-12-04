@@ -10,7 +10,7 @@ use crate::{
 use anyhow::Result;
 use hanabi_engine::EndCondition;
 use hanabi_protocol::{
-    Achievement, AchievementId, Count, DEFAULT_VARIANT_RECIPE, MIN_ACHIEVEMENT_PLAYERS,
+    Achievement, AchievementId, Count, DEFAULT_VARIANT_RECIPE, MIN_ACHIEVEMENT_PLAYERS, TextPart,
 };
 use sqlx::{PgConnection, PgPool};
 use std::collections::HashMap;
@@ -47,6 +47,34 @@ fn variant_name(recipe: &str) -> String {
     }
 }
 
+/// A part of a description that clients show as normal text.
+fn plain(text: impl Into<String>) -> TextPart {
+    TextPart {
+        text: text.into(),
+        highlighted: false,
+    }
+}
+
+/// A part of a description that clients show in bold, such as the name of a variant.
+fn highlighted(text: impl Into<String>) -> TextPart {
+    TextPart {
+        text: text.into(),
+        highlighted: true,
+    }
+}
+
+/// The parts of a text, with each run of parts of the same kind joined into one part.
+fn joined(parts: impl IntoIterator<Item = TextPart>) -> Vec<TextPart> {
+    let mut text: Vec<TextPart> = Vec::new();
+    for part in parts {
+        match text.last_mut() {
+            Some(last) if last.highlighted == part.highlighted => last.text.push_str(&part.text),
+            _ => text.push(part),
+        }
+    }
+    text
+}
+
 /// The games whose wins count toward an achievement.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Games {
@@ -56,10 +84,13 @@ pub(crate) enum Games {
 }
 
 impl Games {
-    fn description(self) -> String {
+    fn description(self) -> Vec<TextPart> {
         match self {
-            Self::Variant(recipe) => format!("games of {}", variant_name(recipe)),
-            Self::Players(players) => format!("games of curated variants with {players} players"),
+            Self::Variant(recipe) => vec![plain("games of "), highlighted(variant_name(recipe))],
+            Self::Players(players) => vec![
+                plain("games of curated variants with "),
+                highlighted(format!("{players} players")),
+            ],
         }
     }
 }
@@ -106,31 +137,37 @@ impl Rule {
         }
     }
 
-    fn description(&self) -> String {
+    fn description(&self) -> Vec<TextPart> {
         match self {
-            Self::Wins { games, goal } => {
-                format!("Get the max score in {goal} {}.", games.description())
-            }
+            Self::Wins { games, goal } => joined(
+                std::iter::once(plain(format!("Get the max score in {goal} ")))
+                    .chain(games.description())
+                    .chain([plain(".")]),
+            ),
             Self::Streak {
                 variant_recipe,
                 length,
-            } => format!(
-                "Get the max score in {length} games of {} in a row, with the same number of \
-                 players.",
-                variant_name(variant_recipe)
-            ),
+            } => vec![
+                plain(format!("Get the max score in {length} games of ")),
+                highlighted(variant_name(variant_recipe)),
+                plain(" in a row, with the same number of players."),
+            ],
             Self::OneWinEach {
                 kind,
                 suit_count,
                 suits,
-            } => format!(
-                "Get the max score in a {suit_count}-suit game with each {kind}: {}",
-                suits
-                    .iter()
-                    .map(|(suit, _)| *suit)
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ),
+            } => vec![
+                plain(format!(
+                    "Get the max score in a {suit_count}-suit game with each {kind}: "
+                )),
+                highlighted(
+                    suits
+                        .iter()
+                        .map(|(suit, _)| *suit)
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
+            ],
         }
     }
 }
@@ -143,7 +180,7 @@ pub(crate) struct Definition {
 
 impl Definition {
     /// What the achievement asks for, in words.
-    pub(crate) fn description(&self) -> String {
+    pub(crate) fn description(&self) -> Vec<TextPart> {
         self.rule.description()
     }
 }
@@ -1199,6 +1236,22 @@ pub(crate) async fn assert_both_ways_agree(connection: &mut PgConnection) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_variant_of_a_description_is_highlighted() {
+        let no_variant = ACHIEVEMENTS
+            .iter()
+            .find(|achievement| matches!(achievement.id, AchievementId::NoVariant10Wins))
+            .unwrap();
+        assert_eq!(
+            no_variant.description(),
+            [
+                plain("Get the max score in 10 games of "),
+                highlighted("No Variant"),
+                plain("."),
+            ]
+        );
+    }
 
     /// A player's progress toward each achievement, as their profile shows it.
     async fn achievements_of(connection: &mut PgConnection, user: i32) -> Result<Vec<Achievement>> {
