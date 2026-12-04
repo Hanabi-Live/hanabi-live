@@ -382,9 +382,9 @@ export function forwardFull(): void {
   goToSegment(getLastSegment(), true);
 }
 
-// -----------------------------
-// Right-clicking the turn count
-// -----------------------------
+// -----------------
+// Asking for a turn
+// -----------------
 
 /**
  * Asks which turn to go to. In a hypothetical in the New UI, the turns are the places on its
@@ -440,9 +440,9 @@ export function goTo(turnString: string): void {
   goToSegment(segment, true);
 }
 
-// -------------------------------------------------------
-// The "Pause Shared Turns" and "Use Shared Turns" buttons
-// -------------------------------------------------------
+// --------------------------
+// Following the shared turns
+// --------------------------
 
 export function toggleSharedSegments(): void {
   // The reducer rejects this action when we are not in a replay. This can happen in a shared replay
