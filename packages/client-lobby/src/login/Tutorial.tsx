@@ -189,7 +189,7 @@ function StepContent({
         <>
           <h3>Using the Website</h3>
           <p>
-            Getting a game going should be fairly straightforward:
+            To get a game going:
             <br />
             1) Click on the &quot;New Game&quot; button in the top navigation
             bar.
@@ -202,13 +202,13 @@ function StepContent({
           <p>
             Once the game has started:
             <br />
-            1) Play a card by clicking and dragging it to the stacks in the
-            center of the screen.
+            1) Play a card by clicking and dragging it to the play stacks on the
+            left.
             <br />
-            2) Discard a card by clicking and dragging it to the
-            bottom-right-hand corner.
+            2) Discard a card by clicking and dragging it to the discard pile on
+            the right.
             <br />
-            3) Give a clue by clicking the buttons in the middle of the screen.
+            3) Give a clue by clicking on the clue button.
             <br />
           </p>
           <p>
