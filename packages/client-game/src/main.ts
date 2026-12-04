@@ -13,10 +13,7 @@ import {
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
-import {
-  lobbyPageChanged,
-  screenChanged,
-} from "@hanabi-live/client-core/sessionSlice.ts";
+import { screenChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import * as startupScreen from "@hanabi-live/client-core/startupScreen.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
@@ -92,7 +89,6 @@ export function show(justStarted: boolean): void {
   }
 
   tooltips.clearPlayerTimeTooltips();
-  store.dispatch(lobbyPageChanged(undefined));
   store.dispatch(screenChanged(Screen.Game));
   document.body.dataset["screen"] = "game";
   // When the page loads, the login screen's wait stays up while the game draws itself out of sight.

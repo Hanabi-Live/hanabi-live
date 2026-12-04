@@ -9,7 +9,28 @@ import type { LobbyPage } from "./types/LobbyPage.ts";
 import type { LobbyPanel } from "./types/LobbyPanel.ts";
 import { Screen } from "./types/Screen.ts";
 
-interface SessionState {
+/** The screens that a lobby page, such as "Create Game" or "Settings", can replace. */
+type ScreenWithPages = Screen.Lobby | Screen.PreGame;
+
+function hasPages(screen: Screen): screen is ScreenWithPages {
+  return screen === Screen.Lobby || screen === Screen.PreGame;
+}
+
+/**
+ * The screen that shows, and the lobby page that replaces it. Only the lobby and the pre-game have
+ * pages, and a page closes when the screen changes.
+ */
+type ScreenState =
+  | {
+      readonly screen: ScreenWithPages;
+      readonly lobbyPage: LobbyPage | undefined;
+    }
+  | {
+      readonly screen: Exclude<Screen, ScreenWithPages>;
+      readonly lobbyPage: undefined;
+    };
+
+type SessionState = ScreenState & {
   /** `undefined` until the server's "welcome" message arrives. */
   readonly userId: UserId | undefined;
   readonly username: string;
@@ -17,11 +38,8 @@ interface SessionState {
   /** The users whom we have blocked. */
   readonly blocked: readonly string[];
   readonly settings: Settings;
-  readonly screen: Screen;
   /** The table that we are joined to, if any (see "joinedTable.ts"). */
   readonly tableId: TableId | undefined;
-  /** The lobby page, such as "Create Game" or "Settings", that replaces the lobby. */
-  readonly lobbyPage: LobbyPage | undefined;
   /** The half of the lobby that small screens show. */
   readonly lobbyPanel: LobbyPanel;
   /** Whether we asked the server to create a table and it has not answered yet. */
@@ -33,26 +51,29 @@ interface SessionState {
    * the server receives nothing that the player sends.
    */
   readonly reconnecting: boolean;
-}
-
-const initialState: SessionState = {
-  userId: undefined,
-  username: "",
-  friends: [],
-  blocked: [],
-  settings: defaultSettings,
-  screen: Screen.Login,
-  tableId: undefined,
-  lobbyPage: undefined,
-  lobbyPanel: "tables",
-  creatingTable: false,
-  errorOccurred: false,
-  reconnecting: false,
 };
+
+// A function, so that the type of the state is the whole union and not the login screen's part.
+function getInitialState(): SessionState {
+  return {
+    userId: undefined,
+    username: "",
+    friends: [],
+    blocked: [],
+    settings: defaultSettings,
+    screen: Screen.Login,
+    tableId: undefined,
+    lobbyPage: undefined,
+    lobbyPanel: "tables",
+    creatingTable: false,
+    errorOccurred: false,
+    reconnecting: false,
+  };
+}
 
 const sessionSlice = createSlice({
   name: "session",
-  initialState,
+  initialState: getInitialState,
   reducers: {
     userIdChanged(state, action: PayloadAction<UserId | undefined>) {
       state.userId = action.payload;
@@ -70,13 +91,25 @@ const sessionSlice = createSlice({
       state.settings = action.payload;
     },
     screenChanged(state, action: PayloadAction<Screen>) {
-      state.screen = action.payload;
+      if (state.screen === action.payload) {
+        return;
+      }
+      Object.assign(state, {
+        screen: action.payload,
+        lobbyPage: undefined,
+      } satisfies ScreenState);
     },
     joinedTableChanged(state, action: PayloadAction<TableId | undefined>) {
       state.tableId = action.payload;
     },
+    /** A page shows only over the lobby and the pre-game. Elsewhere, the action does nothing. */
     lobbyPageChanged(state, action: PayloadAction<LobbyPage | undefined>) {
-      state.lobbyPage = action.payload;
+      if (hasPages(state.screen)) {
+        Object.assign(state, {
+          screen: state.screen,
+          lobbyPage: action.payload,
+        } satisfies ScreenState);
+      }
     },
     lobbyPanelChanged(state, action: PayloadAction<LobbyPanel>) {
       state.lobbyPanel = action.payload;
