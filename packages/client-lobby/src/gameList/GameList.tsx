@@ -475,11 +475,16 @@ function ScoreFilter({
   readonly onChange: (score: string | undefined) => void;
 }) {
   const [text, setText] = useState(value ?? "");
-  useEffect(() => {
+  const [shownValue, setShownValue] = useState(value);
+  if (value !== shownValue) {
+    setShownValue(value);
     setText(value ?? "");
-  }, [value]);
+  }
   const applyLater = useDelayedCallback((typed: string) => {
-    onChange(typed === "" ? undefined : typed);
+    // A click on the chart while the typed score waits replaces the typed score.
+    if (typed === text) {
+      onChange(typed === "" ? undefined : typed);
+    }
   });
   return (
     <label className="tw:m-0 tw:text-[1em] tw:flex tw:items-center tw:gap-2">

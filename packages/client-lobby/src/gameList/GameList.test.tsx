@@ -167,6 +167,55 @@ describe("GameList", () => {
     expect(lastFilter("score")).toBe("24");
   });
 
+  test("a click on the seed chart replaces a score that waits to apply", async () => {
+    render(
+      <GameList
+        actions={undefined}
+        table={{
+          type: "games",
+          list: "seed",
+          apiPath: "/api/v1/seed/p2v0s1",
+          frequencies: [
+            {
+              score: 25,
+              numGames: 1,
+            },
+          ],
+          players: [],
+          statistics: {
+            averageScore: 25,
+            difficulty: {
+              numPlayers: 2,
+              numSeeds: 1,
+              percentile: 50,
+              variantName: "No Variant",
+            },
+            maxScore: 25,
+            maxScoreRate: 1,
+            numGames: 1,
+            numMaxScores: 1,
+            numPlayers: 2,
+            variantName: "No Variant",
+            variantRecipe: "r-y-g-b-p",
+          },
+        }}
+      />,
+    );
+    await settle();
+
+    // The typed score waits for the typing to pause. The click comes first.
+    fireEvent.change(box("Score"), {
+      target: {
+        value: "2",
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "1 game scored 25." }));
+    await settle();
+
+    expect(box("Score").value).toBe("25");
+    expect(lastFilter("score")).toBe("25");
+  });
+
   test("a picked variant name fills the Variant box", async () => {
     await renderHistory();
     await type("Variant", "rainbow");
