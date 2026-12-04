@@ -4,7 +4,7 @@
 
 import { variantListSchema } from "@hanabi-live/data";
 import { ReadonlyMap } from "complete-common";
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type * as z from "zod";
 
 /** A variant in the list that the server sends. */
@@ -22,6 +22,8 @@ interface VariantNames {
 
 let loaded: VariantNames | undefined;
 let loading: Promise<void> | undefined;
+/** The components that render again once the names load. */
+const listeners = new Set<() => void>();
 
 /** Loads the names once. A failed load is tried again the next time. */
 export async function loadVariantNames(): Promise<void> {
@@ -53,6 +55,20 @@ export function setVariantNames(
       entries.map((entry) => [entry.name.toLowerCase(), entry]),
     ),
   };
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function isLoaded(): boolean {
+  return loaded !== undefined;
 }
 
 /** The names of every variant, or none before `loadVariantNames` finishes. */
@@ -84,22 +100,18 @@ export function findVariantByStart(text: string): ListedVariant | undefined {
 }
 
 /**
- * Loads the names once `wanted` is true, and renders again once they have loaded. Returns whether
- * they have loaded.
+ * Loads the names once `wanted` is true. Renders again once they have loaded, by any caller.
+ * Returns whether they have loaded.
  */
 export function useVariantNames(wanted: boolean): boolean {
-  const [isLoaded, setLoaded] = useState(loaded !== undefined);
+  const namesLoaded = useSyncExternalStore(subscribe, isLoaded);
   useEffect(() => {
-    if (!wanted || loaded !== undefined) {
+    if (!wanted || namesLoaded) {
       return;
     }
-    loadVariantNames()
-      .then(() => {
-        setLoaded(true);
-      })
-      .catch((error: unknown) => {
-        console.error(error);
-      });
-  }, [wanted]);
-  return isLoaded;
+    loadVariantNames().catch((error: unknown) => {
+      console.error(error);
+    });
+  }, [wanted, namesLoaded]);
+  return namesLoaded;
 }
