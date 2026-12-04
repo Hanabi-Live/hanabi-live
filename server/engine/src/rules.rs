@@ -182,16 +182,16 @@ fn reversible_walk(available: &HashSet<i32>, up_or_down: bool, down: bool) -> i3
     }
     score
 }
-/// The rank after `rank` on a sudoku stack of `size` ranks, which wraps from the top to the bottom.
+/// The rank after `rank` on a Sudoku stack of `size` ranks, which wraps from the top to the bottom.
 fn next_sudoku_rank(rank: i32, size: i32) -> i32 {
     (rank - MIN_RANK + 1) % size + MIN_RANK
 }
-/// The rank before `rank` on a sudoku stack of `size` ranks, which wraps from the bottom to the
+/// The rank before `rank` on a Sudoku stack of `size` ranks, which wraps from the bottom to the
 /// top.
 fn previous_sudoku_rank(rank: i32, size: i32) -> i32 {
     (rank - MIN_RANK + size - 1) % size + MIN_RANK
 }
-/// The index of a sudoku slot, which counts up from zero.
+/// The index of a Sudoku slot, which counts up from zero.
 fn slot(value: i32) -> usize {
     usize::try_from(value).expect("sudoku slots are not negative")
 }

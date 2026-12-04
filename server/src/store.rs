@@ -1775,7 +1775,7 @@ mod tests {
         result
     }
     #[tokio::test]
-    async fn player_statistics_carry_each_best_scores_modifier() -> Result<()> {
+    async fn player_statistics_carry_the_modifier_of_each_best_score() -> Result<()> {
         let Some((db, pool)) = database().await? else {
             return Ok(());
         };

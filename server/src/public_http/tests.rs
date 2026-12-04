@@ -700,7 +700,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         .flat_map(|group| &group.recipes)
         .collect();
     assert_eq!(rows.as_array().unwrap().len(), curated.len());
-    // The server creates a curated variant that no table has used yet at startup.
+    // At startup, the server creates each curated variant that no table has used yet.
     let critical_twos = rows
         .as_array()
         .unwrap()

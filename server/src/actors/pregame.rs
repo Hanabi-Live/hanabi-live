@@ -26,8 +26,8 @@ use time::OffsetDateTime;
 
 /// Appended to the name of a table that a split creates.
 const SPLIT_SUFFIX: &str = " (split)";
-/// The groups that the split command divides a pregame into: the players who stay and those who
-/// move to a new table.
+/// The number of groups that the split command divides a pregame into: the players who stay and
+/// those who move to a new table.
 const SPLIT_GROUPS: usize = 2;
 
 /// Posts that a pregame has a new owner.

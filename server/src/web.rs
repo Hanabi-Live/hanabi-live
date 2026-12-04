@@ -360,7 +360,7 @@ async fn check_origin(State(app): State<Arc<App>>, request: Request, next: Next)
 mod tests {
     use super::*;
     #[test]
-    fn origins_allow_real_browser_and_bots_but_not_cross_site() {
+    fn origins_allow_real_browsers_and_bots_but_not_cross_site() {
         let uri = Uri::from_static("/login");
         let mut headers = HeaderMap::new();
         headers.insert(header::HOST, "example.invalid".parse().unwrap());

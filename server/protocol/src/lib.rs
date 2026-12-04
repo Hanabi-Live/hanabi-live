@@ -190,7 +190,7 @@ constants! {
     @game pub const ODD_RANK_CLUE: i32 = 1;
     /// The rank clue that touches the even ranks in an Odds and Evens variant.
     @game pub const EVEN_RANK_CLUE: i32 = 2;
-    /// Clue tokens in play at most, before a clue-starved variant doubles their count.
+    /// Clue tokens in play at most, before a "Clue Starved" variant doubles their count.
     @game pub const MAX_CLUES: i32 = 8;
     /// The strikes that end a game.
     @game pub const MAX_STRIKES: i32 = 3;

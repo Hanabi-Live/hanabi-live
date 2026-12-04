@@ -81,7 +81,7 @@ fn configured_id<T>(key: &str, value: &str) -> Result<Id<T>> {
             crate::errors::Fault::new(
                 hanabi_protocol::NoticeCode::DiscordConfiguration,
                 format!(
-                    "{key} must contain a {}-{} digit Discord identifier.",
+                    "{key} must contain a {}-{}-digit Discord identifier.",
                     SNOWFLAKE_DIGITS.start(),
                     SNOWFLAKE_DIGITS.end()
                 ),
