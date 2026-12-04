@@ -15,7 +15,10 @@ const BACKGROUND_OPACITY = 0.9;
 /** The lines that the log shows. Its font size is set so that they fill its height. */
 const MAX_LINES = 38;
 
-/** The log's position and size, in fractions of the stage. It spans the full stage height. */
+/**
+ * The log's position and size, in fractions of the stage. It fills the stage height, less a margin
+ * above and below.
+ */
 const FULL_ACTION_LOG = {
   x: 0.2,
   w: 0.4,
