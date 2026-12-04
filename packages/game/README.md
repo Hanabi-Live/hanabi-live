@@ -32,11 +32,11 @@ game state:
 
 ```ts
 import {
-  draw,
   gameReducer,
   getDefaultMetadata,
   getInitialGameState,
 } from "@hanabi-live/game";
+import { draw } from "@hanabi-live/game/testing";
 
 const numPlayers = 2;
 const metadata = getDefaultMetadata(numPlayers);
