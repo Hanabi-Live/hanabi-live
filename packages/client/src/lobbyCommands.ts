@@ -96,8 +96,8 @@ lobbyCommands.set("pregame", (data) => {
     return;
   }
 
-  // The pre-game screen reads the variant by its ID, and a variant that the server created is not
-  // in the catalog.
+  // The pre-game screen reads the variant by its recipe, and the client knows only the variants
+  // whose rules the server sent.
   addVariant(data.variant);
 
   const previous = store.getState().pregame.game;
