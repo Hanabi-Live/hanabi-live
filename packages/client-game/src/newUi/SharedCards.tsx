@@ -1807,6 +1807,8 @@ export function DiscardPile({
   const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const showNoDiscard = atMaxClues && !realLifeMode;
   const showDoubleDiscard = doubleDiscard && !atMaxClues && !realLifeMode;
+  const noDiscardAppeared = useAppeared(showNoDiscard);
+  const doubleDiscardAppeared = useAppeared(showDoubleDiscard);
 
   // As on the classic screen, each row covers all of the row above but its ranks.
   const rowStep =
@@ -1844,7 +1846,11 @@ export function DiscardPile({
       {/* A faint trash can behind the cards names the pile without a heading. At max clues, a
           red sign takes its place, to show that no one can discard. */}
       {showNoDiscard ? (
-        <NoDiscardSign reducedMotion={reducedMotion} size={cardWidth * 1.5} />
+        <NoDiscardSign
+          appeared={noDiscardAppeared}
+          reducedMotion={reducedMotion}
+          size={cardWidth * 1.5}
+        />
       ) : (
         <i
           aria-hidden="true"
@@ -1990,9 +1996,15 @@ export function DiscardPile({
       {/* At max clues, a red border shows that no one can discard, before anyone picks up a
           card and while they drag one. It is last, so that the well does not darken it. "Real-life
           mode" leaves it out. */}
-      {showNoDiscard && <NoDiscardOutline reducedMotion={reducedMotion} />}
+      {showNoDiscard && (
+        <NoDiscardOutline
+          appeared={noDiscardAppeared}
+          reducedMotion={reducedMotion}
+        />
+      )}
       {showDoubleDiscard && (
         <DoubleDiscardOutline
+          appeared={doubleDiscardAppeared}
           hovered={zoneState === "hovered"}
           reducedMotion={reducedMotion}
         />
@@ -2088,14 +2100,17 @@ const NO_DISCARD_PULSE_MILLISECONDS = 900;
  * ring of the box shows where the card drops.
  */
 function DoubleDiscardOutline({
+  appeared,
   hovered,
   reducedMotion,
 }: {
+  /** Whether the situation started while the screen showed (see `useAppeared`). */
+  readonly appeared: boolean;
   readonly hovered: boolean;
   readonly reducedMotion: boolean;
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
-  useFade(ref, reducedMotion);
+  useFade(ref, reducedMotion, undefined, appeared);
   return (
     <div
       aria-hidden="true"
@@ -2117,16 +2132,21 @@ function DoubleDiscardOutline({
  * pulse.
  */
 function NoDiscardOutline({
+  appeared,
   reducedMotion,
 }: {
+  /** Whether the team got to max clues while the screen showed (see `useAppeared`). */
+  readonly appeared: boolean;
   readonly reducedMotion: boolean;
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
   // It fades out when the team can discard again.
-  useFade(ref, reducedMotion);
+  useFade(ref, reducedMotion, undefined, appeared);
+  // Only when it appears, not when the setting changes.
+  const pulses = useRef(appeared);
   useEffect(() => {
     const outline = ref.current;
-    if (outline === null || reducedMotion) {
+    if (outline === null || reducedMotion || !pulses.current) {
       return undefined;
     }
 
@@ -2161,16 +2181,21 @@ function NoDiscardOutline({
  * motion".
  */
 function NoDiscardSign({
+  appeared,
   size,
   reducedMotion,
 }: {
+  /** Whether the team got to max clues while the screen showed (see `useAppeared`). */
+  readonly appeared: boolean;
   readonly size: number;
   readonly reducedMotion: boolean;
 }): React.JSX.Element {
   const ref = useRef<SVGSVGElement>(null);
+  // Only when it appears, not when the setting changes.
+  const pops = useRef(appeared);
   useEffect(() => {
     const sign = ref.current;
-    if (sign === null || reducedMotion) {
+    if (sign === null || reducedMotion || !pops.current) {
       return undefined;
     }
 

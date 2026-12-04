@@ -47,11 +47,11 @@ function discard(order: number, rank: Rank): DiscardView {
   };
 }
 
-function pile(rows: ReadonlyArray<readonly DiscardView[]>) {
+function pile(rows: ReadonlyArray<readonly DiscardView[]>, atMaxClues = false) {
   return (
     <Provider store={store}>
       <DiscardPile
-        atMaxClues={false}
+        atMaxClues={atMaxClues}
         cardWidth={50}
         colorblindMode={false}
         doubleDiscard={false}
@@ -71,7 +71,35 @@ function pile(rows: ReadonlyArray<readonly DiscardView[]>) {
 
 afterEach(cleanup);
 
+/** Jsdom has no animations, so this records the animations that start. */
+function stubAnimate() {
+  const animate = vi.fn(() => ({
+    cancel: doNothing,
+    addEventListener: doNothing,
+  }));
+  Object.defineProperty(Element.prototype, "animate", {
+    configurable: true,
+    value: animate,
+  });
+  return animate;
+}
+
 describe("DiscardPile", () => {
+  test("the pile pulses when the team gets to max clues", () => {
+    const animate = stubAnimate();
+    const { rerender } = render(pile([]));
+    expect(animate).not.toHaveBeenCalled();
+
+    rerender(pile([], true));
+    expect(animate).toHaveBeenCalled();
+  });
+
+  test("the pile does not pulse when the screen opens at max clues", () => {
+    const animate = stubAnimate();
+    render(pile([], true));
+    expect(animate).not.toHaveBeenCalled();
+  });
+
   test("a card stays the same element when a lower rank joins its row", () => {
     const { container, rerender } = render(pile([[discard(10, 3)]]));
     const card = container.querySelector('[data-card-order="10"]');
@@ -122,16 +150,6 @@ function playArea(end: GameEnd | undefined) {
       />
     </Provider>
   );
-}
-
-/** Jsdom has no animations, so this records the animations that start. */
-function stubAnimate() {
-  const animate = vi.fn(() => ({ cancel: doNothing }));
-  Object.defineProperty(Element.prototype, "animate", {
-    configurable: true,
-    value: animate,
-  });
-  return animate;
 }
 
 describe("PlayArea", () => {
