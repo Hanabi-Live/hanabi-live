@@ -66,8 +66,8 @@ pub(super) fn charge_password_work(ip: &str) -> Result<(), TooMuchPasswordWork> 
         .charge(ip, Instant::now())
         .map_err(|wait| {
             tracing::warn!(
-                "Refused a password check from {ip} for {} more seconds.",
-                wait.as_secs()
+                "Refused a password check from {ip} for {} more.",
+                crate::lifecycle::duration(wait.as_secs())
             );
             TooMuchPasswordWork(wait)
         })

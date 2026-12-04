@@ -1152,8 +1152,13 @@ pub(crate) async fn sync(pool: &PgPool) -> Result<()> {
     write(&mut transaction, &rows, None, &records).await?;
     transaction.commit().await?;
     tracing::info!(
-        "Wrote the achievements of {} players in {:?}.",
+        "Wrote the achievements of {} {} in {:?}.",
         records.len(),
+        if records.len() == 1 {
+            "player"
+        } else {
+            "players"
+        },
         started.elapsed()
     );
     Ok(())
