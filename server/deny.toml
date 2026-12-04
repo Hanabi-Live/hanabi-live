@@ -27,7 +27,8 @@ allow = [
 unused-allowed-license = "deny"
 
 [licenses.private]
-# Default: false. The workspace crates are not published, so their own license needs no approval.
+# Default: false. The server and the engine are not published, so their own license needs no
+# approval.
 ignore = true
 
 [bans]

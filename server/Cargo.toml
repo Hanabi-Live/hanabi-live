@@ -25,8 +25,7 @@ unused_qualifications = "deny"
 # Default: allow. Stricter lints that catch lossy casts, needless copies, and unclear code. The
 # priority lets the single lints below override the group.
 pedantic = { level = "deny", priority = -1 }
-# Pedantic, so enabled by the group above. Their fixes add boilerplate rather than catch mistakes:
-# these crates are not published libraries.
+# Pedantic, so enabled by the group above. Their fixes add boilerplate rather than catch mistakes.
 missing_errors_doc = "allow"
 missing_panics_doc = "allow"
 must_use_candidate = "allow"
