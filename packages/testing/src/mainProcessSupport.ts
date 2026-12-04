@@ -423,7 +423,7 @@ export function socketClient(
     wake();
   });
   socket.on("close", () => {
-    failure ??= new Error("WebSocket closed before expected message.");
+    failure ??= new Error("WebSocket closed before the expected message.");
     wake();
   });
 

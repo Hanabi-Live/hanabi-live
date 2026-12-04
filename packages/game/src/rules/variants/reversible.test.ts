@@ -75,7 +75,7 @@ describe("upOrDownDeadCardsDirectionUndecided", () => {
     );
     expect(ranks).toEqual(new Set());
   });
-  test("Handles play S discard 2", () => {
+  test("Handles play S, discard 2", () => {
     const allDiscardedSet = new Set<Rank>([2]);
     const ranks = reversibleGetRanksUsefulForMaxScore(
       START_CARD_RANK,

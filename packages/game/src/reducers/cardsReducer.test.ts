@@ -278,7 +278,7 @@ describe("cardsReducer", () => {
   });
 
   describe("clue", () => {
-    test("removes inferred negative possibilities on clued cards in other hand", () => {
+    test("removes inferred negative possibilities on clued cards in the other hand", () => {
       let deck: readonly CardState[] = [FIRST_CARD, SECOND_CARD, THIRD_CARD];
       let nextGameState: GameState = getGameStateWithHands([[0], []]);
       deck = cardsReducer(deck, draw(0, 0), nextGameState, DEFAULT_METADATA);
@@ -311,7 +311,7 @@ describe("cardsReducer", () => {
       expect(isPossibleViaEmpathy(deck[2]!, 4, 5)).toBe(false);
     });
 
-    test("can remove just one copy of a card from inference to other hand, if necessary", () => {
+    test("can remove just one copy of a card from inference to the other hand, if necessary", () => {
       let deck: readonly CardState[] = [
         FIRST_CARD,
         SECOND_CARD,
@@ -600,7 +600,7 @@ describe("cardsReducer", () => {
       },
     );
 
-    test("only eliminates possibility on card inferred with it", () => {
+    test("only eliminates the possibility on the card inferred with it", () => {
       let deck: readonly CardState[] = [
         FIRST_CARD,
         SECOND_CARD,
