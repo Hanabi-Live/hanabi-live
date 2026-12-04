@@ -26,6 +26,8 @@ of the repository.
   Ambiguous & Dual-Color Mix and in Holiday Mix (6 Suits).
 - The "Lights Out" achievement no longer needs a win in Black (6 Suits), which
   "Pitch Black" already counts.
+- Every suit except Black now has a dark version, such as Dark Red or Dark
+  Maroon. The variant builder can make any of them dark.
 
 ## December 3rd, 2026
 

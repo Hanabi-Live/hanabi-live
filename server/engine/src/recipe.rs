@@ -628,8 +628,8 @@ mod tests {
             // Black is not touched in a special way, and dark suits are not rank modifiers.
             "r-g-b_1bk",
             "r-g-b_1x",
-            // There is no dark Red.
-            "r.dark-g-b",
+            // There is no dark Black.
+            "r-g-b-bk.dark",
             "r-g-b-x",
             // A suit may appear once, even with other flags.
             "r-g-r",

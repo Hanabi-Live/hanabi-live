@@ -307,8 +307,7 @@ describe("CreateGame", () => {
     fireEvent.click(screen.getByRole("button", { name: "Build a variant" }));
     fireEvent.click(screen.getByRole("button", { name: "Red" }));
 
-    const menu = screen.getByRole("dialog", { name: "Red" });
-    expect(menu.textContent).toContain("Red has no dark version.");
+    screen.getByRole("dialog", { name: "Red" });
     fireEvent.click(screen.getByRole("checkbox", { name: /Reversed/u }));
     const card = screen.getByRole("button", { name: "Red Reversed" });
 

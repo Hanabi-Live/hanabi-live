@@ -564,11 +564,19 @@ function getBaseId(id: string): string {
 export function getDeckSuitIds(choice: Choice): readonly string[] {
   // The normal suits fill the deck: as many of the first ones as it needs. The server gives a
   // variant the first suits that play its game, so a deck that it has gets its recipe.
-  const fill = NORMAL_SUIT_IDS.slice(
+  const fill = getFillSuitIds(choice.suits).slice(
     0,
     Math.max(0, choice.numSuits - choice.suits.length),
   );
   return [...fill, ...choice.suits];
+}
+
+/**
+ * The normal suits that can fill a deck with these chosen suits. A normal suit whose dark version
+ * the player chose, such as Red for Dark Red, cannot.
+ */
+function getFillSuitIds(suits: readonly string[]): readonly string[] {
+  return NORMAL_SUIT_IDS.filter((id) => !suits.includes(`${id}${DARK_SUFFIX}`));
 }
 
 /** The recipe of a choice, such as "r-y-g-b-ra_1pi". */
@@ -743,7 +751,10 @@ export function getAddSuitBlockReason(choice: Choice): string | undefined {
       ? SUDOKU_SUITS_REASON
       : `A deck has at most ${MAX_SUITS} suits.`;
   }
-  if (choice.numSuits - choice.suits.length >= MAX_NORMAL_SUITS) {
+  if (
+    choice.numSuits - choice.suits.length
+    >= getFillSuitIds(choice.suits).length
+  ) {
     return `A deck has at most ${MAX_NORMAL_SUITS} normal suits. Pick another suit to make it larger.`;
   }
   return undefined;
@@ -770,7 +781,10 @@ export function toggleSuit(choice: Choice, id: string): Choice {
     return {
       ...choice,
       // A normal suit cannot take its place in a deck that has the most normal suits.
-      numSuits: Math.min(choice.numSuits, suits.length + MAX_NORMAL_SUITS),
+      numSuits: Math.min(
+        choice.numSuits,
+        suits.length + getFillSuitIds(suits).length,
+      ),
       suits,
       reversed: without(choice.reversed, present),
     };
@@ -809,22 +823,41 @@ export function isDark(id: string): boolean {
 
 /**
  * Swaps a suit of the deck for its dark version, or back. It stays reversed if it was. A suit
- * without another version stays as it is.
+ * without another version stays as it is. A dark normal suit, such as Dark Red, is a chosen suit,
+ * and its light version is a normal suit again, which fills the deck.
  */
 export function toggleDark(choice: Choice, id: string): Choice {
   const other = getOtherVersion(id);
-  if (other === undefined || !choice.suits.includes(id)) {
+  if (other === undefined) {
+    return choice;
+  }
+  let suits: readonly string[];
+  if (NORMAL_SUITS.has(id)) {
+    if (!getDeckSuitIds(choice).includes(id)) {
+      return choice;
+    }
+    suits = [...choice.suits, other];
+  } else if (choice.suits.includes(id)) {
+    suits = NORMAL_SUITS.has(other)
+      ? choice.suits.filter((suit) => suit !== id)
+      : choice.suits.map((suit) => (suit === id ? other : suit));
+  } else {
     return choice;
   }
   const reversed = new Set(choice.reversed);
   if (reversed.delete(id)) {
     reversed.add(other);
   }
-  return {
-    ...choice,
-    suits: sortSuits(choice.suits.map((suit) => (suit === id ? other : suit))),
-    reversed,
-  };
+  return withSuits(
+    {
+      ...choice,
+      suits: sortSuits(suits),
+    },
+    {
+      ...choice,
+      reversed,
+    },
+  );
 }
 
 /** The name of a suit as a game shows it, such as "Ice" for the suit "Ice EA". */

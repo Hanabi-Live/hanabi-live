@@ -540,9 +540,10 @@ describe("variant builder", () => {
     expect(getRecipe(toggleDark(dark, "ra.dark"))).toBe("r-y-g-b-ra.rev");
     // The chip of Rainbow removes Dark Rainbow.
     expect(toggleSuit(dark, "ra").suits).toEqual([]);
-    // Red has no dark version.
-    expect(getOtherVersion("r")).toBeUndefined();
-    expect(toggleDark(FIVE_SUITS, "r")).toBe(FIVE_SUITS);
+    // Black has no dark version.
+    expect(getOtherVersion("bk")).toBeUndefined();
+    const black = toggleSuit(FIVE_SUITS, "bk");
+    expect(toggleDark(black, "bk")).toBe(black);
 
     const full = build(
       getChoice("r"),
@@ -552,6 +553,28 @@ describe("variant builder", () => {
     expect(full.numSuits).toBe(2);
     expect(getRecipe(full)).toBe("bk-ra");
     expect(setNumSuits(full, 1).numSuits).toBe(2);
+  });
+
+  test("makes a normal suit dark in place of its light version", () => {
+    const dark = build(
+      FIVE_SUITS,
+      (c) => toggleReversed(c, "b"),
+      (c) => toggleDark(c, "b"),
+    );
+    expect(dark.numSuits).toBe(5);
+    expect(dark.suits).toEqual(["b.dark"]);
+    expect(getRecipe(dark)).toBe("r-y-g-p-b.dark.rev");
+    expect(getChoice(getRecipe(dark))).toEqual(dark);
+
+    // Blue is a normal suit again, so it fills the deck.
+    const light = toggleDark(dark, "b.dark");
+    expect(light.suits).toEqual([]);
+    expect(getRecipe(light)).toBe("r-y-g-b.rev-p");
+
+    // With Dark Red, only five normal suits are left to fill the deck.
+    const sixSuits = toggleDark(setNumSuits(FIVE_SUITS, 6), "r");
+    expect(getRecipe(sixSuits)).toBe("y-g-b-p-t-r.dark");
+    expect(getAddSuitBlockReason(sixSuits)).toBeDefined();
   });
 
   test("needs a suit that is not normal for each suit after the sixth", () => {
