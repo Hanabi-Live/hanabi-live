@@ -31,7 +31,6 @@ import {
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
-import { ARROW_COLOR } from "../constants.ts";
 import { RANK_PATHS } from "../drawStylizedRank.ts";
 import { getDeceptiveRank, getRankLabelFill } from "../rankLabelColors.ts";
 import { AnimalEmoji } from "./AnimalEmoji.tsx";
@@ -275,8 +274,9 @@ export interface CardClueMarker {
 
   /**
    * Whether the viewer's note marks the card as chop moved, with the H-Group conventions setting. A
-   * token that touches it for the first time has a gray ring, as the classic screen's arrow is
-   * gray, so that the viewer sees that the clue may only confirm the chop move.
+   * token that touches it for the first time has a dashed ring, between the solid ring of a new
+   * card and the dot of a card touched before, as the classic screen's arrow is a lighter gray, so
+   * that the viewer sees that the clue may only confirm the chop move.
    */
   readonly chopMoved?: boolean;
 }
@@ -527,6 +527,12 @@ const PIN_DISC_RADIUS = 40;
 /** The width of the dark outline around a clue token, in CSS pixels. */
 const PIN_OUTLINE_WIDTH = 2;
 
+/** How many dashes and gaps, together, go around the dashed ring of a chop-moved card's token. */
+const RING_DASH_COUNT = 12;
+const RING_DASH_DEGREES = 360 / RING_DASH_COUNT;
+const RING_DASH_LENGTH =
+  (Math.PI * (PIN_RADIUS + PIN_DISC_RADIUS)) / RING_DASH_COUNT;
+
 /**
  * A token that sits on the top edge of a card that a clue touched, with a point toward the card. On
  * a card that an earlier clue touched too, it is a smaller dot without a point. The "data-"
@@ -578,11 +584,9 @@ function ClueMarker({
       }}
     >
       <ClueToken
+        dashedRing={chopMoved && !touchedBefore}
         marker={marker}
         pointed={!touchedBefore}
-        ringColor={
-          chopMoved && !touchedBefore ? ARROW_COLOR.CM_TOUCHED : undefined
-        }
         size={size}
       />
     </span>
@@ -602,13 +606,13 @@ export function ClueToken({
   marker,
   size,
   pointed = true,
-  ringColor,
+  dashedRing = false,
 }: {
   readonly marker: ClueMarkerView;
   readonly size: number;
   readonly pointed?: boolean;
-  /** The color of the ring around the clue's color, if not white. */
-  readonly ringColor?: string;
+  /** Whether the white ring around the clue's color is dashed, for a chop-moved card. */
+  readonly dashedRing?: boolean;
 }): React.JSX.Element {
   const label = getClueMarkerLabel(marker);
   const pinHeight = pointed ? PIN_TIP_Y : 2 * PIN_RADIUS;
@@ -626,12 +630,24 @@ export function ClueToken({
         <path
           className="tw:fill-white tw:stroke-card-ink"
           d={pointed ? PIN_PATH : DOT_PATH}
-          data-clue-ring={ringColor === undefined ? undefined : "chopMoved"}
+          data-clue-ring={dashedRing ? "chopMoved" : undefined}
           paintOrder="stroke"
           strokeWidth={2 * PIN_OUTLINE_WIDTH}
-          style={ringColor === undefined ? undefined : { fill: ringColor }}
           vectorEffect="non-scaling-stroke"
         />
+        {/* Dark dashes over the white ring. A white gap sits over the point, so that the ring
+            still flows into it. */}
+        {dashedRing && (
+          <circle
+            className="tw:fill-none tw:stroke-card-ink"
+            cx={PIN_RADIUS}
+            cy={PIN_RADIUS}
+            r={(PIN_RADIUS + PIN_DISC_RADIUS) / 2}
+            strokeDasharray={RING_DASH_LENGTH}
+            strokeWidth={PIN_RADIUS - PIN_DISC_RADIUS}
+            transform={`rotate(${-RING_DASH_DEGREES / 2} ${PIN_RADIUS} ${PIN_RADIUS})`}
+          />
+        )}
         <circle
           cx={PIN_RADIUS}
           cy={PIN_RADIUS}

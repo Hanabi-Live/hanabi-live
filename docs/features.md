@@ -454,7 +454,7 @@ additional UI elements are enabled:
   your name at pre-game tables, with a link to that level's page
 - the lowest H-Group level of the players in the game's information tooltip,
   when every player has set one
-- a gray ring on the clue arrow of a chop-moved card
+- a dashed ring on the clue arrow of a chop-moved card
 - a pink minimum efficiency number in hard variants (1.33 efficiency or higher)
 - double discard situation notification (as a yellow border around the discard
   pile and a "Double Discard" tag under the name of the current player)
