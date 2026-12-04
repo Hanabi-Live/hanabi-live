@@ -134,11 +134,15 @@ export function fadeOutCopy<Copied extends HTMLElement | SVGElement>(
 
   // In development, React's strict mode runs the cleanup of a new element's effects once more,
   // without removing the element. React removes an element in the same task as the cleanup, so an
-  // element that is still on the page after it stays, and needs no copy.
+  // element that is still on the page after it stays, and needs no copy. The copy goes at once,
+  // because the "cancel" event waits for the next frame.
   queueMicrotask(() => {
-    if (element.isConnected) {
-      animation.cancel();
+    if (!element.isConnected) {
+      return;
     }
+
+    animation.cancel();
+    remove();
   });
 
   return copy;
