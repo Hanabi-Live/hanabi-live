@@ -141,9 +141,11 @@ const FLAGS = {
 const CLUE_FLAGS = new ReadonlySet<RecipeFlag>([
   "alt",
   "cb",
+  "chimneys",
   "cm",
   "cowpig",
   "duck",
+  "funnels",
   "nb",
   "nm",
   "oe",

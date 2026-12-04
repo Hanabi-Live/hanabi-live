@@ -589,6 +589,14 @@ describe("variant builder", () => {
     ).toContain("Cow and Pig");
   });
 
+  test("puts the rules about rank clues in the clue row", () => {
+    const { clueFlags, playFlags } = getParts();
+    const clueFlagNames = clueFlags.map(({ flag }) => flag);
+    expect(clueFlagNames).toContain("funnels");
+    expect(clueFlagNames).toContain("chimneys");
+    expect(playFlags.map(({ flag }) => flag)).not.toContain("funnels");
+  });
+
   test("describes each suit from its rules", () => {
     expect(getSuitDescription(getSuit("Rainbow"))).toBe(
       "Every color clue touches its cards.",
