@@ -100,7 +100,7 @@ export function getShownNoteHtml(order: CardOrder): string {
  * A note has been updated, so:
  * 1) Send the new note to the server.
  * 2) Dispatch an event with the updated note.
- * 3) Check for new card identities.
+ * 3) Warn when the note names an identity that the card cannot be.
  */
 export function set(order: CardOrder, text: string): void {
   const state = currentState();
