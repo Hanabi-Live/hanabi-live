@@ -60,7 +60,10 @@ const SUIT_SETS = [
   ["Very Ambiguous", ["tomato", "mahogany", "carrot", "berry", "navy", "sky"]],
   ["Extremely Ambiguous", ["tomato", "mahogany", "carrot", "ruby"]],
   ["Extremely Ambiguous", ["berry", "navy", "sky", "iceea", "aquaea"]],
-  ["Extremely Ambiguous", ["berry", "navy", "sky", "iceea", "aquaea", "skyea"]],
+  [
+    "Extremely Ambiguous",
+    ["berry", "navy", "sky", "iceea", "aquaea", "oceanea"],
+  ],
   ["Matryoshka", ["ruby", "yam", "geas"]],
   ["Matryoshka", ["ruby", "yam", "geas", "beatnik"]],
   ["Matryoshka", ["ruby", "yam", "geas", "beatnik", "plum"]],

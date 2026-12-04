@@ -127,7 +127,7 @@ const ACHIEVEMENT_CARDS = {
     allSuits: true,
   },
   extremelyAmbiguous10Wins: {
-    variantRecipe: "berry-navy-sky-iceea-aquaea-skyea", // Extremely Ambiguous (6 Suits)
+    variantRecipe: "berry-navy-sky-iceea-aquaea-oceanea", // Extremely Ambiguous (6 Suits)
     allSuits: true,
   },
   dualColor5Suits10Wins: {

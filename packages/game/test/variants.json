@@ -384,9 +384,9 @@
   },
   {
     "id": 56,
-    "recipe": "berry-navy-sky-iceea-aquaea-skyea",
+    "recipe": "berry-navy-sky-iceea-aquaea-oceanea",
     "name": "Extremely Ambiguous (6 Suits)",
-    "suits": ["Berry", "Navy", "Sky", "Ice EA", "Aqua EA", "Sky EA"]
+    "suits": ["Berry", "Navy", "Sky", "Ice EA", "Aqua EA", "Ocean EA"]
   },
   {
     "id": 57,

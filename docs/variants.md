@@ -242,7 +242,7 @@ The pips that are assigned to each suit are documented on the
   - Sky (blue)
   - Ice (blue)
   - Aqua (blue)
-  - Sky (blue)
+  - Ocean (blue)
 
 #### Dual-Color
 

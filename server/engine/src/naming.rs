@@ -33,7 +33,7 @@ const SUIT_SETS: [(&str, &[&str]); 15] = [
     ),
     (
         "Extremely Ambiguous",
-        &["berry", "navy", "sky", "iceea", "aquaea", "skyea"],
+        &["berry", "navy", "sky", "iceea", "aquaea", "oceanea"],
     ),
     ("Matryoshka", &["ruby", "yam", "geas"]),
     ("Matryoshka", &["ruby", "yam", "geas", "beatnik"]),
