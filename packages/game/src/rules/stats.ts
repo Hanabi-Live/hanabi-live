@@ -211,12 +211,11 @@ export function getMinEfficiency(
   variant: Variant,
   cardsPerHand: number,
 ): number {
-  // First, calculate the starting pace:
+  // First, calculate the starting deck size.
   const deckSize = getStartingDeckSize(numPlayers, cardsPerHand, variant);
 
-  // Second, use the pace to calculate the minimum efficiency required to win the game with the
+  // Second, use the deck size to calculate the minimum efficiency required to win the game with the
   // following formula:
-
   // `max score / maximum number of clues that can be given before the game ends`
   const { maxScore } = variant;
   const totalClues = getStartingCluesUsable(endGameLength, deckSize, variant);
