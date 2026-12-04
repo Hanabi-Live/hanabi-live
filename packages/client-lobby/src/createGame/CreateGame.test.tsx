@@ -27,14 +27,15 @@ import type { Game } from "../pregame/pregameSlice.ts";
 import { gameChanged } from "../pregame/pregameSlice.ts";
 import { getVariantRules } from "../test/variantRules.ts";
 import { CreateGame } from "./CreateGame.tsx";
+import { CuratedVariants } from "./CuratedVariants.tsx";
 
+const showCuratedVariantsModal = vi.hoisted(() =>
+  vi.fn<(recipe: string, onPick: (recipe: string) => void) => void>(),
+);
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({
-  CURATED_VARIANTS_MODAL_ID: "curated-variants-modal",
   closeCuratedVariantsModal: vi.fn(),
   closeModals: vi.fn(),
-  showCuratedVariantsModal: (ready: () => void) => {
-    ready();
-  },
+  showCuratedVariantsModal,
 }));
 
 const hide = vi.fn();
@@ -109,10 +110,6 @@ function click(id: string) {
 }
 
 function showPage() {
-  // The template's modal, which shows the curated variants.
-  const modal = document.createElement("div");
-  modal.id = "curated-variants-modal";
-  document.body.append(modal);
   render(
     <Provider store={store}>
       <CreateGame />
@@ -135,7 +132,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  document.querySelector("#curated-variants-modal")?.remove();
+  showCuratedVariantsModal.mockClear();
 });
 
 describe("CreateGame", () => {
@@ -268,6 +265,9 @@ describe("CreateGame", () => {
         value: "Other curated variants",
       },
     });
+    // "ModalHost.tsx" draws the menu.
+    const [recipe, onPick] = showCuratedVariantsModal.mock.calls[0]!;
+    render(<CuratedVariants currentRecipe={recipe} onPick={onPick} />);
     fireEvent.click(screen.getByRole("button", { name: "Pink" }));
 
     const select = document.querySelector<HTMLSelectElement>(
@@ -277,9 +277,6 @@ describe("CreateGame", () => {
     expect(
       store.getState().session.settings.createTable.options.variantRecipe,
     ).toBe(getVariantByRecipe("r-y-g-b-pi").recipe);
-    expect(
-      screen.queryByRole("navigation", { name: "Other curated variants" }),
-    ).toBe(null);
   });
 
   test("creates a table with a variant from the builder", () => {

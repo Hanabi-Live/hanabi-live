@@ -1,6 +1,14 @@
 // The parts that the message modals and the prompts share, so that they look alike: a column in the
 // middle, an icon in a ring above the title, and the buttons.
 
+import { createContext } from "react";
+
+/**
+ * Whether the modal is closing: it fades out and cannot be used. It must not run its functions
+ * then, since another modal can be open.
+ */
+export const ModalClosingContext = createContext(false);
+
 /** A modal's content: one column, in the middle. */
 export const MODAL_COLUMN_CLASS_NAME =
   "tw:flex tw:flex-col tw:items-center tw:text-center";

@@ -813,6 +813,12 @@ function getStates(): readonly State[] {
       loggedIn: true,
       prepare: async (page) => {
         await page.click("#lobby-chat-input + button");
+        // The emotes load once the picker shows them.
+        await page.waitForFunction(() =>
+          [
+            ...document.querySelectorAll<HTMLImageElement>("#emoji-modal img"),
+          ].every((image) => image.complete),
+        );
       },
     },
     // A table with a password asks for it before the account joins.

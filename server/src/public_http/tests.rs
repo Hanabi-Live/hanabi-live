@@ -90,26 +90,12 @@ async fn rendered_shell_preserves_modal_and_game_container_nesting() {
             }
         }
         assert!(stack.is_empty(), "Unclosed div containers: {stack:?}");
-        for id in [
-            "page-wrapper",
-            "modals-container",
-            "game",
-            "game-chat-modal",
-            "domain",
-        ] {
+        for id in ["page-wrapper", "game", "game-chat-modal", "domain"] {
             assert_eq!(
                 parents.get(id),
                 Some(&None),
                 "{id} must remain a top-level container"
             );
-        }
-        for id in [
-            "message-modal",
-            "prompt-modal",
-            "emoji-modal",
-            "curated-variants-modal",
-        ] {
-            assert_eq!(parents[id].as_deref(), Some("modals-container"));
         }
         assert!(body.contains(if development {
             "http://localhost:5173/src/main.ts"

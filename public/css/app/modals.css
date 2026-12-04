@@ -4,7 +4,7 @@
   the backdrop fades out.
 */
 #modal-dialog {
-  /* "modals.ts" sets how long the fades take ("--modal-fade"). */
+  /* "ModalHost.tsx" sets how long the fades take ("--modal-fade"). */
   align-items: center;
   background: none;
   border: 0;
@@ -47,7 +47,7 @@
   }
 }
 
-/* The modal fades in with the backdrop. When it closes, a copy of it fades out (see "modals.ts"). */
+/* The modal fades in with the backdrop. When it closes, it fades out (see "ModalHost.tsx"). */
 #modal-dialog > .modal {
   transition: opacity var(--modal-fade);
 }
@@ -95,7 +95,7 @@
   width: min(32em, 100% - 2em);
 }
 
-/* Style modals with classes, not IDs: the copy that fades out when a modal closes has no IDs. */
+/* Style modals with classes, not IDs: a modal that fades out after it closes has no IDs. */
 .modal-emoji {
   min-width: unset;
 }

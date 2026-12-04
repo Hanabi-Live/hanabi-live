@@ -1,4 +1,4 @@
-// Modals (boxes that hover on top of the UI).
+// Modals (boxes that hover on top of the UI). "ModalHost.tsx" draws the one that is open.
 
 import type { ChatRoom } from "./chatDraftsSlice.ts";
 import type {
@@ -11,7 +11,6 @@ import type {
 import { modalClosed, modalShown, selectMessageModal } from "./modalSlice.ts";
 import { errorOccurredChanged } from "./sessionSlice.ts";
 import { store } from "./store.ts";
-import { getHtmlElement } from "./utils.ts";
 
 /** The functions of an open modal, which cannot go in the store with the rest of it. */
 interface ModalCallbacks {
@@ -35,34 +34,12 @@ const modalCallbacks = new Map<number, ModalCallbacks>();
 /** An administrator's reason for a restart or stop, shown until its warning modal is closed. */
 let downtimeMessage: string | undefined;
 
-export const EMOJI_MODAL_ID = "emoji-modal";
-/** The menu of curated variants of Create Game, which renders into this modal. */
-export const CURATED_VARIANTS_MODAL_ID = "curated-variants-modal";
-
 /**
- * How long the modal and the dimming of the page behind it take to fade in and out, in
- * milliseconds. With the "Reduced motion" setting, they show and go at once.
+ * The element that gets the focus back once the dialog closes, from the modal that closed last.
+ * "ModalHost.tsx" takes it when it closes the dialog, since an element outside of an open modal
+ * dialog cannot take the focus.
  */
-const MODAL_FADE_MILLISECONDS = 150;
-
-const modalDialog = getModalDialog();
-const modalsContainer = getHtmlElement("#modals-container");
-
-function getModalDialog(): HTMLDialogElement {
-  const element = document.querySelector("#modal-dialog");
-  if (!(element instanceof HTMLDialogElement)) {
-    throw new TypeError("Failed to find the modal dialog.");
-  }
-  return element;
-}
-
-/** The element of the page that each kind of modal renders into. */
-const MODAL_ELEMENT_IDS = {
-  message: "message-modal",
-  prompt: "prompt-modal",
-  emoji: EMOJI_MODAL_ID,
-  curatedVariants: CURATED_VARIANTS_MODAL_ID,
-} as const satisfies Record<ModalContent["kind"], string>;
+let focusAfterClose: HTMLElement | undefined;
 
 export function init(): void {
   // Screens are hidden, not removed, so a modal of a screen would stay open over the next one.
@@ -78,12 +55,6 @@ export function init(): void {
     // This includes a modal that the player cannot close, such as the prompt for a card's identity.
     closeModal(true);
   });
-  // The dialog covers the screen, so a click on the dialog itself is a click beside the modal.
-  modalDialog.addEventListener("pointerdown", (event) => {
-    if (event.target === modalDialog) {
-      closeModals();
-    }
-  });
   document.addEventListener("keydown", (event) => {
     if (!isModalVisible() || event.key !== "Escape") {
       return;
@@ -94,22 +65,6 @@ export function init(): void {
     event.preventDefault();
     event.stopImmediatePropagation();
     closeModals();
-  });
-  // Other requests to close the dialog, such as the back gesture on Android.
-  modalDialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    closeModals();
-  });
-  // The browser can close the dialog without a "cancel" event that we can stop.
-  modalDialog.addEventListener("close", () => {
-    const { open } = store.getState().modal;
-    if (open !== undefined && !modalDialog.open) {
-      if (open.allowClose) {
-        closeModals();
-      } else {
-        modalDialog.showModal();
-      }
-    }
   });
 }
 
@@ -267,7 +222,10 @@ export function showPrompt(
   );
 }
 
-/** Closes the prompt, and runs its function with the answer. */
+/**
+ * Closes the prompt (or the menu of curated variants), and runs its function with the answer (or
+ * the variant).
+ */
 export function submitPrompt(answer: string): void {
   const onSubmit = getOpenModalCallbacks()?.onSubmit;
   closeModal(false);
@@ -293,16 +251,25 @@ export function showEmojiModal(room: ChatRoom): void {
 }
 
 /**
- * Shows the menu of curated variants. `ready` moves the focus into it. When it closes, the focus
- * goes back to where it was, such as the variant dropdown.
+ * Shows the menu of curated variants, which marks the variant with `recipe`. `onPick` gets the
+ * variant that the user picks. When the menu closes, the focus goes back to where it was, such as
+ * the variant dropdown.
  */
-export function showCuratedVariantsModal(ready: () => void): void {
+export function showCuratedVariantsModal(
+  recipe: string,
+  onPick: (recipe: string) => void,
+): void {
   showModal(
-    { kind: "curatedVariants" },
+    {
+      kind: "curatedVariants",
+      recipe,
+    },
     true,
     true,
-    { focusToRestore: getFocusToRestore() },
-    ready,
+    {
+      focusToRestore: getFocusToRestore(),
+      onSubmit: onPick,
+    },
   );
 }
 
@@ -334,25 +301,33 @@ function closeModal(cancel: boolean) {
     callbacks = modalCallbacks.get(open.id);
     modalCallbacks.delete(open.id);
 
-    // The modal's content goes now, so a copy of it fades out with the dimming of the page.
-    const element = getHtmlElement(`#${MODAL_ELEMENT_IDS[open.content.kind]}`);
-    fadeOutModalCopy(element);
-    element.classList.add("hidden");
-    modalsContainer.append(element);
     store.dispatch(modalClosed());
   }
-  modalDialog.close();
-
   // Only the modal that recorded the element gives the focus back to it. Otherwise, a later modal
   // would move the focus to an element of another screen.
-  const focused = callbacks?.focusToRestore;
-  if (focused?.isConnected === true) {
-    focused.focus();
-  }
+  focusAfterClose = callbacks?.focusToRestore;
 
   if (cancel) {
     callbacks?.onCancel?.();
   }
+}
+
+/**
+ * Gives the focus to `element` once the dialog closes, instead of to the element that the modal
+ * recorded. Call this right after the modal closes.
+ */
+export function focusAfterModalCloses(element: HTMLElement): void {
+  focusAfterClose = element;
+}
+
+/**
+ * The element that gets the focus back now that the dialog closed, if the modal that closed last
+ * recorded one. It gets it only once.
+ */
+export function takeFocusAfterClose(): HTMLElement | undefined {
+  const focused = focusAfterClose;
+  focusAfterClose = undefined;
+  return focused;
 }
 
 function getOpenModalCallbacks(): ModalCallbacks | undefined {
@@ -404,16 +379,10 @@ function showModal(
   allowClose: boolean,
   ofScreen: boolean,
   callbacks: ModalCallbacks,
-  ready?: () => void,
 ) {
   // A new modal replaces the one before it, even one that the player cannot close, such as the
-  // prompt for a card's identity. Otherwise, that one would stay in the dialog beside the new one.
+  // prompt for a card's identity.
   closeModal(true);
-
-  const element = getHtmlElement(`#${MODAL_ELEMENT_IDS[content.kind]}`);
-  element.classList.add("modal");
-  element.classList.remove("hidden");
-  modalDialog.append(element);
 
   store.dispatch(
     modalShown({
@@ -426,59 +395,4 @@ function showModal(
   if (open !== undefined) {
     modalCallbacks.set(open.id, callbacks);
   }
-
-  setModalFade();
-  modalDialog.showModal();
-  ready?.();
-}
-
-function getModalFadeMilliseconds(): number {
-  return store.getState().session.settings.reducedMotion
-    ? 0
-    : MODAL_FADE_MILLISECONDS;
-}
-
-/**
- * Sets how long the modal fades, which the stylesheet reads. The setting can change at any time.
- */
-function setModalFade() {
-  modalDialog.style.setProperty(
-    "--modal-fade",
-    `${getModalFadeMilliseconds()}ms`,
-  );
-}
-
-/**
- * Leaves a copy of a modal that is about to close, which fades out in the dialog while the dialog's
- * backdrop fades out. The copy cannot be clicked or focused, and it has no IDs, so that the page
- * does not find it instead of the modal.
- */
-function fadeOutModalCopy(modal: HTMLElement) {
-  setModalFade();
-  const duration = getModalFadeMilliseconds();
-  if (duration === 0 || !modalDialog.open) {
-    return;
-  }
-
-  const copy = modal.cloneNode(true) as HTMLElement;
-  for (const element of [copy, ...copy.querySelectorAll("[id]")]) {
-    element.removeAttribute("id");
-  }
-  copy.setAttribute("aria-hidden", "true");
-  copy.setAttribute("inert", "");
-  copy.style.pointerEvents = "none";
-  copy.scrollTop = modal.scrollTop;
-  modalDialog.append(copy);
-
-  const opacity = Number(getComputedStyle(modal).opacity);
-  const animation = copy.animate([{ opacity }, { opacity: 0 }], {
-    duration,
-    easing: "ease-in",
-    fill: "forwards",
-  });
-  function remove() {
-    copy.remove();
-  }
-  animation.addEventListener("finish", remove);
-  animation.addEventListener("cancel", remove);
 }

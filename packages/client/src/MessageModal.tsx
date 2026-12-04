@@ -1,5 +1,5 @@
 // The message modals: a warning, an error, the idle warning, a question, and the password of a
-// table. "modals.ts" opens and closes the dialog that holds them.
+// table. "modals.ts" opens and closes them, and "ModalHost.tsx" draws them in its dialog.
 
 import { millisecondsToClockString } from "@hanabi-live/client-core/clockString.ts";
 import { LOCAL_STORAGE_KEY } from "@hanabi-live/client-core/constants.ts";
@@ -11,6 +11,7 @@ import {
   MODAL_COLUMN_CLASS_NAME,
   MODAL_DESCRIPTION_CLASS_NAME,
   MODAL_TITLE_CLASS_NAME,
+  ModalClosingContext,
   ModalIcon,
 } from "@hanabi-live/client-core/ModalParts.tsx";
 import {
@@ -22,14 +23,12 @@ import type {
   ErrorCause,
   MessageModal as Modal,
 } from "@hanabi-live/client-core/modalSlice.ts";
-import { selectMessageModal } from "@hanabi-live/client-core/modalSlice.ts";
-import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { BREATHE_MILLISECONDS } from "@hanabi-live/client-game/newUi/ReconnectingPanel.tsx";
 import { signOut } from "@hanabi-live/client-lobby/signOut.ts";
 import { sendTableRequest } from "@hanabi-live/client-lobby/tables/tableActions.ts";
 import { IDLE_WARNING_MS, SECONDS_PER_MINUTE } from "@hanabi-live/data";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { use, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /**
  * The text of a warning or an error. A list in it (such as the versions of an outdated client) has
@@ -58,16 +57,11 @@ const ERROR_TITLES = {
   failed: "Something went wrong.",
 } as const satisfies Record<ErrorCause, string>;
 
-export function MessageModal(): React.JSX.Element | undefined {
-  const modal = useAppSelector(selectMessageModal);
-  const id = useAppSelector((state) => state.modal.open?.id);
-  // Each modal starts again, so that it focuses its button.
-  return modal === undefined ? undefined : (
-    <ModalContent key={id} modal={modal} />
-  );
-}
-
-function ModalContent({ modal }: { readonly modal: Modal }) {
+export function MessageModal({
+  modal,
+}: {
+  readonly modal: Modal;
+}): React.JSX.Element {
   switch (modal.type) {
     case "warning": {
       return (
@@ -223,8 +217,10 @@ function IdleModal({
     };
   }, []);
 
+  // The warning can close while its ring fills up, such as when a turn keeps the game going.
+  const closing = use(ModalClosingContext);
   useEffect(() => {
-    if (!refilling) {
+    if (!refilling || closing) {
       return undefined;
     }
 
@@ -232,7 +228,7 @@ function IdleModal({
     return () => {
       clearTimeout(timeout);
     };
-  }, [refilling]);
+  }, [refilling, closing]);
 
   const remaining = refilling
     ? IDLE_WARNING_MS

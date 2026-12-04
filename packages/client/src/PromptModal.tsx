@@ -1,6 +1,6 @@
 // The prompts: a choice (such as the next leader of a shared replay), a number (such as a turn or a
-// card slot), and a card (the morph prompt of a hypothetical). "modals.ts" opens and closes the
-// dialog that holds them, and runs the function that takes the answer.
+// card slot), and a card (the morph prompt of a hypothetical). "modals.ts" opens and closes them,
+// and runs the function that takes the answer. "ModalHost.tsx" draws them in its dialog.
 
 import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
 import {
@@ -11,7 +11,6 @@ import {
 } from "@hanabi-live/client-core/ModalParts.tsx";
 import { cancelPrompt, submitPrompt } from "@hanabi-live/client-core/modals.ts";
 import type { PromptModal as Prompt } from "@hanabi-live/client-core/modalSlice.ts";
-import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { getCardImages } from "@hanabi-live/client-game/cardImages.ts";
 import type { Rank } from "@hanabi-live/game";
 import { getVariantByRecipe, START_CARD_RANK } from "@hanabi-live/game";
@@ -42,15 +41,11 @@ const MORPH_MARK_STYLE = {
   "--morph-mark": String.raw`"\2713"`,
 } as React.CSSProperties;
 
-export function PromptModal(): React.JSX.Element | undefined {
-  const open = useAppSelector((state) => state.modal.open);
-  // Each prompt starts again, so that it focuses its input.
-  return open?.content.kind === "prompt" ? (
-    <PromptContent key={open.id} prompt={open.content.prompt} />
-  ) : undefined;
-}
-
-function PromptContent({ prompt }: { readonly prompt: Prompt }) {
+export function PromptModal({
+  prompt,
+}: {
+  readonly prompt: Prompt;
+}): React.JSX.Element {
   switch (prompt.type) {
     case "choice": {
       return (

@@ -26,13 +26,6 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
     },
   },
 }));
-// The page has the elements that the modules look up when they load.
-const modalDialog = document.createElement("dialog");
-modalDialog.id = "modal-dialog";
-const modalsContainer = document.createElement("div");
-modalsContainer.id = "modals-container";
-modalDialog.append(modalsContainer);
-document.body.append(modalDialog);
 const { store, useAppSelector } =
   await import("@hanabi-live/client-core/store.ts");
 const { initialState } =

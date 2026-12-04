@@ -1,14 +1,12 @@
 // The page's one React root. Each part of the page renders into its own element of the page's
 // template through a portal, so that the template keeps its layout.
 
-import { EmojiPicker } from "@hanabi-live/client-core/EmojiPicker.tsx";
 import { rememberTemplateWaitingCard } from "@hanabi-live/client-core/WaitingCard.tsx";
 import { CHAT_INPUT_ID } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import {
   fadeIn,
   hideElement,
 } from "@hanabi-live/client-core/elementVisibility.ts";
-import { EMOJI_MODAL_ID } from "@hanabi-live/client-core/modals.ts";
 import { renderRoot } from "@hanabi-live/client-core/renderRoot.tsx";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
@@ -24,22 +22,13 @@ import { Nav } from "@hanabi-live/client-lobby/nav/Nav.tsx";
 import { Suspense, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { AchievementToasts } from "./AchievementToasts.tsx";
-import { MessageModal } from "./MessageModal.tsx";
-import { PromptModal } from "./PromptModal.tsx";
+import { ModalHost } from "./ModalHost.tsx";
 import { ReconnectingBanner } from "./ReconnectingBanner.tsx";
 
 /** The elements of the template that the parts of the page render into. */
 type Targets = Readonly<
   Record<
-    | "nav"
-    | "loginBox"
-    | "tutorial"
-    | "lobby"
-    | "messageModal"
-    | "promptModal"
-    | "emojiModal"
-    | "gameChat"
-    | "newUi",
+    "nav" | "loginBox" | "tutorial" | "lobby" | "gameChat" | "newUi",
     HTMLElement
   >
 >;
@@ -50,9 +39,6 @@ export function mountApp(): void {
     loginBox: getHtmlElement("#login-box"),
     tutorial: getHtmlElement("#tutorial"),
     lobby: getHtmlElement("#lobby"),
-    messageModal: getHtmlElement("#message-modal"),
-    promptModal: getHtmlElement("#prompt-modal"),
-    emojiModal: getHtmlElement(`#${EMOJI_MODAL_ID}`),
     gameChat: getHtmlElement("#game-chat-modal-white"),
     newUi: getHtmlElement("#game-new-ui"),
   };
@@ -72,10 +58,6 @@ export function mountApp(): void {
 
 function App({ targets }: { readonly targets: Targets }): React.JSX.Element {
   const newUiShown = useAppSelector((state) => state.newUi.shown);
-  const emojiRoom = useAppSelector((state) => {
-    const content = state.modal.open?.content;
-    return content?.kind === "emoji" ? content.room : undefined;
-  });
   const loginPage = useAppSelector((state) => state.login.page);
 
   useLayoutEffect(() => {
@@ -88,10 +70,6 @@ function App({ targets }: { readonly targets: Targets }): React.JSX.Element {
       {createPortal(<LoginBox />, targets.loginBox)}
       {createPortal(<Tutorial />, targets.tutorial)}
       {createPortal(<Lobby />, targets.lobby)}
-      {createPortal(<MessageModal />, targets.messageModal)}
-      {createPortal(<PromptModal />, targets.promptModal)}
-      {emojiRoom !== undefined
-        && createPortal(<EmojiPicker room={emojiRoom} />, targets.emojiModal)}
       {createPortal(
         <GameChatBox onAcceptSuggestion={acceptOptionsFromGuest} />,
         targets.gameChat,
@@ -103,6 +81,7 @@ function App({ targets }: { readonly targets: Targets }): React.JSX.Element {
           </Suspense>,
           targets.newUi,
         )}
+      <ModalHost />
       <AchievementToasts />
       <ReconnectingBanner />
     </>

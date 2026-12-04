@@ -3,10 +3,6 @@
 import type { Connection } from "@hanabi-live/client-core/Connection.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import type { MessageModal as Modal } from "@hanabi-live/client-core/modalSlice.ts";
-import {
-  modalClosed,
-  modalShown,
-} from "@hanabi-live/client-core/modalSlice.ts";
 import { closeModals, keepPlaying } from "@hanabi-live/client-core/modals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { tableRequestSentChanged } from "@hanabi-live/client-lobby/pregame/pregameSlice.ts";
@@ -34,21 +30,9 @@ const send = vi.fn();
 function show(modal: Modal) {
   render(
     <Provider store={store}>
-      <MessageModal />
+      <MessageModal modal={modal} />
     </Provider>,
   );
-  act(() => {
-    store.dispatch(
-      modalShown({
-        content: {
-          kind: "message",
-          message: modal,
-        },
-        allowClose: true,
-        screen: undefined,
-      }),
-    );
-  });
 }
 
 beforeEach(() => {
@@ -60,7 +44,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  store.dispatch(modalClosed());
   store.dispatch(tableRequestSentChanged(false));
   vi.useRealTimers();
 });

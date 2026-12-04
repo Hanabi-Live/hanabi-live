@@ -3,12 +3,15 @@
 
 import { CHAT_EMOJI_GROUPS, CHAT_EMOTES } from "@hanabi-live/data";
 import { useState } from "react";
-import { flushSync } from "react-dom";
 import { ModalHeader } from "./ModalHeader.tsx";
 import type { ChatRoom } from "./chatDraftsSlice.ts";
 import { CHAT_INPUT_ID, chatDraftChanged } from "./chatDraftsSlice.ts";
 import { useReducedMotion } from "./fade.ts";
-import { closeModals, EMOJI_MODAL_ID, showEmojiModal } from "./modals.ts";
+import {
+  closeModals,
+  focusAfterModalCloses,
+  showEmojiModal,
+} from "./modals.ts";
 import { store } from "./store.ts";
 import { getTabClassName } from "./tabClassName.ts";
 import { tooltipRef } from "./tooltipRef.ts";
@@ -91,12 +94,7 @@ const BUTTON_CLASS_NAME =
 
 /** Opens the picker, which adds what we pick to a chat input. */
 export function openEmojiPicker(room: ChatRoom): void {
-  // Draw the picker at once, so that the dialog can focus its search input. The search input comes
-  // after the close button, so the dialog would focus the button instead.
-  flushSync(() => {
-    showEmojiModal(room);
-  });
-  getHtmlInputElement(`#${EMOJI_MODAL_ID} input`).focus();
+  showEmojiModal(room);
 }
 
 /** Adds a picked symbol to the chat's draft, and closes the picker. */
@@ -111,9 +109,9 @@ function pick(room: ChatRoom, symbol: ChatSymbol) {
       text: `${text}${space}${symbol.text}`,
     }),
   );
-  // The page cannot take the focus while the picker is open.
+  // The page cannot take the focus while the dialog is open.
   closeModals();
-  getHtmlInputElement(`#${CHAT_INPUT_ID[room]}`).focus();
+  focusAfterModalCloses(getHtmlInputElement(`#${CHAT_INPUT_ID[room]}`));
 }
 
 /** The emote and emoji picker, which adds what we pick to the draft of a chat. */
@@ -141,6 +139,8 @@ export function EmojiPicker({
         <input
           aria-label="Search emotes and emoji"
           autoComplete="off"
+          // The focus starts here, not on the close button before it.
+          autoFocus
           onChange={(event) => {
             setSearch(event.target.value);
           }}

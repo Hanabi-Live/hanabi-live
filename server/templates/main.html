@@ -101,21 +101,6 @@
   <div id="lobby" class="container max hidden"></div>
 </div>
 
-<!-- Modals -->
-<div id="modals-container" class="hidden">
-  <!-- A warning, an error, or a question (see "MessageModal.tsx") -->
-  <div id="message-modal" class="modal modal-message"></div>
-
-  <!-- A choice, a number, or a card (see "PromptModal.tsx") -->
-  <div id="prompt-modal" class="modal modal-message"></div>
-
-  <!-- The emote and emoji picker (see "EmojiPicker.tsx") -->
-  <div id="emoji-modal" class="modal modal-emoji"></div>
-
-  <!-- The menu of curated variants of Create Game (see "CreateGame.tsx") -->
-  <div id="curated-variants-modal" class="modal modal-curated-variants"></div>
-</div>
-
 <!-- Game (the UI when playing a game) -->
 <div id="game" class="hidden"></div>
 
@@ -135,9 +120,6 @@
   <!-- The client draws the chat box here. -->
   <section id="game-chat-modal-white" class="box"></section>
 </div>
-
-<!-- Holds the open modal (see "modals.ts") -->
-<dialog id="modal-dialog"></dialog>
 
 <!-- Used to validate that we are connecting to the correct URL. -->
 <div id="domain" class="hidden">{{ domain }}</div>
