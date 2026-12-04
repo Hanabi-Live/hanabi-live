@@ -790,3 +790,11 @@ fn discord_reply_has_the_invite_link() {
     };
     assert!(response.ends_with(hanabi_protocol::DISCORD_INVITE_URL));
 }
+
+#[test]
+fn a_wait_of_one_second_is_singular() {
+    assert_eq!(
+        too_quickly(std::time::Duration::from_millis(1_500)),
+        "You are sending messages too quickly. Please wait 1 second."
+    );
+}

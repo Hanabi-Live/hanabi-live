@@ -22,8 +22,8 @@ const LOBBY_CHAT_WINDOW: Duration = Duration::from_mins(1);
 /// The refusal of a message from a user who must wait before they send another.
 pub fn too_quickly(wait: Duration) -> String {
     format!(
-        "You are sending messages too quickly. Please wait {} seconds.",
-        wait.as_secs().max(1)
+        "You are sending messages too quickly. Please wait {}.",
+        crate::lifecycle::duration(wait.as_secs().max(1))
     )
 }
 
