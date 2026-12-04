@@ -3,6 +3,7 @@
 
 import { formatEfficiency } from "@hanabi-live/client-core/statFormat.ts";
 import type {
+  CardCounts,
   CardOrder,
   CardState,
   GameState,
@@ -119,6 +120,7 @@ export function getCardsGottenByNotes(state: State): number | undefined {
         visibleState.playStackDirections,
         visibleState.playStackStarts,
         getVariantByRecipe(state.metadata.options.variantRecipe),
+        state.metadata.cardCounts,
         state.notes.ourNotes,
       );
 }
@@ -130,6 +132,7 @@ function countCardsGottenByNotes(
   playStackDirections: GameState["playStackDirections"],
   playStackStarts: GameState["playStackStarts"],
   variant: Variant,
+  cardCounts: CardCounts,
   notes: readonly CardNote[],
 ): number {
   let numCardsGottenByNotes = 0;
@@ -144,6 +147,7 @@ function countCardsGottenByNotes(
         playStackDirections,
         playStackStarts,
         variant,
+        cardCounts,
         false,
       )
     ) {

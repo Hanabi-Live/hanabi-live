@@ -4,17 +4,12 @@ import type { CardIdentity } from "../interfaces/CardIdentity.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { GameState } from "../interfaces/GameState.ts";
-import type { Variant } from "../interfaces/Variant.ts";
-import { getNumCopiesOfCard } from "../rules/deck.ts";
 import type { CardOrder } from "../types/CardOrder.ts";
 import type { PlayerIndex } from "../types/PlayerIndex.ts";
 import type { Rank } from "../types/Rank.ts";
 import type { SuitIndex } from "../types/SuitIndex.ts";
 import type { SuitRankTuple } from "../types/SuitRankTuple.ts";
 import type { GameAction } from "../types/gameActions.ts";
-
-let cachedVariantId: number | undefined;
-let cachedCardCountMap: readonly number[][] = [];
 
 export function cardDeductionReducer(
   deck: readonly CardState[],
@@ -45,8 +40,7 @@ function makeDeductions(
   metadata: GameMetadata,
 ): readonly CardState[] {
   const newDeck: CardState[] = [...deck];
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
-  const cardCountMap = getCardCountMap(variant);
+  const cardCountMap = getCardCountMap(metadata);
 
   // We need to calculate our own unknown cards first because those possibilities will be needed for
   // pretending like we know what the other players see. Without a seat, we see every card.
@@ -91,8 +85,7 @@ export function recalculateDeductions(
   identities: ReadonlyArray<CardIdentity | undefined>,
   metadata: GameMetadata,
 ): readonly CardState[] {
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
-  const cardCountMap = getCardCountMap(variant);
+  const cardCountMap = getCardCountMap(metadata);
   const { ourPlayerIndex } = metadata;
 
   const workingDeck = deck.map((card): CardState => {
@@ -221,7 +214,7 @@ export function getDeckPossibilities(
   metadata: GameMetadata,
 ): readonly SuitRankTuple[] {
   const variant = getVariantByRecipe(metadata.options.variantRecipe);
-  const cardCountMap = getCardCountMap(variant);
+  const cardCountMap = getCardCountMap(metadata);
   const allIdentities = variant.suits.flatMap((_suit, suitIndex) =>
     variant.ranks
       .filter((rank) => (cardCountMap[suitIndex]?.[rank] ?? 0) > 0)
@@ -485,8 +478,7 @@ function generateDeckPossibilities(
 
   // Put the cards with the fewest possibilities first.
   deckPossibilities.sort((a, b) => a.length - b.length);
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
-  const cardCountMap = getCardCountMap(variant);
+  const cardCountMap = getCardCountMap(metadata);
 
   return deckPossibilities.filter((a) => isPossibleCard(a, cardCountMap));
 }
@@ -690,25 +682,10 @@ function identityKey(suitIndex: SuitIndex, rank: Rank): number {
   return suitIndex * 8 + rank;
 }
 
-/** @returns A two-dimensional array which is indexed by suit index, then rank. */
-function getCardCountMap(variant: Variant): readonly number[][] {
-  if (variant.id === cachedVariantId) {
-    return arrayCopyTwoDimensional(cachedCardCountMap) as readonly number[][];
-  }
-
-  const possibleCardMap: number[][] = [];
-  for (const [suitIndex, suit] of variant.suits.entries()) {
-    possibleCardMap[suitIndex] = [];
-    for (const rank of variant.ranks) {
-      const numCopiesOfCard = getNumCopiesOfCard(suit, rank, variant);
-      possibleCardMap[suitIndex][rank] = numCopiesOfCard;
-    }
-  }
-
-  cachedVariantId = variant.id;
-  cachedCardCountMap = arrayCopyTwoDimensional(
-    possibleCardMap,
-  ) as readonly number[][];
-
-  return possibleCardMap;
+/**
+ * @returns A copy of the deck's card counts, which is indexed by suit index, then rank. The
+ *          deductions change it.
+ */
+function getCardCountMap(metadata: GameMetadata): readonly number[][] {
+  return arrayCopyTwoDimensional(metadata.cardCounts) as readonly number[][];
 }

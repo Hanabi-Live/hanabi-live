@@ -34,6 +34,7 @@ describe("UI", () => {
             turnState.deck,
             turnState.playStackDirections,
             variant,
+            testState.metadata.cardCounts,
           ),
         ).toBe(false);
       });
@@ -49,6 +50,7 @@ describe("UI", () => {
             turnState.deck,
             turnState.playStackDirections,
             variant,
+            testState.metadata.cardCounts,
           ),
         ).toBe(false);
       });
@@ -64,6 +66,7 @@ describe("UI", () => {
             turnState.deck,
             turnState.playStackDirections,
             variant,
+            testState.metadata.cardCounts,
           ),
         ).toBe(true);
       });

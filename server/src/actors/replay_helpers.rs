@@ -91,17 +91,12 @@ pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
     {
         deck.clone_from(seeded);
     }
-    // The client counts the copies of each card from the variant, so a deck must have exactly them.
-    let sorted = |deck: &[Card]| {
-        let mut cards: Vec<_> = deck.iter().map(|c| (c.suit_index, c.rank)).collect();
-        cards.sort_unstable();
-        cards
-    };
-    let variant_deck = hanabi_engine::create_deck(variant);
+    // Card orders after the deck stand for the play stacks, so a deck has as many cards as its
+    // variant. `create_game` checks that each card belongs to the variant.
+    let variant_deck_size = hanabi_engine::create_deck(variant).len();
     ensure_or_reject!(
-        sorted(&deck) == sorted(&variant_deck),
-        "The deck must have the {} cards of the variant, in any order.",
-        variant_deck.len()
+        deck.len() == variant_deck_size,
+        "The deck must have {variant_deck_size} cards, as the variant has."
     );
     ensure_or_reject!(
         seeded.as_ref().is_none_or(|d| *d == deck),
@@ -351,20 +346,26 @@ mod tests {
             error(input(seed, Some(&other))),
             "The deck does not match the seed."
         );
-        // A deck must have every card of the variant, with the right number of copies of each.
-        let not_the_variant_deck = "The deck must have the 50 cards of the variant, in any order.";
+        // A deck has as many cards as the variant, but it can have other copies of them.
+        let wrong_size = "The deck must have 50 cards, as the variant has.";
+        for deck in [&seeded[..10], &seeded[..]] {
+            let mut deck = deck.to_vec();
+            if deck.len() == seeded.len() {
+                deck.push(deck[0]);
+            }
+            assert_eq!(error(input("", Some(&deck))), wrong_size);
+        }
+        assert_eq!(error(input(seed, Some(&seeded[..10]))), wrong_size);
         let mut extra_copy = other.clone();
         let duplicated = extra_copy[0];
         let replaced = extra_copy.iter().position(|c| *c != duplicated).unwrap();
         extra_copy[replaced] = duplicated;
+        assert_eq!(
+            identities(input("", Some(&extra_copy))),
+            expected(&extra_copy)
+        );
         let mut start_card = other.clone();
         start_card[0].rank = hanabi_protocol::START_CARD_RANK;
-        for deck in [&seeded[..10], &extra_copy[..], &start_card[..]] {
-            assert_eq!(error(input("", Some(deck))), not_the_variant_deck);
-        }
-        assert_eq!(
-            error(input(seed, Some(&seeded[..10]))),
-            not_the_variant_deck
-        );
+        assert!(import(&input("", Some(&start_card))).is_err());
     }
 }

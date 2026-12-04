@@ -435,6 +435,13 @@ pub struct GameInit {
     pub options: GameOptions,
     /// The rules of the variant that `options.variant` names.
     pub variant: VariantRules,
+    /// The cards of a deck that does not have the cards of its variant, such as an imported one,
+    /// so that the client counts the copies of each card from them. They are sorted, so that
+    /// they do not show the order of the deck. Absent when the deck has the cards of its
+    /// variant.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(length(max = MAX_DECK_SIZE))]
+    pub deck_cards: Option<Vec<CardIdentity>>,
 }
 
 /// How the recipient views a shared replay. It does not change while they watch it. What

@@ -97,6 +97,54 @@ function getUsualNumCopiesOfCard(
   }
 }
 
+/**
+ * How many copies of each card the deck of a game has, indexed by suit index, then rank. It is
+ * usually the variant's deck, but an imported game can have other copies of the variant's cards.
+ */
+export type CardCounts = ReadonlyArray<readonly number[]>;
+
+/**
+ * Returns how many copies of each card a deck has. Without `deckCards`, it is the deck of the
+ * variant.
+ */
+export function getCardCounts(
+  variant: Variant,
+  deckCards?: ReadonlyArray<{
+    readonly suitIndex: number;
+    readonly rank: number;
+  }>,
+): CardCounts {
+  const cardCounts = variant.suits.map((suit) => {
+    const counts: number[] = [];
+    for (const rank of variant.ranks) {
+      counts[rank] =
+        deckCards === undefined ? getNumCopiesOfCard(suit, rank, variant) : 0;
+    }
+    return counts;
+  });
+  if (deckCards === undefined) {
+    return cardCounts;
+  }
+
+  for (const card of deckCards) {
+    const counts = cardCounts[card.suitIndex];
+    if (counts !== undefined) {
+      counts[card.rank] = (counts[card.rank] ?? 0) + 1;
+    }
+  }
+
+  return cardCounts;
+}
+
+/** Returns how many copies of a card the deck has. */
+export function getNumCopiesInDeck(
+  cardCounts: CardCounts,
+  suitIndex: SuitIndex,
+  rank: Rank,
+): number {
+  return cardCounts[suitIndex]?.[rank] ?? 0;
+}
+
 /** Returns how many cards of a specific suit/rank have already been discarded. */
 export function getNumDiscardedCopiesOfCard(
   deck: readonly CardState[],
@@ -132,17 +180,15 @@ export function isInitialDealFinished(
 }
 
 export function getDiscardHelpers(
-  variant: Variant,
+  cardCounts: CardCounts,
   deck: readonly CardState[],
 ): {
   isLastCopy: (suitIndex: SuitIndex, rank: Rank) => boolean;
   isAllDiscarded: (suitIndex: SuitIndex, rank: Rank) => boolean;
 } {
   // eslint-disable-next-line func-style
-  const total = (suitIndex: SuitIndex, rank: Rank) => {
-    const suit = variant.suits[suitIndex];
-    return suit === undefined ? 0 : getNumCopiesOfCard(suit, rank, variant);
-  };
+  const total = (suitIndex: SuitIndex, rank: Rank) =>
+    getNumCopiesInDeck(cardCounts, suitIndex, rank);
 
   // eslint-disable-next-line func-style
   const discarded = (suitIndex: SuitIndex, rank: Rank) =>
@@ -153,7 +199,7 @@ export function getDiscardHelpers(
     total(suitIndex, rank) === discarded(suitIndex, rank) + 1;
 
   // In a hypothetical, a card can be shown as another card, so a card can have more copies than the
-  // variant gives it. Then one copy can be played while as many as the variant has are discarded.
+  // deck gives it. Then one copy can be played while as many as the variant has are discarded.
   // eslint-disable-next-line func-style
   const isAllDiscarded = (suitIndex: SuitIndex, rank: Rank) =>
     discarded(suitIndex, rank) >= total(suitIndex, rank)
@@ -174,10 +220,11 @@ export function getDiscardHelpers(
 
 export function getAllDiscardedSetForSuit(
   variant: Variant,
+  cardCounts: CardCounts,
   deck: readonly CardState[],
   suitIndex: SuitIndex,
 ): ReadonlySet<Rank> {
-  const { isAllDiscarded } = getDiscardHelpers(variant, deck);
+  const { isAllDiscarded } = getDiscardHelpers(cardCounts, deck);
 
   const allDiscardedSet = new Set<Rank>();
   for (const variantRank of variant.ranks) {

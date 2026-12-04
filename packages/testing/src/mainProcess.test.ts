@@ -756,6 +756,8 @@ databaseDescribe("compiled application entry point (rust)", () => {
         const original = games[0];
         assertDefined(original, "Missing original player bootstrap.");
         expect(imported.init.options).toMatchObject(original.init.options);
+        // The deck has the cards of its variant.
+        expect(imported.init.deckCards).toBeUndefined();
         expect(
           imported.history.events
             .filter((event) => event.type === "draw")

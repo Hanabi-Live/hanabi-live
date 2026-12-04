@@ -14,11 +14,13 @@ import {
   getSuitCompleteClueTokenValue,
   getUnadjustedClueTokens,
 } from "../../rules/clueTokens.ts";
+import type { CardCounts } from "../../rules/deck.ts";
 import { getTotalCardsInDeck } from "../../rules/deck.ts";
 import { getCardsPerHand } from "../../rules/hand.ts";
 import { getInitialStackDirection } from "../../rules/playStacks.ts";
 import {
   getCluesStillUsableNotRounded,
+  getMaxScorePerStack,
   getPaceRisk,
   getStartingDeckSize,
   getStartingPace,
@@ -54,6 +56,7 @@ export function getInitialGameState(metadata: GameMetadata): GameState {
   const cardsRemainingInTheDeck = getTotalCardsInDeck(variant);
   const cardStatus = getInitialCardStatusMap(
     variant,
+    metadata.cardCounts,
     playStacks,
     playStackDirections,
     playStackStarts,
@@ -68,12 +71,16 @@ export function getInitialGameState(metadata: GameMetadata): GameState {
     [],
   ) as Tuple<CardOrder[], NumSuits>;
 
-  // Stats properties
-  const { maxScore } = variant;
-  const maxScorePerStack = newArray(
-    variant.suits.length,
-    variant.stackSize,
-  ) as Tuple<number, NumSuits>;
+  // Stats properties. A deck with other cards than its variant, such as an imported one, can lack a
+  // card that the variant's maximum score needs.
+  const maxScorePerStack = getMaxScorePerStack(
+    [],
+    playStackDirections,
+    playStackStarts,
+    variant,
+    metadata.cardCounts,
+  );
+  const maxScore = sumArray(maxScorePerStack);
   const cardsPerHand = getCardsPerHand(options);
   const startingDeckSize = getStartingDeckSize(
     options.numPlayers,
@@ -145,6 +152,7 @@ export function getInitialGameState(metadata: GameMetadata): GameState {
 
 function getInitialCardStatusMap(
   variant: Variant,
+  cardCounts: CardCounts,
   playStacks: GameState["playStacks"],
   playStackDirections: GameState["playStackDirections"],
   playStackStarts: GameState["playStackStarts"],
@@ -165,6 +173,7 @@ function getInitialCardStatusMap(
         playStackDirections,
         playStackStarts,
         variant,
+        cardCounts,
       );
     }
 

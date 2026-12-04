@@ -21,8 +21,9 @@ import {
   getDiscardClueTokenValue,
   getSuitCompleteClueTokenValue,
 } from "./clueTokens.ts";
+import type { CardCounts } from "./deck.ts";
 import {
-  getNumCopiesOfCard,
+  getNumCopiesInDeck,
   getNumDiscardedCopiesOfCard,
   getTotalCardsInDeck,
 } from "./deck.ts";
@@ -35,12 +36,18 @@ export function getMaxScorePerStack(
   playStackDirections: GameState["playStackDirections"],
   playStackStarts: GameState["playStackStarts"],
   variant: Variant,
+  cardCounts: CardCounts,
 ): Tuple<number, NumSuits> {
   // Sudoku variants are quite complicated, since we need to solve an assignment problem for these.
   // The other function handles the maximum scores in Reversed or "Up or Down" variants.
   return variant.sudoku
-    ? sudokuGetMaxScorePerStack(deck, playStackStarts, variant)
-    : reversibleGetMaxScorePerStack(deck, playStackDirections, variant);
+    ? sudokuGetMaxScorePerStack(deck, playStackStarts, variant, cardCounts)
+    : reversibleGetMaxScorePerStack(
+        deck,
+        playStackDirections,
+        variant,
+        cardCounts,
+      );
 }
 
 function getMaxDiscardsBeforeFinalRound(
@@ -166,6 +173,7 @@ export function getCardsGotten(
   perspective: Perspective,
   maxScore: number,
   variant: Variant,
+  cardCounts: CardCounts,
 ): number {
   let currentCardsGotten = 0;
 
@@ -190,6 +198,7 @@ export function getCardsGotten(
           playStackDirections,
           playStackStarts,
           variant,
+          cardCounts,
           false,
         ))
     ) {
@@ -402,6 +411,7 @@ export function getDoubleDiscardCard(
   discardingPlayerIndex: PlayerIndex,
   gameState: GameState,
   variant: Variant,
+  cardCounts: CardCounts,
 ): CardOrder | undefined {
   const cardDiscarded = gameState.deck[orderOfDiscardedCard];
   // It is never a double discard situation if the game is over.
@@ -442,6 +452,7 @@ export function getDoubleDiscardCard(
     gameState.playStackDirections,
     gameState.playStackStarts,
     variant,
+    cardCounts,
   );
   if (!neededForMaxScore) {
     return undefined;
@@ -466,7 +477,11 @@ export function getDoubleDiscardCard(
   if (suit === undefined) {
     return undefined;
   }
-  const numCopiesTotal = getNumCopiesOfCard(suit, cardDiscarded.rank, variant);
+  const numCopiesTotal = getNumCopiesInDeck(
+    cardCounts,
+    cardDiscarded.suitIndex,
+    cardDiscarded.rank,
+  );
   const numDiscarded = getNumDiscardedCopiesOfCard(
     gameState.deck,
     cardDiscarded.suitIndex,

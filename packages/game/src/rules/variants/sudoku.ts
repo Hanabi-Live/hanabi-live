@@ -6,6 +6,7 @@ import type { Variant } from "../../interfaces/Variant.ts";
 import type { NumSuits } from "../../types/NumSuits.ts";
 import type { Rank } from "../../types/Rank.ts";
 import type { SuitIndex } from "../../types/SuitIndex.ts";
+import type { CardCounts } from "../deck.ts";
 import { getAllDiscardedSetForSuit, getDiscardHelpers } from "../deck.ts";
 
 /**
@@ -18,10 +19,13 @@ export function sudokuIsCardNeededForMaxScore(
   deck: readonly CardState[],
   playStackStarts: GameState["playStackStarts"],
   variant: Variant,
+  cardCounts: CardCounts,
 ): boolean {
   function maxScoresOfSuit(i: SuitIndex) {
-    return sudokuWalkUpAll(getAllDiscardedSetForSuit(variant, deck, i), variant)
-      .maxScoresForEachStartingValueOfSuit;
+    return sudokuWalkUpAll(
+      getAllDiscardedSetForSuit(variant, cardCounts, deck, i),
+      variant,
+    ).maxScoresForEachStartingValueOfSuit;
   }
   const maxScores = maxScoresOfSuit(suitIndex);
 
@@ -79,8 +83,9 @@ export function sudokuIsCardCritical(
   deck: readonly CardState[],
   playStackStarts: GameState["playStackStarts"],
   variant: Variant,
+  cardCounts: CardCounts,
 ): boolean {
-  const { isLastCopy } = getDiscardHelpers(variant, deck);
+  const { isLastCopy } = getDiscardHelpers(cardCounts, deck);
   if (!isLastCopy(suitIndex, rank)) {
     return false;
   }
@@ -100,7 +105,12 @@ export function sudokuIsCardCritical(
       const discardedSet =
         i === suitIndex
           ? discardedSetOfSuit
-          : getAllDiscardedSetForSuit(variant, deck, i as SuitIndex);
+          : getAllDiscardedSetForSuit(
+              variant,
+              cardCounts,
+              deck,
+              i as SuitIndex,
+            );
       maxScoresPerStack.push(
         sudokuWalkUpAll(discardedSet, variant)
           .maxScoresForEachStartingValueOfSuit,
@@ -109,7 +119,12 @@ export function sudokuIsCardCritical(
     return bestAssignmentScore(maxScoresPerStack, unusedStarts);
   }
 
-  const allDiscardedSet = getAllDiscardedSetForSuit(variant, deck, suitIndex);
+  const allDiscardedSet = getAllDiscardedSetForSuit(
+    variant,
+    cardCounts,
+    deck,
+    suitIndex,
+  );
   const withCard = new Set([...allDiscardedSet, rank]);
   return bestScore(withCard) < bestScore(allDiscardedSet);
 }
@@ -375,6 +390,7 @@ export function sudokuGetMaxScorePerStack(
   deck: readonly CardState[],
   playStackStarts: GameState["playStackStarts"],
   variant: Variant,
+  cardCounts: CardCounts,
 ): Tuple<number, NumSuits> {
   const independentPartOfMaxScore: number[] = [];
   const maxPartialScores: number[][] = [];
@@ -384,7 +400,12 @@ export function sudokuGetMaxScorePerStack(
   for (const [i, stackStart] of playStackStarts.entries()) {
     const suitIndex = i as SuitIndex;
 
-    const allDiscardedSet = getAllDiscardedSetForSuit(variant, deck, suitIndex);
+    const allDiscardedSet = getAllDiscardedSetForSuit(
+      variant,
+      cardCounts,
+      deck,
+      suitIndex,
+    );
     const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
       allDiscardedSet,
       variant,

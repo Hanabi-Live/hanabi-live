@@ -148,6 +148,9 @@ pub fn create_game(setup: GameSetup) -> Result<EngineState> {
         events: vec![],
         actions: vec![],
     };
+    // A deck with other cards than its variant, such as an imported one, can lack a card that the
+    // variant's maximum score needs.
+    state.max_score = state.max_score.min(calculate_max_score(&state));
     let hand_size = hand_size(&state.options);
     for player in 0..state.players.len() {
         for _ in 0..hand_size {

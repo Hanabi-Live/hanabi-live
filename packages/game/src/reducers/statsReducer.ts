@@ -59,6 +59,7 @@ function statsReducerFunction(
   metadata: GameMetadata,
 ) {
   const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const { cardCounts } = metadata;
 
   // The players of an ongoing "Throw It in a Hole" game do not see whether a play succeeded.
   const misplayHidden =
@@ -131,6 +132,7 @@ function statsReducerFunction(
       gameState.playStackDirections,
       gameState.playStackStarts,
       variant,
+      cardCounts,
     );
 
     statsState.maxScore = sumArray(statsState.maxScorePerStack);
@@ -168,6 +170,7 @@ function statsReducerFunction(
     perspective,
     statsState.maxScore,
     variant,
+    cardCounts,
   );
 
   // Handle future efficiency calculation.
@@ -219,6 +222,7 @@ function statsReducerFunction(
       action.playerIndex,
       gameState,
       variant,
+      cardCounts,
     );
   }
 

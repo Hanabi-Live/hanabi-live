@@ -7,9 +7,10 @@ import type { Variant } from "../interfaces/Variant.ts";
 import type { Rank } from "../types/Rank.ts";
 import type { SuitIndex } from "../types/SuitIndex.ts";
 import type { SuitRankTuple } from "../types/SuitRankTuple.ts";
+import type { CardCounts } from "./deck.ts";
 import {
   getDiscardHelpers,
-  getNumCopiesOfCard,
+  getNumCopiesInDeck,
   getNumDiscardedCopiesOfCard,
 } from "./deck.ts";
 import { getNextPlayableRanks } from "./playStacks.ts";
@@ -52,6 +53,7 @@ export function isCardNeededForMaxScore(
   playStackDirections: GameState["playStackDirections"],
   playStackStarts: GameState["playStackStarts"],
   variant: Variant,
+  cardCounts: CardCounts,
 ): boolean {
   if (suitIndex === undefined || rank === undefined) {
     return false;
@@ -77,6 +79,7 @@ export function isCardNeededForMaxScore(
       playStacks,
       playStackDirections,
       variant,
+      cardCounts,
     );
   }
 
@@ -89,12 +92,13 @@ export function isCardNeededForMaxScore(
       deck,
       playStackStarts,
       variant,
+      cardCounts,
     );
   }
 
   // Second, check to see if it is still possible to play this card. (The preceding cards in the
   // suit might have already been discarded.)
-  const { isAllDiscarded } = getDiscardHelpers(variant, deck);
+  const { isAllDiscarded } = getDiscardHelpers(cardCounts, deck);
   for (const precedingRank of eRange(1, rank)) {
     if (isAllDiscarded(suitIndex, precedingRank as Rank)) {
       // The suit is "dead", so this card does not need to be played anymore.
@@ -114,6 +118,7 @@ export function getCardStatus(
   playStackDirections: GameState["playStackDirections"],
   playStackStarts: GameState["playStackStarts"],
   variant: Variant,
+  cardCounts: CardCounts,
 ): CardStatus {
   const cardNeedsToBePlayed = isCardNeededForMaxScore(
     suitIndex,
@@ -123,6 +128,7 @@ export function getCardStatus(
     playStackDirections,
     playStackStarts,
     variant,
+    cardCounts,
   );
 
   if (cardNeedsToBePlayed) {
@@ -133,6 +139,7 @@ export function getCardStatus(
       playStackDirections,
       playStackStarts,
       variant,
+      cardCounts,
     )
       ? CardStatus.Critical
       : CardStatus.NeedsToBePlayed;
@@ -149,6 +156,7 @@ export function isCardCritical(
   playStackDirections: GameState["playStackDirections"],
   playStackStarts: GameState["playStackStarts"],
   variant: Variant,
+  cardCounts: CardCounts,
 ): boolean {
   if (suitIndex === undefined || rank === undefined) {
     return false;
@@ -161,6 +169,7 @@ export function isCardCritical(
       deck,
       playStackStarts,
       variant,
+      cardCounts,
     );
   }
 
@@ -172,6 +181,7 @@ export function isCardCritical(
       deck,
       playStackDirections,
       variant,
+      cardCounts,
     );
   }
 
@@ -180,7 +190,7 @@ export function isCardCritical(
     return false;
   }
 
-  const numTotal = getNumCopiesOfCard(suit, rank, variant);
+  const numTotal = getNumCopiesInDeck(cardCounts, suitIndex, rank);
   const numDiscarded = getNumDiscardedCopiesOfCard(deck, suitIndex, rank);
   return numTotal === numDiscarded + 1;
 }
@@ -304,6 +314,7 @@ export function isAllCardPossibilitiesTrash(
   playStackDirections: GameState["playStackDirections"],
   playStackStarts: GameState["playStackStarts"],
   variant: Variant,
+  cardCounts: CardCounts,
   empathy: boolean,
 ): boolean {
   // If we fully know the card already, just check if it's playable.
@@ -316,6 +327,7 @@ export function isAllCardPossibilitiesTrash(
       playStackDirections,
       playStackStarts,
       variant,
+      cardCounts,
     );
   }
 
@@ -333,6 +345,7 @@ export function isAllCardPossibilitiesTrash(
         playStackDirections,
         playStackStarts,
         variant,
+        cardCounts,
       ),
   );
 }

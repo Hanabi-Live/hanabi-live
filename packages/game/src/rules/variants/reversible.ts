@@ -15,6 +15,7 @@ import type { Variant } from "../../interfaces/Variant.ts";
 import type { NumSuits } from "../../types/NumSuits.ts";
 import type { Rank } from "../../types/Rank.ts";
 import type { SuitIndex } from "../../types/SuitIndex.ts";
+import type { CardCounts } from "../deck.ts";
 import { getAllDiscardedSetForSuit, getDiscardHelpers } from "../deck.ts";
 import { getLastPlayedRank } from "../playStacks.ts";
 
@@ -30,13 +31,19 @@ export function reversibleIsCardNeededForMaxScore(
   playStacks: GameState["playStacks"],
   playStackDirections: GameState["playStackDirections"],
   variant: Variant,
+  cardCounts: CardCounts,
 ): boolean {
   const playStack = playStacks[suitIndex];
   if (playStack === undefined) {
     return false;
   }
   const lastPlayedRank = getLastPlayedRank(playStack, deck);
-  const allDiscardedSet = getAllDiscardedSetForSuit(variant, deck, suitIndex);
+  const allDiscardedSet = getAllDiscardedSetForSuit(
+    variant,
+    cardCounts,
+    deck,
+    suitIndex,
+  );
   const direction = playStackDirections[suitIndex];
   const usefulRanks = reversibleGetRanksUsefulForMaxScore(
     lastPlayedRank,
@@ -168,6 +175,7 @@ export function reversibleGetMaxScorePerStack(
   deck: readonly CardState[],
   playStackDirections: GameState["playStackDirections"],
   variant: Variant,
+  cardCounts: CardCounts,
 ): Tuple<number, NumSuits> {
   const maxScorePerStack = newArray(variant.suits.length, 0) as Tuple<
     number,
@@ -177,7 +185,12 @@ export function reversibleGetMaxScorePerStack(
   for (const i of variant.suits.keys()) {
     const suitIndex = i as SuitIndex;
 
-    const allDiscardedSet = getAllDiscardedSetForSuit(variant, deck, suitIndex);
+    const allDiscardedSet = getAllDiscardedSetForSuit(
+      variant,
+      cardCounts,
+      deck,
+      suitIndex,
+    );
 
     const stackDirection = playStackDirections[suitIndex];
     if (stackDirection === undefined) {
@@ -277,8 +290,9 @@ export function reversibleIsCardCritical(
   deck: readonly CardState[],
   playStackDirections: GameState["playStackDirections"],
   variant: Variant,
+  cardCounts: CardCounts,
 ): boolean {
-  const { isLastCopy } = getDiscardHelpers(variant, deck);
+  const { isLastCopy } = getDiscardHelpers(cardCounts, deck);
 
   const lastCopy = isLastCopy(suitIndex, rank);
   if (!variant.upOrDown) {
@@ -296,7 +310,12 @@ export function reversibleIsCardCritical(
   // it lowers the stack's maximum. When both directions reach the same maximum, the loss of a card
   // from one of them does not.
   if (direction === StackDirection.Undecided) {
-    const allDiscardedSet = getAllDiscardedSetForSuit(variant, deck, suitIndex);
+    const allDiscardedSet = getAllDiscardedSetForSuit(
+      variant,
+      cardCounts,
+      deck,
+      suitIndex,
+    );
     const withCard = new Set([...allDiscardedSet, rank]);
     return (
       Math.max(walkUp(withCard, variant), walkDown(withCard, variant))

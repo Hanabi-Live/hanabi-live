@@ -4,6 +4,7 @@ import { getVariantByRecipe } from "./gameData.ts";
 import { DEFAULT_VARIANT_RECIPE } from "./generated/protocol.ts";
 import type { GameMetadata } from "./interfaces/GameMetadata.ts";
 import { defaultOptions } from "./interfaces/Options.ts";
+import { getCardCounts } from "./rules/deck.ts";
 import { getCardsPerHand } from "./rules/hand.ts";
 import { getMinEfficiency } from "./rules/stats.ts";
 import { getEndGameLength } from "./rules/turn.ts";
@@ -46,6 +47,7 @@ export function getDefaultMetadata(
     playerNames,
     ourPlayerIndex: 0,
 
+    cardCounts: getCardCounts(variant),
     minEfficiency,
     hardVariant,
 

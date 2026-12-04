@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { getVariantByRecipe } from "../gameData.ts";
+import type { CardState } from "../interfaces/CardState.ts";
+import { getDefaultMetadata } from "../metadata.ts";
 import { getDefaultVariant } from "../recipeDeck.ts";
-import { getTotalCardsInDeck } from "./deck.ts";
+import { getInitialGameState } from "../reducers/initialStates/initialGameState.ts";
+import type { SuitIndex } from "../types/SuitIndex.ts";
+import {
+  getCardCounts,
+  getDiscardHelpers,
+  getTotalCardsInDeck,
+} from "./deck.ts";
 
 const DEFAULT_VARIANT = getDefaultVariant();
 
@@ -71,5 +79,41 @@ describe("getTotalCardsInDeck", () => {
 
     expect(getTotalCardsInDeck(blackAndDarkOrange)).toBe(50);
     expect(getTotalCardsInDeck(scarceAndCriticalFours)).toBe(48);
+  });
+});
+
+describe("a deck with other cards than its variant", () => {
+  // The deck has a third red 4 instead of the red 5.
+  const deckCards = getCardCounts(DEFAULT_VARIANT).flatMap(
+    (counts, suitIndex) =>
+      counts.flatMap((count, rank) =>
+        Array.from({ length: count }, () => ({
+          suitIndex,
+          rank: suitIndex === 0 && rank === 5 ? 4 : rank,
+        })),
+      ),
+  );
+  const metadata = {
+    ...getDefaultMetadata(2),
+    cardCounts: getCardCounts(DEFAULT_VARIANT, deckCards),
+  };
+  const redSuitIndex = 0 as SuitIndex;
+
+  test("starts with the max score that the deck allows", () => {
+    const gameState = getInitialGameState(metadata);
+    expect(gameState.stats.maxScore).toBe(DEFAULT_VARIANT.maxScore - 1);
+    expect(gameState.stats.maxScorePerStack[redSuitIndex]).toBe(4);
+  });
+
+  test("counts the copies of a card from the deck", () => {
+    const discardedRedFour = {
+      suitIndex: redSuitIndex,
+      rank: 4,
+      location: "discard",
+    } as unknown as CardState;
+    const { isLastCopy } = getDiscardHelpers(metadata.cardCounts, [
+      discardedRedFour,
+    ]);
+    expect(isLastCopy(redSuitIndex, 4)).toBe(false);
   });
 });

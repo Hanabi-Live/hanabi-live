@@ -805,3 +805,24 @@ fn orange_ones_swap_play_and_discard_only_for_ones() -> Result<()> {
     assert_eq!(state.strikes, 1);
     Ok(())
 }
+
+#[test]
+fn a_deck_with_other_cards_than_its_variant() {
+    let mut input = setup(Options::default());
+    let variant = input.options.variant().unwrap();
+    let mut deck = create_deck(variant);
+    let red_5 = deck
+        .iter()
+        .position(|c| c.suit_index == 0 && c.rank == hanabi_protocol::MAX_RANK)
+        .unwrap();
+    deck[red_5].rank = hanabi_protocol::MIN_RANK;
+    // The client counts the copies of each card from the cards of such a deck.
+    let mut sorted = deck.clone();
+    sorted.sort_unstable();
+    let shuffled = create_shuffled_deck(variant, "p2v0s1");
+    assert_eq!(custom_deck_cards(variant, shuffled), None);
+    assert_eq!(custom_deck_cards(variant, deck.clone()), Some(sorted));
+    input.deck = Some(deck);
+    let state = create_game(input).unwrap();
+    assert_eq!(state.max_score, variant.max_score - 1);
+}

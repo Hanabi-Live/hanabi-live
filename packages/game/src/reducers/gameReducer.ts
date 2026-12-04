@@ -60,6 +60,7 @@ function gameReducerFunction(
   metadata: GameMetadata,
 ) {
   const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const { cardCounts } = metadata;
 
   switch (action.type) {
     /**
@@ -241,6 +242,7 @@ function gameReducerFunction(
           gameState.playStackDirections,
           gameState.playStackStarts,
           variant,
+          cardCounts,
         )
         && isCardNeededForMaxScore(
           action.identity?.suitIndex,
@@ -250,6 +252,7 @@ function gameReducerFunction(
           gameState.playStackDirections,
           gameState.playStackStarts,
           variant,
+          cardCounts,
         );
 
       gameState.log.push(
@@ -528,6 +531,7 @@ function gameReducerFunction(
           gameState.playStackDirections,
           gameState.playStackStarts,
           variant,
+          cardCounts,
         );
       }
     }
@@ -572,6 +576,7 @@ function gameReducerFunction(
       current(gameState.playStackDirections),
       current(gameState.playStackStarts),
       variant,
+      metadata.cardCounts,
     ),
   );
 }

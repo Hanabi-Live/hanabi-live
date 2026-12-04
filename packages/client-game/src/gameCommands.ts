@@ -21,6 +21,7 @@ import type { ReplyData, ServerEventData } from "@hanabi-live/data";
 import type { GameMetadata, Options } from "@hanabi-live/game";
 import {
   addVariant,
+  getCardCounts,
   getCardsPerHand,
   getEndGameLength,
   getMinEfficiency,
@@ -628,6 +629,7 @@ function initStateStore(data: GameInit) {
     ourPlayerIndex:
       "ourPlayerIndex" in data.mode ? data.mode.ourPlayerIndex : undefined,
 
+    cardCounts: getCardCounts(variant, data.deckCards),
     minEfficiency,
     hardVariant,
 

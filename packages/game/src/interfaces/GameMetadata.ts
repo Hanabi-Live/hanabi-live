@@ -1,4 +1,5 @@
 import type { Tuple } from "complete-common";
+import type { CardCounts } from "../rules/deck.ts";
 import type { NumPlayers } from "../types/NumPlayers.ts";
 import type { PlayerIndex } from "../types/PlayerIndex.ts";
 import type { Options } from "./Options.ts";
@@ -15,6 +16,9 @@ export interface GameMetadata {
    * every card.
    */
   readonly ourPlayerIndex: PlayerIndex | undefined;
+
+  /** How many copies of each card the deck has. */
+  readonly cardCounts: CardCounts;
 
   /** The minimum efficiency required in order to get a perfect score in the chosen variant. */
   readonly minEfficiency: number;

@@ -8,6 +8,7 @@ import type { GameState } from "../../interfaces/GameState.ts";
 import type { Rank } from "../../types/Rank.ts";
 import type { SuitIndex } from "../../types/SuitIndex.ts";
 import { getCardStatus } from "../card.ts";
+import { getCardCounts } from "../deck.ts";
 import { reversibleGetRanksUsefulForMaxScore } from "./reversible.ts";
 
 describe("upOrDownDeadCardsDirectionUndecided", () => {
@@ -164,7 +165,16 @@ describe("Dark Prism Reversed card status (#3047)", () => {
     } as unknown as CardState;
 
     expect(
-      getCardStatus(suitIndex, 4, [], playStacks, directions, starts, variant),
+      getCardStatus(
+        suitIndex,
+        4,
+        [],
+        playStacks,
+        directions,
+        starts,
+        variant,
+        getCardCounts(variant),
+      ),
     ).not.toBe(CardStatus.Trash);
 
     for (const rank of [1, 2, 3, 4] as const) {
@@ -177,6 +187,7 @@ describe("Dark Prism Reversed card status (#3047)", () => {
           directions,
           starts,
           variant,
+          getCardCounts(variant),
         ),
       ).toBe(CardStatus.Trash);
     }
@@ -213,6 +224,7 @@ describe("Up or Down card status on an empty stack", () => {
         directions,
         starts,
         variant,
+        getCardCounts(variant),
       ),
     ).toBe(CardStatus.Trash);
     expect(
@@ -224,6 +236,7 @@ describe("Up or Down card status on an empty stack", () => {
         directions,
         starts,
         variant,
+        getCardCounts(variant),
       ),
     ).not.toBe(CardStatus.Trash);
   });
@@ -262,6 +275,7 @@ describe("Up or Down critical cards on an empty stack", () => {
       directions,
       starts,
       variant,
+      getCardCounts(variant),
     );
   }
 

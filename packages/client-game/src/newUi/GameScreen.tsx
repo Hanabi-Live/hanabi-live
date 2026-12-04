@@ -1324,6 +1324,7 @@ export function GameScreen(): React.JSX.Element {
   const discardPile = (
     <DiscardPile
       atMaxClues={!isDiscardAllowed(visibleState.clueTokens, variant)}
+      cardCounts={metadata.cardCounts}
       cardWidth={pileWidths.discard}
       colorblindMode={settings.colorblindMode}
       doubleDiscard={

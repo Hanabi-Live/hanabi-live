@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { getVariantByRecipe } from "../../gameData.ts";
 import type { CardState } from "../../interfaces/CardState.ts";
 import type { Rank } from "../../types/Rank.ts";
+import { getCardCounts } from "../deck.ts";
 import {
   sudokuGetMaxScorePerStack,
   sudokuIsCardCritical,
@@ -198,6 +199,7 @@ describe("sudokuGetMaxScorePerStack", () => {
       deck,
       [undefined, undefined, undefined, undefined, undefined],
       variant,
+      getCardCounts(variant),
     );
     const sum = maxScorePerStack.reduce((a, b) => a + b, 0);
     expect(sum).toBe(22);
@@ -228,6 +230,7 @@ describe("sudokuIsCardNeededForMaxScore", () => {
         deck,
         [undefined, undefined, undefined, undefined, undefined],
         variant,
+        getCardCounts(variant),
       ),
     );
     expect(needed).toStrictEqual([true, false, true]);
@@ -272,8 +275,12 @@ describe("sudokuIsCardCritical", () => {
       [4, 1],
       [5, 2],
     ]);
-    expect(sudokuIsCardCritical(0, 2, deck, starts, variant)).toBe(false);
-    expect(sudokuIsCardCritical(0, 4, deck, starts, variant)).toBe(false);
+    expect(
+      sudokuIsCardCritical(0, 2, deck, starts, variant, getCardCounts(variant)),
+    ).toBe(false);
+    expect(
+      sudokuIsCardCritical(0, 4, deck, starts, variant, getCardCounts(variant)),
+    ).toBe(false);
   });
 
   test("Marks a last copy that every best start needs", () => {
@@ -284,6 +291,8 @@ describe("sudokuIsCardCritical", () => {
       [4, 2],
       [5, 2],
     ]);
-    expect(sudokuIsCardCritical(0, 2, deck, starts, variant)).toBe(true);
+    expect(
+      sudokuIsCardCritical(0, 2, deck, starts, variant, getCardCounts(variant)),
+    ).toBe(true);
   });
 });

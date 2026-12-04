@@ -736,6 +736,13 @@ export const gameInitSchema = z
      */
     customDeal: z.boolean(),
     /**
+     * The cards of a deck that does not have the cards of its variant, such as an imported one,
+     * so that the client counts the copies of each card from them. They are sorted, so that
+     * they do not show the order of the deck. Absent when the deck has the cards of its
+     * variant.
+     */
+    deckCards: z.array(cardIdentitySchema).max(120).readonly().optional(),
+    /**
      * Absent while the game is in progress.
      */
     finishedAt: z.iso.datetime({ precision: 3 }).optional(),

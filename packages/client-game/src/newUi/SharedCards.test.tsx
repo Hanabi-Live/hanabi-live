@@ -2,7 +2,11 @@
 
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { CardOrder, Rank } from "@hanabi-live/game";
-import { DEFAULT_VARIANT_RECIPE, getVariantByRecipe } from "@hanabi-live/game";
+import {
+  DEFAULT_VARIANT_RECIPE,
+  getCardCounts,
+  getVariantByRecipe,
+} from "@hanabi-live/game";
 import { cleanup, render } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -53,6 +57,7 @@ function pile(rows: ReadonlyArray<readonly DiscardView[]>, atMaxClues = false) {
     <Provider store={store}>
       <DiscardPile
         atMaxClues={atMaxClues}
+        cardCounts={getCardCounts(getVariantByRecipe(DEFAULT_VARIANT_RECIPE))}
         cardWidth={50}
         colorblindMode={false}
         doubleDiscard={false}

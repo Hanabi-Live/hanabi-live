@@ -604,6 +604,19 @@ impl TableActor {
                 finished_at: s.finished.map(hanabi_protocol::Timestamp::from),
                 options: wire_options(&s.game.options),
                 variant: hanabi_engine::variant_rules(s.game.options.variant()?)?,
+                deck_cards: hanabi_engine::custom_deck_cards(
+                    s.game.options.variant()?,
+                    s.game.deck.iter().map(|c| hanabi_engine::DeckCard {
+                        suit_index: c.suit_index,
+                        rank: c.rank,
+                    }),
+                )
+                .map(|cards| {
+                    cards
+                        .into_iter()
+                        .map(|c| hanabi_engine::card_identity(c.suit_index, c.rank))
+                        .collect()
+                }),
             };
             Some(hanabi_protocol::reply::GAME_INIT.data(init))
         } else {

@@ -21,6 +21,7 @@ import {
 } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type {
+  CardCounts,
   CardOrder,
   EndCondition,
   Rank,
@@ -29,7 +30,7 @@ import type {
   Variant,
 } from "@hanabi-live/game";
 import {
-  getNumCopiesOfCard,
+  getNumCopiesInDeck,
   getTotalCardsInDeck,
   MAX_CLUES,
   MAX_STRIKES,
@@ -347,12 +348,14 @@ function getVisibleDiscardSize(
 
 /**
  * The column of each discarded card, so that cards of the same rank line up in every row. Each rank
- * of the variant gets a column for each copy that a suit can have of it, so that no card moves when
- * another card is discarded. Cards of unknown rank go last. The rows are already in order of rank.
+ * of the variant gets a column for each copy that a suit of the deck has of it, so that no card
+ * moves when another card is discarded. Cards of unknown rank go last. The rows are already in
+ * order of rank.
  */
 function getDiscardColumns(
   rows: ReadonlyArray<readonly DiscardView[]>,
   variant: Variant,
+  cardCounts: CardCounts,
 ): {
   readonly columns: ReadonlyMap<CardOrder, number>;
   readonly numColumns: number;
@@ -361,7 +364,9 @@ function getDiscardColumns(
     variant.ranks.map((rank) => [
       rank,
       Math.max(
-        ...variant.suits.map((suit) => getNumCopiesOfCard(suit, rank, variant)),
+        ...variant.suits.map((_suit, suitIndex) =>
+          getNumCopiesInDeck(cardCounts, suitIndex as SuitIndex, rank),
+        ),
       ),
     ]),
   );
@@ -1768,6 +1773,7 @@ function getDiscardRowKey(row: readonly DiscardView[]): number {
 export function DiscardPile({
   rows,
   variant,
+  cardCounts,
   colorblindMode,
   cardWidth,
   zoneState,
@@ -1782,6 +1788,7 @@ export function DiscardPile({
 }: {
   readonly rows: ReadonlyArray<readonly DiscardView[]>;
   readonly variant: Variant;
+  readonly cardCounts: CardCounts;
   readonly colorblindMode: boolean;
   readonly cardWidth: number;
   readonly zoneState: ZoneState;
@@ -1819,7 +1826,7 @@ export function DiscardPile({
   const rowsHeight = height + (variant.suits.length - 1) * rowStep;
   const [rowsElement, setRowsElement] = useState<HTMLDivElement | null>(null);
   const rowsWidth = useElementSize(rowsElement).width;
-  const { columns, numColumns } = getDiscardColumns(rows, variant);
+  const { columns, numColumns } = getDiscardColumns(rows, variant, cardCounts);
   const maxCardStep = cardWidth * (1 - DISCARD_OVERLAP_PER_WIDTH);
   // Before the rows are measured, their width is 0.
   const cardStep =
