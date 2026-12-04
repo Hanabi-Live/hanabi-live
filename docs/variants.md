@@ -237,41 +237,39 @@ The pips that are assigned to each suit are documented on the
 - Six suits share a color. There is no way to disambiguate between them with
   color clues.
 - The suits are as follows:
+  - Berry (blue)
+  - Navy (blue)
+  - Sky (blue)
   - Ice (blue)
   - Aqua (blue)
   - Sky (blue)
-  - Berry (blue)
-  - Navy (blue)
-  - Ocean (blue)
 
 #### Dual-Color
 
 - Each suit is touched by 2 separate colors.
 - In the 5-suit version, there are 5 different colors:
-  - Tangerine (red / yellow)
+  - Peach (red / yellow)
+  - Cardinal (red / purple)
   - Lime (yellow / green)
   - Cyan (green / blue)
   - Indigo (blue / purple)
-  - Cardinal (purple / red)
 - In the 6-suit version, there are 4 different colors:
-  - Tangerine (red / yellow)
-  - Violet (red / blue)
-  - Maroon (red / black)
+  - Peach (red / yellow)
+  - Gold (red / green)
+  - Magenta (red / blue)
+  - Lime (yellow / green)
   - Jade (yellow / blue)
-  - Tan (yellow / black)
-  - Cobalt (blue / black)
+  - Cyan (green / blue)
 
 #### RGB Mix (6 Suits)
 
 - There are three colors and six suits:
   - Red
-  - Gold (red / green)
+  - Yellow
   - Green
-  - Cyan (green / blue)
-  - Blue
-  - Violet (red / blue)
-- The color names are taken from the
-  [colors of light in the RGB model](https://en.wikipedia.org/wiki/RGB_color_model).
+  - Peach (red / yellow)
+  - Gold (red / green)
+  - Lime (yellow / green)
 
 #### Ambiguous & Dual-Color Mix
 
@@ -287,9 +285,9 @@ The pips that are assigned to each suit are documented on the
 
 - This is a mix of several variants. The suits are as follows:
   1. Red
-  1. Green
-  1. Navy (blue)
-  1. Sky (blue)
+  1. Yellow
+  1. Emerald (green)
+  1. Olive (green)
   1. White (colorless)
   1. Light Pink (all ranks, colorless)
 
