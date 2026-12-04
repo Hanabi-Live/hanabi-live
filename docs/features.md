@@ -297,83 +297,72 @@ remaining.)
 
 ### Password-Protected Games
 
-- Each game has the option to be created with a password, which makes the table
-  private: only players who know it can join the game.
+- A password makes the table private: only players who know it can join the
+  game.
 - Anyone can still spectate the game without the password. Spectators can even
   join the pre-game. Thus, treat any chat in the game as public.
 
 ### Timed Games
 
-- Each game has the option to be created as a "Timed Game".
-- Similar to chess, each player has a bank of time that decreases only during
-  their turn.
-- By default, each player starts with 2 minutes and adds 20 seconds to their
-  clock after performing each move.
-- If time runs out for any player, the game immediately ends and a score of 0
-  will be given.
-- Players can pause with the pause button beside their clock. On the turn of
-  another player, the button queues a pause instead: the game pauses when their
-  own turn starts.
+- Like in chess, each player has a bank of time that goes down only during their
+  turn.
+- Each player starts with the minutes that you set, and adds the seconds that
+  you set to their clock after each move. The default is 2 minutes and 20
+  seconds.
+- If a player runs out of time, the game ends at once with a score of 0.
+- To pause the game, click the pause button beside your clock. On the turn of
+  another player, the button queues a pause instead: the game pauses when your
+  turn starts.
 
 ### Bottom-Deck Blind Plays
 
-- Each game has the option to allow a special "house" rule.
-- If enabled, when there is 1 card left in the deck, the player who would draw
-  it is allowed to blind-play it instead.
-- This is done by dragging the deck to the play stacks, or by tapping it.
-- The deck glows in the color of the turn when this is possible.
-- This feature can prevent losses that occur from being "bottom decked" by a 3
-  or a 4 that was impossible to save in the early or mid-game.
+- This is a "house" rule. When 1 card is left in the deck, the player who would
+  draw it can blind-play it instead.
+- This can prevent a loss from being "bottom-decked" by a 3 or a 4 that was
+  impossible to save earlier in the game.
 
 ### Empty Clues
 
-- By default, it is not possible to give an "empty" clue, which is a clue that
-  touches 0 cards.
-- Each game has the option to allow empty clues.
+- Players can give "empty" clues, which touch no cards. (Without this option,
+  they cannot.)
 - More information on the history of empty clues can be found in the
   [H-Group conventions repository](https://github.com/hanabi/hanabi.github.io/blob/main/misc/empty-clues.md#history).
 
 ### One Extra Card
 
-- Each game has the option to play with one extra card dealt to each player at
-  the start of the game.
-- This can make the game easier with a low number of players, but make the game
-  harder with a high number of players.
+- Each player gets one more card at the start of the game.
+- This can make the game easier with few players, but harder with many players.
 
 ### One Less Card
 
-- Each game has the option to play with one less card dealt to each player at
-  the start of the game.
-- This can make the game easier with a high number of players, but make the game
-  harder with a low number of players.
+- Each player gets one card less at the start of the game.
+- This can make the game easier with many players, but harder with few players.
 
 ### All or Nothing
 
-- Each game has the option to play it as "All or Nothing", which changes the
-  rules.
-- In this mode, the game does not end when the final card is drawn, allowing
-  players to continue playing as normal until all of the stacks are completed.
-- The game immediately ends with a score of 0 if the team gets 3 strikes, as per
-  normal.
-- The game immediately ends with a score of 0 if a "critical" card is discarded
-  or misplayed. (Critical cards are cards that have not been played yet and have
-  only one copy remaining.)
-- The game immediately ends with a score of 0 if a player has no cards in their
-  hand and cannot give a clue.
+- The game does not end when the last card is drawn. Players keep playing as
+  normal until all of the stacks are complete.
+- The game ends at once with a score of 0 when the team gets 3 strikes, when a
+  critical card is discarded or misplayed, or when a player has no cards in
+  their hand and cannot give a clue.
 - This is the fourth
   [official variant](https://github.com/hanabi/hanabi.github.io/blob/main/misc/rules.md#multicolor-variants).
 
-## Other Options
+#### Custom Seed
 
-These options are on the "Settings" page.
+- See [Similar Deals and Competitive Play](#similar-deals-and-competitive-play).
+
+## Settings
+
+Each player can customize their experience in a few different ways.
 
 ### Notifications & Sound
 
 - You can get a desktop notification when it reaches your turn.
 - You can choose to play a sound when any move is made, only when it is your
   turn, or never.
-- You can play a sound when a timer is below 10 seconds, and set the volume. It
-  does not play in games that add 5 seconds or less per turn.
+- You can play a sound when a timer is below 10 seconds. It does not play in
+  games that add 5 seconds or less per turn.
 
 ### Dark Mode
 
@@ -744,25 +733,24 @@ situation.
 
 ## Similar Deals and Competitive Play
 
-- A "deal" is defined as the order that the cards are dealt to all of the
-  players.
-- Normally, when a game is started, the server will find a deal in the database
-  (based on a seed) that none of the players have played before.
-- If there are no old deals that match these criteria, the server will generate
-  a new random deal.
-- After the game is completed, the button that counts the other games (such as
-  "2 others") on the game history screen will show other players who played the
-  same deal, if any. You can even view the replay of other people's games to see
-  how they played the deal.
-- When inside of a replay, you can mouse over the "i" icon beside the variant to
-  get a popup that contains the seed that the deal was based on. For example,
-  the seed might be: `p3v2070s5`
+- A deal is the order in which the cards are dealt to the players. A seed picks
+  the deal.
+- Normally, when a game is started, the server will find a seed in the database
+  that none of the players have played before.
+- If there are no seeds that match these criteria, the server will generate a
+  new seed.
+- After the game is completed, you can mouse over the "i" icon beside the
+  variant to get a popup that contains the seed that the deal was based on. For
+  example, the seed might be: `p3v2070s5`
+- Additionally, the button that counts the other games (such as "2 others") on
+  the game history screen will show other players who played the same deal, if
+  any. You can view the replay of other people's games to see how they played
+  the deal.
 - The seed that is assigned to a game is based on the number of players in the
-  game and the variant. For example, in the seed `p3v2070s5`:
+  game and the variant. For example, in the seed `p3v0s5`:
   - The "p3" part means that it is a 3-player game.
-  - The "v2070" part means that it is variant number 2070, which in this case is
-    "Pink & White & Null & Light Pink & Cocoa Rainbow (6 Suits)". (Variant
-    number 0 would be equal to No Variant.)
+  - The "v0" part means that it is variant number 0, which in this case is "No
+    Variant".
   - The "s5" part means that it is seed 5. In other words, it is the 5th
     generated deal for this player number and variant combination.
 - You can force the server to give you a specific deal by entering a seed in the

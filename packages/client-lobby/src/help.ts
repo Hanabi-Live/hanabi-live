@@ -51,7 +51,6 @@ export const HELP = {
     label: "About Bottom-Deck Blind Plays",
     paragraphs: [
       'This is a "house" rule. When 1 card is left in the deck, the player who would draw it can blind-play it instead.',
-      "Then the deck glows in the color of their turn. To play the card, drag the deck to the play stacks, or tap it.",
       'This can prevent a loss from being "bottom-decked" by a 3 or a 4 that was impossible to save earlier in the game.',
     ],
   },
@@ -60,7 +59,7 @@ export const HELP = {
     href: `${DOCS_URL}/features.md#empty-clues`,
     label: "About Empty Clues",
     paragraphs: [
-      'Players can give "empty" clues, which touch no cards. Without this option, they cannot.',
+      'Players can give "empty" clues, which touch no cards. (Without this option, they cannot.)',
     ],
   },
 
@@ -88,8 +87,6 @@ export const HELP = {
     paragraphs: [
       "The game does not end when the last card is drawn. Players keep playing as normal until all of the stacks are complete.",
       "The game ends at once with a score of 0 when the team gets 3 strikes, when a critical card is discarded or misplayed, or when a player has no cards in their hand and cannot give a clue.",
-      "A critical card is a card that is not played yet and has only one copy left.",
-      "This is the fourth official variant.",
     ],
   },
 
