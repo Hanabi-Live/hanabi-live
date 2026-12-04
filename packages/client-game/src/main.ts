@@ -26,6 +26,7 @@ import { setHideGameScreen } from "./backToLobby.ts";
 import { getClassicScreen, withClassicScreen } from "./classicScreen.ts";
 import * as clock from "./clock.ts";
 import { CLASSIC_MAX_SUITS, CLASSIC_MAX_SUITS_MESSAGE } from "./constants.ts";
+import { preventContextMenu } from "./contextMenu.ts";
 import { gameChatCleared } from "./gameChatSlice.ts";
 import { loadGameInit } from "./gameCommands.ts";
 import { releaseGameObservers } from "./gameObservers.ts";
@@ -66,10 +67,6 @@ export function init(): void {
 }
 
 /** Keeps the browser's menu from opening when a player right-clicks the game screen. */
-function preventContextMenu(event: MouseEvent) {
-  event.preventDefault();
-}
-
 export function show(justStarted: boolean): void {
   // A new table can open while the previous game is still open, such as when a replay's leader
   // returns the table to its pre-game and starts a new game. Until the new classic screen draws its
