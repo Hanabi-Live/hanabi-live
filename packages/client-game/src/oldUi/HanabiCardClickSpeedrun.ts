@@ -205,7 +205,6 @@ function isClueTokenAvailable(): boolean {
   return getActionState().clueTokens >= getClueCost(globals.variant);
 }
 
-/** Buzz and flash the clue count when the clue tokens do not allow an action. */
 /** In "Alternating Clues" variants, a clue cannot have the same type as the last clue. */
 function isClueTypeAvailable(clueType: ClueType): boolean {
   return isClueTypeAllowed(
@@ -215,6 +214,7 @@ function isClueTypeAvailable(clueType: ClueType): boolean {
   );
 }
 
+/** Buzz and flash the clue count when the clue tokens do not allow an action. */
 function rejectClueTokenAction() {
   sounds.play(SoundType.Error);
   globals.elements.cluesNumberLabelPulse!.play();
