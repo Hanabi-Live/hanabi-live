@@ -18,7 +18,7 @@ function admin_request {
     status=${response##*$'\n'}
     printf '%s\n' "${response%$'\n'*}"
     if ((status >= 400)); then
-      printf 'Admin request failed with HTTP %s.\n' "$status" >&2
+      printf 'Admin request failed with HTTP status: %s\n' "$status" >&2
       return 22
     fi
   else
