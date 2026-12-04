@@ -1247,6 +1247,26 @@ pub(crate) async fn assert_both_ways_agree(connection: &mut PgConnection) {
 mod tests {
     use super::*;
 
+    /// Every curated variant has an achievement that counts its wins, such as one for 10 wins in
+    /// it, or "Lights Out" for a dark suit.
+    #[test]
+    fn each_curated_variant_has_an_achievement() {
+        let missing: Vec<&str> = crate::public_http::curated_variant_groups()
+            .iter()
+            .flat_map(|group| &group.recipes)
+            .map(String::as_str)
+            .filter(|recipe| {
+                !ACHIEVEMENTS
+                    .iter()
+                    .any(|achievement| achievement.rule.games().contains(&Games::Variant(recipe)))
+            })
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "Curated variants without an achievement: {missing:?}"
+        );
+    }
+
     #[test]
     fn the_variant_of_a_description_is_highlighted() {
         let no_variant = ACHIEVEMENTS
