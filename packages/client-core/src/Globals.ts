@@ -45,7 +45,7 @@ class Globals {
   // UI variables
   // ------------
 
-  /** Preloads the game screen's images (set in "main.ts"). */
+  /** Preloads the game screen's images (set in "client/src/main.ts"). */
   loader: Loader | undefined = undefined;
   ui: ClassicScreen | undefined = undefined;
 

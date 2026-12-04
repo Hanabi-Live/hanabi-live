@@ -201,8 +201,8 @@ export function useCardInput(
       }
 
       // Enter or Space on a card makes a click with no press before it, so the last press says
-      // nothing about it. Its pointer type is empty. A browser that gives a click no pointer type
-      // counts as the pointer of the last press.
+      // nothing about it. Its pointer type is empty. In a browser that gives a click no pointer
+      // type, the click counts as one from the pointer of the last press.
       const { nativeEvent } = event;
       const keyClick =
         "pointerType" in nativeEvent && nativeEvent.pointerType === "";

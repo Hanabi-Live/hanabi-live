@@ -344,15 +344,16 @@ export function drawCards(
     }
   }
 
-  // Unknown 6 is a card that is completely unknown. This is a special case; we want to render
-  // completely unknown cards as a blank gray card (instead of a blank white card).
+  // The card of the "Unknown" suit and unknown rank is completely unknown. This is a special case;
+  // we want to render completely unknown cards as a blank gray card (instead of a blank white
+  // card).
   cardImages.set(
     `card-Unknown-${CARD_IMAGE_UNKNOWN_CARD_RANK_NAME}`,
     makeUnknownCard().cvs,
   );
 
-  // Additionally, create an image for the deck back. This is similar to the Unknown 6 card, except
-  // it has pips for each suit.
+  // Additionally, create an image for the deck back. This is similar to the completely unknown
+  // card, except it has pips for each suit.
   cardImages.set("deck-back", makeDeckBack(variant));
 
   return cardImages;

@@ -83,7 +83,7 @@ function identityPattern(pattern: string): RegExp {
  *
  * @param variant The game variant.
  * @param keyword The string to be parsed.
- * @returns Return {suitIndex, rank}.
+ * @returns The identity, "original" to undo a morph, or undefined if the string is not an identity.
  */
 export function parseIdentity(
   variant: Variant,

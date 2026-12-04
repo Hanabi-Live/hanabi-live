@@ -2,7 +2,7 @@
  * Notes:
  * - The website uses PostgreSQL.
  * - Initializing the database is accomplished by "hanabi-live migrate apply".
- * - "SERIAL" is a keyword in PostgreSQL to have an automatic-incrementing column:
+ * - "SERIAL" is a keyword in PostgreSQL to have an auto-incrementing column:
  *   https://www.postgresqltutorial.com/postgresql-serial
  * - PostgreSQL automatically creates indexes for primary keys and unique constraints, but not
  *   foreign keys. Add other indexes explicitly to support query patterns.

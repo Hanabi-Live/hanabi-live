@@ -274,7 +274,7 @@ const STRIKE_QUESTION_MARK = {
 
 /** The widths of the warning borders around the board areas, in fractions of the stage width. */
 const WARNING_BORDER_WIDTH = {
-  /** Around the score area when the team cannot afford to spend more clues. */
+  /** Around the score area when the team has no clues or the maximum number of clues. */
   scoreArea: 0.003,
   /** Around the discard area when the team is at the maximum number of clues. */
   noDiscard: 0.005,
