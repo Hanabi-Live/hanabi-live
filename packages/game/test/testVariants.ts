@@ -8,11 +8,11 @@
 import { addCatalogVariants } from "../src/gameData.ts";
 import { catalogVariantSchema } from "../src/generated/protocol.ts";
 import type { VariantJson } from "../src/interfaces/VariantJson.ts";
-import variantsJson from "./testVariants.json" with { type: "json" };
+import testVariantsJson from "./testVariants.json" with { type: "json" };
 
 export const TEST_VARIANTS: readonly VariantJson[] = catalogVariantSchema
   .array()
-  .parse(variantsJson);
+  .parse(testVariantsJson);
 
 export const TEST_VARIANT_RECIPES: readonly string[] = TEST_VARIANTS.map(
   (variant) => variant.recipe,
