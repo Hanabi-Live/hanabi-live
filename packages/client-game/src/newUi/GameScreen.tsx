@@ -1697,6 +1697,7 @@ export function GameScreen(): React.JSX.Element {
                 <Hands
                   canChooseClueTarget={canClue}
                   canMoveCards={canMoveCards}
+                  cardsPerHand={getCardsPerHand(options)}
                   cardWidth={handCardWidth}
                   clueBelowLowestHand={clueBelowLowestHand}
                   clueButtonBesideName={clueButtonBesideName}

@@ -46,6 +46,7 @@ import { isDragClick } from "./cardClicks.ts";
 import { HAND_PLACE_PREFIX } from "./cardMotion.ts";
 import type { CardNotes } from "./CardNote.tsx";
 import { CardNote, useNoteFontSize } from "./CardNote.tsx";
+import { getFullHandCardsWidth } from "./cardSizes.ts";
 import type { ClueButtonPlacement } from "./ClueMenu.tsx";
 import {
   CLUE_BUTTON_COLUMN_HEIGHT,
@@ -148,6 +149,11 @@ interface HandsProps {
   readonly variant: Variant;
   readonly colorblindMode: boolean;
   readonly cardWidth: number;
+  /**
+   * The number of cards in a full hand. A hand keeps the width of a full hand after the deck runs
+   * out, and its cards stay on the side of the chop, so that the oldest card stays in its place.
+   */
+  readonly cardsPerHand: number;
 
   /**
    * The width of the column with each player's name, in CSS pixels. On a window too narrow for the
@@ -2012,6 +2018,9 @@ function Hand({
         ref={cardsRef}
         style={{
           gap: CARD_GAP,
+          minWidth: getFullHandCardsWidth(props.cardWidth, props.cardsPerHand),
+          // The chop is the last card, on the right, or on the left when the hands are reversed.
+          justifyContent: props.reverseHands ? "flex-start" : "flex-end",
           cursor: empathyHold ? EMPATHY_CURSOR : undefined,
         }}
       >

@@ -1600,7 +1600,8 @@ function getStates(): readonly State[] {
         await game.returnToMaxClues();
       },
     },
-    // The deck is empty, so that it shows the turns left in the final round.
+    // The deck is empty, so that it shows the turns left in the final round. One player has
+    // discarded since then, so that their hand is short, with its cards on the side of the chop.
     {
       name: "new-ui-empty-deck",
       path: "/",
@@ -1609,6 +1610,7 @@ function getStates(): readonly State[] {
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
         await game.emptyDeck();
+        await game.discardTurns(1);
       },
     },
     // After every player has discarded cards, a click on the third player's name lists their

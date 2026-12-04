@@ -173,9 +173,16 @@ function getHandsWidthForCards(
     nameColumnWidth
     + NAME_GAP
     + HAND_BOX_HORIZONTAL_PADDING
-    + CARD_GAP * (cardsPerHand - 1)
-    + cardWidth * cardsPerHand
+    + getFullHandCardsWidth(cardWidth, cardsPerHand)
   );
+}
+
+/** The width of the cards of a full hand, with the gaps between them. */
+export function getFullHandCardsWidth(
+  cardWidth: number,
+  cardsPerHand: number,
+): number {
+  return cardWidth * cardsPerHand + CARD_GAP * (cardsPerHand - 1);
 }
 
 /** The sizes of the wide layout's parts beside the hands, as `getWideLayoutRoom` sets them. */
