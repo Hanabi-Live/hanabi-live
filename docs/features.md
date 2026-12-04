@@ -74,16 +74,13 @@ before asking any questions in the chat.
 
 ### Clue Indication
 
-- Tokens indicate the cards that are touched by a clue. A token shows the color
+- Arrows indicate the cards that are touched by a clue. An arrow shows the color
   or the rank of the clue.
-  - A large token that points at the card indicates that it is touching a "brand
+  - A large arrow that points at the card indicates that it is touching a "brand
     new" card (that is, a card that has not been touched by any positive clues
     yet).
   - A small dot indicates that it is re-touching a card that has been previously
     touched by one or more positive clues.
-- A line along the left side of the hands joins the name of the player who gave
-  the clue to the name of the player who got it.
-- When a clue touches no cards, the hand says so.
 - An orange border around a card signifies that it has been "touched" by one or
   more positive clues. The card will also be raised slightly.
 - The game will keep track of the clues that accumulate on cards, "filling them
@@ -142,8 +139,6 @@ remaining.)
 - Spectators can view the game from a player's perspective with the "View as"
   button in the bar at the bottom of the screen. The list of spectators shows
   whom each spectator views the game as.
-- Anyone can left-click on a player's name to see a list of only that player's
-  actions.
 
 ### In-Game Replay
 
