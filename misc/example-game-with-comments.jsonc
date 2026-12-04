@@ -124,7 +124,7 @@
     // https://github.com/Hanabi-Live/hanabi-live/blob/main/server/protocol/src/lobby.rs
     // The various options are documented here:
     // https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/features.md#custom-game-options
-    // If an option is not specified, the default will be assumed (such as false or 0).
+    // If an option is not specified, the default will be assumed (false, or no time control).
     "emptyClues": true
   },
 
