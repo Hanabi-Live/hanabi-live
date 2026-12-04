@@ -254,7 +254,9 @@ remaining.)
   situations or to create specific game states.
 - The "Undo the last move" button undoes the last action.
 - Turn on the "Show drawn cards" button to show the cards that players draw
-  during the hypothetical.
+  during the hypothetical. (This is not enabled by default because the main use
+  for a hypothetical is to find the "best move" for a particular turn, and the
+  best move should never rely on luck.)
 - To leave the hypothetical, click the "Exit hypothetical" button.
 
 ### In-Game Statistics
@@ -419,9 +421,8 @@ These options are on the "Settings" page.
 - "Make numbers on cards match the art style" draws the rank numbers in the
   style of the card art. Only the classic game screen has it.
 - "Show turn timers in untimed games" shows how long each player has taken.
-- "Reduced motion" leaves out the fireworks, explosions, pulses, and most fades
-  in games, and the fading of tooltips. Cards and clues still move. It is off by
-  default.
+- "Reduced motion" leaves out the fireworks, explosions, pulses, and most fades.
+  Cards and clues still move.
 
 ### Pre-Playing
 
@@ -453,7 +454,7 @@ additional UI elements are enabled:
   your name at pre-game tables, with a link to that level's page
 - the lowest H-Group level of the players in the game's information tooltip,
   when every player has set one
-- a gray ring on the clue token of a chop-moved card
+- a gray ring on the clue arrow of a chop-moved card
 - a pink minimum efficiency number in hard variants (1.33 efficiency or higher)
 - double discard situation notification (as a yellow border around the discard
   pile and a "Double Discard" tag under the name of the current player)
@@ -574,8 +575,6 @@ There are also some keyboard shortcuts for making notes:
     first card, and then use this hotkey on the rest of the cards.
 - Shift + alt + right-click --> [ptd]
 - Ctrl + shift + alt + right-click --> [kt]
-
-(In a hypothetical, Alt + right-click morphs the card instead.)
 
 ## Sounds
 
