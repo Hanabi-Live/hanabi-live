@@ -260,7 +260,7 @@ function StepContent({
         <>
           <h3>Other Players</h3>
           <p>
-            This game is a lot like Chess in that it is easy to learn, but hard
+            This game is a lot like chess in that it is easy to learn, but hard
             to master, even after spending hundreds of hours playing.
           </p>
           <p>
@@ -365,7 +365,7 @@ function StepContent({
             to review it. This is important - everyone gets to learn from their
             mistakes and everyone can become more synchronized. As you may
             imagine, using a voice chat is much more productive than everyone
-            typing text-snippets at each other.
+            typing text snippets at each other.
           </p>
           <p>
             Do you have a working microphone and are you able to voice chat?

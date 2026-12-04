@@ -1,4 +1,4 @@
-// The player's manual change to the "cards currently gotten" of the efficiency, such as for a card
+// The player's manual change to the "Current cards gotten" of the efficiency, such as for a card
 // that is finessed. Both game screens set it, and a shared replay leader sends it to the others.
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
@@ -61,7 +61,7 @@ export function askForEfficiency(): void {
       type: "number",
       title: "Efficiency modifier",
       description:
-        'Enter a number to add to the "cards currently gotten", such as 1 or -2.',
+        'Enter a number to add to the "Current cards gotten", such as 1 or -2.',
       current: {
         label: "Current modifier:",
         value: currentModifier.toString(),
