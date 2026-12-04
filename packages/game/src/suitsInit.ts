@@ -143,9 +143,9 @@ function getSuitClueColors(
 
 /**
  * A suit with "fillColors" has a gradient. Otherwise, if the fill is not specified, use the fill of
- * the color with the same name (specifically, the same display name, in the case of a dual-color
- * suit). Otherwise, assume the fill of the first clue color. (For example, "Red" does not have any
- * clue colors specified, so the intermediate condition is necessary.)
+ * the color with the same name (specifically, the same display name, for a suit that has one).
+ * Otherwise, assume the fill of the first clue color. (For example, "Red" does not have any clue
+ * colors specified, so the intermediate condition is necessary.)
  *
  * We also need to compute a "fillColorblind" property for a suit with one color.
  */
@@ -171,8 +171,8 @@ function getSuitFill(
   }
 
   /**
-   * For example, for the "Violet" dual-color suit, we need to check for the existence of the
-   * "Purple" color so that it can match.
+   * For example, for the "Ice EA" suit, we need to check for the existence of the "Ice" color so
+   * that it can match.
    */
   const potentialMatchingColorName = suitJson.displayName ?? suitJson.name;
   const color = COLORS.get(potentialMatchingColorName);
