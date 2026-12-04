@@ -29,23 +29,6 @@ export default defineConfig(
 
       /**
        * Documentation:
-       * https://eslint.org/docs/rules/no-underscore-dangle
-       *
-       * Konva has functions that are prefixed with an underscore.
-       */
-      "no-underscore-dangle": "off",
-
-      /**
-       * Documentation:
-       * https://typescript-eslint.io/rules/no-deprecated/
-       *
-       * The hotkeys compare the deprecated `which` key codes, and copying to the clipboard uses the
-       * deprecated `execCommand`.
-       */
-      "@typescript-eslint/no-deprecated": "off",
-
-      /**
-       * Documentation:
        * https://typescript-eslint.io/rules/no-non-null-assertion/
        *
        * We use many variables that are only null during initialization; adding explicit type guards
@@ -84,17 +67,9 @@ export default defineConfig(
         {
           selector: "JSXAttribute[name.name='title']",
           message:
-            'Use the site\'s tooltip ("tooltipRef" from "src/tooltipRef.ts") instead of the "title" attribute.',
+            'Use the site\'s tooltip ("tooltipRef" from "packages/client-core/src/tooltipRef.ts") instead of the "title" attribute.',
         },
       ],
-    },
-  },
-
-  // The standalone pages are bundled as classic scripts, which cannot use top-level await.
-  {
-    files: ["src/standalone/**"],
-    rules: {
-      "unicorn/prefer-top-level-await": "off",
     },
   },
 

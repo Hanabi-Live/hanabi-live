@@ -29,18 +29,10 @@ export default defineConfig(
 
       /**
        * Documentation:
-       * https://eslint.org/docs/rules/no-underscore-dangle
-       *
-       * Konva has functions that are prefixed with an underscore.
-       */
-      "no-underscore-dangle": "off",
-
-      /**
-       * Documentation:
        * https://typescript-eslint.io/rules/no-deprecated/
        *
-       * The hotkeys compare the deprecated `which` key codes, and copying to the clipboard uses the
-       * deprecated `execCommand`.
+       * Copying to the clipboard uses the deprecated `execCommand`, and the translators call DOM
+       * methods with deprecated overloads.
        */
       "@typescript-eslint/no-deprecated": "off",
 
@@ -71,9 +63,6 @@ export default defineConfig(
        */
       "unicorn/no-null": "off",
 
-      // Konva's children are canvas nodes, not DOM elements.
-      "unicorn/better-dom-traversing": "off",
-
       // Keep HTML serialization compatible with browsers without Element.getHTML.
       "unicorn/prefer-dom-node-html-methods": "off",
 
@@ -84,17 +73,9 @@ export default defineConfig(
         {
           selector: "JSXAttribute[name.name='title']",
           message:
-            'Use the site\'s tooltip ("tooltipRef" from "src/tooltipRef.ts") instead of the "title" attribute.',
+            'Use the site\'s tooltip ("tooltipRef" from "packages/client-core/src/tooltipRef.ts") instead of the "title" attribute.',
         },
       ],
-    },
-  },
-
-  // The standalone pages are bundled as classic scripts, which cannot use top-level await.
-  {
-    files: ["src/standalone/**"],
-    rules: {
-      "unicorn/prefer-top-level-await": "off",
     },
   },
 
