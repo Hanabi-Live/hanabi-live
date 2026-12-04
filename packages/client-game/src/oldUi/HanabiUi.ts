@@ -24,6 +24,8 @@ import { stopWaitingForImages } from "./uiInit.ts";
 
 export class HanabiUi implements ClassicScreen {
   private readonly resizeHandler: () => void;
+  private readonly resizeEventTarget: EventTarget;
+  private readonly resizeEventType: string;
   private resizeRequestAnimationFrame: number | undefined = undefined;
   private resizeFrame = 0;
   private lastResizeEventFrame = 0;
@@ -69,11 +71,22 @@ export class HanabiUi implements ClassicScreen {
     // On mobile, only trigger a resize when the screen orientation changes (when the user turns
     // their phone). This is a compromise to avoid resizes that occur when editing a note, which
     // shows the on-screen keyboard, causing a resize event, then causing the tooltip to close.
-    if ("ontouchstart" in document.documentElement) {
-      window.screen.orientation.addEventListener("change", this.resizeHandler);
+    // Safari before version 16.4 has no `screen.orientation`, but it has the older
+    // "orientationchange" event.
+    if (!("ontouchstart" in document.documentElement)) {
+      this.resizeEventTarget = globalThis;
+      this.resizeEventType = "resize";
+    } else if ("orientation" in window.screen) {
+      this.resizeEventTarget = window.screen.orientation;
+      this.resizeEventType = "change";
     } else {
-      window.addEventListener("resize", this.resizeHandler);
+      this.resizeEventTarget = globalThis;
+      this.resizeEventType = "orientationchange";
     }
+    this.resizeEventTarget.addEventListener(
+      this.resizeEventType,
+      this.resizeHandler,
+    );
 
     // The HanabiUi object is now instantiated, but none of the actual UI elements are drawn yet. We
     // must wait for the reply to "gameInitLoad" from the server in order to know how many players
@@ -219,8 +232,10 @@ export class HanabiUi implements ClassicScreen {
 
   destroy(): void {
     stopWaitingForImages();
-    window.removeEventListener("resize", this.resizeHandler);
-    window.screen.orientation.removeEventListener("change", this.resizeHandler);
+    this.resizeEventTarget.removeEventListener(
+      this.resizeEventType,
+      this.resizeHandler,
+    );
     if (this.resizeRequestAnimationFrame !== undefined) {
       cancelAnimationFrame(this.resizeRequestAnimationFrame);
       this.resizeRequestAnimationFrame = undefined;
