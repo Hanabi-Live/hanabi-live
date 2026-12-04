@@ -154,13 +154,17 @@ describe("PregameChat", () => {
     store.dispatch(joinedTableChanged(undefined));
     const input = screen.getByPlaceholderText<HTMLInputElement>("Chat");
     input.value = "hello";
+    // The input changes the draft, which renders the chat again. Without act(), React finishes the
+    // render after the test, and it can fail when the page is gone.
     expect(() => {
-      onChatInput(input, "pregame");
-      onChatKeyDown(
-        input,
-        "pregame",
-        new KeyboardEvent("keydown", { key: "Enter" }),
-      );
+      act(() => {
+        onChatInput(input, "pregame");
+        onChatKeyDown(
+          input,
+          "pregame",
+          new KeyboardEvent("keydown", { key: "Enter" }),
+        );
+      });
     }).not.toThrow();
     expect(input.value).toBe("hello");
   });
