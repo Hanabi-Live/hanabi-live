@@ -161,8 +161,8 @@ pub fn game_key(v: &Variant) -> GameKey {
 pub fn most_canonical_recipe(variant: &Variant) -> Result<String> {
     let key = game_key(variant);
     let mut best = recipe_order(&variant.recipe)?;
-    let mut seen = HashSet::from([best.5.clone()]);
-    let mut queue = VecDeque::from([best.5.clone()]);
+    let mut seen = HashSet::from([best.4.clone()]);
+    let mut queue = VecDeque::from([best.4.clone()]);
     if let Some(added) = find_variant_that_plays_like(variant)? {
         best = best.min(recipe_order(&added.recipe)?);
         if seen.insert(added.recipe.clone()) {
@@ -175,51 +175,38 @@ pub fn most_canonical_recipe(variant: &Variant) -> Result<String> {
             let Ok(order) = recipe_order(&other.to_string()) else {
                 continue;
             };
-            if !seen.insert(order.5.clone())
-                || build_variant(&order.5, 0, &order.5)
+            if !seen.insert(order.4.clone())
+                || build_variant(&order.4, 0, &order.4)
                     .map(|other| game_key(&other))
                     .ok()
                     != Some(key.clone())
             {
                 continue;
             }
-            if order < best && variant_from_recipe(&order.5, 0, &order.5).is_ok() {
+            if order < best && variant_from_recipe(&order.4, 0, &order.4).is_ok() {
                 best = order.clone();
             }
-            queue.push_back(order.5);
+            queue.push_back(order.4);
         }
     }
-    Ok(best.5)
+    Ok(best.4)
 }
 
 /// How canonical a recipe is, where less is more canonical. See `recipe_order`.
-pub(crate) type RecipeOrder = (
-    bool,
-    usize,
-    usize,
-    Vec<usize>,
-    Vec<(u8, usize, bool)>,
-    String,
-);
+pub(crate) type RecipeOrder = (usize, usize, Vec<usize>, Vec<(u8, usize, bool)>, String);
 
-/// How canonical a recipe is, where less is more canonical. First comes whether two of its suits
-/// show the same name, such as Sky and Sky EA, which players could not tell apart by name. Then
-/// comes the number of normal suits that have the one color of a suit that shares colors, since a
-/// color of several suits makes them all ambiguous: "tomato-mahogany-wh" comes before
-/// "r-tomato-wh". Then comes the number of suits that a Matryoshka suit could take the place of, in
-/// a recipe with a Matryoshka suit (see `matryoshka_stand_ins`). Then come the clue colors of its
-/// suits, in the order of `colors.json`: "peach-gold-magenta-lime-jade-cyan" (red, yellow, green,
-/// and blue) comes before "tangerine-violet-maroon-jade-tan-cobalt" (red, yellow, blue, and black).
-/// Then comes the canonical order of its suits (see `suit_order`, with a suit before its reversed
-/// version), and last its text.
+/// How canonical a recipe is, where less is more canonical. First comes the number of normal suits
+/// that have the one color of a suit that shares colors, since a color of several suits makes them
+/// all ambiguous: "tomato-mahogany-wh" comes before "r-tomato-wh". Then comes the number of suits
+/// that a Matryoshka suit could take the place of, in a recipe with a Matryoshka suit (see
+/// `matryoshka_stand_ins`). Then come the clue colors of its suits, in the order of `colors.json`:
+/// "peach-gold-magenta-lime-jade-cyan" (red, yellow, green, and blue) comes before
+/// "tangerine-violet-maroon-jade-tan-cobalt" (red, yellow, blue, and black). Then comes the
+/// canonical order of its suits (see `suit_order`, with a suit before its reversed version), and
+/// last its text.
 pub(crate) fn recipe_order(recipe: &str) -> Result<RecipeOrder> {
     let canonical = canonical_recipe(recipe)?;
     let parsed: Recipe = canonical.parse()?;
-    let mut names = HashSet::new();
-    let mut repeats_name = false;
-    for suit in &parsed.suits {
-        repeats_name |= !names.insert(crate::naming::recipe_suit_name(suit)?);
-    }
     let mut suits = Vec::with_capacity(parsed.suits.len());
     let mut normal = Vec::new();
     let mut shared = Vec::new();
@@ -246,7 +233,6 @@ pub(crate) fn recipe_order(recipe: &str) -> Result<RecipeOrder> {
     colors.sort_unstable();
     colors.dedup();
     Ok((
-        repeats_name,
         twins,
         matryoshka_stand_ins(&parsed),
         colors,
@@ -515,10 +501,9 @@ mod tests {
             // A color of several suits makes them all ambiguous.
             ("r-tomato-wh", "tomato-mahogany-wh"),
             ("berry-navy-sky", "tomato-mahogany-carrot"),
-            // Red has only four ambiguous suits. Sky EA would show the name of Sky a second time,
-            // so Ocean EA takes its place.
+            // Red has only four ambiguous suits.
             (
-                "iceea-aquaea-skyea-berryea-navyea-oceanea",
+                "iceea-aquaea-oceanea-berry-navy-sky",
                 "berry-navy-sky-iceea-aquaea-oceanea",
             ),
             // Rainbow does not take the place of a suit of the only color.

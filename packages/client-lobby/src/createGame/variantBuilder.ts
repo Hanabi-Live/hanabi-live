@@ -178,7 +178,7 @@ const ALL_CLUE_FLAGS = new ReadonlySet<RecipeFlag>([
 
 /** The groups of suits that the builder shows, in order. */
 export type SuitGroup =
-  "hidden" | "special" | "dark" | "ambiguous" | "dualColor" | "matryoshka";
+  "special" | "dark" | "ambiguous" | "dualColor" | "matryoshka";
 
 /** A suit that a player can add to a deck. */
 interface SuitPart {
@@ -470,9 +470,6 @@ function getSuitGroup(id: string, suit: Suit): SuitGroup {
   if (SPECIAL_SUIT_IDS.has(id)) {
     return "special";
   }
-  if (HIDDEN_SUIT_IDS.has(id)) {
-    return "hidden";
-  }
   // Every other suit takes the clues of other colors: one, such as Tomato (Red), or several, such
   // as Tangerine (Red and Yellow).
   if (MATRYOSHKA_SUIT_IDS.has(id)) {
@@ -480,12 +477,6 @@ function getSuitGroup(id: string, suit: Suit): SuitGroup {
   }
   return suit.clueColors.length > 1 ? "dualColor" : "ambiguous";
 }
-
-/**
- * The suits that the builder does not offer, though it reads them in a catalog recipe. These shades
- * of the "Extremely Ambiguous" set play exactly like Sky, Berry, and Navy, whose names they show.
- */
-const HIDDEN_SUIT_IDS = new ReadonlySet(["berryea", "navyea", "skyea"]);
 
 /** The suits of the Matryoshka set, which nest one inside the next: Ruby has 1 color, Taupe 6. */
 const MATRYOSHKA_SUIT_IDS = new ReadonlySet([
@@ -662,10 +653,7 @@ function sortSuits(ids: readonly string[]): readonly string[] {
     const suit = getSuitsById().get(id);
     const group = suit === undefined ? undefined : getSuitGroup(id, suit);
     const leads =
-      group === "ambiguous"
-      || group === "hidden"
-      || group === "dualColor"
-      || group === "matryoshka";
+      group === "ambiguous" || group === "dualColor" || group === "matryoshka";
     return (leads ? 0 : order.length) + order.indexOf(id);
   }
   return ids.toSorted((a, b) => getKey(a) - getKey(b));

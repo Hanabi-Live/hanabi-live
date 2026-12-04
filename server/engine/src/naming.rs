@@ -222,6 +222,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn gives_each_suit_its_own_name() {
+        // Players tell the suits of a deck apart by their names, such as two shades of blue.
+        let mut names = std::collections::HashSet::new();
+        for (id, _) in crate::catalog::suits_by_id() {
+            if id == hanabi_protocol::UNKNOWN_SUIT_ID {
+                continue;
+            }
+            let name = suit_name(&id).unwrap();
+            assert!(names.insert(name), "Two suits show the name \"{name}\".");
+        }
+    }
+
+    #[test]
     fn names_each_rule_then_each_suit_that_is_not_normal() {
         for (recipe, name) in [
             ("r-y-g-b-p", "No Variant"),

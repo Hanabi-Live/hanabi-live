@@ -329,30 +329,6 @@
     "clueColors": ["Blue"]
   },
   {
-    "name": "Sky EA",
-    "id": "skyea",
-    "displayName": "Sky",
-    "fill": "#2e5cff",
-    "pip": "auto",
-    "clueColors": ["Blue"]
-  },
-  {
-    "name": "Berry EA",
-    "id": "berryea",
-    "displayName": "Berry",
-    "fill": "#002ed1",
-    "pip": "auto",
-    "clueColors": ["Blue"]
-  },
-  {
-    "name": "Navy EA",
-    "id": "navyea",
-    "displayName": "Navy",
-    "fill": "#001b76",
-    "pip": "auto",
-    "clueColors": ["Blue"]
-  },
-  {
     "name": "Ocean EA",
     "id": "oceanea",
     "displayName": "Ocean",

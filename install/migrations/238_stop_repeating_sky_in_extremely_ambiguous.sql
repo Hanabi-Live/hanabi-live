@@ -1,7 +1,7 @@
 -- requires-stop
 -- Give Extremely Ambiguous (6 Suits) Ocean EA in place of Sky EA. Sky EA shows the name "Sky", which
--- the deck's Sky suit also shows, so players saw two suits named Sky. The most canonical recipe of
--- a game now never repeats a suit's name (see "recipe_order" in server/engine/src/equivalence.rs).
+-- the deck's Sky suit also shows, so players saw two suits named Sky. suits.json no longer has Sky
+-- EA, Berry EA, or Navy EA, so the server cannot start while a variant uses one of them.
 --
 -- On 2026-12-04, variant 288 was the only production variant with two suits that show the same
 -- name. Ocean EA plays like Sky EA, and it stays at the same index, so each seed deals the same deck
