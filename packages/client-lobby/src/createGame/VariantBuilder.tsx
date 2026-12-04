@@ -114,14 +114,14 @@ export function VariantBuilder({
   const recipe = getRecipe(choice);
 
   // A variant that the player chose outside of the builder, such as from the curated menu, starts a
-  // new choice.
-  useEffect(() => {
+  // new choice. Only a new variant from outside the builder changes it, not a new choice.
+  const [shownRecipe, setShownRecipe] = useState(formRecipe);
+  if (formRecipe !== shownRecipe) {
+    setShownRecipe(formRecipe);
     if (formRecipe !== recipe) {
       setChoice(getChoice(formRecipe));
     }
-    // Only a new variant from outside the builder changes it, not a new choice.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formRecipe]);
+  }
 
   function choose(changed: Choice) {
     const next = dropUselessRules(changed);
