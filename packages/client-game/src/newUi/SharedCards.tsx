@@ -759,6 +759,13 @@ export function PlayArea({
   const suitLabels = hasSuitLabels(variant);
   const dragging = zoneState !== "idle";
 
+  // The result turns over only when the game reaches its end on this screen. It does not when the
+  // screen opens on the last turn, such as in a replay.
+  const [sawDeck, setSawDeck] = useState(gameEnd === undefined);
+  if (gameEnd === undefined && !sawDeck) {
+    setSawDeck(true);
+  }
+
   return (
     // One column: the stacks, the deck, and the tokens. The boxes are as wide as the widest, and
     // the tokens are at the bottom, level with the bottom of the controls below the hands. In the
@@ -988,8 +995,8 @@ export function PlayArea({
           ) : (
             <DeckResult
               cardWidth={cardWidth}
+              flip={sawDeck && !deck.reducedMotion}
               gameEnd={gameEnd}
-              reducedMotion={deck.reducedMotion}
             />
           )}
         </div>
@@ -1640,18 +1647,20 @@ const FLIP_MILLISECONDS = 400;
 /**
  * How the game ended, in the place of the deck, on the turn on which the game ended. It is a card
  * with an icon and a few words, and its tooltip says the rest. It is red when the players lost or
- * did not finish the game, and white when they finished it. It turns over when it appears, so that
- * the players see that the game is over. It takes the same room as the deck, so that nothing around
- * it moves.
+ * did not finish the game, and white when they finished it. It can turn over when it appears, so
+ * that the players see that the game is over. It takes the same room as the deck, so that nothing
+ * around it moves.
  */
 function DeckResult({
   gameEnd,
   cardWidth,
-  reducedMotion,
+  flip,
 }: {
   readonly gameEnd: GameEnd;
   readonly cardWidth: number;
-  readonly reducedMotion: boolean;
+
+  /** Whether the card turns over when it appears. */
+  readonly flip: boolean;
 }): React.JSX.Element {
   const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const face = RESULT_FACES[gameEnd.endCondition];
@@ -1663,10 +1672,10 @@ function DeckResult({
 
   const cardRef = useRef<HTMLDivElement>(null);
   // Only when it appears, not when the setting changes.
-  const flip = useRef(!reducedMotion);
+  const flipOnAppear = useRef(flip);
   useLayoutEffect(() => {
     const card = cardRef.current;
-    if (card === null || !flip.current) {
+    if (card === null || !flipOnAppear.current) {
       return undefined;
     }
     const animation = card.animate(

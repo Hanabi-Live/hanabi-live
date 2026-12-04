@@ -6,6 +6,7 @@ import { DEFAULT_VARIANT_RECIPE, getVariantByRecipe } from "@hanabi-live/game";
 import { cleanup, render } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import type { GameEnd } from "../gameEnd.ts";
 import type { CardNotes } from "./CardNote.tsx";
 import type { getDiscardRows } from "./screenView.ts";
 
@@ -23,7 +24,7 @@ vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
 vi.mock("../oldUi/UiGlobals.ts", () => ({
   globals: {},
 }));
-const { DiscardPile } = await import("./SharedCards.tsx");
+const { PlayArea, DiscardPile } = await import("./SharedCards.tsx");
 
 /** The pile ignores clicks in these tests. */
 function doNothing() {
@@ -78,5 +79,74 @@ describe("DiscardPile", () => {
 
     rerender(pile([[discard(12, 1), discard(10, 3)]]));
     expect(container.querySelector('[data-card-order="10"]')).toBe(card);
+  });
+});
+
+const gameEnd: GameEnd = {
+  summary: "Strikeout",
+  endCondition: "strikeout",
+  description: undefined,
+  playerTimesMs: undefined,
+  durationMs: undefined,
+};
+
+function playArea(end: GameEnd | undefined) {
+  const variant = getVariantByRecipe(DEFAULT_VARIANT_RECIPE);
+  return (
+    <Provider store={store}>
+      <PlayArea
+        cardWidth={50}
+        colorblindMode={false}
+        deck={{
+          cardsInDeck: 1,
+          turnsLeft: undefined,
+          deckPlays: false,
+          play: undefined,
+          empathy: undefined,
+          onHoldEmpathy: doNothing,
+          showPossibleCards: false,
+          handCardWidth: 50,
+          colorblindMode: false,
+          variant,
+          reducedMotion: false,
+        }}
+        gameEnd={end}
+        hole={undefined}
+        movedCard={undefined}
+        notes={notes}
+        queueing={false}
+        stacks={[]}
+        tokens={undefined}
+        variant={variant}
+        zoneState="idle"
+      />
+    </Provider>
+  );
+}
+
+/** Jsdom has no animations, so this records the animations that start. */
+function stubAnimate() {
+  const animate = vi.fn(() => ({ cancel: doNothing }));
+  Object.defineProperty(Element.prototype, "animate", {
+    configurable: true,
+    value: animate,
+  });
+  return animate;
+}
+
+describe("PlayArea", () => {
+  test("the result of the game turns over when the game reaches its end", () => {
+    const animate = stubAnimate();
+    const { rerender } = render(playArea(undefined));
+    expect(animate).not.toHaveBeenCalled();
+
+    rerender(playArea(gameEnd));
+    expect(animate).toHaveBeenCalledTimes(1);
+  });
+
+  test("the result of the game does not turn over when the screen opens on it", () => {
+    const animate = stubAnimate();
+    render(playArea(gameEnd));
+    expect(animate).not.toHaveBeenCalled();
   });
 });
