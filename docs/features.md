@@ -14,7 +14,7 @@ before asking any questions in the chat.
 1. [Game Features](#game-features)
 1. [Lobby Features](#lobby-features)
 1. [Game Options](#game-options)
-1. [Other Options](#other-options)
+1. [Settings](#settings)
 1. [Card Notes](#card-notes)
 1. [Sounds](#sounds)
 1. [Keyboard Shortcuts](#keyboard-shortcuts)
