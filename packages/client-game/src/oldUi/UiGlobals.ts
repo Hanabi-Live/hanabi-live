@@ -106,6 +106,14 @@ export function releaseSubscriptions(): void {
 export function resetGlobals(): void {
   releaseSubscriptions();
   store.dispatch(gameCleared());
+  replaceGlobals();
+}
+
+/**
+ * Replaces the globals of the classic screen, but keeps the game's state, so that the screen can be
+ * built again for the same game.
+ */
+export function replaceGlobals(): void {
   globals = new UiGlobals();
   // eslint-disable-next-line unicorn/prefer-global-this, unicorn/no-global-object-property-assignment
   window.globals = globals;

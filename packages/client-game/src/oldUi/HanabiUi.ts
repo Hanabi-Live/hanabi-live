@@ -6,7 +6,6 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import * as gameSession from "../gameSession.ts";
-import * as keyboard from "../keyboard.ts";
 import { getChatButtonText } from "../zen.ts";
 import { makeChatWindowDraggable } from "./chatWindow.ts";
 import { unmountClueLog } from "./clueLog/mountClueLog.tsx";
@@ -229,7 +228,6 @@ export class HanabiUi implements ClassicScreen {
     releaseSubscriptions();
     cluePreview.clear();
     unmountClueLog();
-    keyboard.destroy();
     this.stopDrawingTimers();
     globals.elements.restartWaitingOnServerAnimation?.stop();
     abortEffectTimelines();

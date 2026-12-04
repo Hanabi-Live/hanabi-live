@@ -206,8 +206,7 @@ function keydown(event: KeyboardEvent) {
   }
 
   // Delete = Delete the note from the card that we are currently hovering over, if any. The New UI
-  // handles Delete itself. The classic card that we hovered last stays in `activeHover` after a
-  // switch to it, because the hidden screen sends no "mouseleave".
+  // handles Delete itself.
   if (
     event.key === "Delete"
     && !store.getState().newUi.shown

@@ -5,7 +5,7 @@ import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { HanabiUi } from "./HanabiUi.ts";
 import { StateObserver } from "./reactive/StateObserver.ts";
-import { globals } from "./UiGlobals.ts";
+import { globals, replaceGlobals } from "./UiGlobals.ts";
 import { uiInit } from "./uiInit.ts";
 
 export * as arrows from "./arrows.ts";
@@ -40,4 +40,19 @@ export function buildForOpenGame(): void {
     observeState();
     ui.drawOutsideGameState();
   });
+}
+
+/**
+ * Removes the classic screen when the New UI shows in its place, so that the hidden screen does not
+ * draw every change of the game. The game's state stays, and "buildForOpenGame" builds the screen
+ * again from it.
+ */
+export function destroyForNewUi(): void {
+  if (lobbyGlobals.ui === undefined) {
+    return;
+  }
+
+  lobbyGlobals.ui.destroy();
+  lobbyGlobals.ui = undefined;
+  replaceGlobals();
 }

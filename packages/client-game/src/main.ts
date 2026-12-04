@@ -149,23 +149,22 @@ export function revealHeldGame(): void {
   revealElement(getHtmlElement("#game"));
 }
 
-/** Shows the redesigned game screen in place of the classic one, for the rest of this game. */
+/** Shows the redesigned game screen in place of the classic one, which it removes. */
 function showNewUi() {
   // The new screen has its own chat panel, which takes the chat box from the classic chat window.
   hideElement(getHtmlElement("#game-chat-modal"));
   hideElement(getHtmlElement("#game"));
+  getClassicScreen()?.destroyForNewUi();
   newUi.mount();
 }
 
 /** Shows the New UI for a game that the classic screen has no room for, and says why. */
 function showNewUiInsteadOfClassic() {
-  globals.ui?.destroy();
-  globals.ui = undefined;
   showNewUi();
   modals.showWarning(CLASSIC_MAX_SUITS_MESSAGE);
 }
 
-/** Shows the classic game screen in place of the new one, for the rest of this game. */
+/** Shows the classic game screen in place of the new one, and builds it for the open game. */
 function switchToClassic() {
   if (gameSession.currentVariant().suits.length > CLASSIC_MAX_SUITS) {
     modals.showWarning(CLASSIC_MAX_SUITS_MESSAGE);
