@@ -238,7 +238,7 @@ mod tests {
         }
     }
 
-    // docs/features.md links to this file as the format of an import.
+    // docs/features.md links to the example game as the format of an import.
     #[test]
     fn imports_accept_the_example_game() {
         let text = include_str!("../../../misc/example-game-with-comments.jsonc")
