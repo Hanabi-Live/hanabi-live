@@ -27,6 +27,8 @@ vi.mock("@hanabi-live/client-core/Tooltip.ts", async (importOriginal) => ({
   Tooltip: class {
     private readonly id: string;
     private content = "";
+    // The help links open their tooltips on hover, which these tests do not check.
+    readonly openOnHover = vi.fn();
     constructor(anchor: HTMLElement) {
       this.id = anchor.id;
     }
