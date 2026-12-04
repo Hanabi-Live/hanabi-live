@@ -64,7 +64,7 @@ function setting(
   return value === undefined || value === "" ? fallback : value;
 }
 
-/** Forwards a child process's output line by line, labelled with its source. */
+/** Forwards a child process's output line by line, labeled with its source. */
 async function forward(label: Label, stream: ReadableStream<Uint8Array>) {
   const decoder = new TextDecoder();
   let pending = "";

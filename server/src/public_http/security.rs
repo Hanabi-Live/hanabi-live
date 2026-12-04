@@ -9,7 +9,7 @@ use std::sync::LazyLock;
 /// The origin of the Vite server that "bun run dev" starts (see "packages/client/vite.config.ts").
 /// The development templates load the client from it.
 const VITE_DEV_ORIGIN: &str = "http://localhost:5173";
-/// The origin that chat loads Discord emotes from (see "packages/client/src/chatText.ts").
+/// The origin that chat loads Discord emotes from (see "packages/client-core/src/chatText.ts").
 const DISCORD_EMOJI_ORIGIN: &str = "https://cdn.discordapp.com";
 
 /// The directives that development and production share. React and Konva set inline styles, so

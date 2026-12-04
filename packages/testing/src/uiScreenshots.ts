@@ -1369,7 +1369,7 @@ function getStates(): readonly State[] {
         await settle(page);
       },
     },
-    // Bob's game with five players in color-blind mode, so that the corner of each card shows the
+    // Bob's game with five players in colorblind mode, so that the corner of each card shows the
     // suit's letter before the rank. The players discard first, so that each row of the discard
     // pile shows its suit's letter before its cards. The last clue touches cards that no other clue
     // touched.

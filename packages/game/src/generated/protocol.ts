@@ -39,7 +39,7 @@ export const catalogColorSchema = z
     abbreviation: z.string().min(1).max(1).optional(),
     fill: z.string().min(1),
     /**
-     * An alternate fill when "Colorblind Mode" is enabled. If not specified, assume that it is
+     * An alternate fill when "Colorblind mode" is enabled. If not specified, assume that it is
      * the same as the default fill.
      */
     fillColorblind: z.string().min(1).optional(),

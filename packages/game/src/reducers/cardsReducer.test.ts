@@ -891,7 +891,7 @@ describe("cardsReducer", () => {
       expect(isPossibleViaEmpathy(deck[1]!, 0, 5)).toBe(false);
     });
 
-    test("eliminates a possibility on our own hand2", () => {
+    test("eliminates a possibility on our own hand when the draws show the identities", () => {
       const metadata = DEFAULT_METADATA;
       let deck: readonly CardState[] = [FIRST_CARD, SECOND_CARD, THIRD_CARD];
 

@@ -40,7 +40,7 @@ const fn filterable_columns(mode: &str) -> &'static [Column] {
 /// The query parameters that a game list takes: paging, `sort` with a column's name, `order` with
 /// `asc` or `desc`, `filter[name]` with a column's value, `filter[variant]` with part of a
 /// variant's name, `filter[recipe]` with a variant's recipe, `filter[player]` with parts of
-/// players' names (see `TextFilter`), and `start` and `end` with the lowest and highest game ID.
+/// players' names (see `PLAYER_FILTER`), and `start` and `end` with the lowest and highest game ID.
 /// The games on a seed share its variant.
 pub(super) fn list_parameters(mode: &str) -> Vec<String> {
     let text_filters: &[&str] = if mode == "seed" {

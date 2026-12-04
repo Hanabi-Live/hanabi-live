@@ -48,7 +48,7 @@ catalog_entry! {
         pub abbreviation: Option<String>,
         #[schemars(length(min = 1))]
         pub fill: String,
-        /// An alternate fill when "Colorblind Mode" is enabled. If not specified, assume that it is
+        /// An alternate fill when "Colorblind mode" is enabled. If not specified, assume that it is
         /// the same as the default fill.
         #[serde(skip_serializing_if = "Option::is_none")]
         #[schemars(length(min = 1))]

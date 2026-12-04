@@ -52,9 +52,9 @@ Before you design a new button or animation for the New UI, load the
 `frontend-design`, `game-feel`, and `game-ui-ux` skills, and follow them.
 
 Every animation plays unless the player turns on the "Reduced motion" setting
-(`globals.settings.reducedMotion`). It leaves out only animations that decorate
-the game, never movement that shows what happened on a turn, such as a card
-moving. Do not read the operating system's reduced-motion preference
+(`session.settings.reducedMotion` in the store). It leaves out only animations
+that decorate the game, never movement that shows what happened on a turn, such
+as a card moving. Do not read the operating system's reduced-motion preference
 (`prefers-reduced-motion` in CSS or `matchMedia`, or Tailwind's
 `tw:motion-reduce:`). Players turn it on to make their system faster, but they
 still want to see the animations in the game.
@@ -125,8 +125,8 @@ bugs that you showed in one of these ways. Report the other findings, and do not
 fix them: a fix that nobody ran can add a worse bug than the one it removes.
 
 When a fix changes when a shared value is set or cleared, such as
-`globals.tableId`, find every place that reads the value and check each one.
-Name them in the commit message.
+`session.tableId` in the store, find every place that reads the value and check
+each one. Name them in the commit message.
 
 After a client fix, run the changed screen with `bun run ui-screenshots`. It
 fails when a page throws an error.

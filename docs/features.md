@@ -728,7 +728,7 @@ situation.
   - The "p3" part means that it is a 3-player game.
   - The "v2070" part means that it is variant number 2070, which in this case is
     "Pink & White & Null & Light Pink & Cocoa Rainbow (6 Suits)". (Variant
-    number 0 would be equal to no variant.)
+    number 0 would be equal to No Variant.)
   - The "s5" part means that it is seed 5. In other words, it is the 5th
     generated deal for this player number and variant combination.
 - You can force the server to give you a specific deal by entering a seed in the
@@ -744,7 +744,7 @@ situation.
   - For example, say that two groups wanted to play a brand new deal that had
     never been played before. So, they each created a game with the same player
     count & variant, using a seed of `showmatch-jan-2050-game-1`. (In this case,
-    they were playing a 3-player game of no variant, so the resulting full seed
+    they were playing a 3-player game of No Variant, so the resulting full seed
     for the game was `p3v0sshowmatch-jan-2050-game-1`.)
   - Restarting a game with a seed moves on to the next one, such as from
     `showmatch-jan-2050-game-1` to `showmatch-jan-2050-game-2`.

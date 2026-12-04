@@ -61,7 +61,6 @@ export interface HypotheticalCardInput extends HypotheticalCardView {
   readonly playing: boolean;
 }
 
-/** Reproduces HanabiCard's identity and possibility semantics using only game data. */
 /**
  * While playing, a player's note identifies a card in a hypothetical when the note and the clues
  * leave only one possibility.
@@ -89,6 +88,7 @@ export function getIdentityFromNote(
   };
 }
 
+/** Reproduces HanabiCard's identity and possibility semantics using only game data. */
 export function getHypotheticalCard(
   input: HypotheticalCardInput,
 ): HypotheticalCard {
@@ -206,7 +206,6 @@ export interface PlanHypotheticalActionContext {
   readonly cardViews: readonly HypotheticalCardView[];
 }
 
-/** Returns the game actions for a hypothetical intent, or undefined when it cannot be planned. */
 /**
  * In a hypothetical, a stack base can be morphed into a card of its suit to pretend that the stack
  * has already been played up to that card. This lasts until a card is played on the stack. In "Up
@@ -237,6 +236,7 @@ function getMorphedStackBaseRank(
     : morphedIdentity.rank;
 }
 
+/** Returns the game actions for a hypothetical intent, or undefined when it cannot be planned. */
 export function planHypotheticalAction(
   intent: HypotheticalActionIntent,
   context: PlanHypotheticalActionContext,

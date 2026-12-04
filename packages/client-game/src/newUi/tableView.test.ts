@@ -475,7 +475,7 @@ describe("getCardView", () => {
     ).toMatchObject(red1);
   });
 
-  test("hides what the holder knows in real life mode and on a blank card", () => {
+  test("hides what the holder knows in real-life mode and on a blank card", () => {
     expect(
       getEmpathyView(learnedByElimination, { realLifeMode: true }).pips,
     ).toBeUndefined();
@@ -493,7 +493,7 @@ describe("getCardView", () => {
     });
   });
 
-  test("shows the card back in real life mode until the whole card is known", () => {
+  test("shows the card back in real-life mode until the whole card is known", () => {
     const suitKnown = {
       suitIndex: 0 as SuitIndex,
       suitDetermined: true,

@@ -228,7 +228,7 @@ CREATE TABLE games (
     score                   SMALLINT     NOT NULL,
     num_turns               SMALLINT     NOT NULL,
 
-    /* See the "EndCondition" values in "server/engine/src/types.rs" / "EndCondition.ts". */
+    /* See the "EndCondition" values in "server/protocol/src/game.rs". */
     end_condition           SMALLINT     NOT NULL,
 
     datetime_started        TIMESTAMPTZ  NOT NULL,
@@ -412,7 +412,7 @@ CREATE TABLE game_actions (
      * - If a play or discard, then NULL.
      * - If a color clue, then 0 if red, 1 if yellow, etc.
      * - If a rank clue, then 1 if 1, 2 if 2, etc.
-     * - If a game over, then the value corresponds to "EndCondition" in "server/engine/src/types.rs".
+     * - If a game over, then the value corresponds to "EndCondition" in "server/protocol/src/game.rs".
      */
     value    SMALLINT  NULL,
 

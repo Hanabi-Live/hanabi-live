@@ -43,7 +43,7 @@ describe("getSuitDescriptionHtml", () => {
   });
 
   // In "Synesthesia" variants, the color of its rank touches a white card (see the comment in
-  // `isCardTouchedByClueColor`). The tooltip says "Not touched by any color clue.".
+  // `isCardTouchedByClueColor`). The tooltip said "Not touched by any color clue.".
   test("does not say that no color clue touches the white suit in a Synesthesia variant", () => {
     const variant = getVariantByRecipe("r-y-g-b-wh_syn");
     const white = suitIndexOf(variant, "White");
@@ -55,7 +55,7 @@ describe("getSuitDescriptionHtml", () => {
   });
 
   // In "Rainbow-Ones" variants, every color clue touches a prism 1, as it touches every other 1.
-  // The tooltip says "1 is Red".
+  // The tooltip said "1 is Red".
   test("does not give one color to a prism card of the special rank", () => {
     const variant = getVariantByRecipe("r-y-g-b-pr_1ra");
     const prism = suitIndexOf(variant, "Prism");
@@ -68,7 +68,7 @@ describe("getSuitDescriptionHtml", () => {
     );
   });
 
-  // A "Sudoku" variant with 4 suits has the ranks 1 to 4. The tooltip also gives the color of a
+  // A "Sudoku" variant with 4 suits has the ranks 1 to 4. The tooltip also gave the color of a
   // prism 5.
   test("lists only the ranks of the variant for a prism suit", () => {
     const variant = getVariantByRecipe("r-y-g-pr_sudoku");

@@ -142,8 +142,8 @@ body[data-screen="game"] {
 }
 
 /*
-  The "align-center" class will do horizontal centering (in "defaults.css")
-  The "align-center-v" class will do vertical centering
+  The "align-center" class will do horizontal centering (in "defaults.css").
+  The "align-center-v" class will do vertical centering.
 */
 .align-center-v {
   display: flex;

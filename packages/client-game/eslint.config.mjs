@@ -31,7 +31,7 @@ export default defineConfig(
        * Documentation:
        * https://eslint.org/docs/rules/no-underscore-dangle
        *
-       * KineticJS has functions that are prefixed with an underscore.
+       * Konva has functions that are prefixed with an underscore.
        */
       "no-underscore-dangle": "off",
 

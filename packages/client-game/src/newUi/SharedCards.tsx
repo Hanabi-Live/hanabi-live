@@ -2303,7 +2303,7 @@ export const PHONE_TOKENS_WIDTH =
 /**
  * The height of the tokens under the deck, with the gap above them. It is the sum of the box's
  * classes, which are in pixels, not "rem", so that this sum stays right: 8 pixels of padding above
- * and below, the clue count (34 pixels), a gap of 8 pixels, and the strike boxes (28 pixels).
+ * and below, the clue count (48 pixels), a gap of 8 pixels, and the strike boxes (28 pixels).
  */
 export const TABLE_TOKENS_HEIGHT =
   PLAY_AREA_GAP

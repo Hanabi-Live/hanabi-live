@@ -466,7 +466,7 @@ export function Checkbox({
   );
 }
 
-/** The shape of the switch to follow the leader: an icon button that sets no color. */
+/** The shape and color of the switch to follow the leader, an icon button. */
 const FOLLOW_BUTTON_SHAPE_CLASS = `tw:flex tw:size-11 tw:shrink-0 tw:text-[15px] tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-game-control tw:border-0 tw:bg-button-translucent tw:hover:bg-button-translucent-hover ${FADE_LAYER_PARENT_CLASS} ${RAISED_BUTTON_CLASS}`;
 
 /** The light color of a pressed switch, which fades in over the switch (see `FadeLayer`). */
