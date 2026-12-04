@@ -182,7 +182,7 @@ export function isCardCritical(
   return numTotal === numDiscarded + 1;
 }
 
-// Checks to see if every card possibility would misplay if the card was played right now.
+// Whether one of the card's possible identities can be played right now.
 export function isCardPotentiallyPlayable(
   card: CardState,
   deck: readonly CardState[],
