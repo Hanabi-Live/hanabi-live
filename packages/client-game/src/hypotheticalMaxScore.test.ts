@@ -96,6 +96,7 @@ test("discarding a card shown as an identity whose copies are all gone does not 
       },
     ],
     metadata,
+    [],
   );
   const cardViews: HypotheticalCardView[] = [
     {
@@ -189,6 +190,7 @@ test("a failed play of a card shown as a played card does not kill the stack", (
       },
     ],
     metadata,
+    [],
   );
   const actions = planHypotheticalAction(
     {

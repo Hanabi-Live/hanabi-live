@@ -37,6 +37,9 @@ of the repository.
   deck.
 - The "/copy" command copies a hypothetical whose morphed cards change the cards
   of the deck.
+- In a hypothetical, a morphed card changes the cards of the deck. Critical
+  cards, the maximum score, and empathy count it as the card that it shows, as
+  in a copy of the hypothetical.
 
 ## December 3rd, 2026
 

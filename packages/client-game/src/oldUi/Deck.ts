@@ -17,6 +17,7 @@ import {
 } from "../constants.ts";
 import { CARD_IMAGE_UNKNOWN_CARD_RANK_NAME } from "../drawCards.ts";
 import { getGameInfoTooltip } from "../gameInfoTooltip.ts";
+import { getVisibleMetadata } from "../hypotheticalState.ts";
 import { isOurTurn } from "../isOurTurn.ts";
 import { sendMove } from "../sendMove.ts";
 import * as arrows from "./arrows.ts";
@@ -289,7 +290,7 @@ export class Deck extends Konva.Group {
     if (showEmpathy && globals.state.visibleState !== undefined) {
       const possibilities = getDeckPossibilities(
         globals.state.visibleState.deck,
-        globals.metadata,
+        getVisibleMetadata(globals.state),
       );
       for (const [suitIndex, pip] of this.pips.suitPipsMap) {
         const possible = possibilities.some(([s]) => s === suitIndex);

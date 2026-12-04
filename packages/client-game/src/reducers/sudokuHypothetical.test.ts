@@ -112,6 +112,7 @@ describe("Sudoku hypothetical from public game 1663033 (issue #3040)", () => {
             false,
             [],
             metadata,
+            [],
           );
           for (const action of actions) {
             hypothetical = hypotheticalStateReducer(
@@ -136,6 +137,7 @@ describe("Sudoku hypothetical from public game 1663033 (issue #3040)", () => {
       false,
       [],
       metadata,
+      [],
     );
 
     const intents = [

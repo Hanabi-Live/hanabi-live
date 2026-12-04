@@ -119,29 +119,92 @@ function statsReducerFunction(
     }
   }
 
-  const numEndGameTurns = getEndGameLength(metadata.options);
-
   // Handle max score calculation.
   if (
     action.type === "play"
     || action.type === "discard"
     || action.type === "misplay"
   ) {
-    statsState.maxScorePerStack = getMaxScorePerStack(
-      gameState.deck,
-      gameState.playStackDirections,
-      gameState.playStackStarts,
-      variant,
-      cardCounts,
-    );
-
-    statsState.maxScore = sumArray(statsState.maxScorePerStack);
+    setMaxScore(statsState, gameState, metadata);
   }
 
   // Handle "numAttemptedCardsPlayed". (This needs to be before the pace calculation.)
   if (action.type === "misplay" || action.type === "play") {
     statsState.numAttemptedCardsPlayed++;
   }
+
+  setScoreStats(statsState, gameState, perspective, metadata);
+
+  // Handle double discard calculation.
+  if (misplayHidden || action.type === "play" || action.type === "clue") {
+    statsState.doubleDiscardCard = undefined;
+  } else if (action.type === "discard" || action.type === "misplay") {
+    statsState.doubleDiscardCard = getDoubleDiscardCard(
+      action.order,
+      action.playerIndex,
+      gameState,
+      variant,
+      cardCounts,
+    );
+  }
+
+  // Handle `numSubsequentBlindPlays`.
+  if (isBlindPlay(action, gameState, variant)) {
+    statsState.numSubsequentBlindPlays++;
+  } else if (isOneOfThreeMainActions(action)) {
+    statsState.numSubsequentBlindPlays = 0;
+  }
+
+  // Handle `numSubsequentMisplays`.
+  if (action.type === "misplay") {
+    statsState.numSubsequentMisplays++;
+  } else if (isOneOfThreeMainActions(action)) {
+    statsState.numSubsequentMisplays = 0;
+  }
+}
+
+/**
+ * Recalculates the stats that depend on how many copies of each card the deck has, such as the max
+ * score. In a hypothetical, a morph changes the copies.
+ */
+export function cardCountsStatsReducer(
+  statsState: StatsState,
+  gameState: GameState,
+  perspective: Perspective,
+  metadata: GameMetadata,
+): StatsState {
+  return produce(statsState, (draft) => {
+    setMaxScore(draft, gameState, metadata);
+    setScoreStats(draft, gameState, perspective, metadata);
+  });
+}
+
+function setMaxScore(
+  statsState: Draft<StatsState>,
+  gameState: GameState,
+  metadata: GameMetadata,
+) {
+  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  statsState.maxScorePerStack = getMaxScorePerStack(
+    gameState.deck,
+    gameState.playStackDirections,
+    gameState.playStackStarts,
+    variant,
+    metadata.cardCounts,
+  );
+  statsState.maxScore = sumArray(statsState.maxScorePerStack);
+}
+
+/** Sets the stats that follow from the score and the max score, such as the pace. */
+function setScoreStats(
+  statsState: Draft<StatsState>,
+  gameState: GameState,
+  perspective: Perspective,
+  metadata: GameMetadata,
+) {
+  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const { cardCounts } = metadata;
+  const numEndGameTurns = getEndGameLength(metadata.options);
 
   // Handle pace calculation.
   const score =
@@ -212,33 +275,6 @@ function statsReducerFunction(
     gameState.cardsRemainingInTheDeck <= 0
     || statsState.cluesStillUsable === undefined
     || statsState.cluesStillUsable < 1;
-
-  // Handle double discard calculation.
-  if (misplayHidden || action.type === "play" || action.type === "clue") {
-    statsState.doubleDiscardCard = undefined;
-  } else if (action.type === "discard" || action.type === "misplay") {
-    statsState.doubleDiscardCard = getDoubleDiscardCard(
-      action.order,
-      action.playerIndex,
-      gameState,
-      variant,
-      cardCounts,
-    );
-  }
-
-  // Handle `numSubsequentBlindPlays`.
-  if (isBlindPlay(action, gameState, variant)) {
-    statsState.numSubsequentBlindPlays++;
-  } else if (isOneOfThreeMainActions(action)) {
-    statsState.numSubsequentBlindPlays = 0;
-  }
-
-  // Handle `numSubsequentMisplays`.
-  if (action.type === "misplay") {
-    statsState.numSubsequentMisplays++;
-  } else if (isOneOfThreeMainActions(action)) {
-    statsState.numSubsequentMisplays = 0;
-  }
 }
 
 function isBlindPlay(

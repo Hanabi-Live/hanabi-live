@@ -11,7 +11,7 @@ import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import type { Variant } from "../interfaces/Variant.ts";
 import {
-  getCardStatus,
+  getCardStatusMap,
   isCardCritical,
   isCardNeededForMaxScore,
 } from "../rules/card.ts";
@@ -34,11 +34,10 @@ import type {
   GameAction,
 } from "../types/gameActions.ts";
 import type { Perspective } from "../types/Perspective.ts";
-import type { SuitIndex } from "../types/SuitIndex.ts";
 import { cardsReducer } from "./cardsReducer.ts";
 import { ddaReducer } from "./ddaReducer.ts";
 import { knownTrashReducer } from "./knownTrashReducer.ts";
-import { statsReducer } from "./statsReducer.ts";
+import { cardCountsStatsReducer, statsReducer } from "./statsReducer.ts";
 import { turnReducer } from "./turnReducer.ts";
 
 /** Computes the next game state from a given action. */
@@ -520,21 +519,16 @@ function gameReducerFunction(
     // For a "No Variant" game, we would only have to iterate over cards of the same suit to check
     // for non-playability. But other variants become more complicated, so we iterate over the
     // entire deck to be safe.
-    for (const i of variant.suits.keys()) {
-      const suitIndex = i as SuitIndex;
-      for (const rank of variant.ranks) {
-        gameState.cardStatus[suitIndex][rank] = getCardStatus(
-          suitIndex,
-          rank,
-          gameState.deck,
-          gameState.playStacks,
-          gameState.playStackDirections,
-          gameState.playStackStarts,
-          variant,
-          cardCounts,
-        );
-      }
-    }
+    gameState.cardStatus = castDraft(
+      getCardStatusMap(
+        gameState.deck,
+        gameState.playStacks,
+        gameState.playStackDirections,
+        gameState.playStackStarts,
+        variant,
+        cardCounts,
+      ),
+    );
   }
 
   // Use a sub-reducer to calculate the turn.
@@ -614,4 +608,48 @@ function throwItInAHolePlayedOrMisplayed(
   }
 
   return false;
+}
+
+/**
+ * Recalculates what depends on how many copies of each card the deck has: the card statuses, the
+ * stats, and the cards known to be trash. In a hypothetical, a morph changes the copies.
+ */
+export function cardCountsReducer(
+  gameState: GameState,
+  perspective: Perspective,
+  metadata: GameMetadata,
+): GameState {
+  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const { cardCounts } = metadata;
+  const { playStacks, playStackDirections, playStackStarts } = gameState;
+  const deck = knownTrashReducer(
+    gameState.deck,
+    playStacks,
+    playStackDirections,
+    playStackStarts,
+    variant,
+    cardCounts,
+  );
+  const newGameState: GameState = {
+    ...gameState,
+    deck,
+    cardStatus: getCardStatusMap(
+      deck,
+      playStacks,
+      playStackDirections,
+      playStackStarts,
+      variant,
+      cardCounts,
+    ),
+  };
+
+  return {
+    ...newGameState,
+    stats: cardCountsStatsReducer(
+      gameState.stats,
+      newGameState,
+      perspective,
+      metadata,
+    ),
+  };
 }

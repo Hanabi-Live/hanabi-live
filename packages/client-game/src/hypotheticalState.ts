@@ -13,6 +13,7 @@ import type {
   PlayerIndex,
 } from "@hanabi-live/game";
 import {
+  cardCountsReducer,
   eventClueToClue,
   gameReducer,
   getTotalCardsInDeck,
@@ -26,6 +27,7 @@ import type { Draft } from "immer";
 import { castDraft, produce } from "immer";
 import type { z } from "zod";
 import { getNumCardOrders } from "./cardOrders.ts";
+import type { State } from "./types/State.ts";
 
 export interface HypotheticalState {
   readonly ongoing: GameState;
@@ -45,6 +47,12 @@ export interface HypotheticalState {
    * undefined suit and rank is shown as blank.
    */
   readonly morphedIdentities: ReadonlyArray<CardIdentity | undefined>;
+
+  /**
+   * The identities of the deck's cards as the replay knows them, indexed by card order. A morphed
+   * card counts as the card that it is shown as instead of as this card.
+   */
+  readonly cardIdentities: readonly CardIdentity[];
 
   readonly startingPlayerIndex: PlayerIndex | undefined;
 
@@ -116,6 +124,7 @@ export function initializeHypotheticalState(
   showDrawnCards: boolean,
   actions: readonly ActionIncludingHypothetical[],
   metadata: GameMetadata,
+  cardIdentities: readonly CardIdentity[],
 ): HypotheticalState {
   let state: HypotheticalState = {
     ongoing,
@@ -126,6 +135,7 @@ export function initializeHypotheticalState(
       getNumCardOrders(getVariantByRecipe(metadata.options.variantRecipe)),
       undefined,
     ),
+    cardIdentities,
     startingPlayerIndex: ongoing.turn.currentPlayerIndex,
     deducedFromShownIdentities: false,
   };
@@ -143,7 +153,12 @@ export function hypotheticalStateReducer(
   action: HypotheticalStateAction,
   metadata: GameMetadata,
 ): HypotheticalState {
-  const newState = produceHypotheticalState(state, action, metadata);
+  const oldMetadata = getHypotheticalMetadata(state, metadata);
+  const produced = produceHypotheticalState(state, action, oldMetadata);
+  const newMetadata = getHypotheticalMetadata(produced, metadata);
+  const newState = haveSameCardCounts(oldMetadata, newMetadata)
+    ? produced
+    : withCardCounts(produced, newMetadata);
   const shownIdentities: ReadonlyArray<CardIdentity | undefined> =
     newState.morphedIdentities;
 
@@ -172,7 +187,7 @@ export function hypotheticalStateReducer(
     ongoing.deck,
     ongoing.hands,
     shownIdentities,
-    metadata,
+    newMetadata,
   );
   if (deck === ongoing.deck && newState.deducedFromShownIdentities) {
     return newState;
@@ -188,6 +203,96 @@ export function hypotheticalStateReducer(
             deck,
           },
     deducedFromShownIdentities: true,
+  };
+}
+
+/**
+ * The game's metadata for the hypothetical's deck, in which each morphed card counts as the card
+ * that it is shown as. A card whose identity we do not know, such as in a spoiler-free replay, only
+ * adds the copy that it is shown as. A card shown as blank does not change the deck.
+ */
+function getHypotheticalMetadata(
+  state: Pick<HypotheticalState, "cardIdentities" | "morphedIdentities">,
+  metadata: GameMetadata,
+): GameMetadata {
+  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const numDeckCards = getTotalCardsInDeck(variant);
+  let cardCounts: number[][] | undefined;
+  for (const [order, morph] of state.morphedIdentities.entries()) {
+    if (
+      order >= numDeckCards
+      || morph?.suitIndex === undefined
+      || morph.rank === undefined
+    ) {
+      continue;
+    }
+
+    cardCounts ??= metadata.cardCounts.map((counts) => [...counts]);
+    const original = state.cardIdentities[order];
+    if (original?.suitIndex !== undefined && original.rank !== undefined) {
+      const originalCounts = cardCounts[original.suitIndex];
+      if (originalCounts !== undefined) {
+        originalCounts[original.rank] = Math.max(
+          (originalCounts[original.rank] ?? 0) - 1,
+          0,
+        );
+      }
+    }
+    const morphCounts = cardCounts[morph.suitIndex];
+    if (morphCounts !== undefined) {
+      morphCounts[morph.rank] = (morphCounts[morph.rank] ?? 0) + 1;
+    }
+  }
+
+  return cardCounts === undefined
+    ? metadata
+    : {
+        ...metadata,
+        cardCounts,
+      };
+}
+
+/**
+ * The game's metadata for the state that the screen shows. In a hypothetical, its morphed cards
+ * change the cards of the deck.
+ */
+export function getVisibleMetadata(
+  state: Pick<State, "metadata" | "replay" | "visibleState">,
+): GameMetadata {
+  const { hypothetical } = state.replay;
+  return hypothetical !== undefined
+    && state.visibleState === hypothetical.ongoing
+    ? getHypotheticalMetadata(hypothetical, state.metadata)
+    : state.metadata;
+}
+
+function haveSameCardCounts(a: GameMetadata, b: GameMetadata): boolean {
+  return (
+    a.cardCounts === b.cardCounts
+    || JSON.stringify(a.cardCounts) === JSON.stringify(b.cardCounts)
+  );
+}
+
+/**
+ * A morph changes the cards of the deck, so what depends on their copies, such as the critical
+ * cards and the max score, changes with it. The saved states change too, so that "back" restores a
+ * state with the same cards.
+ */
+function withCardCounts(
+  state: HypotheticalState,
+  metadata: GameMetadata,
+): HypotheticalState {
+  const states = state.states.map((gameState) =>
+    cardCountsReducer(gameState, "hypothetical", metadata),
+  );
+  const ongoingIndex = state.states.indexOf(state.ongoing);
+
+  return {
+    ...state,
+    states,
+    ongoing:
+      states[ongoingIndex]
+      ?? cardCountsReducer(state.ongoing, "hypothetical", metadata),
   };
 }
 

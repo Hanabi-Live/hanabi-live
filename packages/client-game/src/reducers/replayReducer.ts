@@ -1,6 +1,6 @@
 // The reducer for replays and hypotheticals.
 
-import type { GameMetadata } from "@hanabi-live/game";
+import type { CardIdentity, GameMetadata } from "@hanabi-live/game";
 import { assertDefined, clamp } from "complete-common";
 import type { Draft } from "immer";
 import { castDraft, produce } from "immer";
@@ -27,6 +27,7 @@ function replayReducerFunction(
   state: Draft<ReplayState>,
   action: ReplayAction,
   metadata: GameMetadata,
+  cardIdentities: readonly CardIdentity[],
 ) {
   if (action.type === "replayEnter") {
     if (state.segment !== undefined) {
@@ -265,6 +266,7 @@ function replayReducerFunction(
         action.showDrawnCards,
         action.actions,
         metadata,
+        cardIdentities,
       );
       setHypothetical(state, action.shared, castDraft(hypothetical));
       if (!action.shared) {

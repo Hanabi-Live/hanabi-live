@@ -6,6 +6,7 @@ import type { GameState } from "../interfaces/GameState.ts";
 import type { Variant } from "../interfaces/Variant.ts";
 import type { Rank } from "../types/Rank.ts";
 import type { SuitIndex } from "../types/SuitIndex.ts";
+import type { SuitRankMap } from "../types/SuitRankMap.ts";
 import type { SuitRankTuple } from "../types/SuitRankTuple.ts";
 import type { CardCounts } from "./deck.ts";
 import {
@@ -146,6 +147,41 @@ export function getCardStatus(
   }
 
   return CardStatus.Trash;
+}
+
+/** Returns the status of every card of the variant. */
+export function getCardStatusMap(
+  deck: readonly CardState[],
+  playStacks: GameState["playStacks"],
+  playStackDirections: GameState["playStackDirections"],
+  playStackStarts: GameState["playStackStarts"],
+  variant: Variant,
+  cardCounts: CardCounts,
+): SuitRankMap<CardStatus> {
+  const cardStatusMap: Partial<Record<SuitIndex, Record<Rank, CardStatus>>> =
+    {};
+
+  for (const i of variant.suits.keys()) {
+    const suitIndex = i as SuitIndex;
+
+    const suitStatuses: Partial<Record<Rank, CardStatus>> = {};
+    for (const rank of variant.ranks) {
+      suitStatuses[rank] = getCardStatus(
+        suitIndex,
+        rank,
+        deck,
+        playStacks,
+        playStackDirections,
+        playStackStarts,
+        variant,
+        cardCounts,
+      );
+    }
+
+    cardStatusMap[suitIndex] = suitStatuses as Record<Rank, CardStatus>;
+  }
+
+  return cardStatusMap as SuitRankMap<CardStatus>;
 }
 
 /** This does not mirror any function on the server. */

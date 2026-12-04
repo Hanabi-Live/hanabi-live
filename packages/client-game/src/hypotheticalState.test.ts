@@ -1,6 +1,7 @@
 import type * as Game from "@hanabi-live/game";
-import type { CardOrder, PlayerIndex, SuitRankTuple } from "@hanabi-live/game";
+import type { CardIdentity, CardOrder, PlayerIndex } from "@hanabi-live/game";
 import {
+  CardStatus,
   MAX_STRIKES,
   gameReducer,
   getDefaultMetadata,
@@ -46,6 +47,7 @@ describe("hypothetical state", () => {
         showDrawnCards,
         [],
         metadata,
+        [],
       );
       expect(state.ongoing).toBe(startingState);
       expect(state.states).toEqual([startingState]);
@@ -71,7 +73,13 @@ describe("hypothetical state", () => {
           currentPlayerIndex,
         },
       };
-      const state = initializeHypotheticalState(selected, false, [], metadata);
+      const state = initializeHypotheticalState(
+        selected,
+        false,
+        [],
+        metadata,
+        [],
+      );
       expect(state.ongoing).toBe(selected);
       expect(state.states[0]).toBe(selected);
       expect(state.startingPlayerIndex).toBe(currentPlayerIndex);
@@ -99,6 +107,7 @@ describe("hypothetical state", () => {
         action,
       ],
       metadata,
+      [],
     );
     expect(state.startingPlayerIndex).toBe(0);
     expect(state.states[0]).toBe(startingState);
@@ -114,12 +123,13 @@ describe("hypothetical state", () => {
     });
   });
 
-  test("morph and unmorph preserve the game state", () => {
+  test("an unmorph returns the game state to what it was before the morph", () => {
     const initial = initializeHypotheticalState(
       startingState,
       false,
       [],
       metadata,
+      [],
     );
     let state = hypotheticalStateReducer(
       initial,
@@ -163,8 +173,9 @@ describe("hypothetical state", () => {
       metadata,
     );
     expect(morphedOrders(state.morphedIdentities)).toEqual([]);
-    expect(state.ongoing).toBe<unknown>(startingState);
-    expect(state.states).toBe<unknown>(initial.states);
+    // The morph changed the cards of the deck, and the unmorph changed them back.
+    expect(state.ongoing).toStrictEqual<unknown>(startingState);
+    expect(state.states).toStrictEqual<unknown>(initial.states);
     expect(morphedOrders(initial.morphedIdentities)).toEqual([]);
   });
 
@@ -176,6 +187,7 @@ describe("hypothetical state", () => {
         false,
         [],
         metadata,
+        [],
       );
       const order = initial.morphedIdentities.length as CardOrder;
       const state = hypotheticalStateReducer(
@@ -216,6 +228,7 @@ describe("hypothetical state", () => {
       false,
       [],
       metadata,
+      [],
     );
 
     const result = hypotheticalStateReducer(
@@ -235,6 +248,7 @@ describe("hypothetical state", () => {
         false,
         [],
         metadata,
+        [],
       );
 
       const result = hypotheticalStateReducer(
@@ -257,6 +271,7 @@ describe("hypothetical state", () => {
       false,
       [],
       metadata,
+      [],
     );
 
     const result = hypotheticalStateReducer(
@@ -278,6 +293,7 @@ describe("hypothetical state", () => {
       false,
       [],
       metadata,
+      [],
     );
     const nextOrder = finalCardState.deck.length;
 
@@ -299,6 +315,7 @@ describe("hypothetical state", () => {
       false,
       [],
       metadata,
+      [],
     );
     const nextOrder = startingState.deck.length;
     const once = hypotheticalStateReducer(
@@ -325,6 +342,7 @@ describe("hypothetical state", () => {
       false,
       [],
       metadata,
+      [],
     );
     const order = startingState.deck.length;
     let state = hypotheticalStateReducer(
@@ -432,6 +450,7 @@ describe("hypothetical state", () => {
         false,
         [],
         metadata,
+        [],
       );
       expect(original.ongoing.hands[0]).not.toContain(order);
 
@@ -449,6 +468,7 @@ describe("hypothetical state", () => {
         false,
         [cardAction(0)],
         metadata,
+        [],
       );
       expect(original.ongoing.hands[0]).not.toContain(0);
 
@@ -467,6 +487,7 @@ describe("hypothetical state", () => {
       false,
       [],
       metadata,
+      [],
     );
     const action = rankClue(3, 1, [], 0);
     expect(action.ignoreNegative).toBe(false);
@@ -477,7 +498,13 @@ describe("hypothetical state", () => {
   });
 
   test("saves segment changes and Back restores the previous saved state", () => {
-    let state = initializeHypotheticalState(startingState, false, [], metadata);
+    let state = initializeHypotheticalState(
+      startingState,
+      false,
+      [],
+      metadata,
+      [],
+    );
     state = hypotheticalStateReducer(state, rankClue(3, 0, [], 1), metadata);
     const firstMove = state.ongoing;
     expect(firstMove.turn.segment).toBe(1);
@@ -493,7 +520,13 @@ describe("hypothetical state", () => {
   });
 
   test("a Back with no move to undo keeps the starting state", () => {
-    let state = initializeHypotheticalState(startingState, false, [], metadata);
+    let state = initializeHypotheticalState(
+      startingState,
+      false,
+      [],
+      metadata,
+      [],
+    );
     state = hypotheticalStateReducer(state, { type: "back" }, metadata);
     expect(state.states).toEqual([startingState]);
     state = hypotheticalStateReducer(state, rankClue(3, 0, [], 1), metadata);
@@ -503,7 +536,13 @@ describe("hypothetical state", () => {
   });
 
   test("a morph that contradicts a clue keeps the empathy of the other cards", () => {
-    let state = initializeHypotheticalState(startingState, false, [], metadata);
+    let state = initializeHypotheticalState(
+      startingState,
+      false,
+      [],
+      metadata,
+      [],
+    );
     // Bob has no 3. Then his first card becomes a 3 and gets a 3 clue.
     state = hypotheticalStateReducer(state, rankClue(3, 0, [], 1), metadata);
     state = hypotheticalStateReducer(
@@ -524,29 +563,37 @@ describe("hypothetical state", () => {
     expect(neighbor?.possibleCards.length).toBeGreaterThan(0);
   });
 
-  test("showing drawn cards removes their morphs from the empathy", () => {
+  test("showing drawn cards removes their morphs from the deck", () => {
     const order = startingState.deck.length as CardOrder;
-    let state = initializeHypotheticalState(startingState, false, [], metadata);
+    const cardIdentities: CardIdentity[] = [];
+    cardIdentities[order] = {
+      suitIndex: 0,
+      rank: 1,
+    };
+    let state = initializeHypotheticalState(
+      startingState,
+      false,
+      [],
+      metadata,
+      cardIdentities,
+    );
     state = hypotheticalStateReducer(state, draw(0, order, 0, 1), metadata);
-    function hasYellow5() {
-      return state.ongoing.deck[5]?.possibleCardsForEmpathy.some(
-        ([suitIndex, rank]) => suitIndex === 1 && rank === 5,
-      );
-    }
-    expect(hasYellow5()).toBe(true);
+    expect(state.ongoing.cardStatus[0][5]).toBe(CardStatus.Critical);
+
+    // The red 1 is shown as a second red 5.
     state = hypotheticalStateReducer(
       state,
       {
         type: "morph",
         order,
         identity: {
-          suitIndex: 1,
+          suitIndex: 0,
           rank: 5,
         },
       },
       metadata,
     );
-    expect(hasYellow5()).toBe(false);
+    expect(state.ongoing.cardStatus[0][5]).toBe(CardStatus.NeedsToBePlayed);
     state = hypotheticalStateReducer(
       state,
       {
@@ -556,12 +603,18 @@ describe("hypothetical state", () => {
       metadata,
     );
     expect(state.morphedIdentities[order]).toBeUndefined();
-    expect(hasYellow5()).toBe(true);
+    expect(state.ongoing.cardStatus[0][5]).toBe(CardStatus.Critical);
   });
 
   test("a hidden drawn card does not show in the empathy of the other cards", () => {
     const order = startingState.deck.length as CardOrder;
-    let state = initializeHypotheticalState(startingState, false, [], metadata);
+    let state = initializeHypotheticalState(
+      startingState,
+      false,
+      [],
+      metadata,
+      [],
+    );
     // Alice draws the only red 5, which is hidden.
     state = hypotheticalStateReducer(state, draw(0, order, 0, 5), metadata);
     const bobsCard = state.ongoing.deck[5];
@@ -578,6 +631,7 @@ describe("hypothetical state", () => {
       false,
       [],
       metadata,
+      [],
     );
     const reducer = vi.mocked(gameReducer);
     reducer.mockClear();
@@ -617,7 +671,7 @@ describe("hypothetical state", () => {
     }
   });
 
-  test("deduces empathy from the identities that cards are shown as", () => {
+  test("a morph of a card that the others see changes the deck, not their empathy", () => {
     // The first player holds a green 5 (order 0), and the second player has a 5 clued (order 5).
     const identities = [
       [2, 5],
@@ -641,20 +695,24 @@ describe("hypothetical state", () => {
       );
     }
     const cluedOrder = 5;
-    const green5: SuitRankTuple = [2, 5];
-    const yellow5: SuitRankTuple = [1, 5];
+    const cardIdentities = identities.map(([suitIndex, rank]) => ({
+      suitIndex,
+      rank,
+    }));
 
     let state = initializeHypotheticalState(
       dealtState,
       true,
       [rankClue(5, 0, [cluedOrder], 1)],
       metadata,
+      cardIdentities,
     );
     function empathy() {
       return state.ongoing.deck[cluedOrder]?.possibleCardsForEmpathy;
     }
-    expect(empathy()).not.toContainEqual(green5);
+    const startingEmpathy = empathy();
 
+    // The deck loses its only green 5. The second player still sees that their 5 is not green.
     state = hypotheticalStateReducer(
       state,
       {
@@ -667,8 +725,10 @@ describe("hypothetical state", () => {
       },
       metadata,
     );
-    expect(empathy()).toContainEqual(green5);
+    expect(state.ongoing.stats.maxScore).toBe(dealtState.stats.maxScore - 1);
+    expect(empathy()).toEqual(startingEmpathy);
 
+    // The deck gets a second yellow 5, so their 5 can still be yellow.
     state = hypotheticalStateReducer(
       state,
       {
@@ -681,8 +741,7 @@ describe("hypothetical state", () => {
       },
       metadata,
     );
-    expect(empathy()).toContainEqual(green5);
-    expect(empathy()).not.toContainEqual(yellow5);
+    expect(empathy()).toEqual(startingEmpathy);
 
     state = hypotheticalStateReducer(
       state,
@@ -692,16 +751,8 @@ describe("hypothetical state", () => {
       },
       metadata,
     );
-    state = hypotheticalStateReducer(
-      state,
-      {
-        type: "unmorph",
-        order: 1 as CardOrder,
-      },
-      metadata,
-    );
-    expect(empathy()).not.toContainEqual(green5);
-    expect(empathy()).toContainEqual(yellow5);
+    expect(state.ongoing.stats.maxScore).toBe(dealtState.stats.maxScore);
+    expect(empathy()).toEqual(startingEmpathy);
     expect(state.ongoing.deck[0]).toMatchObject({
       suitIndex: 2,
       rank: 5,
@@ -743,6 +794,7 @@ describe("hypothetical state", () => {
       false,
       [rankClue(3, 0, [], 1)],
       metadata,
+      [],
     );
     expect(ended.ongoing.turn.currentPlayerIndex).toBeUndefined();
 
@@ -771,6 +823,7 @@ describe("hypothetical state", () => {
       false,
       [],
       metadata,
+      [],
     );
     const ended = hypotheticalStateReducer(
       started,
@@ -817,6 +870,7 @@ describe("hypothetical state", () => {
         false,
         [rankClue(3, 0, [], 1)],
         metadata,
+        [],
       );
       expect(state.ongoing.turn.currentPlayerIndex).toBe(ends ? undefined : 1);
     },

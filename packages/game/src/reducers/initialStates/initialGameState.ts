@@ -1,20 +1,17 @@
 import type { Tuple } from "complete-common";
 import { newArray, sumArray } from "complete-common";
-import type { CardStatus } from "../../enums/CardStatus.ts";
 import type { StackDirection } from "../../enums/StackDirection.ts";
 import { getVariantByRecipe } from "../../gameData.ts";
 import { MAX_CLUES } from "../../generated/protocol.ts";
 import type { GameMetadata } from "../../interfaces/GameMetadata.ts";
 import type { GameState } from "../../interfaces/GameState.ts";
-import type { Variant } from "../../interfaces/Variant.ts";
-import { getCardStatus } from "../../rules/card.ts";
+import { getCardStatusMap } from "../../rules/card.ts";
 import {
   getAdjustedClueTokens,
   getDiscardClueTokenValue,
   getSuitCompleteClueTokenValue,
   getUnadjustedClueTokens,
 } from "../../rules/clueTokens.ts";
-import type { CardCounts } from "../../rules/deck.ts";
 import { getTotalCardsInDeck } from "../../rules/deck.ts";
 import { getCardsPerHand } from "../../rules/hand.ts";
 import { getInitialStackDirection } from "../../rules/playStacks.ts";
@@ -31,7 +28,6 @@ import type { NumPlayers } from "../../types/NumPlayers.ts";
 import type { NumSuits } from "../../types/NumSuits.ts";
 import type { Rank } from "../../types/Rank.ts";
 import type { SuitIndex } from "../../types/SuitIndex.ts";
-import type { SuitRankMap } from "../../types/SuitRankMap.ts";
 import { getInitialTurnState } from "./initialTurnState.ts";
 
 export function getInitialGameState(metadata: GameMetadata): GameState {
@@ -54,12 +50,13 @@ export function getInitialGameState(metadata: GameMetadata): GameState {
   // Game state properties
   const turn = getInitialTurnState();
   const cardsRemainingInTheDeck = getTotalCardsInDeck(variant);
-  const cardStatus = getInitialCardStatusMap(
-    variant,
-    metadata.cardCounts,
+  const cardStatus = getCardStatusMap(
+    [],
     playStacks,
     playStackDirections,
     playStackStarts,
+    variant,
+    metadata.cardCounts,
   );
   const clueTokens = getAdjustedClueTokens(MAX_CLUES, variant);
   const hands = newArray<number[]>(options.numPlayers, []) as Tuple<
@@ -148,37 +145,4 @@ export function getInitialGameState(metadata: GameMetadata): GameState {
       numAttemptedCardsPlayed: 0,
     },
   };
-}
-
-function getInitialCardStatusMap(
-  variant: Variant,
-  cardCounts: CardCounts,
-  playStacks: GameState["playStacks"],
-  playStackDirections: GameState["playStackDirections"],
-  playStackStarts: GameState["playStackStarts"],
-): SuitRankMap<CardStatus> {
-  const cardStatusMap: Partial<Record<SuitIndex, Record<Rank, CardStatus>>> =
-    {};
-
-  for (const i of variant.suits.keys()) {
-    const suitIndex = i as SuitIndex;
-
-    const suitStatuses: Partial<Record<Rank, CardStatus>> = {};
-    for (const rank of variant.ranks) {
-      suitStatuses[rank] = getCardStatus(
-        suitIndex,
-        rank,
-        [],
-        playStacks,
-        playStackDirections,
-        playStackStarts,
-        variant,
-        cardCounts,
-      );
-    }
-
-    cardStatusMap[suitIndex] = suitStatuses as Record<Rank, CardStatus>;
-  }
-
-  return cardStatusMap as SuitRankMap<CardStatus>;
 }

@@ -266,7 +266,12 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
     case "hypotheticalShowDrawnCards":
     case "hypotheticalShow": {
       state.replay = castDraft(
-        replayReducer(state.replay, action, state.metadata),
+        replayReducer(
+          state.replay,
+          action,
+          state.metadata,
+          state.cardIdentities,
+        ),
       );
       break;
     }

@@ -51,6 +51,7 @@ function withHypothetical(own: boolean): State {
     showDrawnCards: false,
     drawnCardsInHypothetical: [],
     morphedIdentities: [],
+    cardIdentities: [],
     startingPlayerIndex: undefined,
     deducedFromShownIdentities: false,
   };
@@ -143,6 +144,7 @@ describe("getShownIdentities", () => {
       false,
       [],
       metadata,
+      [],
     );
     // Each discard draws a card, which the hypothetical hides.
     for (const [playerIndex, order, drawnOrder] of [

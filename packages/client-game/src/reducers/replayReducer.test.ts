@@ -34,7 +34,12 @@ describe("replayReducer", () => {
 
   describe("hypothetical", () => {
     test("can start", () => {
-      const state = replayReducer(testState.replay, hypoStart(), metadata);
+      const state = replayReducer(
+        testState.replay,
+        hypoStart(),
+        metadata,
+        testState.cardIdentities,
+      );
 
       assertDefined(state.hypothetical, "Failed to start the hypothetical.");
 
@@ -57,6 +62,7 @@ describe("replayReducer", () => {
           showDrawnCards: true,
         },
         metadata,
+        testState.cardIdentities,
       );
       expect(state.hypothetical?.showDrawnCards).toBe(true);
     });
@@ -84,6 +90,7 @@ describe("replayReducer", () => {
           ],
         },
         metadata,
+        testState.cardIdentities,
       );
       assertDefined(state.hypothetical, "Failed to start the hypothetical.");
       expect(state.hypothetical.startingPlayerIndex).toBe(0);
@@ -103,8 +110,13 @@ describe("replayReducer", () => {
       });
     });
 
-    test("morph and unmorph only change the shown identities", () => {
-      let state = replayReducer(testState.replay, hypoStart(), metadata);
+    test("an unmorph returns the hypothetical to what it was before the morph", () => {
+      let state = replayReducer(
+        testState.replay,
+        hypoStart(),
+        metadata,
+        testState.cardIdentities,
+      );
       const ongoing = state.hypothetical?.ongoing;
       const states = state.hypothetical?.states;
       state = replayReducer(
@@ -118,6 +130,7 @@ describe("replayReducer", () => {
           },
         }),
         metadata,
+        testState.cardIdentities,
       );
       expect(state.hypothetical?.morphedIdentities[30]).toEqual({
         suitIndex: undefined,
@@ -135,6 +148,7 @@ describe("replayReducer", () => {
           },
         }),
         metadata,
+        testState.cardIdentities,
       );
       expect(state.hypothetical?.morphedIdentities[30]).toEqual({
         suitIndex: 1,
@@ -147,20 +161,33 @@ describe("replayReducer", () => {
           order: 30 as CardOrder,
         }),
         metadata,
+        testState.cardIdentities,
       );
       expect(morphedOrders(state.hypothetical?.morphedIdentities)).toEqual([]);
-      expect(state.hypothetical?.ongoing).toBe(ongoing);
-      expect(state.hypothetical?.states).toBe(states);
+      // The morph changed the cards of the deck, and the unmorph changed them back.
+      expect(state.hypothetical?.ongoing).toStrictEqual(ongoing);
+      expect(state.hypothetical?.states).toStrictEqual(states);
     });
 
     test("records every hidden draw and toggles all drawn identities", () => {
-      let state = replayReducer(testState.replay, hypoStart(), metadata);
+      let state = replayReducer(
+        testState.replay,
+        hypoStart(),
+        metadata,
+        testState.cardIdentities,
+      );
       const order = startingState.deck.length;
-      state = replayReducer(state, hypoAction(draw(0, order, 0, 1)), metadata);
+      state = replayReducer(
+        state,
+        hypoAction(draw(0, order, 0, 1)),
+        metadata,
+        testState.cardIdentities,
+      );
       state = replayReducer(
         state,
         hypoAction(draw(0, order + 1, 0, 1)),
         metadata,
+        testState.cardIdentities,
       );
       expect(state.hypothetical?.drawnCardsInHypothetical).toEqual([
         order,
@@ -185,6 +212,7 @@ describe("replayReducer", () => {
           },
         }),
         metadata,
+        testState.cardIdentities,
       );
       const ongoing = state.hypothetical?.ongoing;
       state = replayReducer(
@@ -195,6 +223,7 @@ describe("replayReducer", () => {
           showDrawnCards: true,
         },
         metadata,
+        testState.cardIdentities,
       );
       expect(state.hypothetical?.showDrawnCards).toBe(true);
       expect(state.hypothetical?.morphedIdentities[order]).toBeUndefined();
@@ -202,6 +231,7 @@ describe("replayReducer", () => {
         state,
         hypoAction(draw(0, order + 2, 0, 2)),
         metadata,
+        testState.cardIdentities,
       );
       expect(state.hypothetical?.morphedIdentities[order + 2]).toBeUndefined();
       const afterDraw = state.hypothetical?.ongoing;
@@ -214,6 +244,7 @@ describe("replayReducer", () => {
           showDrawnCards: false,
         },
         metadata,
+        testState.cardIdentities,
       );
       expect(state.hypothetical?.showDrawnCards).toBe(false);
       for (const drawnOrder of [order, order + 1, order + 2]) {
@@ -236,40 +267,90 @@ describe("replayReducer", () => {
     });
 
     test("saves segment changes and Back restores the previous saved state", () => {
-      let state = replayReducer(testState.replay, hypoStart(), metadata);
-      state = replayReducer(state, hypoAction(rankClue(3, 0, [], 1)), metadata);
+      let state = replayReducer(
+        testState.replay,
+        hypoStart(),
+        metadata,
+        testState.cardIdentities,
+      );
+      state = replayReducer(
+        state,
+        hypoAction(rankClue(3, 0, [], 1)),
+        metadata,
+        testState.cardIdentities,
+      );
       const firstMove = state.hypothetical?.ongoing;
       expect(firstMove?.turn.segment).toBe(
         (startingState.turn.segment ?? 0) + 1,
       );
       expect(state.hypothetical?.states).toHaveLength(2);
       expect(state.hypothetical?.states[1]).toBe(firstMove);
-      state = replayReducer(state, hypoAction(rankClue(3, 1, [], 0)), metadata);
+      state = replayReducer(
+        state,
+        hypoAction(rankClue(3, 1, [], 0)),
+        metadata,
+        testState.cardIdentities,
+      );
       expect(state.hypothetical?.states).toHaveLength(3);
-      state = replayReducer(state, hypoBack(), metadata);
+      state = replayReducer(
+        state,
+        hypoBack(),
+        metadata,
+        testState.cardIdentities,
+      );
       expect(state.hypothetical?.ongoing).toBe(firstMove);
       expect(state.hypothetical?.states).toHaveLength(2);
-      state = replayReducer(state, hypoBack(), metadata);
+      state = replayReducer(
+        state,
+        hypoBack(),
+        metadata,
+        testState.cardIdentities,
+      );
       expect(state.hypothetical?.ongoing).toBe(startingState);
-      state = replayReducer(state, hypoBack(), metadata);
+      state = replayReducer(
+        state,
+        hypoBack(),
+        metadata,
+        testState.cardIdentities,
+      );
       expect(state.hypothetical?.states).toEqual([startingState]);
       expect(state.hypothetical?.ongoing).toBe(startingState);
     });
 
     test("can give a clue", () => {
-      let state = replayReducer(testState.replay, hypoStart(), metadata);
+      let state = replayReducer(
+        testState.replay,
+        hypoStart(),
+        metadata,
+        testState.cardIdentities,
+      );
 
       // Give a number 3 clue in the new hypothetical.
       const hypoClue = hypoAction(rankClue(3, 0, [], 1));
-      state = replayReducer(state, hypoClue, testState.metadata);
+      state = replayReducer(
+        state,
+        hypoClue,
+        testState.metadata,
+        testState.cardIdentities,
+      );
 
       const expectedClues = startingState.clueTokens - 1;
       expect(state.hypothetical?.ongoing.clueTokens).toBe(expectedClues);
     });
 
     test("shows an earlier place of our own hypothetical without changing it", () => {
-      let state = replayReducer(testState.replay, hypoStart(), metadata);
-      state = replayReducer(state, hypoAction(rankClue(3, 0, [], 1)), metadata);
+      let state = replayReducer(
+        testState.replay,
+        hypoStart(),
+        metadata,
+        testState.cardIdentities,
+      );
+      state = replayReducer(
+        state,
+        hypoAction(rankClue(3, 0, [], 1)),
+        metadata,
+        testState.cardIdentities,
+      );
       const own = state.ownHypothetical;
       assertDefined(own, "Failed to start our own hypothetical.");
       expect(state.hypothetical).toBe(own);
@@ -283,6 +364,7 @@ describe("replayReducer", () => {
           position: startSegment,
         },
         metadata,
+        testState.cardIdentities,
       );
       expect(state.ownTimelinePosition).toBe(startSegment);
       expect(state.ownHypothetical).toBe(own);
@@ -296,17 +378,33 @@ describe("replayReducer", () => {
           position: startSegment + 1,
         },
         metadata,
+        testState.cardIdentities,
       );
       expect(state.ownTimelinePosition).toBeUndefined();
       expect(state.hypothetical).toBe(own);
     });
 
     test("can go back on a hypothetical after giving a clue", () => {
-      let state = replayReducer(testState.replay, hypoStart(), metadata);
+      let state = replayReducer(
+        testState.replay,
+        hypoStart(),
+        metadata,
+        testState.cardIdentities,
+      );
 
       const hypoClue = hypoAction(rankClue(3, 0, [], 1));
-      state = replayReducer(state, hypoClue, metadata);
-      state = replayReducer(state, hypoBack(), metadata);
+      state = replayReducer(
+        state,
+        hypoClue,
+        metadata,
+        testState.cardIdentities,
+      );
+      state = replayReducer(
+        state,
+        hypoBack(),
+        metadata,
+        testState.cardIdentities,
+      );
 
       const originalState = testState.visibleState;
       expect(state.hypothetical?.ongoing).toBe<unknown>(originalState);
@@ -333,11 +431,17 @@ describe("replayReducer", () => {
         },
       };
 
-      state = replayReducer(state, hypoStart(true), metadata);
+      state = replayReducer(
+        state,
+        hypoStart(true),
+        metadata,
+        testState.cardIdentities,
+      );
       state = replayReducer(
         state,
         hypoAction(rankClue(3, 0, [], 1), true),
         metadata,
+        testState.cardIdentities,
       );
       expect(state.hypothetical).toBeUndefined();
       expect(state.segment).toBe(ourSegment);
@@ -352,16 +456,27 @@ describe("replayReducer", () => {
           useSharedSegments: true,
         },
         metadata,
+        testState.cardIdentities,
       );
       expect(state.hypothetical).toBe(hidden);
 
-      state = replayReducer(state, hypoEnd(true), metadata);
+      state = replayReducer(
+        state,
+        hypoEnd(true),
+        metadata,
+        testState.cardIdentities,
+      );
       expect(state.hypothetical).toBeUndefined();
       expect(state.shared?.hypothetical).toBeUndefined();
     });
 
     test("keeps our own hypothetical when the game ends and a shared replay starts", () => {
-      let state = replayReducer(testState.replay, hypoStart(), metadata);
+      let state = replayReducer(
+        testState.replay,
+        hypoStart(),
+        metadata,
+        testState.cardIdentities,
+      );
       const own = state.ownHypothetical;
       assertDefined(own, "Failed to start our own hypothetical.");
 
@@ -389,16 +504,32 @@ describe("replayReducer", () => {
           username: "leader",
         },
         metadata,
+        testState.cardIdentities,
       );
-      state = replayReducer(state, hypoStart(true), metadata);
+      state = replayReducer(
+        state,
+        hypoStart(true),
+        metadata,
+        testState.cardIdentities,
+      );
       expect(state.hypothetical).toBe(own);
 
-      state = replayReducer(state, hypoAction(rankClue(3, 0, [], 1)), metadata);
+      state = replayReducer(
+        state,
+        hypoAction(rankClue(3, 0, [], 1)),
+        metadata,
+        testState.cardIdentities,
+      );
       expect(state.hypothetical).toBe(state.ownHypothetical);
       expect(state.hypothetical?.states).toHaveLength(2);
       expect(state.shared?.hypothetical?.states).toHaveLength(1);
 
-      state = replayReducer(state, hypoEnd(), metadata);
+      state = replayReducer(
+        state,
+        hypoEnd(),
+        metadata,
+        testState.cardIdentities,
+      );
       expect(state.ownHypothetical).toBeUndefined();
       expect(state.hypothetical).toBeUndefined();
 
@@ -409,6 +540,7 @@ describe("replayReducer", () => {
           useSharedSegments: true,
         },
         metadata,
+        testState.cardIdentities,
       );
       expect(state.hypothetical).toBe(state.shared?.hypothetical);
     });
@@ -431,8 +563,18 @@ describe("replayReducer", () => {
           ownHypotheticalPosition: undefined,
         },
       };
-      state = replayReducer(state, hypoStart(), metadata);
-      state = replayReducer(state, hypoStart(true), metadata);
+      state = replayReducer(
+        state,
+        hypoStart(),
+        metadata,
+        testState.cardIdentities,
+      );
+      state = replayReducer(
+        state,
+        hypoStart(true),
+        metadata,
+        testState.cardIdentities,
+      );
       expect(state.hypothetical).toBe(state.ownHypothetical);
 
       state = replayReducer(
@@ -442,6 +584,7 @@ describe("replayReducer", () => {
           username: metadata.ourUsername,
         },
         metadata,
+        testState.cardIdentities,
       );
       expect(state.ownHypothetical).toBeUndefined();
       expect(state.ownHypotheticalLog).toBeUndefined();
@@ -464,13 +607,23 @@ describe("replayReducer", () => {
           rank: 1,
         },
       } as const;
-      let state = replayReducer(testState.replay, hypoStart(), metadata);
+      let state = replayReducer(
+        testState.replay,
+        hypoStart(),
+        metadata,
+        testState.cardIdentities,
+      );
       expect(state.ownHypotheticalLog).toEqual({
         segment: testState.replay.segment,
         actions: [],
       });
 
-      state = replayReducer(state, hypoAction(morph), metadata);
+      state = replayReducer(
+        state,
+        hypoAction(morph),
+        metadata,
+        testState.cardIdentities,
+      );
       state = replayReducer(
         state,
         {
@@ -479,14 +632,25 @@ describe("replayReducer", () => {
           actions: [clue, turn],
         },
         metadata,
+        testState.cardIdentities,
       );
       expect(state.ownHypotheticalLog?.actions).toEqual([morph, clue, turn]);
 
       // Going back keeps the changed card.
-      state = replayReducer(state, hypoBack(), metadata);
+      state = replayReducer(
+        state,
+        hypoBack(),
+        metadata,
+        testState.cardIdentities,
+      );
       expect(state.ownHypotheticalLog?.actions).toEqual([morph]);
 
-      state = replayReducer(state, hypoEnd(), metadata);
+      state = replayReducer(
+        state,
+        hypoEnd(),
+        metadata,
+        testState.cardIdentities,
+      );
       expect(state.ownHypotheticalLog).toBeUndefined();
     });
 
@@ -507,7 +671,12 @@ describe("replayReducer", () => {
           ownHypotheticalPosition: undefined,
         },
       };
-      state = replayReducer(state, hypoStart(), metadata);
+      state = replayReducer(
+        state,
+        hypoStart(),
+        metadata,
+        testState.cardIdentities,
+      );
       expect(state.hypothetical).toBe(state.ownHypothetical);
 
       state = replayReducer(
@@ -517,17 +686,33 @@ describe("replayReducer", () => {
           useSharedSegments: true,
         },
         metadata,
+        testState.cardIdentities,
       );
       expect(state.ownHypothetical).toBeUndefined();
       expect(state.hypothetical).toBeUndefined();
     });
 
     test("can end the hypothetical after giving a clue", () => {
-      let state = replayReducer(testState.replay, hypoStart(), metadata);
+      let state = replayReducer(
+        testState.replay,
+        hypoStart(),
+        metadata,
+        testState.cardIdentities,
+      );
 
       const hypoClue = hypoAction(rankClue(3, 0, [], 1));
-      state = replayReducer(state, hypoClue, metadata);
-      state = replayReducer(state, hypoEnd(), metadata);
+      state = replayReducer(
+        state,
+        hypoClue,
+        metadata,
+        testState.cardIdentities,
+      );
+      state = replayReducer(
+        state,
+        hypoEnd(),
+        metadata,
+        testState.cardIdentities,
+      );
       expect(state.hypothetical).toBeUndefined();
     });
   });
@@ -556,6 +741,7 @@ describe("replayReducer", () => {
         segment: 2,
       },
       metadata,
+      testState.cardIdentities,
     );
     expect(state.segment).toBe(2);
     expect(state.shared?.segment).toBe(2);
@@ -570,6 +756,7 @@ describe("replayReducer", () => {
           segment: NaN,
         },
         metadata,
+        testState.cardIdentities,
       ),
     ).toThrow("not an integer");
   });

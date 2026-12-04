@@ -84,6 +84,7 @@ function hypotheticalOnTurn(turnNum: number): State {
     showDrawnCards: true,
     drawnCardsInHypothetical: [],
     morphedIdentities: [],
+    cardIdentities: [],
     startingPlayerIndex: 0 as PlayerIndex,
     deducedFromShownIdentities: false,
   };

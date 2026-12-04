@@ -23,6 +23,7 @@ import {
 } from "@hanabi-live/game";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { getShownGameEnd } from "../gameEnd.ts";
+import { getVisibleMetadata } from "../hypotheticalState.ts";
 import { getNewestState } from "../hypotheticalTimeline.ts";
 import { getLogLine } from "../logText.ts";
 import * as notes from "../notes.ts";
@@ -348,7 +349,7 @@ export function getHole(state: State, variant: Variant): HoleView | undefined {
 export function getDeckEmpathy(state: State, variant: Variant): DeckEmpathy {
   const possibilities = getDeckPossibilities(
     state.visibleState!.deck,
-    state.metadata,
+    getVisibleMetadata(state),
   );
   return {
     possibleSuitIndexes: variant.suits
