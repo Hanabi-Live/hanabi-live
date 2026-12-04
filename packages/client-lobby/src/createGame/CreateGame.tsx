@@ -26,8 +26,12 @@ import {
 import { creatingTableChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import type { RootState } from "@hanabi-live/client-core/store.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
-import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
+import {
+  tooltipRef,
+  tooltipRefHtml,
+} from "@hanabi-live/client-core/tooltipRef.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
+import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import {
   WaitingLabel,
   getWaitingButtonClass,
@@ -63,6 +67,8 @@ import {
   readFormSeedSuffix,
   readTable,
 } from "../createGameForm.ts";
+import type { Help } from "../help.ts";
+import { HELP } from "../help.ts";
 import * as lobbyPage from "../lobbyPage.ts";
 import { PageTitle } from "../PageTitle.tsx";
 import type { Game } from "../pregame/pregameSlice.ts";
@@ -88,9 +94,6 @@ const BASIC_VARIANT_RECIPES_SET = new ReadonlySet<string>(
   BASIC_VARIANT_RECIPES,
 );
 
-export const DOCS_URL =
-  "https://github.com/Hanabi-Live/hanabi-live/blob/main/docs";
-
 /** The checkboxes under "Extra Options", with what describes each one. */
 const EXTRA_OPTION_ROWS = [
   {
@@ -98,42 +101,42 @@ const EXTRA_OPTION_ROWS = [
     id: "createTableDeckPlays",
     icon: "fa-person-walking-with-cane",
     label: "Bottom-Deck Blind Plays",
-    help: `${DOCS_URL}/features.md#bottom-deck-blind-plays`,
+    help: HELP.deckPlays,
   },
   {
     option: "emptyClues",
     id: "createTableEmptyClues",
     icon: "fa-expand",
     label: "Empty Clues",
-    help: `${DOCS_URL}/features.md#empty-clues`,
+    help: HELP.emptyClues,
   },
   {
     option: "oneExtraCard",
     id: "createTableOneExtraCard",
     icon: "fa-circle-plus",
     label: "One Extra Card",
-    help: `${DOCS_URL}/features.md#one-extra-card`,
+    help: HELP.oneExtraCard,
   },
   {
     option: "oneLessCard",
     id: "createTableOneLessCard",
     icon: "fa-circle-minus",
     label: "One Less Card",
-    help: `${DOCS_URL}/features.md#one-less-card`,
+    help: HELP.oneLessCard,
   },
   {
     option: "allOrNothing",
     id: "createTableAllOrNothing",
     icon: "fa-layer-group",
     label: "All or Nothing",
-    help: `${DOCS_URL}/features.md#all-or-nothing`,
+    help: HELP.allOrNothing,
   },
 ] as const satisfies ReadonlyArray<{
   readonly option: ExtraOption;
   readonly id: string;
   readonly icon: string;
   readonly label: string;
-  readonly help: string;
+  readonly help: Help;
 }>;
 
 /** A game cannot have both one extra card and one less card. */
@@ -458,10 +461,7 @@ export function CreateGame(): React.JSX.Element {
               >
                 Variant
               </RowLabel>
-              <HelpLink
-                href={`${DOCS_URL}/variants.md`}
-                text="About variants"
-              />
+              <HelpLink help={HELP.variants} />
             </div>
             <VariantPicker
               building={building}
@@ -617,10 +617,7 @@ export function CreateGame(): React.JSX.Element {
                   <CheckboxRow
                     checked={form.extraOptions[option]}
                     disabled={disabled}
-                    help={{
-                      href: help,
-                      text: `About ${label}`,
-                    }}
+                    help={help}
                     icon={icon}
                     id={id}
                     key={option}
@@ -637,10 +634,7 @@ export function CreateGame(): React.JSX.Element {
                   <RowLabel htmlFor="create-game-seed" icon="fa-seedling">
                     Custom Seed
                   </RowLabel>
-                  <HelpLink
-                    href={`${DOCS_URL}/features.md#similar-deals-and-competitive-play`}
-                    text="About Custom Seeds"
-                  />
+                  <HelpLink help={HELP.customSeed} />
                 </div>
                 <CheckedInput
                   autoComplete="off"
@@ -802,19 +796,22 @@ function RowLabel({
   );
 }
 
-/** A link beside a description that explains it. */
-export function HelpLink({
-  href,
-  text,
-}: {
-  readonly href: string;
-  readonly text: string;
-}): React.JSX.Element {
+/**
+ * A link to the manual beside a description. Its tooltip shows what the manual says. A tap on a
+ * touch screen opens the manual.
+ */
+export function HelpLink({ help }: { readonly help: Help }): React.JSX.Element {
+  const html = help.paragraphs
+    .map((paragraph) => `<p class="tw:m-0">${escapeHtml(paragraph)}</p>`)
+    .join("");
   return (
     <a
-      aria-label={text}
-      href={href}
-      ref={tooltipRef(text, { tapOpens: false })}
+      aria-label={help.label}
+      href={help.href}
+      ref={tooltipRefHtml(
+        `<div class="tw:flex tw:flex-col tw:gap-[0.5em]">${html}</div>`,
+        { tapOpens: false },
+      )}
       rel="noopener noreferrer"
       target="_blank"
     >
@@ -838,7 +835,7 @@ function CheckboxRow({
   readonly disabled?: boolean;
   /** Fields between the description and the box. A narrow screen puts them below both. */
   readonly fields?: React.ReactNode;
-  readonly help?: { readonly href: string; readonly text: string };
+  readonly help?: Help;
   readonly icon: string;
   readonly id: string;
   readonly onChange: (checked: boolean) => void;
@@ -863,7 +860,7 @@ function CheckboxRow({
       ) : (
         <div className="lobby-row-label">
           {label}
-          <HelpLink href={help.href} text={help.text} />
+          <HelpLink help={help} />
         </div>
       )}
       {fields !== undefined && (

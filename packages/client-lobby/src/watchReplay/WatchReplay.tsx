@@ -15,10 +15,11 @@ import {
 import { parseIntSafe } from "complete-common";
 import { useEffect, useRef, useState } from "react";
 import { CheckedInput } from "../CheckedInput.tsx";
-import { DOCS_URL, HelpLink } from "../createGame/CreateGame.tsx";
+import { HelpLink } from "../createGame/CreateGame.tsx";
 import { getGameIdError } from "../createGameForm.ts";
 import type { GameJson } from "../gameJson.ts";
 import { parseGameJson } from "../gameJson.ts";
+import { HELP } from "../help.ts";
 import * as lobbyPage from "../lobbyPage.ts";
 import { PageTitle } from "../PageTitle.tsx";
 import { replayVisibility } from "../replayVisibility.ts";
@@ -182,10 +183,7 @@ export function WatchReplay(): React.JSX.Element {
                   <i className="fas fa-table fa-fw" />
                   JSON
                 </label>
-                <HelpLink
-                  href={`${DOCS_URL}/features.md#json-games`}
-                  text="About JSON games"
-                />
+                <HelpLink help={HELP.jsonGames} />
               </div>
               <textarea
                 className="tw:min-h-[9em] tw:resize-y"
@@ -238,10 +236,7 @@ export function WatchReplay(): React.JSX.Element {
                 <i className="fas fa-eye-slash fa-fw" />
                 Spoiler-free review
               </label>
-              <HelpLink
-                href={`${DOCS_URL}/features.md#replays`}
-                text="About spoiler-free reviews"
-              />
+              <HelpLink help={HELP.spoilerFree} />
             </div>
             <span className="lobby-row-checkbox">
               <input
