@@ -17,6 +17,7 @@ of the repository.
   "fixme" instead.
 - The variant builder can make the cards of a rank inverted, as orange cards
   are, such as in "Orange-Ones".
+- The curated variants include "Orange-Ones" and "Orange-Fives".
 
 ## December 3rd, 2026
 
