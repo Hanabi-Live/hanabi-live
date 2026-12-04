@@ -26,6 +26,7 @@ vi.mock("@hanabi-live/client-game/gameCommands.ts", () => ({
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({ showError: vi.fn() }));
 vi.mock("@hanabi-live/client-game/main.ts", () => ({ closeGame: vi.fn() }));
 vi.mock("@hanabi-live/client-core/theme.ts", () => ({ setDarkMode: vi.fn() }));
+vi.mock("@hanabi-live/client-core/sounds.ts", () => ({ play: vi.fn() }));
 const { globals } = await import("@hanabi-live/client-core/Globals.ts");
 const { welcomeAfterReconnect, lobbyCommands } =
   await import("./lobbyCommands.ts");
@@ -255,6 +256,29 @@ describe("initial WebSocket handshake watchdog", () => {
       InstanceType<typeof Connection> | undefined;
     reconnected?.callbacks.get("welcome")?.({} as never);
     expect(reload).toHaveBeenCalledTimes(1);
+    on.mockRestore();
+  });
+
+  test("tells the player that the server restarts until it is back", async () => {
+    const on = vi.spyOn(Connection.prototype, "on");
+    websocketInit();
+    sockets[0]?.emit("open");
+    globals.conn?.callbacks.get("welcome")?.({} as never);
+    globals.conn?.callbacks.get("serverShutdown")?.({} as never);
+    sockets[0]?.emit("close");
+    expect(store.getState().session.reconnecting).toBe(true);
+    expect(store.getState().session.serverRestarting).toBe(true);
+
+    await clock.tickAsync(500);
+    sockets[1]?.emit("open");
+    const reconnected = on.mock.contexts.at(-1) as
+      InstanceType<typeof Connection> | undefined;
+    reconnected?.callbacks.get("welcome")?.({
+      users: [],
+      tables: [],
+    } as never);
+    expect(store.getState().session.reconnecting).toBe(false);
+    expect(store.getState().session.serverRestarting).toBe(false);
     on.mockRestore();
   });
 

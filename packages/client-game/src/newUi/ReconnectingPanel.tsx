@@ -2,6 +2,7 @@ import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
 } from "@hanabi-live/client-core/Tooltip.ts";
+import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import {
   useEffect,
   useLayoutEffect,
@@ -50,6 +51,9 @@ export function ReconnectingPanel({
 }): React.JSX.Element | undefined {
   const [shown, setShown] = useState(false);
   const online = useOnline();
+  const serverRestarting = useAppSelector(
+    (root) => root.session.serverRestarting,
+  );
   const panelRef = useRef<HTMLDivElement>(null);
   const iconRef = useRef<HTMLElement>(null);
 
@@ -116,12 +120,20 @@ export function ReconnectingPanel({
             Reconnecting...
           </div>
           <p className="tw:m-0 tw:max-w-80 tw:text-sm tw:text-game-muted">
-            {online
-              ? "The connection to the server dropped. You can move again when the game reloads."
-              : "Your device is offline. The game reconnects when the network is back."}
+            {getText(online, serverRestarting)}
           </p>
         </div>
       )}
     </div>
   );
+}
+
+function getText(online: boolean, serverRestarting: boolean): string {
+  if (!online) {
+    return "Your device is offline. The game reconnects when the network is back.";
+  }
+  if (serverRestarting) {
+    return "The server is doing a planned restart. Your game is safe. You can move again when the game reloads.";
+  }
+  return "The connection to the server dropped. You can move again when the game reloads.";
 }

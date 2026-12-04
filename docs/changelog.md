@@ -30,6 +30,8 @@ of the repository.
   Maroon. The variant builder can make any of them dark.
 - In a replay, Ctrl + Left and Ctrl + Right move back and forward, as the arrow
   keys alone do.
+- During a planned server restart, the "Reconnecting..." notice says that the
+  server is restarting, not that the connection dropped.
 
 ## December 3rd, 2026
 

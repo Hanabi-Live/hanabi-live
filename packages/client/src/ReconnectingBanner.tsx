@@ -21,6 +21,9 @@ export function ReconnectingBanner(): React.JSX.Element | undefined {
 function Banner(): React.JSX.Element | undefined {
   const [shown, setShown] = useState(false);
   const online = useOnline();
+  const serverRestarting = useAppSelector(
+    (state) => state.session.serverRestarting,
+  );
   const reducedMotion = useReducedMotion();
   const bannerRef = useRef<HTMLDivElement>(null);
 
@@ -63,11 +66,19 @@ function Banner(): React.JSX.Element | undefined {
       <div>
         <div className="tw:font-bold">Reconnecting...</div>
         <div className="tw:text-[0.9em] tw:leading-snug tw:text-text-label">
-          {online
-            ? "What you send does not reach the server until the connection is back."
-            : "Your device is offline. The page reconnects when the network is back."}
+          {getText(online, serverRestarting)}
         </div>
       </div>
     </div>
   );
+}
+
+function getText(online: boolean, serverRestarting: boolean): string {
+  if (!online) {
+    return "Your device is offline. The page reconnects when the network is back.";
+  }
+  if (serverRestarting) {
+    return "The server is doing a planned restart. The page reconnects when the server is back.";
+  }
+  return "What you send does not reach the server until the connection is back.";
 }

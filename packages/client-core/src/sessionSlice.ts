@@ -51,6 +51,11 @@ type SessionState = ScreenState & {
    * the server receives nothing that the player sends.
    */
   readonly reconnecting: boolean;
+  /**
+   * Whether the server said that it restarts, before the connection dropped. It stays until the
+   * client is connected again.
+   */
+  readonly serverRestarting: boolean;
 };
 
 // A function, so that the type of the state is the whole union and not the login screen's part.
@@ -68,6 +73,7 @@ function getInitialState(): SessionState {
     creatingTable: false,
     errorOccurred: false,
     reconnecting: false,
+    serverRestarting: false,
   };
 }
 
@@ -122,6 +128,12 @@ const sessionSlice = createSlice({
     },
     reconnectingChanged(state, action: PayloadAction<boolean>) {
       state.reconnecting = action.payload;
+      if (!action.payload) {
+        state.serverRestarting = false;
+      }
+    },
+    serverRestartStarted(state) {
+      state.serverRestarting = true;
     },
   },
 });
@@ -139,5 +151,6 @@ export const {
   creatingTableChanged,
   errorOccurredChanged,
   reconnectingChanged,
+  serverRestartStarted,
 } = sessionSlice.actions;
 export const sessionReducer = sessionSlice.reducer;

@@ -15,6 +15,7 @@ import {
   friendsChanged,
   joinedTableChanged,
   reconnectingChanged,
+  serverRestartStarted,
   settingsChanged,
 } from "@hanabi-live/client-core/sessionSlice.ts";
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
@@ -277,6 +278,7 @@ function openConnection(isReconnect: boolean) {
 
     conn.setReady(false);
     reconnectBackoff.reset();
+    store.dispatch(serverRestartStarted());
     sounds.play(SoundType.Shutdown);
     // An administrator's reason for the downtime stays open through the reconnect.
     if (message !== undefined) {
