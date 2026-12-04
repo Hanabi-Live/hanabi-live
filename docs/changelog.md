@@ -22,6 +22,8 @@ of the repository.
   in Orange-Ones and in Orange-Fives.
 - Each achievement for a special rank is now two achievements, such as one for
   10 wins in Rainbow-Ones and one for 10 wins in Rainbow-Fives.
+- Added the "Mix and Match" and "Deck the Halls" achievements, for 10 wins in
+  Ambiguous & Dual-Color Mix and in Holiday Mix (6 Suits).
 
 ## December 3rd, 2026
 

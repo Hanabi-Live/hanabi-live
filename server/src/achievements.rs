@@ -398,6 +398,16 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
         "peach-gold-magenta-lime-jade-cyan",
     ),
     wins(
+        AchievementId::AmbiguousDualColorMix10Wins,
+        "Mix and Match",
+        "peach-tangerine-magenta-violet-lime-jungle",
+    ),
+    wins(
+        AchievementId::HolidayMix10Wins,
+        "Deck the Halls",
+        "r-y-emerald-olive-wh-whpi",
+    ),
+    wins(
         AchievementId::CriticalTwos10Wins,
         "Pair Bond",
         "r-y-g-b-p-t_2crit",

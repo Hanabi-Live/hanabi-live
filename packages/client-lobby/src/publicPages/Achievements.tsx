@@ -182,6 +182,14 @@ const ACHIEVEMENT_CARDS = {
     variantRecipe: "peach-gold-magenta-lime-jade-cyan", // Dual-Color (6 Suits)
     allSuits: true,
   },
+  ambiguousDualColorMix10Wins: {
+    variantRecipe: "peach-tangerine-magenta-violet-lime-jungle", // Ambiguous & Dual-Color Mix
+    allSuits: true,
+  },
+  holidayMix10Wins: {
+    variantRecipe: "r-y-emerald-olive-wh-whpi", // Holiday Mix (6 Suits)
+    allSuits: true,
+  },
   criticalTwos10Wins: {
     rankOf: "r-y-g-b-bk", // Black
     label: "2",
