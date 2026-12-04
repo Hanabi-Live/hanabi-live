@@ -333,7 +333,7 @@ def request_start(backups):
 
 def await_restart(port, revision, timeout=180):
     deadline = time.monotonic() + timeout
-    last = "Waiting for the replacement server"
+    last = "Waiting for the replacement server."
     while time.monotonic() < deadline:
         try:
             serving = control(port, "/version")

@@ -139,10 +139,10 @@ function bestAssignmentScore(
 }
 
 /**
- * For Sudoku variants, given a boolean map for which ranks [1, 2, 3, 4, 5] are all discarded,
- * returns an array for these ranks of the longest play sequences starting at these ranks (indexed 0
- * through 4), and a boolean stating whether all ranks are still available, that is, whether the
- * returned array is [5, 5, 5, 5, 5].
+ * For Sudoku variants, given the set of the ranks [1, 2, 3, 4, 5] that are all discarded, returns
+ * an array for these ranks of the longest play sequences starting at these ranks (indexed 0 through
+ * 4), and a boolean stating whether all ranks are still available, that is, whether the returned
+ * array is [5, 5, 5, 5, 5].
  */
 export function sudokuWalkUpAll(
   allDiscardedSet: ReadonlySet<Rank>,

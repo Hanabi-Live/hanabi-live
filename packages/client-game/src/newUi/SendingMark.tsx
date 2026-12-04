@@ -3,8 +3,8 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { fadeOutCopy } from "./motion.ts";
 
 /**
- * How long the mark waits before it shows. Most moves arrive sooner, so that the mark does not
- * flash on every move.
+ * How long the mark waits before it shows, so that it does not flash on every move. Most moves
+ * arrive sooner.
  */
 const SHOW_DELAY_MILLISECONDS = 150;
 

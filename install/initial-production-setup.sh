@@ -118,7 +118,7 @@ SQL
 
     # Configure the server.
     session_secret=$(openssl rand -hex 64)
-    # The operator's last line can lack a newline, so that the first value would join it.
+    # The operator's last line can lack a newline, and then the first value would join it.
     if [[ -s .env && "$(tail --bytes 1 .env)" != "" ]]; then
       echo >> .env
     fi

@@ -112,7 +112,7 @@ The pips that are assigned to each suit are documented on the
 
 #### Dark [Suit] / Gray / Cocoa Rainbow / Gray Pink
 
-- One of the suits is replaced with a "dark" version of a special suit.
+- A "dark" version of a special suit is added as a sixth suit.
   - Gray is the dark version of white.
   - Cocoa rainbow is the dark version of muddy rainbow.
   - Gray pink is the dark version of light pink.
