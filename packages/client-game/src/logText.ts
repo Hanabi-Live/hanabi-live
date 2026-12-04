@@ -231,7 +231,7 @@ function getGameOverText(
   return `${TEAM} lose!`;
 }
 
-/** Returns the names of the players in order, such as "Alice, Bob, and Carol". */
+/** Returns the names of the players in alphabetical order, such as "Alice, Bob, and Carol". */
 export function getPlayerNames(
   playerIndices: readonly PlayerIndex[],
   metadata: GameMetadata,

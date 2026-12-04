@@ -32,7 +32,8 @@ export function createVariant(
   recipe: string,
 ): Variant {
   // Fields are validated in the order that they appear in `CatalogVariant` (in
-  // "server/protocol/src/catalog.rs").
+  // "server/protocol/src/catalog.rs"), except that the special rank properties come last, because
+  // they need the ranks of the suits.
 
   // ---------------
   // Core properties

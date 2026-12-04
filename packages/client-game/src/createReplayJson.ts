@@ -349,8 +349,8 @@ function getActionFromLogEntry(
 
 /**
  * Finds the clue that a move of a hypothetical gives, from the clue that it adds to the state. The
- * log text cannot give it: a clue that touches several cards says "Odds", and a clue in "Duck" or
- * "Cow and Pig" does not say its value.
+ * log text cannot give it: an "Odds and Evens" clue that touches several cards says "Odds", and a
+ * clue in "Duck" or "Cow and Pig" does not say its value.
  */
 export function getClueAction(
   stateBefore: GameState,
