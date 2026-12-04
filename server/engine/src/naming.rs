@@ -9,8 +9,8 @@ use hanabi_protocol::{
 /// The sets of suits that a name calls by one name, such as "Matryoshka" for Ruby, Yam, and Geas.
 /// A deck takes the name when its suits from these sets are exactly one of them and it has no
 /// normal suits. A set's name does not tell how many of its suits a deck has, so a deck with normal
-/// suits names each of the set's suits. Otherwise, "r-y-g-b-ruby-yam" and "r-g-b-ruby-yam-geas"
-/// would both be "Matryoshka (6 Suits)".
+/// suits names each of the set's suits. Otherwise, "r-g-b-ruby-yam-geas" and
+/// "ruby-yam-geas-beatnik-plum-taupe" would both be "Matryoshka (6 Suits)".
 const SUIT_SETS: [(&str, &[&str]); 15] = [
     ("Ambiguous", &["tomato", "mahogany"]),
     ("Ambiguous", &["tomato", "mahogany", "emerald", "olive"]),
