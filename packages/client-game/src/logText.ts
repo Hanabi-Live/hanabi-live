@@ -195,7 +195,7 @@ function getGameOverText(
 
   switch (endCondition) {
     case "normal": {
-      return `${TEAM} score ${score} points.`;
+      return `${TEAM} score ${score} ${score === 1 ? "point" : "points"}.`;
     }
 
     case "strikeout": {

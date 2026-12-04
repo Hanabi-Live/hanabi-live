@@ -54,6 +54,22 @@ describe("getLogLine", () => {
       ).text,
     ).toBe("The total game duration was: 1:05");
   });
+
+  test("writes a score of one point in the singular", () => {
+    expect(
+      getLogLine(
+        {
+          type: "gameOver",
+          turn: 9,
+          endCondition: "normal",
+          playerIndex: 0,
+          score: 1,
+          voters: [],
+        },
+        getDefaultMetadata(2),
+      ).text,
+    ).toBe("Players score 1 point.");
+  });
 });
 
 describe("getLogEntryPlayerIndex", () => {
