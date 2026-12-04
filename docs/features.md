@@ -6,9 +6,6 @@ Read through this page (or use
 [`Ctrl + f`](https://www.google.com/search?q=ctrl+%2B+f) on your keyboard)
 before asking any questions in the chat.
 
-This manual describes the redesigned game screen (the [New UI](#new-ui)). A
-feature that only the classic game screen has says so.
-
 ## Table of Contents
 
 1. [Basic How-To](#basic-how-to)
@@ -390,6 +387,8 @@ These options are on the "Settings" page.
 - The "New UI" setting shows games and replays in a redesigned game screen. It
   is in testing and off by default.
 - In a game, `Alt + u` switches between the New UI and the classic screen.
+- The manual assumes that players are using the New UI, since it will eventually
+  become the default.
 
 ### Keldon Mode
 
