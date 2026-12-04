@@ -178,7 +178,12 @@ const ALL_CLUE_FLAGS = new ReadonlySet<RecipeFlag>([
 
 /** The groups of suits that the builder shows, in order. */
 export type SuitGroup =
-  "special" | "dark" | "ambiguous" | "dualColor" | "matryoshka";
+  | "special"
+  | "dark"
+  | "ambiguous"
+  | "dualColor"
+  | "ambiguousDualColor"
+  | "matryoshka";
 
 /** A suit that a player can add to a deck. */
 interface SuitPart {
@@ -317,9 +322,9 @@ function readParts(): Parts {
   return {
     // The builder shows each group in a row of its own, so their order in the list does not matter.
     suits: [
-      ...suits.filter(({ group }) => group !== "dualColor"),
+      ...suits.filter(({ group }) => !isDualColorGroup(group)),
       ...suits
-        .filter(({ group }) => group === "dualColor")
+        .filter(({ group }) => isDualColorGroup(group))
         .toSorted(compareDualColors),
     ],
     specialRanks,
@@ -368,16 +373,13 @@ function getSharedColorText(suit: Suit): string | undefined {
   const [color] = colors;
   if (color === undefined || colors.length > 1) {
     // Other suits that take exactly the same colors, such as Peach for Tangerine.
-    const key = colors.toSorted().join(",");
+    const key = getColorKey(suit);
     const twins = [...getSuitsById().values()]
       .filter(
         (other) =>
           other.name !== suit.name
           && !other.oneOfEach
-          && other.clueColors
-            .map(({ name }) => name)
-            .toSorted()
-            .join(",") === key,
+          && getColorKey(other) === key,
       )
       .map(({ displayName }) => displayName);
     const twinText =
@@ -481,7 +483,47 @@ function getSuitGroup(id: string, suit: Suit): SuitGroup {
   if (MATRYOSHKA_SUIT_IDS.has(id)) {
     return "matryoshka";
   }
-  return suit.clueColors.length > 1 ? "dualColor" : "ambiguous";
+  if (suit.clueColors.length === 1) {
+    return "ambiguous";
+  }
+  return hasEarlierTwin(id, suit) ? "ambiguousDualColor" : "dualColor";
+}
+
+function isDualColorGroup(group: SuitGroup): boolean {
+  return group === "dualColor" || group === "ambiguousDualColor";
+}
+
+/**
+ * Whether a dual-color suit that comes earlier in "suits.json" takes the same colors, such as Peach
+ * for Tangerine. The builder shows the first suit of such a pair with the other dual-color suits,
+ * and the second one apart, as it shows Tomato apart from Red.
+ */
+function hasEarlierTwin(id: string, suit: Suit): boolean {
+  const key = getColorKey(suit);
+  for (const other of SUITS_MAP.values()) {
+    if (other.id === id) {
+      return false;
+    }
+    if (
+      !other.reversed
+      && !other.id.endsWith(DARK_SUFFIX)
+      && !SPECIAL_SUIT_IDS.has(other.id)
+      && !MATRYOSHKA_SUIT_IDS.has(other.id)
+      && other.clueColors.length > 1
+      && getColorKey(other) === key
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The suit's clue colors in one string, the same for each order of the colors. */
+function getColorKey(suit: Suit): string {
+  return suit.clueColors
+    .map(({ name }) => name)
+    .toSorted()
+    .join(",");
 }
 
 /** The suits of the Matryoshka set, which nest one inside the next: Ruby has 1 color, Taupe 6. */
@@ -659,7 +701,9 @@ function sortSuits(ids: readonly string[]): readonly string[] {
     const suit = getSuitsById().get(id);
     const group = suit === undefined ? undefined : getSuitGroup(id, suit);
     const leads =
-      group === "ambiguous" || group === "dualColor" || group === "matryoshka";
+      group === "ambiguous"
+      || group === "matryoshka"
+      || (group !== undefined && isDualColorGroup(group));
     return (leads ? 0 : order.length) + order.indexOf(id);
   }
   return ids.toSorted((a, b) => getKey(a) - getKey(b));

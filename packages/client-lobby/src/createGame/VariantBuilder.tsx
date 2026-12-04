@@ -92,6 +92,11 @@ const SUIT_GROUPS = [
     label: "Dual-color suits",
   },
   {
+    group: "ambiguousDualColor",
+    // A non-breaking hyphen, so that a narrow row wraps the label before "dual-color".
+    label: "Ambiguous dual\u{2011}color suits",
+  },
+  {
     group: "matryoshka",
     label: "Matryoshka suits",
   },

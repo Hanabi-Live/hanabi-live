@@ -594,6 +594,13 @@ describe("variant builder", () => {
     ).toContain("Cow and Pig");
   });
 
+  test("shows the second suit of each dual-color pair apart", () => {
+    const names = getParts()
+      .suits.filter(({ group }) => group === "ambiguousDualColor")
+      .map(({ suit }) => suit.name);
+    expect(names).toEqual(["Tangerine", "Violet", "Jungle"]);
+  });
+
   test("groups the rules about clues by clue type", () => {
     const { allClueFlags, colorClueFlags, rankClueFlags, playFlags } =
       getParts();
