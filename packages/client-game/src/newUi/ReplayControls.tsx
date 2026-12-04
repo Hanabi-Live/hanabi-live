@@ -31,6 +31,7 @@ import {
 import * as hypothetical from "../hypothetical.ts";
 import {
   getHypotheticalStartSegment,
+  getHypotheticalStartTurn,
   getLastHypotheticalPosition,
 } from "../hypotheticalTimeline.ts";
 import * as replay from "../replay.ts";
@@ -207,8 +208,14 @@ function Timeline({
   readonly segment: number;
   readonly lastSegment: number;
 
-  /** The place where the hypothetical starts, in a hypothetical. A mark shows it. */
-  readonly hypotheticalStart?: number;
+  /**
+   * The place where the hypothetical starts, and the number of its turn, in a hypothetical. A mark
+   * shows it.
+   */
+  readonly hypotheticalStart?: {
+    readonly segment: number;
+    readonly turn: number;
+  };
 
   /**
    * The shared replay leader and the turn that they show, while we look at other turns on our own.
@@ -292,7 +299,8 @@ function Timeline({
       {hypotheticalStart !== undefined && (
         <HypotheticalStartMark
           lastSegment={lastSegment}
-          segment={hypotheticalStart}
+          segment={hypotheticalStart.segment}
+          turn={hypotheticalStart.turn}
         />
       )}
       {leader !== undefined && (
@@ -324,15 +332,21 @@ function Timeline({
 function HypotheticalStartMark({
   segment,
   lastSegment,
+  turn,
 }: {
   readonly segment: number;
   readonly lastSegment: number;
+
+  /** The number of the turn on which the hypothetical starts, as the players count turns. */
+  readonly turn: number;
 }): React.JSX.Element {
   return (
     <span
       className="tw:absolute tw:top-1/2 tw:flex tw:h-6 tw:w-3 tw:-translate-1/2 tw:justify-center"
       data-hypothetical-start
-      ref={tooltipRef("The hypothetical starts on this turn.")}
+      ref={tooltipRefHtml(
+        `The hypothetical starts on turn <strong>${turn}</strong>.`,
+      )}
       style={{ left: timelineLeft(segment, lastSegment) }}
     >
       <span className="tw:h-full tw:w-1 tw:rounded-full tw:bg-game-text" />
@@ -615,6 +629,7 @@ function getTimelinePlaces(state: State): {
   readonly position: number;
   readonly lastPosition: number;
   readonly startPosition: number;
+  readonly startTurn: number;
 } {
   const { shared, ownHypothetical, ownTimelinePosition } = state.replay;
   if (ownHypothetical !== undefined) {
@@ -623,6 +638,7 @@ function getTimelinePlaces(state: State): {
       position: ownTimelinePosition ?? lastPosition,
       lastPosition,
       startPosition: getHypotheticalStartSegment(ownHypothetical),
+      startTurn: getHypotheticalStartTurn(ownHypothetical),
     };
   }
   if (shared?.hypothetical === undefined) {
@@ -630,6 +646,7 @@ function getTimelinePlaces(state: State): {
       position: 0,
       lastPosition: 0,
       startPosition: 0,
+      startTurn: 1,
     };
   }
 
@@ -642,6 +659,7 @@ function getTimelinePlaces(state: State): {
     position: position ?? lastPosition,
     lastPosition,
     startPosition: getHypotheticalStartSegment(shared.hypothetical),
+    startTurn: getHypotheticalStartTurn(shared.hypothetical),
   };
 }
 
@@ -656,7 +674,8 @@ function HypotheticalTimeline({
   readonly state: State;
   readonly className?: string;
 }): React.JSX.Element {
-  const { position, lastPosition, startPosition } = getTimelinePlaces(state);
+  const { position, lastPosition, startPosition, startTurn } =
+    getTimelinePlaces(state);
   const { shared, ownHypothetical } = state.replay;
   const spectates = ownHypothetical === undefined && shared?.amLeader === false;
   const leaderMark =
@@ -671,7 +690,10 @@ function HypotheticalTimeline({
   return (
     <Timeline
       className={className}
-      hypotheticalStart={startPosition}
+      hypotheticalStart={{
+        segment: startPosition,
+        turn: startTurn,
+      }}
       lastSegment={lastPosition}
       leader={leaderMark}
       onShow={replay.goToHypotheticalPlace}

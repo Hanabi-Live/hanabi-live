@@ -31,6 +31,14 @@ export function getHypotheticalStartSegment(
   return hypothetical.states[0]?.turn.segment ?? 0;
 }
 
+/** The number of the turn on which a hypothetical starts, as the players count turns (from 1). */
+export function getHypotheticalStartTurn(
+  hypothetical: HypotheticalState,
+): number {
+  // The turn numbers of the states start at 0.
+  return (hypothetical.states[0]?.turn.turnNum ?? 0) + 1;
+}
+
 /** The place of a hypothetical's newest move on its timeline. */
 export function getLastHypotheticalPosition(
   hypothetical: HypotheticalState,
