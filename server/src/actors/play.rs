@@ -10,7 +10,7 @@ use crate::model::{Snapshot, TableSnapshot};
 use crate::routing::PhaseRequest;
 use crate::store::Commit;
 use crate::{
-    model::{IDLE_TIMEOUT_MS, MS_PER_SECOND, NoteOwner, Phase, wire_options},
+    model::{MS_PER_SECOND, NoteOwner, Phase, idle_timeout_ms, wire_options},
     transport::{Session, frame},
 };
 use anyhow::Context;
@@ -95,7 +95,7 @@ impl TableActor {
             .apply_timed(seat, a, Some(timing), Some(s.turn_elapsed))?;
         s.timer_started = true;
         s.turn_elapsed = 0;
-        s.idle_remaining = IDLE_TIMEOUT_MS;
+        s.idle_remaining = idle_timeout_ms();
         s.maintenance_applied = false;
         let active = s.game.active_player_index;
         let mut paused_by = None;
@@ -323,7 +323,7 @@ impl TableActor {
         self.seat(&session)?;
         self.live()?;
         let mut next = self.candidate();
-        next.game_mut().context("Missing game")?.idle_remaining = IDLE_TIMEOUT_MS;
+        next.game_mut().context("Missing game")?.idle_remaining = idle_timeout_ms();
         // Like arrows and sounds, an idle reset only restarts the idle timer, so it skips the
         // durable write.
         self.apply_without_checkpoint(next)?;

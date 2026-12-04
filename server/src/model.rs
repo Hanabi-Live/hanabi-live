@@ -2,6 +2,7 @@ use crate::game::{Game, Options};
 use anyhow::{Context, Result, ensure};
 use hanabi_engine::EndCondition;
 use hanabi_protocol::GameId;
+use hanabi_protocol::SECONDS_PER_DAY;
 use hanabi_protocol::TableId;
 use hanabi_protocol::UserId;
 use hanabi_protocol::{
@@ -13,11 +14,34 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
+    sync::OnceLock,
     time::Instant,
 };
 use time::OffsetDateTime;
 
 pub const FORMAT: &str = "hanabi-live-24";
+
+/// How long a game can go without a move before it ends, on a development server. Developers can
+/// leave a test game open for a day.
+pub const DEV_IDLE_TIMEOUT_MS: i64 = SECONDS_PER_DAY * MS_PER_SECOND;
+
+static IDLE_TIMEOUT: OnceLock<i64> = OnceLock::new();
+
+/// Sets the idle timeout of this process once, before it reads any live table. Without it, the
+/// idle timeout is `IDLE_TIMEOUT_MS`.
+pub fn set_idle_timeout(is_dev: bool) {
+    let timeout = if is_dev {
+        DEV_IDLE_TIMEOUT_MS
+    } else {
+        IDLE_TIMEOUT_MS
+    };
+    let _ = IDLE_TIMEOUT.set(timeout);
+}
+
+/// How long a game can go without a move before it ends.
+pub fn idle_timeout_ms() -> i64 {
+    IDLE_TIMEOUT.get().copied().unwrap_or(IDLE_TIMEOUT_MS)
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -332,7 +356,7 @@ impl TableSnapshot {
         let mut snapshot = snapshot.clone();
         // An idle-ended game must still expire rather than gain another idle window.
         if snapshot.game.end.map(|end| end.condition) != Some(EndCondition::IdleTimeout) {
-            snapshot.idle_remaining = IDLE_TIMEOUT_MS;
+            snapshot.idle_remaining = idle_timeout_ms();
         }
         let segment =
             hanabi_protocol::Turn::new(snapshot.game.turn).context("Invalid turn count")?;
@@ -375,7 +399,7 @@ impl TableSnapshot {
                 .any(|chat| chat.user.is_some())
             && let Phase::Replay { snapshot, .. } = &mut self.phase
         {
-            snapshot.idle_remaining = IDLE_TIMEOUT_MS;
+            snapshot.idle_remaining = idle_timeout_ms();
         }
         let old_ids = before.players().iter().map(|p| p.id).collect::<Vec<_>>();
         let new_ids = self.players().iter().map(|p| p.id).collect::<Vec<_>>();
@@ -524,7 +548,7 @@ impl Snapshot {
             duration: 0,
             turn_elapsed: 0,
             timer_started: false,
-            idle_remaining: IDLE_TIMEOUT_MS,
+            idle_remaining: idle_timeout_ms(),
             paused_by: None,
             queued_pauses: vec![false; n],
             notes: vec![vec![String::new(); size]; n],
@@ -587,7 +611,7 @@ impl Snapshot {
                     .all(|clock| (-hanabi_protocol::MAX_SAFE_INTEGER
                         ..=hanabi_protocol::MAX_SAFE_INTEGER)
                         .contains(clock))
-                && (0..=IDLE_TIMEOUT_MS).contains(&self.idle_remaining),
+                && (0..=idle_timeout_ms()).contains(&self.idle_remaining),
             "Invalid runtime timing"
         );
         ensure!(

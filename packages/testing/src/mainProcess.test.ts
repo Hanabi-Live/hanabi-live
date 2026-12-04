@@ -36,6 +36,9 @@ import {
 /** `LOBBY_READ_CONNECTIONS` in "server/src/store.rs". */
 const LOBBY_READ_CONNECTIONS = 4;
 
+/** `DEV_IDLE_TIMEOUT_MS` in "server/src/model.rs". */
+const DEV_IDLE_TIMEOUT_MS = 24 * 60 * 60 * 1000;
+
 databaseDescribe("compiled application entry point (rust)", () => {
   test.each([
     ["completes real WebSocket gameplay on localhost", "localhost", undefined],
@@ -273,6 +276,12 @@ databaseDescribe("compiled application entry point (rust)", () => {
         assertDefined(checkpoint, "Missing acknowledged durable checkpoint.");
         expect(checkpoint.game_id).toBeGreaterThan(0);
         expect(checkpoint.turn).toBe(1);
+        // A development server gives a game a day without a move before it ends.
+        const [stored] = await liveTables(client);
+        const { phase } = rustProgressTableSchema.parse(stored?.payload);
+        expect(phase.phase === "live" && phase.snapshot.idle_remaining).toBe(
+          DEV_IDLE_TIMEOUT_MS,
+        );
 
         if (signal !== undefined) {
           outputBeforeCrash = processState.output();

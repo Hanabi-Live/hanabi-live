@@ -63,6 +63,9 @@ pub fn main() -> Result<()> {
         .init();
     // Load once before Tokio starts; dotenv values never mutate process-wide environment.
     let config = Config::load(Path::new(".env"))?;
+    // Before the live tables are read, both to run and to check them, since they check their idle
+    // timers against it.
+    crate::model::set_idle_timeout(config.is_dev());
     let version = restart::validate_assets(&config)?;
     let root = config.root.clone();
     let runtime = tokio::runtime::Builder::new_multi_thread()

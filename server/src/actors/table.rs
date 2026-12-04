@@ -13,7 +13,7 @@ use crate::errors::{CommandError, CommandResult};
 use crate::routing::{PhaseRequest, TableRequest, route};
 use crate::store::{Commit, Outcome, Saved};
 use crate::{
-    model::{IDLE_TIMEOUT_MS, IDLE_WARNING_MS, MS_PER_SECOND, Phase, Snapshot, TableSnapshot},
+    model::{IDLE_WARNING_MS, MS_PER_SECOND, Phase, Snapshot, TableSnapshot, idle_timeout_ms},
     server_info::ServerInfo,
     store::Store,
     transport::{Outgoing, Session, frame},
@@ -1451,7 +1451,7 @@ impl TableActor {
         // A replay that closes for being idle does not count the idle time.
         let now = Instant::now();
         let until = if self.timers().is_some_and(|t| t.idle_remaining == 0) {
-            now.checked_sub(Duration::from_millis(IDLE_TIMEOUT_MS.unsigned_abs()))
+            now.checked_sub(Duration::from_millis(idle_timeout_ms().unsigned_abs()))
                 .unwrap_or(now)
         } else {
             now

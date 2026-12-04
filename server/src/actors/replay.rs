@@ -10,7 +10,7 @@ use crate::errors::OrReject;
 use crate::errors::{CommandError, CommandResult};
 use crate::routing::{PhaseRequest, TagChange};
 use crate::{
-    model::{ExtraOptions, IDLE_TIMEOUT_MS, PendingTag, Phase, Player, Tag, TagEdit},
+    model::{ExtraOptions, PendingTag, Phase, Player, Tag, TagEdit, idle_timeout_ms},
     transport::{Outgoing, Session, frame},
 };
 use anyhow::Context;
@@ -81,7 +81,7 @@ impl TableActor {
             "You are not in a solo replay."
         );
         let mut next = self.candidate();
-        next.game_mut().context("Missing game")?.idle_remaining = IDLE_TIMEOUT_MS;
+        next.game_mut().context("Missing game")?.idle_remaining = idle_timeout_ms();
         // Like arrows and sounds, this only restarts the idle timer, so it skips the durable write.
         self.apply_without_checkpoint(next)
     }
@@ -359,7 +359,7 @@ impl TableActor {
             },
         }
         let message = Outgoing::new(hanabi_protocol::event::REPLAY_ACTION, r.clone());
-        snapshot.idle_remaining = IDLE_TIMEOUT_MS;
+        snapshot.idle_remaining = idle_timeout_ms();
         if checkpoint {
             self.persist(next).await?;
         } else {

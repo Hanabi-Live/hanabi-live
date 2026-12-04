@@ -91,6 +91,7 @@ const rustProgressSnapshotSchema = z.object({
   // Checkpoints store a game as the steps that the engine replays.
   game: z.object({ steps: z.unknown().array().readonly() }),
   clocks: z.number().array().readonly(),
+  idle_remaining: z.number().int(),
 });
 
 const rustProgressPhaseSchema = z.discriminatedUnion("phase", [
