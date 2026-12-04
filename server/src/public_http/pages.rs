@@ -337,11 +337,11 @@ fn played_seconds(games: &[crate::achievements::PlayedGame]) -> i64 {
     i64::try_from(rounded).unwrap_or(i64::MAX)
 }
 
+/// The average score of each seed with a prefix, as a seed and its average.
+type Averages = Arc<[(String, f64)]>;
 /// The average scores of the seeds that share a prefix (such as "p2v0s"), sorted from lowest, and
 /// when they were computed. Each prefix has its own lock, so that a slow query for one prefix does
 /// not delay the others, and so that requests for the same prefix wait for one query.
-/// The average score of each seed with a prefix, as a seed and its average.
-type Averages = Arc<[(String, f64)]>;
 pub(super) type SeedAverages =
     HashMap<String, Arc<tokio::sync::Mutex<Option<(std::time::Instant, Averages)>>>>;
 
@@ -577,8 +577,6 @@ pub(super) const MAX_FILTER_TERMS: usize = 100;
 /// The most characters that the `EXCLUDE_PLAYERS` filter of missing scores takes.
 pub(super) const MAX_FILTER_LENGTH: usize = 1000;
 
-/// The curated variants in which none of the players has a normal max score with this number of
-/// players, in the order of `curatedVariants.json`.
 /// The players of a shared missing scores page or its API route, and the max scores that they are
 /// missing with the number of players in `params`.
 pub(super) async fn missing_scores(
