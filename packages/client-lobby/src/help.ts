@@ -25,6 +25,26 @@ export const HELP = {
     ],
   },
 
+  password: {
+    href: `${DOCS_URL}/features.md#password-protected-games`,
+    label: "About passwords",
+    paragraphs: [
+      "A password makes the table private: only players who know it can join the game.",
+      "Anyone can still spectate the game without the password. Spectators can even join the pre-game. Thus, treat any chat in the game as public.",
+    ],
+  },
+
+  timed: {
+    href: `${DOCS_URL}/features.md#timed-games`,
+    label: "About timed games",
+    paragraphs: [
+      "Like in chess, each player has a bank of time that goes down only during their turn.",
+      "Each player starts with the minutes that you set, and adds the seconds that you set to their clock after each move. The default is 2 minutes and 20 seconds.",
+      "If a player runs out of time, the game ends at once with a score of 0.",
+      "To pause the game, or to queue a pause, right-click your timer.",
+    ],
+  },
+
   deckPlays: {
     href: `${DOCS_URL}/features.md#bottom-deck-blind-plays`,
     label: "About Bottom-Deck Blind Plays",

@@ -506,9 +506,12 @@ export function CreateGame(): React.JSX.Element {
           {/* The password cannot change once the table exists. */}
           {mode === "create" && (
             <li className="lobby-row">
-              <RowLabel htmlFor="createTablePassword" icon="fa-key">
-                Password
-              </RowLabel>
+              <div className="lobby-row-label">
+                <RowLabel htmlFor="createTablePassword" icon="fa-key">
+                  Password
+                </RowLabel>
+                <HelpLink help={HELP.password} />
+              </div>
               <input
                 id="createTablePassword"
                 onChange={(event) => {
@@ -569,6 +572,7 @@ export function CreateGame(): React.JSX.Element {
                 sec per turn
               </div>
             }
+            help={HELP.timed}
             icon="fa-clock"
             id="createTableTimed"
             onChange={(checked) => {
