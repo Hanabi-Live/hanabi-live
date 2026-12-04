@@ -39,6 +39,7 @@ import { eRange } from "complete-common";
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -297,12 +298,74 @@ export interface DiscardView {
   readonly rank: Rank | undefined;
 }
 
+interface Rect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The edges in a size, with its two ends, in order and without duplicates. */
+function getCuts(edges: readonly number[], size: number): readonly number[] {
+  const inside = edges.filter((edge) => edge > 0 && edge < size);
+  return [...new Set([0, size, ...inside])].toSorted((a, b) => a - b);
+}
+
+function isInside(rect: Rect, x: number, y: number): boolean {
+  return (
+    x > rect.x
+    && x < rect.x + rect.width
+    && y > rect.y
+    && y < rect.y + rect.height
+  );
+}
+
+/** The runs of cells in a band of a grid that no cover is over, with no height. */
+function getVisibleRuns(
+  xs: readonly number[],
+  top: number,
+  bottom: number,
+  covers: readonly Rect[],
+): readonly Rect[] {
+  const runs: Rect[] = [];
+  let runStart: number | undefined;
+  for (const [xi, left] of xs.slice(0, -1).entries()) {
+    const right = xs[xi + 1] ?? left;
+    const middleX = (left + right) / 2;
+    const middleY = (top + bottom) / 2;
+    const visible = covers.every((cover) => !isInside(cover, middleX, middleY));
+    if (visible) {
+      runStart ??= left;
+    }
+    const isLast = xi === xs.length - 2;
+    if (runStart === undefined || (visible && !isLast)) {
+      continue;
+    }
+    const runEnd = visible ? right : left;
+    runs.push({
+      x: runStart,
+      y: top,
+      width: runEnd - runStart,
+      height: 0,
+    });
+    runStart = undefined;
+  }
+  return runs;
+}
+
+function haveSameRuns(a: readonly Rect[], b: readonly Rect[]): boolean {
+  return (
+    a.length === b.length
+    && a.every((run, i) => run.x === b[i]?.x && run.width === b[i].width)
+  );
+}
+
 /**
- * The part of a card in the discard pile that the cards after it leave uncovered, from its top-left
- * corner, in CSS pixels. The next card in its row covers its right side, and the first row below
- * that has a card over it covers its bottom.
+ * The parts of a card in the discard pile that the cards after it leave uncovered, as rectangles
+ * from its top-left corner, in CSS pixels. The cards after it in its row and the cards in the rows
+ * below go over it.
  */
-function getVisibleDiscardSize(
+function getVisibleDiscardRects(
   rows: ReadonlyArray<readonly DiscardView[]>,
   columns: ReadonlyMap<CardOrder, number>,
   rowIndex: number,
@@ -313,37 +376,121 @@ function getVisibleDiscardSize(
     readonly cardStep: number;
     readonly rowStep: number;
   },
-): { readonly width: number; readonly height: number } {
+): readonly Rect[] {
   const { cardWidth, cardHeight, cardStep, rowStep } = sizes;
   const row = rows[rowIndex] ?? [];
   const card = row[index];
   const column = card === undefined ? 0 : (columns.get(card.order) ?? 0);
-  const next = row[index + 1];
-  const width =
-    next === undefined
-      ? cardWidth
-      : Math.min(
-          cardWidth,
-          ((columns.get(next.order) ?? 0) - column) * cardStep,
-        );
+  const coveringCards = [
+    ...row.slice(index + 1).map((other) => ({
+      other,
+      rowsBelow: 0,
+    })),
+    ...rows.slice(rowIndex + 1).flatMap((below, i) =>
+      below.map((other) => ({
+        other,
+        rowsBelow: i + 1,
+      })),
+    ),
+  ];
+  const covers = coveringCards.map(({ other, rowsBelow }): Rect => ({
+    x: ((columns.get(other.order) ?? 0) - column) * cardStep,
+    y: rowsBelow * rowStep,
+    width: cardWidth,
+    height: cardHeight,
+  }));
 
-  let height = cardHeight;
-  for (let below = rowIndex + 1; below < rows.length; below++) {
-    const covers = (rows[below] ?? []).some(
-      (other) =>
-        Math.abs((columns.get(other.order) ?? 0) - column) * cardStep
-        < cardWidth,
-    );
-    if (covers) {
-      height = Math.min(cardHeight, (below - rowIndex) * rowStep);
-      break;
+  // Cut the card into a grid at the edges of the cards over it. Join the cells that no card covers
+  // into runs in each band, and join a band to the one above it when their runs are the same.
+  const xs = getCuts(
+    covers.flatMap((cover) => [cover.x, cover.x + cover.width]),
+    cardWidth,
+  );
+  const ys = getCuts(
+    covers.flatMap((cover) => [cover.y, cover.y + cover.height]),
+    cardHeight,
+  );
+  const rects: Rect[] = [];
+  let previousBand: readonly Rect[] = [];
+  for (const [yi, top] of ys.slice(0, -1).entries()) {
+    const bottom = ys[yi + 1] ?? top;
+    const bandHeight = bottom - top;
+    const band = getVisibleRuns(xs, top, bottom, covers);
+    if (haveSameRuns(band, previousBand)) {
+      previousBand = previousBand.map((run) => ({
+        ...run,
+        height: run.height + bandHeight,
+      }));
+    } else {
+      rects.push(...previousBand);
+      previousBand = band.map((run) => ({
+        ...run,
+        height: bandHeight,
+      }));
     }
   }
+  rects.push(...previousBand);
 
-  return {
-    width,
-    height,
-  };
+  return rects;
+}
+
+/** The width of the outline of the card that moved, and its gap from the card, in CSS pixels. */
+const MOVED_OUTLINE_WIDTH = 4;
+
+/**
+ * The outline of a card in the discard pile that moved on the turn that shows. It goes around the
+ * parts of the card that show, as one shape. It is white, with a clear gap between it and the card,
+ * like the outline of a card on a play stack.
+ */
+function DiscardMovedOutline({
+  rects,
+  cornerRadius,
+}: {
+  readonly rects: readonly Rect[];
+  readonly cornerRadius: number;
+}): React.JSX.Element {
+  const maskId = useId();
+  const outer = MOVED_OUTLINE_WIDTH * 2;
+  const right = Math.max(...rects.map((rect) => rect.x + rect.width));
+  const bottom = Math.max(...rects.map((rect) => rect.y + rect.height));
+  function drawRects(grow: number, fill: string): readonly React.JSX.Element[] {
+    return rects.map((rect) => {
+      const width = rect.width + grow * 2;
+      const height = rect.height + grow * 2;
+      const radius = Math.min(cornerRadius + grow, width / 2, height / 2);
+      return (
+        <rect
+          fill={fill}
+          height={height}
+          key={`${rect.x}-${rect.y}`}
+          rx={radius}
+          width={width}
+          x={rect.x - grow + outer}
+          y={rect.y - grow + outer}
+        />
+      );
+    });
+  }
+
+  return (
+    <svg
+      aria-hidden="true"
+      className="tw:pointer-events-none tw:absolute tw:z-10 tw:overflow-visible"
+      data-moved-card-marker
+      height={bottom + outer * 2}
+      style={{
+        top: -outer,
+        left: -outer,
+      }}
+      width={right + outer * 2}
+    >
+      <mask id={maskId}>
+        {drawRects(outer, "white")}
+        {drawRects(MOVED_OUTLINE_WIDTH, "black")}
+      </mask>
+      <rect fill="white" height="100%" mask={`url(#${maskId})`} width="100%" />
+    </svg>
+  );
 }
 
 /**
@@ -1958,25 +2105,20 @@ export function DiscardPile({
                           // The moved card stays under the cards that cover it, so that their ranks
                           // still show. Its outline goes around the part of it that shows, over the
                           // cards around it.
-                          <span
-                            aria-hidden="true"
-                            className="tw:pointer-events-none tw:absolute tw:top-0 tw:left-0 tw:z-10 tw:outline-4 tw:outline-offset-4 tw:outline-white tw:outline-solid"
-                            data-moved-card-marker
-                            style={{
-                              ...getVisibleDiscardSize(
-                                rows,
-                                columns,
-                                rowIndex,
-                                i,
-                                {
-                                  cardWidth,
-                                  cardHeight: height,
-                                  cardStep,
-                                  rowStep,
-                                },
-                              ),
-                              borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
-                            }}
+                          <DiscardMovedOutline
+                            cornerRadius={cardWidth * CARD_CORNER_PER_WIDTH}
+                            rects={getVisibleDiscardRects(
+                              rows,
+                              columns,
+                              rowIndex,
+                              i,
+                              {
+                                cardWidth,
+                                cardHeight: height,
+                                cardStep,
+                                rowStep,
+                              },
+                            )}
                           />
                         )}
                         {moved && movedCard.slot !== undefined && (

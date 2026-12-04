@@ -13,6 +13,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import type { GameEnd } from "../gameEnd.ts";
 import { stubAnimate } from "../test/stubAnimate.ts";
 import type { CardNotes } from "./CardNote.tsx";
+import type { MovedCard } from "./SharedCards.tsx";
 import type { getDiscardRows } from "./screenView.ts";
 
 type DiscardView = ReturnType<typeof getDiscardRows>[number][number];
@@ -52,7 +53,13 @@ function discard(order: number, rank: Rank): DiscardView {
   };
 }
 
-function pile(rows: ReadonlyArray<readonly DiscardView[]>, atMaxClues = false) {
+function pile(
+  rows: ReadonlyArray<readonly DiscardView[]>,
+  {
+    atMaxClues = false,
+    movedCard,
+  }: { atMaxClues?: boolean; movedCard?: MovedCard } = {},
+) {
   return (
     <Provider store={store}>
       <DiscardPile
@@ -61,7 +68,7 @@ function pile(rows: ReadonlyArray<readonly DiscardView[]>, atMaxClues = false) {
         cardWidth={50}
         colorblindMode={false}
         doubleDiscard={false}
-        movedCard={undefined}
+        movedCard={movedCard}
         notes={notes}
         onShowDiscard={doNothing}
         queueing={false}
@@ -83,13 +90,13 @@ describe("DiscardPile", () => {
     const { rerender } = render(pile([]));
     expect(animations).toHaveLength(0);
 
-    rerender(pile([], true));
+    rerender(pile([], { atMaxClues: true }));
     expect(animations).not.toHaveLength(0);
   });
 
   test("the pile does not pulse when the screen opens at max clues", () => {
     const animations = stubAnimate();
-    render(pile([], true));
+    render(pile([], { atMaxClues: true }));
     expect(animations).toHaveLength(0);
   });
 
@@ -100,6 +107,36 @@ describe("DiscardPile", () => {
 
     rerender(pile([[discard(12, 1), discard(10, 3)]]));
     expect(container.querySelector('[data-card-order="10"]')).toBe(card);
+  });
+
+  test("the outline of a moved card goes around the part that shows below the row under it", () => {
+    // The second copy of the 1 is in the second column. In the row below, a 1 in the first column
+    // covers the left side of its bottom, so its bottom right still shows.
+    const { container } = render(
+      pile([[discard(0, 1), discard(1, 1)], [discard(2, 1)]], {
+        movedCard: {
+          order: 1 as CardOrder,
+          slot: 1,
+          playerName: "Alice",
+          label: undefined,
+        },
+      }),
+    );
+    const card = container.querySelector('[data-card-order="1"]');
+    const outline = card?.querySelector<SVGSVGElement>(
+      "[data-moved-card-marker]",
+    );
+    expect(outline).not.toBeNull();
+
+    // The outline goes around two parts: the top of the card above the row below, and the bottom
+    // right of the card beside the card in the row below.
+    const outlineLeft = Number(outline?.style.left.replace("px", ""));
+    const parts = [...(outline?.querySelectorAll('rect[fill="black"]') ?? [])];
+    expect(parts).toHaveLength(2);
+    const partLefts = parts.map(
+      (part) => Number(part.getAttribute("x")) + outlineLeft,
+    );
+    expect(partLefts.some((left) => left > 0)).toBe(true);
   });
 });
 
