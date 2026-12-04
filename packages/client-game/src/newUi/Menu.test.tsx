@@ -1,20 +1,15 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { stubAnimate } from "../test/stubAnimate.ts";
 import { Menu } from "./Menu.tsx";
 
-/** The animations that the menu started, last one last. */
-let animations: EventTarget[] = [];
+/** Records the animations that the menu started, last one last. */
+let animations = stubAnimate();
 
 beforeEach(() => {
-  animations = [];
-  // The "jsdom" library has no animations. An animation here only sends its events.
-  Element.prototype.animate = vi.fn(() => {
-    const animation = new EventTarget();
-    animations.push(animation);
-    return animation as Animation;
-  });
+  animations = stubAnimate();
 });
 
 afterEach(() => {

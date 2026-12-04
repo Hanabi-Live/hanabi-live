@@ -7,6 +7,7 @@ import { getDefaultVariant, getVariantByRecipe } from "@hanabi-live/game";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { stubAnimate } from "../test/stubAnimate.ts";
 import { CardFace } from "./Card.tsx";
 import type { CardPipsView } from "./tableView.ts";
 
@@ -64,7 +65,7 @@ class NoResizeObserver {
   readonly disconnect = vi.fn();
 }
 
-const animate = vi.fn<Element["animate"]>();
+let animations = stubAnimate();
 
 /** Waits for the bubble of possible cards to fade out. */
 function waitForBubbleToClose() {
@@ -76,9 +77,7 @@ function waitForBubbleToClose() {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("ResizeObserver", NoResizeObserver);
-  // The "jsdom" library has no animations.
-  animate.mockClear();
-  Element.prototype.animate = animate;
+  animations = stubAnimate();
   // An element that is on the page is where the card is. One that is not measures as nothing at the
   // top left, as it does in a browser.
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
@@ -139,7 +138,7 @@ test("the bubble stays closed when the card missed the pointer leaving it", () =
     rerender(renderCard(false));
   });
 
-  expect(animate).not.toHaveBeenCalled();
+  expect(animations).toHaveLength(0);
   waitForBubbleToClose();
   expect(document.querySelector("[data-possible-cards]")).toBeNull();
 });

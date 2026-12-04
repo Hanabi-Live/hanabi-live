@@ -7,6 +7,7 @@ import { cleanup, render } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { GameEnd } from "../gameEnd.ts";
+import { stubAnimate } from "../test/stubAnimate.ts";
 import type { CardNotes } from "./CardNote.tsx";
 import type { getDiscardRows } from "./screenView.ts";
 
@@ -71,33 +72,20 @@ function pile(rows: ReadonlyArray<readonly DiscardView[]>, atMaxClues = false) {
 
 afterEach(cleanup);
 
-/** Jsdom has no animations, so this records the animations that start. */
-function stubAnimate() {
-  const animate = vi.fn(() => ({
-    cancel: doNothing,
-    addEventListener: doNothing,
-  }));
-  Object.defineProperty(Element.prototype, "animate", {
-    configurable: true,
-    value: animate,
-  });
-  return animate;
-}
-
 describe("DiscardPile", () => {
   test("the pile pulses when the team gets to max clues", () => {
-    const animate = stubAnimate();
+    const animations = stubAnimate();
     const { rerender } = render(pile([]));
-    expect(animate).not.toHaveBeenCalled();
+    expect(animations).toHaveLength(0);
 
     rerender(pile([], true));
-    expect(animate).toHaveBeenCalled();
+    expect(animations).not.toHaveLength(0);
   });
 
   test("the pile does not pulse when the screen opens at max clues", () => {
-    const animate = stubAnimate();
+    const animations = stubAnimate();
     render(pile([], true));
-    expect(animate).not.toHaveBeenCalled();
+    expect(animations).toHaveLength(0);
   });
 
   test("a card stays the same element when a lower rank joins its row", () => {
@@ -154,17 +142,17 @@ function playArea(end: GameEnd | undefined) {
 
 describe("PlayArea", () => {
   test("the result of the game turns over when the game reaches its end", () => {
-    const animate = stubAnimate();
+    const animations = stubAnimate();
     const { rerender } = render(playArea(undefined));
-    expect(animate).not.toHaveBeenCalled();
+    expect(animations).toHaveLength(0);
 
     rerender(playArea(gameEnd));
-    expect(animate).toHaveBeenCalledTimes(1);
+    expect(animations).toHaveLength(1);
   });
 
   test("the result of the game does not turn over when the screen opens on it", () => {
-    const animate = stubAnimate();
+    const animations = stubAnimate();
     render(playArea(gameEnd));
-    expect(animate).not.toHaveBeenCalled();
+    expect(animations).toHaveLength(0);
   });
 });

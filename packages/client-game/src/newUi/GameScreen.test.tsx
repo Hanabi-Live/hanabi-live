@@ -12,6 +12,7 @@ import {
 import { useLayoutEffect } from "react";
 import { Provider } from "react-redux";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { stubAnimate } from "../test/stubAnimate.ts";
 import type { State } from "../types/State.ts";
 
 // The moves name no table here.
@@ -54,12 +55,7 @@ beforeAll(() => {
   );
   Element.prototype.getAnimations = () => [];
   document.getAnimations = () => [];
-  Element.prototype.animate = () =>
-    ({
-      finished: Promise.resolve(),
-      cancel: vi.fn(),
-      addEventListener: vi.fn(),
-    }) as unknown as Animation;
+  stubAnimate();
 });
 
 afterEach(() => {

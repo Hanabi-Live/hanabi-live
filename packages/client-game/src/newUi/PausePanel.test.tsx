@@ -1,23 +1,11 @@
 // @vitest-environment jsdom
 
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
+import { stubAnimate } from "../test/stubAnimate.ts";
 import { PausePanel } from "./PausePanel.tsx";
 
 afterEach(cleanup);
-
-/** Jsdom has no animations, so this records the animations that start. */
-function stubAnimate() {
-  const animate = vi.fn(() => ({
-    cancel: vi.fn(),
-    addEventListener: vi.fn(),
-  }));
-  Object.defineProperty(Element.prototype, "animate", {
-    configurable: true,
-    value: animate,
-  });
-  return animate;
-}
 
 function panel(pausedBy: string | undefined) {
   return (
@@ -32,15 +20,15 @@ function panel(pausedBy: string | undefined) {
 
 describe("PausePanel", () => {
   test("the panel fades in when the game pauses", () => {
-    const animate = stubAnimate();
+    const animations = stubAnimate();
     const { rerender } = render(panel(undefined));
     rerender(panel("Alice"));
-    expect(animate).toHaveBeenCalledTimes(1);
+    expect(animations).toHaveLength(1);
   });
 
   test("the panel does not fade in when the screen opens on a paused game", () => {
-    const animate = stubAnimate();
+    const animations = stubAnimate();
     render(panel("Alice"));
-    expect(animate).not.toHaveBeenCalled();
+    expect(animations).toHaveLength(0);
   });
 });

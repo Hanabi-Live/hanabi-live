@@ -1,18 +1,12 @@
 // @vitest-environment jsdom
 
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test } from "vitest";
+import { stubAnimate } from "../test/stubAnimate.ts";
 import { fadeOutCopy, SLIDE, SLIDE_BACK } from "./motion.ts";
 
 beforeEach(() => {
   document.body.replaceChildren();
-  // The "jsdom" library has no animations. An animation here only sends its events.
-  Element.prototype.animate = vi.fn(() => {
-    const animation = new EventTarget() as Animation;
-    animation.cancel = () => {
-      animation.dispatchEvent(new Event("cancel"));
-    };
-    return animation;
-  });
+  stubAnimate();
 });
 
 test("a copy has no IDs and keeps the text in its boxes", () => {
