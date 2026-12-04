@@ -79,7 +79,7 @@ const ACHIEVEMENT_CARDS = {
     allSuits: false,
   },
   darkSuitsWins: {
-    variantRecipe: "r-y-g-b-p-bk", // Black (6 Suits)
+    variantRecipe: "r-y-g-b-p-ra.dark", // Dark Rainbow (6 Suits)
     allSuits: false,
   },
   rainbowOnes10Wins: {

@@ -1049,7 +1049,7 @@ async fn profile_counts_wins_toward_achievements() {
     // Game 23 is a win in Ambiguous (6 Suits). Games 24 and 25 are wins in Up or Down and
     // Up or Down (6 Suits). Only game 25 counts toward Up or Down. Games 26, 27, and 28 are wins
     // in Black (6 Suits), Critical Fours (6 Suits), and Totally Blind. Totally Blind does not
-    // count toward Color Blind or Number Blind. Black is also one of the dark suits. Game 29 is a
+    // count toward Color Blind or Number Blind. "Lights Out" leaves out Black. Game 29 is a
     // win in Critical Fours & Rainbow (6 Suits), which does not count toward Critical Fours. The
     // wins with 3 players in curated variants are games 1 to 9, 13, 21, 23, and 25 to 28.
     #[expect(
@@ -1107,7 +1107,6 @@ async fn profile_counts_wins_toward_achievements() {
         ("ambiguous10Wins", 1),
         ("upOrDown10Wins", 1),
         ("black10Wins", 1),
-        ("darkSuitsWins", 1),
         ("criticalFours10Wins", 1),
         ("totallyBlind10Wins", 1),
     ]);
@@ -1193,7 +1192,6 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
         return;
     };
     let dark_variants: Vec<i16> = [
-        "Black",
         "Dark Rainbow",
         "Dark Pink",
         "Gray",
