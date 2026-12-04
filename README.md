@@ -17,8 +17,8 @@
   is located in the [`packages`](packages) directory, in `client` and the
   `client-*` packages.
   - A lot of the code was originally taken from
-    [Keldon Jones'](http://keldon.net/) implementation of the game. (His site no
-    longer exists.)
+    [Keldon Jones'](https://web.archive.org/web/20260813173811/http://keldon.net/)
+    implementation of the game. (His site no longer exists.)
 - The server is programmed in [Rust](https://www.rust-lang.org/). It is located
   in the [`server`](server) subdirectory.
   - It uses a [PostgreSQL](https://www.postgresql.org/) database to store
@@ -55,7 +55,7 @@ See the
   which was the inspiration for this website. If you enjoy playing online, then
   you should purchase a physical copy of the game, since he will presumably
   receive a portion of the proceeds.
-- [Keldon Jones](http://keldon.net/) was the original creator of the slick
-  client-side user interface.
+- [Keldon Jones](https://web.archive.org/web/20260813173811/http://keldon.net/)
+  was the original creator of the slick client-side user interface.
 - [Hyphen-ated](https://github.com/Hyphen-ated/) coded many useful add-on
   features for Keldon's site that are integrated into Hanab Live.
