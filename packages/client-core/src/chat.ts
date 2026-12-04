@@ -528,15 +528,11 @@ function arrowDown(element: HTMLInputElement, room: ChatRoom) {
 }
 
 /**
- * Completes the final word of a text box that is not a chat input, such as a note's. Shift-Tab goes
- * backwards through the matches.
+ * Returns the text of a text box with its final word completed, for a press on Tab. Shift-Tab goes
+ * backwards through the matches. `box` is the room of a chat input, or another text box, such as a
+ * note's. Each box has its own matches.
  */
-export function tab(element: HTMLInputElement, shiftKey: boolean): void {
-  element.value = completeFinalWord(element, element.value, shiftKey);
-}
-
-/** Returns the text of a text box with its final word completed. */
-function completeFinalWord(
+export function completeFinalWord(
   box: ChatRoom | HTMLInputElement,
   text: string,
   shiftKey: boolean,

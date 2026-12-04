@@ -2,6 +2,7 @@
 // own note, as on the classic screen.
 
 import {
+  getLengthCounterPadding,
   LengthCounter,
   rejectTooLong,
 } from "@hanabi-live/client-core/LengthCounter.tsx";
@@ -397,24 +398,27 @@ function NoteEditor({
   // separator.
   const noteRef = useRef(notes.getOurNote(order));
   const separatorRef = useRef(noteRef.current !== "");
+  const [text, setText] = useState(() =>
+    separatorRef.current
+      ? `${noteRef.current}${notes.NOTE_SEPARATOR}`
+      : noteRef.current,
+  );
 
+  // The caret goes at the end of the note.
   useEffect(() => {
     const input = inputRef.current!;
-    input.value = separatorRef.current
-      ? `${noteRef.current}${notes.NOTE_SEPARATOR}`
-      : noteRef.current;
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
     chat.tabResetAutoCompleteList();
   }, []);
 
-  function removeSeparator(input: HTMLInputElement) {
+  function removeSeparator() {
     if (!separatorRef.current) {
       return;
     }
 
     separatorRef.current = false;
-    input.value = noteRef.current;
+    setText(noteRef.current);
   }
 
   // It fades in and out as a menu does.
@@ -442,13 +446,11 @@ function NoteEditor({
               chat.tabResetAutoCompleteList();
               onClose();
             }}
-            onInput={(event) => {
-              const input = event.currentTarget;
+            onChange={(event) => {
+              const { value } = event.currentTarget;
               chat.tabResetAutoCompleteList();
-              const substituted = chat.substituteEmoji(input.value);
-              if (substituted !== undefined) {
-                input.value = substituted;
-              }
+              // A substituted text moves the caret to the end.
+              setText(chat.substituteEmoji(value) ?? value);
             }}
             onKeyDown={(event) => {
               // The game's hotkeys do not apply while the player types.
@@ -461,14 +463,14 @@ function NoteEditor({
                   if (key !== "Home") {
                     event.preventDefault();
                   }
-                  removeSeparator(input);
+                  removeSeparator();
                 }
                 separatorRef.current = false;
               }
 
               if (key === "Tab") {
                 event.preventDefault();
-                chat.tab(input, event.shiftKey);
+                setText(chat.completeFinalWord(input, text, event.shiftKey));
                 return;
               }
 
@@ -481,25 +483,34 @@ function NoteEditor({
               // can shorten it.
               if (
                 key !== "Enter"
-                || rejectTooLong(input, input.value, notes.NOTE_LENGTH_LIMIT)
+                || rejectTooLong(input, text, notes.NOTE_LENGTH_LIMIT)
               ) {
                 return;
               }
-              notes.set(order, notes.savedNote(input.value));
+              notes.set(order, notes.savedNote(text));
               onClose();
             }}
             onKeyUp={(event) => {
               event.stopPropagation();
             }}
-            onMouseDown={(event) => {
-              removeSeparator(event.currentTarget);
-            }}
+            onMouseDown={removeSeparator}
             ref={inputRef}
             spellCheck={false}
-            style={{ fontSize: noteFontSize }}
+            style={{
+              fontSize: noteFontSize,
+              paddingRight: getLengthCounterPadding(
+                notes.NOTE_LENGTH_LIMIT,
+                text,
+              ),
+            }}
             type="text"
+            value={text}
           />
-          <LengthCounter input={inputRef} limit={notes.NOTE_LENGTH_LIMIT} />
+          <LengthCounter
+            input={inputRef}
+            limit={notes.NOTE_LENGTH_LIMIT}
+            text={text}
+          />
         </span>
       </div>
       <MenuPointer

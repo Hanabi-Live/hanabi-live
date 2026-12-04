@@ -209,7 +209,11 @@ export function openEditTooltip(card: HanabiCard, isDesktop = true): void {
 
     if (key === "Tab") {
       event.preventDefault();
-      chat.tab(inputElement, event.shiftKey);
+      inputElement.value = chat.completeFinalWord(
+        inputElement,
+        inputElement.value,
+        event.shiftKey,
+      );
       return;
     }
 
