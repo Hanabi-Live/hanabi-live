@@ -3,12 +3,14 @@
 // server.
 
 import { PATH } from "@hanabi-live/client-core/constants.ts";
-import { getFadeStyle } from "@hanabi-live/client-core/fade.ts";
+import {
+  getFadeStyle,
+  useReducedMotion,
+} from "@hanabi-live/client-core/fade.ts";
 import {
   Select,
   SMALL_SELECT_CLASS,
 } from "@hanabi-live/client-core/Select.tsx";
-import { store } from "@hanabi-live/client-core/store.ts";
 import { suggestVariants } from "@hanabi-live/client-core/SuggestBox.tsx";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { useDelayedCallback } from "@hanabi-live/client-core/useDelayedCallback.ts";
@@ -867,8 +869,7 @@ function ErrorMessage({ error }: { readonly error: string | undefined }) {
  * which would make the cover only as large as the box.
  */
 function Spinner({ shown }: { readonly shown: boolean }) {
-  // A public page reads the setting once, from the browser's cache (see "reducedMotionCache.ts").
-  const { reducedMotion } = store.getState().session.settings;
+  const reducedMotion = useReducedMotion();
   return createPortal(
     <div
       aria-hidden={!shown}

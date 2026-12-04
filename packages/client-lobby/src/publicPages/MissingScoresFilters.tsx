@@ -3,9 +3,9 @@
 
 import {
   getFadeStyle,
+  useReducedMotion,
   useRevealClassName,
 } from "@hanabi-live/client-core/fade.ts";
-import { store } from "@hanabi-live/client-core/store.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { publicPageTableSchema } from "@hanabi-live/data";
 import { useState } from "react";
@@ -27,6 +27,7 @@ export function MissingScoresFilters({
 }): React.JSX.Element {
   const [open, setOpen] = useState(filters.active);
   const filtersClass = useRevealClassName(open);
+  const reducedMotion = useReducedMotion();
   const [included, setIncluded] = useState(
     () => new Set(filters.players.flatMap((p) => (p.excluded ? [] : p.name))),
   );
@@ -82,9 +83,7 @@ export function MissingScoresFilters({
       {/* The wrapper grows and shrinks, and the space below the form grows and shrinks with it. */}
       <div
         className={`${filtersClass} ${open ? "tw:flow-root" : ""}`}
-        // A public page reads the setting once, from the browser's cache (see
-        // "reducedMotionCache.ts").
-        style={getFadeStyle(store.getState().session.settings.reducedMotion)}
+        style={getFadeStyle(reducedMotion)}
       >
         <form
           className="tw:mb-8 tw:rounded-[var(--radius)] tw:border tw:border-border tw:p-6"

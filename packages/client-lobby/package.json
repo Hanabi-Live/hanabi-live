@@ -15,6 +15,7 @@
     "immer": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-redux": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -25,7 +26,6 @@
     "@types/react-dom": "catalog:",
     "eslint-plugin-react-hooks": "catalog:",
     "jsdom": "catalog:",
-    "react-redux": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   }

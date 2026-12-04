@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { store } from "@hanabi-live/client-core/store.ts";
 import { findVariant } from "@hanabi-live/client-core/variantNames.ts";
 import { gameSummarySchema } from "@hanabi-live/data";
 import {
@@ -10,6 +11,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { OpeningReplay } from "../gameHistory/watchReplay.ts";
 import { setTestVariantNames } from "../test/variantNames.ts";
@@ -64,6 +66,11 @@ const GAME = gameSummarySchema.parse({
   tags: [],
 });
 
+/** Gives the list the store, as the lobby and the public pages do. */
+function WithStore({ children }: { readonly children: React.ReactNode }) {
+  return <Provider store={store}>{children}</Provider>;
+}
+
 function urlOf(url: Parameters<typeof fetch>[0]): URL {
   const text = url instanceof Request ? url.url : url.toString();
   return new URL(text, "https://hanab.live");
@@ -95,6 +102,7 @@ async function renderHistory(actions?: GameActions) {
         players: ["Alice"],
       }}
     />,
+    { wrapper: WithStore },
   );
   await settle();
 }
@@ -200,6 +208,7 @@ describe("GameList", () => {
           },
         }}
       />,
+      { wrapper: WithStore },
     );
     await settle();
 

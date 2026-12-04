@@ -17,6 +17,7 @@ import { publicPageTableSchema } from "@hanabi-live/data";
 import { StrictMode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
+import { Provider } from "react-redux";
 import { PasswordReset } from "./PasswordReset.tsx";
 import { PublicPageTable } from "./PublicPageTable.tsx";
 
@@ -50,7 +51,9 @@ function renderTable() {
   flushSync(() => {
     root.render(
       <StrictMode>
-        <PublicPageTable table={table} />
+        <Provider store={store}>
+          <PublicPageTable table={table} />
+        </Provider>
       </StrictMode>,
     );
   });
