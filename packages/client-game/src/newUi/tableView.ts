@@ -21,6 +21,7 @@ import {
   cardsReducer,
   getClueCost,
   isCardClued,
+  isCardInverted,
   isCardTouchedByClue,
   isDiscardAllowed,
   isHandLocked,
@@ -119,6 +120,12 @@ export interface CardView {
    * of a card that the team still needs (the H-Group's "double discard avoidance").
    */
   readonly doubleDiscard: boolean;
+
+  /**
+   * Whether the card shows a yellow exclamation mark, because it is an unclued card of an inverted
+   * suit on chop: a discard would play it. It shows with the H-Group conventions setting.
+   */
+  readonly invertedChop: boolean;
 
   /** The direction of the play stack of the suit that the card face shows. */
   readonly stackDirection: StackDirection | undefined;
@@ -233,6 +240,9 @@ interface CardViewOptions {
    * Whether the viewer turned on the H-Group conventions setting, in a variant that is not hard.
    */
   readonly hGroupConventions?: boolean;
+
+  /** Whether the card is the chop of its hand: its oldest unclued card. */
+  readonly onChop?: boolean;
 }
 
 export function getCardView({
@@ -247,6 +257,7 @@ export function getCardView({
   finished,
   realLifeMode,
   hGroupConventions = false,
+  onChop = false,
 }: CardViewOptions): CardView {
   const identityOptions = {
     cardIdentity,
@@ -307,6 +318,16 @@ export function getCardView({
   const trashIcon =
     !realLifeMode && !markedTrash && cardState.isKnownTrashFromEmpathy;
   const critical = !realLifeMode && status === CardStatus.Critical;
+  // The critical badge says more, so it wins.
+  const invertedChop =
+    hGroupConventions
+    && !realLifeMode
+    && onChop
+    && !clued
+    && !critical
+    && suitIndex !== undefined
+    && rank !== undefined
+    && isCardInverted(variant, suitIndex, rank);
 
   return {
     order: cardState.order,
@@ -345,7 +366,9 @@ export function getCardView({
       && !critical
       && !trashIcon
       && !markedTrash
-      && !border.clued,
+      && !border.clued
+      && !invertedChop,
+    invertedChop,
     stackDirection:
       suitIndex === undefined
         ? undefined

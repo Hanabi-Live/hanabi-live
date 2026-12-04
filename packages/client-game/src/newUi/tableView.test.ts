@@ -568,6 +568,56 @@ describe("getCardView", () => {
     expect(view.trashIcon).toBe(true);
   });
 
+  test("shows the inverted chop badge only with the H-Group conventions", () => {
+    const recipe = "r-y-g-b-p-or";
+    const variant = getVariantByRecipe(recipe);
+    const invertedState = getInitialGameState(getDefaultMetadata(2, recipe));
+    const invertedCard = getInitialCardState(0 as CardOrder, variant, 2);
+    function getInvertedView(
+      rank: 2 | 5,
+      {
+        hGroupConventions = true,
+        onChop = true,
+        numPositiveClues = 0,
+        suitIndex = 5,
+      } = {},
+    ) {
+      return getCardView({
+        gameState: invertedState,
+        cardState: {
+          ...invertedCard,
+          numPositiveClues,
+        },
+        cardIdentity: {
+          suitIndex: suitIndex as SuitIndex,
+          rank,
+        },
+        note: BLANK_NOTE,
+        variant,
+        empathy: false,
+        finished: false,
+        realLifeMode: false,
+        hGroupConventions,
+        onChop,
+      });
+    }
+
+    expect(getInvertedView(2).invertedChop).toBe(true);
+    expect(getInvertedView(2, { hGroupConventions: false }).invertedChop).toBe(
+      false,
+    );
+    expect(getInvertedView(2, { onChop: false }).invertedChop).toBe(false);
+    expect(getInvertedView(2, { numPositiveClues: 1 }).invertedChop).toBe(
+      false,
+    );
+    expect(getInvertedView(2, { suitIndex: 0 }).invertedChop).toBe(false);
+    // The critical badge wins.
+    expect(getInvertedView(5)).toMatchObject({
+      critical: true,
+      invertedChop: false,
+    });
+  });
+
   test("gives a border from a note to a card that does not show as clued", () => {
     expect(getView({ finessed: true }).noteBorder).toBe("finessed");
     expect(

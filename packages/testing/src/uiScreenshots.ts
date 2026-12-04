@@ -1844,6 +1844,18 @@ function getStates(): readonly State[] {
         );
       },
     },
+    // The players discard until an unclued orange card is on Bob's chop. Every player follows the
+    // H-Group conventions, so the card shows the badge of an inverted card on chop.
+    {
+      name: "new-ui-inverted-chop",
+      path: "/",
+      loggedIn: true,
+      isolated: true,
+      setup: async (cast) => {
+        const game = await cast.startBobsGame(5, { hGroupLevels: true });
+        await game.discardTurns(5);
+      },
+    },
     // The tooltip of the game's information. Every player chose an H-Group level, so it shows the
     // lowest.
     {

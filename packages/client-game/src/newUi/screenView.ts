@@ -19,6 +19,7 @@ import {
   getClueName,
   getDeckPossibilities,
   isCardClued,
+  isCardOnChop,
 } from "@hanabi-live/game";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { getShownGameEnd } from "../gameEnd.ts";
@@ -141,7 +142,8 @@ export function getSeats(
       const hand = visibleState.hands[playerIndex] ?? [];
       const cards: CardView[] = [];
       for (const order of getHandDisplayOrder(hand, settings.reverseHands)) {
-        const cardState = (previewDeck ?? visibleState.deck)[order];
+        const deck = previewDeck ?? visibleState.deck;
+        const cardState = deck[order];
         if (cardState === undefined) {
           continue;
         }
@@ -166,6 +168,7 @@ export function getSeats(
             realLifeMode: settings.realLifeMode,
             hGroupConventions:
               settings.hGroupConventions && !metadata.hardVariant,
+            onChop: isCardOnChop(hand, deck, cardState),
           }),
         );
       }

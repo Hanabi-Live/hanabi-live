@@ -413,6 +413,9 @@ export interface CardFaceProps {
   /** Whether the card shows the H-Group's question mark for a double discard. */
   readonly doubleDiscard?: boolean;
 
+  /** Whether the card shows the yellow exclamation mark of an inverted card on chop. */
+  readonly invertedChop?: boolean;
+
   /**
    * Whether colorblind mode leaves out the suit's letter beside the rank. The discard pile leaves
    * it out, since its cards cover all of the card before them but a strip that fits only the rank.
@@ -685,7 +688,7 @@ export function ClueToken({
 }
 
 /** What a badge in the bottom-left corner of a card stands for. */
-type CardStatusBadge = "critical" | "trash" | "doubleDiscard";
+type CardStatusBadge = "critical" | "invertedChop" | "trash" | "doubleDiscard";
 
 /** What each badge in the corner of a card shows and means, in the site's tooltip style. */
 const STATUS_BADGES = {
@@ -693,6 +696,12 @@ const STATUS_BADGES = {
     label: "Last copy",
     tooltip: "The last copy of this card. Do not discard it.",
     className: "tw:bg-critical tw:text-white",
+  },
+  invertedChop: {
+    label: "Inverted on chop",
+    tooltip:
+      "An inverted card on chop. A discard would play it, so do not discard it.",
+    className: "tw:bg-inverted-chop tw:text-card-ink",
   },
   trash: {
     label: "Trash",
@@ -747,7 +756,8 @@ function getBadgeStyle(
  * The badge in the bottom-left corner of a card, as on the classic screen. A red badge with an
  * exclamation mark shows the last copy of a card that is still needed. A dark badge with a trash
  * can shows a card that is known to be trash. With the H-Group conventions setting, a cyan badge
- * with a question mark shows a card that the next discard could lose (see `CardView`).
+ * with a question mark shows a card that the next discard could lose, and a yellow badge with an
+ * exclamation mark shows an inverted card on chop (see `CardView`).
  */
 function StatusBadge({
   badge,
@@ -769,7 +779,9 @@ function StatusBadge({
         boxShadow: "0 0 0 1.5px white",
       }}
     >
-      {badge === "critical" && <ExclamationMark />}
+      {(badge === "critical" || badge === "invertedChop") && (
+        <ExclamationMark />
+      )}
       {badge === "trash" && <TrashCan />}
       {badge === "doubleDiscard" && (
         <i aria-hidden="true" className="fas fa-question" />
@@ -781,11 +793,15 @@ function StatusBadge({
 /** The badge that a card shows in its bottom-left corner, if any. */
 function getStatusBadge(
   critical: boolean,
+  invertedChop: boolean,
   trashIcon: boolean,
   doubleDiscard: boolean,
 ): CardStatusBadge | undefined {
   if (critical) {
     return "critical";
+  }
+  if (invertedChop) {
+    return "invertedChop";
   }
   if (trashIcon) {
     return "trash";
@@ -815,9 +831,9 @@ function TrashCan(): React.JSX.Element {
 }
 
 /**
- * The exclamation mark in the badge of a critical card, in the badge's box of 100 units. It is
- * drawn rather than typed, so that a wide gap keeps the dot apart from the bar, as on the classic
- * screen. Otherwise, the mark looks like a line on a small card.
+ * The exclamation mark in the badge of a critical card, in the badge's box of 100 units, in the
+ * badge's text color. It is drawn rather than typed, so that a wide gap keeps the dot apart from
+ * the bar, as on the classic screen. Otherwise, the mark looks like a line on a small card.
  */
 const EXCLAMATION_MARK = {
   barTop: 17,
@@ -841,12 +857,12 @@ function ExclamationMark(): React.JSX.Element {
     <svg aria-hidden="true" className="tw:size-full" viewBox="0 0 100 100">
       {/* A bar that narrows toward the dot. A thin stroke rounds its corners. */}
       <path
-        className="tw:fill-white tw:stroke-white"
+        className="tw:fill-current tw:stroke-current"
         d={`M ${50 - barTopHalfWidth} ${barTop} H ${50 + barTopHalfWidth} L ${50 + barBottomHalfWidth} ${barBottom} H ${50 - barBottomHalfWidth} Z`}
         strokeLinejoin="round"
         strokeWidth={4}
       />
-      <circle className="tw:fill-white" cx={50} cy={dotY} r={dotRadius} />
+      <circle className="tw:fill-current" cx={50} cy={dotY} r={dotRadius} />
     </svg>
   );
 }
@@ -2862,6 +2878,7 @@ export function CardFace({
   blank = false,
   hidden = false,
   doubleDiscard = false,
+  invertedChop = false,
   suitLetterHidden = false,
   stackDirection,
   clueMarker,
@@ -2925,7 +2942,12 @@ export function CardFace({
     rank === undefined ? height : height - width * CORNER_INSET_PER_WIDTH;
   const pipsCenterY = (pipsTop + pipsBottom) / 2;
 
-  const statusBadge = getStatusBadge(critical, trashIcon, doubleDiscard);
+  const statusBadge = getStatusBadge(
+    critical,
+    invertedChop,
+    trashIcon,
+    doubleDiscard,
+  );
   const arrow =
     suit === undefined || blank
       ? undefined

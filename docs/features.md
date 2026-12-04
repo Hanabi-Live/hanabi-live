@@ -417,6 +417,8 @@ This option is designed for people playing with the
   pile and a "Double Discard" tag under the name of the current player)
 - a cyan question mark badge on cards potentially in a double discard situation
   based on the empathy of the card
+- a yellow exclamation mark badge on an unclued card of an inverted suit (such
+  as Orange) on chop, since a discard would play it
 - locked hand notification (a "Locked" tag under the name of the current player)
 - _Low Score Phase_ notification (via the score being cyan)
 - a

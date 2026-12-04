@@ -1273,6 +1273,7 @@ export function GameScreen(): React.JSX.Element {
             doubleDiscard={queuedView.doubleDiscard}
             hidden={queuedView.hidden}
             identityFromNote={queuedView.identityFromNote}
+            invertedChop={queuedView.invertedChop}
             noteBorder={queuedView.noteBorder}
             noteMarks={queuedView.noteMarks}
             pips={queuedView.pips}
@@ -1989,6 +1990,7 @@ export function GameScreen(): React.JSX.Element {
             doubleDiscard={heldView.doubleDiscard}
             hidden={heldView.hidden}
             identityFromNote={heldView.identityFromNote}
+            invertedChop={heldView.invertedChop}
             noteBorder={heldView.noteBorder}
             noteMarks={heldView.noteMarks}
             // The card in the hand gives way to the held card, so the held card shows the bubble

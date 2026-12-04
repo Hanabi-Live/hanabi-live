@@ -1135,6 +1135,7 @@ function OwnCard({
       doubleDiscard={card.doubleDiscard}
       hidden={card.hidden}
       identityFromNote={card.identityFromNote}
+      invertedChop={card.invertedChop}
       note={props.notes.notesHtml.has(card.order)}
       noteBorder={card.noteBorder}
       noteMarks={card.noteMarks}
@@ -1486,6 +1487,7 @@ function EditableCard({
         doubleDiscard={card.doubleDiscard}
         hidden={card.hidden}
         identityFromNote={card.identityFromNote}
+        invertedChop={card.invertedChop}
         note={props.notes.notesHtml.has(card.order)}
         noteBorder={card.noteBorder}
         noteMarks={card.noteMarks}
@@ -1569,6 +1571,7 @@ function HandCard({
       hidden={card.hidden}
       highlighted={props.touchedCards.has(card.order)}
       identityFromNote={card.identityFromNote}
+      invertedChop={card.invertedChop}
       note={props.notes.notesHtml.has(card.order)}
       noteBorder={card.noteBorder}
       noteMarks={card.noteMarks}

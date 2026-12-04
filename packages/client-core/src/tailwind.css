@@ -89,6 +89,7 @@
   --color-discard-permission: var(--discard-permission-border);
   --color-critical: var(--critical);
   --color-double-discard: var(--double-discard);
+  --color-inverted-chop: var(--inverted-chop);
   --color-card-note: var(--card-note);
   --color-card-note-fold: var(--card-note-fold);
 
