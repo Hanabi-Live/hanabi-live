@@ -1415,24 +1415,9 @@ function getStates(): readonly State[] {
         await cast.startBobsGame(5);
       },
       prepare: async (page) => {
-        const sockets: WebSocketRoute[] = [];
-        // After the error, the server stays down: a new connection never reaches it, and the page
-        // waits instead of reloading.
-        let serverDown = false;
-        await page.routeWebSocket("**/ws?*", (socket) => {
-          if (serverDown) {
-            return;
-          }
-          socket.connectToServer();
-          sockets.push(socket);
-        });
-        // The route only sees connections that open after it.
-        await page.reload();
-        await page.evaluate(useStylesheet, `/public/css/${BUNDLE_FILENAME}`);
-        await page.waitForURL(/\/game\/\d+/u);
-        await page.locator("#game-new-ui [data-hand]").first().waitFor();
-        serverDown = true;
-        sockets.at(-1)?.send(
+        // After the error, the server stays down, and the page waits instead of reloading.
+        const socket = await openGameWithRoutedSocket(page);
+        socket.send(
           JSON.stringify({
             event: "error",
             data: {
@@ -1442,6 +1427,23 @@ function getStates(): readonly State[] {
           }),
         );
         await page.locator("#error-modal").waitFor();
+        await settle(page);
+      },
+    },
+    // Bob's game with five players, after the connection to the server dropped while the device is
+    // online.
+    {
+      name: "new-ui-reconnecting",
+      path: "/",
+      loggedIn: true,
+      isolated: true,
+      setup: async (cast) => {
+        await cast.startBobsGame(5);
+      },
+      prepare: async (page) => {
+        const socket = await openGameWithRoutedSocket(page);
+        await socket.close();
+        await page.locator("[data-reconnecting-panel] .fa-plug").waitFor();
         await settle(page);
       },
     },
@@ -3983,6 +3985,29 @@ async function createCast(
       currentWatchedGame = undefined;
     },
   };
+}
+
+/**
+ * Opens the game again through a routed connection to the server, and returns it. After it closes,
+ * a new connection never reaches the server, so the page keeps trying.
+ */
+async function openGameWithRoutedSocket(page: Page): Promise<WebSocketRoute> {
+  let socket: WebSocketRoute | undefined;
+  await page.routeWebSocket("**/ws?*", (route) => {
+    if (socket !== undefined) {
+      return;
+    }
+    route.connectToServer();
+    socket = route;
+  });
+  await page.reload();
+  await page.evaluate(useStylesheet, `/public/css/${BUNDLE_FILENAME}`);
+  await page.waitForURL(/\/game\/\d+/u);
+  await page.locator("#game-new-ui [data-hand]").first().waitFor();
+  if (socket === undefined) {
+    throw new Error("The game opened without a routed connection.");
+  }
+  return socket;
 }
 
 /** Runs in the page. Closes its connection to the server. */
