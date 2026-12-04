@@ -369,52 +369,35 @@ in from a new computer.
 
 ### New UI
 
-- The "New UI" setting shows games and replays in a redesigned game screen. It
-  is in testing and off by default.
+- Shows games and replays in a redesigned game screen. It is in testing and off
+  by default.
 - In a game, `Alt + u` switches between the New UI and the classic screen.
-- The manual assumes that players are using the New UI, since it will eventually
-  become the default.
+- This manual currently assumes that players are using the New UI, since it will
+  eventually become the default.
 
 ### Dark Mode
 
-- The "Dark mode" setting shows the lobby and the other pages outside of a game
-  in dark colors.
-
-### Keldon Mode
-
-- By default, the interface will group all of the hands together in rows.
-- In Keldon mode, the hands are distributed around the table, similar to how it
-  would look if you were playing a card game in real life.
-- Only the classic game screen has Keldon mode.
-- (This is named after [Keldon Jones](http://www.keldon.net/), since he is the
-  person who originally created this mode and the UI more generally.)
+- Shows the lobby and the other pages outside of a game in dark colors.
 
 ### Colorblind Mode
 
-- Each player has the option to toggle a colorblind mode that will add a letter
-  to each card that signifies which suit it is.
+- Some suits have a darker or shifted color to make them easier to see.
+- In the corner of a card, a letter is added next to the number to signify what
+  suit it is.
+- Color clues show suit symbols (instead of a color circle).
 
 ### Real-Life Mode
 
-- In real-life mode, cards will no longer be filled in with positive and
-  negative clues. A card shows its back until both its suit and its rank are
-  known.
+- Cards are no longer be filled in with positive and negative clues. A card
+  shows its back until both its suit and its rank are known.
 - Furthermore, extra UI elements are turned off (pips, the trash and critical
   badges, the warnings at max clues, etc.).
 
-### Reverse Hand Direction
-
-- Each player has the option to toggle a "reverse hand direction" option, in
-  which the user interface will display the hand from right-to-left instead of
-  from left-to-right.
-- This is useful for players who are used to drawing cards from the right side
-  instead of from the left.
-
 ### Other Appearance Options
 
-- "Make numbers on cards match the art style" draws the rank numbers in the
-  style of the card art. Only the classic game screen has it.
-- "Show turn timers in untimed games" shows how long each player has taken.
+- "Reverse hand direction" shows cards from right-to-left instead of from
+  left-to-right.
+- "Show timers in untimed games" shows how long each player has taken in total.
 - "Reduced motion" leaves out the fireworks, explosions, pulses, and most fades.
   Cards and clues still move.
 
