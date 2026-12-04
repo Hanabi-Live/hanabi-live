@@ -1360,9 +1360,9 @@ mod tests {
             return;
         };
         let pool = &db.pool;
-        // Alice wins games 1 and 2, loses game 3, and then wins games 4 to 10, all with 3 players.
-        // Game 6 has 4 players, so its loss breaks only the streak with 4 players. Game 7 uses
-        // "One Extra Card", so its loss does not count. The fifth win in a row is game 10.
+        // Alice wins games 1 and 2, loses game 3, and then wins games 4, 5, and 8 to 10, all with 3
+        // players. Game 6 has 4 players, so its loss breaks only the streak with 4 players. Game 7
+        // uses "One Extra Card", so its loss does not count. The fifth win in a row is game 10.
         #[expect(
             clippy::disallowed_methods,
             reason = "test SQL that sets up database state directly"

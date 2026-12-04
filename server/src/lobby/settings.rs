@@ -27,7 +27,7 @@ pub async fn get_settings(pool: &PgPool, id: UserId) -> Result<Settings> {
 }
 
 /// Stores a change to a user's settings in one statement. A setting changed to its default, and an
-/// optional setting that is cleared, is removed, so that changing a default later reaches everyone
+/// optional setting that is cleared, are removed, so that changing a default later reaches everyone
 /// who never chose it.
 pub async fn set_settings(
     pool: &PgPool,

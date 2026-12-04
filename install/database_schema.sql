@@ -1,7 +1,7 @@
 /**
  * Notes:
  * - The website uses PostgreSQL.
- * - Initializing the database is accomplished in the "install-database-schema.sh" script.
+ * - Initializing the database is accomplished by "hanabi-live migrate apply".
  * - "SERIAL" is a keyword in PostgreSQL to have an automatic-incrementing column:
  *   https://www.postgresqltutorial.com/postgresql-serial
  * - PostgreSQL automatically creates indexes for primary keys and unique constraints, but not
@@ -81,7 +81,7 @@ CREATE INDEX users_index_lookalike_key ON users (lookalike_key);
 /**
  * The recipe of each variant ID, such as "r-y-g-b-p" for "No Variant". Games name their variant by
  * ID, so an ID must keep its recipe. The server creates a variant the first time that a table uses
- * its recipe, with the next ID, and records the name that it gives each variant at startup.
+ * its recipe, with the lowest free ID, and records the name that it gives each variant at startup.
  */
 DROP TABLE IF EXISTS variants CASCADE;
 CREATE TABLE variants (

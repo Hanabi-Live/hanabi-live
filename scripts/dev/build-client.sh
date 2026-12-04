@@ -39,7 +39,7 @@ bash "$REPO_ROOT/scripts/dev/build-standalone.sh"
 echo
 
 # Similar to the JavaScript, we need to concatenate all of the CSS into one file before sending it
-# to end-users
+# to end-users.
 echo "Packing the CSS using Lightning CSS..."
 CSS_DIR="$REPO_ROOT/public/css"
 bun "$REPO_ROOT/packages/scripts/src/buildCss.ts" "$CSS_DIR/main.$VERSION.min.css"
