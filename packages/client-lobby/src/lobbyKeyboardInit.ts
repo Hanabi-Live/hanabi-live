@@ -68,8 +68,7 @@ export function lobbyKeyboardInit(): void {
     const state = store.getState();
     const { screen } = state.session;
 
-    // If a modal is open, pressing Escape should close it. Otherwise, pressing Escape should go
-    // "back" one screen.
+    // Escape goes "back" one screen.
     if (event.key === "Escape") {
       returnFromScreen(screen);
       return;

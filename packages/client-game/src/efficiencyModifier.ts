@@ -61,7 +61,7 @@ export function askForEfficiency(): void {
       type: "number",
       title: "Efficiency modifier",
       description:
-        'Enter a number to add to the "Current cards gotten", such as 1 or -2.',
+        "Enter a number to add to the cards gotten, such as 1 or -2.",
       current: {
         label: "Current modifier:",
         value: currentModifier.toString(),

@@ -1,6 +1,7 @@
 /**
- * The classic game screen, which "oldUi/HanabiUi.ts" draws with Konva. The page's globals hold it
- * as this interface, so that code that both game screens use does not load the classic screen.
+ * The classic game screen, which "client-game/src/oldUi/HanabiUi.ts" draws with Konva. The page's
+ * globals hold it as this interface, so that code that both game screens use does not load the
+ * classic screen.
  */
 export interface ClassicScreen {
   /**

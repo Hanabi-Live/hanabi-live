@@ -58,8 +58,8 @@ export default defineConfig(
        * Documentation:
        * https://github.com/sindresorhus/eslint-plugin-unicorn/blob/main/docs/rules/no-null.md
        *
-       * The client uses undefined for missing values. The remaining uses of null are for browser,
-       * React, and Konva APIs that require it.
+       * The client uses undefined for missing values. The remaining uses of null are for browser
+       * and React APIs that require it.
        */
       "unicorn/no-null": "off",
 

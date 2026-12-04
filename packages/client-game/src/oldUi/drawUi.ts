@@ -625,8 +625,8 @@ const CURRENT_PLAYER_AREA = {
 } as const;
 
 /**
- * The "Cancel Pre-Move" button, centered in the clue area, in fractions of the stage. It is near
- * the top of the clue area, not centered in it.
+ * The "Cancel Pre-Move" button, centered from side to side in the clue area, in fractions of the
+ * stage. It is near the top of the clue area, not centered in it.
  */
 const PREMOVE_CANCEL_BUTTON = {
   offsetY: 0.05,

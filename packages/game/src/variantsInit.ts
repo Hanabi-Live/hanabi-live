@@ -120,8 +120,7 @@ export function createVariant(
   // normally).
   const chimneys = variantDescription.chimneys ?? false;
 
-  // If "sudoku" is not specified, assume false (that is, cluing ranks in this variant works
-  // normally).
+  // If "sudoku" is not specified, assume false (that is, the play stacks work normally).
   const sudoku = variantDescription.sudoku ?? false;
 
   // --------------------------------------

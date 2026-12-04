@@ -196,7 +196,7 @@
 }
 
 @media screen and (max-width: 640px) {
-  /* Put a text field, dropdown, or the volume below its description. */
+  /* Put a text field, dropdown, or segmented choice below its description. */
   .lobby-row:has(select),
   .lobby-row:has(input[type="text"]),
   .lobby-row:has(input[type="number"]),

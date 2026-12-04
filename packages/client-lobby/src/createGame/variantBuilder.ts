@@ -94,7 +94,7 @@ const FLAGS = {
   },
   alt: {
     description:
-      "After the first clue, each clue must be of the other type than the clue before it. For example: color, then rank, then color.",
+      "After the first clue, each clue must be of a different type from the clue before it. For example: color, then rank, then color.",
   },
   cowpig: {
     description:

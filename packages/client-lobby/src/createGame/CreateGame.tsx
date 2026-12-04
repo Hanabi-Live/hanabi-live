@@ -77,7 +77,7 @@ import { VariantBuilder } from "./VariantBuilder.tsx";
 const CURATED_VARIANT_RECIPES: readonly string[] =
   CURATED_VARIANT_GROUPS.flatMap(({ recipes }) => recipes);
 
-/** No Variant, Black (6 Suits), and Rainbow (5 Suits). */
+/** No Variant, Black (6 Suits), and Rainbow. */
 const BASIC_VARIANT_RECIPES = [
   DEFAULT_VARIANT_RECIPE,
   "r-y-g-b-p-bk",
