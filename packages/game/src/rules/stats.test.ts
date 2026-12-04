@@ -247,7 +247,7 @@ describe("getCluesStillUsable", () => {
       ),
     ).toBe(18);
   });
-  test("playing the last 1 in a 4 player game loses a clue", () => {
+  test("playing the last 1 in a 4-player game loses a clue", () => {
     expect(
       getCluesStillUsable(
         4,

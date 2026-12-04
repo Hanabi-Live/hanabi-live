@@ -533,7 +533,7 @@ describe("replayReducer", () => {
     });
   });
 
-  test("a follower with no turn of its own takes the leader's turn", () => {
+  test("a follower with no turn of their own takes the leader's turn", () => {
     const state = replayReducer(
       {
         ...testState.replay,
