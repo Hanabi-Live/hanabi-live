@@ -2292,9 +2292,7 @@ const NOTE_BORDER_CLASSES = {
  */
 const RANK_SHAPE_RIGHT = 28;
 
-/**
- * The space between the suit's letter and the rank in color-blind mode, in the card's own units.
- */
+/** The space between the suit's letter and the rank in colorblind mode, in the card's own units. */
 const SUIT_LETTER_GAP = 14;
 
 /** How large the rank that a deceptive card pretends to be is, beside its real rank. */
@@ -2317,7 +2315,7 @@ const SUIT_LETTER_ESTIMATED_FONT_SIZE = 110;
 const SUIT_LETTER_MEASURE_FONT_SIZE = 100;
 
 /**
- * The font of the suit's letter in color-blind mode. Its brush strokes look like the shapes of the
+ * The font of the suit's letter in colorblind mode. Its brush strokes look like the shapes of the
  * ranks. "public/css/app/common.css" loads it.
  */
 export const SUIT_LETTER_FONT_FAMILY = "Kalam";
@@ -2427,11 +2425,12 @@ function darkenInk(color: string): string {
 
 /**
  * The rank in the top-left corner of a card, drawn as the stylized shapes of the classic screen's
- * "stylized numbers" setting. The possibilities fill the bottom of the card, so the same rank,
- * turned over in the opposite corner as on a playing card, shows only when they do not.
+ * "Make numbers on cards match the art style" setting. The possibilities fill the bottom of the
+ * card, so the same rank, turned over in the opposite corner as on a playing card, shows only when
+ * they do not.
  *
  * Beside the rank, a deceptive card shows the rank that it pretends to be, at half the size and at
- * the top. In color-blind mode, the suit's letter comes before the rank, at the same size, such as
+ * the top. In colorblind mode, the suit's letter comes before the rank, at the same size, such as
  * "B1". A card of unknown rank shows only the letter.
  */
 function CardCorner({

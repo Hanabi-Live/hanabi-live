@@ -10,7 +10,7 @@ import { joinedTableChanged } from "./sessionSlice.ts";
 import { store } from "./store.ts";
 
 class Globals {
-  /** The WebSocket connection (set in "app/websocketInit.ts"). */
+  /** The WebSocket connection (set in "client/src/websocketInit.ts"). */
   conn: Connection | undefined = undefined;
 
   // ----------------------------------------

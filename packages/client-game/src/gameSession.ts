@@ -27,7 +27,7 @@ export function openGame(): void {
   setRestartPending(false);
 }
 
-/** Called when the game closes, for "game/main.ts" to stop what the game started. */
+/** Called when the game closes, for "main.ts" to stop what the game started. */
 export function closeGame(): void {
   open = false;
   loading = false;

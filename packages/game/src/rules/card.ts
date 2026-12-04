@@ -39,7 +39,7 @@ export function getCardName(
 
 /**
  * Returns true if the card is not yet played and is still needed to be played in order to get the
- * maximum score. This mirrors the server function "Card.NeedsToBePlayed()".
+ * maximum score.
  */
 export function isCardNeededForMaxScore(
   suitIndex: SuitIndex | undefined,

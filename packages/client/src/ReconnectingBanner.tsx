@@ -1,5 +1,6 @@
 // The banner at the top of the window while the connection to the server is down, outside of the
-// New UI, which shows its own panel over the hands (see "game/newUi/ReconnectingPanel.tsx").
+// New UI, which shows its own panel over the hands (see
+// "client-game/src/newUi/ReconnectingPanel.tsx").
 
 import { OPEN_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";

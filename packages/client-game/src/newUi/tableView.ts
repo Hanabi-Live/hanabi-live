@@ -226,7 +226,7 @@ interface CardViewOptions {
 
   readonly finished: boolean;
 
-  /** "Real life mode" hides the hints that a physical game would not have. */
+  /** "Real-life mode" hides the hints that a physical game would not have. */
   readonly realLifeMode: boolean;
 
   /**
@@ -267,7 +267,7 @@ export function getCardView({
     ? undefined
     : getCardIdentityToShow(identityOptions);
 
-  // As on the classic screen, real life mode shows the plain card back until both the suit and the
+  // As on the classic screen, real-life mode shows the plain card back until both the suit and the
   // rank are known.
   const identity =
     shownIdentity === undefined
@@ -288,7 +288,7 @@ export function getCardView({
       ? CardStatus.NeedsToBePlayed
       : gameState.cardStatus[suitIndex][rank];
 
-  // As on the classic screen, a card shows no pips in real life mode, nor when a "blank" note asks
+  // As on the classic screen, a card shows no pips in real-life mode, nor when a "blank" note asks
   // for the card to look like the deck.
   const pips =
     empathy && !realLifeMode && !blank

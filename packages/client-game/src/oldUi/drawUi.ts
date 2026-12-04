@@ -1767,8 +1767,8 @@ function drawScoreArea() {
     return;
   }
 
-  // The terminate button (which immediately ends the current game). This is placed on top of the
-  // last strike.
+  // The terminate button (which opens the menu to end the game). This is placed on top of the last
+  // strike.
   globals.elements.strikeSquares.at(-1)!.hide();
   globals.elements.strikeXs.at(-1)!.hide();
   globals.elements.questionMarkLabels.at(-1)?.hide();
@@ -2609,7 +2609,7 @@ function drawClueAreaDisabled(offsetX: number) {
   });
   globals.elements.clueAreaDisabled.add(line2);
 
-  // The "No clues available" text.
+  // The "No clues" text.
   const noCluesText = new FitText({
     y: clueAreaValues.h! * NO_CLUES_TEXT.y * winH,
     width: clueAreaValues.w! * winW,
@@ -2805,8 +2805,7 @@ function drawHypotheticalArea() {
   const hypoButtonWidth = HYPO_BUTTON.w;
   const hypoButtonSpacing = HYPO_BUTTON.spacing;
 
-  // The "Back 1 Turn" button (to the right of the widest row of the clue area, after it slides
-  // left).
+  // The "Back" button (to the right of the widest row of the clue area, after it slides left).
   const hypoBackButtonValues = {
     x:
       clueAreaValues.x
@@ -2860,7 +2859,7 @@ function drawHypotheticalArea() {
   );
   globals.elements.hypoButtonsArea.add(globals.elements.hypoPassTurnButton);
 
-  // The "End Hypothetical" button (to the right of the back button).
+  // The "Exit Hypo" button (to the right of the back button).
   const endHypotheticalButtonValues = {
     x: hypoBackButtonValues.x + hypoBackButtonValues.w + hypoButtonSpacing,
     y: hypoBackButtonValues.y,

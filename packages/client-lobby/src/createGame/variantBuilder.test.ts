@@ -295,7 +295,7 @@ describe("variant builder", () => {
     expect(
       getSmallDeckBlockReason(oneSuit, toggleSuit(oneSuit, "bk")),
     ).toContain("5 cards");
-    // A Sudoku stack has one rank for each suit, so a dark suit of two suits has 2 cards.
+    // A Sudoku stack has one rank for each suit, so a dark suit in a deck of two suits has 2 cards.
     const sudoku = getChoice("r-y-bk_sudoku");
     expect(getSmallDeckBlockReason(sudoku, setNumSuits(sudoku, 2))).toContain(
       "6 cards",

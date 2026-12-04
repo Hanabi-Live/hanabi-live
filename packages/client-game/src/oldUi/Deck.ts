@@ -163,7 +163,7 @@ export class Deck extends Konva.Group {
         returnToDeck,
       );
     } else if (draggedTo === "discardArea" && globals.variant.hasInverted) {
-      // Inverted suit needs discard whenever play is available.
+      // An inverted suit needs a discard whenever a play is available.
       const totalCardsInDeck = getTotalCardsInDeck(globals.variant);
       const cardOrder = (totalCardsInDeck - 1) as CardOrder;
       sendMove(
@@ -182,7 +182,7 @@ export class Deck extends Konva.Group {
   // The deck tooltip shows the custom options for this game, if any.
   initDeckTooltip(): void {
     // If the user hovers over the deck, show a tooltip that shows extra game options, if any. (We
-    // do not use the "tooltip.init()" function because we need the extra condition in the
+    // do not use the "initKonvaTooltips()" function because we need the extra condition in the
     // "mouseover" event.)
     this.on("mouseover touchstart", function mouseOver(this: Deck) {
       // Do not do anything if we might be dragging the deck.

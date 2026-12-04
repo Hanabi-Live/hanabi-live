@@ -1786,7 +1786,7 @@ export function DiscardPile({
    */
   readonly doubleDiscard: boolean;
 
-  /** Whether the "Real life mode" setting is on, which leaves out the borders of the pile. */
+  /** Whether the "Real-life mode" setting is on, which leaves out the borders of the pile. */
   readonly realLifeMode: boolean;
   readonly onShowDiscard: (order: CardOrder) => void;
   readonly notes: CardNotes;
@@ -1982,7 +1982,7 @@ export function DiscardPile({
         unavailableText="No discarding at max clues"
       />
       {/* At max clues, a red border shows that no one can discard, before anyone picks up a
-          card and while they drag one. It is last, so that the well does not darken it. "Real life
+          card and while they drag one. It is last, so that the well does not darken it. "Real-life
           mode" leaves it out. */}
       {showNoDiscard && <NoDiscardOutline reducedMotion={reducedMotion} />}
       {showDoubleDiscard && (
@@ -2458,7 +2458,7 @@ export function TableTokens({
   readonly oneClueLeft: boolean;
 
   /**
-   * Whether the "Real life mode" setting is on, which leaves out the warnings of the clue count.
+   * Whether the "Real-life mode" setting is on, which leaves out the warnings of the clue count.
    */
   readonly realLifeMode: boolean;
 

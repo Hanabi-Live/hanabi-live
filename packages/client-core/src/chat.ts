@@ -1,5 +1,5 @@
 // Users can chat in the lobby, in the pregame, and in a game. Logic for the game chat box is
-// located separately in "game/chat.ts".
+// located separately in "client-game/src/chat.ts".
 
 import type { ServerEventData, TableId } from "@hanabi-live/data";
 import {

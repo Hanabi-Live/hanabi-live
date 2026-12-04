@@ -241,7 +241,7 @@ export function isCardTouchedByClueRank(
   }
 
   if (variant.chimneys) {
-    // Rank clues in Chimneys also touch all lower-ranked cards.
+    // Rank clues in Chimneys also touch all higher-ranked cards.
     return cardRank >= clueRank;
   }
 

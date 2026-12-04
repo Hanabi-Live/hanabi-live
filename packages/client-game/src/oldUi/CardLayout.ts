@@ -168,7 +168,7 @@ export class CardLayout extends Konva.Group {
       };
 
       if (layoutChild.doMisplayAnimation) {
-        // If this card just misplayed, do a special animation.
+        // If this card was just misplayed, do a special animation.
         layoutChild.doMisplayAnimation = false;
         layoutChild.misplayAnimation = startMisplayAnimation(
           layoutChild,

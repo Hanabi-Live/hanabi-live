@@ -100,7 +100,7 @@ function turnReducerFunction(
       // segment. The types of "gameOver" that do not have to do with the previous action should be
       // on their own separate replay segment. Otherwise, we want the "gameOver" explanation to be
       // on the same segment as the final action. Any new end conditions must also be updated in the
-      // "shouldStoreSegment()" function in "stateReducer.ts".
+      // "shouldStoreSegment()" function in "client-game/src/reducers/stateReducerHelpers.ts".
       if (
         action.endCondition === "timeout"
         || action.endCondition === "terminatedByPlayer"

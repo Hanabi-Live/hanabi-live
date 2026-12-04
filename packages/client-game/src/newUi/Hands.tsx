@@ -223,7 +223,7 @@ interface HandsProps {
    * or the discard pile instead (see "QueuedMove.tsx"), so its slot is empty.
    */
   readonly queuedCard: CardOrder | undefined;
-  /** Whether the hands show their oldest card first (the "Reverse hands" setting). */
+  /** Whether the hands show their oldest card first (the "Reverse hand direction" setting). */
   readonly reverseHands: boolean;
 
   /** The card that the viewer played or discarded, while the move waits for the server. */

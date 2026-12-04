@@ -21,8 +21,7 @@ import { getLastPlayedRank } from "../playStacks.ts";
 /**
  * Returns true if this card still needs to be played in order to get the maximum score (taking the
  * stack direction into account). (Before reaching this function, we have already checked to see if
- * the card has been played.) This function mirrors the server function
- * "variantReversibleNeedsToBePlayed()".
+ * the card has been played.)
  */
 export function reversibleIsCardNeededForMaxScore(
   suitIndex: SuitIndex,
@@ -163,10 +162,7 @@ function walkLength(usefulRanks: ReadonlySet<Rank>, startRank: Rank): number {
 
 /**
  * Calculates what the maximum score is, accounting for stacks that cannot be completed due to
- * discarded cards.
- *
- * This function mirrors the server function "variantReversibleGetMaxScore()", except that it
- * creates a per-stack array, instead.
+ * discarded cards. It returns one maximum score for each stack.
  */
 export function reversibleGetMaxScorePerStack(
   deck: readonly CardState[],
@@ -220,7 +216,7 @@ export function reversibleGetMaxScorePerStack(
   return maxScorePerStack;
 }
 
-/** A helper function for `getMaxScore`. */
+/** A helper function for `reversibleGetMaxScorePerStack` and `reversibleIsCardCritical`. */
 function walkUp(allDiscardedSet: ReadonlySet<Rank>, variant: Variant): number {
   let cardsThatCanStillBePlayed = 0;
 
@@ -247,7 +243,7 @@ function walkUp(allDiscardedSet: ReadonlySet<Rank>, variant: Variant): number {
   return cardsThatCanStillBePlayed;
 }
 
-/** A helper function for `getMaxScore`. */
+/** A helper function for `reversibleGetMaxScorePerStack` and `reversibleIsCardCritical`. */
 function walkDown(allDiscardedSet: ReadonlySet<Rank>, variant: Variant) {
   let cardsThatCanStillBePlayed = 0;
 
