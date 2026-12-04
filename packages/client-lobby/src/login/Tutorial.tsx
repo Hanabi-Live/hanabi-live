@@ -191,7 +191,7 @@ function StepContent({
           <p>
             Getting a game going should be fairly straightforward:
             <br />
-            1) Click on the &quot;Create Game&quot; button in the top navigation
+            1) Click on the &quot;New Game&quot; button in the top navigation
             bar.
             <br />
             2) Other people join the game by clicking on the row in the list of

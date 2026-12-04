@@ -399,7 +399,7 @@ function joinNames(names: readonly string[]): string {
 const NO_RANK_CLUE = "There is no clue for that rank.";
 
 export const REVERSED_DESCRIPTION =
-  "Reverse suits play from 5 down to 1. They have one 1 and three 5s.";
+  "Reversed suits play from 5 down to 1. They have one 1 and three 5s.";
 
 export function getCriticalDescription(rank: number): string {
   return `Each suit has one ${rank}, so every ${rank} is critical.`;

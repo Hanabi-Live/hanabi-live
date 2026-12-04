@@ -19,7 +19,7 @@ export function test(): void {
       // "Notification.requestPermission()" is invoked.
       if (permission !== "granted") {
         modals.showWarning(
-          `The website does not have permissions to send desktop notifications. ${notificationAdvice}`,
+          `The website does not have permission to send desktop notifications. ${notificationAdvice}`,
         );
       }
     })
