@@ -178,7 +178,7 @@ export function set(
         && element.state.location !== getViewPlayerIndex(globals.metadata)
         && isCardInPlayerHand(element.state))
     ) {
-      // In BGA mode, invert the arrows on our hand (so that it doesn't get cut off by the top of
+      // In BGA mode, invert the arrows on our hand (so that they don't get cut off by the top of
       // the screen). In Keldon mode, invert the arrows for all other players.
       rot += HALF_TURN_DEGREES;
     }

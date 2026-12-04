@@ -205,7 +205,7 @@ function keydown(event: KeyboardEvent) {
     return;
   }
 
-  // Delete = Delete the note from the card that we are currently hovering-over, if any. The New UI
+  // Delete = Delete the note from the card that we are currently hovering over, if any. The New UI
   // handles Delete itself. The classic card that we hovered last stays in `activeHover` after a
   // switch to it, because the hidden screen sends no "mouseleave".
   if (
@@ -389,7 +389,7 @@ function getNormalGameplayHotkeyFunction(
   return undefined;
 }
 
-/** Whether the player is typing in the game's chat, as jQuery's ":focus" selector. */
+/** Whether the player is typing in the game's chat, as jQuery's ":focus" selector checks. */
 function isGameChatInputFocused(): boolean {
   const { activeElement } = document;
   return (

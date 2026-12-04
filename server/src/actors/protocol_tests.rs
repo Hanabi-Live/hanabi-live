@@ -199,7 +199,6 @@ impl Harness {
         })
         .await?
     }
-    /// Creates a table named `name`, with the other `settings` that are given.
     /// Runs a lobby command that adds or removes a block and hands its effects to the hub, as the
     /// web layer does.
     async fn change_block(&self, index: usize, command: &str, name: &str) -> Result<()> {
@@ -230,6 +229,7 @@ impl Harness {
             .await?;
         Ok(replied.await??)
     }
+    /// Creates a table named `name`, with the other `settings` that are given.
     async fn create(&mut self, index: usize, name: &str, mut settings: Value) -> Result<TableId> {
         settings["name"] = json!(name);
         self.send(index, "tableCreate", json!({ "settings": settings }))

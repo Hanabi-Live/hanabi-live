@@ -71,7 +71,7 @@ function clickLeft(card: HanabiCard, event: MouseEvent) {
     return;
   }
 
-  // A Ctrl + left-click also opens the note tooltip, since on some mac devices, right-click is not
+  // A Ctrl + left-click also opens the note tooltip, since on some Mac devices, right-click is not
   // available.
   if (
     event.ctrlKey

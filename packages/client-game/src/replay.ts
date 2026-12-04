@@ -330,7 +330,8 @@ export function followSharedTurn(): void {
 
 /**
  * Moves through the turns by a number of steps. In the leader's hypothetical in the New UI, the
- * leader and its spectators move along its timeline instead (see `getHypotheticalPosition`).
+ * leader and the spectators move along the hypothetical's timeline instead (see
+ * `getHypotheticalPosition`).
  */
 function stepBy(steps: number) {
   const position = getHypotheticalPosition();

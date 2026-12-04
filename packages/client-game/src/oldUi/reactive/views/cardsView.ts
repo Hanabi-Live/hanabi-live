@@ -85,7 +85,7 @@ export function onMorphedIdentitiesChanged(
   }
 
   if (!data.hypotheticalActive) {
-    // Exiting hypothetical, update all morphed.
+    // Exiting hypothetical, update all morphed cards.
     updateMorphedCardVisuals(previousData.morphedIdentities);
     return;
   }

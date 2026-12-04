@@ -78,7 +78,7 @@ export const catalogSpecialRankSchema = z
 export const catalogSuitSchema = z
   .strictObject({
     /**
-     * The one letter abbreviation to use when representing this suit as a card note. If not
+     * The one-letter abbreviation to use when representing this suit as a card note. If not
      * specified, use the abbreviation of the color with the same name, or else the first
      * letter of the suit.
      */

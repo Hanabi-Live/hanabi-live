@@ -36,7 +36,7 @@ export class Elements {
 
   /**
    * UI row below play stacks, usually used for information about the suits, but also for stack
-   * directions in "Up Or Down" or "Reversed" variants as well as starting values and played cards
+   * directions in "Up or Down" or "Reversed" variants as well as starting values and played cards
    * in Sudoku variants.
    */
   suitLabelTexts: FitText[] = [];

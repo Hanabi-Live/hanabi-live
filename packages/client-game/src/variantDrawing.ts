@@ -16,7 +16,7 @@ export function shouldOffsetCornerElements(variant: Variant): boolean {
  */
 export function shouldShowSuitNames(variant: Variant): boolean {
   // A dark suit looks like its light suit, and an "Ambiguous" suit is touched by a color whose name
-  // it does not have. Thus, these suits are not easily identifiable from a glance, and we want to
+  // it does not have. Thus, these suits are not easily identifiable at a glance, and we want to
   // show the suit names for the variant.
   const darkSuffix = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`;
   const hasHardToIdentifySuit = variant.suits.some(
@@ -29,8 +29,8 @@ export function shouldShowSuitNames(variant: Variant): boolean {
     return true;
   }
 
-  // Dual-color suits are not easily identifiable from a glance. Thus, we want to show the suit
-  // names for the variant in this case.
+  // Dual-color suits are not easily identifiable at a glance. Thus, we want to show the suit names
+  // for the variant in this case.
   const hasSuitThatIsTouchedByTwoOrMoreClueColors = variant.suits.some(
     (suit) => suit.clueColors.length >= 2,
   );

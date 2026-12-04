@@ -98,7 +98,7 @@ export const ONE_CLUE_COLOR = "yellow";
 /** For the clue counter and the score area border when the team is at the maximum clues. */
 export const MAX_CLUES_COLOR = "lime";
 
-/** For the discard pile border and the text that warn of a "Double Discard" situation. */
+/** For the discard pile border and the text that warns of a "Double Discard" situation. */
 export const DOUBLE_DISCARD_COLOR = "yellow";
 
 /**

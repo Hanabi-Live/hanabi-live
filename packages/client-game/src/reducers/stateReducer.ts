@@ -1,4 +1,4 @@
-// The main reducer for the game mode, contemplating replays and game actions.
+// The main reducer for the game mode, covering replays and game actions.
 
 import type {
   CardIdentity,

@@ -749,7 +749,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
 
   getBareNameRank(rankToShow: Rank | undefined): string {
     // If a non-null rank is provided, it should take the highest precedence. (We want players to
-    // make notes on the stack bases in "Throw it in a Hole" variants.)
+    // make notes on the stack bases in "Throw It in a Hole" variants.)
     if (rankToShow !== undefined) {
       return rankToShow.toString();
     }

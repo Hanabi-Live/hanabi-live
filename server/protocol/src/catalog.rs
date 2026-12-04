@@ -77,7 +77,7 @@ catalog_entry! {
         // -------------------
         // Optional properties
         // -------------------
-        /// The one letter abbreviation to use when representing this suit as a card note. If not
+        /// The one-letter abbreviation to use when representing this suit as a card note. If not
         /// specified, use the abbreviation of the color with the same name, or else the first
         /// letter of the suit.
         #[serde(skip_serializing_if = "Option::is_none")]
