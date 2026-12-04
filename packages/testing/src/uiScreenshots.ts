@@ -1227,7 +1227,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        await cast.startBobsGame();
+        await cast.startBobsGame(2);
       },
     },
     // Bob's game with five players, so that the game screen shows a crowded table. The account
@@ -1239,7 +1239,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, undefined, {
+        const game = await cast.startBobsGame(5, {
           showClocks: true,
         });
         await game.clueAgain();
@@ -1379,7 +1379,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, undefined, {
+        const game = await cast.startBobsGame(5, {
           colorblindMode: true,
         });
         await game.discardTurns(15);
@@ -1393,7 +1393,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, undefined, { timed: true });
+        const game = await cast.startBobsGame(5, { timed: true });
         await game.discardUntilAccountsTurn();
         await game.pause();
       },
@@ -1434,7 +1434,9 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        await cast.startBobsGame(5, DUAL_COLOR_VARIANT_RECIPE);
+        await cast.startBobsGame(5, {
+          variantRecipe: DUAL_COLOR_VARIANT_RECIPE,
+        });
       },
       hover: async (page) => {
         await hoverForTooltip(page, page.locator("[data-suit-label]").first());
@@ -1449,7 +1451,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        await cast.startBobsGame(5, HOLE_VARIANT_RECIPE);
+        await cast.startBobsGame(5, { variantRecipe: HOLE_VARIANT_RECIPE });
       },
       prepare: async (page) => {
         await writeNote(
@@ -1492,7 +1494,9 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, ANIMAL_CLUE_VARIANT_RECIPE);
+        const game = await cast.startBobsGame(5, {
+          variantRecipe: ANIMAL_CLUE_VARIANT_RECIPE,
+        });
         await game.discardTurns(15, { mixClueTypes: true });
       },
     },
@@ -1539,7 +1543,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, undefined, {
+        const game = await cast.startBobsGame(5, {
           showClocks: true,
         });
         await game.discardTurns(15);
@@ -1604,7 +1608,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, undefined);
+        const game = await cast.startBobsGame(5);
         await game.discardUntilAccountsTurn();
       },
       prepare: async (page) => {
@@ -1627,7 +1631,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame();
+        const game = await cast.startBobsGame(2);
         await game.play("account", true);
       },
     },
@@ -1639,7 +1643,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, undefined);
+        const game = await cast.startBobsGame(5);
         await game.discardUntilAccountsTurn();
       },
       hover: async (page) => {
@@ -1667,7 +1671,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame();
+        const game = await cast.startBobsGame(2);
         await game.playAndMisplay();
       },
     },
@@ -1736,7 +1740,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(2, undefined);
+        const game = await cast.startBobsGame(2);
         await game.clueTwice();
       },
       hover: async (page, cast) => {
@@ -1772,7 +1776,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        await cast.startBobsGame(5, undefined, { hGroupLevels: true });
+        await cast.startBobsGame(5, { hGroupLevels: true });
       },
       hover: async (page) => {
         await hoverForTooltip(
@@ -1791,7 +1795,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        await cast.startBobsGame(5, undefined);
+        await cast.startBobsGame(5);
       },
       prepare: async (page) => {
         await page
@@ -1816,7 +1820,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, undefined);
+        const game = await cast.startBobsGame(5);
         await game.discardTurns(15);
       },
       prepare: async (page, cast) => {
@@ -1865,7 +1869,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, undefined);
+        const game = await cast.startBobsGame(5);
         await game.discardTurns(15, { mixClueTypes: true });
       },
       prepare: async (page) => {
@@ -1887,7 +1891,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        await cast.startBobsGame();
+        await cast.startBobsGame(2);
       },
       hover: async (page) => {
         await openMenu(
@@ -1906,7 +1910,9 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, DUAL_COLOR_VARIANT_RECIPE);
+        const game = await cast.startBobsGame(5, {
+          variantRecipe: DUAL_COLOR_VARIANT_RECIPE,
+        });
         await game.playWithNotes(["m", "m"]);
       },
       prepare: async (page, cast) => {
@@ -1965,7 +1971,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        await cast.startBobsGame();
+        await cast.startBobsGame(2);
       },
       prepare: showClassic,
     },
@@ -1976,7 +1982,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        await cast.startBobsGame();
+        await cast.startBobsGame(2);
       },
       prepare: async (page) => {
         await showClassic(page);
@@ -2211,7 +2217,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame();
+        const game = await cast.startBobsGame(2);
         await game.playAndMisplay();
       },
       prepare: async (page, cast) => {
@@ -2266,7 +2272,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame();
+        const game = await cast.startBobsGame(2);
         await game.playAndMisplay();
       },
       prepare: async (page, cast) => {
@@ -2292,7 +2298,7 @@ function getStates(): readonly State[] {
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame();
+        const game = await cast.startBobsGame(2);
         await game.playAndMisplay();
       },
       prepare: async (page, cast) => {
@@ -2638,13 +2644,13 @@ interface Cast {
   /** Sets whether the browser's account sees the New UI. */
   readonly setNewUi: (newUi: boolean) => Promise<void>;
   /**
-   * Starts Bob's game, where the browser's account plays. It has two players unless the state asks
-   * for more, up to five, and the variant of Bob's table unless the state asks for another.
+   * Starts Bob's game, where the browser's account plays. It has two to five players, and the
+   * variant of Bob's table unless the state asks for another.
    */
   readonly startBobsGame: (
-    numPlayers?: number,
-    variantRecipe?: string,
+    numPlayers: number,
     options?: {
+      readonly variantRecipe?: string;
       readonly showClocks?: boolean;
       readonly colorblindMode?: boolean;
       readonly timed?: boolean;
@@ -3128,14 +3134,15 @@ async function createCast(
   }
 
   async function startBobsGame(
-    numPlayers = 2,
-    variantRecipe = LONG_VARIANT_RECIPE,
+    numPlayers: number,
     {
+      variantRecipe = LONG_VARIANT_RECIPE,
       showClocks = false,
       colorblindMode = false,
       timed = false,
       hGroupLevels = false,
     }: {
+      readonly variantRecipe?: string;
       readonly showClocks?: boolean;
       readonly colorblindMode?: boolean;
       readonly timed?: boolean;

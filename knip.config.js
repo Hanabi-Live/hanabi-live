@@ -48,15 +48,13 @@ const config = {
         "src/criticalCss.ts", // Run by "runTests.ts".
         "src/uiScreenshots.ts", // Run by "runTests.ts".
       ],
-      // Bun reports "ws" as a built-in module, so Knip cannot see that it is used when running
-      // under Bun.
-      ignoreDependencies: "Bun" in globalThis ? ["@types/ws", "ws"] : [],
     },
   },
 
   ignoreDependencies: [
     "complete-cli", // Used in "scripts/lint/check-templates.sh".
     "complete-lint", // This is a linting meta-package.
+    "complete-tsconfig", // Provided by "complete-lint".
     "eslint", // Provided by "complete-lint".
     "eslint-config-complete", // Provided by "complete-lint".
     "prettier-plugin-organize-imports", // Provided by "complete-lint".

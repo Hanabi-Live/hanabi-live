@@ -5,7 +5,6 @@ import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { assertDefined } from "complete-common";
 import Konva from "konva";
 import type { NodeWithTooltip } from "./controls/NodeWithTooltip.ts";
-import type { TextWithTooltip } from "./controls/TextWithTooltip.ts";
 import { globals } from "./UiGlobals.ts";
 
 export function initKonvaTooltips(
@@ -87,13 +86,6 @@ export function show(element: NodeWithTooltip): void {
   let width = element.width();
   if (element instanceof Konva.Text) {
     width = element.getTextWidth();
-
-    // For text elements consisting of only one emoji, "getTextWidth()" will not return the correct
-    // width. Fall back to the element width instead.
-    const text = element as TextWithTooltip;
-    if (text.emoji) {
-      width = element.width();
-    }
   }
   const { y, height } = element.getClientRect();
   tooltips.setPosition(element.tooltipName, {

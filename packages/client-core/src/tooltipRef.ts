@@ -46,18 +46,18 @@ interface TooltipRefOptions {
 const elementTooltips = new WeakMap<HTMLElement, ElementTooltip>();
 
 /**
- * Returns a callback ref that shows `content`, which is HTML, in the site's tooltip while the
- * pointer is over the element. With no HTML, or empty HTML, the element has no tooltip. Escape any
- * text that users wrote, such as names, before it goes into the HTML. For plain text, use
- * `tooltipRef`.
+ * Returns a callback ref that shows `html` in the site's tooltip while the pointer is over the
+ * element. With no HTML, or empty HTML, the element has no tooltip. Escape any text that users
+ * wrote, such as names, before it goes into the HTML. For plain text, use `tooltipRef`.
  *
  * When the content changes, the element keeps its tooltip and only the content changes, so an open
  * tooltip stays open.
  */
 export function tooltipRefHtml(
-  content = "",
+  html: string | undefined,
   options: TooltipRefOptions = {},
 ): TooltipRef {
+  const content = html ?? "";
   return (element) => {
     if (element === null) {
       return undefined;

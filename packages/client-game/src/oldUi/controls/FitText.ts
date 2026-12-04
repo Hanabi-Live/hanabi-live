@@ -1,5 +1,6 @@
 import Konva from "konva";
 import type * as KonvaContext from "konva/lib/Context";
+import { SceneContext } from "konva/lib/Context";
 import { MIN_FONT_SIZE } from "../constants.ts";
 
 export class FitText extends Konva.Text {
@@ -23,11 +24,9 @@ export class FitText extends Konva.Text {
       if (this.needsResize) {
         this.resize();
       }
-      // Konva only calls scene functions with a scene context.
-      Konva.Text.prototype._sceneFunc.call(
-        this,
-        context as KonvaContext.SceneContext,
-      );
+      if (context instanceof SceneContext) {
+        Konva.Text.prototype._sceneFunc.call(this, context);
+      }
     });
   }
 

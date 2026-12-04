@@ -39,7 +39,7 @@ const emptyNote: CardNote = {
 };
 
 function getIdentity(
-  note: CardNote = emptyNote,
+  note: CardNote,
   cardIdentity: CardIdentity = unknownIdentity,
 ) {
   return getCardIdentityToShow({

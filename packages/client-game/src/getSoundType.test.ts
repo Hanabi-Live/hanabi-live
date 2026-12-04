@@ -74,8 +74,13 @@ function soundAfterPlayingCluedOne(
   unplayedOneSuits: 1 | 2,
   actualRank: 1 | 3,
   chopFocused: boolean,
-  startingHand = false,
-  gameMetadata = metadata,
+  {
+    startingHand = false,
+    gameMetadata = metadata,
+  }: {
+    readonly startingHand?: boolean;
+    readonly gameMetadata?: typeof metadata;
+  } = {},
 ): SoundType {
   const stillUnplayed = regularSuitIndexes.slice(0, unplayedOneSuits);
   const playedSuitIndex = actualRank === 3 ? omniSuitIndex : stillUnplayed[0]!;
@@ -153,7 +158,9 @@ describe("Order Chop Move sound", () => {
   );
 
   test("preserves chop focus on a starting-hand card", () => {
-    expect(soundAfterPlayingCluedOne(2, 1, true, true)).toBe(SoundType.Us);
+    expect(soundAfterPlayingCluedOne(2, 1, true, { startingHand: true })).toBe(
+      SoundType.Us,
+    );
   });
 
   test.each([1, 3] as const)(
@@ -177,13 +184,9 @@ describe("Order Chop Move sound", () => {
     "is not made in %s",
     (variantRecipe) => {
       expect(
-        soundAfterPlayingCluedOne(
-          2,
-          1,
-          false,
-          false,
-          getDefaultMetadata(2, variantRecipe),
-        ),
+        soundAfterPlayingCluedOne(2, 1, false, {
+          gameMetadata: getDefaultMetadata(2, variantRecipe),
+        }),
       ).toBe(SoundType.Us);
     },
   );
