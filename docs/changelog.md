@@ -35,6 +35,8 @@ of the repository.
 - A JSON game can have other numbers of copies of its variant's cards, such as
   three red 4's and no red 5. Critical cards and the maximum score follow its
   deck.
+- The "/copy" command copies a hypothetical whose morphed cards change the cards
+  of the deck.
 
 ## December 3rd, 2026
 

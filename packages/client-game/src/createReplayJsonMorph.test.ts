@@ -73,17 +73,16 @@ beforeEach(() => {
   });
 });
 
-test("refuses to copy a hypothetical whose morphs change the cards of the deck", () => {
-  // The deck now has two copies of the red 2 and no red 1, so the server would refuse it.
+test("copies a hypothetical whose morphs change the cards of the deck", () => {
+  // The deck now has two copies of the red 2 and no red 1.
   morphedIdentities[0] = RED_2;
   morphedIdentities[1] = undefined;
 
   createJsonFromReplay(undefined);
 
-  expect(writeText).not.toHaveBeenCalled();
-  expect(sendSelfPmFromServer.mock.lastCall?.[0]).toBe(
-    "This hypothetical cannot be copied, because its morphed cards change the cards that the deck has.",
-  );
+  const json = writeText.mock.lastCall?.[0] ?? "{}";
+  const game = JSON.parse(json) as { deck: readonly unknown[] };
+  expect(game.deck).toStrictEqual([RED_2, RED_2]);
 });
 
 test("copies a hypothetical whose morphs only swap cards of the deck", () => {

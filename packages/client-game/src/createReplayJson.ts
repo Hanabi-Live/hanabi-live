@@ -48,19 +48,6 @@ export function getCardOrderInSlot(
   return hand[hand.length - slot];
 }
 
-/** Names the cards of a deck in an order that does not depend on the order of the deck. */
-function getSortedCards(
-  cards: ReadonlyArray<{
-    readonly suitIndex: number | undefined;
-    readonly rank: number | undefined;
-  }>,
-): string {
-  return cards
-    .map((card) => `${card.suitIndex}-${card.rank}`)
-    .toSorted()
-    .join(",");
-}
-
 export function createJsonFromReplay(tableId: TableId | undefined): void {
   const state = store.getState().game.current;
   const segment = state?.replay.segment;
@@ -117,20 +104,6 @@ export function createJsonFromReplay(tableId: TableId | undefined): void {
       && card.rank === original.rank
     );
   });
-
-  // The server refuses a deck that does not have exactly the cards of the variant. Morphs that only
-  // swap cards keep them.
-  if (
-    !unchanged
-    && getSortedCards(deck) !== getSortedCards(currentState().cardIdentities)
-  ) {
-    sendSelfPmFromServer(
-      "This hypothetical cannot be copied, because its morphed cards change the cards that the deck has.",
-      tableId,
-      SelfChatMessageType.Error,
-    );
-    return;
-  }
 
   // Copy the actions of the game up to the segment that the screen shows, then add the moves of the
   // hypothetical from the log. A hypothetical can show a segment before the one where it started,
