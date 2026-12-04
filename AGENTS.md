@@ -1,5 +1,10 @@
 # AGENTS.md
 
+## Maintainer
+
+The user is the sole maintainer of this project. Their GitHub username is
+`Zamiell`. Their account on hanab.live is `James`.
+
 ## Starting work
 
 When you receive a prompt:
