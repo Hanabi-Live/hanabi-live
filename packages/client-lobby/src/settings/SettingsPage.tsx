@@ -56,11 +56,11 @@ export function SettingsPage(): React.JSX.Element {
       <div className="lobby-group">
         <h3>Appearance</h3>
         <ul className="lobby-rows">
-          <CheckboxRow icon="fa-circle-half-stroke" setting="darkMode">
-            Dark mode
-          </CheckboxRow>
           <CheckboxRow icon="fa-shapes" setting="newUi">
             New UI (redesigned game screen, in testing)
+          </CheckboxRow>
+          <CheckboxRow icon="fa-circle-half-stroke" setting="darkMode">
+            Dark mode
           </CheckboxRow>
           <CheckboxRow icon="fa-table-columns" setting="keldonMode">
             Keldon mode (hands spread around the table; legacy UI only)
