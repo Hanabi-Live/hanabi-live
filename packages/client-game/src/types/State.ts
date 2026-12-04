@@ -6,7 +6,7 @@ import type { PauseState } from "./PauseState.ts";
 import type { ReplayState } from "./ReplayState.ts";
 
 export interface State {
-  readonly visibleState: GameState | undefined; // Null during initialization
+  readonly visibleState: GameState | undefined; // Undefined during initialization
   readonly ongoingGame: GameState; // In a replay, this is the state of the final turn
   readonly replay: ReplayState;
 
