@@ -16,8 +16,8 @@ pub struct Outbound {
     pub global_permit: OwnedSemaphorePermit,
 }
 
-/// Full JSON replays share the durable state ceiling, rather than an 8 KiB
-/// text-chat limit. Separate byte budgets bound aggregate queued memory.
+/// A frame can hold a full JSON replay, so its limit is the durable state ceiling, not a size for
+/// chat text. Separate byte budgets bound aggregate queued memory.
 pub const MAX_MESSAGE_BYTES: usize = crate::state::MAX_CHECKPOINT_BYTES;
 pub const GLOBAL_INPUT_BYTES: usize = 64 * crate::MIB;
 const SESSION_INPUT_BYTES: usize = 8 * crate::MIB;
