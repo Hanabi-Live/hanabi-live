@@ -1,4 +1,4 @@
-import type { Suit, Variant } from "@hanabi-live/game";
+import type { Pip, Suit, Variant } from "@hanabi-live/game";
 import { BLACK_SUIT_NAME } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import {
@@ -84,6 +84,32 @@ export function getSuitPipRingPosition(
   };
 }
 
+/**
+ * The pip of a suit in a variant. Most suits have a fixed pip, but a suit with an automatic pip
+ * gets the first pip that the suits before it do not use, so its pip depends on the variant.
+ *
+ * In some variants, two suits have the same pip, like "Rainbow & Muddy Rainbow". The second of them
+ * is a duplicate, and gets a ring around its pip to tell the suits apart.
+ */
+export function getSuitPip(
+  suit: Suit,
+  variant: Variant,
+): { readonly pip: Pip; readonly isDuplicate: boolean } {
+  const suitIndex = variant.suits.findIndex(
+    (variantSuit) => variantSuit.id === suit.id,
+  );
+  if (suitIndex === -1) {
+    throw new Error(`Failed to find the index for suit: ${suit.name}`);
+  }
+  const pip = variant.pips[suitIndex];
+  assertDefined(pip, `Failed to find the pip for suit index: ${suitIndex}`);
+  const isDuplicate = variant.pips.slice(0, suitIndex).includes(pip);
+  return {
+    pip,
+    isDuplicate,
+  };
+}
+
 export function drawPip(
   ctx: CanvasRenderingContext2D,
   suit: Suit,
@@ -110,17 +136,7 @@ export function drawPip(
     ctx.restore();
   }
 
-  // Most suits have a shape defined in the "suits.json" file (as the "pip" property). But we get
-  // the pip from the variant object instead of the suit object in case the pip is
-  // automatically/dynamically calculated.
-  const suitIndex = variant.suits.findIndex(
-    (variantSuit) => variantSuit.id === suit.id,
-  );
-  if (suitIndex === -1) {
-    throw new Error(`Failed to find the index for suit: ${suit.name}`);
-  }
-  const pip = variant.pips[suitIndex];
-  assertDefined(pip, `Failed to find the pip for suit index: ${suitIndex}`);
+  const { pip, isDuplicate } = getSuitPip(suit, variant);
 
   // Handle the shadow.
   if (shadow === true) {
@@ -129,11 +145,7 @@ export function drawPip(
 
   const hasCustomFill = customFill !== undefined;
 
-  // In some variants, there can be two suits with the same pip, like "Rainbow & Muddy Rainbow". To
-  // disambiguate the suits, we draw a circle around the second suit that has the same pip.
-  const previousPips = variant.pips.slice(0, suitIndex);
-  const isDuplicatePip = previousPips.includes(pip);
-  if (isDuplicatePip) {
+  if (isDuplicate) {
     ctx.scale(DUPLICATE_PIP_SCALE, DUPLICATE_PIP_SCALE);
 
     const { INNER, OUTER } = DUPLICATE_PIP_RING_RADIUS;

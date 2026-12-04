@@ -2,7 +2,7 @@ import type { Suit, Variant } from "@hanabi-live/game";
 import { useLayoutEffect, useRef } from "react";
 import { getScreenScale } from "../screenScale.ts";
 import { CARD_FACE_SHADOW_BLUR } from "./constants.ts";
-import { FACE_PIP_SCALE, PIP_RADIUS, drawPip } from "./drawPip.ts";
+import { FACE_PIP_SCALE, PIP_RADIUS, drawPip, getSuitPip } from "./drawPip.ts";
 
 /**
  * The width of the area that a pip is drawn in, in the pip's own units. It leaves room for the ring
@@ -148,7 +148,10 @@ function getPipImage(
   fill: string | undefined,
   pixels: number,
 ): string | undefined {
-  const key = [variant.id, suit.id, shadow, fill, pixels].join(",");
+  // The key names what is drawn, not the variant's ID: every deck of the variant builder has the
+  // same ID, but a suit with an automatic pip can get a different pip in each.
+  const { pip, isDuplicate } = getSuitPip(suit, variant);
+  const key = [suit.id, pip, isDuplicate, shadow, fill, pixels].join(",");
   const cached = pipImages.get(key);
   if (cached !== undefined) {
     return cached;
