@@ -6,6 +6,9 @@ Read through this page (or use
 [`Ctrl + f`](https://www.google.com/search?q=ctrl+%2B+f) on your keyboard)
 before asking any questions in the chat.
 
+This manual describes the redesigned game screen (the [New UI](#new-ui)). A
+feature that only the classic game screen has says so.
+
 ## Table of Contents
 
 1. [Basic How-To](#basic-how-to)
@@ -40,38 +43,50 @@ before asking any questions in the chat.
   - Then, the creator of the table needs to click on the "Start Game" button on
     the top navigation bar.
 - Once inside a game, the UI elements are as follows:
-  - The play stacks are on the left (one for each suit).
-  - The player hands are on the right. Drawn cards are added to the left side of
-    the hand.
-  - You can tell whose turn it is by looking to see if a player's name is
-    bolded.
-  - In the top-right-hand corner is a clue log that will track every clue given
-    over the course of the game.
-  - In the middle-right are some statistics about how well the game is going.
-  - In the bottom-left-hand corner is the deck, which shows how many cards are
-    left in it.
-  - In the bottom-right-hand corner is the discard pile.
-  - To the left of the discard pile are the turn count, score, clue count, and
-    strike count.
+  - On the left are the play stacks (one for each suit). Below them are the
+    deck, which shows how many cards are left in it, and then the clue tokens
+    and the strikes.
+  - In the middle are the player hands. Your hand is at the top, and the other
+    hands follow in turn order. Drawn cards are added to the left side of the
+    hand.
+  - You can tell whose turn it is by the player's name, which is lit, and by the
+    yellow border around their hand.
+  - On the right is the discard pile. Below it, the "Clue Log" tab tracks every
+    clue given over the course of the game, and the "Action Log" tab lists every
+    action.
+  - The bar at the bottom shows the turn, the score, some statistics about how
+    well the game is going, and the variant. Its buttons are on the right.
+  - The chat is along the right edge of the screen.
+  - In a narrow window, the bar is a panel at the bottom of the right column.
+  - On a phone, the parts are one above the other: the play stacks and the deck,
+    then the hands, then the discard pile and the logs, then the bar.
 - To perform an action:
-  - Play a card by clicking and dragging it to the play stacks.
-  - Discard a card by clicking and dragging it to the discard pile.
+  - Play a card by dragging it to the left of the hands (toward the play
+    stacks).
+  - Discard a card by dragging it to the right of the hands (toward the discard
+    pile).
+  - On a phone, drag a card up to play it, or down to discard it.
   - Give a clue by:
-    - Clicking on the button corresponding to the clue recipient.
+    - Clicking on the "Clue" button beside the hand of the clue recipient.
     - Clicking on the button corresponding to the rank or the color.
-    - Clicking on the "Give Clue" button.
-- Once the game is over, use the "Lobby" button in the bottom-left-hand corner.
+    - Clicking on the "Give clue" button.
+- Once the game is over, use the "Lobby" button (a door) in the bottom-right
+  corner.
 
 ## Major Features
 
 ### Clue Indication
 
-- Arrows indicate the cards that are touched by a clue.
-  - A circle on the arrow shows the type of clue that was given.
-  - Arrows with a white fill indicate that they are touching a "brand new" card
-    (that is, a card that has not been touched by any positive clues yet).
-  - Arrows with a gray fill indicate that they are re-touching a card that has
-    been previously touched by one or more positive clues.
+- Tokens indicate the cards that are touched by a clue. A token shows the color
+  or the rank of the clue.
+  - A large token that points at the card indicates that it is touching a "brand
+    new" card (that is, a card that has not been touched by any positive clues
+    yet).
+  - A small dot indicates that it is re-touching a card that has been previously
+    touched by one or more positive clues.
+- A line along the left side of the hands joins the name of the player who gave
+  the clue to the name of the player who got it.
+- When a clue touches no cards, the hand says so.
 - An orange border around a card signifies that it has been "touched" by one or
   more positive clues. The card will also be raised slightly.
 - The game will keep track of the clues that accumulate on cards, "filling them
@@ -79,8 +94,8 @@ before asking any questions in the chat.
 - You can hold down the left mouse button or tap and hold on someone else's hand
   to see how it appears to them. (This is referred to as "empathy".)
 - Hold Space to see every hand this way.
-- Before you give a clue, click the flashlight button beside "Give Clue" to see
-  the target's hand as they would see it after the clue.
+- Before you give a clue, click the flashlight button at the top of the clue
+  menu to see the target's hand as they would see it after the clue.
 
 ### Pips
 
@@ -90,22 +105,23 @@ before asking any questions in the chat.
   negative clues "touch" the card.
 - The pips and numbers will automatically be crossed out if all the particular
   cards for that suit/rank are visible.
-- A trash can icon appears on a card when its holder can work out that it is
-  trash.
+- A trash can badge appears in the corner of a card when its holder can work out
+  that it is trash.
 - Hold the left mouse button on the deck (or hold Space) to see which suits and
   ranks can still be in it.
 
 ### Critical Indicator
 
-A "❗" icon will appear on cards that are "critical". (Critical cards are cards
-that have not been played yet and have only one copy remaining.)
+A red "!" badge will appear in the corner of cards that are "critical".
+(Critical cards are cards that have not been played yet and have only one copy
+remaining.)
 
 ### Clue Log
 
-- A clue log is shown in the top-right-hand corner.
+- A clue log is shown below the discard pile, in its "Clue Log" tab.
 - When the cursor is hovering over a card, the positive clues that have touched
-  the card will turn white and the negative clues that have touched the card
-  will turn red.
+  the card will turn green, and the negative clues that have touched the card
+  will turn red and be crossed out.
 - You can click on an entry in the clue log to go to the turn when the clue was
   given.
 
@@ -115,25 +131,28 @@ that have not been played yet and have only one copy remaining.)
   in 30 minutes. (This helps to clean the lobby of games that will never be
   finished.) A warning appears 5 minutes before, and a player can keep the game
   going.
-- Players can click on the skull button (near the strike indicators at the
-  bottom of the screen) to open a menu. From the menu, they can vote to end the
-  game, or end it now. The menu shows how many players voted.
+- Players can click on the "End game" button (a skull, in the bar at the bottom
+  of the screen) to open a menu. From the menu, they can vote to end the game,
+  or end it now. The menu shows how many votes end the game. Only you see your
+  vote.
 
 ### Spectators
 
 - All games have the ability to be spectated by others.
 - Spectators will see all of the hands.
 - The list of current spectators can be seen by hovering over the icon of two
-  eyes in the bottom-right-hand corner.
-- Spectators can view the game from a player's perspective. In ongoing games,
-  this is indicated with an icon of two eyes beside the player's name.
-- Anyone can left-click on a player's name to see only that player's actions in
-  the action log.
+  eyes on the chat's edge, and at the top of the open chat.
+- Spectators can view the game from a player's perspective with the "View as"
+  button in the bar at the bottom of the screen. The list of spectators shows
+  whom each spectator views the game as.
+- Anyone can left-click on a player's name to see a list of only that player's
+  actions.
 
 ### In-Game Replay
 
-- In the middle of a game, players can click on the arrow button in the
-  bottom-left-hand corner to open the in-game replay feature.
+- In the middle of a game, players can click on the "Replay" button in the bar
+  at the bottom of the screen to open the in-game replay feature. The same
+  button, now "Back to the game", returns to the game.
 - Using this feature, players can go back in time to see the exact game state at
   a specific turn.
 - There are some helpful shortcuts for going to a specific turn:
@@ -148,8 +167,11 @@ that have not been played yet and have only one copy remaining.)
     was given.
   - You can click on the three strike squares to go to the turn before the
     strike happened, if any.
-  - You can click on the "Turn" label (or press Alt + t) to go to an arbitrary
+  - You can click on the turn number (or press Alt + t) to go to an arbitrary
     turn.
+- The replay controls in the bar at the bottom of the screen go to the first,
+  previous, next, and last turn. You can also click or drag the timeline, or
+  scroll the mouse wheel over it.
 
 ### Game History and Profiles
 
@@ -199,11 +221,14 @@ that have not been played yet and have only one copy remaining.)
   with everyone who played the game.
 - The leader controls what turn is being shown. By default, the leader will be
   the person who created the game or created the shared replay.
-- Players can "break free" of what the leader is showing by clicking the "Pause
-  Shared Turns" button, or by manually navigating to a different turn. To
-  resynchronize with the team, they need to click on the "Use Shared Turns"
-  button. (The up arrow and down arrow are also shortcuts for clicking on this
+- Players can "break free" of what the leader is showing by clicking the follow
+  button (a chain, beside the leader's name in the replay controls), or by
+  manually navigating to a different turn. To resynchronize with the team, they
+  need to click on the follow button again, or on the leader's mark on the
+  timeline. (The up arrow and down arrow are also shortcuts for clicking on this
   button.)
+- The leader can stop sharing their turns with the "Share your turns" button in
+  the same place, to look at turns on their own.
 - The leader can right-click on a card to highlight it with an arrow (to point
   out things to the other players).
   - In a solo replay, right-clicking on a card draws an arrow too.
@@ -212,35 +237,38 @@ that have not been played yet and have only one copy remaining.)
     the pace, the efficiency, and the needed efficiency.
   - During a game, players can create "local" arrows by Ctrl + right-clicking.
     These arrows won't be shown to anyone else.
-- The current leader can be seen by hovering over the "👑" icon in the
-  bottom-right-hand corner. While the leader is disconnected, the crown fades.
-- The leader role can be transferred by clicking or double-tapping the crown.
+- The current leader's name is shown with a crown in the replay controls. While
+  the leader is disconnected, their name turns red.
+- Anyone can click on the leader's name to set a new leader, including
+  themselves.
 - When the leader disconnects, they stay the leader for 30 seconds, so that they
   can come back. After that, the leader role passes to someone who is there.
 
 ### Hypotheticals
 
-- In a shared replay, the leader has the option to begin a hypothetical.
-- In a hypothetical, the leader can perform actions for all of the players,
-  playing the game forward for as long as desired.
+- In a replay, click the "Enter hypothetical" button (a flask, at the right end
+  of the replay controls) to begin a hypothetical.
+- In a hypothetical, you can perform actions for all of the players, playing the
+  game forward for as long as desired.
+- In a shared replay, the hypothetical of the leader is shown to everyone. The
+  hypothetical of another player is shown only to them.
 - Hypotheticals are useful to show what would happen if a player decided to do a
   different move than they really did in the game.
-- When a hypothetical is active, other players can pause the shared turns, but
-  cannot go back to previous turns. While the leader is in a hypothetical, the
-  "Use Shared Turns" button says "Join Hypothetical".
-- The leader can Alt + right-click on a card to morph it into an arbitrary card.
-  (Or, check "Edit cards" and then left-click on the card.) This can be useful
-  for showing how players have to account for different kinds of situations or
-  to create specific game states.
-- The "Pass" button (or the right arrow key) spends a clue to pass the turn to
-  the next player. The "Back" button (or the left arrow key) undoes the last
-  action.
-- Check "Show drawn cards" to show the cards that players draw during the
-  hypothetical.
+- When the leader's hypothetical is active, other players can stop following it,
+  and go back through its moves and the turns before it.
+- You can Alt + right-click on a card to morph it into an arbitrary card. (Or,
+  turn on the "Edit cards" button (a pen) and then left-click on the card.) This
+  can be useful for showing how players have to account for different kinds of
+  situations or to create specific game states.
+- The "Pass" button (a pointing hand) spends a clue to pass the turn to the next
+  player. The "Undo the last move" button undoes the last action.
+- Turn on the "Show drawn cards" button to show the cards that players draw
+  during the hypothetical.
+- To leave the hypothetical, click the "Exit hypothetical" button.
 
 ### In-Game Statistics
 
-- Some statistics are shown on the right-hand side of the screen to show how
+- Some statistics are shown in the bar at the bottom of the screen to show how
   well the game is going.
 - More information about the stats can be found in
   [the Pace & Efficiency section](#pace--efficiency) below.
@@ -260,7 +288,8 @@ that have not been played yet and have only one copy remaining.)
   customized with custom game options.
 - These can be seen:
   - In a pre-game: Under the name of the table.
-  - In a game: By hovering over the deck.
+  - In a game: By hovering over the "i" icon beside the variant, in the bar at
+    the bottom of the screen.
 
 ### Variants
 
@@ -280,16 +309,17 @@ that have not been played yet and have only one copy remaining.)
   clock after performing each move.
 - If time runs out for any player, the game immediately ends and a score of 0
   will be given.
-- Players can pause (or queue a pause) by right-clicking on their timer.
+- Players can pause with the pause button beside their clock. On the turn of
+  another player, the button queues a pause instead: the game pauses when their
+  own turn starts.
 
 ### Bottom-Deck Blind Plays
 
 - Each game has the option to allow a special "house" rule.
-- If enabled, when there is 1 card left in the deck, players are allowed to
-  blind-play it.
-- This is done by dragging the deck onto the play area.
-- A golden border will appear around the deck when there is 1 card left in order
-  to signify that this is possible.
+- If enabled, when there is 1 card left in the deck, the player who would draw
+  it is allowed to blind-play it instead.
+- This is done by dragging the deck to the play stacks, or by tapping it.
+- The deck glows in the color of the turn when this is possible.
 - This feature can prevent losses that occur from being "bottom decked" by a 3
   or a 4 that was impossible to save in the early or mid-game.
 
@@ -366,6 +396,7 @@ These options are on the "Settings" page.
 - By default, the interface will group all of the hands together in rows.
 - In Keldon mode, the hands are distributed around the table, similar to how it
   would look if you were playing a card game in real life.
+- Only the classic game screen has Keldon mode.
 - (This is named after [Keldon Jones](http://www.keldon.net/), since he is the
   person who originally created this mode and the UI more generally.)
 
@@ -377,8 +408,10 @@ These options are on the "Settings" page.
 ### Real-Life Mode
 
 - In real-life mode, cards will no longer be filled in with positive and
-  negative clues.
-- Furthermore, extra UI elements are turned off (8-clue warning, etc.).
+  negative clues. A card shows its back until both its suit and its rank are
+  known.
+- Furthermore, extra UI elements are turned off (pips, the trash and critical
+  badges, the warnings at max clues, etc.).
 
 ### Reverse Hand Direction
 
@@ -391,11 +424,11 @@ These options are on the "Settings" page.
 ### Other Appearance Options
 
 - "Make numbers on cards match the art style" draws the rank numbers in the
-  style of the card art.
+  style of the card art. Only the classic game screen has it.
 - "Show turn timers in untimed games" shows how long each player has taken.
-- "Reduced motion" leaves out the fireworks, explosions, shaking, and pulses in
-  games, the sliding of the action log in replays, and the fading of tooltips.
-  Cards still move. It is off by default.
+- "Reduced motion" leaves out the fireworks, explosions, pulses, and most fades
+  in games, and the fading of tooltips. Cards and clues still move. It is off by
+  default.
 
 ### Pre-Playing
 
@@ -404,7 +437,7 @@ These options are on the "Settings" page.
 - Players can pre-play or pre-discard by clicking and dragging a card to the
   respective location and releasing the mouse button. Once done, the card will
   hover over the location until their turn has arrived, and then the action will
-  be automatically performed.
+  be automatically performed. Its "Cancel" button takes it back.
 
 ### Speedrun Controls
 
@@ -414,6 +447,7 @@ These options are on the "Settings" page.
   - Left-clicking on a card in your teammate's hand will give it a color clue.
   - Right-clicking on a card in your teammate's hand will give it a rank clue.
   - Ctrl + right-clicking on a card in your hand opens a note on the card.
+  - Cards cannot be dragged.
   - Empathy can still be used by holding down the space bar.
 
 ### H-Group Conventions
@@ -426,13 +460,13 @@ additional UI elements are enabled:
   your name at pre-game tables, with a link to that level's page
 - the lowest H-Group level of the players in the game's information tooltip,
   when every player has set one
-- a different arrow color for chop-moved cards
-- a red efficiency number in hard variants (1.33 efficiency or higher)
-- double discard situation notification (as a border around the discard pile and
-  in the "Current Player" area)
-- a blue question mark drawn on cards potentially in a double discard situation
+- a gray ring on the clue token of a chop-moved card
+- a pink minimum efficiency number in hard variants (1.33 efficiency or higher)
+- double discard situation notification (as a yellow border around the discard
+  pile and a "Double Discard" tag under the name of the current player)
+- a cyan question mark badge on cards potentially in a double discard situation
   based on the empathy of the card
-- locked hand notification (in the "Current Player" area)
+- locked hand notification (a "Locked" tag under the name of the current player)
 - _Low Score Phase_ notification (via the score being cyan)
 - a
   [special sound effect when discarding a clued card](../public/sounds/turn-discard-clued.mp3)
@@ -449,7 +483,8 @@ additional UI elements are enabled:
 
 - When in the middle of an ongoing game, players can right-click or double-tap
   on any card to add a note to it. (Ctrl + left-click also works, for devices
-  without right-click.) Afterward, by hovering over a card, a tooltip will
+  without right-click. On a touch screen, a tap on a card also opens its notes,
+  with an "Add note" button.) Afterward, by hovering over a card, a tooltip will
   appear with the written note.
 - Press Delete while hovering over a card to delete its note.
 - This is useful for storing contextual information about a card for later, such
@@ -547,6 +582,8 @@ There are also some keyboard shortcuts for making notes:
 - Shift + alt + right-click --> [ptd]
 - Ctrl + shift + alt + right-click --> [kt]
 
+(In a hypothetical, Alt + right-click morphs the card instead.)
+
 ## Sounds
 
 There are different sounds for:
@@ -604,18 +641,18 @@ situation.
 
 #### 1) Future Required Efficiency
 
-- The left number shows the efficiency needed to get the maximum score based on
+- The first number shows the efficiency needed to get the maximum score based on
   how well things are going so far. This is calculated with the following
   formula:
   - `cards not gotten yet / maximum clues that it is possible to give before the game ends`
   - `cards not gotten yet` is simply `maximum possible score - cards gotten`.
-- Players can mouse over the _Future Required Efficiency_ number in order to see
-  how it is being calculated.
+- Players can mouse over the "i" icon beside "Efficiency" in order to see how it
+  is being calculated.
 
 #### 2) Minimum Required Efficiency
 
-- The right number shows the minimum possible efficiency needed to get a maximum
-  score from the very beginning of the game.
+- The second number shows the minimum possible efficiency needed to get a
+  maximum score from the very beginning of the game.
 - This is simply the _Future Required Efficiency_ before anyone on the team has
   taken any actions.
 - Note that _Minimum Required Efficiency_ is calculated at the beginning of the
@@ -680,8 +717,8 @@ situation.
   - Return to the lobby: `Alt + r` or `Escape`
   - Leave the game: `Alt + l`
 - In a game:
-  - Play a card: `a` or `+` (will prompt for the slot number)
-  - Discard a card: `d` or `-` (will prompt for the slot number)
+  - Play a card: `a` or number pad `+` (will prompt for the slot number)
+  - Discard a card: `d` or number pad `-` (will prompt for the slot number)
   - Clue:
     - `Tab` or semicolon `;` to select a player
     - `1`, `2`, `3`, `4`, `5` for a rank clue
@@ -694,7 +731,7 @@ situation.
   - Switch between the New UI and the classic screen: `Alt + u`
   - Delete the note of the card under the mouse: `Delete`
   - Return to the lobby: `Alt + l`
-  - Close the chat, leave a hypothetical, or leave a replay: `Escape`
+  - Close a menu, leave a hypothetical, or leave a replay: `Escape`
 - In a replay:
   - Rewind back one turn: `Left`
   - Fast-forward one turn: `Right`
@@ -708,8 +745,7 @@ situation.
   - Play a sound for everyone: `Alt + a` (clap), `Alt + b` (buzz), `Alt + h`
     (holy), or `Alt + n` (nooo)
 - In a hypothetical:
-  - Undo the last action: `Left`
-  - Pass the turn: `Right`
+  - Go back or forward one move: `Left` or `Right`
   - Leave the hypothetical: `Page Down` or `Escape`
 
 ## Similar Deals and Competitive Play
@@ -724,9 +760,9 @@ situation.
   "2 others") on the game history screen will show other players who played the
   same deal, if any. You can even view the replay of other people's games to see
   how they played the deal.
-- When inside of a replay, you can mouse over the deck to get a popup that
-  contains the seed that the deal was based on. For example, the seed might be:
-  `p3v2070s5`
+- When inside of a replay, you can mouse over the "i" icon beside the variant to
+  get a popup that contains the seed that the deal was based on. For example,
+  the seed might be: `p3v2070s5`
 - The seed that is assigned to a game is based on the number of players in the
   game and the variant. For example, in the seed `p3v2070s5`:
   - The "p3" part means that it is a 3-player game.
@@ -741,10 +777,10 @@ situation.
   against each other). The seed can contain letters, numbers, and hyphens.
   - For example, say that a group wanted to play a deal that another group had
     already played. So, they went into the replay for the existing game, and
-    moused over the deck, and saw that the seed was `p3v0s123`. Thus, they knew
-    that this game was the 123rd seed for this player and variant combination.
-    So, they created a game with the appropriate player count & variant, using a
-    seed of `123`.
+    moused over the "i" icon beside the variant, and saw that the seed was
+    `p3v0s123`. Thus, they knew that this game was the 123rd seed for this
+    player and variant combination. So, they created a game with the appropriate
+    player count & variant, using a seed of `123`.
   - For example, say that two groups wanted to play a brand new deal that had
     never been played before. So, they each created a game with the same player
     count & variant, using a seed of `showmatch-jan-2050-game-1`. (In this case,
