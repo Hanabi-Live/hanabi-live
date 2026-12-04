@@ -32,7 +32,7 @@ export interface HeldCard {
   /** Where the card was in the hand when the player pressed it, in the screen's CSS pixels. */
   readonly start: DOMRect;
   /**
-   * Where the pointer holds the card, from the card's top left corner, in the screen's CSS pixels.
+   * Where the pointer holds the card, from the card's top-left corner, in the screen's CSS pixels.
    * The card keeps this point under the pointer, and tilts and grows around it.
    */
   readonly grab: { readonly x: number; readonly y: number };

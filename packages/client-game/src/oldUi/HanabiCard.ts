@@ -1044,7 +1044,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
       return false;
     }
 
-    // We are not a player in an ongoing game. Only show the note indicator if there is one or more
+    // We are not a player in an ongoing game. Only show the note indicator if there are one or more
     // non-blank notes.
     const note = globals.state.notes.allNotes[this.order];
     if (note === undefined) {

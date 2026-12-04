@@ -32,7 +32,7 @@ export function show(stillShown = false): void {
   // Clear the pregame chat box of any previous content.
   store.dispatch(pregameChatCleared());
 
-  // The "Create Game" button in the nav was disabled after we clicked the "Create" button, so
+  // The "New Game" button in the nav was disabled after we clicked the "Create" button, so
   // re-enable it now that we have received a message back from the server.
   store.dispatch(creatingTableChanged(false));
 

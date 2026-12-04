@@ -367,7 +367,10 @@ export function getStartingCluesUsable(
     suitCompleteClueTokenValue,
     MAX_CLUES,
   );
-  assertDefined(startingClues, "The starting clues usable was undefined.");
+  assertDefined(
+    startingClues,
+    "The number of starting clues usable was undefined.",
+  );
 
   return startingClues;
 }

@@ -62,7 +62,7 @@ function getMoveEffects(
     }
     misplays.set(strike.order.toString(), {
       suitIndex,
-      // The strikes are hidden in the "Throw It in a Hole" variant.
+      // The strikes are hidden in "Throw It in a Hole" variants.
       strikeIndex: variant.throwItInAHole ? undefined : strikeIndex,
     });
   }

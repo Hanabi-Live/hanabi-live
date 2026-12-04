@@ -824,7 +824,7 @@ situation.
 ## Website Endpoints
 
 - As mentioned previously, the website offers pages to show statistics on
-  specific players, variants, and so forth.
+  specific players, seeds, and so forth.
 
 | URL                                                | Description                                                                                             |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |

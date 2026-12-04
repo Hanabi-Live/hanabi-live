@@ -119,7 +119,7 @@ impl Config {
         let secret = field("SESSION_SECRET", "");
         ensure!(
             secret.len() >= MIN_SESSION_SECRET_LENGTH,
-            "SESSION_SECRET must be at least {MIN_SESSION_SECRET_LENGTH} bytes"
+            "SESSION_SECRET must be at least {MIN_SESSION_SECRET_LENGTH} bytes."
         );
         let cert = field("TLS_CERT_FILE", "");
         let key = field("TLS_KEY_FILE", "");

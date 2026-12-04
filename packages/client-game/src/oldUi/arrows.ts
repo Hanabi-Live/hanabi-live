@@ -93,7 +93,7 @@ function getClueArrowColor(
     return ARROW_COLOR.RETOUCHED;
   }
 
-  // if H-Group features are enabled, use a different color for cards that have been chop-moved
+  // If H-Group features are enabled, use a different color for cards that have been chop-moved.
   if (
     store.getState().session.settings.hGroupConventions
     && element.note.chopMoved

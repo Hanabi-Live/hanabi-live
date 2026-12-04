@@ -5,7 +5,7 @@
 // When the card gives the team a perfect score, a finale plays instead: a rocket climbs from each
 // stack and bursts in its suit's colors, and then one large firework bursts over the stacks. The
 // new game screen plays the same animations (see "../newUi/scoreMotion.ts"), so their numbers are
-// in "effectConfig.ts".
+// in "../effectConfig.ts".
 
 import Konva from "konva";
 import { PLAY_ANIMATION_SECONDS } from "../constants.ts";

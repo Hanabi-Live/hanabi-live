@@ -121,8 +121,8 @@ function acknowledgeChatRead(
         tableId: getJoinedTableId(),
       });
     } else {
-      // Keep it closed. Change the "Chat" button to say "Chat (1)" (or "Chat (2)", if they have
-      // multiple unread messages).
+      // Keep it closed. The chat button shows the number of unread messages (see
+      // `getChatButtonText`).
       store.dispatch(gameChatUnreadChanged(chatState.unread + 1));
       globals.ui?.updateChatLabel();
     }

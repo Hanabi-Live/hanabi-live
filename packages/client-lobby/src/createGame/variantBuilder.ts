@@ -754,7 +754,6 @@ export function toggleDark(choice: Choice, id: string): Choice {
   };
 }
 
-/** The name of a suit, by its ID, such as "Gray" for "wh.dark". */
 /** The name of a suit as a game shows it, such as "Ice" for the suit "Ice EA". */
 export function getSuitName(id: string): string {
   return getSuitsById().get(id)?.displayName ?? id;

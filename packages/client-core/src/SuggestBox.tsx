@@ -64,7 +64,7 @@ export function SuggestBox({
           onType(event.target.value);
         }}
         // The list does not open when the box gets the focus, because a page can put the focus
-        // there, such as the New Game dialog, and the list would cover the fields under it.
+        // there, and the list would cover what is under it.
         onClick={(event) => {
           setOpen(true);
           props.onClick?.(event);
