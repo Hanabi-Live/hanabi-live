@@ -56,10 +56,7 @@ export function addCatalogVariants(entries: readonly VariantJson[]): void {
 
 export function getSuit(suitName: string): Suit {
   const suit = SUITS_MAP.get(suitName);
-  assertDefined(
-    suit,
-    `Failed to find the "${suitName}" suit in the "SUITS" map.`,
-  );
+  assertDefined(suit, `Failed to find the "${suitName}" suit in "SUITS_MAP".`);
 
   return suit;
 }
