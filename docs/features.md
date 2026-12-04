@@ -2,6 +2,8 @@
 
 This is the manual for [Hanab Live](https://hanab.live/).
 
+To see what changed recently, read [the changelog](changelog.md).
+
 Read through this page (or use
 [`Ctrl + f`](https://www.google.com/search?q=ctrl+%2B+f) on your keyboard)
 before asking any questions in the chat.
