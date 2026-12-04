@@ -18,7 +18,7 @@ let metadata: GameMetadata;
 let startingState: GameState;
 
 describe("replayReducer", () => {
-  // Initialize the state before each test.
+  // Initialize the state once, before the tests.
   beforeAll(() => {
     // Load the game and start a replay.
     testState = loadGameJson(testGame);

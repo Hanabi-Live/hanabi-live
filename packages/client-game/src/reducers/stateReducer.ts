@@ -112,8 +112,8 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
         state.replay.states = castDraft(states);
       }
 
-      // Mark that this game is now finished. The finished view will take care of enabling the UI
-      // elements for a shared replay.
+      // Mark that this game is now finished. `onFinishedChanged` in
+      // "oldUi/reactive/views/replayView.ts" enables the UI elements for a shared replay.
       state.finished = true;
       state.finishedAt = action.finishedAt;
 

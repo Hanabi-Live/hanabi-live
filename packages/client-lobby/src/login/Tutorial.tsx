@@ -197,7 +197,7 @@ function StepContent({
             2) Other people join the game by clicking on the row in the list of
             games.
             <br />
-            3) Then, you click on the &quot;Start Game&quot; button.
+            3) Then, you click on the &quot;Start&quot; button.
           </p>
           <p>
             Once the game has started:

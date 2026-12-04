@@ -4,8 +4,9 @@
 import { parseArgs } from "node:util";
 
 /**
- * One size within each range of the width breakpoints in "public/css/tokens.css". Two of them are
- * shorter than the height breakpoint, so that both sides of it are seen.
+ * Sizes from the widest to the narrowest supported width, across the width breakpoints in
+ * "public/css/tokens.css". Two of them are shorter than the height breakpoint, so that both sides
+ * of it are seen.
  */
 export const SIZES = [
   // The New UI shows the bar along the bottom only from 1600px (see "BAR_ONE_ROW_WIDTH").

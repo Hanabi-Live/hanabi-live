@@ -83,10 +83,10 @@ describe("appendToNote", () => {
     expect(appendToNote(variant, "[cm]", "f")).toBe("[cm] | [f]");
   });
 
-  // A note with an opening bracket that is never closed, such as a typo, makes every note shortcut
+  // A note with an opening bracket that is never closed, such as a typo, made every note shortcut
   // (Shift, Alt, Shift + Alt, and Ctrl + Shift + Alt with a right-click) do nothing. `stripProse`
-  // takes the text from the stray bracket to the closing bracket of the new word as one bracket
-  // ("[r1 [f]"), so the new word is lost, and the note does not change.
+  // took the text from the stray bracket to the closing bracket of the new word as one bracket
+  // ("[r1 [f]"), so the new word was lost, and the note did not change.
   test.each(["[r1", "r1 [f", "maybe [b", "["])(
     'adds the word to the note "%s", which has a bracket that is not closed',
     (existingNote) => {

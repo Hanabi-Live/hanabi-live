@@ -5,7 +5,7 @@
 interface CanvasColors {
   /** The turn numbers in the full action log. */
   readonly actionLogNumber: string;
-  /** The large current-player text (such as "It is Bob's turn"). */
+  /** The name in the current player area (such as "Bob"). */
   readonly currentPlayerText: string;
   /** The shared replay shuttle. */
   readonly replayShuttle: string;

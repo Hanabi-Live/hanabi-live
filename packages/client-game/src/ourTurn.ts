@@ -1,6 +1,7 @@
 // When it becomes our turn in a game in progress, we get a desktop notification, and the move that
 // we queued (a premove) is sent. Every kind of queued move (a play, a discard, or a clue) follows
-// the same rules, and this file is the only place that sends or drops one:
+// the same rules, and this file is the only place that sends one. (It is also dropped when the game
+// finishes.) The rules:
 // - It waits while it is another player's turn.
 // - It waits while the game is paused, or while our queued pause is about to pause it. It is sent
 //   when the game is unpaused on our turn.
