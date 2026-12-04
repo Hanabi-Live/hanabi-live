@@ -4465,7 +4465,7 @@ async function writeReports(options: Options, results: Results) {
     console.info(
       count === 0
         ? `No computed style differs from "${options.compare}".`
-        : `Computed styles differ in ${count} screenshots: ${report}`,
+        : `Computed styles differ in ${count} ${count === 1 ? "screenshot" : "screenshots"}: ${report}`,
     );
   }
 

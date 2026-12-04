@@ -61,8 +61,10 @@ for (const result of results) {
 }
 
 if (numUnused > 0) {
+  const selectors = numUnused === 1 ? "selector" : "selectors";
+  const them = numUnused === 1 ? "it" : "them";
   console.error(
-    `Error: No code uses the ${numUnused} selectors above. Delete them, or add a name that the code builds at runtime to the safelist in "packages/scripts/src/checkUnusedCss.ts".`,
+    `Error: No code uses the ${numUnused} ${selectors} above. Delete ${them}, or add a name that the code builds at runtime to the safelist in "packages/scripts/src/checkUnusedCss.ts".`,
   );
   process.exit(1);
 }
