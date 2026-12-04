@@ -2249,10 +2249,12 @@ function getStates(): readonly State[] {
         cast.bobsGame().disconnectBob();
         await page.locator("[data-leader-away]").waitFor();
       },
-      hover: async (page) => {
+      hover: async (page, cast) => {
         await hoverForTooltip(
           page,
-          page.getByRole("button", { name: `Leader: ${BOB} (disconnected)` }),
+          page.getByRole("button", {
+            name: `Leader: ${cast.name(BOB)} (disconnected)`,
+          }),
         );
       },
     },
@@ -2626,6 +2628,8 @@ interface BobsGame {
 interface Cast {
   /** The session cookie of the browser's account. */
   readonly cookie: string;
+  /** The name of one of the cast's accounts, such as `BOB`. Each cast adds its own suffix. */
+  readonly name: (base: string) => string;
   /**
    * A saved game of the browser's account, which deals the same cards as the last seeded game, and
    * has the same moves.
@@ -3835,6 +3839,7 @@ async function createCast(
 
   return {
     cookie,
+    name,
     replayId,
     setNewUi,
     startBobsGame,
