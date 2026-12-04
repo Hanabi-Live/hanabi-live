@@ -12,7 +12,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// When an identity token expires, in UTC, such as "2026-11-18T05:33:33Z".
+/// The form of the time when an identity token expires, in UTC, such as "2026-11-18T05:33:33Z".
 const TOKEN_EXPIRY_FORMAT: &[time::format_description::FormatItem<'_>] =
     time::macros::format_description!("[year]-[month]-[day]T[hour]:[minute]:[second]Z");
 /// The most lobby chat and private messages that one user can send per `LOBBY_CHAT_WINDOW`.
