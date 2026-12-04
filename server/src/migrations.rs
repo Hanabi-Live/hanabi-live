@@ -100,7 +100,8 @@ async fn inspect(connection: &mut PgConnection) -> Result<State> {
 }
 
 /// Refuses a release whose copy of an applied migration differs from what the database ran.
-/// `SQLx` checks this only when it applies migrations, after `deploy.py` has stopped the server.
+/// `SQLx` checks this only when it applies migrations. That is too late: by then `deploy.py` has
+/// backed up the live files, and it may have stopped the server.
 fn check_unchanged(applied: &[AppliedMigration], migrator: &Migrator) -> Result<()> {
     for migration in applied {
         if let Some(embedded) = migrator
