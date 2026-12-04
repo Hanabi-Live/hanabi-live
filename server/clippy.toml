@@ -1,5 +1,5 @@
 # Queries must be checked against the schema at compile time with the sqlx macros
-# (`query!`, `query_as!`, `query_scalar!`). Dynamic SQL needs an explicit, justified allow.
+# (`query!`, `query_as!`, `query_scalar!`). Dynamic SQL needs an explicit `#[expect]` with a reason.
 disallowed-methods = [
   { path = "sqlx::query", reason = "use sqlx::query! so the SQL is checked at compile time" },
   { path = "sqlx::query_as", reason = "use sqlx::query_as! so the SQL is checked at compile time" },
