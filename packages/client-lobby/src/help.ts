@@ -1,5 +1,6 @@
 // The help of each question mark beside an option. Its tooltip holds what the manual says about the
-// option, and a click opens the manual. Keep each tooltip in step with its section of the manual.
+// option, and a click opens the manual. Keep each tooltip in step with its section of the manual,
+// but describe the New UI, where the manual describes the classic game screen.
 
 const DOCS_URL = "https://github.com/Hanabi-Live/hanabi-live/blob/main/docs";
 
@@ -41,7 +42,7 @@ export const HELP = {
       "Like in chess, each player has a bank of time that goes down only during their turn.",
       "Each player starts with the minutes that you set, and adds the seconds that you set to their clock after each move. The default is 2 minutes and 20 seconds.",
       "If a player runs out of time, the game ends at once with a score of 0.",
-      "To pause the game, or to queue a pause, right-click your timer.",
+      "To pause the game, click the pause button beside your clock. On the turn of another player, the button queues a pause instead: the game pauses when your turn starts.",
     ],
   },
 
@@ -49,8 +50,8 @@ export const HELP = {
     href: `${DOCS_URL}/features.md#bottom-deck-blind-plays`,
     label: "About Bottom-Deck Blind Plays",
     paragraphs: [
-      'This is a "house" rule. When 1 card is left in the deck, players can blind-play it. To do this, drag the deck onto the play area.',
-      "A gold border shows around the deck when 1 card is left, to show that this is possible.",
+      'This is a "house" rule. When 1 card is left in the deck, the player who would draw it can blind-play it instead.',
+      "Then the deck glows in the color of their turn. To play the card, drag the deck to the play stacks, or tap it.",
       'This can prevent a loss from being "bottom-decked" by a 3 or a 4 that was impossible to save earlier in the game.',
     ],
   },
@@ -100,7 +101,7 @@ export const HELP = {
       "A deal is the order in which the cards are dealt to the players. A seed picks the deal.",
       "Without a custom seed, the server finds a deal that none of the players have played. If there is none, it makes a new random deal.",
       "A custom seed gives a specific deal. Games with the same seed, number of players, and variant get the same deal. Use this for competitive play, such as when two groups play the same deal. The seed can contain letters, numbers, and hyphens.",
-      'To play the deal of a replay, hover over its deck to see its seed, such as "p3v0s123". "p3" means 3 players, "v0" means variant number 0 (No Variant), and "s123" means seed 123. Make a game with 3 players and No Variant, and enter the seed "123".',
+      'To play the deal of a replay, hover over the information icon at the top of its screen to see its seed, such as "p3v0s123". "p3" means 3 players, "v0" means variant number 0 (No Variant), and "s123" means seed 123. Make a game with 3 players and No Variant, and enter the seed "123".',
       'To play a new deal, enter a seed that no one has used, such as "showmatch-jan-2050-game-1". When you restart the game, the next game gets the next seed, such as "showmatch-jan-2050-game-2".',
       'After a game, the button that counts the other games (such as "2 others") on the game history screen shows the other players who played the same deal. You can watch their replays.',
     ],
