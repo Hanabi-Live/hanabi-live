@@ -192,36 +192,31 @@ pub(super) async fn bootstrap(
 
 async fn lobby_initial(app: &App) -> Result<Vec<Frame>> {
     let pool = &app.store.lobby_reads;
-    let mut initial = vec![];
-    let chat = lobby::lobby_history(pool, LOBBY_HISTORY_MESSAGES).await?;
-    initial.push(frame(
-        hanabi_protocol::event::CHAT_LIST,
-        hanabi_protocol::ChatList::lobby(chat),
-    ));
-    initial.push(frame(
-        hanabi_protocol::event::CHAT,
-        hanabi_protocol::Chat::from(hanabi_protocol::ChatMessage::server(
-            format!(
-                "Find teammates and discuss strategy in the Discord chat: {}",
-                hanabi_protocol::DISCORD_INVITE_URL
-            ),
-            hanabi_protocol::Timestamp::from(OffsetDateTime::now_utc()),
-        )),
+    // The server's own lines end the list of past messages, so that the client draws them with the
+    // list, and not as messages that just arrived.
+    let mut chat = lobby::lobby_history(pool, LOBBY_HISTORY_MESSAGES).await?;
+    let now = hanabi_protocol::Timestamp::from(OffsetDateTime::now_utc());
+    chat.push(hanabi_protocol::ChatMessage::server(
+        format!(
+            "Find teammates and discuss strategy in the Discord chat: {}",
+            hanabi_protocol::DISCORD_INVITE_URL
+        ),
+        now.clone(),
     ));
     let motd = app.public.root.join("motd.txt");
     match tokio::fs::read_to_string(motd).await {
-        Ok(text) if !text.trim().is_empty() => initial.push(frame(
-            hanabi_protocol::event::CHAT,
-            hanabi_protocol::Chat::from(hanabi_protocol::ChatMessage::server(
-                format!("[Server Notice] {}", text.trim()),
-                hanabi_protocol::Timestamp::from(OffsetDateTime::now_utc()),
-            )),
+        Ok(text) if !text.trim().is_empty() => chat.push(hanabi_protocol::ChatMessage::server(
+            format!("[Server Notice] {}", text.trim()),
+            now,
         )),
         Ok(_) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => return Err(error.into()),
     }
-    Ok(initial)
+    Ok(vec![frame(
+        hanabi_protocol::event::CHAT_LIST,
+        hanabi_protocol::ChatList::lobby(chat),
+    )])
 }
 
 pub(super) fn load_lobby(app: Arc<App>, session: Arc<Session>) {
