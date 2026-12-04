@@ -10,6 +10,9 @@ DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 source "$DIR/get-version.sh"
 
 VERSION_PATH="$REPO_ROOT/packages/data/src/version.js"
-echo "// @ts-nocheck" > "$VERSION_PATH"
-echo >> "$VERSION_PATH"
-echo "export const VERSION = \"$VERSION\";" >> "$VERSION_PATH"
+# Write a temporary file and rename it, so that two runs at the same time (such as test suites that
+# build the client in parallel) cannot mix their lines.
+TEMP_PATH=$(mktemp "$VERSION_PATH.XXXXXX")
+printf '// @ts-nocheck\n\nexport const VERSION = "%s";\n' "$VERSION" > "$TEMP_PATH"
+chmod 644 "$TEMP_PATH"
+mv -- "$TEMP_PATH" "$VERSION_PATH"
