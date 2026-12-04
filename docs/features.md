@@ -252,8 +252,7 @@ remaining.)
   turn on the "Edit cards" button (a pen) and then left-click on the card.) This
   can be useful for showing how players have to account for different kinds of
   situations or to create specific game states.
-- The "Pass" button (a pointing hand) spends a clue to pass the turn to the next
-  player. The "Undo the last move" button undoes the last action.
+- The "Undo the last move" button undoes the last action.
 - Turn on the "Show drawn cards" button to show the cards that players draw
   during the hypothetical.
 - To leave the hypothetical, click the "Exit hypothetical" button.

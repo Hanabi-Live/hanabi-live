@@ -34,8 +34,7 @@ export type HypotheticalActionIntent =
       readonly type: "clue";
       readonly receiverIndex: PlayerIndex;
       readonly clue: MsgClue;
-    }
-  | { readonly type: "passTurn" };
+    };
 
 /** Plain data from a card view needed to reproduce its hypothetical behavior. */
 export interface HypotheticalCardView {
@@ -380,19 +379,6 @@ export function planHypotheticalAction(
     } else {
       actions.push(moveAction);
     }
-  } else if (intent.type === "passTurn") {
-    actions.push({
-      type: "clue",
-      clue: {
-        type: undefined,
-        value: undefined,
-        visibleType: undefined,
-      },
-      playerIndex,
-      orders: [],
-      receiverIndex: playerIndex,
-      ignoreNegative: true,
-    });
   } else {
     const { clue } = intent;
     const targetCards: HypotheticalCard[] = [];

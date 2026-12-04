@@ -72,26 +72,6 @@ test("reads a hypothetical clue from the state, not from the log text", () => {
       rank: ODD_RANK_CLUE,
     },
   });
-  // A play or a discard adds no clue.
-  expect(getClueAction(after, after)).toBeUndefined();
-});
-
-test("a hypothetical that passes the turn cannot be copied", () => {
-  const start = {
-    clues: [],
-    log: [],
-  } as unknown as GameState;
-  const passed = {
-    clues: [],
-    log: [
-      {
-        turn: 1,
-        text: "[Hypo] Alice passes the turn",
-      },
-    ],
-  } as unknown as GameState;
-  expect(getGameActionsFromLog([start])).toStrictEqual([]);
-  expect(getGameActionsFromLog([start, passed])).toBeUndefined();
 });
 
 test("a card played from the bottom of the deck in a hypothetical is copied", () => {

@@ -19,16 +19,7 @@ import type { HiddenClue } from "../types/HiddenClue.ts";
 import type { MsgClue } from "../types/MsgClue.ts";
 import type { Rank } from "../types/Rank.ts";
 import type { SuitIndex } from "../types/SuitIndex.ts";
-import type { ActionClue } from "../types/gameActions.ts";
 import { getSpecialRank } from "./variants/variantIdentity.ts";
-
-/**
- * In a hypothetical, a player can pass the turn, spending a clue without giving one. It is recorded
- * as a hidden clue that the player gives to themselves, which a real game cannot contain.
- */
-export function isPassTurnClue(action: ActionClue): boolean {
-  return action.playerIndex === action.receiverIndex;
-}
 
 /** The clue's type, unless the server hid it from the recipient. */
 export function getVisibleClueType(

@@ -114,18 +114,14 @@ const MIDDLE_CLASS = `tw:flex tw:grow tw:items-center tw:gap-2 tw:narrow-410:gap
 const TURNS_MIDDLE_CLASS = `${MIDDLE_CLASS} tw:phone:narrow-640:group-has-[[data-leader-controls]:not(:empty)]/controls:order-last tw:phone:narrow-640:group-has-[[data-leader-controls]:not(:empty)]/controls:basis-full`;
 
 /**
- * The middle of the controls of a hypothetical that we control, and the buttons that undo a move
- * and pass the turn. They are parts of the controls on their own, so that the two buttons wrap onto
- * the row of the buttons on the right when a phone has no room for them beside the timeline. With
- * leader's controls, the two parts need more room than the middle of the turns, so they get the
- * last row of the controls together on wider windows.
+ * The middle of the controls of a hypothetical that we control, and the button that undoes a move.
+ * They are parts of the controls on their own, so that the button wraps onto the row of the buttons
+ * on the right when a phone has no room for it beside the timeline. With leader's controls, the two
+ * parts need more room than the middle of the turns, so they get the last row of the controls
+ * together on wider windows.
  */
 const OWN_HYPOTHETICAL_ROW_CLASS =
   "tw:contents tw:phone:narrow-840:group-has-[[data-leader-controls]:not(:empty)]/controls:order-last tw:phone:narrow-840:group-has-[[data-leader-controls]:not(:empty)]/controls:flex tw:phone:narrow-840:group-has-[[data-leader-controls]:not(:empty)]/controls:basis-full tw:phone:narrow-840:group-has-[[data-leader-controls]:not(:empty)]/controls:items-center tw:phone:narrow-840:group-has-[[data-leader-controls]:not(:empty)]/controls:gap-x-4 tw:phone:narrow-410:group-has-[[data-leader-controls]:not(:empty)]/controls:gap-x-3";
-
-/** The buttons that undo a move of a hypothetical and pass the turn in it. */
-const MOVES_CLASS =
-  "tw:flex tw:shrink-0 tw:items-center tw:gap-2 tw:narrow-410:gap-1.5 tw:group-data-panel/strip:contents";
 
 /**
  * The steps forward. In the panel (see "StatusStrip.tsx"), they come after the timeline, so that it
@@ -847,36 +843,20 @@ function OwnHypotheticalControls({
             />
           </div>
         </div>
-        <div className={MOVES_CLASS}>
-          <button
-            aria-label="Undo the last move"
-            className={`${AFTER_TIMELINE_CLASS} ${HYPOTHETICAL_BUTTON_CLASS}`}
-            disabled={
-              !atNewestMove || hypo === undefined || hypo.states.length <= 1
-            }
-            onClick={hypothetical.sendHypotheticalBack}
-            ref={tooltipRef(
-              `Undo the last move of the hypothetical.${newestMoveFirst}`,
-            )}
-            type="button"
-          >
-            <i aria-hidden="true" className="fas fa-rotate-left" />
-          </button>
-          <button
-            aria-label="Pass"
-            className={`${AFTER_TIMELINE_CLASS} ${HYPOTHETICAL_BUTTON_CLASS}`}
-            disabled={!hypothetical.canPassTurnInHypothetical(state)}
-            onClick={hypothetical.sendHypotheticalPassTurn}
-            ref={tooltipRef(
-              `Pass: spend a clue to pass the turn to the next player without giving a clue.${inHypothetical}`,
-            )}
-            type="button"
-          >
-            {/* A hand that points to the next player. An arrow would look like a step through the
-              replay's turns, and the flat hand is the icon of the "Real-life mode" setting. */}
-            <i aria-hidden="true" className="fas fa-hand-point-right" />
-          </button>
-        </div>
+        <button
+          aria-label="Undo the last move"
+          className={`${AFTER_TIMELINE_CLASS} ${HYPOTHETICAL_BUTTON_CLASS}`}
+          disabled={
+            !atNewestMove || hypo === undefined || hypo.states.length <= 1
+          }
+          onClick={hypothetical.sendHypotheticalBack}
+          ref={tooltipRef(
+            `Undo the last move of the hypothetical.${newestMoveFirst}`,
+          )}
+          type="button"
+        >
+          <i aria-hidden="true" className="fas fa-rotate-left" />
+        </button>
       </div>
       <div className={RIGHT_CLASS}>
         <IconToggle

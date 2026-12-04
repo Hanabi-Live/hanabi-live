@@ -16,7 +16,6 @@ import {
   isCardNeededForMaxScore,
 } from "../rules/card.ts";
 import { isCardClued } from "../rules/cardState.ts";
-import { isPassTurnClue } from "../rules/clues.ts";
 import {
   getClueCost,
   getNewClueTokensAfterAction,
@@ -96,54 +95,51 @@ function gameReducerFunction(
           ? []
           : targetHand.filter((i) => !action.orders.includes(i));
 
-      // A pass touches no cards, so it does not belong in the clue log.
-      if (!isPassTurnClue(action)) {
-        // Even though the objects for each clue type are the exact same, a switch statement is
-        // needed to satisfy the TypeScript compiler.
-        switch (action.clue.type) {
-          case undefined: {
-            gameState.clues.push(
-              castDraft({
-                type: undefined,
-                value: undefined,
-                visibleType: action.clue.visibleType,
-                giver: action.playerIndex,
-                target: action.receiverIndex,
-                segment: gameState.turn.segment,
-                list: action.orders,
-                negativeList,
-              }),
-            );
-            break;
-          }
-
-          case "color": {
-            const clue = castDraft({
-              type: action.clue.type,
-              color: action.clue.color,
+      // Even though the objects for each clue type are the exact same, a switch statement is needed
+      // to satisfy the TypeScript compiler.
+      switch (action.clue.type) {
+        case undefined: {
+          gameState.clues.push(
+            castDraft({
+              type: undefined,
+              value: undefined,
+              visibleType: action.clue.visibleType,
               giver: action.playerIndex,
               target: action.receiverIndex,
               segment: gameState.turn.segment,
               list: action.orders,
               negativeList,
-            });
-            gameState.clues.push(clue);
-            break;
-          }
+            }),
+          );
+          break;
+        }
 
-          case "rank": {
-            const clue = castDraft({
-              type: action.clue.type,
-              rank: action.clue.rank,
-              giver: action.playerIndex,
-              target: action.receiverIndex,
-              segment: gameState.turn.segment,
-              list: action.orders,
-              negativeList,
-            });
-            gameState.clues.push(clue);
-            break;
-          }
+        case "color": {
+          const clue = castDraft({
+            type: action.clue.type,
+            color: action.clue.color,
+            giver: action.playerIndex,
+            target: action.receiverIndex,
+            segment: gameState.turn.segment,
+            list: action.orders,
+            negativeList,
+          });
+          gameState.clues.push(clue);
+          break;
+        }
+
+        case "rank": {
+          const clue = castDraft({
+            type: action.clue.type,
+            rank: action.clue.rank,
+            giver: action.playerIndex,
+            target: action.receiverIndex,
+            segment: gameState.turn.segment,
+            list: action.orders,
+            negativeList,
+          });
+          gameState.clues.push(clue);
+          break;
         }
       }
 

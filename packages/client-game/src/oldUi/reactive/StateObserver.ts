@@ -1,7 +1,6 @@
 import type { GameState } from "@hanabi-live/game";
 import { getCardsGottenByNotes } from "../../efficiency.ts";
 import { gameStateSource } from "../../gameStateSource.ts";
-import { canPassTurnInHypothetical } from "../../hypothetical.ts";
 import { getLastClueType } from "../../isClueAllowed.ts";
 import { isLeaderAway } from "../../leader.ts";
 import type { Listener, Selector, Subscription } from "../../observeStore.ts";
@@ -390,10 +389,6 @@ const replayObservers: Subscriptions = [
   subAfterInit(
     (s) => hypotheticalView.shouldShowHypoBackButton(s),
     hypotheticalView.shouldShowHypoBackButtonChanged,
-  ),
-  subAfterInit(
-    (s) => canPassTurnInHypothetical(s),
-    hypotheticalView.shouldEnableHypoPassTurnButtonChanged,
   ),
   subAfterInit(
     (s) => s.replay.hypothetical?.showDrawnCards ?? SKIP,

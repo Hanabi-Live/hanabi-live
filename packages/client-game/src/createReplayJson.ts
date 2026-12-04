@@ -14,6 +14,7 @@ import type {
   Options,
 } from "@hanabi-live/game";
 import { DEFAULT_PLAYER_NAMES } from "@hanabi-live/game";
+import { assertDefined } from "complete-common";
 import { currentState } from "./gameSession.ts";
 import { getHypotheticalStartSegment } from "./hypotheticalTimeline.ts";
 import type { ClientAction, ClientActionClue } from "./types/ClientAction.ts";
@@ -141,18 +142,7 @@ export function createJsonFromReplay(tableId: TableId | undefined): void {
       : Math.min(segment, getHypotheticalStartSegment(replay.hypothetical));
   const actions = [...getGameActionsFromState(replay, shownSegment)];
   if (replay.hypothetical !== undefined) {
-    const hypotheticalActions = getGameActionsFromLog(
-      replay.hypothetical.states,
-    );
-    if (hypotheticalActions === undefined) {
-      sendSelfPmFromServer(
-        "This hypothetical has a move that cannot be copied, such as a pass of the turn without a clue.",
-        tableId,
-        SelfChatMessageType.Error,
-      );
-      return;
-    }
-    actions.push(...hypotheticalActions);
+    actions.push(...getGameActionsFromLog(replay.hypothetical.states));
   }
 
   // Anonymize the players
@@ -301,12 +291,11 @@ function getGameActionsFromState(
 /**
  * Reads the moves of a hypothetical from the log. Each move adds one state and one line to the log,
  * so the lines after those of the first state are the moves, and each move starts from the state
- * with its number. Returns undefined if a move cannot be read, such as a pass of the turn without a
- * clue, which a game cannot make.
+ * with its number.
  */
 export function getGameActionsFromLog(
   states: readonly GameState[],
-): readonly ClientAction[] | undefined {
+): readonly ClientAction[] {
   const firstState = states[0];
   const lastState = states.at(-1);
   if (firstState === undefined || lastState === undefined) {
@@ -318,15 +307,9 @@ export function getGameActionsFromLog(
   for (const [i, logEntry] of moves.entries()) {
     const stateBefore = states[i];
     const stateAfter = states[i + 1];
-    const action =
-      stateBefore === undefined || stateAfter === undefined
-        ? undefined
-        : getActionFromLogEntry(stateBefore, stateAfter, logEntry);
-
-    if (action === undefined) {
-      return undefined;
-    }
-    actions.push(action);
+    assertDefined(stateBefore, `Failed to find the state before move: ${i}`);
+    assertDefined(stateAfter, `Failed to find the state after move: ${i}`);
+    actions.push(getActionFromLogEntry(stateBefore, stateAfter, logEntry));
   }
 
   return actions;
@@ -336,7 +319,7 @@ function getActionFromLogEntry(
   stateBefore: GameState,
   stateAfter: GameState,
   logEntry: LogEntry,
-): ClientAction | undefined {
+): ClientAction {
   // The line has the card itself. Its slot cannot find the card: a card from the bottom of the deck
   // is drawn and played in one move, so it is not in the hand before the move.
   return logEntry.type === "play" || logEntry.type === "discard"
@@ -355,15 +338,9 @@ function getActionFromLogEntry(
 export function getClueAction(
   stateBefore: GameState,
   stateAfter: GameState,
-): ClientActionClue | undefined {
-  if (stateAfter.clues.length <= stateBefore.clues.length) {
-    return undefined;
-  }
-
-  const clue = stateAfter.clues.at(-1);
-  if (clue === undefined) {
-    return undefined;
-  }
+): ClientActionClue {
+  const clue = stateAfter.clues[stateBefore.clues.length];
+  assertDefined(clue, "Failed to find the clue that the move gave.");
 
   switch (clue.type) {
     case undefined: {

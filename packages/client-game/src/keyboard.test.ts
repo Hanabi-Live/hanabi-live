@@ -47,7 +47,6 @@ vi.mock("./sendMove.ts", () => ({}));
 vi.mock("./chat.ts", () => ({}));
 vi.mock("./hypothetical.ts", () => ({
   sendHypotheticalBack: vi.fn(),
-  sendHypotheticalPassTurn: vi.fn(),
 }));
 vi.mock("./main.ts", () => ({ swapUi: vi.fn() }));
 vi.mock("./controlsHypothetical.ts", () => ({
@@ -147,15 +146,11 @@ describe("arrow keys in a hypothetical that we control", () => {
 
     pressInHypothetical("ArrowRight", true);
     expect(replay.forward).toHaveBeenCalledOnce();
-    expect(hypothetical.sendHypotheticalPassTurn).not.toHaveBeenCalled();
   });
 
-  test("undo and pass in a hypothetical without a timeline", () => {
+  test("undo in a hypothetical without a timeline", () => {
     pressInHypothetical("ArrowLeft", false);
     expect(hypothetical.sendHypotheticalBack).toHaveBeenCalledOnce();
-
-    pressInHypothetical("ArrowRight", false);
-    expect(hypothetical.sendHypotheticalPassTurn).toHaveBeenCalledOnce();
     expect(replay.back).not.toHaveBeenCalled();
   });
 });

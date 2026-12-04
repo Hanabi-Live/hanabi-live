@@ -323,10 +323,6 @@ function keydown(event: KeyboardEvent) {
     event.preventDefault();
     hypothetical.sendHypotheticalBack();
     return;
-  } else if (event.key === "ArrowRight") {
-    event.preventDefault();
-    hypothetical.sendHypotheticalPassTurn();
-    return;
   }
 
   // Normal gameplay hotkeys

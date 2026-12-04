@@ -20,7 +20,6 @@ import {
   getClueName,
   getVariantByRecipe,
   getVisibleClueType,
-  isPassTurnClue,
 } from "@hanabi-live/game";
 import type { Tuple } from "complete-common";
 import { assertDefined } from "complete-common";
@@ -67,10 +66,6 @@ function getClueText(
   const word = getNumberWord(action.orders.length);
   const variant = getVariantByRecipe(metadata.options.variantRecipe);
   const hypoPrefix = perspective === "hypothetical" ? HYPO_PREFIX : "";
-
-  if (isPassTurnClue(action)) {
-    return `${hypoPrefix}${giver} passes the turn`;
-  }
 
   // First, handle the case of clue text in some special variants.
   if (action.clue.type === undefined || variant.cowAndPig || variant.duck) {

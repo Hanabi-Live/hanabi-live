@@ -18,7 +18,6 @@ const GAME_TOOLTIP_NAMES = [
   "efficiency-text",
   "hypo-back",
   "hypo-edit-cards",
-  "hypo-pass-turn",
   "hypo-show-drawn",
   "kill",
   "leader",

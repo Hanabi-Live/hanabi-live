@@ -1,4 +1,4 @@
-import type { CardOrder } from "@hanabi-live/game";
+import type { CardOrder, PlayerIndex } from "@hanabi-live/game";
 import {
   gameReducer,
   getDefaultMetadata,
@@ -30,7 +30,6 @@ const {
   endHypothetical,
   finishHypothetical,
   sendHypotheticalAction,
-  sendHypotheticalPassTurn,
   confirmHypotheticalBack,
   showHypotheticalPosition,
   morphCard,
@@ -311,6 +310,22 @@ function startDealtReplay(
   return store;
 }
 
+/** Gives a clue to the other player of the 2-player hypothetical. */
+function clueNextPlayer() {
+  const { hypothetical } = appStore.getState().game.current!.replay;
+  const giver = hypothetical?.ongoing.turn.currentPlayerIndex ?? 0;
+  expect(
+    sendHypotheticalAction({
+      type: "clue",
+      receiverIndex: ((giver + 1) % 2) as PlayerIndex,
+      clue: {
+        type: "rank",
+        rank: 1,
+      },
+    }),
+  ).toBe(true);
+}
+
 /** Applies the change to the shared hypothetical that the server sends back for a request. */
 function echo(call: readonly unknown[]) {
   const { control: sent } = (
@@ -339,24 +354,24 @@ describe("a move at an earlier place of a hypothetical", () => {
   test("replaces the later moves of our own hypothetical", () => {
     const store = startDealtReplay(undefined);
     startHypothetical();
-    sendHypotheticalPassTurn();
-    sendHypotheticalPassTurn();
-    const passed = store.getState().replay.ownHypothetical;
-    expect(passed?.states).toHaveLength(3);
+    clueNextPlayer();
+    clueNextPlayer();
+    const before = store.getState().replay.ownHypothetical;
+    expect(before?.states).toHaveLength(3);
 
-    // Go back to the first pass, and pass from there instead.
+    // Go back to the first clue, and give another clue from there instead.
     store.dispatch({
       type: "replayOwnHypotheticalPosition",
       position: 1,
     });
-    sendHypotheticalPassTurn();
+    clueNextPlayer();
 
     const { replay } = store.getState();
     expect(replay.ownTimelinePosition).toBeUndefined();
     expect(replay.hypothetical).toBe(replay.ownHypothetical);
     expect(replay.ownHypothetical?.states).toHaveLength(3);
-    expect(replay.ownHypothetical?.states[1]).toBe(passed?.states[1]);
-    expect(replay.ownHypothetical?.states[2]).not.toBe(passed?.states[2]);
+    expect(replay.ownHypothetical?.states[1]).toBe(before?.states[1]);
+    expect(replay.ownHypothetical?.states[2]).not.toBe(before?.states[2]);
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -373,16 +388,16 @@ describe("a move at an earlier place of a hypothetical", () => {
     });
     for (let i = 0; i < 3; i++) {
       send.mockClear();
-      sendHypotheticalPassTurn();
+      clueNextPlayer();
       echo(send.mock.calls[0]!);
     }
-    const passed = store.getState().replay.shared?.hypothetical;
-    expect(passed?.states).toHaveLength(4);
+    const before = store.getState().replay.shared?.hypothetical;
+    expect(before?.states).toHaveLength(4);
 
-    // Go back to the first pass, and pass from there instead.
+    // Go back to the first clue, and give another clue from there instead.
     showHypotheticalPosition(1);
     send.mockClear();
-    sendHypotheticalPassTurn();
+    clueNextPlayer();
     expect(send.mock.calls.map((call) => getControlType(call))).toEqual([
       "back",
       "back",
@@ -392,11 +407,11 @@ describe("a move at an earlier place of a hypothetical", () => {
     // While the server sends the moves back, the place stays on the screen.
     echo(send.mock.calls[0]!);
     expect(store.getState().replay.hypothetical?.ongoing).toBe(
-      passed?.states[1],
+      before?.states[1],
     );
     echo(send.mock.calls[1]!);
     expect(store.getState().replay.hypothetical?.ongoing).toBe(
-      passed?.states[1],
+      before?.states[1],
     );
     echo(send.mock.calls[2]!);
     const { replay } = store.getState();
@@ -418,11 +433,11 @@ describe("a move at an earlier place of a hypothetical", () => {
     });
     for (let i = 0; i < 2; i++) {
       send.mockClear();
-      sendHypotheticalPassTurn();
+      clueNextPlayer();
       echo(send.mock.calls[0]!);
     }
 
-    // After the first pass, the second player plays a card that the leader changes first.
+    // After the first clue, the second player plays a card that the leader changes first.
     showHypotheticalPosition(1);
     send.mockClear();
     morphCard(5 as CardOrder, {

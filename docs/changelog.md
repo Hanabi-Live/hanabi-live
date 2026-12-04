@@ -7,6 +7,11 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## December 4th, 2026
+
+- Hypotheticals no longer have a "Pass" button or the right arrow key to pass
+  the turn.
+
 ## December 3rd, 2026
 
 - Each variant's name now comes from its suits and rules, so some variants have

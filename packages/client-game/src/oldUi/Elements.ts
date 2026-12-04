@@ -127,7 +127,6 @@ export class Elements {
   hypoButtonsArea: Konva.Group | undefined = undefined;
   editCardsCheckbox: Checkbox | undefined = undefined;
   hypoBackButton: Button | undefined = undefined;
-  hypoPassTurnButton: Button | undefined = undefined;
   showDrawnCardsCheckbox: Checkbox | undefined = undefined;
 
   // The pause screen

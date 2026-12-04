@@ -6,7 +6,7 @@ import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { ClientRequestData } from "@hanabi-live/data";
 import type { CardIdentity, CardOrder } from "@hanabi-live/game";
-import { getClueCost, getVariantByRecipe } from "@hanabi-live/game";
+import { getVariantByRecipe } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { getCardIdentityToShow } from "./cardPresentation.ts";
 import {
@@ -215,27 +215,6 @@ export function sendHypotheticalAction(hypoAction: ClientAction): boolean {
   );
 }
 
-/** Spends a clue to give the turn to the next player, without giving a clue. */
-export function sendHypotheticalPassTurn(): void {
-  if (!canPassTurnInHypothetical(getState())) {
-    return;
-  }
-
-  planAndSendHypotheticalAction({ type: "passTurn" });
-}
-
-/** The leader (or a solo viewer) can pass when a clue could be given. */
-export function canPassTurnInHypothetical(state: State): boolean {
-  const { hypothetical } = state.replay;
-  return (
-    hypothetical !== undefined
-    && movesInHypothetical(state)
-    && hypothetical.ongoing.turn.currentPlayerIndex !== undefined
-    && hypothetical.ongoing.clueTokens
-      >= getClueCost(getVariantByRecipe(state.metadata.options.variantRecipe))
-  );
-}
-
 /** A card as the player sees it, which decides what a hypothetical move does with it. */
 function getCardView(
   state: State,
@@ -338,10 +317,6 @@ function planAndSendHypotheticalAction(
 
       case "clue": {
         orders = gameState.hands[intent.receiverIndex] ?? [];
-        break;
-      }
-
-      case "passTurn": {
         break;
       }
     }
