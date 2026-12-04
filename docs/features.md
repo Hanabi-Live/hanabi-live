@@ -11,12 +11,12 @@ before asking any questions in the chat.
 ## Table of Contents
 
 1. [Basic How-To](#basic-how-to)
-1. [Major Features](#major-features)
-1. [Custom Game Options](#custom-game-options)
+1. [Game Features](#game-features)
+1. [Lobby Features](#lobby-features)
+1. [Game Options](#game-options)
 1. [Other Options](#other-options)
 1. [Notes](#notes)
 1. [Sounds](#sounds)
-1. [Pace & Efficiency](#pace--efficiency)
 1. [Keyboard Shortcuts](#keyboard-shortcuts)
 1. [Similar Deals and Competitive Play](#similar-deals-and-competitive-play)
 1. [Chat](#chat)
@@ -34,14 +34,14 @@ before asking any questions in the chat.
 - If you do not know how to play the game already, read [the rules](rules.md).
   For visual learners, you can also try watching
   [this video explanation](https://www.youtube.com/watch?v=VrFCekQb4nY).
-- Getting a game going should be self-explanatory, but just in case:
+- To get a game going:
   - Once logged in, click on the "New Game" button on the top navigation bar and
     then click "Create".
   - For everyone else, the game will now appear in the list of games. To join
     it, they need to click on the row corresponding to the game.
   - Then, the creator of the table needs to click on the "Start Game" button on
     the top navigation bar.
-- Once inside a game, the UI elements are as follows:
+- Once inside a game:
   - On the left are the play stacks (one for each suit). Below them are the
     deck, which shows how many cards are left in it, and then the clue tokens
     and the strikes.
@@ -72,7 +72,7 @@ before asking any questions in the chat.
 - Once the game is over, use the "Lobby" button (a door) in the bottom-right
   corner.
 
-## Major Features
+## Game Features
 
 ### Clue Indication
 
@@ -167,35 +167,6 @@ remaining.)
   previous, next, and last turn. You can also click or drag the timeline, or
   scroll the mouse wheel over it.
 
-### Game History and Profiles
-
-- After a game is completed, it will be recorded in the database.
-- Players will be able to see their past games in the "History" screen.
-- The "History" screen shows the same list as a player's history page.
-- A player's profile shows all of their past games and some extra statistics. To
-  open it, click on their name in the lobby and choose "Profile".
-- A player's history groups the games by day. The "Variant" box finds games by
-  part of a variant's name, and suggests variant names as you type. If the box
-  has a variant's full name, and other variants' names contain it, then an
-  "Exact match" checkbox shows. It is on by default and leaves out the other
-  variants. The "With" box finds games by parts of other players' names.
-  Separate names with commas to find the games that have all of them.
-- Profiles show the player's longest streak: the most max scores in a row in one
-  curated variant with the same number of players, and that variant and number
-  of players.
-- Profiles show the time spent playing, the time spent reviewing replays, and
-  the total of both. Review time does not count the time before an idle replay
-  closes.
-- Profiles show the player's achievements, with their progress toward each one,
-  the date that they unlocked it, and the percentage of the players with an
-  achievement who have it.
-- When a game unlocks an achievement, the table chat says so, and the player who
-  unlocked it sees a message at the top of the screen.
-- A profile's "Best scores" tab shows the player's best score in each curated
-  variant with 2, 3, 4, and 5 players. A max score is highlighted, and each
-  column counts the player's max scores. Each score links to the first game with
-  it.
-
 ### Replays
 
 - Any past game can be viewed as a replay or a shared replay.
@@ -266,9 +237,11 @@ remaining.)
 - Some statistics are shown in the bar at the bottom of the screen to show how
   well the game is going.
 - More information about the stats can be found in
-  [the Pace & Efficiency section](#pace--efficiency) below.
+  [the Pace & Efficiency document](pace-efficiency.md)
 
-### Lobby
+## Lobby Features
+
+### The Main Lobby
 
 - Click on a name in the online users list to open a menu with "Profile",
   "Private Message", "Add to Friends", and "Block". Bots are listed on a
@@ -277,14 +250,42 @@ remaining.)
 - Click on the spectators section of a table row to spectate a game before it
   starts.
 
-## Custom Game Options
+### Game History and Profiles
 
-- Hanab variants change the rules of the game. Separately, games can be further
-  customized with custom game options.
+- After a game is completed, it will be recorded in the database.
+- Players will be able to see their past games in the "History" screen.
+- The "History" screen shows the same list as a player's history page.
+- A player's profile shows all of their past games and some extra statistics. To
+  open it, click on their name in the lobby and choose "Profile".
+- A player's history groups the games by day. The "Variant" box finds games by
+  part of a variant's name, and suggests variant names as you type. If the box
+  has a variant's full name, and other variants' names contain it, then an
+  "Exact match" checkbox shows. It is on by default and leaves out the other
+  variants. The "With" box finds games by parts of other players' names.
+  Separate names with commas to find the games that have all of them.
+- Profiles show the player's longest streak: the most max scores in a row in one
+  curated variant with the same number of players, and that variant and number
+  of players.
+- Profiles show the time spent playing, the time spent reviewing replays, and
+  the total of both. Review time does not count the time before an idle replay
+  closes.
+- Profiles show the player's achievements, with their progress toward each one,
+  the date that they unlocked it, and the percentage of the players with an
+  achievement who have it.
+- When a game unlocks an achievement, the table chat says so, and the player who
+  unlocked it sees a message at the top of the screen.
+- A profile's "Best scores" tab shows the player's best score in each curated
+  variant with 2, 3, 4, and 5 players. A max score is highlighted, and each
+  column counts the player's max scores. Each score links to the first game with
+  it.
+
+## Game Options
+
+- Variants change the rules of the game. Separate from the variant, there are
+  also several "Extra Options".
 - These can be seen:
   - In a pre-game: Under the name of the table.
-  - In a game: By hovering over the "i" icon beside the variant, in the bar at
-    the bottom of the screen.
+  - In a game: By hovering over the "i" icon beside the variant.
 
 ### Variants
 
@@ -348,13 +349,15 @@ remaining.)
 - This is the fourth
   [official variant](https://github.com/hanabi/hanabi.github.io/blob/main/misc/rules.md#multicolor-variants).
 
-#### Custom Seed
+### Custom Seed
 
 - See [Similar Deals and Competitive Play](#similar-deals-and-competitive-play).
 
 ## Settings
 
-Each player can customize their experience in a few different ways.
+Each player can customize their experience in a few different ways. All settings
+are saved on the server, which means that they will be remembered when logging
+in from a new computer.
 
 ### Notifications & Sound
 
@@ -364,11 +367,6 @@ Each player can customize their experience in a few different ways.
 - You can play a sound when a timer is below 10 seconds. It does not play in
   games that add 5 seconds or less per turn.
 
-### Dark Mode
-
-- The "Dark mode" setting shows the lobby and the other pages outside of a game
-  in dark colors. It is saved to your account.
-
 ### New UI
 
 - The "New UI" setting shows games and replays in a redesigned game screen. It
@@ -376,6 +374,11 @@ Each player can customize their experience in a few different ways.
 - In a game, `Alt + u` switches between the New UI and the classic screen.
 - The manual assumes that players are using the New UI, since it will eventually
   become the default.
+
+### Dark Mode
+
+- The "Dark mode" setting shows the lobby and the other pages outside of a game
+  in dark colors.
 
 ### Keldon Mode
 
@@ -581,105 +584,6 @@ There are different sounds for:
 - [finishing the game with a score of 0](../public/sounds/finished-fail.mp3)
 - [finishing the game with a non-perfect score](../public/sounds/finished-success.mp3)
 - [finishing the game with a perfect score](../public/sounds/finished-perfect.mp3)
-
-## Pace & Efficiency
-
-_Pace_ and _Efficiency_ are shown for the current game. (The pre-game screen
-shows the values that the game would start with, such as "4p: +3, 1.25".) Good
-players will often use these numbers to make the best move for the current
-situation.
-
-### Pace
-
-- You can think of the game as a race to play all of the cards before the deck
-  runs out. It is useful to track how close to the end of the race you are.
-- Pace is a measure of the number of discards that can happen while still having
-  a chance to get the maximum score.
-- Pace is calculated with the following formula:
-  - `current score + cards in deck + number of players - maximum score`.
-- If you discard all copies of a card (so that the maximum achievable score
-  lowers), pace will adjust accordingly.
-- At pace 0, the only way to get the maximum score is if every player plays a
-  card in the last round of the game.
-
-### Efficiency
-
-- Since the game only gives you a limited number of clues, you should be as
-  efficient as possible with them. It is useful to track how well the team is
-  doing with regard to this.
-- In general, efficiency is calculated with the following formula:
-  - `cards gotten / number of clues given or lost`
-  - `cards gotten` is simply
-    `cards that are already played + cards that are touched by a clue`.
-- A clue is considered to be lost when:
-  - a card misplays (because it could have been discarded instead)
-  - a stack is completed when the team already has 8 clues in the bank
-- Note that this efficiency calculation assumes that players are playing with
-  _Good Touch Principle_: that all clued cards will eventually be played. If
-  your team does not play with _Good Touch Principle_, then this efficiency
-  calculation won't be very useful.
-- Note that the calculation will automatically account for clued cards that are
-  globally known to be trash. Such cards will not be included in the
-  `cards gotten` term.
-
-#### 1) Future Required Efficiency
-
-- The first number shows the efficiency needed to get the maximum score based on
-  how well things are going so far. This is calculated with the following
-  formula:
-  - `cards not gotten yet / maximum clues that it is possible to give before the game ends`
-  - `cards not gotten yet` is simply `maximum possible score - cards gotten`.
-- Players can mouse over the "i" icon beside "Efficiency" in order to see how it
-  is being calculated.
-
-#### 2) Minimum Required Efficiency
-
-- The second number shows the minimum possible efficiency needed to get a
-  maximum score from the very beginning of the game.
-- This is simply the _Future Required Efficiency_ before anyone on the team has
-  taken any actions.
-- Note that _Minimum Required Efficiency_ is calculated at the beginning of the
-  game and will not change in the middle of the game if the maximum achievable
-  score lowers.
-
-#### Manually Modifying Efficiency
-
-- Players can manually modify the "cards gotten" term by clicking on the _Future
-  Required Efficiency_.
-- This is useful to account for cards that are _Finessed_, cards that are known
-  to be trash, and so forth.
-
-#### A Guide to Using Efficiency in General
-
-- If the _Future Required Efficiency_ is below the _Minimum Required
-  Efficiency_, then:
-  - The team is on track to get a perfect score.
-  - Future clues do not necessarily have to be as efficient as the ones
-    previously given.
-  - The team can probably afford to give mediocre clues and play conservatively.
-- If the _Future Required Efficiency_ is above the _Minimum Required
-  Efficiency_, then:
-  - The team is not on track to get a perfect score.
-  - If a perfect score is desired, the team must start giving more efficient
-    clues than the ones that have already been given.
-  - If a perfect score is desired, the team should start to discard more
-    aggressively, take more risks, etc.
-
-#### A Guide to Using Efficiency as a Threshold
-
-- Commonly, a player will have to choose between doing a 1-for-1 clue and
-  discarding. (A "1-for-1" clue is defined as a clue that "gets" 1 card.)
-- If _Future Required Efficiency_ is below 1.00:
-  - That means everyone on the team can simply give "1-for-1" clues for the rest
-    of the game and the team will still get the max score.
-  - Thus, a player in this situation should probably give a 1-for-1 clue and let
-    someone else discard (if the other person has a known-safe discard).
-- If _Future Required Efficiency_ is above 1.00:
-  - That means that if everyone on the team gave 1-for-1 clues for the rest of
-    the game, the clues would run out before all of the cards could be played,
-    and a max score would not be achieved.
-  - Thus, a player in this situation should probably discard in the hope that a
-    teammate can perform a 2-for-1 clue.
 
 ## Keyboard Shortcuts
 
