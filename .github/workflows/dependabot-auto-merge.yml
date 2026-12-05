@@ -1,22 +1,29 @@
-# Dependabot pull requests are automatically merged once the required "CI passed" check succeeds.
-# This requires "Allow auto-merge" to be enabled in the repository settings and a ruleset on the
-# "main" branch that requires the "CI passed" status check.
+# Merges a Dependabot pull request once CI passes on it. It merges only the commit that CI checked.
 name: Dependabot Auto-Merge
 
-on: pull_request
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
 
 permissions:
   contents: write
   pull-requests: write
 
 jobs:
-  auto-merge:
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
+  merge:
+    # The run must be of a pull request that only Dependabot changed.
+    if: >-
+      github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.actor.login == 'dependabot[bot]'
+      && startsWith(github.event.workflow_run.head_branch, 'dependabot/')
     runs-on: ubuntu-latest
     steps:
-      - name: Enable auto-merge
-        run: gh pr merge --auto --squash "$PR_URL"
+      - name: Merge the pull request
+        run: gh pr merge --squash --match-head-commit "$HEAD_SHA" "$HEAD_BRANCH"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}

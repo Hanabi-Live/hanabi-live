@@ -188,9 +188,7 @@ jobs:
       - name: Check SQLx metadata against a disposable schema
         run: python3 sqlx_schema.py
 
-  # The ruleset on "main" requires this check, which lets Dependabot pull requests merge
-  # automatically once every other job succeeds. Later jobs depend on it instead of listing every
-  # job.
+  # Later jobs depend on this check instead of listing every job.
   ci-passed:
     name: CI passed
     needs: [client-build, lint, test, server-build]
