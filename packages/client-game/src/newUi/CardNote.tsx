@@ -814,7 +814,7 @@ function NoteEditor({
                     autoCapitalize="off"
                     autoComplete="off"
                     autoCorrect="off"
-                    className={`tw:box-border tw:block tw:h-auto tw:w-full tw:rounded-game-control tw:border-0 tw:px-2 tw:py-1 tw:outline-none ${row.text === row.copiedText ? "tw:text-card-ink/60" : "tw:text-card-ink"} ${focused ? "tw:bg-card-note" : "tw:bg-white"}`}
+                    className={`tw:box-border tw:block tw:h-auto tw:w-full tw:rounded-game-control tw:border-0 tw:px-2 tw:py-1 tw:outline-none ${row.text === row.copiedText ? "tw:text-card-ink/60" : "tw:text-card-ink"} tw:bg-white tw:focus:bg-card-note`}
                     data-copied={row.text === row.copiedText ? "" : undefined}
                     onBlur={closeOnBlur}
                     onChange={(event) => {
