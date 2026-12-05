@@ -25,6 +25,7 @@ import type { CardOrder } from "@hanabi-live/game";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RIGHT_MOUSE_BUTTON } from "../constants.ts";
 import { currentState, currentVariant, getLastNote } from "../gameSession.ts";
+import type { NoteSection } from "../noteSections.ts";
 import {
   changeTurnSection,
   getEditedSections,
@@ -337,19 +338,56 @@ interface NoteRow {
    * an old note with no turn.
    */
   readonly turn: number | undefined;
+
+  /**
+   * The text of the section before the row, which the row starts with when the box opens on a turn
+   * that has no section yet. The player can change it a little instead of typing it again. The row
+   * saves nothing while its text is still this one.
+   */
+  readonly copiedText?: string;
 }
 
-/** The rows of the note box for a note, with a row for the turn when the box opened. */
+/**
+ * The rows of the note box for a note, with a row for the turn when the box opened. When the note
+ * has no section for that turn yet, its row starts with a copy of the section before it.
+ */
 export function getNoteRows(
   note: string,
   openTurn: number,
 ): readonly NoteRow[] {
-  return getEditedSections(note, openTurn).map((section, id) => ({
-    id,
-    turnText: section.turn === undefined ? "" : String(section.turn),
-    text: section.text,
-    turn: section.turn,
-  }));
+  const sections = getEditedSections(note, openTurn);
+  return sections.map((section, id) => {
+    const previous = sections[id - 1];
+    const copiedText =
+      section.turn === openTurn && section.text === ""
+        ? previous?.text
+        : undefined;
+    return {
+      id,
+      turnText: section.turn === undefined ? "" : String(section.turn),
+      text: copiedText ?? section.text,
+      turn: section.turn,
+      ...(copiedText !== undefined && { copiedText }),
+    };
+  });
+}
+
+/**
+ * The sections that the rows of the note box save, with a text in place of the text of a row. A row
+ * whose text is still the copy that it started with saves nothing.
+ */
+export function getRowSections(
+  rows: readonly NoteRow[],
+  index: number,
+  text: string,
+): readonly NoteSection[] {
+  return rows.map((row, i) => {
+    const rowText = i === index ? text : row.text;
+    return readTypedSection({
+      turn: getRowTurn(row),
+      text: rowText === row.copiedText ? "" : rowText,
+    });
+  });
 }
 
 /** The turn of a row: the one that the player typed, or the row's own turn. */
@@ -488,16 +526,7 @@ function NoteEditor({
 
   /** The note that the box saves, with a text in place of the text of a row. */
   function getNote(index: number, text: string): string {
-    return notes.savedNote(
-      joinNoteSections(
-        rows.map((row, i) =>
-          readTypedSection({
-            turn: getRowTurn(row),
-            text: i === index ? text : row.text,
-          }),
-        ),
-      ),
-    );
+    return notes.savedNote(joinNoteSections(getRowSections(rows, index, text)));
   }
 
   /** The limit on the whole note, for the text of one row. */
@@ -548,14 +577,19 @@ function NoteEditor({
     onClose();
   }
 
-  // The caret goes at the end of the row of the turn.
+  // The caret goes at the end of the row of the turn. A copied text is selected instead, so that
+  // typing replaces it.
   useEffect(() => {
     const input = inputRefs.current[focusedIndex];
     if (input === null || input === undefined) {
       return;
     }
     input.focus();
-    input.setSelectionRange(input.value.length, input.value.length);
+    if (input.dataset["copied"] === undefined) {
+      input.setSelectionRange(input.value.length, input.value.length);
+    } else {
+      input.select();
+    }
     chat.tabResetAutoCompleteList();
   }, [focusedIndex]);
 
@@ -684,7 +718,8 @@ function NoteEditor({
                     autoCapitalize="off"
                     autoComplete="off"
                     autoCorrect="off"
-                    className={`tw:box-border tw:block tw:h-auto tw:w-full tw:rounded-game-control tw:border-0 tw:px-2 tw:py-1 tw:text-card-ink tw:outline-none ${focused ? "tw:bg-card-note" : "tw:bg-white"}`}
+                    className={`tw:box-border tw:block tw:h-auto tw:w-full tw:rounded-game-control tw:border-0 tw:px-2 tw:py-1 tw:outline-none ${row.text === row.copiedText ? "tw:text-card-ink/60" : "tw:text-card-ink"} ${focused ? "tw:bg-card-note" : "tw:bg-white"}`}
+                    data-copied={row.text === row.copiedText ? "" : undefined}
                     onBlur={closeOnBlur}
                     onChange={(event) => {
                       const { value } = event.currentTarget;
