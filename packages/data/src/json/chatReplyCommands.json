@@ -1,7 +1,7 @@
 [
   {
     "command": "help",
-    "response": "For the list of chat commands, use \"/commands\" on the website. For everything else, read the manual: https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/features.md"
+    "response": "For the list of chat commands, use \"/commands\". For everything else, read the manual: https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/features.md"
   },
   {
     "command": "commands",
