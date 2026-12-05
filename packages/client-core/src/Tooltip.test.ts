@@ -220,6 +220,41 @@ test("an open tooltip moves with its anchor when the window is resized", () => {
   anchor.remove();
 });
 
+test("an open tooltip moves with its anchor when the page scrolls", () => {
+  const scroller = dom.window.document.createElement("div");
+  const anchor = dom.window.document.createElement("div");
+  let top = 300;
+  anchor.getBoundingClientRect = () => ({
+    x: 100,
+    y: top,
+    left: 100,
+    top,
+    right: 150,
+    bottom: top + 100,
+    width: 50,
+    height: 100,
+    toJSON: () => ({}),
+  });
+  scroller.append(anchor);
+  dom.window.document.body.append(scroller);
+  const tooltip = new Tooltip(anchor, {
+    content: '<div data-height="100"></div>',
+  });
+  tooltip.open();
+  const bubble = dom.window.document.querySelector<HTMLElement>(
+    ".tooltip-bubble:last-child",
+  )!;
+  expect(bubble.style.top).toBe("200px");
+
+  // A scroll event does not bubble, and the element that scrolls can be any container.
+  top = 250;
+  scroller.dispatchEvent(new dom.window.Event("scroll"));
+  expect(bubble.style.top).toBe("150px");
+
+  tooltip.destroy();
+  scroller.remove();
+});
+
 test("a tooltip closes when its anchor is removed", async () => {
   const anchor = dom.window.document.createElement("div");
   dom.window.document.body.append(anchor);

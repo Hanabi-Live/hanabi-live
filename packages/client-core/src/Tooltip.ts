@@ -174,8 +174,11 @@ export class Tooltip {
     }
   };
 
-  /** A resize of the window can move the anchor, so the open tooltip goes to it again. */
-  private readonly positionOnResize = () => {
+  /**
+   * A resize of the window, or a scroll of any element around the anchor, can move the anchor, so
+   * the open tooltip goes to it again.
+   */
+  private readonly positionAgain = () => {
     this.position();
   };
 
@@ -487,8 +490,13 @@ export class Tooltip {
       // The anchor can be in another window, such as the popped-out chat of the New UI.
       (this.anchor.ownerDocument.defaultView ?? globalThis).addEventListener(
         "resize",
-        this.positionOnResize,
+        this.positionAgain,
       );
+      // A scroll event does not bubble, so only a listener that captures it hears every element.
+      this.anchor.ownerDocument.addEventListener("scroll", this.positionAgain, {
+        capture: true,
+        passive: true,
+      });
     }
     // While the tooltip is open, the anchor has the "data-tooltip-open" attribute, so that it can
     // show that the tooltip is about it, such as with a frame (the Tailwind variant
@@ -533,7 +541,12 @@ export class Tooltip {
     unwatchAnchor(this);
     (this.anchor.ownerDocument.defaultView ?? globalThis).removeEventListener(
       "resize",
-      this.positionOnResize,
+      this.positionAgain,
+    );
+    this.anchor.ownerDocument.removeEventListener(
+      "scroll",
+      this.positionAgain,
+      { capture: true },
     );
     if (this.followFrame !== undefined) {
       (
