@@ -6,40 +6,165 @@
   src: url("/public/webfonts/kalam-latin-700-normal.woff2") format("woff2");
 }
 
-/* source-sans-pro-300 - latin_greek_cyrillic */
+/*
+  Light and regular, from the version 14 files of Google Fonts. Each script is in its own file,
+  which the browser loads only when a page uses it, so most pages load only the Latin file. The
+  files keep the hinting of the version 14 files.
+*/
 @font-face {
   font-family: "Source Sans Pro";
   font-style: normal;
   font-weight: 300;
-  src: url("/public/webfonts/source-sans-pro-v14-latin_greek_cyrillic-300.woff2")
+  font-display: swap;
+  src: url("/public/webfonts/source-sans-pro-latin-300-normal.woff2")
     format("woff2");
+  unicode-range:
+    U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2007-2049, U+2074, U+20AC, U+2122, U+2191,
+    U+2193, U+2212-2215, U+FEFF;
 }
 
-/* source-sans-pro-300italic - latin_greek_cyrillic */
+@font-face {
+  font-family: "Source Sans Pro";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("/public/webfonts/source-sans-pro-latin-ext-300-normal.woff2")
+    format("woff2");
+  unicode-range:
+    U+0100-0130, U+0132-0151, U+0154-02B9, U+02BE-02C1, U+02C7-02D9, U+02DB,
+    U+02DD-0303, U+0305-0307, U+0309-0328, U+032A-0361, U+1D43-1D5B,
+    U+1D9C-1DBB, U+1E06-1EF9, U+2070-2071, U+2075-20AB, U+20AE-20BD, U+2113,
+    U+2117-2120, U+2126-212E, U+2150-215E, U+2189-2190, U+2192, U+2202-2211,
+    U+2219-2265, U+231C-231F, U+25A0-25CC, U+2610-2611, U+266A, U+2713, U+2752,
+    U+27E6-27E7, U+2E22-2E3B, U+FB00-FB04, U+1F16A-1F16B;
+}
+
+@font-face {
+  font-family: "Source Sans Pro";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("/public/webfonts/source-sans-pro-greek-300-normal.woff2")
+    format("woff2");
+  unicode-range: U+0374-03E1, U+1F00-1FFE;
+}
+
+@font-face {
+  font-family: "Source Sans Pro";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("/public/webfonts/source-sans-pro-cyrillic-300-normal.woff2")
+    format("woff2");
+  unicode-range: U+0400-04F3, U+2116;
+}
+
 @font-face {
   font-family: "Source Sans Pro";
   font-style: italic;
   font-weight: 300;
-  src: url("/public/webfonts/source-sans-pro-v14-latin_greek_cyrillic-300italic.woff2")
+  font-display: swap;
+  src: url("/public/webfonts/source-sans-pro-latin-300-italic.woff2")
     format("woff2");
+  unicode-range:
+    U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+2007-2044, U+2074, U+20AC, U+2122, U+2191, U+2193,
+    U+2212-2215, U+FEFF;
 }
 
-/* source-sans-pro-italic - latin_greek_cyrillic */
 @font-face {
   font-family: "Source Sans Pro";
   font-style: italic;
-  font-weight: 400;
-  src: url("/public/webfonts/source-sans-pro-v14-latin_greek_cyrillic-italic.woff2")
+  font-weight: 300;
+  font-display: swap;
+  src: url("/public/webfonts/source-sans-pro-latin-ext-300-italic.woff2")
     format("woff2");
+  unicode-range:
+    U+0100-0130, U+0134-0151, U+0154-01EB, U+0218-0261, U+02B0-02B9,
+    U+02BE-02BF, U+02C7-02D9, U+02DB, U+02DD-0303, U+0306-0307, U+0309-0331,
+    U+03C0, U+1D43-1D5B, U+1D9C-1DBB, U+1E06-1EF9, U+2070-2071, U+2075-20AB,
+    U+20B1-20BA, U+2113-2120, U+2126-212E, U+2153-215E, U+2190, U+2192,
+    U+2202-2211, U+2219-2265, U+231C-231F, U+25A0-25CA, U+2610-2611, U+266A,
+    U+2713, U+2752, U+2E22-2E25, U+FB00-FB02;
 }
 
-/* source-sans-pro-regular - latin_greek_cyrillic */
 @font-face {
   font-family: "Source Sans Pro";
   font-style: normal;
   font-weight: 400;
-  src: url("/public/webfonts/source-sans-pro-v14-latin_greek_cyrillic-regular.woff2")
+  font-display: swap;
+  src: url("/public/webfonts/source-sans-pro-latin-400-normal.woff2")
     format("woff2");
+  unicode-range:
+    U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2007-2049, U+2074, U+20AC, U+2122, U+2191,
+    U+2193, U+2212-2215, U+FEFF;
+}
+
+@font-face {
+  font-family: "Source Sans Pro";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/public/webfonts/source-sans-pro-latin-ext-400-normal.woff2")
+    format("woff2");
+  unicode-range:
+    U+0100-0130, U+0132-0151, U+0154-02B9, U+02BE-02C1, U+02C7-02D9, U+02DB,
+    U+02DD-0303, U+0305-0307, U+0309-0328, U+032A-0361, U+1D43-1D5B,
+    U+1D9C-1DBB, U+1E06-1EF9, U+2070-2071, U+2075-20AB, U+20AE-20BD, U+2113,
+    U+2117-2120, U+2126-212E, U+2150-215E, U+2189-2190, U+2192, U+2202-2211,
+    U+2219-2265, U+231C-231F, U+25A0-25CC, U+2610-2611, U+266A, U+2713, U+2752,
+    U+27E6-27E7, U+2E22-2E3B, U+FB00-FB04, U+1F16A-1F16B;
+}
+
+@font-face {
+  font-family: "Source Sans Pro";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/public/webfonts/source-sans-pro-greek-400-normal.woff2")
+    format("woff2");
+  unicode-range: U+0374-03E1, U+1F00-1FFE;
+}
+
+@font-face {
+  font-family: "Source Sans Pro";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/public/webfonts/source-sans-pro-cyrillic-400-normal.woff2")
+    format("woff2");
+  unicode-range: U+0400-04F3, U+2116;
+}
+
+@font-face {
+  font-family: "Source Sans Pro";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/public/webfonts/source-sans-pro-latin-400-italic.woff2")
+    format("woff2");
+  unicode-range:
+    U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+2007-2044, U+2074, U+20AC, U+2122, U+2191, U+2193,
+    U+2212-2215, U+FEFF;
+}
+
+@font-face {
+  font-family: "Source Sans Pro";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/public/webfonts/source-sans-pro-latin-ext-400-italic.woff2")
+    format("woff2");
+  unicode-range:
+    U+0100-0130, U+0134-0151, U+0154-01EB, U+0218-0261, U+02B0-02B9,
+    U+02BE-02BF, U+02C7-02D9, U+02DB, U+02DD-0303, U+0306-0307, U+0309-0331,
+    U+03C0, U+1D43-1D5B, U+1D9C-1DBB, U+1E06-1EF9, U+2070-2071, U+2075-20AB,
+    U+20B1-20BA, U+2113-2120, U+2126-212E, U+2153-215E, U+2190, U+2192,
+    U+2202-2211, U+2219-2265, U+231C-231F, U+25A0-25CA, U+2610-2611, U+266A,
+    U+2713, U+2752, U+2E22-2E25, U+FB00-FB02;
 }
 
 /*
@@ -52,6 +177,7 @@
   font-family: "Source Sans Pro";
   font-style: normal;
   font-weight: 600;
+  font-display: swap;
   src: url("/public/webfonts/source-sans-pro-latin-600-normal.woff2")
     format("woff2");
   unicode-range:
@@ -64,6 +190,7 @@
   font-family: "Source Sans Pro";
   font-style: normal;
   font-weight: 600;
+  font-display: swap;
   src: url("/public/webfonts/source-sans-pro-greek-600-normal.woff2")
     format("woff2");
   unicode-range: U+0370-03FF;
@@ -73,6 +200,7 @@
   font-family: "Source Sans Pro";
   font-style: normal;
   font-weight: 600;
+  font-display: swap;
   src: url("/public/webfonts/source-sans-pro-cyrillic-600-normal.woff2")
     format("woff2");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
@@ -82,6 +210,7 @@
   font-family: "Source Sans Pro";
   font-style: normal;
   font-weight: 700;
+  font-display: swap;
   src: url("/public/webfonts/source-sans-pro-latin-700-normal.woff2")
     format("woff2");
   unicode-range:
@@ -94,6 +223,7 @@
   font-family: "Source Sans Pro";
   font-style: normal;
   font-weight: 700;
+  font-display: swap;
   src: url("/public/webfonts/source-sans-pro-greek-700-normal.woff2")
     format("woff2");
   unicode-range: U+0370-03FF;
@@ -103,6 +233,7 @@
   font-family: "Source Sans Pro";
   font-style: normal;
   font-weight: 700;
+  font-display: swap;
   src: url("/public/webfonts/source-sans-pro-cyrillic-700-normal.woff2")
     format("woff2");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
