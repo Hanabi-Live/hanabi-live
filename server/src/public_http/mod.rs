@@ -184,6 +184,9 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         }
     }
     router = router.route("/password-reset", get(pages::page));
+    // The pages are HTML, which compresses to about a third of its size. The page holds what the
+    // browser draws first, so a slow connection shows it sooner.
+    router = router.layer(CompressionLayer::new());
     // Outside tools read games from the export routes, so their requests are counted with the API.
     let export = Router::new()
         .route("/export", get(pages::page))
