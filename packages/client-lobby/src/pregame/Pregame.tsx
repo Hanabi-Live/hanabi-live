@@ -4,7 +4,11 @@
 import { FitText } from "@hanabi-live/client-core/FitText.tsx";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { SpectatorsIcon } from "@hanabi-live/client-core/SpectatorsIcon.tsx";
-import { CARD_BACK_STYLE } from "@hanabi-live/client-core/cardBack.ts";
+import {
+  CARD_CORNER_PER_WIDTH,
+  CARD_HEIGHT_PER_WIDTH,
+} from "@hanabi-live/client-core/cardArt/constants.ts";
+import { HAND_CARD_BACK_STYLE } from "@hanabi-live/client-core/cardBack.ts";
 import { H_GROUP_LEVEL_URL_PREFIX } from "@hanabi-live/client-core/constants.ts";
 import {
   FADE_IN_CLASS,
@@ -396,9 +400,12 @@ function SpectatorChip({
 /** How far each card of a hand turns from the next one, in degrees. */
 const HAND_FAN_STEP_DEGREES = 8;
 
+/** The width of a card in the hand of an open seat, in ems. */
+const OPEN_SEAT_CARD_WIDTH_EM = 1.9;
+
 /**
  * A seat that no one sits in yet: an empty well, with a hand of cards that waits face down for its
- * player.
+ * player. The cards look like the cards of a hand in a game that show their back.
  */
 function OpenSeat({
   cardsPerHand,
@@ -412,10 +419,13 @@ function OpenSeat({
       <div className="tw:flex tw:h-[3.2em] tw:items-end tw:justify-center">
         {Array.from({ length: cardsPerHand }, (_, i) => i).map((i) => (
           <span
-            className="tw:-mx-[0.35em] tw:block tw:h-[2.8em] tw:w-[1.9em] tw:origin-[50%_120%] tw:rounded-[4px] tw:border tw:border-solid tw:border-white/30 tw:shadow-[0_1px_3px_rgb(0_0_0/50%)]"
+            className="tw:-mx-[0.35em] tw:block tw:origin-[50%_120%] tw:shadow-[0_3px_8px_rgb(0_0_0/35%)] tw:ring-1 tw:ring-black/45"
             key={i}
             style={{
-              ...CARD_BACK_STYLE,
+              ...HAND_CARD_BACK_STYLE,
+              width: `${OPEN_SEAT_CARD_WIDTH_EM}em`,
+              height: `${OPEN_SEAT_CARD_WIDTH_EM * CARD_HEIGHT_PER_WIDTH}em`,
+              borderRadius: `${OPEN_SEAT_CARD_WIDTH_EM * CARD_CORNER_PER_WIDTH}em`,
               rotate: `${(i - (cardsPerHand - 1) / 2) * HAND_FAN_STEP_DEGREES}deg`,
             }}
           />
