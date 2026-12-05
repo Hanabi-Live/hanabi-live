@@ -64,7 +64,7 @@ export class Loader {
     }
 
     // Add files to the map that do not have a ".png" extension.
-    this.filePathMap.set("background", "/public/img/background.jpg");
+    this.filePathMap.set("background", "/public/img/background.webp");
 
     this.start();
   }
