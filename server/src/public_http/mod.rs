@@ -390,7 +390,8 @@ async fn api_response(
         mode == "seed" && segments.next().is_some() && segments.next() == Some("stats");
     let list_parameters: Vec<String> = match mode {
         "history" | "seed" | "tags" | "tag" if !seed_statistics => data::list_parameters(mode),
-        "shared-missing-scores" => vec![pages::EXCLUDE_PLAYERS.to_owned()],
+        "shared-missing-scores" => vec![pages::EXCLUDE_PLAYERS.to_owned(), pages::SCOPE.to_owned()],
+        "best-scores" => vec![pages::SCOPE.to_owned()],
         _ => Vec::new(),
     };
     let list_parameters: Vec<&str> = list_parameters.iter().map(String::as_str).collect();
@@ -417,10 +418,12 @@ async fn api_response(
         }
         "best-scores" => {
             let users = data::players(state, params, false).await?;
-            Json(pages::best_scores(state, users[0].0).await?).into_response()
+            let scope = pages::Scope::parse(&q)?;
+            Json(pages::best_scores(state, users[0].0, scope).await?).into_response()
         }
         "shared-missing-scores" => {
-            Json(pages::missing_scores(state, params, &q).await?.1).into_response()
+            let scope = pages::Scope::parse(&q)?;
+            Json(pages::missing_scores(state, params, &q, scope).await?.1).into_response()
         }
         _ => return Err(HttpError::not_found("Not found.")),
     })

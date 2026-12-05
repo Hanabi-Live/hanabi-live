@@ -142,7 +142,7 @@ pub(super) async fn page(
         }
         "password-reset" => v["title"] = json!("Password Reset"),
         "shared-missing-scores" => {
-            let (users, missing) = missing_scores(&state, &params, &q).await?;
+            let (users, missing) = missing_scores(&state, &params, &q, Scope::Curated).await?;
             let names: Vec<_> = users.iter().map(|u| u.1.clone()).collect();
             let mut v = json!({"title":"Missing Scores",
                 "namesTitle":format!("Missing Scores for {}",names_title(&names))});
@@ -161,7 +161,7 @@ pub(super) async fn page(
                 }
                 "best-scores" => {
                     v["title"] = json!("Best Scores");
-                    let rows = best_scores(&state, users[0].0).await?;
+                    let rows = best_scores(&state, users[0].0, Scope::Curated).await?;
                     set_table(&mut v, &PublicPageTable::BestScores { rows })?;
                 }
                 "history" => {
@@ -530,12 +530,54 @@ pub(crate) fn curated_variants() -> anyhow::Result<Vec<&'static hanabi_engine::V
         .collect()
 }
 
-/// A player's best scores in each curated variant, in the order of `curatedVariants.json`. A
-/// variant that they did not play has no scores.
-pub(super) async fn best_scores(state: &PublicState, id: i32) -> Result<Vec<VariantBestScores>> {
+/// The query parameter of the best scores and missing scores API routes that chooses their
+/// variants. See `Scope`.
+pub(super) const SCOPE: &str = "scope";
+
+/// The variants that the best scores and missing scores API routes show.
+#[derive(Clone, Copy)]
+pub(super) enum Scope {
+    /// The curated variants, in the order of `curatedVariants.json`. This is the default.
+    Curated,
+    /// Every variant that the site has, by ID.
+    All,
+}
+
+impl Scope {
+    const CURATED: &str = "curated";
+    const ALL: &str = "all";
+
+    /// The scope that the `SCOPE` parameter of `q` chooses.
+    pub(super) fn parse(q: &Query) -> Result<Self> {
+        match q.nonempty(SCOPE).map_err(HttpError::bad)? {
+            None | Some(Self::CURATED) => Ok(Self::Curated),
+            Some(Self::ALL) => Ok(Self::All),
+            Some(_) => Err(HttpError::bad(format!(
+                "The query parameter \"{SCOPE}\" must be \"{}\" or \"{}\".",
+                Self::CURATED,
+                Self::ALL
+            ))),
+        }
+    }
+
+    fn variants(self) -> anyhow::Result<Vec<&'static hanabi_engine::Variant>> {
+        match self {
+            Self::Curated => curated_variants(),
+            Self::All => Ok(hanabi_engine::every_variant()),
+        }
+    }
+}
+
+/// A player's best scores in each variant of `scope`. A variant that they did not play has no
+/// scores.
+pub(super) async fn best_scores(
+    state: &PublicState,
+    id: i32,
+    scope: Scope,
+) -> Result<Vec<VariantBestScores>> {
     let statistics = user_stats(state, id).await?;
     let mut rows = Vec::new();
-    for variant in curated_variants()? {
+    for variant in scope.variants()? {
         let scores = match statistics.get(&i64::from(variant.id)) {
             None => Vec::new(),
             Some(row) => row
@@ -578,11 +620,12 @@ pub(super) const MAX_FILTER_TERMS: usize = 100;
 pub(super) const MAX_FILTER_LENGTH: usize = 1000;
 
 /// The players of a shared missing scores page or its API route, and the max scores that they are
-/// missing with the number of players in `params`.
+/// missing in the variants of `scope` with the number of players in `params`.
 pub(super) async fn missing_scores(
     state: &PublicState,
     params: &Params,
     q: &Query,
+    scope: Scope,
 ) -> Result<(Vec<(i32, String)>, MissingScores)> {
     let Some(num_players) = params.get("numPlayers").and_then(|n| integer(n)) else {
         return Err(HttpError::bad(
@@ -641,7 +684,7 @@ pub(super) async fn missing_scores(
     let mut rows = Vec::new();
     let p = num_players;
     let seat_count = usize::try_from(p)? - hanabi_protocol::MIN_PLAYERS;
-    for variant in curated_variants()? {
+    for variant in scope.variants()? {
         let max = i64::from(variant.max_score);
         // The highest score among the players, with the lowest modifier.
         let mut best: Option<(i16, i16)> = None;

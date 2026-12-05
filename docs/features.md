@@ -767,6 +767,10 @@ forth.
 | `/api/v1/best-scores/[username]`                                 | Shows the player's best scores in each curated variant.                                                       |
 | `/api/v1/shared-missing-scores/[players]/[username]/[username2]` | Shows the curated variants that have no max score by these players with `[players]` players.                  |
 
+The best scores and the shared missing scores show the curated variants. Add
+`?scope=all` to show every variant that the site has instead (for example,
+`/api/v1/best-scores/Alice?scope=all`).
+
 The paginated lists take the following query parameters, added with a `?` at the
 end of the URL (for example, `/api/v1/history/Alice?limit=50&offset=100`). A
 request with any other parameter, or with a parameter repeated, is rejected.

@@ -12,6 +12,8 @@ of the repository.
 - The variant builder can make any suit inverted, as the orange suit is, such as
   "Rainbow Inverted".
 - Logging in ignores the case of the username, so "alice" logs in to "Alice".
+- The best scores and shared missing scores API endpoints take `?scope=all` to
+  show every variant, not only the curated ones.
 
 ## December 4th, 2026
 

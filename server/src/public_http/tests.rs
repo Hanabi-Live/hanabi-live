@@ -818,6 +818,53 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
             .any(|row| row["variantName"] == "Critical Twos (6 Suits)"),
         "{rows:?}"
     );
+    // With "scope=all", the API routes also show the variants that are not curated, such as the
+    // 6 Suits variant of game 3.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test SQL that sets up database state or failures directly"
+    )]
+    sqlx::raw_sql(
+        "INSERT INTO user_stats(user_id,variant_id,num_games,best_score2,best_score2_mod,best_score2_game_id)
+          SELECT 1,id,1,10,0,3 FROM variants WHERE recipe='r-y-g-b-p-t'",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let api_row = async |path: &str, recipe: &str| {
+        let (status, body) = request(app.clone(), path).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {body}");
+        let value: Value = serde_json::from_str(&body).unwrap();
+        let rows = value.get("rows").unwrap_or(&value).as_array().unwrap();
+        rows.iter().find(|row| row["recipe"] == recipe).cloned()
+    };
+    for path in [
+        "/api/v1/best-scores/Alice",
+        "/api/v1/best-scores/Alice?scope=curated",
+        "/api/v1/shared-missing-scores/2/Alice/Bob",
+    ] {
+        assert_eq!(api_row(path, "r-y-g-b-p-t").await, None, "{path}");
+    }
+    assert_eq!(
+        api_row("/api/v1/best-scores/Alice?scope=all", "r-y-g-b-p-t")
+            .await
+            .unwrap()["scores"],
+        json!([{"numPlayers": 2, "score": 10, "gameId": 3}])
+    );
+    assert!(
+        api_row("/api/v1/best-scores/Alice?scope=all", "r-y-g-b-p")
+            .await
+            .is_some()
+    );
+    assert_eq!(
+        api_row(
+            "/api/v1/shared-missing-scores/2/Alice/Bob?scope=all",
+            "r-y-g-b-p-t"
+        )
+        .await
+        .unwrap()["score"],
+        10
+    );
     // A variant filter no longer exists.
     let (status, _) = request(
         app.clone(),
@@ -840,6 +887,11 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
             "The offset must be",
         ),
         ("/api/v1/seed/same?limit=0", 400, "The limit must be"),
+        (
+            "/api/v1/best-scores/Alice?scope=some",
+            400,
+            "must be \\\"curated\\\" or \\\"all\\\"",
+        ),
         // Every URL rejects a parameter that it does not take, or one repeated.
         ("/api/v1/history/Alice?limit=0", 400, "The limit must be"),
         ("/api/v1/history/Alice?offset=-1", 400, "The offset must be"),
