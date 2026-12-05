@@ -298,6 +298,8 @@ remaining.)
   inverted, or reversed.
 - The "Reset to No Variant" button of the variant builder starts over from No
   Variant.
+- The copy button after the name in the variant builder copies the name of the
+  variant, such as for `/setvariant`.
 - Decks that play the same game under other suits share one variant, so that
   their players share their scores. The builder shows the variant that a table
   with your deck gets.

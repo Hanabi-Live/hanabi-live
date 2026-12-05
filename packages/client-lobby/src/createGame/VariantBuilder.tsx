@@ -9,10 +9,15 @@ import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
 import {
+  closeTooltip,
+  openTooltipOnSide,
   tooltipRef,
   tooltipRefHtml,
 } from "@hanabi-live/client-core/tooltipRef.ts";
-import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
+import {
+  copyStringToClipboard,
+  escapeHtml,
+} from "@hanabi-live/client-core/utils.ts";
 import type { Suit, SuitIndex, Variant } from "@hanabi-live/game";
 import {
   DEFAULT_CARD_RANKS,
@@ -24,6 +29,7 @@ import {
   SUIT_REVERSED_SUFFIX,
   VALID_SUIT_INDEXES,
 } from "@hanabi-live/game";
+import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type {
@@ -85,6 +91,9 @@ import {
   toggleScarceOnes,
   toggleSuit,
 } from "./variantBuilder.ts";
+
+/** How long the copy button's tooltip says that it copied the name. */
+const COPIED_MILLISECONDS = SECOND_IN_MILLISECONDS;
 
 /** The letters that take "an" before a name that starts with them. */
 const VOWELS: ReadonlySet<string> = new Set(["A", "E", "I", "O", "U"]);
@@ -622,19 +631,25 @@ function Deck({
       </div>
       {/* The name has its own line under the deck, so that it stays in place while the deck
           grows or shrinks. */}
+      {/* The copy button follows the name that a table gets, which players type in /setvariant. */}
       <figcaption className="tw:flex tw:flex-col tw:gap-[0.15em]">
-        <span className="tw:font-bold">{variant.name}</span>
+        <span className="tw:font-bold">
+          {variant.name}
+          {tableVariantName === undefined && <CopyButton text={variant.name} />}
+        </span>
         {tableVariantName !== undefined && (
-          <span
-            className="tw:self-start tw:text-[0.9em] tw:text-text-label"
-            ref={tooltipRef(
-              `This deck plays the same game as ${tableVariantName}, with other suits. A table with this deck gets ${tableVariantName}, so that the players of the same game share their scores.`,
-            )}
-          >
-            Plays as:{" "}
-            <span className="tw:font-bold tw:text-text">
-              {tableVariantName}
+          <span className="tw:text-[0.9em] tw:text-text-label">
+            <span
+              ref={tooltipRef(
+                `This deck plays the same game as ${tableVariantName}, with other suits. A table with this deck gets ${tableVariantName}, so that the players of the same game share their scores.`,
+              )}
+            >
+              Plays as:{" "}
+              <span className="tw:font-bold tw:text-text">
+                {tableVariantName}
+              </span>
             </span>
+            <CopyButton text={tableVariantName} />
           </span>
         )}
       </figcaption>
@@ -663,6 +678,51 @@ function EmptySlot({ onAdd }: { readonly onAdd: (() => void) | undefined }) {
         <i className="fas fa-plus tw:text-[0.8em] tw:text-text-label tw:opacity-0 tw:group-hover:opacity-100" />
       )}
     </div>
+  );
+}
+
+/** An icon after a variant's name that copies the name to the clipboard. */
+function CopyButton({ text }: { readonly text: string }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) {
+      return undefined;
+    }
+    const button = ref.current;
+    if (button !== null) {
+      openTooltipOnSide(button, "top");
+    }
+    const timeout = setTimeout(() => {
+      setCopied(false);
+      if (button !== null) {
+        closeTooltip(button);
+      }
+    }, COPIED_MILLISECONDS);
+    return () => {
+      clearTimeout(timeout);
+    };
+  }, [copied]);
+
+  return (
+    <button
+      aria-label="Copy the name of the variant"
+      className="tw:ml-[0.4em] tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-0 tw:text-text-label tw:hover:text-green"
+      onClick={() => {
+        copyStringToClipboard(text);
+        setCopied(true);
+      }}
+      ref={(element) => {
+        ref.current = element;
+        return tooltipRef(copied ? "Copied." : "Copy the name of the variant.")(
+          element,
+        );
+      }}
+      type="button"
+    >
+      <i aria-hidden className="fas fa-copy tw:text-[0.85em]" />
+    </button>
   );
 }
 

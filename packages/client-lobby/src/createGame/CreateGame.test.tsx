@@ -42,6 +42,13 @@ vi.mock("@hanabi-live/client-core/modals.ts", () => ({
   showCuratedVariantsModal,
 }));
 
+vi.mock("@hanabi-live/client-core/utils.ts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  copyStringToClipboard: vi.fn(),
+}));
+const { copyStringToClipboard } =
+  await import("@hanabi-live/client-core/utils.ts");
+
 const hide = vi.fn();
 vi.mock("../lobbyPage.ts", () => ({
   hide: () => {
@@ -79,6 +86,10 @@ vi.mock("@hanabi-live/client-core/Tooltip.ts", async (importOriginal) => ({
     }
 
     openUntilClickElsewhere() {
+      this.open();
+    }
+
+    openOnSide() {
       this.open();
     }
 
@@ -333,6 +344,19 @@ describe("CreateGame", () => {
         },
       },
       expect.any(Function),
+    );
+  });
+
+  test("the builder copies the name of its variant", () => {
+    showPage();
+    fireEvent.click(screen.getByRole("button", { name: "Build a variant" }));
+    fireEvent.click(screen.getByRole("button", { name: "Black" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Copy the name of the variant" }),
+    );
+
+    expect(copyStringToClipboard).toHaveBeenCalledWith(
+      getVariantByRecipe("r-y-g-b-bk").name,
     );
   });
 
