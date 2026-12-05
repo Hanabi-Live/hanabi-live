@@ -8,7 +8,7 @@ import {
   getRowTurn,
   getRowTurnText,
   getTypedRowChange,
-  leaveCopiedRows,
+  leaveEmptyRows,
 } from "./CardNote.tsx";
 
 test("a row keeps its turn when the player types 0 or clears it", () => {
@@ -53,7 +53,7 @@ test("a new turn's row starts with a copy of the section before it", () => {
 // empty turn.
 test("a new turn's row goes away when the player moves to another row before changing it", () => {
   const rows = getNoteRows("#2 r2", 3);
-  expect(leaveCopiedRows(rows, 0)).toEqual({
+  expect(leaveEmptyRows(rows, 0)).toEqual({
     rows: [rows[0]],
     index: 0,
   });
@@ -61,7 +61,7 @@ test("a new turn's row goes away when the player moves to another row before cha
 
 test("a new turn's row stays when the player changed it or moves to it", () => {
   const rows = getNoteRows("#2 r2", 3);
-  expect(leaveCopiedRows(rows, 1)).toEqual({
+  expect(leaveEmptyRows(rows, 1)).toEqual({
     rows,
     index: 1,
   });
@@ -73,7 +73,7 @@ test("a new turn's row stays when the player changed it or moves to it", () => {
       text: "r2 f",
     },
   ];
-  expect(leaveCopiedRows(changed, 0)).toEqual({
+  expect(leaveEmptyRows(changed, 0)).toEqual({
     rows: changed,
     index: 0,
   });
@@ -81,9 +81,25 @@ test("a new turn's row stays when the player changed it or moves to it", () => {
 
 test("a row after a new turn's row moves up when the copy goes away", () => {
   const rows = getNoteRows("#2 r2 | #7 b4", 3);
-  expect(leaveCopiedRows(rows, 2)).toEqual({
+  expect(leaveEmptyRows(rows, 2)).toEqual({
     rows: [rows[0], rows[2]],
     index: 1,
+  });
+});
+
+// A row that the player added with "Add turn" stayed when the player moved to another row without
+// typing in it. It saved nothing, but it looked like an empty turn.
+test("an added row goes away when the player moves to another row before typing in it", () => {
+  const [row] = getNoteRows("#2 r2", 2);
+  const added = {
+    id: 1,
+    turnText: "5",
+    text: "",
+    turn: 2,
+  };
+  expect(leaveEmptyRows([row!, added], 0)).toEqual({
+    rows: [row],
+    index: 0,
   });
 });
 

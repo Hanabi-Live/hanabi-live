@@ -393,15 +393,16 @@ export function getRowSections(
 
 /**
  * The rows of the note box after the player moves to the row at an index, and that row's new index.
- * A row that still has the copied text that it started with goes away when the player moves to
- * another row, since it saves nothing.
+ * A row that saves nothing goes away when the player moves to another row: a row with no text, or
+ * one that still has the copied text that it started with.
  */
-export function leaveCopiedRows(
+export function leaveEmptyRows(
   rows: readonly NoteRow[],
   index: number,
 ): { readonly rows: readonly NoteRow[]; readonly index: number } {
   const keptRows = rows.filter(
-    (row, i) => i === index || row.text !== row.copiedText,
+    (row, i) =>
+      i === index || (row.text.trim() !== "" && row.text !== row.copiedText),
   );
   return keptRows.length === rows.length
     ? {
@@ -599,8 +600,8 @@ function NoteEditor({
   function moveToRow(index: number) {
     // The field that the player leaves can change its row in the same event, such as a turn field
     // that shows its turn again.
-    setRows((oldRows) => leaveCopiedRows(oldRows, index).rows);
-    setFocusedIndex(leaveCopiedRows(rows, index).index);
+    setRows((oldRows) => leaveEmptyRows(oldRows, index).rows);
+    setFocusedIndex(leaveEmptyRows(rows, index).index);
   }
 
   function addRow() {
