@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO variants (id, recipe, name) VALUES ($1, 'other', $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int2",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a39dc5f34c054e5e784cb089e95620dd931bb848b160b560039789b9b2085725"
+}

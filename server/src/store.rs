@@ -136,9 +136,14 @@ async fn add_variants(database: impl sqlx::PgExecutor<'_>) -> Result<(Vec<i16>, 
             .map_err(anyhow::Error::from)
             .and_then(|id| {
                 let generated = hanabi_engine::recipe_name(&row.recipe)?;
-                // Two recipes should never have the same name, but a name must name one variant.
+                // Two recipes never have the same name, unless `recipe_name` has a bug. A name must
+                // name one variant, so this one takes its ID as well. The server still starts.
                 let name =
                     if hanabi_engine::get_variant(&generated).is_ok_and(|other| other.id != id) {
+                        tracing::error!(
+                            "Variant {id} (\"{}\") has the name of another variant: {generated}",
+                            row.recipe
+                        );
                         format!("{generated} #{id}")
                     } else {
                         generated
@@ -462,18 +467,25 @@ async fn record_variant(
                 .find(|id| !taken.contains(id))
                 .context("Every variant ID is taken")?
         };
-        // Two recipes should never have the same name, but a name must name one variant.
+        // Two recipes never have the same name, unless `recipe_name` has a bug. The fault posts an
+        // alert, so that the bug is fixed.
         let taken = sqlx::query_scalar!(
             r#"SELECT EXISTS (SELECT FROM variants WHERE name = $1) AS "taken!""#,
             generated
         )
         .fetch_one(&mut *transaction)
         .await?;
-        let name = if taken {
-            format!("{generated} #{id}")
-        } else {
-            generated
-        };
+        if taken {
+            return Err(crate::errors::Fault::new(
+                hanabi_protocol::NoticeCode::ServerDataInvalid,
+                format!(
+                    "The new variant \"{recipe}\" has the name of another variant: {generated}"
+                ),
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+            )
+            .into());
+        }
+        let name = generated;
         sqlx::query!(
             "INSERT INTO variants (id, recipe, name) VALUES ($1, $2, $3)",
             id,
@@ -1560,6 +1572,33 @@ mod tests {
                 .await
                 .is_err(),
             "A recipe whose parts conflict was accepted"
+        );
+        Ok(())
+    }
+    #[tokio::test]
+    async fn a_new_variant_with_the_name_of_another_fails() -> Result<()> {
+        let Some((_db, pool)) = database().await? else {
+            return Ok(());
+        };
+        let recipe = table_recipe("r-y-g-b-bk-wh_3crit_nb", &CancellationToken::new())
+            .await
+            .map_err(|_| anyhow::anyhow!("The recipe was refused"))?;
+        let name = hanabi_engine::recipe_name(&recipe)?;
+        sqlx::query!(
+            "INSERT INTO variants (id, recipe, name) VALUES ($1, 'other', $2)",
+            i16::MAX,
+            name
+        )
+        .execute(&pool)
+        .await?;
+        let failure = variant_for_recipe(&pool, &recipe).await.err();
+        ensure!(
+            matches!(
+                &failure,
+                Some(crate::errors::CommandError::Unavailable(fault))
+                    if fault.code == hanabi_protocol::NoticeCode::ServerDataInvalid
+            ),
+            "The variant was created: {failure:?}"
         );
         Ok(())
     }
