@@ -34,20 +34,31 @@ FAILURE_SCAN_SECONDS=30
 upload=""
 archive=""
 if [[ $rollback == false ]]; then
-  # Build the pushed main from a clean copy, so that local changes cannot reach production. The
-  # build cache outlives the copy, so that later builds are faster.
+  # Build the pushed main in a worktree that only this script uses, so that local changes cannot
+  # reach production. A checkout rewrites only the files that changed. Cargo compares file times,
+  # so it rebuilds only the crates whose files changed.
+  cache="${XDG_CACHE_HOME:-$HOME/.cache}/hanabi-live"
+  checkout="$cache/deploy-source"
+  mkdir -p "$cache"
+  exec {lock}> "$cache/deploy-source.lock"
+  if ! flock -n "$lock"; then
+    echo "Another deployment is building in: $checkout" >&2
+    exit 1
+  fi
   git -C "$DIR" fetch --quiet origin main
   revision=$(git -C "$DIR" rev-parse FETCH_HEAD)
   build=$(mktemp --directory)
-  cleanup() {
-    git -C "$DIR" worktree remove --force "$build/source" 2> /dev/null || true
-    rm -rf -- "$build"
-  }
-  trap cleanup EXIT
+  trap 'rm -rf -- "$build"' EXIT
   echo "Building main: $revision"
-  git -C "$DIR" worktree add --quiet --detach "$build/source" "$revision"
+  if ! git -C "$checkout" rev-parse --git-dir &> /dev/null; then
+    rm -rf -- "$checkout"
+    git -C "$DIR" worktree prune
+    git -C "$DIR" worktree add --quiet --detach "$checkout" "$revision"
+  fi
+  git -C "$checkout" checkout --quiet --force --detach "$revision"
+  git -C "$checkout" clean --quiet --force --force -d -x --exclude=node_modules
   (
-    cd "$build/source"
+    cd "$checkout"
     # Show the install output only when it fails or warns.
     install_output=$(bun install --frozen-lockfile 2>&1) || {
       printf '%s\n' "$install_output" >&2
@@ -56,7 +67,7 @@ if [[ $rollback == false ]]; then
     if grep --quiet --ignore-case --extended-regexp 'warn|error' <<< "$install_output"; then
       printf '%s\n' "$install_output" >&2
     fi
-    CARGO_TARGET_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/hanabi-live/release-target" \
+    CARGO_TARGET_DIR="$cache/release-target" \
       bash install/build-release.sh "$build/release"
   )
   archive="hanabi-live-$revision-linux-amd64.tar.gz"
