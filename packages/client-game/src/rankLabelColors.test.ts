@@ -1,7 +1,11 @@
 import type { ClueRank, SuitIndex } from "@hanabi-live/game";
-import { getVariantByRecipe, isCardTouchedByClueRank } from "@hanabi-live/game";
+import {
+  getSuit,
+  getVariantByRecipe,
+  isCardTouchedByClueRank,
+} from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
-import { getDeceptiveRank } from "./rankLabelColors.ts";
+import { getDeceptiveRank, getRankLabelFill } from "./rankLabelColors.ts";
 
 const variant = getVariantByRecipe("r-y-g-b-pi_1de");
 const RED = 0 as SuitIndex;
@@ -64,5 +68,18 @@ describe("a variant with two deceptive ranks", () => {
       }
       expect(getDeceptiveRank(twoDeceptive, suitIndex, 3)).toBeUndefined();
     }
+  });
+});
+
+describe("an inverted rank in Orange-Ones", () => {
+  test("the corner of a Brown 1 has the color of Orange", () => {
+    // The function only needs the special ranks of the variant, so a Brown suit beside the variant
+    // stands for a variant that has Brown.
+    const orangeOnes = getVariantByRecipe("r-y-g-b-p_1or");
+    const orange = getSuit("Orange");
+
+    expect(getRankLabelFill(orangeOnes, getSuit("Brown"), 1)).toEqual({
+      fill: orange.fill,
+    });
   });
 });

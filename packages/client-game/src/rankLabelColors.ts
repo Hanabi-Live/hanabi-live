@@ -22,7 +22,7 @@ export type RankLabelFill =
  * - In "Synesthesia" variants, the rank has the color that it adds to the card.
  * - A special rank of a variant (such as "Rainbow-Ones") has the colors of the suit whose clues it
  *   follows, such as the colors of a rainbow. An inverted rank (such as in "Orange-Ones") has the
- *   color of Orange.
+ *   color of Orange, also in a suit with its own clue rules, such as Brown.
  *
  * Returns `undefined` for a rank that has its suit's colors.
  */
@@ -71,6 +71,12 @@ function getSpecialRankSuitName(
   specialRank: SpecialRank,
   suit: Suit,
 ): string | undefined {
+  // An inverted rank changes the order in which the card plays, which matters more than how clues
+  // touch it. The card itself still shows its suit's clue rules.
+  if (specialRank.inverted) {
+    return ORANGE_SUIT_NAME;
+  }
+
   const allClueColors =
     suit.allClueColors || (specialRank.allClueColors && !suit.noClueColors);
   const noClueColors =
@@ -107,10 +113,6 @@ function getSpecialRankSuitName(
 
   if (noClueRanks) {
     return dark ? "Dark Brown" : "Brown";
-  }
-
-  if (specialRank.inverted) {
-    return ORANGE_SUIT_NAME;
   }
 
   return undefined;
