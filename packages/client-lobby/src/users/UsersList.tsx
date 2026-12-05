@@ -8,7 +8,12 @@ import {
 } from "@hanabi-live/client-core/fade.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { getTabClassName } from "@hanabi-live/client-core/tabClassName.ts";
-import { selectTable } from "@hanabi-live/client-core/tablesSlice.ts";
+import type { Table } from "@hanabi-live/client-core/tablesSlice.ts";
+import {
+  getAction,
+  isPlayer,
+  selectTable,
+} from "@hanabi-live/client-core/tablesSlice.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import type { UserRow } from "@hanabi-live/client-core/usersSlice.ts";
@@ -149,19 +154,61 @@ function UserRowView({
         {inPregame || !("tableId" in user.activity) ? (
           statusText
         ) : (
-          <a
-            href="#"
-            onClick={(event) => {
-              event.preventDefault();
-              goToUserTable(user);
-            }}
-          >
-            {statusText}
-          </a>
+          <StatusLink tableId={user.activity.tableId}>{statusText}</StatusLink>
         )}
       </td>
     </tr>
   );
+}
+
+/** The status of a user at a table, which goes to the table. */
+function StatusLink({
+  tableId,
+  children,
+}: {
+  readonly tableId: Table["tableId"];
+  readonly children: string;
+}) {
+  const table = useAppSelector((state) => selectTable(state, tableId));
+  const username = useAppSelector((state) => state.session.username);
+  const ref = tooltipRef(
+    table === undefined ? undefined : getStatusTooltip(table, username),
+  );
+
+  return (
+    <a
+      href="#"
+      onClick={(event) => {
+        event.preventDefault();
+        if (table !== undefined) {
+          goToTable(table);
+        }
+      }}
+      ref={ref}
+    >
+      {children}
+    </a>
+  );
+}
+
+/** Says what a click on the status of a user at a table does. */
+function getStatusTooltip(table: Table, username: string): string {
+  const tableText = `#${table.tableId}: ${table.settings.name}`;
+  switch (getAction(table, isPlayer(table, username))) {
+    case "join": {
+      return `Click to join game ${tableText}`;
+    }
+
+    case "resume": {
+      return `Click to go back to game ${tableText}`;
+    }
+
+    case "spectate": {
+      return table.phase.type === "sharedReplay"
+        ? `Click to join shared replay ${tableText}`
+        : `Click to spectate game ${tableText}`;
+    }
+  }
 }
 
 function HGroupIcon() {
@@ -198,16 +245,4 @@ function BotIcon() {
       {ROBOT_EMOJI}
     </span>
   );
-}
-
-/** Goes to the table that a user is at, as a click on the table in the list of games does. */
-function goToUserTable(user: UserRow["user"]) {
-  const { activity } = user;
-  if (!("tableId" in activity)) {
-    return;
-  }
-  const table = selectTable(store.getState(), activity.tableId);
-  if (table !== undefined) {
-    goToTable(table);
-  }
 }

@@ -243,6 +243,9 @@ describe("UsersList", () => {
       phase: {
         type: "pregame",
       },
+      settings: {
+        name: "Alice's table",
+      },
     } as unknown as ServerEventData["table"];
     store.dispatch(tablesListed([table]));
     store.dispatch(usersListed([user(1, "Alice", "pregame"), user(2, "Bob")]));
