@@ -296,6 +296,41 @@ mod tests {
     }
 
     #[test]
+    fn gives_each_deck_with_one_special_suit_its_own_name() {
+        // Every suit, with each flag, joins the first normal suits. Two such decks with one name
+        // would make the server give one of them a name with its ID, such as "Black #2696".
+        let mut recipes = std::collections::BTreeMap::<String, String>::new();
+        for (id, _) in crate::catalog::suits_by_id() {
+            if id == hanabi_protocol::UNKNOWN_SUIT_ID {
+                continue;
+            }
+            let base = id.split('.').next().unwrap_or_default();
+            for flags in ["", ".inv", ".rev", ".inv.rev"] {
+                for num_normal in [
+                    hanabi_protocol::USUAL_SUITS - 1,
+                    hanabi_protocol::USUAL_SUITS,
+                ] {
+                    let mut suits: Vec<&str> = NORMAL_SUIT_IDS
+                        .iter()
+                        .copied()
+                        .filter(|normal| *normal != base)
+                        .take(num_normal)
+                        .collect();
+                    let suit = format!("{id}{flags}");
+                    suits.push(&suit);
+                    let Ok(recipe) = crate::catalog::canonical_recipe(&suits.join("-")) else {
+                        continue;
+                    };
+                    let name = recipe_name(&recipe).unwrap();
+                    if let Some(other) = recipes.insert(name.clone(), recipe.clone()) {
+                        assert_eq!(other, recipe, "Both are named \"{name}\".");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn gives_decks_with_part_of_a_set_other_names() {
         for recipes in [
             ["r-y-g-b-ruby-yam", "r-g-b-ruby-yam-geas"],
