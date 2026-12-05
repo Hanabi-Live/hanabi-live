@@ -9,7 +9,7 @@ use crate::catalog::{
 use crate::{ClueType, int};
 use anyhow::Result;
 use hanabi_protocol::{Recipe, RecipeSuit, SuitFlag};
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::OnceLock;
 
 /// What a variant's rules do in a game, without the names or the order of its suits and colors.
@@ -22,9 +22,9 @@ pub struct GameKey {
     rules: Rules,
     /// Each suit's own rules, in an order that the key chooses.
     suits: Vec<SuitRules>,
-    /// The cards of each suit that each color clue touches, by suit in the order of `suits`. The
-    /// clues are sorted, since a color's name does not change the game.
-    color_clues: Vec<Vec<Vec<bool>>>,
+    /// The cards that each color clue touches (see `touched_cards`), with the suits in the order
+    /// of `suits`. The clues are sorted, since a color's name does not change the game.
+    color_clues: Vec<u128>,
 }
 
 /// The rules that do not depend on a suit or a color.
@@ -51,40 +51,60 @@ struct SuitRules {
     reversed: bool,
     /// Whether each rank is inverted.
     inverted: Vec<bool>,
-    /// The ranks that each rank clue touches.
-    rank_clues: Vec<Vec<bool>>,
+    /// The ranks that each rank clue touches (see `touched_ranks`).
+    rank_clues: Vec<u16>,
 }
 
 /// The rules of one suit with its color clues, which do not depend on the names of the colors.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Signature {
     rules: SuitRules,
-    /// The ranks that each color clue touches, sorted.
-    color_clues: Vec<Vec<bool>>,
+    /// The ranks that each color clue touches (see `touched_ranks`), sorted.
+    color_clues: Vec<u16>,
+}
+
+/// The bits of `touched_ranks` for each rank. A variant has fewer ranks than this.
+const RANK_BITS: usize = u16::BITS as usize;
+
+/// The ranks of a suit that a clue touches, as bits, from the highest bit. Thus the numbers compare
+/// like lists of booleans.
+fn touched_ranks(touched: impl Iterator<Item = bool>) -> u16 {
+    touched.enumerate().fold(0, |bits, (rank, touched)| {
+        assert!(rank < RANK_BITS, "A suit has too many ranks");
+        bits | u16::from(touched) << (RANK_BITS - 1 - rank)
+    })
+}
+
+/// The cards that a color clue touches (see `touched_ranks`), with the suits in this order from the
+/// highest bits. A variant has at most `MAX_SUITS` suits, so the bits fit.
+fn touched_cards(suits: impl Iterator<Item = u16>) -> u128 {
+    const _: () = assert!(hanabi_protocol::MAX_SUITS * RANK_BITS <= u128::BITS as usize);
+    suits.fold(0, |bits, ranks| bits << RANK_BITS | u128::from(ranks))
 }
 
 pub fn game_key(v: &Variant) -> GameKey {
-    let touches = |clue_type, value, suit_index| -> Vec<bool> {
-        v.ranks
-            .iter()
-            .map(|&rank| is_card_touched(v, clue_type, value, suit_index, rank))
-            .collect()
+    let touches = |clue_type, value, suit_index| -> u16 {
+        touched_ranks(
+            v.ranks
+                .iter()
+                .map(|&rank| is_card_touched(v, clue_type, value, suit_index, rank)),
+        )
     };
     // The ranks of each suit that each color clue touches, by suit and then by color.
-    let color_touches: Vec<Vec<Vec<bool>>> = (0..v.suits.len())
+    let color_touches: Vec<Vec<u16>> = (0..v.suits.len())
         .map(|suit| {
             (0..v.clue_colors.len())
                 .map(|color| touches(ClueType::Color, int(color), suit))
                 .collect()
         })
         .collect();
-    let mut suits: Vec<(Signature, usize)> = v
+    let signatures: Vec<Signature> = v
         .suits
         .iter()
         .enumerate()
         .map(|(index, suit)| {
             let mut color_clues = color_touches[index].clone();
-            color_clues.sort();
+            color_clues.sort_unstable();
             let rules = SuitRules {
                 copies: v
                     .ranks
@@ -103,35 +123,51 @@ pub fn game_key(v: &Variant) -> GameKey {
                     .map(|&value| touches(ClueType::Rank, value, index))
                     .collect(),
             };
-            (Signature { rules, color_clues }, index)
+            Signature { rules, color_clues }
         })
         .collect();
     // A change of names keeps each suit's signature, so it can only swap suits of the same
-    // signature. The key tries each such order and keeps the smallest color clues.
-    suits.sort_by(|a, b| a.0.cmp(&b.0));
+    // signature. The suits come in the order of their classes (see `suit_classes`), and the key
+    // tries each order of the suits of a class, and keeps the smallest color clues.
+    let classes = suit_classes(&signatures, &color_touches);
+    let mut order: Vec<usize> = (0..v.suits.len()).collect();
+    order.sort_by_key(|&suit| classes[suit]);
     let mut groups: Vec<Vec<usize>> = Vec::new();
-    for (position, (signature, _)) in suits.iter().enumerate() {
+    for (position, &suit) in order.iter().enumerate() {
         match groups.last_mut() {
-            Some(group) if suits[group[0]].0 == *signature => group.push(position),
+            Some(group) if classes[order[group[0]]] == classes[suit] => group.push(position),
             _ => groups.push(vec![position]),
         }
     }
-    let mut order: Vec<usize> = suits.iter().map(|&(_, index)| index).collect();
-    let mut best: Option<Vec<Vec<Vec<bool>>>> = None;
+    // Some suits of a class can change places with their colors and keep the game the same, so
+    // their order does not matter. These are the suits that have their own colors: no other suit
+    // has a color clue that touches a card of the suit. The key keeps one order of them.
+    let has_own_colors = |suit: usize| {
+        (0..v.clue_colors.len()).all(|color| {
+            color_touches[suit][color] == 0
+                || (0..v.suits.len()).all(|other| other == suit || color_touches[other][color] == 0)
+        })
+    };
+    groups.retain(|group| {
+        !group
+            .iter()
+            .all(|&position| has_own_colors(order[position]))
+    });
+    let mut best: Option<Vec<u128>> = None;
+    let mut columns = vec![0; v.clue_colors.len()];
     for_each_order(&mut order, &groups, 0, &mut |order| {
-        let mut columns: Vec<Vec<Vec<bool>>> = (0..v.clue_colors.len())
-            .map(|color| {
-                order
-                    .iter()
-                    .map(|&suit| color_touches[suit][color].clone())
-                    .collect()
-            })
-            .collect();
-        columns.sort();
+        for (color, column) in columns.iter_mut().enumerate() {
+            *column = touched_cards(order.iter().map(|&suit| color_touches[suit][color]));
+        }
+        columns.sort_unstable();
         if best.as_ref().is_none_or(|best| columns < *best) {
-            best = Some(columns);
+            best = Some(columns.clone());
         }
     });
+    let mut suits: Vec<SuitRules> = Vec::with_capacity(order.len());
+    for suit in order {
+        suits.push(signatures[suit].rules.clone());
+    }
     GameKey {
         rules: Rules {
             ranks: v.ranks.clone(),
@@ -146,11 +182,65 @@ pub fn game_key(v: &Variant) -> GameKey {
             throw_it_in_a_hole: v.throw_it_in_a_hole,
             sudoku: v.sudoku,
         },
-        suits: suits
-            .into_iter()
-            .map(|(signature, _)| signature.rules)
-            .collect(),
+        suits,
         color_clues: best.unwrap_or_default(),
+    }
+}
+
+/// A class for each suit, which a change of names keeps, so that the key needs to try only the
+/// orders of the suits of a class. The classes come in the order of the suits' signatures. Then
+/// they tell apart the suits by the colors that touch them, and those colors by the suits that
+/// they touch, until no more suits are told apart. For example, in "r-y-g-tomato", Red and Tomato
+/// share a color, so they are in another class than Yellow and Green.
+fn suit_classes(signatures: &[Signature], color_touches: &[Vec<u16>]) -> Vec<usize> {
+    /// Gives each value its place among the different values, so that the same values get the
+    /// same number, and the order of the numbers is the order of the values.
+    fn number<T: Ord>(values: &[T]) -> Vec<usize> {
+        let mut sorted: Vec<&T> = values.iter().collect();
+        sorted.sort_unstable();
+        sorted.dedup();
+        values
+            .iter()
+            .map(|value| sorted.partition_point(|other| *other < value))
+            .collect()
+    }
+    let count = |classes: &[usize]| classes.iter().max().map_or(0, |max| max + 1);
+    let num_colors = color_touches.first().map_or(0, Vec::len);
+    let mut suits = number(signatures);
+    let mut colors = vec![0; num_colors];
+    loop {
+        let color_values: Vec<(usize, Vec<(usize, u16)>)> = (0..num_colors)
+            .map(|color| {
+                let mut touched: Vec<(usize, u16)> = suits
+                    .iter()
+                    .zip(color_touches)
+                    .map(|(&suit, touches)| (suit, touches[color]))
+                    .collect();
+                touched.sort_unstable();
+                (colors[color], touched)
+            })
+            .collect();
+        let new_colors = number(&color_values);
+        let suit_values: Vec<(usize, Vec<(usize, u16)>)> = suits
+            .iter()
+            .zip(color_touches)
+            .map(|(&suit, touches)| {
+                let mut touching: Vec<(usize, u16)> = new_colors
+                    .iter()
+                    .copied()
+                    .zip(touches.iter().copied())
+                    .collect();
+                touching.sort_unstable();
+                (suit, touching)
+            })
+            .collect();
+        let new_suits = number(&suit_values);
+        let done = count(&new_suits) == count(&suits) && count(&new_colors) == count(&colors);
+        suits = new_suits;
+        colors = new_colors;
+        if done {
+            return suits;
+        }
     }
 }
 
@@ -168,6 +258,7 @@ pub fn most_canonical_recipe(variant: &Variant) -> Result<String> {
     let mut best = recipe_order(&variant.recipe)?;
     let mut seen = HashSet::from([best.5.clone()]);
     let mut queue = VecDeque::from([best.5.clone()]);
+    let mut tried = HashSet::new();
     if let Some(added) = find_variant_that_plays_like(variant)? {
         best = best.min(recipe_order(&added.recipe)?);
         if seen.insert(added.recipe.clone()) {
@@ -177,7 +268,12 @@ pub fn most_canonical_recipe(variant: &Variant) -> Result<String> {
     while let Some(text) = queue.pop_front() {
         let recipe: Recipe = text.parse()?;
         for other in suit_changes(&recipe).chain(color_changes(&recipe)) {
-            let Ok(order) = recipe_order(&other.to_string()) else {
+            // Many changes reach the same text, and its order is slow to find.
+            let other = other.to_string();
+            if !tried.insert(other.clone()) {
+                continue;
+            }
+            let Ok(order) = recipe_order(&other) else {
                 continue;
             };
             if !seen.insert(order.5.clone())
@@ -327,46 +423,100 @@ struct SuitVersion {
     id: &'static str,
     inverted_flag: bool,
     suit: Suit,
+    /// The version's kind (see `kind`), as an index in a list of the kinds.
+    kind: usize,
+    /// Its clue colors, sorted.
+    colors: Vec<String>,
 }
 
-/// Each suit that a recipe can use, and its inverted version, unless the suit is inverted already.
-fn suit_versions() -> impl Iterator<Item = SuitVersion> {
-    recipe_suits().iter().flat_map(|(id, suit)| {
-        let inverted = (!suit.inverted).then(|| SuitVersion {
-            id,
-            inverted_flag: true,
-            suit: Suit {
-                inverted: true,
-                ..suit.clone()
-            },
-        });
-        std::iter::once(SuitVersion {
-            id,
-            inverted_flag: false,
-            suit: suit.clone(),
-        })
-        .chain(inverted)
+/// The suit versions that a recipe can use, with the lookups that the search makes for each recipe
+/// that it tries. They are made once, since the search tries many thousands of recipes.
+struct SuitVersions {
+    all: Vec<SuitVersion>,
+    /// The version of each light suit ID, whether the suit is dark, and whether it has the `inv`
+    /// flag.
+    by_recipe_suit: HashMap<(&'static str, bool, bool), usize>,
+    /// The versions that the search can change a suit to, by kind and sorted clue colors, in the
+    /// order of `suits.json`. An inverted suit of `suits.json` has no version with the `inv` flag.
+    by_kind_and_colors: HashMap<(usize, Vec<String>), Vec<usize>>,
+}
+
+/// Each suit that a recipe can use, with and without the `inv` flag (see `SuitVersions`).
+fn suit_versions() -> &'static SuitVersions {
+    static VERSIONS: OnceLock<SuitVersions> = OnceLock::new();
+    VERSIONS.get_or_init(|| {
+        let mut kinds: Vec<Suit> = Vec::new();
+        let mut versions = SuitVersions {
+            all: Vec::new(),
+            by_recipe_suit: HashMap::new(),
+            by_kind_and_colors: HashMap::new(),
+        };
+        for (id, catalog_suit) in recipe_suits() {
+            let (light, dark) = match id.split_once(hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR) {
+                Some((light, _)) => (light, true),
+                None => (id.as_str(), false),
+            };
+            for inverted_flag in [false, true] {
+                let suit = Suit {
+                    inverted: catalog_suit.inverted || inverted_flag,
+                    ..catalog_suit.clone()
+                };
+                let suit_kind = kind(&suit);
+                let kind = kinds
+                    .iter()
+                    .position(|other| *other == suit_kind)
+                    .unwrap_or_else(|| {
+                        kinds.push(suit_kind);
+                        kinds.len() - 1
+                    });
+                let mut colors = suit.clue_colors.clone();
+                colors.sort();
+                let index = versions.all.len();
+                versions
+                    .by_recipe_suit
+                    .entry((light, dark, inverted_flag))
+                    .or_insert(index);
+                if !(inverted_flag && catalog_suit.inverted) {
+                    versions
+                        .by_kind_and_colors
+                        .entry((kind, colors.clone()))
+                        .or_default()
+                        .push(index);
+                }
+                versions.all.push(SuitVersion {
+                    id,
+                    inverted_flag,
+                    suit,
+                    kind,
+                    colors,
+                });
+            }
+        }
+        versions
     })
 }
 
 /// The version of a recipe's suit (see `SuitVersion`).
-fn recipe_suit(suit: &RecipeSuit) -> Option<SuitVersion> {
-    let dark = suit.flags.contains(&SuitFlag::Dark);
-    let inverted_flag = suit.flags.contains(&SuitFlag::Inverted);
-    let (id, catalog_suit) = recipe_suits().iter().find(|(id, _)| {
-        match id.split_once(hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR) {
-            Some((light, _)) => dark && light == suit.id,
-            None => !dark && *id == suit.id,
-        }
-    })?;
-    Some(SuitVersion {
-        id,
-        inverted_flag,
-        suit: Suit {
-            inverted: catalog_suit.inverted || inverted_flag,
-            ..catalog_suit.clone()
-        },
-    })
+fn recipe_suit(suit: &RecipeSuit) -> Option<&'static SuitVersion> {
+    let versions = suit_versions();
+    let key = (
+        suit.id.as_str(),
+        suit.flags.contains(&SuitFlag::Dark),
+        suit.flags.contains(&SuitFlag::Inverted),
+    );
+    // The map is covariant in its keys, so it can take an ID that lives shorter than the catalog.
+    let by_recipe_suit: &HashMap<(&str, bool, bool), usize> = &versions.by_recipe_suit;
+    let index = by_recipe_suit.get(&key).copied();
+    index.map(|index| &versions.all[index])
+}
+
+/// The versions that the search can change a suit of this version to: the ones of the same kind
+/// and clue colors.
+fn same_kind_and_colors(version: &SuitVersion, colors: Vec<String>) -> &'static [usize] {
+    suit_versions()
+        .by_kind_and_colors
+        .get(&(version.kind, colors))
+        .map_or(&[], Vec::as_slice)
 }
 
 /// A recipe suit for a version of a suit of `suits.json`, with the flags of `like`, apart from
@@ -411,27 +561,25 @@ fn suit_changes(recipe: &Recipe) -> impl Iterator<Item = Recipe> + '_ {
         .iter()
         .enumerate()
         .flat_map(move |(index, suit)| {
-            let current = recipe_suit(suit);
-            suit_versions()
-                .filter(move |other| {
-                    current.as_ref().is_some_and(|current| {
-                        kind(&current.suit) == kind(&other.suit)
-                            && same_colors(&current.suit.clue_colors, &other.suit.clue_colors)
-                    })
-                })
-                .map(move |other| {
-                    let mut changed = recipe.clone();
-                    changed.suits[index] =
-                        with_version(suit, &other, suit.flags.contains(&SuitFlag::Reversed));
-                    changed
-                })
+            let others = recipe_suit(suit).map_or(&[][..], |current| {
+                same_kind_and_colors(current, current.colors.clone())
+            });
+            others.iter().map(move |&other| {
+                let mut changed = recipe.clone();
+                changed.suits[index] = with_version(
+                    suit,
+                    &suit_versions().all[other],
+                    suit.flags.contains(&SuitFlag::Reversed),
+                );
+                changed
+            })
         })
 }
 
 /// The recipes that change one clue color of `recipe` for another in every suit that has it, such
 /// as Berry, Navy, and Sky for Tomato, Mahogany, and Carrot.
 fn color_changes(recipe: &Recipe) -> impl Iterator<Item = Recipe> + '_ {
-    let suits: Vec<Option<SuitVersion>> = recipe.suits.iter().map(recipe_suit).collect();
+    let suits: Vec<Option<&SuitVersion>> = recipe.suits.iter().map(recipe_suit).collect();
     let mut colors: Vec<String> = suits
         .iter()
         .flatten()
@@ -470,22 +618,22 @@ fn color_changes(recipe: &Recipe) -> impl Iterator<Item = Recipe> + '_ {
                 })
                 .collect();
             wanted.sort_unstable();
-            let other = suit_versions().find(|other| {
-                let mut colors: Vec<&str> =
-                    other.suit.clue_colors.iter().map(String::as_str).collect();
-                colors.sort_unstable();
-                colors == wanted
-                    && kind(&other.suit) == kind(&current.suit)
-                    && other
+            let dark = recipe.suits[index].flags.contains(&SuitFlag::Dark);
+            let wanted = wanted.into_iter().map(str::to_owned).collect();
+            let other = same_kind_and_colors(current, wanted)
+                .iter()
+                .map(|&other| &suit_versions().all[other])
+                .find(|other| {
+                    other
                         .id
                         .contains(hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR)
-                        == recipe.suits[index].flags.contains(&SuitFlag::Dark)
-                    && !used.contains(&other.id)
-            })?;
+                        == dark
+                        && !used.contains(&other.id)
+                })?;
             used.push(other.id);
             changed.suits[index] = with_version(
                 &recipe.suits[index],
-                &other,
+                other,
                 recipe.suits[index].flags.contains(&SuitFlag::Reversed),
             );
         }
