@@ -48,7 +48,7 @@ echo
 # A release server sends these copies instead of compressing each response.
 echo "Compressing the JavaScript and CSS..."
 bun "$REPO_ROOT/packages/scripts/src/compressAssets.ts" "$JS_BUNDLES_DIR"/*.js \
-  "$CSS_DIR/main.$VERSION.min.css"
+  "$CSS_DIR/main.$VERSION.min.css" "$CSS_DIR/critical.min.css"
 echo
 
 echo "$VERSION" > "$JS_BUNDLES_DIR/version.txt"
