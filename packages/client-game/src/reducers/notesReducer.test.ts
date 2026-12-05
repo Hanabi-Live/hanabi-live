@@ -106,6 +106,15 @@ describe("parseNote", () => {
     },
   );
 
+  test.each(["#1 r2", "#2 b1 | #5 r2", "#12 [r2] prose"])(
+    "reads the identity of the last turn's section in %j",
+    (text) => {
+      expect(parseNote(VARIANT, text).possibilities).toEqual(
+        parseNote(VARIANT, "r2").possibilities,
+      );
+    },
+  );
+
   test("handles a long unterminated bracket sequence", () => {
     const text = "[".repeat(100_000);
     expect(parseNote(VARIANT, text).chopMoved).toBe(false);

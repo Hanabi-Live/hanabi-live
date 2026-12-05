@@ -18,6 +18,7 @@ import {
   SPOOK_NOTES,
   UNCLUED_NOTES,
 } from "../abbreviations.ts";
+import { removeSectionTurn } from "../noteSections.ts";
 import type { NoteAction } from "../types/actions.ts";
 import type { CardNote } from "../types/CardNote.ts";
 import type { NotesState } from "../types/NotesState.ts";
@@ -292,8 +293,9 @@ export function noteHasMeaning(variant: Variant, note: CardNote): boolean {
 export function parseNote(variant: Variant, text: string): CardNote {
   const lastPipeIndex = text.lastIndexOf("|");
 
-  // No special handling is needed for the -1 case.
-  const textAfterLastPipe = text.slice(lastPipeIndex + 1);
+  // No special handling is needed for the -1 case. The turn of a section, such as "#3", is not a
+  // keyword.
+  const textAfterLastPipe = removeSectionTurn(text.slice(lastPipeIndex + 1));
 
   // We make all letters lowercase to simplify the matching logic below.
   const fullNote = textAfterLastPipe.toLowerCase().trim();

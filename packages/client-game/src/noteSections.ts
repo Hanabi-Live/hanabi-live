@@ -16,6 +16,13 @@ const SECTION_SEPARATOR = " | ";
 /** The turn at the start of a section, such as "#3". */
 const TURN_PATTERN = /^#(?<turn>\d+)(?:\s+|$)/u;
 
+/** Returns the text of a part of a note without the turn at its start, such as "#3". */
+export function removeSectionTurn(part: string): string {
+  const trimmed = part.trim();
+  const turnMatch = TURN_PATTERN.exec(trimmed);
+  return turnMatch === null ? trimmed : trimmed.slice(turnMatch[0].length);
+}
+
 /** Splits a note into its sections. A part with no turn belongs to the section before it. */
 export function parseNoteSections(note: string): readonly NoteSection[] {
   const sections: NoteSection[] = [];
