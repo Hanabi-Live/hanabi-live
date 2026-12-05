@@ -300,6 +300,8 @@ remaining.)
   Variant.
 - The copy button after the name in the variant builder copies the name of the
   variant, such as for `/setvariant`.
+- The pencil after the name in the variant builder lets you type or paste the
+  name of a variant. The builder then shows that variant.
 - Decks that play the same game under other suits share one variant, so that
   their players share their scores. The builder shows the variant that a table
   with your deck gets.

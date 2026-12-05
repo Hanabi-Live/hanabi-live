@@ -29,6 +29,7 @@ import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Game } from "../pregame/pregameSlice.ts";
 import { gameChanged } from "../pregame/pregameSlice.ts";
+import { setTestVariantNames } from "../test/variantNames.ts";
 import { getVariantRules } from "../test/variantRules.ts";
 import { CreateGame } from "./CreateGame.tsx";
 import { CuratedVariants } from "./CuratedVariants.tsx";
@@ -357,6 +358,68 @@ describe("CreateGame", () => {
 
     expect(copyStringToClipboard).toHaveBeenCalledWith(
       getVariantByRecipe("r-y-g-b-bk").name,
+    );
+  });
+
+  test("the builder's name takes a pasted variant name", async () => {
+    setTestVariantNames();
+    showPage();
+    fireEvent.click(screen.getByRole("button", { name: "Build a variant" }));
+
+    // The pencil turns the name into a field.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit the name of the variant" }),
+    );
+    const field = screen.getByRole("textbox", { name: "Variant name" });
+    expect(document.activeElement).toBe(field);
+
+    fireEvent.change(field, {
+      target: {
+        value: "Nothing",
+      },
+    });
+    fireEvent.keyDown(field, { key: "Enter" });
+    await vi.waitFor(() => {
+      expect(openErrors.size).toBe(1);
+    });
+    // The tooltip's HTML escapes the quotes.
+    expect([...openErrors.values()]).toEqual([
+      "There is no variant named &quot;Nothing&quot;.",
+    ]);
+    expect(send).not.toHaveBeenCalledWith(
+      "tableCreate",
+      expect.anything(),
+      expect.anything(),
+    );
+
+    // A custom name that no table has used yet.
+    fireEvent.paste(field, {
+      clipboardData: {
+        getData: () => "Black & Pink-Ones",
+      },
+    });
+    // The field turns back into the variant's name.
+    await vi.waitFor(() => {
+      expect(
+        screen.queryByRole("textbox", { name: "Variant name" }),
+      ).toBeNull();
+    });
+    expect(openErrors.size).toBe(0);
+    click("create-game-submit");
+
+    expect(send).toHaveBeenCalledWith(
+      "tableCreate",
+      {
+        settings: {
+          name: "Alice's table",
+          maxPlayers: defaultSettings.createTable.maxPlayers,
+          options: {
+            ...defaultSettings.createTable.options,
+            variantRecipe: "r-y-g-b-bk_1pi",
+          },
+        },
+      },
+      expect.any(Function),
     );
   });
 

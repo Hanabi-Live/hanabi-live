@@ -18,11 +18,17 @@ import {
   copyStringToClipboard,
   escapeHtml,
 } from "@hanabi-live/client-core/utils.ts";
+import {
+  findVariant,
+  findVariantByStart,
+  loadVariantNames,
+} from "@hanabi-live/client-core/variantNames.ts";
 import type { Suit, SuitIndex, Variant } from "@hanabi-live/game";
 import {
   DEFAULT_CARD_RANKS,
   DEFAULT_VARIANT_NAME,
   DEFAULT_VARIANT_RECIPE,
+  getNameRecipe,
   getRankWord,
   getRecipeName,
   SUIT_INVERTED_SUFFIX,
@@ -32,6 +38,7 @@ import {
 import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { CheckedInput } from "../CheckedInput.tsx";
 import type {
   Choice,
   FlagPart,
@@ -218,6 +225,9 @@ export function VariantBuilder({
           }}
           ids={deckIds}
           inverted={getInvertedIds(choice)}
+          onRecipe={(found) => {
+            choose(getChoice(found));
+          }}
           reverseBlocker={getReverseBlocker(choice)}
           reversed={getReversedIds(choice)}
           tableVariantName={tableVariantName}
@@ -545,6 +555,7 @@ function Deck({
   count,
   ids,
   inverted,
+  onRecipe,
   reversed,
   reverseBlocker,
   tableVariantName,
@@ -559,6 +570,8 @@ function Deck({
   /** The ID of each suit of the deck, in order. */
   readonly ids: readonly string[];
   readonly inverted: ReadonlySet<string>;
+  /** Takes the recipe of a name that the player typed or pasted. */
+  readonly onRecipe: (recipe: string) => void;
   readonly reversed: ReadonlySet<string>;
   /** The rule that stops a suit from being reversed, such as "Up or Down". */
   readonly reverseBlocker: RecipeFlag | undefined;
@@ -632,11 +645,12 @@ function Deck({
       {/* The name has its own line under the deck, so that it stays in place while the deck
           grows or shrinks. */}
       {/* The copy button follows the name that a table gets, which players type in /setvariant. */}
-      <figcaption className="tw:flex tw:flex-col tw:gap-[0.15em]">
-        <span className="tw:font-bold">
-          {variant.name}
-          {tableVariantName === undefined && <CopyButton text={variant.name} />}
-        </span>
+      <figcaption className="tw:flex tw:max-w-full tw:flex-col tw:gap-[0.15em]">
+        <NameField
+          copy={tableVariantName === undefined}
+          name={variant.name}
+          onRecipe={onRecipe}
+        />
         {tableVariantName !== undefined && (
           <span className="tw:text-[0.9em] tw:text-text-label">
             <span
@@ -678,6 +692,137 @@ function EmptySlot({ onAdd }: { readonly onAdd: (() => void) | undefined }) {
         <i className="fas fa-plus tw:text-[0.8em] tw:text-text-label tw:opacity-0 tw:group-hover:opacity-100" />
       )}
     </div>
+  );
+}
+
+/**
+ * The variant's name, with a pencil that turns it into a text field. A paste, or Enter, looks up
+ * the name in the field, such as one that the copy button copied. Escape or a click elsewhere puts
+ * back the name.
+ */
+function NameField({
+  copy,
+  name,
+  onRecipe,
+}: {
+  /** Whether the copy button follows the name. */
+  readonly copy: boolean;
+  readonly name: string;
+  readonly onRecipe: (recipe: string) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  /**
+   * The text in the field while the player edits the name, which a change of the buttons does not
+   * replace.
+   */
+  const [draft, setDraft] = useState<string | undefined>();
+  const [error, setError] = useState<string | undefined>();
+  /** Counts the lookups, so that an old one that finishes late does nothing. */
+  const lookups = useRef(0);
+  const editing = draft !== undefined;
+
+  // The field starts with the whole name selected, so that a paste replaces it.
+  useEffect(() => {
+    if (editing) {
+      ref.current?.select();
+    }
+  }, [editing]);
+
+  function stopEditing() {
+    lookups.current++;
+    setDraft(undefined);
+    setError(undefined);
+  }
+
+  function lookUp(text: string) {
+    if (text.trim() === "") {
+      return;
+    }
+    lookups.current++;
+    const lookup = lookups.current;
+    // The same order as /setvariant. Without the list of variants, such as when it fails to load,
+    // only a name that parses can match.
+    loadVariantNames()
+      .catch(() => undefined)
+      .then(() => {
+        if (lookup !== lookups.current) {
+          return;
+        }
+        const recipe =
+          findVariant(text)?.recipe
+          ?? getNameRecipe(text)
+          ?? findVariantByStart(text)?.recipe;
+        if (recipe === undefined) {
+          setError(`There is no variant named "${text.trim()}".`);
+          return;
+        }
+        stopEditing();
+        onRecipe(recipe);
+      })
+      .catch((error_: unknown) => {
+        console.error(error_);
+      });
+  }
+
+  if (!editing) {
+    // The buttons follow the last word of the name when it wraps.
+    return (
+      <span>
+        <span className="tw:font-bold">{name}</span>
+        <button
+          aria-label="Edit the name of the variant"
+          className="tw:ml-[0.5em] tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-0 tw:text-text-label tw:hover:text-green"
+          onClick={() => {
+            setDraft(name);
+          }}
+          ref={tooltipRef("Type or paste a variant name.")}
+          type="button"
+        >
+          <i aria-hidden className="fas fa-pen tw:text-[0.85em]" />
+        </button>
+        {copy && <CopyButton text={name} />}
+      </span>
+    );
+  }
+
+  return (
+    <CheckedInput
+      aria-label="Variant name"
+      autoComplete="off"
+      // The field takes the focus as it appears, as the pencil that it replaces had it.
+      autoFocus
+      className="tw:w-[30em] tw:max-w-full"
+      error={error}
+      onBlur={stopEditing}
+      onChange={(value) => {
+        setDraft(value);
+        setError(undefined);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          // Enter looks up the name, and does not submit Create Game.
+          event.preventDefault();
+          lookUp(draft);
+        } else if (event.key === "Escape") {
+          stopEditing();
+        }
+      }}
+      onPaste={(event) => {
+        const pasted = event.clipboardData.getData("text").trim();
+        if (pasted === "") {
+          return;
+        }
+
+        event.preventDefault();
+        setDraft(pasted);
+        setError(undefined);
+        lookUp(pasted);
+      }}
+      placeholder="Type or paste a variant name"
+      ref={ref}
+      spellCheck={false}
+      value={draft}
+    />
   );
 }
 
