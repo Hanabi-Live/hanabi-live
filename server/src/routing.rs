@@ -17,6 +17,9 @@ pub enum Route<'a> {
     TableChat(TableId, &'a ChatRequest),
     /// The hub runs the command: the creation of a table or replay.
     Hub,
+    /// The connection runs the search for the variant that a new table with this recipe gets in a
+    /// task of its own, since it can take seconds. A newer search of the connection cancels it.
+    VariantSearch(&'a TableVariantRequest),
     /// The table with this ID runs the command.
     Table(TableId, TableRequest<'a>),
     /// The connection only logs the command: a client error, which it also alerts about, or a
@@ -41,7 +44,6 @@ pub enum LobbyRequest<'a> {
     BlockAdd(&'a RelationshipRequest),
     BlockRemove(&'a RelationshipRequest),
     TagSearch(&'a TagSearchRequest),
-    TableVariant(&'a TableVariantRequest),
 }
 
 /// A command that a table runs, borrowed from its client request.
@@ -98,7 +100,7 @@ impl<'a> Route<'a> {
         match self {
             Route::Lobby(request) => Some(request),
             Route::TableChat(_, request) => Some(LobbyRequest::Chat(request)),
-            Route::Hub | Route::Table(..) | Route::Log => None,
+            Route::Hub | Route::Table(..) | Route::VariantSearch(_) | Route::Log => None,
         }
     }
 
@@ -107,7 +109,7 @@ impl<'a> Route<'a> {
         match self {
             Route::Table(id, request) => Some((id, request)),
             Route::TableChat(id, request) => Some((id, TableRequest::Chat(request))),
-            Route::Hub | Route::Lobby(_) | Route::Log => None,
+            Route::Hub | Route::Lobby(_) | Route::VariantSearch(_) | Route::Log => None,
         }
     }
 }
@@ -132,7 +134,7 @@ pub fn route(message: &ClientRequest) -> Route<'_> {
         M::BlockAdd(r) => Route::Lobby(L::BlockAdd(r)),
         M::BlockRemove(r) => Route::Lobby(L::BlockRemove(r)),
         M::TagSearch(r) => Route::Lobby(L::TagSearch(r)),
-        M::TableVariant(r) => Route::Lobby(L::TableVariant(r)),
+        M::TableVariant(r) => Route::VariantSearch(r),
         M::Chat(r) => match r.table_id {
             Some(id) => Route::TableChat(id, r),
             None => Route::Lobby(L::Chat(r)),

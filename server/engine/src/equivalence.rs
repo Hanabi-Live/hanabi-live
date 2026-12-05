@@ -253,7 +253,13 @@ fn suit_classes(signatures: &[Signature], color_touches: &[Vec<u16>]) -> Vec<usi
 /// another in every suit that has it, so that "r-g-b.rev" reaches "r-y-b.rev" and then "r-y-g.rev".
 /// The other changes a suit for another of the same kind and clue colors (see `kind`), such as Red
 /// for Tomato.
-pub fn most_canonical_recipe(variant: &Variant) -> Result<String> {
+///
+/// The search can take seconds, so it calls `stopped` before each recipe that it changes, and
+/// returns `None` once that returns true.
+pub fn most_canonical_recipe(
+    variant: &Variant,
+    stopped: impl Fn() -> bool,
+) -> Result<Option<String>> {
     let key = game_key(variant);
     let mut best = recipe_order(&variant.recipe)?;
     let mut seen = HashSet::from([best.5.clone()]);
@@ -266,6 +272,9 @@ pub fn most_canonical_recipe(variant: &Variant) -> Result<String> {
         }
     }
     while let Some(text) = queue.pop_front() {
+        if stopped() {
+            return Ok(None);
+        }
         let recipe: Recipe = text.parse()?;
         for other in suit_changes(&recipe).chain(color_changes(&recipe)) {
             // Many changes reach the same text, and its order is slow to find.
@@ -290,7 +299,7 @@ pub fn most_canonical_recipe(variant: &Variant) -> Result<String> {
             queue.push_back(order.5);
         }
     }
-    Ok(best.5)
+    Ok(Some(best.5))
 }
 
 /// How canonical a recipe is, where less is more canonical. See `recipe_order`.
@@ -735,8 +744,10 @@ mod tests {
         ] {
             let variant = variant_from_recipe(recipe, 0, recipe).unwrap();
             assert_eq!(
-                most_canonical_recipe(&variant).unwrap(),
-                canonical,
+                most_canonical_recipe(&variant, || false)
+                    .unwrap()
+                    .as_deref(),
+                Some(canonical),
                 "{recipe}"
             );
         }

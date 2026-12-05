@@ -238,16 +238,18 @@ pub(crate) async fn variant_for_recipe(
     primary: &PgPool,
     recipe: &str,
 ) -> crate::errors::CommandResult<&'static hanabi_engine::Variant> {
-    let recipe = table_recipe(recipe).await?;
+    let recipe = table_recipe(recipe, &CancellationToken::new()).await?;
     Ok(add_variant(primary, &recipe).await?)
 }
 
 /// The variant that a new table with this recipe gets, as its name and recipe, without creating
-/// it. A recipe whose parts do not work together is refused.
+/// it. A recipe whose parts do not work together is refused. A cancelled search is refused
+/// silently, since a newer request or the end of the connection replaced it.
 pub(crate) async fn table_variant(
     recipe: &str,
+    cancel: &CancellationToken,
 ) -> crate::errors::CommandResult<hanabi_protocol::VariantListEntry> {
-    let recipe = table_recipe(recipe).await?;
+    let recipe = table_recipe(recipe, cancel).await?;
     let name = match hanabi_engine::find_variant_by_recipe(&recipe)? {
         Some(variant) => variant.name.clone(),
         None => hanabi_engine::recipe_name(&recipe)?,
@@ -257,7 +259,10 @@ pub(crate) async fn table_variant(
 
 /// The recipe of the variant that a new table with this recipe gets: the most canonical recipe
 /// that plays the same game (see `hanabi_engine::most_canonical_recipe`).
-async fn table_recipe(recipe: &str) -> crate::errors::CommandResult<String> {
+async fn table_recipe(
+    recipe: &str,
+    cancel: &CancellationToken,
+) -> crate::errors::CommandResult<String> {
     use crate::errors::CommandError;
     let rejected = |error: anyhow::Error| CommandError::rejected(format!("{error:#}"));
     let recipe = hanabi_engine::canonical_recipe(recipe).map_err(rejected)?;
@@ -270,7 +275,12 @@ async fn table_recipe(recipe: &str) -> crate::errors::CommandResult<String> {
         return Ok(recipe);
     }
     let requested = hanabi_engine::variant_from_recipe(&recipe, 0, &recipe).map_err(rejected)?;
-    Ok(most_canonical_recipe(requested).await?)
+    most_canonical_recipe(requested, cancel)
+        .await?
+        .ok_or_else(|| CommandError::Rejected {
+            message: "A newer request replaced this search.".to_owned(),
+            silent: true,
+        })
 }
 
 /// The variant of a recipe, which must be canonical and valid: the one that the engine has, or a
@@ -297,21 +307,41 @@ async fn add_variant(primary: &PgPool, recipe: &str) -> Result<&'static hanabi_e
     })
 }
 
-/// The most canonical recipe that plays the same game as `variant`. The search takes up to a
-/// second, so it runs on a blocking thread, and the server keeps its result for each game.
-async fn most_canonical_recipe(variant: hanabi_engine::Variant) -> Result<String> {
+/// The most canonical recipe that plays the same game as `variant`, or `None` if `cancel` was
+/// cancelled first. The search can take seconds, so it runs on a blocking thread, and the server
+/// keeps its result for each game. Only one search runs at a time, so that searches cannot take up
+/// every core of the server.
+async fn most_canonical_recipe(
+    variant: hanabi_engine::Variant,
+    cancel: &CancellationToken,
+) -> Result<Option<String>> {
     static FOUND: std::sync::LazyLock<
         std::sync::Mutex<std::collections::HashMap<hanabi_engine::GameKey, String>>,
     > = std::sync::LazyLock::new(Default::default);
+    static SEARCH: Semaphore = Semaphore::const_new(1);
     let poisoned = |_| anyhow::anyhow!("The variant search is poisoned");
     let key = hanabi_engine::game_key(&variant);
-    if let Some(recipe) = FOUND.lock().map_err(poisoned)?.get(&key) {
-        return Ok(recipe.clone());
+    let found =
+        || -> Result<Option<String>> { Ok(FOUND.lock().map_err(poisoned)?.get(&key).cloned()) };
+    if let Some(recipe) = found()? {
+        return Ok(Some(recipe));
     }
-    let recipe =
-        tokio::task::spawn_blocking(move || hanabi_engine::most_canonical_recipe(&variant))
-            .await??;
-    FOUND.lock().map_err(poisoned)?.insert(key, recipe.clone());
+    let _search = tokio::select! {
+        () = cancel.cancelled() => return Ok(None),
+        permit = SEARCH.acquire() => permit?,
+    };
+    // The search before this one could have found the same game.
+    if let Some(recipe) = found()? {
+        return Ok(Some(recipe));
+    }
+    let cancel = cancel.clone();
+    let recipe = tokio::task::spawn_blocking(move || {
+        hanabi_engine::most_canonical_recipe(&variant, || cancel.is_cancelled())
+    })
+    .await??;
+    if let Some(recipe) = &recipe {
+        FOUND.lock().map_err(poisoned)?.insert(key, recipe.clone());
+    }
     Ok(recipe)
 }
 

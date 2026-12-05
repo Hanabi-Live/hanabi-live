@@ -1310,8 +1310,10 @@ fn each_curated_recipe_is_the_most_canonical_recipe_of_its_game() {
         let variant = hanabi_engine::variant_from_recipe(recipe, 0, &name).unwrap();
         // A table that asks for a recipe gets the variant of the most canonical one.
         assert_eq!(
-            &hanabi_engine::most_canonical_recipe(&variant).unwrap(),
-            recipe,
+            hanabi_engine::most_canonical_recipe(&variant, || false)
+                .unwrap()
+                .as_ref(),
+            Some(recipe),
             "curatedVariants.json"
         );
     }

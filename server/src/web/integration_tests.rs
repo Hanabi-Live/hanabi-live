@@ -1043,3 +1043,61 @@ async fn client_errors_are_answered_without_a_warning_even_over_the_limit_postgr
     );
     fixture.close().await;
 }
+
+#[tokio::test]
+async fn a_newer_variant_search_cancels_the_older_one_postgres() {
+    let Some(fixture) = test_support::Fixture::start().await else {
+        return;
+    };
+    let cookie = login(&fixture, "Builder").await;
+    let mut socket = connect(&fixture, &cookie).await;
+    receive(&mut socket, "welcome").await;
+    let count = || async {
+        sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM variants")
+            .fetch_one(&fixture.app.store.primary)
+            .await
+            .unwrap()
+    };
+    let before = count().await;
+    // This deck plays the same game as about 68,000 others, so its search takes seconds.
+    let slow = json!({"recipe":"b-t-carrot-berry.inv.rev-navy.rev-peach"});
+    send(&mut socket, 1, "tableVariant", slow).await;
+    // Three suits of one color play the same game whatever the color.
+    send(
+        &mut socket,
+        2,
+        "tableVariant",
+        json!({"recipe":"berry-navy-sky"}),
+    )
+    .await;
+    let mut replies = HashMap::new();
+    tokio::time::timeout(Duration::from_secs(10), async {
+        while replies.len() < 2 {
+            let WireMessage::Text(text) = socket.next().await.unwrap().unwrap() else {
+                continue;
+            };
+            if let Some(Received::Reply(id, frame)) = parse_frame(&text) {
+                replies.insert(id, frame);
+            }
+        }
+    })
+    .await
+    .expect("Both searches were answered");
+    assert_eq!(
+        replies[&1]["error"]["code"], "commandIgnored",
+        "{}",
+        replies[&1]
+    );
+    assert_eq!(
+        replies[&2]["data"],
+        json!({
+            "name": "Very Ambiguous (3 Suits)",
+            "recipe": "tomato-mahogany-carrot",
+        })
+    );
+    // The search names the variant without creating it.
+    assert_eq!(count().await, before);
+    send(&mut socket, 3, "tableVariant", json!({"recipe":"r-r"})).await;
+    assert!(reply(&mut socket, 3).await.get("error").is_some());
+    fixture.close().await;
+}

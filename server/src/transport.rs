@@ -101,6 +101,8 @@ pub struct Session {
     pub cancel: CancellationToken,
     closing: AtomicBool,
     superseded: AtomicBool,
+    /// Cancels the session's variant search (see `start_variant_search`).
+    variant_search: std::sync::Mutex<CancellationToken>,
     outbound: mpsc::Sender<Outbound>,
     bytes: Arc<Semaphore>,
     /// The bytes this session can queue before it uses `global_bytes`.
@@ -164,6 +166,7 @@ impl Session {
                 generation,
                 closing: AtomicBool::new(false),
                 superseded: AtomicBool::new(false),
+                variant_search: std::sync::Mutex::new(cancel.child_token()),
                 cancel,
                 outbound,
                 bytes: Arc::new(Semaphore::new(SESSION_OUTPUT_BYTES)),
@@ -183,6 +186,18 @@ impl Session {
     pub fn supersede(&self) {
         self.superseded.store(true, Ordering::Release);
         self.cancel.cancel();
+    }
+
+    /// Starts a variant search: cancels the session's earlier search, which the new one replaces,
+    /// and returns the new search's token, which the next search or the end of the session cancels.
+    pub fn start_variant_search(&self) -> CancellationToken {
+        let search = self.cancel.child_token();
+        let mut current = self
+            .variant_search
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        std::mem::replace(&mut *current, search.clone()).cancel();
+        search
     }
 
     pub fn was_superseded(&self) -> bool {

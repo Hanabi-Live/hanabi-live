@@ -8,6 +8,7 @@ use crate::{
     errors::{CommandError, CommandResult},
     lifecycle::Refusal,
     lobby::{self, Effect, Publication},
+    routing::Route,
     transport::{Session, frame},
 };
 use axum::http::StatusCode;
@@ -268,21 +269,61 @@ pub(super) async fn answer(
     input: &str,
 ) {
     let request = protocol::parse(input);
-    let outcome = match request.message {
-        Ok(message) => dispatch(app, user, session.clone(), message).await,
-        Err(error) => Err(invalid_request(request.command, &error)),
+    let (id, command) = (request.id, request.command);
+    let message = match request.message {
+        Ok(message) => message,
+        Err(error) => {
+            respond(
+                app,
+                session,
+                id,
+                command,
+                Err(invalid_request(command, &error)),
+            )
+            .await;
+            return;
+        }
     };
+    if let Route::VariantSearch(search) = crate::routing::route(&message) {
+        // The search can take seconds, so the connection answers its next commands meanwhile.
+        let cancel = session.start_variant_search();
+        let recipe = search.recipe.clone();
+        let (task_app, session) = (app.clone(), session.clone());
+        app.connections.spawn(async move {
+            let mut measurement = crate::metrics::COMMAND_METRICS.start(message.name());
+            let outcome = crate::store::table_variant(&recipe, &cancel)
+                .await
+                .map(|variant| Some(hanabi_protocol::reply::TABLE_VARIANT.data(variant)));
+            if outcome.is_ok() {
+                measurement.success();
+            }
+            respond(&task_app, &session, id, command, outcome).await;
+        });
+        return;
+    }
+    let outcome = dispatch(app, user, session.clone(), message).await;
+    respond(app, session, id, command, outcome).await;
+}
+
+/// Answers the request with this ID and command with its outcome.
+async fn respond(
+    app: &App,
+    session: &Arc<Session>,
+    id: Option<hanabi_protocol::RequestId>,
+    command: Option<&'static str>,
+    outcome: CommandResult<Option<ReplyData>>,
+) {
     match outcome {
         Ok(data) => {
-            let Some(id) = request.id else {
+            let Some(id) = id else {
                 return;
             };
             let data = data.filter(|data| {
-                let matches = Some(data.request) == request.command;
+                let matches = Some(data.request) == command;
                 if !matches {
                     tracing::error!(
                         "The reply to {:?} carried the data of {}",
-                        request.command,
+                        command,
                         data.request
                     );
                 }
@@ -292,14 +333,14 @@ pub(super) async fn answer(
             let _ = request_reply(app, session, crate::transport::reply_frame(id, data)).await;
         }
         Err(error) => {
-            let failure = command_failure(error, request.command);
+            let failure = command_failure(error, command);
             if let Some(report) = &failure.report {
                 report.log();
                 if failure.alert {
                     app.alert(report);
                 }
             }
-            if let Some(id) = request.id {
+            if let Some(id) = id {
                 session.emit(&crate::transport::error_frame(id, failure.notice));
             } else if !failure.silent {
                 session.emit(&frame(hanabi_protocol::event::WARNING, failure.notice));
