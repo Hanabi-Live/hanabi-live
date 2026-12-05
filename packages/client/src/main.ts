@@ -4,7 +4,6 @@
 import "@hanabi-live/client-core/zodConfig.ts"; // eslint-disable-line import-x/no-unassigned-import
 
 import { globals } from "@hanabi-live/client-core/Globals.ts";
-import { Loader } from "@hanabi-live/client-core/Loader.ts";
 import * as chat from "@hanabi-live/client-core/chat.ts";
 import { HISTORY_HASH, PATH } from "@hanabi-live/client-core/constants.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
@@ -109,9 +108,6 @@ function init() {
   lobbyIdleInit();
   replayActivityInit();
   lobbyKeyboardInit();
-
-  // Start preloading some images that we will need for when a game starts.
-  globals.loader = new Loader();
 
   // Now that the UI is initialized, automatically log in if the user has cached credentials.
   lobbyLogin.automaticLogin(websocketInit);

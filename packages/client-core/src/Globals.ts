@@ -4,7 +4,7 @@ import type { TableId } from "@hanabi-live/data";
 import { assertDefined } from "complete-common";
 import type { ClassicScreen } from "./ClassicScreen.ts";
 import type { Connection } from "./Connection.ts";
-import type { Loader } from "./Loader.ts";
+import { Loader } from "./Loader.ts";
 import { getJoinedTableId, getTableId } from "./joinedTable.ts";
 import { joinedTableChanged } from "./sessionSlice.ts";
 import { store } from "./store.ts";
@@ -45,7 +45,7 @@ class Globals {
   // UI variables
   // ------------
 
-  /** Preloads the game screen's images (set in "client/src/main.ts"). */
+  /** Downloads the classic game screen's images. `undefined` until something needs them. */
   loader: Loader | undefined = undefined;
   ui: ClassicScreen | undefined = undefined;
 
@@ -55,9 +55,14 @@ class Globals {
     return this.conn;
   }
 
-  /** The image loader, for code that only runs after the page has loaded. */
+  /** The image loader of the classic game screen. */
   get imageLoader(): Loader {
-    assertDefined(this.loader, "The image loader has not been created yet.");
+    return this.preloadImages();
+  }
+
+  /** Starts to download the classic game screen's images, unless it already has. */
+  preloadImages(): Loader {
+    this.loader ??= new Loader();
     return this.loader;
   }
 

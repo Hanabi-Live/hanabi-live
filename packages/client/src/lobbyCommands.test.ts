@@ -17,6 +17,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
     currentScreen: "Lobby",
+    preloadImages: vi.fn<() => void>(),
     resendDroppedUnattend: vi.fn<() => void>(),
   },
 }));
