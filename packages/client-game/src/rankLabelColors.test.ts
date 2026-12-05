@@ -1,5 +1,14 @@
-import type { ClueRank, SuitIndex } from "@hanabi-live/game";
+import type {
+  ClueRank,
+  SuitIndex,
+  Variant,
+  VariantDescription,
+  VariantId,
+} from "@hanabi-live/game";
 import {
+  COLORS_MAP,
+  SUITS_MAP,
+  createVariant,
   getSuit,
   getVariantByRecipe,
   isCardTouchedByClueRank,
@@ -81,5 +90,50 @@ describe("an inverted rank in Orange-Ones", () => {
     expect(getRankLabelFill(orangeOnes, getSuit("Brown"), 1)).toEqual({
       fill: orange.fill,
     });
+  });
+});
+
+/** A variant of four normal suits and one other suit, with a special rule on its 1s. */
+function createTestVariant(
+  suitName: string,
+  specialRank: NonNullable<VariantDescription["specialRanks"]>[number],
+  rules: Partial<VariantDescription>,
+): Variant {
+  return createVariant(
+    COLORS_MAP,
+    SUITS_MAP,
+    {
+      name: "Test",
+      suits: ["Red", "Yellow", "Green", "Blue", suitName],
+      specialRanks: [specialRank],
+      ...rules,
+    },
+    0 as VariantId,
+    "test",
+  );
+}
+
+/** The fill of a suit, as `getRankLabelFill` returns it. */
+function getSuitFill(suitName: string) {
+  const suit = getSuit(suitName);
+  return suit.fillColors === undefined
+    ? { fill: suit.fill }
+    : { fillColors: suit.fillColors };
+}
+
+describe("a special rank in Synesthesia", () => {
+  test("the corner of an inverted 1 has the color of Orange", () => {
+    const testVariant = createTestVariant(
+      "Purple",
+      {
+        rank: 1,
+        inverted: true,
+      },
+      { synesthesia: true },
+    );
+
+    expect(getRankLabelFill(testVariant, testVariant.suits[0]!, 1)).toEqual(
+      getSuitFill("Orange"),
+    );
   });
 });
