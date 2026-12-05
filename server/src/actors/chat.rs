@@ -154,6 +154,83 @@ pub(super) fn table_notice(table: &mut TableSnapshot, text: &str) -> Option<Chat
     Some(message)
 }
 
+/// A server notice about a change that the game screen already shows, such as a pause. It counts
+/// as read for the users who had read all of the chat before it.
+pub(super) struct ShownNotice {
+    chat: Chat,
+    /// The length of the chat before the notice.
+    read_all: usize,
+    /// The length of the chat with the notice.
+    chat_len: usize,
+    /// How many messages the saves had dropped before the notice (see `TableActor::chat_dropped`).
+    dropped: usize,
+}
+
+/// Adds a `ShownNotice` to a table's chat, unless the chat history is full. `dropped` is how many
+/// messages the saves had dropped so far.
+pub(super) fn shown_notice(
+    table: &mut TableSnapshot,
+    text: &str,
+    dropped: usize,
+) -> Option<ShownNotice> {
+    let read_all = table.chat.len();
+    let chat = table_notice(table, text)?;
+    Some(ShownNotice {
+        chat,
+        read_all,
+        chat_len: table.chat.len(),
+        dropped,
+    })
+}
+
+impl TableActor {
+    /// Marks a saved `ShownNotice` as read for the users who had read all of the chat before it.
+    /// Returns these users.
+    pub(super) fn read_shown_notice(&mut self, notice: &ShownNotice) -> Vec<UserId> {
+        // The save can drop the oldest messages, which moves the chat positions.
+        let dropped = self.chat_dropped - notice.dropped;
+        let (Some(read_all), Some(chat_len)) = (
+            notice.read_all.checked_sub(dropped),
+            notice.chat_len.checked_sub(dropped),
+        ) else {
+            return vec![];
+        };
+        let mut readers = vec![];
+        for (user, read) in &mut self.chat_read {
+            if *read == read_all {
+                *read = chat_len;
+                readers.push(*user);
+            }
+        }
+        readers
+    }
+    /// Sends a `ShownNotice`, and tells `readers` (see `read_shown_notice`) that it is read, so
+    /// that their clients do not count it as unread.
+    pub(super) fn add_shown_notice(
+        &self,
+        e: &mut Effects,
+        notice: &ShownNotice,
+        readers: &[UserId],
+    ) {
+        let unread = frame(hanabi_protocol::event::CHAT, notice.chat.clone());
+        let read = frame(
+            hanabi_protocol::event::CHAT,
+            Chat {
+                read: true,
+                ..notice.chat.clone()
+            },
+        );
+        for a in self.audience() {
+            let message = if readers.contains(&a.session.user) {
+                &read
+            } else {
+                &unread
+            };
+            e.messages.push((a.session.clone(), message.clone()));
+        }
+    }
+}
+
 /// A command that searches the participants' scores outside the table's loop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum DiscoveryKind {

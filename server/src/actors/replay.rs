@@ -528,10 +528,12 @@ impl TableActor {
             runtime: crate::model::PregameRuntime::default(),
         };
         // Hiding the pregame starts the next game at once: every original player is here.
+        let mut notice = None;
         if hide {
-            next = self.started(next, &session).await?;
+            (next, notice) = self.started(next, &session).await?;
         }
         self.persist(next).await?;
+        self.read_start_notice(notice.as_ref());
         for a in self.attendees.values_mut() {
             a.spectator = !seated.contains(&a.session.user);
             a.shadow = None;

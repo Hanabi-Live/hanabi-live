@@ -2840,7 +2840,7 @@ async fn remade_tables_publish_fresh_statistics_for_every_player() -> Result<()>
 }
 
 #[tokio::test]
-async fn chat_read_positions_survive_game_start_reconnect_and_remake() -> Result<()> {
+async fn chat_read_positions_survive_game_start_notice_reconnect_and_remake() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());
     };
@@ -2852,7 +2852,6 @@ async fn chat_read_positions_survive_game_start_reconnect_and_remake() -> Result
         h.send(0, "chat", json!({"tableId":id,"text":"One unread message"}))
             .await?;
         h.send(0, "chatRead", json!({"tableId":id})).await?;
-        let alice_read = h.snapshot(id).await?.0.chat.len();
         h.start(0, id).await?;
         for index in 0..2 {
             h.barrier(index).await?;
@@ -2863,7 +2862,15 @@ async fn chat_read_positions_survive_game_start_reconnect_and_remake() -> Result
                 .await?;
             let history = h.receive(index, "chatList").await?;
             ensure!(
-                history["table"]["numUnread"] == i32::from(index != 0),
+                history["messages"]
+                    .as_array()
+                    .and_then(|messages| messages.last())
+                    .is_some_and(|last| last["text"] == "Alice started the game."),
+                "The game start was not in the chat: {history}"
+            );
+            // The start notice is read for Alice, who had read all of the chat, but not for Bob.
+            ensure!(
+                history["table"]["numUnread"] == if index == 0 { 0 } else { 2 },
                 "Game start reset the chat read position: {history}"
             );
             h.send(index, "gameLoaded", json!({"tableId":id})).await?;
@@ -2873,7 +2880,7 @@ async fn chat_read_positions_survive_game_start_reconnect_and_remake() -> Result
         h.send(1, "tableReattend", json!({"tableId":id})).await?;
         h.send(1, "gameStateLoad", json!({"tableId":id})).await?;
         ensure!(
-            h.receive(1, "chatList").await?["table"]["numUnread"] == 1,
+            h.receive(1, "chatList").await?["table"]["numUnread"] == 2,
             "Reconnect reset the chat read position"
         );
         h.send(1, "gameLoaded", json!({"tableId":id})).await?;
@@ -2891,7 +2898,8 @@ async fn chat_read_positions_survive_game_start_reconnect_and_remake() -> Result
             .context("Missing remade table")?;
         // A restart keeps the table, and with a hidden pregame starts the next game at once.
         ensure!(remade == id, "The restart moved to table {remade}");
-        for (index, read) in [alice_read, bob_read].into_iter().enumerate() {
+        // Alice read all of the chat, so both start notices count as read for her.
+        for (index, read) in [None, Some(bob_read)].into_iter().enumerate() {
             h.replace(index).await?;
             h.send(index, "tableReattend", json!({"tableId":remade}))
                 .await?;
@@ -2903,7 +2911,7 @@ async fn chat_read_positions_survive_game_start_reconnect_and_remake() -> Result
                 .context("Missing history")?
                 .len();
             ensure!(
-                history["table"]["numUnread"] == total - read,
+                history["table"]["numUnread"] == read.map_or(0, |read| total - read),
                 "Remake reset the chat read position: {history}"
             );
         }

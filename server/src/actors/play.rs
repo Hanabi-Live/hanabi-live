@@ -1,7 +1,7 @@
 use super::table::{game_mut, wrong_phase};
 use super::{
     Attendance, GameInfo, Status, TableActor,
-    chat::table_notice,
+    chat::{ShownNotice, shown_notice},
     wire::{game_event_message, game_events},
 };
 use crate::errors::CommandResult;
@@ -18,7 +18,7 @@ use hanabi_engine::PlayerAction;
 use hanabi_engine::{CompletionTiming, EndCondition, Recipient};
 use hanabi_protocol::MAX_NOTE_LENGTH;
 use hanabi_protocol::ReplyData;
-use hanabi_protocol::{CardOrder, Chat, MIN_PLAYERS, TableRef, ViewMode};
+use hanabi_protocol::{CardOrder, MIN_PLAYERS, TableRef, ViewMode};
 use hanabi_protocol::{PlayerIndex, UserId};
 use std::sync::Arc;
 
@@ -108,52 +108,12 @@ impl TableActor {
         let notice = paused_by.and_then(|name| pause_notice(&mut next, &name, true, dropped));
         self.persist_turn(next, from).await?;
         if let Some(notice) = notice {
-            let readers = self.read_pause_notice(&notice);
+            let readers = self.read_shown_notice(&notice);
             let mut e = self.effects();
-            self.add_pause_notice(&mut e, &notice, &readers);
+            self.add_shown_notice(&mut e, &notice, &readers);
             self.publish(e).await?;
         }
         Ok(())
-    }
-    /// Marks a saved pause notice as read for the users who had read all of the chat before it,
-    /// since the game already shows the pause. Returns these users.
-    fn read_pause_notice(&mut self, notice: &PauseNotice) -> Vec<UserId> {
-        // The save can drop the oldest messages, which moves the chat positions.
-        let dropped = self.chat_dropped - notice.dropped;
-        let (Some(read_all), Some(chat_len)) = (
-            notice.read_all.checked_sub(dropped),
-            notice.chat_len.checked_sub(dropped),
-        ) else {
-            return vec![];
-        };
-        let mut readers = vec![];
-        for (user, read) in &mut self.chat_read {
-            if *read == read_all {
-                *read = chat_len;
-                readers.push(*user);
-            }
-        }
-        readers
-    }
-    /// Sends a pause notice, and tells `readers` (see `read_pause_notice`) that it is read, so
-    /// that their clients do not count it as unread.
-    fn add_pause_notice(&self, e: &mut super::Effects, notice: &PauseNotice, readers: &[UserId]) {
-        let unread = frame(hanabi_protocol::event::CHAT, notice.chat.clone());
-        let read = frame(
-            hanabi_protocol::event::CHAT,
-            Chat {
-                read: true,
-                ..notice.chat.clone()
-            },
-        );
-        for a in self.audience() {
-            let message = if readers.contains(&a.session.user) {
-                &read
-            } else {
-                &unread
-            };
-            e.messages.push((a.session.clone(), message.clone()));
-        }
     }
     /// Sends the game's events from position `from` on.
     pub(super) async fn transitions(&self, from: usize) -> CommandResult<()> {
@@ -372,7 +332,7 @@ impl TableActor {
         self.persist(next).await?;
         let readers = notice
             .as_ref()
-            .map_or_else(Vec::new, |notice| self.read_pause_notice(notice));
+            .map_or_else(Vec::new, |notice| self.read_shown_notice(notice));
         let s = self.live()?;
         let mut e = self.effects();
         if matches!(change, PauseChange::Paused(_)) {
@@ -383,7 +343,7 @@ impl TableActor {
                 .push((session.clone(), self.pause_message(s, &session)));
         }
         if let Some(notice) = notice {
-            self.add_pause_notice(&mut e, &notice, &readers);
+            self.add_shown_notice(&mut e, &notice, &readers);
         }
         self.publish(e).await
     }
@@ -710,17 +670,6 @@ fn seat_votes(s: &Snapshot, seat: usize) -> anyhow::Result<hanabi_protocol::Vote
     })
 }
 
-/// A notice that a player paused or unpaused the game.
-struct PauseNotice {
-    chat: Chat,
-    /// The length of the chat before the notice.
-    read_all: usize,
-    /// The length of the chat with the notice.
-    chat_len: usize,
-    /// How many messages the saves had dropped before the notice (see `TableActor::chat_dropped`).
-    dropped: usize,
-}
-
 /// Posts that a player paused or unpaused the game. `dropped` is how many messages the saves had
 /// dropped so far.
 fn pause_notice(
@@ -728,20 +677,7 @@ fn pause_notice(
     name: &str,
     paused: bool,
     dropped: usize,
-) -> Option<PauseNotice> {
-    let read_all = next.chat.len();
-    let chat = table_notice(
-        next,
-        &format!(
-            "{} {}paused the game.",
-            name,
-            if paused { "" } else { "un" }
-        ),
-    )?;
-    Some(PauseNotice {
-        chat,
-        read_all,
-        chat_len: next.chat.len(),
-        dropped,
-    })
+) -> Option<ShownNotice> {
+    let action = if paused { "paused" } else { "unpaused" };
+    shown_notice(next, &format!("{name} {action} the game."), dropped)
 }

@@ -2,7 +2,7 @@ use super::request;
 use super::table::wrong_phase;
 use super::{
     Allocation, Effects, HubCommand, Status, TableActor,
-    chat::{push_chat, server_chat, table_notice},
+    chat::{ShownNotice, push_chat, server_chat, shown_notice, table_notice},
     setup::{option_changes, options_suggestion, requested_extra, table_name, table_options},
 };
 use crate::errors::CommandResult;
@@ -218,19 +218,21 @@ impl TableActor {
             self.attending(&session) && session.user == self.table.owner.user_id,
             "Only the attended owner can start."
         );
-        let next = self.started(self.candidate(), &session).await?;
+        let (next, notice) = self.started(self.candidate(), &session).await?;
         self.persist(next).await?;
+        self.read_start_notice(notice.as_ref());
         let mut e = self.effects();
         self.start_messages(&mut e);
         self.publish(e).await
     }
     /// Starts the game of pregame table `next`, which `session`, its owner, starts. Returns the
-    /// table with its game, for the caller to save.
+    /// table with its game, for the caller to save, and the notice that it posted in the chat,
+    /// which gives the time of the start.
     pub(super) async fn started(
         &self,
         mut next: TableSnapshot,
         session: &Session,
-    ) -> CommandResult<TableSnapshot> {
+    ) -> CommandResult<(TableSnapshot, Option<ShownNotice>)> {
         let players = next.players();
         ensure_or_reject!(
             hanabi_protocol::is_player_count(players.len()),
@@ -281,7 +283,19 @@ impl TableActor {
             snapshot: Box::new(snapshot),
             runtime: crate::model::LiveRuntime::default(),
         };
-        Ok(next)
+        let notice = shown_notice(
+            &mut next,
+            &format!("{} started the game.", session.name),
+            self.chat_dropped,
+        );
+        Ok((next, notice))
+    }
+    /// Marks a saved start notice as read for the users who had read all of the chat before it.
+    /// The audience loads the game again, with its chat, so they need no chat message.
+    pub(super) fn read_start_notice(&mut self, notice: Option<&ShownNotice>) {
+        if let Some(notice) = notice {
+            self.read_shown_notice(notice);
+        }
     }
     /// Tells the audience that the game started. Each attendee loads it again.
     pub(super) fn start_messages(&mut self, e: &mut Effects) {

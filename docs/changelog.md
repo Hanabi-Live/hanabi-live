@@ -14,6 +14,8 @@ of the repository.
 - Logging in ignores the case of the username, so "alice" logs in to "Alice".
 - The best scores and shared missing scores API endpoints take `?scope=all` to
   show every variant, not only the curated ones.
+- The table chat says when the game starts, so spectators can see the time of
+  the start.
 
 ## December 4th, 2026
 
