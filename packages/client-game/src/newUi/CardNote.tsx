@@ -583,7 +583,7 @@ function NoteEditor({
                     the player types in it. It is not a label, since the site's rules give labels
                     a margin. */}
                 <span
-                  className={`tw:flex tw:cursor-text tw:items-baseline tw:rounded-game-control tw:px-1.5 tw:py-1 tw:tabular-nums tw:hover:text-card-ink tw:hover:ring-1 tw:hover:ring-current/40 tw:focus-within:bg-card-note tw:focus-within:text-card-ink tw:focus-within:ring-0 ${rowTurn === turn ? "tw:font-bold tw:text-card-ink" : "tw:text-game-muted"}`}
+                  className={`tw:flex tw:cursor-text tw:items-baseline tw:rounded-game-control tw:px-1.5 tw:py-1 tw:tabular-nums tw:hover:text-card-ink tw:hover:ring-1 tw:hover:ring-current/40 tw:focus-within:bg-card-note tw:focus-within:text-card-ink tw:focus-within:ring-0 ${rowTurn === turn ? "tw:font-bold tw:text-card-ink" : "tw:text-card-ink/60"}`}
                   onMouseDown={(event) => {
                     const input = turnInputRefs.current[index];
                     if (
