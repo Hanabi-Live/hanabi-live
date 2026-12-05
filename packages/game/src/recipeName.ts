@@ -2,7 +2,6 @@
 // variant the same name.
 
 import { ReadonlyMap, ReadonlySet } from "complete-common";
-import type { z } from "zod";
 import {
   DEFAULT_VARIANT_NAME,
   DEFAULT_VARIANT_RECIPE,
@@ -10,10 +9,7 @@ import {
   RECIPE_ABUNDANT_RANK,
   RECIPE_CRITICAL_RANK,
   RECIPE_DECEPTIVE_RANK,
-  RECIPE_MODIFIER_SEPARATOR,
   RECIPE_SCARCE_RANK,
-  RECIPE_SUIT_FLAG_SEPARATOR,
-  RECIPE_SUIT_SEPARATOR,
   recipeFlagSchema,
   SUIT_INVERTED_SUFFIX,
   SUIT_REVERSED_SUFFIX,
@@ -21,9 +17,19 @@ import {
   UNKNOWN_SUIT_ID,
   USUAL_SUITS,
 } from "./generated/protocol.ts";
-import { getSuitFlagsSuffix, getSuitsById } from "./recipeDeck.ts";
-
-type RecipeFlag = z.infer<typeof recipeFlagSchema>;
+import type {
+  RankModifier,
+  RecipeFlag,
+  RecipeSuit,
+  SuitFlag,
+} from "./recipe.ts";
+import { formatRecipe, parseRecipe } from "./recipe.ts";
+import {
+  getKeyRecipeSuit,
+  getRecipeSuitKey,
+  getSuitFlagsSuffix,
+  getSuitsById,
+} from "./recipeDeck.ts";
 
 /** The name of each rule that takes no rank. */
 export const RECIPE_FLAG_NAMES = {
@@ -107,14 +113,11 @@ function getSuitName(id: string): string {
  * Whether a suit counts for the name of its suit set. An inverted or reversed suit is named by
  * itself, so that the name tells what it does.
  */
-function inSet(suit: {
-  readonly id: string;
-  readonly suitFlags: readonly string[];
-}): boolean {
+function inSet(suit: RecipeSuit): boolean {
   return (
     SET_SUIT_IDS.has(suit.id)
-    && !suit.suitFlags.includes(suitFlagSchema.enum.inv)
-    && !suit.suitFlags.includes(suitFlagSchema.enum.rev)
+    && !suit.flags.includes(suitFlagSchema.enum.inv)
+    && !suit.flags.includes(suitFlagSchema.enum.rev)
   );
 }
 
@@ -135,19 +138,10 @@ export function getRecipeName(recipe: string): string {
     return mixName;
   }
 
-  const [suitsText = "", ...modifiers] = recipe.split(
-    RECIPE_MODIFIER_SEPARATOR,
-  );
+  const { suits, ranks, flags } = parseRecipe(recipe);
   const rankNames: string[] = [];
-  const flags: RecipeFlag[] = [];
-  for (const modifier of modifiers) {
-    const match = /^(?<digits>\d+)(?<code>[a-z]+)$/u.exec(modifier);
-    if (match === null) {
-      flags.push(recipeFlagSchema.parse(modifier));
-      continue;
-    }
-    const { digits = "", code = "" } = match.groups ?? {};
-    const word = getRankWord(Number(digits));
+  for (const { rank, code } of ranks) {
+    const word = getRankWord(rank);
     switch (code) {
       case RECIPE_DECEPTIVE_RANK: {
         rankNames.push(`Deceptive-${word}`);
@@ -188,13 +182,6 @@ export function getRecipeName(recipe: string): string {
   }
   names.push(...rankNames);
 
-  const suits = suitsText.split(RECIPE_SUIT_SEPARATOR).map((text) => {
-    const [id = "", ...suitFlags] = text.split(RECIPE_SUIT_FLAG_SEPARATOR);
-    return {
-      id,
-      suitFlags,
-    };
-  });
   const groupSuitIds = suits.filter((suit) => inSet(suit)).map(({ id }) => id);
   const hasNormalSuit = suits.some(({ id }) => NORMAL_SUITS.has(id));
   const groupName = SUIT_SETS.find(
@@ -205,7 +192,6 @@ export function getRecipeName(recipe: string): string {
   )?.[0];
   let groupNamed = false;
   for (const suit of suits) {
-    const { id, suitFlags } = suit;
     if (groupName !== undefined && inSet(suit)) {
       // The set's name goes where its first suit is.
       if (!groupNamed) {
@@ -214,16 +200,11 @@ export function getRecipeName(recipe: string): string {
       }
       continue;
     }
-    const suffix = getSuitFlagsSuffix(suitFlags);
-    if (suffix === "" && NORMAL_SUITS.has(id)) {
+    const suffix = getSuitFlagsSuffix(suit.flags);
+    if (suffix === "" && NORMAL_SUITS.has(suit.id)) {
       continue;
     }
-    const name = getSuitName(
-      suitFlags.includes(suitFlagSchema.enum.dark)
-        ? `${id}${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`
-        : id,
-    );
-    names.push(`${name}${suffix}`);
+    names.push(`${getSuitName(getRecipeSuitKey(suit))}${suffix}`);
   }
 
   const count = `${suits.length} ${suits.length === 1 ? "Suit" : "Suits"}`;
@@ -288,14 +269,8 @@ const SPACED_RANK_CODES = new ReadonlyMap([
   ["scarce", RECIPE_SCARCE_RANK],
 ]);
 
-/** A rank rule of a recipe, such as rank 1 and code "pi" for "1pi". */
-interface RankRule {
-  readonly rank: number;
-  readonly code: string;
-}
-
 /** The rank rule of a part of a variant's name, such as "Pink-Ones". */
-function getRankRule(part: string): RankRule | undefined {
+function getRankModifier(part: string): RankModifier | undefined {
   const spaced = /^(?<rule>\S+) (?<word>\S+)$/u.exec(part)?.groups;
   if (spaced !== undefined) {
     const code = SPACED_RANK_CODES.get(spaced["rule"] ?? "");
@@ -328,8 +303,8 @@ function getRankRule(part: string): RankRule | undefined {
       };
 }
 
-/** A suit in a variant's name, as its recipe writes it, such as "ra.dark.inv.rev". */
-function getNamedSuit(part: string): string | undefined {
+/** A suit in a variant's name, such as "Rainbow Inverted". */
+function getNamedSuit(part: string): RecipeSuit | undefined {
   const reversedSuffix = SUIT_REVERSED_SUFFIX.toLowerCase();
   const reversed = part.endsWith(reversedSuffix);
   const withoutReversed = reversed
@@ -345,51 +320,37 @@ function getNamedSuit(part: string): string | undefined {
   if (id === undefined) {
     return undefined;
   }
-  const flags = [
+  const flags: SuitFlag[] = [
     ...(inverted ? [suitFlagSchema.enum.inv] : []),
     ...(reversed ? [suitFlagSchema.enum.rev] : []),
   ];
-  if (flags.length > 0) {
-    return [id, ...flags].join(RECIPE_SUIT_FLAG_SEPARATOR);
-  }
   // A name leaves out a normal suit that is not inverted or reversed.
-  return NORMAL_SUITS.has(id) ? undefined : id;
-}
-
-/** The kinds of rank rules that follow the others in a recipe, in their order. */
-const LATER_RANK_CODES = [
-  RECIPE_CRITICAL_RANK,
-  RECIPE_ABUNDANT_RANK,
-  RECIPE_SCARCE_RANK,
-] as const;
-
-/** Sorts rank rules in the order of a recipe. */
-function compareRankRules(a: RankRule, b: RankRule): number {
-  const kindA = LATER_RANK_CODES.findIndex((code) => code === a.code);
-  const kindB = LATER_RANK_CODES.findIndex((code) => code === b.code);
-  return kindA === kindB ? a.rank - b.rank : kindA - kindB;
+  return flags.length === 0 && NORMAL_SUITS.has(id)
+    ? undefined
+    : getKeyRecipeSuit(id, flags);
 }
 
 /**
  * The suits of a deck from the suits of its name, or `undefined` when they cannot have the number
- * of suits. The first normal suits fill the deck. A set's name stands for all of the set's suits,
- * and then the deck has no normal suits.
+ * of suits. The first normal suits fill the deck. A set's name, such as "Matryoshka", stands for
+ * all of the set's suits, and then the deck has no normal suits.
  */
 function getNamedDeck(
-  named: readonly string[],
+  named: ReadonlyArray<RecipeSuit | string>,
   groupName: string | undefined,
   numSuits: number,
-): readonly string[] | undefined {
-  let suits: readonly string[];
+): readonly RecipeSuit[] | undefined {
+  let suits: readonly RecipeSuit[];
   if (groupName === undefined) {
-    const namedIds = new Set(
-      named.map((suit) => suit.split(RECIPE_SUIT_FLAG_SEPARATOR)[0]),
-    );
-    const fill = NORMAL_SUIT_IDS.filter((id) => !namedIds.has(id)).slice(
-      0,
-      numSuits - named.length,
-    );
-    suits = [...fill, ...named];
+    const namedSuits = named.filter((suit) => typeof suit !== "string");
+    const namedIds = new Set(namedSuits.map(({ id }) => id));
+    const fill = NORMAL_SUIT_IDS.filter((id) => !namedIds.has(id))
+      .slice(0, numSuits - named.length)
+      .map((id) => ({
+        id,
+        flags: [],
+      }));
+    suits = [...fill, ...namedSuits];
   } else {
     const groupSize = numSuits - named.length + 1;
     const group = SUIT_SETS.find(
@@ -398,7 +359,14 @@ function getNamedDeck(
     if (group === undefined) {
       return undefined;
     }
-    suits = named.flatMap((suit) => (suit === groupName ? group[1] : suit));
+    suits = named.flatMap((suit) =>
+      typeof suit === "string"
+        ? group[1].map((id) => ({
+            id,
+            flags: [],
+          }))
+        : [suit],
+    );
   }
   return suits.length === numSuits ? suits : undefined;
 }
@@ -434,8 +402,9 @@ export function getNameRecipe(name: string): string | undefined {
   const parts = rest === "" ? [] : rest.split("&").map((part) => part.trim());
 
   const flags = new Set<RecipeFlag>();
-  const rankRules: RankRule[] = [];
-  const named: string[] = [];
+  const ranks: RankModifier[] = [];
+  // The suits of the name, and the name of its set, such as "Matryoshka", where the set is.
+  const named: Array<RecipeSuit | string> = [];
   let groupName: string | undefined;
   for (const part of parts) {
     const partFlags = getNameFlags().get(part);
@@ -462,26 +431,20 @@ export function getNameRecipe(name: string): string | undefined {
       named.push(suit);
       continue;
     }
-    const rankRule = getRankRule(part);
-    if (rankRule === undefined) {
+    const rankModifier = getRankModifier(part);
+    if (rankModifier === undefined) {
       return undefined;
     }
-    rankRules.push(rankRule);
+    ranks.push(rankModifier);
   }
 
   const suits = getNamedDeck(named, groupName, numSuits);
   if (suits === undefined) {
     return undefined;
   }
-
-  // The order of the builder of Create Game: the ranks touched like a suit or Deceptive, from the
-  // lowest up, then the critical, abundant, and scarce ranks, then the rules.
-  rankRules.sort(compareRankRules);
-  const modifiers = [
-    ...rankRules.map(({ rank, code }) => `${rank}${code}`),
-    ...recipeFlagSchema.options.filter((flag) => flags.has(flag)),
-  ];
-  return [suits.join(RECIPE_SUIT_SEPARATOR), ...modifiers].join(
-    RECIPE_MODIFIER_SEPARATOR,
-  );
+  return formatRecipe({
+    suits,
+    ranks,
+    flags: [...flags],
+  });
 }

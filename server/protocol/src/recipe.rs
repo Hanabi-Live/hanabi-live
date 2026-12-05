@@ -299,69 +299,30 @@ mod tests {
         recipe.parse()
     }
 
+    /// The recipes that the client's parser in "packages/game/src/recipe.ts" also reads.
+    #[derive(serde::Deserialize)]
+    struct Fixtures {
+        valid: Vec<String>,
+        invalid: Vec<String>,
+    }
+
+    fn fixtures() -> Fixtures {
+        serde_json::from_str(include_str!("../fixtures/recipes.json")).unwrap()
+    }
+
     #[test]
     fn writes_each_recipe_back_unchanged() -> Result<()> {
-        for recipe in [
-            "r-y-g-b-p",
-            "r-y-g-b-ra.rev",
-            "r-y-g-b-p-ra.dark",
-            "r-y-g-b-ra.dark.inv.rev",
-            "r-y-g-b-p-ra_1pi",
-            "r-g-b-wh_5de_4crit_1scarce_starved_cb_nb_sudoku",
-            "r-y-g-b-p_2crit_4crit",
-            "r-y-g-b-p_4crit_1abundant_3abundant_1scarce",
-            "r-y-g-b-p_1pi_3de_5br_4crit",
-        ] {
-            assert_eq!(parse(recipe)?.to_string(), recipe);
+        for recipe in fixtures().valid {
+            assert_eq!(parse(&recipe)?.to_string(), recipe);
         }
         Ok(())
     }
 
+    /// Other spellings of a variant, such as modifiers out of order, and malformed recipes.
     #[test]
-    fn rejects_other_spellings_of_a_variant() {
-        for recipe in [
-            // Modifiers out of order, or repeated.
-            "r-y-g_nb_cb",
-            "r-y-g_cb_cb",
-            "r-y-g_4crit_1pi",
-            "r-y-g_2ra_1pi",
-            // Two special rules on one rank.
-            "r-y-g_1pi_1ra",
-            "r-y-g_1pi_1pi",
-            "r-y-g_5br_5de",
-            // Critical ranks out of order, or repeated.
-            "r-y-g_4crit_2crit",
-            "r-y-g_2crit_2crit",
-            "r-y-g_3abundant_1abundant",
-            "r-y-g_2abundant_2crit",
-            "r-y-g_cb_1pi",
-            "r-y-g-ra.rev.dark",
-            "r-y-g-ra.rev.inv",
-            "r-y-g-ra.dark.dark",
-            // A rank written with a leading zero.
-            "r-y-g_01pi",
-        ] {
-            assert!(parse(recipe).is_err(), "{recipe} was accepted");
-        }
-    }
-
-    #[test]
-    fn rejects_malformed_recipes() {
-        for recipe in [
-            "",
-            "r--y",
-            "r-y_",
-            "R-Y",
-            "r+y",
-            "r-y_tb",
-            "r-y.bright",
-            "r-y_6pi",
-            "r-y_0pi",
-            "r-y_1",
-            "r-y_2scarce",
-            "r-y-g-b-p-t-bk-ra-pi",
-        ] {
-            assert!(parse(recipe).is_err(), "{recipe} was accepted");
+    fn rejects_other_spellings_and_malformed_recipes() {
+        for recipe in fixtures().invalid {
+            assert!(parse(&recipe).is_err(), "{recipe} was accepted");
         }
     }
 }

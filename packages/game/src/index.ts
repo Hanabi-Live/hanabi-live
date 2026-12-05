@@ -24,6 +24,7 @@ export type * from "./interfaces/VariantDescription.ts";
 export type * from "./interfaces/VariantJson.ts";
 export type * from "./interfaces/VariantRules.ts";
 export * from "./metadata.ts";
+export * from "./recipe.ts";
 export * from "./recipeDeck.ts";
 export * from "./recipeName.ts";
 export * from "./reducers/cardDeductionReducer.ts";
