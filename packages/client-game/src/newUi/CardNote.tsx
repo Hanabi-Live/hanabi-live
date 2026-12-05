@@ -610,9 +610,18 @@ function NoteEditor({
                         onClose();
                         return;
                       }
-                      if (key === "Enter") {
-                        save(index);
+                      // Enter goes on to the row's text, as Tab does, since a row with no text
+                      // saves nothing.
+                      if (key !== "Enter") {
+                        return;
                       }
+                      event.preventDefault();
+                      const input = inputRefs.current[index];
+                      input?.focus();
+                      input?.setSelectionRange(
+                        input.value.length,
+                        input.value.length,
+                      );
                     }}
                     onKeyUp={(event) => {
                       event.stopPropagation();
