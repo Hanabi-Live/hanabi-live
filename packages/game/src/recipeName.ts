@@ -15,12 +15,13 @@ import {
   RECIPE_SUIT_FLAG_SEPARATOR,
   RECIPE_SUIT_SEPARATOR,
   recipeFlagSchema,
+  SUIT_INVERTED_SUFFIX,
   SUIT_REVERSED_SUFFIX,
   suitFlagSchema,
   UNKNOWN_SUIT_ID,
   USUAL_SUITS,
 } from "./generated/protocol.ts";
-import { getSuitsById } from "./recipeDeck.ts";
+import { getSuitFlagsSuffix, getSuitsById } from "./recipeDeck.ts";
 
 type RecipeFlag = z.infer<typeof recipeFlagSchema>;
 
@@ -103,8 +104,8 @@ function getSuitName(id: string): string {
 }
 
 /**
- * Whether a suit counts for the name of its suit set. A reversed suit is named by itself, so that
- * the name tells that it is reversed.
+ * Whether a suit counts for the name of its suit set. An inverted or reversed suit is named by
+ * itself, so that the name tells what it does.
  */
 function inSet(suit: {
   readonly id: string;
@@ -112,6 +113,7 @@ function inSet(suit: {
 }): boolean {
   return (
     SET_SUIT_IDS.has(suit.id)
+    && !suit.suitFlags.includes(suitFlagSchema.enum.inv)
     && !suit.suitFlags.includes(suitFlagSchema.enum.rev)
   );
 }
@@ -119,10 +121,10 @@ function inSet(suit: {
 /**
  * The name of the variant that a recipe describes, as the server names it. It names the game rules
  * in the order of the recipe, then the rank rules, then each suit other than the normal ones, then
- * the number of suits, such as "Throw It in a Hole & Pink-Ones & Black & Rainbow (6 Suits)". A
- * reversed suit is named even when it is a normal one, such as "Purple Reversed". Color Blind and
- * Number Blind together are "Totally Blind", a set of `SUIT_SETS` takes its one name, and the
- * default recipe is "No Variant".
+ * the number of suits, such as "Throw It in a Hole & Pink-Ones & Black & Rainbow (6 Suits)". An
+ * inverted or reversed suit is named even when it is a normal one, such as "Purple Reversed". Color
+ * Blind and Number Blind together are "Totally Blind", a set of `SUIT_SETS` takes its one name, and
+ * the default recipe is "No Variant".
  */
 export function getRecipeName(recipe: string): string {
   if (recipe === DEFAULT_VARIANT_RECIPE) {
@@ -212,8 +214,8 @@ export function getRecipeName(recipe: string): string {
       }
       continue;
     }
-    const reversed = suitFlags.includes(suitFlagSchema.enum.rev);
-    if (!reversed && NORMAL_SUITS.has(id)) {
+    const suffix = getSuitFlagsSuffix(suitFlags);
+    if (suffix === "" && NORMAL_SUITS.has(id)) {
       continue;
     }
     const name = getSuitName(
@@ -221,7 +223,7 @@ export function getRecipeName(recipe: string): string {
         ? `${id}${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`
         : id,
     );
-    names.push(reversed ? `${name}${SUIT_REVERSED_SUFFIX}` : name);
+    names.push(`${name}${suffix}`);
   }
 
   const count = `${suits.length} ${suits.length === 1 ? "Suit" : "Suits"}`;
@@ -326,20 +328,31 @@ function getRankRule(part: string): RankRule | undefined {
       };
 }
 
-/** A suit in a variant's name, as its recipe writes it, such as "ra.dark.rev". */
+/** A suit in a variant's name, as its recipe writes it, such as "ra.dark.inv.rev". */
 function getNamedSuit(part: string): string | undefined {
-  const suffix = SUIT_REVERSED_SUFFIX.toLowerCase();
-  const reversed = part.endsWith(suffix);
+  const reversedSuffix = SUIT_REVERSED_SUFFIX.toLowerCase();
+  const reversed = part.endsWith(reversedSuffix);
+  const withoutReversed = reversed
+    ? part.slice(0, -reversedSuffix.length)
+    : part;
+  const invertedSuffix = SUIT_INVERTED_SUFFIX.toLowerCase();
+  const inverted = withoutReversed.endsWith(invertedSuffix);
   const id = getSuitIdsByName().get(
-    reversed ? part.slice(0, -suffix.length) : part,
+    inverted
+      ? withoutReversed.slice(0, -invertedSuffix.length)
+      : withoutReversed,
   );
   if (id === undefined) {
     return undefined;
   }
-  if (reversed) {
-    return `${id}${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.rev}`;
+  const flags = [
+    ...(inverted ? [suitFlagSchema.enum.inv] : []),
+    ...(reversed ? [suitFlagSchema.enum.rev] : []),
+  ];
+  if (flags.length > 0) {
+    return [id, ...flags].join(RECIPE_SUIT_FLAG_SEPARATOR);
   }
-  // A name leaves out a normal suit that is not reversed.
+  // A name leaves out a normal suit that is not inverted or reversed.
   return NORMAL_SUITS.has(id) ? undefined : id;
 }
 

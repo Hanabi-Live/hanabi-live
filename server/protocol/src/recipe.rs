@@ -10,7 +10,7 @@
 //! ```text
 //! recipe   = suits ( "_" modifier )*
 //! suits    = suit ( "-" suit )*
-//! suit     = suitId ( "." suitFlag )*      such as "ra", "ra.dark", or "ra.rev"
+//! suit     = suitId ( "." suitFlag )*      such as "ra", "ra.dark", "ra.inv", or "ra.rev"
 //! modifier = rank code                     such as "1pi", "5de", "4crit", "2abundant", or "1scarce"
 //!          | flag                          such as "cb" or "sudoku"
 //! ```
@@ -24,9 +24,11 @@ use std::fmt;
 
 named_enum! {
     /// A flag after a suit ID, in the order that a recipe writes them. `dark` names the dark
-    /// version of the suit, which has one copy of each card. `rev` plays the suit from 5 down to 1.
+    /// version of the suit, which has one copy of each card. `inv` makes the suit's cards inverted,
+    /// as the cards of Orange are. `rev` plays the suit from 5 down to 1.
     pub enum SuitFlag {
         Dark => "dark",
+        Inverted => "inv",
         Reversed => "rev",
     }
 }
@@ -303,6 +305,7 @@ mod tests {
             "r-y-g-b-p",
             "r-y-g-b-ra.rev",
             "r-y-g-b-p-ra.dark",
+            "r-y-g-b-ra.dark.inv.rev",
             "r-y-g-b-p-ra_1pi",
             "r-g-b-wh_5de_4crit_1scarce_starved_cb_nb_sudoku",
             "r-y-g-b-p_2crit_4crit",
@@ -333,6 +336,7 @@ mod tests {
             "r-y-g_2abundant_2crit",
             "r-y-g_cb_1pi",
             "r-y-g-ra.rev.dark",
+            "r-y-g-ra.rev.inv",
             "r-y-g-ra.dark.dark",
             // A rank written with a leading zero.
             "r-y-g_01pi",

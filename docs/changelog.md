@@ -7,6 +7,11 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## December 5th, 2026
+
+- The variant builder can make any suit inverted, as the orange suit is, such as
+  "Rainbow Inverted".
+
 ## December 4th, 2026
 
 - Hypotheticals no longer have a "Pass" button or the right arrow key to pass

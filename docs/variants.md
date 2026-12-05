@@ -164,6 +164,13 @@ The pips that are assigned to each suit are documented on the
 - "Odds and Evens" means that rank clues are limited to "Odd" (which touches all
   1s, 3s, and 5s) and "Even" (which touches all 2s and 4s).
 
+#### Inverted
+
+- One of the suits is inverted, such as "Rainbow Inverted".
+- Its cards work like the cards of the orange suit: when one tries to discard
+  one, it is played instead, and when one tries to play one, it is discarded
+  instead.
+
 #### Reversed
 
 - One of the suits is replaced with a reversed suit.

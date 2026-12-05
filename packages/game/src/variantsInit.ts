@@ -4,7 +4,12 @@ import {
   DEFAULT_FINISHED_STACK_LENGTH,
 } from "./constants.ts";
 import { Pip } from "./enums/Pip.ts";
-import { DEFAULT_CARD_RANKS, START_CARD_RANK } from "./generated/protocol.ts";
+import {
+  DEFAULT_CARD_RANKS,
+  START_CARD_RANK,
+  SUIT_INVERTED_SUFFIX,
+  SUIT_REVERSED_SUFFIX,
+} from "./generated/protocol.ts";
 import type { Color } from "./interfaces/Color.ts";
 import type { Suit } from "./interfaces/Suit.ts";
 import type { Variant } from "./interfaces/Variant.ts";
@@ -23,6 +28,38 @@ const AUTO_PIP_PRIORITY = [
   // A deck can have more suits than there are Hanabi pips, so the other pips come after them.
   ...Object.values(Pip),
 ] as const;
+
+/**
+ * The suit that a variant lists by this name. The suits map has each suit and its reversed version.
+ * A name can also have `SUIT_INVERTED_SUFFIX` before the reversed suffix, such as "Rainbow Inverted
+ * Reversed", for the suit with inverted cards.
+ */
+function getVariantSuit(
+  suitsMap: ReadonlyMap<string, Suit>,
+  suitName: string,
+): Suit | undefined {
+  const suit = suitsMap.get(suitName);
+  if (suit !== undefined) {
+    return suit;
+  }
+  const reversed = suitName.endsWith(SUIT_REVERSED_SUFFIX);
+  const withoutReversed = reversed
+    ? suitName.slice(0, -SUIT_REVERSED_SUFFIX.length)
+    : suitName;
+  if (!withoutReversed.endsWith(SUIT_INVERTED_SUFFIX)) {
+    return undefined;
+  }
+  const baseName = withoutReversed.slice(0, -SUIT_INVERTED_SUFFIX.length);
+  const baseSuit = suitsMap.get(
+    reversed ? `${baseName}${SUIT_REVERSED_SUFFIX}` : baseName,
+  );
+  return baseSuit === undefined
+    ? undefined
+    : {
+        ...baseSuit,
+        inverted: true,
+      };
+}
 
 export function createVariant(
   colorsMap: ReadonlyMap<string, Color>,
@@ -52,7 +89,7 @@ export function createVariant(
 
   // The suits are specified as an array of strings. Convert the strings to objects.
   const suits = variantDescription.suits.map((suitName) => {
-    const suit = suitsMap.get(suitName);
+    const suit = getVariantSuit(suitsMap, suitName);
     assertDefined(
       suit,
       `The "${name}" variant has a "${suitName}" suit, which does not exist.`,

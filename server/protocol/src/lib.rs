@@ -145,6 +145,9 @@ constants! {
     /// The number of suits of a normal game. A variant's name gives its number of suits only when
     /// it has another number, such as "Black (6 Suits)".
     @game pub const USUAL_SUITS: usize = 5;
+    /// Follows the name of a suit whose cards are inverted, such as "Rainbow Inverted". It comes
+    /// before `SUIT_REVERSED_SUFFIX`, such as "Rainbow Inverted Reversed".
+    @game pub const SUIT_INVERTED_SUFFIX: &str = " Inverted";
     /// Ends the name of a suit that plays from 5 down to 1, such as "Purple Reversed".
     @game pub const SUIT_REVERSED_SUFFIX: &str = " Reversed";
     /// Separates the suits of a variant's recipe, such as `r-y-g`.

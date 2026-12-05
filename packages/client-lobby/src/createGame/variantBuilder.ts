@@ -19,6 +19,7 @@ import {
   EVEN_RANK_CLUE,
   getNumCopiesOfCard,
   getRankWord,
+  getSuitFlagsSuffix,
   getSuitsById,
   getTotalCardsInDeck,
   isCardTouchedByClueColor,
@@ -39,7 +40,6 @@ import {
   RECIPE_SUIT_FLAG_SEPARATOR,
   RECIPE_SUIT_SEPARATOR,
   recipeFlagSchema,
-  SUIT_REVERSED_SUFFIX,
   suitFlagSchema,
   SUITS_MAP,
   UNKNOWN_SUIT_ID,
@@ -71,6 +71,7 @@ const SPECIAL_SUIT_IDS = new ReadonlySet([
 ]);
 
 const DARK_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`;
+const INVERTED_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.inv}`;
 const REVERSED_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.rev}`;
 
 /** What each rule that takes no rank does. */
@@ -240,6 +241,8 @@ export interface Choice {
   readonly numSuits: number;
   /** The suits other than the normal ones that fill the deck, by ID, in the order of `Parts`. */
   readonly suits: readonly string[];
+  /** The suits of the deck whose cards are inverted, by ID. */
+  readonly inverted: ReadonlySet<string>;
   /** The suits of the deck that play from 5 down to 1, by ID. */
   readonly reversed: ReadonlySet<string>;
   /** The special ranks, in the order that the player added them. */
@@ -255,6 +258,7 @@ export interface Choice {
 const EMPTY_CHOICE = {
   numSuits: 5,
   suits: [],
+  inverted: new Set(),
   reversed: new Set(),
   specialRanks: [],
   criticalRanks: [],
@@ -441,6 +445,9 @@ function joinNames(names: readonly string[]): string {
 /** Says that a special rank takes away the clue of its own rank. */
 const NO_RANK_CLUE = "There is no clue for that rank.";
 
+export const INVERTED_DESCRIPTION =
+  "A play discards an inverted card, and a discard plays it.";
+
 export const REVERSED_DESCRIPTION =
   "Reversed suits play from 5 down to 1. They have one 1 and three 5s.";
 
@@ -581,8 +588,9 @@ function getFillSuitIds(suits: readonly string[]): readonly string[] {
 
 /** The recipe of a choice, such as "r-y-g-b-ra_1pi". */
 export function getRecipe(choice: Choice): string {
-  const suits = getDeckSuitIds(choice).map((id) =>
-    choice.reversed.has(id) ? `${id}${REVERSED_SUFFIX}` : id,
+  const suits = getDeckSuitIds(choice).map(
+    (id) =>
+      `${id}${choice.inverted.has(id) ? INVERTED_SUFFIX : ""}${choice.reversed.has(id) ? REVERSED_SUFFIX : ""}`,
   );
   const modifiers: string[] = [];
   for (const { code, rank } of choice.specialRanks.toSorted(
@@ -620,12 +628,22 @@ export function getChoice(recipe: string): Choice {
   const known = new Set(getParts().suits.map(({ id }) => id));
   const suitTokens = suitsText.split(RECIPE_SUIT_SEPARATOR);
   const suits: string[] = [];
+  const inverted = new Set<string>();
   const reversed = new Set<string>();
   for (const token of suitTokens) {
     const isReversed = token.endsWith(REVERSED_SUFFIX);
-    const id = isReversed ? token.slice(0, -REVERSED_SUFFIX.length) : token;
+    const withoutReversed = isReversed
+      ? token.slice(0, -REVERSED_SUFFIX.length)
+      : token;
+    const isInverted = withoutReversed.endsWith(INVERTED_SUFFIX);
+    const id = isInverted
+      ? withoutReversed.slice(0, -INVERTED_SUFFIX.length)
+      : withoutReversed;
     if (known.has(id)) {
       suits.push(id);
+    }
+    if (isInverted) {
+      inverted.add(id);
     }
     if (isReversed) {
       reversed.add(id);
@@ -636,6 +654,7 @@ export function getChoice(recipe: string): Choice {
     ...EMPTY_CHOICE,
     numSuits: suitTokens.length,
     suits: sortSuits(suits),
+    inverted,
     reversed,
   };
   const flags = new Set<RecipeFlag>();
@@ -786,6 +805,7 @@ export function toggleSuit(choice: Choice, id: string): Choice {
         suits.length + getFillSuitIds(suits).length,
       ),
       suits,
+      inverted: without(choice.inverted, present),
       reversed: without(choice.reversed, present),
     };
   }
@@ -822,9 +842,9 @@ export function isDark(id: string): boolean {
 }
 
 /**
- * Swaps a suit of the deck for its dark version, or back. It stays reversed if it was. A suit
- * without another version stays as it is. A dark normal suit, such as Dark Red, is a chosen suit,
- * and its light version is a normal suit again, which fills the deck.
+ * Swaps a suit of the deck for its dark version, or back. It stays inverted or reversed if it was.
+ * A suit without another version stays as it is. A dark normal suit, such as Dark Red, is a chosen
+ * suit, and its light version is a normal suit again, which fills the deck.
  */
 export function toggleDark(choice: Choice, id: string): Choice {
   const other = getOtherVersion(id);
@@ -844,6 +864,10 @@ export function toggleDark(choice: Choice, id: string): Choice {
   } else {
     return choice;
   }
+  const inverted = new Set(choice.inverted);
+  if (inverted.delete(id)) {
+    inverted.add(other);
+  }
   const reversed = new Set(choice.reversed);
   if (reversed.delete(id)) {
     reversed.add(other);
@@ -855,6 +879,7 @@ export function toggleDark(choice: Choice, id: string): Choice {
     },
     {
       ...choice,
+      inverted,
       reversed,
     },
   );
@@ -882,13 +907,24 @@ export function setNumSuits(choice: Choice, numSuits: number): Choice {
   );
 }
 
-/** Keeps a suit reversed only while it is in the deck. */
+/** Keeps a suit inverted or reversed only while it is in the deck. */
 function withSuits(next: Choice, previous: Choice): Choice {
   const deck = new Set(getDeckSuitIds(next));
+  const inverted = new Set([...previous.inverted].filter((id) => deck.has(id)));
   const reversed = new Set([...previous.reversed].filter((id) => deck.has(id)));
   return {
     ...next,
+    inverted,
     reversed,
+  };
+}
+
+export function toggleInverted(choice: Choice, id: string): Choice {
+  return {
+    ...choice,
+    inverted: choice.inverted.has(id)
+      ? without(choice.inverted, id)
+      : new Set(choice.inverted).add(id),
   };
 }
 
@@ -1346,6 +1382,45 @@ export function getUselessReverseReason(
 }
 
 /**
+ * Why a suit of the deck cannot be inverted because it would change nothing, or `undefined` when it
+ * can: its cards are inverted already, as the cards of Orange are, or each of its ranks is an
+ * inverted special rank.
+ */
+export function getUselessInvertReason(
+  choice: Choice,
+  id: string,
+): string | undefined {
+  const suit = getSuitsById().get(id);
+  if (suit === undefined) {
+    return undefined;
+  }
+  if (suit.inverted) {
+    return `${suit.displayName} is inverted already.`;
+  }
+  const everyRankInverted = getStackRanks(choice).every(
+    (rank) => getSpecialRule(choice, rank)?.suit?.inverted === true,
+  );
+  return everyRankInverted
+    ? "Each rank is inverted already, so inverting a suit changes nothing."
+    : undefined;
+}
+
+/**
+ * Turns off each inverted suit that a change left with nothing to change, which the server refuses.
+ */
+function dropUselessInversions(choice: Choice): Choice {
+  const inverted = [...choice.inverted].filter(
+    (id) => getUselessInvertReason(choice, id) === undefined,
+  );
+  return inverted.length === choice.inverted.size
+    ? choice
+    : {
+        ...choice,
+        inverted: new Set(inverted),
+      };
+}
+
+/**
  * Turns off each reversed suit that a change left with nothing to change, which the server refuses.
  */
 export function dropUselessReversals(choice: Choice): Choice {
@@ -1361,14 +1436,16 @@ export function dropUselessReversals(choice: Choice): Choice {
 }
 
 /**
- * Turns off the copy rules and the reversed suits that a change left with nothing to change. One
- * can depend on the other: Critical Fives changes only the 5s of a reversed suit. So this repeats
- * until nothing more turns off.
+ * Turns off the copy rules and the inverted and reversed suits that a change left with nothing to
+ * change. One can depend on the other: Critical Fives changes only the 5s of a reversed suit. So
+ * this repeats until nothing more turns off.
  */
 export function dropUselessRules(choice: Choice): Choice {
   let current = choice;
   for (;;) {
-    const next = dropUselessReversals(dropUselessCopyRules(current));
+    const next = dropUselessInversions(
+      dropUselessReversals(dropUselessCopyRules(current)),
+    );
     if (getRecipe(next) === getRecipe(current)) {
       return next;
     }
@@ -1745,8 +1822,14 @@ export function getDeckVariant(choice: Choice, name: string): Variant {
 function getDeckSuitNames(choice: Choice): readonly string[] {
   return getDeckSuitIds(choice).map((id) => {
     const suitName = getSuitsById().get(id)?.name ?? id;
-    return choice.reversed.has(id)
-      ? `${suitName}${SUIT_REVERSED_SUFFIX}`
-      : suitName;
+    return `${suitName}${getChoiceSuitSuffix(choice, id)}`;
   });
+}
+
+/** What follows the name of a suit of the deck of a choice, such as " Inverted Reversed". */
+function getChoiceSuitSuffix(choice: Choice, id: string): string {
+  return getSuitFlagsSuffix([
+    ...(choice.inverted.has(id) ? [suitFlagSchema.enum.inv] : []),
+    ...(choice.reversed.has(id) ? [suitFlagSchema.enum.rev] : []),
+  ]);
 }

@@ -1105,8 +1105,8 @@ function getStates(): readonly State[] {
           })
           .waitFor({ state: "attached" });
         await builder.getByText("Plays as:").waitFor();
-        // The menu of a deck card, which makes its suit dark or reversed. The deck comes before the
-        // suit buttons of the same name.
+        // The menu of a deck card, which makes its suit dark, inverted, or reversed. The deck comes
+        // before the suit buttons of the same name.
         await builder
           .getByRole("button", {
             name: "Rainbow",

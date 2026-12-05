@@ -18,6 +18,8 @@ import {
   DEFAULT_CARD_RANKS,
   getRankWord,
   getRecipeName,
+  SUIT_INVERTED_SUFFIX,
+  SUIT_REVERSED_SUFFIX,
   VALID_SUIT_INDEXES,
 } from "@hanabi-live/game";
 import { useEffect, useId, useRef, useState } from "react";
@@ -59,7 +61,9 @@ import {
   getSuitDescription,
   getSuitDescriptionById,
   getSuitName,
+  getUselessInvertReason,
   getUselessReverseReason,
+  INVERTED_DESCRIPTION,
   isDark,
   removeSpecialRank,
   REVERSED_DESCRIPTION,
@@ -70,6 +74,7 @@ import {
   toggleCriticalRank,
   toggleDark,
   toggleFlag,
+  toggleInverted,
   toggleReversed,
   toggleScarceOnes,
   toggleSuit,
@@ -156,6 +161,9 @@ export function VariantBuilder({
             onToggleDark: (id) => {
               choose(toggleDark(choice, id));
             },
+            onToggleInverted: (id) => {
+              choose(toggleInverted(choice, id));
+            },
             onToggleReversed: (id) => {
               choose(toggleReversed(choice, id));
             },
@@ -164,6 +172,7 @@ export function VariantBuilder({
             },
             getDarkBlockReason: (id) =>
               getSmallDeckBlockReason(choice, toggleDark(choice, id)),
+            getUselessInvertReason: (id) => getUselessInvertReason(choice, id),
             getUselessReverseReason: (id) =>
               getUselessReverseReason(choice, id),
             getRemoveBlockReason: (id) => {
@@ -193,13 +202,14 @@ export function VariantBuilder({
             removeBlockedReason: fewerSuitsBlockReason ?? "",
           }}
           ids={deckIds}
+          inverted={choice.inverted}
           reverseBlocker={getReverseBlocker(choice)}
           reversed={choice.reversed}
           tableVariantName={tableVariantName}
           variant={deck}
         />
         <p className="tw:m-0 tw:text-[0.9em] tw:text-text-label">
-          Click a card to make it dark or reversed.
+          Click a card to make it dark, inverted, or reversed.
         </p>
       </div>
 
@@ -476,12 +486,15 @@ function SuitFace({
 /** What a deck card's menu can change about its suit. */
 interface DeckActions {
   readonly onToggleDark: (id: string) => void;
+  readonly onToggleInverted: (id: string) => void;
   readonly onToggleReversed: (id: string) => void;
   readonly onRemove: (id: string) => void;
   /** Why a suit cannot become dark or light, if it cannot. */
   readonly getDarkBlockReason: (id: string) => string | undefined;
   /** Why a suit cannot leave the deck, if it cannot. */
   readonly getRemoveBlockReason: (id: string) => string | undefined;
+  /** Why inverting a suit would change nothing, if it would. */
+  readonly getUselessInvertReason: (id: string) => string | undefined;
   /** Why reversing a suit would change nothing, if it would. */
   readonly getUselessReverseReason: (id: string) => string | undefined;
 }
@@ -502,6 +515,7 @@ function Deck({
   chosen,
   count,
   ids,
+  inverted,
   reversed,
   reverseBlocker,
   tableVariantName,
@@ -515,6 +529,7 @@ function Deck({
   readonly count: CountActions;
   /** The ID of each suit of the deck, in order. */
   readonly ids: readonly string[];
+  readonly inverted: ReadonlySet<string>;
   readonly reversed: ReadonlySet<string>;
   /** The rule that stops a suit from being reversed, such as "Up or Down". */
   readonly reverseBlocker: RecipeFlag | undefined;
@@ -543,6 +558,7 @@ function Deck({
               <DeckCard
                 actions={menuActions}
                 id={id}
+                inverted={inverted.has(id)}
                 key={id}
                 onReopened={() => {
                   setReopenId(undefined);
@@ -663,12 +679,13 @@ function CountButton({
 
 /**
  * A card of the deck. Resting the pointer on it shows its suit's name and what the suit does, as
- * the suit's chip does. A click opens its menu in the site's tooltip, which makes the suit dark or
- * reversed, or removes it.
+ * the suit's chip does. A click opens its menu in the site's tooltip, which makes the suit dark,
+ * inverted, or reversed, or removes it.
  */
 function DeckCard({
   actions,
   id,
+  inverted,
   onReopened,
   removable,
   reopen,
@@ -679,6 +696,7 @@ function DeckCard({
 }: {
   readonly actions: DeckActions;
   readonly id: string;
+  readonly inverted: boolean;
   readonly onReopened: () => void;
   readonly removable: boolean;
   /** Whether the card opens its menu as it appears, after a dark swap. */
@@ -691,7 +709,7 @@ function DeckCard({
   const cardRef = useRef<HTMLButtonElement>(null);
   const [menu] = useState(() => document.createElement("div"));
   const menuRef = useRef<Tooltip>(null);
-  const name = `${getSuitName(id)}${reversed ? " Reversed" : ""}`;
+  const name = `${getSuitName(id)}${inverted ? SUIT_INVERTED_SUFFIX : ""}${reversed ? SUIT_REVERSED_SUFFIX : ""}`;
 
   useEffect(() => {
     const tooltip = new Tooltip(cardRef.current!, {
@@ -760,6 +778,7 @@ function DeckCard({
         <SuitMenu
           actions={actions}
           id={id}
+          inverted={inverted}
           name={name}
           onClose={closeMenu}
           removable={removable}
@@ -772,10 +791,13 @@ function DeckCard({
   );
 }
 
-/** The menu of a deck card: whether its suit is dark or reversed, and whether it stays. */
+/**
+ * The menu of a deck card: whether its suit is dark, inverted, or reversed, and whether it stays.
+ */
 function SuitMenu({
   actions,
   id,
+  inverted,
   name,
   onClose,
   removable,
@@ -784,6 +806,7 @@ function SuitMenu({
 }: {
   readonly actions: DeckActions;
   readonly id: string;
+  readonly inverted: boolean;
   readonly name: string;
   /** Closes the menu. `returnFocus` moves the focus back to the card. */
   readonly onClose: (returnFocus: boolean) => void;
@@ -828,6 +851,17 @@ function SuitMenu({
         note="One card of each rank."
         onChange={() => {
           actions.onToggleDark(id);
+        }}
+      />
+      <MenuCheckbox
+        checked={inverted}
+        disabledReason={
+          inverted ? undefined : actions.getUselessInvertReason(id)
+        }
+        label="Inverted"
+        note={INVERTED_DESCRIPTION}
+        onChange={() => {
+          actions.onToggleInverted(id);
         }}
       />
       <MenuCheckbox

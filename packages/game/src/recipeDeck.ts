@@ -6,6 +6,7 @@ import {
   RECIPE_MODIFIER_SEPARATOR,
   RECIPE_SUIT_FLAG_SEPARATOR,
   RECIPE_SUIT_SEPARATOR,
+  SUIT_INVERTED_SUFFIX,
   SUIT_REVERSED_SUFFIX,
   suitFlagSchema,
 } from "./generated/protocol.ts";
@@ -24,6 +25,17 @@ export function getSuitsById(): ReadonlyMap<string, Suit> {
       .map((suit) => [suit.id, suit]),
   );
   return suitsById;
+}
+
+/**
+ * What follows the name of a suit with these flags of a recipe, such as " Inverted Reversed" for
+ * `ra.inv.rev`.
+ */
+export function getSuitFlagsSuffix(flags: readonly string[]): string {
+  return [
+    flags.includes(suitFlagSchema.enum.inv) ? SUIT_INVERTED_SUFFIX : "",
+    flags.includes(suitFlagSchema.enum.rev) ? SUIT_REVERSED_SUFFIX : "",
+  ].join("");
 }
 
 /**
@@ -63,9 +75,7 @@ function createVariantOfSuits(
     if (suit === undefined) {
       throw new Error(`There is no suit with the ID "${key}".`);
     }
-    return flags.includes(suitFlagSchema.enum.rev)
-      ? `${suit.name}${SUIT_REVERSED_SUFFIX}`
-      : suit.name;
+    return `${suit.name}${getSuitFlagsSuffix(flags)}`;
   });
   return createVariant(
     COLORS_MAP,

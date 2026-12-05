@@ -27,6 +27,7 @@ import {
   getSpecialRankBlockReason,
   getSuitBlockReason,
   getSuitDescription,
+  getUselessInvertReason,
   getUselessReverseReason,
   removeSpecialRank,
   setNumSuits,
@@ -35,6 +36,7 @@ import {
   toggleCriticalRank,
   toggleDark,
   toggleFlag,
+  toggleInverted,
   toggleReversed,
   toggleScarceOnes,
   toggleSuit,
@@ -494,6 +496,31 @@ describe("variant builder", () => {
     }
     expect(getRecipe(everyRank)).toBe(
       "r-y-g-b-p-t_1abundant_2abundant_3abundant_4abundant_5abundant",
+    );
+  });
+
+  test("makes a suit inverted", () => {
+    const inverted = toggleInverted(toggleSuit(FIVE_SUITS, "ra"), "ra");
+    expect(getRecipe(inverted)).toBe("r-y-g-b-ra.inv");
+    expect(getChoice(getRecipe(inverted))).toEqual(inverted);
+    const both = toggleReversed(inverted, "ra");
+    expect(getRecipe(both)).toBe("r-y-g-b-ra.inv.rev");
+    expect(getChoice(getRecipe(both))).toEqual(both);
+
+    // A dark swap keeps the suit inverted, and a removed suit is not inverted anymore.
+    expect(getRecipe(toggleDark(inverted, "ra"))).toBe("r-y-g-b-ra.dark.inv");
+    expect(getRecipe(toggleSuit(inverted, "ra"))).toBe("r-y-g-b-p");
+
+    // Orange is inverted already, and so is a suit whose every rank is an inverted special rank.
+    const orange = toggleSuit(FIVE_SUITS, "or");
+    expect(getUselessInvertReason(orange, "or")).toBe(
+      "Orange is inverted already.",
+    );
+    expect(getUselessInvertReason(orange, "r")).toBeUndefined();
+    const everyRank = getChoice("r-y-g-b-p.inv_1or_2or_3or_4or_5or");
+    expect(getUselessInvertReason(everyRank, "p")).toBeDefined();
+    expect(getRecipe(dropUselessRules(everyRank))).toBe(
+      "r-y-g-b-p_1or_2or_3or_4or_5or",
     );
   });
 

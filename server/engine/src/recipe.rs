@@ -106,26 +106,25 @@ impl RecipeSuits {
         Ok(Self { names, special })
     }
 
+    /// The name of a suit as a variant lists it, such as "Rainbow Inverted Reversed" for
+    /// `ra.inv.rev`.
     fn suit_name(&self, id: &str, flags: &[SuitFlag]) -> Result<String> {
         let mut key = id.to_owned();
-        let mut reversed = false;
+        let mut suffix = String::new();
         for flag in flags {
             match flag {
                 SuitFlag::Dark => {
                     key = format!("{key}{RECIPE_SUIT_FLAG_SEPARATOR}{}", flag.name());
                 }
-                SuitFlag::Reversed => reversed = true,
+                SuitFlag::Inverted => suffix.push_str(hanabi_protocol::SUIT_INVERTED_SUFFIX),
+                SuitFlag::Reversed => suffix.push_str(hanabi_protocol::SUIT_REVERSED_SUFFIX),
             }
         }
         let name = self
             .names
             .get(&key)
             .ok_or_else(|| anyhow!("Unknown suit ID: {key}"))?;
-        Ok(if reversed {
-            format!("{name}{}", hanabi_protocol::SUIT_REVERSED_SUFFIX)
-        } else {
-            name.clone()
-        })
+        Ok(format!("{name}{suffix}"))
     }
 }
 
@@ -489,6 +488,21 @@ pub(crate) fn check_rules(
         }
     }
     for (index, suit) in recipe.suits.iter().enumerate() {
+        if !suit.flags.contains(&SuitFlag::Inverted) {
+            continue;
+        }
+        // Orange is inverted already, and so is a suit whose every rank is an inverted special
+        // rank.
+        let mut without = recipe.clone();
+        without.suits[index]
+            .flags
+            .retain(|flag| *flag != SuitFlag::Inverted);
+        if changes_nothing(without) {
+            let suit = recipe_suit_name(suit)?;
+            return Err(invalid_variant(name, &format!("{suit} changes nothing.")));
+        }
+    }
+    for (index, suit) in recipe.suits.iter().enumerate() {
         if !suit.flags.contains(&SuitFlag::Reversed) {
             continue;
         }
@@ -666,6 +680,9 @@ mod tests {
             "r-y-g-b-p_duck_syn",
             "r-y-g-b_sudoku",
             "r-y-g-b-p_1pi_3de_5br_4crit",
+            "r-y-g-b-ra.inv",
+            "r-y-g-b-bk.inv.rev",
+            "r-y-g-b-or_1or_2or_3or_4or",
         ] {
             if let Err(error) = crate::variant_from_recipe(recipe, 0, recipe) {
                 panic!("{recipe} was rejected: {error}");
@@ -690,6 +707,13 @@ mod tests {
             ("r-y-g-b-p_cowpig_duck", "Cow and Pig changes nothing"),
             // No clue tells the ranks of these suits apart, so a reversed one plays like a normal
             // one with its ranks swapped.
+            // Orange is inverted already.
+            ("r-y-g-b-or.inv", "Orange Inverted changes nothing"),
+            // Each rank of Purple is inverted already.
+            (
+                "r-y-g-b-p.inv_1or_2or_3or_4or_5or",
+                "Purple Inverted changes nothing",
+            ),
             ("r-y-g-b-br.rev", "Brown Reversed changes nothing"),
             (
                 "r-y-g-b-p-nu.dark.rev",

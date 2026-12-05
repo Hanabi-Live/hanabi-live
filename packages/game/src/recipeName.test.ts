@@ -16,6 +16,16 @@ describe("getRecipeName", () => {
       "Ruby & Yam & Geas Reversed (3 Suits)",
     );
   });
+
+  test("names an inverted suit", () => {
+    expect(getRecipeName("r-y-g-b-p.inv")).toBe("Purple Inverted");
+    expect(getRecipeName("r-y-g-b-ra.dark.inv.rev")).toBe(
+      "Dark Rainbow Inverted Reversed",
+    );
+    expect(getRecipeName("ruby-yam-geas.inv")).toBe(
+      "Ruby & Yam & Geas Inverted (3 Suits)",
+    );
+  });
 });
 
 describe("getNameRecipe", () => {
@@ -34,6 +44,10 @@ describe("getNameRecipe", () => {
     ).toBe("r-y-g-b-p_1pi_4crit_starved_updown");
     expect(getNameRecipe("Totally Blind & Purple Reversed")).toBe(
       "r-y-g-b-p.rev_cb_nb",
+    );
+    expect(getNameRecipe("Purple Inverted")).toBe("r-y-g-b-p.inv");
+    expect(getNameRecipe("Dark Rainbow Inverted Reversed")).toBe(
+      "r-y-g-b-ra.dark.inv.rev",
     );
     expect(getNameRecipe("Matryoshka (4 Suits)")).toBe("ruby-yam-geas-beatnik");
     expect(getNameRecipe("No Variant")).toBe("r-y-g-b-p");
