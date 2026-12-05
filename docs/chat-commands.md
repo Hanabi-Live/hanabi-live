@@ -58,7 +58,7 @@ Chat commands work only on the website, not from Discord.
 | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/setleader [username]` or `/sl [username]` | Change the owner/leader of the game                                                                                                                                                                        |
 | `/findvariant` or `/fv`                     | Find a random curated variant that everyone needs the max score in, or else a random variant that someone needs for an achievement, or else a random one of the 5 most played variants that everyone needs |
-| `/missing` or `/m`                          | Get the curated variants that the team needs a max score in (or else the variant that the most players need for an achievement, or else the most played custom variant)                                    |
+| `/missing` or `/m`                          | Get the curated variants that the team needs a max score in                                                                                                                                                |
 
 ## Game or Replay Commands
 

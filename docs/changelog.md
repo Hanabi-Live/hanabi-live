@@ -16,9 +16,11 @@ of the repository.
   show every variant, not only the curated ones.
 - The table chat says when the game starts, so spectators can see the time of
   the start.
-- When a team has the max score in every curated variant, `/findvariant` and
-  `/missing` name a variant that someone at the table needs for an achievement,
-  before the most played variants.
+- When a team has the max score in every curated variant, `/findvariant` finds a
+  variant that someone at the table needs for an achievement, before the most
+  played variants.
+- When a team has the max score in every curated variant, `/missing` tells it to
+  use `/findvariant`.
 
 ## December 4th, 2026
 
