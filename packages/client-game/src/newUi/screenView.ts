@@ -46,12 +46,7 @@ import { getNotedStackBase, getStackBase } from "./SharedCards.tsx";
 import { getClueMarker } from "./clueMarkers.ts";
 import { getNoteSectionsHtml } from "./noteSectionsHtml.ts";
 import type { CardView } from "./tableView.ts";
-import {
-  BLANK_NOTE,
-  getCardView,
-  getHandDisplayOrder,
-  getTurnWarning,
-} from "./tableView.ts";
+import { BLANK_NOTE, getCardView, getTurnWarning } from "./tableView.ts";
 
 /**
  * The identity of each card, as the screen shows it. In a hypothetical, an edited card shows its
@@ -140,7 +135,8 @@ export function getSeats(
     function getCards(): readonly CardView[] {
       const hand = visibleState.hands[playerIndex] ?? [];
       const cards: CardView[] = [];
-      for (const order of getHandDisplayOrder(hand, settings.reverseHands)) {
+      // The game stores the oldest card first, but the newest card (slot 1) goes on the left.
+      for (const order of hand.toReversed()) {
         const deck = previewDeck ?? visibleState.deck;
         const cardState = deck[order];
         if (cardState === undefined) {
@@ -183,7 +179,6 @@ export function getSeats(
         playerIndex,
         empathy,
         includesNotes,
-        settings.reverseHands,
         settings.realLifeMode,
         settings.hGroupConventions,
       ].join(",");

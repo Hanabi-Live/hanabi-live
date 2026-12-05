@@ -234,8 +234,6 @@ interface HandsProps {
    * or the discard pile instead (see "QueuedMove.tsx"), so its slot is empty.
    */
   readonly queuedCard: CardOrder | undefined;
-  /** Whether the hands show their oldest card first (the "Reverse hand direction" setting). */
-  readonly reverseHands: boolean;
 
   /** The card that the viewer played or discarded, while the move waits for the server. */
   readonly sendingCard?: CardOrder;
@@ -2019,8 +2017,8 @@ function Hand({
         style={{
           gap: CARD_GAP,
           minWidth: getFullHandCardsWidth(props.cardWidth, props.cardsPerHand),
-          // The chop is the last card, on the right, or on the left when the hands are reversed.
-          justifyContent: props.reverseHands ? "flex-start" : "flex-end",
+          // The chop is the last card, on the right.
+          justifyContent: "flex-end",
           cursor: empathyHold ? EMPATHY_CURSOR : undefined,
         }}
       >
@@ -2043,8 +2041,7 @@ function Hand({
               editing={editing}
               props={props}
               seat={seat}
-              // Slot 1 is the newest card, which is on the right when the hands are reversed.
-              slot={props.reverseHands ? seat.cards.length - i : i + 1}
+              slot={i + 1}
               touched={touchedCard === card.order}
             />
           </CardNote>

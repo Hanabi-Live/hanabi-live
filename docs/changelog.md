@@ -42,6 +42,7 @@ of the repository.
   in a copy of the hypothetical.
 - The variant builder shows "Plays as" under the deck when a table with the deck
   gets another variant that plays the same game.
+- The "Reverse hand direction" setting is removed.
 
 ## December 3rd, 2026
 

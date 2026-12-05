@@ -728,11 +728,6 @@ function isHandReversed(j: number) {
     // In BGA mode, we need to reverse every hand.
     reverse = true;
   }
-  if (store.getState().session.settings.reverseHands) {
-    // If the "Reverse hand direction" option is turned on, then we need to flip the direction of
-    // every hand.
-    reverse = !reverse;
-  }
 
   return reverse;
 }

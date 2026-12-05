@@ -398,8 +398,6 @@ in from a new computer.
 
 ### Other Appearance Options
 
-- "Reverse hand direction" shows cards from right-to-left instead of from
-  left-to-right.
 - "Show timers in untimed games" shows how long each player has taken in total.
 - "Reduced motion" leaves out the fireworks, explosions, pulses, and most fades.
   (Cards and clue arrows still move normally.)

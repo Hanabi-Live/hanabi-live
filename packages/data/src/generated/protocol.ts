@@ -1895,7 +1895,6 @@ export const settingsSchema = z
      * Leaves out the animations that only decorate the game.
      */
     reducedMotion: z.boolean().prefault(false),
-    reverseHands: z.boolean().prefault(false),
     showTimerInUntimed: z.boolean().prefault(false),
     soundMove: soundMoveSchema.prefault("all"),
     soundTimer: z.boolean().prefault(true),
@@ -1945,7 +1944,6 @@ const settingsChangeSchema = z
      * Leaves out the animations that only decorate the game.
      */
     reducedMotion: z.boolean().optional(),
-    reverseHands: z.boolean().optional(),
     showTimerInUntimed: z.boolean().optional(),
     soundMove: soundMoveSchema.optional(),
     soundTimer: z.boolean().optional(),

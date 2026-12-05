@@ -199,17 +199,6 @@ export interface PossibleCardsView {
   readonly suits: readonly PossibleSuitView[];
 }
 
-/**
- * Returns a hand's cards in the order that the screen shows them. The game stores the oldest card
- * first, but the newest card (slot 1) goes on the left, unless the player reversed their hands.
- */
-export function getHandDisplayOrder(
-  hand: readonly CardOrder[],
-  reverseHands: boolean,
-): readonly CardOrder[] {
-  return reverseHands ? hand : hand.toReversed();
-}
-
 interface CardViewOptions {
   readonly gameState: GameState;
   readonly cardState: CardState;

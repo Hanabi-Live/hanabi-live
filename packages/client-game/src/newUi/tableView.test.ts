@@ -19,24 +19,11 @@ import type { CardNote } from "../types/CardNote.ts";
 import {
   BLANK_NOTE,
   getCardView,
-  getHandDisplayOrder,
   getTouchedCards,
   getTurnWarning,
 } from "./tableView.ts";
 
 const VARIANT = getDefaultVariant();
-
-describe("getHandDisplayOrder", () => {
-  const hand = [3, 7, 9] as CardOrder[];
-
-  test("puts the newest card on the left", () => {
-    expect(getHandDisplayOrder(hand, false)).toStrictEqual([9, 7, 3]);
-  });
-
-  test("keeps the stored order when the player reversed their hands", () => {
-    expect(getHandDisplayOrder(hand, true)).toStrictEqual([3, 7, 9]);
-  });
-});
 
 describe("getTouchedCards", () => {
   const hand = [0, 1, 2] as CardOrder[];

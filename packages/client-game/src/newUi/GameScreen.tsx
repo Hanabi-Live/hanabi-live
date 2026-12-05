@@ -1801,7 +1801,6 @@ export function GameScreen(): React.JSX.Element {
                   }
                   queuedCard={queuedCard}
                   reducedMotion={settings.reducedMotion}
-                  reverseHands={settings.reverseHands}
                   seats={seats}
                   sendingCard={
                     sendingMove?.type === "play"
