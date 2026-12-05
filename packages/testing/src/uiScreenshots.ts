@@ -1890,7 +1890,8 @@ function getStates(): readonly State[] {
     },
     // The account types a note on the third card of the last player's hand, which is at the bottom
     // of the screen, on turn 10. The note already has sections for turns 2 and 5, so the box shows
-    // a row for each turn, and the account types in the row of turn 10.
+    // a row for each turn, and the account types in the row of turn 10. Then it adds a row for turn
+    // 1 and types in it.
     {
       name: "new-ui-note-editor",
       path: "/",
@@ -1913,6 +1914,10 @@ function getStates(): readonly State[] {
         }
         await card.click({ button: "right" });
         await page.keyboard.type(NEXT_HAND_NOTE);
+        await page.getByRole("button", { name: "Add turn" }).click();
+        await page.keyboard.type("1");
+        await page.keyboard.press("Tab");
+        await page.keyboard.type("5 save?");
       },
     },
     // The account's notes: on the first card of its own hand, one that makes it show as its real

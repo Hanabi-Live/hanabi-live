@@ -44,6 +44,7 @@ import {
 } from "./Menu.tsx";
 import { useWindowSize } from "./hooks.ts";
 import { newUiNoteRead } from "./newUiSlice.ts";
+import { RAISED_BUTTON_CLASS } from "./surfaces.ts";
 
 /** The width of the box to type a note in, in CSS pixels. */
 const NOTE_EDITOR_WIDTH = 260;
@@ -317,6 +318,35 @@ function getScrollArea(element: HTMLElement): HTMLElement | undefined {
   return undefined;
 }
 
+/** The most digits in the turn of a row of the note box. */
+const MAX_TURN_DIGITS = 3;
+
+/** A row of the note box: a section of the note while the player edits it. */
+interface NoteRow {
+  /** Keeps the row's fields when its turn changes. */
+  readonly id: number;
+
+  /** The turn as the player types it. It can be empty while they type. */
+  readonly turnText: string;
+
+  readonly text: string;
+
+  /** Whether the player added the row with the "Add turn" button. */
+  readonly added: boolean;
+}
+
+/**
+ * The turn of a row. A row that the player added gets the turn when the box opened if they give it
+ * none. A row of an old note with no turn keeps none.
+ */
+function getRowTurn(row: NoteRow, openTurn: number): number | undefined {
+  const typed = Number(row.turnText);
+  if (row.turnText !== "" && typed > 0) {
+    return typed;
+  }
+  return row.added ? openTurn : undefined;
+}
+
 /**
  * The box to type a note in, beside its card, with a pointer at the card. It goes on the same side
  * as the card's note tooltip, so that the note does not jump to the other side of the card when the
@@ -411,34 +441,52 @@ function NoteEditor({
   const [turn] = useState(
     () => (currentState().visibleState?.turn.turnNum ?? 0) + 1,
   );
-  const [sections, setSections] = useState(() =>
-    getEditedSections(notes.getOurNote(order), turn),
+  const [rows, setRows] = useState<readonly NoteRow[]>(() =>
+    getEditedSections(notes.getOurNote(order), turn).map((section, id) => ({
+      id,
+      turnText: section.turn === undefined ? "" : String(section.turn),
+      text: section.text,
+      added: false,
+    })),
   );
   const [focusedIndex, setFocusedIndex] = useState(() =>
-    sections.findIndex((section) => section.turn === turn),
+    rows.findIndex((row) => row.turnText === String(turn)),
   );
+  // The row whose turn field takes the focus, after the player adds a row.
+  const [turnFocusIndex, setTurnFocusIndex] = useState<number | undefined>();
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const turnInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const focusedInputRef = useRef<HTMLInputElement | null>(null);
+  const newRowButtonRef = useRef<HTMLButtonElement>(null);
 
-  /** The note that the box saves, with a text in place of the text of a section. */
+  function updateRow(index: number, change: Partial<NoteRow>) {
+    setRows((oldRows) =>
+      oldRows.map((row, i) =>
+        i === index
+          ? {
+              ...row,
+              ...change,
+            }
+          : row,
+      ),
+    );
+  }
+
+  /** The note that the box saves, with a text in place of the text of a row. */
   function getNote(index: number, text: string): string {
     return notes.savedNote(
       joinNoteSections(
-        sections.map((section, i) =>
-          readTypedSection(
-            i === index
-              ? {
-                  ...section,
-                  text,
-                }
-              : section,
-          ),
+        rows.map((row, i) =>
+          readTypedSection({
+            turn: getRowTurn(row, turn),
+            text: i === index ? text : row.text,
+          }),
         ),
       ),
     );
   }
 
-  /** The limit on the whole note, for the text of one section. */
+  /** The limit on the whole note, for the text of one row. */
   function getLimit(index: number): LengthLimit {
     return {
       ...notes.NOTE_LENGTH_LIMIT,
@@ -446,7 +494,47 @@ function NoteEditor({
     };
   }
 
-  // The caret goes at the end of the section of the turn.
+  /** Saves the note and closes the box, unless the note is too long. */
+  function save(index: number) {
+    const input = inputRefs.current[index];
+    const { text } = rows[index]!;
+    if (
+      input === null
+      || input === undefined
+      || rejectTooLong(input, text, getLimit(index))
+    ) {
+      return;
+    }
+    notes.set(order, getNote(index, text));
+    onClose();
+  }
+
+  function addRow() {
+    setRows((oldRows) => [
+      ...oldRows,
+      {
+        id: Math.max(-1, ...oldRows.map((row) => row.id)) + 1,
+        turnText: "",
+        text: "",
+        added: true,
+      },
+    ]);
+    setTurnFocusIndex(rows.length);
+  }
+
+  /** Moving to another field of the box leaves it open. */
+  function closeOnBlur(event: React.FocusEvent) {
+    if (
+      event.relatedTarget instanceof Node
+      && boxRef.current!.contains(event.relatedTarget)
+    ) {
+      return;
+    }
+    chat.tabResetAutoCompleteList();
+    onClose();
+  }
+
+  // The caret goes at the end of the row of the turn.
   useEffect(() => {
     const input = inputRefs.current[focusedIndex];
     if (input === null || input === undefined) {
@@ -456,6 +544,12 @@ function NoteEditor({
     input.setSelectionRange(input.value.length, input.value.length);
     chat.tabResetAutoCompleteList();
   }, [focusedIndex]);
+
+  useEffect(() => {
+    if (turnFocusIndex !== undefined) {
+      turnInputRefs.current[turnFocusIndex]?.focus();
+    }
+  }, [turnFocusIndex]);
 
   // It fades in and out as a menu does.
   useMenuFade(layerRef, side);
@@ -472,54 +566,87 @@ function NoteEditor({
         }}
       >
         <div className="tw:grid tw:grid-cols-[auto_1fr] tw:items-center tw:gap-x-1.5">
-          {sections.map((section, index) => {
+          {rows.map((row, index) => {
             const focused = index === focusedIndex;
             const limit = getLimit(index);
+            const rowTurn = getRowTurn(row, turn);
             return (
-              <Fragment key={section.turn ?? "start"}>
+              <Fragment key={row.id}>
                 <span
-                  className={`tw:pl-1 tw:text-right tw:tabular-nums ${section.turn === turn ? "tw:font-bold tw:text-card-ink" : "tw:text-game-muted"}`}
+                  className={`tw:flex tw:items-baseline tw:pl-1 tw:tabular-nums ${rowTurn === turn ? "tw:font-bold tw:text-card-ink" : "tw:text-game-muted"}`}
                   style={{ fontSize: noteFontSize * TURN_LABEL_SCALE }}
                 >
-                  {section.turn === undefined ? "" : `#${section.turn}`}
+                  #
+                  <input
+                    aria-label="Turn"
+                    autoComplete="off"
+                    className="tw:box-border tw:block tw:h-auto tw:rounded-sm tw:border-0 tw:bg-transparent tw:p-0 tw:text-left tw:text-inherit tw:outline-none tw:hover:bg-card-note tw:focus:bg-card-note"
+                    inputMode="numeric"
+                    maxLength={MAX_TURN_DIGITS}
+                    onBlur={closeOnBlur}
+                    onChange={(event) => {
+                      updateRow(index, {
+                        turnText: event.currentTarget.value.replaceAll(
+                          /\D/gu,
+                          "",
+                        ),
+                      });
+                    }}
+                    onKeyDown={(event) => {
+                      event.stopPropagation();
+                      const { key } = event;
+                      // The arrows step the turn, as in a number field.
+                      if (key === "ArrowUp" || key === "ArrowDown") {
+                        event.preventDefault();
+                        const step = key === "ArrowUp" ? 1 : -1;
+                        updateRow(index, {
+                          turnText: String(
+                            Math.max(1, (rowTurn ?? turn) + step),
+                          ),
+                        });
+                        return;
+                      }
+                      if (key === "Escape") {
+                        onClose();
+                        return;
+                      }
+                      if (key === "Enter") {
+                        save(index);
+                      }
+                    }}
+                    onKeyUp={(event) => {
+                      event.stopPropagation();
+                    }}
+                    ref={(element) => {
+                      turnInputRefs.current[index] = element;
+                    }}
+                    spellCheck={false}
+                    // The site's rules give every input its own font size.
+                    style={{
+                      width: `${MAX_TURN_DIGITS}ch`,
+                      font: "inherit",
+                    }}
+                    type="text"
+                    value={row.turnText}
+                  />
                 </span>
                 <span className="tw:relative tw:block">
                   <input
                     aria-label={
-                      section.turn === undefined
-                        ? "Note"
-                        : `Note on turn ${section.turn}`
+                      rowTurn === undefined ? "Note" : `Note on turn ${rowTurn}`
                     }
                     autoCapitalize="off"
                     autoComplete="off"
                     autoCorrect="off"
                     className={`tw:box-border tw:block tw:h-auto tw:w-full tw:rounded-game-control tw:border-0 tw:px-2 tw:py-1 tw:text-card-ink tw:outline-none ${focused ? "tw:bg-card-note" : "tw:bg-white"}`}
-                    onBlur={(event) => {
-                      // Moving to another section leaves the box open.
-                      if (
-                        event.relatedTarget instanceof Node
-                        && boxRef.current!.contains(event.relatedTarget)
-                      ) {
-                        return;
-                      }
-                      chat.tabResetAutoCompleteList();
-                      onClose();
-                    }}
+                    onBlur={closeOnBlur}
                     onChange={(event) => {
                       const { value } = event.currentTarget;
                       chat.tabResetAutoCompleteList();
                       // A substituted text moves the caret to the end.
-                      const text = chat.substituteEmoji(value) ?? value;
-                      setSections((oldSections) =>
-                        oldSections.map((oldSection, i) =>
-                          i === index
-                            ? {
-                                ...oldSection,
-                                text,
-                              }
-                            : oldSection,
-                        ),
-                      );
+                      updateRow(index, {
+                        text: chat.substituteEmoji(value) ?? value,
+                      });
                     }}
                     onFocus={() => {
                       setFocusedIndex(index);
@@ -532,30 +659,26 @@ function NoteEditor({
 
                       if (key === "ArrowUp" || key === "ArrowDown") {
                         const next = index + (key === "ArrowUp" ? -1 : 1);
-                        if (next >= 0 && next < sections.length) {
+                        if (next >= 0 && next < rows.length) {
                           event.preventDefault();
                           setFocusedIndex(next);
+                        } else if (next === rows.length) {
+                          // Down from the last row goes to the button that adds a row.
+                          event.preventDefault();
+                          newRowButtonRef.current?.focus();
                         }
                         return;
                       }
 
                       if (key === "Tab") {
                         event.preventDefault();
-                        const text = chat.completeFinalWord(
-                          input,
-                          section.text,
-                          event.shiftKey,
-                        );
-                        setSections((oldSections) =>
-                          oldSections.map((oldSection, i) =>
-                            i === index
-                              ? {
-                                  ...oldSection,
-                                  text,
-                                }
-                              : oldSection,
+                        updateRow(index, {
+                          text: chat.completeFinalWord(
+                            input,
+                            row.text,
+                            event.shiftKey,
                           ),
-                        );
+                        });
                         return;
                       }
 
@@ -564,16 +687,10 @@ function NoteEditor({
                         return;
                       }
 
-                      // Only Enter saves the note. Keep a note that is too long open, so that the
-                      // player can shorten it.
-                      if (
-                        key !== "Enter"
-                        || rejectTooLong(input, section.text, limit)
-                      ) {
-                        return;
+                      // Only Enter saves the note.
+                      if (key === "Enter") {
+                        save(index);
                       }
-                      notes.set(order, getNote(index, section.text));
-                      onClose();
                     }}
                     onKeyUp={(event) => {
                       event.stopPropagation();
@@ -588,23 +705,49 @@ function NoteEditor({
                     style={{
                       fontSize: noteFontSize,
                       paddingRight: focused
-                        ? getLengthCounterPadding(limit, section.text)
+                        ? getLengthCounterPadding(limit, row.text)
                         : undefined,
                     }}
                     type="text"
-                    value={section.text}
+                    value={row.text}
                   />
                   {focused && (
                     <LengthCounter
                       input={focusedInputRef}
                       limit={limit}
-                      text={section.text}
+                      text={row.text}
                     />
                   )}
                 </span>
               </Fragment>
             );
           })}
+          {/* The button goes under the texts, beside no turn. */}
+          <span />
+          <button
+            className={`tw:mt-1.5 tw:mb-1 tw:flex tw:cursor-pointer tw:items-center tw:gap-[0.4em] tw:justify-self-start tw:rounded-game-control tw:border-0 tw:bg-game-raised tw:px-[0.8em] tw:py-[0.35em] tw:font-semibold tw:text-game-text tw:hover:brightness-110 ${RAISED_BUTTON_CLASS}`}
+            onBlur={closeOnBlur}
+            onClick={addRow}
+            onKeyDown={(event) => {
+              event.stopPropagation();
+              if (event.key === "ArrowUp") {
+                event.preventDefault();
+                inputRefs.current[rows.length - 1]?.focus();
+              } else if (event.key === "Escape") {
+                onClose();
+              }
+            }}
+            // A press keeps the focus where it is, so that the box does not close.
+            onMouseDown={(event) => {
+              event.preventDefault();
+            }}
+            ref={newRowButtonRef}
+            style={{ fontSize: noteFontSize * TURN_LABEL_SCALE }}
+            type="button"
+          >
+            <i aria-hidden="true" className="fas fa-plus" />
+            Add turn
+          </button>
         </div>
       </div>
       <MenuPointer
