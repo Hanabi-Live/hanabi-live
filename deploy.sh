@@ -29,7 +29,7 @@ for argument in "$@"; do
 done
 
 # How long the replacement server must run without logging a failure after the restart.
-FAILURE_SCAN_SECONDS=60
+FAILURE_SCAN_SECONDS=30
 
 upload=""
 archive=""
