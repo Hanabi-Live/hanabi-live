@@ -8,6 +8,7 @@ import {
   getRowTurn,
   getRowTurnText,
   getTypedRowChange,
+  leaveCopiedRows,
 } from "./CardNote.tsx";
 
 test("a row keeps its turn when the player types 0 or clears it", () => {
@@ -45,6 +46,45 @@ test("a new turn's row starts with a copy of the section before it", () => {
   expect(joinNoteSections(getRowSections(rows, 1, "r3"))).toBe(
     "#2 r2,r3 | #5 r3",
   );
+});
+
+// The row of a new turn starts with a copy of the row before it. When the player moved to the row
+// before it, to edit that turn instead, the copy stayed. It saved nothing, but it looked like an
+// empty turn.
+test("a new turn's row goes away when the player moves to another row before changing it", () => {
+  const rows = getNoteRows("#2 r2", 3);
+  expect(leaveCopiedRows(rows, 0)).toEqual({
+    rows: [rows[0]],
+    index: 0,
+  });
+});
+
+test("a new turn's row stays when the player changed it or moves to it", () => {
+  const rows = getNoteRows("#2 r2", 3);
+  expect(leaveCopiedRows(rows, 1)).toEqual({
+    rows,
+    index: 1,
+  });
+
+  const changed = [
+    rows[0]!,
+    {
+      ...rows[1]!,
+      text: "r2 f",
+    },
+  ];
+  expect(leaveCopiedRows(changed, 0)).toEqual({
+    rows: changed,
+    index: 0,
+  });
+});
+
+test("a row after a new turn's row moves up when the copy goes away", () => {
+  const rows = getNoteRows("#2 r2 | #7 b4", 3);
+  expect(leaveCopiedRows(rows, 2)).toEqual({
+    rows: [rows[0], rows[2]],
+    index: 1,
+  });
 });
 
 test("a turn that has a section keeps its text", () => {

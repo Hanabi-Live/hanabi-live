@@ -391,6 +391,29 @@ export function getRowSections(
   });
 }
 
+/**
+ * The rows of the note box after the player moves to the row at an index, and that row's new index.
+ * A row that still has the copied text that it started with goes away when the player moves to
+ * another row, since it saves nothing.
+ */
+export function leaveCopiedRows(
+  rows: readonly NoteRow[],
+  index: number,
+): { readonly rows: readonly NoteRow[]; readonly index: number } {
+  const keptRows = rows.filter(
+    (row, i) => i === index || row.text !== row.copiedText,
+  );
+  return keptRows.length === rows.length
+    ? {
+        rows,
+        index,
+      }
+    : {
+        rows: keptRows,
+        index: keptRows.indexOf(rows[index]!),
+      };
+}
+
 /** The turn of a row: the one that the player typed, or the row's own turn. */
 export function getRowTurn(row: NoteRow): number | undefined {
   const typed = Number(row.turnText);
@@ -572,6 +595,14 @@ function NoteEditor({
     onClose();
   }
 
+  /** The player moves to the row at an index. */
+  function moveToRow(index: number) {
+    // The field that the player leaves can change its row in the same event, such as a turn field
+    // that shows its turn again.
+    setRows((oldRows) => leaveCopiedRows(oldRows, index).rows);
+    setFocusedIndex(leaveCopiedRows(rows, index).index);
+  }
+
   function addRow() {
     setRows((oldRows) => [
       ...oldRows,
@@ -613,8 +644,12 @@ function NoteEditor({
     onClose();
   }
 
-  // The caret goes at the end of the row of the turn.
+  // The caret goes at the end of the row of the turn. It stays in the row's turn field when the
+  // player moved there.
   useEffect(() => {
+    if (document.activeElement === turnInputRefs.current[focusedIndex]) {
+      return;
+    }
     focusText(inputRefs.current[focusedIndex]);
     chat.tabResetAutoCompleteList();
   }, [focusedIndex]);
@@ -689,6 +724,9 @@ function NoteEditor({
                         ),
                       });
                     }}
+                    onFocus={() => {
+                      moveToRow(index);
+                    }}
                     onKeyDown={(event) => {
                       event.stopPropagation();
                       const { key } = event;
@@ -761,7 +799,7 @@ function NoteEditor({
                       );
                     }}
                     onFocus={() => {
-                      setFocusedIndex(index);
+                      moveToRow(index);
                     }}
                     onKeyDown={(event) => {
                       // The game's hotkeys do not apply while the player types.
