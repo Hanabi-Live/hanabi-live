@@ -682,11 +682,11 @@ function NoteEditor({
             return (
               <Fragment key={row.id}>
                 {/* The "#" and the number are one field: a press anywhere on it edits the turn.
-                    A ring shows on a hover, and the field turns yellow, as the text does, while
-                    the player types in it. It is not a label, since the site's rules give labels
-                    a margin. */}
+                    A thin ring shows on a hover. While the player types in it, the field turns
+                    yellow and has the focus ring, as the text does. It is not a label, since the
+                    site's rules give labels a margin. */}
                 <span
-                  className={`tw:flex tw:cursor-text tw:items-baseline tw:rounded-game-control tw:px-1.5 tw:py-1 tw:tabular-nums tw:hover:text-card-ink tw:hover:ring-1 tw:hover:ring-current/40 tw:focus-within:bg-card-note tw:focus-within:text-card-ink tw:focus-within:ring-0 ${rowTurn === turn ? "tw:font-bold tw:text-card-ink" : "tw:text-card-ink/60"}`}
+                  className={`tw:flex tw:cursor-text tw:items-baseline tw:rounded-game-control tw:px-1.5 tw:py-1 tw:tabular-nums tw:hover:text-card-ink tw:not-focus-within:hover:ring-1 tw:not-focus-within:hover:ring-current/40 tw:focus-within:bg-card-note tw:focus-within:text-card-ink tw:focus-within:ring-2 tw:focus-within:ring-focus ${rowTurn === turn ? "tw:font-bold tw:text-card-ink" : "tw:text-card-ink/60"}`}
                   onMouseDown={(event) => {
                     const input = turnInputRefs.current[index];
                     if (
