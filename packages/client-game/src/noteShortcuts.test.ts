@@ -2,6 +2,7 @@ import { getDefaultVariant } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import {
   appendToNote,
+  appendToTurnSection,
   getRightClickNoteAction,
   prependTurnToNote,
 } from "./noteShortcuts.ts";
@@ -96,6 +97,34 @@ describe("appendToNote", () => {
       expect(parseNote(variant, note!).finessed).toBe(true);
     },
   );
+});
+
+// The New UI puts a shortcut word in the section of the turn that shows. A section is already one
+// step of the note's evolution, so the word must not add a part with a pipe inside it. Before the
+// fix, Shift + right-click on "r2" in the same turn wrote this note: "#5 r2 | [r2] [f]"
+describe("appendToTurnSection", () => {
+  test("adds the word to the section of the turn", () => {
+    expect(appendToTurnSection(variant, "#5 r2", 5, "f")).toBe("#5 [r2] [f]");
+    expect(appendToTurnSection(variant, "#3 r1 | #5 r2", 5, "f")).toBe(
+      "#3 r1 | #5 [r2] [f]",
+    );
+  });
+
+  test("replaces a word that changes the border in the section", () => {
+    expect(appendToTurnSection(variant, "#5 [cm]", 5, "f")).toBe("#5 [f]");
+  });
+
+  test("starts a new turn's section with the meaning of the section before it", () => {
+    expect(appendToTurnSection(variant, "#3 r2", 5, "f")).toBe(
+      "#3 r2 | #5 [r2] [f]",
+    );
+    expect(appendToTurnSection(variant, "", 5, "f")).toBe("#5 [f]");
+  });
+
+  test("does nothing when the word does not change the note", () => {
+    expect(appendToTurnSection(variant, "#5 [f]", 5, "f")).toBeUndefined();
+    expect(appendToTurnSection(variant, "#3 [f]", 5, "f")).toBeUndefined();
+  });
 });
 
 describe("prependTurnToNote", () => {

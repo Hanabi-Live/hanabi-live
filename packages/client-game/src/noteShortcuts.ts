@@ -3,6 +3,11 @@
 
 import type { Variant } from "@hanabi-live/game";
 import {
+  changeTurnSection,
+  parseNoteSections,
+  sortSections,
+} from "./noteSections.ts";
+import {
   noteEqual,
   noteHasMeaning,
   parseNote,
@@ -109,66 +114,133 @@ function affectsBorder(variant: Variant, text: string): boolean {
 }
 
 /**
- * Returns the note after a word is added to its last part, or `undefined` when the word does not
- * change what the note means. A pipe character separates the parts of a note. `combine` joins the
- * last part and the word. With `keepLast`, the last part stays and the result becomes a new part
- * after it. With `strip`, the result keeps only the text in brackets, and only one word that
- * changes the card's border.
+ * Returns the last part of a note after a word is added to it, or `undefined` when the word does
+ * not change what the note means. A pipe character separates the parts of a note. `combine` joins
+ * the last part and the word. With `strip`, the result keeps only the text in brackets. Only one
+ * word in brackets can change the card's border.
  */
-function updateNote(
+function updateLastPart(
   variant: Variant,
   existingNote: string,
   added: string,
   combine: (last: string, added: string) => string,
-  keepLast: boolean,
   strip: boolean,
 ): string | undefined {
   const noteText = existingNote.trim();
   const note = protectNote(variant, added);
-  const lastPipe = noteText.lastIndexOf("|");
-  const last = protectNote(variant, noteText.slice(lastPipe + 1).trim());
-  let newLast = combine(last, note);
+  const last = protectNote(
+    variant,
+    noteText.slice(noteText.lastIndexOf("|") + 1).trim(),
+  );
+  const combined = combine(last, note);
+  const newLast = removeOtherBorderWords(
+    variant,
+    strip ? stripProse(combined) : combined,
+    note,
+  );
 
-  if (strip) {
-    newLast = stripProse(newLast);
-    if (affectsBorder(variant, note)) {
-      newLast = newLast
-        .split(/(?<=\])\s+(?=\[)/u)
-        .filter((token) => token === note || !affectsBorder(variant, token))
-        .join(" ");
-    }
-  }
-
-  if (
-    noteHasMeaning(variant, parseNote(variant, note))
+  return noteHasMeaning(variant, parseNote(variant, note))
     && noteEqual(parseNote(variant, last), parseNote(variant, newLast))
-  ) {
-    return undefined;
-  }
-
-  const kept = keepLast
-    ? noteText
-    : noteText.slice(0, Math.max(lastPipe, 0)).trim();
-  return `${kept}${kept === "" ? "" : " | "}${newLast}`;
+    ? undefined
+    : newLast;
 }
 
 /**
- * Returns the note after a shortcut word, such as "f", is added to it, or `undefined` when the word
- * does not change what the note means.
+ * Removes the words in brackets that change the border of a card, except `kept`, when `kept` also
+ * changes it. A card has only one border.
+ */
+function removeOtherBorderWords(
+  variant: Variant,
+  text: string,
+  kept: string,
+): string {
+  return affectsBorder(variant, kept)
+    ? text
+        .replaceAll(/\[[^[\]]*\]/gu, (token) =>
+          token === kept || !affectsBorder(variant, token) ? token : "",
+        )
+        .replaceAll(/\s+/gu, " ")
+        .trim()
+    : text;
+}
+
+/** Returns the note with a new last part in place of its last part. */
+function replaceLastPart(note: string, last: string): string {
+  const noteText = note.trim();
+  const lastPipe = Math.max(noteText.lastIndexOf("|"), 0);
+  return joinParts(noteText.slice(0, lastPipe).trim(), last);
+}
+
+/** Joins the parts of a note to a new last part. */
+function joinParts(earlierParts: string, last: string): string {
+  return `${earlierParts}${earlierParts === "" ? "" : " | "}${last}`;
+}
+
+/** Adds a word, such as "f", after the last part of a note. */
+function appendWord(last: string, word: string): string {
+  return `${last} ${word}`;
+}
+
+/**
+ * Returns the note after a shortcut word, such as "f", is added to it as a new part, or `undefined`
+ * when the word does not change what the note means. The new part keeps the text in brackets of the
+ * part before it.
  */
 export function appendToNote(
   variant: Variant,
   existingNote: string,
   added: string,
 ): string | undefined {
-  return updateNote(
+  const newLast = updateLastPart(
     variant,
     existingNote,
     added,
-    (last, word) => `${last} ${word}`,
-    true,
+    appendWord,
     true,
   );
+  return newLast === undefined
+    ? undefined
+    : joinParts(existingNote.trim(), newLast);
+}
+
+/**
+ * Returns the note after a shortcut word, such as "f", is added to the section of a turn, or
+ * `undefined` when the word does not change what the note means. A section is already one step in
+ * the note's evolution, so the word goes into it. A turn with no section gets a new one, which
+ * keeps the text in brackets of the section before it.
+ */
+export function appendToTurnSection(
+  variant: Variant,
+  note: string,
+  turn: number,
+  added: string,
+): string | undefined {
+  const sections = parseNoteSections(note);
+  const section = sections.find((s) => s.turn === turn);
+  const text =
+    section === undefined
+      ? updateLastPart(
+          variant,
+          sortSections(sections).findLast((s) => (s.turn ?? 0) < turn)?.text
+            ?? "",
+          added,
+          appendWord,
+          true,
+        )
+      : updateSectionText(variant, section.text, added);
+  return text === undefined
+    ? undefined
+    : changeTurnSection(note, turn, () => text);
+}
+
+/** Returns the text of a section after a word is added to its last part. */
+function updateSectionText(
+  variant: Variant,
+  text: string,
+  added: string,
+): string | undefined {
+  const newLast = updateLastPart(variant, text, added, appendWord, false);
+  return newLast === undefined ? undefined : replaceLastPart(text, newLast);
 }
 
 /**
@@ -180,12 +252,14 @@ export function prependTurnToNote(
   existingNote: string,
   turn: number,
 ): string | undefined {
-  return updateNote(
+  const newLast = updateLastPart(
     variant,
     existingNote,
     `#${turn}`,
     (last, word) => `${word} ${last.replace(/^#\d+(?:\s+|$)/u, "")}`,
     false,
-    false,
   );
+  return newLast === undefined
+    ? undefined
+    : replaceLastPart(existingNote, newLast);
 }

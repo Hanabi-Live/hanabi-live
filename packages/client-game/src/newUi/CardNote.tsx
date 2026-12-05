@@ -27,15 +27,16 @@ import { RIGHT_MOUSE_BUTTON } from "../constants.ts";
 import { currentState, currentVariant, getLastNote } from "../gameSession.ts";
 import type { NoteSection } from "../noteSections.ts";
 import {
-  changeTurnSection,
   getEditedSections,
   joinNoteSections,
   moveLastSection,
-  parseNoteSections,
   readTypedSection,
   splitTypedTurn,
 } from "../noteSections.ts";
-import { appendToNote, getRightClickNoteAction } from "../noteShortcuts.ts";
+import {
+  appendToTurnSection,
+  getRightClickNoteAction,
+} from "../noteShortcuts.ts";
 import * as notes from "../notes.ts";
 import { getOpenPossibleCards, isHandCardBubbleBelow } from "./Card.tsx";
 import {
@@ -106,15 +107,14 @@ export function rightClickNote(
   switch (action?.type) {
     case "append": {
       // The word goes in the section of the turn that shows.
-      const turnText =
-        parseNoteSections(ourNote).find((section) => section.turn === turn)
-          ?.text ?? "";
-      const text = appendToNote(currentVariant(), turnText, action.text);
-      if (text !== undefined) {
-        notes.set(
-          order,
-          changeTurnSection(ourNote, turn, () => text),
-        );
+      const note = appendToTurnSection(
+        currentVariant(),
+        ourNote,
+        turn,
+        action.text,
+      );
+      if (note !== undefined) {
+        notes.set(order, note);
       }
       return false;
     }
