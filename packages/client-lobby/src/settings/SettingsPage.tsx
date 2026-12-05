@@ -60,7 +60,7 @@ export function SettingsPage(): React.JSX.Element {
             New UI (redesigned game screen, in testing)
           </CheckboxRow>
           <CheckboxRow icon="fa-circle-half-stroke" setting="darkMode">
-            Dark mode
+            Dark mode (only applies to non-game screens)
           </CheckboxRow>
           <CheckboxRow icon="fa-table-columns" setting="keldonMode">
             Keldon mode (hands spread around the table; legacy UI only)
