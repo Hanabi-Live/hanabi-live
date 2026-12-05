@@ -1,3 +1,4 @@
+import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
 import { getRecipeName, getSuit } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { TEST_RECIPES, setTestVariantNames } from "../test/variantNames.ts";
@@ -13,14 +14,17 @@ import {
   getAddSuitBlockReason,
   getChangeBlockReason,
   getChoice,
+  getChosenSuitIds,
   getCriticalRankBlockReason,
   getFlagBlockReason,
   getFlagTooltip,
   getMaxSuits,
+  getNumSuits,
   getOtherVersion,
   getParts,
   getRecipe,
   getReverseBlocker,
+  getReversedIds,
   getScarceBlockReason,
   getSharedColorBlockReason,
   getSmallDeckBlockReason,
@@ -67,21 +71,25 @@ function rule(code: string) {
 }
 
 describe("variant builder", () => {
-  test("writes the recipe of almost every catalog variant", () => {
-    const missed = TEST_RECIPES.filter(
+  test("writes back each recipe that it reads", () => {
+    const recipes = [
+      ...TEST_RECIPES,
+      ...CURATED_VARIANT_GROUPS.flatMap(({ recipes: group }) => group),
+      // The server gives a table the most canonical recipe of its game, which can leave out Red.
+      "y-g-tomato-mahogany-carrot",
+      // A deck in an order that the builder does not make.
+      "tomato-p-r-mahogany.rev",
+    ];
+    const missed = recipes.filter(
       (recipe) => getRecipe(getChoice(recipe)) !== recipe,
     );
     expect(missed).toEqual([]);
   });
 
-  test("keeps the normal suits of a recipe that skips the first ones", () => {
-    // The server gives a table the most canonical recipe of its game, which can leave out Red. Red
-    // in place of Green would make a fourth red suit.
+  test("adds the first normal suit that a deck does not have", () => {
     const choice = getChoice("y-g-tomato-mahogany-carrot");
-    expect(getRecipe(choice)).toBe("y-g-tomato-mahogany-carrot");
-    // A larger deck takes the first normal suit that it does not have.
     expect(getRecipe(setNumSuits(choice, 6))).toBe(
-      "y-g-r-tomato-mahogany-carrot",
+      "r-y-g-tomato-mahogany-carrot",
     );
   });
 
@@ -462,7 +470,7 @@ describe("variant builder", () => {
     expect(getRecipe(plain)).toBe("r-y-g-b-br");
     const useless = TEST_RECIPES.flatMap((recipe) => {
       const choice = getChoice(recipe);
-      return [...choice.reversed]
+      return [...getReversedIds(choice)]
         .filter((id) => getUselessReverseReason(choice, id) !== undefined)
         .map((id) => `${recipe} ${id}`);
     });
@@ -559,7 +567,7 @@ describe("variant builder", () => {
       (c) => toggleSuit(c, "br"),
       (c) => toggleSuit(c, "om"),
     );
-    expect(special.numSuits).toBe(5);
+    expect(getNumSuits(special)).toBe(5);
     // A sixth special suit would grow the deck past five suits.
     expect(canAddSuit(special, "nu")).toBe(false);
     expect(canAddSuit(special, "ra.dark")).toBe(true);
@@ -572,11 +580,11 @@ describe("variant builder", () => {
       (c) => toggleReversed(c, "ra"),
       (c) => toggleDark(c, "ra"),
     );
-    expect(dark.suits).toEqual(["ra.dark"]);
+    expect(getChosenSuitIds(dark)).toEqual(["ra.dark"]);
     expect(getRecipe(dark)).toBe("r-y-g-b-ra.dark.rev");
     expect(getRecipe(toggleDark(dark, "ra.dark"))).toBe("r-y-g-b-ra.rev");
     // The chip of Rainbow removes Dark Rainbow.
-    expect(toggleSuit(dark, "ra").suits).toEqual([]);
+    expect(getChosenSuitIds(toggleSuit(dark, "ra"))).toEqual([]);
     // Black has no dark version.
     expect(getOtherVersion("bk")).toBeUndefined();
     const black = toggleSuit(FIVE_SUITS, "bk");
@@ -587,9 +595,9 @@ describe("variant builder", () => {
       (c) => toggleSuit(c, "bk"),
       (c) => toggleSuit(c, "ra"),
     );
-    expect(full.numSuits).toBe(2);
+    expect(getNumSuits(full)).toBe(2);
     expect(getRecipe(full)).toBe("bk-ra");
-    expect(setNumSuits(full, 1).numSuits).toBe(2);
+    expect(getNumSuits(setNumSuits(full, 1))).toBe(2);
   });
 
   test("makes a normal suit dark in place of its light version", () => {
@@ -598,8 +606,8 @@ describe("variant builder", () => {
       (c) => toggleReversed(c, "b"),
       (c) => toggleDark(c, "b"),
     );
-    expect(dark.numSuits).toBe(5);
-    expect(dark.suits).toEqual(["b.dark"]);
+    expect(getNumSuits(dark)).toBe(5);
+    expect(getChosenSuitIds(dark)).toEqual(["b.dark"]);
     expect(getRecipe(dark)).toBe("r-y-g-p-b.dark.rev");
     expect(getRecipe(getChoice("r-y-g-p-b.dark.rev"))).toBe(
       "r-y-g-p-b.dark.rev",
@@ -607,7 +615,7 @@ describe("variant builder", () => {
 
     // Blue is a normal suit again, so it fills the deck.
     const light = toggleDark(dark, "b.dark");
-    expect(light.suits).toEqual([]);
+    expect(getChosenSuitIds(light)).toEqual([]);
     expect(getRecipe(light)).toBe("r-y-g-b.rev-p");
 
     // With Dark Red, only five normal suits are left to fill the deck.

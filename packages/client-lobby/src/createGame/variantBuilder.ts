@@ -7,7 +7,11 @@ import type {
   catalogSpecialRankSchema,
   ClueRank,
   Rank,
+  RankModifier,
+  RecipeFlag,
+  RecipeSuit,
   Suit,
+  SuitFlag,
   SuitIndex,
   Variant,
 } from "@hanabi-live/game";
@@ -17,8 +21,11 @@ import {
   DEFAULT_CARD_RANKS,
   DEFAULT_VARIANT_ID,
   EVEN_RANK_CLUE,
+  formatRecipe,
+  getKeyRecipeSuit,
   getNumCopiesOfCard,
   getRankWord,
+  getRecipeSuitKey,
   getSuitFlagsSuffix,
   getSuitsById,
   getTotalCardsInDeck,
@@ -31,14 +38,13 @@ import {
   MIN_PLAYERS,
   NORMAL_SUIT_IDS,
   ODD_RANK_CLUE,
+  parseRecipe,
   RECIPE_ABUNDANT_RANK,
   RECIPE_CRITICAL_RANK,
   RECIPE_DECEPTIVE_RANK,
   RECIPE_FLAG_NAMES,
-  RECIPE_MODIFIER_SEPARATOR,
   RECIPE_SCARCE_RANK,
   RECIPE_SUIT_FLAG_SEPARATOR,
-  RECIPE_SUIT_SEPARATOR,
   recipeFlagSchema,
   suitFlagSchema,
   SUITS_MAP,
@@ -48,7 +54,7 @@ import {
 import { ReadonlySet } from "complete-common";
 import type { z } from "zod";
 
-export type RecipeFlag = z.infer<typeof recipeFlagSchema>;
+export type { RecipeFlag } from "@hanabi-live/game";
 
 /** The most normal suits that a deck can have. A larger deck needs another suit. */
 const MAX_NORMAL_SUITS = NORMAL_SUIT_IDS.length;
@@ -71,8 +77,6 @@ const SPECIAL_SUIT_IDS = new ReadonlySet([
 ]);
 
 const DARK_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`;
-const INVERTED_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.inv}`;
-const REVERSED_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.rev}`;
 
 /** What each rule that takes no rank does. */
 const FLAGS = {
@@ -229,30 +233,18 @@ export interface Parts {
   readonly playFlags: readonly FlagPart[];
 }
 
-/** A rank with a special rule. */
-interface SpecialRankChoice {
-  /** The code of a `SpecialRankRule`. */
-  readonly code: string;
-  readonly rank: number;
-}
-
-/** What the player chose. */
+/**
+ * What the player chose. The deck is the list of its suits, in the order of the recipe, so that the
+ * builder writes back each recipe that it reads.
+ */
 export interface Choice {
-  readonly numSuits: number;
   /**
-   * The normal suits, in the order that they fill the deck: the normal suits of the recipe that the
-   * choice started from, then the others. The server can give a table a recipe that leaves out the
-   * first normal suits, such as "y-g-tomato-mahogany-carrot".
+   * The suits of the deck. The builder names each by its key in `getSuitsById`, such as "ra.dark"
+   * (see `getRecipeSuitKey`).
    */
-  readonly normalSuits: readonly string[];
-  /** The suits other than the normal ones that fill the deck, by ID, in the order of `Parts`. */
-  readonly suits: readonly string[];
-  /** The suits of the deck whose cards are inverted, by ID. */
-  readonly inverted: ReadonlySet<string>;
-  /** The suits of the deck that play from 5 down to 1, by ID. */
-  readonly reversed: ReadonlySet<string>;
+  readonly suits: readonly RecipeSuit[];
   /** The special ranks, in the order that the player added them. */
-  readonly specialRanks: readonly SpecialRankChoice[];
+  readonly specialRanks: readonly RankModifier[];
   /** The ranks with one copy in each suit, from the lowest up. */
   readonly criticalRanks: readonly number[];
   /** The ranks with one more copy in each suit, from the lowest up. */
@@ -260,19 +252,6 @@ export interface Choice {
   readonly scarceOnes: boolean;
   readonly flags: ReadonlySet<RecipeFlag>;
 }
-
-const EMPTY_CHOICE = {
-  numSuits: 5,
-  normalSuits: NORMAL_SUIT_IDS,
-  suits: [],
-  inverted: new Set(),
-  reversed: new Set(),
-  specialRanks: [],
-  criticalRanks: [],
-  abundantRanks: [],
-  scarceOnes: false,
-  flags: new Set(),
-} as const satisfies Choice;
 
 let parts: Parts | undefined;
 
@@ -574,182 +553,188 @@ function getBaseId(id: string): string {
   return id.split(RECIPE_SUIT_FLAG_SEPARATOR)[0] ?? id;
 }
 
-/** The IDs of the deck's suits: the normal suits that fill it, then the chosen ones. */
-export function getDeckSuitIds(choice: Choice): readonly string[] {
-  // The normal suits fill the deck: as many of the first ones as it needs. The server gives a
-  // variant the first suits that play its game, so a deck that it has gets its recipe.
-  const fill = getFillSuitIds(choice).slice(
-    0,
-    Math.max(0, choice.numSuits - choice.suits.length),
-  );
-  return [...fill, ...choice.suits];
+/** Whether a suit of a deck is a normal suit, such as Red, and not its dark version. */
+function isNormal(suit: RecipeSuit): boolean {
+  return NORMAL_SUITS.has(getRecipeSuitKey(suit));
 }
 
-/**
- * The normal suits that can fill the deck of a choice, in order. A normal suit whose dark version
- * the player chose, such as Red for Dark Red, cannot.
- */
-function getFillSuitIds(
-  choice: Pick<Choice, "normalSuits" | "suits">,
-): readonly string[] {
-  return choice.normalSuits.filter(
-    (id) => !choice.suits.includes(`${id}${DARK_SUFFIX}`),
+/** The keys of the deck's suits, in order, such as "r" and "ra.dark". */
+export function getDeckSuitIds(choice: Choice): readonly string[] {
+  return choice.suits.map(getRecipeSuitKey);
+}
+
+/** The keys of the suits of the deck that are not normal, which the player picked. */
+export function getChosenSuitIds(choice: Choice): readonly string[] {
+  return choice.suits.filter((suit) => !isNormal(suit)).map(getRecipeSuitKey);
+}
+
+/** The number of suits of the deck. */
+export function getNumSuits(choice: Choice): number {
+  return choice.suits.length;
+}
+
+function hasSuitFlag(choice: Choice, id: string, flag: SuitFlag): boolean {
+  return (
+    choice.suits
+      .find((suit) => getRecipeSuitKey(suit) === id)
+      ?.flags.includes(flag) === true
   );
+}
+
+/** The keys of the suits of the deck whose cards are inverted. */
+export function getInvertedIds(choice: Choice): ReadonlySet<string> {
+  return new Set(
+    getDeckSuitIds(choice).filter((id) =>
+      hasSuitFlag(choice, id, suitFlagSchema.enum.inv),
+    ),
+  );
+}
+
+/** The keys of the suits of the deck that play from 5 down to 1. */
+export function getReversedIds(choice: Choice): ReadonlySet<string> {
+  return new Set(
+    getDeckSuitIds(choice).filter((id) =>
+      hasSuitFlag(choice, id, suitFlagSchema.enum.rev),
+    ),
+  );
+}
+
+/** Turns a flag of a suit of the deck on or off. */
+function setSuitFlag(
+  choice: Choice,
+  id: string,
+  flag: SuitFlag,
+  on: boolean,
+): Choice {
+  return {
+    ...choice,
+    suits: choice.suits.map((suit) =>
+      getRecipeSuitKey(suit) === id
+        ? {
+            ...suit,
+            flags: on
+              ? [...suit.flags.filter((other) => other !== flag), flag]
+              : suit.flags.filter((other) => other !== flag),
+          }
+        : suit,
+    ),
+  };
 }
 
 /** The recipe of a choice, such as "r-y-g-b-ra_1pi". */
 export function getRecipe(choice: Choice): string {
-  const suits = getDeckSuitIds(choice).map(
-    (id) =>
-      `${id}${choice.inverted.has(id) ? INVERTED_SUFFIX : ""}${choice.reversed.has(id) ? REVERSED_SUFFIX : ""}`,
-  );
-  const modifiers: string[] = [];
-  for (const { code, rank } of choice.specialRanks.toSorted(
-    (x, y) => x.rank - y.rank,
-  )) {
-    modifiers.push(`${rank}${code}`);
-  }
-  for (const rank of choice.criticalRanks) {
-    modifiers.push(`${rank}${RECIPE_CRITICAL_RANK}`);
-  }
-  for (const rank of choice.abundantRanks) {
-    modifiers.push(`${rank}${RECIPE_ABUNDANT_RANK}`);
-  }
-  if (choice.scarceOnes) {
-    modifiers.push(`1${RECIPE_SCARCE_RANK}`);
-  }
-  for (const flag of recipeFlagSchema.options) {
-    if (choice.flags.has(flag)) {
-      modifiers.push(flag);
-    }
-  }
-  return [suits.join(RECIPE_SUIT_SEPARATOR), ...modifiers].join(
-    RECIPE_MODIFIER_SEPARATOR,
-  );
+  return formatRecipe({
+    suits: choice.suits,
+    ranks: [
+      ...choice.specialRanks,
+      ...choice.criticalRanks.map((rank) => ({
+        rank,
+        code: RECIPE_CRITICAL_RANK,
+      })),
+      ...choice.abundantRanks.map((rank) => ({
+        rank,
+        code: RECIPE_ABUNDANT_RANK,
+      })),
+      ...(choice.scarceOnes
+        ? [
+            {
+              rank: 1,
+              code: RECIPE_SCARCE_RANK,
+            },
+          ]
+        : []),
+    ],
+    flags: [...choice.flags],
+  });
 }
 
-/** The choice that a recipe makes. */
+/** The choice that a recipe makes. It throws on a recipe that the server cannot read. */
 export function getChoice(recipe: string): Choice {
-  const [suitsText = "", ...modifiers] = recipe.split(
-    RECIPE_MODIFIER_SEPARATOR,
-  );
-  const known = new Set(getParts().suits.map(({ id }) => id));
-  const suitTokens = suitsText.split(RECIPE_SUIT_SEPARATOR);
-  const suits: string[] = [];
-  const normalSuits: string[] = [];
-  const inverted = new Set<string>();
-  const reversed = new Set<string>();
-  for (const token of suitTokens) {
-    const isReversed = token.endsWith(REVERSED_SUFFIX);
-    const withoutReversed = isReversed
-      ? token.slice(0, -REVERSED_SUFFIX.length)
-      : token;
-    const isInverted = withoutReversed.endsWith(INVERTED_SUFFIX);
-    const id = isInverted
-      ? withoutReversed.slice(0, -INVERTED_SUFFIX.length)
-      : withoutReversed;
-    if (known.has(id)) {
-      suits.push(id);
-    }
-    if (NORMAL_SUITS.has(id)) {
-      normalSuits.push(id);
-    }
-    if (isInverted) {
-      inverted.add(id);
-    }
-    if (isReversed) {
-      reversed.add(id);
-    }
-  }
-
-  let choice: Choice = {
-    ...EMPTY_CHOICE,
-    numSuits: suitTokens.length,
-    normalSuits: [
-      ...normalSuits,
-      ...NORMAL_SUIT_IDS.filter((id) => !normalSuits.includes(id)),
-    ],
-    suits: sortSuits(suits),
-    inverted,
-    reversed,
-  };
-  const flags = new Set<RecipeFlag>();
-  for (const modifier of modifiers) {
-    // A rank modifier starts with its rank, such as "1pi". A flag has no digits.
-    const digits = /^\d+/u.exec(modifier)?.[0];
-    if (digits === undefined) {
-      const flag = recipeFlagSchema.safeParse(modifier);
-      if (flag.success) {
-        flags.add(flag.data);
-      }
-      continue;
-    }
-    const rank = Number(digits);
-    const code = modifier.slice(digits.length);
-    switch (code) {
-      case RECIPE_CRITICAL_RANK: {
-        choice = {
-          ...choice,
-          criticalRanks: [...choice.criticalRanks, rank],
-        };
-        break;
-      }
-
-      case RECIPE_ABUNDANT_RANK: {
-        choice = {
-          ...choice,
-          abundantRanks: [...choice.abundantRanks, rank],
-        };
-        break;
-      }
-
-      case RECIPE_SCARCE_RANK: {
-        choice = {
-          ...choice,
-          scarceOnes: true,
-        };
-        break;
-      }
-
-      default: {
-        choice = {
-          ...choice,
-          specialRanks: [
-            ...choice.specialRanks,
-            {
-              code,
-              rank,
-            },
-          ],
-        };
-        break;
-      }
-    }
+  const { suits, ranks, flags } = parseRecipe(recipe);
+  function ranksOf(code: string): readonly number[] {
+    return ranks
+      .filter((modifier) => modifier.code === code)
+      .map(({ rank }) => rank);
   }
   return {
-    ...choice,
-    flags,
+    suits,
+    specialRanks: ranks.filter(
+      ({ code }) =>
+        code !== RECIPE_CRITICAL_RANK
+        && code !== RECIPE_ABUNDANT_RANK
+        && code !== RECIPE_SCARCE_RANK,
+    ),
+    criticalRanks: ranksOf(RECIPE_CRITICAL_RANK),
+    abundantRanks: ranksOf(RECIPE_ABUNDANT_RANK),
+    scarceOnes: ranksOf(RECIPE_SCARCE_RANK).length > 0,
+    flags: new Set(flags),
   };
 }
 
 /**
- * Suits in the order of their recipes, as the catalog writes them: ambiguous and multi-color suits
- * first, such as the suits of a themed set, then the special and dark suits. Each group keeps the
- * order of `Parts`.
+ * Where a suit goes in a deck, as the catalog writes recipes: the normal suits first, then the
+ * ambiguous and multi-color suits, such as the suits of a themed set, then the special and dark
+ * suits. Each group keeps the order of "suits.json".
  */
-function sortSuits(ids: readonly string[]): readonly string[] {
+function getSuitOrder(suit: RecipeSuit): number {
+  const id = getRecipeSuitKey(suit);
+  const normalIndex = NORMAL_SUIT_IDS.findIndex((normal) => normal === id);
+  if (normalIndex !== -1) {
+    return normalIndex;
+  }
   // The order of "suits.json", not the order that the builder shows the suits in.
   const order = [...getSuitsById().keys()];
-  function getKey(id: string): number {
-    const suit = getSuitsById().get(id);
-    const group = suit === undefined ? undefined : getSuitGroup(id, suit);
-    const leads =
-      group === "ambiguous"
-      || group === "matryoshka"
-      || (group !== undefined && isDualColorGroup(group));
-    return (leads ? 0 : order.length) + order.indexOf(id);
-  }
-  return ids.toSorted((a, b) => getKey(a) - getKey(b));
+  const found = getSuitsById().get(id);
+  const group = found === undefined ? undefined : getSuitGroup(id, found);
+  const leads =
+    group === "ambiguous"
+    || group === "matryoshka"
+    || (group !== undefined && isDualColorGroup(group));
+  return (
+    NORMAL_SUIT_IDS.length + (leads ? 0 : order.length) + order.indexOf(id)
+  );
+}
+
+/**
+ * Adds a suit to a deck, before the first suit that comes after it (see `getSuitOrder`). A deck
+ * that the builder made keeps that order. A deck from another recipe keeps its own order.
+ */
+function insertSuit(choice: Choice, suit: RecipeSuit): Choice {
+  const order = getSuitOrder(suit);
+  const index = choice.suits.findIndex((other) => getSuitOrder(other) > order);
+  const suits = [...choice.suits];
+  suits.splice(index === -1 ? suits.length : index, 0, suit);
+  return {
+    ...choice,
+    suits,
+  };
+}
+
+function removeSuit(choice: Choice, id: string): Choice {
+  return {
+    ...choice,
+    suits: choice.suits.filter((suit) => getRecipeSuitKey(suit) !== id),
+  };
+}
+
+/**
+ * The first normal suit that the deck can take: one that is not in it, in any version. Dark Red
+ * keeps Red out.
+ */
+function getFreeNormalSuit(choice: Choice): string | undefined {
+  const bases = new Set(choice.suits.map(({ id }) => id));
+  return NORMAL_SUIT_IDS.find((id) => !bases.has(id));
+}
+
+/** The last normal suit of the deck, which goes first when the deck needs room. */
+function getLastNormalSuit(choice: Choice): string | undefined {
+  return choice.suits.findLast(isNormal)?.id;
+}
+
+/** Adds the first normal suit that the deck can take, if any. */
+function addNormalSuit(choice: Choice): Choice {
+  const id = getFreeNormalSuit(choice);
+  return id === undefined ? choice : insertSuit(choice, getKeyRecipeSuit(id));
 }
 
 /** How many cards the deck of a choice has. */
@@ -781,12 +766,12 @@ export function getMaxSuits(choice: Choice): number {
 
 /** Why the deck of a choice cannot have another normal suit, or `undefined` when it can. */
 export function getAddSuitBlockReason(choice: Choice): string | undefined {
-  if (choice.numSuits >= getMaxSuits(choice)) {
+  if (getNumSuits(choice) >= getMaxSuits(choice)) {
     return choice.flags.has("sudoku")
       ? SUDOKU_SUITS_REASON
       : `A deck has at most ${MAX_SUITS} suits.`;
   }
-  if (choice.numSuits - choice.suits.length >= getFillSuitIds(choice).length) {
+  if (getFreeNormalSuit(choice) === undefined) {
     return `A deck has at most ${MAX_NORMAL_SUITS} normal suits. Pick another suit to make it larger.`;
   }
   return undefined;
@@ -796,54 +781,42 @@ export function getAddSuitBlockReason(choice: Choice): string | undefined {
 export function canAddSuit(choice: Choice, id: string): boolean {
   const base = getBaseId(id);
   return (
-    choice.suits.length < getMaxSuits(choice)
-    || choice.suits.some((other) => getBaseId(other) === base)
+    getChosenSuitIds(choice).length < getMaxSuits(choice)
+    || choice.suits.some((other) => other.id === base)
   );
 }
 
 /**
  * Adds a suit, or removes it. A suit counts as in the deck while either of its versions is, such as
- * Rainbow while Dark Rainbow is, so a click removes that version. A full deck grows by one suit, up
- * to the most that a deck has.
+ * Rainbow while Dark Rainbow is, so a click removes that version. A new suit takes the place of its
+ * own normal version, such as Dark Red of Red, or else of the last normal suit. A deck without
+ * normal suits grows by one suit, up to the most that a deck has. A normal suit takes the place of
+ * a removed suit, when the deck can take one.
  */
 export function toggleSuit(choice: Choice, id: string): Choice {
   const present = getChosenVersion(choice, id);
   if (present !== undefined) {
-    const suits = choice.suits.filter((other) => other !== present);
-    return {
-      ...choice,
-      // A normal suit cannot take its place in a deck that has the most normal suits.
-      numSuits: Math.min(
-        choice.numSuits,
-        suits.length
-          + getFillSuitIds({
-            ...choice,
-            suits,
-          }).length,
-      ),
-      suits,
-      inverted: without(choice.inverted, present),
-      reversed: without(choice.reversed, present),
-    };
+    return addNormalSuit(removeSuit(choice, present));
   }
-  const suits = sortSuits([...choice.suits, id]);
-  return withSuits(
-    {
-      ...choice,
-      numSuits: Math.max(choice.numSuits, suits.length),
-      suits,
-    },
-    choice,
+  const base = getBaseId(id);
+  const replaced =
+    NORMAL_SUITS.has(base)
+    && choice.suits.some((suit) => getRecipeSuitKey(suit) === base)
+      ? base
+      : getLastNormalSuit(choice);
+  return insertSuit(
+    replaced === undefined ? choice : removeSuit(choice, replaced),
+    getKeyRecipeSuit(id),
   );
 }
 
-/** The version of a suit that the choice has, such as "ra.dark" for "ra", if any. */
+/** The version of a suit that the deck has and the player picked, such as "ra.dark" for "ra". */
 export function getChosenVersion(
   choice: Choice,
   id: string,
 ): string | undefined {
   const base = getBaseId(id);
-  return choice.suits.find((other) => getBaseId(other) === base);
+  return getChosenSuitIds(choice).find((other) => getBaseId(other) === base);
 }
 
 /** The ID of the dark version of a suit, or of the light version of a dark suit, if it has one. */
@@ -860,46 +833,17 @@ export function isDark(id: string): boolean {
 
 /**
  * Swaps a suit of the deck for its dark version, or back. It stays inverted or reversed if it was.
- * A suit without another version stays as it is. A dark normal suit, such as Dark Red, is a chosen
- * suit, and its light version is a normal suit again, which fills the deck.
+ * A suit without another version stays as it is. Each version goes to its own place in the deck
+ * (see `insertSuit`), so Dark Red goes with the special suits, and Red with the normal ones.
  */
 export function toggleDark(choice: Choice, id: string): Choice {
   const other = getOtherVersion(id);
-  if (other === undefined) {
-    return choice;
-  }
-  let suits: readonly string[];
-  if (NORMAL_SUITS.has(id)) {
-    if (!getDeckSuitIds(choice).includes(id)) {
-      return choice;
-    }
-    suits = [...choice.suits, other];
-  } else if (choice.suits.includes(id)) {
-    suits = NORMAL_SUITS.has(other)
-      ? choice.suits.filter((suit) => suit !== id)
-      : choice.suits.map((suit) => (suit === id ? other : suit));
-  } else {
-    return choice;
-  }
-  const inverted = new Set(choice.inverted);
-  if (inverted.delete(id)) {
-    inverted.add(other);
-  }
-  const reversed = new Set(choice.reversed);
-  if (reversed.delete(id)) {
-    reversed.add(other);
-  }
-  return withSuits(
-    {
-      ...choice,
-      suits: sortSuits(suits),
-    },
-    {
-      ...choice,
-      inverted,
-      reversed,
-    },
+  const suit = choice.suits.find(
+    (deckSuit) => getRecipeSuitKey(deckSuit) === id,
   );
+  return other === undefined || suit === undefined
+    ? choice
+    : insertSuit(removeSuit(choice, id), getKeyRecipeSuit(other, suit.flags));
 }
 
 /** The name of a suit as a game shows it, such as "Ice" for the suit "Ice EA". */
@@ -913,50 +857,50 @@ export function getSuitDescriptionById(id: string): string {
   return suit === undefined ? "" : getSuitDescription(suit);
 }
 
-/** Changes the number of suits. It cannot be fewer than the chosen suits. */
+/**
+ * Changes the number of suits by adding or removing normal suits. It removes the last normal suits,
+ * and adds the first normal suits that the deck can take. It stops when it runs out of them.
+ */
 export function setNumSuits(choice: Choice, numSuits: number): Choice {
-  return withSuits(
-    {
-      ...choice,
-      numSuits: Math.max(numSuits, choice.suits.length),
-    },
-    choice,
-  );
-}
-
-/** Keeps a suit inverted or reversed only while it is in the deck. */
-function withSuits(next: Choice, previous: Choice): Choice {
-  const deck = new Set(getDeckSuitIds(next));
-  const inverted = new Set([...previous.inverted].filter((id) => deck.has(id)));
-  const reversed = new Set([...previous.reversed].filter((id) => deck.has(id)));
-  return {
-    ...next,
-    inverted,
-    reversed,
-  };
+  let current = choice;
+  while (getNumSuits(current) > numSuits) {
+    const last = getLastNormalSuit(current);
+    if (last === undefined) {
+      break;
+    }
+    current = removeSuit(current, last);
+  }
+  while (getNumSuits(current) < numSuits) {
+    const next = addNormalSuit(current);
+    if (next === current) {
+      break;
+    }
+    current = next;
+  }
+  return current;
 }
 
 export function toggleInverted(choice: Choice, id: string): Choice {
-  return {
-    ...choice,
-    inverted: choice.inverted.has(id)
-      ? without(choice.inverted, id)
-      : new Set(choice.inverted).add(id),
-  };
+  return setSuitFlag(
+    choice,
+    id,
+    suitFlagSchema.enum.inv,
+    !hasSuitFlag(choice, id, suitFlagSchema.enum.inv),
+  );
 }
 
 export function toggleReversed(choice: Choice, id: string): Choice {
-  return {
-    ...choice,
-    reversed: choice.reversed.has(id)
-      ? without(choice.reversed, id)
-      : new Set(choice.reversed).add(id),
-  };
+  return setSuitFlag(
+    choice,
+    id,
+    suitFlagSchema.enum.rev,
+    !hasSuitFlag(choice, id, suitFlagSchema.enum.rev),
+  );
 }
 
 /** The rule of the lowest special rank, if there is one. */
 function getFirstSpecialRule(
-  specialRanks: readonly SpecialRankChoice[],
+  specialRanks: readonly RankModifier[],
 ): string | undefined {
   return specialRanks.toSorted((x, y) => x.rank - y.rank)[0]?.code;
 }
@@ -1040,7 +984,7 @@ function getCopies(choice: Choice, id: string, rank: number): number {
  */
 function getStackRanks(choice: Choice): readonly BasicRank[] {
   return choice.flags.has("sudoku")
-    ? DEFAULT_CARD_RANKS.filter((rank) => rank <= choice.numSuits)
+    ? DEFAULT_CARD_RANKS.filter((rank) => rank <= getNumSuits(choice))
     : DEFAULT_CARD_RANKS;
 }
 
@@ -1374,14 +1318,8 @@ export function getUselessReverseReason(
   if (suit === undefined || suitIndex === undefined) {
     return undefined;
   }
-  const reversed = {
-    ...choice,
-    reversed: new Set(choice.reversed).add(id),
-  };
-  const normal = {
-    ...choice,
-    reversed: without(choice.reversed, id),
-  };
+  const reversed = setSuitFlag(choice, id, suitFlagSchema.enum.rev, true);
+  const normal = setSuitFlag(choice, id, suitFlagSchema.enum.rev, false);
   const variant = getRulesVariant(normal);
   const mirrored = DEFAULT_CARD_RANKS.toReversed();
   const mirrors = DEFAULT_CARD_RANKS.every((rank, index) => {
@@ -1426,30 +1364,26 @@ export function getUselessInvertReason(
  * Turns off each inverted suit that a change left with nothing to change, which the server refuses.
  */
 function dropUselessInversions(choice: Choice): Choice {
-  const inverted = [...choice.inverted].filter(
-    (id) => getUselessInvertReason(choice, id) === undefined,
-  );
-  return inverted.length === choice.inverted.size
-    ? choice
-    : {
-        ...choice,
-        inverted: new Set(inverted),
-      };
+  let current = choice;
+  for (const id of getInvertedIds(choice)) {
+    if (getUselessInvertReason(choice, id) !== undefined) {
+      current = setSuitFlag(current, id, suitFlagSchema.enum.inv, false);
+    }
+  }
+  return current;
 }
 
 /**
  * Turns off each reversed suit that a change left with nothing to change, which the server refuses.
  */
 export function dropUselessReversals(choice: Choice): Choice {
-  const reversed = [...choice.reversed].filter(
-    (id) => getUselessReverseReason(choice, id) === undefined,
-  );
-  return reversed.length === choice.reversed.size
-    ? choice
-    : {
-        ...choice,
-        reversed: new Set(reversed),
-      };
+  let current = choice;
+  for (const id of getReversedIds(choice)) {
+    if (getUselessReverseReason(choice, id) !== undefined) {
+      current = setSuitFlag(current, id, suitFlagSchema.enum.rev, false);
+    }
+  }
+  return current;
 }
 
 /**
@@ -1644,10 +1578,10 @@ function getRulesProblem(choice: Choice): string | undefined {
 
   // The server refuses a part of a recipe that changes nothing.
   const topRank = stackRanks.at(-1);
-  for (const { code, rank } of choice.specialRanks) {
+  for (const { rank, code } of choice.specialRanks) {
     const rule = getParts().specialRanks.find((part) => part.code === code);
     if (rule !== undefined && !stackRanks.includes(rank)) {
-      return `A Sudoku deck with ${countSuits(choice.numSuits)} has the ranks 1 to ${topRank}, so the ${rule.name} rule on the ${rank}s would change nothing.`;
+      return `A Sudoku deck with ${countSuits(getNumSuits(choice))} has the ranks 1 to ${topRank}, so the ${rule.name} rule on the ${rank}s would change nothing.`;
     }
   }
 
@@ -1705,7 +1639,7 @@ export function getFlagBlockReason(
   if (choice.flags.has(flag)) {
     return undefined;
   }
-  if (flag === "sudoku" && choice.numSuits > MAX_RANK) {
+  if (flag === "sudoku" && getNumSuits(choice) > MAX_RANK) {
     return SUDOKU_SUITS_REASON;
   }
   const next = toggleFlag(choice, flag);
@@ -1726,7 +1660,7 @@ export function getFlagBlockReason(
     return undefined;
   }
   const blockers = [
-    ...choice.suits.map((id) => getSuitsById().get(id)),
+    ...getChosenSuitIds(choice).map((id) => getSuitsById().get(id)),
     ...(kind === "color"
       ? choice.specialRanks.map(
           ({ code }) =>
@@ -1757,7 +1691,7 @@ export function getFlagTooltip(choice: Choice, flag: RecipeFlag): string {
         `Turns off ${joinNames(turnedOff.map((other) => RECIPE_FLAG_NAMES[other]))}.`,
       );
     }
-    if (ONE_WAY_FLAGS.has(flag) && choice.reversed.size > 0) {
+    if (ONE_WAY_FLAGS.has(flag) && getReversedIds(choice).size > 0) {
       sentences.push("Ends every reversed suit.");
     }
   }
@@ -1784,7 +1718,14 @@ export function toggleFlag(choice: Choice, flag: RecipeFlag): Choice {
   }
   return {
     ...choice,
-    reversed: ONE_WAY_FLAGS.has(flag) ? new Set() : choice.reversed,
+    suits: ONE_WAY_FLAGS.has(flag)
+      ? choice.suits.map((suit) => ({
+          ...suit,
+          flags: suit.flags.filter(
+            (other) => other !== suitFlagSchema.enum.rev,
+          ),
+        }))
+      : choice.suits,
     flags,
   };
 }
@@ -1813,7 +1754,8 @@ export function getSuitBackground(suit: Suit): string {
  */
 export function getRecipeSuit(recipe: string): Suit | undefined {
   const choice = getChoice(recipe);
-  const id = getFirstSpecialRule(choice.specialRanks) ?? choice.suits.at(-1);
+  const id =
+    getFirstSpecialRule(choice.specialRanks) ?? getChosenSuitIds(choice).at(-1);
   return id === undefined ? undefined : getSuitsById().get(id);
 }
 
@@ -1837,16 +1779,9 @@ export function getDeckVariant(choice: Choice, name: string): Variant {
 
 /** The names of the suits of the deck of a choice, as a variant lists them. */
 function getDeckSuitNames(choice: Choice): readonly string[] {
-  return getDeckSuitIds(choice).map((id) => {
+  return choice.suits.map((suit) => {
+    const id = getRecipeSuitKey(suit);
     const suitName = getSuitsById().get(id)?.name ?? id;
-    return `${suitName}${getChoiceSuitSuffix(choice, id)}`;
+    return `${suitName}${getSuitFlagsSuffix(suit.flags)}`;
   });
-}
-
-/** What follows the name of a suit of the deck of a choice, such as " Inverted Reversed". */
-function getChoiceSuitSuffix(choice: Choice, id: string): string {
-  return getSuitFlagsSuffix([
-    ...(choice.inverted.has(id) ? [suitFlagSchema.enum.inv] : []),
-    ...(choice.reversed.has(id) ? [suitFlagSchema.enum.rev] : []),
-  ]);
 }

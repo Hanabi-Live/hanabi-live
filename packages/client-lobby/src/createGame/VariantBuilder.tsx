@@ -39,6 +39,7 @@ import {
   getAddSuitBlockReason,
   getChangeBlockReason,
   getChoice,
+  getChosenSuitIds,
   getChosenVersion,
   getCriticalDescription,
   getCriticalRankBlockReason,
@@ -47,10 +48,13 @@ import {
   getFlagBlockReason,
   getFlagTooltip,
   getFreeSpecialRank,
+  getInvertedIds,
+  getNumSuits,
   getOtherVersion,
   getParts,
   getRecipe,
   getReverseBlocker,
+  getReversedIds,
   getScarceBlockReason,
   getSharedColorBlockReason,
   getSmallDeckBlockReason,
@@ -145,7 +149,7 @@ export function VariantBuilder({
     getAddSuitBlockReason(choice)
     ?? getSharedColorBlockReason(
       choice,
-      setNumSuits(choice, choice.numSuits + 1),
+      setNumSuits(choice, getNumSuits(choice) + 1),
     );
   const fewerSuitsBlockReason = getFewerSuitsBlockReason(choice);
   const freeSpecialRank = getFreeSpecialRank(choice);
@@ -183,12 +187,12 @@ export function VariantBuilder({
               );
             },
           }}
-          chosen={choice.suits}
+          chosen={getChosenSuitIds(choice)}
           count={{
             onAdd:
               newSuitBlockReason === undefined
                 ? () => {
-                    choose(setNumSuits(choice, choice.numSuits + 1));
+                    choose(setNumSuits(choice, getNumSuits(choice) + 1));
                   }
                 : undefined,
             addBlockedReason: newSuitBlockReason ?? "",
@@ -196,15 +200,15 @@ export function VariantBuilder({
             onRemove:
               fewerSuitsBlockReason === undefined
                 ? () => {
-                    choose(setNumSuits(choice, choice.numSuits - 1));
+                    choose(setNumSuits(choice, getNumSuits(choice) - 1));
                   }
                 : undefined,
             removeBlockedReason: fewerSuitsBlockReason ?? "",
           }}
           ids={deckIds}
-          inverted={choice.inverted}
+          inverted={getInvertedIds(choice)}
           reverseBlocker={getReverseBlocker(choice)}
-          reversed={choice.reversed}
+          reversed={getReversedIds(choice)}
           tableVariantName={tableVariantName}
           variant={deck}
         />
@@ -264,7 +268,7 @@ export function VariantBuilder({
         ))}
       </PartRow>
 
-      {choice.specialRanks.map(({ code, rank: chosenRank }, index) => {
+      {choice.specialRanks.map(({ rank: chosenRank, code }, index) => {
         const rule = parts.specialRanks.find((part) => part.code === code);
         if (rule === undefined) {
           return null;
@@ -428,13 +432,13 @@ function FlagRow({
 
 /** Why the deck cannot lose a normal suit, or `undefined` when it can. */
 function getFewerSuitsBlockReason(choice: Choice): string | undefined {
-  if (choice.numSuits === 1) {
+  if (getNumSuits(choice) === 1) {
     return "A deck has at least one suit.";
   }
-  if (choice.numSuits <= choice.suits.length) {
+  if (getChosenSuitIds(choice).length === getNumSuits(choice)) {
     return "This deck has no normal suit. Remove another suit from its card's menu.";
   }
-  const next = setNumSuits(choice, choice.numSuits - 1);
+  const next = setNumSuits(choice, getNumSuits(choice) - 1);
   return (
     getSharedColorBlockReason(choice, next)
     ?? getChangeBlockReason(choice, next)
