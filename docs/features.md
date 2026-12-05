@@ -461,12 +461,19 @@ This option is designed for people playing with the
   with an "Add note" button.) Afterward, by hovering over a card, a tooltip will
   appear with the written note.
 - Press Delete while hovering over a card to delete its note.
+- A note has a section for each turn on which it was written. A new note goes in
+  the section of the turn that shows, and the note box has a row for each
+  section. Up and down arrow move between the rows. To move a section to another
+  turn, start it with the turn, such as "#5".
+- In a replay, the sections after the turn that shows are faint, and the last
+  section up to it is bold.
 - This is useful for storing contextual information about a card for later, such
   as "they should know that this card is exactly red 2 from the clue on turn 3".
 - Notes can also be written during an in-game replay as a way to track a card as
   it moves throughout your hand.
 - Notes are saved in the database and will persist into the replay.
-- Everyone's notes are combined and shown to spectators, which is fun to see.
+- Everyone's notes are combined and shown to spectators in a grid, with a row
+  for each turn and a column for each player, which is fun to see.
 - Spectators can write their own notes too. They are kept after the spectator
   leaves, and are shown after the game, below the players' notes.
 
@@ -547,7 +554,8 @@ There are also some keyboard shortcuts for making notes:
 
 - Shift + right-click --> [f]
 - Alt + right-click --> [cm]
-- Ctrl + alt + right-click --> Insert turn count
+- Ctrl + alt + right-click --> Move the last section of the note to the turn
+  that shows
 - Ctrl + shift + right-click --> Repeat the previously entered note
   - If you need to put the same note on multiple cards, enter the note on the
     first card, and then use this hotkey on the rest of the cards.

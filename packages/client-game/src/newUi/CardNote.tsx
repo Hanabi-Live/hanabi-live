@@ -1,6 +1,7 @@
 // The note on a card. Hovering over the card shows its notes, and a right-click edits the viewer's
 // own note, as on the classic screen.
 
+import type { LengthLimit } from "@hanabi-live/client-core/LengthCounter.tsx";
 import {
   getLengthCounterPadding,
   LengthCounter,
@@ -21,14 +22,18 @@ import {
 } from "@hanabi-live/client-core/tooltipRef.ts";
 import { pixels } from "@hanabi-live/client-core/visibleEdge.ts";
 import type { CardOrder } from "@hanabi-live/game";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RIGHT_MOUSE_BUTTON } from "../constants.ts";
 import { currentState, currentVariant, getLastNote } from "../gameSession.ts";
 import {
-  appendToNote,
-  getRightClickNoteAction,
-  prependTurnToNote,
-} from "../noteShortcuts.ts";
+  changeTurnSection,
+  getEditedSections,
+  joinNoteSections,
+  moveLastSection,
+  parseNoteSections,
+  readTypedSection,
+} from "../noteSections.ts";
+import { appendToNote, getRightClickNoteAction } from "../noteShortcuts.ts";
 import * as notes from "../notes.ts";
 import { getOpenPossibleCards, isHandCardBubbleBelow } from "./Card.tsx";
 import {
@@ -50,6 +55,9 @@ const NOTE_EDITOR_WINDOW_MARGIN = 8;
  * The gap between the box to type a note in and its card (`tw:mt-3` or `tw:mb-3`), in CSS pixels.
  */
 const NOTE_EDITOR_GAP = 12;
+
+/** The size of a turn's label beside its section, as a fraction of the size of the note's text. */
+const TURN_LABEL_SCALE = 0.75;
 
 const NOTE_EDITOR_SIDE_CLASS = {
   above: "tw:bottom-full tw:mb-3",
@@ -91,11 +99,19 @@ export function rightClickNote(
     getRightClickNoteAction(event, false)
     ?? getRightClickNoteAction(event, true);
   const ourNote = notes.getOurNote(order);
+  const turn = (currentState().visibleState?.turn.turnNum ?? 0) + 1;
   switch (action?.type) {
     case "append": {
-      const note = appendToNote(currentVariant(), ourNote, action.text);
-      if (note !== undefined) {
-        notes.set(order, note);
+      // The word goes in the section of the turn that shows.
+      const turnText =
+        parseNoteSections(ourNote).find((section) => section.turn === turn)
+          ?.text ?? "";
+      const text = appendToNote(currentVariant(), turnText, action.text);
+      if (text !== undefined) {
+        notes.set(
+          order,
+          changeTurnSection(ourNote, turn, () => text),
+        );
       }
       return false;
     }
@@ -110,10 +126,9 @@ export function rightClickNote(
     }
 
     case "prependTurn": {
-      const turnNum = currentState().visibleState?.turn.turnNum ?? 0;
-      const note = prependTurnToNote(currentVariant(), ourNote, turnNum + 1);
-      if (note !== undefined) {
-        notes.set(order, note);
+      // The last section moves to the turn that shows.
+      if (ourNote !== "") {
+        notes.set(order, moveLastSection(ourNote, turn));
       }
       return false;
     }
@@ -316,7 +331,6 @@ function NoteEditor({
   readonly order: CardOrder;
   readonly onClose: () => void;
 }): React.JSX.Element {
-  const inputRef = useRef<HTMLInputElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -393,33 +407,55 @@ function NoteEditor({
       inline: "nearest",
     });
   }, [windowSize, shift, side, layoutChanges]);
-  // The note when the box opened. The box adds a separator after it, so that the player can add to
-  // it, until a key that edits the note itself (such as Backspace) or a click removes the
-  // separator.
-  const noteRef = useRef(notes.getOurNote(order));
-  const separatorRef = useRef(noteRef.current !== "");
-  const [text, setText] = useState(() =>
-    separatorRef.current
-      ? `${noteRef.current}${notes.NOTE_SEPARATOR}`
-      : noteRef.current,
+  // The turn when the box opened, counted from 1. The note gets a section for it.
+  const [turn] = useState(
+    () => (currentState().visibleState?.turn.turnNum ?? 0) + 1,
   );
+  const [sections, setSections] = useState(() =>
+    getEditedSections(notes.getOurNote(order), turn),
+  );
+  const [focusedIndex, setFocusedIndex] = useState(() =>
+    sections.findIndex((section) => section.turn === turn),
+  );
+  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const focusedInputRef = useRef<HTMLInputElement | null>(null);
 
-  // The caret goes at the end of the note.
+  /** The note that the box saves, with a text in place of the text of a section. */
+  function getNote(index: number, text: string): string {
+    return notes.savedNote(
+      joinNoteSections(
+        sections.map((section, i) =>
+          readTypedSection(
+            i === index
+              ? {
+                  ...section,
+                  text,
+                }
+              : section,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /** The limit on the whole note, for the text of one section. */
+  function getLimit(index: number): LengthLimit {
+    return {
+      ...notes.NOTE_LENGTH_LIMIT,
+      left: (text) => notes.NOTE_LENGTH_LIMIT.left(getNote(index, text)),
+    };
+  }
+
+  // The caret goes at the end of the section of the turn.
   useEffect(() => {
-    const input = inputRef.current!;
+    const input = inputRefs.current[focusedIndex];
+    if (input === null || input === undefined) {
+      return;
+    }
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
     chat.tabResetAutoCompleteList();
-  }, []);
-
-  function removeSeparator() {
-    if (!separatorRef.current) {
-      return;
-    }
-
-    separatorRef.current = false;
-    setText(noteRef.current);
-  }
+  }, [focusedIndex]);
 
   // It fades in and out as a menu does.
   useMenuFade(layerRef, side);
@@ -435,83 +471,141 @@ function NoteEditor({
           marginLeft: shift,
         }}
       >
-        <span className="tw:relative tw:block">
-          <input
-            aria-label="Note"
-            autoCapitalize="off"
-            autoComplete="off"
-            autoCorrect="off"
-            className="tw:box-border tw:block tw:w-full tw:rounded-game-control tw:border-0 tw:bg-white tw:px-2.5 tw:py-1.5 tw:text-card-ink tw:outline-none"
-            onBlur={() => {
-              chat.tabResetAutoCompleteList();
-              onClose();
-            }}
-            onChange={(event) => {
-              const { value } = event.currentTarget;
-              chat.tabResetAutoCompleteList();
-              // A substituted text moves the caret to the end.
-              setText(chat.substituteEmoji(value) ?? value);
-            }}
-            onKeyDown={(event) => {
-              // The game's hotkeys do not apply while the player types.
-              event.stopPropagation();
-              const input = event.currentTarget;
-              const { key } = event;
+        <div className="tw:grid tw:grid-cols-[auto_1fr] tw:items-center tw:gap-x-1.5">
+          {sections.map((section, index) => {
+            const focused = index === focusedIndex;
+            const limit = getLimit(index);
+            return (
+              <Fragment key={section.turn ?? "start"}>
+                <span
+                  className={`tw:pl-1 tw:text-right tw:tabular-nums ${section.turn === turn ? "tw:font-bold tw:text-card-ink" : "tw:text-game-muted"}`}
+                  style={{ fontSize: noteFontSize * TURN_LABEL_SCALE }}
+                >
+                  {section.turn === undefined ? "" : `#${section.turn}`}
+                </span>
+                <span className="tw:relative tw:block">
+                  <input
+                    aria-label={
+                      section.turn === undefined
+                        ? "Note"
+                        : `Note on turn ${section.turn}`
+                    }
+                    autoCapitalize="off"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    className={`tw:box-border tw:block tw:h-auto tw:w-full tw:rounded-game-control tw:border-0 tw:px-2 tw:py-1 tw:text-card-ink tw:outline-none ${focused ? "tw:bg-card-note" : "tw:bg-white"}`}
+                    onBlur={(event) => {
+                      // Moving to another section leaves the box open.
+                      if (
+                        event.relatedTarget instanceof Node
+                        && boxRef.current!.contains(event.relatedTarget)
+                      ) {
+                        return;
+                      }
+                      chat.tabResetAutoCompleteList();
+                      onClose();
+                    }}
+                    onChange={(event) => {
+                      const { value } = event.currentTarget;
+                      chat.tabResetAutoCompleteList();
+                      // A substituted text moves the caret to the end.
+                      const text = chat.substituteEmoji(value) ?? value;
+                      setSections((oldSections) =>
+                        oldSections.map((oldSection, i) =>
+                          i === index
+                            ? {
+                                ...oldSection,
+                                text,
+                              }
+                            : oldSection,
+                        ),
+                      );
+                    }}
+                    onFocus={() => {
+                      setFocusedIndex(index);
+                    }}
+                    onKeyDown={(event) => {
+                      // The game's hotkeys do not apply while the player types.
+                      event.stopPropagation();
+                      const input = event.currentTarget;
+                      const { key } = event;
 
-              if (!["Alt", "Control", "Shift"].includes(key)) {
-                if (separatorRef.current && notes.REMOVE_PIPE_KEYS.has(key)) {
-                  if (key !== "Home") {
-                    event.preventDefault();
-                  }
-                  removeSeparator();
-                }
-                separatorRef.current = false;
-              }
+                      if (key === "ArrowUp" || key === "ArrowDown") {
+                        const next = index + (key === "ArrowUp" ? -1 : 1);
+                        if (next >= 0 && next < sections.length) {
+                          event.preventDefault();
+                          setFocusedIndex(next);
+                        }
+                        return;
+                      }
 
-              if (key === "Tab") {
-                event.preventDefault();
-                setText(chat.completeFinalWord(input, text, event.shiftKey));
-                return;
-              }
+                      if (key === "Tab") {
+                        event.preventDefault();
+                        const text = chat.completeFinalWord(
+                          input,
+                          section.text,
+                          event.shiftKey,
+                        );
+                        setSections((oldSections) =>
+                          oldSections.map((oldSection, i) =>
+                            i === index
+                              ? {
+                                  ...oldSection,
+                                  text,
+                                }
+                              : oldSection,
+                          ),
+                        );
+                        return;
+                      }
 
-              if (key === "Escape") {
-                onClose();
-                return;
-              }
+                      if (key === "Escape") {
+                        onClose();
+                        return;
+                      }
 
-              // Only Enter saves the note. Keep a note that is too long open, so that the player
-              // can shorten it.
-              if (
-                key !== "Enter"
-                || rejectTooLong(input, text, notes.NOTE_LENGTH_LIMIT)
-              ) {
-                return;
-              }
-              notes.set(order, notes.savedNote(text));
-              onClose();
-            }}
-            onKeyUp={(event) => {
-              event.stopPropagation();
-            }}
-            onMouseDown={removeSeparator}
-            ref={inputRef}
-            spellCheck={false}
-            style={{
-              fontSize: noteFontSize,
-              paddingRight: getLengthCounterPadding(
-                notes.NOTE_LENGTH_LIMIT,
-                text,
-              ),
-            }}
-            type="text"
-            value={text}
-          />
-          <LengthCounter
-            input={inputRef}
-            limit={notes.NOTE_LENGTH_LIMIT}
-            text={text}
-          />
-        </span>
+                      // Only Enter saves the note. Keep a note that is too long open, so that the
+                      // player can shorten it.
+                      if (
+                        key !== "Enter"
+                        || rejectTooLong(input, section.text, limit)
+                      ) {
+                        return;
+                      }
+                      notes.set(order, getNote(index, section.text));
+                      onClose();
+                    }}
+                    onKeyUp={(event) => {
+                      event.stopPropagation();
+                    }}
+                    ref={(element) => {
+                      inputRefs.current[index] = element;
+                      if (focused) {
+                        focusedInputRef.current = element;
+                      }
+                    }}
+                    spellCheck={false}
+                    style={{
+                      fontSize: noteFontSize,
+                      paddingRight: focused
+                        ? getLengthCounterPadding(limit, section.text)
+                        : undefined,
+                    }}
+                    type="text"
+                    value={section.text}
+                  />
+                  {focused && (
+                    <LengthCounter
+                      input={focusedInputRef}
+                      limit={limit}
+                      text={section.text}
+                    />
+                  )}
+                </span>
+              </Fragment>
+            );
+          })}
+        </div>
       </div>
       <MenuPointer
         insideClassName="tw:bg-white"

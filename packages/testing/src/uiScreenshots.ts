@@ -1888,23 +1888,30 @@ function getStates(): readonly State[] {
         );
       },
     },
-    // The account types a note on the first card of the last player's hand, which is at the bottom
-    // of the screen.
+    // The account types a note on the third card of the last player's hand, which is at the bottom
+    // of the screen, on turn 10. The note already has sections for turns 2 and 5, so the box shows
+    // a row for each turn, and the account types in the row of turn 10.
     {
       name: "new-ui-note-editor",
       path: "/",
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        await cast.startBobsGame(5);
+        const game = await cast.startBobsGame(5);
+        await game.discardTurns(8);
       },
       prepare: async (page) => {
-        await page
+        const card = page
           .locator("#game-new-ui [data-hand]")
           .last()
           .locator("[data-card-place]")
-          .first()
-          .click({ button: "right" });
+          .nth(2);
+        for (const text of ["#2 5 save", "#5 chop moved"]) {
+          await card.click({ button: "right" });
+          await page.keyboard.type(text);
+          await page.keyboard.press("Enter");
+        }
+        await card.click({ button: "right" });
         await page.keyboard.type(NEXT_HAND_NOTE);
       },
     },
@@ -2219,6 +2226,34 @@ function getStates(): readonly State[] {
         await page
           .locator('#game-new-ui svg[aria-label="Note"] [data-note-unread]')
           .waitFor();
+      },
+    },
+    // The account watches a five-player game. Three players write notes with sections on Bob's
+    // first card, and the tooltip of the card shows them in a table with a row for each turn.
+    {
+      name: "new-ui-spectator-note-table",
+      path: "/",
+      loggedIn: true,
+      isolated: true,
+      setup: async (cast) => {
+        await cast.startWatchedGame();
+      },
+      prepare: async (page, cast) => {
+        await page.locator("#game-new-ui [data-hand]").first().waitFor();
+        const game = cast.watchedGame();
+        game.writeNote(0 as CardOrder, "#1 5 save?");
+        game.writeNote(0 as CardOrder, "#1 5 | #4 b5", 1);
+        game.writeNote(0 as CardOrder, "#3 chop moved | #4 b5", 2);
+        await page
+          .locator('#game-new-ui svg[aria-label="Note"]')
+          .first()
+          .waitFor();
+      },
+      hover: async (page) => {
+        await hoverForTooltip(
+          page,
+          page.locator('#game-new-ui [data-card-order="0"]'),
+        );
       },
     },
     // The account watches a five-player game from the first player's seat, so that player's cards
@@ -2617,8 +2652,8 @@ async function linkPublicFiles(directory: string) {
 
 /** A game of five other accounts, which the browser's account watches. */
 interface WatchedGame {
-  /** Bob writes a note on a card. */
-  readonly writeNote: (order: CardOrder, text: string) => void;
+  /** A player writes a note on a card: Bob, or the player at an index of the seats. */
+  readonly writeNote: (order: CardOrder, text: string, seat?: number) => void;
 }
 
 /** Bob's game with the browser's account. */
@@ -3223,8 +3258,12 @@ async function createCast(
       over = true;
     };
     currentWatchedGame = {
-      writeNote: (order, text) => {
-        bob.send("note", {
+      writeNote: (order, text, seat = 0) => {
+        const player = players[seat];
+        if (player === undefined) {
+          throw new Error(`There is no player at seat: ${seat}`);
+        }
+        player.send("note", {
           tableId,
           order,
           text,

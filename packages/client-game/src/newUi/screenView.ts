@@ -26,7 +26,6 @@ import { getShownGameEnd } from "../gameEnd.ts";
 import { getVisibleMetadata } from "../hypotheticalState.ts";
 import { getNewestState } from "../hypotheticalTimeline.ts";
 import { getLogLine } from "../logText.ts";
-import * as notes from "../notes.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
 import {
   getStackDirectionLabel,
@@ -45,6 +44,7 @@ import type {
 } from "./SharedCards.tsx";
 import { getNotedStackBase, getStackBase } from "./SharedCards.tsx";
 import { getClueMarker } from "./clueMarkers.ts";
+import { getNoteSectionsHtml } from "./noteSectionsHtml.ts";
 import type { CardView } from "./tableView.ts";
 import {
   BLANK_NOTE,
@@ -422,7 +422,7 @@ export function getNotesHtml(
 ): ReadonlyMap<CardOrder, string> {
   const notesHtml = new Map<CardOrder, string>();
   for (const order of orders) {
-    const html = notes.getShownNoteHtml(order);
+    const html = getNoteSectionsHtml(order);
     if (html !== "") {
       notesHtml.set(
         order,
