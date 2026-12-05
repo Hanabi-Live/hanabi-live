@@ -10,7 +10,6 @@ vi.mock("@hanabi-live/client-core/store.ts", () => ({
     getState: () => ({
       session: {
         settings: {
-          realLifeMode: false,
           hGroupConventions: true,
         },
       },

@@ -1890,7 +1890,6 @@ export const settingsSchema = z
      * Lets a player choose a play or a discard before their turn comes.
      */
     preplay: z.boolean().prefault(false),
-    realLifeMode: z.boolean().prefault(false),
     /**
      * Leaves out the animations that only decorate the game.
      */
@@ -1939,7 +1938,6 @@ const settingsChangeSchema = z
      * Lets a player choose a play or a discard before their turn comes.
      */
     preplay: z.boolean().optional(),
-    realLifeMode: z.boolean().optional(),
     /**
      * Leaves out the animations that only decorate the game.
      */

@@ -226,9 +226,6 @@ interface CardViewOptions {
 
   readonly finished: boolean;
 
-  /** "Real-life mode" hides the hints that a physical game would not have. */
-  readonly realLifeMode: boolean;
-
   /**
    * Whether the viewer turned on the H-Group conventions setting, in a variant that is not hard.
    */
@@ -249,7 +246,6 @@ export function getCardView({
   empathyIncludesNotes = false,
   showsRevealedIdentity = false,
   finished,
-  realLifeMode,
   hGroupConventions = false,
   onChop = false,
 }: CardViewOptions): CardView {
@@ -272,19 +268,10 @@ export function getCardView({
   const shownIdentity = blank
     ? undefined
     : getCardIdentityToShow(identityOptions);
-
-  // As on the classic screen, real-life mode shows the plain card back until both the suit and the
-  // rank are known.
-  const identity =
-    shownIdentity === undefined
-    || (realLifeMode
-      && (shownIdentity.suitIndex === undefined
-        || shownIdentity.rank === undefined))
-      ? {
-          suitIndex: undefined,
-          rank: undefined,
-        }
-      : shownIdentity;
+  const identity = shownIdentity ?? {
+    suitIndex: undefined,
+    rank: undefined,
+  };
   const { suitIndex, rank } = identity;
   const hidden =
     !empathy && !blank && suitIndex === undefined && rank === undefined;
@@ -294,10 +281,10 @@ export function getCardView({
       ? CardStatus.NeedsToBePlayed
       : gameState.cardStatus[suitIndex][rank];
 
-  // As on the classic screen, a card shows no pips in real-life mode, nor when a "blank" note asks
-  // for the card to look like the deck.
+  // As on the classic screen, a card shows no pips when a "blank" note asks for the card to look
+  // like the deck.
   const pips =
-    empathy && !realLifeMode && !blank
+    empathy && !blank
       ? getPipsView(variant, cardState, note, {
           suitIndex,
           rank,
@@ -310,13 +297,11 @@ export function getCardView({
     ? NOTE_MARKS.filter((mark) => note[NOTE_MARK_KEYWORDS[mark]])
     : [];
   const markedTrash = noteMarks.includes("trash");
-  const trashIcon =
-    !realLifeMode && !markedTrash && cardState.isKnownTrashFromEmpathy;
-  const critical = !realLifeMode && status === CardStatus.Critical;
+  const trashIcon = !markedTrash && cardState.isKnownTrashFromEmpathy;
+  const critical = status === CardStatus.Critical;
   // The critical badge says more, so it wins.
   const invertedChop =
     hGroupConventions
-    && !realLifeMode
     && onChop
     && !clued
     && !critical
@@ -331,32 +316,29 @@ export function getCardView({
     clued: border.clued,
     noteBorder: getNoteBorder(border),
     critical,
-    trash:
-      !realLifeMode
-      // As on the classic screen, a card fades only for what it shows or for a note that marks it
-      // as trash. A card whose identity does not show stays at full strength, even when the holder
-      // knows that it is trash: its badge says so.
-      && shouldFadeTrash({
-        trash: status === CardStatus.Trash,
-        markedTrash,
-        markedFix: noteMarks.includes("fix"),
-        clued,
-        positivelyClued: cardState.numPositiveClues > 0,
-        note,
-        throwItInAHole: variant.throwItInAHole,
-      }),
+    // As on the classic screen, a card fades only for what it shows or for a note that marks it as
+    // trash. A card whose identity does not show stays at full strength, even when the holder knows
+    // that it is trash: its badge says so.
+    trash: shouldFadeTrash({
+      trash: status === CardStatus.Trash,
+      markedTrash,
+      markedFix: noteMarks.includes("fix"),
+      clued,
+      positivelyClued: cardState.numPositiveClues > 0,
+      note,
+      throwItInAHole: variant.throwItInAHole,
+    }),
     noteMarks,
     trashIcon,
     pips,
     identityFromNote:
-      identity === shownIdentity && isCardIdentityFromNote(identityOptions),
+      shownIdentity !== undefined && isCardIdentityFromNote(identityOptions),
     blank,
     hidden,
     // As on the classic screen, the question mark leaves out the cards that already show a reason
     // to keep or discard them.
     doubleDiscard:
       hGroupConventions
-      && !realLifeMode
       && cardState.inDoubleDiscard
       && !critical
       && !trashIcon

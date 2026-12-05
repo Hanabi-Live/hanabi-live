@@ -1311,7 +1311,6 @@ export function GameScreen(): React.JSX.Element {
     oneClueLeft: visibleState.clueTokens === getClueCost(variant),
     onShowStrike: showStrike,
     outOfClues: visibleState.clueTokens < getClueCost(variant),
-    realLifeMode: settings.realLifeMode,
     reducedMotion: settings.reducedMotion,
     strikes: visibleState.strikes.length,
     strikeSegments: getStrikeSegments(state, variant),
@@ -1335,7 +1334,6 @@ export function GameScreen(): React.JSX.Element {
       notes={cardNotes}
       onShowDiscard={showDiscard}
       queueing={queueingMove}
-      realLifeMode={settings.realLifeMode}
       reducedMotion={settings.reducedMotion}
       rows={discardRows}
       variant={variant}

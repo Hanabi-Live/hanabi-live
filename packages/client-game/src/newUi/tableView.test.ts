@@ -89,7 +89,6 @@ describe("getCardView", () => {
       variant: VARIANT,
       empathy: false,
       finished,
-      realLifeMode: false,
     });
   }
 
@@ -137,7 +136,6 @@ describe("getCardView", () => {
       empathyIncludesNotes: true,
       showsRevealedIdentity: true,
       finished: false,
-      realLifeMode: false,
     });
     expect(view.suitIndex).toBeUndefined();
     expect(view.rank).toBeUndefined();
@@ -159,7 +157,6 @@ describe("getCardView", () => {
       variant: VARIANT,
       empathy: true,
       finished: false,
-      realLifeMode: false,
       ...options,
     });
   }
@@ -487,11 +484,7 @@ describe("getCardView", () => {
     ).toMatchObject(red1);
   });
 
-  test("hides what the holder knows in real-life mode and on a blank card", () => {
-    expect(
-      getEmpathyView(learnedByElimination, { realLifeMode: true }).pips,
-    ).toBeUndefined();
-
+  test("hides what the holder knows on a blank card", () => {
     const blank = getEmpathyView(learnedByElimination, {
       note: {
         ...BLANK_NOTE,
@@ -502,28 +495,6 @@ describe("getCardView", () => {
     expect(blank).toMatchObject({
       blank: true,
       pips: undefined,
-    });
-  });
-
-  test("shows the card back in real-life mode until the whole card is known", () => {
-    const suitKnown = {
-      suitIndex: 0 as SuitIndex,
-      suitDetermined: true,
-    };
-    expect(getEmpathyView(suitKnown).suitIndex).toBe(0);
-    expect(getEmpathyView(suitKnown, { realLifeMode: true })).toMatchObject({
-      suitIndex: undefined,
-      rank: undefined,
-    });
-
-    const red1Known = {
-      ...suitKnown,
-      rank: 1 as const,
-      rankDetermined: true,
-    };
-    expect(getEmpathyView(red1Known, { realLifeMode: true })).toMatchObject({
-      suitIndex: 0,
-      rank: 1,
     });
   });
 
@@ -558,7 +529,6 @@ describe("getCardView", () => {
       variant: VARIANT,
       empathy: true,
       finished: false,
-      realLifeMode: false,
     });
     expect(view.pips).toBeUndefined();
   });
@@ -575,7 +545,6 @@ describe("getCardView", () => {
       variant: VARIANT,
       empathy: false,
       finished: false,
-      realLifeMode: false,
     });
     expect(view.trashIcon).toBe(true);
   });
@@ -608,7 +577,6 @@ describe("getCardView", () => {
         variant,
         empathy: false,
         finished: false,
-        realLifeMode: false,
         hGroupConventions,
         onChop,
       });

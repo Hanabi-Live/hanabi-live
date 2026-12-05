@@ -730,15 +730,6 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
       return DECK_BACK_IMAGE;
     }
 
-    // In real-life mode, always show the vanilla card back if the card is not fully revealed.
-    if (
-      store.getState().session.settings.realLifeMode
-      && (suitToShow === undefined || rankToShow === undefined)
-      && !this.isStackBase
-    ) {
-      return DECK_BACK_IMAGE;
-    }
-
     const bareNameSuit = suitToShow?.name ?? UNKNOWN_SUIT.name;
     const bareNameRank = this.getBareNameRank(rankToShow);
 
@@ -809,10 +800,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     rankToShow: Rank | undefined,
   ): void {
     // Show or hide the pips.
-    const pipsHidden =
-      store.getState().session.settings.realLifeMode
-      || morphedBlank
-      || this.isStackBase;
+    const pipsHidden = morphedBlank || this.isStackBase;
     this.pipsAllowed = {
       suit: !pipsHidden && suitToShow === undefined,
       rank: !pipsHidden && rankToShow === undefined,
@@ -942,11 +930,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
 
   setStatus(): void {
     const { visibleState } = globals.state;
-    // Do not show any status in real-life mode.
-    if (
-      visibleState === undefined
-      || store.getState().session.settings.realLifeMode
-    ) {
+    if (visibleState === undefined) {
       return;
     }
 

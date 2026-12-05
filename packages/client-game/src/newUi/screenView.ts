@@ -107,10 +107,8 @@ export function getSeats(
   const hypo = state.replay.hypothetical;
   const controlsHypo = movesInHypothetical(state);
   const identities = getShownIdentities(state);
-  // As on the classic screen, the H-Group warnings show only to players who follow the conventions,
-  // and real-life mode leaves them out, as it leaves out what the clue tokens allow.
-  const turnWarnings = settings.hGroupConventions && !settings.realLifeMode;
-  const turnWarning = turnWarnings
+  // As on the classic screen, the H-Group warnings show only to players who follow the conventions.
+  const turnWarning = settings.hGroupConventions
     ? getTurnWarning(visibleState, variant)
     : undefined;
 
@@ -162,7 +160,6 @@ export function getSeats(
             empathyIncludesNotes: includesNotes,
             showsRevealedIdentity: includesNotes,
             finished: state.finished,
-            realLifeMode: settings.realLifeMode,
             hGroupConventions:
               settings.hGroupConventions && !metadata.hardVariant,
             onChop: isCardOnChop(hand, deck, cardState),
@@ -179,7 +176,6 @@ export function getSeats(
         playerIndex,
         empathy,
         includesNotes,
-        settings.realLifeMode,
         settings.hGroupConventions,
       ].join(",");
       let stateCache = handCardsCache.get(state);
@@ -229,7 +225,7 @@ export function getSeats(
       // A player counts as connected until the server says otherwise, and in a replay, which has no
       // players to wait for.
       disconnected: !state.finished && connections[playerIndex] === false,
-      turnWarnings,
+      turnWarnings: settings.hGroupConventions,
       turnWarning: active ? turnWarning : undefined,
     });
   }

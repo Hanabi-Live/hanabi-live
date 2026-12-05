@@ -71,9 +71,6 @@ export function SettingsPage(): React.JSX.Element {
           <CheckboxRow icon="fa-eye" setting="colorblindMode">
             Colorblind mode
           </CheckboxRow>
-          <CheckboxRow icon="fa-hand" setting="realLifeMode">
-            Real-life mode (no extra UI elements)
-          </CheckboxRow>
           <CheckboxRow icon="fa-clock" setting="showTimerInUntimed">
             Show timers in untimed games
           </CheckboxRow>

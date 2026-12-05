@@ -389,13 +389,6 @@ in from a new computer.
   suit it is.
 - Color clues show suit symbols (instead of a color circle).
 
-### Real-Life Mode
-
-- Cards are no longer be filled in with positive and negative clues. A card
-  shows its back until both its suit and its rank are known.
-- Furthermore, extra UI elements are turned off (pips, the trash and critical
-  badges, the warnings at max clues, etc.).
-
 ### Other Appearance Options
 
 - "Show timers in untimed games" shows how long each player has taken in total.

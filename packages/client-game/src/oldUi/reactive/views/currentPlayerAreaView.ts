@@ -98,34 +98,31 @@ export function onChanged(
   // Update the text
   const { text1, text2, text3 } = currentPlayerArea;
   let specialText = "";
-  if (!store.getState().session.settings.realLifeMode) {
-    // In "Clue Starved" variants, clues are tracked internally at twice the value shown to the
-    // user.
-    const unadjustedClueTokens = getUnadjustedClueTokens(
-      clueTokens,
-      globals.variant,
-    );
-    const cluesTokensText = unadjustedClueTokens.toString();
+  // In "Clue Starved" variants, clues are tracked internally at twice the value shown to the user.
+  const unadjustedClueTokens = getUnadjustedClueTokens(
+    clueTokens,
+    globals.variant,
+  );
+  const cluesTokensText = unadjustedClueTokens.toString();
 
-    if (clueTokens < getClueCost(globals.variant)) {
-      specialText = `(cannot clue; ${cluesTokensText} clues left)`;
-      text3.fill(NO_CLUES_COLOR);
-    } else if (!isDiscardAllowed(clueTokens, globals.variant)) {
-      specialText = `(cannot discard; at ${cluesTokensText} clues)`;
-      text3.fill(LABEL_COLOR);
-    } else if (
-      store.getState().session.settings.hGroupConventions
-      && isHandLocked(currentPlayerHand, globals.state.ongoingGame.deck)
-    ) {
-      specialText = "(locked; may not be able to discard)";
-      text3.fill(LABEL_COLOR);
-    } else if (
-      globals.state.ongoingGame.stats.doubleDiscardCard !== undefined
-      && store.getState().session.settings.hGroupConventions
-    ) {
-      specialText = '(potentially in a "Double Discard" situation)';
-      text3.fill(DOUBLE_DISCARD_COLOR);
-    }
+  if (clueTokens < getClueCost(globals.variant)) {
+    specialText = `(cannot clue; ${cluesTokensText} clues left)`;
+    text3.fill(NO_CLUES_COLOR);
+  } else if (!isDiscardAllowed(clueTokens, globals.variant)) {
+    specialText = `(cannot discard; at ${cluesTokensText} clues)`;
+    text3.fill(LABEL_COLOR);
+  } else if (
+    store.getState().session.settings.hGroupConventions
+    && isHandLocked(currentPlayerHand, globals.state.ongoingGame.deck)
+  ) {
+    specialText = "(locked; may not be able to discard)";
+    text3.fill(LABEL_COLOR);
+  } else if (
+    globals.state.ongoingGame.stats.doubleDiscardCard !== undefined
+    && store.getState().session.settings.hGroupConventions
+  ) {
+    specialText = '(potentially in a "Double Discard" situation)';
+    text3.fill(DOUBLE_DISCARD_COLOR);
   }
 
   // eslint-disable-next-line func-style

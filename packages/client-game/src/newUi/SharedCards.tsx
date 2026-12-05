@@ -1926,7 +1926,6 @@ export function DiscardPile({
   zoneState,
   atMaxClues,
   doubleDiscard,
-  realLifeMode,
   onShowDiscard,
   notes,
   reducedMotion,
@@ -1948,9 +1947,6 @@ export function DiscardPile({
    * "Enable H-Group features" setting, as on the classic screen.
    */
   readonly doubleDiscard: boolean;
-
-  /** Whether the "Real-life mode" setting is on, which leaves out the borders of the pile. */
-  readonly realLifeMode: boolean;
   readonly onShowDiscard: (order: CardOrder) => void;
   readonly notes: CardNotes;
   readonly reducedMotion: boolean;
@@ -1962,8 +1958,8 @@ export function DiscardPile({
   readonly queueing: boolean;
 }): React.JSX.Element {
   const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
-  const showNoDiscard = atMaxClues && !realLifeMode;
-  const showDoubleDiscard = doubleDiscard && !atMaxClues && !realLifeMode;
+  const showNoDiscard = atMaxClues;
+  const showDoubleDiscard = doubleDiscard && !atMaxClues;
   const noDiscardAppeared = useAppeared(showNoDiscard);
   const doubleDiscardAppeared = useAppeared(showDoubleDiscard);
 
@@ -2146,8 +2142,7 @@ export function DiscardPile({
         unavailableText="No discarding at max clues"
       />
       {/* At max clues, a red border shows that no one can discard, before anyone picks up a
-          card and while they drag one. It is last, so that the well does not darken it. "Real-life
-          mode" leaves it out. */}
+          card and while they drag one. It is last, so that the well does not darken it. */}
       {showNoDiscard && (
         <NoDiscardOutline
           appeared={noDiscardAppeared}
@@ -2499,11 +2494,7 @@ function getClueLimit(
   atMaxClues: boolean,
   outOfClues: boolean,
   oneClueLeft: boolean,
-  realLifeMode: boolean,
 ): ClueLimit | undefined {
-  if (realLifeMode) {
-    return undefined;
-  }
   if (atMaxClues) {
     return "max";
   }
@@ -2563,17 +2554,14 @@ function getClueTokensTooltipHtml(
   atMaxClues: boolean,
   outOfClues: boolean,
   oneClueLeft: boolean,
-  realLifeMode: boolean,
 ): string {
   const lines = [`Clue tokens: <strong>${clues}</strong> / ${MAX_CLUES}`];
-  if (!realLifeMode) {
-    if (outOfClues) {
-      lines.push("No one can give a clue.");
-    } else if (oneClueLeft) {
-      lines.push("The team has one clue left.");
-    } else if (atMaxClues) {
-      lines.push("No one can discard.");
-    }
+  if (outOfClues) {
+    lines.push("No one can give a clue.");
+  } else if (oneClueLeft) {
+    lines.push("The team has one clue left.");
+  } else if (atMaxClues) {
+    lines.push("No one can discard.");
   }
   return lines.join("<br>");
 }
@@ -2618,7 +2606,6 @@ export function TableTokens({
   atMaxClues,
   outOfClues,
   oneClueLeft,
-  realLifeMode,
   reducedMotion,
   strikes,
   strikesHidden,
@@ -2637,11 +2624,6 @@ export function TableTokens({
 
   /** Whether the team has the clue tokens for exactly one clue. */
   readonly oneClueLeft: boolean;
-
-  /**
-   * Whether the "Real-life mode" setting is on, which leaves out the warnings of the clue count.
-   */
-  readonly realLifeMode: boolean;
 
   /** Whether the "Reduced motion" setting is on, which leaves out the pop of the clue count. */
   readonly reducedMotion: boolean;
@@ -2667,7 +2649,7 @@ export function TableTokens({
   readonly placementClass: string;
 }): React.JSX.Element {
   const sizes = phoneLayout ? TOKEN_SIZES.PHONE : TOKEN_SIZES.WIDE;
-  const limit = getClueLimit(atMaxClues, outOfClues, oneClueLeft, realLifeMode);
+  const limit = getClueLimit(atMaxClues, outOfClues, oneClueLeft);
 
   // The badge pops when the count reaches a limit, but not when the screen opens.
   const badgeRef = useRef<HTMLSpanElement>(null);
@@ -2699,13 +2681,7 @@ export function TableTokens({
         aria-label="Clue tokens"
         className="tw:flex tw:items-center tw:gap-1"
         ref={tooltipRefHtml(
-          getClueTokensTooltipHtml(
-            clues,
-            atMaxClues,
-            outOfClues,
-            oneClueLeft,
-            realLifeMode,
-          ),
+          getClueTokensTooltipHtml(clues, atMaxClues, outOfClues, oneClueLeft),
           // The arrow points at the count, even when the pointer is over the icon.
           { target: "[data-clue-badge]" },
         )}

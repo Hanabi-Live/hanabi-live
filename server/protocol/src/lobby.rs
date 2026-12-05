@@ -188,7 +188,6 @@ settings! {
         /// Shows games in the redesigned game screen, which is in testing. Players opt in.
         new_ui: bool = false,
         colorblind_mode: bool = false,
-        real_life_mode: bool = false,
         style_numbers: bool = false,
         show_timer_in_untimed: bool = false,
         /// Leaves out the animations that only decorate the game.

@@ -157,32 +157,30 @@ export function onClueTokensChanged(clueTokens: number): void {
   ).toString();
   globals.elements.cluesNumberLabel?.text(cluesTokensText);
 
-  if (!store.getState().session.settings.realLifeMode) {
-    const noCluesAvailable = clueTokens < getClueCost(globals.variant);
-    const oneClueAvailable = clueTokens === getClueCost(globals.variant);
-    const maxCluesAvailable = isAtMaxClueTokens(clueTokens, globals.variant);
+  const noCluesAvailable = clueTokens < getClueCost(globals.variant);
+  const oneClueAvailable = clueTokens === getClueCost(globals.variant);
+  const maxCluesAvailable = isAtMaxClueTokens(clueTokens, globals.variant);
 
-    let fill: string;
-    if (noCluesAvailable) {
-      fill = NO_CLUES_COLOR;
-    } else if (oneClueAvailable) {
-      fill = ONE_CLUE_COLOR;
-    } else if (maxCluesAvailable) {
-      fill = MAX_CLUES_COLOR;
-    } else {
-      fill = LABEL_COLOR;
-    }
-    globals.elements.cluesNumberLabel?.fill(fill);
+  let fill: string;
+  if (noCluesAvailable) {
+    fill = NO_CLUES_COLOR;
+  } else if (oneClueAvailable) {
+    fill = ONE_CLUE_COLOR;
+  } else if (maxCluesAvailable) {
+    fill = MAX_CLUES_COLOR;
+  } else {
+    fill = LABEL_COLOR;
+  }
+  globals.elements.cluesNumberLabel?.fill(fill);
 
-    if (noCluesAvailable) {
-      globals.elements.scoreAreaBorder?.stroke(NO_CLUES_COLOR);
-      globals.elements.scoreAreaBorder?.show();
-    } else if (maxCluesAvailable) {
-      globals.elements.scoreAreaBorder?.stroke(MAX_CLUES_COLOR);
-      globals.elements.scoreAreaBorder?.show();
-    } else {
-      globals.elements.scoreAreaBorder?.hide();
-    }
+  if (noCluesAvailable) {
+    globals.elements.scoreAreaBorder?.stroke(NO_CLUES_COLOR);
+    globals.elements.scoreAreaBorder?.show();
+  } else if (maxCluesAvailable) {
+    globals.elements.scoreAreaBorder?.stroke(MAX_CLUES_COLOR);
+    globals.elements.scoreAreaBorder?.show();
+  } else {
+    globals.elements.scoreAreaBorder?.hide();
   }
 
   globals.layers.UI.batchDraw();
@@ -192,10 +190,6 @@ export function onClueTokensOrDoubleDiscardChanged(data: {
   clueTokens: number;
   doubleDiscard: number | undefined;
 }): void {
-  if (store.getState().session.settings.realLifeMode) {
-    return;
-  }
-
   const noDiscard = !isDiscardAllowed(data.clueTokens, globals.variant);
 
   // Show the red border around the discard pile (to reinforce that the current player cannot

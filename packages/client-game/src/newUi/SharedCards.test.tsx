@@ -72,7 +72,6 @@ function pile(
         notes={notes}
         onShowDiscard={doNothing}
         queueing={false}
-        realLifeMode={false}
         reducedMotion={false}
         rows={rows}
         variant={getVariantByRecipe(DEFAULT_VARIANT_RECIPE)}
