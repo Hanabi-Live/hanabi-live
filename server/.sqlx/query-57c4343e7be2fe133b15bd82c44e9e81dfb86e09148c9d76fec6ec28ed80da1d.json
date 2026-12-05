@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE user_stats SET num_games=10 WHERE variant_id=$1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "57c4343e7be2fe133b15bd82c44e9e81dfb86e09148c9d76fec6ec28ed80da1d"
+}

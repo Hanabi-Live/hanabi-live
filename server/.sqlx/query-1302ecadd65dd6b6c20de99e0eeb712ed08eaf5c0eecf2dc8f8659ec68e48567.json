@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO game_participants(game_id,user_id,seat)\n             SELECT g.id,u.id,0 FROM unnest($1::integer[]) g(id),users u\n             WHERE u.username IN ('Bob','Carol')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1302ecadd65dd6b6c20de99e0eeb712ed08eaf5c0eecf2dc8f8659ec68e48567"
+}

@@ -1183,6 +1183,60 @@ pub(crate) async fn refresh(pool: &PgPool, users: &[i32]) -> Result<Vec<Unlocked
         .collect())
 }
 
+/// The variants in which a win would bring players in `users` closer to an achievement that they
+/// do not have, by ID, with how many of the players it would. The achievements for wins with a
+/// number of players are left out, because every curated variant counts toward them.
+pub(crate) async fn needed_variants(pool: &PgPool, users: &[i32]) -> Result<HashMap<u32, usize>> {
+    let rows = QueryRows::new()?;
+    let mut connection = pool.acquire().await?;
+    let games = counted_games(&mut connection, &rows, users).await?;
+    let records = records_of(&rows, &games)?;
+    let mut needed = HashMap::new();
+    for &user in users {
+        let record = records.get(&user);
+        let mut recipes = std::collections::HashSet::new();
+        for achievement in ACHIEVEMENTS {
+            if progress(achievement, &rows, record).unlocked.is_some() {
+                continue;
+            }
+            match achievement.rule {
+                Rule::Wins {
+                    games: Games::Variant(recipe),
+                    ..
+                }
+                | Rule::Streak {
+                    variant_recipe: recipe,
+                    ..
+                } => {
+                    recipes.insert(recipe);
+                }
+                Rule::Wins {
+                    games: Games::Players(_),
+                    ..
+                } => {}
+                Rule::OneWinEach { suits, .. } => {
+                    // Only the suits that the player has no win with yet.
+                    for &(_, recipe) in suits {
+                        let won = rows
+                            .row(Games::Variant(recipe))
+                            .and_then(|row| record?.wins.get(&row))
+                            .is_some_and(|wins| wins.count > 0);
+                        if !won {
+                            recipes.insert(recipe);
+                        }
+                    }
+                }
+            }
+        }
+        for recipe in recipes {
+            if let Some((id, _)) = find(recipe)? {
+                *needed.entry(u32::try_from(id)?).or_insert(0) += 1;
+            }
+        }
+    }
+    Ok(needed)
+}
+
 /// Writes the unlocked achievements of every player again, so that the table follows the current
 /// rules.
 pub(crate) async fn sync(pool: &PgPool) -> Result<()> {

@@ -22,8 +22,18 @@ const TYPING_TIMEOUT: Duration =
 /// The fewest players for the Impostor command, which needs more than one other player.
 const MIN_IMPOSTOR_PLAYERS: usize = MIN_PLAYERS + 1;
 /// How many of the most played variants that a team needs `/findvariant` chooses from, once the
-/// team has every curated max score.
+/// team has every curated max score and every achievement.
 const POPULAR_VARIANT_CHOICES: usize = 5;
+
+/// The end of a sentence that says that the team has every curated max score, when the team
+/// needs no variant for an achievement. A team that is too small for the achievements needs none.
+fn no_achievement_variant(count: usize) -> &'static str {
+    if count >= usize::from(hanabi_protocol::MIN_ACHIEVEMENT_PLAYERS) {
+        " and needs no variant for an achievement"
+    } else {
+        ""
+    }
+}
 
 pub(super) fn server_chat(id: TableId, message: &str) -> Chat {
     table_chat(id, ChatMessage::server(message, chat_time()))
@@ -234,11 +244,12 @@ impl TableActor {
 /// A command that searches the participants' scores outside the table's loop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum DiscoveryKind {
-    /// `/findvariant`: a random curated variant that they need, or else a random one of the most
-    /// played variants that they need.
+    /// `/findvariant`: a random curated variant that they need, or else a random variant that one
+    /// of them needs for an achievement, or else a random one of the most played variants that
+    /// they need.
     FindVariant,
-    /// `/missing`: the curated variants that they need, or else the most played variant that they
-    /// need.
+    /// `/missing`: the curated variants that they need, or else the variant that the most of them
+    /// need for an achievement, or else the most played variant that they need.
     MissingScores,
 }
 
@@ -265,13 +276,19 @@ pub(super) enum Found {
     /// For `/findvariant`: a random curated variant that the participants need, out of this many.
     RandomCurated(&'static hanabi_engine::Variant, usize),
     /// For `/findvariant`: the participants have every curated max score, and this is a random
-    /// one of the most played variants that they need, out of this many.
+    /// variant that some of them need for an achievement, out of this many.
+    RandomAchievement(&'static hanabi_engine::Variant, usize),
+    /// For `/missing`: the participants have every curated max score, and this is the variant
+    /// that the most of them need for an achievement, with how many need it.
+    MostNeededForAchievements(&'static hanabi_engine::Variant, usize),
+    /// For `/findvariant`: the participants have every curated max score and every achievement,
+    /// and this is a random one of the most played variants that they need, out of this many.
     RandomPopular(&'static hanabi_engine::Variant, usize),
     /// For `/missing`: the participants need a curated variant, which the shared missing scores
     /// page lists.
     CuratedMissing,
-    /// For `/missing`: the participants have every curated max score, and this is the most played
-    /// variant that they need.
+    /// For `/missing`: the participants have every curated max score and every achievement, and
+    /// this is the most played variant that they need.
     MostPlayed(&'static hanabi_engine::Variant),
     /// The participants have a max score in every variant.
     AllMaxed,
@@ -416,6 +433,43 @@ impl TableActor {
             )
             .fetch_all(&store.primary)
             .await?;
+            // A game with fewer players does not count toward the achievements.
+            if count >= usize::from(hanabi_protocol::MIN_ACHIEVEMENT_PLAYERS) {
+                let wanted = crate::achievements::needed_variants(&store.primary, &ids).await?;
+                if !wanted.is_empty() {
+                    return Ok(match kind {
+                        DiscoveryKind::FindVariant => {
+                            let mut choices: Vec<_> = wanted.keys().copied().collect();
+                            choices.sort_unstable();
+                            let id = choices[rand::random_range(0..choices.len())];
+                            Found::RandomAchievement(
+                                hanabi_engine::get_variant_by_id(id)?,
+                                choices.len(),
+                            )
+                        }
+                        DiscoveryKind::MissingScores => {
+                            // The variant that the most players need, and of those, the most
+                            // played one.
+                            let most = wanted.values().copied().max().unwrap_or_default();
+                            let mut best: Vec<_> = wanted
+                                .iter()
+                                .filter(|&(_, &players)| players == most)
+                                .map(|(&id, _)| id)
+                                .collect();
+                            best.sort_unstable();
+                            let id = played
+                                .iter()
+                                .filter_map(|&id| u32::try_from(id).ok())
+                                .find(|id| best.contains(id))
+                                .unwrap_or(best[0]);
+                            Found::MostNeededForAchievements(
+                                hanabi_engine::get_variant_by_id(id)?,
+                                most,
+                            )
+                        }
+                    });
+                }
+            }
             let choices = match kind {
                 DiscoveryKind::FindVariant => POPULAR_VARIANT_CHOICES,
                 DiscoveryKind::MissingScores => 1,
@@ -527,7 +581,8 @@ impl TableActor {
             ),
             Found::RandomPopular(variant, choices) => (
                 format!(
-                    "This team has the {count}-player max score in every curated variant. Here is {} that no one here has the {count}-player max score in: {}",
+                    "This team has the {count}-player max score in every curated variant{}. Here is {} that no one here has the {count}-player max score in: {}",
+                    no_achievement_variant(count),
                     if choices == 1 {
                         "the most played variant".to_owned()
                     } else {
@@ -537,10 +592,25 @@ impl TableActor {
                 ),
                 Some(variant.id),
             ),
+            Found::RandomAchievement(variant, choices) => (
+                format!(
+                    "This team has the {count}-player max score in every curated variant. Here is a random variant (of {choices} total) that someone here needs for an achievement: {}",
+                    variant.name
+                ),
+                Some(variant.id),
+            ),
+            Found::MostNeededForAchievements(variant, players) => (
+                format!(
+                    "This team has the {count}-player max score in every curated variant. The variant that the most players here need for an achievement ({players} of {count}): {}",
+                    variant.name
+                ),
+                Some(variant.id),
+            ),
             Found::CuratedMissing => (self.missing_scores_link(&query.participants), None),
             Found::MostPlayed(variant) => (
                 format!(
-                    "This team has the {count}-player max score in every curated variant. The most played variant that no one here has the {count}-player max score in: {}",
+                    "This team has the {count}-player max score in every curated variant{}. The most played variant that no one here has the {count}-player max score in: {}",
+                    no_achievement_variant(count),
                     variant.name
                 ),
                 Some(variant.id),

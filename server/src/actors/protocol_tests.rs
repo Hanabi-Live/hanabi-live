@@ -4043,6 +4043,94 @@ async fn missing_names_the_most_played_needed_variant_once_every_curated_one_is_
 }
 
 #[tokio::test]
+async fn score_commands_name_a_variant_for_an_achievement_once_every_curated_one_is_maxed()
+-> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        let pink = hanabi_engine::find_variant_by_recipe("r-y-g-b-pi")?.context("No Pink")?;
+        let rainbow = hanabi_engine::find_variant_by_recipe("r-y-g-b-ra")?.context("No Rainbow")?;
+        // Alice has the 3-player max score in every variant.
+        let variants = hanabi_engine::every_variant();
+        sqlx::query!(
+            "INSERT INTO user_stats(user_id,variant_id,best_score3,best_score3_mod,best_score3_game_id)
+             SELECT u.id,v.id,v.score,0,1 FROM UNNEST($1::smallint[],$2::smallint[]) AS v(id,score)
+             JOIN variants USING (id),users u WHERE u.username='Alice'",
+            &variants.iter().map(|v| i16::try_from(v.id)).collect::<Result<Vec<_>, _>>()?,
+            &variants.iter().map(|v| i16::try_from(v.max_score)).collect::<Result<Vec<_>, _>>()?,
+        )
+        .execute(&h.store.primary)
+        .await?;
+        // Pink is the most played variant.
+        sqlx::query!(
+            "UPDATE user_stats SET num_games=10 WHERE variant_id=$1",
+            i16::try_from(pink.id)?
+        )
+        .execute(&h.store.primary)
+        .await?;
+        let id = h.create(0, "Achievements", json!({})).await?;
+        for index in 1..3 {
+            h.send(index, "tableJoin", json!({"tableId":id})).await?;
+        }
+        let prefix = "This team has the 3-player max score in every curated variant. The variant that the most players here need for an achievement (3 of 3): ";
+        let messages = chat_reply(&mut h, id, "/missing").await?;
+        ensure!(
+            messages
+                .iter()
+                .any(|m| m["text"].as_str() == Some(&format!("{prefix}{}", pink.name))),
+            "{messages:?}"
+        );
+        // Bob and Carol win Pink 10 times, so that only Alice needs it, and then Rainbow, which
+        // all three need, is the variant that the most players need.
+        let games: Vec<i32> = sqlx::query_scalar!(
+            "INSERT INTO games(name,num_players,variant_id,deck_plays,empty_clues,one_extra_card,
+               one_less_card,all_or_nothing,seed,score,num_turns,end_condition,datetime_started,
+               datetime_finished)
+             SELECT 'Pink',3,$1,false,false,false,false,false,'pink-'||n,$2,30,$3,NOW(),NOW()
+             FROM generate_series(1,10) n RETURNING id",
+            i16::try_from(pink.id)?,
+            i16::try_from(pink.max_score)?,
+            crate::archive::end_condition_to_db(EndCondition::Normal),
+        )
+        .fetch_all(&h.store.primary)
+        .await?;
+        sqlx::query!(
+            "INSERT INTO game_participants(game_id,user_id,seat)
+             SELECT g.id,u.id,0 FROM unnest($1::integer[]) g(id),users u
+             WHERE u.username IN ('Bob','Carol')",
+            &games
+        )
+        .execute(&h.store.primary)
+        .await?;
+        sqlx::query!(
+            "UPDATE user_stats SET num_games=5 WHERE variant_id=$1",
+            i16::try_from(rainbow.id)?
+        )
+        .execute(&h.store.primary)
+        .await?;
+        let messages = chat_reply(&mut h, id, "/missing").await?;
+        ensure!(
+            messages
+                .iter()
+                .any(|m| m["text"].as_str() == Some(&format!("{prefix}{}", rainbow.name))),
+            "{messages:?}"
+        );
+        let messages = chat_reply(&mut h, id, "/findvariant").await?;
+        ensure!(
+            messages.iter().any(|m| m["text"].as_str().is_some_and(|text| text.starts_with(
+                "This team has the 3-player max score in every curated variant. Here is a random variant (of "
+            ) && text.contains(" total) that someone here needs for an achievement: "))),
+            "{messages:?}"
+        );
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn findvariant_says_how_many_curated_variants_the_team_needs() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());
