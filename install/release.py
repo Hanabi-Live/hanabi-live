@@ -28,6 +28,9 @@ RUNTIME_LINKS = {
 # The manifest format and platform that the server's release verification accepts.
 RELEASE_FORMAT = 2
 RELEASE_PLATFORM = "linux-amd64"
+# The text in front of the server's commit in its binary: `COMMIT_STAMP_PREFIX` in
+# server/src/restart.rs.
+COMMIT_STAMP_PREFIX = b"HANABI_BUILD_COMMIT="
 REPOSITORY = "Hanabi-Live/hanabi-live"
 API = f"https://api.github.com/repos/{REPOSITORY}"
 
@@ -112,6 +115,14 @@ def files_in(directory):
     return result
 
 
+def stamp(binary, revision):
+    """Writes the revision into the place that the server binary keeps for it."""
+    data = binary.read_bytes()
+    placeholder = COMMIT_STAMP_PREFIX + bytes(len(revision))
+    require(data.count(placeholder) == 1, "The server binary needs exactly one commit placeholder.")
+    binary.write_bytes(data.replace(placeholder, COMMIT_STAMP_PREFIX + revision.encode()))
+
+
 def manifest(directory):
     revision = os.environ.get("HANABI_BUILD_REVISION")
     if revision is None:
@@ -121,6 +132,7 @@ def manifest(directory):
         # A supplied revision identifies source but cannot attest checkout cleanliness.
         dirty = None
     require(re.fullmatch(r"[a-f0-9]{40}", revision), "Invalid build revision")
+    stamp(directory / "hanabi-live", revision)
     metadata = {
         "format": RELEASE_FORMAT,
         "platform": RELEASE_PLATFORM,

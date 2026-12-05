@@ -99,13 +99,43 @@ fn executable(root: &Path) -> Result<PathBuf> {
     );
     Ok(current)
 }
-/// The commit of this server: the one it was built from, or the checkout's when a debug build
-/// starts. A debug build does not embed the commit, so that a new commit does not recompile it.
-pub fn version() -> &'static str {
-    match option_env!("HANABI_BUILD_COMMIT") {
-        Some(commit) => commit,
-        None => checkout_commit(),
+/// The text in front of the commit that `install/release.py` writes into a release binary. It
+/// finds the place by this text and the zero bytes after it. The script has its own copy of it.
+const COMMIT_STAMP_PREFIX: &[u8] = b"HANABI_BUILD_COMMIT=";
+const COMMIT_STAMP_LENGTH: usize = COMMIT_STAMP_PREFIX.len() + crate::git::GIT_REVISION_LENGTH;
+/// The place for the commit. It has zero bytes after the prefix until a release build stamps it.
+/// The commit is not compiled in, so that a new commit does not recompile the server.
+static COMMIT_STAMP: [u8; COMMIT_STAMP_LENGTH] = commit_stamp_placeholder();
+
+const fn commit_stamp_placeholder() -> [u8; COMMIT_STAMP_LENGTH] {
+    let mut stamp = [0; COMMIT_STAMP_LENGTH];
+    let mut index = 0;
+    while index < COMMIT_STAMP_PREFIX.len() {
+        stamp[index] = COMMIT_STAMP_PREFIX[index];
+        index += 1;
     }
+    stamp
+}
+
+/// The commit in a stamp, or `None` when the binary was not stamped.
+fn stamped_commit(stamp: &[u8]) -> Option<&str> {
+    let commit = stamp.strip_prefix(COMMIT_STAMP_PREFIX)?;
+    let valid = commit.len() == crate::git::GIT_REVISION_LENGTH
+        && commit
+            .iter()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(byte));
+    if !valid {
+        return None;
+    }
+    std::str::from_utf8(commit).ok()
+}
+
+/// The commit of this server: the one that its release build stamped, or the checkout's when a
+/// binary that was not stamped starts, such as a debug build.
+pub fn version() -> &'static str {
+    // Without `black_box`, the compiler can use the zero bytes that it compiled instead of reading
+    // the stamp.
+    stamped_commit(std::hint::black_box(&COMMIT_STAMP)).unwrap_or_else(checkout_commit)
 }
 
 fn checkout_commit() -> &'static str {
@@ -130,6 +160,14 @@ fn checkout_commit() -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn version_reads_only_a_stamped_commit() {
+        assert_eq!(stamped_commit(&commit_stamp_placeholder()), None);
+        let commit = "0123456789abcdef0123456789abcdef01234567";
+        let stamp = [COMMIT_STAMP_PREFIX, commit.as_bytes()].concat();
+        assert_eq!(stamped_commit(&stamp), Some(commit));
+    }
+
     #[test]
     fn restart_preflight_checks_version_without_sources() -> Result<()> {
         let root = tls::fixture_root("restart")?;

@@ -3,8 +3,7 @@ use std::{
     process::{Command, Output},
 };
 
-/// The length of a full Git commit hash, which names a server and client revision. The build
-/// script includes this file, so it depends only on the standard library.
+/// The length of a full Git commit hash, which names a server and client revision.
 pub const GIT_REVISION_LENGTH: usize = 40;
 
 /// Runs Git in `root`, ignoring variables (set by Git hooks) that point it at another repository.

@@ -17,7 +17,7 @@ cargo build --release --locked --manifest-path server/Cargo.toml
 ./server/target/release/hanabi-live
 ```
 
-`--version` reports its compiled Git commit. `--check-startup` validates local
+`--version` reports its Git commit. `--check-startup` validates local
 configuration, assets, and TLS without taking storage ownership; normal startup
 also validates the database, takes ownership of the live tables, and restores
 them.
