@@ -18,12 +18,17 @@ const PRELOAD_SOUND_TYPES = [
 ] as const;
 
 let soundEffect: HTMLAudioElement | undefined;
+let preloaded = false;
 
-export function init(): void {
-  // Preload some sounds. Ideally, we would check to see if the user has the "soundMove" setting
-  // enabled (or "volume" set above 0) before attempting to preload sounds. However, at this point
-  // in the code, the server has not sent us the settings corresponding to this user account, so
-  // just assume that they have sounds enabled.
+/**
+ * Downloads the common sounds, unless the volume is 0. The page calls it once the server sends the
+ * settings, so that the sounds do not slow down the first load of the page.
+ */
+export function preload(volume: number): void {
+  if (preloaded || volume === 0) {
+    return;
+  }
+  preloaded = true;
   for (const soundType of PRELOAD_SOUND_TYPES) {
     const audio = new Audio(`${SOUNDS_PATH}/${soundType}.mp3`);
     audio.load();

@@ -259,6 +259,10 @@ function welcome(data: ServerEventData["welcome"], reconnect: boolean) {
   store.dispatch(usersListed(data.users));
   store.dispatch(tablesListed(data.tables));
 
+  // Download the sounds of a game while we are in the lobby. The page does not download them
+  // before the login, so that they do not slow down the first load.
+  sounds.preload(data.settings.volume);
+
   // When the page loads and we go to a table, the login screen's wait stays up until the table
   // shows. A first-time user goes to the tutorial, which a reconnect does not end. An account is
   // still new for some seconds, so a reconnect in the lobby must not show the tutorial again.

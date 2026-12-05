@@ -22,7 +22,9 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
 }));
 vi.mock("@hanabi-live/client-game/main.ts", () => ({ hide: vi.fn() }));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
-vi.mock("@hanabi-live/client-core/sounds.ts", () => ({}));
+vi.mock("@hanabi-live/client-core/sounds.ts", () => ({
+  preload: vi.fn<() => void>(),
+}));
 vi.mock("@hanabi-live/client-lobby/history.ts", () => ({}));
 vi.mock("@hanabi-live/client-lobby/login.ts", () => ({ hide: vi.fn() }));
 vi.mock("./lobby/playerSettings.ts", () => ({}));

@@ -12,7 +12,6 @@ import {
   cacheReducedMotion,
   loadCachedReducedMotion,
 } from "@hanabi-live/client-core/reducedMotionCache.ts";
-import * as sounds from "@hanabi-live/client-core/sounds.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import { allowTranslators } from "@hanabi-live/client-core/translators.ts";
@@ -110,7 +109,6 @@ function init() {
   lobbyIdleInit();
   replayActivityInit();
   lobbyKeyboardInit();
-  sounds.init();
 
   // Start preloading some images that we will need for when a game starts.
   globals.loader = new Loader();
