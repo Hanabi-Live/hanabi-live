@@ -2262,7 +2262,11 @@ function getStates(): readonly State[] {
         const game = cast.watchedGame();
         game.writeNote(0 as CardOrder, "#1 5 save?");
         game.writeNote(0 as CardOrder, "#1 5 | #4 b5", 1);
-        game.writeNote(0 as CardOrder, "#3 chop moved | #4 b5", 2);
+        game.writeNote(
+          0 as CardOrder,
+          `#3 chop moved | #4 b5 | #6 ${"a".repeat(80)}`,
+          2,
+        );
         await page
           .locator('#game-new-ui svg[aria-label="Note"]')
           .first()
