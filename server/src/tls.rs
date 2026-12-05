@@ -17,7 +17,7 @@ pub async fn configuration(
     config: &Config,
 ) -> Result<Option<axum_server::tls_rustls::RustlsConfig>> {
     // Optional HTTPS integrations also use Rustls when the HTTP listener is plain.
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     let Some(cert) = &config.tls_cert_file else {
         return Ok(None);
     };
