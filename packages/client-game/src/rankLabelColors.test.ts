@@ -136,4 +136,22 @@ describe("a special rank in Synesthesia", () => {
       getSuitFill("Orange"),
     );
   });
+
+  test("the corner of a 1 that every color clue touches has the colors of Rainbow", () => {
+    const testVariant = createTestVariant(
+      "Brown",
+      {
+        rank: 1,
+        allClueColors: true,
+      },
+      { synesthesia: true },
+    );
+
+    expect(getRankLabelFill(testVariant, testVariant.suits[0]!, 1)).toEqual(
+      getSuitFill("Rainbow"),
+    );
+    expect(getRankLabelFill(testVariant, testVariant.suits[4]!, 1)).toEqual(
+      getSuitFill("Muddy Rainbow"),
+    );
+  });
 });
