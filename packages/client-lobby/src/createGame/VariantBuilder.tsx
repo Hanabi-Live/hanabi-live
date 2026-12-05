@@ -28,15 +28,14 @@ import type {
   Choice,
   FlagPart,
   RecipeFlag,
+  SpecialRankRule,
   SuitGroup,
+  SuitPart,
 } from "./variantBuilder.ts";
 import {
-  addSpecialRank,
-  canAddSuit,
   dropUselessRules,
   getAbundantBlockReason,
   getAbundantDescription,
-  getAddSuitBlockReason,
   getChangeBlockReason,
   getChoice,
   getChosenSuitIds,
@@ -47,19 +46,23 @@ import {
   getDeckVariant,
   getFlagBlockReason,
   getFlagTooltip,
-  getFreeSpecialRank,
+  getIncompleteReason,
   getInvertedIds,
+  getMissingSuits,
+  getNoRoomReason,
   getNumSuits,
+  getNumSuitsBlockReason,
   getOtherVersion,
   getParts,
   getRecipe,
   getReverseBlocker,
   getReversedIds,
+  getReverseSuitBlockReason,
   getScarceBlockReason,
   getSharedColorBlockReason,
   getSmallDeckBlockReason,
   getSpecialRankBlockReason,
-  getSpecialRankTooltip,
+  getSpecialRule,
   getSuitBackground,
   getSuitBlockReason,
   getSuitDescription,
@@ -69,64 +72,68 @@ import {
   getUselessReverseReason,
   INVERTED_DESCRIPTION,
   isDark,
-  removeSpecialRank,
   REVERSED_DESCRIPTION,
   SCARCE_ONES_DESCRIPTION,
   setNumSuits,
-  setSpecialRank,
+  setRankRule,
   toggleAbundantRank,
   toggleCriticalRank,
   toggleDark,
   toggleFlag,
   toggleInverted,
   toggleReversed,
+  toggleReversedSuit,
   toggleScarceOnes,
   toggleSuit,
 } from "./variantBuilder.ts";
 
-/** The letters that take "an" before a name that starts with them. */
-const VOWELS: ReadonlySet<string> = new Set(["A", "E", "I", "O", "U"]);
-
-/** The rows of suits, in the order that the builder shows them. */
-const SUIT_GROUPS = [
-  {
-    group: "special",
-    label: "Special suits",
-  },
+/** The groups of suits that the colored suit picker shows, in order. */
+const COLORED_SUIT_GROUPS = [
   {
     group: "ambiguous",
-    label: "Ambiguous suits",
+    label: "Ambiguous",
   },
   {
     group: "dualColor",
-    label: "Dual-color suits",
+    label: "Dual-color",
   },
   {
     group: "ambiguousDualColor",
-    // A non-breaking hyphen, so that a narrow row wraps the label before "dual-color".
-    label: "Ambiguous dual\u{2011}color suits",
+    label: "Ambiguous dual-color",
   },
   {
     group: "matryoshka",
-    label: "Matryoshka suits",
+    label: "Matryoshka",
   },
 ] as const satisfies ReadonlyArray<{
   readonly group: SuitGroup;
   readonly label: string;
 }>;
 
+/** The numbers of suits that a player can pick, from 1 to the most that a deck has. */
+const NUM_SUITS_OPTIONS: readonly number[] = VALID_SUIT_INDEXES.map(
+  (suitIndex) => suitIndex + 1,
+);
+
 export function VariantBuilder({
   onChange,
+  onIncomplete,
   recipe: formRecipe,
 }: {
   /** The chosen parts make a variant, by its recipe, which the form takes. */
   readonly onChange: (recipe: string) => void;
+  /**
+   * Why the chosen parts do not make a variant yet, such as a deck with an empty place, or
+   * `undefined` when they do. The form keeps its last variant until then.
+   */
+  readonly onIncomplete: (reason: string | undefined) => void;
   /** The recipe of the variant that the form shows. */
   readonly recipe: string;
 }): React.JSX.Element {
   const parts = getParts();
   const [choice, setChoice] = useState<Choice>(() => getChoice(formRecipe));
   const recipe = getRecipe(choice);
+  const incompleteReason = getIncompleteReason(choice);
 
   // A variant that the player chose outside of the builder, such as from the curated menu, starts a
   // new choice. Only a new variant from outside the builder changes it, not a new choice.
@@ -138,23 +145,60 @@ export function VariantBuilder({
     }
   }
 
+  useEffect(() => {
+    onIncomplete(incompleteReason);
+  }, [incompleteReason, onIncomplete]);
+  useEffect(
+    () => () => {
+      onIncomplete(undefined);
+    },
+    [onIncomplete],
+  );
+
   function choose(changed: Choice) {
     const next = dropUselessRules(changed);
     setChoice(next);
-    onChange(getRecipe(next));
+    if (getIncompleteReason(next) === undefined) {
+      onChange(getRecipe(next));
+    }
   }
 
-  const deckIds = getDeckSuitIds(choice);
-  const newSuitBlockReason =
-    getAddSuitBlockReason(choice)
-    ?? getSharedColorBlockReason(
-      choice,
-      setNumSuits(choice, getNumSuits(choice) + 1),
+  /** The chip of a suit, which adds the suit to the deck, or removes it. */
+  function suitChip({ id, suit }: SuitPart) {
+    const pressed = getChosenVersion(choice, id) !== undefined;
+    const next = toggleSuit(choice, id);
+    return (
+      <Chip
+        disabledReason={
+          pressed
+            ? undefined
+            : (getNoRoomReason(choice, id)
+              ?? getSuitBlockReason(choice, suit)
+              ?? getSharedColorBlockReason(choice, next)
+              ?? getChangeBlockReason(choice, next))
+        }
+        key={id}
+        label={suit.displayName}
+        onClick={() => {
+          choose(next);
+        }}
+        pressed={pressed}
+        suit={suit}
+        tooltip={getSuitDescription(suit)}
+      />
     );
-  const fewerSuitsBlockReason = getFewerSuitsBlockReason(choice);
-  const freeSpecialRank = getFreeSpecialRank(choice);
+  }
+
+  const coloredSuits = parts.suits.filter(({ group }) =>
+    COLORED_SUIT_GROUPS.some((colored) => colored.group === group),
+  );
+  const reverseBlocker = getReverseBlocker(choice);
+  const reversed = getReversedIds(choice).size > 0;
   const deck = getDeckVariant(choice, getRecipeName(recipe));
-  const tableVariantName = useTableVariant(recipe, deck.name);
+  const tableVariantName = useTableVariant(
+    incompleteReason === undefined ? recipe : undefined,
+    deck.name,
+  );
 
   return (
     <div className="tw:flex tw:w-full tw:flex-col tw:gap-[0.9em]">
@@ -188,26 +232,11 @@ export function VariantBuilder({
             },
           }}
           chosen={getChosenSuitIds(choice)}
-          count={{
-            onAdd:
-              newSuitBlockReason === undefined
-                ? () => {
-                    choose(setNumSuits(choice, getNumSuits(choice) + 1));
-                  }
-                : undefined,
-            addBlockedReason: newSuitBlockReason ?? "",
-            // Only a normal suit goes, since the player picked the others.
-            onRemove:
-              fewerSuitsBlockReason === undefined
-                ? () => {
-                    choose(setNumSuits(choice, getNumSuits(choice) - 1));
-                  }
-                : undefined,
-            removeBlockedReason: fewerSuitsBlockReason ?? "",
-          }}
-          ids={deckIds}
+          ids={getDeckSuitIds(choice)}
+          incompleteReason={incompleteReason}
           inverted={getInvertedIds(choice)}
-          reverseBlocker={getReverseBlocker(choice)}
+          missing={getMissingSuits(choice)}
+          reverseBlocker={reverseBlocker}
           reversed={getReversedIds(choice)}
           tableVariantName={tableVariantName}
           variant={deck}
@@ -217,160 +246,146 @@ export function VariantBuilder({
         </p>
       </div>
 
-      {SUIT_GROUPS.map(({ group, label }) => (
-        <PartRow key={group} label={label}>
-          {parts.suits
-            .filter((part) => part.group === group)
-            .map(({ id, suit }) => (
-              <Chip
-                disabledReason={
-                  getChosenVersion(choice, id) === undefined
-                    ? (getSuitBlockReason(choice, suit)
-                      ?? getSharedColorBlockReason(
-                        choice,
-                        toggleSuit(choice, id),
-                      )
-                      ?? getChangeBlockReason(choice, toggleSuit(choice, id)))
-                    : undefined
-                }
-                enabled={canAddSuit(choice, id)}
-                key={id}
-                label={suit.displayName}
-                onClick={() => {
-                  choose(toggleSuit(choice, id));
-                }}
-                pressed={getChosenVersion(choice, id) !== undefined}
-                suit={suit}
-                tooltip={getSuitDescription(suit)}
-              />
-            ))}
-        </PartRow>
-      ))}
-
-      <PartRow label="Special ranks">
-        {parts.specialRanks.map((rule) => (
+      <PartRow label="Number of suits">
+        {NUM_SUITS_OPTIONS.map((numSuits) => (
           <Chip
-            disabledReason={
-              freeSpecialRank === undefined
-                ? "Every rank has a special rule."
-                : getSpecialRankBlockReason(choice, rule)
-            }
-            enabled
-            key={rule.code}
-            label={rule.name}
-            // A suit of the same name can be in the rows above.
-            name={`Add ${VOWELS.has(rule.name.charAt(0)) ? "an" : "a"} ${rule.name} rank`}
+            disabledReason={getNumSuitsBlockReason(choice, numSuits)}
+            key={numSuits}
+            label={numSuits.toString()}
+            name={`${numSuits} ${numSuits === 1 ? "suit" : "suits"}`}
             onClick={() => {
-              choose(addSpecialRank(choice, rule.code));
+              choose(setNumSuits(choice, numSuits));
             }}
-            tooltip={rule.description}
+            pressed={numSuits === getNumSuits(choice)}
           />
         ))}
       </PartRow>
 
-      {choice.specialRanks.map(({ rank: chosenRank, code }, index) => {
-        const rule = parts.specialRanks.find((part) => part.code === code);
-        if (rule === undefined) {
-          return null;
+      <PartRow label="Modified suits">
+        {parts.suits.filter(({ group }) => group === "modified").map(suitChip)}
+        <Chip
+          disabledReason={
+            reversed
+              ? undefined
+              : (getReverseBlockReason(reverseBlocker)
+                ?? getReverseSuitBlockReason(choice))
+          }
+          label="Reversed"
+          onClick={() => {
+            choose(toggleReversedSuit(choice));
+          }}
+          pressed={reversed}
+          tooltip={
+            reversed
+              ? "Ends every reversed suit."
+              : `${REVERSED_DESCRIPTION} This reverses the last normal suit. A card's menu reverses any suit.`
+          }
+        />
+      </PartRow>
+
+      <PartRow label="Special suits">
+        {parts.suits.filter(({ group }) => group === "special").map(suitChip)}
+        {coloredSuits
+          .filter(({ id }) => getChosenVersion(choice, id) !== undefined)
+          .map(suitChip)}
+        <AddPicker label="Colored suit" name="Add a colored suit">
+          {COLORED_SUIT_GROUPS.map(({ group, label }) => (
+            <PickerGroup key={group} label={label}>
+              {coloredSuits
+                .filter((part) => part.group === group)
+                .map(suitChip)}
+            </PickerGroup>
+          ))}
+        </AddPicker>
+      </PartRow>
+
+      {DEFAULT_CARD_RANKS.map((rank) => {
+        const rankWord = getRankWord(rank);
+        const rule = getSpecialRule(choice, rank);
+        const scarce = rank === 1 && choice.scarceOnes;
+        const scarceChip = (
+          <Chip
+            disabledReason={scarce ? undefined : getScarceBlockReason(choice)}
+            key="scarce"
+            label="Scarce"
+            name="Scarce Ones"
+            onClick={() => {
+              choose(toggleScarceOnes(choice));
+            }}
+            pressed={scarce}
+            tooltip={SCARCE_ONES_DESCRIPTION}
+          />
+        );
+        function ruleChip(part: SpecialRankRule) {
+          const pressed = part.code === rule?.code;
+          return (
+            <Chip
+              disabledReason={
+                pressed
+                  ? undefined
+                  : getSpecialRankBlockReason(choice, rank, part)
+              }
+              key={part.code}
+              label={part.name}
+              name={`${part.name} ${rankWord}`}
+              onClick={() => {
+                choose(
+                  setRankRule(choice, rank, pressed ? undefined : part.code),
+                );
+              }}
+              pressed={pressed}
+              suit={part.suit}
+              tooltip={
+                rule === undefined || pressed
+                  ? part.description
+                  : `${part.description} Replaces ${rule.name}.`
+              }
+            />
+          );
         }
         return (
-          // A row keeps its place while its rank changes.
-          <PartRow key={index} label={`${rule.name} rank`}>
-            {DEFAULT_CARD_RANKS.map((rank) => {
-              const other = choice.specialRanks.find(
-                (special, i) => i !== index && special.rank === rank,
-              );
-              const otherRule = parts.specialRanks.find(
-                (part) => part.code === other?.code,
-              );
-              return (
-                <Chip
-                  disabledReason={
-                    otherRule === undefined
-                      ? getChangeBlockReason(
-                          choice,
-                          setSpecialRank(choice, index, rank),
-                        )
-                      : `The ${rank}s already have the ${otherRule.name} rule.`
-                  }
-                  enabled
-                  key={rank}
-                  label={rank.toString()}
-                  name={`${rule.name} rank ${rank}`}
-                  onClick={() => {
-                    choose(setSpecialRank(choice, index, rank));
-                  }}
-                  pressed={rank === chosenRank}
-                  tooltip={getSpecialRankTooltip(rule, rank)}
-                />
-              );
-            })}
+          <PartRow key={rank} label={rankWord}>
             <Chip
-              enabled
-              label="Remove"
-              name={`Remove the ${rule.name} rank`}
+              disabledReason={getCriticalRankBlockReason(choice, rank)}
+              label="Critical"
+              name={`Critical ${rankWord}`}
               onClick={() => {
-                choose(removeSpecialRank(choice, index));
+                choose(toggleCriticalRank(choice, rank));
               }}
+              pressed={choice.criticalRanks.includes(rank)}
+              tooltip={getCriticalDescription(rank)}
             />
+            <Chip
+              disabledReason={
+                choice.abundantRanks.includes(rank)
+                  ? getSmallDeckBlockReason(
+                      choice,
+                      toggleAbundantRank(choice, rank),
+                    )
+                  : getAbundantBlockReason(choice, rank)
+              }
+              label="Abundant"
+              name={`Abundant ${rankWord}`}
+              onClick={() => {
+                choose(toggleAbundantRank(choice, rank));
+              }}
+              pressed={choice.abundantRanks.includes(rank)}
+              tooltip={getAbundantDescription(rank)}
+            />
+            {scarce && scarceChip}
+            {rule !== undefined && ruleChip(rule)}
+            <AddPicker
+              label="More"
+              name={`More rules for the ${rankWord.toLowerCase()}`}
+            >
+              <div className="tw:flex tw:flex-wrap tw:gap-[0.4em]" role="group">
+                {rank === 1 && scarceChip}
+                {parts.specialRanks.map(ruleChip)}
+              </div>
+            </AddPicker>
           </PartRow>
         );
       })}
-
-      <PartRow label="Critical ranks">
-        {DEFAULT_CARD_RANKS.map((rank) => (
-          <Chip
-            disabledReason={getCriticalRankBlockReason(choice, rank)}
-            enabled
-            key={rank}
-            label={rank.toString()}
-            name={`Critical ${getRankWord(rank)}`}
-            onClick={() => {
-              choose(toggleCriticalRank(choice, rank));
-            }}
-            pressed={choice.criticalRanks.includes(rank)}
-            tooltip={getCriticalDescription(rank)}
-          />
-        ))}
-      </PartRow>
-      <PartRow label="Scarce ranks">
-        <Chip
-          disabledReason={
-            choice.scarceOnes ? undefined : getScarceBlockReason(choice)
-          }
-          enabled
-          label="1"
-          name="Scarce Ones"
-          onClick={() => {
-            choose(toggleScarceOnes(choice));
-          }}
-          pressed={choice.scarceOnes}
-          tooltip={SCARCE_ONES_DESCRIPTION}
-        />
-      </PartRow>
-      <PartRow label="Abundant ranks">
-        {DEFAULT_CARD_RANKS.map((rank) => (
-          <Chip
-            disabledReason={
-              choice.abundantRanks.includes(rank)
-                ? getSmallDeckBlockReason(
-                    choice,
-                    toggleAbundantRank(choice, rank),
-                  )
-                : getAbundantBlockReason(choice, rank)
-            }
-            enabled
-            key={rank}
-            label={rank.toString()}
-            name={`Abundant ${getRankWord(rank)}`}
-            onClick={() => {
-              choose(toggleAbundantRank(choice, rank));
-            }}
-            pressed={choice.abundantRanks.includes(rank)}
-            tooltip={getAbundantDescription(rank)}
-          />
-        ))}
-      </PartRow>
 
       <FlagRow
         choice={choice}
@@ -400,6 +415,90 @@ export function VariantBuilder({
   );
 }
 
+/**
+ * A button at the end of a row that opens a panel of more parts under the row's other chips, such
+ * as the colored suits. The panel stays open while the player picks parts, until a second click or
+ * Escape.
+ */
+function AddPicker({
+  children,
+  label,
+  name,
+}: {
+  readonly children: React.ReactNode;
+  readonly label: string;
+  /** The accessible name, which tells what the button adds. */
+  readonly name: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  return (
+    <>
+      <button
+        aria-controls={panelId}
+        aria-expanded={open}
+        aria-label={name}
+        className={`tw:inline-flex tw:cursor-pointer tw:items-center tw:gap-[0.45em] tw:rounded-full tw:border tw:border-dashed tw:bg-transparent tw:px-[0.8em] tw:py-[0.25em] tw:text-[0.9em] tw:hover:border-green tw:hover:text-text ${open ? "tw:border-green tw:text-text" : "tw:border-text-label tw:text-text-label"}`}
+        onClick={() => {
+          setOpen(!open);
+        }}
+        ref={buttonRef}
+        type="button"
+      >
+        <i
+          aria-hidden
+          className={`fas ${open ? "fa-xmark" : "fa-plus"} tw:text-[0.8em]`}
+        />
+        {label}
+      </button>
+      {open && (
+        // The panel takes a line of its own, under the chips of its row.
+        <div
+          className="tw:flex tw:basis-full tw:flex-col tw:gap-[0.6em] tw:rounded-[0.5em] tw:border tw:border-solid tw:border-border tw:bg-surface-sunken tw:p-[0.6em]"
+          id={panelId}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") {
+              return;
+            }
+
+            event.stopPropagation();
+            setOpen(false);
+            buttonRef.current?.focus();
+          }}
+        >
+          {children}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** A labeled group of chips in the panel of an `AddPicker`. */
+function PickerGroup({
+  children,
+  label,
+}: {
+  readonly children: React.ReactNode;
+  readonly label: string;
+}) {
+  const labelId = useId();
+  return (
+    <div className="tw:flex tw:flex-col tw:gap-[0.3em]">
+      <span className="tw:text-[0.85em] tw:text-text-label" id={labelId}>
+        {label}
+      </span>
+      <div
+        aria-labelledby={labelId}
+        className="tw:flex tw:flex-wrap tw:gap-[0.4em]"
+        role="group"
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function FlagRow({
   choice,
   choose,
@@ -416,7 +515,6 @@ function FlagRow({
       {flags.map(({ flag, name }) => (
         <Chip
           disabledReason={getFlagBlockReason(choice, flag)}
-          enabled
           key={flag}
           label={name}
           onClick={() => {
@@ -427,21 +525,6 @@ function FlagRow({
         />
       ))}
     </PartRow>
-  );
-}
-
-/** Why the deck cannot lose a normal suit, or `undefined` when it can. */
-function getFewerSuitsBlockReason(choice: Choice): string | undefined {
-  if (getNumSuits(choice) === 1) {
-    return "A deck has at least one suit.";
-  }
-  if (getChosenSuitIds(choice).length === getNumSuits(choice)) {
-    return "This deck has no normal suit. Remove another suit from its card's menu.";
-  }
-  const next = setNumSuits(choice, getNumSuits(choice) - 1);
-  return (
-    getSharedColorBlockReason(choice, next)
-    ?? getChangeBlockReason(choice, next)
   );
 }
 
@@ -503,23 +586,14 @@ interface DeckActions {
   readonly getUselessReverseReason: (id: string) => string | undefined;
 }
 
-/** The buttons that add or remove a normal suit. Each is absent when it cannot. */
-interface CountActions {
-  readonly onAdd: (() => void) | undefined;
-  /** Why no suit can be added, while `onAdd` is absent. */
-  readonly addBlockedReason: string;
-  readonly onRemove: (() => void) | undefined;
-  /** Why no suit can be removed, while `onRemove` is absent. */
-  readonly removeBlockedReason: string;
-}
-
 /** The variant's suits, drawn as the cards of a game, without ranks. */
 function Deck({
   actions,
   chosen,
-  count,
   ids,
+  incompleteReason,
   inverted,
+  missing,
   reversed,
   reverseBlocker,
   tableVariantName,
@@ -530,10 +604,13 @@ function Deck({
    * The suits that the player picked, which the menu can remove. The normal suits fill the rest.
    */
   readonly chosen: readonly string[];
-  readonly count: CountActions;
   /** The ID of each suit of the deck, in order. */
   readonly ids: readonly string[];
+  /** Why the deck is not a variant yet, which shows in place of its name. */
+  readonly incompleteReason: string | undefined;
   readonly inverted: ReadonlySet<string>;
+  /** How many suits the deck lacks, which show as empty places. */
+  readonly missing: number;
   readonly reversed: ReadonlySet<string>;
   /** The rule that stops a suit from being reversed, such as "Up or Down". */
   readonly reverseBlocker: RecipeFlag | undefined;
@@ -553,7 +630,6 @@ function Deck({
 
   return (
     <figure className="tw:m-0 tw:flex tw:flex-col tw:items-start tw:gap-[0.6em]">
-      {/* The buttons wrap below the cards on a narrow screen. */}
       <div className="tw:flex tw:flex-wrap tw:gap-[0.3em]" role="group">
         {VALID_SUIT_INDEXES.slice(0, variant.suits.length).map((suitIndex) => {
           const id = ids[suitIndex];
@@ -577,37 +653,24 @@ function Deck({
             )
           );
         })}
-        {/* Empty slots fill the deck to the most suits, so that the buttons stay in place. */}
-        {VALID_SUIT_INDEXES.slice(variant.suits.length).map((suitIndex) => (
-          <EmptySlot key={suitIndex} onAdd={count.onAdd} />
+        {Array.from({ length: missing }, (_, index) => (
+          <EmptySlot key={index} />
         ))}
-        <span className="tw:flex tw:items-center tw:gap-[0.3em] tw:pl-[0.2em]">
-          <CountButton
-            icon="fa-minus"
-            label="Remove a suit"
-            onClick={count.onRemove}
-            tooltip={
-              count.onRemove === undefined
-                ? count.removeBlockedReason
-                : "Remove a normal suit."
-            }
-          />
-          <CountButton
-            icon="fa-plus"
-            label="Add a suit"
-            onClick={count.onAdd}
-            tooltip={
-              count.onAdd === undefined
-                ? count.addBlockedReason
-                : "Add a normal suit."
-            }
-          />
-        </span>
       </div>
       {/* The name has its own line under the deck, so that it stays in place while the deck
           grows or shrinks. */}
       <figcaption className="tw:flex tw:flex-col tw:gap-[0.15em]">
-        <span className="tw:font-bold">{variant.name}</span>
+        {incompleteReason === undefined ? (
+          <span className="tw:font-bold">{variant.name}</span>
+        ) : (
+          <span className="tw:text-error">
+            <i
+              aria-hidden
+              className="fas fa-exclamation-triangle tw:mr-[0.4em]"
+            />
+            {incompleteReason}
+          </span>
+        )}
         {tableVariantName !== undefined && (
           <span
             className="tw:self-start tw:text-[0.9em] tw:text-text-label"
@@ -626,58 +689,18 @@ function Deck({
   );
 }
 
-/**
- * The place of a suit that the deck does not have. A click adds a suit, like the plus button. It is
- * not in the tab order, because the plus button already does this.
- */
-function EmptySlot({ onAdd }: { readonly onAdd: (() => void) | undefined }) {
-  const enabled = onAdd !== undefined;
+/** The place of a suit that the deck lacks, until the player picks a special suit for it. */
+function EmptySlot() {
   return (
     <div
       aria-hidden
-      className={`tw:group tw:flex tw:items-center tw:justify-center tw:border tw:border-dashed tw:border-border ${enabled ? "tw:cursor-pointer tw:hover:border-green" : ""}`}
-      onClick={onAdd}
+      className="tw:border tw:border-dashed tw:border-error"
       style={{
         width: DECK_CARD_WIDTH,
         height: DECK_CARD_WIDTH * CARD_HEIGHT_PER_WIDTH,
         borderRadius: DECK_CARD_WIDTH * CARD_CORNER_PER_WIDTH,
       }}
-    >
-      {enabled && (
-        <i className="fas fa-plus tw:text-[0.8em] tw:text-text-label tw:opacity-0 tw:group-hover:opacity-100" />
-      )}
-    </div>
-  );
-}
-
-/** A small round button beside the deck that adds or removes a suit. */
-function CountButton({
-  icon,
-  label,
-  onClick,
-  tooltip,
-}: {
-  /** The Font Awesome icon, such as "fa-plus". */
-  readonly icon: string;
-  readonly label: string;
-  /** Absent when the button cannot do anything. */
-  readonly onClick: (() => void) | undefined;
-  readonly tooltip: string;
-}) {
-  const enabled = onClick !== undefined;
-  return (
-    // A disabled button gets no pointer events, so this one only looks disabled, to keep its
-    // tooltip.
-    <button
-      aria-disabled={!enabled}
-      aria-label={label}
-      className={`tw:flex tw:size-[1.4em] tw:items-center tw:justify-center tw:rounded-full tw:border tw:border-solid tw:border-border tw:bg-surface tw:p-0 tw:text-[1.1em] tw:leading-none tw:text-text ${enabled ? "tw:cursor-pointer tw:hover:border-green" : "tw:cursor-not-allowed tw:opacity-35"}`}
-      onClick={onClick}
-      ref={tooltipRef(tooltip)}
-      type="button"
-    >
-      <i aria-hidden className={`fas ${icon} tw:text-[0.7em]`} />
-    </button>
+    />
   );
 }
 
@@ -1013,7 +1036,6 @@ function PartRow({
 
 function Chip({
   disabledReason,
-  enabled,
   label,
   name = label,
   onClick,
@@ -1025,8 +1047,7 @@ function Chip({
    * Why the chip does nothing, if it does nothing. Such a chip only looks disabled, so that it
    * keeps its tooltip, which gives the reason.
    */
-  readonly disabledReason?: string;
-  readonly enabled: boolean;
+  readonly disabledReason?: string | undefined;
   readonly label: string;
   /** The accessible name, when the label leaves out what the row tells. */
   readonly name?: string;
@@ -1043,12 +1064,11 @@ function Chip({
       aria-disabled={blocked ? true : undefined}
       aria-label={name === label ? undefined : name}
       aria-pressed={pressed}
-      className={`tw:inline-flex tw:items-center tw:gap-[0.45em] tw:rounded-full tw:border tw:border-solid tw:px-[0.8em] tw:py-[0.25em] tw:text-[0.9em] tw:disabled:cursor-not-allowed tw:disabled:opacity-35 ${blocked ? "tw:cursor-not-allowed tw:opacity-35" : "tw:cursor-pointer"} ${
+      className={`tw:inline-flex tw:items-center tw:gap-[0.45em] tw:rounded-full tw:border tw:border-solid tw:px-[0.8em] tw:py-[0.25em] tw:text-[0.9em] ${blocked ? "tw:cursor-not-allowed tw:opacity-35" : "tw:cursor-pointer"} ${
         pressed === true
           ? "tw:border-green tw:bg-green tw:text-text-on-accent"
-          : `tw:border-border tw:bg-surface tw:text-text ${blocked ? "" : "tw:enabled:hover:border-green"}`
+          : `tw:border-border tw:bg-surface tw:text-text ${blocked ? "" : "tw:hover:border-green"}`
       }`}
-      disabled={!enabled}
       onClick={blocked ? undefined : onClick}
       ref={tooltipRef(disabledReason ?? tooltip)}
       type="button"
@@ -1070,7 +1090,10 @@ function Chip({
  * `tableVariant` request), when it is another variant than `name`. It is undefined until the server
  * answers for this recipe.
  */
-function useTableVariant(recipe: string, name: string): string | undefined {
+function useTableVariant(
+  recipe: string | undefined,
+  name: string,
+): string | undefined {
   const [found, setFound] = useState<
     | {
         readonly recipe: string;
@@ -1082,6 +1105,9 @@ function useTableVariant(recipe: string, name: string): string | undefined {
     | undefined
   >();
   useEffect(() => {
+    if (recipe === undefined) {
+      return undefined;
+    }
     let current = true;
     globals.connection.send("tableVariant", { recipe }, (reply) => {
       if (current && reply.ok) {
@@ -1095,7 +1121,7 @@ function useTableVariant(recipe: string, name: string): string | undefined {
       current = false;
     };
   }, [recipe]);
-  if (found?.recipe !== recipe) {
+  if (recipe === undefined || found?.recipe !== recipe) {
     return undefined;
   }
   // A recipe in another order, or another name for the same recipe, is the same variant.

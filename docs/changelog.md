@@ -14,6 +14,8 @@ of the repository.
 - Logging in ignores the case of the username, so "alice" logs in to "Alice".
 - The best scores and shared missing scores API endpoints take `?scope=all` to
   show every variant, not only the curated ones.
+- The variant builder has a row for the number of suits, and rows of rules for
+  each rank. Colored suits and the other rank rules open from a dashed button.
 
 ## December 4th, 2026
 

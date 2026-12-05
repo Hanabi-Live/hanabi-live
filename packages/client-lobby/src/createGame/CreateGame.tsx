@@ -302,8 +302,12 @@ export function CreateGame(): React.JSX.Element {
   // refusal keeps what the user entered.
   const [waiting, setWaiting] = useState(false);
   const [building, setBuilding] = useState(false);
-  const blocked = unchanged;
-  const blockedReason = unchanged ? "Nothing has changed." : undefined;
+  // Why the variant builder's deck is not a variant yet, such as a deck with an empty place.
+  const [builderIncomplete, setBuilderIncomplete] = useState<
+    string | undefined
+  >();
+  const blockedReason = unchanged ? "Nothing has changed." : builderIncomplete;
+  const blocked = blockedReason !== undefined;
   const nameRef = useRef<HTMLInputElement>(null);
 
   /** Changes the form. Changes to the table are remembered for next time when `save` is true. */
@@ -480,6 +484,7 @@ export function CreateGame(): React.JSX.Element {
                 onChange={(variantRecipe) => {
                   change({ variantRecipe }, true);
                 }}
+                onIncomplete={setBuilderIncomplete}
                 recipe={form.variantRecipe}
               />
             </li>

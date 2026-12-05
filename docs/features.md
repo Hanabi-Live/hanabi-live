@@ -294,6 +294,9 @@ remaining.)
   curated variants" opens a menu of variants that players know to be fun.
 - The sliders button beside the dropdown opens the variant builder, where you
   can make your own variant.
+- In the variant builder, pick the number of suits, then the special suits that
+  take the place of normal suits. The dashed button at the end of a row opens
+  more choices, such as the colored suits or the other rules of a rank.
 - In the variant builder, click a card of the deck to make its suit dark,
   inverted, or reversed.
 - Decks that play the same game under other suits share one variant, so that

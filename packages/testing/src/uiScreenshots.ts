@@ -1047,8 +1047,8 @@ function getStates(): readonly State[] {
       },
     },
     {
-      // The variant builder, with two special suits and two special ranks that it combines into one
-      // variant.
+      // The variant builder, with special suits and special ranks that it combines into one
+      // variant, and its picker of colored suits open.
       name: "create-game-variant-builder",
       path: "/",
       loggedIn: true,
@@ -1056,44 +1056,30 @@ function getStates(): readonly State[] {
         await clickNav(page, "create-game");
         await page.click('button[aria-label="Build a variant"]');
         const builder = page.locator("#create-game-variant-builder");
-        // Fewer than the most suits, so that the deck shows its empty slots.
-        await builder
-          .getByRole("button", {
-            name: "Remove a suit",
-            exact: true,
-          })
-          .click();
-        await builder
-          .getByRole("button", {
-            name: "Rainbow",
-            exact: true,
-          })
-          .click();
-        await builder
-          .getByRole("button", {
-            name: "Black",
-            exact: true,
-          })
-          .click();
-        // Tomato makes Red ambiguous too, so the table gets another variant.
-        await builder
-          .getByRole("button", {
-            name: "Tomato",
-            exact: true,
-          })
-          .click();
-        // Pink starts on the ones and Brown on the twos, which move to the fives.
-        for (const name of [
-          "Add a Pink rank",
-          "Add a Brown rank",
-          "Brown rank 5",
-        ]) {
+        async function click(name: string) {
           await builder
             .getByRole("button", {
               name,
               exact: true,
             })
             .click();
+        }
+        for (const name of [
+          "4 suits",
+          "Rainbow",
+          "Black",
+          // Tomato makes Red ambiguous too, so the table gets another variant.
+          "Add a colored suit",
+          "Tomato",
+          // The special ranks come from the picker of each rank, which closes again.
+          "More rules for the ones",
+          "Pink Ones",
+          "More rules for the ones",
+          "More rules for the fives",
+          "Brown Fives",
+          "More rules for the fives",
+        ]) {
+          await click(name);
         }
         // The dropdown shows the variant that the builder chose, and the builder shows the variant
         // that a table with it gets, which the server creates when a table uses it.
@@ -1105,17 +1091,12 @@ function getStates(): readonly State[] {
           })
           .waitFor({ state: "attached" });
         await builder.getByText("Plays as:").waitFor();
-        // The menu of a deck card, which makes its suit dark, inverted, or reversed. The deck comes
-        // before the suit buttons of the same name.
-        await builder
-          .getByRole("button", {
-            name: "Rainbow",
-            exact: true,
-          })
-          .first()
-          .click();
-        // The menu is in the site's tooltip, outside of the builder.
-        await page.getByRole("dialog").waitFor();
+        // The page scrolled to the last chip. The builder starts under the variant's dropdown.
+        await page
+          .locator("#create-game-variant-dropdown1")
+          .evaluate((element) => {
+            element.scrollIntoView();
+          });
         await settle(page);
       },
       // The form remembers its variant, which the other states need to be the default.
