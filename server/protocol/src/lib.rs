@@ -308,6 +308,10 @@ constants! {
     @data pub const MAX_BASE_SECONDS: i64 = 7 * SECONDS_PER_DAY;
     /// The most time a timed game can add each turn, in seconds (one day).
     @data pub const MAX_PER_TURN_SECONDS: i64 = SECONDS_PER_DAY;
+    /// The number of hexadecimal digits of a file's SHA-256 hash that the CSS bundle puts in the
+    /// file's URL as the query string, such as `/public/img/felt.webp?0123456789abcdef`. The server
+    /// lets browsers keep the file for good when the hash matches it.
+    @data pub const ASSET_HASH_LENGTH: usize = 16;
     /// The loudest volume setting.
     @data pub const MAX_VOLUME: u8 = 100;
     /// The highest level of the H-Group convention guide's learning path.

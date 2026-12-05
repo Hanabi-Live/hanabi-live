@@ -255,6 +255,7 @@
       "inputs": [
         "bun.lock",
         "package.json",
+        "packages/data/src/**",
         "packages/scripts/src/buildCss.ts",
         "packages/scripts/src/fontAwesome.ts",
         "packages/testing/package.json",
@@ -265,6 +266,7 @@
         "public/css/**",
         "!public/css/main.*.min.css",
         "!public/css/main.*.icons.woff2",
+        "public/img/**",
         "public/webfonts/**",
         "server/templates/**"
       ],

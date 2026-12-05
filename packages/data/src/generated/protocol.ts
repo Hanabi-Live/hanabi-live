@@ -78,6 +78,7 @@ export const IDLE_WARNING_MS = 300_000;
 export const TYPING_TIMEOUT_MS = 2000;
 export const MAX_BASE_SECONDS = 604_800;
 export const MAX_PER_TURN_SECONDS = 86_400;
+export const ASSET_HASH_LENGTH = 16;
 export const MAX_VOLUME = 100;
 export const MAX_H_GROUP_LEVEL = 25;
 export const DEFAULT_BASE_SECONDS = 120;

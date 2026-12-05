@@ -1,10 +1,13 @@
 // Bundles "public/css/main.css" and its imports, which every production page loads, and minifies
 // them with Lightning CSS, failing on any CSS that it cannot parse. Beside the bundle, it writes
 // the Font Awesome font with only the icons that the bundle keeps. Usage: `bun buildCss.ts <out>`,
-// where `<out>` ends with ".min.css".
+// where `<out>` ends with ".min.css". Each URL of a file under "public" gets the file's hash as its
+// query string, so that browsers keep the file until it changes (see "ASSET_HASH_LENGTH").
 
+import { ASSET_HASH_LENGTH } from "@hanabi-live/data";
 import type { SelectorComponent, Visitor } from "lightningcss";
-import { bundle } from "lightningcss";
+import { bundle, composeVisitors } from "lightningcss";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import subsetFont from "subset-font";
 import {
@@ -197,6 +200,35 @@ function getIconPruner(usedIcons: ReadonlySet<string>): {
   };
 }
 
+/** The prefix of the URL of a file under "public", such as "/public/img/felt.webp". */
+const PUBLIC_URL_PREFIX = "/public/";
+
+/**
+ * Adds the hash of the file to each URL of a file under "public", such as
+ * "/public/img/felt.webp?0123456789abcdef". The bundle names its Font Awesome font by the client
+ * version instead.
+ */
+const assetHasher: Visitor<never> = {
+  Url(url) {
+    if (
+      !url.url.startsWith(PUBLIC_URL_PREFIX)
+      || url.url.includes("?")
+      || url.url === FONT_AWESOME_FONT_URL
+    ) {
+      return undefined;
+    }
+    const contents = readFileSync(path.join(REPO_ROOT, url.url));
+    const hash = new Bun.CryptoHasher("sha256")
+      .update(contents)
+      .digest("hex")
+      .slice(0, ASSET_HASH_LENGTH);
+    return {
+      ...url,
+      url: `${url.url}?${hash}`,
+    };
+  },
+};
+
 async function main() {
   const [output, ...rest] = process.argv.slice(2);
   if (output?.endsWith(BUNDLE_SUFFIX) !== true || rest.length > 0) {
@@ -211,7 +243,7 @@ async function main() {
     result = bundle({
       filename: ENTRY,
       minify: true,
-      visitor,
+      visitor: composeVisitors([visitor, assetHasher]),
     });
   } catch (error) {
     // The error can also hold a whole stylesheet, so report only where and what it is.

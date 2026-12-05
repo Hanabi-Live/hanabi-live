@@ -256,11 +256,25 @@ async fn shell_routes_metadata_and_static_files() {
     let immutable = format!("public, max-age={VERSIONED_ASSET_MAX_AGE_SECONDS}, immutable");
     let mut dev_config = config();
     dev_config.is_dev = true;
+    let tokens = std::fs::read(config().root.join("public/css/tokens.css")).unwrap();
+    let tokens_hash = &hex::encode(Sha256::digest(tokens))[..hanabi_protocol::ASSET_HASH_LENGTH];
+    let hashed = format!("/public/css/tokens.css?{tokens_hash}");
+    let other_hash = format!(
+        "/public/css/tokens.css?{}",
+        "0".repeat(hanabi_protocol::ASSET_HASH_LENGTH)
+    );
     for (app, path, expected) in [
         (
             &app,
             "/public/css/tokens.css?test-version",
             Some(immutable.as_str()),
+        ),
+        (&app, hashed.as_str(), Some(immutable.as_str())),
+        (&app, other_hash.as_str(), Some("no-cache")),
+        (
+            &router(pool.clone(), &dev_config),
+            hashed.as_str(),
+            Some("no-cache"),
         ),
         (&app, "/public/css/tokens.css", Some("no-cache")),
         (

@@ -17,6 +17,7 @@ use axum::{
     routing::get,
 };
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use std::{collections::HashMap, net::SocketAddr, path::PathBuf, sync::Arc};
 use tower_http::compression::CompressionLayer;
@@ -44,6 +45,10 @@ struct PublicState {
     templates: Arc<minijinja::Environment<'static>>,
     seed_averages: Arc<std::sync::Mutex<pages::SeedAverages>>,
     api_usage: Arc<usage::ApiUsage>,
+    /// The hash of each file under "public" that a request has named with a hash (see
+    /// `ASSET_HASH_LENGTH`). The files of a release do not change while it runs. It holds only
+    /// files that exist, so requests for other paths cannot make it grow.
+    asset_hashes: Arc<std::sync::Mutex<HashMap<String, String>>>,
 }
 
 use crate::errors::HttpError;
@@ -143,6 +148,7 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         templates: Arc::new(pages::templates()),
         seed_averages: Arc::default(),
         api_usage: Arc::default(),
+        asset_hashes: Arc::default(),
     };
     let mut router = Router::new();
     for path in [
@@ -266,9 +272,10 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
 }
 
 /// Lets browsers cache the current release's assets for good. Their URLs carry the client version,
-/// either in the file name or as the query string. Every other file (such as images and sounds) can
-/// change under the same URL, so browsers must check that their copy is current before using it.
-/// Development builds reuse the version of the checked-out commit, so their assets always
+/// either in the file name or as the query string, or the hash of the file as the query string (see
+/// `ASSET_HASH_LENGTH`). Every other file (such as images and sounds) can change under the same
+/// URL, so browsers must check that their copy is current before using it. Development builds reuse
+/// the version of the checked-out commit and change files while they run, so their assets always
 /// revalidate.
 async fn cache_public_assets(
     State(state): State<PublicState>,
@@ -278,7 +285,14 @@ async fn cache_public_assets(
     let version = &*state.config.client_version;
     let uri = request.uri();
     let versioned = !state.config.is_dev
-        && (uri.path().contains(&format!(".{version}.")) || uri.query() == Some(version));
+        && (uri.path().contains(&format!(".{version}."))
+            || uri.query() == Some(version)
+            || match uri.query() {
+                Some(hash) if hash.len() == hanabi_protocol::ASSET_HASH_LENGTH => {
+                    asset_hash(&state, uri.path()).await.as_deref() == Some(hash)
+                }
+                _ => false,
+            });
     let mut response = next.run(request).await;
     let cache_control = if versioned && response.status() == StatusCode::OK {
         axum::http::HeaderValue::from_str(&format!(
@@ -292,6 +306,38 @@ async fn cache_public_assets(
         .headers_mut()
         .insert(axum::http::header::CACHE_CONTROL, cache_control);
     response
+}
+
+/// The first `ASSET_HASH_LENGTH` hexadecimal digits of the SHA-256 hash of a file under "public",
+/// such as "/img/felt.webp", or `None` when the path names no file.
+async fn asset_hash(state: &PublicState, path: &str) -> Option<String> {
+    if let Some(hash) = state
+        .asset_hashes
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .get(path)
+    {
+        return Some(hash.clone());
+    }
+    // The static file service rejects other paths, so they need no hash.
+    let relative = path.strip_prefix('/')?;
+    if relative
+        .split('/')
+        .any(|segment| matches!(segment, "" | "." | "..") || segment.contains('\\'))
+    {
+        return None;
+    }
+    let contents = tokio::fs::read(state.config.root.join("public").join(relative))
+        .await
+        .ok()?;
+    let mut hash = hex::encode(Sha256::digest(contents));
+    hash.truncate(hanabi_protocol::ASSET_HASH_LENGTH);
+    state
+        .asset_hashes
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert(path.to_owned(), hash.clone());
+    Some(hash)
 }
 
 async fn ban_check(
