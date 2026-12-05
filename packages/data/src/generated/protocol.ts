@@ -2155,6 +2155,15 @@ export const tableUpdateRequestSchema = z
   .readonly();
 
 /**
+ * Asks which variant a new table with this recipe gets. The server gives the variant of the game
+ * that the recipe plays, which can have other suits (see `hanabi_engine::most_canonical_recipe`).
+ * It does not create the variant.
+ */
+export const tableVariantRequestSchema = z
+  .strictObject({ recipe: z.string().min(1) })
+  .readonly();
+
+/**
  * Adds or removes one tag on the table's game.
  */
 export const tagRequestSchema = z
@@ -2305,6 +2314,7 @@ export const CLIENT_REQUEST_SCHEMAS = {
   tableTerminateVote: tableTerminateVoteRequestSchema,
   tableUnattend: tableRefSchema,
   tableUpdate: tableUpdateRequestSchema,
+  tableVariant: tableVariantRequestSchema,
   tagAdd: tagRequestSchema,
   tagRemove: tagRequestSchema,
   tagSearch: tagSearchRequestSchema,
@@ -2314,6 +2324,7 @@ export const CLIENT_REQUEST_SCHEMAS = {
 export const REPLY_SCHEMAS = {
   chatPmHistory: chatPmHistorySchema,
   gameInitLoad: gameInitSchema,
+  tableVariant: variantListEntrySchema,
 } as const;
 export const SERVER_EVENT_SCHEMAS = {
   achievementUnlocked: achievementUnlockedSchema,

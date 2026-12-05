@@ -295,6 +295,9 @@ remaining.)
   curated variants" opens a menu of variants that players know to be fun.
 - The sliders button beside the dropdown opens the variant builder, where you
   can make your own variant.
+- Decks that play the same game under other suits share one variant, so that
+  their players share their scores. The builder shows the variant that a table
+  with your deck gets.
 
 ### Password-Protected Games
 

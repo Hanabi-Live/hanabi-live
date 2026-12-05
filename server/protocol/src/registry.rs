@@ -54,6 +54,7 @@ macro_rules! request_contracts {
             ClientError "clientError" => ClientErrorRequest;
             ZenOn "zenOn" => Empty;
             TagSearch "tagSearch" => TagSearchRequest;
+            TableVariant "tableVariant" => TableVariantRequest, reply TABLE_VARIANT: VariantListEntry;
             TableCreate "tableCreate" => TableCreateRequest;
             TableUpdate "tableUpdate" => TableUpdateRequest;
             ReplayCreate "replayCreate" => ReplayCreateRequest;

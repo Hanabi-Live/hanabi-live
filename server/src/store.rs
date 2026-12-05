@@ -232,13 +232,32 @@ async fn record_curated_variants(primary: &PgPool) -> Result<()> {
 /// share the engine between databases.
 static CREATING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-/// The variant of a recipe for a new table: the variant of the most canonical recipe that plays the
-/// same game (see `hanabi_engine::most_canonical_recipe`), which the server creates and names if no
-/// variant has it. A recipe whose parts do not work together is refused.
+/// The variant of a recipe for a new table: the variant of `table_recipe`, which the server creates
+/// and names if no variant has it. A recipe whose parts do not work together is refused.
 pub(crate) async fn variant_for_recipe(
     primary: &PgPool,
     recipe: &str,
 ) -> crate::errors::CommandResult<&'static hanabi_engine::Variant> {
+    let recipe = table_recipe(recipe).await?;
+    Ok(add_variant(primary, &recipe).await?)
+}
+
+/// The variant that a new table with this recipe gets, as its name and recipe, without creating
+/// it. A recipe whose parts do not work together is refused.
+pub(crate) async fn table_variant(
+    recipe: &str,
+) -> crate::errors::CommandResult<hanabi_protocol::VariantListEntry> {
+    let recipe = table_recipe(recipe).await?;
+    let name = match hanabi_engine::find_variant_by_recipe(&recipe)? {
+        Some(variant) => variant.name.clone(),
+        None => hanabi_engine::recipe_name(&recipe)?,
+    };
+    Ok(hanabi_protocol::VariantListEntry { name, recipe })
+}
+
+/// The recipe of the variant that a new table with this recipe gets: the most canonical recipe
+/// that plays the same game (see `hanabi_engine::most_canonical_recipe`).
+async fn table_recipe(recipe: &str) -> crate::errors::CommandResult<String> {
     use crate::errors::CommandError;
     let rejected = |error: anyhow::Error| CommandError::rejected(format!("{error:#}"));
     let recipe = hanabi_engine::canonical_recipe(recipe).map_err(rejected)?;
@@ -248,12 +267,10 @@ pub(crate) async fn variant_for_recipe(
         && hanabi_engine::find_variant_that_plays_like(variant)?
             .is_some_and(|best| best.id == variant.id)
     {
-        record_variant(primary, &variant.recipe, Some(variant)).await?;
-        return Ok(variant);
+        return Ok(recipe);
     }
     let requested = hanabi_engine::variant_from_recipe(&recipe, 0, &recipe).map_err(rejected)?;
-    let recipe = most_canonical_recipe(requested).await?;
-    Ok(add_variant(primary, &recipe).await?)
+    Ok(most_canonical_recipe(requested).await?)
 }
 
 /// The variant of a recipe, which must be canonical and valid: the one that the engine has, or a

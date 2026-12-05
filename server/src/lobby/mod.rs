@@ -189,6 +189,12 @@ pub async fn dispatch(
         LobbyRequest::BlockRemove(request) => {
             relationships::relationship(pool, caller, Change::Unblock, &request.username).await?
         }
+        LobbyRequest::TableVariant(request) => {
+            let variant = crate::store::table_variant(&request.recipe).await?;
+            vec![Effect::Reply(
+                hanabi_protocol::reply::TABLE_VARIANT.data(variant),
+            )]
+        }
         LobbyRequest::TagSearch(request) => {
             let tag = match crate::model::normalize_tag(request.tag.as_str()) {
                 Ok(tag) => tag,

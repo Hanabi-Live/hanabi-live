@@ -40,6 +40,8 @@ of the repository.
 - In a hypothetical, a morphed card changes the cards of the deck. Critical
   cards, the maximum score, and empathy count it as the card that it shows, as
   in a copy of the hypothetical.
+- The variant builder shows "Plays as" under the deck when a table with the deck
+  gets another variant that plays the same game.
 
 ## December 3rd, 2026
 

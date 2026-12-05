@@ -5,7 +5,7 @@ use hanabi_protocol::{
     PauseQueueRequest, PauseRequest, PlayerActionRequest, RelationshipRequest, ReplayAction,
     SettingsRequest, TableId, TableRestartDeclineRequest, TableSetOwnerRequest,
     TableSpectateRequest, TableStartRequest, TableTerminateVoteRequest, TableUpdateRequest,
-    TagRequest, TagSearchRequest, UserInactiveRequest,
+    TableVariantRequest, TagRequest, TagSearchRequest, UserInactiveRequest,
 };
 
 #[derive(Clone, Copy, Debug)]
@@ -41,6 +41,7 @@ pub enum LobbyRequest<'a> {
     BlockAdd(&'a RelationshipRequest),
     BlockRemove(&'a RelationshipRequest),
     TagSearch(&'a TagSearchRequest),
+    TableVariant(&'a TableVariantRequest),
 }
 
 /// A command that a table runs, borrowed from its client request.
@@ -131,6 +132,7 @@ pub fn route(message: &ClientRequest) -> Route<'_> {
         M::BlockAdd(r) => Route::Lobby(L::BlockAdd(r)),
         M::BlockRemove(r) => Route::Lobby(L::BlockRemove(r)),
         M::TagSearch(r) => Route::Lobby(L::TagSearch(r)),
+        M::TableVariant(r) => Route::Lobby(L::TableVariant(r)),
         M::Chat(r) => match r.table_id {
             Some(id) => Route::TableChat(id, r),
             None => Route::Lobby(L::Chat(r)),

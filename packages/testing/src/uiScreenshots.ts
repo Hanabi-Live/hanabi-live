@@ -1067,6 +1067,13 @@ function getStates(): readonly State[] {
             exact: true,
           })
           .click();
+        // Tomato makes Red ambiguous too, so the table gets another variant.
+        await builder
+          .getByRole("button", {
+            name: "Tomato",
+            exact: true,
+          })
+          .click();
         // Pink starts on the ones and Brown on the twos, which move to the fives.
         for (const name of [
           "Add a Pink rank",
@@ -1080,14 +1087,16 @@ function getStates(): readonly State[] {
             })
             .click();
         }
-        // The dropdown shows the variant that the builder chose, which the server creates when a
-        // table uses it.
+        // The dropdown shows the variant that the builder chose, and the builder shows the variant
+        // that a table with it gets, which the server creates when a table uses it.
         await page
           .locator("#create-game-variant-dropdown1")
           .locator("option", {
-            hasText: "Pink-Ones & Brown-Fives & Black & Rainbow (4 Suits)",
+            hasText:
+              "Pink-Ones & Brown-Fives & Tomato & Black & Rainbow (4 Suits)",
           })
           .waitFor({ state: "attached" });
+        await builder.getByText("Plays as:").waitFor();
         // The menu of a deck card, which makes its suit dark or reversed. The deck comes before the
         // suit buttons of the same name.
         await builder

@@ -6,6 +6,7 @@ import {
   CARD_HEIGHT_PER_WIDTH,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
+import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
 import {
   tooltipRef,
@@ -144,6 +145,7 @@ export function VariantBuilder({
   const fewerSuitsBlockReason = getFewerSuitsBlockReason(choice);
   const freeSpecialRank = getFreeSpecialRank(choice);
   const deck = getDeckVariant(choice, getRecipeName(recipe));
+  const tableVariantName = useTableVariant(recipe, deck.name);
 
   return (
     <div className="tw:flex tw:w-full tw:flex-col tw:gap-[0.9em]">
@@ -193,6 +195,7 @@ export function VariantBuilder({
           ids={deckIds}
           reverseBlocker={getReverseBlocker(choice)}
           reversed={choice.reversed}
+          tableVariantName={tableVariantName}
           variant={deck}
         />
         <p className="tw:m-0 tw:text-[0.9em] tw:text-text-label">
@@ -501,6 +504,7 @@ function Deck({
   ids,
   reversed,
   reverseBlocker,
+  tableVariantName,
   variant,
 }: {
   readonly actions: DeckActions;
@@ -514,6 +518,8 @@ function Deck({
   readonly reversed: ReadonlySet<string>;
   /** The rule that stops a suit from being reversed, such as "Up or Down". */
   readonly reverseBlocker: RecipeFlag | undefined;
+  /** The name of the variant that a table with this deck gets, when it is another variant. */
+  readonly tableVariantName: string | undefined;
   readonly variant: Variant;
 }) {
   // A dark swap changes a suit's ID, and so its card. The new card opens its menu again.
@@ -580,7 +586,22 @@ function Deck({
       </div>
       {/* The name has its own line under the deck, so that it stays in place while the deck
           grows or shrinks. */}
-      <figcaption className="tw:font-bold">{variant.name}</figcaption>
+      <figcaption className="tw:flex tw:flex-col tw:gap-[0.15em]">
+        <span className="tw:font-bold">{variant.name}</span>
+        {tableVariantName !== undefined && (
+          <span
+            className="tw:self-start tw:text-[0.9em] tw:text-text-label"
+            ref={tooltipRef(
+              `This deck plays the same game as ${tableVariantName}, with other suits. A table with this deck gets ${tableVariantName}, so that the players of the same game share their scores.`,
+            )}
+          >
+            Plays as:{" "}
+            <span className="tw:font-bold tw:text-text">
+              {tableVariantName}
+            </span>
+          </span>
+        )}
+      </figcaption>
     </figure>
   );
 }
@@ -1004,4 +1025,44 @@ function Chip({
       {label}
     </button>
   );
+}
+
+/**
+ * The name of the variant that a new table with this recipe gets, which the server finds (see the
+ * `tableVariant` request), when it is another variant than `name`. It is undefined until the server
+ * answers for this recipe.
+ */
+function useTableVariant(recipe: string, name: string): string | undefined {
+  const [found, setFound] = useState<
+    | {
+        readonly recipe: string;
+        readonly variant: {
+          readonly name: string;
+          readonly recipe: string;
+        };
+      }
+    | undefined
+  >();
+  useEffect(() => {
+    let current = true;
+    globals.connection.send("tableVariant", { recipe }, (reply) => {
+      if (current && reply.ok) {
+        setFound({
+          recipe,
+          variant: reply.data,
+        });
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [recipe]);
+  if (found?.recipe !== recipe) {
+    return undefined;
+  }
+  // A recipe in another order, or another name for the same recipe, is the same variant.
+  const { variant } = found;
+  return variant.recipe === recipe || variant.name === name
+    ? undefined
+    : variant.name;
 }

@@ -144,6 +144,16 @@ pub struct TagSearchRequest {
     pub tag: String,
 }
 
+/// Asks which variant a new table with this recipe gets. The server gives the variant of the game
+/// that the recipe plays, which can have other suits (see `hanabi_engine::most_canonical_recipe`).
+/// It does not create the variant.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TableVariantRequest {
+    #[schemars(length(min = 1))]
+    pub recipe: String,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TableCreateRequest {
