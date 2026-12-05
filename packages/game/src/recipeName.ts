@@ -124,10 +124,10 @@ function inSet(suit: RecipeSuit): boolean {
 /**
  * The name of the variant that a recipe describes, as the server names it. It names the game rules
  * in the order of the recipe, then the rank rules, then each suit other than the normal ones, then
- * the number of suits, such as "Throw It in a Hole & Pink-Ones & Black & Rainbow (6 Suits)". An
- * inverted or reversed suit is named even when it is a normal one, such as "Purple Reversed". Color
- * Blind and Number Blind together are "Totally Blind", a set of `SUIT_SETS` takes its one name, and
- * the default recipe is "No Variant".
+ * the number of suits, such as "Throw It in a Hole & Pink-Ones & Black & Rainbow (6 Suits)". A
+ * dark, inverted, or reversed suit is named even when it is a normal one, such as "Purple
+ * Reversed". Color Blind and Number Blind together are "Totally Blind", a set of `SUIT_SETS` takes
+ * its one name, and the default recipe is "No Variant".
  */
 export function getRecipeName(recipe: string): string {
   if (recipe === DEFAULT_VARIANT_RECIPE) {
@@ -200,11 +200,12 @@ export function getRecipeName(recipe: string): string {
       }
       continue;
     }
-    const suffix = getSuitFlagsSuffix(suit.flags);
-    if (suffix === "" && NORMAL_SUITS.has(suit.id)) {
+    if (suit.flags.length === 0 && NORMAL_SUITS.has(suit.id)) {
       continue;
     }
-    names.push(`${getSuitName(getRecipeSuitKey(suit))}${suffix}`);
+    names.push(
+      `${getSuitName(getRecipeSuitKey(suit))}${getSuitFlagsSuffix(suit.flags)}`,
+    );
   }
 
   const count = `${suits.length} ${suits.length === 1 ? "Suit" : "Suits"}`;

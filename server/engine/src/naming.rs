@@ -140,9 +140,9 @@ const TOTALLY_BLIND: &str = "Totally Blind";
 /// recipe, then the rank rules, then each suit other than the normal ones, then the number of
 /// suits unless it is `USUAL_SUITS`, such as "Throw It in a Hole & Pink-Ones & Black & Rainbow (6
 /// Suits)" or "Black". A deck of only normal suits is named by its number of suits, such as "6
-/// Suits". An inverted or reversed suit is named even when it is a normal one, such as "Purple
-/// Reversed". Color Blind and Number Blind together are "Totally Blind", a set of `SUIT_SETS`
-/// takes its one name, and the default recipe is "No Variant".
+/// Suits". A dark, inverted, or reversed suit is named even when it is a normal one, such as
+/// "Purple Reversed". Color Blind and Number Blind together are "Totally Blind", a set of
+/// `SUIT_SETS` takes its one name, and the default recipe is "No Variant".
 pub fn recipe_name(recipe: &str) -> Result<String> {
     if recipe == hanabi_protocol::DEFAULT_VARIANT_RECIPE {
         return Ok(hanabi_protocol::DEFAULT_VARIANT_NAME.to_owned());
@@ -203,10 +203,7 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
             }
             continue;
         }
-        if NORMAL_SUIT_IDS.contains(&suit.id.as_str())
-            && !suit.flags.contains(&SuitFlag::Inverted)
-            && !suit.flags.contains(&SuitFlag::Reversed)
-        {
+        if NORMAL_SUIT_IDS.contains(&suit.id.as_str()) && suit.flags.is_empty() {
             continue;
         }
         names.push(recipe_suit_name(suit)?);
@@ -253,6 +250,8 @@ mod tests {
             ("r", "1 Suit"),
             ("r-y-g-b-p-bk", "Black (6 Suits)"),
             ("r-y-g-b-ra.dark", "Dark Rainbow"),
+            ("r-y-bk-g.dark-b.dark", "Black & Dark Green & Dark Blue"),
+            ("r-y-g-b.dark-p.dark", "Dark Blue & Dark Purple"),
             ("ruby-yam-geas-beatnik-plum-taupe", "Matryoshka (6 Suits)"),
             ("ruby-yam-geas-pi", "Matryoshka & Pink (4 Suits)"),
             ("r-ruby-yam-bk-ra", "Ruby & Yam & Black & Rainbow"),

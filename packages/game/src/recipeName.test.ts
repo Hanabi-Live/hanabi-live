@@ -17,6 +17,15 @@ describe("getRecipeName", () => {
     );
   });
 
+  test("names a dark normal suit", () => {
+    expect(getRecipeName("r-y-bk-g.dark-b.dark")).toBe(
+      "Black & Dark Green & Dark Blue",
+    );
+    expect(getRecipeName("bk-r.dark-y.dark")).toBe(
+      "Black & Dark Red & Dark Yellow (3 Suits)",
+    );
+  });
+
   test("names an inverted suit", () => {
     expect(getRecipeName("r-y-g-b-p.inv")).toBe("Purple Inverted");
     expect(getRecipeName("r-y-g-b-ra.dark.inv.rev")).toBe(
@@ -48,6 +57,9 @@ describe("getNameRecipe", () => {
     expect(getNameRecipe("Purple Inverted")).toBe("r-y-g-b-p.inv");
     expect(getNameRecipe("Dark Rainbow Inverted Reversed")).toBe(
       "r-y-g-b-ra.dark.inv.rev",
+    );
+    expect(getNameRecipe("Black & Dark Green & Dark Blue")).toBe(
+      "r-y-bk-g.dark-b.dark",
     );
     expect(getNameRecipe("Matryoshka (4 Suits)")).toBe("ruby-yam-geas-beatnik");
     expect(getNameRecipe("No Variant")).toBe("r-y-g-b-p");
