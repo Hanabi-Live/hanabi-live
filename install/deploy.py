@@ -166,6 +166,21 @@ def healthy(metrics):
     )
 
 
+# How long a deployment waits for the server to become healthy. The server saves a checkpoint about
+# twice a second, and a save in progress makes one sample of the metrics unhealthy.
+HEALTHY_WAIT_SECONDS = 10
+
+
+def await_healthy(port):
+    """Whether the server becomes healthy within `HEALTHY_WAIT_SECONDS`."""
+    deadline = time.monotonic() + HEALTHY_WAIT_SECONDS
+    while not healthy(control(port, "/metrics")):
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.5)
+    return True
+
+
 VERSION_FILES = ["public/js/bundles/git_revision.txt", "public/js/bundles/version.txt"]
 
 
@@ -366,7 +381,7 @@ def running_server(root):
             "Installed client and running server revisions differ. Investigate the unfinished deployment first.")
     installed_version = (root / "public/js/bundles/version.txt").read_text().strip()
     require(installed_version == running, "Installed client version does not match the running revision.")
-    require(healthy(control(port, "/metrics")), "Recovery is unhealthy, frozen, or draining; refusing deployment.")
+    require(await_healthy(port), "Recovery is unhealthy, frozen, or draining; refusing deployment.")
     return port, running
 
 
@@ -425,7 +440,7 @@ def deploy(root, archive, check, apply_migrations):
                 return
             require(not pending or apply_migrations,
                     "Pending migrations require review and --apply-migrations. No live files were changed.")
-            require(control(port, "/version") == running and healthy(control(port, "/metrics")),
+            require(control(port, "/version") == running and await_healthy(port),
                     "Server state changed during staging; refusing publication.")
             record["checkout"] = command(root, "git", "rev-parse", "HEAD")
             backup(root, staged, runtime_files(metadata), work)
@@ -523,7 +538,7 @@ def rollback(root, check_only):
                 phase("checked")
                 prune(backups)
                 return
-            require(control(port, "/version") == running and healthy(control(port, "/metrics")),
+            require(control(port, "/version") == running and await_healthy(port),
                     "Server state changed during the check; refusing the rollback.")
             backup(root, saved, names, work)
             phase("backed-up")
