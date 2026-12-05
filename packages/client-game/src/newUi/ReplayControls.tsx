@@ -297,6 +297,12 @@ function Timeline({
         }}
       />
       {hypotheticalStart !== undefined && (
+        <HypotheticalStripes
+          lastSegment={lastSegment}
+          segment={hypotheticalStart.segment}
+        />
+      )}
+      {hypotheticalStart !== undefined && (
         <HypotheticalStartMark
           lastSegment={lastSegment}
           segment={hypotheticalStart.segment}
@@ -324,10 +330,30 @@ function Timeline({
 }
 
 /**
- * The place on the timeline where the hypothetical starts: the turns on its left are the game's,
- * and the turns on its right are the hypothetical's moves. It is a thin line across the timeline,
- * under the knob. It is not a button: a click on it goes to the timeline, which shows that turn.
- * Its box is wider than the line, so that the pointer finds its tooltip.
+ * Stripes over the part of the timeline after the place where the hypothetical starts. The turns on
+ * the left are the game's, and the striped turns on the right are the hypothetical's moves. The
+ * stripes are over the filled part too, so that they show on both sides of the knob.
+ */
+function HypotheticalStripes({
+  segment,
+  lastSegment,
+}: {
+  readonly segment: number;
+  readonly lastSegment: number;
+}): React.JSX.Element {
+  return (
+    <span
+      className="tw:absolute tw:top-1/2 tw:right-0 tw:h-2.5 tw:-translate-y-1/2 tw:rounded-r-full tw:bg-[repeating-linear-gradient(135deg,var(--card-ink)_0_3px,transparent_3px_7px)] tw:opacity-45"
+      style={{ left: timelineLeft(segment, lastSegment) }}
+    />
+  );
+}
+
+/**
+ * The place on the timeline where the hypothetical starts, where the stripes start (see
+ * `HypotheticalStripes`). It is a thin line across the timeline, under the knob. It is not a
+ * button: a click on it goes to the timeline, which shows that turn. Its box is wider than the
+ * line, so that the pointer finds its tooltip.
  */
 function HypotheticalStartMark({
   segment,
@@ -342,23 +368,24 @@ function HypotheticalStartMark({
 }): React.JSX.Element {
   return (
     <span
-      className="tw:absolute tw:top-1/2 tw:flex tw:h-6 tw:w-3 tw:-translate-1/2 tw:justify-center"
+      className="tw:absolute tw:top-1/2 tw:flex tw:h-5 tw:w-3 tw:-translate-1/2 tw:justify-center"
       data-hypothetical-start
       ref={tooltipRefHtml(
         `The hypothetical starts on turn <strong>${turn}</strong>.`,
       )}
       style={{ left: timelineLeft(segment, lastSegment) }}
     >
-      <span className="tw:h-full tw:w-1 tw:rounded-full tw:bg-game-text" />
+      <span className="tw:h-full tw:w-0.5 tw:rounded-full tw:bg-game-text" />
     </span>
   );
 }
 
 /**
- * The leader's turn on the timeline. It is under our knob, so that our own turn stays in front. It
- * is a bar that is taller than our knob, so that its ends show even when it is one turn away from
- * ours. The button is wider than the bar, so that it is easy to click. It fades in and out as we
- * stop and start following the leader.
+ * The leader's turn on the timeline. It is a pin with a crown, as on the leader's menu, so that it
+ * is not mistaken for the place where a hypothetical starts. The pin stands above the line, and its
+ * stem goes down across the line to the leader's turn. It is under our knob, so that our own turn
+ * stays in front, but the crown stays above the knob when it is one turn away from ours. It fades
+ * in and out as we stop and start following the leader.
  */
 function LeaderMark({
   leader,
@@ -380,7 +407,7 @@ function LeaderMark({
   return (
     <button
       aria-label={leader.amLeader ? "Everyone's turn" : `${leader.name}'s turn`}
-      className="tw:group/leader tw:absolute tw:-inset-y-1.5 tw:flex tw:w-5 tw:-translate-x-1/2 tw:cursor-pointer tw:items-center tw:justify-center tw:border-0 tw:bg-transparent tw:p-0"
+      className="tw:group/leader tw:absolute tw:bottom-[calc(50%-5px)] tw:flex tw:w-6 tw:-translate-x-1/2 tw:cursor-pointer tw:justify-center tw:border-0 tw:bg-transparent tw:p-0"
       onClick={replay.followSharedTurn}
       onPointerDown={(event) => {
         // The timeline would show the turn under the pointer instead.
@@ -395,8 +422,16 @@ function LeaderMark({
       type="button"
     >
       <span
-        className={`tw:h-full tw:w-3 tw:rounded-full tw:border-2 tw:border-solid tw:border-card-ink tw:bg-game-text tw:transition-transform ${HOVER_CLASS} tw:group-hover/leader:scale-115`}
-      />
+        className={`tw:flex tw:origin-bottom tw:flex-col tw:items-center tw:transition-transform ${HOVER_CLASS} tw:group-hover/leader:scale-115`}
+      >
+        <span className="tw:flex tw:size-5 tw:items-center tw:justify-center tw:rounded-full tw:border-2 tw:border-solid tw:border-game-text tw:bg-card-ink">
+          <i
+            aria-hidden="true"
+            className="fas fa-crown tw:text-[10px] tw:text-game-mode"
+          />
+        </span>
+        <span className="tw:-mt-px tw:h-[11px] tw:w-0.5 tw:bg-game-text" />
+      </span>
     </button>
   );
 }

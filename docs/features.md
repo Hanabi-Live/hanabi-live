@@ -189,9 +189,8 @@ remaining.)
 - Players can "break free" of what the leader is showing by clicking the follow
   button (a chain, beside the leader's name in the replay controls), or by
   manually navigating to a different turn. To resynchronize with the team, they
-  need to click on the follow button again, or on the leader's mark on the
-  timeline. (The up arrow and down arrow are also shortcuts for clicking on this
-  button.)
+  need to click on the follow button again, or on the crown on the timeline.
+  (The up arrow and down arrow are also shortcuts for clicking on this button.)
 - The leader can stop sharing their turns with the "Share your turns" button in
   the same place, to look at turns on their own.
 - The leader can right-click on a card to highlight it with an arrow (to point
