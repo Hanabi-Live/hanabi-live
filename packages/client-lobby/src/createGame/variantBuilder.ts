@@ -239,6 +239,12 @@ interface SpecialRankChoice {
 /** What the player chose. */
 export interface Choice {
   readonly numSuits: number;
+  /**
+   * The normal suits, in the order that they fill the deck: the normal suits of the recipe that the
+   * choice started from, then the others. The server can give a table a recipe that leaves out the
+   * first normal suits, such as "y-g-tomato-mahogany-carrot".
+   */
+  readonly normalSuits: readonly string[];
   /** The suits other than the normal ones that fill the deck, by ID, in the order of `Parts`. */
   readonly suits: readonly string[];
   /** The suits of the deck whose cards are inverted, by ID. */
@@ -257,6 +263,7 @@ export interface Choice {
 
 const EMPTY_CHOICE = {
   numSuits: 5,
+  normalSuits: NORMAL_SUIT_IDS,
   suits: [],
   inverted: new Set(),
   reversed: new Set(),
@@ -571,7 +578,7 @@ function getBaseId(id: string): string {
 export function getDeckSuitIds(choice: Choice): readonly string[] {
   // The normal suits fill the deck: as many of the first ones as it needs. The server gives a
   // variant the first suits that play its game, so a deck that it has gets its recipe.
-  const fill = getFillSuitIds(choice.suits).slice(
+  const fill = getFillSuitIds(choice).slice(
     0,
     Math.max(0, choice.numSuits - choice.suits.length),
   );
@@ -579,11 +586,15 @@ export function getDeckSuitIds(choice: Choice): readonly string[] {
 }
 
 /**
- * The normal suits that can fill a deck with these chosen suits. A normal suit whose dark version
+ * The normal suits that can fill the deck of a choice, in order. A normal suit whose dark version
  * the player chose, such as Red for Dark Red, cannot.
  */
-function getFillSuitIds(suits: readonly string[]): readonly string[] {
-  return NORMAL_SUIT_IDS.filter((id) => !suits.includes(`${id}${DARK_SUFFIX}`));
+function getFillSuitIds(
+  choice: Pick<Choice, "normalSuits" | "suits">,
+): readonly string[] {
+  return choice.normalSuits.filter(
+    (id) => !choice.suits.includes(`${id}${DARK_SUFFIX}`),
+  );
 }
 
 /** The recipe of a choice, such as "r-y-g-b-ra_1pi". */
@@ -617,10 +628,7 @@ export function getRecipe(choice: Choice): string {
   );
 }
 
-/**
- * The choice that a recipe makes. A recipe whose normal suits are not the usual ones, such as one
- * of the catalog's mixes, keeps them only as the number of suits.
- */
+/** The choice that a recipe makes. */
 export function getChoice(recipe: string): Choice {
   const [suitsText = "", ...modifiers] = recipe.split(
     RECIPE_MODIFIER_SEPARATOR,
@@ -628,6 +636,7 @@ export function getChoice(recipe: string): Choice {
   const known = new Set(getParts().suits.map(({ id }) => id));
   const suitTokens = suitsText.split(RECIPE_SUIT_SEPARATOR);
   const suits: string[] = [];
+  const normalSuits: string[] = [];
   const inverted = new Set<string>();
   const reversed = new Set<string>();
   for (const token of suitTokens) {
@@ -642,6 +651,9 @@ export function getChoice(recipe: string): Choice {
     if (known.has(id)) {
       suits.push(id);
     }
+    if (NORMAL_SUITS.has(id)) {
+      normalSuits.push(id);
+    }
     if (isInverted) {
       inverted.add(id);
     }
@@ -653,6 +665,10 @@ export function getChoice(recipe: string): Choice {
   let choice: Choice = {
     ...EMPTY_CHOICE,
     numSuits: suitTokens.length,
+    normalSuits: [
+      ...normalSuits,
+      ...NORMAL_SUIT_IDS.filter((id) => !normalSuits.includes(id)),
+    ],
     suits: sortSuits(suits),
     inverted,
     reversed,
@@ -770,10 +786,7 @@ export function getAddSuitBlockReason(choice: Choice): string | undefined {
       ? SUDOKU_SUITS_REASON
       : `A deck has at most ${MAX_SUITS} suits.`;
   }
-  if (
-    choice.numSuits - choice.suits.length
-    >= getFillSuitIds(choice.suits).length
-  ) {
+  if (choice.numSuits - choice.suits.length >= getFillSuitIds(choice).length) {
     return `A deck has at most ${MAX_NORMAL_SUITS} normal suits. Pick another suit to make it larger.`;
   }
   return undefined;
@@ -802,7 +815,11 @@ export function toggleSuit(choice: Choice, id: string): Choice {
       // A normal suit cannot take its place in a deck that has the most normal suits.
       numSuits: Math.min(
         choice.numSuits,
-        suits.length + getFillSuitIds(suits).length,
+        suits.length
+          + getFillSuitIds({
+            ...choice,
+            suits,
+          }).length,
       ),
       suits,
       inverted: without(choice.inverted, present),

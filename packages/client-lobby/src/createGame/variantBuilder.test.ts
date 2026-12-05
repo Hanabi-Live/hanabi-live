@@ -71,8 +71,18 @@ describe("variant builder", () => {
     const missed = TEST_RECIPES.filter(
       (recipe) => getRecipe(getChoice(recipe)) !== recipe,
     );
-    // The other uses normal suits that the builder does not fill in.
-    expect(missed).toEqual(["g-b-tomato-ruby-yam-geas"]);
+    expect(missed).toEqual([]);
+  });
+
+  test("keeps the normal suits of a recipe that skips the first ones", () => {
+    // The server gives a table the most canonical recipe of its game, which can leave out Red. Red
+    // in place of Green would make a fourth red suit.
+    const choice = getChoice("y-g-tomato-mahogany-carrot");
+    expect(getRecipe(choice)).toBe("y-g-tomato-mahogany-carrot");
+    // A larger deck takes the first normal suit that it does not have.
+    expect(getRecipe(setNumSuits(choice, 6))).toBe(
+      "y-g-r-tomato-mahogany-carrot",
+    );
   });
 
   test("makes a variant that the catalog does not have", () => {
@@ -591,7 +601,9 @@ describe("variant builder", () => {
     expect(dark.numSuits).toBe(5);
     expect(dark.suits).toEqual(["b.dark"]);
     expect(getRecipe(dark)).toBe("r-y-g-p-b.dark.rev");
-    expect(getChoice(getRecipe(dark))).toEqual(dark);
+    expect(getRecipe(getChoice("r-y-g-p-b.dark.rev"))).toBe(
+      "r-y-g-p-b.dark.rev",
+    );
 
     // Blue is a normal suit again, so it fills the deck.
     const light = toggleDark(dark, "b.dark");
