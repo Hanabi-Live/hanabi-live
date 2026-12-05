@@ -63,7 +63,7 @@ export function getRankLabelFill(
     return undefined;
   }
 
-  const specialSuitName = getSpecialRankSuitName(specialRank, suit);
+  const specialSuitName = getSpecialRankSuitName(variant, specialRank, suit);
   if (specialSuitName === undefined) {
     return undefined;
   }
@@ -79,6 +79,7 @@ const ORANGE_SUIT_NAME = "Orange";
 
 /** The suit whose rule a special rank of a suit follows, such as "Rainbow", "Pink", or "Orange". */
 function getSpecialRankSuitName(
+  variant: Variant,
   specialRank: SpecialRank,
   suit: Suit,
 ): string | undefined {
@@ -92,10 +93,15 @@ function getSpecialRankSuitName(
     suit.allClueColors || (specialRank.allClueColors && !suit.noClueColors);
   const noClueColors =
     suit.noClueColors || (specialRank.noClueColors && !suit.allClueColors);
+  // Odds and Evens decides which cards a rank clue touches, unless the suit does, so the rank rule
+  // of a special rank changes nothing.
+  const rankRuleApplies = !variant.oddsAndEvens;
   const allClueRanks =
-    suit.allClueRanks || (specialRank.allClueRanks && !suit.noClueRanks);
+    suit.allClueRanks
+    || (rankRuleApplies && specialRank.allClueRanks && !suit.noClueRanks);
   const noClueRanks =
-    suit.noClueRanks || (specialRank.noClueRanks && !suit.allClueRanks);
+    suit.noClueRanks
+    || (rankRuleApplies && specialRank.noClueRanks && !suit.allClueRanks);
   const dark = suit.oneOfEach;
 
   if (allClueColors) {

@@ -155,3 +155,29 @@ describe("a special rank in Synesthesia", () => {
     );
   });
 });
+
+describe("a special rank in Odds and Evens", () => {
+  // Odds and Evens decides which cards a rank clue touches, so an Omni 1 follows the clues of
+  // Rainbow.
+  test("the corner of an Omni 1 has the colors of Rainbow", () => {
+    const testVariant = createTestVariant(
+      "Purple",
+      {
+        rank: 1,
+        allClueColors: true,
+        allClueRanks: true,
+      },
+      { oddsAndEvens: true },
+    );
+    const red = testVariant.suits[0]!;
+
+    expect(
+      testVariant.clueRanks.filter((clueRank) =>
+        isCardTouchedByClueRank(testVariant, clueRank, RED, red, 1),
+      ),
+    ).toHaveLength(1);
+    expect(getRankLabelFill(testVariant, red, 1)).toEqual(
+      getSuitFill("Rainbow"),
+    );
+  });
+});
