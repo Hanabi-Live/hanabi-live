@@ -46,9 +46,7 @@ vi.mock("./replay.ts", () => ({
 vi.mock("./sendMove.ts", () => ({}));
 vi.mock("./chat.ts", () => ({}));
 vi.mock("./hypothetical.ts", () => ({
-  endHypothetical: vi.fn(),
   sendHypotheticalBack: vi.fn(),
-  startHypothetical: vi.fn(),
 }));
 vi.mock("./main.ts", () => ({ swapUi: vi.fn() }));
 vi.mock("./controlsHypothetical.ts", () => ({
@@ -174,27 +172,6 @@ describe("the left and right arrow keys in a replay", () => {
     }
     expect(replay.back).toHaveBeenCalledOnce();
     expect(replay.forward).toHaveBeenCalledOnce();
-  });
-});
-
-describe("the Page Up and Page Down keys", () => {
-  test("enter and leave a hypothetical with Ctrl held", () => {
-    showGame();
-    Object.assign(globals.state, {
-      finished: true,
-      replay: {},
-    });
-    for (const key of ["PageUp", "PageDown"]) {
-      document.body.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          bubbles: true,
-          ctrlKey: true,
-          key,
-        }),
-      );
-    }
-    expect(hypothetical.startHypothetical).toHaveBeenCalledOnce();
-    expect(hypothetical.endHypothetical).toHaveBeenCalledOnce();
   });
 });
 

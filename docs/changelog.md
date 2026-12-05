@@ -21,8 +21,6 @@ of the repository.
   played variants.
 - When a team has the max score in every curated variant, `/missing` tells it to
   use `/findvariant`.
-- `Ctrl + Page Up` and `Ctrl + Page Down` enter and leave a hypothetical, as
-  `Page Up` and `Page Down` do.
 
 ## December 4th, 2026
 
