@@ -4,9 +4,18 @@ import {
   OPEN_DURATION_IN_MILLISECONDS,
 } from "@hanabi-live/client-core/Tooltip.ts";
 import { useLayoutEffect, useRef, useState } from "react";
+import { cubicBezier } from "../motion.ts";
 
 /** The control points of the cubic Bezier curve of `SLIDE`. */
 const SLIDE_CURVE = [0.33, 1, 0.68, 1] as const;
+
+/** The control points of the curve of `SLIDE_BACK`: `SLIDE_CURVE` played backward. */
+const SLIDE_BACK_CURVE = [
+  1 - SLIDE_CURVE[2],
+  1 - SLIDE_CURVE[3],
+  1 - SLIDE_CURVE[0],
+  1 - SLIDE_CURVE[1],
+] as const;
 
 /**
  * Returns the CSS easing of a cubic Bezier curve from its control points. It rounds them, so that a
@@ -36,17 +45,41 @@ export const SLIDE = {
  * opens. It starts slowly and speeds up as it goes. Do not give it another curve. With `SLIDE`'s
  * own curve, or with a curve that moves evenly, the close looks about twice as fast as the open
  * (this regressed twice). An element that also fades as it closes should fade on its own, faster
- * curve, so that it starts to change at once (see `ClueHandLayer` in "ClueMenu.tsx").
+ * curve, so that it starts to change at once (see `SLIDE_BACK_FADE`).
  */
 export const SLIDE_BACK = {
   duration: SLIDE.duration,
-  easing: getCubicBezier([
-    1 - SLIDE_CURVE[2],
-    1 - SLIDE_CURVE[3],
-    1 - SLIDE_CURVE[0],
-    1 - SLIDE_CURVE[1],
-  ]),
+  easing: getCubicBezier(SLIDE_BACK_CURVE),
 } as const;
+
+/** The speed at which `SLIDE_BACK_FADE` starts, as a share of the speed of an even fade. */
+const SLIDE_BACK_FADE_START_SPEED = 0.5;
+
+/** How many points the curve of `SLIDE_BACK_FADE` has. */
+const SLIDE_BACK_FADE_POINTS = 20;
+
+/**
+ * How an element fades out as a drawer slides back with it (`SLIDE_BACK`), such as the layer that
+ * gives a hand the color of its clue menu (see `ClueHandLayer` in "ClueMenu.tsx"). It starts to
+ * change at once, at half the speed of an even fade. Later, it fades only as fast as the drawer
+ * slides, so that it is gone only when the drawer is. An even fade is almost gone while the drawer
+ * makes the second half of its slide, and the drawer's last pixels then flash past the hand.
+ */
+export const SLIDE_BACK_FADE = {
+  duration: SLIDE_BACK.duration,
+  easing: getSlideBackFadeEasing(),
+} as const;
+
+function getSlideBackFadeEasing(): string {
+  const slideBack = cubicBezier(...SLIDE_BACK_CURVE);
+  const points: number[] = [];
+  for (let i = 0; i <= SLIDE_BACK_FADE_POINTS; i++) {
+    const t = i / SLIDE_BACK_FADE_POINTS;
+    const progress = Math.max(SLIDE_BACK_FADE_START_SPEED * t, slideBack(t));
+    points.push(Math.round(progress * 1000) / 1000);
+  }
+  return `linear(${points.join(", ")})`;
+}
 
 /**
  * The CSS transition of an element that shows or hides with the class `tw:invisible`: its opacity

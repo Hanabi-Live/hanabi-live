@@ -16,6 +16,7 @@ import {
   fadeOutCopy,
   SLIDE,
   SLIDE_BACK,
+  SLIDE_BACK_FADE,
   useEntrance,
   useFade,
 } from "./motion.ts";
@@ -374,6 +375,12 @@ export function ClueMenu({
         ],
         SLIDE_BACK,
       );
+      // It fades with the hand's layer, so that the drawer and the hand keep one color as they
+      // close. Otherwise, the solid end of the drawer flashes past a hand that has lost its color.
+      copy?.animate([{ opacity: 1 }, { opacity: 0 }], {
+        ...SLIDE_BACK_FADE,
+        fill: "forwards",
+      });
       // A drawer that closes while it opens fades out from where its fade in was.
       copy?.children[contentIndex]?.animate(
         [{ opacity: contentOpacity }, ...CONTENT_FADE_OUT.slice(1)],
@@ -793,8 +800,8 @@ function ChoiceRing({
  * corners on the side where the menu joins it: its right, or its bottom when the menu opens below
  * the hand. The menu is a drawer that opens out of the hand.
  *
- * The layer fades in and out with its opacity, as the menu slides. It fades out at an even pace, so
- * that it starts to change at once. Do not animate the hand's background color instead:
+ * The layer fades in and out with its opacity, as the menu slides. It fades out on its own curve
+ * (`SLIDE_BACK_FADE`), as the menu does. Do not animate the hand's background color instead:
  * Chrome 157 runs such an animation on the compositor, and then sometimes crashes the tab when the
  * hand's style changes.
  */
@@ -834,13 +841,17 @@ export function ClueHandLayer({
         }}
         style={{
           opacity: shown ? 1 : 0,
-          transition: reducedMotion
-            ? undefined
-            : `opacity ${SLIDE.duration}ms ${shown ? SLIDE.easing : "linear"}`,
+          transition: reducedMotion ? undefined : getLayerTransition(shown),
         }}
       />
     </>
   );
+}
+
+/** The transition of the opacity of `ClueHandLayer`, as the menu slides out or back. */
+function getLayerTransition(shown: boolean): string {
+  const { duration, easing } = shown ? SLIDE : SLIDE_BACK_FADE;
+  return `opacity ${duration}ms ${easing}`;
 }
 
 /** The width and height of a clue button, in CSS pixels. */
