@@ -106,6 +106,29 @@ describe("card presentation", () => {
       });
     });
 
+    test("fills in an unknown suit only from note cards that have the known rank", () => {
+      // A note of "p3" on a card that a later clue showed to be a 5, seen in a replay of a turn
+      // before that clue.
+      const purple3: CardNote = {
+        ...emptyNote,
+        possibilities: [[4, 3]],
+      };
+      const known5: CardIdentity = {
+        suitIndex: undefined,
+        rank: 5,
+      };
+      expect(getIdentity(purple3, known5)).toEqual(known5);
+
+      const purple5: CardNote = {
+        ...emptyNote,
+        possibilities: [[4, 5]],
+      };
+      expect(getIdentity(purple5, known5)).toEqual({
+        suitIndex: 4,
+        rank: 5,
+      });
+    });
+
     test("uses note possibilities when they determine a suit or rank", () => {
       const suitNote: CardNote = {
         ...emptyNote,

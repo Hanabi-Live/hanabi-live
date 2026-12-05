@@ -123,11 +123,14 @@ export function getCardIdentityToShow({
     };
   }
 
+  // The note fills in only the half of the identity that is not known, and only with the cards that
+  // agree with the known half. A replay of our own hand knows what later clues revealed, so a note
+  // that a later clue ruled out must not give the card a suit, such as a "p3" note on a 5.
   const { suitIndex: cardSuitIndex, rank: cardRank } = cardIdentity;
-  suitIndex = cardSuitIndex ?? getSuitIndexFromNote(note, state);
+  suitIndex = cardSuitIndex ?? getSuitIndexFromNote(note, state, cardRank);
+  rank = cardRank ?? getRankFromNote(note, state, cardSuitIndex);
 
   const rankFromNote = getRankFromNote(note, state);
-  rank = cardRank ?? rankFromNote;
   if (isStackBase && !finished && rankFromNote !== undefined) {
     rank = rankFromNote;
   }
@@ -396,12 +399,32 @@ export function possibleCardsFromNoteAndClues(
     : possibilitiesWithNotes;
 }
 
+/** The cards that the note and the clues allow, which have the given rank or suit, if any. */
+function possibleCardsFromNote(
+  note: CardNote,
+  state: CardState,
+  knownRank: Rank | undefined,
+  knownSuitIndex: SuitIndex | undefined,
+): readonly SuitRankTuple[] {
+  return possibleCardsFromNoteAndClues(note, state).filter(
+    ([suitIndex, rank]) =>
+      (knownRank === undefined || rank === knownRank)
+      && (knownSuitIndex === undefined || suitIndex === knownSuitIndex),
+  );
+}
+
 function getSuitIndexFromNote(
   note: CardNote,
   state: CardState,
+  knownRank?: Rank,
 ): SuitIndex | undefined {
   if (note.possibilities.length > 0) {
-    const possibilities = possibleCardsFromNoteAndClues(note, state);
+    const possibilities = possibleCardsFromNote(
+      note,
+      state,
+      knownRank,
+      undefined,
+    );
     // Contradictory clues in a hypothetical can leave no possibilities.
     const candidateSuitIndex = possibilities[0]?.[0];
     if (
@@ -415,8 +438,17 @@ function getSuitIndexFromNote(
   return undefined;
 }
 
-function getRankFromNote(note: CardNote, state: CardState): Rank | undefined {
-  const possibilities = possibleCardsFromNoteAndClues(note, state);
+function getRankFromNote(
+  note: CardNote,
+  state: CardState,
+  knownSuitIndex?: SuitIndex,
+): Rank | undefined {
+  const possibilities = possibleCardsFromNote(
+    note,
+    state,
+    undefined,
+    knownSuitIndex,
+  );
   const possibleRanks = possibilities.map((possibility) => possibility[1]);
   const firstPossibleRank = possibleRanks[0];
   if (firstPossibleRank === undefined) {
