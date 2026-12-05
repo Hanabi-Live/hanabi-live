@@ -359,6 +359,14 @@ export function getRowTurn(row: NoteRow): number | undefined {
 }
 
 /**
+ * The text of a row's turn field after the player leaves it: the turn that the row saves with. A 0
+ * or an empty field shows the row's own turn again, and "05" shows as "5".
+ */
+export function getRowTurnText(row: NoteRow): string {
+  return getRowTurn(row)?.toString() ?? "";
+}
+
+/**
  * The box to type a note in, beside its card, with a pointer at the card. It goes on the same side
  * as the card's note tooltip, so that the note does not jump to the other side of the card when the
  * player edits it. It goes on the other side when there is no room, so that the player can see what
@@ -607,7 +615,12 @@ function NoteEditor({
                     className="tw:box-border tw:block tw:h-auto tw:cursor-text tw:border-0 tw:bg-transparent tw:p-0 tw:text-left tw:text-inherit tw:shadow-none tw:outline-none tw:focus:shadow-none"
                     inputMode="numeric"
                     maxLength={MAX_TURN_DIGITS}
-                    onBlur={closeOnBlur}
+                    onBlur={(event) => {
+                      updateRow(index, {
+                        turnText: getRowTurnText(row),
+                      });
+                      closeOnBlur(event);
+                    }}
                     onChange={(event) => {
                       updateRow(index, {
                         turnText: event.currentTarget.value.replaceAll(
