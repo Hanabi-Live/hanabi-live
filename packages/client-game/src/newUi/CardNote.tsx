@@ -672,7 +672,7 @@ function NoteEditor({
                   <input
                     aria-label="Turn"
                     autoComplete="off"
-                    className="tw:box-border tw:block tw:h-auto tw:cursor-text tw:border-0 tw:bg-transparent tw:p-0 tw:text-left tw:text-inherit tw:shadow-none tw:outline-none tw:focus:shadow-none"
+                    className="tw:box-border tw:block tw:h-auto tw:cursor-text tw:rounded-none tw:border-0 tw:bg-transparent tw:p-0 tw:text-left tw:text-inherit tw:shadow-none tw:outline-none tw:focus:shadow-none"
                     inputMode="numeric"
                     maxLength={MAX_TURN_DIGITS}
                     onBlur={(event) => {
