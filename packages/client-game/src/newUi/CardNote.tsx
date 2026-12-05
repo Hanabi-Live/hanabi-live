@@ -585,6 +585,22 @@ function NoteEditor({
     setTurnFocusIndex(rows.length);
   }
 
+  /**
+   * Puts the caret at the end of the text of a row, where the player goes on typing. The browser
+   * would select all of it on a Tab. A copied text is selected, so that typing replaces it.
+   */
+  function focusText(input: HTMLInputElement | null | undefined) {
+    if (input === null || input === undefined) {
+      return;
+    }
+    input.focus();
+    if (input.dataset["copied"] === undefined) {
+      input.setSelectionRange(input.value.length, input.value.length);
+    } else {
+      input.select();
+    }
+  }
+
   /** Moving to another field of the box leaves it open. */
   function closeOnBlur(event: React.FocusEvent) {
     if (
@@ -597,19 +613,9 @@ function NoteEditor({
     onClose();
   }
 
-  // The caret goes at the end of the row of the turn. A copied text is selected instead, so that
-  // typing replaces it.
+  // The caret goes at the end of the row of the turn.
   useEffect(() => {
-    const input = inputRefs.current[focusedIndex];
-    if (input === null || input === undefined) {
-      return;
-    }
-    input.focus();
-    if (input.dataset["copied"] === undefined) {
-      input.setSelectionRange(input.value.length, input.value.length);
-    } else {
-      input.select();
-    }
+    focusText(inputRefs.current[focusedIndex]);
     chat.tabResetAutoCompleteList();
   }, [focusedIndex]);
 
@@ -701,18 +707,22 @@ function NoteEditor({
                         onClose();
                         return;
                       }
-                      // Enter goes on to the row's text, as Tab does, since a row with no text
-                      // saves nothing.
-                      if (key !== "Enter") {
+                      // Enter and Tab go on to the row's text, since a row with no text saves
+                      // nothing. Shift + Tab goes back to the text of the row before.
+                      let textIndex = -1;
+                      if (
+                        key === "Enter"
+                        || (key === "Tab" && !event.shiftKey)
+                      ) {
+                        textIndex = index;
+                      } else if (key === "Tab") {
+                        textIndex = index - 1;
+                      }
+                      if (textIndex < 0) {
                         return;
                       }
                       event.preventDefault();
-                      const input = inputRefs.current[index];
-                      input?.focus();
-                      input?.setSelectionRange(
-                        input.value.length,
-                        input.value.length,
-                      );
+                      focusText(inputRefs.current[textIndex]);
                     }}
                     onKeyUp={(event) => {
                       event.stopPropagation();
@@ -772,7 +782,12 @@ function NoteEditor({
                         return;
                       }
 
+                      // Tab completes a name or an emote. When there is nothing to complete, it
+                      // moves to the next field, and Shift + Tab to the one before, as in a form.
                       if (key === "Tab") {
+                        if (!chat.canCompleteFinalWord(input, row.text)) {
+                          return;
+                        }
                         event.preventDefault();
                         updateRow(index, {
                           text: chat.completeFinalWord(

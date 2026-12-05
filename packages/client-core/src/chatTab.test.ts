@@ -6,7 +6,7 @@ vi.mock("./onlineUsers.ts", () => ({
   getOnlineUsernames: () => ["Quincy", "Quinn", "Quentin"],
 }));
 vi.mock("./modals.ts", () => ({}));
-const { completeFinalWord } = await import("./chat.ts");
+const { completeFinalWord, canCompleteFinalWord } = await import("./chat.ts");
 
 test("each text box completes its own word", () => {
   const lobby = document.createElement("input");
@@ -23,4 +23,16 @@ test("a completion starts again after the text changes without an input event", 
   const input = document.createElement("input");
   expect(completeFinalWord(input, "Quin", false)).toBe("Quincy");
   expect(completeFinalWord(input, "Quincy :)", false)).toBe("Quincy :)");
+});
+
+test("Tab completes only a word that starts a name, or during a completion", () => {
+  const input = document.createElement("input");
+  expect(canCompleteFinalWord(input, "r2")).toBe(false);
+  expect(canCompleteFinalWord(input, "")).toBe(false);
+  expect(canCompleteFinalWord(input, "r2 ")).toBe(false);
+  expect(canCompleteFinalWord(input, "r2 Qui")).toBe(true);
+
+  // After the last match, Tab goes back to what was typed, and then through the matches again.
+  expect(completeFinalWord(input, "Quinn", false)).toBe("Quinn");
+  expect(canCompleteFinalWord(input, "Quinn")).toBe(true);
 });

@@ -121,7 +121,7 @@ let typedChatHistory: string[] = [];
 let typedChatHistoryBrowse:
   { readonly prefix: string; index: number | undefined } | undefined;
 let tabCompleteWordListIndex: number | undefined;
-let tabCompleteWordList: string[] = [];
+let tabCompleteWordList: readonly string[] = [];
 let tabCompleteOriginalText = "";
 /** The text box that the matches above are for: a chat, or another input, such as a note's. */
 let tabCompleteBox: ChatRoom | HTMLInputElement | undefined;
@@ -578,11 +578,41 @@ export function completeFinalWord(
   return tabCompleteText;
 }
 
+/**
+ * Whether Tab would complete the final word of a text box: a completion of it is going on, or its
+ * final word starts a name, an emote, or an emoji. A text box that is not a chat can let Tab move
+ * the focus when it would not.
+ */
+export function canCompleteFinalWord(
+  box: ChatRoom | HTMLInputElement,
+  text: string,
+): boolean {
+  if (tabCompleteBox === box && text === tabCompleteText) {
+    return true;
+  }
+  const finalWord = text.trim().split(" ").at(-1)!;
+  return finalWord !== "" && getCompletions(finalWord).length > 0;
+}
+
 /** This is the first time we are pressing Tab on this particular sequence of text. */
 function tabInitAutoCompleteList(shiftKey: boolean, finalWord: string) {
   // Save our current partially-completed word in case we need to cycle back to it later.
   tabCompleteOriginalText = finalWord;
+  tabCompleteWordList = getCompletions(finalWord);
 
+  // If there were no possible matches, keep the "tabCompleteWordListIndex" as undefined and return.
+  if (tabCompleteWordList.length === 0) {
+    return;
+  }
+
+  // Set the starting index, depending on whether or not we are pressing Shift:
+  // - Shift-Tab goes backwards.
+  // - Tab goes forwards.
+  tabCompleteWordListIndex = shiftKey ? tabCompleteWordList.length - 1 : 0;
+}
+
+/** The names, emotes, and emoji that start with a word, in the order that Tab goes through them. */
+function getCompletions(finalWord: string): readonly string[] {
   // Make a list of the currently connected users.
   const userList = getOnlineUsernames();
 
@@ -595,23 +625,10 @@ function tabInitAutoCompleteList(shiftKey: boolean, finalWord: string) {
   fixCustomEmotePriority(usersAndEmojisAndEmotesList);
 
   // Create a list of all the things that could match what we have typed thus far.
-  tabCompleteWordList = [];
-  for (const word of usersAndEmojisAndEmotesList) {
-    const partialWord = word.slice(0, finalWord.length);
-    if (partialWord.toLowerCase() === finalWord.toLowerCase()) {
-      tabCompleteWordList.push(word);
-    }
-  }
-
-  // If there were no possible matches, keep the "tabCompleteWordListIndex" as undefined and return.
-  if (tabCompleteWordList.length === 0) {
-    return;
-  }
-
-  // Set the starting index, depending on whether or not we are pressing Shift:
-  // - Shift-Tab goes backwards.
-  // - Tab goes forwards.
-  tabCompleteWordListIndex = shiftKey ? tabCompleteWordList.length - 1 : 0;
+  return usersAndEmojisAndEmotesList.filter(
+    (word) =>
+      word.slice(0, finalWord.length).toLowerCase() === finalWord.toLowerCase(),
+  );
 }
 
 export function tabResetAutoCompleteList(): void {
