@@ -21,11 +21,9 @@ pub(super) struct CommandFailure {
     pub(super) notice: hanabi_protocol::Notice,
     /// Whether the client shows nothing, as for a command for a table that has ended.
     pub(super) silent: bool,
-    /// Absent for a rejection, which is the server working as intended.
+    /// Absent for a rejection, which is the server working as intended. Each report is posted to
+    /// the error alerts.
     pub(super) report: Option<crate::errors::Report>,
-    /// Whether the failure is posted to the error alerts. For now, only failures of storage,
-    /// services, and the runtime are, which the report recognizes.
-    pub(super) alert: bool,
 }
 
 /// What to tell a player about a failed command, which `command` names if it is registered.
@@ -35,7 +33,7 @@ pub(super) fn command_failure(error: CommandError, command: Option<&str>) -> Com
         "settings" => "Saving preferences".to_owned(),
         _ => format!("Command {name}"),
     };
-    let (report, alert) = match error {
+    let report = match error {
         CommandError::Rejected { message, silent } => {
             return CommandFailure {
                 notice: hanabi_protocol::Notice {
@@ -44,35 +42,31 @@ pub(super) fn command_failure(error: CommandError, command: Option<&str>) -> Com
                 },
                 silent,
                 report: None,
-                alert: false,
             };
         }
-        CommandError::Unavailable(fault) => (
-            crate::errors::Report::known(operation, fault.code, fault.description, fault.status),
-            true,
-        ),
+        CommandError::Unavailable(fault) => {
+            crate::errors::Report::known(operation, fault.code, fault.description, fault.status)
+        }
         CommandError::Internal(error) => {
             let report = crate::errors::Report::from_error(operation.clone(), &error);
             if report.code != hanabi_protocol::NoticeCode::InternalOperationFailed {
-                (report, true)
+                report
             } else if error.root_cause().is::<crate::errors::Described>() {
                 // The server wrote this description, so the player sees all of it.
-                (
-                    crate::errors::Report::known(
-                        operation,
-                        hanabi_protocol::NoticeCode::CommandFailed,
-                        format!("{error:#}"),
-                        StatusCode::INTERNAL_SERVER_ERROR,
-                    ),
-                    false,
+                crate::errors::Report::known(
+                    operation,
+                    hanabi_protocol::NoticeCode::CommandFailed,
+                    format!("{error:#}"),
+                    StatusCode::INTERNAL_SERVER_ERROR,
                 )
             } else {
-                // The cause could hold anything, so only the log shows it.
+                // The cause could hold anything, so only the log shows it. The alert has only the
+                // operation, the code, and the diagnostic ID.
                 tracing::error!(
                     diagnostic_id = %report.diagnostic_id,
                     "{operation} failed: {error:#}"
                 );
-                (report, false)
+                report
             }
         }
     };
@@ -80,7 +74,6 @@ pub(super) fn command_failure(error: CommandError, command: Option<&str>) -> Com
         notice: report.notice(),
         silent: false,
         report: Some(report),
-        alert,
     }
 }
 
@@ -336,9 +329,7 @@ async fn respond(
             let failure = command_failure(error, command);
             if let Some(report) = &failure.report {
                 report.log();
-                if failure.alert {
-                    app.alert(report);
-                }
+                app.alert(report);
             }
             if let Some(id) = id {
                 session.emit(&crate::transport::error_frame(id, failure.notice));
@@ -370,7 +361,7 @@ mod tests {
         let command = Some("tableJoin");
         let rejected = command_failure(rejection!("This table is full."), command);
         assert_eq!(rejected.notice.message, "This table is full.");
-        assert!(rejected.report.is_none() && !rejected.alert);
+        assert!(rejected.report.is_none());
         let silent = CommandError::Rejected {
             message: "Not your turn.".into(),
             silent: true,
@@ -392,7 +383,6 @@ mod tests {
         );
         let report = unexpected.report.expect("reported failure");
         assert_eq!(report.code, hanabi_protocol::NoticeCode::CommandFailed);
-        assert!(!unexpected.alert);
         assert_eq!(
             unexpected.notice.message,
             format!(
@@ -415,14 +405,13 @@ mod tests {
             report.code,
             hanabi_protocol::NoticeCode::InternalOperationFailed
         );
-        assert!(!raw.alert);
         assert!(
             !raw.notice.message.contains(&parse.to_string())
                 && !raw.notice.message.contains("seat")
         );
 
         let storage = command_failure(sqlx::Error::PoolClosed.into(), command);
-        assert!(storage.alert && storage.report.is_some());
+        assert!(storage.report.is_some());
         assert!(!storage.notice.message.contains("PoolClosed"));
 
         // Storage reports a fault as the error's context, which the conversion keeps.
@@ -440,7 +429,7 @@ mod tests {
             hanabi_protocol::NoticeCode::PersistenceUncertain
         );
         let unavailable = command_failure(CommandError::Unavailable(fault), command);
-        assert!(unavailable.alert && unavailable.report.is_some());
+        assert!(unavailable.report.is_some());
         assert!(
             unavailable
                 .notice
