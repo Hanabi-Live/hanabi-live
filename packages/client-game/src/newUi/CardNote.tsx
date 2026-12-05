@@ -33,6 +33,7 @@ import {
   moveLastSection,
   parseNoteSections,
   readTypedSection,
+  splitTypedTurn,
 } from "../noteSections.ts";
 import { appendToNote, getRightClickNoteAction } from "../noteShortcuts.ts";
 import * as notes from "../notes.ts";
@@ -397,6 +398,25 @@ export function getRowTurn(row: NoteRow): number | undefined {
 }
 
 /**
+ * The change to a row when the player types a text in it. A turn at the start of the text, such as
+ * "#5 ", moves to the row's turn field, so that the player sees the turn that the row saves with.
+ */
+export function getTypedRowChange(text: string): Partial<NoteRow> {
+  const typed = splitTypedTurn(text);
+  if (
+    typed === undefined
+    || typed.turn === 0
+    || String(typed.turn).length > MAX_TURN_DIGITS
+  ) {
+    return { text };
+  }
+  return {
+    turnText: String(typed.turn),
+    text: typed.text,
+  };
+}
+
+/**
  * The text of a row's turn field after the player leaves it: the turn that the row saves with. A 0
  * or an empty field shows the row's own turn again, and "05" shows as "5".
  */
@@ -725,9 +745,10 @@ function NoteEditor({
                       const { value } = event.currentTarget;
                       chat.tabResetAutoCompleteList();
                       // A substituted text moves the caret to the end.
-                      updateRow(index, {
-                        text: chat.substituteEmoji(value) ?? value,
-                      });
+                      updateRow(
+                        index,
+                        getTypedRowChange(chat.substituteEmoji(value) ?? value),
+                      );
                     }}
                     onFocus={() => {
                       setFocusedIndex(index);

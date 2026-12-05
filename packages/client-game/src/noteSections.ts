@@ -23,6 +23,24 @@ export function removeSectionTurn(part: string): string {
   return turnMatch === null ? trimmed : trimmed.slice(turnMatch[0].length);
 }
 
+/**
+ * The turn at the start of a text that the player types, such as "#5 " in "#5 r2", and the text
+ * after it. The turn must end with a space, so that the player can still type more digits. It is
+ * `undefined` when the text does not start with a turn.
+ */
+export function splitTypedTurn(
+  text: string,
+): { readonly turn: number; readonly text: string } | undefined {
+  const turnMatch = /^\s*#(?<turn>\d+)\s/u.exec(text);
+  if (turnMatch === null) {
+    return undefined;
+  }
+  return {
+    turn: Number(turnMatch.groups!["turn"]),
+    text: text.slice(turnMatch[0].length).trimStart(),
+  };
+}
+
 /** Splits a note into its sections. A part with no turn belongs to the section before it. */
 export function parseNoteSections(note: string): readonly NoteSection[] {
   const sections: NoteSection[] = [];

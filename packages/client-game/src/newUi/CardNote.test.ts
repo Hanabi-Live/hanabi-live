@@ -7,6 +7,7 @@ import {
   getRowSections,
   getRowTurn,
   getRowTurnText,
+  getTypedRowChange,
 } from "./CardNote.tsx";
 
 test("a row keeps its turn when the player types 0 or clears it", () => {
@@ -50,4 +51,18 @@ test("a turn that has a section keeps its text", () => {
   const rows = getNoteRows("#2 r2 | #5 cm", 5);
   expect(rows.map((row) => row.text)).toEqual(["r2", "cm"]);
   expect(rows.every((row) => row.copiedText === undefined)).toBe(true);
+});
+
+test("a turn typed at the start of a row moves to its turn field", () => {
+  expect(getTypedRowChange("#5 ")).toEqual({
+    turnText: "5",
+    text: "",
+  });
+  expect(getTypedRowChange("#12 r2")).toEqual({
+    turnText: "12",
+    text: "r2",
+  });
+  for (const text of ["#5", "#0 r2", "#1234 r2", "r2 #5 cm"]) {
+    expect(getTypedRowChange(text)).toEqual({ text });
+  }
 });
