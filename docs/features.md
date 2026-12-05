@@ -604,7 +604,7 @@ There are different sounds for:
     - Or `q`, `w`, `e`, `r`, `t`, `y` for a color clue
     - Then `Ctrl + Enter` to submit
   - Open or close the in-game replay: `Up` or `Down`
-  - Enter a hypothetical from the current turn: `Page Up`
+  - Enter a hypothetical from the current turn: `Page Up` or `Ctrl + Page Up`
   - Toggle the chat: `Alt + c`
   - Go to a specific turn: `Alt + t`
   - Switch between the New UI and the classic screen: `Alt + u`
@@ -618,14 +618,14 @@ There are different sounds for:
   - Fast-forward one full rotation: `]` or `Shift + Right`
   - Go to the beginning: `Home`
   - Go to the end: `End`
-  - Enter a hypothetical: `Page Up`
+  - Enter a hypothetical: `Page Up` or `Ctrl + Page Up`
 - In a shared replay:
   - Toggle shared turns: `Up` or `Down`
   - Play a sound for everyone: `Alt + a` (clap), `Alt + b` (buzz), `Alt + h`
     (holy), or `Alt + n` (nooo)
 - In a hypothetical:
   - Go back or forward one move: `Left` or `Right`
-  - Leave the hypothetical: `Page Down` or `Escape`
+  - Leave the hypothetical: `Page Down`, `Ctrl + Page Down`, or `Escape`
 
 ## Similar Deals and Competitive Play
 
