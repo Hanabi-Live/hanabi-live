@@ -296,6 +296,8 @@ remaining.)
   can make your own variant.
 - In the variant builder, click a card of the deck to make its suit dark,
   inverted, or reversed.
+- The "Reset to No Variant" button of the variant builder starts over from No
+  Variant.
 - Decks that play the same game under other suits share one variant, so that
   their players share their scores. The builder shows the variant that a table
   with your deck gets.

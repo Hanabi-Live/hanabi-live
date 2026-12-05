@@ -16,6 +16,8 @@ import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { Suit, SuitIndex, Variant } from "@hanabi-live/game";
 import {
   DEFAULT_CARD_RANKS,
+  DEFAULT_VARIANT_NAME,
+  DEFAULT_VARIANT_RECIPE,
   getRankWord,
   getRecipeName,
   SUIT_INVERTED_SUFFIX,
@@ -212,9 +214,23 @@ export function VariantBuilder({
           tableVariantName={tableVariantName}
           variant={deck}
         />
-        <p className="tw:m-0 tw:text-[0.9em] tw:text-text-label">
-          Click a card to make it dark, inverted, or reversed.
-        </p>
+        <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-[0.4em]">
+          <p className="tw:m-0 tw:text-[0.9em] tw:text-text-label">
+            Click a card to make it dark, inverted, or reversed.
+          </p>
+          <Chip
+            disabledReason={
+              recipe === DEFAULT_VARIANT_RECIPE
+                ? `The deck is already ${DEFAULT_VARIANT_NAME}.`
+                : undefined
+            }
+            enabled
+            label={`Reset to ${DEFAULT_VARIANT_NAME}`}
+            onClick={() => {
+              choose(getChoice(DEFAULT_VARIANT_RECIPE));
+            }}
+          />
+        </div>
       </div>
 
       {SUIT_GROUPS.map(({ group, label }) => (

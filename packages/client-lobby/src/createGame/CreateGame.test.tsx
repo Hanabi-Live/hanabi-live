@@ -13,7 +13,11 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import type { TableId, UserId } from "@hanabi-live/data";
 import { defaultSettings } from "@hanabi-live/data";
-import { DEFAULT_VARIANT_NAME, getVariantByRecipe } from "@hanabi-live/game";
+import {
+  DEFAULT_VARIANT_NAME,
+  DEFAULT_VARIANT_RECIPE,
+  getVariantByRecipe,
+} from "@hanabi-live/game";
 import {
   act,
   cleanup,
@@ -295,6 +299,36 @@ describe("CreateGame", () => {
           options: {
             ...defaultSettings.createTable.options,
             variantRecipe: "r-y-g-b-bk_duck",
+          },
+        },
+      },
+      expect.any(Function),
+    );
+  });
+
+  test("the builder's reset button goes back to No Variant", () => {
+    showPage();
+    fireEvent.click(screen.getByRole("button", { name: "Build a variant" }));
+    const reset = screen.getByRole("button", {
+      name: `Reset to ${DEFAULT_VARIANT_NAME}`,
+    });
+    expect(reset.getAttribute("aria-disabled")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Black" }));
+    expect(reset.getAttribute("aria-disabled")).toBe(null);
+    fireEvent.click(reset);
+    expect(reset.getAttribute("aria-disabled")).toBe("true");
+    click("create-game-submit");
+
+    expect(send).toHaveBeenCalledWith(
+      "tableCreate",
+      {
+        settings: {
+          name: "Alice's table",
+          maxPlayers: defaultSettings.createTable.maxPlayers,
+          options: {
+            ...defaultSettings.createTable.options,
+            variantRecipe: DEFAULT_VARIANT_RECIPE,
           },
         },
       },
