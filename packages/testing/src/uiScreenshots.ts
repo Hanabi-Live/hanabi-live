@@ -174,6 +174,14 @@ const NEXT_HAND_FIRST_CARD_SELECTOR =
 /** Bob's arrow, but not a copy of an earlier arrow that is still fading out. */
 const ARROW_SELECTOR = "#game-new-ui [data-highlight-arrow]:not([inert])";
 
+/** The turn fields of the note box. */
+function turnFields(page: Page): Locator {
+  return page.getByRole("textbox", {
+    name: "Turn",
+    exact: true,
+  });
+}
+
 /**
  * A card of the account's own hand, counted from 0 on the left. The account's hand is the first on
  * the screen, whatever its seat.
@@ -1891,7 +1899,9 @@ function getStates(): readonly State[] {
     // The account types a note on the third card of the last player's hand, which is at the bottom
     // of the screen, on turn 10. The note already has sections for turns 2 and 5, so the box shows
     // a row for each turn, and the account types in the row of turn 10. Then it adds a row, types
-    // its turn, 1, and presses Enter, which moves to the row's text.
+    // its turn, 1, and presses Enter, which moves to the row's text. It types the text and clicks
+    // the turn again, so that the turn shows as it does while the account types it. The pointer
+    // then rests on the turn of the first row, which shows how a turn looks on a hover.
     {
       name: "new-ui-note-editor",
       path: "/",
@@ -1918,6 +1928,10 @@ function getStates(): readonly State[] {
         await page.keyboard.type("1");
         await page.keyboard.press("Enter");
         await page.keyboard.type("5 save?");
+        await turnFields(page).last().click();
+      },
+      hover: async (page) => {
+        await turnFields(page).first().hover();
       },
     },
     // The account's notes: on the first card of its own hand, one that makes it show as its real

@@ -572,15 +572,33 @@ function NoteEditor({
             const rowTurn = getRowTurn(row, turn);
             return (
               <Fragment key={row.id}>
+                {/* The "#" and the number are one field: a press anywhere on it edits the turn.
+                    A ring shows on a hover, and the field turns yellow, as the text does, while
+                    the player types in it. It is not a label, since the site's rules give labels
+                    a margin. */}
                 <span
-                  className={`tw:flex tw:items-baseline tw:pl-1 tw:tabular-nums ${rowTurn === turn ? "tw:font-bold tw:text-card-ink" : "tw:text-game-muted"}`}
+                  className={`tw:flex tw:cursor-text tw:items-baseline tw:rounded-game-control tw:px-1.5 tw:py-1 tw:tabular-nums tw:hover:text-card-ink tw:hover:ring-1 tw:hover:ring-current/40 tw:focus-within:bg-card-note tw:focus-within:text-card-ink tw:focus-within:ring-0 ${rowTurn === turn ? "tw:font-bold tw:text-card-ink" : "tw:text-game-muted"}`}
+                  onMouseDown={(event) => {
+                    const input = turnInputRefs.current[index];
+                    if (
+                      input === null
+                      || input === undefined
+                      || event.target === input
+                    ) {
+                      return;
+                    }
+
+                    event.preventDefault();
+                    input.focus();
+                    input.select();
+                  }}
                   style={{ fontSize: noteFontSize * TURN_LABEL_SCALE }}
                 >
                   #
                   <input
                     aria-label="Turn"
                     autoComplete="off"
-                    className="tw:box-border tw:block tw:h-auto tw:rounded-sm tw:border-0 tw:bg-transparent tw:p-0 tw:text-left tw:text-inherit tw:outline-none tw:hover:bg-card-note tw:focus:bg-card-note"
+                    className="tw:box-border tw:block tw:h-auto tw:cursor-text tw:border-0 tw:bg-transparent tw:p-0 tw:text-left tw:text-inherit tw:shadow-none tw:outline-none tw:focus:shadow-none"
                     inputMode="numeric"
                     maxLength={MAX_TURN_DIGITS}
                     onBlur={closeOnBlur}
