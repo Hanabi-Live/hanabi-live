@@ -198,6 +198,54 @@ pub(crate) async fn record_variants(primary: &PgPool) -> Result<()> {
     record_curated_variants(primary).await
 }
 
+/// Deletes each variant that has no games, is not curated, and that no live table uses, such as one
+/// that a pregame chose and then left. Its statistics and seeds go with it, so that a new variant
+/// can take its ID without them. `in_use` holds the variant IDs of the live tables.
+async fn delete_unused_variants(primary: &PgPool, in_use: &[u32]) -> Result<()> {
+    let in_use = in_use
+        .iter()
+        .map(|&id| i16::try_from(id))
+        .collect::<Result<Vec<_>, _>>()?;
+    let curated: Vec<String> = crate::public_http::curated_variant_groups()
+        .iter()
+        .flat_map(|group| group.recipes.iter().cloned())
+        .collect();
+    let mut transaction = primary.begin().await?;
+    sqlx::query!("LOCK TABLE variants IN EXCLUSIVE MODE")
+        .execute(&mut *transaction)
+        .await?;
+    let unused = sqlx::query_scalar!(
+        "SELECT id FROM variants
+         WHERE id <> ALL($1) AND recipe <> ALL($2)
+             AND NOT EXISTS (SELECT FROM games WHERE games.variant_id = variants.id)",
+        &in_use,
+        &curated
+    )
+    .fetch_all(&mut *transaction)
+    .await
+    .context("Failed to find the unused variants")?;
+    if unused.is_empty() {
+        return Ok(());
+    }
+    sqlx::query!("DELETE FROM user_stats WHERE variant_id = ANY($1)", &unused)
+        .execute(&mut *transaction)
+        .await?;
+    // A seed starts with its game's player count and variant ID, such as "p5v2441s3" (see
+    // `crate::game::seed_prefix`).
+    sqlx::query!(
+        "DELETE FROM seeds WHERE substring(seed FROM '^p[0-9]+v([0-9]+)[sel]')::smallint = ANY($1)",
+        &unused
+    )
+    .execute(&mut *transaction)
+    .await?;
+    sqlx::query!("DELETE FROM variants WHERE id = ANY($1)", &unused)
+        .execute(&mut *transaction)
+        .await?;
+    transaction.commit().await?;
+    tracing::info!("Deleted {} unused variants: {unused:?}", unused.len());
+    Ok(())
+}
+
 /// Creates each curated variant that the `variants` table does not have, so that every curated
 /// variant has an ID before a table uses it.
 async fn record_curated_variants(primary: &PgPool) -> Result<()> {
@@ -495,7 +543,28 @@ impl Store {
             stats_running: Arc::new(Semaphore::new(STATS_RUNNING)),
             closing: CancellationToken::new(),
         };
+        store.delete_unused_variants().await?;
         Ok(store)
+    }
+    /// Deletes the variants that nothing uses (see `delete_unused_variants`). It runs at startup,
+    /// once this server owns the live tables, so that no table chooses a variant meanwhile. The
+    /// variant of an unreadable table is not known, so then it deletes nothing.
+    async fn delete_unused_variants(&self) -> Result<()> {
+        let recovered = self.recover().await?;
+        if !recovered.unreadable.is_empty() {
+            return Ok(());
+        }
+        let in_use: Vec<u32> = recovered
+            .tables
+            .iter()
+            .flat_map(|(table, _)| {
+                let game = table
+                    .game()
+                    .map(|snapshot| snapshot.game.state().options.variant_id);
+                std::iter::once(table.options.variant_id).chain(game)
+            })
+            .collect();
+        delete_unused_variants(&self.primary, &in_use).await
     }
     pub fn check_state(&self) -> Result<()> {
         self.state.check()
@@ -1492,6 +1561,70 @@ mod tests {
                 .is_err(),
             "A recipe whose parts conflict was accepted"
         );
+        Ok(())
+    }
+    #[tokio::test]
+    async fn startup_deletes_the_variants_that_nothing_uses() -> Result<()> {
+        let Some((_db, pool)) = database().await? else {
+            return Ok(());
+        };
+        let live = variant_for_recipe(&pool, "r-y-g-b-ra-wh_4crit_alt")
+            .await?
+            .id;
+        let played = variant_for_recipe(&pool, "r-y-g-b-ra-wh_4crit_nb")
+            .await?
+            .id;
+        let unused = variant_for_recipe(&pool, "r-y-g-b-bk-wh_4crit_nb")
+            .await?
+            .id;
+        let played_seed = format!("p2v{played}s1");
+        let unused_seed = format!("p2v{unused}s1");
+        sqlx::query!(
+            "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
+               deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
+               seed,score,num_turns,end_condition,datetime_started,datetime_finished)
+             VALUES(1,'test',2,$1,NULL,NULL,false,false,false,false,false,
+               $2,10,10,1,'2026-01-01T00:00:00Z','2026-01-01T01:00:00Z')",
+            i16::try_from(played)?,
+            played_seed
+        )
+        .execute(&pool)
+        .await?;
+        sqlx::query!(
+            "INSERT INTO seeds(seed,num_games) VALUES($1,1),($2,1)",
+            played_seed,
+            unused_seed
+        )
+        .execute(&pool)
+        .await?;
+        sqlx::query!(
+            "INSERT INTO user_stats(user_id,variant_id) VALUES(1,$1)",
+            i16::try_from(unused)?
+        )
+        .execute(&pool)
+        .await?;
+        let state = LiveState::for_test(&pool).await?;
+        let store = Store::fixture(pool.clone(), state);
+        let mut table = pregame(store.allocate_table().await?);
+        table.options.variant_id = live;
+        store.save_at(&table, 0).await?;
+        store.delete_unused_variants().await?;
+        let ids: Vec<i16> = sqlx::query_scalar!("SELECT id FROM variants")
+            .fetch_all(&pool)
+            .await?;
+        let has = |id: u32| i16::try_from(id).is_ok_and(|id| ids.contains(&id));
+        ensure!(
+            has(live) && has(played) && has(0) && !has(unused),
+            "The variants are {ids:?}"
+        );
+        let seeds: Vec<String> = sqlx::query_scalar!("SELECT seed FROM seeds")
+            .fetch_all(&pool)
+            .await?;
+        ensure!(seeds == [played_seed], "The seeds are {seeds:?}");
+        let stat_rows = sqlx::query_scalar!(r#"SELECT COUNT(*) AS "count!" FROM user_stats"#)
+            .fetch_one(&pool)
+            .await?;
+        ensure!(stat_rows == 0, "{stat_rows} statistics rows are left");
         Ok(())
     }
     #[tokio::test]

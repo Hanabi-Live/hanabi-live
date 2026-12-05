@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM variants WHERE id = ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int2Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "18aee6c97d4597ca3a893a9f90c7b3fb1a0b1585c9deb8b427d99d8f77f0dc83"
+}

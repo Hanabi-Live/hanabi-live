@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM variants\n         WHERE id <> ALL($1) AND recipe <> ALL($2)\n             AND NOT EXISTS (SELECT FROM games WHERE games.variant_id = variants.id)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "variants",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int2Array",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "77916daf749e7f359af437a798754a04ce56af789993f6d19319fa856b98dcdf"
+}
