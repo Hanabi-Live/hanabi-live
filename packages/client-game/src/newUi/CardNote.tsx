@@ -331,20 +331,31 @@ interface NoteRow {
 
   readonly text: string;
 
-  /** Whether the player added the row with the "Add turn" button. */
-  readonly added: boolean;
+  /**
+   * The turn of the row when its turn field is empty or 0: the row's turn when the box opened. A
+   * row that the player adds gets the turn when the box opened. It is `undefined` for the text of
+   * an old note with no turn.
+   */
+  readonly turn: number | undefined;
 }
 
-/**
- * The turn of a row. A row that the player added gets the turn when the box opened if they give it
- * none. A row of an old note with no turn keeps none.
- */
-function getRowTurn(row: NoteRow, openTurn: number): number | undefined {
+/** The rows of the note box for a note, with a row for the turn when the box opened. */
+export function getNoteRows(
+  note: string,
+  openTurn: number,
+): readonly NoteRow[] {
+  return getEditedSections(note, openTurn).map((section, id) => ({
+    id,
+    turnText: section.turn === undefined ? "" : String(section.turn),
+    text: section.text,
+    turn: section.turn,
+  }));
+}
+
+/** The turn of a row: the one that the player typed, or the row's own turn. */
+export function getRowTurn(row: NoteRow): number | undefined {
   const typed = Number(row.turnText);
-  if (row.turnText !== "" && typed > 0) {
-    return typed;
-  }
-  return row.added ? openTurn : undefined;
+  return typed > 0 ? typed : row.turn;
 }
 
 /**
@@ -442,12 +453,7 @@ function NoteEditor({
     () => (currentState().visibleState?.turn.turnNum ?? 0) + 1,
   );
   const [rows, setRows] = useState<readonly NoteRow[]>(() =>
-    getEditedSections(notes.getOurNote(order), turn).map((section, id) => ({
-      id,
-      turnText: section.turn === undefined ? "" : String(section.turn),
-      text: section.text,
-      added: false,
-    })),
+    getNoteRows(notes.getOurNote(order), turn),
   );
   const [focusedIndex, setFocusedIndex] = useState(() =>
     rows.findIndex((row) => row.turnText === String(turn)),
@@ -478,7 +484,7 @@ function NoteEditor({
       joinNoteSections(
         rows.map((row, i) =>
           readTypedSection({
-            turn: getRowTurn(row, turn),
+            turn: getRowTurn(row),
             text: i === index ? text : row.text,
           }),
         ),
@@ -516,7 +522,7 @@ function NoteEditor({
         id: Math.max(-1, ...oldRows.map((row) => row.id)) + 1,
         turnText: "",
         text: "",
-        added: true,
+        turn,
       },
     ]);
     setTurnFocusIndex(rows.length);
@@ -569,7 +575,7 @@ function NoteEditor({
           {rows.map((row, index) => {
             const focused = index === focusedIndex;
             const limit = getLimit(index);
-            const rowTurn = getRowTurn(row, turn);
+            const rowTurn = getRowTurn(row);
             return (
               <Fragment key={row.id}>
                 {/* The "#" and the number are one field: a press anywhere on it edits the turn.
