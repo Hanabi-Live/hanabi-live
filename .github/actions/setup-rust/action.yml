@@ -18,8 +18,6 @@ runs:
       run: |
         rustup show
         echo "RUSTUP_TOOLCHAIN=$(rustup show active-toolchain | cut -d ' ' -f 1)" >> "$GITHUB_ENV"
-        # Backtraces need only line tables. Full debug info makes the cache bigger and linking slower.
-        echo "CARGO_PROFILE_DEV_DEBUG=line-tables-only" >> "$GITHUB_ENV"
 
     - name: Cache Cargo dependencies
       id: cargo-cache
