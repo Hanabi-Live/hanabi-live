@@ -11,6 +11,7 @@ of the repository.
 
 - The variant builder can make any suit inverted, as the orange suit is, such as
   "Rainbow Inverted".
+- Logging in ignores the case of the username, so "alice" logs in to "Alice".
 
 ## December 4th, 2026
 

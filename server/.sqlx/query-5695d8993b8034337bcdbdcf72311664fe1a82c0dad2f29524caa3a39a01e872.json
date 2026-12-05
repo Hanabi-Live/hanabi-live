@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, password_hash AS \"password_hash?\", session_version, password_version, is_bot\n         FROM users WHERE username=$1",
+  "query": "SELECT id, username, password_hash AS \"password_hash?\", session_version,\n                password_version, is_bot\n         FROM users\n         WHERE username=$1 OR (normalized_username=$2 AND LOWER(username)=LOWER($1))\n         ORDER BY username=$1 DESC\n         LIMIT 1",
   "describe": {
     "columns": [
       {
@@ -16,6 +16,17 @@
       },
       {
         "ordinal": 1,
+        "name": "username",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
         "name": "password_hash?",
         "type_info": "Text",
         "origin": {
@@ -26,7 +37,7 @@
         }
       },
       {
-        "ordinal": 2,
+        "ordinal": 3,
         "name": "session_version",
         "type_info": "Int4",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "password_version",
         "type_info": "Int4",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "is_bot",
         "type_info": "Bool",
         "origin": {
@@ -61,10 +72,12 @@
     ],
     "parameters": {
       "Left": [
+        "Text",
         "Text"
       ]
     },
     "nullable": [
+      false,
       false,
       true,
       false,
@@ -72,5 +85,5 @@
       false
     ]
   },
-  "hash": "b88bdb7259868d58ab4be497ddbffc1a453d8c739559fe74243f79c091255f2d"
+  "hash": "5695d8993b8034337bcdbdcf72311664fe1a82c0dad2f29524caa3a39a01e872"
 }

@@ -545,19 +545,6 @@ async fn native_accounts_http_and_identity_postgres() {
             &app,
             "POST",
             "/login",
-            "username=alice&password=old&version=42&createAccount=true",
-            None,
-            false
-        )
-        .await
-        .0,
-        StatusCode::UNAUTHORIZED
-    );
-    assert_eq!(
-        request(
-            &app,
-            "POST",
-            "/login",
             "username=Alice&password=wrong&version=42&createAccount=true",
             None,
             false
@@ -926,6 +913,70 @@ async fn a_new_username_cannot_look_like_an_existing_one_postgres() {
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{lookalike}");
         assert!(body.contains("too similar"), "{lookalike}: {body}");
     }
+    db.close().await;
+}
+
+#[tokio::test]
+async fn a_login_ignores_the_case_of_the_username_postgres() {
+    let Some(db) = test_support::TestDb::create().await else {
+        return;
+    };
+    let app = router(db.pool.clone(), config(), hub());
+    let login = |name: &str, password: &str| {
+        url::form_urlencoded::Serializer::new(String::new())
+            .append_pair("username", name)
+            .append_pair("password", password)
+            .append_pair("version", "42")
+            .append_pair("createAccount", "true")
+            .finish()
+    };
+    let (status, _, body) = request(
+        &app,
+        "POST",
+        "/login",
+        &login("Alice", "secret"),
+        None,
+        false,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let alice: Value = serde_json::from_str(&body).unwrap();
+    // The account keeps the capitalization that it was created with.
+    for name in ["alice", "ALICE"] {
+        let (status, _, body) =
+            request(&app, "POST", "/login", &login(name, "secret"), None, false).await;
+        assert_eq!(status, StatusCode::OK, "{name}: {body}");
+        let user: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(user, alice, "{name}");
+    }
+    let (status, _, body) = request(
+        &app,
+        "POST",
+        "/login",
+        &login("alice", "wrong"),
+        None,
+        false,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert!(body.contains("not the correct password"), "{body}");
+    // A name with other letters, such as an "A" with an umlaut, is still a different account.
+    let (status, _, body) = request(
+        &app,
+        "POST",
+        "/login",
+        &login("\u{c4}lice", "secret"),
+        None,
+        false,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert!(body.contains("too similar"), "{body}");
+    let count = sqlx::query_scalar!("SELECT COUNT(*) AS \"count!\" FROM users")
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+    assert_eq!(count, 1);
     db.close().await;
 }
 

@@ -361,7 +361,7 @@ async fn similar_username(
 
 fn too_similar(similar: &str) -> String {
     format!(
-        "That username is too similar to the existing user of \"{similar}\". If you are sure that this is your username, then please check to make sure that you capitalized your username correctly. If you are logging on for the first time, then please choose a different username."
+        "That username is too similar to the existing user of \"{similar}\". If you are sure that this is your username, then please check to make sure that you spelled your username correctly. If you are logging on for the first time, then please choose a different username."
     )
 }
 
@@ -405,13 +405,23 @@ async fn login_inner(
         Ok(attempt) => attempt,
         Err(wait) => return Ok(too_many_attempts(wait)),
     };
+    // A login ignores the case of the name, because phones often capitalize its first letter. Two
+    // accounts cannot differ only in case, since their normalized names are unique. The search
+    // by the normalized name uses its index.
     let existing = sqlx::query!(
-        "SELECT id, password_hash AS \"password_hash?\", session_version, password_version, is_bot
-         FROM users WHERE username=$1",
-        username
+        "SELECT id, username, password_hash AS \"password_hash?\", session_version,
+                password_version, is_bot
+         FROM users
+         WHERE username=$1 OR (normalized_username=$2 AND LOWER(username)=LOWER($1))
+         ORDER BY username=$1 DESC
+         LIMIT 1",
+        username,
+        normalize_string(username)
     )
     .fetch_optional(&state.pool)
     .await?;
+    // The name of the account, with the case that it was created with.
+    let mut account_name = username.to_owned();
     let id: i32;
     // New accounts start at the column's default.
     let mut version = 0;
@@ -420,6 +430,7 @@ async fn login_inner(
     let mut device = None;
     if let Some(user) = existing {
         id = user.id;
+        account_name = user.username;
         version = user.session_version;
         password_version = user.password_version;
         let Some(original) = user.password_hash else {
@@ -566,7 +577,7 @@ async fn login_inner(
     Ok(with_cookies(
         Json(hanabi_protocol::UserRef {
             user_id: hanabi_protocol::UserId::try_from(id)?,
-            username: username.into(),
+            username: account_name.into(),
         })
         .into_response(),
         [
