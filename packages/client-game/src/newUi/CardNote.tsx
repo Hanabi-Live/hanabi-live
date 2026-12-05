@@ -415,6 +415,18 @@ export function leaveEmptyRows(
       };
 }
 
+/**
+ * Whether an arrow key is pressed with no modifier key, which would select text or move by word.
+ */
+function isPlainArrow(event: React.KeyboardEvent): boolean {
+  return !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey;
+}
+
+/** Whether the caret of an input is at a position, with no text selected. */
+function isCaretAt(input: HTMLInputElement, position: number): boolean {
+  return input.selectionStart === position && input.selectionEnd === position;
+}
+
 /** The turn of a row: the one that the player typed, or the row's own turn. */
 export function getRowTurn(row: NoteRow): number | undefined {
   const typed = Number(row.turnText);
@@ -731,6 +743,21 @@ function NoteEditor({
                     onKeyDown={(event) => {
                       event.stopPropagation();
                       const { key } = event;
+                      // Right from the end of the turn goes to the start of the row's text.
+                      if (
+                        key === "ArrowRight"
+                        && isPlainArrow(event)
+                        && isCaretAt(
+                          event.currentTarget,
+                          event.currentTarget.value.length,
+                        )
+                      ) {
+                        event.preventDefault();
+                        const textInput = inputRefs.current[index];
+                        textInput?.focus();
+                        textInput?.setSelectionRange(0, 0);
+                        return;
+                      }
                       // The arrows step the turn, as in a number field.
                       if (key === "ArrowUp" || key === "ArrowDown") {
                         event.preventDefault();
@@ -807,6 +834,22 @@ function NoteEditor({
                       event.stopPropagation();
                       const input = event.currentTarget;
                       const { key } = event;
+
+                      // Left from the start of the text goes to the end of the row's turn.
+                      if (
+                        key === "ArrowLeft"
+                        && isPlainArrow(event)
+                        && isCaretAt(input, 0)
+                      ) {
+                        event.preventDefault();
+                        const turnInput = turnInputRefs.current[index];
+                        turnInput?.focus();
+                        turnInput?.setSelectionRange(
+                          turnInput.value.length,
+                          turnInput.value.length,
+                        );
+                        return;
+                      }
 
                       if (key === "ArrowUp" || key === "ArrowDown") {
                         const next = index + (key === "ArrowUp" ? -1 : 1);
