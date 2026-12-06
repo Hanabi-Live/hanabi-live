@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO game_participant_notes(game_id,seat,card_order,note)\n             VALUES(1,0,0,'before-note')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "8826d5c5a853d2624cb7e3ccbbcb86d2d06af8fe10648d0afa750f6f2f7819b2"
+}

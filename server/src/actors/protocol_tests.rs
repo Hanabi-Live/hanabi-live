@@ -4081,7 +4081,8 @@ async fn findvariant_picks_a_variant_for_a_missing_achievement_once_every_curate
         .await?;
         sqlx::query!(
             "INSERT INTO game_participants(game_id,user_id,seat)
-             SELECT g.id,u.id,0 FROM unnest($1::integer[]) g(id),users u",
+             SELECT g.id,u.id,(row_number() OVER (PARTITION BY g.id ORDER BY u.id))-1
+             FROM unnest($1::integer[]) g(id),users u",
             &games
         )
         .execute(&h.store.primary)

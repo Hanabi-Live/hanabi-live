@@ -223,12 +223,12 @@ CREATE INDEX games_index_variant_id_num_players_seed ON games (variant_id, num_p
 
 DROP TABLE IF EXISTS game_participants CASCADE;
 CREATE TABLE game_participants (
-    id                    SERIAL    PRIMARY KEY,
     game_id               INTEGER   NOT NULL,
     user_id               INTEGER   NOT NULL,
     seat                  SMALLINT  NOT NULL, /* 0-indexed. Orders the players and assigns their notes. */
     FOREIGN KEY (game_id) REFERENCES games (id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    PRIMARY KEY (game_id, seat),
     CONSTRAINT game_participants_unique UNIQUE (game_id, user_id)
 );
 CREATE INDEX game_participants_index_user_id_game_id ON game_participants (user_id, game_id);
@@ -334,11 +334,12 @@ EXECUTE PROCEDURE uncount_game();
 
 DROP TABLE IF EXISTS game_participant_notes CASCADE;
 CREATE TABLE game_participant_notes (
-    game_participant_id  INTEGER   NOT NULL,
-    card_order           SMALLINT  NOT NULL, /* "order" is a reserved word in PostgreSQL. */
-    note                 TEXT      NOT NULL,
-    FOREIGN KEY (game_participant_id) REFERENCES game_participants (id) ON DELETE CASCADE,
-    PRIMARY KEY (game_participant_id, card_order)
+    game_id     INTEGER   NOT NULL,
+    seat        SMALLINT  NOT NULL,
+    card_order  SMALLINT  NOT NULL, /* "order" is a reserved word in PostgreSQL. */
+    note        TEXT      NOT NULL,
+    FOREIGN KEY (game_id, seat) REFERENCES game_participants (game_id, seat) ON DELETE CASCADE,
+    PRIMARY KEY (game_id, seat, card_order)
 );
 
 DROP TABLE IF EXISTS game_actions CASCADE;

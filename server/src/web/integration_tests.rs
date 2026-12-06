@@ -610,16 +610,15 @@ async fn native_browser_login_ws_bootstrap_and_command_routing_postgres() {
     let historical:i32=sqlx::query_scalar!("INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
          seed,score,num_turns,end_condition,datetime_started,datetime_finished)
          VALUES('Authored history',3,(SELECT id FROM variants WHERE recipe='r-y-g-b-p-t'),180,30,'p3v1s42',30,40,1,NOW(),NOW()) RETURNING id").fetch_one(&fixture.db.pool).await.unwrap();
-    let participant: i32 = sqlx::query_scalar!(
-        "INSERT INTO game_participants(game_id,user_id,seat)
-         VALUES($1,$2,0) RETURNING id",
+    sqlx::query!(
+        "INSERT INTO game_participants(game_id,user_id,seat) VALUES($1,$2,0)",
         historical,
         alice_id
     )
-    .fetch_one(&fixture.db.pool)
+    .execute(&fixture.db.pool)
     .await
     .unwrap();
-    sqlx::query!("INSERT INTO game_participant_notes(game_participant_id,card_order,note) VALUES($1,0,'authored note')", participant).execute(&fixture.db.pool).await.unwrap();
+    sqlx::query!("INSERT INTO game_participant_notes(game_id,seat,card_order,note) VALUES($1,0,0,'authored note')", historical).execute(&fixture.db.pool).await.unwrap();
     sqlx::query!(
         "INSERT INTO game_tags(game_id,user_id,tag) VALUES($1,$2,'authored')",
         historical,

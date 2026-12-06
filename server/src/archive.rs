@@ -213,10 +213,9 @@ pub(crate) async fn load(pool: &PgPool, id: GameId) -> Result<Option<Archive>> {
         COALESCE((SELECT jsonb_agg(jsonb_build_object(
           'type',a.type,'target',a.target,'value',a.value) ORDER BY a.turn)
           FROM game_actions a WHERE a.game_id=g.id),'[]'::jsonb) AS \"archive_actions!: Json<Vec<ArchiveAction>>\",
-        COALESCE((SELECT jsonb_agg(jsonb_build_object('seat',p.seat,'order',n.card_order,'note',n.note)
-          ORDER BY p.seat,n.card_order) FROM game_participant_notes n
-          JOIN game_participants p ON p.id=n.game_participant_id
-          WHERE p.game_id=g.id),'[]'::jsonb) AS \"archive_notes!: Json<Vec<ArchiveNote>>\",
+        COALESCE((SELECT jsonb_agg(jsonb_build_object('seat',n.seat,'order',n.card_order,'note',n.note)
+          ORDER BY n.seat,n.card_order) FROM game_participant_notes n
+          WHERE n.game_id=g.id),'[]'::jsonb) AS \"archive_notes!: Json<Vec<ArchiveNote>>\",
         COALESCE((SELECT jsonb_agg(jsonb_build_object('user',t.user_id,'tag',t.tag)
           ORDER BY t.user_id,t.tag) FROM game_tags t
           WHERE t.game_id=g.id),'[]'::jsonb) AS \"archive_tags!: Json<Vec<Tag>>\"
@@ -363,35 +362,32 @@ pub(crate) async fn insert(
     // The "count_games_of_participant" trigger updates the `users` row of each new row, in the
     // order of the rows. Two games that save at once must lock their players in the same order, so
     // the rows are in the order of `count_game`: players by ID.
-    let participants = sqlx::query!(
+    sqlx::query!(
         "INSERT INTO game_participants(game_id,user_id,seat)
          SELECT $1,p.user_id,p.seat
          FROM UNNEST($2::integer[],$3::smallint[]) AS p(user_id,seat)
-         ORDER BY p.user_id
-         RETURNING id,seat",
+         ORDER BY p.user_id",
         id.get(),
         &users,
         &seats
     )
-    .fetch_all(&mut **tx)
+    .execute(&mut **tx)
     .await?;
-    let (mut note_participants, mut note_orders, mut notes) = (vec![], vec![], vec![]);
-    for participant in participants {
-        let seat_notes = s
-            .notes
-            .get(usize::try_from(participant.seat)?)
-            .context("Missing participant notes")?;
+    let (mut note_seats, mut note_orders, mut notes) = (vec![], vec![], vec![]);
+    for seat in 0..s.players.len() {
+        let seat_notes = s.notes.get(seat).context("Missing participant notes")?;
         for (order, note) in seat_notes.iter().enumerate().filter(|(_, n)| !n.is_empty()) {
-            note_participants.push(participant.id);
+            note_seats.push(i16::try_from(seat)?);
             note_orders.push(i16::try_from(order)?);
             notes.push(note.as_str());
         }
     }
     sqlx::query!(
-        "INSERT INTO game_participant_notes(game_participant_id,card_order,note)
-         SELECT n.participant,n.card_order,n.note
-         FROM UNNEST($1::integer[],$2::smallint[],$3::text[]) AS n(participant,card_order,note)",
-        &note_participants,
+        "INSERT INTO game_participant_notes(game_id,seat,card_order,note)
+         SELECT $1,n.seat,n.card_order,n.note
+         FROM UNNEST($2::smallint[],$3::smallint[],$4::text[]) AS n(seat,card_order,note)",
+        id.get(),
+        &note_seats,
         &note_orders,
         &notes as &[&str]
     )
