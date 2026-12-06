@@ -364,10 +364,13 @@ describe("CreateGame", () => {
         value: "Nothing",
       },
     });
-    fireEvent.keyDown(field, { key: "Enter" });
-    await vi.waitFor(() => {
-      expect(openErrors.size).toBe(1);
+    // The lookup finishes after a promise and renders again. Without act(), React finishes the
+    // render after the test, and it can fail when the page is gone.
+    await act(async () => {
+      fireEvent.keyDown(field, { key: "Enter" });
+      await Promise.resolve();
     });
+    expect(openErrors.size).toBe(1);
     // The tooltip's HTML escapes the quotes.
     expect([...openErrors.values()]).toEqual([
       "There is no variant named &quot;Nothing&quot;.",
@@ -379,17 +382,16 @@ describe("CreateGame", () => {
     );
 
     // A custom name that no table has used yet.
-    fireEvent.paste(field, {
-      clipboardData: {
-        getData: () => "Black & Pink-Ones",
-      },
+    await act(async () => {
+      fireEvent.paste(field, {
+        clipboardData: {
+          getData: () => "Black & Pink-Ones",
+        },
+      });
+      await Promise.resolve();
     });
     // The field turns back into the variant's name.
-    await vi.waitFor(() => {
-      expect(
-        screen.queryByRole("textbox", { name: "Variant name" }),
-      ).toBeNull();
-    });
+    expect(screen.queryByRole("textbox", { name: "Variant name" })).toBeNull();
     expect(openErrors.size).toBe(0);
     click("create-game-submit");
 
