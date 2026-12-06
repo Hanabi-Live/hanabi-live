@@ -31,6 +31,7 @@ of the repository.
 - The variant builder lists the ambiguous, dual-color, and Matryoshka suits in a
   picker that opens from a new "Colored" row. The row of the number of suits is
   now "Total suits".
+- Added the 14 new global Twitch emotes, such as MyBad and UNOReverse.
 
 ## December 5th, 2026
 
