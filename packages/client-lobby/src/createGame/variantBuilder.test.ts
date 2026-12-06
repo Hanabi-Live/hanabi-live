@@ -383,7 +383,7 @@ describe("variant builder", () => {
       "This deck would have 1 clue, so Duck would hide nothing.",
     );
     expect(getFlagBlockReason(getChoice("r-y_nm"), "duck")).toBeUndefined();
-    const twoSuits = getChoice("r-y_nm_duck");
+    const twoSuits = getChoice("r-y_duck_nm");
     expect(getChangeBlockReason(twoSuits, setNumSuits(twoSuits, 1))).toBe(
       "This deck would have 1 clue, so Duck would hide nothing.",
     );
@@ -400,7 +400,7 @@ describe("variant builder", () => {
     expect(getFlagBlockReason(getChoice("r-y"), "cowpig")).toBeUndefined();
     // A problem that the deck already has does not block another change.
     expect(
-      getFlagBlockReason(getChoice("r_nm_duck"), "updown"),
+      getFlagBlockReason(getChoice("r_duck_nm"), "updown"),
     ).toBeUndefined();
   });
 

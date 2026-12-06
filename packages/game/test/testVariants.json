@@ -287,48 +287,68 @@
   },
   {
     "id": 42,
+    "recipe": "r-y-g-b-p.rev",
+    "name": "Purple Reversed",
+    "suits": ["Red", "Yellow", "Green", "Blue", "Purple Reversed"]
+  },
+  {
+    "id": 43,
     "recipe": "r-y-g-b-p-t_2crit",
     "name": "Critical Twos (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "criticalRanks": [2]
   },
   {
-    "id": 43,
+    "id": 44,
     "recipe": "r-y-g-b-p-t_3crit",
     "name": "Critical Threes (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "criticalRanks": [3]
   },
   {
-    "id": 44,
+    "id": 45,
     "recipe": "r-y-g-b-p-t_4crit",
     "name": "Critical Fours (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "criticalRanks": [4]
   },
   {
-    "id": 45,
+    "id": 46,
     "recipe": "r-y-g-b-p-t_1scarce",
     "name": "Scarce Ones (6 Suits)",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple", "Teal"],
     "scarceOnes": true
   },
   {
-    "id": 46,
+    "id": 47,
+    "recipe": "r-y-g-b-p_cowpig",
+    "name": "Cow and Pig",
+    "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
+    "cowAndPig": true
+  },
+  {
+    "id": 48,
+    "recipe": "r-y-g-b-p_duck",
+    "name": "Duck",
+    "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
+    "duck": true
+  },
+  {
+    "id": 49,
     "recipe": "r-y-g-b-p_cb",
     "name": "Color Blind",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "colorCluesTouchNothing": true
   },
   {
-    "id": 47,
+    "id": 50,
     "recipe": "r-y-g-b-p_nb",
     "name": "Number Blind",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "rankCluesTouchNothing": true
   },
   {
-    "id": 48,
+    "id": 51,
     "recipe": "r-y-g-b-p_cb_nb",
     "name": "Totally Blind",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -336,32 +356,12 @@
     "rankCluesTouchNothing": true
   },
   {
-    "id": 49,
-    "recipe": "r-y-g-b-p_cowpig",
-    "name": "Cow and Pig",
-    "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
-    "cowAndPig": true
-  },
-  {
-    "id": 50,
-    "recipe": "r-y-g-b-p_duck",
-    "name": "Duck",
-    "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
-    "duck": true
-  },
-  {
-    "id": 51,
+    "id": 52,
     "recipe": "r-y-g-b-p_oe",
     "name": "Odds and Evens",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueRanks": [1, 2],
     "oddsAndEvens": true
-  },
-  {
-    "id": 52,
-    "recipe": "r-y-g-b-p.rev",
-    "name": "Purple Reversed",
-    "suits": ["Red", "Yellow", "Green", "Blue", "Purple Reversed"]
   },
   {
     "id": 53,
@@ -772,13 +772,13 @@
   },
   {
     "id": 114,
-    "recipe": "r-y-g-b-p_starved_cb_nb_alt",
-    "name": "Clue Starved & Totally Blind & Alternating Clues",
+    "recipe": "r-y-g-b-p_starved_alt_cb_nb",
+    "name": "Clue Starved & Alternating Clues & Totally Blind",
     "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
     "clueStarved": true,
+    "alternatingClues": true,
     "colorCluesTouchNothing": true,
-    "rankCluesTouchNothing": true,
-    "alternatingClues": true
+    "rankCluesTouchNothing": true
   },
   {
     "id": 115,

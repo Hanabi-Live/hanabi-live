@@ -145,10 +145,10 @@ describe("replay URL options", () => {
       ...game,
       options: {
         ...game.options,
-        variantRecipe: "r-y-g-b-p_extracard_allornothing",
+        variantRecipe: "r-y-g-b-p_allornothing_extracard",
       },
     };
-    const compressed = "215abcde,00aab,r-y-g-b-p_extracard_allornothing,";
+    const compressed = "215abcde,00aab,r-y-g-b-p_allornothing_extracard,";
     expect(shrink(JSON.stringify(withRules))).toBe(compressed);
     expect(expandGame(compressed)).toEqual(withRules);
   });

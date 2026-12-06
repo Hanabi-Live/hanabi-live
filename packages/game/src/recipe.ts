@@ -48,16 +48,20 @@ export interface Recipe {
   readonly flags: readonly RecipeFlag[];
 }
 
-/** The rank rules that follow the special ranks in a recipe, in their order. */
+/**
+ * The rank rules that follow the special ranks in a recipe, in their order. This is the variant
+ * order (see `AGENTS.md`).
+ */
 const LATER_RANK_CODES = [
   RECIPE_CRITICAL_RANK,
-  RECIPE_ABUNDANT_RANK,
   RECIPE_SCARCE_RANK,
+  RECIPE_ABUNDANT_RANK,
 ] as const;
 
 /**
  * The order of rank modifiers in a recipe: the special ranks from the lowest rank up, then the
- * critical ranks, then the abundant ranks, each from the lowest rank up, then the scarce rank.
+ * critical ranks from the lowest rank up, then the scarce rank, then the abundant ranks from the
+ * lowest rank up.
  */
 function compareRankModifiers(a: RankModifier, b: RankModifier): number {
   const kindA = LATER_RANK_CODES.findIndex((code) => code === a.code);

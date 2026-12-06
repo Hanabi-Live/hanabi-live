@@ -69,8 +69,7 @@ export function createVariant(
   recipe: string,
 ): Variant {
   // Fields are validated in the order that they appear in `CatalogVariant` (in
-  // "server/protocol/src/catalog.rs"), except that the special rank properties come last, because
-  // they need the ranks of the suits.
+  // "server/protocol/src/catalog.rs"), which follows the variant order (see `AGENTS.md`).
 
   // ---------------
   // Core properties
@@ -110,64 +109,6 @@ export function createVariant(
   const stackSize =
     variantDescription.stackSize ?? DEFAULT_FINISHED_STACK_LENGTH;
 
-  // -----------------------------------------------
-  // Special variant properties (from `VariantJson`)
-  // -----------------------------------------------
-
-  // If "clueStarved" is not specified, assume false.
-  const clueStarved = variantDescription.clueStarved ?? false;
-
-  // If "colorCluesTouchNothing" is not specified, assume false (that is, cluing colors in this
-  // variant works normally).
-  const colorCluesTouchNothing =
-    variantDescription.colorCluesTouchNothing ?? false;
-
-  // If "rankCluesTouchNothing" is not specified, assume false (that is, cluing ranks in this
-  // variant works normally).
-  const rankCluesTouchNothing =
-    variantDescription.rankCluesTouchNothing ?? false;
-
-  // If "alternatingClues" is not specified, assume false.
-  const alternatingClues = variantDescription.alternatingClues ?? false;
-
-  // If "cowAndPig" is not specified, assume false.
-  const cowAndPig = variantDescription.cowAndPig ?? false;
-
-  // If "duck" is not specified, assume false.
-  const duck = variantDescription.duck ?? false;
-
-  // If "oddsAndEvens" is not specified, assume false (that is, cluing ranks in this variant works
-  // normally).
-  const oddsAndEvens = variantDescription.oddsAndEvens ?? false;
-
-  // If "synesthesia" is not specified, assume false.
-  const synesthesia = variantDescription.synesthesia ?? false;
-
-  // If "upOrDown" is not specified, assume false.
-  const upOrDown = variantDescription.upOrDown ?? false;
-
-  // If "throwItInAHole" is not specified, assume false.
-  const throwItInAHole = variantDescription.throwItInAHole ?? false;
-
-  // If "funnels" is not specified, assume false (that is, cluing ranks in this variant works
-  // normally).
-  const funnels = variantDescription.funnels ?? false;
-
-  // If "chimneys" is not specified, assume false (that is, cluing ranks in this variant works
-  // normally).
-  const chimneys = variantDescription.chimneys ?? false;
-
-  // If "sudoku" is not specified, assume false (that is, the play stacks work normally).
-  const sudoku = variantDescription.sudoku ?? false;
-
-  // The rules that were options of a game before they were rules of a variant. Each one that is not
-  // specified is false.
-  const deckPlays = variantDescription.deckPlays ?? false;
-  const emptyClues = variantDescription.emptyClues ?? false;
-  const oneExtraCard = variantDescription.oneExtraCard ?? false;
-  const oneLessCard = variantDescription.oneLessCard ?? false;
-  const allOrNothing = variantDescription.allOrNothing ?? false;
-
   // --------------------------------------
   // Computed `Variant` properties (part 1)
   // --------------------------------------
@@ -175,7 +116,7 @@ export function createVariant(
   // Derive the ranks that the cards of each suit will be. (This must be before validating the
   // special rank properties.)
   const ranks: Rank[] = [...DEFAULT_CARD_RANKS].slice(0, stackSize);
-  if (upOrDown) {
+  if (variantDescription.upOrDown === true) {
     // The "Up or Down" variants have START cards.
     ranks.push(START_CARD_RANK);
   }
@@ -238,6 +179,10 @@ export function createVariant(
     }
   }
 
+  // If "scarceOnes" is not specified, assume false (that is, there is the usual number of ones per
+  // suit).
+  const scarceOnes = variantDescription.scarceOnes ?? false;
+
   // Validate the "abundantRanks" property. If it is not specified, assume an empty array (that is,
   // there are no abundant ranks).
   const abundantRanks = variantDescription.abundantRanks ?? [];
@@ -249,9 +194,70 @@ export function createVariant(
     }
   }
 
-  // If "scarceOnes" is not specified, assume false (that is, there is the usual number of ones per
-  // suit).
-  const scarceOnes = variantDescription.scarceOnes ?? false;
+  // -------------------------------------
+  // Rule properties (from `VariantJson`)
+  // -------------------------------------
+
+  // If "clueStarved" is not specified, assume false.
+  const clueStarved = variantDescription.clueStarved ?? false;
+
+  // If "alternatingClues" is not specified, assume false.
+  const alternatingClues = variantDescription.alternatingClues ?? false;
+
+  // If "cowAndPig" is not specified, assume false.
+  const cowAndPig = variantDescription.cowAndPig ?? false;
+
+  // If "duck" is not specified, assume false.
+  const duck = variantDescription.duck ?? false;
+
+  // If "emptyClues" is not specified, assume false.
+  const emptyClues = variantDescription.emptyClues ?? false;
+
+  // If "colorCluesTouchNothing" is not specified, assume false (that is, cluing colors in this
+  // variant works normally).
+  const colorCluesTouchNothing =
+    variantDescription.colorCluesTouchNothing ?? false;
+
+  // If "rankCluesTouchNothing" is not specified, assume false (that is, cluing ranks in this
+  // variant works normally).
+  const rankCluesTouchNothing =
+    variantDescription.rankCluesTouchNothing ?? false;
+
+  // If "oddsAndEvens" is not specified, assume false (that is, cluing ranks in this variant works
+  // normally).
+  const oddsAndEvens = variantDescription.oddsAndEvens ?? false;
+
+  // If "synesthesia" is not specified, assume false.
+  const synesthesia = variantDescription.synesthesia ?? false;
+
+  // If "funnels" is not specified, assume false (that is, cluing ranks in this variant works
+  // normally).
+  const funnels = variantDescription.funnels ?? false;
+
+  // If "chimneys" is not specified, assume false (that is, cluing ranks in this variant works
+  // normally).
+  const chimneys = variantDescription.chimneys ?? false;
+
+  // If "upOrDown" is not specified, assume false.
+  const upOrDown = variantDescription.upOrDown ?? false;
+
+  // If "throwItInAHole" is not specified, assume false.
+  const throwItInAHole = variantDescription.throwItInAHole ?? false;
+
+  // If "sudoku" is not specified, assume false (that is, the play stacks work normally).
+  const sudoku = variantDescription.sudoku ?? false;
+
+  // If "deckPlays" is not specified, assume false.
+  const deckPlays = variantDescription.deckPlays ?? false;
+
+  // If "allOrNothing" is not specified, assume false.
+  const allOrNothing = variantDescription.allOrNothing ?? false;
+
+  // If "oneExtraCard" is not specified, assume false.
+  const oneExtraCard = variantDescription.oneExtraCard ?? false;
+
+  // If "oneLessCard" is not specified, assume false.
+  const oneLessCard = variantDescription.oneLessCard ?? false;
 
   // --------------------------------------
   // Computed `Variant` properties (part 2)
@@ -277,26 +283,26 @@ export function createVariant(
     specialRanks,
 
     criticalRanks,
-    abundantRanks,
     scarceOnes,
+    abundantRanks,
     clueStarved,
-    colorCluesTouchNothing,
-    rankCluesTouchNothing,
     alternatingClues,
     cowAndPig,
     duck,
+    emptyClues,
+    colorCluesTouchNothing,
+    rankCluesTouchNothing,
     oddsAndEvens,
     synesthesia,
-    upOrDown,
-    throwItInAHole,
     funnels,
     chimneys,
+    upOrDown,
+    throwItInAHole,
     sudoku,
     deckPlays,
-    emptyClues,
+    allOrNothing,
     oneExtraCard,
     oneLessCard,
-    allOrNothing,
     hasInverted,
 
     id,

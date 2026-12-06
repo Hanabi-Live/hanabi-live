@@ -15,6 +15,8 @@ of the repository.
   such as "Empty Clues (6 Suits)", and their scores count there as normal
   scores.
 - The "Create Game" screen shows all of its options in one section.
+- The name and the recipe of a variant list its rules in the order of the rows
+  of the variant builder, such as "Alternating Clues & Color Blind".
 
 ## December 5th, 2026
 

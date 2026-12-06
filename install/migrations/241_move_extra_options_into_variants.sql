@@ -17,8 +17,8 @@
 -- new games and live tables.
 
 /* Each variant and set of options that a game or a live table has, with the recipe of its new
-   variant. The rules go at the end of the recipe, in their order, because they sort after every
-   other modifier. A table never had both One Extra Card and One Less Card. */
+   variant. The rules go at the end of the recipe. Migration 243 then puts the modifiers of each
+   recipe in order. A table never had both One Extra Card and One Less Card. */
 CREATE TEMPORARY TABLE option_moves AS
 SELECT DISTINCT
     o.variant_id AS old_id,

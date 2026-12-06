@@ -83,20 +83,6 @@ const FLAGS = {
   starved: {
     description: `A discard or a finished stack gives back half a clue. The team still starts with ${MAX_CLUES} clues.`,
   },
-  cb: {
-    description:
-      "Color clues touch no cards. A player can give a color clue that touches nothing.",
-  },
-  nb: {
-    description:
-      "Rank clues touch no cards. A player can give a rank clue that touches nothing.",
-  },
-  cm: {
-    description: "No one can give a color clue.",
-  },
-  nm: {
-    description: "No one can give a rank clue.",
-  },
   alt: {
     description:
       "After the first clue, each clue must be of a different type from the clue before it. For example: color, then rank, then color.",
@@ -109,6 +95,23 @@ const FLAGS = {
     description:
       'A clue shows the cards that it touches, and only "quack". It does not tell its color or rank.',
   },
+  emptyclues: {
+    description: "A player can give a clue that touches no cards.",
+  },
+  cb: {
+    description:
+      "Color clues touch no cards. A player can give a color clue that touches nothing.",
+  },
+  cm: {
+    description: "No one can give a color clue.",
+  },
+  nb: {
+    description:
+      "Rank clues touch no cards. A player can give a rank clue that touches nothing.",
+  },
+  nm: {
+    description: "No one can give a rank clue.",
+  },
   oe: {
     description:
       'The only rank clues are "odd", which touches 1s, 3s, and 5s, and "even", which touches 2s and 4s.',
@@ -116,6 +119,12 @@ const FLAGS = {
   syn: {
     description:
       "There are no rank clues. Each color clue also touches one rank: the first color touches the 1s, the second color the 2s, and so on.",
+  },
+  funnels: {
+    description: "A rank clue also touches every card of a lower rank.",
+  },
+  chimneys: {
+    description: "A rank clue also touches every card of a higher rank.",
   },
   updown: {
     description:
@@ -125,12 +134,6 @@ const FLAGS = {
     description:
       "Played cards stay face down, so the score shows only at the end. A 5 gives back no clue.",
   },
-  funnels: {
-    description: "A rank clue also touches every card of a lower rank.",
-  },
-  chimneys: {
-    description: "A rank clue also touches every card of a higher rank.",
-  },
   sudoku: {
     description:
       "A stack can start at any rank and wraps around, but no two stacks start at the same rank. Each card has two copies, and there are as many ranks as suits.",
@@ -139,18 +142,15 @@ const FLAGS = {
     description:
       "When 1 card is left in the deck, the player who would draw it can blind-play it instead.",
   },
-  emptyclues: {
-    description: "A player can give a clue that touches no cards.",
+  allornothing: {
+    description:
+      "The game ends only when every stack is complete. The team scores 0 if it gets 3 strikes, loses a critical card, or cannot move.",
   },
   extracard: {
     description: "Each player gets one more card at the start of the game.",
   },
   lesscard: {
     description: "Each player gets one card less at the start of the game.",
-  },
-  allornothing: {
-    description:
-      "The game ends only when every stack is complete. The team scores 0 if it gets 3 strikes, loses a critical card, or cannot move.",
   },
 } as const satisfies Record<
   RecipeFlag,
@@ -269,9 +269,9 @@ export interface Choice {
   readonly specialRanks: readonly RankModifier[];
   /** The ranks with one copy in each suit, from the lowest up. */
   readonly criticalRanks: readonly number[];
+  readonly scarceOnes: boolean;
   /** The ranks with one more copy in each suit, from the lowest up. */
   readonly abundantRanks: readonly number[];
-  readonly scarceOnes: boolean;
   readonly flags: ReadonlySet<RecipeFlag>;
 }
 
@@ -655,10 +655,6 @@ export function getRecipe(choice: Choice): string {
         rank,
         code: RECIPE_CRITICAL_RANK,
       })),
-      ...choice.abundantRanks.map((rank) => ({
-        rank,
-        code: RECIPE_ABUNDANT_RANK,
-      })),
       ...(choice.scarceOnes
         ? [
             {
@@ -667,6 +663,10 @@ export function getRecipe(choice: Choice): string {
             },
           ]
         : []),
+      ...choice.abundantRanks.map((rank) => ({
+        rank,
+        code: RECIPE_ABUNDANT_RANK,
+      })),
     ],
     flags: [...choice.flags],
   });
@@ -689,8 +689,8 @@ export function getChoice(recipe: string): Choice {
         && code !== RECIPE_SCARCE_RANK,
     ),
     criticalRanks: ranksOf(RECIPE_CRITICAL_RANK),
-    abundantRanks: ranksOf(RECIPE_ABUNDANT_RANK),
     scarceOnes: ranksOf(RECIPE_SCARCE_RANK).length > 0,
+    abundantRanks: ranksOf(RECIPE_ABUNDANT_RANK),
     flags: new Set(flags),
   };
 }
@@ -1035,10 +1035,10 @@ function getRulesVariant(choice: Choice): Variant {
         criticalRanks: stackRanks.filter((rank) =>
           choice.criticalRanks.includes(rank),
         ),
+        scarceOnes: choice.scarceOnes || undefined,
         abundantRanks: stackRanks.filter((rank) =>
           choice.abundantRanks.includes(rank),
         ),
-        scarceOnes: choice.scarceOnes || undefined,
         upOrDown: choice.flags.has("updown") || undefined,
         sudoku: choice.flags.has("sudoku") || undefined,
         // A variant without color clues has no clue colors.

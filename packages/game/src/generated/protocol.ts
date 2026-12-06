@@ -621,29 +621,31 @@ export const hypotheticalEventSchema = z.discriminatedUnion("type", [
 export const numPlayersSchema = z.literal([2, 3, 4, 5]);
 
 /**
- * A modifier of a variant that takes no rank, in the order that a recipe writes them.
+ * A modifier of a variant that takes no rank, in the order that a recipe writes them. This is
+ * also the order of the variant builder's rows: the rules about every clue, then about color
+ * clues, rank clues, play, and the hand. See "Variant order" in `AGENTS.md`.
  */
 export const recipeFlagSchema = z.enum([
   "starved",
-  "cb",
-  "nb",
-  "cm",
-  "nm",
   "alt",
   "cowpig",
   "duck",
+  "emptyclues",
+  "cb",
+  "cm",
+  "nb",
+  "nm",
   "oe",
   "syn",
-  "updown",
-  "hole",
   "funnels",
   "chimneys",
+  "updown",
+  "hole",
   "sudoku",
   "deckplays",
-  "emptyclues",
+  "allornothing",
   "extracard",
   "lesscard",
-  "allornothing",
 ]);
 
 /**

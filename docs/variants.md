@@ -137,30 +137,6 @@ The pips that are assigned to each suit are documented on the
 
 ### Rules
 
-#### Copies
-
-- "Critical" means that each suit has only one card of the rank, so every card
-  of that rank is critical. For example, in Critical Fours, one 4 is removed
-  from each suit.
-- "Scarce" means that each suit only has two cards of the rank instead of three.
-  Only 1s can be scarce.
-
-#### Clue Modifications
-
-- "Color Blind" means that color clues touch no suits. (Empty color clues are
-  always allowed.)
-- "Number Blind" means that rank clues touch no suits. (Empty rank clues are
-  always allowed.)
-- "Totally Blind" means that color clues and rank clues touch no suits. (Empty
-  clues are always allowed.)
-- "Cow and Pig" means that when players give a clue, they point at the cards
-  clued, but say "moo" if it is a color clue, and "oink" if it is a rank clue.
-- "Duck" means that when players give a clue, they point at the cards clued, but
-  say "quack" instead of a color or number. (This variant was invented by
-  [Jack Gurev's](https://www.facebook.com/jack.gurev) group.)
-- "Odds and Evens" means that rank clues are limited to "Odd" (which touches all
-  1s, 3s, and 5s) and "Even" (which touches all 2s and 4s).
-
 #### Inverted
 
 - One of the suits is inverted, such as "Rainbow Inverted".
@@ -174,6 +150,30 @@ The pips that are assigned to each suit are documented on the
 - The reversed suit must be played in the opposite order (5, 4, 3, 2, 1).
 - Two 1s are removed from the reversed suit.
 - Two 5s are added to the reversed suit.
+
+#### Copies
+
+- "Critical" means that each suit has only one card of the rank, so every card
+  of that rank is critical. For example, in Critical Fours, one 4 is removed
+  from each suit.
+- "Scarce" means that each suit only has two cards of the rank instead of three.
+  Only 1s can be scarce.
+
+#### Clue Modifications
+
+- "Cow and Pig" means that when players give a clue, they point at the cards
+  clued, but say "moo" if it is a color clue, and "oink" if it is a rank clue.
+- "Duck" means that when players give a clue, they point at the cards clued, but
+  say "quack" instead of a color or number. (This variant was invented by
+  [Jack Gurev's](https://www.facebook.com/jack.gurev) group.)
+- "Color Blind" means that color clues touch no suits. (Empty color clues are
+  always allowed.)
+- "Number Blind" means that rank clues touch no suits. (Empty rank clues are
+  always allowed.)
+- "Totally Blind" means that color clues and rank clues touch no suits. (Empty
+  clues are always allowed.)
+- "Odds and Evens" means that rank clues are limited to "Odd" (which touches all
+  1s, 3s, and 5s) and "Even" (which touches all 2s and 4s).
 
 #### Up or Down
 
@@ -296,6 +296,18 @@ wacky or too difficult.
 - However, there are only 6 normal suits, so the 7th and 8th suits must always
   be special suits of some kind.
 
+### Matryoshka
+
+- The 6 "basic" suits are replaced with 6 nested ones:
+  - Ruby (red)
+  - Yam (red / yellow)
+  - Geas (red / yellow / green)
+  - Beatnik (red / yellow / green / blue)
+  - Plum (red / yellow / green / blue / purple)
+  - Taupe (red / yellow / green / blue / purple / teal)
+- The name of the variant comes from
+  [nested doll sets](https://en.wikipedia.org/wiki/Matryoshka_doll).
+
 ### Suit-Ones or Suit-Fives with Another Special Suit (such as Rainbow-Ones & Pink)
 
 - Suit-Ones or Suit-Fives of a special suit inherit the special suit's
@@ -325,14 +337,6 @@ wacky or too difficult.
 - Each discard or finished stack only generates 0.5 clues. (The team still
   starts with 8 clues.)
 
-### Color Mute
-
-- Color clues cannot be given.
-
-### Number Mute
-
-- Rank clues cannot be given.
-
 ### Alternating Clues
 
 - The first clue of the game has no restrictions. After that, each successive
@@ -340,6 +344,21 @@ wacky or too difficult.
 - For example, if the first clue of the game is a color clue, then the second
   clue must be a number clue, the third clue must be a color clue, and so forth.
 - This variant was invented by Jake Stiles.
+
+### Empty Clues
+
+- Players can give "empty" clues, which touch no cards. (Without this rule, they
+  cannot.)
+- More information on the history of empty clues can be found in the
+  [H-Group conventions repository](https://github.com/hanabi/hanabi.github.io/blob/main/misc/empty-clues.md#history).
+
+### Color Mute
+
+- Color clues cannot be given.
+
+### Number Mute
+
+- Rank clues cannot be given.
 
 ### Synesthesia
 
@@ -368,41 +387,12 @@ wacky or too difficult.
   rank 5 are removed from the game, and stacks wrap around from 4 to 1.
 - Playing the last card of a stack gives back a clue.
 
-### Matryoshka
-
-- The 6 "basic" suits are replaced with 6 nested ones:
-  - Ruby (red)
-  - Yam (red / yellow)
-  - Geas (red / yellow / green)
-  - Beatnik (red / yellow / green / blue)
-  - Plum (red / yellow / green / blue / purple)
-  - Taupe (red / yellow / green / blue / purple / teal)
-- The name of the variant comes from
-  [nested doll sets](https://en.wikipedia.org/wiki/Matryoshka_doll).
-
 ### Bottom-Deck Blind Plays
 
 - This is a "house" rule. When 1 card is left in the deck, the player who would
   draw it can blind-play it instead.
 - This can prevent a loss from being "bottom-decked" by a 3 or a 4 that was
   impossible to save earlier in the game.
-
-### Empty Clues
-
-- Players can give "empty" clues, which touch no cards. (Without this rule, they
-  cannot.)
-- More information on the history of empty clues can be found in the
-  [H-Group conventions repository](https://github.com/hanabi/hanabi.github.io/blob/main/misc/empty-clues.md#history).
-
-### One Extra Card
-
-- Each player gets one more card at the start of the game.
-- This can make the game easier with few players, but harder with many players.
-
-### One Less Card
-
-- Each player gets one card less at the start of the game.
-- This can make the game easier with many players, but harder with few players.
 
 ### All or Nothing
 
@@ -413,3 +403,13 @@ wacky or too difficult.
   their hand and cannot give a clue.
 - This is the fourth
   [official variant](https://github.com/hanabi/hanabi.github.io/blob/main/misc/rules.md#multicolor-variants).
+
+### One Extra Card
+
+- Each player gets one more card at the start of the game.
+- This can make the game easier with few players, but harder with many players.
+
+### One Less Card
+
+- Each player gets one card less at the start of the game.
+- This can make the game easier with many players, but harder with few players.

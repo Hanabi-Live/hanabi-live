@@ -409,7 +409,7 @@ fn first_accepted(
 #[test]
 fn all_or_nothing_eventually_exhausts_resources_without_final_round() {
     let mut input = setup(Options {
-        variant_id: test_variants::id("r-y-g-b-p-t_emptyclues_extracard_allornothing"),
+        variant_id: test_variants::id("r-y-g-b-p-t_emptyclues_allornothing_extracard"),
         ..Options::default()
     });
     let mut deck = create_shuffled_deck(test_variants::variant("r-y-g-b-p-t"), "p2v0s1");

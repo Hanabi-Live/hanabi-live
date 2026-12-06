@@ -38,14 +38,14 @@ test("a copied game keeps the variant, which has its rules", () => {
   expect(
     getReplayOptions({
       ...defaultOptions,
-      variantRecipe: "r-y-g-b-p_extracard_allornothing",
+      variantRecipe: "r-y-g-b-p_allornothing_extracard",
       timeControl: {
         baseSeconds: 120,
         perTurnSeconds: 20,
       },
     }),
   ).toStrictEqual({
-    variantRecipe: "r-y-g-b-p_extracard_allornothing",
+    variantRecipe: "r-y-g-b-p_allornothing_extracard",
   });
 });
 

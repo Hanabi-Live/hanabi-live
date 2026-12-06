@@ -34,28 +34,30 @@ named_enum! {
 }
 
 named_enum! {
-    /// A modifier of a variant that takes no rank, in the order that a recipe writes them.
+    /// A modifier of a variant that takes no rank, in the order that a recipe writes them. This is
+    /// also the order of the variant builder's rows: the rules about every clue, then about color
+    /// clues, rank clues, play, and the hand. See "Variant order" in `AGENTS.md`.
     pub enum RecipeFlag {
         ClueStarved => "starved",
-        ColorBlind => "cb",
-        NumberBlind => "nb",
-        ColorMute => "cm",
-        NumberMute => "nm",
         AlternatingClues => "alt",
         CowAndPig => "cowpig",
         Duck => "duck",
+        EmptyClues => "emptyclues",
+        ColorBlind => "cb",
+        ColorMute => "cm",
+        NumberBlind => "nb",
+        NumberMute => "nm",
         OddsAndEvens => "oe",
         Synesthesia => "syn",
-        UpOrDown => "updown",
-        ThrowItInAHole => "hole",
         Funnels => "funnels",
         Chimneys => "chimneys",
+        UpOrDown => "updown",
+        ThrowItInAHole => "hole",
         Sudoku => "sudoku",
         DeckPlays => "deckplays",
-        EmptyClues => "emptyclues",
+        AllOrNothing => "allornothing",
         OneExtraCard => "extracard",
         OneLessCard => "lesscard",
-        AllOrNothing => "allornothing",
     }
 }
 
@@ -68,21 +70,21 @@ pub enum RankRule {
     Deceptive,
     /// The rank has one copy in each suit.
     Critical,
-    /// The rank has one more copy in each suit.
-    Abundant,
     /// The rank has as many copies as the other ranks.
     Scarce,
+    /// The rank has one more copy in each suit.
+    Abundant,
 }
 
 impl RankRule {
-    /// The rules in the order that a recipe writes them. The special ranks, which are `Suit` and
-    /// `Deceptive` rules, come first.
+    /// The rules in the order that a recipe writes them, which is also the order of the variant
+    /// builder's rows. The special ranks, which are `Suit` and `Deceptive` rules, come first.
     const fn order(&self) -> u8 {
         match self {
             Self::Suit(_) | Self::Deceptive => 0,
             Self::Critical => 1,
-            Self::Abundant => 2,
-            Self::Scarce => 3,
+            Self::Scarce => 2,
+            Self::Abundant => 3,
         }
     }
 
@@ -91,8 +93,8 @@ impl RankRule {
             Self::Suit(id) => id,
             Self::Deceptive => crate::RECIPE_DECEPTIVE_RANK,
             Self::Critical => crate::RECIPE_CRITICAL_RANK,
-            Self::Abundant => crate::RECIPE_ABUNDANT_RANK,
             Self::Scarce => crate::RECIPE_SCARCE_RANK,
+            Self::Abundant => crate::RECIPE_ABUNDANT_RANK,
         }
     }
 
@@ -100,8 +102,8 @@ impl RankRule {
         match code {
             crate::RECIPE_DECEPTIVE_RANK => Self::Deceptive,
             crate::RECIPE_CRITICAL_RANK => Self::Critical,
-            crate::RECIPE_ABUNDANT_RANK => Self::Abundant,
             crate::RECIPE_SCARCE_RANK => Self::Scarce,
+            crate::RECIPE_ABUNDANT_RANK => Self::Abundant,
             id => Self::Suit(id.to_owned()),
         }
     }
@@ -123,8 +125,9 @@ pub struct RankModifier {
 
 impl RankModifier {
     /// The modifiers in the order that a recipe writes them: the special ranks from the lowest
-    /// rank to the highest, then the critical ranks, then the abundant ranks, each from the lowest
-    /// rank to the highest, then the scarce rank. Each rank has at most one special rule.
+    /// rank to the highest, then the critical ranks from the lowest rank to the highest, then the
+    /// scarce rank, then the abundant ranks from the lowest rank to the highest. Each rank has at
+    /// most one special rule.
     const fn order(&self) -> (u8, i32) {
         match self.rule {
             RankRule::Suit(_) | RankRule::Deceptive | RankRule::Critical | RankRule::Abundant => {

@@ -695,7 +695,7 @@ mod tests {
             "r-y-g-b-ra_4crit_updown_hole",
             "r-y-g-b-p_starved_alt_duck_funnels",
             // Duck hides which rank a clue names.
-            "r-y-g-b-p_cm_duck",
+            "r-y-g-b-p_duck_cm",
             "r-y-g-b-p_duck_syn",
             "r-y-g-b_sudoku",
             "r-y-g-b-p_1pi_3de_5br_4crit",
@@ -716,7 +716,7 @@ mod tests {
             // Up or Down plays every suit both ways.
             ("r-y-g-b-p.rev_updown", "In Up or Down"),
             ("r-y-g-b-p_cm_nm", "no clues"),
-            ("r-y-g-b-p_nm_alt", "Alternating Clues"),
+            ("r-y-g-b-p_alt_nm", "Alternating Clues"),
             ("r-y-g-b-p_cb_syn", "Synesthesia"),
             ("r-y-g-b-p_nb_oe", "Rank clues touch nothing"),
             ("r-y-g-b-p_1pi_nb", "Rank clues touch nothing"),
@@ -750,21 +750,21 @@ mod tests {
             ("r-g-b_1pi_nm", "Pink-Ones changes nothing"),
             // With one type of clue, players know the type of each clue, so Cow and Pig shows
             // them only the touched cards, as Duck does.
-            ("r-y-g-b-p_cm_cowpig", "With one type of clue, Cow and Pig"),
-            ("r-y-g-b-p_nm_cowpig", "With one type of clue, Cow and Pig"),
+            ("r-y-g-b-p_cowpig_cm", "With one type of clue, Cow and Pig"),
+            ("r-y-g-b-p_cowpig_nm", "With one type of clue, Cow and Pig"),
             ("r-y-g-b-p_cowpig_syn", "With one type of clue, Cow and Pig"),
             // Deceptive removes the clues of its ranks, so only the 5 clue is left.
             (
                 "r_1de_2de_3de_4de_cowpig",
                 "With at most one clue of each type, Cow and Pig changes nothing",
             ),
-            ("r_nm_duck", "With one clue, Duck changes nothing"),
+            ("r_duck_nm", "With one clue, Duck changes nothing"),
             ("r-y-g-b-p_cb_cm", "Color Blind changes nothing"),
             ("r-y-g-b-p_1scarce_updown", "Scarce Ones changes nothing"),
             // Each 1 already has one copy.
             ("r-y-g-b-p_1crit_1scarce", "Scarce Ones changes nothing"),
             (
-                "r-y-g-b-p_1abundant_1scarce",
+                "r-y-g-b-p_1scarce_1abundant",
                 "Scarce Ones and Abundant Ones",
             ),
             // A critical rank has one copy, abundant or not.
