@@ -238,3 +238,18 @@ test("the clue token of a trash card does not fade with the card", () => {
   expect(marker).not.toBeNull();
   expect(face?.contains(marker)).toBe(false);
 });
+
+test("colorblind mode shows a question mark for the suit of a card of known rank", () => {
+  const { container } = render(
+    <CardFace
+      colorblindMode
+      rank={1}
+      suitIndex={undefined}
+      variant={getDefaultVariant()}
+      width={CARD_RECT.width}
+    />,
+    { wrapper: StoreProvider },
+  );
+
+  expect(container.querySelector("[data-suit-letter]")?.textContent).toBe("?");
+});

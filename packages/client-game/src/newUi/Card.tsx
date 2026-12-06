@@ -30,7 +30,10 @@ import {
 } from "@hanabi-live/game";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
+import {
+  UNKNOWN_SUIT_ABBREVIATION,
+  getSuitAbbreviationForVariant,
+} from "../abbreviations.ts";
 import { RANK_PATHS } from "../drawStylizedRank.ts";
 import { getDeceptiveRank, getRankLabelFill } from "../rankLabelColors.ts";
 import { AnimalEmoji } from "./AnimalEmoji.tsx";
@@ -2466,7 +2469,7 @@ function darkenInk(color: string): string {
  *
  * Beside the rank, a deceptive card shows the rank that it pretends to be, at half the size and at
  * the top. In colorblind mode, the suit's letter comes before the rank, at the same size, such as
- * "B1". A card of unknown rank shows only the letter.
+ * "B1". A card of unknown rank shows only the letter, and a card of unknown suit shows "?" for it.
  */
 function CardCorner({
   rank,
@@ -2888,10 +2891,16 @@ export function CardFace({
 }: CardFaceProps): React.JSX.Element {
   const suit = suitIndex === undefined ? undefined : variant.suits[suitIndex];
   const faceColors = getFaceColors(variant, suit, rank, colorblindMode);
-  const suitLetter =
-    suit !== undefined && colorblindMode && !suitLetterHidden
-      ? getSuitAbbreviationForVariant(suit, variant)
-      : undefined;
+  // A card of known rank and unknown suit shows a question mark for its suit, as on the classic
+  // screen, so that the rank stays in the same place when the suit becomes unknown.
+  let suitLetter: string | undefined;
+  if (colorblindMode && !suitLetterHidden) {
+    if (suit !== undefined) {
+      suitLetter = getSuitAbbreviationForVariant(suit, variant);
+    } else if (rank !== undefined) {
+      suitLetter = UNKNOWN_SUIT_ABBREVIATION;
+    }
+  }
   const height = width * CARD_HEIGHT_PER_WIDTH;
   const bubble = pips?.bubble;
   const [hovered, setHovered] = useState(false);

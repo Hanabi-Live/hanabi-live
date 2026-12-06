@@ -170,6 +170,9 @@ export function getSuitAbbreviations(variant: Variant): readonly string[] {
   return abbreviations;
 }
 
+/** The suit's letter in colorblind mode for a card whose suit is not known. */
+export const UNKNOWN_SUIT_ABBREVIATION = "?";
+
 /**
  * Given an existing variant, find the suit abbreviation for a suit. (Suit abbreviations are dynamic
  * and depend on the specific variant.)
@@ -186,9 +189,9 @@ export function getSuitAbbreviationForVariant(
   );
 
   if (suitIndex === -1) {
-    return "?";
+    return UNKNOWN_SUIT_ABBREVIATION;
   }
 
   const suitAbbreviation = getSuitAbbreviations(variant)[suitIndex];
-  return suitAbbreviation ?? "?";
+  return suitAbbreviation ?? UNKNOWN_SUIT_ABBREVIATION;
 }
