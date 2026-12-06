@@ -1,3 +1,4 @@
+import { getCardBackgroundCss } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
 // The menu of curated variants of Create Game, in a modal. "ModalHost.tsx" draws it.
 
 import { ModalHeader } from "@hanabi-live/client-core/ModalHeader.tsx";
@@ -14,7 +15,6 @@ import {
   getRecipeDescription,
   getRecipeSuit,
   getRecipeSuits,
-  getSuitBackground,
 } from "./variantBuilder.ts";
 
 /** The choice of the dropdown that opens the modal of curated variants, and the modal's title. */
@@ -156,7 +156,7 @@ function Marker({ recipe }: { readonly recipe: string }) {
         <span
           className="tw:flex-1"
           key={suit.name}
-          style={{ background: getSuitBackground(suit) }}
+          style={{ background: getCardBackgroundCss(suit) }}
         />
       ))}
     </span>

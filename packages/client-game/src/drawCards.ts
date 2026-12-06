@@ -14,12 +14,15 @@ import {
   drawPip,
   getSuitPipRingPosition,
 } from "@hanabi-live/client-core/cardArt/drawPip.ts";
+import type { GradientLine } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
+import {
+  getCardBackgroundGradientLine,
+  getEvenColorStops,
+} from "@hanabi-live/client-core/cardArt/suitGradient.ts";
 import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
 import type { Color, Rank, Suit, Variant } from "@hanabi-live/game";
 import {
-  DARK_OMNI_SUIT_NAME,
   DEFAULT_CARD_RANKS,
-  OMNI_SUIT_NAME,
   START_CARD_RANK,
   UNKNOWN_SUIT_NAME,
   getColorForPrismCard,
@@ -157,24 +160,18 @@ const DECEPTIVE_RANK_LABEL = {
  * The line that a gradient follows down the rank label in the top-left corner of a card, from the
  * top of the label to its baseline.
  */
-const RANK_LABEL_GRADIENT = [
-  0,
-  RANK_LABEL_FONT.normal.textYPos - RANK_LABEL_FONT.normal.fontSize,
-  0,
-  RANK_LABEL_FONT.normal.textYPos,
-] as const;
+const RANK_LABEL_GRADIENT = {
+  x0: 0,
+  y0: RANK_LABEL_FONT.normal.textYPos - RANK_LABEL_FONT.normal.fontSize,
+  x1: 0,
+  y1: RANK_LABEL_FONT.normal.textYPos,
+} as const satisfies GradientLine;
 
 /** The distance of the rank label from the left edge of a card. */
 const RANK_LABEL_X = 19;
 
 /** The width of the black outline of the rank labels. */
 const RANK_LABEL_OUTLINE_WIDTH = 2;
-
-/**
- * How far an Omni card's background gradient extends past the top and bottom of the card, so that
- * its first and last colors are only partly shown.
- */
-const OMNI_BACKGROUND_GRADIENT_OVERSHOOT = 30;
 
 /** How much further apart the suit pips are spread on the deck than on an unknown card. */
 const DECK_SUIT_PIP_RING_SPREAD = 1.05;
@@ -772,16 +769,11 @@ function getSuitStyle(
     }
 
     case CardArea.Background: {
-      if (suit.name === OMNI_SUIT_NAME || suit.name === DARK_OMNI_SUIT_NAME) {
-        return evenLinearGradient(ctx, suit.fillColors, [
-          0,
-          -OMNI_BACKGROUND_GRADIENT_OVERSHOOT,
-          0,
-          CARD_H + OMNI_BACKGROUND_GRADIENT_OVERSHOOT,
-        ]);
-      }
-
-      return evenLinearGradient(ctx, suit.fillColors, [0, 0, CARD_W, CARD_H]);
+      return evenLinearGradient(
+        ctx,
+        suit.fillColors,
+        getCardBackgroundGradientLine(suit),
+      );
     }
   }
 }
@@ -794,16 +786,16 @@ function solidFill(suit: Suit): string {
   return suit.fill;
 }
 
-/** Generates a vertical gradient that is evenly distributed between its component colors. */
+/** Generates a gradient along a line that is evenly distributed between its component colors. */
 function evenLinearGradient(
   ctx: CanvasRenderingContext2D,
   colors: readonly string[],
-  args: readonly number[],
+  line: GradientLine,
 ) {
-  const grad = ctx.createLinearGradient(args[0]!, args[1]!, args[2]!, args[3]!);
+  const grad = ctx.createLinearGradient(line.x0, line.y0, line.x1, line.y1);
 
-  for (const [i, color] of colors.entries()) {
-    grad.addColorStop(i / (colors.length - 1), color);
+  for (const { offset, color } of getEvenColorStops(colors)) {
+    grad.addColorStop(offset, color);
   }
 
   return grad;

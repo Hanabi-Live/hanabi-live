@@ -1,3 +1,4 @@
+import { getCardBackgroundCss } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
 // The variant builder of Create Game: rows of suits and rules that a player turns on and off, and
 // the deck of the variant that they make.
 
@@ -74,7 +75,6 @@ import {
   getSmallDeckBlockReason,
   getSpecialRankBlockReason,
   getSpecialRule,
-  getSuitBackground,
   getSuitBlockReason,
   getSuitDescription,
   getSuitDescriptionById,
@@ -619,7 +619,7 @@ function SuitFace({
         width: cardWidth,
         height: cardWidth * CARD_HEIGHT_PER_WIDTH,
         borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
-        background: getSuitBackground(suit),
+        background: getCardBackgroundCss(suit),
       }}
     >
       <Pip

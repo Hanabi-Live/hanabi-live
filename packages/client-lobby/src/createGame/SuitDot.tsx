@@ -1,5 +1,5 @@
+import { getCardBackgroundCss } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
 import type { Suit } from "@hanabi-live/game";
-import { getSuitBackground } from "./variantBuilder.ts";
 
 /**
  * A dot in the colors of a suit, next to its name. A part without a suit, such as Deceptive, has an
@@ -29,7 +29,7 @@ export function SuitDot({
     <span
       aria-hidden
       className={`tw:block ${size} tw:shrink-0 tw:rounded-full tw:border tw:border-solid tw:border-black/40`}
-      style={{ background: getSuitBackground(suit) }}
+      style={{ background: getCardBackgroundCss(suit) }}
     />
   );
 }

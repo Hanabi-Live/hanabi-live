@@ -1,4 +1,5 @@
 import { CARD_H, CARD_W } from "@hanabi-live/client-core/cardArt/constants.ts";
+import { getEvenColorStops } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { GameTooltipName } from "@hanabi-live/client-core/tooltips.ts";
 import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
@@ -907,7 +908,6 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
       const { y, height } = this.arrowBase!.getSelfRect();
       const top = direction === StackDirection.Up ? y + height : y;
       const bottom = direction === StackDirection.Up ? y : y + height;
-      const lastColorIndex = suit.fillColors.length - 1;
       this.arrowBase!.fillLinearGradientStartPoint({
         x: 0,
         y: top,
@@ -917,7 +917,10 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
         y: bottom,
       });
       this.arrowBase!.fillLinearGradientColorStops(
-        suit.fillColors.flatMap((color, i) => [i / lastColorIndex, color]),
+        getEvenColorStops(suit.fillColors).flatMap(({ offset, color }) => [
+          offset,
+          color,
+        ]),
       );
       this.arrowBase!.fillPriority("linear-gradient");
     }
