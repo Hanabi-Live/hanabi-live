@@ -404,26 +404,6 @@ export function CreateGame(): React.JSX.Element {
               value={form.maxPlayers}
             />
           </li>
-          {/* The password cannot change once the table exists. */}
-          {mode === "create" && (
-            <li className="lobby-row">
-              <div className="lobby-row-label">
-                <RowLabel htmlFor="createTablePassword" icon="fa-key">
-                  Password
-                </RowLabel>
-                <HelpLink help={HELP.password} />
-              </div>
-              <input
-                id="createTablePassword"
-                onChange={(event) => {
-                  change({ password: event.target.value }, false);
-                }}
-                placeholder="Optional"
-                type="text"
-                value={form.password}
-              />
-            </li>
-          )}
           <CheckboxRow
             checked={form.timed}
             fields={
@@ -476,6 +456,26 @@ export function CreateGame(): React.JSX.Element {
           >
             Timed
           </CheckboxRow>
+          {/* The password cannot change once the table exists. */}
+          {mode === "create" && (
+            <li className="lobby-row">
+              <div className="lobby-row-label">
+                <RowLabel htmlFor="createTablePassword" icon="fa-key">
+                  Password
+                </RowLabel>
+                <HelpLink help={HELP.password} />
+              </div>
+              <input
+                id="createTablePassword"
+                onChange={(event) => {
+                  change({ password: event.target.value }, false);
+                }}
+                placeholder="Optional"
+                type="text"
+                value={form.password}
+              />
+            </li>
+          )}
           <li className="lobby-row">
             <div className="lobby-row-label">
               <RowLabel htmlFor="create-game-seed" icon="fa-seedling">
