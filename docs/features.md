@@ -298,8 +298,7 @@ remaining.)
   their players share their scores. The builder shows the variant that a table
   with your deck gets. For example, a deck of Red, Yellow, Green, Blue, and
   Indigo (blue / purple) plays as Red, Yellow, Green, Blue, and Cardinal (red /
-  purple). In each deck, the fifth suit shares one color with another suit and
-  has one color of its own.
+  purple).
 
 ### Password-Protected Games
 
