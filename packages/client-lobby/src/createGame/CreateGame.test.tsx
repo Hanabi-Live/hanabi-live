@@ -29,6 +29,7 @@ import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Game } from "../pregame/pregameSlice.ts";
 import { gameChanged } from "../pregame/pregameSlice.ts";
+import { NoResizeObserver } from "../test/NoResizeObserver.ts";
 import { setTestVariantNames } from "../test/variantNames.ts";
 import { getVariantRules } from "../test/variantRules.ts";
 import { CreateGame } from "./CreateGame.tsx";
@@ -134,6 +135,7 @@ function showPage() {
 }
 
 beforeEach(() => {
+  vi.stubGlobal("ResizeObserver", NoResizeObserver);
   globals.conn = { send } as unknown as Connection;
   store.dispatch(usernameChanged("Alice"));
   store.dispatch(userIdChanged(OUR_USER_ID));
@@ -148,6 +150,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   showCuratedVariantsModal.mockClear();
 });
 

@@ -31,7 +31,7 @@ import {
   SUIT_REVERSED_SUFFIX,
   VALID_SUIT_INDEXES,
 } from "@hanabi-live/game";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckedInput } from "../CheckedInput.tsx";
 import type {
@@ -172,83 +172,72 @@ export function VariantBuilder({
   const freeSpecialRank = getFreeSpecialRank(choice);
   const deck = getDeckVariant(choice, getRecipeName(recipe));
   const tableVariantName = useTableVariant(recipe, deck.name);
+  const deckLayout = useDeckLayout();
 
   return (
     <div className="tw:flex tw:w-full tw:flex-col tw:gap-[0.9em]">
-      {/* The hint sits right under the variant's name. The reset button is at the top right, away
-          from the parts of the variant. On a narrow screen, it wraps under the deck. */}
-      <div className="tw:flex tw:flex-col">
-        <div className="tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-[0.6em]">
-          <Deck
-            actions={{
-              onToggleDark: (id) => {
-                choose(toggleDark(choice, id));
-              },
-              onToggleInverted: (id) => {
-                choose(toggleInverted(choice, id));
-              },
-              onToggleReversed: (id) => {
-                choose(toggleReversed(choice, id));
-              },
-              onRemove: (id) => {
-                choose(toggleSuit(choice, id));
-              },
-              getDarkBlockReason: (id) =>
-                getSmallDeckBlockReason(choice, toggleDark(choice, id)),
-              getUselessInvertReason: (id) =>
-                getUselessInvertReason(choice, id),
-              getUselessReverseReason: (id) =>
-                getUselessReverseReason(choice, id),
-              getRemoveBlockReason: (id) => {
-                const next = toggleSuit(choice, id);
-                return (
-                  getSharedColorBlockReason(choice, next)
-                  ?? getChangeBlockReason(choice, next)
-                );
-              },
-            }}
-            chosen={getChosenSuitIds(choice)}
-            count={{
-              onAdd:
-                newSuitBlockReason === undefined
-                  ? () => {
-                      choose(setNumSuits(choice, getNumSuits(choice) + 1));
-                    }
-                  : undefined,
-              addBlockedReason: newSuitBlockReason ?? "",
-              // Only a normal suit goes, since the player picked the others.
-              onRemove:
-                fewerSuitsBlockReason === undefined
-                  ? () => {
-                      choose(setNumSuits(choice, getNumSuits(choice) - 1));
-                    }
-                  : undefined,
-              removeBlockedReason: fewerSuitsBlockReason ?? "",
-            }}
-            ids={deckIds}
-            inverted={getInvertedIds(choice)}
-            onRecipe={(found) => {
-              choose(getChoice(found));
-            }}
-            reverseBlocker={getReverseBlocker(choice)}
-            reversed={getReversedIds(choice)}
-            tableVariantName={tableVariantName}
-            variant={deck}
-          />
-          <ResetButton
-            onReset={
-              recipe === DEFAULT_VARIANT_RECIPE
-                ? undefined
-                : () => {
-                    choose(getChoice(DEFAULT_VARIANT_RECIPE));
-                  }
-            }
-          />
-        </div>
-        <p className="tw:m-0 tw:text-[0.9em] tw:text-text-label">
-          Click a card to make it dark, inverted, or reversed.
-        </p>
-      </div>
+      <Deck
+        actions={{
+          onToggleDark: (id) => {
+            choose(toggleDark(choice, id));
+          },
+          onToggleInverted: (id) => {
+            choose(toggleInverted(choice, id));
+          },
+          onToggleReversed: (id) => {
+            choose(toggleReversed(choice, id));
+          },
+          onRemove: (id) => {
+            choose(toggleSuit(choice, id));
+          },
+          getDarkBlockReason: (id) =>
+            getSmallDeckBlockReason(choice, toggleDark(choice, id)),
+          getUselessInvertReason: (id) => getUselessInvertReason(choice, id),
+          getUselessReverseReason: (id) => getUselessReverseReason(choice, id),
+          getRemoveBlockReason: (id) => {
+            const next = toggleSuit(choice, id);
+            return (
+              getSharedColorBlockReason(choice, next)
+              ?? getChangeBlockReason(choice, next)
+            );
+          },
+        }}
+        chosen={getChosenSuitIds(choice)}
+        count={{
+          onAdd:
+            newSuitBlockReason === undefined
+              ? () => {
+                  choose(setNumSuits(choice, getNumSuits(choice) + 1));
+                }
+              : undefined,
+          addBlockedReason: newSuitBlockReason ?? "",
+          // Only a normal suit goes, since the player picked the others.
+          onRemove:
+            fewerSuitsBlockReason === undefined
+              ? () => {
+                  choose(setNumSuits(choice, getNumSuits(choice) - 1));
+                }
+              : undefined,
+          removeBlockedReason: fewerSuitsBlockReason ?? "",
+        }}
+        ids={deckIds}
+        inverted={getInvertedIds(choice)}
+        layout={deckLayout}
+        onRecipe={(found) => {
+          choose(getChoice(found));
+        }}
+        onReset={
+          recipe === DEFAULT_VARIANT_RECIPE
+            ? undefined
+            : () => {
+                choose(getChoice(DEFAULT_VARIANT_RECIPE));
+              }
+        }
+        reverseBlocker={getReverseBlocker(choice)}
+        reversed={getReversedIds(choice)}
+        tableVariantName={tableVariantName}
+        variant={deck}
+      />
 
       {SUIT_GROUPS.map(({ group, label }) => (
         <PartRow key={group} label={label}>
@@ -478,8 +467,11 @@ function getFewerSuitsBlockReason(choice: Choice): string | undefined {
   );
 }
 
-/** The width of each card of the deck, in CSS pixels. Six of them fit at the narrowest width. */
-const DECK_CARD_WIDTH = 36;
+/**
+ * The smallest width of each card of the deck, in CSS pixels. Six of them fit at the narrowest
+ * width. The cards grow to fill the width of the deck.
+ */
+const MIN_DECK_CARD_WIDTH = 36;
 
 /**
  * The width of the area that a deck card's pip is drawn in, as a fraction of the card's width. The
@@ -487,11 +479,58 @@ const DECK_CARD_WIDTH = 36;
  */
 const PIP_PER_CARD_WIDTH = 1.2;
 
+/** The gap between the cards of the deck, in CSS pixels. */
+const DECK_GAP = 4;
+
+/** The width of the deck's cards, and the elements that it comes from. */
+interface DeckLayout {
+  readonly cardWidth: number;
+  readonly figureRef: React.RefObject<HTMLElement | null>;
+  /** The buttons that add or remove a suit. */
+  readonly countRef: React.RefObject<HTMLSpanElement | null>;
+}
+
+/**
+ * The width of the deck's cards. Its cards (and the empty slots up to the most suits) and the
+ * buttons that add or remove a suit fill the width of the deck in one row. A card is never narrower
+ * than `MIN_DECK_CARD_WIDTH`, so the row wraps on a screen too narrow for that.
+ */
+function useDeckLayout(): DeckLayout {
+  const figureRef = useRef<HTMLElement>(null);
+  const countRef = useRef<HTMLSpanElement>(null);
+  const slots = VALID_SUIT_INDEXES.length;
+  const [cardWidth, setCardWidth] = useState(MIN_DECK_CARD_WIDTH);
+  useLayoutEffect(() => {
+    const figure = figureRef.current!;
+    const countButtons = countRef.current!;
+    // The width of the deck does not depend on its cards, so a new width of the cards does not
+    // change it again.
+    function fit() {
+      const room =
+        figure.clientWidth - countButtons.offsetWidth - DECK_GAP * slots;
+      setCardWidth(Math.max(MIN_DECK_CARD_WIDTH, Math.floor(room / slots)));
+    }
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(figure);
+    return () => {
+      observer.disconnect();
+    };
+  }, [slots]);
+  return {
+    cardWidth,
+    figureRef,
+    countRef,
+  };
+}
+
 /** A card of a suit, face up, with the suit's color and a white pip. */
 function SuitFace({
+  cardWidth,
   suitIndex,
   variant,
 }: {
+  readonly cardWidth: number;
   readonly suitIndex: SuitIndex;
   readonly variant: Variant;
 }): React.JSX.Element | null {
@@ -503,16 +542,16 @@ function SuitFace({
     <div
       className="tw:flex tw:items-center tw:justify-center tw:shadow-[0_1px_3px_rgb(0_0_0/0.35)] tw:ring-1 tw:ring-black/30"
       style={{
-        width: DECK_CARD_WIDTH,
-        height: DECK_CARD_WIDTH * CARD_HEIGHT_PER_WIDTH,
-        borderRadius: DECK_CARD_WIDTH * CARD_CORNER_PER_WIDTH,
+        width: cardWidth,
+        height: cardWidth * CARD_HEIGHT_PER_WIDTH,
+        borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
         background: getSuitBackground(suit),
       }}
     >
       <Pip
         fill="white"
         shadow
-        size={DECK_CARD_WIDTH * PIP_PER_CARD_WIDTH}
+        size={cardWidth * PIP_PER_CARD_WIDTH}
         suit={suit}
         variant={variant}
       />
@@ -553,6 +592,8 @@ function Deck({
   count,
   ids,
   inverted,
+  layout,
+  onReset,
   onRecipe,
   reversed,
   reverseBlocker,
@@ -568,6 +609,9 @@ function Deck({
   /** The ID of each suit of the deck, in order. */
   readonly ids: readonly string[];
   readonly inverted: ReadonlySet<string>;
+  readonly layout: DeckLayout;
+  /** Absent when the deck is already No Variant. */
+  readonly onReset: (() => void) | undefined;
   /** Takes the recipe of a name that the player typed or pasted. */
   readonly onRecipe: (recipe: string) => void;
   readonly reversed: ReadonlySet<string>;
@@ -577,6 +621,7 @@ function Deck({
   readonly tableVariantName: string | undefined;
   readonly variant: Variant;
 }) {
+  const { cardWidth, figureRef, countRef } = layout;
   // A dark swap changes a suit's ID, and so its card. The new card opens its menu again.
   const [reopenId, setReopenId] = useState<string | undefined>();
   const menuActions: DeckActions = {
@@ -588,15 +633,23 @@ function Deck({
   };
 
   return (
-    <figure className="tw:m-0 tw:flex tw:flex-col tw:items-start tw:gap-[0.6em]">
+    <figure
+      className="tw:m-0 tw:flex tw:flex-col tw:items-start tw:gap-[0.6em]"
+      ref={figureRef}
+    >
       {/* The buttons wrap below the cards on a narrow screen. */}
-      <div className="tw:flex tw:flex-wrap tw:gap-[0.3em]" role="group">
+      <div
+        className="tw:flex tw:flex-wrap"
+        role="group"
+        style={{ gap: DECK_GAP }}
+      >
         {VALID_SUIT_INDEXES.slice(0, variant.suits.length).map((suitIndex) => {
           const id = ids[suitIndex];
           return (
             id !== undefined && (
               <DeckCard
                 actions={menuActions}
+                cardWidth={cardWidth}
                 id={id}
                 inverted={inverted.has(id)}
                 key={id}
@@ -615,9 +668,16 @@ function Deck({
         })}
         {/* Empty slots fill the deck to the most suits, so that the buttons stay in place. */}
         {VALID_SUIT_INDEXES.slice(variant.suits.length).map((suitIndex) => (
-          <EmptySlot key={suitIndex} onAdd={count.onAdd} />
+          <EmptySlot
+            cardWidth={cardWidth}
+            key={suitIndex}
+            onAdd={count.onAdd}
+          />
         ))}
-        <span className="tw:flex tw:items-center tw:gap-[0.3em] tw:pl-[0.2em]">
+        <span
+          className="tw:flex tw:items-center tw:gap-[0.3em] tw:pl-[0.2em]"
+          ref={countRef}
+        >
           <CountButton
             icon="fa-minus"
             label="Remove a suit"
@@ -641,33 +701,42 @@ function Deck({
         </span>
       </div>
       {/* The name has its own line under the deck, so that it stays in place while the deck
-          grows or shrinks. */}
-      {/* The copy button follows the name that a table gets, which players type in /setvariant. */}
-      <figcaption className="tw:flex tw:max-w-full tw:flex-col tw:gap-[0.15em]">
-        <NameField
-          copy={tableVariantName === undefined}
-          name={variant.name}
-          onRecipe={onRecipe}
-        />
-        {tableVariantName !== undefined && (
-          <span className="tw:text-[0.9em] tw:text-text-label">
-            <span
-              ref={tooltipRef(
-                `This deck plays the same game as ${tableVariantName}, with other suits. A table with this deck gets ${tableVariantName}, so that the players of the same game share their scores.`,
-              )}
-            >
-              Plays as:{" "}
-              <span className="tw:font-bold tw:text-text">
-                {tableVariantName}
-              </span>
-            </span>
-            <CopyVariantNameButton
-              className={NAME_ICON_BUTTON_CLASS}
-              name={tableVariantName}
+          grows or shrinks. The reset button is at the right, level with the top of the name, so
+          that the deck has the full width. */}
+      <div className="tw:flex tw:w-full tw:flex-wrap tw:items-start tw:justify-between tw:gap-[0.6em]">
+        <div className="tw:flex tw:min-w-0 tw:flex-col">
+          {/* The copy button follows the name that a table gets, which players type in /setvariant. */}
+          <figcaption className="tw:flex tw:max-w-full tw:flex-col tw:gap-[0.15em]">
+            <NameField
+              copy={tableVariantName === undefined}
+              name={variant.name}
+              onRecipe={onRecipe}
             />
-          </span>
-        )}
-      </figcaption>
+            {tableVariantName !== undefined && (
+              <span className="tw:text-[0.9em] tw:text-text-label">
+                <span
+                  ref={tooltipRef(
+                    `This deck plays the same game as ${tableVariantName}, with other suits. A table with this deck gets ${tableVariantName}, so that the players of the same game share their scores.`,
+                  )}
+                >
+                  Plays as:{" "}
+                  <span className="tw:font-bold tw:text-text">
+                    {tableVariantName}
+                  </span>
+                </span>
+                <CopyVariantNameButton
+                  className={NAME_ICON_BUTTON_CLASS}
+                  name={tableVariantName}
+                />
+              </span>
+            )}
+          </figcaption>
+          <p className="tw:m-0 tw:text-[0.9em] tw:text-text-label">
+            Click a card to make it dark, inverted, or reversed.
+          </p>
+        </div>
+        <ResetButton onReset={onReset} />
+      </div>
     </figure>
   );
 }
@@ -676,7 +745,13 @@ function Deck({
  * The place of a suit that the deck does not have. A click adds a suit, like the plus button. It is
  * not in the tab order, because the plus button already does this.
  */
-function EmptySlot({ onAdd }: { readonly onAdd: (() => void) | undefined }) {
+function EmptySlot({
+  cardWidth,
+  onAdd,
+}: {
+  readonly cardWidth: number;
+  readonly onAdd: (() => void) | undefined;
+}) {
   const enabled = onAdd !== undefined;
   return (
     <div
@@ -684,9 +759,9 @@ function EmptySlot({ onAdd }: { readonly onAdd: (() => void) | undefined }) {
       className={`tw:group tw:flex tw:items-center tw:justify-center tw:border tw:border-dashed tw:border-border ${enabled ? "tw:cursor-pointer tw:hover:border-green" : ""}`}
       onClick={onAdd}
       style={{
-        width: DECK_CARD_WIDTH,
-        height: DECK_CARD_WIDTH * CARD_HEIGHT_PER_WIDTH,
-        borderRadius: DECK_CARD_WIDTH * CARD_CORNER_PER_WIDTH,
+        width: cardWidth,
+        height: cardWidth * CARD_HEIGHT_PER_WIDTH,
+        borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
       }}
     >
       {enabled && (
@@ -870,6 +945,7 @@ function CountButton({
  */
 function DeckCard({
   actions,
+  cardWidth,
   id,
   inverted,
   onReopened,
@@ -881,6 +957,7 @@ function DeckCard({
   variant,
 }: {
   readonly actions: DeckActions;
+  readonly cardWidth: number;
   readonly id: string;
   readonly inverted: boolean;
   readonly onReopened: () => void;
@@ -957,7 +1034,11 @@ function DeckCard({
           ref={cardRef}
           type="button"
         >
-          <SuitFace suitIndex={suitIndex} variant={variant} />
+          <SuitFace
+            cardWidth={cardWidth}
+            suitIndex={suitIndex}
+            variant={variant}
+          />
         </button>
       </span>
       {createPortal(
@@ -1187,7 +1268,7 @@ function ResetButton({
     // tooltip.
     <button
       aria-disabled={enabled ? undefined : true}
-      className={`button small tw:shrink-0${enabled ? "" : " disabled"}`}
+      className={`button small tw:ml-auto tw:shrink-0${enabled ? "" : " disabled"}`}
       onClick={onReset}
       ref={tooltipRef(
         enabled ? undefined : `The deck is already ${DEFAULT_VARIANT_NAME}.`,
