@@ -525,8 +525,12 @@ function NoteEditor({
       getNoteSide(card) === "top" ? "above" : "below",
       rect.height + (NOTE_EDITOR_GAP + NOTE_EDITOR_WINDOW_MARGIN) * scale,
     );
+    // The box is still on the old side, so it does not move or scroll until it renders on the new
+    // side. Otherwise, when neither side has room, the scroll to the box on the old side gives the
+    // old side more room, and the box goes back and forth between the sides forever.
     if (nextSide !== side) {
       setSide(nextSide);
+      return;
     }
 
     // Where the box is without its shift, in the window's pixels.
