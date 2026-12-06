@@ -190,7 +190,7 @@ export function VariantBuilder({
   const deckIds = getDeckSuitIds(choice);
   const freeSpecialRank = getFreeSpecialRank(choice);
   const deck = getDeckVariant(choice, getRecipeName(recipe));
-  const tableVariantName = useTableVariant(
+  const tableVariant = useTableVariant(
     incompleteReason === undefined ? recipe : undefined,
     deck.name,
   );
@@ -230,6 +230,13 @@ export function VariantBuilder({
         inverted={getInvertedIds(choice)}
         layout={deckLayout}
         missing={getMissingSuits(choice)}
+        onApply={
+          tableVariant === undefined
+            ? undefined
+            : () => {
+                choose(getChoice(tableVariant.recipe));
+              }
+        }
         onRecipe={(found) => {
           choose(getChoice(found));
         }}
@@ -242,7 +249,7 @@ export function VariantBuilder({
         }
         reverseBlocker={getReverseBlocker(choice)}
         reversed={getReversedIds(choice)}
-        tableVariantName={tableVariantName}
+        tableVariantName={tableVariant?.name}
         variant={deck}
       />
 
@@ -602,6 +609,7 @@ function Deck({
   inverted,
   layout,
   missing,
+  onApply,
   onReset,
   onRecipe,
   reversed,
@@ -622,6 +630,8 @@ function Deck({
   readonly layout: DeckLayout;
   /** How many suits the deck lacks. Their empty slots are marked. */
   readonly missing: number;
+  /** Changes the deck to the variant that a table gets. Absent when there is no other variant. */
+  readonly onApply: (() => void) | undefined;
   /** Absent when the deck is already No Variant. */
   readonly onReset: (() => void) | undefined;
   /** Takes the recipe of a name that the player typed or pasted. */
@@ -693,17 +703,19 @@ function Deck({
           that the deck has the full width. */}
       <div className="tw:flex tw:w-full tw:flex-wrap tw:items-start tw:justify-between tw:gap-[0.6em]">
         <div className="tw:flex tw:min-w-0 tw:flex-col">
-          {/* The copy button follows the name that a table gets, which players type in /setvariant. */}
           <figcaption className="tw:flex tw:max-w-full tw:flex-col tw:gap-[0.15em]">
             <NameField
-              copy={
-                tableVariantName === undefined && incompleteReason === undefined
+              copyName={
+                incompleteReason === undefined
+                  ? (tableVariantName ?? variant.name)
+                  : undefined
               }
               name={variant.name}
               onRecipe={onRecipe}
+              replaced={tableVariantName !== undefined}
             />
             {tableVariantName !== undefined && (
-              <span className="tw:text-[0.9em] tw:text-text-label">
+              <span className="tw:flex tw:flex-wrap tw:items-center tw:gap-x-[0.6em] tw:gap-y-[0.3em] tw:text-[0.9em] tw:text-text-label">
                 <span
                   ref={tooltipRef(
                     `This deck plays the same game as ${tableVariantName}, with other suits. A table with this deck gets ${tableVariantName}, so that the players of the same game share their scores.`,
@@ -714,10 +726,16 @@ function Deck({
                     {tableVariantName}
                   </span>
                 </span>
-                <CopyVariantNameButton
-                  className={NAME_ICON_BUTTON_CLASS}
-                  name={tableVariantName}
-                />
+                <button
+                  className="button small"
+                  onClick={onApply}
+                  ref={tooltipRef(
+                    `Change the deck to ${tableVariantName}, so that you can edit it from there.`,
+                  )}
+                  type="button"
+                >
+                  Apply
+                </button>
               </span>
             )}
             {incompleteReason !== undefined && (
@@ -770,14 +788,21 @@ function EmptySlot({
  * back the name.
  */
 function NameField({
-  copy,
+  copyName,
   name,
   onRecipe,
+  replaced,
 }: {
-  /** Whether the copy button follows the name. */
-  readonly copy: boolean;
+  /**
+   * The name that the copy button copies: the name that a table gets, which players type in
+   * /setvariant. The button stays beside the pencil, so that it does not move when this name
+   * changes. Absent when the deck is not a variant yet.
+   */
+  readonly copyName: string | undefined;
   readonly name: string;
   readonly onRecipe: (recipe: string) => void;
+  /** Whether a table gets another variant, which strikes through the name. */
+  readonly replaced: boolean;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   /**
@@ -837,7 +862,11 @@ function NameField({
     // The buttons follow the last word of the name when it wraps.
     return (
       <span>
-        <span className="tw:font-bold">{name}</span>
+        <span
+          className={`tw:font-bold ${replaced ? "tw:text-text-label tw:line-through" : ""}`}
+        >
+          {name}
+        </span>
         <button
           aria-label="Edit the name of the variant"
           className={NAME_ICON_BUTTON_CLASS}
@@ -849,10 +878,10 @@ function NameField({
         >
           <i aria-hidden className="fas fa-pen" />
         </button>
-        {copy && (
+        {copyName !== undefined && (
           <CopyVariantNameButton
             className={NAME_ICON_BUTTON_CLASS}
-            name={name}
+            name={copyName}
           />
         )}
       </span>
@@ -1344,14 +1373,19 @@ function Chip({
 }
 
 /**
- * The name of the variant that a new table with this recipe gets, which the server finds (see the
+ * The variant that a new table with this recipe gets, which the server finds (see the
  * `tableVariant` request), when it is another variant than `name`. It is undefined until the server
  * answers for this recipe.
  */
 function useTableVariant(
   recipe: string | undefined,
   name: string,
-): string | undefined {
+):
+  | {
+      readonly name: string;
+      readonly recipe: string;
+    }
+  | undefined {
   const [found, setFound] = useState<
     | {
         readonly recipe: string;
@@ -1386,5 +1420,5 @@ function useTableVariant(
   const { variant } = found;
   return variant.recipe === recipe || variant.name === name
     ? undefined
-    : variant.name;
+    : variant;
 }

@@ -297,6 +297,8 @@ remaining.)
   with your deck gets. For example, a deck of Red, Yellow, Green, Blue, and
   Indigo (blue / purple) plays as Red, Yellow, Green, Blue, and Cardinal (red /
   purple).
+- The "Apply" button beside that variant changes your deck to it, so that you
+  can edit it from there.
 
 ### Password-Protected Games
 
