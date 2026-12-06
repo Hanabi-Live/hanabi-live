@@ -88,6 +88,8 @@ function start(
 ): Subprocess<"ignore", "pipe", "pipe"> {
   const child = Bun.spawn([...command], {
     cwd,
+    // Without this, Bun passes the environment that the script started with.
+    env: process.env,
     stdin: "ignore",
     stdout: "pipe",
     stderr: "pipe",
@@ -527,6 +529,10 @@ async function main() {
     background(shutDown(0));
   });
 
+  // The server reads its environment over ".env". A shell can export a Discord token for other
+  // tools, and a token alone makes the server report an incomplete Discord configuration. ".env"
+  // still configures Discord.
+  delete process.env["DISCORD_TOKEN"];
   const env = ensureEnv();
   await startServices(env);
   revision = await buildServer();
