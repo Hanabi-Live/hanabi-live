@@ -1,10 +1,13 @@
 // The menu of curated variants of Create Game, in a modal. "ModalHost.tsx" draws it.
 
 import { ModalHeader } from "@hanabi-live/client-core/ModalHeader.tsx";
+import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
+import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
 import { getRecipeName } from "@hanabi-live/game";
 import { useEffect, useRef } from "react";
 import {
+  getRecipeDescription,
   getRecipeSuit,
   getRecipeSuits,
   getSuitBackground,
@@ -35,7 +38,7 @@ export const RULE_ICONS: ReadonlyMap<string, string> = new Map([
  * The curated variants, in a modal. Each group has its own column, and the columns wrap on a narrow
  * screen. No Variant is not here, because the dropdown has it. A suit's variants show the suit's
  * color, and the current variant has the row highlight, which does not change the width of its
- * name.
+ * name. Each variant's tooltip says what the variant adds to a game without a variant.
  */
 export function CuratedVariants({
   currentRecipe,
@@ -109,6 +112,10 @@ function CuratedList({
               onClick={() => {
                 onPick(recipe);
               }}
+              // A tap picks the variant, so it does not open the tooltip.
+              ref={tooltipRefHtml(getTooltip(recipe, name), {
+                tapOpens: false,
+              })}
               type="button"
             >
               {!swatches && <Marker recipe={recipe} />}
@@ -169,4 +176,13 @@ function Marker({ recipe }: { readonly recipe: string }) {
       ))}
     </span>
   );
+}
+
+/** The tooltip of a variant: its name, then a line for each part that it adds. */
+function getTooltip(recipe: string, name: string): string {
+  return [name, ...getRecipeDescription(recipe)]
+    .map((line, i) =>
+      i === 0 ? `<strong>${escapeHtml(line)}</strong>` : escapeHtml(line),
+    )
+    .join("<br>");
 }

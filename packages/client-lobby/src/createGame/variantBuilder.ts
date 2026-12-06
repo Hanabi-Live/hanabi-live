@@ -304,30 +304,26 @@ function readParts(): Parts {
 
     // A rank can take the rule of a suit that clues touch in a special way, or of an inverted suit,
     // as the engine allows.
-    const touchedSpecially =
-      suit.allClueColors
-      || suit.allClueRanks
-      || suit.noClueColors
-      || suit.noClueRanks;
-    if (!(touchedSpecially || suit.inverted) || suit.oneOfEach || suit.prism) {
+    if (
+      !(touchesSpecially(suit) || suit.inverted)
+      || suit.oneOfEach
+      || suit.prism
+    ) {
       continue;
     }
-    const removesRankClue = suit.allClueRanks || suit.noClueRanks;
     specialRanks.push({
       code: id,
       name: suit.displayName,
       suit,
-      description: touchedSpecially
-        ? `The cards of one rank are touched like ${suit.displayName} cards. ${getClueText(suit, "them")}${removesRankClue ? ` ${NO_RANK_CLUE}` : ""}`
-        : `Playing a card of one rank discards it, and discarding one plays it, as for ${suit.displayName} cards.`,
-      removesRankClue,
+      description: getSpecialRankDescription(suit, undefined),
+      removesRankClue: suit.allClueRanks || suit.noClueRanks,
     });
   }
   specialRanks.push({
     code: RECIPE_DECEPTIVE_RANK,
     name: "Deceptive",
     suit: undefined,
-    description: `The clue of their own rank does not touch the cards of one rank. Instead, one other rank clue touches each of them: the lowest for the first suit, the next for the second suit, and so on. ${NO_RANK_CLUE}`,
+    description: getSpecialRankDescription(undefined, undefined),
     removesRankClue: true,
   });
 
@@ -359,11 +355,55 @@ function readParts(): Parts {
   };
 }
 
+/** Whether clues touch the cards of a suit in a special way, such as every color clue. */
+function touchesSpecially(suit: Suit): boolean {
+  return (
+    suit.allClueColors
+    || suit.allClueRanks
+    || suit.noClueColors
+    || suit.noClueRanks
+  );
+}
+
+/**
+ * What a special rank does, with the rule of a suit, or of Deceptive when the suit is `undefined`.
+ * The builder shows it before the player picks the rank, so without a rank it says "one rank".
+ */
+function getSpecialRankDescription(
+  suit: Suit | undefined,
+  rank: number | undefined,
+): string {
+  if (suit === undefined) {
+    const start =
+      rank === undefined
+        ? "There is no clue for one rank. Instead, one other rank clue touches each card of that rank"
+        : `There is no ${rank} clue. Instead, one other rank clue touches each ${rank}`;
+    return `${start}: the lowest for the first suit, the next for the second suit, and so on.`;
+  }
+  if (!touchesSpecially(suit)) {
+    const card = rank === undefined ? "a card of one rank" : `a ${rank}`;
+    return `Playing ${card} discards it, and discarding one plays it, as for ${suit.displayName} cards.`;
+  }
+  const cards = rank === undefined ? "the cards of one rank" : `the ${rank}s`;
+  const noClue =
+    rank === undefined ? NO_RANK_CLUE : `There is no ${rank} clue.`;
+  // The rank keeps the colors of its own suit, unless every color clue or none touches it.
+  const colorText =
+    suit.allClueColors || suit.noClueColors
+      ? ` ${getColorText(suit, "them")}`
+      : "";
+  const removesRankClue = suit.allClueRanks || suit.noClueRanks;
+  return `${cards.charAt(0).toUpperCase()}${cards.slice(1)} are touched like ${suit.displayName} cards.${colorText}${getRankText(suit, "them")}${removesRankClue ? ` ${noClue}` : ""}`;
+}
+
 /** What a suit does in a game, for its tooltip. */
 export function getSuitDescription(suit: Suit): string {
-  const sentences = [
-    getSharedColorText(suit) ?? getClueText(suit, "its cards"),
-  ];
+  return describeSuit(suit, getSharedColorText(suit) ?? getClueText(suit));
+}
+
+/** What a suit does, after the sentences about the clues that touch it. */
+function describeSuit(suit: Suit, clueText: string): string {
+  const sentences = [clueText];
   if (suit.oneOfEach) {
     sentences.push("It has one card of each rank, so every card is critical.");
   }
@@ -421,8 +461,9 @@ function getSharedColorText(suit: Suit): string | undefined {
   return `${color} clues touch its cards, and the cards of other ${shade} suits, such as ${joinNames(others)}. With two ${shade} suits in a game, a ${color} clue cannot tell them apart, so the players must find the suit another way.${ranks}`;
 }
 
-/** Which clues touch the cards of a suit, as sentences about `cards`, such as "its cards". */
-function getClueText(suit: Suit, cards: string): string {
+/** Which clues touch the cards of a suit, as sentences. */
+function getClueText(suit: Suit): string {
+  const cards = "its cards";
   return `${getColorText(suit, cards)}${getRankText(suit, cards)}`;
 }
 
@@ -475,6 +516,52 @@ export function getAbundantDescription(rank: number): string {
 }
 
 export const SCARCE_ONES_DESCRIPTION = "Each suit has two 1s instead of three.";
+
+/**
+ * What a variant adds to a game without a variant, one sentence or more for each part, for its
+ * tooltip in the menu of curated variants. A suit's line starts with its name, and says only which
+ * clues touch it, since the menu has no room for why a variant uses it.
+ */
+export function getRecipeDescription(recipe: string): readonly string[] {
+  const choice = getChoice(recipe);
+  const lines: string[] = [];
+  for (const recipeSuit of choice.suits) {
+    const suit = getSuitsById().get(getRecipeSuitKey(recipeSuit));
+    if (suit === undefined) {
+      continue;
+    }
+    const name = suit.displayName;
+    if (!isNormal(recipeSuit)) {
+      lines.push(`${name}: ${describeSuit(suit, getClueText(suit))}`);
+    }
+    if (recipeSuit.flags.includes(suitFlagSchema.enum.rev)) {
+      lines.push(
+        `${name} plays from ${MAX_RANK} down to 1. It has one 1 and three ${MAX_RANK}s.`,
+      );
+    }
+    if (recipeSuit.flags.includes(suitFlagSchema.enum.inv)) {
+      lines.push(
+        `Playing a ${name} card discards it, and discarding one plays it.`,
+      );
+    }
+  }
+  for (const { rank, code } of choice.specialRanks) {
+    lines.push(getSpecialRankDescription(getSuitsById().get(code), rank));
+  }
+  for (const rank of choice.criticalRanks) {
+    lines.push(getCriticalDescription(rank));
+  }
+  if (choice.scarceOnes) {
+    lines.push(SCARCE_ONES_DESCRIPTION);
+  }
+  for (const rank of choice.abundantRanks) {
+    lines.push(getAbundantDescription(rank));
+  }
+  for (const flag of choice.flags) {
+    lines.push(FLAGS[flag].description);
+  }
+  return lines;
+}
 
 /**
  * Whether a suit takes the clues of colors other than its own, such as Tomato (Red), so that its

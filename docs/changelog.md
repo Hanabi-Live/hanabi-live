@@ -22,6 +22,8 @@ of the repository.
   normal suit comes back when the special suit goes.
 - When the variant builder shows the variant that a table with your deck gets,
   an "Apply" button changes the deck to that variant.
+- The tooltip of each variant in the "Other curated variants" menu says what the
+  variant changes.
 
 ## December 5th, 2026
 

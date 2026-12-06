@@ -289,7 +289,8 @@ remaining.)
 - The server implements several variants, which are listed on
   [a separate page](https://github.com/Hanabi-Live/hanabi-live/tree/main/docs/variants.md).
 - When you create a game, the variant dropdown lists the basic variants. "Other
-  curated variants" opens a menu of variants that players know to be fun.
+  curated variants" opens a menu of variants that players know to be fun. The
+  tooltip of each variant in the menu says what the variant changes.
 - The sliders button beside the dropdown opens the variant builder, where you
   can make your own variant.
 - Decks that play the same game under other suits share one variant, so that
