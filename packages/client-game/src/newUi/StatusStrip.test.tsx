@@ -1,11 +1,17 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({
   isModalVisible: () => false,
 }));
+vi.mock("@hanabi-live/client-core/utils.ts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  copyStringToClipboard: vi.fn(),
+}));
+const { copyStringToClipboard } =
+  await import("@hanabi-live/client-core/utils.ts");
 const { getPaddingOverlap, StatusStrip } = await import("./StatusStrip.tsx");
 
 /** A stand-in for jsdom, which has no layout. So nothing changes size. */
@@ -85,6 +91,17 @@ describe("StatusStrip", () => {
     expect(maxScores).toHaveLength(1);
     expect(maxScores[0]?.closest("[aria-hidden]")).toBeNull();
     expect(maxScores[0]?.textContent).toBe("/ 29");
+  });
+
+  test("the copy button copies the name of the variant", () => {
+    // A tooltip opens as a popover, which jsdom does not have.
+    HTMLElement.prototype.showPopover = vi.fn<() => void>();
+    HTMLElement.prototype.hidePopover = vi.fn<() => void>();
+    renderStrip(10, 25);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Copy the name of the variant" }),
+    );
+    expect(copyStringToClipboard).toHaveBeenCalledWith("No Variant");
   });
 });
 

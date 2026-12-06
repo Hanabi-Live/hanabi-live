@@ -1,3 +1,4 @@
+import { CopyVariantNameButton } from "@hanabi-live/client-core/CopyVariantNameButton.tsx";
 import { FadeInLabel } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { formatEfficiency } from "@hanabi-live/client-core/statFormat.ts";
 import {
@@ -1413,6 +1414,13 @@ export function StatusStrip({
   const gameInfoButton = (
     <GameInfoButton getGameInfoTooltip={getGameInfoTooltip} />
   );
+  // It looks like the icon of the game's information, which it follows.
+  const copyButton = (
+    <CopyVariantNameButton
+      className="tw:ml-1.5 tw:shrink-0 tw:cursor-pointer tw:border-0 tw:bg-transparent tw:p-0 tw:text-game-muted tw:hover:text-game-text"
+      name={variantName}
+    />
+  );
   const variant = (
     <div
       className={`tw:flex tw:flex-initial tw:flex-col tw:gap-0.5 ${inReplay ? "tw:min-w-20" : "tw:min-w-0"} tw:not-phone:group-data-own-row/strip:min-w-min tw:not-phone:group-data-own-row/strip:flex-1 tw:phone:min-w-min tw:phone:flex-1`}
@@ -1420,6 +1428,7 @@ export function StatusStrip({
       <span className={`${STAT_LABEL_CLASS} tw:whitespace-nowrap`}>
         Variant
         {gameInfoButton}
+        {copyButton}
       </span>
       {phoneLayout ? (
         <span className="tw:block tw:w-0 tw:min-w-full tw:truncate tw:text-[17px] tw:leading-[24px] tw:font-semibold tw:text-game-muted">
@@ -1526,6 +1535,7 @@ export function StatusStrip({
           >
             <span className="tw:truncate">{variantName}</span>
             {gameInfoButton}
+            {copyButton}
           </div>
         </div>
         {tabbed && controls}

@@ -6,18 +6,14 @@ import {
   CARD_HEIGHT_PER_WIDTH,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
+import { CopyVariantNameButton } from "@hanabi-live/client-core/CopyVariantNameButton.tsx";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
 import {
-  closeTooltip,
-  openTooltipOnSide,
   tooltipRef,
   tooltipRefHtml,
 } from "@hanabi-live/client-core/tooltipRef.ts";
-import {
-  copyStringToClipboard,
-  escapeHtml,
-} from "@hanabi-live/client-core/utils.ts";
+import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import {
   findVariant,
   findVariantByStart,
@@ -35,7 +31,6 @@ import {
   SUIT_REVERSED_SUFFIX,
   VALID_SUIT_INDEXES,
 } from "@hanabi-live/game";
-import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckedInput } from "../CheckedInput.tsx";
@@ -98,9 +93,6 @@ import {
   toggleScarceOnes,
   toggleSuit,
 } from "./variantBuilder.ts";
-
-/** How long the copy button's tooltip says that it copied the name. */
-const COPIED_MILLISECONDS = SECOND_IN_MILLISECONDS;
 
 /**
  * The icon buttons after the variant's name. The padding makes a target that is easy to tap, and
@@ -670,7 +662,10 @@ function Deck({
                 {tableVariantName}
               </span>
             </span>
-            <CopyButton text={tableVariantName} />
+            <CopyVariantNameButton
+              className={NAME_ICON_BUTTON_CLASS}
+              name={tableVariantName}
+            />
           </span>
         )}
       </figcaption>
@@ -787,7 +782,12 @@ function NameField({
         >
           <i aria-hidden className="fas fa-pen" />
         </button>
-        {copy && <CopyButton text={name} />}
+        {copy && (
+          <CopyVariantNameButton
+            className={NAME_ICON_BUTTON_CLASS}
+            name={name}
+          />
+        )}
       </span>
     );
   }
@@ -830,51 +830,6 @@ function NameField({
       spellCheck={false}
       value={draft}
     />
-  );
-}
-
-/** An icon after a variant's name that copies the name to the clipboard. */
-function CopyButton({ text }: { readonly text: string }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) {
-      return undefined;
-    }
-    const button = ref.current;
-    if (button !== null) {
-      openTooltipOnSide(button, "top");
-    }
-    const timeout = setTimeout(() => {
-      setCopied(false);
-      if (button !== null) {
-        closeTooltip(button);
-      }
-    }, COPIED_MILLISECONDS);
-    return () => {
-      clearTimeout(timeout);
-    };
-  }, [copied]);
-
-  return (
-    <button
-      aria-label="Copy the name of the variant"
-      className={NAME_ICON_BUTTON_CLASS}
-      onClick={() => {
-        copyStringToClipboard(text);
-        setCopied(true);
-      }}
-      ref={(element) => {
-        ref.current = element;
-        return tooltipRef(copied ? "Copied." : "Copy the name of the variant.")(
-          element,
-        );
-      }}
-      type="button"
-    >
-      <i aria-hidden className="fas fa-copy" />
-    </button>
   );
 }
 

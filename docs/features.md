@@ -299,7 +299,8 @@ remaining.)
 - The "Reset to No Variant" button of the variant builder starts over from No
   Variant.
 - The copy button after the name in the variant builder copies the name of the
-  variant, such as for `/setvariant`.
+  variant, such as for `/setvariant`. In a game, the copy button beside the
+  variant does the same.
 - The pencil after the name in the variant builder lets you type or paste the
   name of a variant. The builder then shows that variant.
 - Decks that play the same game under other suits share one variant, so that
