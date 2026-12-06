@@ -33,11 +33,11 @@ import {
 
 /** The name of each rule that takes no rank, in the variant order (see `AGENTS.md`). */
 export const RECIPE_FLAG_NAMES = {
+  emptyclues: "Empty Clues",
   starved: "Clue Starved",
   alt: "Alternating Clues",
   cowpig: "Cow and Pig",
   duck: "Duck",
-  emptyclues: "Empty Clues",
   cb: "Color Blind",
   cm: "Color Mute",
   nb: "Number Blind",
@@ -46,11 +46,11 @@ export const RECIPE_FLAG_NAMES = {
   syn: "Synesthesia",
   funnels: "Funnels",
   chimneys: "Chimneys",
+  allornothing: "All or Nothing",
+  deckplays: "Bottom-Deck Blind Plays",
   updown: "Up or Down",
   hole: "Throw It in a Hole",
   sudoku: "Sudoku",
-  deckplays: "Bottom-Deck Blind Plays",
-  allornothing: "All or Nothing",
   extracard: "One Extra Card",
   lesscard: "One Less Card",
 } as const satisfies Record<RecipeFlag, string>;

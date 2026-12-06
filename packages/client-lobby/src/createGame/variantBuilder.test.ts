@@ -681,11 +681,11 @@ describe("variant builder", () => {
       handFlags,
     } = getParts();
     expect(allClueFlags.map(({ flag }) => flag)).toEqual([
+      "emptyclues",
       "starved",
       "alt",
       "cowpig",
       "duck",
-      "emptyclues",
     ]);
     expect(colorClueFlags.map(({ flag }) => flag)).toEqual(["cb", "cm"]);
     expect(rankClueFlags.map(({ flag }) => flag)).toEqual([
@@ -697,11 +697,11 @@ describe("variant builder", () => {
       "chimneys",
     ]);
     expect(playFlags.map(({ flag }) => flag)).toEqual([
+      "allornothing",
+      "deckplays",
       "updown",
       "hole",
       "sudoku",
-      "deckplays",
-      "allornothing",
     ]);
     expect(handFlags.map(({ flag }) => flag)).toEqual([
       "extracard",

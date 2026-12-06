@@ -214,25 +214,25 @@ catalog_entry! {
         /// The ranks that have one more copy in each suit, in increasing order.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub abundant_ranks: Vec<CardRank>,
+        /// A clue may touch no cards.
+        flag empty_clues,
         flag clue_starved,
         flag alternating_clues,
         flag cow_and_pig,
         flag duck,
-        /// A clue may touch no cards.
-        flag empty_clues,
         flag color_clues_touch_nothing,
         flag rank_clues_touch_nothing,
         flag odds_and_evens,
         flag synesthesia,
         flag funnels,
         flag chimneys,
+        /// The game goes on after the deck runs out, until every stack is complete.
+        flag all_or_nothing,
+        /// When one card is left in the deck, the player who would draw it may blind-play it.
+        flag deck_plays,
         flag up_or_down,
         flag throw_it_in_a_hole,
         flag sudoku,
-        /// When one card is left in the deck, the player who would draw it may blind-play it.
-        flag deck_plays,
-        /// The game goes on after the deck runs out, until every stack is complete.
-        flag all_or_nothing,
         /// Each player gets one more card than usual.
         flag one_extra_card,
         /// Each player gets one card less than usual.

@@ -227,11 +227,11 @@ pub(crate) fn catalog_fields(
 
     for flag in &parsed.flags {
         match flag {
+            RecipeFlag::EmptyClues => set("emptyClues", json!(true))?,
             RecipeFlag::ClueStarved => set("clueStarved", json!(true))?,
             RecipeFlag::AlternatingClues => set("alternatingClues", json!(true))?,
             RecipeFlag::CowAndPig => set("cowAndPig", json!(true))?,
             RecipeFlag::Duck => set("duck", json!(true))?,
-            RecipeFlag::EmptyClues => set("emptyClues", json!(true))?,
             RecipeFlag::ColorBlind => set("colorCluesTouchNothing", json!(true))?,
             RecipeFlag::ColorMute => set("clueColors", json!([]))?,
             RecipeFlag::NumberBlind => set("rankCluesTouchNothing", json!(true))?,
@@ -241,6 +241,8 @@ pub(crate) fn catalog_fields(
             RecipeFlag::Synesthesia => set("synesthesia", json!(true))?,
             RecipeFlag::Funnels => set("funnels", json!(true))?,
             RecipeFlag::Chimneys => set("chimneys", json!(true))?,
+            RecipeFlag::AllOrNothing => set("allOrNothing", json!(true))?,
+            RecipeFlag::DeckPlays => set("deckPlays", json!(true))?,
             RecipeFlag::UpOrDown => set("upOrDown", json!(true))?,
             RecipeFlag::ThrowItInAHole => set("throwItInAHole", json!(true))?,
             RecipeFlag::Sudoku => {
@@ -259,8 +261,6 @@ pub(crate) fn catalog_fields(
                     set("stackSize", json!(stack_size))?;
                 }
             }
-            RecipeFlag::DeckPlays => set("deckPlays", json!(true))?,
-            RecipeFlag::AllOrNothing => set("allOrNothing", json!(true))?,
             RecipeFlag::OneExtraCard => set("oneExtraCard", json!(true))?,
             RecipeFlag::OneLessCard => set("oneLessCard", json!(true))?,
         }
@@ -311,14 +311,14 @@ struct Behavior {
     touches: Vec<bool>,
     /// How much of a clue the other players see: all of it, its type, or nothing.
     hidden: u8,
+    empty_clues: bool,
     clue_starved: bool,
     alternating_clues: bool,
-    empty_clues: bool,
+    all_or_nothing: bool,
+    deck_plays: bool,
     up_or_down: bool,
     throw_it_in_a_hole: bool,
     sudoku: bool,
-    deck_plays: bool,
-    all_or_nothing: bool,
     one_extra_card: bool,
     one_less_card: bool,
 }
@@ -363,14 +363,14 @@ impl Behavior {
             } else {
                 u8::from(variant.cow_and_pig)
             },
+            empty_clues: variant.empty_clues,
             clue_starved: variant.clue_starved,
             alternating_clues: variant.alternating_clues,
-            empty_clues: variant.empty_clues,
+            all_or_nothing: variant.all_or_nothing,
+            deck_plays: variant.deck_plays,
             up_or_down: variant.up_or_down,
             throw_it_in_a_hole: variant.throw_it_in_a_hole,
             sudoku: variant.sudoku,
-            deck_plays: variant.deck_plays,
-            all_or_nothing: variant.all_or_nothing,
             one_extra_card: variant.one_extra_card,
             one_less_card: variant.one_less_card,
         }

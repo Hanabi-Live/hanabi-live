@@ -74,11 +74,11 @@ fn rank_word(rank: i32) -> String {
 
 pub(crate) const fn flag_name(flag: RecipeFlag) -> &'static str {
     match flag {
+        RecipeFlag::EmptyClues => "Empty Clues",
         RecipeFlag::ClueStarved => "Clue Starved",
         RecipeFlag::AlternatingClues => "Alternating Clues",
         RecipeFlag::CowAndPig => "Cow and Pig",
         RecipeFlag::Duck => "Duck",
-        RecipeFlag::EmptyClues => "Empty Clues",
         RecipeFlag::ColorBlind => "Color Blind",
         RecipeFlag::ColorMute => "Color Mute",
         RecipeFlag::NumberBlind => "Number Blind",
@@ -87,11 +87,11 @@ pub(crate) const fn flag_name(flag: RecipeFlag) -> &'static str {
         RecipeFlag::Synesthesia => "Synesthesia",
         RecipeFlag::Funnels => "Funnels",
         RecipeFlag::Chimneys => "Chimneys",
+        RecipeFlag::AllOrNothing => "All or Nothing",
+        RecipeFlag::DeckPlays => "Bottom-Deck Blind Plays",
         RecipeFlag::UpOrDown => "Up or Down",
         RecipeFlag::ThrowItInAHole => "Throw It in a Hole",
         RecipeFlag::Sudoku => "Sudoku",
-        RecipeFlag::DeckPlays => "Bottom-Deck Blind Plays",
-        RecipeFlag::AllOrNothing => "All or Nothing",
         RecipeFlag::OneExtraCard => "One Extra Card",
         RecipeFlag::OneLessCard => "One Less Card",
     }

@@ -332,6 +332,13 @@ wacky or too difficult.
 - "Abundant" means that each suit has an extra copy of the rank. For example, in
   "Abundant Ones", there are four copies of each 1.
 
+### Empty Clues
+
+- Players can give "empty" clues, which touch no cards. (Without this rule, they
+  cannot.)
+- More information on the history of empty clues can be found in the
+  [H-Group conventions repository](https://github.com/hanabi/hanabi.github.io/blob/main/misc/empty-clues.md#history).
+
 ### Clue Starved
 
 - Each discard or finished stack only generates 0.5 clues. (The team still
@@ -344,13 +351,6 @@ wacky or too difficult.
 - For example, if the first clue of the game is a color clue, then the second
   clue must be a number clue, the third clue must be a color clue, and so forth.
 - This variant was invented by Jake Stiles.
-
-### Empty Clues
-
-- Players can give "empty" clues, which touch no cards. (Without this rule, they
-  cannot.)
-- More information on the history of empty clues can be found in the
-  [H-Group conventions repository](https://github.com/hanabi/hanabi.github.io/blob/main/misc/empty-clues.md#history).
 
 ### Color Mute
 
@@ -379,21 +379,6 @@ wacky or too difficult.
 
 - Rank clues also touch all higher-ranked cards.
 
-### Sudoku with Fewer Suits
-
-- Similar to 5-suit Sudoku, stacks can be started at arbitrary but different
-  ranks.
-- Each stack has one card for each suit. For example, with 4 suits, cards of
-  rank 5 are removed from the game, and stacks wrap around from 4 to 1.
-- Playing the last card of a stack gives back a clue.
-
-### Bottom-Deck Blind Plays
-
-- This is a "house" rule. When 1 card is left in the deck, the player who would
-  draw it can blind-play it instead.
-- This can prevent a loss from being "bottom-decked" by a 3 or a 4 that was
-  impossible to save earlier in the game.
-
 ### All or Nothing
 
 - The game does not end when the last card is drawn. Players keep playing as
@@ -403,6 +388,21 @@ wacky or too difficult.
   their hand and cannot give a clue.
 - This is the fourth
   [official variant](https://github.com/hanabi/hanabi.github.io/blob/main/misc/rules.md#multicolor-variants).
+
+### Bottom-Deck Blind Plays
+
+- This is a "house" rule. When 1 card is left in the deck, the player who would
+  draw it can blind-play it instead.
+- This can prevent a loss from being "bottom-decked" by a 3 or a 4 that was
+  impossible to save earlier in the game.
+
+### Sudoku with Fewer Suits
+
+- Similar to 5-suit Sudoku, stacks can be started at arbitrary but different
+  ranks.
+- Each stack has one card for each suit. For example, with 4 suits, cards of
+  rank 5 are removed from the game, and stacks wrap around from 4 to 1.
+- Playing the last card of a stack gives back a clue.
 
 ### One Extra Card
 

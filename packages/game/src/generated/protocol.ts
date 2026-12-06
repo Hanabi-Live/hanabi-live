@@ -626,11 +626,11 @@ export const numPlayersSchema = z.literal([2, 3, 4, 5]);
  * clues, rank clues, play, and the hand. See "Variant order" in `AGENTS.md`.
  */
 export const recipeFlagSchema = z.enum([
+  "emptyclues",
   "starved",
   "alt",
   "cowpig",
   "duck",
-  "emptyclues",
   "cb",
   "cm",
   "nb",
@@ -639,11 +639,11 @@ export const recipeFlagSchema = z.enum([
   "syn",
   "funnels",
   "chimneys",
+  "allornothing",
+  "deckplays",
   "updown",
   "hole",
   "sudoku",
-  "deckplays",
-  "allornothing",
   "extracard",
   "lesscard",
 ]);

@@ -38,11 +38,11 @@ named_enum! {
     /// also the order of the variant builder's rows: the rules about every clue, then about color
     /// clues, rank clues, play, and the hand. See "Variant order" in `AGENTS.md`.
     pub enum RecipeFlag {
+        EmptyClues => "emptyclues",
         ClueStarved => "starved",
         AlternatingClues => "alt",
         CowAndPig => "cowpig",
         Duck => "duck",
-        EmptyClues => "emptyclues",
         ColorBlind => "cb",
         ColorMute => "cm",
         NumberBlind => "nb",
@@ -51,11 +51,11 @@ named_enum! {
         Synesthesia => "syn",
         Funnels => "funnels",
         Chimneys => "chimneys",
+        AllOrNothing => "allornothing",
+        DeckPlays => "deckplays",
         UpOrDown => "updown",
         ThrowItInAHole => "hole",
         Sudoku => "sudoku",
-        DeckPlays => "deckplays",
-        AllOrNothing => "allornothing",
         OneExtraCard => "extracard",
         OneLessCard => "lesscard",
     }

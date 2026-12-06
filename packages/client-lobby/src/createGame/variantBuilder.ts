@@ -80,6 +80,9 @@ const DARK_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`;
 
 /** What each rule that takes no rank does. */
 const FLAGS = {
+  emptyclues: {
+    description: "A player can give a clue that touches no cards.",
+  },
   starved: {
     description: `A discard or a finished stack gives back half a clue. The team still starts with ${MAX_CLUES} clues.`,
   },
@@ -94,9 +97,6 @@ const FLAGS = {
   duck: {
     description:
       'A clue shows the cards that it touches, and only "quack". It does not tell its color or rank.',
-  },
-  emptyclues: {
-    description: "A player can give a clue that touches no cards.",
   },
   cb: {
     description:
@@ -126,6 +126,14 @@ const FLAGS = {
   chimneys: {
     description: "A rank clue also touches every card of a higher rank.",
   },
+  allornothing: {
+    description:
+      "The game ends only when every stack is complete. The team scores 0 if it gets 3 strikes, loses a critical card, or cannot move.",
+  },
+  deckplays: {
+    description:
+      "When 1 card is left in the deck, the player who would draw it can blind-play it instead.",
+  },
   updown: {
     description:
       "Each stack starts with a 1, a 5, or a START card, and goes up or down from there. Each suit has one 1 and one START card.",
@@ -137,14 +145,6 @@ const FLAGS = {
   sudoku: {
     description:
       "A stack can start at any rank and wraps around, but no two stacks start at the same rank. Each card has two copies, and there are as many ranks as suits.",
-  },
-  deckplays: {
-    description:
-      "When 1 card is left in the deck, the player who would draw it can blind-play it instead.",
-  },
-  allornothing: {
-    description:
-      "The game ends only when every stack is complete. The team scores 0 if it gets 3 strikes, loses a critical card, or cannot move.",
   },
   extracard: {
     description: "Each player gets one more card at the start of the game.",

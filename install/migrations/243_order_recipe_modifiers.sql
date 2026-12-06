@@ -7,7 +7,7 @@
 -- Create Game recipe. Each variant keeps its ID, so its games and seeds do not change. The server
 -- records the new names when it starts.
 --
--- On 2026-12-06, a copy of production after migration 242 had 1,743 variants and 461 saved
+-- On 2026-12-06, a copy of production after migration 242 had 1,989 variants and 515 saved
 -- recipes in another order.
 --
 -- Stop the server before this migration (with /gracefulStop): the old server writes recipes in
@@ -29,10 +29,10 @@ LANGUAGE sql IMMUTABLE AS $$
                         ELSE 0
                     END
                 ELSE array_position(ARRAY[
-                    'starved', 'alt', 'cowpig', 'duck', 'emptyclues',
+                    'emptyclues', 'starved', 'alt', 'cowpig', 'duck',
                     'cb', 'cm',
                     'nb', 'nm', 'oe', 'syn', 'funnels', 'chimneys',
-                    'updown', 'hole', 'sudoku', 'deckplays', 'allornothing',
+                    'allornothing', 'deckplays', 'updown', 'hole', 'sudoku',
                     'extracard', 'lesscard'
                 ], modifier)
             END,

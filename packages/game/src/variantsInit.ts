@@ -198,6 +198,9 @@ export function createVariant(
   // Rule properties (from `VariantJson`)
   // -------------------------------------
 
+  // If "emptyClues" is not specified, assume false.
+  const emptyClues = variantDescription.emptyClues ?? false;
+
   // If "clueStarved" is not specified, assume false.
   const clueStarved = variantDescription.clueStarved ?? false;
 
@@ -209,9 +212,6 @@ export function createVariant(
 
   // If "duck" is not specified, assume false.
   const duck = variantDescription.duck ?? false;
-
-  // If "emptyClues" is not specified, assume false.
-  const emptyClues = variantDescription.emptyClues ?? false;
 
   // If "colorCluesTouchNothing" is not specified, assume false (that is, cluing colors in this
   // variant works normally).
@@ -238,6 +238,12 @@ export function createVariant(
   // normally).
   const chimneys = variantDescription.chimneys ?? false;
 
+  // If "allOrNothing" is not specified, assume false.
+  const allOrNothing = variantDescription.allOrNothing ?? false;
+
+  // If "deckPlays" is not specified, assume false.
+  const deckPlays = variantDescription.deckPlays ?? false;
+
   // If "upOrDown" is not specified, assume false.
   const upOrDown = variantDescription.upOrDown ?? false;
 
@@ -246,12 +252,6 @@ export function createVariant(
 
   // If "sudoku" is not specified, assume false (that is, the play stacks work normally).
   const sudoku = variantDescription.sudoku ?? false;
-
-  // If "deckPlays" is not specified, assume false.
-  const deckPlays = variantDescription.deckPlays ?? false;
-
-  // If "allOrNothing" is not specified, assume false.
-  const allOrNothing = variantDescription.allOrNothing ?? false;
 
   // If "oneExtraCard" is not specified, assume false.
   const oneExtraCard = variantDescription.oneExtraCard ?? false;
@@ -285,22 +285,22 @@ export function createVariant(
     criticalRanks,
     scarceOnes,
     abundantRanks,
+    emptyClues,
     clueStarved,
     alternatingClues,
     cowAndPig,
     duck,
-    emptyClues,
     colorCluesTouchNothing,
     rankCluesTouchNothing,
     oddsAndEvens,
     synesthesia,
     funnels,
     chimneys,
+    allOrNothing,
+    deckPlays,
     upOrDown,
     throwItInAHole,
     sudoku,
-    deckPlays,
-    allOrNothing,
     oneExtraCard,
     oneLessCard,
     hasInverted,
