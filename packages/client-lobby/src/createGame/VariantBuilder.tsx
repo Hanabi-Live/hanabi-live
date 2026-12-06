@@ -421,8 +421,8 @@ export function VariantBuilder({
       <FlagRow
         choice={choice}
         choose={choose}
-        flags={parts.houseFlags}
-        label="House rules"
+        flags={parts.handFlags}
+        label="Hand"
       />
     </div>
   );

@@ -190,20 +190,15 @@ function isRankClueFlag(flag: RecipeFlag): boolean {
 /** The rules about color clues. */
 const COLOR_CLUE_FLAGS = new ReadonlySet<RecipeFlag>(["cb", "cm"]);
 
-/** The rules that change the table, not the cards or the clues. */
-const HOUSE_FLAGS = new ReadonlySet<RecipeFlag>([
-  "allornothing",
-  "deckplays",
-  "emptyclues",
-  "extracard",
-  "lesscard",
-]);
+/** The rules that change the number of cards in each hand. */
+const HAND_FLAGS = new ReadonlySet<RecipeFlag>(["extracard", "lesscard"]);
 
 /** The rules about every clue, of either type. */
 const ALL_CLUE_FLAGS = new ReadonlySet<RecipeFlag>([
   "alt",
   "cowpig",
   "duck",
+  "emptyclues",
   "starved",
 ]);
 
@@ -255,9 +250,9 @@ export interface Parts {
   readonly allClueFlags: readonly FlagPart[];
   readonly colorClueFlags: readonly FlagPart[];
   readonly rankClueFlags: readonly FlagPart[];
-  /** The rules that change how cards are played. */
+  /** The rules that change how cards are played, and when the game ends. */
   readonly playFlags: readonly FlagPart[];
-  readonly houseFlags: readonly FlagPart[];
+  readonly handFlags: readonly FlagPart[];
 }
 
 /**
@@ -353,9 +348,9 @@ function readParts(): Parts {
         !ALL_CLUE_FLAGS.has(flag)
         && !COLOR_CLUE_FLAGS.has(flag)
         && !isRankClueFlag(flag)
-        && !HOUSE_FLAGS.has(flag),
+        && !HAND_FLAGS.has(flag),
     ),
-    houseFlags: flags.filter(({ flag }) => HOUSE_FLAGS.has(flag)),
+    handFlags: flags.filter(({ flag }) => HAND_FLAGS.has(flag)),
   };
 }
 

@@ -660,7 +660,7 @@ describe("variant builder", () => {
         ...parts.colorClueFlags,
         ...parts.rankClueFlags,
         ...parts.playFlags,
-        ...parts.houseFlags,
+        ...parts.handFlags,
       ].map(({ name }) => name),
     ).toContain("Cow and Pig");
   });
@@ -678,13 +678,14 @@ describe("variant builder", () => {
       colorClueFlags,
       rankClueFlags,
       playFlags,
-      houseFlags,
+      handFlags,
     } = getParts();
     expect(allClueFlags.map(({ flag }) => flag)).toEqual([
       "starved",
       "alt",
       "cowpig",
       "duck",
+      "emptyclues",
     ]);
     expect(colorClueFlags.map(({ flag }) => flag)).toEqual(["cb", "cm"]);
     expect(rankClueFlags.map(({ flag }) => flag)).toEqual([
@@ -699,13 +700,12 @@ describe("variant builder", () => {
       "updown",
       "hole",
       "sudoku",
-    ]);
-    expect(houseFlags.map(({ flag }) => flag)).toEqual([
       "deckplays",
-      "emptyclues",
+      "allornothing",
+    ]);
+    expect(handFlags.map(({ flag }) => flag)).toEqual([
       "extracard",
       "lesscard",
-      "allornothing",
     ]);
   });
 

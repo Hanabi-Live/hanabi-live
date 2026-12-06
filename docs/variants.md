@@ -380,37 +380,31 @@ wacky or too difficult.
 - The name of the variant comes from
   [nested doll sets](https://en.wikipedia.org/wiki/Matryoshka_doll).
 
-### House Rules
-
-- The "House rules" row of the variant builder has five rules that work with any
-  deck. The name of a variant with one of them starts with the rule, such as
-  "Empty Clues (6 Suits)".
-
-#### Bottom-Deck Blind Plays
+### Bottom-Deck Blind Plays
 
 - This is a "house" rule. When 1 card is left in the deck, the player who would
   draw it can blind-play it instead.
 - This can prevent a loss from being "bottom-decked" by a 3 or a 4 that was
   impossible to save earlier in the game.
 
-#### Empty Clues
+### Empty Clues
 
 - Players can give "empty" clues, which touch no cards. (Without this rule, they
   cannot.)
 - More information on the history of empty clues can be found in the
   [H-Group conventions repository](https://github.com/hanabi/hanabi.github.io/blob/main/misc/empty-clues.md#history).
 
-#### One Extra Card
+### One Extra Card
 
 - Each player gets one more card at the start of the game.
 - This can make the game easier with few players, but harder with many players.
 
-#### One Less Card
+### One Less Card
 
 - Each player gets one card less at the start of the game.
 - This can make the game easier with many players, but harder with few players.
 
-#### All or Nothing
+### All or Nothing
 
 - The game does not end when the last card is drawn. Players keep playing as
   normal until all of the stacks are complete.

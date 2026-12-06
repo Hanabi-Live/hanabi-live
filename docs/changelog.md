@@ -10,10 +10,10 @@ of the repository.
 ## December 6th, 2026
 
 - The five extra options (Bottom-Deck Blind Plays, Empty Clues, One Extra Card,
-  One Less Card, and All or Nothing) are now rules of the variant, in the "House
-  rules" row of the variant builder. Past games with an option moved to the
-  variant with its rule, such as "Empty Clues (6 Suits)", and their scores count
-  there as normal scores.
+  One Less Card, and All or Nothing) are now rules of the variant, in the
+  variant builder. Past games with an option moved to the variant with its rule,
+  such as "Empty Clues (6 Suits)", and their scores count there as normal
+  scores.
 - The "Create Game" screen shows all of its options in one section.
 
 ## December 5th, 2026
