@@ -301,13 +301,6 @@ remaining.)
 - The "Apply" button beside that variant changes your deck to it, so that you
   can edit it from there.
 
-### Password-Protected Games
-
-- A password makes the table private: only players who know it can join the
-  game.
-- Anyone can still spectate the game without the password. Spectators can even
-  join the pre-game. Thus, treat any chat in the game as public.
-
 ### Timed Games
 
 - Like in chess, each player has a bank of time that goes down only during their
@@ -319,6 +312,13 @@ remaining.)
 - To pause the game, click the pause button beside your clock. On the turn of
   another player, the button queues a pause instead: the game pauses when your
   turn starts.
+
+### Password-Protected Games
+
+- A password makes the table private: only players who know it can join the
+  game.
+- Anyone can still spectate the game without the password. Spectators can even
+  join the pre-game. Thus, treat any chat in the game as public.
 
 ### Custom Seed
 

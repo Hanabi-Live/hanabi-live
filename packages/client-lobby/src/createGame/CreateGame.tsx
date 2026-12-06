@@ -378,25 +378,6 @@ export function CreateGame(): React.JSX.Element {
               />
             </li>
           )}
-          <li className="lobby-row">
-            <span className="lobby-row-text" id="createTableMaxPlayersLabel">
-              <i className="fas fa-users fa-fw" />
-              Max Players
-            </span>
-            {/* As wide as the text fields, so that their edges line up. */}
-            <Segmented
-              className="tw:w-[20em] tw:narrow-640:w-auto tw:[&>label]:flex-1"
-              labelId="createTableMaxPlayersLabel"
-              name="createTableMaxPlayers"
-              onChange={(maxPlayers) => {
-                change({ maxPlayers }, true);
-              }}
-              options={VALID_NUM_PLAYERS.map(
-                (numPlayers) => [numPlayers, numPlayers.toString()] as const,
-              )}
-              value={form.maxPlayers}
-            />
-          </li>
           <CheckboxRow
             checked={form.timed}
             fields={
@@ -449,6 +430,25 @@ export function CreateGame(): React.JSX.Element {
           >
             Timed
           </CheckboxRow>
+          <li className="lobby-row">
+            <span className="lobby-row-text" id="createTableMaxPlayersLabel">
+              <i className="fas fa-users fa-fw" />
+              Max Players
+            </span>
+            {/* As wide as the text fields, so that their edges line up. */}
+            <Segmented
+              className="tw:w-[20em] tw:narrow-640:w-auto tw:[&>label]:flex-1"
+              labelId="createTableMaxPlayersLabel"
+              name="createTableMaxPlayers"
+              onChange={(maxPlayers) => {
+                change({ maxPlayers }, true);
+              }}
+              options={VALID_NUM_PLAYERS.map(
+                (numPlayers) => [numPlayers, numPlayers.toString()] as const,
+              )}
+              value={form.maxPlayers}
+            />
+          </li>
           {/* The password cannot change once the table exists. */}
           {mode === "create" && (
             <li className="lobby-row">
