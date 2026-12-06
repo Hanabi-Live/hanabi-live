@@ -1088,13 +1088,16 @@ function getStates(): readonly State[] {
             exact: true,
           })
           .click();
-        // Tomato makes Red ambiguous too, so the table gets another variant.
-        await builder
-          .getByRole("button", {
-            name: "Tomato",
-            exact: true,
-          })
-          .click();
+        // Tomato makes Red ambiguous too, so the table gets another variant. It is in the picker of
+        // colored suits.
+        for (const name of ["Add a colored suit", "Tomato"]) {
+          await builder
+            .getByRole("button", {
+              name,
+              exact: true,
+            })
+            .click();
+        }
         // Pink goes on the ones and Brown on the fives, each from the picker of its rank, which
         // closes again.
         for (const name of [

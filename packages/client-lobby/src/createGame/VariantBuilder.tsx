@@ -41,6 +41,7 @@ import type {
   RecipeFlag,
   SpecialRankRule,
   SuitGroup,
+  SuitPart,
 } from "./variantBuilder.ts";
 import {
   dropUselessRules,
@@ -102,12 +103,8 @@ import {
 const NAME_ICON_BUTTON_CLASS =
   "tw:-my-[0.5em] tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-[0.5em] tw:text-text-label tw:hover:text-green";
 
-/** The rows of suits, in the order that the builder shows them. */
-const SUIT_GROUPS = [
-  {
-    group: "special",
-    label: "Special",
-  },
+/** The groups of suits that the picker of colored suits shows, in order. */
+const COLORED_SUIT_GROUPS = [
   {
     group: "ambiguous",
     label: "Ambiguous",
@@ -118,8 +115,7 @@ const SUIT_GROUPS = [
   },
   {
     group: "ambiguousDualColor",
-    // A non-breaking hyphen, so that a narrow row wraps the label before "dual-color".
-    label: "Ambiguous dual\u{2011}color",
+    label: "Ambiguous dual-color",
   },
   {
     group: "matryoshka",
@@ -191,6 +187,37 @@ export function VariantBuilder({
   );
   const deckLayout = useDeckLayout();
 
+  /** The chip of a suit, which adds the suit to the deck, or removes it. */
+  function suitChip({ id, suit }: SuitPart) {
+    const pressed = getChosenVersion(choice, id) !== undefined;
+    const next = toggleSuit(choice, id);
+    return (
+      <Chip
+        disabledReason={
+          pressed
+            ? undefined
+            : (getNoRoomReason(choice, id)
+              ?? getSuitBlockReason(choice, suit)
+              ?? getSharedColorBlockReason(choice, next)
+              ?? getChangeBlockReason(choice, next))
+        }
+        dot
+        enabled
+        key={id}
+        label={suit.displayName}
+        onClick={() => {
+          choose(next);
+        }}
+        pressed={pressed}
+        suit={suit}
+        tooltip={getSuitDescription(suit)}
+      />
+    );
+  }
+
+  const coloredSuits = parts.suits.filter(({ group }) =>
+    COLORED_SUIT_GROUPS.some((colored) => colored.group === group),
+  );
   return (
     <div className="tw:flex tw:w-full tw:flex-col tw:gap-[1.5em]">
       <Deck
@@ -249,7 +276,7 @@ export function VariantBuilder({
       />
 
       <PartSection heading="Suits">
-        <PartRow label="Count">
+        <PartRow label="Total suits">
           {NUM_SUITS_OPTIONS.map((numSuits) => (
             <Chip
               disabledReason={getNumSuitsBlockReason(choice, numSuits)}
@@ -264,37 +291,24 @@ export function VariantBuilder({
             />
           ))}
         </PartRow>
-        {SUIT_GROUPS.map(({ group, label }) => (
-          <PartRow key={group} label={label}>
-            {parts.suits
-              .filter((part) => part.group === group)
-              .map(({ id, suit }) => (
-                <Chip
-                  disabledReason={
-                    getChosenVersion(choice, id) === undefined
-                      ? (getNoRoomReason(choice, id)
-                        ?? getSuitBlockReason(choice, suit)
-                        ?? getSharedColorBlockReason(
-                          choice,
-                          toggleSuit(choice, id),
-                        )
-                        ?? getChangeBlockReason(choice, toggleSuit(choice, id)))
-                      : undefined
-                  }
-                  dot
-                  enabled
-                  key={id}
-                  label={suit.displayName}
-                  onClick={() => {
-                    choose(toggleSuit(choice, id));
-                  }}
-                  pressed={getChosenVersion(choice, id) !== undefined}
-                  suit={suit}
-                  tooltip={getSuitDescription(suit)}
-                />
-              ))}
-          </PartRow>
-        ))}
+        <PartRow label="Special">
+          {parts.suits.filter(({ group }) => group === "special").map(suitChip)}
+        </PartRow>
+        <PartRow label="Colored">
+          {/* The colored suits that the deck has show in the row, and the picker has them all. */}
+          {coloredSuits
+            .filter(({ id }) => getChosenVersion(choice, id) !== undefined)
+            .map(suitChip)}
+          <AddPicker label="Add" name="Add a colored suit">
+            {COLORED_SUIT_GROUPS.map(({ group, label }) => (
+              <PickerGroup key={group} label={label}>
+                {coloredSuits
+                  .filter((part) => part.group === group)
+                  .map(suitChip)}
+              </PickerGroup>
+            ))}
+          </AddPicker>
+        </PartRow>
       </PartSection>
 
       <PartSection heading="Ranks">
@@ -450,8 +464,8 @@ function RankRow({
 
 /**
  * A dashed button at the end of a row that opens a panel of more parts under the row's other chips,
- * such as the other rules of a rank. The panel stays open while the player picks parts, until a
- * second click or Escape.
+ * such as the colored suits or the other rules of a rank. The panel stays open while the player
+ * picks parts, until a second click or Escape.
  */
 function AddPicker({
   children,
@@ -504,6 +518,31 @@ function AddPicker({
         </div>
       )}
     </>
+  );
+}
+
+/** A labeled group of chips in the panel of an `AddPicker`. */
+function PickerGroup({
+  children,
+  label,
+}: {
+  readonly children: React.ReactNode;
+  readonly label: string;
+}) {
+  const labelId = useId();
+  return (
+    <div className="tw:flex tw:flex-col tw:gap-[0.3em]">
+      <span className="tw:text-[0.85em] tw:text-text-label" id={labelId}>
+        {label}
+      </span>
+      <div
+        aria-labelledby={labelId}
+        className="tw:flex tw:flex-wrap tw:gap-[0.4em]"
+        role="group"
+      >
+        {children}
+      </div>
+    </div>
   );
 }
 
