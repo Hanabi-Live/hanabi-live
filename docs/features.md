@@ -296,7 +296,10 @@ remaining.)
   can make your own variant.
 - Decks that play the same game under other suits share one variant, so that
   their players share their scores. The builder shows the variant that a table
-  with your deck gets. For example: TODO
+  with your deck gets. For example, a deck of Red, Yellow, Green, Blue, and
+  Indigo (blue / purple) plays as Red, Yellow, Green, Blue, and Cardinal (red /
+  purple). In each deck, the fifth suit shares one color with another suit and
+  has one color of its own.
 
 ### Password-Protected Games
 
