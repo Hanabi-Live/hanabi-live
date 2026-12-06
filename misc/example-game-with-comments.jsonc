@@ -118,8 +118,7 @@
     // an underscore. "r-y-g-b-p" is "No Variant", the base game. To find the recipe of a variant,
     // export a game of it from the website: https://hanab.live/export/[game ID]
     // If this field is not specified, "No Variant" will be assumed.
-    // Here, "emptyclues" adds the Empty Clues rule.
-    "variantRecipe": "r-y-g-b-p_emptyclues"
+    "variantRecipe": "r-y-g-b-p"
   },
 
   // "notes" is an array of arrays, containing the notes for each player. Players can write
