@@ -172,7 +172,7 @@ pub(super) async fn bootstrap(
         tables: vec![],
     };
     sqlx::query!(
-        "UPDATE users SET datetime_last_login=NOW(),last_ip=$2,last_user_agent=$3 WHERE id=$1",
+        "UPDATE users SET datetime_last_login=NOW(),last_ip=$2::text::inet,last_user_agent=$3 WHERE id=$1",
         id.get(),
         ip,
         user_agent

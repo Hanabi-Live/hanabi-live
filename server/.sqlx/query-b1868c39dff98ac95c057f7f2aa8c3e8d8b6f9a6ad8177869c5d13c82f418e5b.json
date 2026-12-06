@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ip_restrictions(ip,restriction) VALUES('127.0.0.1','ban')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "b1868c39dff98ac95c057f7f2aa8c3e8d8b6f9a6ad8177869c5d13c82f418e5b"
+}

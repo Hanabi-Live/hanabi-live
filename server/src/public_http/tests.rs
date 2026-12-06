@@ -941,7 +941,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         assert_eq!(actual.as_u16(), status, "{path}: {body}");
         assert!(body.contains(text), "{path}: {body}");
     }
-    sqlx::query!("INSERT INTO banned_ips(ip) VALUES('127.0.0.5')")
+    sqlx::query!("INSERT INTO ip_restrictions(ip,restriction) VALUES('127.0.0.5','ban')")
         .execute(&db.pool)
         .await
         .unwrap();

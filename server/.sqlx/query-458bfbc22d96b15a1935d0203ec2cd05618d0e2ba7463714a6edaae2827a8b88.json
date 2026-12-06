@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,username,last_ip FROM users WHERE normalized_username=$1",
+  "query": "SELECT id,username,host(last_ip) AS \"last_ip!\" FROM users WHERE normalized_username=$1",
   "describe": {
     "columns": [
       {
@@ -27,14 +27,9 @@
       },
       {
         "ordinal": 2,
-        "name": "last_ip",
+        "name": "last_ip!",
         "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "users",
-            "name": "last_ip"
-          }
-        }
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -45,8 +40,8 @@
     "nullable": [
       false,
       false,
-      false
+      null
     ]
   },
-  "hash": "b5a7f4f3bc3aff2a8ddc8b018264aeeff629d0ddbcbd1d31623eb45be7c70313"
+  "hash": "458bfbc22d96b15a1935d0203ec2cd05618d0e2ba7463714a6edaae2827a8b88"
 }

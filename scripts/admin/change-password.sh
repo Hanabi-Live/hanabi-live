@@ -21,7 +21,7 @@ if [[ $exists != "t" ]]; then
   exit 1
 fi
 
-last_ip=$(sql --set=username="$USERNAME" <<< "SELECT last_ip FROM users WHERE username = :'username';")
+last_ip=$(sql --set=username="$USERNAME" <<< "SELECT host(last_ip) FROM users WHERE username = :'username';")
 echo "Their last IP address is: $last_ip"
 
 read -r -p "Enter the password hash: " password_hash

@@ -20,15 +20,16 @@ if [[ $exists != "t" ]]; then
   exit 1
 fi
 
-last_ip=$(sql --set=username="$USERNAME" <<< "SELECT last_ip FROM users WHERE username = :'username';")
+last_ip=$(sql --set=username="$USERNAME" <<< "SELECT host(last_ip) FROM users WHERE username = :'username';")
 echo "Their last IP address is: $last_ip"
 
 # A ban records the IP address that the user had at that time, which can differ from the last one.
 removed=$(
   sql --set=username="$USERNAME" << 'SQL'
-DELETE FROM banned_ips USING users
-WHERE users.username = :'username' AND (banned_ips.user_id = users.id OR banned_ips.ip = users.last_ip)
-RETURNING banned_ips.ip;
+DELETE FROM ip_restrictions r USING users
+WHERE users.username = :'username' AND r.restriction = 'ban'
+  AND (r.user_id = users.id OR r.ip = users.last_ip)
+RETURNING host(r.ip);
 SQL
 )
 if [[ -z $removed ]]; then

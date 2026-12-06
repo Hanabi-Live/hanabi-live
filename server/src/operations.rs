@@ -297,7 +297,7 @@ async fn restrict(control: &Control, restriction: Restriction, body: &Query) -> 
         .filter(|v| !v.is_empty())
         .ok_or_else(|| bad("You must specify a username."))?;
     let account = sqlx::query!(
-        "SELECT id,username,last_ip FROM users WHERE normalized_username=$1",
+        "SELECT id,username,host(last_ip) AS \"last_ip!\" FROM users WHERE normalized_username=$1",
         crate::accounts::normalize_string(name)
     )
     .fetch_optional(&control.pool)
@@ -309,26 +309,18 @@ async fn restrict(control: &Control, restriction: Restriction, body: &Query) -> 
     let id: i32 = account.id;
     let username: String = account.username.clone();
     let ip: String = account.last_ip.clone();
-    let result = match restriction {
-        Restriction::Ban => {
-            sqlx::query!(
-                "INSERT INTO banned_ips(ip,user_id) VALUES($1,$2) ON CONFLICT(ip) DO NOTHING",
-                &ip,
-                id
-            )
-            .execute(&control.pool)
-            .await
-        }
-        Restriction::Mute => {
-            sqlx::query!(
-                "INSERT INTO muted_ips(ip,user_id) VALUES($1,$2) ON CONFLICT(ip) DO NOTHING",
-                &ip,
-                id
-            )
-            .execute(&control.pool)
-            .await
-        }
-    };
+    let result = sqlx::query!(
+        "INSERT INTO ip_restrictions(ip,restriction,user_id) VALUES($1::text::inet,$2,$3)
+         ON CONFLICT(ip,restriction) DO NOTHING",
+        &ip,
+        match restriction {
+            Restriction::Ban => "ban",
+            Restriction::Mute => "mute",
+        },
+        id
+    )
+    .execute(&control.pool)
+    .await;
     let inserted = result.map_err(anyhow::Error::from)?.rows_affected() > 0;
     if !inserted {
         return Ok(format!(

@@ -31,8 +31,7 @@ TRUNCATE
   game_tags,
   chat_log,
   chat_log_pm,
-  banned_ips,
-  muted_ips,
+  ip_restrictions,
   live_tables,
   live_table_parts;
 UPDATE users SET
@@ -40,7 +39,7 @@ UPDATE users SET
   normalized_username = CONCAT('anon_user_', id),
   lookalike_key = CONCAT('anon_user_', TRANSLATE(id::TEXT, '10', 'lo')),
   password_hash = NULL,
-  last_ip = '',
+  last_ip = '0.0.0.0',
   datetime_created = NOW(),
   datetime_last_login = NOW(),
   settings = '{}';

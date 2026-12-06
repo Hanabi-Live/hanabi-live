@@ -704,7 +704,7 @@ async fn native_accounts_http_and_identity_postgres() {
         assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
         serde_json::from_str::<Notice>(&response).unwrap();
     }
-    sqlx::query!("INSERT INTO banned_ips(ip) VALUES('127.0.0.1')")
+    sqlx::query!("INSERT INTO ip_restrictions(ip,restriction) VALUES('127.0.0.1','ban')")
         .execute(&db.pool)
         .await
         .unwrap();

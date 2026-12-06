@@ -43,7 +43,7 @@ CREATE TABLE users (
 
     password_hash        TEXT         NULL, /* An Argon2id hash; NULL requires a password reset. */
 
-    last_ip              TEXT         NOT NULL,
+    last_ip              INET         NOT NULL,
     last_user_agent      TEXT         NULL, /* The User-Agent header of the latest connection. */
     datetime_created     TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
     datetime_last_login  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
@@ -479,28 +479,18 @@ CREATE INDEX chat_log_pm_index_user_id          ON chat_log_pm (user_id);
 CREATE INDEX chat_log_pm_index_recipient_id     ON chat_log_pm (recipient_id);
 CREATE INDEX chat_log_pm_index_datetime_sent_id ON chat_log_pm (datetime_sent, id);
 
-DROP TABLE IF EXISTS banned_ips CASCADE;
-CREATE TABLE banned_ips (
-    id               SERIAL       PRIMARY KEY,
-    ip               TEXT         NOT NULL  UNIQUE,
+/* The IP addresses that are banned or muted. */
+DROP TABLE IF EXISTS ip_restrictions CASCADE;
+CREATE TABLE ip_restrictions (
+    ip                INET         NOT NULL,
+    restriction       TEXT         NOT NULL  CHECK (restriction IN ('ban', 'mute')),
 
-    /* An entry for a banned IP can optionally be associated with a user. It outlives the user. */
-    user_id          INTEGER      NULL      DEFAULT NULL,
+    /* The user whose IP address it was, if any. It outlives the user. */
+    user_id           INTEGER      NULL      DEFAULT NULL,
 
-    datetime_banned  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
-    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL
-);
-
-DROP TABLE IF EXISTS muted_ips CASCADE;
-CREATE TABLE muted_ips (
-    id               SERIAL       PRIMARY KEY,
-    ip               TEXT         NOT NULL  UNIQUE,
-
-    /* An entry for a muted IP can optionally be associated with a user. It outlives the user. */
-    user_id          INTEGER      NULL      DEFAULT NULL,
-
-    datetime_banned  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
-    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL
+    datetime_created  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL,
+    PRIMARY KEY (ip, restriction)
 );
 
 /* The IDs of the live tables. */

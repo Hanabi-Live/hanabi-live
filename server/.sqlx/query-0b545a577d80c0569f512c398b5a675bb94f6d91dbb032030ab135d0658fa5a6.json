@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE users SET datetime_last_login=NOW(),last_ip=$2,last_user_agent=$3 WHERE id=$1",
+  "query": "UPDATE users SET datetime_last_login=NOW(),last_ip=$2::text::inet,last_user_agent=$3 WHERE id=$1",
   "describe": {
     "columns": [],
     "parameters": {
@@ -12,5 +12,5 @@
     },
     "nullable": []
   },
-  "hash": "ac6cf46343cbfca97eca17da93c39cc833e3d3e089170167caa5f03d13e5db4c"
+  "hash": "0b545a577d80c0569f512c398b5a675bb94f6d91dbb032030ab135d0658fa5a6"
 }

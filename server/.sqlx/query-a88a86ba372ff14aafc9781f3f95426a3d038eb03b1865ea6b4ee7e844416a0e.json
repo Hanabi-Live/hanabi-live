@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO users\n             (username, normalized_username, lookalike_key, password_hash, last_ip, is_bot)\n             VALUES ($1,$2,$3,$4,$5,$6) RETURNING id",
+  "query": "INSERT INTO users\n             (username, normalized_username, lookalike_key, password_hash, last_ip, is_bot)\n             VALUES ($1,$2,$3,$4,$5::text::inet,$6) RETURNING id",
   "describe": {
     "columns": [
       {
@@ -29,5 +29,5 @@
       false
     ]
   },
-  "hash": "c5af2b438e924c61859078bf726843191c8fee45353ea74a897f8a87c3759aee"
+  "hash": "a88a86ba372ff14aafc9781f3f95426a3d038eb03b1865ea6b4ee7e844416a0e"
 }

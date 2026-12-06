@@ -165,7 +165,8 @@ fn with_cookies(mut response: Response, cookies: impl IntoIterator<Item = String
 
 pub async fn is_banned(pool: &PgPool, ip: &str) -> Result<bool> {
     Ok(sqlx::query_scalar!(
-        "SELECT EXISTS (SELECT 1 FROM banned_ips WHERE ip=$1) AS \"value!\"",
+        "SELECT EXISTS (SELECT 1 FROM ip_restrictions WHERE ip=$1::text::inet AND restriction='ban')
+         AS \"value!\"",
         ip
     )
     .fetch_one(pool)
@@ -174,7 +175,8 @@ pub async fn is_banned(pool: &PgPool, ip: &str) -> Result<bool> {
 
 pub async fn is_muted(pool: &PgPool, ip: &str) -> Result<bool> {
     Ok(sqlx::query_scalar!(
-        "SELECT EXISTS (SELECT 1 FROM muted_ips WHERE ip=$1) AS \"value!\"",
+        "SELECT EXISTS (SELECT 1 FROM ip_restrictions WHERE ip=$1::text::inet AND restriction='mute')
+         AS \"value!\"",
         ip
     )
     .fetch_one(pool)
@@ -544,7 +546,7 @@ async fn login_inner(
         id = sqlx::query_scalar!(
             "INSERT INTO users
              (username, normalized_username, lookalike_key, password_hash, last_ip, is_bot)
-             VALUES ($1,$2,$3,$4,$5,$6) RETURNING id",
+             VALUES ($1,$2,$3,$4,$5::text::inet,$6) RETURNING id",
             username,
             normalized,
             key,

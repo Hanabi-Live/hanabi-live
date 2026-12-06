@@ -1,23 +1,23 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT EXISTS (SELECT 1 FROM muted_ips WHERE ip=$1) AS \"value!\"",
+  "query": "SELECT EXISTS(SELECT 1 FROM ip_restrictions WHERE user_id=$1 AND restriction='ban') AS \"v!\"",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "value!",
+        "name": "v!",
         "type_info": "Bool",
         "origin": "Expression"
       }
     ],
     "parameters": {
       "Left": [
-        "Text"
+        "Int4"
       ]
     },
     "nullable": [
       null
     ]
   },
-  "hash": "4dae3cb80f8baec4c3ea8f15bfd4af560d8ae94e554bec76c63469450f5efea2"
+  "hash": "8953eefcab7fc2fc06e9af64649daa6cbbc98644ffdc878eb4e24f3171aef24d"
 }

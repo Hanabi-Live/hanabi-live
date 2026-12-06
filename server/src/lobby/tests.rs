@@ -527,7 +527,7 @@ async fn lobby_private_messages_and_command_privacy_postgres() {
         .fetch_one(&db.pool)
         .await
         .unwrap();
-    sqlx::query!("INSERT INTO muted_ips(ip) VALUES('127.0.0.1')")
+    sqlx::query!("INSERT INTO ip_restrictions(ip,restriction) VALUES('127.0.0.1','mute')")
         .execute(&db.pool)
         .await
         .unwrap();

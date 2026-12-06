@@ -129,7 +129,7 @@ impl std::ops::Deref for Session {
 }
 
 impl Session {
-    /// A session with no address or server token, for tests.
+    /// A session from the local address with no server token, for tests.
     #[cfg(test)]
     pub fn new(
         user: UserId,
@@ -141,7 +141,7 @@ impl Session {
                 user,
                 normalized_name: crate::accounts::normalize_username(&name),
                 name,
-                ip: String::new(),
+                ip: "127.0.0.1".into(),
                 bot: false,
             },
             generation,

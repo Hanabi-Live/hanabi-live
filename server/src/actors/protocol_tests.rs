@@ -46,7 +46,7 @@ fn test_session(
             user: UserId::new(user).unwrap(),
             name: name.into(),
             normalized_name: crate::accounts::normalize_username(name),
-            ip: String::new(),
+            ip: "127.0.0.1".into(),
             bot: is_test_bot(name),
         },
         generation,
@@ -3873,7 +3873,8 @@ async fn option_proposals_publish_changed_values_but_keep_apply_button_private()
             ensure!(h.snapshot(id).await?.0.chat.len() == before);
             // A proposal is written to the chat, so a muted user cannot make one.
             sqlx::query!(
-                "INSERT INTO muted_ips(ip,user_id) VALUES($1,$2) ON CONFLICT(ip) DO NOTHING",
+                "INSERT INTO ip_restrictions(ip,restriction,user_id) VALUES($1::text::inet,'mute',$2)
+                 ON CONFLICT DO NOTHING",
                 h.users[1].ip,
                 h.users[1].user.get()
             )

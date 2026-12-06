@@ -262,7 +262,7 @@ async fn moderation_uses_canonical_accounts_and_persists_ip_actions() {
         "success\n"
     );
     let banned: bool = sqlx::query_scalar!(
-        "SELECT EXISTS(SELECT 1 FROM banned_ips WHERE user_id=$1) AS \"v!\"",
+        "SELECT EXISTS(SELECT 1 FROM ip_restrictions WHERE user_id=$1 AND restriction='ban') AS \"v!\"",
         user
     )
     .fetch_one(&db.pool)
@@ -312,8 +312,8 @@ async fn moderation_uses_canonical_accounts_and_persists_ip_actions() {
         .await
         .unwrap();
     let kept = sqlx::query!(
-        "SELECT (SELECT COUNT(*) FROM banned_ips) AS \"banned!\",
-         (SELECT COUNT(*) FROM muted_ips) AS \"muted!\""
+        "SELECT COUNT(*) FILTER (WHERE restriction='ban') AS \"banned!\",
+         COUNT(*) FILTER (WHERE restriction='mute') AS \"muted!\" FROM ip_restrictions"
     )
     .fetch_one(&db.pool)
     .await
