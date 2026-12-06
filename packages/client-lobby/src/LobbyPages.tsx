@@ -85,13 +85,15 @@ export function LobbyPages(): React.JSX.Element | undefined {
 /**
  * The page is the only thing on the screen that scrolls, so the wheel scrolls it from anywhere,
  * such as from the margin beside it. A wheel over something else that scrolls, such as an open
- * dropdown, still scrolls that.
+ * dropdown, still scrolls that. A modal, such as the curated variants, keeps the page still, as it
+ * does in the box.
  */
 function scrollPageFromOutside(section: HTMLElement, event: WheelEvent) {
   if (
     event.ctrlKey
     || !(event.target instanceof Element)
     || section.contains(event.target)
+    || event.target.closest("dialog:modal") !== null
     || isInScrollable(event.target)
   ) {
     return;
