@@ -26,8 +26,8 @@ of the repository.
   variant changes.
 - Holiday Mix (6 Suits) is no longer a curated variant. Its "Deck the Halls"
   achievement is removed.
-- The variant dropdown of the "Create Game" screen lists the variants of your
-  last games under the basic variants.
+- The variant dropdown of the "Create Game" screen lists the 5 variants that you
+  played most recently, under the basic variants.
 
 ## December 5th, 2026
 
