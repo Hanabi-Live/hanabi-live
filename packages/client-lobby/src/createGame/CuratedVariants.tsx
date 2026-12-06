@@ -59,15 +59,15 @@ export function CuratedVariants({
   return (
     <nav
       aria-label={CURATED_VARIANTS}
-      className="tw:w-[80em] tw:max-w-full tw:outline-none"
+      className="tw:w-max tw:max-w-full tw:outline-none"
       ref={navRef}
       tabIndex={-1}
     >
       <ModalHeader heading={CURATED_VARIANTS} />
-      <div className="tw:mt-[0.5em] tw:grid tw:grid-cols-[repeat(auto-fit,minmax(10.5em,1fr))] tw:gap-x-[1em] tw:gap-y-[1.25em]">
+      <div className="tw:mt-[0.5em] tw:flex tw:flex-wrap tw:gap-x-[1em] tw:gap-y-[1.25em]">
         {CURATED_VARIANT_GROUPS.map(({ label, recipes, showSuitColor }) =>
           label === undefined ? null : (
-            <section key={label}>
+            <section className="tw:flex-auto" key={label}>
               <h3 className="tw:m-0 tw:mb-[0.25em] tw:px-[0.5em] tw:text-[0.9em] tw:font-normal tw:text-text-label">
                 {label}
               </h3>
