@@ -53,19 +53,11 @@ pub(crate) async fn pregame_stats_of(
 ) -> Result<BTreeMap<UserId, PregameStats>> {
     let counts = crate::database::normal_game_counts(pool, ids).await?;
     let raw_ids = ids.iter().map(|id| id.get()).collect::<Vec<_>>();
-    let rows = sqlx::query_as!(
-        crate::database::UserStats,
-        "SELECT user_id,variant_id,num_games,best_score2,best_score3,best_score4,best_score5,
-         best_score2_game_id,best_score3_game_id,best_score4_game_id,best_score5_game_id
-         FROM user_stats WHERE user_id=ANY($1) AND variant_id=$2",
-        &raw_ids,
-        i16::try_from(variant)?
-    )
-    .fetch_all(pool)
-    .await?
-    .into_iter()
-    .map(|row| Ok((UserId::try_from(row.user_id)?, row)))
-    .collect::<Result<BTreeMap<_, _>>>()?;
+    let rows = crate::database::user_stats(pool, &raw_ids, Some(i16::try_from(variant)?))
+        .await?
+        .into_iter()
+        .map(|row| Ok((UserId::try_from(row.user_id)?, row)))
+        .collect::<Result<BTreeMap<_, _>>>()?;
     ids.iter()
         .map(|id| {
             let count = counts.get(id).copied().unwrap_or(0);
@@ -80,7 +72,7 @@ pub(crate) async fn pregame_stats_of(
 pub(crate) async fn refresh(pool: &PgPool, s: &Snapshot) -> Result<()> {
     let variant = s.game.options.variant()?;
     let v = i16::try_from(variant.id)?;
-    let players = i32::try_from(s.players.len())?;
+    let players = i16::try_from(s.players.len())?;
     let mut tx = pool.begin().await?;
     advisory_lock(&mut tx, LockSpace::VariantStats, i32::from(v)).await?;
     let seed = s.seed.as_ref().context("A saved game has a seed")?;
@@ -103,16 +95,17 @@ pub(crate) async fn refresh(pool: &PgPool, s: &Snapshot) -> Result<()> {
         )
         .execute(&mut *tx)
         .await?;
+        // A later game with the same score keeps the first game.
         sqlx::query!(
-            "UPDATE user_stats SET best_score2=CASE WHEN $4=2 THEN GREATEST(best_score2,$3) ELSE best_score2 END,best_score2_game_id=CASE WHEN $4=2 AND (best_score2 IS NULL OR $3>best_score2) THEN $5 ELSE best_score2_game_id END,
-             best_score3=CASE WHEN $4=3 THEN GREATEST(best_score3,$3) ELSE best_score3 END,best_score3_game_id=CASE WHEN $4=3 AND (best_score3 IS NULL OR $3>best_score3) THEN $5 ELSE best_score3_game_id END,
-             best_score4=CASE WHEN $4=4 THEN GREATEST(best_score4,$3) ELSE best_score4 END,best_score4_game_id=CASE WHEN $4=4 AND (best_score4 IS NULL OR $3>best_score4) THEN $5 ELSE best_score4_game_id END,
-             best_score5=CASE WHEN $4=5 THEN GREATEST(best_score5,$3) ELSE best_score5 END,best_score5_game_id=CASE WHEN $4=5 AND (best_score5 IS NULL OR $3>best_score5) THEN $5 ELSE best_score5_game_id END
-             WHERE user_id=$1 AND variant_id=$2",
+            "INSERT INTO user_best_scores(user_id,variant_id,num_players,score,game_id)
+             VALUES($1,$2,$3,$4,$5)
+             ON CONFLICT(user_id,variant_id,num_players) DO UPDATE
+             SET score=excluded.score,game_id=excluded.game_id
+             WHERE excluded.score>user_best_scores.score",
             user,
             v,
-            i16::try_from(s.game.score)?,
             players,
+            i16::try_from(s.game.score)?,
             s.game_id.context("A saved game has an ID")?.get(),
         )
         .execute(&mut *tx)
@@ -125,9 +118,12 @@ pub(crate) async fn refresh(pool: &PgPool, s: &Snapshot) -> Result<()> {
 /// A pregame player's statistics as their table's checkpoint stores them: all of their games, and
 /// their games and best scores on the table's variant, from `user_stats` if they have played it.
 fn player_stats(num_games: i64, row: Option<&crate::database::UserStats>) -> Result<PregameStats> {
-    let (variant_games, best_scores) = row
-        .map_or((0, [None; crate::database::PLAYER_COUNTS]), |row| {
-            (i64::from(row.num_games), row.best_scores())
+    let (variant_games, best_scores) =
+        row.map_or((0, [None; crate::database::PLAYER_COUNTS]), |row| {
+            (
+                i64::from(row.num_games),
+                row.best_scores.map(|best| best.map(|best| best.score)),
+            )
         });
     Ok(PregameStats {
         num_games: hanabi_protocol::Count::try_from(num_games)?,
@@ -154,6 +150,7 @@ pub fn zero_stats() -> PregameStats {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::database::BestScore;
     use serde_json::json;
 
     #[test]
@@ -167,14 +164,21 @@ mod tests {
             user_id: 1,
             variant_id: 0,
             num_games: 7,
-            best_score2: Some(25),
-            best_score3: Some(24),
-            best_score4: None,
-            best_score5: Some(0),
-            best_score2_game_id: Some(1),
-            best_score3_game_id: Some(2),
-            best_score4_game_id: None,
-            best_score5_game_id: Some(3),
+            best_scores: [
+                Some(BestScore {
+                    score: 25,
+                    game_id: 1,
+                }),
+                Some(BestScore {
+                    score: 24,
+                    game_id: 2,
+                }),
+                None,
+                Some(BestScore {
+                    score: 0,
+                    game_id: 3,
+                }),
+            ],
         };
         let stats = serde_json::to_value(player_stats(12, Some(&row)).unwrap()).unwrap();
         hanabi_protocol::validate::<PregameStats>(&stats).unwrap();

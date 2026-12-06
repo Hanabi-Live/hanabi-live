@@ -110,30 +110,25 @@ CREATE TABLE user_stats (
     variant_id       SMALLINT  NOT NULL,
     /* Their games on this variant that ended normally. */
     num_games        INTEGER   NOT NULL  DEFAULT 0,
-    /* Their best score for 2-player games on this variant. NULL when they have played none. */
-    best_score2      SMALLINT  NULL,
-    best_score3      SMALLINT  NULL,
-    best_score4      SMALLINT  NULL,
-    best_score5      SMALLINT  NULL,
-    /*
-     * The game that set each best score: the first game with that score. NULL when
-     * there is no best score. They are not foreign keys, so that deleting a game does not search
-     * this table. When a game is deleted, "uncount_game" moves its best scores to other games.
-     */
-    best_score2_game_id  INTEGER  NULL,
-    best_score3_game_id  INTEGER  NULL,
-    best_score4_game_id  INTEGER  NULL,
-    best_score5_game_id  INTEGER  NULL,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
-    PRIMARY KEY (user_id, variant_id),
-    CONSTRAINT user_stats_best_score2_game_check
-        CHECK ((best_score2 IS NULL) = (best_score2_game_id IS NULL)),
-    CONSTRAINT user_stats_best_score3_game_check
-        CHECK ((best_score3 IS NULL) = (best_score3_game_id IS NULL)),
-    CONSTRAINT user_stats_best_score4_game_check
-        CHECK ((best_score4 IS NULL) = (best_score4_game_id IS NULL)),
-    CONSTRAINT user_stats_best_score5_game_check
-        CHECK ((best_score5 IS NULL) = (best_score5_game_id IS NULL))
+    PRIMARY KEY (user_id, variant_id)
+);
+
+/* A user's best score on a variant with a number of players. No row when they have played none. */
+DROP TABLE IF EXISTS user_best_scores CASCADE;
+CREATE TABLE user_best_scores (
+    user_id      INTEGER   NOT NULL,
+    variant_id   SMALLINT  NOT NULL,
+    num_players  SMALLINT  NOT NULL,
+    score        SMALLINT  NOT NULL,
+    /*
+     * The game that set the best score: the first game with that score. It is not a foreign key,
+     * so that deleting a game does not search this table. When a game is deleted, "uncount_game"
+     * moves its best scores to other games.
+     */
+    game_id      INTEGER   NOT NULL,
+    FOREIGN KEY (user_id, variant_id) REFERENCES user_stats (user_id, variant_id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id, variant_id, num_players)
 );
 
 DROP TABLE IF EXISTS user_friends CASCADE;
@@ -299,42 +294,34 @@ BEGIN
     /*
      * A best score that this game set goes to the player's next best game, as "stats::refresh"
      * picks it: the highest score, then the first game. Only the players whose best score this
-     * game set are searched, because a player can have many games.
+     * game set are searched, because a player can have many games. Without another game, the
+     * best score is removed.
      */
-    UPDATE user_stats SET
-        best_score2 = CASE WHEN OLD.num_players = 2 THEN b.score ELSE best_score2 END,
-        best_score2_game_id = CASE WHEN OLD.num_players = 2 THEN b.id ELSE best_score2_game_id END,
-        best_score3 = CASE WHEN OLD.num_players = 3 THEN b.score ELSE best_score3 END,
-        best_score3_game_id = CASE WHEN OLD.num_players = 3 THEN b.id ELSE best_score3_game_id END,
-        best_score4 = CASE WHEN OLD.num_players = 4 THEN b.score ELSE best_score4 END,
-        best_score4_game_id = CASE WHEN OLD.num_players = 4 THEN b.id ELSE best_score4_game_id END,
-        best_score5 = CASE WHEN OLD.num_players = 5 THEN b.score ELSE best_score5 END,
-        best_score5_game_id = CASE WHEN OLD.num_players = 5 THEN b.id ELSE best_score5_game_id END
-    FROM (
-        SELECT s.user_id
-        FROM game_participants p
-        JOIN user_stats s ON s.user_id = p.user_id AND s.variant_id = OLD.variant_id
+    WITH removed AS (
+        DELETE FROM user_best_scores b
+        USING game_participants p
         WHERE p.game_id = OLD.id
-            AND OLD.id = CASE OLD.num_players
-                WHEN 2 THEN s.best_score2_game_id
-                WHEN 3 THEN s.best_score3_game_id
-                WHEN 4 THEN s.best_score4_game_id
-                WHEN 5 THEN s.best_score5_game_id
-            END
-    ) a
-    LEFT JOIN LATERAL (
+            AND b.user_id = p.user_id
+            AND b.variant_id = OLD.variant_id
+            AND b.num_players = OLD.num_players
+            AND b.game_id = OLD.id
+        RETURNING b.user_id
+    )
+    INSERT INTO user_best_scores (user_id, variant_id, num_players, score, game_id)
+    SELECT r.user_id, OLD.variant_id, OLD.num_players, n.score, n.id
+    FROM removed r
+    CROSS JOIN LATERAL (
         SELECT g.score, g.id
         FROM game_participants other
         JOIN games g ON g.id = other.game_id
-        WHERE other.user_id = a.user_id
+        WHERE other.user_id = r.user_id
             AND g.id <> OLD.id
             AND NOT g.has_bot
             AND g.variant_id = OLD.variant_id
             AND g.num_players = OLD.num_players
         ORDER BY g.score DESC, g.datetime_finished, g.id
         LIMIT 1
-    ) b ON TRUE
-    WHERE user_stats.user_id = a.user_id AND user_stats.variant_id = OLD.variant_id;
+    ) n;
 
     UPDATE seeds SET num_games = num_games - 1 WHERE seed = OLD.seed;
     RETURN OLD;

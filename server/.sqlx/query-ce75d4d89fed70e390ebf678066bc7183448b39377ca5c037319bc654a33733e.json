@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT count(*) AS \"v!\" FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%user_stats%'",
+  "query": "SELECT count(*) AS \"v!\" FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND (query LIKE '%user_stats%' OR query LIKE '%user_best_scores%')",
   "describe": {
     "columns": [
       {
@@ -17,5 +17,5 @@
       null
     ]
   },
-  "hash": "fa6d0e06cd5e02ac78771a1a172469285c44befc9a7b382aa841ca2fa4574c0a"
+  "hash": "ce75d4d89fed70e390ebf678066bc7183448b39377ca5c037319bc654a33733e"
 }

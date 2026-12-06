@@ -479,15 +479,7 @@ async fn user_stats(
     state: &PublicState,
     id: i32,
 ) -> Result<HashMap<i64, crate::database::UserStats>> {
-    let rows = sqlx::query_as!(
-        crate::database::UserStats,
-        "SELECT user_id,variant_id,num_games,best_score2,best_score3,best_score4,best_score5,
-         best_score2_game_id,best_score3_game_id,best_score4_game_id,best_score5_game_id
-         FROM user_stats WHERE user_id=$1",
-        id
-    )
-    .fetch_all(&state.pool)
-    .await?;
+    let rows = crate::database::user_stats(&state.pool, &[id], None).await?;
     Ok(rows
         .into_iter()
         .map(|row| (i64::from(row.variant_id), row))
@@ -570,16 +562,15 @@ pub(super) async fn best_scores(
         let scores = match statistics.get(&i64::from(variant.id)) {
             None => Vec::new(),
             Some(row) => row
-                .best_scores()
+                .best_scores
                 .into_iter()
-                .zip(row.best_score_game_ids())
                 .zip(hanabi_protocol::MIN_PLAYERS..)
-                .filter_map(|((score, game_id), num_players)| Some((score?, game_id, num_players)))
-                .map(|(score, game_id, num_players)| {
+                .filter_map(|(best, num_players)| Some((best?, num_players)))
+                .map(|(best, num_players)| {
                     Ok(PlayerCountScore {
                         num_players: NumPlayers::try_from(num_players)?,
-                        score: Score::try_from(score)?,
-                        game_id: GameId::try_from(game_id.context("A best score has its game")?)?,
+                        score: Score::try_from(best.score)?,
+                        game_id: GameId::try_from(best.game_id)?,
                     })
                 })
                 .collect::<Result<Vec<_>>>()?,
@@ -672,7 +663,7 @@ pub(super) async fn missing_scores(
         let id = i64::from(variant.id);
         let best = statistics
             .iter()
-            .filter_map(|s| s.get(&id)?.best_scores()[seat_count])
+            .filter_map(|s| Some(s.get(&id)?.best_scores[seat_count]?.score))
             .max();
         if best.is_some_and(|best| i64::from(best) == max) {
             continue;

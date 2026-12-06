@@ -1,6 +1,5 @@
-use anyhow::Result;
+use anyhow::{Context, Result};
 use hanabi_protocol::UserId;
-use serde::Serialize;
 use sqlx::PgPool;
 use std::collections::BTreeMap;
 
@@ -34,52 +33,76 @@ pub(crate) async fn game_count(pool: &PgPool, id: UserId) -> Result<i64> {
     .unwrap_or(0))
 }
 
-// The statistics tables have one best-score column for each player count, from `best_score2` to
-// `best_score5`, and queries name those columns directly.
-const _: () = assert!(
-    hanabi_protocol::MIN_PLAYERS == 2 && hanabi_protocol::MAX_PLAYERS == 5,
-    "The best-score columns must match the supported player counts"
-);
 /// The number of player counts that a variant has a best score for.
 pub(crate) const PLAYER_COUNTS: usize =
     hanabi_protocol::MAX_PLAYERS - hanabi_protocol::MIN_PLAYERS + 1;
 
-#[derive(Serialize)]
+/// A user's best score with a number of players, and the game that set it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct BestScore {
+    pub score: i16,
+    pub game_id: i32,
+}
+
+/// A user's statistics on a variant.
 pub(crate) struct UserStats {
     pub user_id: i32,
     pub variant_id: i16,
     pub num_games: i32,
-    pub best_score2: Option<i16>,
-    pub best_score3: Option<i16>,
-    pub best_score4: Option<i16>,
-    pub best_score5: Option<i16>,
-    pub best_score2_game_id: Option<i32>,
-    pub best_score3_game_id: Option<i32>,
-    pub best_score4_game_id: Option<i32>,
-    pub best_score5_game_id: Option<i32>,
-}
-
-impl UserStats {
     /// The best score for each player count, from the fewest players to the most. `None` for a
     /// player count that the user has no game at.
-    pub const fn best_scores(&self) -> [Option<i16>; PLAYER_COUNTS] {
-        [
-            self.best_score2,
-            self.best_score3,
-            self.best_score4,
-            self.best_score5,
-        ]
-    }
+    pub best_scores: [Option<BestScore>; PLAYER_COUNTS],
+}
 
-    /// The game that set each best score, in the order of `best_scores`.
-    pub const fn best_score_game_ids(&self) -> [Option<i32>; PLAYER_COUNTS] {
-        [
-            self.best_score2_game_id,
-            self.best_score3_game_id,
-            self.best_score4_game_id,
-            self.best_score5_game_id,
-        ]
+/// The statistics of the users in `users`, on `variant` or, without one, on every variant.
+pub(crate) async fn user_stats(
+    pool: &PgPool,
+    users: &[i32],
+    variant: Option<i16>,
+) -> Result<Vec<UserStats>> {
+    let mut stats = sqlx::query!(
+        "SELECT user_id,variant_id,num_games FROM user_stats
+         WHERE user_id=ANY($1) AND ($2::smallint IS NULL OR variant_id=$2)",
+        users,
+        variant
+    )
+    .fetch_all(pool)
+    .await?
+    .into_iter()
+    .map(|row| {
+        (
+            (row.user_id, row.variant_id),
+            UserStats {
+                user_id: row.user_id,
+                variant_id: row.variant_id,
+                num_games: row.num_games,
+                best_scores: [None; PLAYER_COUNTS],
+            },
+        )
+    })
+    .collect::<BTreeMap<_, _>>();
+    let best = sqlx::query!(
+        "SELECT user_id,variant_id,num_players,score,game_id FROM user_best_scores
+         WHERE user_id=ANY($1) AND ($2::smallint IS NULL OR variant_id=$2)",
+        users,
+        variant
+    )
+    .fetch_all(pool)
+    .await?;
+    for row in best {
+        let index = usize::try_from(row.num_players)?
+            .checked_sub(hanabi_protocol::MIN_PLAYERS)
+            .filter(|index| *index < PLAYER_COUNTS)
+            .with_context(|| format!("Invalid player count: {}", row.num_players))?;
+        let user = stats
+            .get_mut(&(row.user_id, row.variant_id))
+            .context("A best score has its statistics")?;
+        user.best_scores[index] = Some(BestScore {
+            score: row.score,
+            game_id: row.game_id,
+        });
     }
+    Ok(stats.into_values().collect())
 }
 
 #[cfg(test)]
@@ -234,8 +257,11 @@ mod tests {
             .unwrap();
         // The 25 is the best score of both players.
         sqlx::query(
-            "INSERT INTO user_stats(user_id,variant_id,num_games,best_score2,best_score2_game_id)
-             SELECT u,0,3,25,$1 FROM UNNEST($2::integer[]) u",
+            "WITH stats AS (
+               INSERT INTO user_stats(user_id,variant_id,num_games)
+               SELECT u,0,3 FROM UNNEST($2::integer[]) u RETURNING user_id)
+             INSERT INTO user_best_scores(user_id,variant_id,num_players,score,game_id)
+             SELECT user_id,0,2,25,$1 FROM stats",
         )
         .bind(games[1])
         .bind([alice, bob])
@@ -249,7 +275,8 @@ mod tests {
             .await
             .unwrap();
         let stats: Vec<Stats> = sqlx::query_as(
-            "SELECT num_games,best_score2,best_score2_game_id FROM user_stats ORDER BY user_id",
+            "SELECT s.num_games,b.score,b.game_id FROM user_stats s
+             LEFT JOIN user_best_scores b USING (user_id,variant_id) ORDER BY s.user_id",
         )
         .fetch_all(&db.pool)
         .await
@@ -268,7 +295,8 @@ mod tests {
             .await
             .unwrap();
         let stats: Vec<(i32, Option<i16>, Option<i32>)> = sqlx::query_as(
-            "SELECT num_games,best_score2,best_score2_game_id FROM user_stats ORDER BY user_id",
+            "SELECT s.num_games,b.score,b.game_id FROM user_stats s
+             LEFT JOIN user_best_scores b USING (user_id,variant_id) ORDER BY s.user_id",
         )
         .fetch_all(&db.pool)
         .await

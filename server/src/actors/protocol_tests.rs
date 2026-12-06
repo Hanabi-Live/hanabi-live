@@ -257,7 +257,7 @@ impl Harness {
     async fn wait_locks(&self, count: i64) -> Result<()> {
         tokio::time::timeout(Duration::from_secs(3),async{
             loop{
-                let waiting:i64=sqlx::query_scalar!("SELECT count(*) AS \"v!\" FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%user_stats%'").fetch_one(&self.store.primary).await?;
+                let waiting:i64=sqlx::query_scalar!("SELECT count(*) AS \"v!\" FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND (query LIKE '%user_stats%' OR query LIKE '%user_best_scores%')").fetch_one(&self.store.primary).await?;
                 if waiting>=count{return Ok::<(),anyhow::Error>(());}
                 tokio::time::sleep(Duration::from_millis(10)).await;
             }
@@ -3502,11 +3502,11 @@ async fn a_game_with_a_bot_sets_no_best_score() -> Result<()> {
             .fetch_one(&h.store.primary)
             .await?;
         ensure!(has_bot, "The saved game does not record its bot");
-        let best = sqlx::query_scalar!("SELECT best_score2 FROM user_stats")
+        let best = sqlx::query_scalar!("SELECT score FROM user_best_scores")
             .fetch_all(&h.store.primary)
             .await?;
         ensure!(
-            best.iter().all(Option::is_none),
+            best.is_empty(),
             "A game with a bot set a best score: {best:?}"
         );
         Ok::<(), anyhow::Error>(())
@@ -3645,7 +3645,33 @@ async fn mark_complete_except(h: &Harness, user: i32, except: &[&str]) -> Result
         .into_iter()
         .filter(|v| !except.contains(&v.name.as_str()))
         .collect::<Vec<_>>();
-    sqlx::query!("INSERT INTO user_stats(user_id,variant_id,best_score2,best_score2_game_id) SELECT $1,v.id,v.score,1 FROM UNNEST($2::smallint[],$3::smallint[]) AS v(id,score) JOIN variants USING (id) ON CONFLICT(user_id,variant_id) DO UPDATE SET best_score2=excluded.best_score2,best_score2_game_id=1", user, &variants.iter().map(|v|i16::try_from(v.id)).collect::<Result<Vec<_>,_>>()?, &variants.iter().map(|v|i16::try_from(v.max_score)).collect::<Result<Vec<_>,_>>()?).execute(&h.store.primary).await?;
+    let ids = variants
+        .iter()
+        .map(|v| i16::try_from(v.id))
+        .collect::<Result<Vec<_>, _>>()?;
+    let scores = variants
+        .iter()
+        .map(|v| i16::try_from(v.max_score))
+        .collect::<Result<Vec<_>, _>>()?;
+    sqlx::query!(
+        "INSERT INTO user_stats(user_id,variant_id) SELECT $1,v.id FROM UNNEST($2::smallint[]) AS v(id)
+         JOIN variants USING (id) ON CONFLICT DO NOTHING",
+        user,
+        &ids
+    )
+    .execute(&h.store.primary)
+    .await?;
+    sqlx::query!(
+        "INSERT INTO user_best_scores(user_id,variant_id,num_players,score,game_id)
+         SELECT $1,v.id,2,v.score,1 FROM UNNEST($2::smallint[],$3::smallint[]) AS v(id,score)
+         JOIN variants USING (id)
+         ON CONFLICT(user_id,variant_id,num_players) DO UPDATE SET score=excluded.score,game_id=1",
+        user,
+        &ids,
+        &scores
+    )
+    .execute(&h.store.primary)
+    .await?;
     Ok(())
 }
 
@@ -4023,9 +4049,14 @@ async fn findvariant_picks_a_variant_for_a_missing_achievement_once_every_curate
         // Alice has the 3-player max score in every variant.
         let variants = hanabi_engine::every_variant();
         sqlx::query!(
-            "INSERT INTO user_stats(user_id,variant_id,best_score3,best_score3_game_id)
-             SELECT u.id,v.id,v.score,1 FROM UNNEST($1::smallint[],$2::smallint[]) AS v(id,score)
-             JOIN variants USING (id),users u WHERE u.username='Alice'",
+            "WITH stats AS (
+               INSERT INTO user_stats(user_id,variant_id)
+               SELECT u.id,v.id FROM UNNEST($1::smallint[]) AS v(id)
+               JOIN variants USING (id),users u WHERE u.username='Alice'
+               RETURNING user_id,variant_id)
+             INSERT INTO user_best_scores(user_id,variant_id,num_players,score,game_id)
+             SELECT s.user_id,s.variant_id,3,v.score,1 FROM stats s
+             JOIN UNNEST($1::smallint[],$2::smallint[]) AS v(id,score) ON v.id=s.variant_id",
             &variants.iter().map(|v| i16::try_from(v.id)).collect::<Result<Vec<_>, _>>()?,
             &variants.iter().map(|v| i16::try_from(v.max_score)).collect::<Result<Vec<_>, _>>()?,
         )
@@ -4167,7 +4198,7 @@ async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_command
         for index in 0..3{h.frames(index);}
         let mut lock=h.store.primary.begin().await?;
         #[expect(clippy::disallowed_methods, reason = "test SQL that sets up database state or failures directly")]
-        sqlx::query("LOCK TABLE user_stats IN ACCESS EXCLUSIVE MODE").execute(&mut *lock).await?;
+        sqlx::query("LOCK TABLE user_stats,user_best_scores IN ACCESS EXCLUSIVE MODE").execute(&mut *lock).await?;
         let finding=h.begin(1,"chat",json!({"tableId":id,"text":"/fv"})).await?;
         h.wait_locks(1).await?;
         h.send(0,"tableLeave",json!({"tableId":id})).await?;
@@ -4204,7 +4235,7 @@ async fn findvariant_targets_only_the_current_owner_generation() -> Result<()> {
             clippy::disallowed_methods,
             reason = "test SQL that sets up database state or failures directly"
         )]
-        sqlx::query("LOCK TABLE user_stats IN ACCESS EXCLUSIVE MODE")
+        sqlx::query("LOCK TABLE user_stats,user_best_scores IN ACCESS EXCLUSIVE MODE")
             .execute(&mut *lock)
             .await?;
         let finding = h

@@ -4844,27 +4844,21 @@ async function prepareDatabase(
       ) AS players
       WHERE players.seat < added.num_players
     )
-    INSERT INTO user_stats (user_id, variant_id, num_games,
-      best_score3, best_score3_game_id,
-      best_score4, best_score4_game_id,
-      best_score5, best_score5_game_id)
-    SELECT cells.user_id, cells.variant_id, 3,
-      max(cells.score) FILTER (WHERE cells.num_players = 3),
-      max(added.id) FILTER (WHERE cells.num_players = 3),
-      max(cells.score) FILTER (WHERE cells.num_players = 4),
-      max(added.id) FILTER (WHERE cells.num_players = 4),
-      max(cells.score) FILTER (WHERE cells.num_players = 5),
-      max(added.id) FILTER (WHERE cells.num_players = 5)
+    , stats AS (
+      INSERT INTO user_stats (user_id, variant_id, num_games)
+      SELECT DISTINCT cells.user_id, cells.variant_id, 3
+      FROM cells
+      ON CONFLICT (user_id, variant_id) DO UPDATE SET num_games = EXCLUDED.num_games
+      RETURNING user_id, variant_id
+    )
+    INSERT INTO user_best_scores (user_id, variant_id, num_players, score, game_id)
+    SELECT cells.user_id, cells.variant_id, cells.num_players, cells.score, added.id
     FROM cells
     JOIN added USING (variant_id, num_players)
-    GROUP BY cells.user_id, cells.variant_id
-    ON CONFLICT (user_id, variant_id) DO UPDATE SET
-      best_score3 = EXCLUDED.best_score3,
-      best_score3_game_id = EXCLUDED.best_score3_game_id,
-      best_score4 = EXCLUDED.best_score4,
-      best_score4_game_id = EXCLUDED.best_score4_game_id,
-      best_score5 = EXCLUDED.best_score5,
-      best_score5_game_id = EXCLUDED.best_score5_game_id
+    JOIN stats USING (user_id, variant_id)
+    ON CONFLICT (user_id, variant_id, num_players) DO UPDATE SET
+      score = EXCLUDED.score,
+      game_id = EXCLUDED.game_id
   `;
 }
 

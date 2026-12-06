@@ -1955,30 +1955,16 @@ mod tests {
                 // A later game with the same score keeps the first game.
                 snapshot.game_id = Some(GameId::new(game_id + 1000).unwrap());
                 crate::stats::refresh(&store.primary, &snapshot).await?;
-                let user = sqlx::query!(
-                    "SELECT best_score2,best_score3,best_score4,best_score5,
-                     best_score2_game_id,best_score3_game_id,best_score4_game_id,
-                     best_score5_game_id
-                     FROM user_stats WHERE user_id=1 AND variant_id=0"
-                )
-                .fetch_one(&store.primary)
-                .await?;
-                let users = [
-                    user.best_score2,
-                    user.best_score3,
-                    user.best_score4,
-                    user.best_score5,
-                ];
+                let user = crate::database::user_stats(&store.primary, &[1], Some(0))
+                    .await?
+                    .pop()
+                    .context("Missing user stats")?;
+                let users = user.best_scores.map(|best| best.map(|best| best.score));
                 ensure!(
                     users == expected,
                     "User stats after {count} players: {users:?}"
                 );
-                let games = [
-                    user.best_score2_game_id,
-                    user.best_score3_game_id,
-                    user.best_score4_game_id,
-                    user.best_score5_game_id,
-                ];
+                let games = user.best_scores.map(|best| best.map(|best| best.game_id));
                 ensure!(
                     games == expected_games,
                     "Best score games after {count} players: {games:?}"
