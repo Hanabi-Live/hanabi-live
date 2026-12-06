@@ -20,6 +20,8 @@ of the repository.
 - The variant builder has a row for the number of suits, in place of the plus
   and minus buttons. A special suit takes the place of a normal suit, and the
   normal suit comes back when the special suit goes.
+- When the variant builder shows the variant that a table with your deck gets,
+  an "Apply" button changes the deck to that variant.
 
 ## December 5th, 2026
 
