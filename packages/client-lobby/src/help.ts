@@ -55,7 +55,7 @@ export const HELP = {
       "A custom seed gives a specific deal. Games with the same seed, number of players, and variant get the same deal. Use this for competitive play, such as when two groups play the same deal. The seed can contain letters, numbers, and hyphens.",
       'To play the deal of a replay, hover over the information icon beside the variant to see its seed, such as "p3v0s123". "p3" means 3 players, "v0" means variant number 0 (No Variant), and "s123" means seed 123. Make a game with 3 players and No Variant, and enter the seed "123".',
       'To play a new deal, enter a seed that no one has used, such as "showmatch-jan-2050-game-1". When you restart the game, the next game gets the next seed, such as "showmatch-jan-2050-game-2".',
-      'After a game, the button that counts the other games (such as "2 others") on the game history screen shows the other players who played the same deal. You can watch their replays.',
+      "After a game, the game history screen shows the other players who played the same deal. You can watch their replays.",
     ],
   },
 
