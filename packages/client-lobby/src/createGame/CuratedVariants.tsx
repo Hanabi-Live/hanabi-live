@@ -4,10 +4,32 @@ import { ModalHeader } from "@hanabi-live/client-core/ModalHeader.tsx";
 import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
 import { getRecipeName } from "@hanabi-live/game";
 import { useEffect, useRef } from "react";
-import { getRecipeSuit, getSuitBackground } from "./variantBuilder.ts";
+import {
+  getRecipeSuit,
+  getRecipeSuits,
+  getSuitBackground,
+} from "./variantBuilder.ts";
 
 /** The choice of the dropdown that opens the modal of curated variants, and the modal's title. */
 export const CURATED_VARIANTS = "Other curated variants";
+
+/** The icon of each curated variant that adds a rule, which marks it in the menu. */
+export const RULE_ICONS: ReadonlyMap<string, string> = new Map([
+  ["r-y-g-b-p_cb_nb", "fa-person-walking-with-cane"],
+  ["r-y-g-b-p_cb", "fa-eye-slash"],
+  ["r-y-g-b-p_cowpig", "fa-cow"],
+  ["r-y-g-b-p_duck", "fa-dove"],
+  ["r-y-g-b-p_nb", "fa-eye-low-vision"],
+  ["r-y-g-b-p_oe", "fa-divide"],
+  ["r-y-g-b-p_sudoku", "fa-table-cells"],
+  ["r-y-g-b-p-t_1scarce", "fa-droplet"],
+  ["r-y-g-b-p-t_2crit", "fa-triangle-exclamation"],
+  ["r-y-g-b-p-t_3crit", "fa-triangle-exclamation"],
+  ["r-y-g-b-p-t_4crit", "fa-triangle-exclamation"],
+  ["r-y-g-b-p-t_hole", "fa-circle-dot"],
+  ["r-y-g-b-p-t_updown", "fa-arrows-up-down"],
+  ["r-y-g-b-p.rev", "fa-arrow-down-9-1"],
+]);
 
 /**
  * The curated variants, in a modal. Each group has its own column, and the columns wrap on a narrow
@@ -89,8 +111,7 @@ function CuratedList({
               }}
               type="button"
             >
-              {/* A variant without a suit, such as Deceptive-Ones, keeps the dot's space, so that its
-                  name lines up with the others. */}
+              {!swatches && <Marker recipe={recipe} />}
               {swatches
                 && (suit === undefined ? (
                   // A variant without a suit, such as Deceptive-Ones, has an outlined dot with a
@@ -117,5 +138,35 @@ function CuratedList({
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * What marks a variant of a group without suit colors: the icon of its rule, or else the colors of
+ * its deck, such as for a themed set. Each kind has a fixed width, so that the names line up.
+ */
+function Marker({ recipe }: { readonly recipe: string }) {
+  const icon = RULE_ICONS.get(recipe);
+  if (icon !== undefined) {
+    return (
+      <i
+        aria-hidden
+        className={`fas ${icon} fa-fw tw:shrink-0 tw:text-[0.85em] tw:text-text-label`}
+      />
+    );
+  }
+  return (
+    <span
+      aria-hidden
+      className="tw:flex tw:h-[0.75em] tw:w-[1.8em] tw:shrink-0 tw:overflow-hidden tw:rounded-[3px] tw:border tw:border-solid tw:border-black/40"
+    >
+      {getRecipeSuits(recipe).map((suit) => (
+        <span
+          className="tw:flex-1"
+          key={suit.name}
+          style={{ background: getSuitBackground(suit) }}
+        />
+      ))}
+    </span>
   );
 }

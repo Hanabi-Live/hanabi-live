@@ -1790,6 +1790,14 @@ export function getRecipeSuit(recipe: string): Suit | undefined {
   return id === undefined ? undefined : getSuitsById().get(id);
 }
 
+/** The suits of a recipe's deck, in order, for their colors in a menu. */
+export function getRecipeSuits(recipe: string): readonly Suit[] {
+  return getChosenSuitIds(getChoice(recipe)).flatMap((id) => {
+    const suit = getSuitsById().get(id);
+    return suit === undefined ? [] : [suit];
+  });
+}
+
 /**
  * A variant that has the deck of a choice, for drawing its cards. It leaves out the choice's rules,
  * since the server decides them.
