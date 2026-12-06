@@ -272,8 +272,8 @@ pub fn most_canonical_recipe(
 ) -> Result<Option<String>> {
     let key = game_key(variant);
     let mut best = recipe_order(&variant.recipe)?;
-    let mut seen = HashSet::from([best.5.clone()]);
-    let mut queue = VecDeque::from([best.5.clone()]);
+    let mut seen = HashSet::from([best.6.clone()]);
+    let mut queue = VecDeque::from([best.6.clone()]);
     let mut tried = HashSet::new();
     if let Some(added) = find_variant_that_plays_like(variant)? {
         best = best.min(recipe_order(&added.recipe)?);
@@ -295,25 +295,26 @@ pub fn most_canonical_recipe(
             let Ok(order) = recipe_order(&other) else {
                 continue;
             };
-            if !seen.insert(order.5.clone())
-                || build_variant(&order.5, 0, &order.5)
+            if !seen.insert(order.6.clone())
+                || build_variant(&order.6, 0, &order.6)
                     .map(|other| game_key(&other))
                     .ok()
                     != Some(key.clone())
             {
                 continue;
             }
-            if order < best && variant_from_recipe(&order.5, 0, &order.5).is_ok() {
+            if order < best && variant_from_recipe(&order.6, 0, &order.6).is_ok() {
                 best = order.clone();
             }
-            queue.push_back(order.5);
+            queue.push_back(order.6);
         }
     }
-    Ok(Some(best.5))
+    Ok(Some(best.6))
 }
 
 /// How canonical a recipe is, where less is more canonical. See `recipe_order`.
 pub(crate) type RecipeOrder = (
+    usize,
     usize,
     usize,
     usize,
@@ -328,7 +329,9 @@ pub(crate) type RecipeOrder = (
 /// that have the one color of a suit that shares colors, since a color of several suits makes them
 /// all ambiguous: "tomato-mahogany-wh" comes before "r-tomato-wh". Then comes the number of suits
 /// that a Matryoshka suit could take the place of, in a recipe with a Matryoshka suit (see
-/// `matryoshka_stand_ins`). Then come the clue colors of its suits, in the order of `colors.json`:
+/// `matryoshka_stand_ins`). Then comes the number of dark suits, so that Black comes before a
+/// dark suit with a color of its own: "r-y-g-b-bk-pi.dark" comes before "r-y-g-b-p.dark-pi.dark".
+/// Then come the clue colors of its suits, in the order of `colors.json`:
 /// "peach-gold-magenta-lime-jade-cyan" (red, yellow, green, and blue) comes before
 /// "tangerine-violet-maroon-jade-tan-cobalt" (red, yellow, blue, and black). Then comes the
 /// canonical order of its suits (see `suit_order`, with a suit before its inverted version, and
@@ -371,10 +374,16 @@ pub(crate) fn recipe_order(recipe: &str) -> Result<RecipeOrder> {
         .iter()
         .filter(|suit| suit.flags.contains(&SuitFlag::Inverted))
         .count();
+    let dark = parsed
+        .suits
+        .iter()
+        .filter(|suit| suit.flags.contains(&SuitFlag::Dark))
+        .count();
     Ok((
         inverted,
         twins,
         matryoshka_stand_ins(&parsed),
+        dark,
         colors,
         suits,
         canonical,
@@ -742,6 +751,7 @@ mod tests {
             ("r-tomato.inv-wh", "tomato-mahogany.inv-wh"),
             // A dark suit with a color of its own plays like Black.
             ("r-y-g-b-p.dark", "r-y-g-b-bk"),
+            ("r-y-g-b-p.dark-pi.dark", "r-y-g-b-bk-pi.dark"),
         ] {
             let variant = variant_from_recipe(recipe, 0, recipe).unwrap();
             assert_eq!(
