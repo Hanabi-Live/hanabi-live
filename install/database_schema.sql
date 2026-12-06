@@ -471,11 +471,11 @@ CREATE TABLE banned_ips (
     id               SERIAL       PRIMARY KEY,
     ip               TEXT         NOT NULL  UNIQUE,
 
-    /* An entry for a banned IP can optionally be associated with a user. */
+    /* An entry for a banned IP can optionally be associated with a user. It outlives the user. */
     user_id          INTEGER      NULL      DEFAULT NULL,
 
     datetime_banned  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
-    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 DROP TABLE IF EXISTS muted_ips CASCADE;
@@ -483,11 +483,11 @@ CREATE TABLE muted_ips (
     id               SERIAL       PRIMARY KEY,
     ip               TEXT         NOT NULL  UNIQUE,
 
-    /* An entry for a muted IP can optionally be associated with a user. */
+    /* An entry for a muted IP can optionally be associated with a user. It outlives the user. */
     user_id          INTEGER      NULL      DEFAULT NULL,
 
     datetime_banned  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
-    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 /* The IDs of the live tables. */

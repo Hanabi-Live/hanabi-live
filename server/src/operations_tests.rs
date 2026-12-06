@@ -306,6 +306,19 @@ async fn moderation_uses_canonical_accounts_and_persists_ip_actions() {
             |o| matches!(o,Operation::Ban{user_id,..} if *user_id==UserId::new(user).unwrap())
         )
     );
+    // The IP stays banned and muted after its account is deleted.
+    sqlx::query!("DELETE FROM users WHERE id=$1", user)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let kept = sqlx::query!(
+        "SELECT (SELECT COUNT(*) FROM banned_ips) AS \"banned!\",
+         (SELECT COUNT(*) FROM muted_ips) AS \"muted!\""
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!((kept.banned, kept.muted), (1, 1));
     h.close().await;
     db.close().await;
 }
