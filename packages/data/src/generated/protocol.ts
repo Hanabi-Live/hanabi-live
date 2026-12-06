@@ -789,7 +789,8 @@ export const gameSummarySchema = z
      */
     maxScore: scoreSchema,
     /**
-     * How many games used this seed.
+     * How many games are on this seed's page, which shows the games of the variant in the seed's
+     * name. A game of another variant is not on it, so it counts only itself.
      */
     numGamesOnSeed: countSchema,
     numTurns: turnSchema,

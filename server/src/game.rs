@@ -296,11 +296,18 @@ pub fn standard_deck(seed: &str) -> Result<Vec<Card>> {
 }
 /// The letter between the variant and the number of a server-made seed.
 const SEED_LETTER: char = 's';
-/// Matches the seeds that the server makes, capturing the seed's prefix (such as "p2v0s") and then
-/// the player count. Before hand sizes were variants, a seed of One Extra Card had the letter "e"
-/// in place of "s", and a seed of One Less Card had "l". Those games keep their seeds, because a
-/// seed decides the deck.
-pub const SEED_PATTERN: &str = r"^(p(\d+)v\d+[sel])[-0-9A-Za-z]+$";
+/// Matches the seeds that the server makes, capturing the seed's prefix (such as "p2v0s"), the
+/// player count, and the variant ID. Before hand sizes were variants, a seed of One Extra Card had
+/// the letter "e" in place of "s", and a seed of One Less Card had "l". Those games keep their
+/// seeds, because a seed decides the deck.
+pub const SEED_PATTERN: &str = r"^(p(\d+)v(\d+)[sel])[-0-9A-Za-z]+$";
+/// The variant of the games on a seed's page: the variant in the seed's name, such as 0 in
+/// "p2v0s5". The games that had an extra option, such as Empty Clues, moved to new variants but
+/// kept their seeds, so a seed can also have games of other variants. A seed that the server did
+/// not make has no variant in its name.
+pub fn seed_variant(seed: &str) -> Option<i16> {
+    regex!(SEED_PATTERN).captures(seed)?[3].parse().ok()
+}
 /// The seed of a new game without its number, such as "p2v0s".
 pub fn seed_prefix(num_players: usize, variant_id: u32) -> String {
     format!("p{num_players}v{variant_id}{SEED_LETTER}")

@@ -334,12 +334,12 @@ type Averages = Arc<[(String, f64)]>;
 pub(super) type SeedAverages =
     HashMap<String, Arc<tokio::sync::Mutex<Option<(std::time::Instant, Averages)>>>>;
 
-/// How many games reached each score on a seed.
+/// How many games reached each score on a seed, of the seed's variant (see `seed_variant`).
 pub(super) async fn score_frequencies(
     state: &PublicState,
     seed: &str,
 ) -> Result<Vec<hanabi_protocol::ScoreFrequency>> {
-    Ok(sqlx::query_scalar!("SELECT jsonb_build_object('score',score,'numGames',count(*)) AS \"value!\" FROM games WHERE seed=$1 GROUP BY score ORDER BY score", seed)
+    Ok(sqlx::query_scalar!("SELECT jsonb_build_object('score',score,'numGames',count(*)) AS \"value!\" FROM games WHERE seed=$1 AND ($2::smallint IS NULL OR variant_id=$2) GROUP BY score ORDER BY score", seed, crate::game::seed_variant(seed))
         .fetch_all(&state.pool)
         .await?
         .into_iter()
@@ -365,8 +365,10 @@ async fn seed_stats(
 ) -> Result<Option<SeedStatistics>> {
     let games: i64 = frequencies.iter().map(|row| row.num_games.get()).sum();
     let Some(game) = sqlx::query!(
-        "SELECT variant_id,num_players FROM games WHERE seed=$1 LIMIT 1",
-        seed
+        "SELECT variant_id,num_players FROM games
+         WHERE seed=$1 AND ($2::smallint IS NULL OR variant_id=$2) LIMIT 1",
+        seed,
+        crate::game::seed_variant(seed),
     )
     .fetch_optional(&state.pool)
     .await?
@@ -382,8 +384,9 @@ async fn seed_stats(
         .sum();
     let average = float(total) / float(games);
     let max_scores = sqlx::query_scalar!(
-        "SELECT count(*) AS \"count!\" FROM games WHERE seed=$1 AND score=$2",
+        "SELECT count(*) AS \"count!\" FROM games WHERE seed=$1 AND variant_id=$2 AND score=$3",
         seed,
+        game.variant_id,
         i16::try_from(variant.max_score)?,
     )
     .fetch_one(&state.pool)

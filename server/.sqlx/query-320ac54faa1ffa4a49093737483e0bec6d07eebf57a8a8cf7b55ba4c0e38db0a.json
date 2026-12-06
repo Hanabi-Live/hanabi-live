@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT count(*) AS \"count!\" FROM games WHERE seed=$1 AND score=$2",
+  "query": "SELECT count(*) AS \"count!\" FROM games WHERE seed=$1 AND variant_id=$2 AND score=$3",
   "describe": {
     "columns": [
       {
@@ -13,6 +13,7 @@
     "parameters": {
       "Left": [
         "Text",
+        "Int2",
         "Int2"
       ]
     },
@@ -20,5 +21,5 @@
       null
     ]
   },
-  "hash": "9d0406cbe9efab6e2c4f97b5ff8661e40911d8c1c76084d38476967154179c98"
+  "hash": "320ac54faa1ffa4a49093737483e0bec6d07eebf57a8a8cf7b55ba4c0e38db0a"
 }

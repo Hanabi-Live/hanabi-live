@@ -1040,6 +1040,71 @@ async fn seed_page_ranks_the_seed_among_seeds_with_its_prefix() {
 }
 
 #[tokio::test]
+async fn seed_page_shows_only_the_variant_of_its_seed() {
+    let Some(db) = crate::accounts::test_support::TestDb::create().await else {
+        return;
+    };
+    // The extra options became variants, but their games kept their seeds.
+    crate::store::variant_for_recipe(&db.pool, "r-y-g-b-p_deckplays")
+        .await
+        .unwrap();
+    db.user("Alice").await;
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test SQL that sets up database state directly"
+    )]
+    sqlx::raw_sql(
+        "INSERT INTO games(id,name,num_players,variant_id,seed,score,num_turns,end_condition,
+          datetime_started,datetime_finished)
+        SELECT id,'test',2,
+          CASE WHEN id=3 THEN (SELECT id FROM variants WHERE recipe='r-y-g-b-p_deckplays') ELSE 0 END,
+          'p2v0s5',score,10,1,'2026-01-01T00:00:00Z','2026-01-01T01:00:00Z'
+        FROM (VALUES(1,25),(2,15),(3,0)) AS g(id,score);
+        INSERT INTO game_participants(game_id,user_id,seat)
+          SELECT g.id,u.id,0 FROM games g, users u WHERE u.username='Alice';",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let app = router(db.pool.clone(), &config());
+    let (status, body) = request(app.clone(), "/api/v1/seed/p2v0s5?sort=gameId&order=asc").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let page = serde_json::from_str::<Value>(&body).unwrap();
+    let ids: Vec<_> = page["games"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|game| game["gameId"].as_i64().unwrap())
+        .collect();
+    assert_eq!(ids, [1, 2]);
+    let (status, body) = request(app.clone(), "/api/v1/seed/p2v0s5/stats").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let statistics = serde_json::from_str::<Value>(&body).unwrap();
+    assert_eq!(statistics["numGames"], 2);
+    assert_eq!(statistics["averageScore"], 20.0);
+    assert_eq!(statistics["variantRecipe"], "r-y-g-b-p");
+    // A game counts the games on its seed's page. A game of another variant is not on it.
+    let (status, body) = request(app.clone(), "/api/v1/history/Alice").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let page = serde_json::from_str::<Value>(&body).unwrap();
+    let counts: std::collections::BTreeMap<_, _> = page["games"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|game| {
+            (
+                game["gameId"].as_i64().unwrap(),
+                game["numGamesOnSeed"].as_i64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        counts,
+        std::collections::BTreeMap::from([(1, 2), (2, 2), (3, 1)])
+    );
+}
+
+#[tokio::test]
 async fn profile_counts_wins_toward_achievements() {
     let Some(db) = crate::accounts::test_support::TestDb::create().await else {
         return;

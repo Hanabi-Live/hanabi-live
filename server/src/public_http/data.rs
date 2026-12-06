@@ -232,6 +232,9 @@ fn selected(s: Selection) -> QueryBuilder<Postgres> {
         .push(")");
     }
     if let Some(seed) = s.seed {
+        if let Some(variant) = crate::game::seed_variant(&seed) {
+            qb.push(" AND g.variant_id=").push_bind(variant);
+        }
         qb.push(" AND g.seed=").push_bind(seed);
     }
     if let Some(id) = s.start {
@@ -368,7 +371,7 @@ async fn history(
     let mut qb = selected(s);
     qb.push(") SELECT ").push(GAME_COLUMNS);
     // Keep PostgreSQL's existing timestamp text, including fractional-second precision.
-    qb.push(", ARRAY(SELECT u.username FROM game_participants gp JOIN users u ON u.id=gp.user_id WHERE gp.game_id=g.id ORDER BY gp.seat) AS names, COALESCE((SELECT num_games FROM seeds WHERE seed=g.seed),0) AS seed_count, COALESCE((SELECT array_agg(DISTINCT tag ORDER BY tag) FROM game_tags WHERE game_id=g.id");
+    qb.push(", ARRAY(SELECT u.username FROM game_participants gp JOIN users u ON u.id=gp.user_id WHERE gp.game_id=g.id ORDER BY gp.seat) AS names, (SELECT count(*) FROM games o WHERE o.seed=g.seed AND o.variant_id=g.variant_id)::int AS seed_count, COALESCE((SELECT array_agg(DISTINCT tag ORDER BY tag) FROM game_tags WHERE game_id=g.id");
     if let Some(user) = tag_user {
         qb.push(" AND user_id=").push_bind(user);
     }
@@ -397,6 +400,17 @@ async fn history(
     };
     Ok(rows
         .into_iter()
-        .map(|row| row.game.summary(row.names, row.tags, row.seed_count))
+        .map(|row| {
+            // A game of another variant than its seed's is not on the seed's page, so it counts
+            // only itself.
+            let seed_count = if crate::game::seed_variant(&row.game.seed)
+                .is_some_and(|variant| variant != row.game.variant_id)
+            {
+                1
+            } else {
+                row.seed_count
+            };
+            row.game.summary(row.names, row.tags, seed_count)
+        })
         .collect::<anyhow::Result<Vec<_>>>()?)
 }
