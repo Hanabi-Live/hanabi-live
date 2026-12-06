@@ -1,4 +1,3 @@
-import type { Options } from "@hanabi-live/game";
 import {
   getDefaultVariant,
   getVariantByRecipe,
@@ -8,20 +7,15 @@ import { describe, expect, test } from "vitest";
 import { isClueAllowed } from "./isClueAllowed.ts";
 
 const VARIANT = getDefaultVariant();
-const OPTIONS = {
-  emptyClues: false,
-  numPlayers: 4,
-} as Options;
 
-function isAllowed(numTouched: number, options: Options = OPTIONS) {
+function isAllowed(numTouched: number, variant = VARIANT) {
   return isClueAllowed(
     {
       clue: newRankClue(1),
       numTouched,
       lastClueType: undefined,
     },
-    VARIANT,
-    options,
+    variant,
   );
 }
 
@@ -31,10 +25,10 @@ describe("isClueAllowed", () => {
     expect(isAllowed(2)).toBe(true);
   });
 
-  test("allows a clue that touches nothing when the table allows empty clues", () => {
+  test("allows a clue that touches nothing in an Empty Clues variant", () => {
     expect(
       isAllowed(0, {
-        ...OPTIONS,
+        ...VARIANT,
         emptyClues: true,
       }),
     ).toBe(true);
@@ -50,7 +44,6 @@ describe("isClueAllowed", () => {
           lastClueType,
         },
         variant,
-        OPTIONS,
       );
     }
     expect(isAllowedAfter("rank")).toBe(false);

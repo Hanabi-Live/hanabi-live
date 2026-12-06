@@ -151,11 +151,6 @@ pub struct GameRecord {
     pub time_base: Option<i32>,
     /// NULL when the game is untimed.
     pub time_per_turn: Option<i32>,
-    pub deck_plays: bool,
-    pub empty_clues: bool,
-    pub one_extra_card: bool,
-    pub one_less_card: bool,
-    pub all_or_nothing: bool,
     pub seed: String,
     pub score: i16,
     pub num_turns: i16,
@@ -358,7 +353,7 @@ pub(crate) async fn insert(
     let o = &s.game.options;
     let variant = o.variant()?;
     let tx = transaction;
-    sqlx::query!("INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished,has_bot) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)", id.get(), &s.name, i16::try_from(o.num_players)?, i16::try_from(variant.id)?, o.time_control.map(|t| i32::try_from(t.base_seconds.get())).transpose()?, o.time_control.map(|t| i32::try_from(t.per_turn_seconds.get())).transpose()?, o.deck_plays, o.empty_clues, o.one_extra_card, o.one_less_card, o.all_or_nothing, seed, i16::try_from(s.game.score)?, i16::try_from(s.game.turn)?, end_condition_to_db(end.condition), s.started, finished, s.has_bot()).execute(&mut **tx).await?;
+    sqlx::query!("INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,seed,score,num_turns,end_condition,datetime_started,datetime_finished,has_bot) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)", id.get(), &s.name, i16::try_from(o.num_players)?, i16::try_from(variant.id)?, o.time_control.map(|t| i32::try_from(t.base_seconds.get())).transpose()?, o.time_control.map(|t| i32::try_from(t.per_turn_seconds.get())).transpose()?, seed, i16::try_from(s.game.score)?, i16::try_from(s.game.turn)?, end_condition_to_db(end.condition), s.started, finished, s.has_bot()).execute(&mut **tx).await?;
     let mut users = vec![];
     let mut seats = vec![];
     for (seat, p) in s.players.iter().enumerate() {
@@ -478,11 +473,6 @@ pub fn options(row: &GameRecord) -> Result<Options> {
         num_players: usize::try_from(row.num_players)?,
         variant_id: variant.id,
         time_control: row.time_control()?,
-        deck_plays: row.deck_plays,
-        empty_clues: row.empty_clues,
-        one_extra_card: row.one_extra_card,
-        one_less_card: row.one_less_card,
-        all_or_nothing: row.all_or_nothing,
         table_name: None,
         max_players: None,
     })

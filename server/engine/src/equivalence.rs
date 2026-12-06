@@ -41,6 +41,11 @@ struct Rules {
     up_or_down: bool,
     throw_it_in_a_hole: bool,
     sudoku: bool,
+    deck_plays: bool,
+    empty_clues: bool,
+    one_extra_card: bool,
+    one_less_card: bool,
+    all_or_nothing: bool,
 }
 
 /// The rules of one suit, apart from its color clues.
@@ -181,6 +186,11 @@ pub fn game_key(v: &Variant) -> GameKey {
             up_or_down: v.up_or_down,
             throw_it_in_a_hole: v.throw_it_in_a_hole,
             sudoku: v.sudoku,
+            deck_plays: v.deck_plays,
+            empty_clues: v.empty_clues,
+            one_extra_card: v.one_extra_card,
+            one_less_card: v.one_less_card,
+            all_or_nothing: v.all_or_nothing,
         },
         suits,
         color_clues: best.unwrap_or_default(),

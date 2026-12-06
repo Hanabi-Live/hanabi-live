@@ -151,18 +151,6 @@ named_enum! {
     }
 }
 
-named_enum! {
-    /// An option that keeps a best score from counting as a normal one. A score with several of
-    /// them shows only the first in this order.
-    pub enum ScoreModifierOption {
-        AllOrNothing => "allOrNothing",
-        OneExtraCard => "oneExtraCard",
-        OneLessCard => "oneLessCard",
-        EmptyClues => "emptyClues",
-        DeckPlays => "deckPlays",
-    }
-}
-
 /// A player's longest run of max scores in a row, in one variant with one number of players. It
 /// counts the same games as the streak achievements.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
@@ -338,7 +326,7 @@ pub struct SeedStatistics {
     pub difficulty: Option<SeedDifficulty>,
 }
 
-/// A curated variant at a player count that has no normal max score yet. See
+/// A curated variant at a player count that has no max score yet. See
 /// `CuratedVariantGroup`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -351,8 +339,6 @@ pub struct MissingScore {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub score: Option<Score>,
     pub max_score: Score,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub modifier: Option<ScoreModifierOption>,
 }
 
 /// A group of the variants that players know to be fun, which the site features, such as in the
@@ -393,10 +379,7 @@ pub struct VariantBestScores {
 pub struct PlayerCountScore {
     pub num_players: NumPlayers,
     pub score: Score,
-    /// The option that keeps the score from counting as a normal one, if any.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub modifier: Option<ScoreModifierOption>,
-    /// The first game with this score and option.
+    /// The first game with this score.
     pub game_id: GameId,
 }
 

@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,\n             seed,score,num_turns,end_condition,datetime_started,datetime_finished)\n             VALUES(1,'Archive snapshot',2,0,NULL,NULL,'p2v0s1',0,1,5,NOW(),NOW())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "ad15063d9283f0d0370dd87b16e89447b0da88af3e3c0e9fc9af05f1cbc68071"
+}

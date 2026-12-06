@@ -51,6 +51,11 @@ named_enum! {
         Funnels => "funnels",
         Chimneys => "chimneys",
         Sudoku => "sudoku",
+        DeckPlays => "deckplays",
+        EmptyClues => "emptyclues",
+        OneExtraCard => "extracard",
+        OneLessCard => "lesscard",
+        AllOrNothing => "allornothing",
     }
 }
 

@@ -9,17 +9,9 @@ use hanabi_protocol::GameListColumn as Column;
 use sqlx::{Postgres, QueryBuilder};
 
 const GAME_COLUMNS: &str = "g.id,g.name,g.num_players,g.variant_id,
-    g.time_base,g.time_per_turn,g.deck_plays,g.empty_clues,
-    g.one_extra_card,g.one_less_card,g.all_or_nothing,
-    g.seed,g.score,g.num_turns,g.end_condition,g.datetime_started,g.datetime_finished";
+    g.time_base,g.time_per_turn,g.seed,g.score,g.num_turns,g.end_condition,g.datetime_started,g.datetime_finished";
 
 const SORTABLE_COLUMNS: &[Column] = &[Column::GameId, Column::NumPlayers, Column::Score];
-
-/// Whether a game has an option that changes its score: the options of
-/// `crate::model::ScoreModifier`, which keep a score from counting as a normal one. False sorts
-/// first.
-const MODIFIED_SCORE: &str =
-    "(g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card OR g.all_or_nothing)";
 
 const fn column_field(column: Column) -> &'static str {
     match column {
@@ -350,14 +342,7 @@ pub(super) async fn list(
             .transpose()?;
     }
     let total = count(state, s.clone()).await?;
-    // A score that an option changed, such as one with an extra card, does not compare with a
-    // normal one, so those games come after the others.
-    let modified = if column == Column::Score {
-        format!("{MODIFIED_SCORE},")
-    } else {
-        String::new()
-    };
-    let order = format!("{modified}g.{} {direction},g.id DESC", column_field(column));
+    let order = format!("g.{} {direction},g.id DESC", column_field(column));
     Ok(hanabi_protocol::GamePage {
         games: history(state, s, &order, page).await?,
         total,

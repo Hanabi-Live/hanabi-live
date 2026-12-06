@@ -1,12 +1,6 @@
 // Whether a player may give a clue, as both game screens check it before they send it.
 
-import type {
-  Clue,
-  ClueType,
-  GameState,
-  Options,
-  Variant,
-} from "@hanabi-live/game";
+import type { Clue, ClueType, GameState, Variant } from "@hanabi-live/game";
 import { getVisibleClueType } from "@hanabi-live/game";
 
 export interface ClueChoice {
@@ -40,17 +34,16 @@ export function isClueTypeAllowed(
 
 /**
  * Whether a clue may be given. Its type must follow the rule of "Alternating Clues" variants. It
- * must touch a card, unless the options or the variant allow clues that touch nothing.
+ * must touch a card, unless the variant allows clues that touch nothing.
  */
 export function isClueAllowed(
   { clue, numTouched, lastClueType }: ClueChoice,
   variant: Variant,
-  options: Options,
 ): boolean {
   return (
     isClueTypeAllowed(clue.type, lastClueType, variant)
     && (numTouched > 0
-      || options.emptyClues
+      || variant.emptyClues
       || (clue.type === "color" && variant.colorCluesTouchNothing)
       || (clue.type === "rank" && variant.rankCluesTouchNothing))
   );

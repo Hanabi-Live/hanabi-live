@@ -8,7 +8,6 @@ import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
 import { VALID_NUM_PLAYERS } from "@hanabi-live/game";
 import { ReadonlyMap } from "complete-common";
 import type * as z from "zod";
-import { ModifierIcon } from "./MissingScoresTable.tsx";
 
 type PublicPageTable = z.infer<typeof publicPageTableSchema>;
 type BestScores = Extract<PublicPageTable, { type: "bestScores" }>;
@@ -50,16 +49,12 @@ function getRows(
   });
 }
 
-/** Whether a score is a max score without an option that makes it easier. */
+/** Whether a score is a max score. */
 function isMax(
   score: VariantBestScores["scores"][number] | undefined,
   maxScore: number,
 ): boolean {
-  return (
-    score !== undefined
-    && score.score === maxScore
-    && score.modifier === undefined
-  );
+  return score !== undefined && score.score === maxScore;
 }
 
 function ScoreCell({
@@ -90,9 +85,6 @@ function ScoreCell({
       >
         {score.score}
       </a>
-      {score.modifier !== undefined && (
-        <ModifierIcon modifier={score.modifier} />
-      )}
     </span>
   );
 }

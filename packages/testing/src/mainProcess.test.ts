@@ -39,6 +39,9 @@ const LOBBY_READ_CONNECTIONS = 4;
 /** `DEV_IDLE_TIMEOUT_MS` in "server/src/model.rs". */
 const DEV_IDLE_TIMEOUT_MS = 24 * 60 * 60 * 1000;
 
+/** The variant of the full-table test. It has two house rules, Empty Clues and One Less Card. */
+const FULL_TABLE_RECIPE = "r-y-g-b-p-ra_emptyclues_lesscard";
+
 databaseDescribe("compiled application entry point (rust)", () => {
   test.each([
     ["completes real WebSocket gameplay on localhost", "localhost", undefined],
@@ -605,9 +608,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
           name: "Full-table variant parity",
           maxPlayers: MAX_PLAYERS,
           options: {
-            variantRecipe: getVariantByRecipe("r-y-g-b-p-ra").recipe,
-            oneLessCard: true,
-            emptyClues: true,
+            variantRecipe: FULL_TABLE_RECIPE,
           },
         },
       });
@@ -655,9 +656,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
       for (const game of games) {
         expect(game.init.playerNames).toHaveLength(MAX_PLAYERS);
         expect(game.init.options).toMatchObject({
-          variantRecipe: getVariantByRecipe("r-y-g-b-p-ra").recipe,
-          oneLessCard: true,
-          emptyClues: true,
+          variantRecipe: FULL_TABLE_RECIPE,
         });
         const hand = game.history.events.filter(
           (event) =>
@@ -710,9 +709,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
       expect(exported.status).toBe(200);
       const replayJson = replayGameSchema.parse(await exported.json());
       expect(replayJson.playerNames).toHaveLength(MAX_PLAYERS);
-      expect(replayJson.options?.variantRecipe).toBe(
-        getVariantByRecipe("r-y-g-b-p-ra").recipe,
-      );
+      expect(replayJson.options?.variantRecipe).toBe(FULL_TABLE_RECIPE);
       for (const peer of peers) {
         peer.send("tableUnattend", { tableId });
       }

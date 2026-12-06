@@ -435,7 +435,7 @@ export function drawHands(winW: number, winH: number): void {
       },
     ],
   };
-  if (globals.options.oneExtraCard) {
+  if (globals.variant.oneExtraCard) {
     // 2-player
     handPos[2][0]!.h = KELDON_REDUCED_HAND_H;
     handPos[2][1]!.h = KELDON_REDUCED_HAND_H;

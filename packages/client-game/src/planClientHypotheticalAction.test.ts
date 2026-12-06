@@ -8,8 +8,8 @@ import type {
 import {
   gameReducer,
   getDefaultMetadata,
-  getDefaultVariant,
   getInitialCardState,
+  getVariantByRecipe,
 } from "@hanabi-live/game";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { PlanHypotheticalActionContext } from "./hypotheticalPlanning.ts";
@@ -48,23 +48,31 @@ function spyOnDispatch() {
 
 const bottomOrder = 2 as CardOrder;
 
+const DECK_PLAYS_RECIPE = "r-y-g-b-p_deckplays";
+
 function makeContext(rank: Rank = 1): PlanHypotheticalActionContext {
-  const variant = getDefaultVariant();
-  const metadata = getDefaultMetadata(2);
+  const defaultMetadata = getDefaultMetadata(2);
+  // The variant with the rule of Bottom-Deck Blind Plays.
+  const metadata = {
+    ...defaultMetadata,
+    options: {
+      ...defaultMetadata.options,
+      variantRecipe: DECK_PLAYS_RECIPE,
+    },
+  };
+  const variant = getVariantByRecipe(DECK_PLAYS_RECIPE);
   const state = initialState(metadata);
   const deck = [0, 1].map((order) => ({
     ...getInitialCardState(order as CardOrder, variant, 2),
     location: order as PlayerIndex,
   }));
   return {
-    metadata: {
-      ...metadata,
-      options: {
-        ...metadata.options,
-        deckPlays: true,
-      },
+    metadata,
+    // The variant with the rule of Bottom-Deck Blind Plays.
+    variant: {
+      ...variant,
+      deckPlays: true,
     },
-    variant,
     gameState: {
       ...state.ongoingGame,
       turn: {
@@ -406,12 +414,9 @@ describe("client hypothetical planning", () => {
     const base = makeContext();
     const context = {
       ...base,
-      metadata: {
-        ...base.metadata,
-        options: {
-          ...base.metadata.options,
-          deckPlays: false,
-        },
+      variant: {
+        ...base.variant,
+        deckPlays: false,
       },
     };
     expect(

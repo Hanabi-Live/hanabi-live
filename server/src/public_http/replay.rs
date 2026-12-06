@@ -75,11 +75,6 @@ pub(super) async fn export(
     let options = hanabi_protocol::GameOptions {
         variant_recipe: variant.recipe.clone(),
         time_control: row.time_control()?,
-        deck_plays: row.deck_plays,
-        empty_clues: row.empty_clues,
-        one_extra_card: row.one_extra_card,
-        one_less_card: row.one_less_card,
-        all_or_nothing: row.all_or_nothing,
     };
     let actions = archive
         .actions

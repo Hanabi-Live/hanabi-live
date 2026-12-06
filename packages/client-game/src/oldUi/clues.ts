@@ -62,7 +62,6 @@ export function checkLegal(): void {
       lastClueType: getLastClueType(globals.state.visibleState!.clues),
     },
     globals.variant,
-    globals.options,
   );
 
   globals.elements.giveClueButton!.setEnabled(enabled);

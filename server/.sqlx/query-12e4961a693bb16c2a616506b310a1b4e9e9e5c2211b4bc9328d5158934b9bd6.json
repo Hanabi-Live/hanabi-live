@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT p.user_id,g.variant_id,g.num_players,g.score,\n           g.end_condition=$2 AS \"ended_normally!\",FALSE AS \"has_option!\",\n           g.datetime_started AS started,g.datetime_finished AS finished\n         FROM game_participants p JOIN games g ON g.id=p.game_id\n         WHERE p.user_id=ANY($1) AND g.num_players>=$3\n         AND NOT (g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card\n           OR g.all_or_nothing OR g.has_bot)\n         AND (g.variant_id=ANY($4) OR (g.end_condition=$2 AND (g.variant_id,g.score) IN\n           (SELECT v.id,v.max_score FROM unnest($5::smallint[],$6::smallint[]) AS v(id,max_score))))\n         ORDER BY p.user_id,g.datetime_finished,g.id",
+  "query": "SELECT p.user_id,g.variant_id,g.num_players,g.score,\n           g.end_condition=$2 AS \"ended_normally!\",\n           g.has_bot,\n           g.datetime_started AS started,g.datetime_finished AS finished\n         FROM game_participants p JOIN games g ON g.id=p.game_id\n         WHERE p.user_id=ANY($1) ORDER BY p.user_id,g.datetime_finished,g.id",
   "describe": {
     "columns": [
       {
@@ -55,9 +55,14 @@
       },
       {
         "ordinal": 5,
-        "name": "has_option!",
+        "name": "has_bot",
         "type_info": "Bool",
-        "origin": "Expression"
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "has_bot"
+          }
+        }
       },
       {
         "ordinal": 6,
@@ -85,11 +90,7 @@
     "parameters": {
       "Left": [
         "Int4Array",
-        "Int2",
-        "Int2",
-        "Int2Array",
-        "Int2Array",
-        "Int2Array"
+        "Int2"
       ]
     },
     "nullable": [
@@ -98,10 +99,10 @@
       false,
       false,
       null,
-      null,
+      false,
       false,
       false
     ]
   },
-  "hash": "e56ab88a3ea42720d380e08177ef51e2e0991280c275d5c4097cba095cf307de"
+  "hash": "12e4961a693bb16c2a616506b310a1b4e9e9e5c2211b4bc9328d5158934b9bd6"
 }

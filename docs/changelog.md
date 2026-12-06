@@ -7,6 +7,15 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## December 6th, 2026
+
+- The five extra options (Bottom-Deck Blind Plays, Empty Clues, One Extra Card,
+  One Less Card, and All or Nothing) are now rules of the variant, in the "House
+  rules" row of the variant builder. Past games with an option moved to the
+  variant with its rule, such as "Empty Clues (6 Suits)", and their scores count
+  there as normal scores.
+- The "Create Game" screen shows "Custom Seed" in a section of its own.
+
 ## December 5th, 2026
 
 - The variant builder can make any suit inverted, as the orange suit is, such as

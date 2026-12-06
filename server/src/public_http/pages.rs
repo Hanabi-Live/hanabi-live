@@ -9,15 +9,9 @@ use axum::response::Html;
 use hanabi_protocol::{
     BestStreak, Count, GameId, MissingScore, MissingScores, MissingScoresFilters,
     MissingScoresPlayer, NumPlayers, PlayerCountScore, PlayerProfile, PlayerStatistics,
-    PublicGameList, PublicPageTable, Score, ScoreModifierOption, SeedDifficulty, SeedStatistics,
-    VariantBestScores,
+    PublicGameList, PublicPageTable, Score, SeedDifficulty, SeedStatistics, VariantBestScores,
 };
 use std::sync::Arc;
-
-/// The option that a score page names for a best score's stored modifier, if any.
-fn shown_modifier(bits: i16) -> Option<ScoreModifierOption> {
-    crate::model::ScoreModifier::from_bits(bits).shown()
-}
 
 /// Gives a page the data of its table, which the page's script draws.
 fn set_table(values: &mut Value, table: &PublicPageTable) -> Result<()> {
@@ -84,12 +78,7 @@ const MAIN_PAGE_PARAMETERS: &[&str] = &[
     "dev",
     "login",
     // The table settings of a "/create-table" link.
-    "allOrNothing",
-    "deckPlays",
-    "emptyClues",
     "name",
-    "oneExtraCard",
-    "oneLessCard",
     "password",
     "timeBaseSeconds",
     "timed",
@@ -392,10 +381,8 @@ async fn seed_stats(
         .map(|row| i64::from(row.score.get()) * row.num_games.get())
         .sum();
     let average = float(total) / float(games);
-    // A game with an option that makes it easier does not count as a max score.
     let max_scores = sqlx::query_scalar!(
-        "SELECT count(*) AS \"count!\" FROM games WHERE seed=$1 AND score=$2
-         AND NOT (deck_plays OR empty_clues OR one_extra_card OR one_less_card OR all_or_nothing)",
+        "SELECT count(*) AS \"count!\" FROM games WHERE seed=$1 AND score=$2",
         seed,
         i16::try_from(variant.max_score)?,
     )
@@ -491,9 +478,8 @@ async fn user_stats(
 ) -> Result<HashMap<i64, crate::database::UserStats>> {
     let rows = sqlx::query_as!(
         crate::database::UserStats,
-        "SELECT user_id,variant_id,num_games,best_score2,best_score2_mod,best_score3,best_score3_mod,
-         best_score4,best_score4_mod,best_score5,best_score5_mod,best_score2_game_id,
-         best_score3_game_id,best_score4_game_id,best_score5_game_id
+        "SELECT user_id,variant_id,num_games,best_score2,best_score3,best_score4,best_score5,
+         best_score2_game_id,best_score3_game_id,best_score4_game_id,best_score5_game_id
          FROM user_stats WHERE user_id=$1",
         id
     )
@@ -586,11 +572,10 @@ pub(super) async fn best_scores(
                 .zip(row.best_score_game_ids())
                 .zip(hanabi_protocol::MIN_PLAYERS..)
                 .filter_map(|((score, game_id), num_players)| Some((score?, game_id, num_players)))
-                .map(|((score, modifier), game_id, num_players)| {
+                .map(|(score, game_id, num_players)| {
                     Ok(PlayerCountScore {
                         num_players: NumPlayers::try_from(num_players)?,
                         score: Score::try_from(score)?,
-                        modifier: shown_modifier(modifier),
                         game_id: GameId::try_from(game_id.context("A best score has its game")?)?,
                     })
                 })
@@ -604,12 +589,6 @@ pub(super) async fn best_scores(
         });
     }
     Ok(rows)
-}
-
-/// Whether a best score and its modifier are a max score. A score with an option that makes the
-/// game easier is never one.
-fn is_max_score((score, modifier): (i16, i16), max: i64) -> bool {
-    i64::from(score) == max && modifier == 0
 }
 
 /// The query parameter of missing scores that names the players to leave out, separated by commas.
@@ -686,27 +665,21 @@ pub(super) async fn missing_scores(
     let seat_count = usize::try_from(p)? - hanabi_protocol::MIN_PLAYERS;
     for variant in scope.variants()? {
         let max = i64::from(variant.max_score);
-        // The highest score among the players, with the lowest modifier.
-        let mut best: Option<(i16, i16)> = None;
+        // The highest score among the players.
         let id = i64::from(variant.id);
-        for score in statistics
+        let best = statistics
             .iter()
             .filter_map(|s| s.get(&id)?.best_scores()[seat_count])
-        {
-            if best.is_none_or(|best| score.0 > best.0 || (score.0 == best.0 && score.1 < best.1)) {
-                best = Some(score);
-            }
-        }
-        if best.is_some_and(|best| is_max_score(best, max)) {
+            .max();
+        if best.is_some_and(|best| i64::from(best) == max) {
             continue;
         }
         rows.push(MissingScore {
             recipe: variant.recipe.clone(),
             variant_name: variant.name.clone(),
             num_players: NumPlayers::try_from(p)?,
-            score: best.map(|(score, _)| Score::try_from(score)).transpose()?,
+            score: best.map(Score::try_from).transpose()?,
             max_score: Score::try_from(max)?,
-            modifier: best.and_then(|(_, modifier)| shown_modifier(modifier)),
         });
     }
     let filters = MissingScoresFilters {

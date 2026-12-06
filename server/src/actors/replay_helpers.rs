@@ -241,7 +241,12 @@ mod tests {
             .filter(|line| !line.trim_start().starts_with("//"))
             .collect::<Vec<_>>()
             .join("\n");
-        let imported = import(&serde_json::from_str(&text).unwrap()).unwrap();
+        let game: Value = serde_json::from_str(&text).unwrap();
+        // The server creates the variant of an imported game before it reads the game.
+        crate::accounts::test_support::test_variants::variant(
+            game["options"]["variantRecipe"].as_str().unwrap(),
+        );
+        let imported = import(&game).unwrap();
         assert!(imported.warnings.is_empty(), "{:?}", imported.warnings);
     }
 

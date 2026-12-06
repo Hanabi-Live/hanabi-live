@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT user_id,variant_id,num_games,best_score2,best_score2_mod,best_score3,best_score3_mod,\n         best_score4,best_score4_mod,best_score5,best_score5_mod,best_score2_game_id,\n         best_score3_game_id,best_score4_game_id,best_score5_game_id\n         FROM user_stats WHERE user_id=$1",
+  "query": "SELECT user_id,variant_id,num_games,best_score2,best_score3,best_score4,best_score5,\n         best_score2_game_id,best_score3_game_id,best_score4_game_id,best_score5_game_id\n         FROM user_stats WHERE user_id=ANY($1) AND variant_id=$2",
   "describe": {
     "columns": [
       {
@@ -49,17 +49,6 @@
       },
       {
         "ordinal": 4,
-        "name": "best_score2_mod",
-        "type_info": "Int2",
-        "origin": {
-          "Table": {
-            "table": "user_stats",
-            "name": "best_score2_mod"
-          }
-        }
-      },
-      {
-        "ordinal": 5,
         "name": "best_score3",
         "type_info": "Int2",
         "origin": {
@@ -70,18 +59,7 @@
         }
       },
       {
-        "ordinal": 6,
-        "name": "best_score3_mod",
-        "type_info": "Int2",
-        "origin": {
-          "Table": {
-            "table": "user_stats",
-            "name": "best_score3_mod"
-          }
-        }
-      },
-      {
-        "ordinal": 7,
+        "ordinal": 5,
         "name": "best_score4",
         "type_info": "Int2",
         "origin": {
@@ -92,18 +70,7 @@
         }
       },
       {
-        "ordinal": 8,
-        "name": "best_score4_mod",
-        "type_info": "Int2",
-        "origin": {
-          "Table": {
-            "table": "user_stats",
-            "name": "best_score4_mod"
-          }
-        }
-      },
-      {
-        "ordinal": 9,
+        "ordinal": 6,
         "name": "best_score5",
         "type_info": "Int2",
         "origin": {
@@ -114,18 +81,7 @@
         }
       },
       {
-        "ordinal": 10,
-        "name": "best_score5_mod",
-        "type_info": "Int2",
-        "origin": {
-          "Table": {
-            "table": "user_stats",
-            "name": "best_score5_mod"
-          }
-        }
-      },
-      {
-        "ordinal": 11,
+        "ordinal": 7,
         "name": "best_score2_game_id",
         "type_info": "Int4",
         "origin": {
@@ -136,7 +92,7 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 8,
         "name": "best_score3_game_id",
         "type_info": "Int4",
         "origin": {
@@ -147,7 +103,7 @@
         }
       },
       {
-        "ordinal": 13,
+        "ordinal": 9,
         "name": "best_score4_game_id",
         "type_info": "Int4",
         "origin": {
@@ -158,7 +114,7 @@
         }
       },
       {
-        "ordinal": 14,
+        "ordinal": 10,
         "name": "best_score5_game_id",
         "type_info": "Int4",
         "origin": {
@@ -171,7 +127,8 @@
     ],
     "parameters": {
       "Left": [
-        "Int4"
+        "Int4Array",
+        "Int2"
       ]
     },
     "nullable": [
@@ -185,12 +142,8 @@
       true,
       true,
       true,
-      true,
-      true,
-      true,
-      true,
       true
     ]
   },
-  "hash": "22d58a6535e3f38cbef0125a270a62098fab1bb4c990cf74d626cacf9d2d2997"
+  "hash": "bb42edcfc4fc8c5f4b41d6a596d02cc875f2694be6e3353da957b969d48434a8"
 }

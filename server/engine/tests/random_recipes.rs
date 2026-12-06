@@ -173,7 +173,9 @@ fn play(random: &mut Random, variant: &'static Variant, num_players: usize, seed
         deck: None,
         interpretation: Interpretation::Live,
     };
-    let needed = num_players * normal_hand_size(num_players);
+    let hand_size = normal_hand_size(num_players) + usize::from(variant.one_extra_card)
+        - usize::from(variant.one_less_card);
+    let needed = num_players * hand_size;
     let Ok(mut state) = create_game(setup) else {
         assert!(deck_size(variant) <= needed, "{recipe}: no game");
         return;

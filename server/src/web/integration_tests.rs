@@ -608,9 +608,8 @@ async fn native_browser_login_ws_bootstrap_and_command_routing_postgres() {
         .await
         .unwrap();
     let historical:i32=sqlx::query_scalar!("INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
-         deck_plays,empty_clues,one_extra_card,one_less_card,
-         all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-         VALUES('Authored history',3,(SELECT id FROM variants WHERE recipe='r-y-g-b-p-t'),180,30,false,true,false,false,false,'p3v1s42',30,40,1,NOW(),NOW()) RETURNING id").fetch_one(&fixture.db.pool).await.unwrap();
+         seed,score,num_turns,end_condition,datetime_started,datetime_finished)
+         VALUES('Authored history',3,(SELECT id FROM variants WHERE recipe='r-y-g-b-p-t'),180,30,'p3v1s42',30,40,1,NOW(),NOW()) RETURNING id").fetch_one(&fixture.db.pool).await.unwrap();
     let participant: i32 = sqlx::query_scalar!(
         "INSERT INTO game_participants(game_id,user_id,seat)
          VALUES($1,$2,0) RETURNING id",

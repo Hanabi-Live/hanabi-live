@@ -55,9 +55,8 @@ pub(crate) async fn pregame_stats_of(
     let raw_ids = ids.iter().map(|id| id.get()).collect::<Vec<_>>();
     let rows = sqlx::query_as!(
         crate::database::UserStats,
-        "SELECT user_id,variant_id,num_games,best_score2,best_score2_mod,best_score3,best_score3_mod,
-         best_score4,best_score4_mod,best_score5,best_score5_mod,best_score2_game_id,
-         best_score3_game_id,best_score4_game_id,best_score5_game_id
+        "SELECT user_id,variant_id,num_games,best_score2,best_score3,best_score4,best_score5,
+         best_score2_game_id,best_score3_game_id,best_score4_game_id,best_score5_game_id
          FROM user_stats WHERE user_id=ANY($1) AND variant_id=$2",
         &raw_ids,
         i16::try_from(variant)?
@@ -89,7 +88,6 @@ pub(crate) async fn refresh(pool: &PgPool, s: &Snapshot) -> Result<()> {
     if s.has_bot() {
         return Ok(tx.commit().await?);
     }
-    let modifier = crate::model::ScoreModifier::of(&s.game.options);
     // Rows are locked in the same order as when the game is saved: players by ID.
     let mut users = s
         .players
@@ -99,25 +97,21 @@ pub(crate) async fn refresh(pool: &PgPool, s: &Snapshot) -> Result<()> {
     users.sort_unstable();
     for user in users {
         sqlx::query!(
-            "INSERT INTO user_stats(user_id,variant_id,best_score2,best_score2_mod,best_score3,
-             best_score3_mod,best_score4,best_score4_mod,best_score5,best_score5_mod)
-             VALUES($1,$2,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL)
-             ON CONFLICT DO NOTHING",
+            "INSERT INTO user_stats(user_id,variant_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
             user,
             v
         )
         .execute(&mut *tx)
         .await?;
         sqlx::query!(
-            "UPDATE user_stats SET best_score2=CASE WHEN $5=2 THEN GREATEST(best_score2,$3) ELSE best_score2 END,best_score2_mod=CASE WHEN $5=2 AND (best_score2 IS NULL OR $3>best_score2 OR ($3=best_score2 AND $4<best_score2_mod)) THEN $4 ELSE best_score2_mod END,best_score2_game_id=CASE WHEN $5=2 AND (best_score2 IS NULL OR $3>best_score2 OR ($3=best_score2 AND $4<best_score2_mod)) THEN $6 ELSE best_score2_game_id END,
-             best_score3=CASE WHEN $5=3 THEN GREATEST(best_score3,$3) ELSE best_score3 END,best_score3_mod=CASE WHEN $5=3 AND (best_score3 IS NULL OR $3>best_score3 OR ($3=best_score3 AND $4<best_score3_mod)) THEN $4 ELSE best_score3_mod END,best_score3_game_id=CASE WHEN $5=3 AND (best_score3 IS NULL OR $3>best_score3 OR ($3=best_score3 AND $4<best_score3_mod)) THEN $6 ELSE best_score3_game_id END,
-             best_score4=CASE WHEN $5=4 THEN GREATEST(best_score4,$3) ELSE best_score4 END,best_score4_mod=CASE WHEN $5=4 AND (best_score4 IS NULL OR $3>best_score4 OR ($3=best_score4 AND $4<best_score4_mod)) THEN $4 ELSE best_score4_mod END,best_score4_game_id=CASE WHEN $5=4 AND (best_score4 IS NULL OR $3>best_score4 OR ($3=best_score4 AND $4<best_score4_mod)) THEN $6 ELSE best_score4_game_id END,
-             best_score5=CASE WHEN $5=5 THEN GREATEST(best_score5,$3) ELSE best_score5 END,best_score5_mod=CASE WHEN $5=5 AND (best_score5 IS NULL OR $3>best_score5 OR ($3=best_score5 AND $4<best_score5_mod)) THEN $4 ELSE best_score5_mod END,best_score5_game_id=CASE WHEN $5=5 AND (best_score5 IS NULL OR $3>best_score5 OR ($3=best_score5 AND $4<best_score5_mod)) THEN $6 ELSE best_score5_game_id END
+            "UPDATE user_stats SET best_score2=CASE WHEN $4=2 THEN GREATEST(best_score2,$3) ELSE best_score2 END,best_score2_game_id=CASE WHEN $4=2 AND (best_score2 IS NULL OR $3>best_score2) THEN $5 ELSE best_score2_game_id END,
+             best_score3=CASE WHEN $4=3 THEN GREATEST(best_score3,$3) ELSE best_score3 END,best_score3_game_id=CASE WHEN $4=3 AND (best_score3 IS NULL OR $3>best_score3) THEN $5 ELSE best_score3_game_id END,
+             best_score4=CASE WHEN $4=4 THEN GREATEST(best_score4,$3) ELSE best_score4 END,best_score4_game_id=CASE WHEN $4=4 AND (best_score4 IS NULL OR $3>best_score4) THEN $5 ELSE best_score4_game_id END,
+             best_score5=CASE WHEN $4=5 THEN GREATEST(best_score5,$3) ELSE best_score5 END,best_score5_game_id=CASE WHEN $4=5 AND (best_score5 IS NULL OR $3>best_score5) THEN $5 ELSE best_score5_game_id END
              WHERE user_id=$1 AND variant_id=$2",
             user,
             v,
             i16::try_from(s.game.score)?,
-            modifier.bits(),
             players,
             s.game_id.context("A saved game has an ID")?.get(),
         )
@@ -142,12 +136,10 @@ fn player_stats(num_games: i64, row: Option<&crate::database::UserStats>) -> Res
             best_scores: (hanabi_protocol::MIN_PLAYERS..=hanabi_protocol::MAX_PLAYERS)
                 .zip(best_scores)
                 .filter_map(|(num_players, best)| {
-                    let (score, modifier) = best?;
-                    Some(hanabi_protocol::Score::try_from(score).map(|score| {
+                    Some(hanabi_protocol::Score::try_from(best?).map(|score| {
                         hanabi_protocol::PregameBestScore {
                             num_players: crate::model::num_players(num_players),
                             score,
-                            modified: crate::model::ScoreModifier::from_bits(modifier).modified(),
                         }
                     }))
                 })
@@ -176,13 +168,9 @@ mod tests {
             variant_id: 0,
             num_games: 7,
             best_score2: Some(25),
-            best_score2_mod: Some(0),
             best_score3: Some(24),
-            best_score3_mod: Some(2 + 8),
             best_score4: None,
-            best_score4_mod: None,
             best_score5: Some(0),
-            best_score5_mod: Some(0),
             best_score2_game_id: Some(1),
             best_score3_game_id: Some(2),
             best_score4_game_id: None,
@@ -195,9 +183,9 @@ mod tests {
         assert_eq!(
             stats["variant"]["bestScores"],
             json!([
-                {"numPlayers":2,"score":25,"modified":false},
-                {"numPlayers":3,"score":24,"modified":true},
-                {"numPlayers":5,"score":0,"modified":false},
+                {"numPlayers":2,"score":25},
+                {"numPlayers":3,"score":24},
+                {"numPlayers":5,"score":0},
             ])
         );
     }

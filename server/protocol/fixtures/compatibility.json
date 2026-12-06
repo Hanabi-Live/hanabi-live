@@ -316,12 +316,7 @@
         "name": "Table",
         "maxPlayers": 5,
         "options": {
-          "variantRecipe": "r-y-g-b-p",
-          "deckPlays": false,
-          "emptyClues": false,
-          "oneExtraCard": false,
-          "oneLessCard": false,
-          "allOrNothing": false
+          "variantRecipe": "r-y-g-b-p"
         }
       }
     },
@@ -542,12 +537,7 @@
         "createTable": {
           "maxPlayers": 5,
           "options": {
-            "variantRecipe": "r-y-g-b-p",
-            "deckPlays": false,
-            "emptyClues": false,
-            "oneExtraCard": false,
-            "oneLessCard": false,
-            "allOrNothing": false
+            "variantRecipe": "r-y-g-b-p"
           }
         }
       }
@@ -571,7 +561,6 @@
       "settings": {
         "createTable": {
           "options": {
-            "deckPlays": true,
             "timeControl": {
               "baseSeconds": 300,
               "perTurnSeconds": 10
@@ -611,11 +600,6 @@
           "maxPlayers": 5,
           "options": {
             "variantRecipe": "r-y-g-b-p",
-            "deckPlays": true,
-            "emptyClues": false,
-            "oneExtraCard": false,
-            "oneLessCard": false,
-            "allOrNothing": false,
             "timeControl": {
               "baseSeconds": 300,
               "perTurnSeconds": 10
@@ -664,12 +648,7 @@
         "name": "Alice's table",
         "maxPlayers": 5,
         "options": {
-          "variantRecipe": "r-y-g-b-p",
-          "deckPlays": false,
-          "emptyClues": false,
-          "oneExtraCard": false,
-          "oneLessCard": false,
-          "allOrNothing": false
+          "variantRecipe": "r-y-g-b-p"
         }
       }
     },
@@ -737,12 +716,7 @@
           "seed": "p2v0s1",
           "playerNames": ["Alice", "Bob"],
           "options": {
-            "variantRecipe": "r-y-g-b-p-t",
-            "deckPlays": false,
-            "emptyClues": false,
-            "oneExtraCard": false,
-            "oneLessCard": false,
-            "allOrNothing": false
+            "variantRecipe": "r-y-g-b-p-t"
           }
         }
       },
@@ -910,7 +884,7 @@
         "game": {
           "seed": "p2v0s1",
           "options": {
-            "deckPlays": null
+            "variantRecipe": null
           }
         }
       },
@@ -942,12 +916,7 @@
         "name": "Alice's game",
         "maxPlayers": 5,
         "options": {
-          "variantRecipe": "r-y-g-b-p",
-          "deckPlays": false,
-          "emptyClues": false,
-          "oneExtraCard": false,
-          "oneLessCard": false,
-          "allOrNothing": false
+          "variantRecipe": "r-y-g-b-p"
         }
       }
     },

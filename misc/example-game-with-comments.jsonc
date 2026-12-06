@@ -118,14 +118,8 @@
     // an underscore. "r-y-g-b-p" is "No Variant", the base game. To find the recipe of a variant,
     // export a game of it from the website: https://hanab.live/export/[game ID]
     // If this field is not specified, "No Variant" will be assumed.
-    "variantRecipe": "r-y-g-b-p",
-    // Any website option can be specified, such as "deckPlays" or "emptyClues". A full list
-    // of options can be found in the "GameOptions" struct, located here:
-    // https://github.com/Hanabi-Live/hanabi-live/blob/main/server/protocol/src/lobby.rs
-    // The various options are documented here:
-    // https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/features.md#custom-game-options
-    // If an option is not specified, the default will be assumed (false, or no time control).
-    "emptyClues": true
+    // Here, "emptyclues" adds the Empty Clues rule.
+    "variantRecipe": "r-y-g-b-p_emptyclues"
   },
 
   // "notes" is an array of arrays, containing the notes for each player. Players can write

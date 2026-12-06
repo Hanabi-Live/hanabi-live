@@ -1008,16 +1008,14 @@ function getStates(): readonly State[] {
       },
     },
     {
-      // The extra options, a clock, a dimmed option, and two errors.
-      name: "create-game-extra-options",
+      // A clock and two errors.
+      name: "create-game-errors",
       path: "/",
       loggedIn: true,
       prepare: async (page) => {
         await clickNav(page, "create-game");
-        await page.click("#create-game-show-extra-options");
         await page.click('label[for="createTableTimed"]');
         await page.fill("#createTableTimeBaseMinutes", "0");
-        await page.click('label[for="createTableOneExtraCard"]');
         await page.fill("#create-game-seed", "a b!");
         await settle(page);
       },
@@ -1025,7 +1023,6 @@ function getStates(): readonly State[] {
       cleanup: async (page) => {
         await page.fill("#createTableTimeBaseMinutes", "2");
         await page.click('label[for="createTableTimed"]');
-        await page.click('label[for="createTableOneExtraCard"]');
         await settle(page);
       },
     },
@@ -3067,7 +3064,6 @@ async function createBobsTable(
       maxPlayers: DEFAULT_MAX_PLAYERS,
       options: {
         variantRecipe,
-        deckPlays: true,
         ...(timed && { timeControl: TIME_CONTROL }),
       },
       ...(seedSuffix !== undefined && { seedSuffix }),
@@ -4762,31 +4758,28 @@ async function addBobsGameVariants(
 /**
  * Changes the seeded database for the states. The server shows the tutorial to an account that is a
  * few seconds old, and the browser's accounts are not new. A player whom no other score state shows
- * gets best scores, so that the "Best scores" tab has max scores, a lower score, and a max score
- * with an option (4 is "One Extra Card"). Each score gets a game, which the tab links to and the
- * player's history shows.
+ * gets best scores, so that the "Best scores" tab has max scores and a lower score. Each score gets
+ * a game, which the tab links to and the player's history shows.
  */
 async function prepareDatabase(
   sql: ReturnType<Awaited<ReturnType<typeof evaluationDatabase>>["connect"]>,
 ) {
   await sql`UPDATE users SET datetime_created = datetime_created - interval '1 day'`;
   await sql`
-    WITH best (name, three, four, four_mod, five) AS (VALUES
-      ('No Variant', 25, 25, 0, 23),
-      ('Rainbow', 25, 21, 0, NULL),
-      ('Black (6 Suits)', 30, 30, 4, NULL)
+    WITH best (name, three, four, five) AS (VALUES
+      ('No Variant', 25, 25, 23),
+      ('Rainbow', 25, 21, NULL),
+      ('Black (6 Suits)', 30, 30, NULL)
     ), cells AS (
       SELECT users.id AS user_id, variants.id AS variant_id, n.num_players,
-        CASE n.num_players WHEN 3 THEN best.three WHEN 4 THEN best.four ELSE best.five END AS score,
-        CASE n.num_players WHEN 4 THEN best.four_mod ELSE 0 END AS modifier
+        CASE n.num_players WHEN 3 THEN best.three WHEN 4 THEN best.four ELSE best.five END AS score
       FROM users, variants, best, (VALUES (3), (4), (5)) AS n(num_players)
       WHERE users.username = ${BEST_SCORES_USERNAME} AND variants.name = best.name
     ), added AS (
-      INSERT INTO games (name, num_players, variant_id, deck_plays, empty_clues,
-        one_extra_card, one_less_card, all_or_nothing, seed, score, num_turns, end_condition,
+      INSERT INTO games (name, num_players, variant_id, seed, score, num_turns, end_condition,
         datetime_started, datetime_finished)
-      SELECT 'Best scores', num_players, variant_id, false, false, modifier = 4,
-        false, false, 'p' || num_players || 'v' || variant_id || 'best-scores', score, 40, 1,
+      SELECT 'Best scores', num_players, variant_id,
+        'p' || num_players || 'v' || variant_id || 'best-scores', score, 40, 1,
         now() - interval '2 days', now() - interval '2 days'
       FROM cells
       WHERE score IS NOT NULL
@@ -4802,28 +4795,25 @@ async function prepareDatabase(
       WHERE players.seat < added.num_players
     )
     INSERT INTO user_stats (user_id, variant_id, num_games,
-      best_score3, best_score3_mod, best_score3_game_id,
-      best_score4, best_score4_mod, best_score4_game_id,
-      best_score5, best_score5_mod, best_score5_game_id)
+      best_score3, best_score3_game_id,
+      best_score4, best_score4_game_id,
+      best_score5, best_score5_game_id)
     SELECT cells.user_id, cells.variant_id, 3,
       max(cells.score) FILTER (WHERE cells.num_players = 3),
-      max(cells.modifier) FILTER (WHERE cells.num_players = 3),
       max(added.id) FILTER (WHERE cells.num_players = 3),
       max(cells.score) FILTER (WHERE cells.num_players = 4),
-      max(cells.modifier) FILTER (WHERE cells.num_players = 4),
       max(added.id) FILTER (WHERE cells.num_players = 4),
       max(cells.score) FILTER (WHERE cells.num_players = 5),
-      max(cells.modifier) FILTER (WHERE cells.num_players = 5),
       max(added.id) FILTER (WHERE cells.num_players = 5)
     FROM cells
     JOIN added USING (variant_id, num_players)
     GROUP BY cells.user_id, cells.variant_id
     ON CONFLICT (user_id, variant_id) DO UPDATE SET
-      best_score3 = EXCLUDED.best_score3, best_score3_mod = EXCLUDED.best_score3_mod,
+      best_score3 = EXCLUDED.best_score3,
       best_score3_game_id = EXCLUDED.best_score3_game_id,
-      best_score4 = EXCLUDED.best_score4, best_score4_mod = EXCLUDED.best_score4_mod,
+      best_score4 = EXCLUDED.best_score4,
       best_score4_game_id = EXCLUDED.best_score4_game_id,
-      best_score5 = EXCLUDED.best_score5, best_score5_mod = EXCLUDED.best_score5_mod,
+      best_score5 = EXCLUDED.best_score5,
       best_score5_game_id = EXCLUDED.best_score5_game_id
   `;
 }

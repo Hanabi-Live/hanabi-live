@@ -409,10 +409,7 @@ fn first_accepted(
 #[test]
 fn all_or_nothing_eventually_exhausts_resources_without_final_round() {
     let mut input = setup(Options {
-        variant_id: test_variants::id("r-y-g-b-p-t"),
-        all_or_nothing: true,
-        empty_clues: true,
-        one_extra_card: true,
+        variant_id: test_variants::id("r-y-g-b-p-t_emptyclues_extracard_allornothing"),
         ..Options::default()
     });
     let mut deck = create_shuffled_deck(test_variants::variant("r-y-g-b-p-t"), "p2v0s1");
@@ -447,13 +444,16 @@ fn all_or_nothing_eventually_exhausts_resources_without_final_round() {
 /// played. It is Bob's turn.
 fn null_endgame(empty_clues: bool) -> EngineState {
     const VARIANT_RECIPE: &str = "r-y-nu";
+    let recipe = if empty_clues {
+        format!("{VARIANT_RECIPE}_emptyclues_allornothing")
+    } else {
+        format!("{VARIANT_RECIPE}_allornothing")
+    };
     let mut input = setup(Options {
-        variant_id: test_variants::id(VARIANT_RECIPE),
-        all_or_nothing: true,
-        empty_clues,
+        variant_id: test_variants::id(&recipe),
         ..Options::default()
     });
-    let variant = test_variants::variant(VARIANT_RECIPE);
+    let variant = test_variants::variant(&recipe);
     input.deck = Some(create_deck(variant));
     let mut state = create_game(input).expect("the options are valid");
     let null = state.stacks.len() - 1;
@@ -598,7 +598,7 @@ fn a_game_over_cannot_claim_an_all_or_nothing_failure() {
         votes: None,
     };
     let state = create_game(setup(Options {
-        all_or_nothing: true,
+        variant_id: test_variants::id("r-y-g-b-p_allornothing"),
         ..Options::default()
     }))
     .unwrap();

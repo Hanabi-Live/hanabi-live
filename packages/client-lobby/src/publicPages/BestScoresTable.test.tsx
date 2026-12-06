@@ -37,8 +37,7 @@ test("a max score stands out, and a score with an option does not count", () => 
             scores: [
               {
                 numPlayers: 3,
-                score: 30,
-                modifier: "oneExtraCard",
+                score: 29,
                 gameId: gameIdSchema.parse(125),
               },
             ],

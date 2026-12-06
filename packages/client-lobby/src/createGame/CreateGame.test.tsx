@@ -245,7 +245,6 @@ describe("CreateGame", () => {
 
   test("an invalid seed keeps the page open and explains why", () => {
     showPage();
-    click("create-game-show-extra-options");
     fireEvent.change(getInput("create-game-seed"), {
       target: {
         value: "a b",
@@ -258,22 +257,6 @@ describe("CreateGame", () => {
     );
     expect(send).not.toHaveBeenCalled();
     expect(hide).not.toHaveBeenCalled();
-  });
-
-  test("one extra card disables one less card, and the choice is remembered", () => {
-    showPage();
-    click("create-game-show-extra-options");
-    click("createTableOneExtraCard");
-
-    expect(getInput("createTableOneLessCard").disabled).toBe(true);
-    expect(
-      store.getState().session.settings.createTable.options.oneExtraCard,
-    ).toBe(true);
-    expect(send).toHaveBeenCalledWith("settings", {
-      settings: {
-        createTable: store.getState().session.settings.createTable,
-      },
-    });
   });
 
   test("the curated menu chooses a variant, which the dropdown then shows", () => {

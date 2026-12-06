@@ -46,50 +46,6 @@ export const HELP = {
     ],
   },
 
-  deckPlays: {
-    href: `${DOCS_URL}/features.md#bottom-deck-blind-plays`,
-    label: "About Bottom-Deck Blind Plays",
-    paragraphs: [
-      'This is a "house" rule. When 1 card is left in the deck, the player who would draw it can blind-play it instead.',
-      'This can prevent a loss from being "bottom-decked" by a 3 or a 4 that was impossible to save earlier in the game.',
-    ],
-  },
-
-  emptyClues: {
-    href: `${DOCS_URL}/features.md#empty-clues`,
-    label: "About Empty Clues",
-    paragraphs: [
-      'Players can give "empty" clues, which touch no cards. (Without this option, they cannot.)',
-    ],
-  },
-
-  oneExtraCard: {
-    href: `${DOCS_URL}/features.md#one-extra-card`,
-    label: "About One Extra Card",
-    paragraphs: [
-      "Each player gets one more card at the start of the game.",
-      "This can make the game easier with few players, but harder with many players.",
-    ],
-  },
-
-  oneLessCard: {
-    href: `${DOCS_URL}/features.md#one-less-card`,
-    label: "About One Less Card",
-    paragraphs: [
-      "Each player gets one card less at the start of the game.",
-      "This can make the game easier with many players, but harder with few players.",
-    ],
-  },
-
-  allOrNothing: {
-    href: `${DOCS_URL}/features.md#all-or-nothing`,
-    label: "About All or Nothing",
-    paragraphs: [
-      "The game does not end when the last card is drawn. Players keep playing as normal until all of the stacks are complete.",
-      "The game ends at once with a score of 0 when the team gets 3 strikes, when a critical card is discarded or misplayed, or when a player has no cards in their hand and cannot give a clue.",
-    ],
-  },
-
   customSeed: {
     href: `${DOCS_URL}/features.md#similar-deals-and-competitive-play`,
     label: "About Custom Seeds",

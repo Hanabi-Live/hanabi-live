@@ -1,5 +1,6 @@
 // Functions related to hand management.
 
+import { getVariantByRecipe } from "../gameData.ts";
 import { MIN_PLAYERS } from "../generated/protocol.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { Options } from "../interfaces/Options.ts";
@@ -8,10 +9,11 @@ import type { NumPlayers } from "../types/NumPlayers.ts";
 import { isCardClued } from "./cardState.ts";
 
 export function getCardsPerHand(options: Options): number {
+  const variant = getVariantByRecipe(options.variantRecipe);
   return (
     getCardsPerHandNatural(options.numPlayers)
-    + (options.oneExtraCard ? 1 : 0)
-    - (options.oneLessCard ? 1 : 0)
+    + (variant.oneExtraCard ? 1 : 0)
+    - (variant.oneLessCard ? 1 : 0)
   );
 }
 

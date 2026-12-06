@@ -361,7 +361,7 @@ export function planHypotheticalAction(
         }),
       };
       const isBottomDeckAction =
-        metadata.options.deckPlays
+        context.variant.deckPlays
         && gameState.deck.length === context.cardIdentities.length - 1
         && intent.order === nextCardOrder;
       if (isBottomDeckAction) {

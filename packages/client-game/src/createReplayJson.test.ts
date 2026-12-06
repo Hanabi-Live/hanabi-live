@@ -34,20 +34,18 @@ test("finds the card of a slot in a full hand and in a short hand", () => {
   expect(getCardOrderInSlot(hand.slice(0, 2), 2)).toBe(10);
 });
 
-test("a copied game keeps the options that change how it plays", () => {
+test("a copied game keeps the variant, which has its rules", () => {
   expect(
     getReplayOptions({
       ...defaultOptions,
-      oneExtraCard: true,
-      allOrNothing: true,
+      variantRecipe: "r-y-g-b-p_extracard_allornothing",
+      timeControl: {
+        baseSeconds: 120,
+        perTurnSeconds: 20,
+      },
     }),
   ).toStrictEqual({
-    variantRecipe: defaultOptions.variantRecipe,
-    deckPlays: false,
-    emptyClues: false,
-    oneExtraCard: true,
-    oneLessCard: false,
-    allOrNothing: true,
+    variantRecipe: "r-y-g-b-p_extracard_allornothing",
   });
 });
 

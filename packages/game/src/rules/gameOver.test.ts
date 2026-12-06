@@ -73,15 +73,10 @@ describe("isGameOver", () => {
   ] as const)(
     "in All or Nothing, a player with no cards whose teammate holds $name gives over = $over",
     ({ suitIndex, emptyClues, over }) => {
-      const defaults = getDefaultMetadata(2, "r-y-nu");
-      const metadata = {
-        ...defaults,
-        options: {
-          ...defaults.options,
-          allOrNothing: true,
-          emptyClues,
-        },
-      };
+      const metadata = getDefaultMetadata(
+        2,
+        emptyClues ? "r-y-nu_emptyclues_allornothing" : "r-y-nu_allornothing",
+      );
       const state = withBobHolding(metadata, suitIndex, 5);
       expect(state.turn.currentPlayerIndex).toBe(0);
       expect(isGameOver(state, metadata)).toBe(over);
@@ -100,14 +95,7 @@ describe("isGameOver", () => {
   ] as const)(
     "in All or Nothing with alternating clues, a hidden $visibleType clue before a brown card gives over = $over",
     ({ visibleType, over }) => {
-      const defaults = getDefaultMetadata(2, "r-y-br_alt_cowpig");
-      const metadata = {
-        ...defaults,
-        options: {
-          ...defaults.options,
-          allOrNothing: true,
-        },
-      };
+      const metadata = getDefaultMetadata(2, "r-y-br_alt_cowpig_allornothing");
 
       // Only a color clue touches a brown card.
       const state = withBobHolding(metadata, LAST_SUIT_INDEX, 5);

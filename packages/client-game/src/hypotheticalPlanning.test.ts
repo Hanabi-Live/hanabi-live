@@ -139,14 +139,12 @@ function makeBottomDeckContext(
   const finalCard = getInitialCardState(2 as CardOrder, testVariant, 2);
   return {
     ...context,
-    variant: testVariant,
-    metadata: {
-      ...testMetadata,
-      options: {
-        ...testMetadata.options,
-        deckPlays: true,
-      },
+    // The variant with the rule of Bottom-Deck Blind Plays.
+    variant: {
+      ...testVariant,
+      deckPlays: true,
     },
+    metadata: testMetadata,
     gameState: {
       ...getInitialGameStateTest(testMetadata),
       turn: context.gameState.turn,
@@ -418,12 +416,9 @@ describe("hypothetical planning", () => {
     const base = makeBottomDeckContext();
     const context = {
       ...base,
-      metadata: {
-        ...base.metadata,
-        options: {
-          ...base.metadata.options,
-          deckPlays: false,
-        },
+      variant: {
+        ...base.variant,
+        deckPlays: false,
       },
     };
     const actions = planHypotheticalAction(

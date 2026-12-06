@@ -76,6 +76,11 @@ pub struct Variant {
     pub funnels: bool,
     pub chimneys: bool,
     pub sudoku: bool,
+    pub deck_plays: bool,
+    pub empty_clues: bool,
+    pub one_extra_card: bool,
+    pub one_less_card: bool,
+    pub all_or_nothing: bool,
     pub has_inverted: bool,
 }
 impl Variant {
@@ -213,6 +218,11 @@ fn variant(entry: CatalogVariant, suits: &HashMap<String, Suit>) -> Variant {
         funnels: entry.funnels,
         chimneys: entry.chimneys,
         sudoku: entry.sudoku,
+        deck_plays: entry.deck_plays,
+        empty_clues: entry.empty_clues,
+        one_extra_card: entry.one_extra_card,
+        one_less_card: entry.one_less_card,
+        all_or_nothing: entry.all_or_nothing,
     }
 }
 

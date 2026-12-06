@@ -6,8 +6,7 @@ use hanabi_protocol::SECONDS_PER_DAY;
 use hanabi_protocol::TableId;
 use hanabi_protocol::UserId;
 use hanabi_protocol::{
-    Chat, HypotheticalEvent, MAX_NOTE_LENGTH, MAX_TAG_LENGTH, PlayerIndex, PregameStats,
-    ScoreModifierOption, UserRef,
+    Chat, HypotheticalEvent, MAX_NOTE_LENGTH, MAX_TAG_LENGTH, PlayerIndex, PregameStats, UserRef,
 };
 pub use hanabi_protocol::{IDLE_TIMEOUT_MS, IDLE_WARNING_MS, MS_PER_SECOND};
 use serde::{Deserialize, Serialize};
@@ -19,7 +18,7 @@ use std::{
 };
 use time::OffsetDateTime;
 
-pub const FORMAT: &str = "hanabi-live-24";
+pub const FORMAT: &str = "hanabi-live-25";
 
 /// How long a game can go without a move before it ends, on a development server. Developers can
 /// leave a test game open for a day.
@@ -628,67 +627,6 @@ pub(crate) fn num_players(value: usize) -> hanabi_protocol::NumPlayers {
     hanabi_protocol::NumPlayers::new(value).expect("player counts are valid")
 }
 
-/// The options that keep a score from counting as a normal one. The database stores them in
-/// `user_stats` as one bit each.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct ScoreModifier(i16);
-
-impl ScoreModifier {
-    const DECK_PLAYS: i16 = 1;
-    const EMPTY_CLUES: i16 = 2;
-    const ONE_EXTRA_CARD: i16 = 4;
-    const ONE_LESS_CARD: i16 = 8;
-    const ALL_OR_NOTHING: i16 = 16;
-
-    /// Each option and its name on the score pages. The pages show only the first one that a score
-    /// has, so the order ranks them.
-    const OPTIONS: [(i16, ScoreModifierOption); 5] = [
-        (Self::ALL_OR_NOTHING, ScoreModifierOption::AllOrNothing),
-        (Self::ONE_EXTRA_CARD, ScoreModifierOption::OneExtraCard),
-        (Self::ONE_LESS_CARD, ScoreModifierOption::OneLessCard),
-        (Self::EMPTY_CLUES, ScoreModifierOption::EmptyClues),
-        (Self::DECK_PLAYS, ScoreModifierOption::DeckPlays),
-    ];
-
-    pub fn of(options: &Options) -> Self {
-        let mut bits = 0;
-        for (flag, set) in [
-            (Self::DECK_PLAYS, options.deck_plays),
-            (Self::EMPTY_CLUES, options.empty_clues),
-            (Self::ONE_EXTRA_CARD, options.one_extra_card),
-            (Self::ONE_LESS_CARD, options.one_less_card),
-            (Self::ALL_OR_NOTHING, options.all_or_nothing),
-        ] {
-            if set {
-                bits |= flag;
-            }
-        }
-        Self(bits)
-    }
-
-    pub const fn from_bits(bits: i16) -> Self {
-        Self(bits)
-    }
-
-    pub const fn bits(self) -> i16 {
-        self.0
-    }
-
-    /// The option that the score pages show for this score, or `None` when the score is a normal
-    /// one.
-    pub fn shown(self) -> Option<ScoreModifierOption> {
-        Self::OPTIONS
-            .iter()
-            .find(|(flag, _)| self.0 & flag != 0)
-            .map(|(_, option)| *option)
-    }
-
-    /// Whether a score with this modifier does not count as a normal one.
-    pub const fn modified(self) -> bool {
-        self.0 != 0
-    }
-}
-
 /// The most messages a table's chat can hold. A table drops its oldest messages long before this,
 /// once `chat_log` holds them.
 pub const MAX_TABLE_CHAT: usize = 4096;
@@ -739,11 +677,6 @@ pub(crate) fn wire_options(options: &Options) -> hanabi_protocol::GameOptions {
         // The wire names the variant by its recipe.
         variant_id: _,
         time_control,
-        deck_plays,
-        empty_clues,
-        one_extra_card,
-        one_less_card,
-        all_or_nothing,
         // Tables report their name and player limit apart from their options.
         table_name: _,
         max_players: _,
@@ -754,11 +687,6 @@ pub(crate) fn wire_options(options: &Options) -> hanabi_protocol::GameOptions {
     hanabi_protocol::GameOptions {
         variant_recipe: variant.recipe.clone(),
         time_control: *time_control,
-        deck_plays: *deck_plays,
-        empty_clues: *empty_clues,
-        one_extra_card: *one_extra_card,
-        one_less_card: *one_less_card,
-        all_or_nothing: *all_or_nothing,
     }
 }
 
@@ -768,11 +696,6 @@ pub(crate) fn engine_options(options: &hanabi_protocol::GameOptions) -> Result<O
     let hanabi_protocol::GameOptions {
         variant_recipe,
         time_control,
-        deck_plays,
-        empty_clues,
-        one_extra_card,
-        one_less_card,
-        all_or_nothing,
     } = options;
     let variant = hanabi_engine::find_variant_by_recipe(variant_recipe)?
         .with_context(|| format!("No variant has the recipe \"{variant_recipe}\""))?;
@@ -781,11 +704,6 @@ pub(crate) fn engine_options(options: &hanabi_protocol::GameOptions) -> Result<O
         num_players: hanabi_protocol::MIN_PLAYERS,
         variant_id: variant.id,
         time_control: *time_control,
-        deck_plays: *deck_plays,
-        empty_clues: *empty_clues,
-        one_extra_card: *one_extra_card,
-        one_less_card: *one_less_card,
-        all_or_nothing: *all_or_nothing,
         table_name: None,
         max_players: None,
     })
@@ -811,25 +729,6 @@ mod tests {
         // The page of a tag normalizes the stored text again.
         let tag = normalize_tag(&"A".repeat(MAX_TAG_LENGTH)).unwrap();
         assert_eq!(normalize_tag(&tag), Ok(tag.clone()));
-    }
-
-    #[test]
-    fn score_modifiers_keep_the_stored_bits_and_name_the_highest_ranked_option() {
-        let options = Options {
-            empty_clues: true,
-            one_less_card: true,
-            ..Options::default()
-        };
-        let modifier = ScoreModifier::of(&options);
-        assert_eq!(modifier.bits(), 2 + 8);
-        assert_eq!(modifier.shown(), Some(ScoreModifierOption::OneLessCard));
-        assert_eq!(ScoreModifier::from_bits(0).shown(), None);
-        assert_eq!(
-            ScoreModifier::from_bits(16 + 1).shown(),
-            Some(ScoreModifierOption::AllOrNothing)
-        );
-        assert!(modifier.modified());
-        assert!(!ScoreModifier::default().modified());
     }
 
     #[test]

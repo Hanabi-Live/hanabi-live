@@ -16,12 +16,6 @@ import { parseFloatSafe, parseIntSafe } from "complete-common";
 /** The table that the form starts from: the last one that we created, which our settings keep. */
 export type CreateTable = Settings["createTable"];
 
-/** The options that a checkbox under "Extra Options" sets. */
-export type ExtraOption = Exclude<
-  keyof GameOptions,
-  "variantRecipe" | "timeControl"
->;
-
 type TimeControl = NonNullable<GameOptions["timeControl"]>;
 
 /**
@@ -35,15 +29,6 @@ const INVALID_TABLE_NAME_CHARACTERS =
 export function getDefaultTableName(username: string): string {
   return `${username.replaceAll(INVALID_TABLE_NAME_CHARACTERS, "")}${DEFAULT_TABLE_NAME_SUFFIX}`;
 }
-
-/** The checkboxes under "Extra Options", in the order that the form shows them. */
-const EXTRA_OPTION_NAMES = [
-  "deckPlays",
-  "emptyClues",
-  "oneExtraCard",
-  "oneLessCard",
-  "allOrNothing",
-] as const satisfies readonly ExtraOption[];
 
 /** The clock that a timed table has unless its creator chooses another. */
 export const DEFAULT_TIME_CONTROL = {
@@ -67,7 +52,6 @@ export interface CreateGameForm {
   readonly timed: boolean;
   readonly timeBaseMinutes: string;
   readonly timePerTurnSeconds: string;
-  readonly extraOptions: Readonly<Record<ExtraOption, boolean>>;
   readonly seed: string;
 }
 
@@ -92,9 +76,6 @@ export function formFromTable({
     timed: options.timeControl !== undefined,
     timeBaseMinutes: (timeControl.baseSeconds / SECONDS_PER_MINUTE).toString(),
     timePerTurnSeconds: timeControl.perTurnSeconds.toString(),
-    extraOptions: Object.fromEntries(
-      EXTRA_OPTION_NAMES.map((option) => [option, options[option]]),
-    ) as Record<ExtraOption, boolean>,
   };
 }
 
@@ -196,7 +177,6 @@ export function readTable(
               : seconds,
         },
       }),
-      ...form.extraOptions,
     },
   };
 }

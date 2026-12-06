@@ -660,6 +660,7 @@ describe("variant builder", () => {
         ...parts.colorClueFlags,
         ...parts.rankClueFlags,
         ...parts.playFlags,
+        ...parts.houseFlags,
       ].map(({ name }) => name),
     ).toContain("Cow and Pig");
   });
@@ -672,8 +673,13 @@ describe("variant builder", () => {
   });
 
   test("groups the rules about clues by clue type", () => {
-    const { allClueFlags, colorClueFlags, rankClueFlags, playFlags } =
-      getParts();
+    const {
+      allClueFlags,
+      colorClueFlags,
+      rankClueFlags,
+      playFlags,
+      houseFlags,
+    } = getParts();
     expect(allClueFlags.map(({ flag }) => flag)).toEqual([
       "starved",
       "alt",
@@ -693,6 +699,13 @@ describe("variant builder", () => {
       "updown",
       "hole",
       "sudoku",
+    ]);
+    expect(houseFlags.map(({ flag }) => flag)).toEqual([
+      "deckplays",
+      "emptyclues",
+      "extracard",
+      "lesscard",
+      "allornothing",
     ]);
   });
 

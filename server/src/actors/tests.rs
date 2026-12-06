@@ -273,11 +273,6 @@ fn option_summaries_include_only_changes_and_escape_values() {
         .contains("120 / 30")
     );
     options.time_control = None;
-    options.deck_plays = true;
-    options.empty_clues = true;
-    options.one_extra_card = true;
-    options.one_less_card = true;
-    options.all_or_nothing = true;
     let extra = ExtraOptions {
         set_seed_suffix: Some("match-1".into()),
         ..ExtraOptions::default()
@@ -287,27 +282,6 @@ fn option_summaries_include_only_changes_and_escape_values() {
     assert!(summary.contains("\nSeed: match-1"));
     assert!(summary.contains("\nMax Players: 2"));
     assert!(!summary.contains("Timed:"));
-    for label in [
-        "Bottom-Deck",
-        "Empty Clues",
-        "One Extra Card",
-        "One Less Card",
-        "All or Nothing",
-    ] {
-        assert!(summary.contains(&format!("\n{label}: Yes")));
-    }
-    table.options = options.clone();
-    options.deck_plays = false;
-    assert_eq!(
-        option_changes(
-            &table,
-            &options,
-            &table.name,
-            table.max_players,
-            &ExtraOptions::default()
-        ),
-        "\nBottom-Deck: No"
-    );
 }
 
 async fn fixture_store() -> Result<Option<(TestDb, Store, LiveState)>> {

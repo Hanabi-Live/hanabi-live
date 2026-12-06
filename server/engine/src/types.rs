@@ -12,11 +12,6 @@ pub struct Options {
     pub variant_id: u32,
     /// The clock of a timed game. `None` when the game is untimed.
     pub time_control: Option<TimeControl>,
-    pub deck_plays: bool,
-    pub empty_clues: bool,
-    pub one_extra_card: bool,
-    pub one_less_card: bool,
-    pub all_or_nothing: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub table_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -30,11 +25,6 @@ impl Default for Options {
             num_players: MIN_PLAYERS,
             variant_id: DEFAULT_VARIANT_ID.get(),
             time_control: None,
-            deck_plays: false,
-            empty_clues: false,
-            one_extra_card: false,
-            one_less_card: false,
-            all_or_nothing: false,
             table_name: None,
             max_players: None,
         }

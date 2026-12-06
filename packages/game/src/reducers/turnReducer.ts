@@ -3,6 +3,7 @@
 import { assertDefined } from "complete-common";
 import type { Draft } from "immer";
 import { produce } from "immer";
+import { getVariantByRecipe } from "../gameData.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import type { TurnState } from "../interfaces/TurnState.ts";
@@ -147,7 +148,7 @@ function nextTurn(
   if (
     deckSize === 0
     && state.endTurnNum === undefined
-    && !metadata.options.allOrNothing
+    && !getVariantByRecipe(metadata.options.variantRecipe).allOrNothing
   ) {
     state.endTurnNum = getEndTurn(state.turnNum, metadata);
   }

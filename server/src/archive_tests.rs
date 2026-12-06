@@ -12,10 +12,8 @@ async fn archive_reads_use_one_fresh_snapshot_across_concurrent_edits_postgres()
     let bob = db.user("Bob").await;
     let result = async {
         sqlx::query!("INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
-             deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
              seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-             VALUES(1,'Archive snapshot',2,0,NULL,NULL,false,false,false,false,false,
-             'p2v0s1',0,1,5,NOW(),NOW())").execute(&db.pool).await?;
+             VALUES(1,'Archive snapshot',2,0,NULL,NULL,'p2v0s1',0,1,5,NOW(),NOW())").execute(&db.pool).await?;
         sqlx::query!("INSERT INTO game_participants(game_id,user_id,seat)
              VALUES(1,$1,0),(1,$2,1)", alice, bob).execute(&db.pool).await?;
         sqlx::query!("INSERT INTO game_participant_notes(game_participant_id,card_order,note)

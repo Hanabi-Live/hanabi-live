@@ -75,7 +75,7 @@ export function onPaceOrPaceRiskChanged(data: {
   if (
     data.pace === undefined
     || data.finalRoundEffectivelyStarted
-    || globals.options.allOrNothing
+    || globals.variant.allOrNothing
   ) {
     label.text("-");
     label.fill(LABEL_COLOR);

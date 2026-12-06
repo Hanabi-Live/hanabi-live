@@ -50,13 +50,9 @@ pub(crate) struct UserStats {
     pub variant_id: i16,
     pub num_games: i32,
     pub best_score2: Option<i16>,
-    pub best_score2_mod: Option<i16>,
     pub best_score3: Option<i16>,
-    pub best_score3_mod: Option<i16>,
     pub best_score4: Option<i16>,
-    pub best_score4_mod: Option<i16>,
     pub best_score5: Option<i16>,
-    pub best_score5_mod: Option<i16>,
     pub best_score2_game_id: Option<i32>,
     pub best_score3_game_id: Option<i32>,
     pub best_score4_game_id: Option<i32>,
@@ -64,16 +60,15 @@ pub(crate) struct UserStats {
 }
 
 impl UserStats {
-    /// The best score and its modifier bits for each player count, from the fewest players to the
-    /// most. `None` for a player count that the user has no game at.
-    pub fn best_scores(&self) -> [Option<(i16, i16)>; PLAYER_COUNTS] {
+    /// The best score for each player count, from the fewest players to the most. `None` for a
+    /// player count that the user has no game at.
+    pub const fn best_scores(&self) -> [Option<i16>; PLAYER_COUNTS] {
         [
-            (self.best_score2, self.best_score2_mod),
-            (self.best_score3, self.best_score3_mod),
-            (self.best_score4, self.best_score4_mod),
-            (self.best_score5, self.best_score5_mod),
+            self.best_score2,
+            self.best_score3,
+            self.best_score4,
+            self.best_score5,
         ]
-        .map(|(score, modifier)| score.zip(modifier))
     }
 
     /// The game that set each best score, in the order of `best_scores`.
@@ -99,10 +94,8 @@ mod tests {
     async fn game_with_bot(db: &TestDb, end_condition: i16, players: &[i32], has_bot: bool) -> i32 {
         let id = sqlx::query_scalar!(
             "INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
-             deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
              seed,score,num_turns,end_condition,datetime_started,datetime_finished,has_bot)
-             VALUES('Counts',$1,0,NULL,NULL,false,false,false,false,false,
-             'counts-'||gen_random_uuid(),0,1,$2,NOW(),NOW(),$3) RETURNING id",
+             VALUES('Counts',$1,0,NULL,NULL,'counts-'||gen_random_uuid(),0,1,$2,NOW(),NOW(),$3) RETURNING id",
             i16::try_from(players.len()).unwrap(),
             end_condition,
             has_bot,
@@ -198,8 +191,8 @@ mod tests {
         db.close().await;
     }
 
-    /// A game count, and a best score with its modifier and game.
-    type Stats = (i32, Option<i16>, Option<i16>, Option<i32>);
+    /// A game count, and a best score with its game.
+    type Stats = (i32, Option<i16>, Option<i32>);
 
     #[tokio::test]
     #[expect(
@@ -213,20 +206,12 @@ mod tests {
         let (alice, bob) = (db.user("Alice").await, db.user("Bob").await);
         let mut games = vec![];
         // The 24 has a bot, so it is never a best score.
-        for (score, one_extra_card, has_bot) in [
-            (20, false, false),
-            (25, true, false),
-            (22, false, false),
-            (24, false, true),
-        ] {
+        for (score, has_bot) in [(20, false), (25, false), (22, false), (24, true)] {
             let id: i32 = sqlx::query_scalar(
                 "INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
-                 deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
                  seed,score,num_turns,end_condition,datetime_started,datetime_finished,has_bot)
-                 VALUES('Stats',2,0,NULL,NULL,false,false,$1,false,false,
-                 'stats-seed',$2,1,1,NOW(),NOW(),$3) RETURNING id",
+                 VALUES('Stats',2,0,NULL,NULL,'stats-seed',$1,1,1,NOW(),NOW(),$2) RETURNING id",
             )
-            .bind(one_extra_card)
             .bind(score)
             .bind(has_bot)
             .fetch_one(&db.pool)
@@ -247,10 +232,10 @@ mod tests {
             .execute(&db.pool)
             .await
             .unwrap();
-        // The 25 with One Extra Card is the best score of both players.
+        // The 25 is the best score of both players.
         sqlx::query(
-            "INSERT INTO user_stats(user_id,variant_id,num_games,best_score2,best_score2_mod,
-             best_score2_game_id) SELECT u,0,3,25,4,$1 FROM UNNEST($2::integer[]) u",
+            "INSERT INTO user_stats(user_id,variant_id,num_games,best_score2,best_score2_game_id)
+             SELECT u,0,3,25,$1 FROM UNNEST($2::integer[]) u",
         )
         .bind(games[1])
         .bind([alice, bob])
@@ -264,13 +249,12 @@ mod tests {
             .await
             .unwrap();
         let stats: Vec<Stats> = sqlx::query_as(
-            "SELECT num_games,best_score2,best_score2_mod,best_score2_game_id FROM user_stats
-             ORDER BY user_id",
+            "SELECT num_games,best_score2,best_score2_game_id FROM user_stats ORDER BY user_id",
         )
         .fetch_all(&db.pool)
         .await
         .unwrap();
-        assert_eq!(stats, [(2, Some(22), Some(0), Some(games[2])); 2]);
+        assert_eq!(stats, [(2, Some(22), Some(games[2])); 2]);
         let seed: i32 = sqlx::query_scalar("SELECT num_games FROM seeds WHERE seed='stats-seed'")
             .fetch_one(&db.pool)
             .await

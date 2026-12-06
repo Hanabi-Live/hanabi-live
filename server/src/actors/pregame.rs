@@ -240,7 +240,7 @@ impl TableActor {
         );
         let mut players = players.to_vec();
         let variant = next.options.variant()?;
-        let prefix = crate::game::seed_prefix(players.len(), variant.id, &next.options);
+        let prefix = crate::game::seed_prefix(players.len(), variant.id);
         let seed = match &next.extra.set_seed_suffix {
             None => self.store.next_seed(&players, prefix).await?,
             Some(suffix) => prefix + suffix,

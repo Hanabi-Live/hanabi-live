@@ -254,11 +254,6 @@ pub struct GameOptions {
     /// The clock of a timed game. Absent when the game is untimed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub time_control: Option<TimeControl>,
-    pub deck_plays: bool,
-    pub empty_clues: bool,
-    pub one_extra_card: bool,
-    pub one_less_card: bool,
-    pub all_or_nothing: bool,
 }
 
 /// Must match `hanabi_engine::Options::default()`; a server test checks this.
@@ -267,11 +262,6 @@ impl Default for GameOptions {
         Self {
             variant_recipe: DEFAULT_VARIANT_RECIPE.to_owned(),
             time_control: None,
-            deck_plays: false,
-            empty_clues: false,
-            one_extra_card: false,
-            one_less_card: false,
-            all_or_nothing: false,
         }
     }
 }
@@ -435,9 +425,6 @@ pub struct GamePage {
 pub struct PregameBestScore {
     pub num_players: NumPlayers,
     pub score: Score,
-    /// Whether the game used an option that keeps its score from counting as a normal one, such as
-    /// "One Extra Card".
-    pub modified: bool,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]

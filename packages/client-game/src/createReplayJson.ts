@@ -21,20 +21,13 @@ import type { ClientAction, ClientActionClue } from "./types/ClientAction.ts";
 import type { ReplayState } from "./types/ReplayState.ts";
 
 /**
- * The options that change how a game plays, which a copied game keeps. For example, "One Extra
- * Card" changes the hands that the deck deals. The clock options do not matter in a replay.
+ * The options that change how a game plays, which a copied game keeps: its variant, whose recipe
+ * has every rule of the game. The clock options do not matter in a replay.
  */
 export function getReplayOptions(
   options: Options,
 ): NonNullable<GameJson["options"]> {
-  return {
-    variantRecipe: options.variantRecipe,
-    deckPlays: options.deckPlays,
-    emptyClues: options.emptyClues,
-    oneExtraCard: options.oneExtraCard,
-    oneLessCard: options.oneLessCard,
-    allOrNothing: options.allOrNothing,
-  };
+  return { variantRecipe: options.variantRecipe };
 }
 
 /**

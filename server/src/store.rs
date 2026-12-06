@@ -236,9 +236,11 @@ async fn delete_unused_variants(primary: &PgPool, in_use: &[u32]) -> Result<()> 
         .execute(&mut *transaction)
         .await?;
     // A seed starts with its game's player count and variant ID, such as "p5v2441s3" (see
-    // `crate::game::seed_prefix`).
+    // `crate::game::seed_prefix`). The games of an older seed can be in another variant (see
+    // `crate::game::SEED_PATTERN`), so a seed that a game has stays.
     sqlx::query!(
-        "DELETE FROM seeds WHERE substring(seed FROM '^p[0-9]+v([0-9]+)[sel]')::smallint = ANY($1)",
+        "DELETE FROM seeds s WHERE substring(s.seed FROM '^p[0-9]+v([0-9]+)[sel]')::smallint = ANY($1)
+         AND NOT EXISTS (SELECT 1 FROM games g WHERE g.seed = s.seed)",
         &unused
     )
     .execute(&mut *transaction)
@@ -1620,10 +1622,8 @@ mod tests {
         let unused_seed = format!("p2v{unused}s1");
         sqlx::query!(
             "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
-               deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
                seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-             VALUES(1,'test',2,$1,NULL,NULL,false,false,false,false,false,
-               $2,10,10,1,'2026-01-01T00:00:00Z','2026-01-01T01:00:00Z')",
+             VALUES(1,'test',2,$1,NULL,NULL,$2,10,10,1,'2026-01-01T00:00:00Z','2026-01-01T01:00:00Z')",
             i16::try_from(played)?,
             played_seed
         )
@@ -1703,10 +1703,8 @@ mod tests {
         let store = Store::fixture(pool, state.clone());
         let result = async {
             sqlx::query!("INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
-                 deck_plays,empty_clues,one_extra_card,one_less_card,
-                 all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-                 SELECT 'Recovery stats',2,0,NULL,NULL,false,false,false,false,
-                 false,'recovery-'||n,0,30,CASE n WHEN 1 THEN 1 ELSE 5 END,NOW(),NOW()
+                 seed,score,num_turns,end_condition,datetime_started,datetime_finished)
+                 SELECT 'Recovery stats',2,0,NULL,NULL,'recovery-'||n,0,30,CASE n WHEN 1 THEN 1 ELSE 5 END,NOW(),NOW()
                  FROM generate_series(1,2) n")
             .execute(&store.primary)
             .await?;
@@ -1994,47 +1992,6 @@ mod tests {
         result
     }
     #[tokio::test]
-    async fn player_statistics_carry_the_modifier_of_each_best_score() -> Result<()> {
-        let Some((db, pool)) = database().await? else {
-            return Ok(());
-        };
-        let state = LiveState::for_test(&pool).await?;
-        let store = Store::fixture(pool, state);
-        let result = async {
-            #[expect(
-                clippy::disallowed_methods,
-                reason = "test SQL that sets up database state or failures directly"
-            )]
-            sqlx::raw_sql(
-                "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
-                 VALUES(9001,'Carol','carol','carol','test','127.0.0.1');
-                 INSERT INTO user_stats(user_id,variant_id,num_games,best_score2,best_score2_mod,
-                 best_score2_game_id,best_score3,best_score3_mod,best_score3_game_id)
-                 VALUES(9001,0,2,25,4,1,20,0,2);",
-            )
-            .execute(&store.primary)
-            .await?;
-            let carol =
-                crate::stats::pregame_stats(&store.primary, UserId::new(9001).unwrap(), 0).await?;
-            let best = serde_json::to_value(&carol.variant.best_scores)?;
-            ensure!(
-                best[0]["score"] == 25 && best[0]["modified"] == true,
-                "A modified best score lost its modifier: {}",
-                best[0]
-            );
-            ensure!(
-                best[1]["modified"] == false,
-                "An unmodified best score gained a modifier: {}",
-                best[1]
-            );
-            Ok::<(), anyhow::Error>(())
-        }
-        .await;
-        db.close().await;
-        result
-    }
-
-    #[tokio::test]
     async fn new_games_skip_only_the_seeds_that_humans_played() -> Result<()> {
         let Some((db, pool)) = database().await? else {
             return Ok(());
@@ -2047,11 +2004,8 @@ mod tests {
                 reason = "test SQL that sets up database state or failures directly"
             )]
             sqlx::raw_sql(
-                "INSERT INTO games(id,name,num_players,variant_id,deck_plays,
-                 empty_clues,one_extra_card,one_less_card,all_or_nothing,
-                 seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-                 SELECT n,'Seeds',2,0,false,false,false,false,false,
-                 'p2v0s'||n,0,30,1,NOW(),NOW() FROM generate_series(1,2) n;
+                "INSERT INTO games(id,name,num_players,variant_id,seed,score,num_turns,end_condition,datetime_started,datetime_finished)
+                 SELECT n,'Seeds',2,0,'p2v0s'||n,0,30,1,NOW(),NOW() FROM generate_series(1,2) n;
                  INSERT INTO game_participants(game_id,user_id,seat) VALUES(1,1,0),(2,2,0);",
             )
             .execute(&store.primary)

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM seeds s WHERE substring(s.seed FROM '^p[0-9]+v([0-9]+)[sel]')::smallint = ANY($1)\n         AND NOT EXISTS (SELECT 1 FROM games g WHERE g.seed = s.seed)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int2Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "28f443c483d0b61b2087e6e725d65bb964649709df98c9bc1293ea60cf2d1eb0"
+}

@@ -280,9 +280,8 @@ remaining.)
 
 ## Game Options
 
-- Variants change the rules of the game. Separate from the variant, there are
-  also several "Extra Options".
-- These can be seen:
+- Variants change the rules of the game.
+- The options of a table can be seen:
   - In a pre-game: Under the name of the table.
   - In a game: By hovering over the "i" icon beside the variant.
 
@@ -319,31 +318,37 @@ remaining.)
   another player, the button queues a pause instead: the game pauses when your
   turn starts.
 
-### Bottom-Deck Blind Plays
+### House Rules
+
+- The "House rules" row of the variant builder has five rules that work with any
+  deck. The name of a variant with one of them starts with the rule, such as
+  "Empty Clues (6 Suits)".
+
+#### Bottom-Deck Blind Plays
 
 - This is a "house" rule. When 1 card is left in the deck, the player who would
   draw it can blind-play it instead.
 - This can prevent a loss from being "bottom-decked" by a 3 or a 4 that was
   impossible to save earlier in the game.
 
-### Empty Clues
+#### Empty Clues
 
-- Players can give "empty" clues, which touch no cards. (Without this option,
-  they cannot.)
+- Players can give "empty" clues, which touch no cards. (Without this rule, they
+  cannot.)
 - More information on the history of empty clues can be found in the
   [H-Group conventions repository](https://github.com/hanabi/hanabi.github.io/blob/main/misc/empty-clues.md#history).
 
-### One Extra Card
+#### One Extra Card
 
 - Each player gets one more card at the start of the game.
 - This can make the game easier with few players, but harder with many players.
 
-### One Less Card
+#### One Less Card
 
 - Each player gets one card less at the start of the game.
 - This can make the game easier with many players, but harder with few players.
 
-### All or Nothing
+#### All or Nothing
 
 - The game does not end when the last card is drawn. Players keep playing as
   normal until all of the stacks are complete.
@@ -646,9 +651,9 @@ There are different sounds for:
   - The "s5" part means that it is seed 5. In other words, it is the 5th
     generated deal for this player number and variant combination.
 - You can force the server to give you a specific deal by entering a seed in the
-  "Custom Seed" field under "Extra Options" when creating a game. This is useful
-  for competitive play (for example, if two groups of players want to compete
-  against each other). The seed can contain letters, numbers, and hyphens.
+  "Custom Seed" field when creating a game. This is useful for competitive play
+  (for example, if two groups of players want to compete against each other).
+  The seed can contain letters, numbers, and hyphens.
   - For example, say that a group wanted to play a deal that another group had
     already played. So, they went into the replay for the existing game, and
     moused over the "i" icon beside the variant, and saw that the seed was
@@ -787,9 +792,7 @@ request with any other parameter, or with a parameter repeated, is rejected.
 
 The columns are `gameId`, `numPlayers`, and `score` (for example,
 `?sort=score&order=desc`). Every list sorts by any column. Seed lists filter by
-`gameId` or `score`, and the other lists by any column. A sort by `score` puts
-the games with an option that changes the score (Bottom-Deck Blind Plays, Empty
-Clues, One Extra Card, One Less Card, or All or Nothing) after the other games.
+`gameId` or `score`, and the other lists by any column.
 
 `filter[variant]` finds the games whose variant's name contains its text,
 `filter[recipe]` finds the games of the variant with its recipe (for example,

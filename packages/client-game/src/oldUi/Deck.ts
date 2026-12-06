@@ -318,7 +318,7 @@ export class Deck extends Konva.Group {
 
   canDragDeck(): boolean {
     return (
-      globals.options.deckPlays
+      globals.variant.deckPlays
       && this.numLeft === 1
       && isOurTurn()
       // An old turn of the game can show one card in the deck when the deck is empty now.
@@ -336,10 +336,10 @@ export class Deck extends Konva.Group {
     // indicates how many turns are left before the game ends.
     this.cardBack.visible(count > 0);
     globals.elements.deckTurnsRemainingLabel1!.visible(
-      count === 0 && !globals.options.allOrNothing,
+      count === 0 && !globals.variant.allOrNothing,
     );
     globals.elements.deckTurnsRemainingLabel2!.visible(
-      count === 0 && !globals.options.allOrNothing,
+      count === 0 && !globals.variant.allOrNothing,
     );
     this.positionCount();
 

@@ -379,11 +379,9 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         (1,'Alice','alice','alice','test','127.0.0.1'),(2,'Bob','bob','bob','test','127.0.0.1'),
         (3,'<script>alert(1)</script>','<script>alert(1)</script>','<script>alert(1)</script>','test','127.0.0.1');
         INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
-          deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
           seed,score,num_turns,end_condition,datetime_started,datetime_finished)
         SELECT id,'test',2,CASE WHEN id=3 THEN (SELECT id FROM variants WHERE recipe='r-y-g-b-p-t') ELSE 0 END,
           CASE WHEN id=3 THEN 120 END,CASE WHEN id=3 THEN 20 END,
-          id=3,id=3,id=3,id=3,id=3,
           CASE WHEN id=3 THEN 'custom-seed' ELSE 'same' END,
           CASE WHEN id=1 THEN 25 WHEN id=2 THEN 15 ELSE 0 END,10,CASE WHEN id=2 THEN 2 ELSE 1 END,
           '2026-01-01T00:00:00Z'::timestamptz,'2026-01-01T01:00:00Z'::timestamptz FROM generate_series(1,3) id;
@@ -394,8 +392,8 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         INSERT INTO game_actions(game_id,turn,type,target,value) VALUES(3,0,0,4,NULL),(3,1,4,0,1);
         INSERT INTO game_participant_notes(game_participant_id,card_order,note)
           SELECT id,0,'<note>' FROM game_participants WHERE game_id=3 AND user_id=1;
-        INSERT INTO user_stats(user_id,variant_id,num_games,best_score2,best_score2_mod,best_score2_game_id)
-          VALUES(1,0,2,25,0,1);")
+        INSERT INTO user_stats(user_id,variant_id,num_games,best_score2,best_score2_game_id)
+          VALUES(1,0,2,25,1);")
         .execute(&db.pool).await.unwrap();
     sqlx::query!("UPDATE games SET datetime_started='2026-01-01T00:00:00.12345Z' WHERE id=3")
         .execute(&db.pool)
@@ -441,9 +439,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
             3,
             Some(3),
         ),
-        // Game 3 has options that change its score, so it comes last whichever way the scores
-        // sort.
-        ("/api/v1/history/Alice?sort=score&order=asc", 3, Some(2)),
+        ("/api/v1/history/Alice?sort=score&order=asc", 3, Some(3)),
         ("/api/v1/history/Alice?sort=score&order=desc", 3, Some(1)),
         ("/api/v1/history/Alice?filter[gameId]=2", 1, Some(2)),
         ("/api/v1/history/Alice?filter[numPlayers]=2", 3, Some(3)),
@@ -522,7 +518,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(
         serde_json::from_str::<Value>(&body).unwrap()["games"][0]["gameId"],
-        2
+        3
     );
     let (_, body) = request(app.clone(), "/api/v1/history/Alice?start=3&end=3").await;
     let full = serde_json::from_str::<Value>(&body).unwrap()["games"].take();
@@ -555,15 +551,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(serde_json::from_str::<Value>(&body).unwrap()["total"], 2);
     assert!(full[0]["options"]["timeControl"].is_object());
-    for key in [
-        "deckPlays",
-        "emptyClues",
-        "oneExtraCard",
-        "oneLessCard",
-        "allOrNothing",
-    ] {
-        assert_eq!(full[0]["options"][key], true);
-    }
     assert_eq!(full[0]["options"]["variantRecipe"], "r-y-g-b-p-t");
     let (_, body) = request(app.clone(), "/api/v1/tags/Alice").await;
     let tagged: Value = serde_json::from_str(&body).unwrap();
@@ -611,20 +598,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert_eq!(seed["averageScore"], 20.0);
     assert_eq!(seed["maxScore"], 25);
     assert!(seed.get("difficulty").is_none());
-    // A max score with an option that makes the game easier is not a max score.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "test SQL that sets up database state directly"
-    )]
-    for (update, max_scores) in [
-        ("UPDATE games SET one_extra_card=true WHERE id=1", 0),
-        ("UPDATE games SET one_extra_card=false WHERE id=1", 1),
-    ] {
-        sqlx::raw_sql(update).execute(&db.pool).await.unwrap();
-        let (_, body) = request(app.clone(), "/api/v1/seed/same/stats").await;
-        let seed = serde_json::from_str::<Value>(&body).unwrap();
-        assert_eq!(seed["numMaxScores"], max_scores, "{seed}");
-    }
     // A seed named "stats" is a game list, not the statistics route.
     let (status, body) = request(app.clone(), "/api/v1/seed/stats").await;
     assert_eq!(status, StatusCode::OK, "{body}");
@@ -673,32 +646,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert_eq!(page_table(&body)["apiPath"], "/api/v1/tag/mine");
     let (_, body) = request(app.clone(), "/history/Alice").await;
     assert_eq!(page_table(&body)["list"], "history");
-    // A max score with an option that makes it easier is missing, and names the option.
-    let missing_no_variant = async || {
-        let (_, body) = request(
-            app.clone(),
-            "/shared-missing-scores/2/Alice/Bob?excludePlayers=Bob",
-        )
-        .await;
-        page_table(&body)["rows"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|row| row["variantName"] == "No Variant")
-            .cloned()
-    };
-    assert_eq!(missing_no_variant().await, None);
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "test SQL that sets up database state or failures directly"
-    )]
-    sqlx::raw_sql("UPDATE user_stats SET best_score2_mod=4 WHERE user_id=1")
-        .execute(&db.pool)
-        .await
-        .unwrap();
-    let row = missing_no_variant().await.unwrap();
-    assert_eq!(row["score"], row["maxScore"], "{row}");
-    assert_eq!(row["modifier"], "oneExtraCard", "{row}");
     // The "Best scores" tab lists each curated variant by its recipe, with each player count that
     // the player played, and the game that set each score.
     let (status, body) = request(app.clone(), "/best-scores/Alice").await;
@@ -710,7 +657,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
             "recipe": "r-y-g-b-p",
             "variantName": "No Variant",
             "maxScore": 25,
-            "scores": [{"numPlayers": 2, "score": 25, "modifier": "oneExtraCard", "gameId": 1}],
+            "scores": [{"numPlayers": 2, "score": 25, "gameId": 1}],
         }),
         "{rows}"
     );
@@ -728,14 +675,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         .unwrap();
     assert_eq!(critical_twos["variantName"], "Critical Twos (6 Suits)");
     assert_eq!(critical_twos["scores"], json!([]));
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "test SQL that sets up database state or failures directly"
-    )]
-    sqlx::raw_sql("UPDATE user_stats SET best_score2_mod=0 WHERE user_id=1")
-        .execute(&db.pool)
-        .await
-        .unwrap();
     // A player's time counts each game once rather than once per player.
     let (_, body) = request(app.clone(), "/profile/Alice").await;
     let statistics = &page_table(&body)["statistics"];
@@ -825,8 +764,8 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         reason = "test SQL that sets up database state or failures directly"
     )]
     sqlx::raw_sql(
-        "INSERT INTO user_stats(user_id,variant_id,num_games,best_score2,best_score2_mod,best_score2_game_id)
-          SELECT 1,id,1,10,0,3 FROM variants WHERE recipe='r-y-g-b-p-t'",
+        "INSERT INTO user_stats(user_id,variant_id,num_games,best_score2,best_score2_game_id)
+          SELECT 1,id,1,10,3 FROM variants WHERE recipe='r-y-g-b-p-t'",
     )
     .execute(&db.pool)
     .await
@@ -1021,10 +960,8 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
         SELECT id,'Player'||id,'player'||id,'player'||id,'test','127.0.0.1' FROM generate_series(4,7) id;
         INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
-        deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
         seed,score,num_turns,end_condition,datetime_started,datetime_finished)
         SELECT 4,name,5,variant_id,time_base,time_per_turn,
-        deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
         'five-player',score,num_turns,end_condition,datetime_started,datetime_finished
         FROM games WHERE id=1;
         INSERT INTO game_participants(game_id,user_id,seat)
@@ -1079,9 +1016,8 @@ async fn seed_page_ranks_the_seed_among_seeds_with_its_prefix() {
     )]
     sqlx::raw_sql(
         "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
-          deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,
           seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-        SELECT id,'test',2,0,NULL,NULL,false,false,false,false,false,seed,score,10,1,
+        SELECT id,'test',2,0,NULL,NULL,seed,score,10,1,
           '2026-01-01T00:00:00Z','2026-01-01T01:00:00Z'
         FROM (VALUES(1,'p2v0s1',25),(2,'p2v0s2',15),(3,'p2v0s2',25),(4,'p2v0s3',20),(5,'p2v0s4',10),
           (6,'p2v0e1',0)) AS g(id,seed,score);",
@@ -1108,7 +1044,7 @@ async fn profile_counts_wins_toward_achievements() {
     let Some(db) = crate::accounts::test_support::TestDb::create().await else {
         return;
     };
-    // Games 1 to 9 are wins in No Variant. Game 10 uses "One Extra Card", game 11 uses "All
+    // Games 1 to 9 are wins in No Variant. Game 10 is of "One Extra Card", game 11 is of "All
     // or Nothing", and game 12 does not reach the max score. Game 13 is a win in Rainbow. Games 14
     // and 16 are wins in Rainbow (6 Suits) and Rainbow (4 Suits), which do not count toward
     // Rainbow. Game 16 has 4 players, and Rainbow (4 Suits) is not a curated variant, so it does
@@ -1128,15 +1064,15 @@ async fn profile_counts_wins_toward_achievements() {
     sqlx::raw_sql(
         "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
           VALUES(1,'Alice','alice','alice','test','127.0.0.1');
-        INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
-          deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
+        INSERT INTO variants(id,recipe) VALUES(9000,'r-y-g-b-p_extracard'),(9001,'r-y-g-b-p_allornothing');
+        INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,seed,
           score,num_turns,end_condition,datetime_started,datetime_finished)
-        SELECT id,'test',CASE id WHEN 20 THEN 2 WHEN 19 THEN 4 WHEN 16 THEN 4 ELSE 3 END,variant,NULL,NULL,false,false,id=10,
-          false,id=11,
+        SELECT id,'test',CASE id WHEN 20 THEN 2 WHEN 19 THEN 4 WHEN 16 THEN 4 ELSE 3 END,variant,NULL,NULL,
           's'||id,score,10,1,
           '2026-01-01T00:00:00Z'::timestamptz+make_interval(days=>id),
           '2026-01-01T01:00:00Z'::timestamptz+make_interval(days=>id)
-        FROM (SELECT id,0 AS variant,CASE WHEN id=12 THEN 20 ELSE 25 END AS score
+        FROM (SELECT id,CASE id WHEN 10 THEN 9000 WHEN 11 THEN 9001 ELSE 0 END AS variant,
+            CASE WHEN id=12 THEN 20 ELSE 25 END AS score
           FROM generate_series(1,12) id
           UNION ALL SELECT g.id,variants.id,g.score FROM (VALUES(13,'r-y-g-b-ra',25),
             (14,'r-y-g-b-p-ra',30),(16,'r-y-g-ra',20),(19,'r-y-g-b-pi',25),(20,'r-y-g-b-p',25),
@@ -1158,7 +1094,8 @@ async fn profile_counts_wins_toward_achievements() {
     let table = page_table(&body);
     let shown = table["achievements"].as_array().unwrap();
     assert_eq!(shown.len(), crate::achievements::ACHIEVEMENTS.len());
-    // The 9 No Variant wins with 3 players in a row. The games with an option do not break it.
+    // The 9 No Variant wins with 3 players in a row. Games 10 and 11, of One Extra Card and All or
+    // Nothing, are other variants, so they do not break it.
     assert_eq!(
         table["statistics"]["bestStreak"],
         json!({"length":9,"variantRecipe":"r-y-g-b-p","variantName":"No Variant","numPlayers":3})
@@ -1199,9 +1136,9 @@ async fn profile_counts_wins_toward_achievements() {
     )]
     sqlx::raw_sql(
         "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
-          deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
+          seed,
           score,num_turns,end_condition,datetime_started,datetime_finished)
-        SELECT id,'test',3,0,NULL,NULL,false,false,false,false,false,'s'||id,25,10,
+        SELECT id,'test',3,0,NULL,NULL,'s'||id,25,10,
           1,'2026-02-01T00:00:00Z'::timestamptz+make_interval(days=>id),
           '2026-02-01T01:00:00Z'::timestamptz+make_interval(days=>id)
         FROM generate_series(17,18) id;
@@ -1237,9 +1174,9 @@ async fn profile_counts_wins_toward_achievements() {
     )]
     sqlx::raw_sql(
         "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
-          deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
+          seed,
           score,num_turns,end_condition,datetime_started,datetime_finished)
-        VALUES(99,'test',4,0,NULL,NULL,false,false,false,false,false,'s99',0,10,
+        VALUES(99,'test',4,0,NULL,NULL,'s99',0,10,
           2,'2026-01-05T12:00:00Z','2026-01-05T13:00:00Z');
         INSERT INTO game_participants(game_id,user_id,seat) VALUES(99,1,0);",
     )
@@ -1289,10 +1226,9 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
             .join(",");
         format!(
             "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
-              deck_plays,empty_clues,one_extra_card,one_less_card,all_or_nothing,seed,
+              seed,
               score,num_turns,end_condition,datetime_started,datetime_finished)
-            SELECT id,'test',3,variant,NULL,NULL,false,false,false,false,false,
-              's'||id,30,10,1,'2026-01-01T00:00:00Z'::timestamptz+make_interval(days=>id),
+            SELECT id,'test',3,variant,NULL,NULL,'s'||id,30,10,1,'2026-01-01T00:00:00Z'::timestamptz+make_interval(days=>id),
               '2026-01-01T01:00:00Z'::timestamptz+make_interval(days=>id)
             FROM (VALUES{values}) AS g(id,variant);
             INSERT INTO game_participants(game_id,user_id,seat)

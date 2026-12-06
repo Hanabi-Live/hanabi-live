@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,\n         seed,score,num_turns,end_condition,datetime_started,datetime_finished)\n         VALUES('Authored history',3,(SELECT id FROM variants WHERE recipe='r-y-g-b-p-t'),180,30,'p3v1s42',30,40,1,NOW(),NOW()) RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "47e84549f76a26459989c9d3fa82bd4d719a579f429c3aca20f5d9bb4b05aad5"
+}

@@ -139,36 +139,18 @@ describe("replay URL options", () => {
   // Two players, one card of each rank, one play, No Variant, and no seed.
   const payload = "215abcde,00aab,r-y-g-b-p,";
 
-  test("keeps the options that change how a game plays", () => {
+  test("keeps the rules of the variant in its recipe", () => {
     const game = replayGameSchema.parse(JSON.parse(expand(payload)!));
-    const withOptions = {
+    const withRules = {
       ...game,
       options: {
         ...game.options,
-        oneExtraCard: true,
-        allOrNothing: true,
+        variantRecipe: "r-y-g-b-p_extracard_allornothing",
       },
     };
-    // One Extra Card is the third option and All or Nothing is the fifth: 4 + 16.
-    expect(shrink(JSON.stringify(withOptions))).toBe(`${payload},20`);
-    expect(expandGame(`${payload},20`)).toEqual(withOptions);
-  });
-
-  test("a game without these options keeps the old format", () => {
-    const game = replayGameSchema.parse(JSON.parse(expand(payload)!));
-    // A copied game always names the options, also when they are off.
-    expect(
-      shrink(
-        JSON.stringify({
-          ...game,
-          options: {
-            ...game.options,
-            oneExtraCard: false,
-            allOrNothing: false,
-          },
-        }),
-      ),
-    ).toBe(payload);
+    const compressed = "215abcde,00aab,r-y-g-b-p_extracard_allornothing,";
+    expect(shrink(JSON.stringify(withRules))).toBe(compressed);
+    expect(expandGame(compressed)).toEqual(withRules);
   });
 
   test("does not compress a game with an option that the URL cannot hold", () => {
@@ -189,12 +171,9 @@ describe("replay URL options", () => {
     ).toBeUndefined();
   });
 
-  test.each(["0", "32", "x", "04", ""])(
-    "refuses the options part %j",
-    (options) => {
-      expect(expand(`${payload},${options}`)).toBeUndefined();
-    },
-  );
+  test.each(["20", ""])("refuses a part after the seed: %j", (part) => {
+    expect(expand(`${payload},${part}`)).toBeUndefined();
+  });
 });
 
 describe("replay URL variant", () => {

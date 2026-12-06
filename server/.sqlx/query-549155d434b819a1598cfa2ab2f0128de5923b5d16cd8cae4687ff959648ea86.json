@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_stats(user_id,variant_id,best_score3,best_score3_game_id)\n             SELECT u.id,v.id,v.score,1 FROM UNNEST($1::smallint[],$2::smallint[]) AS v(id,score)\n             JOIN variants USING (id),users u WHERE u.username='Alice'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int2Array",
+        "Int2Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "549155d434b819a1598cfa2ab2f0128de5923b5d16cd8cae4687ff959648ea86"
+}

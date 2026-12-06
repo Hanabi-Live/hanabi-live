@@ -51,8 +51,9 @@ pub(crate) fn validate_options(options: &Options) -> Result<()> {
 /// Rejects options whose deck the deal would empty. Such a deck starts the final round at once, so
 /// the game ends before anyone can reach the maximum score.
 pub fn ensure_deck_deals(options: &Options) -> Result<()> {
-    let cards = crate::deck_size(options.variant()?);
-    if cards <= options.num_players * hand_size(options) {
+    let variant = options.variant()?;
+    let cards = crate::deck_size(variant);
+    if cards <= options.num_players * hand_size(options.num_players, variant) {
         return reject(format!(
             "This variant has {cards} cards, too few for {} players.",
             options.num_players
@@ -151,7 +152,7 @@ pub fn create_game(setup: GameSetup) -> Result<EngineState> {
     // A deck with other cards than its variant, such as an imported one, can lack a card that the
     // variant's maximum score needs.
     state.max_score = state.max_score.min(calculate_max_score(&state));
-    let hand_size = hand_size(&state.options);
+    let hand_size = hand_size(state.options.num_players, variant_for(&state));
     for player in 0..state.players.len() {
         for _ in 0..hand_size {
             draw_card(&mut state, player);
@@ -160,12 +161,12 @@ pub fn create_game(setup: GameSetup) -> Result<EngineState> {
     Ok(state)
 }
 
-pub(crate) fn hand_size(options: &Options) -> usize {
-    normal_hand_size(options.num_players) + usize::from(options.one_extra_card)
-        - usize::from(options.one_less_card)
+pub(crate) fn hand_size(num_players: usize, variant: &crate::Variant) -> usize {
+    normal_hand_size(num_players) + usize::from(variant.one_extra_card)
+        - usize::from(variant.one_less_card)
 }
 
-/// Each player's hand size without the options that change it.
+/// Each player's hand size without the rules that change it.
 pub const fn normal_hand_size(num_players: usize) -> usize {
     match num_players {
         2 | 3 => 5,
@@ -191,7 +192,7 @@ pub fn validate_action(state: &EngineState, actor: usize, action: &PlayerAction)
     let variant = variant_for(state);
     match Move::of(*action) {
         Move::Card { order, play } => {
-            let deck_move = state.options.deck_plays
+            let deck_move = variant_for(state).deck_plays
                 && state.deck_index + 1 == state.deck.len()
                 && order == state.deck_index;
             let in_hand = state.players[actor].hand.contains(&order);
@@ -247,7 +248,7 @@ pub fn validate_action(state: &EngineState, actor: usize, action: &PlayerAction)
                     "You cannot give two clues of the same type in a row in this variant.",
                 );
             }
-            let may_touch_nothing = state.options.empty_clues
+            let may_touch_nothing = variant.empty_clues
                 || match clue.clue_type {
                     ClueType::Color => variant.color_clues_touch_nothing,
                     ClueType::Rank => variant.rank_clues_touch_nothing,
@@ -383,11 +384,11 @@ fn check_end(state: &mut EngineState) -> bool {
     let v = variant_for(state);
     let (condition, player) = if state.strikes == MAX_STRIKES {
         (Strikeout, None)
-    } else if state.options.all_or_nothing && state.max_score < v.max_score {
+    } else if v.all_or_nothing && state.max_score < v.max_score {
         (AllOrNothingFail, None)
     } else if state.score == state.max_score {
         (Normal, None)
-    } else if state.options.all_or_nothing
+    } else if v.all_or_nothing
         && state.players[state.active_player_index].hand.is_empty()
         && !has_legal_action(state)
     {
@@ -474,7 +475,7 @@ pub fn apply_action(
             order,
             play: chose_play,
         } => {
-            let deck_move = state.options.deck_plays
+            let deck_move = variant_for(state).deck_plays
                 && state.deck_index + 1 == state.deck.len()
                 && order == state.deck_index;
             let card = &state.deck[order];

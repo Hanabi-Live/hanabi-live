@@ -124,26 +124,6 @@ export function getGameInfoTooltip(): string {
     );
   }
 
-  if (state.metadata.options.deckPlays) {
-    content += tooltipItem(OptionIcons.DeckPlays, "Bottom-Deck Blind Plays");
-  }
-
-  if (state.metadata.options.emptyClues) {
-    content += tooltipItem(OptionIcons.EmptyClues, "Empty Clues");
-  }
-
-  if (state.metadata.options.oneExtraCard) {
-    content += tooltipItem(OptionIcons.OneExtraCard, "One Extra Card");
-  }
-
-  if (state.metadata.options.oneLessCard) {
-    content += tooltipItem(OptionIcons.OneLessCard, "One Less Card");
-  }
-
-  if (state.metadata.options.allOrNothing) {
-    content += tooltipItem(OptionIcons.AllOrNothing, "All or Nothing");
-  }
-
   content += "</ul>";
 
   return content;

@@ -14,7 +14,7 @@ export function planClientHypotheticalAction(
   const { gameState, metadata, variant, cardIdentities, cardViews } = context;
   if (
     (intent.type === "play" || intent.type === "discard")
-    && metadata.options.deckPlays
+    && variant.deckPlays
     && gameState.cardsRemainingInTheDeck === 1
     && gameState.deck.length === cardIdentities.length - 1
     && intent.order === gameState.deck.length

@@ -160,6 +160,14 @@ export function createVariant(
   // If "sudoku" is not specified, assume false (that is, the play stacks work normally).
   const sudoku = variantDescription.sudoku ?? false;
 
+  // The rules that were options of a game before they were rules of a variant. Each one that is not
+  // specified is false.
+  const deckPlays = variantDescription.deckPlays ?? false;
+  const emptyClues = variantDescription.emptyClues ?? false;
+  const oneExtraCard = variantDescription.oneExtraCard ?? false;
+  const oneLessCard = variantDescription.oneLessCard ?? false;
+  const allOrNothing = variantDescription.allOrNothing ?? false;
+
   // --------------------------------------
   // Computed `Variant` properties (part 1)
   // --------------------------------------
@@ -284,6 +292,11 @@ export function createVariant(
     funnels,
     chimneys,
     sudoku,
+    deckPlays,
+    emptyClues,
+    oneExtraCard,
+    oneLessCard,
+    allOrNothing,
     hasInverted,
 
     id,

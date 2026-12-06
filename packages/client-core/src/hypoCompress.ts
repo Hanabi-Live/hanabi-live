@@ -67,19 +67,6 @@ const SEED_PART = COMPRESSED_PARTS - 1;
 /** The characters of a recipe, such as "r-y-g-b-p_cm". */
 const RECIPE_PATTERN = /^[\d\-._a-z]+$/u;
 
-/**
- * The options that a compressed game can hold, which change how the game plays. A game that has one
- * of them has one more part after the seed: a number with one bit for each option, in this order.
- * Thus, add a new option at the end.
- */
-const COMPRESSED_OPTIONS = [
-  "deckPlays",
-  "emptyClues",
-  "oneExtraCard",
-  "oneLessCard",
-  "allOrNothing",
-] as const;
-
 /** How often a hyphen is inserted so that a long compressed game wraps when it is posted. */
 const HYPHEN_INTERVAL = 20;
 
@@ -108,13 +95,11 @@ function endCondition(index: number | undefined): EndCondition | undefined {
 /**
  * Compresses a string representing a `GameJson` object. Returns undefined if the compression fails.
  *
- * The resulting string is composed of four or five substrings separated by commas:
+ * The resulting string is composed of four substrings separated by commas:
  * - The first substring represents the number of players and the deck.
  * - The second substring represents the actions.
  * - The third substring is the recipe of the variant.
  * - The fourth substring is the seed (empty for an unspecified seed).
- * - The fifth substring represents the options (see `COMPRESSED_OPTIONS`). A game that has none of
- *   them does not have this substring.
  *
  * Hyphens are added to the first two substrings to make URL text wrap when posting. The recipe and
  * the seed are appended verbatim, because their hyphens have a meaning.
@@ -156,14 +141,9 @@ export function expand(data: string): string | undefined {
     seed === undefined
     || recipe === undefined
     || !RECIPE_PATTERN.test(recipe)
-    || parts.length < COMPRESSED_PARTS
-    || parts.length > COMPRESSED_PARTS + 1
+    || parts.length !== COMPRESSED_PARTS
     || !/^[\d\-A-Za-z]*$/u.test(seed)
   ) {
-    return undefined;
-  }
-  const options = decompressOptions(parts[COMPRESSED_PARTS]);
-  if (options === undefined) {
     return undefined;
   }
   // Remove wrapping hyphens from the compressed data, never from the recipe or the seed.
@@ -207,7 +187,6 @@ export function expand(data: string): string | undefined {
     deck: [...deck],
     actions: [...actions],
     options: {
-      ...options,
       variantRecipe: recipe,
     },
     notes: [],
@@ -249,50 +228,7 @@ function gameJsonCompress(
   out = out.match(new RegExp(`.{1,${HYPHEN_INTERVAL}}`, "gu"))!.join("-");
 
   const recipe = data.options?.variantRecipe ?? DEFAULT_VARIANT_RECIPE;
-  if (!RECIPE_PATTERN.test(recipe)) {
-    return undefined;
-  }
-  const options = compressOptions(data.options);
-  return `${out},${recipe},${seed}${options === "" ? "" : `,${options}`}`;
-}
-
-/** Compresses the options of a game. Returns an empty string for a game that has none of them. */
-function compressOptions(
-  options: z.output<typeof replayGameSchema>["options"],
-): string {
-  let bits = 0;
-  for (const [i, option] of COMPRESSED_OPTIONS.entries()) {
-    if (options?.[option] === true) {
-      bits += 2 ** i;
-    }
-  }
-  return bits === 0 ? "" : bits.toString();
-}
-
-/**
- * Decompresses the options part of a game, which a game without these options does not have.
- * Returns undefined if the part is not valid.
- */
-function decompressOptions(
-  src: string | undefined,
-): Partial<Record<(typeof COMPRESSED_OPTIONS)[number], true>> | undefined {
-  if (src === undefined) {
-    return {};
-  }
-
-  const bits = /^[1-9]\d*$/u.test(src) ? parseIntSafe(src) : undefined;
-  if (bits === undefined || bits >= 2 ** COMPRESSED_OPTIONS.length) {
-    return undefined;
-  }
-
-  const options: Partial<Record<(typeof COMPRESSED_OPTIONS)[number], true>> =
-    {};
-  for (const [i, option] of COMPRESSED_OPTIONS.entries()) {
-    if (Math.floor(bits / 2 ** i) % 2 === 1) {
-      options[option] = true;
-    }
-  }
-  return options;
+  return RECIPE_PATTERN.test(recipe) ? `${out},${recipe},${seed}` : undefined;
 }
 
 /**

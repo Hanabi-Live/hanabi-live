@@ -89,6 +89,11 @@ pub(crate) const fn flag_name(flag: RecipeFlag) -> &'static str {
         RecipeFlag::Funnels => "Funnels",
         RecipeFlag::Chimneys => "Chimneys",
         RecipeFlag::Sudoku => "Sudoku",
+        RecipeFlag::DeckPlays => "Bottom-Deck Blind Plays",
+        RecipeFlag::EmptyClues => "Empty Clues",
+        RecipeFlag::OneExtraCard => "One Extra Card",
+        RecipeFlag::OneLessCard => "One Less Card",
+        RecipeFlag::AllOrNothing => "All or Nothing",
     }
 }
 

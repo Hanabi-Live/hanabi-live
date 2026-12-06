@@ -13,7 +13,7 @@ use hanabi_engine::{
 };
 use hanabi_protocol::{
     CardOrder, Clue, ClueRank, ClueTurn, ColorIndex, MAX_PLAYERS, MIN_PLAYERS, PlayerIndex,
-    TargetCard,
+    RecipeFlag, TargetCard,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -229,23 +229,15 @@ fn pick_move(state: &EngineState, random: &mut Random) -> PlayerAction {
         .expect("a player always has a legal move")
 }
 
-fn play_game(index: usize, variant: &hanabi_engine::Variant) -> anyhow::Result<Game> {
+fn play_game(index: usize, base: &hanabi_engine::Variant) -> anyhow::Result<Game> {
     let mut random = Random(0x9E37_79B9_7F4A_7C15 ^ u64::try_from(index)?);
     let num_players = MIN_PLAYERS + index % (MAX_PLAYERS - MIN_PLAYERS + 1);
-    // Four of every five games turn on one of four options, and every other game has empty clues.
-    let mut options = Options {
+    let variant = with_rules(base, index);
+    let options = Options {
         num_players,
         variant_id: variant.id,
         ..Options::default()
     };
-    match index % 5 {
-        0 => options.one_extra_card = true,
-        1 => options.one_less_card = true,
-        2 => options.all_or_nothing = true,
-        3 => options.deck_plays = true,
-        _ => {}
-    }
-    options.empty_clues = index.is_multiple_of(2);
     let seed = format!("p{num_players}v{index}s1");
     let mut state = create_game(GameSetup {
         player_names: (0..num_players)
@@ -275,17 +267,44 @@ fn play_game(index: usize, variant: &hanabi_engine::Variant) -> anyhow::Result<G
         variant_recipe: variant.recipe.clone(),
         rules: hanabi_engine::variant_rules(variant)?,
         num_players,
-        options: serde_json::json!({
-            "oneExtraCard": options.one_extra_card,
-            "oneLessCard": options.one_less_card,
-            "allOrNothing": options.all_or_nothing,
-            "deckPlays": options.deck_plays,
-            "emptyClues": options.empty_clues,
-            "variantRecipe": variant.recipe,
-        }),
+        options: serde_json::json!({ "variantRecipe": variant.recipe }),
         events: state.events.iter().map(wire_event).collect(),
         checkpoints,
     })
+}
+
+/// The variant with more rules: four of every five games add one of four rules, and every other
+/// game adds Empty Clues. A rule that the variant does not allow, such as Empty Clues when no clue
+/// has to touch a card, is left out.
+fn with_rules(base: &hanabi_engine::Variant, index: usize) -> &'static hanabi_engine::Variant {
+    let rule = [
+        Some(RecipeFlag::OneExtraCard),
+        Some(RecipeFlag::OneLessCard),
+        Some(RecipeFlag::AllOrNothing),
+        Some(RecipeFlag::DeckPlays),
+        None,
+    ][index % 5];
+    let empty_clues = index.is_multiple_of(2).then_some(RecipeFlag::EmptyClues);
+    let mut flags: Vec<RecipeFlag> = rule.into_iter().chain(empty_clues).collect();
+    flags.sort_by_key(|flag| RecipeFlag::ALL.iter().position(|other| other == flag));
+    // The rules sort after every other modifier, so each one goes at the end of the recipe.
+    let recipe_with = |flags: &[RecipeFlag]| {
+        flags.iter().fold(base.recipe.clone(), |recipe, flag| {
+            format!(
+                "{recipe}{}{}",
+                hanabi_protocol::RECIPE_MODIFIER_SEPARATOR,
+                flag.name()
+            )
+        })
+    };
+    while !flags.is_empty() {
+        let recipe = recipe_with(&flags);
+        if hanabi_engine::variant_from_recipe(&recipe, u32::MAX, &recipe).is_ok() {
+            return test_variants::variant(&recipe);
+        }
+        flags.pop();
+    }
+    test_variants::variant(&base.recipe)
 }
 
 /// A variant's rules, without the properties that only decide which cards a clue touches. The

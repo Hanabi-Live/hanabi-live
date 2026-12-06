@@ -39,8 +39,8 @@ export function isGameOver(
 
   if (
     gameState.strikes.length >= MAX_STRIKES
-    || (options.allOrNothing && gameState.stats.maxScore < variant.maxScore)
-    || (options.allOrNothing
+    || (variant.allOrNothing && gameState.stats.maxScore < variant.maxScore)
+    || (variant.allOrNothing
       && gameState.hands[currentPlayerIndex]?.length === 0
       && !hasLegalClue(gameState, metadata, currentPlayerIndex))
     || gameState.score >= gameState.stats.maxScore
@@ -50,7 +50,7 @@ export function isGameOver(
 
   // Everyone gets one more turn after the final card is drawn. The game also ends early when none
   // of the players left to take their final turn can play a card.
-  if (endTurnNum === undefined || options.allOrNothing) {
+  if (endTurnNum === undefined || variant.allOrNothing) {
     return false;
   }
 
@@ -107,7 +107,7 @@ function hasLegalClue(
       clue.type === "color"
         ? variant.colorCluesTouchNothing
         : variant.rankCluesTouchNothing;
-    if (touchesNothing || options.emptyClues) {
+    if (touchesNothing || variant.emptyClues) {
       return true;
     }
 

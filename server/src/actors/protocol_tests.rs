@@ -1598,9 +1598,8 @@ async fn shared_replay_links_join_an_existing_replay_of_the_same_game() -> Resul
     };
     let outcome = async {
         let game: i32 = sqlx::query_scalar!("INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
-             deck_plays,empty_clues,one_extra_card,one_less_card,
-             all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-             VALUES('Linked game',2,0,NULL,NULL,false,false,false,false,false,'p2v0s1',0,1,5,NOW(),NOW())
+             seed,score,num_turns,end_condition,datetime_started,datetime_finished)
+             VALUES('Linked game',2,0,NULL,NULL,'p2v0s1',0,1,5,NOW(),NOW())
              RETURNING id")
         .fetch_one(&h.store.primary)
         .await?;
@@ -3646,7 +3645,7 @@ async fn mark_complete_except(h: &Harness, user: i32, except: &[&str]) -> Result
         .into_iter()
         .filter(|v| !except.contains(&v.name.as_str()))
         .collect::<Vec<_>>();
-    sqlx::query!("INSERT INTO user_stats(user_id,variant_id,best_score2,best_score2_mod,best_score2_game_id) SELECT $1,v.id,v.score,0,1 FROM UNNEST($2::smallint[],$3::smallint[]) AS v(id,score) JOIN variants USING (id) ON CONFLICT(user_id,variant_id) DO UPDATE SET best_score2=excluded.best_score2,best_score2_mod=0,best_score2_game_id=1", user, &variants.iter().map(|v|i16::try_from(v.id)).collect::<Result<Vec<_>,_>>()?, &variants.iter().map(|v|i16::try_from(v.max_score)).collect::<Result<Vec<_>,_>>()?).execute(&h.store.primary).await?;
+    sqlx::query!("INSERT INTO user_stats(user_id,variant_id,best_score2,best_score2_game_id) SELECT $1,v.id,v.score,1 FROM UNNEST($2::smallint[],$3::smallint[]) AS v(id,score) JOIN variants USING (id) ON CONFLICT(user_id,variant_id) DO UPDATE SET best_score2=excluded.best_score2,best_score2_game_id=1", user, &variants.iter().map(|v|i16::try_from(v.id)).collect::<Result<Vec<_>,_>>()?, &variants.iter().map(|v|i16::try_from(v.max_score)).collect::<Result<Vec<_>,_>>()?).execute(&h.store.primary).await?;
     Ok(())
 }
 
@@ -3657,10 +3656,8 @@ async fn pregame_total_counts_only_normal_games() -> Result<()> {
     };
     let outcome = async {
         let games: Vec<i32> = sqlx::query_scalar!("INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
-             deck_plays,empty_clues,one_extra_card,one_less_card,
-             all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished)
+             seed,score,num_turns,end_condition,datetime_started,datetime_finished)
              SELECT 'Stats fixture',2,CASE WHEN n=2 THEN (SELECT id FROM variants WHERE recipe='r-y-g-b-p-t') ELSE 0 END,NULL,NULL,
-             false,false,false,false,false,
              'stats-'||n,CASE WHEN n=1 THEN 25 ELSE 0 END,30,
              CASE n WHEN 3 THEN 2 WHEN 4 THEN 3 WHEN 5 THEN 5 WHEN 6 THEN 4
                     WHEN 7 THEN 6 ELSE 1 END,NOW(),NOW()
@@ -3774,7 +3771,7 @@ async fn option_proposals_publish_changed_values_but_keep_apply_button_private()
             }
             h.send(1, "tableUpdate", json!({
             "tableId":id,"settings":{"name":"Proposal","maxPlayers":2,
-            "options":{"variantRecipe":"r-y-g-b-p-t","timeControl":{"baseSeconds":120,"perTurnSeconds":20},"emptyClues":true}}
+            "options":{"variantRecipe":"r-y-g-b-p-t_emptyclues","timeControl":{"baseSeconds":120,"perTurnSeconds":20}}}
         })).await?;
             h.barrier(0).await?;
             for index in 0..3 {
@@ -3788,10 +3785,9 @@ async fn option_proposals_publish_changed_values_but_keep_apply_button_private()
                 for expected in [
                     "Bob<&> proposes the following options:",
                     "\nTable Name: Proposal",
-                    "\nVariant: 6 Suits",
+                    "\nVariant: Empty Clues (6 Suits)",
                     "\nTimed: 120 / 20",
                     "\nMax Players: 2",
-                    "\nEmpty Clues: Yes",
                     "Players above the new limit will be removed.",
                 ] {
                     ensure!(
@@ -3799,14 +3795,13 @@ async fn option_proposals_publish_changed_values_but_keep_apply_button_private()
                         "Missing proposal detail: {expected}"
                     );
                 }
-                ensure!(!text.contains("Bottom-Deck:"));
                 let suggestions = suggestions(&frames);
                 if index == 0 {
                     let suggestion = suggestions
                         .first()
                         .context("Owner is missing the apply button")?;
                     ensure!(
-                        suggestion["options"]["variantRecipe"] == "r-y-g-b-p-t"
+                        suggestion["options"]["variantRecipe"] == "r-y-g-b-p-t_emptyclues"
                             && suggestion["maxPlayers"] == 2
                             && suggestion["name"] == "Proposal"
                     );
@@ -3826,7 +3821,7 @@ async fn option_proposals_publish_changed_values_but_keep_apply_button_private()
                 .last()
                 .context("Summary was not persisted")?
                 .message;
-            ensure!(message.message.text.contains("\nVariant: 6 Suits"));
+            ensure!(message.message.text.contains("\nVariant: Empty Clues (6 Suits)"));
             ensure!(matches!(
                 message.message.kind,
                 hanabi_protocol::ChatKind::Public { .. }
@@ -3944,7 +3939,7 @@ async fn findvariant_delivers_owner_button_and_guards_the_start_action() -> Resu
     };
     let outcome=async{
         mark_complete(&h,2,Some("Rainbow")).await?;
-        let id=h.create(0,"Team discovery",json!({"options":{"deckPlays":true,"oneExtraCard":true}})).await?;
+        let id=h.create(0,"Team discovery",json!({"options":{"timeControl":{"baseSeconds":120,"perTurnSeconds":20}}})).await?;
         h.send(1,"tableJoin",json!({"tableId":id})).await?;h.barrier(0).await?;
         h.frames(0);h.frames(1);
         h.send(1,"chat",json!({"tableId":id,"text":"/findvariant"})).await?;h.barrier(0).await?;
@@ -3955,7 +3950,7 @@ async fn findvariant_delivers_owner_button_and_guards_the_start_action() -> Resu
         ensure!(chats.iter().map(|v|v["text"].as_str().unwrap_or("")).collect::<Vec<_>>()==vec!["/findvariant","There is only one variant left that everyone needs the 2-player max score in: Rainbow"],"Wrong team discovery result: {chats:?}");
         ensure!(chats[0]["kind"]["author"]==json!({"type":"user","username":"Bob"}),"The command did not show who ran it");
         let suggestion=browser_json(proposal);let options=&suggestion["options"];
-        ensure!(options["variantRecipe"]=="r-y-g-b-ra"&&suggestion["name"]=="Team discovery"&&suggestion["maxPlayers"]==5&&options["deckPlays"]==true&&options["oneExtraCard"]==true,"Proposal lost table settings");
+        ensure!(options["variantRecipe"]=="r-y-g-b-ra"&&suggestion["name"]=="Team discovery"&&suggestion["maxPlayers"]==5&&options["timeControl"]["baseSeconds"]==120,"Proposal lost table settings");
         h.send(0,"tableUpdate",json!({"tableId":id,"settings":suggestion})).await?;
         let before=h.snapshot(id).await?.1;
         let (alice,bob)=(h.users[0].user,h.users[1].user);
@@ -3967,37 +3962,6 @@ async fn findvariant_delivers_owner_button_and_guards_the_start_action() -> Resu
         ensure!(matches!(h.snapshot(id).await?.0.phase,Phase::Live{..}),"Valid guarded start failed");
         Ok::<(),anyhow::Error>(())
     }.await;
-    h.close().await?;
-    outcome
-}
-
-#[tokio::test]
-async fn findvariant_does_not_count_a_max_score_with_an_easier_option() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
-        mark_complete(&h, 2, None).await?;
-        // Both players have the max score of this variant, but with "One Extra Card".
-        sqlx::query!("UPDATE user_stats SET best_score2_mod=4
-             WHERE variant_id=(SELECT id FROM variants WHERE recipe='r-y-g-b-ra')")
-            .execute(&h.store.primary)
-            .await?;
-        let id = h.create(0, "Team discovery", json!({})).await?;
-        h.send(1, "tableJoin", json!({"tableId":id})).await?;
-        h.barrier(0).await?;
-        h.frames(1);
-        h.send(1, "chat", json!({"tableId":id,"text":"/findvariant"})).await?;
-        h.barrier(0).await?;
-        let bob = h.frames(1);
-        ensure!(
-            chat_messages(&bob).iter().any(|v| v["text"]
-                == "There is only one variant left that everyone needs the 2-player max score in: Rainbow"),
-            "A max score with an easier option counted: {bob:?}"
-        );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
     h.close().await?;
     outcome
 }
@@ -4059,8 +4023,8 @@ async fn findvariant_picks_a_variant_for_a_missing_achievement_once_every_curate
         // Alice has the 3-player max score in every variant.
         let variants = hanabi_engine::every_variant();
         sqlx::query!(
-            "INSERT INTO user_stats(user_id,variant_id,best_score3,best_score3_mod,best_score3_game_id)
-             SELECT u.id,v.id,v.score,0,1 FROM UNNEST($1::smallint[],$2::smallint[]) AS v(id,score)
+            "INSERT INTO user_stats(user_id,variant_id,best_score3,best_score3_game_id)
+             SELECT u.id,v.id,v.score,1 FROM UNNEST($1::smallint[],$2::smallint[]) AS v(id,score)
              JOIN variants USING (id),users u WHERE u.username='Alice'",
             &variants.iter().map(|v| i16::try_from(v.id)).collect::<Result<Vec<_>, _>>()?,
             &variants.iter().map(|v| i16::try_from(v.max_score)).collect::<Result<Vec<_>, _>>()?,
@@ -4074,10 +4038,9 @@ async fn findvariant_picks_a_variant_for_a_missing_achievement_once_every_curate
         let before = achievement_choices(&mut h, id).await?;
         // Everyone wins Pink 10 times, so that no one needs it.
         let games: Vec<i32> = sqlx::query_scalar!(
-            "INSERT INTO games(name,num_players,variant_id,deck_plays,empty_clues,one_extra_card,
-               one_less_card,all_or_nothing,seed,score,num_turns,end_condition,datetime_started,
+            "INSERT INTO games(name,num_players,variant_id,seed,score,num_turns,end_condition,datetime_started,
                datetime_finished)
-             SELECT 'Pink',3,$1,false,false,false,false,false,'pink-'||n,$2,30,$3,NOW(),NOW()
+             SELECT 'Pink',3,$1,'pink-'||n,$2,30,$3,NOW(),NOW()
              FROM generate_series(1,10) n RETURNING id",
             i16::try_from(pink.id)?,
             i16::try_from(pink.max_score)?,
@@ -5339,9 +5302,8 @@ async fn actors_run_multiplayer_variants_and_recover_all_runtime_mutations() -> 
                     "maxPlayers": 5,
                     "seedSuffix": "native",
                     "options": {
-                        "variantRecipe": "r-y-g-b-p-t_starved",
+                        "variantRecipe": "r-y-g-b-p-t_starved_extracard",
                         "timeControl": {"baseSeconds": 120, "perTurnSeconds": 20},
-                        "oneExtraCard": true,
                     },
                 }),
             )

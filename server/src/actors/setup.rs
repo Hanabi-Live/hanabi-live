@@ -17,14 +17,10 @@ use time::OffsetDateTime;
 /// The longest table password, in bytes.
 const MAX_TABLE_PASSWORD_BYTES: usize = 1024;
 
-/// Reads the options that a table requests. It clears the hand-size options when both are set. It
-/// rejects a deck that cannot deal to the fewest players, because such a table can never start.
+/// Reads the options that a table requests. It rejects a deck that cannot deal to the fewest
+/// players, because such a table can never start.
 pub(super) fn table_options(requested: &hanabi_protocol::GameOptions) -> CommandResult<Options> {
-    let mut options = engine_options(requested)?;
-    if options.one_extra_card && options.one_less_card {
-        options.one_extra_card = false;
-        options.one_less_card = false;
-    }
+    let options = engine_options(requested)?;
     hanabi_engine::ensure_deck_deals(&options)?;
     Ok(options)
 }
@@ -174,29 +170,6 @@ pub(super) fn option_changes(
         add("Max Players", &max_players.to_string());
         if max_players < table.players().len() {
             add("Warning", "Players above the new limit will be removed.");
-        }
-    }
-    for (label, proposed, previous) in [
-        ("Bottom-Deck", options.deck_plays, current.deck_plays),
-        ("Empty Clues", options.empty_clues, current.empty_clues),
-        (
-            "One Extra Card",
-            options.one_extra_card,
-            current.one_extra_card,
-        ),
-        (
-            "One Less Card",
-            options.one_less_card,
-            current.one_less_card,
-        ),
-        (
-            "All or Nothing",
-            options.all_or_nothing,
-            current.all_or_nothing,
-        ),
-    ] {
-        if proposed != previous {
-            add(label, if proposed { "Yes" } else { "No" });
         }
     }
     changes

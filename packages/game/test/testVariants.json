@@ -860,5 +860,36 @@
     "suits": ["Red", "Yellow", "Brown"],
     "alternatingClues": true,
     "cowAndPig": true
+  },
+  {
+    "id": 126,
+    "recipe": "r-y-g-b-p_deckplays",
+    "name": "Bottom-Deck Blind Plays",
+    "suits": ["Red", "Yellow", "Green", "Blue", "Purple"],
+    "deckPlays": true
+  },
+  {
+    "id": 127,
+    "recipe": "r-y-nu_allornothing",
+    "name": "All or Nothing & Null (3 Suits)",
+    "suits": ["Red", "Yellow", "Null"],
+    "allOrNothing": true
+  },
+  {
+    "id": 128,
+    "recipe": "r-y-nu_emptyclues_allornothing",
+    "name": "Empty Clues & All or Nothing & Null (3 Suits)",
+    "suits": ["Red", "Yellow", "Null"],
+    "emptyClues": true,
+    "allOrNothing": true
+  },
+  {
+    "id": 129,
+    "recipe": "r-y-br_alt_cowpig_allornothing",
+    "name": "Alternating Clues & Cow and Pig & All or Nothing & Brown (3 Suits)",
+    "suits": ["Red", "Yellow", "Brown"],
+    "alternatingClues": true,
+    "cowAndPig": true,
+    "allOrNothing": true
   }
 ]

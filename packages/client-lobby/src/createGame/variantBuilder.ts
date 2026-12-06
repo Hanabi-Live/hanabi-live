@@ -135,6 +135,23 @@ const FLAGS = {
     description:
       "A stack can start at any rank and wraps around, but no two stacks start at the same rank. Each card has two copies, and there are as many ranks as suits.",
   },
+  deckplays: {
+    description:
+      "When 1 card is left in the deck, the player who would draw it can blind-play it instead.",
+  },
+  emptyclues: {
+    description: "A player can give a clue that touches no cards.",
+  },
+  extracard: {
+    description: "Each player gets one more card at the start of the game.",
+  },
+  lesscard: {
+    description: "Each player gets one card less at the start of the game.",
+  },
+  allornothing: {
+    description:
+      "The game ends only when every stack is complete. The team scores 0 if it gets 3 strikes, loses a critical card, or cannot move.",
+  },
 } as const satisfies Record<
   RecipeFlag,
   {
@@ -172,6 +189,15 @@ function isRankClueFlag(flag: RecipeFlag): boolean {
 
 /** The rules about color clues. */
 const COLOR_CLUE_FLAGS = new ReadonlySet<RecipeFlag>(["cb", "cm"]);
+
+/** The rules that change the table, not the cards or the clues. */
+const HOUSE_FLAGS = new ReadonlySet<RecipeFlag>([
+  "allornothing",
+  "deckplays",
+  "emptyclues",
+  "extracard",
+  "lesscard",
+]);
 
 /** The rules about every clue, of either type. */
 const ALL_CLUE_FLAGS = new ReadonlySet<RecipeFlag>([
@@ -231,6 +257,7 @@ export interface Parts {
   readonly rankClueFlags: readonly FlagPart[];
   /** The rules that change how cards are played. */
   readonly playFlags: readonly FlagPart[];
+  readonly houseFlags: readonly FlagPart[];
 }
 
 /**
@@ -325,8 +352,10 @@ function readParts(): Parts {
       ({ flag }) =>
         !ALL_CLUE_FLAGS.has(flag)
         && !COLOR_CLUE_FLAGS.has(flag)
-        && !isRankClueFlag(flag),
+        && !isRankClueFlag(flag)
+        && !HOUSE_FLAGS.has(flag),
     ),
+    houseFlags: flags.filter(({ flag }) => HOUSE_FLAGS.has(flag)),
   };
 }
 
@@ -1197,6 +1226,8 @@ const EXCLUSIVE_PAIRS = [
   ["cowpig", "syn"],
   // A Sudoku stack plays up from any rank, so it cannot also go either way.
   ["sudoku", "updown"],
+  // Together, they leave the usual hand size.
+  ["extracard", "lesscard"],
 ] as const satisfies ReadonlyArray<readonly [RecipeFlag, RecipeFlag]>;
 
 /** The rules that each rule turns off when it turns on. */

@@ -242,6 +242,11 @@ pub(crate) fn catalog_fields(
             RecipeFlag::ThrowItInAHole => set("throwItInAHole", json!(true))?,
             RecipeFlag::Funnels => set("funnels", json!(true))?,
             RecipeFlag::Chimneys => set("chimneys", json!(true))?,
+            RecipeFlag::DeckPlays => set("deckPlays", json!(true))?,
+            RecipeFlag::EmptyClues => set("emptyClues", json!(true))?,
+            RecipeFlag::OneExtraCard => set("oneExtraCard", json!(true))?,
+            RecipeFlag::OneLessCard => set("oneLessCard", json!(true))?,
+            RecipeFlag::AllOrNothing => set("allOrNothing", json!(true))?,
             RecipeFlag::Sudoku => {
                 set("sudoku", json!(true))?;
                 if num_suits > usize::try_from(MAX_RANK)? {
@@ -311,6 +316,11 @@ struct Behavior {
     up_or_down: bool,
     throw_it_in_a_hole: bool,
     sudoku: bool,
+    deck_plays: bool,
+    empty_clues: bool,
+    one_extra_card: bool,
+    one_less_card: bool,
+    all_or_nothing: bool,
 }
 
 impl Behavior {
@@ -358,6 +368,11 @@ impl Behavior {
             up_or_down: variant.up_or_down,
             throw_it_in_a_hole: variant.throw_it_in_a_hole,
             sudoku: variant.sudoku,
+            deck_plays: variant.deck_plays,
+            empty_clues: variant.empty_clues,
+            one_extra_card: variant.one_extra_card,
+            one_less_card: variant.one_less_card,
+            all_or_nothing: variant.all_or_nothing,
         }
     }
 }
@@ -411,6 +426,10 @@ pub(crate) fn check_rules(
         ));
     }
     for (broken, problem) in [
+        (
+            v.one_extra_card && v.one_less_card,
+            "One Extra Card and One Less Card together leave the usual hand size",
+        ),
         (
             v.sudoku && v.has_reversed_suits(),
             "Sudoku cannot have reversed suits or Up or Down",

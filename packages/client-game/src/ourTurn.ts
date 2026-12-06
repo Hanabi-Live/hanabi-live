@@ -156,7 +156,6 @@ function isPremoveAllowed(state: State, premove: ClientAction): boolean {
           lastClueType: getLastClueType(clues),
         },
         variant,
-        metadata.options,
       );
     }
 

@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,\n             seed,score,num_turns,end_condition,datetime_started,datetime_finished)\n             VALUES('Linked game',2,0,NULL,NULL,'p2v0s1',0,1,5,NOW(),NOW())\n             RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a2ccbcc94f216d6def4324e2d4d2d6e2b5df9d11d499d6d17bd34ba04db210d4"
+}

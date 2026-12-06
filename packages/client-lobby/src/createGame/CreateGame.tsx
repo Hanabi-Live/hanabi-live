@@ -5,11 +5,6 @@ import {
   DIMMED_OPACITY,
   LOCAL_STORAGE_KEY,
 } from "@hanabi-live/client-core/constants.ts";
-import {
-  getFadeStyle,
-  useReducedMotion,
-  useRevealClassName,
-} from "@hanabi-live/client-core/fade.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import type { LengthLimit } from "@hanabi-live/client-core/LengthCounter.tsx";
@@ -54,11 +49,7 @@ import equal from "fast-deep-equal";
 import { useEffect, useRef, useState } from "react";
 import { CheckedInput } from "../CheckedInput.tsx";
 import { remember } from "../createGame.ts";
-import type {
-  CreateGameForm,
-  CreateTable,
-  ExtraOption,
-} from "../createGameForm.ts";
+import type { CreateGameForm, CreateTable } from "../createGameForm.ts";
 import {
   DEFAULT_TIME_CONTROL,
   formFromTable,
@@ -93,68 +84,6 @@ const BASIC_VARIANT_RECIPES = [
 const BASIC_VARIANT_RECIPES_SET = new ReadonlySet<string>(
   BASIC_VARIANT_RECIPES,
 );
-
-/** The checkboxes under "Extra Options", with what describes each one. */
-const EXTRA_OPTION_ROWS = [
-  {
-    option: "deckPlays",
-    id: "createTableDeckPlays",
-    icon: "fa-person-walking-with-cane",
-    label: "Bottom-Deck Blind Plays",
-    help: HELP.deckPlays,
-  },
-  {
-    option: "emptyClues",
-    id: "createTableEmptyClues",
-    icon: "fa-expand",
-    label: "Empty Clues",
-    help: HELP.emptyClues,
-  },
-  {
-    option: "oneExtraCard",
-    id: "createTableOneExtraCard",
-    icon: "fa-circle-plus",
-    label: "One Extra Card",
-    help: HELP.oneExtraCard,
-  },
-  {
-    option: "oneLessCard",
-    id: "createTableOneLessCard",
-    icon: "fa-circle-minus",
-    label: "One Less Card",
-    help: HELP.oneLessCard,
-  },
-  {
-    option: "allOrNothing",
-    id: "createTableAllOrNothing",
-    icon: "fa-layer-group",
-    label: "All or Nothing",
-    help: HELP.allOrNothing,
-  },
-] as const satisfies ReadonlyArray<{
-  readonly option: ExtraOption;
-  readonly id: string;
-  readonly icon: string;
-  readonly label: string;
-  readonly help: Help;
-}>;
-
-/** A game cannot have both one extra card and one less card. */
-function getExclusiveOption(option: ExtraOption): ExtraOption | undefined {
-  switch (option) {
-    case "oneExtraCard": {
-      return "oneLessCard";
-    }
-
-    case "oneLessCard": {
-      return "oneExtraCard";
-    }
-
-    default: {
-      return undefined;
-    }
-  }
-}
 
 /** Text fields, the variant picker, and the replay row share one width, so their edges line up. */
 const FIELD_WIDTH =
@@ -248,11 +177,6 @@ function getInitialForm(mode: Mode, game: Game | undefined): CreateGameForm {
   };
 }
 
-/** Whether the form has a seed or an extra option. */
-function hasExtraOptions(form: CreateGameForm): boolean {
-  return form.seed !== "" || Object.values(form.extraOptions).some(Boolean);
-}
-
 /** The limit of a table name, which the server counts after it trims the name. */
 const TABLE_NAME_LENGTH_LIMIT = {
   max: MAX_TABLE_NAME_LENGTH,
@@ -275,10 +199,6 @@ export function CreateGame(): React.JSX.Element {
   const game = useAppSelector((state) => state.pregame.game);
   const initialForm = getInitialForm(mode, game);
   const [form, setForm] = useState(initialForm);
-  // Only show the extra options when one of them is chosen or when the user asks for them.
-  const [extraOptionsShown, setExtraOptionsShown] = useState(() =>
-    hasExtraOptions(form),
-  );
 
   // When the options of the table change, a form without changes follows them, so that it does not
   // suggest the old options again. A form with changes keeps them.
@@ -287,15 +207,10 @@ export function CreateGame(): React.JSX.Element {
     setLastInitialForm(initialForm);
     if (equal(form, lastInitialForm)) {
       setForm(initialForm);
-      if (hasExtraOptions(initialForm)) {
-        setExtraOptionsShown(true);
-      }
     }
   }
 
   const errors = getErrors(form);
-  const fadeStyle = getFadeStyle(useReducedMotion());
-  const extraOptionsClass = useRevealClassName(extraOptionsShown);
   // Changing or suggesting the options that the table already has would do nothing.
   const unchanged = mode !== "create" && equal(form, initialForm);
   // From the click on the submit button until the server answers. The page stays open, so that a
@@ -318,33 +233,14 @@ export function CreateGame(): React.JSX.Element {
     }
   }
 
-  function changeExtraOption(option: ExtraOption, checked: boolean) {
-    change(
-      {
-        extraOptions: {
-          ...form.extraOptions,
-          [option]: checked,
-        },
-      },
-      true,
-    );
-  }
-
   function submit() {
     if (
       waiting
       || blocked
       || rejectTooLong(nameRef.current!, form.name, TABLE_NAME_LENGTH_LIMIT)
+      // Leave the page open while any value is invalid.
+      || Object.keys(errors).length > 0
     ) {
-      return;
-    }
-
-    // Leave the page open while any value is invalid, showing the extra options only when the
-    // problem is among them.
-    if (Object.keys(errors).length > 0) {
-      if (Object.keys(errors).every((field) => field === "seed")) {
-        setExtraOptionsShown(true);
-      }
       return;
     }
 
@@ -584,78 +480,30 @@ export function CreateGame(): React.JSX.Element {
         </ul>
       </div>
 
-      {/* Most games do not use the extra options, so they start out hidden. A click on the heading
-          shows them. */}
       <div className="lobby-group">
-        <h3 className="tw:mb-0">
-          <button
-            aria-controls="create-game-extra-options"
-            aria-expanded={extraOptionsShown}
-            className="tw:flex tw:cursor-pointer tw:items-center tw:gap-[0.5em] tw:border-none tw:bg-transparent tw:p-0 tw:tracking-[inherit] tw:text-inherit tw:[font:inherit] tw:hover:text-text"
-            id="create-game-show-extra-options"
-            onClick={() => {
-              setExtraOptionsShown(!extraOptionsShown);
-            }}
-            type="button"
-          >
-            <i
-              className={`fas fa-chevron-right tw:text-[0.75em] tw:transition-transform${extraOptionsShown ? " tw:rotate-90" : ""}`}
-              style={fadeStyle}
+        <h3>Seed</h3>
+        <ul className="lobby-rows">
+          <li className="lobby-row">
+            <div className="lobby-row-label">
+              <RowLabel htmlFor="create-game-seed" icon="fa-seedling">
+                Custom Seed
+              </RowLabel>
+              <HelpLink help={HELP.customSeed} />
+            </div>
+            <CheckedInput
+              autoComplete="off"
+              error={errors.seed}
+              id="create-game-seed"
+              maxLength={MAX_SEED_LENGTH}
+              onChange={(value) => {
+                change({ seed: value }, false);
+              }}
+              placeholder="Optional"
+              spellCheck={false}
+              value={form.seed}
             />
-            Extra Options
-          </button>
-        </h3>
-        {/* The wrapper grows and shrinks, and the space above the rows grows and shrinks with it. */}
-        <div
-          className={extraOptionsClass}
-          id="create-game-extra-options"
-          style={fadeStyle}
-        >
-          <div className="tw:pt-[0.6em]">
-            <ul className="lobby-rows">
-              {EXTRA_OPTION_ROWS.map(({ option, id, icon, label, help }) => {
-                const exclusive = getExclusiveOption(option);
-                const disabled =
-                  exclusive !== undefined && form.extraOptions[exclusive];
-                return (
-                  <CheckboxRow
-                    checked={form.extraOptions[option]}
-                    disabled={disabled}
-                    help={help}
-                    icon={icon}
-                    id={id}
-                    key={option}
-                    onChange={(checked) => {
-                      changeExtraOption(option, checked);
-                    }}
-                  >
-                    {label}
-                  </CheckboxRow>
-                );
-              })}
-              <li className="lobby-row">
-                <div className="lobby-row-label">
-                  <RowLabel htmlFor="create-game-seed" icon="fa-seedling">
-                    Custom Seed
-                  </RowLabel>
-                  <HelpLink help={HELP.customSeed} />
-                </div>
-                <CheckedInput
-                  autoComplete="off"
-                  error={extraOptionsShown ? errors.seed : undefined}
-                  id="create-game-seed"
-                  maxLength={MAX_SEED_LENGTH}
-                  onChange={(value) => {
-                    change({ seed: value }, false);
-                  }}
-                  placeholder="Optional"
-                  spellCheck={false}
-                  value={form.seed}
-                />
-              </li>
-            </ul>
-          </div>
-        </div>
+          </li>
+        </ul>
       </div>
 
       {/* A disabled button gets no pointer events, so this one only looks disabled, to keep its

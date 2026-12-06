@@ -58,47 +58,6 @@ export function getOptionDescriptions(
     });
   }
 
-  if (options.deckPlays) {
-    descriptions.push({
-      name: "deck-plays",
-      icon: OptionIcons.DeckPlays,
-      tooltip:
-        "The <strong>Bottom-Deck Blind Plays</strong> option is enabled.",
-    });
-  }
-
-  if (options.emptyClues) {
-    descriptions.push({
-      name: "empty-clues",
-      icon: OptionIcons.EmptyClues,
-      tooltip: "The <strong>Empty Clues</strong> option is enabled.",
-    });
-  }
-
-  if (options.oneExtraCard) {
-    descriptions.push({
-      name: "one-extra-card",
-      icon: OptionIcons.OneExtraCard,
-      tooltip: "The <strong>One Extra Card</strong> option is enabled.",
-    });
-  }
-
-  if (options.oneLessCard) {
-    descriptions.push({
-      name: "one-less-card",
-      icon: OptionIcons.OneLessCard,
-      tooltip: "The <strong>One Less Card</strong> option is enabled.",
-    });
-  }
-
-  if (options.allOrNothing) {
-    descriptions.push({
-      name: "all-or-nothing",
-      icon: OptionIcons.AllOrNothing,
-      tooltip: "The <strong>All or Nothing</strong> option is enabled.",
-    });
-  }
-
   const { seedSuffix } = settings;
   if (seedSuffix !== undefined) {
     descriptions.push({

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT p.user_id,g.variant_id,g.num_players,g.score,\n           g.end_condition=$2 AS \"ended_normally!\",\n           (g.deck_plays OR g.empty_clues OR g.one_extra_card OR g.one_less_card\n             OR g.all_or_nothing OR g.has_bot) AS \"has_option!\",\n           g.datetime_started AS started,g.datetime_finished AS finished\n         FROM game_participants p JOIN games g ON g.id=p.game_id\n         WHERE p.user_id=ANY($1) ORDER BY p.user_id,g.datetime_finished,g.id",
+  "query": "SELECT p.user_id,g.variant_id,g.num_players,g.score,\n           g.end_condition=$2 AS \"ended_normally!\",FALSE AS \"has_bot!\",\n           g.datetime_started AS started,g.datetime_finished AS finished\n         FROM game_participants p JOIN games g ON g.id=p.game_id\n         WHERE p.user_id=ANY($1) AND g.num_players>=$3\n         AND NOT g.has_bot\n         AND (g.variant_id=ANY($4) OR (g.end_condition=$2 AND (g.variant_id,g.score) IN\n           (SELECT v.id,v.max_score FROM unnest($5::smallint[],$6::smallint[]) AS v(id,max_score))))\n         ORDER BY p.user_id,g.datetime_finished,g.id",
   "describe": {
     "columns": [
       {
@@ -55,7 +55,7 @@
       },
       {
         "ordinal": 5,
-        "name": "has_option!",
+        "name": "has_bot!",
         "type_info": "Bool",
         "origin": "Expression"
       },
@@ -85,7 +85,11 @@
     "parameters": {
       "Left": [
         "Int4Array",
-        "Int2"
+        "Int2",
+        "Int2",
+        "Int2Array",
+        "Int2Array",
+        "Int2Array"
       ]
     },
     "nullable": [
@@ -99,5 +103,5 @@
       false
     ]
   },
-  "hash": "7309e5eb886998e9b0f12c94c27e14995a3e426960c0423569a4238c44ac510a"
+  "hash": "37d6c1f7b999d8e988e7767cc0d28ca1730c7e3e5b231aea575319b2fae0e2d6"
 }

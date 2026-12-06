@@ -44,7 +44,6 @@ function player(
           {
             numPlayers: 2,
             score: 25,
-            modified: false,
           },
         ],
       },
@@ -59,7 +58,10 @@ const game: Game = {
     maxPlayers: 5,
     options: {
       ...defaultOptions,
-      deckPlays: true,
+      timeControl: {
+        baseSeconds: 120,
+        perTurnSeconds: 20,
+      },
     },
   },
   variant: getVariantRules(DEFAULT_VARIANT_NAME),
@@ -135,7 +137,7 @@ function getOurBox(): HTMLElement {
 describe("Pregame", () => {
   test("shows the table, its players, and its spectators", () => {
     expect(screen.getByText("my table")).toBeTruthy();
-    // The password and the Bottom-Deck Blind Plays option.
+    // The password and the timer.
     expect(
       document.querySelectorAll("#lobby-pregame-options > li"),
     ).toHaveLength(2);

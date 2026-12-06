@@ -306,10 +306,6 @@ body[data-screen="game"] {
   width: calc(90% - 2em);
 }
 
-.score-modifier {
-  font-size: 0.75em;
-}
-
 .green {
   color: var(--green-text);
 }

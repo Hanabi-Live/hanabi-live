@@ -418,6 +418,12 @@ export function VariantBuilder({
         flags={parts.playFlags}
         label="Play"
       />
+      <FlagRow
+        choice={choice}
+        choose={choose}
+        flags={parts.houseFlags}
+        label="House rules"
+      />
     </div>
   );
 }

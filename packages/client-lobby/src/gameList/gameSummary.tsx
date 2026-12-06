@@ -170,35 +170,5 @@ function getOptionItems(
       text: `Timed (<strong>${secondsToClockString(timeControl.baseSeconds)}</strong> + <strong>${secondsToClockString(timeControl.perTurnSeconds)}</strong>)`,
     });
   }
-  if (options.deckPlays) {
-    items.push({
-      icon: OptionIcons.DeckPlays,
-      text: "Bottom-Deck Blind Plays",
-    });
-  }
-  if (options.emptyClues) {
-    items.push({
-      icon: OptionIcons.EmptyClues,
-      text: "Empty Clues",
-    });
-  }
-  if (options.oneExtraCard) {
-    items.push({
-      icon: OptionIcons.OneExtraCard,
-      text: "One Extra Card",
-    });
-  }
-  if (options.oneLessCard) {
-    items.push({
-      icon: OptionIcons.OneLessCard,
-      text: "One Less Card",
-    });
-  }
-  if (options.allOrNothing) {
-    items.push({
-      icon: OptionIcons.AllOrNothing,
-      text: "All or Nothing",
-    });
-  }
   return items;
 }

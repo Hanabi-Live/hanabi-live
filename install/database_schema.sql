@@ -112,19 +112,11 @@ CREATE TABLE user_stats (
     num_games        INTEGER   NOT NULL  DEFAULT 0,
     /* Their best score for 2-player games on this variant. NULL when they have played none. */
     best_score2      SMALLINT  NULL,
-    /*
-     * This stores if they used additional options to make the game easier. NULL when there is no
-     * best score.
-     */
-    best_score2_mod  SMALLINT  NULL,
     best_score3      SMALLINT  NULL,
-    best_score3_mod  SMALLINT  NULL,
     best_score4      SMALLINT  NULL,
-    best_score4_mod  SMALLINT  NULL,
     best_score5      SMALLINT  NULL,
-    best_score5_mod  SMALLINT  NULL,
     /*
-     * The game that set each best score: the first game with that score and modifier. NULL when
+     * The game that set each best score: the first game with that score. NULL when
      * there is no best score. They are not foreign keys, so that deleting a game does not search
      * this table. When a game is deleted, "uncount_game" moves its best scores to other games.
      */
@@ -134,14 +126,6 @@ CREATE TABLE user_stats (
     best_score5_game_id  INTEGER  NULL,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
     PRIMARY KEY (user_id, variant_id),
-    CONSTRAINT user_stats_best_score2_mod_check
-        CHECK ((best_score2 IS NULL) = (best_score2_mod IS NULL)),
-    CONSTRAINT user_stats_best_score3_mod_check
-        CHECK ((best_score3 IS NULL) = (best_score3_mod IS NULL)),
-    CONSTRAINT user_stats_best_score4_mod_check
-        CHECK ((best_score4 IS NULL) = (best_score4_mod IS NULL)),
-    CONSTRAINT user_stats_best_score5_mod_check
-        CHECK ((best_score5 IS NULL) = (best_score5_mod IS NULL)),
     CONSTRAINT user_stats_best_score2_game_check
         CHECK ((best_score2 IS NULL) = (best_score2_game_id IS NULL)),
     CONSTRAINT user_stats_best_score3_game_check
@@ -217,11 +201,6 @@ CREATE TABLE games (
     /* In seconds. NULL when the game is untimed. */
     time_base               INTEGER      NULL,
     time_per_turn           INTEGER      NULL,
-    deck_plays              BOOLEAN      NOT NULL,
-    empty_clues             BOOLEAN      NOT NULL,
-    one_extra_card          BOOLEAN      NOT NULL,
-    one_less_card           BOOLEAN      NOT NULL,
-    all_or_nothing          BOOLEAN      NOT NULL,
 
     /* For example, "p2v0s1". */
     seed                    TEXT         NOT NULL,
@@ -319,21 +298,17 @@ BEGIN
 
     /*
      * A best score that this game set goes to the player's next best game, as "stats::refresh"
-     * picks it: the highest score, then the lowest modifier, then the first game. Only the players
-     * whose best score this game set are searched, because a player can have many games.
+     * picks it: the highest score, then the first game. Only the players whose best score this
+     * game set are searched, because a player can have many games.
      */
     UPDATE user_stats SET
         best_score2 = CASE WHEN OLD.num_players = 2 THEN b.score ELSE best_score2 END,
-        best_score2_mod = CASE WHEN OLD.num_players = 2 THEN b.modifier ELSE best_score2_mod END,
         best_score2_game_id = CASE WHEN OLD.num_players = 2 THEN b.id ELSE best_score2_game_id END,
         best_score3 = CASE WHEN OLD.num_players = 3 THEN b.score ELSE best_score3 END,
-        best_score3_mod = CASE WHEN OLD.num_players = 3 THEN b.modifier ELSE best_score3_mod END,
         best_score3_game_id = CASE WHEN OLD.num_players = 3 THEN b.id ELSE best_score3_game_id END,
         best_score4 = CASE WHEN OLD.num_players = 4 THEN b.score ELSE best_score4 END,
-        best_score4_mod = CASE WHEN OLD.num_players = 4 THEN b.modifier ELSE best_score4_mod END,
         best_score4_game_id = CASE WHEN OLD.num_players = 4 THEN b.id ELSE best_score4_game_id END,
         best_score5 = CASE WHEN OLD.num_players = 5 THEN b.score ELSE best_score5 END,
-        best_score5_mod = CASE WHEN OLD.num_players = 5 THEN b.modifier ELSE best_score5_mod END,
         best_score5_game_id = CASE WHEN OLD.num_players = 5 THEN b.id ELSE best_score5_game_id END
     FROM (
         SELECT s.user_id
@@ -348,11 +323,7 @@ BEGIN
             END
     ) a
     LEFT JOIN LATERAL (
-        /* The modifier has the bits of ScoreModifier in server/src/model.rs. */
-        SELECT g.score,
-            (g.deck_plays::int + 2 * g.empty_clues::int + 4 * g.one_extra_card::int
-                + 8 * g.one_less_card::int + 16 * g.all_or_nothing::int)::smallint AS modifier,
-            g.id
+        SELECT g.score, g.id
         FROM game_participants other
         JOIN games g ON g.id = other.game_id
         WHERE other.user_id = a.user_id
@@ -360,7 +331,7 @@ BEGIN
             AND NOT g.has_bot
             AND g.variant_id = OLD.variant_id
             AND g.num_players = OLD.num_players
-        ORDER BY g.score DESC, modifier, g.datetime_finished, g.id
+        ORDER BY g.score DESC, g.datetime_finished, g.id
         LIMIT 1
     ) b ON TRUE
     WHERE user_stats.user_id = a.user_id AND user_stats.variant_id = OLD.variant_id;

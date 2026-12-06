@@ -554,9 +554,8 @@ async fn lobby_private_messages_and_command_privacy_postgres() {
 async fn game(db: &TestDb, user: i32, seed: &str, score: i16) -> i32 {
     let id = sqlx::query_scalar!(
         "INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
-            deck_plays,empty_clues,one_extra_card,one_less_card,
-            all_or_nothing,seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-         VALUES('test',2,0,NULL,NULL,false,false,false,false,false,$1,$2,30,1,NOW(),NOW())
+            seed,score,num_turns,end_condition,datetime_started,datetime_finished)
+         VALUES('test',2,0,NULL,NULL,$1,$2,30,1,NOW(),NOW())
          RETURNING id",
         seed,
         score

@@ -903,7 +903,6 @@ export function GameScreen(): React.JSX.Element {
         lastClueType: getLastClueType(visibleState.clues),
       },
       variant,
-      options,
     );
   }
   const touched = getTouched(menuTarget, clue);
@@ -1216,7 +1215,7 @@ export function GameScreen(): React.JSX.Element {
   // the last card of the deck has the last number.
   const deckOrder = (getTotalCardsInDeck(variant) - 1) as CardOrder;
   const deckPlayable =
-    options.deckPlays
+    variant.deckPlays
     && ourTurn
     && !editingCards
     && canSendMove
@@ -1295,7 +1294,7 @@ export function GameScreen(): React.JSX.Element {
   // show the times, so the turns left never go below 0.
   const { endTurnNum } = visibleState.turn;
   const turnsLeft =
-    endTurnNum === undefined || options.allOrNothing
+    endTurnNum === undefined || variant.allOrNothing
       ? undefined
       : Math.max(endTurnNum - visibleState.turn.turnNum, 0);
 
@@ -1408,14 +1407,14 @@ export function GameScreen(): React.JSX.Element {
       pace={formatPace(
         visibleState.stats.pace,
         visibleState.stats.finalRoundEffectivelyStarted,
-        options.allOrNothing,
+        variant.allOrNothing,
       )}
       // As on the classic screen, the pace takes a color by how risky it would be to discard,
       // except when it shows no number.
       paceColor={
         visibleState.stats.pace === undefined
         || visibleState.stats.finalRoundEffectivelyStarted
-        || options.allOrNothing
+        || variant.allOrNothing
           ? undefined
           : getPaceRiskColor(visibleState.stats.paceRisk)
       }
@@ -1479,7 +1478,7 @@ export function GameScreen(): React.JSX.Element {
           visibleState.turn.turnNum,
           visibleState.turn.endTurnNum,
           options.numPlayers,
-          options.allOrNothing,
+          variant.allOrNothing,
           visibleState.turn.currentPlayerIndex === undefined,
         ),
         visibleState.turn.turnNum,
@@ -1594,7 +1593,7 @@ export function GameScreen(): React.JSX.Element {
                 deck={{
                   cardsInDeck: visibleState.cardsRemainingInTheDeck,
                   turnsLeft,
-                  deckPlays: options.deckPlays,
+                  deckPlays: variant.deckPlays,
                   play: deckPlayable
                     ? {
                         held: held?.fromDeck === true,

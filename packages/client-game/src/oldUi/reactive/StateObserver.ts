@@ -1,4 +1,5 @@
 import type { GameState } from "@hanabi-live/game";
+import { getVariantByRecipe } from "@hanabi-live/game";
 import { getCardsGottenByNotes } from "../../efficiency.ts";
 import { gameStateSource } from "../../gameStateSource.ts";
 import { getLastClueType } from "../../isClueAllowed.ts";
@@ -181,7 +182,8 @@ const visibleStateObservers: Subscriptions = [
         turnNum: s.visibleState.turn.turnNum,
         endTurnNum: s.visibleState.turn.endTurnNum,
         numPlayers: s.metadata.options.numPlayers,
-        allOrNothing: s.metadata.options.allOrNothing,
+        allOrNothing: getVariantByRecipe(s.metadata.options.variantRecipe)
+          .allOrNothing,
         gameOver: s.visibleState.turn.currentPlayerIndex === undefined,
       };
     }

@@ -227,5 +227,15 @@ catalog_entry! {
         flag funnels,
         flag chimneys,
         flag sudoku,
+        /// When one card is left in the deck, the player who would draw it may blind-play it.
+        flag deck_plays,
+        /// A clue may touch no cards.
+        flag empty_clues,
+        /// Each player gets one more card than usual.
+        flag one_extra_card,
+        /// Each player gets one card less than usual.
+        flag one_less_card,
+        /// The game goes on after the deck runs out, until every stack is complete.
+        flag all_or_nothing,
     }
 }

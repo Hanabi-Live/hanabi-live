@@ -60,7 +60,7 @@ pub(crate) fn draw_card(state: &mut EngineState, player: usize) {
         suit_index: Some(card.suit_index),
         rank: Some(card.rank),
     });
-    if state.deck_index == state.deck.len() && !state.options.all_or_nothing {
+    if state.deck_index == state.deck.len() && !variant_for(state).all_or_nothing {
         // Each player gets one more turn.
         state.end_turn = Some(state.turn + int(state.players.len()) + 1);
     }

@@ -256,7 +256,7 @@ function StartingStats({
           `Starting pace with <strong>${numPlayers}</strong> players`,
         )}
       >
-        {formatPace(pace, false, options.allOrNothing)}
+        {formatPace(pace, false, variant.allOrNothing)}
       </span>
       ,{" "}
       <span
@@ -466,25 +466,19 @@ function BestScoreRow({
 }) {
   const best = bestScoreAt(bestScores, numPlayers);
   const perfect = best !== undefined && best.score === maxScore;
-  // Only the asterisk of a modified score needs an explanation.
-  const tooltip =
-    best?.modified === true
-      ? 'The game used an option such as "One Extra Card", so the score does not count as a normal one.'
-      : "";
 
   return (
-    <div className="tw:flex tw:gap-2" ref={tooltipRef(tooltip)}>
+    <div className="tw:flex tw:gap-2">
       <div className="tw:flex-1 tw:text-text-label">
         Best score ({numPlayers}p)
       </div>
       <div
         className={[
           "tw:text-right",
-          perfect && !best.modified ? "tw:font-bold tw:text-green-text" : "",
+          perfect ? "tw:font-bold tw:text-green-text" : "",
         ].join(" ")}
       >
         {best === undefined ? NO_SCORE : best.score}
-        {best?.modified === true && "*"}
       </div>
     </div>
   );

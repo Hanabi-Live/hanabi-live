@@ -1088,25 +1088,12 @@ export const loginRequestSchema = z
   .readonly();
 
 /**
- * An option that keeps a best score from counting as a normal one. A score with several of
- * them shows only the first in this order.
- */
-const scoreModifierOptionSchema = z.enum([
-  "allOrNothing",
-  "oneExtraCard",
-  "oneLessCard",
-  "emptyClues",
-  "deckPlays",
-]);
-
-/**
- * A curated variant at a player count that has no normal max score yet. See
+ * A curated variant at a player count that has no max score yet. See
  * `CuratedVariantGroup`.
  */
 const missingScoreSchema = z
   .strictObject({
     maxScore: scoreSchema,
-    modifier: scoreModifierOptionSchema.optional(),
     numPlayers: numPlayersSchema,
     /**
      * The variant's recipe, which is its identity.
@@ -1362,15 +1349,7 @@ export const playerProfileSchema = z
  * A player's best score on a variant at one player count.
  */
 const pregameBestScoreSchema = z
-  .strictObject({
-    /**
-     * Whether the game used an option that keeps its score from counting as a normal one, such as
-     * "One Extra Card".
-     */
-    modified: z.boolean(),
-    numPlayers: numPlayersSchema,
-    score: scoreSchema,
-  })
+  .strictObject({ numPlayers: numPlayersSchema, score: scoreSchema })
   .readonly();
 const pregameVariantStatsSchema = z
   .strictObject({
@@ -1412,14 +1391,7 @@ const tableSettingsSchema = z
   .strictObject({
     maxPlayers: numPlayersSchema,
     name: z.string(),
-    options: gameOptionsSchema.prefault({
-      allOrNothing: false,
-      deckPlays: false,
-      emptyClues: false,
-      oneExtraCard: false,
-      oneLessCard: false,
-      variantRecipe: "r-y-g-b-p",
-    }),
+    options: gameOptionsSchema.prefault({ variantRecipe: "r-y-g-b-p" }),
     /**
      * The end of the seed that the table chooses: "123" in a 3-player game of No Variant deals
      * `p3v0s123`. Absent when the server deals the next seed that none of the players have
@@ -1499,13 +1471,9 @@ export const seedStatisticsSchema = z
 const playerCountScoreSchema = z
   .strictObject({
     /**
-     * The first game with this score and option.
+     * The first game with this score.
      */
     gameId: gameIdSchema,
-    /**
-     * The option that keeps the score from counting as a normal one, if any.
-     */
-    modifier: scoreModifierOptionSchema.optional(),
     numPlayers: numPlayersSchema,
     score: scoreSchema,
   })
@@ -1827,14 +1795,7 @@ const createTableSettingsSchema = z
     /**
      * The options of that table, exactly as it had them: without a clock when it was untimed.
      */
-    options: gameOptionsSchema.prefault({
-      allOrNothing: false,
-      deckPlays: false,
-      emptyClues: false,
-      oneExtraCard: false,
-      oneLessCard: false,
-      variantRecipe: "r-y-g-b-p",
-    }),
+    options: gameOptionsSchema.prefault({ variantRecipe: "r-y-g-b-p" }),
   })
   .readonly();
 
@@ -1862,14 +1823,7 @@ export const settingsSchema = z
     colorblindMode: z.boolean().prefault(false),
     createTable: createTableSettingsSchema.prefault({
       maxPlayers: 5,
-      options: {
-        allOrNothing: false,
-        deckPlays: false,
-        emptyClues: false,
-        oneExtraCard: false,
-        oneLessCard: false,
-        variantRecipe: "r-y-g-b-p",
-      },
+      options: { variantRecipe: "r-y-g-b-p" },
     }),
     /**
      * Shows the dark theme outside of a game instead of the light one.

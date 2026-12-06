@@ -1,5 +1,5 @@
 import type { ClueType } from "@hanabi-live/game";
-import { getClueCost } from "@hanabi-live/game";
+import { getClueCost, getVariantByRecipe } from "@hanabi-live/game";
 import { movesInHypothetical } from "../../../controlsHypothetical.ts";
 import { isOurTurnInOngoingGame } from "../../../isOurTurn.ts";
 import { isOurSeat } from "../../../ourSeat.ts";
@@ -67,7 +67,7 @@ export function shouldIndicateNoCluesChanged(shouldIndicate: boolean): void {
 
 export function shouldEnableBottomDeckBlindPlay(state: State): boolean {
   return (
-    state.metadata.options.deckPlays
+    getVariantByRecipe(state.metadata.options.variantRecipe).deckPlays
     && isOurTurnToMove(state)
     && state.visibleState!.cardsRemainingInTheDeck === 1
     // An old turn of the game can show one card in the deck when the deck is empty now.

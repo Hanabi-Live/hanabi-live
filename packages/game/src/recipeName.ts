@@ -48,6 +48,11 @@ export const RECIPE_FLAG_NAMES = {
   funnels: "Funnels",
   chimneys: "Chimneys",
   sudoku: "Sudoku",
+  deckplays: "Bottom-Deck Blind Plays",
+  emptyclues: "Empty Clues",
+  extracard: "One Extra Card",
+  lesscard: "One Less Card",
+  allornothing: "All or Nothing",
 } as const satisfies Record<RecipeFlag, string>;
 
 const NORMAL_SUITS = new ReadonlySet<string>(NORMAL_SUIT_IDS);

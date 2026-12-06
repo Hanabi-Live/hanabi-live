@@ -123,11 +123,6 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
               ?? DEFAULT_TIME_CONTROL.perTurnSeconds,
           }
         : undefined;
-    const deckPlays = urlParams.get("deckPlays") === "true";
-    const emptyClues = urlParams.get("emptyClues") === "true";
-    const oneExtraCard = urlParams.get("oneExtraCard") === "true";
-    const oneLessCard = urlParams.get("oneLessCard") === "true";
-    const allOrNothing = urlParams.get("allOrNothing") === "true";
     const password = urlParams.get("password") ?? "";
     // A blank seed deals one that none of the players have played.
     const seedSuffix = urlParams.get("seed") ?? "";
@@ -141,11 +136,6 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
           options: {
             variantRecipe,
             timeControl,
-            deckPlays,
-            emptyClues,
-            oneExtraCard,
-            oneLessCard,
-            allOrNothing,
           },
           ...(seedSuffix !== "" && { seedSuffix }),
         },

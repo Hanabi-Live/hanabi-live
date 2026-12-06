@@ -1,6 +1,5 @@
 // The table of the max scores that players are missing in the curated variants.
 
-import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { publicPageTableSchema } from "@hanabi-live/data";
 import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
 import { ReadonlyMap } from "complete-common";
@@ -9,35 +8,6 @@ import { MissingScoresFilters } from "./MissingScoresFilters.tsx";
 
 type PublicPageTable = z.infer<typeof publicPageTableSchema>;
 type MissingScoresTable = Extract<PublicPageTable, { type: "missingScores" }>;
-type MissingScore = MissingScoresTable["rows"][number];
-type ScoreModifierOption = NonNullable<MissingScore["modifier"]>;
-
-/** The name of each option that keeps a score from counting as a normal one. */
-const MODIFIER_NAMES = {
-  allOrNothing: "All or Nothing",
-  deckPlays: "Bottom-Deck Blind Plays",
-  emptyClues: "Empty Clues",
-  oneExtraCard: "One Extra Card",
-  oneLessCard: "One Less Card",
-} as const satisfies Record<ScoreModifierOption, string>;
-
-/** A cross that explains which option kept a score from counting as a normal one. */
-export function ModifierIcon({
-  modifier,
-}: {
-  readonly modifier: ScoreModifierOption;
-}): React.JSX.Element {
-  return (
-    <i
-      className="fas fa-xmark score-modifier red"
-      ref={tooltipRefHtml(
-        `This score is not legitimate since the <strong>${MODIFIER_NAMES[modifier]}</strong> option was used.`,
-        { instant: true },
-      )}
-    />
-  );
-}
-
 /** A cell without a score. */
 const NONE = "\u{2013}";
 
@@ -108,12 +78,6 @@ export function MissingScoresTable({
                   </th>
                   <td className="tw:px-1 tw:py-1 tw:text-center tw:whitespace-nowrap tw:tabular-nums">
                     {row.score ?? NONE} / {row.maxScore}
-                    {row.modifier !== undefined && (
-                      <>
-                        {" "}
-                        <ModifierIcon modifier={row.modifier} />
-                      </>
-                    )}
                   </td>
                 </tr>
               ))}

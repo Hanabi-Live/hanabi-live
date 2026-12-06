@@ -186,6 +186,10 @@ export const catalogVariantSchema = z
      * The ranks that have one more copy in each suit, in increasing order.
      */
     abundantRanks: z.array(cardRankSchema).readonly().optional(),
+    /**
+     * The game goes on after the deck runs out, until every stack is complete.
+     */
+    allOrNothing: z.literal(true).optional(),
     alternatingClues: z.literal(true).optional(),
     chimneys: z.literal(true).optional(),
     /**
@@ -203,7 +207,15 @@ export const catalogVariantSchema = z
      * The ranks that have one copy in each suit, in increasing order.
      */
     criticalRanks: z.array(cardRankSchema).readonly().optional(),
+    /**
+     * When one card is left in the deck, the player who would draw it may blind-play it.
+     */
+    deckPlays: z.literal(true).optional(),
     duck: z.literal(true).optional(),
+    /**
+     * A clue may touch no cards.
+     */
+    emptyClues: z.literal(true).optional(),
     funnels: z.literal(true).optional(),
     /**
      * A number from 0 to N. For example, "No Variant" is variant 0, "6 Suits" is variant 1,
@@ -212,6 +224,14 @@ export const catalogVariantSchema = z
     id: variantIdSchema,
     name: z.string().min(1),
     oddsAndEvens: z.literal(true).optional(),
+    /**
+     * Each player gets one more card than usual.
+     */
+    oneExtraCard: z.literal(true).optional(),
+    /**
+     * Each player gets one card less than usual.
+     */
+    oneLessCard: z.literal(true).optional(),
     rankCluesTouchNothing: z.literal(true).optional(),
     /**
      * The variant's suits and modifiers, from which the engine builds its rules. Each variant
@@ -475,11 +495,6 @@ export const timeControlSchema = z
  */
 export const gameOptionsSchema = z
   .strictObject({
-    allOrNothing: z.boolean().prefault(false),
-    deckPlays: z.boolean().prefault(false),
-    emptyClues: z.boolean().prefault(false),
-    oneExtraCard: z.boolean().prefault(false),
-    oneLessCard: z.boolean().prefault(false),
     /**
      * The clock of a timed game. Absent when the game is untimed.
      */
@@ -624,6 +639,11 @@ export const recipeFlagSchema = z.enum([
   "funnels",
   "chimneys",
   "sudoku",
+  "deckplays",
+  "emptyclues",
+  "extracard",
+  "lesscard",
+  "allornothing",
 ]);
 
 /**
