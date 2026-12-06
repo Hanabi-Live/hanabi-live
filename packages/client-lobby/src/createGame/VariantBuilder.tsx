@@ -34,6 +34,7 @@ import {
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckedInput } from "../CheckedInput.tsx";
+import { SuitDot } from "./SuitDot.tsx";
 import type {
   Choice,
   FlagPart,
@@ -280,6 +281,7 @@ export function VariantBuilder({
                         ?? getChangeBlockReason(choice, toggleSuit(choice, id)))
                       : undefined
                   }
+                  dot
                   enabled
                   key={id}
                   label={suit.displayName}
@@ -385,6 +387,7 @@ function RankRow({
         disabledReason={
           pressed ? undefined : getSpecialRankBlockReason(choice, rank, part)
         }
+        dot
         enabled
         key={part.code}
         label={part.name}
@@ -1360,6 +1363,7 @@ function PartRow({
 
 function Chip({
   disabledReason,
+  dot = false,
   enabled,
   label,
   name = label,
@@ -1373,6 +1377,8 @@ function Chip({
    * keeps its tooltip, which gives the reason.
    */
   readonly disabledReason?: string;
+  /** Whether the chip has the dot of `suit`, or the dot of no suit when `suit` is undefined. */
+  readonly dot?: boolean;
   readonly enabled: boolean;
   readonly label: string;
   /** The accessible name, when the label leaves out what the row tells. */
@@ -1400,13 +1406,7 @@ function Chip({
       ref={tooltipRef(disabledReason ?? tooltip)}
       type="button"
     >
-      {suit !== undefined && (
-        <span
-          aria-hidden
-          className="tw:block tw:size-[0.85em] tw:rounded-full tw:border tw:border-solid tw:border-black/40"
-          style={{ background: getSuitBackground(suit) }}
-        />
-      )}
+      {dot && <SuitDot size="tw:size-[0.85em]" suit={suit} />}
       {label}
     </button>
   );

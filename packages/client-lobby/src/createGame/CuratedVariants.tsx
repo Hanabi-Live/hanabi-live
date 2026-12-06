@@ -6,6 +6,8 @@ import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
 import { getRecipeName } from "@hanabi-live/game";
 import { useEffect, useRef } from "react";
+
+import { SuitDot } from "./SuitDot.tsx";
 import {
   getRecipeDescription,
   getRecipeSuit,
@@ -119,26 +121,7 @@ function CuratedList({
               type="button"
             >
               {!swatches && <Marker recipe={recipe} />}
-              {swatches
-                && (suit === undefined ? (
-                  // A variant without a suit, such as Deceptive-Ones, has an outlined dot with a
-                  // mark, so that its name lines up with the others and the dot does not look
-                  // missing.
-                  <span
-                    aria-hidden
-                    className="tw:flex tw:size-[0.75em] tw:shrink-0 tw:items-center tw:justify-center tw:rounded-full tw:border tw:border-solid tw:border-current tw:opacity-70"
-                  >
-                    <span className="tw:text-[0.6em] tw:leading-none tw:font-bold">
-                      ?
-                    </span>
-                  </span>
-                ) : (
-                  <span
-                    aria-hidden
-                    className="tw:block tw:size-[0.75em] tw:shrink-0 tw:rounded-full tw:border tw:border-solid tw:border-black/40"
-                    style={{ background: getSuitBackground(suit) }}
-                  />
-                ))}
+              {swatches && <SuitDot size="tw:size-[0.75em]" suit={suit} />}
               {name}
             </button>
           </li>
