@@ -102,6 +102,13 @@ import {
 /** How long the copy button's tooltip says that it copied the name. */
 const COPIED_MILLISECONDS = SECOND_IN_MILLISECONDS;
 
+/**
+ * The icon buttons after the variant's name. The padding makes a target that is easy to tap, and
+ * the negative margin keeps the height of the line. The padding also spaces the icons apart.
+ */
+const NAME_ICON_BUTTON_CLASS =
+  "tw:-my-[0.5em] tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-[0.5em] tw:text-text-label tw:hover:text-green";
+
 /** The letters that take "an" before a name that starts with them. */
 const VOWELS: ReadonlySet<string> = new Set(["A", "E", "I", "O", "U"]);
 
@@ -771,14 +778,14 @@ function NameField({
         <span className="tw:font-bold">{name}</span>
         <button
           aria-label="Edit the name of the variant"
-          className="tw:ml-[0.5em] tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-0 tw:text-text-label tw:hover:text-green"
+          className={NAME_ICON_BUTTON_CLASS}
           onClick={() => {
             setDraft(name);
           }}
           ref={tooltipRef("Type or paste a variant name.")}
           type="button"
         >
-          <i aria-hidden className="fas fa-pen tw:text-[0.85em]" />
+          <i aria-hidden className="fas fa-pen" />
         </button>
         {copy && <CopyButton text={name} />}
       </span>
@@ -853,7 +860,7 @@ function CopyButton({ text }: { readonly text: string }) {
   return (
     <button
       aria-label="Copy the name of the variant"
-      className="tw:ml-[0.4em] tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-0 tw:text-text-label tw:hover:text-green"
+      className={NAME_ICON_BUTTON_CLASS}
       onClick={() => {
         copyStringToClipboard(text);
         setCopied(true);
@@ -866,7 +873,7 @@ function CopyButton({ text }: { readonly text: string }) {
       }}
       type="button"
     >
-      <i aria-hidden className="fas fa-copy tw:text-[0.85em]" />
+      <i aria-hidden className="fas fa-copy" />
     </button>
   );
 }
