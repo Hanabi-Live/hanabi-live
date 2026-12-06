@@ -54,8 +54,34 @@ function outputOptions(command: string, mode: string) {
   } as const;
 }
 
+/**
+ * The packages of the client's code outside of Vite's root. Vite watches each of their files alone,
+ * and stops when Git replaces the file, so later changes would not reach the page. Watching their
+ * folders sees the new file.
+ */
+const CLIENT_SOURCE_PACKAGES = [
+  "client-core",
+  "client-game",
+  "client-lobby",
+  "data",
+  "game",
+] as const;
+
 export default defineConfig(({ command, mode }) => ({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      name: "watch-client-source-packages",
+      configureServer(server) {
+        server.watcher.add(
+          CLIENT_SOURCE_PACKAGES.map((name) =>
+            path.join(REPO_ROOT, "packages", name, "src"),
+          ),
+        );
+      },
+    },
+  ],
   publicDir: false,
   resolve: {
     alias: {
