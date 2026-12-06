@@ -538,19 +538,17 @@ fn same_kind_and_colors(version: &SuitVersion, colors: Vec<String>) -> &'static 
         .map_or(&[], Vec::as_slice)
 }
 
-/// A recipe suit for a version of a suit of `suits.json`, with the flags of `like`, apart from
-/// whether it is reversed or inverted.
-fn with_version(like: &RecipeSuit, version: &SuitVersion, reversed: bool) -> RecipeSuit {
-    let light = version
+/// A recipe suit for a version of a suit of `suits.json`. The version's ID says whether it is
+/// dark, so that a dark suit can change to a suit with one card of each rank, such as Black.
+fn with_version(version: &SuitVersion, reversed: bool) -> RecipeSuit {
+    let (light, dark) = version
         .id
         .split_once(hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR)
-        .map_or(version.id, |(light, _)| light);
-    let mut flags: Vec<SuitFlag> = like
-        .flags
-        .iter()
-        .copied()
-        .filter(|flag| *flag == SuitFlag::Dark)
-        .collect();
+        .map_or((version.id, false), |(light, _)| (light, true));
+    let mut flags = Vec::new();
+    if dark {
+        flags.push(SuitFlag::Dark);
+    }
     if version.inverted_flag {
         flags.push(SuitFlag::Inverted);
     }
@@ -586,7 +584,6 @@ fn suit_changes(recipe: &Recipe) -> impl Iterator<Item = Recipe> + '_ {
             others.iter().map(move |&other| {
                 let mut changed = recipe.clone();
                 changed.suits[index] = with_version(
-                    suit,
                     &suit_versions().all[other],
                     suit.flags.contains(&SuitFlag::Reversed),
                 );
@@ -637,21 +634,13 @@ fn color_changes(recipe: &Recipe) -> impl Iterator<Item = Recipe> + '_ {
                 })
                 .collect();
             wanted.sort_unstable();
-            let dark = recipe.suits[index].flags.contains(&SuitFlag::Dark);
             let wanted = wanted.into_iter().map(str::to_owned).collect();
             let other = same_kind_and_colors(current, wanted)
                 .iter()
                 .map(|&other| &suit_versions().all[other])
-                .find(|other| {
-                    other
-                        .id
-                        .contains(hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR)
-                        == dark
-                        && !used.contains(&other.id)
-                })?;
+                .find(|other| !used.contains(&other.id))?;
             used.push(other.id);
             changed.suits[index] = with_version(
-                &recipe.suits[index],
                 other,
                 recipe.suits[index].flags.contains(&SuitFlag::Reversed),
             );
@@ -751,6 +740,8 @@ mod tests {
             ("r-y-g-b-p.rev.inv", "r-y-g-b-or.rev"),
             // Tomato's inverted version plays like Red's.
             ("r-tomato.inv-wh", "tomato-mahogany.inv-wh"),
+            // A dark suit with a color of its own plays like Black.
+            ("r-y-g-b-p.dark", "r-y-g-b-bk"),
         ] {
             let variant = variant_from_recipe(recipe, 0, recipe).unwrap();
             assert_eq!(
