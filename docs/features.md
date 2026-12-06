@@ -294,18 +294,9 @@ remaining.)
   curated variants" opens a menu of variants that players know to be fun.
 - The sliders button beside the dropdown opens the variant builder, where you
   can make your own variant.
-- In the variant builder, click a card of the deck to make its suit dark,
-  inverted, or reversed.
-- The "Reset to No Variant" button of the variant builder starts over from No
-  Variant.
-- The copy button after the name in the variant builder copies the name of the
-  variant, such as for `/setvariant`. In a game, the copy button beside the
-  variant does the same.
-- The pencil after the name in the variant builder lets you type or paste the
-  name of a variant. The builder then shows that variant.
 - Decks that play the same game under other suits share one variant, so that
   their players share their scores. The builder shows the variant that a table
-  with your deck gets.
+  with your deck gets. For example: TODO
 
 ### Password-Protected Games
 
