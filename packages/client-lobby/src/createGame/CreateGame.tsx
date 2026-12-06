@@ -582,23 +582,24 @@ function VariantPicker({
           ref={selectRef}
           value={recipe}
         >
-          <optgroup label="Basic">
-            <GroupHeading>Basic</GroupHeading>
+          <OptionGroup label="Basic">
             {BASIC_VARIANT_RECIPES.map((basic) => (
               <option key={basic} value={basic}>
                 {getRecipeName(basic)}
               </option>
             ))}
-          </optgroup>
+          </OptionGroup>
           {recent.length > 0 && (
-            <optgroup label="Recent">
-              <GroupHeading>Recent</GroupHeading>
-              {recent.map((recentRecipe) => (
-                <option key={recentRecipe} value={recentRecipe}>
-                  {getRecipeName(recentRecipe)}
-                </option>
-              ))}
-            </optgroup>
+            <>
+              <hr />
+              <OptionGroup label="Recently played">
+                {recent.map((recentRecipe) => (
+                  <option key={recentRecipe} value={recentRecipe}>
+                    {getRecipeName(recentRecipe)}
+                  </option>
+                ))}
+              </OptionGroup>
+            </>
           )}
           <hr />
           <option value={CURATED_VARIANTS}>{CURATED_VARIANTS}</option>
@@ -636,14 +637,23 @@ function VariantPicker({
 }
 
 /**
- * The heading of a group of options. The page draws the dropdown's list (see "defaults.css"), which
- * shows a legend in place of the group's label.
+ * A group of options with a heading. The page draws the dropdown's list (see "defaults.css"), which
+ * shows the legend in place of the group's label.
  */
-function GroupHeading({ children }: { readonly children: string }) {
+function OptionGroup({
+  children,
+  label,
+}: {
+  readonly children: React.ReactNode;
+  readonly label: string;
+}) {
   return (
-    <legend className="tw:px-[0.625rem] tw:pt-[0.5em] tw:pb-[0.25em] tw:text-[0.75em] tw:font-bold tw:tracking-wider tw:text-text-label tw:uppercase">
+    <optgroup label={label}>
+      <legend className="tw:px-[0.625rem] tw:pt-[0.375em] tw:pb-[0.125em] tw:text-[0.85em] tw:text-text-label">
+        {label}
+      </legend>
       {children}
-    </legend>
+    </optgroup>
   );
 }
 

@@ -313,7 +313,7 @@ describe("CreateGame", () => {
     // The variant that we chose and did not play yet is the newest.
     expect(groups).toStrictEqual([
       ["Basic", ["r-y-g-b-p", "r-y-g-b-p-bk", "r-y-g-b-ra"]],
-      ["Recent", ["r-y-g-b-br", "r-y-g-b-wh", "r-y-g-b-pi"]],
+      ["Recently played", ["r-y-g-b-br", "r-y-g-b-wh", "r-y-g-b-pi"]],
     ]);
   });
 
