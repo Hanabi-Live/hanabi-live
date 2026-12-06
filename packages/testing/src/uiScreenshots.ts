@@ -2609,9 +2609,12 @@ async function buildRefBundle(ref: string, directory: string): Promise<string> {
   );
   const bundlerPath = bundler.trim();
   // The bundler reads the stylesheets, and searches these directories for icon names. The bundler
-  // can import other scripts from its directory.
+  // can import other scripts from its directory. It hashes the images and fonts that the
+  // stylesheets name.
   const paths = [
     "public/css",
+    "public/img",
+    "public/webfonts",
     path.dirname(bundlerPath),
     "packages/client/src",
     "packages/client-core/src",
