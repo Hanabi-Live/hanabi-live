@@ -175,80 +175,79 @@ export function VariantBuilder({
 
   return (
     <div className="tw:flex tw:w-full tw:flex-col tw:gap-[0.9em]">
-      {/* The hint sits right under the variant's name. */}
+      {/* The hint sits right under the variant's name. The reset button is at the top right, away
+          from the parts of the variant. On a narrow screen, it wraps under the deck. */}
       <div className="tw:flex tw:flex-col">
-        <Deck
-          actions={{
-            onToggleDark: (id) => {
-              choose(toggleDark(choice, id));
-            },
-            onToggleInverted: (id) => {
-              choose(toggleInverted(choice, id));
-            },
-            onToggleReversed: (id) => {
-              choose(toggleReversed(choice, id));
-            },
-            onRemove: (id) => {
-              choose(toggleSuit(choice, id));
-            },
-            getDarkBlockReason: (id) =>
-              getSmallDeckBlockReason(choice, toggleDark(choice, id)),
-            getUselessInvertReason: (id) => getUselessInvertReason(choice, id),
-            getUselessReverseReason: (id) =>
-              getUselessReverseReason(choice, id),
-            getRemoveBlockReason: (id) => {
-              const next = toggleSuit(choice, id);
-              return (
-                getSharedColorBlockReason(choice, next)
-                ?? getChangeBlockReason(choice, next)
-              );
-            },
-          }}
-          chosen={getChosenSuitIds(choice)}
-          count={{
-            onAdd:
-              newSuitBlockReason === undefined
-                ? () => {
-                    choose(setNumSuits(choice, getNumSuits(choice) + 1));
-                  }
-                : undefined,
-            addBlockedReason: newSuitBlockReason ?? "",
-            // Only a normal suit goes, since the player picked the others.
-            onRemove:
-              fewerSuitsBlockReason === undefined
-                ? () => {
-                    choose(setNumSuits(choice, getNumSuits(choice) - 1));
-                  }
-                : undefined,
-            removeBlockedReason: fewerSuitsBlockReason ?? "",
-          }}
-          ids={deckIds}
-          inverted={getInvertedIds(choice)}
-          onRecipe={(found) => {
-            choose(getChoice(found));
-          }}
-          reverseBlocker={getReverseBlocker(choice)}
-          reversed={getReversedIds(choice)}
-          tableVariantName={tableVariantName}
-          variant={deck}
-        />
-        <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-[0.4em]">
-          <p className="tw:m-0 tw:text-[0.9em] tw:text-text-label">
-            Click a card to make it dark, inverted, or reversed.
-          </p>
-          <Chip
-            disabledReason={
-              recipe === DEFAULT_VARIANT_RECIPE
-                ? `The deck is already ${DEFAULT_VARIANT_NAME}.`
-                : undefined
-            }
-            enabled
-            label={`Reset to ${DEFAULT_VARIANT_NAME}`}
-            onClick={() => {
-              choose(getChoice(DEFAULT_VARIANT_RECIPE));
+        <div className="tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-[0.6em]">
+          <Deck
+            actions={{
+              onToggleDark: (id) => {
+                choose(toggleDark(choice, id));
+              },
+              onToggleInverted: (id) => {
+                choose(toggleInverted(choice, id));
+              },
+              onToggleReversed: (id) => {
+                choose(toggleReversed(choice, id));
+              },
+              onRemove: (id) => {
+                choose(toggleSuit(choice, id));
+              },
+              getDarkBlockReason: (id) =>
+                getSmallDeckBlockReason(choice, toggleDark(choice, id)),
+              getUselessInvertReason: (id) =>
+                getUselessInvertReason(choice, id),
+              getUselessReverseReason: (id) =>
+                getUselessReverseReason(choice, id),
+              getRemoveBlockReason: (id) => {
+                const next = toggleSuit(choice, id);
+                return (
+                  getSharedColorBlockReason(choice, next)
+                  ?? getChangeBlockReason(choice, next)
+                );
+              },
             }}
+            chosen={getChosenSuitIds(choice)}
+            count={{
+              onAdd:
+                newSuitBlockReason === undefined
+                  ? () => {
+                      choose(setNumSuits(choice, getNumSuits(choice) + 1));
+                    }
+                  : undefined,
+              addBlockedReason: newSuitBlockReason ?? "",
+              // Only a normal suit goes, since the player picked the others.
+              onRemove:
+                fewerSuitsBlockReason === undefined
+                  ? () => {
+                      choose(setNumSuits(choice, getNumSuits(choice) - 1));
+                    }
+                  : undefined,
+              removeBlockedReason: fewerSuitsBlockReason ?? "",
+            }}
+            ids={deckIds}
+            inverted={getInvertedIds(choice)}
+            onRecipe={(found) => {
+              choose(getChoice(found));
+            }}
+            reverseBlocker={getReverseBlocker(choice)}
+            reversed={getReversedIds(choice)}
+            tableVariantName={tableVariantName}
+            variant={deck}
+          />
+          <ResetButton
+            onReset={
+              recipe === DEFAULT_VARIANT_RECIPE
+                ? undefined
+                : () => {
+                    choose(getChoice(DEFAULT_VARIANT_RECIPE));
+                  }
+            }
           />
         </div>
+        <p className="tw:m-0 tw:text-[0.9em] tw:text-text-label">
+          Click a card to make it dark, inverted, or reversed.
+        </p>
       </div>
 
       {SUIT_GROUPS.map(({ group, label }) => (
@@ -1170,6 +1169,34 @@ function getReverseBlockReason(
     return "In Sudoku, every stack goes up.";
   }
   return undefined;
+}
+
+/**
+ * The button that sets the builder back to No Variant. It is an action on the whole builder, not a
+ * part of the variant, so it is one of the site's buttons and not a chip.
+ */
+function ResetButton({
+  onReset,
+}: {
+  /** Absent when the deck is already No Variant. */
+  readonly onReset: (() => void) | undefined;
+}) {
+  const enabled = onReset !== undefined;
+  return (
+    // A disabled button gets no pointer events, so this one only looks disabled, to keep its
+    // tooltip.
+    <button
+      aria-disabled={enabled ? undefined : true}
+      className={`button small tw:shrink-0${enabled ? "" : " disabled"}`}
+      onClick={onReset}
+      ref={tooltipRef(
+        enabled ? undefined : `The deck is already ${DEFAULT_VARIANT_NAME}.`,
+      )}
+      type="button"
+    >
+      Reset to {DEFAULT_VARIANT_NAME}
+    </button>
+  );
 }
 
 function PartRow({
