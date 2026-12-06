@@ -517,6 +517,11 @@ export function getAbundantDescription(rank: number): string {
 
 export const SCARCE_ONES_DESCRIPTION = "Each suit has two 1s instead of three.";
 
+/** The Font Awesome icons of the rank rules, in the variant builder and the curated variants. */
+export const CRITICAL_ICON = "fa-triangle-exclamation";
+export const SCARCE_ICON = "fa-battery-quarter";
+export const ABUNDANT_ICON = "fa-battery-full";
+
 /**
  * What a variant adds to a game without a variant, one sentence or more for each part, for its
  * tooltip in the menu of curated variants. A suit's line says only which clues touch it, since the

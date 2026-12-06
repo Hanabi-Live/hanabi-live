@@ -9,6 +9,8 @@ import { useEffect, useRef } from "react";
 
 import { SuitDot } from "./SuitDot.tsx";
 import {
+  CRITICAL_ICON,
+  SCARCE_ICON,
   getRecipeDescription,
   getRecipeSuit,
   getRecipeSuits,
@@ -27,10 +29,10 @@ export const RULE_ICONS: ReadonlyMap<string, string> = new Map([
   ["r-y-g-b-p_nb", "fa-eye-low-vision"],
   ["r-y-g-b-p_oe", "fa-divide"],
   ["r-y-g-b-p_sudoku", "fa-table-cells"],
-  ["r-y-g-b-p-t_1scarce", "fa-battery-quarter"],
-  ["r-y-g-b-p-t_2crit", "fa-triangle-exclamation"],
-  ["r-y-g-b-p-t_3crit", "fa-triangle-exclamation"],
-  ["r-y-g-b-p-t_4crit", "fa-triangle-exclamation"],
+  ["r-y-g-b-p-t_1scarce", SCARCE_ICON],
+  ["r-y-g-b-p-t_2crit", CRITICAL_ICON],
+  ["r-y-g-b-p-t_3crit", CRITICAL_ICON],
+  ["r-y-g-b-p-t_4crit", CRITICAL_ICON],
   ["r-y-g-b-p-t_hole", "fa-circle-dot"],
   ["r-y-g-b-p-t_updown", "fa-arrows-up-down"],
   ["r-y-g-b-p.rev", "fa-arrow-down-9-1"],

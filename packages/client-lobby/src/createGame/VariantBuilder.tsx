@@ -43,6 +43,8 @@ import type {
   SuitGroup,
 } from "./variantBuilder.ts";
 import {
+  ABUNDANT_ICON,
+  CRITICAL_ICON,
   dropUselessRules,
   getAbundantBlockReason,
   getAbundantDescription,
@@ -82,6 +84,7 @@ import {
   INVERTED_DESCRIPTION,
   isDark,
   REVERSED_DESCRIPTION,
+  SCARCE_ICON,
   SCARCE_ONES_DESCRIPTION,
   setNumSuits,
   setRankRule,
@@ -369,6 +372,7 @@ function RankRow({
     <Chip
       disabledReason={scarce ? undefined : getScarceBlockReason(choice)}
       enabled
+      icon={SCARCE_ICON}
       key="scarce"
       label="Scarce"
       name="Scarce Ones"
@@ -411,6 +415,7 @@ function RankRow({
       <Chip
         disabledReason={getCriticalRankBlockReason(choice, rank)}
         enabled
+        icon={CRITICAL_ICON}
         label="Critical"
         name={`Critical ${rankWord}`}
         onClick={() => {
@@ -426,6 +431,7 @@ function RankRow({
             : getAbundantBlockReason(choice, rank)
         }
         enabled
+        icon={ABUNDANT_ICON}
         label="Abundant"
         name={`Abundant ${rankWord}`}
         onClick={() => {
@@ -1365,6 +1371,7 @@ function Chip({
   disabledReason,
   dot = false,
   enabled,
+  icon,
   label,
   name = label,
   onClick,
@@ -1380,6 +1387,8 @@ function Chip({
   /** Whether the chip has the dot of `suit`, or the dot of no suit when `suit` is undefined. */
   readonly dot?: boolean;
   readonly enabled: boolean;
+  /** The Font Awesome icon before the label, such as "fa-battery-full". */
+  readonly icon?: string;
   readonly label: string;
   /** The accessible name, when the label leaves out what the row tells. */
   readonly name?: string;
@@ -1407,6 +1416,9 @@ function Chip({
       type="button"
     >
       {dot && <SuitDot size="tw:size-[0.85em]" suit={suit} />}
+      {icon !== undefined && (
+        <i aria-hidden className={`fas ${icon} tw:text-[0.8em]`} />
+      )}
       {label}
     </button>
   );
