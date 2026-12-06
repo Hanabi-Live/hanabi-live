@@ -409,6 +409,31 @@ describe("CreateGame", () => {
     );
   });
 
+  test("does not create a table while the builder's deck has an empty place", () => {
+    showPage();
+    fireEvent.click(screen.getByRole("button", { name: "Build a variant" }));
+    // There are only six normal suits, so eight suits need two special suits.
+    fireEvent.click(screen.getByRole("button", { name: "8 suits" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rainbow" }));
+    click("create-game-submit");
+    expect(send).not.toHaveBeenCalledWith(
+      "tableCreate",
+      expect.anything(),
+      expect.any(Function),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Tomato" }));
+    click("create-game-submit");
+    expect(send).toHaveBeenCalledWith(
+      "tableCreate",
+      expect.anything(),
+      expect.any(Function),
+    );
+    expect(
+      store.getState().session.settings.createTable.options.variantRecipe,
+    ).toBe("r-y-g-b-p-t-tomato-ra");
+  });
+
   test("a deck card's menu reverses its suit, and Escape closes it", () => {
     showPage();
     fireEvent.click(screen.getByRole("button", { name: "Build a variant" }));

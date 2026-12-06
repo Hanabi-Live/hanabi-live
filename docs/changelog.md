@@ -17,6 +17,9 @@ of the repository.
 - The "Create Game" screen shows all of its options in one section.
 - The name and the recipe of a variant list its rules in the order of the rows
   of the variant builder, such as "Alternating Clues & Color Blind".
+- The variant builder has a row for the number of suits, in place of the plus
+  and minus buttons. A special suit takes the place of a normal suit, and the
+  normal suit comes back when the special suit goes.
 
 ## December 5th, 2026
 

@@ -1056,7 +1056,7 @@ function getStates(): readonly State[] {
         // Fewer than the most suits, so that the deck shows its empty slots.
         await builder
           .getByRole("button", {
-            name: "Remove a suit",
+            name: "4 suits",
             exact: true,
           })
           .click();

@@ -42,11 +42,9 @@ import type {
 } from "./variantBuilder.ts";
 import {
   addSpecialRank,
-  canAddSuit,
   dropUselessRules,
   getAbundantBlockReason,
   getAbundantDescription,
-  getAddSuitBlockReason,
   getChangeBlockReason,
   getChoice,
   getChosenSuitIds,
@@ -58,8 +56,12 @@ import {
   getFlagBlockReason,
   getFlagTooltip,
   getFreeSpecialRank,
+  getIncompleteReason,
   getInvertedIds,
+  getMissingSuits,
+  getNoRoomReason,
   getNumSuits,
+  getNumSuitsBlockReason,
   getOtherVersion,
   getParts,
   getRecipe,
@@ -132,12 +134,23 @@ const SUIT_GROUPS = [
   readonly label: string;
 }>;
 
+/** The numbers of suits that a player can pick, from 1 to the most that a deck has. */
+const NUM_SUITS_OPTIONS: readonly number[] = VALID_SUIT_INDEXES.map(
+  (suitIndex) => suitIndex + 1,
+);
+
 export function VariantBuilder({
   onChange,
+  onIncomplete,
   recipe: formRecipe,
 }: {
   /** The chosen parts make a variant, by its recipe, which the form takes. */
   readonly onChange: (recipe: string) => void;
+  /**
+   * Why the chosen parts do not make a variant yet, such as a deck with an empty place, or
+   * `undefined` when they do. The form keeps its last variant until then.
+   */
+  readonly onIncomplete: (reason: string | undefined) => void;
   /** The recipe of the variant that the form shows. */
   readonly recipe: string;
 }): React.JSX.Element {
@@ -155,23 +168,32 @@ export function VariantBuilder({
     }
   }
 
+  const incompleteReason = getIncompleteReason(choice);
+  useEffect(() => {
+    onIncomplete(incompleteReason);
+  }, [incompleteReason, onIncomplete]);
+  useEffect(
+    () => () => {
+      onIncomplete(undefined);
+    },
+    [onIncomplete],
+  );
+
   function choose(changed: Choice) {
     const next = dropUselessRules(changed);
     setChoice(next);
-    onChange(getRecipe(next));
+    if (getIncompleteReason(next) === undefined) {
+      onChange(getRecipe(next));
+    }
   }
 
   const deckIds = getDeckSuitIds(choice);
-  const newSuitBlockReason =
-    getAddSuitBlockReason(choice)
-    ?? getSharedColorBlockReason(
-      choice,
-      setNumSuits(choice, getNumSuits(choice) + 1),
-    );
-  const fewerSuitsBlockReason = getFewerSuitsBlockReason(choice);
   const freeSpecialRank = getFreeSpecialRank(choice);
   const deck = getDeckVariant(choice, getRecipeName(recipe));
-  const tableVariantName = useTableVariant(recipe, deck.name);
+  const tableVariantName = useTableVariant(
+    incompleteReason === undefined ? recipe : undefined,
+    deck.name,
+  );
   const deckLayout = useDeckLayout();
 
   return (
@@ -203,26 +225,11 @@ export function VariantBuilder({
           },
         }}
         chosen={getChosenSuitIds(choice)}
-        count={{
-          onAdd:
-            newSuitBlockReason === undefined
-              ? () => {
-                  choose(setNumSuits(choice, getNumSuits(choice) + 1));
-                }
-              : undefined,
-          addBlockedReason: newSuitBlockReason ?? "",
-          // Only a normal suit goes, since the player picked the others.
-          onRemove:
-            fewerSuitsBlockReason === undefined
-              ? () => {
-                  choose(setNumSuits(choice, getNumSuits(choice) - 1));
-                }
-              : undefined,
-          removeBlockedReason: fewerSuitsBlockReason ?? "",
-        }}
         ids={deckIds}
+        incompleteReason={incompleteReason}
         inverted={getInvertedIds(choice)}
         layout={deckLayout}
+        missing={getMissingSuits(choice)}
         onRecipe={(found) => {
           choose(getChoice(found));
         }}
@@ -240,6 +247,21 @@ export function VariantBuilder({
       />
 
       <PartSection heading="Suits">
+        <PartRow label="Number">
+          {NUM_SUITS_OPTIONS.map((numSuits) => (
+            <Chip
+              disabledReason={getNumSuitsBlockReason(choice, numSuits)}
+              enabled
+              key={numSuits}
+              label={numSuits.toString()}
+              name={`${numSuits} ${numSuits === 1 ? "suit" : "suits"}`}
+              onClick={() => {
+                choose(setNumSuits(choice, numSuits));
+              }}
+              pressed={numSuits === getNumSuits(choice)}
+            />
+          ))}
+        </PartRow>
         {SUIT_GROUPS.map(({ group, label }) => (
           <PartRow key={group} label={label}>
             {parts.suits
@@ -248,7 +270,8 @@ export function VariantBuilder({
                 <Chip
                   disabledReason={
                     getChosenVersion(choice, id) === undefined
-                      ? (getSuitBlockReason(choice, suit)
+                      ? (getNoRoomReason(choice, id)
+                        ?? getSuitBlockReason(choice, suit)
                         ?? getSharedColorBlockReason(
                           choice,
                           toggleSuit(choice, id),
@@ -256,7 +279,7 @@ export function VariantBuilder({
                         ?? getChangeBlockReason(choice, toggleSuit(choice, id)))
                       : undefined
                   }
-                  enabled={canAddSuit(choice, id)}
+                  enabled
                   key={id}
                   label={suit.displayName}
                   onClick={() => {
@@ -464,21 +487,6 @@ function FlagRow({
   );
 }
 
-/** Why the deck cannot lose a normal suit, or `undefined` when it can. */
-function getFewerSuitsBlockReason(choice: Choice): string | undefined {
-  if (getNumSuits(choice) === 1) {
-    return "A deck has at least one suit.";
-  }
-  if (getChosenSuitIds(choice).length === getNumSuits(choice)) {
-    return "This deck has no normal suit. Remove another suit from its card's menu.";
-  }
-  const next = setNumSuits(choice, getNumSuits(choice) - 1);
-  return (
-    getSharedColorBlockReason(choice, next)
-    ?? getChangeBlockReason(choice, next)
-  );
-}
-
 /**
  * The smallest width of each card of the deck, in CSS pixels. Six of them fit at the narrowest
  * width. The cards grow to fill the width of the deck.
@@ -498,32 +506,27 @@ const DECK_GAP = 4;
 interface DeckLayout {
   readonly cardWidth: number;
   readonly figureRef: React.RefObject<HTMLElement | null>;
-  /** The buttons that add or remove a suit. */
-  readonly countRef: React.RefObject<HTMLSpanElement | null>;
 }
 
 /**
- * The width of the deck's cards. Its cards (and the empty slots up to the most suits) and the
- * buttons that add or remove a suit fill the width of the deck in one row. A card is never narrower
- * than `MIN_DECK_CARD_WIDTH`, so the row wraps on a screen too narrow for that.
+ * The width of the deck's cards. Its cards and the empty slots up to the most suits fill the width
+ * of the deck in one row. A card is never narrower than `MIN_DECK_CARD_WIDTH`, so the row wraps on
+ * a screen too narrow for that.
  */
 function useDeckLayout(): DeckLayout {
   const figureRef = useRef<HTMLElement>(null);
-  const countRef = useRef<HTMLSpanElement>(null);
   const slots = VALID_SUIT_INDEXES.length;
   const [cardWidth, setCardWidth] = useState(MIN_DECK_CARD_WIDTH);
   useLayoutEffect(() => {
     const figure = figureRef.current!;
-    const countButtons = countRef.current!;
     // The width of the deck does not depend on its cards, so a new width of the cards does not
     // change it again.
     function fit() {
-      // `clientWidth` and `offsetWidth` round to whole pixels. The buttons can be a fraction of a
-      // pixel wider than that, and then they wrap under the cards.
+      // `clientWidth` and `offsetWidth` round to whole pixels, and the cards wrap when they are a
+      // fraction of a pixel too wide.
       const room =
         Math.floor(figure.getBoundingClientRect().width)
-        - Math.ceil(countButtons.getBoundingClientRect().width)
-        - DECK_GAP * slots;
+        - DECK_GAP * (slots - 1);
       setCardWidth(Math.max(MIN_DECK_CARD_WIDTH, Math.floor(room / slots)));
     }
     fit();
@@ -536,7 +539,6 @@ function useDeckLayout(): DeckLayout {
   return {
     cardWidth,
     figureRef,
-    countRef,
   };
 }
 
@@ -591,24 +593,15 @@ interface DeckActions {
   readonly getUselessReverseReason: (id: string) => string | undefined;
 }
 
-/** The buttons that add or remove a normal suit. Each is absent when it cannot. */
-interface CountActions {
-  readonly onAdd: (() => void) | undefined;
-  /** Why no suit can be added, while `onAdd` is absent. */
-  readonly addBlockedReason: string;
-  readonly onRemove: (() => void) | undefined;
-  /** Why no suit can be removed, while `onRemove` is absent. */
-  readonly removeBlockedReason: string;
-}
-
 /** The variant's suits, drawn as the cards of a game, without ranks. */
 function Deck({
   actions,
   chosen,
-  count,
   ids,
+  incompleteReason,
   inverted,
   layout,
+  missing,
   onReset,
   onRecipe,
   reversed,
@@ -621,11 +614,14 @@ function Deck({
    * The suits that the player picked, which the menu can remove. The normal suits fill the rest.
    */
   readonly chosen: readonly string[];
-  readonly count: CountActions;
   /** The ID of each suit of the deck, in order. */
   readonly ids: readonly string[];
+  /** Why the deck is not a variant yet, which shows under its name. */
+  readonly incompleteReason: string | undefined;
   readonly inverted: ReadonlySet<string>;
   readonly layout: DeckLayout;
+  /** How many suits the deck lacks. Their empty slots are marked. */
+  readonly missing: number;
   /** Absent when the deck is already No Variant. */
   readonly onReset: (() => void) | undefined;
   /** Takes the recipe of a name that the player typed or pasted. */
@@ -637,7 +633,7 @@ function Deck({
   readonly tableVariantName: string | undefined;
   readonly variant: Variant;
 }) {
-  const { cardWidth, figureRef, countRef } = layout;
+  const { cardWidth, figureRef } = layout;
   // A dark swap changes a suit's ID, and so its card. The new card opens its menu again.
   const [reopenId, setReopenId] = useState<string | undefined>();
   const menuActions: DeckActions = {
@@ -653,7 +649,6 @@ function Deck({
       className="tw:m-0 tw:flex tw:flex-col tw:items-start tw:gap-[0.6em]"
       ref={figureRef}
     >
-      {/* The buttons wrap below the cards on a narrow screen. */}
       <div
         className="tw:flex tw:flex-wrap"
         role="group"
@@ -682,39 +677,16 @@ function Deck({
             )
           );
         })}
-        {/* Empty slots fill the deck to the most suits, so that the buttons stay in place. */}
-        {VALID_SUIT_INDEXES.slice(variant.suits.length).map((suitIndex) => (
-          <EmptySlot
-            cardWidth={cardWidth}
-            key={suitIndex}
-            onAdd={count.onAdd}
-          />
-        ))}
-        <span
-          className="tw:flex tw:items-center tw:gap-[0.3em] tw:pl-[0.2em]"
-          ref={countRef}
-        >
-          <CountButton
-            icon="fa-minus"
-            label="Remove a suit"
-            onClick={count.onRemove}
-            tooltip={
-              count.onRemove === undefined
-                ? count.removeBlockedReason
-                : "Remove a normal suit."
-            }
-          />
-          <CountButton
-            icon="fa-plus"
-            label="Add a suit"
-            onClick={count.onAdd}
-            tooltip={
-              count.onAdd === undefined
-                ? count.addBlockedReason
-                : "Add a normal suit."
-            }
-          />
-        </span>
+        {/* Empty slots fill the deck to the most suits. */}
+        {VALID_SUIT_INDEXES.slice(variant.suits.length).map(
+          (suitIndex, index) => (
+            <EmptySlot
+              cardWidth={cardWidth}
+              key={suitIndex}
+              missing={index < missing}
+            />
+          ),
+        )}
       </div>
       {/* The name has its own line under the deck, so that it stays in place while the deck
           grows or shrinks. The reset button is at the right, level with the top of the name, so
@@ -724,7 +696,9 @@ function Deck({
           {/* The copy button follows the name that a table gets, which players type in /setvariant. */}
           <figcaption className="tw:flex tw:max-w-full tw:flex-col tw:gap-[0.15em]">
             <NameField
-              copy={tableVariantName === undefined}
+              copy={
+                tableVariantName === undefined && incompleteReason === undefined
+              }
               name={variant.name}
               onRecipe={onRecipe}
             />
@@ -746,6 +720,15 @@ function Deck({
                 />
               </span>
             )}
+            {incompleteReason !== undefined && (
+              <span className="tw:text-[0.9em] tw:text-error">
+                <i
+                  aria-hidden
+                  className="fas fa-exclamation-triangle tw:mr-[0.4em]"
+                />
+                {incompleteReason}
+              </span>
+            )}
           </figcaption>
           <p className="tw:m-0 tw:text-[0.9em] tw:text-text-label">
             Click a card to make it dark, reversed, or inverted.
@@ -758,32 +741,26 @@ function Deck({
 }
 
 /**
- * The place of a suit that the deck does not have. A click adds a suit, like the plus button. It is
- * not in the tab order, because the plus button already does this.
+ * The place of a suit that the deck does not have. A place within the number of suits that no suit
+ * fills is marked, until the player picks a special suit for it.
  */
 function EmptySlot({
   cardWidth,
-  onAdd,
+  missing,
 }: {
   readonly cardWidth: number;
-  readonly onAdd: (() => void) | undefined;
+  readonly missing: boolean;
 }) {
-  const enabled = onAdd !== undefined;
   return (
     <div
       aria-hidden
-      className={`tw:group tw:flex tw:items-center tw:justify-center tw:border tw:border-dashed tw:border-border ${enabled ? "tw:cursor-pointer tw:hover:border-green" : ""}`}
-      onClick={onAdd}
+      className={`tw:border tw:border-dashed ${missing ? "tw:border-error" : "tw:border-border tw:opacity-50"}`}
       style={{
         width: cardWidth,
         height: cardWidth * CARD_HEIGHT_PER_WIDTH,
         borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
       }}
-    >
-      {enabled && (
-        <i className="fas fa-plus tw:text-[0.8em] tw:text-text-label tw:opacity-0 tw:group-hover:opacity-100" />
-      )}
-    </div>
+    />
   );
 }
 
@@ -920,37 +897,6 @@ function NameField({
       spellCheck={false}
       value={draft}
     />
-  );
-}
-
-/** A small round button beside the deck that adds or removes a suit. */
-function CountButton({
-  icon,
-  label,
-  onClick,
-  tooltip,
-}: {
-  /** The Font Awesome icon, such as "fa-plus". */
-  readonly icon: string;
-  readonly label: string;
-  /** Absent when the button cannot do anything. */
-  readonly onClick: (() => void) | undefined;
-  readonly tooltip: string;
-}) {
-  const enabled = onClick !== undefined;
-  return (
-    // A disabled button gets no pointer events, so this one only looks disabled, to keep its
-    // tooltip.
-    <button
-      aria-disabled={!enabled}
-      aria-label={label}
-      className={`tw:flex tw:size-[1.4em] tw:items-center tw:justify-center tw:rounded-full tw:border tw:border-solid tw:border-border tw:bg-surface tw:p-0 tw:text-[1.1em] tw:leading-none tw:text-text ${enabled ? "tw:cursor-pointer tw:hover:border-green" : "tw:cursor-not-allowed tw:opacity-35"}`}
-      onClick={onClick}
-      ref={tooltipRef(tooltip)}
-      type="button"
-    >
-      <i aria-hidden className={`fas ${icon} tw:text-[0.7em]`} />
-    </button>
   );
 }
 
@@ -1402,7 +1348,10 @@ function Chip({
  * `tableVariant` request), when it is another variant than `name`. It is undefined until the server
  * answers for this recipe.
  */
-function useTableVariant(recipe: string, name: string): string | undefined {
+function useTableVariant(
+  recipe: string | undefined,
+  name: string,
+): string | undefined {
   const [found, setFound] = useState<
     | {
         readonly recipe: string;
@@ -1414,6 +1363,9 @@ function useTableVariant(recipe: string, name: string): string | undefined {
     | undefined
   >();
   useEffect(() => {
+    if (recipe === undefined) {
+      return undefined;
+    }
     let current = true;
     globals.connection.send("tableVariant", { recipe }, (reply) => {
       if (current && reply.ok) {
@@ -1427,7 +1379,7 @@ function useTableVariant(recipe: string, name: string): string | undefined {
       current = false;
     };
   }, [recipe]);
-  if (found?.recipe !== recipe) {
+  if (recipe === undefined || found?.recipe !== recipe) {
     return undefined;
   }
   // A recipe in another order, or another name for the same recipe, is the same variant.
