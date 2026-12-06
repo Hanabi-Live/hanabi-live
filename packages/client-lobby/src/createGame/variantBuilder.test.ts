@@ -1,7 +1,7 @@
 import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
 import { getRecipeName, getSuit } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
-import { TEST_RECIPES, setTestVariantNames } from "../test/variantNames.ts";
+import { setTestVariantNames, TEST_RECIPES } from "../test/variantNames.ts";
 import type { Choice } from "./variantBuilder.ts";
 import {
   canBeCritical,
@@ -26,6 +26,7 @@ import {
   getRecipe,
   getReverseBlocker,
   getReversedIds,
+  getReverseSuitBlockReason,
   getScarceBlockReason,
   getSharedColorBlockReason,
   getSmallDeckBlockReason,
@@ -42,6 +43,7 @@ import {
   toggleFlag,
   toggleInverted,
   toggleReversed,
+  toggleReversedSuit,
   toggleScarceOnes,
   toggleSuit,
 } from "./variantBuilder.ts";
@@ -676,6 +678,15 @@ describe("variant builder", () => {
     const taupe = toggleSuit(FIVE_SUITS, "taupe");
     expect(getNumSuits(taupe)).toBe(5);
     expect(getRecipe(toggleSuit(taupe, "taupe"))).toBe("r-y-g-b-p");
+  });
+
+  test("reverses the last normal suit", () => {
+    const reversed = toggleReversedSuit(FIVE_SUITS);
+    expect(getRecipe(reversed)).toBe("r-y-g-b-p.rev");
+    expect(getReverseSuitBlockReason(reversed)).toBeUndefined();
+    // A special suit takes the place of a normal suit that is not reversed.
+    expect(getRecipe(toggleSuit(reversed, "ra"))).toBe("r-y-g-p.rev-ra");
+    expect(getRecipe(toggleReversedSuit(reversed))).toBe("r-y-g-b-p");
   });
 
   test("offers every suit and rule", () => {

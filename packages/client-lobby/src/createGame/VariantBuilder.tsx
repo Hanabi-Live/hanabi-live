@@ -66,6 +66,7 @@ import {
   getRecipe,
   getReverseBlocker,
   getReversedIds,
+  getReverseSuitBlockReason,
   getScarceBlockReason,
   getSharedColorBlockReason,
   getSmallDeckBlockReason,
@@ -90,6 +91,7 @@ import {
   toggleFlag,
   toggleInverted,
   toggleReversed,
+  toggleReversedSuit,
   toggleScarceOnes,
   toggleSuit,
 } from "./variantBuilder.ts";
@@ -103,6 +105,10 @@ const NAME_ICON_BUTTON_CLASS =
 
 /** The rows of suits, in the order that the builder shows them. */
 const SUIT_GROUPS = [
+  {
+    group: "modified",
+    label: "Modified",
+  },
   {
     group: "special",
     label: "Special",
@@ -263,36 +269,55 @@ export function VariantBuilder({
             />
           ))}
         </PartRow>
-        {SUIT_GROUPS.map(({ group, label }) => (
-          <PartRow key={group} label={label}>
-            {parts.suits
-              .filter((part) => part.group === group)
-              .map(({ id, suit }) => (
-                <Chip
-                  disabledReason={
-                    getChosenVersion(choice, id) === undefined
-                      ? (getNoRoomReason(choice, id)
-                        ?? getSuitBlockReason(choice, suit)
-                        ?? getSharedColorBlockReason(
-                          choice,
-                          toggleSuit(choice, id),
-                        )
-                        ?? getChangeBlockReason(choice, toggleSuit(choice, id)))
-                      : undefined
-                  }
-                  enabled
-                  key={id}
-                  label={suit.displayName}
-                  onClick={() => {
-                    choose(toggleSuit(choice, id));
-                  }}
-                  pressed={getChosenVersion(choice, id) !== undefined}
-                  suit={suit}
-                  tooltip={getSuitDescription(suit)}
-                />
-              ))}
-          </PartRow>
-        ))}
+        {SUIT_GROUPS.map(({ group, label }) => {
+          const chips = parts.suits
+            .filter((part) => part.group === group)
+            .map(({ id, suit }) => (
+              <Chip
+                disabledReason={
+                  getChosenVersion(choice, id) === undefined
+                    ? (getNoRoomReason(choice, id)
+                      ?? getSuitBlockReason(choice, suit)
+                      ?? getSharedColorBlockReason(
+                        choice,
+                        toggleSuit(choice, id),
+                      )
+                      ?? getChangeBlockReason(choice, toggleSuit(choice, id)))
+                    : undefined
+                }
+                enabled
+                key={id}
+                label={suit.displayName}
+                onClick={() => {
+                  choose(toggleSuit(choice, id));
+                }}
+                pressed={getChosenVersion(choice, id) !== undefined}
+                suit={suit}
+                tooltip={getSuitDescription(suit)}
+              />
+            ));
+          // The modifiers go in their order everywhere else, such as in a deck card's menu: dark
+          // (Black), reversed, and inverted (Orange).
+          const [dark, ...inverted] = chips;
+          return (
+            <PartRow key={group} label={label}>
+              {group === "modified" ? (
+                <>
+                  {dark}
+                  <ReversedChip
+                    choice={choice}
+                    onClick={() => {
+                      choose(toggleReversedSuit(choice));
+                    }}
+                  />
+                  {inverted}
+                </>
+              ) : (
+                chips
+              )}
+            </PartRow>
+          );
+        })}
       </PartSection>
 
       <PartSection heading="Ranks">
@@ -501,6 +526,39 @@ function AddPicker({
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * The chip of the Reversed modifier, which reverses the last normal suit, or ends every reversal.
+ * Unlike Black and Orange, Reversed is not a suit of its own.
+ */
+function ReversedChip({
+  choice,
+  onClick,
+}: {
+  readonly choice: Choice;
+  readonly onClick: () => void;
+}) {
+  const reversed = getReversedIds(choice).size > 0;
+  return (
+    <Chip
+      disabledReason={
+        reversed
+          ? undefined
+          : (getReverseBlockReason(getReverseBlocker(choice))
+            ?? getReverseSuitBlockReason(choice))
+      }
+      enabled
+      label="Reversed"
+      onClick={onClick}
+      pressed={reversed}
+      tooltip={
+        reversed
+          ? "Ends every reversed suit."
+          : `${REVERSED_DESCRIPTION} This reverses the last normal suit. A card's menu reverses any suit.`
+      }
+    />
   );
 }
 

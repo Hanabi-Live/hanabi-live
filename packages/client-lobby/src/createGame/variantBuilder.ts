@@ -61,14 +61,19 @@ const MAX_NORMAL_SUITS = NORMAL_SUIT_IDS.length;
 
 const NORMAL_SUITS = new ReadonlySet<string>(NORMAL_SUIT_IDS);
 
-/** The suits that the builder lists first, since many variants use them. */
+/**
+ * The suits that play like a normal suit with a modifier: Black is dark, and Orange is inverted.
+ * The builder lists them first, with Reversed, the third modifier.
+ */
+const MODIFIED_SUIT_IDS = new ReadonlySet(["bk", "or"]);
+
+/** The suits that the builder lists after the modified suits, since many variants use them. */
 const SPECIAL_SUIT_IDS = new ReadonlySet([
-  "bk",
+  ...MODIFIED_SUIT_IDS,
   "br",
   "brra",
   "nu",
   "om",
-  "or",
   "pi",
   "pr",
   "ra",
@@ -204,6 +209,7 @@ const HAND_FLAGS = new ReadonlySet<RecipeFlag>(["extracard", "lesscard"]);
 
 /** The groups of suits that the builder shows, in order. */
 export type SuitGroup =
+  | "modified"
   | "special"
   | "dark"
   | "ambiguous"
@@ -588,6 +594,9 @@ function getSuitGroup(id: string, suit: Suit): SuitGroup {
   if (id.endsWith(DARK_SUFFIX)) {
     return "dark";
   }
+  if (MODIFIED_SUIT_IDS.has(id)) {
+    return "modified";
+  }
   if (SPECIAL_SUIT_IDS.has(id)) {
     return "special";
   }
@@ -863,9 +872,15 @@ function getFreeNormalSuit(choice: Choice): string | undefined {
   return NORMAL_SUIT_IDS.find((id) => !bases.has(id));
 }
 
-/** The last normal suit of the deck, which goes first when the deck needs room. */
+/**
+ * The last normal suit of the deck, which goes first when the deck needs room. A suit without a
+ * flag goes before a reversed or an inverted one.
+ */
 function getLastNormalSuit(choice: Choice): string | undefined {
-  return choice.suits.findLast(isNormal)?.id;
+  return (
+    choice.suits.findLast((suit) => isNormal(suit) && suit.flags.length === 0)
+    ?? choice.suits.findLast(isNormal)
+  )?.id;
 }
 
 /** Adds the first normal suits that the deck can take, until it has the number of suits. */
@@ -1059,6 +1074,49 @@ export function toggleInverted(choice: Choice, id: string): Choice {
     suitFlagSchema.enum.inv,
     !hasSuitFlag(choice, id, suitFlagSchema.enum.inv),
   );
+}
+
+/**
+ * The suit that the Reversed button reverses: the last normal suit, as the catalog's Reversed
+ * variants do, or else the last suit.
+ */
+function getSuitToReverse(choice: Choice): string | undefined {
+  const last = choice.suits.at(-1);
+  return (
+    getLastNormalSuit(choice)
+    ?? (last === undefined ? undefined : getRecipeSuitKey(last))
+  );
+}
+
+/**
+ * Why the Reversed button cannot reverse a suit, or `undefined` when it can. It can always end the
+ * reversals.
+ */
+export function getReverseSuitBlockReason(choice: Choice): string | undefined {
+  if (getReversedIds(choice).size > 0) {
+    return undefined;
+  }
+  const id = getSuitToReverse(choice);
+  return id === undefined ? undefined : getUselessReverseReason(choice, id);
+}
+
+/**
+ * Reverses the last normal suit, or ends every reversal when the deck has one. A deck card's menu
+ * reverses any other suit.
+ */
+export function toggleReversedSuit(choice: Choice): Choice {
+  const reversed = getReversedIds(choice);
+  if (reversed.size > 0) {
+    let current = choice;
+    for (const id of reversed) {
+      current = setSuitFlag(current, id, suitFlagSchema.enum.rev, false);
+    }
+    return current;
+  }
+  const id = getSuitToReverse(choice);
+  return id === undefined
+    ? choice
+    : setSuitFlag(choice, id, suitFlagSchema.enum.rev, true);
 }
 
 export function toggleReversed(choice: Choice, id: string): Choice {
