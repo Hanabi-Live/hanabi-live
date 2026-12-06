@@ -721,7 +721,7 @@ function Deck({
   readonly missing: number;
   /** Changes the deck to the variant that a table gets. Absent when there is no other variant. */
   readonly onApply: (() => void) | undefined;
-  /** Absent when the deck is already No Variant. */
+  /** Absent when the variant is already No Variant. */
   readonly onReset: (() => void) | undefined;
   /** Takes the recipe of a name that the player typed or pasted. */
   readonly onRecipe: (recipe: string) => void;
@@ -1342,7 +1342,7 @@ function getReverseBlockReason(
 function ResetButton({
   onReset,
 }: {
-  /** Absent when the deck is already No Variant. */
+  /** Absent when the variant is already No Variant. */
   readonly onReset: (() => void) | undefined;
 }) {
   const enabled = onReset !== undefined;
@@ -1354,7 +1354,7 @@ function ResetButton({
       className={`button small tw:ml-auto tw:shrink-0${enabled ? "" : " disabled"}`}
       onClick={onReset}
       ref={tooltipRef(
-        enabled ? undefined : `The deck is already ${DEFAULT_VARIANT_NAME}.`,
+        enabled ? undefined : `The variant is already ${DEFAULT_VARIANT_NAME}.`,
       )}
       type="button"
     >
