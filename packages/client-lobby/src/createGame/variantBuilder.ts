@@ -261,6 +261,11 @@ export interface Parts {
  */
 export interface Choice {
   /**
+   * The number of suits that the player wants. The deck has fewer suits when there are not enough
+   * normal suits to fill it, such as for 8 suits without a special suit.
+   */
+  readonly numSuits: number;
+  /**
    * The suits of the deck. The builder names each by its key in `getSuitsById`, such as "ra.dark"
    * (see `getRecipeSuitKey`).
    */
@@ -592,9 +597,25 @@ export function getChosenSuitIds(choice: Choice): readonly string[] {
   return choice.suits.filter((suit) => !isNormal(suit)).map(getRecipeSuitKey);
 }
 
-/** The number of suits of the deck. */
+/** The number of suits that the player wants. See `Choice.numSuits`. */
 export function getNumSuits(choice: Choice): number {
-  return choice.suits.length;
+  return choice.numSuits;
+}
+
+/** How many suits the deck lacks, since there are not enough normal suits to fill it. */
+export function getMissingSuits(choice: Choice): number {
+  return choice.numSuits - choice.suits.length;
+}
+
+/** Why the deck of a choice is not a variant yet, or `undefined` when it is. */
+export function getIncompleteReason(choice: Choice): string | undefined {
+  const missing = getMissingSuits(choice);
+  if (missing <= 0) {
+    return undefined;
+  }
+  const more =
+    missing === 1 ? "one more special suit" : `${missing} more special suits`;
+  return `A deck has at most ${MAX_NORMAL_SUITS} normal suits. Pick ${more} to fill this deck.`;
 }
 
 function hasSuitFlag(choice: Choice, id: string, flag: SuitFlag): boolean {
@@ -681,6 +702,7 @@ export function getChoice(recipe: string): Choice {
       .map(({ rank }) => rank);
   }
   return {
+    numSuits: suits.length,
     suits,
     specialRanks: ranks.filter(
       ({ code }) =>
@@ -755,10 +777,17 @@ function getLastNormalSuit(choice: Choice): string | undefined {
   return choice.suits.findLast(isNormal)?.id;
 }
 
-/** Adds the first normal suit that the deck can take, if any. */
-function addNormalSuit(choice: Choice): Choice {
-  const id = getFreeNormalSuit(choice);
-  return id === undefined ? choice : insertSuit(choice, getKeyRecipeSuit(id));
+/** Adds the first normal suits that the deck can take, until it has the number of suits. */
+function fillDeck(choice: Choice): Choice {
+  let current = choice;
+  while (current.suits.length < current.numSuits) {
+    const id = getFreeNormalSuit(current);
+    if (id === undefined) {
+      break;
+    }
+    current = insertSuit(current, getKeyRecipeSuit(id));
+  }
+  return current;
 }
 
 /** How many cards the deck of a choice has. */
@@ -788,46 +817,77 @@ export function getMaxSuits(choice: Choice): number {
   return choice.flags.has("sudoku") ? MAX_RANK : MAX_SUITS;
 }
 
-/** Why the deck of a choice cannot have another normal suit, or `undefined` when it can. */
-export function getAddSuitBlockReason(choice: Choice): string | undefined {
-  if (getNumSuits(choice) >= getMaxSuits(choice)) {
-    return choice.flags.has("sudoku")
-      ? SUDOKU_SUITS_REASON
-      : `A deck has at most ${MAX_SUITS} suits.`;
+/** Why a number of suits is not possible for the deck of a choice, or `undefined` when it is. */
+export function getNumSuitsBlockReason(
+  choice: Choice,
+  numSuits: number,
+): string | undefined {
+  if (numSuits === choice.numSuits) {
+    return undefined;
   }
-  if (getFreeNormalSuit(choice) === undefined) {
-    return `A deck has at most ${MAX_NORMAL_SUITS} normal suits. Pick another suit to make it larger.`;
+  if (numSuits > getMaxSuits(choice)) {
+    return SUDOKU_SUITS_REASON;
   }
-  return undefined;
+  const numChosen = getChosenSuitIds(choice).length;
+  if (numChosen > numSuits) {
+    const extra = numChosen - numSuits;
+    return `This deck has ${numChosen} special suits. Remove ${extra === 1 ? "one" : extra} of them first.`;
+  }
+  const next = setNumSuits(choice, numSuits);
+  return (
+    getSharedColorBlockReason(choice, next)
+    ?? getChangeBlockReason(choice, next)
+  );
 }
 
-/** Whether the deck can take this suit: it has room, or it already has a version of the suit. */
-export function canAddSuit(choice: Choice, id: string): boolean {
+/**
+ * The normal suit that a new suit takes the place of: its own normal version, such as Red for Dark
+ * Red, or else the last normal suit. It is `undefined` when the deck has an empty place.
+ */
+function getReplacedSuit(choice: Choice, id: string): string | undefined {
   const base = getBaseId(id);
-  return (
-    getChosenSuitIds(choice).length < getMaxSuits(choice)
-    || choice.suits.some((other) => other.id === base)
-  );
+  if (
+    NORMAL_SUITS.has(base)
+    && choice.suits.some((suit) => getRecipeSuitKey(suit) === base)
+  ) {
+    return base;
+  }
+  return getMissingSuits(choice) > 0 ? undefined : getLastNormalSuit(choice);
+}
+
+/**
+ * Why the deck has no room for a suit, or `undefined` when it has. A suit has room when the deck
+ * has a version of it, an empty place, or a normal suit that it can take the place of.
+ */
+export function getNoRoomReason(
+  choice: Choice,
+  id: string,
+): string | undefined {
+  const hasRoom =
+    getChosenVersion(choice, id) !== undefined
+    || getReplacedSuit(choice, id) !== undefined
+    || getMissingSuits(choice) > 0;
+  return hasRoom
+    ? undefined
+    : `All ${countSuits(choice.numSuits)} of this deck are special. Remove one, or pick more suits.`;
 }
 
 /**
  * Adds a suit, or removes it. A suit counts as in the deck while either of its versions is, such as
  * Rainbow while Dark Rainbow is, so a click removes that version. A new suit takes the place of its
- * own normal version, such as Dark Red of Red, or else of the last normal suit. A deck without
- * normal suits grows by one suit, up to the most that a deck has. A normal suit takes the place of
- * a removed suit, when the deck can take one.
+ * own normal version, such as Dark Red of Red, or fills an empty place, or else takes the place of
+ * the last normal suit. A deck without room stays as it is. A normal suit takes the place of a
+ * removed suit, when the deck can take one.
  */
 export function toggleSuit(choice: Choice, id: string): Choice {
   const present = getChosenVersion(choice, id);
   if (present !== undefined) {
-    return addNormalSuit(removeSuit(choice, present));
+    return fillDeck(removeSuit(choice, present));
   }
-  const base = getBaseId(id);
-  const replaced =
-    NORMAL_SUITS.has(base)
-    && choice.suits.some((suit) => getRecipeSuitKey(suit) === base)
-      ? base
-      : getLastNormalSuit(choice);
+  if (getNoRoomReason(choice, id) !== undefined) {
+    return choice;
+  }
+  const replaced = getReplacedSuit(choice, id);
   return insertSuit(
     replaced === undefined ? choice : removeSuit(choice, replaced),
     getKeyRecipeSuit(id),
@@ -883,25 +943,22 @@ export function getSuitDescriptionById(id: string): string {
 
 /**
  * Changes the number of suits by adding or removing normal suits. It removes the last normal suits,
- * and adds the first normal suits that the deck can take. It stops when it runs out of them.
+ * and adds the first normal suits that the deck can take. It keeps the suits that the player
+ * picked, so the number does not go below theirs.
  */
 export function setNumSuits(choice: Choice, numSuits: number): Choice {
-  let current = choice;
-  while (getNumSuits(current) > numSuits) {
+  let current: Choice = {
+    ...choice,
+    numSuits: Math.max(numSuits, getChosenSuitIds(choice).length),
+  };
+  while (current.suits.length > current.numSuits) {
     const last = getLastNormalSuit(current);
     if (last === undefined) {
       break;
     }
     current = removeSuit(current, last);
   }
-  while (getNumSuits(current) < numSuits) {
-    const next = addNormalSuit(current);
-    if (next === current) {
-      break;
-    }
-    current = next;
-  }
-  return current;
+  return fillDeck(current);
 }
 
 export function toggleInverted(choice: Choice, id: string): Choice {

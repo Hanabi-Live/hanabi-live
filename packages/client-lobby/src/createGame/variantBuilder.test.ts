@@ -5,21 +5,23 @@ import { TEST_RECIPES, setTestVariantNames } from "../test/variantNames.ts";
 import type { Choice } from "./variantBuilder.ts";
 import {
   addSpecialRank,
-  canAddSuit,
   canBeCritical,
   dropUselessCopyRules,
   dropUselessReversals,
   dropUselessRules,
   getAbundantBlockReason,
-  getAddSuitBlockReason,
   getChangeBlockReason,
   getChoice,
   getChosenSuitIds,
   getCriticalRankBlockReason,
   getFlagBlockReason,
   getFlagTooltip,
+  getIncompleteReason,
   getMaxSuits,
+  getMissingSuits,
+  getNoRoomReason,
   getNumSuits,
+  getNumSuitsBlockReason,
   getOtherVersion,
   getParts,
   getRecipe,
@@ -568,12 +570,17 @@ describe("variant builder", () => {
       (c) => toggleSuit(c, "om"),
     );
     expect(getNumSuits(special)).toBe(5);
-    // A sixth special suit would grow the deck past five suits.
-    expect(canAddSuit(special, "nu")).toBe(false);
-    expect(canAddSuit(special, "ra.dark")).toBe(true);
+    // A sixth special suit has no room, and more suits would break Sudoku.
+    expect(getNoRoomReason(special, "nu")).toBe(
+      "All 5 suits of this deck are special. Remove one, or pick more suits.",
+    );
+    expect(getNoRoomReason(special, "ra.dark")).toBeUndefined();
+    expect(getNumSuitsBlockReason(special, 6)).toBe(
+      "Sudoku has at most 5 suits, since a Sudoku stack has one rank for each suit.",
+    );
   });
 
-  test("keeps each suit once, and grows a full deck", () => {
+  test("keeps each suit once, and keeps the number of suits", () => {
     const dark = build(
       FIVE_SUITS,
       (c) => toggleSuit(c, "ra"),
@@ -595,9 +602,18 @@ describe("variant builder", () => {
       (c) => toggleSuit(c, "bk"),
       (c) => toggleSuit(c, "ra"),
     );
-    expect(getNumSuits(full)).toBe(2);
-    expect(getRecipe(full)).toBe("bk-ra");
-    expect(getNumSuits(setNumSuits(full, 1))).toBe(2);
+    // A deck whose suits are all special has no room for another.
+    expect(getNumSuits(full)).toBe(1);
+    expect(getRecipe(full)).toBe("bk");
+    expect(getNumSuitsBlockReason(full, 2)).toBeUndefined();
+    // With room, Rainbow takes the place of Red.
+    const twoSpecial = toggleSuit(setNumSuits(full, 2), "ra");
+    expect(getRecipe(twoSpecial)).toBe("bk-ra");
+    // The number of suits cannot drop below the special suits.
+    expect(getNumSuitsBlockReason(twoSpecial, 1)).toBe(
+      "This deck has 2 special suits. Remove one of them first.",
+    );
+    expect(getNumSuits(setNumSuits(twoSpecial, 1))).toBe(2);
   });
 
   test("makes a normal suit dark in place of its light version", () => {
@@ -621,33 +637,42 @@ describe("variant builder", () => {
     // With Dark Red, only five normal suits are left to fill the deck.
     const sixSuits = toggleDark(setNumSuits(FIVE_SUITS, 6), "r");
     expect(getRecipe(sixSuits)).toBe("y-g-b-p-t-r.dark");
-    expect(getAddSuitBlockReason(sixSuits)).toBeDefined();
+    expect(getMissingSuits(sixSuits)).toBe(0);
+    expect(getIncompleteReason(setNumSuits(sixSuits, 7))).toBeDefined();
   });
 
   test("needs a suit that is not normal for each suit after the sixth", () => {
-    const sixSuits = setNumSuits(FIVE_SUITS, 6);
-    const normalSuitsReason =
-      "A deck has at most 6 normal suits. Pick another suit to make it larger.";
-    expect(getAddSuitBlockReason(sixSuits)).toBe(normalSuitsReason);
-
-    const withRainbow = toggleSuit(sixSuits, "ra");
-    expect(getRecipe(withRainbow)).toBe("r-y-g-b-p-ra");
-    expect(getAddSuitBlockReason(withRainbow)).toBeUndefined();
-    const sevenSuits = setNumSuits(withRainbow, 7);
-    expect(getRecipe(sevenSuits)).toBe("r-y-g-b-p-t-ra");
-    expect(getAddSuitBlockReason(sevenSuits)).toBe(normalSuitsReason);
-
-    const withPink = toggleSuit(sevenSuits, "pi");
-    expect(getRecipe(withPink)).toBe("r-y-g-b-p-ra-pi");
-    expect(getAddSuitBlockReason(withPink)).toBeUndefined();
-    const eightSuits = setNumSuits(withPink, 8);
-    expect(getRecipe(eightSuits)).toBe("r-y-g-b-p-t-ra-pi");
-    expect(getAddSuitBlockReason(eightSuits)).toBe(
-      "A deck has at most 8 suits.",
+    const eightSuits = setNumSuits(FIVE_SUITS, 8);
+    expect(getRecipe(eightSuits)).toBe("r-y-g-b-p-t");
+    expect(getMissingSuits(eightSuits)).toBe(2);
+    expect(getIncompleteReason(eightSuits)).toBe(
+      "A deck has at most 6 normal suits. Pick 2 more special suits to fill this deck.",
     );
 
-    // Without Rainbow, a normal suit cannot take its place.
-    expect(getRecipe(toggleSuit(eightSuits, "ra"))).toBe("r-y-g-b-p-t-pi");
+    // A special suit fills an empty place, and keeps the normal suits.
+    const withRainbow = toggleSuit(eightSuits, "ra");
+    expect(getRecipe(withRainbow)).toBe("r-y-g-b-p-t-ra");
+    expect(getIncompleteReason(withRainbow)).toBe(
+      "A deck has at most 6 normal suits. Pick one more special suit to fill this deck.",
+    );
+    const full = toggleSuit(withRainbow, "pi");
+    expect(getRecipe(full)).toBe("r-y-g-b-p-t-ra-pi");
+    expect(getIncompleteReason(full)).toBeUndefined();
+
+    // A third special suit takes the place of the last normal suit.
+    expect(getRecipe(toggleSuit(full, "wh"))).toBe("r-y-g-b-p-ra-pi-wh");
+
+    // Without Rainbow, no normal suit can take its place, so the place stays empty.
+    const removed = toggleSuit(full, "ra");
+    expect(getRecipe(removed)).toBe("r-y-g-b-p-t-pi");
+    expect(getMissingSuits(removed)).toBe(1);
+  });
+
+  test("puts back the normal suit that a special suit took the place of", () => {
+    // Taupe takes the place of Purple, which comes back when Taupe goes.
+    const taupe = toggleSuit(FIVE_SUITS, "taupe");
+    expect(getNumSuits(taupe)).toBe(5);
+    expect(getRecipe(toggleSuit(taupe, "taupe"))).toBe("r-y-g-b-p");
   });
 
   test("offers every suit and rule", () => {
