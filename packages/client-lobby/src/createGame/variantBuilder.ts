@@ -145,7 +145,7 @@ const FLAGS = {
       "The game ends only when every stack is complete. The team scores 0 if it gets 3 strikes, loses a critical card, or cannot move.",
   },
   deckplays: {
-    icon: "fa-person-walking-with-cane",
+    icon: "fa-hourglass-end",
     description:
       "When 1 card is left in the deck, the player who would draw it can blind-play it instead.",
   },
