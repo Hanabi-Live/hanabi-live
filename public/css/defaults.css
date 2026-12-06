@@ -368,8 +368,13 @@ select option:focus-visible {
   outline: none;
 }
 
+/*
+  The font file that has the check mark loads only when a list first shows it. Until then, the
+  browser draws a wider mark from another font. A fixed width keeps the text of the options still.
+*/
 select option::checkmark {
   color: var(--green-text);
+  width: 0.6em;
 }
 
 /* A line between groups of options */
