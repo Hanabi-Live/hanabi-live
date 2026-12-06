@@ -163,10 +163,10 @@ constants! {
     @game pub const RECIPE_DECEPTIVE_RANK: &str = "de";
     /// The rank modifier of a Critical Ones (to Fives) variant, such as `4crit`.
     @game pub const RECIPE_CRITICAL_RANK: &str = "crit";
-    /// The rank modifier of an Abundant Ones (to Fives) variant, such as `2abundant`.
-    @game pub const RECIPE_ABUNDANT_RANK: &str = "abundant";
     /// The rank modifier of a Scarce Ones variant: `1scarce`.
     @game pub const RECIPE_SCARCE_RANK: &str = "scarce";
+    /// The rank modifier of an Abundant Ones (to Fives) variant, such as `2abundant`.
+    @game pub const RECIPE_ABUNDANT_RANK: &str = "abundant";
     /// The suits that fill a deck beside its other suits, in the order that a deck takes them. A
     /// variant's name leaves them out, unless they are reversed.
     @game pub const NORMAL_SUIT_IDS: &[&str] = &["r", "y", "g", "b", "p", "t"];

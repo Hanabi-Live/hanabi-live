@@ -190,6 +190,10 @@ const ACHIEVEMENT_CARDS = {
     variantRecipe: "r-y-emerald-olive-wh-whpi", // Holiday Mix (6 Suits)
     allSuits: true,
   },
+  reversedSuit10Wins: {
+    icon: "fa-arrow-rotate-left",
+    suitIndex: 3,
+  },
   criticalTwos10Wins: {
     rankOf: "r-y-g-b-bk", // Black
     label: "2",
@@ -206,6 +210,14 @@ const ACHIEVEMENT_CARDS = {
     icon: "fa-gem",
     suitIndex: 5,
   },
+  cowAndPig10Wins: {
+    icon: "fa-cow",
+    suitIndex: 0,
+  },
+  duck10Wins: {
+    icon: "fa-feather",
+    suitIndex: 1,
+  },
   colorBlind10Wins: {
     icon: "fa-palette",
     suitIndex: 2,
@@ -218,21 +230,9 @@ const ACHIEVEMENT_CARDS = {
     icon: "fa-eye-slash",
     suitIndex: 4,
   },
-  cowAndPig10Wins: {
-    icon: "fa-cow",
-    suitIndex: 0,
-  },
-  duck10Wins: {
-    icon: "fa-feather",
-    suitIndex: 1,
-  },
   oddsAndEvens10Wins: {
     icon: "fa-dice",
     suitIndex: 2,
-  },
-  reversedSuit10Wins: {
-    icon: "fa-arrow-rotate-left",
-    suitIndex: 3,
   },
   upOrDown10Wins: {
     icon: "fa-arrows-up-down",

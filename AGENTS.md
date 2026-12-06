@@ -350,14 +350,22 @@ move a rule, update each of these places:
 - `RecipeFlag` and `RankRule::order` in `server/protocol/src/recipe.rs`, which
   set the order. Then run `bash scripts/dev/generate-protocol.sh`.
 - The rule fields of `CatalogVariant` in `server/protocol/src/catalog.rs`.
-- `flag_name` in `server/engine/src/naming.rs`.
+- The rule fields of `Variant` and `build_variant` in
+  `server/engine/src/catalog.rs`, and of `Rules` in
+  `server/engine/src/equivalence.rs`.
+- `Behavior` and the arms that read the modifiers in
+  `server/engine/src/recipe.rs`.
+- `rank_modifier_name` and `flag_name` in `server/engine/src/naming.rs`.
 - `LATER_RANK_CODES` in `packages/game/src/recipe.ts`.
 - `RECIPE_FLAG_NAMES` in `packages/game/src/recipeName.ts`.
 - The rule properties in `packages/game/src/variantsInit.ts`.
 - The rows of `packages/client-lobby/src/createGame/VariantBuilder.tsx`, and
-  `FLAGS`, the groups of rules, `Choice`, and `getRecipe` in
+  `FLAGS`, the groups of rules, `Choice`, `getRecipe`, and `getRulesVariant` in
   `packages/client-lobby/src/createGame/variantBuilder.ts`.
-- The "Rules" group of `packages/data/src/json/curatedVariants.json`.
+- The "Rules" group of `packages/data/src/json/curatedVariants.json`. The
+  achievements of these variants follow it: `AchievementId` in
+  `server/protocol/src/http.rs`, `ACHIEVEMENTS` in `server/src/achievements.rs`,
+  and the art in `packages/client-lobby/src/publicPages/Achievements.tsx`.
 - The sections about rules in `docs/variants.md`.
 
 A new order of recipes also needs a migration that rewrites the recipes of the

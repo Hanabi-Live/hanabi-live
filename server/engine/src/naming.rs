@@ -133,8 +133,8 @@ pub(crate) fn rank_modifier_name(modifier: &RankModifier) -> Result<String> {
         RankRule::Suit(id) => format!("{}-{word}", suit_name(id)?.replace(' ', "-")),
         RankRule::Deceptive => format!("Deceptive-{word}"),
         RankRule::Critical => format!("Critical {word}"),
-        RankRule::Abundant => format!("Abundant {word}"),
         RankRule::Scarce => format!("Scarce {word}"),
+        RankRule::Abundant => format!("Abundant {word}"),
     })
 }
 

@@ -159,10 +159,22 @@ const FLAGS = {
   }
 >;
 
+/** The rules about every clue, of either type. */
+const ALL_CLUE_FLAGS = new ReadonlySet<RecipeFlag>([
+  "alt",
+  "cowpig",
+  "duck",
+  "emptyclues",
+  "starved",
+]);
+
+/** The rules about color clues. */
+const COLOR_CLUE_FLAGS = new ReadonlySet<RecipeFlag>(["cb", "cm"]);
+
 /** The rules that take away the rank clues, or leave them touching nothing. */
 const NO_RANK_CLUE_FLAGS = [
-  "nm",
   "nb",
+  "nm",
   "syn",
 ] as const satisfies readonly RecipeFlag[];
 
@@ -187,20 +199,8 @@ function isRankClueFlag(flag: RecipeFlag): boolean {
   return (RANK_CLUE_FLAGS as readonly RecipeFlag[]).includes(flag);
 }
 
-/** The rules about color clues. */
-const COLOR_CLUE_FLAGS = new ReadonlySet<RecipeFlag>(["cb", "cm"]);
-
 /** The rules that change the number of cards in each hand. */
 const HAND_FLAGS = new ReadonlySet<RecipeFlag>(["extracard", "lesscard"]);
-
-/** The rules about every clue, of either type. */
-const ALL_CLUE_FLAGS = new ReadonlySet<RecipeFlag>([
-  "alt",
-  "cowpig",
-  "duck",
-  "emptyclues",
-  "starved",
-]);
 
 /** The groups of suits that the builder shows, in order. */
 export type SuitGroup =
@@ -1031,7 +1031,11 @@ function getRulesVariant(choice: Choice): Variant {
       {
         name: recipe,
         suits: getDeckSuitNames(choice),
+        // A variant without color clues has no clue colors.
+        clueColors: flags.has("cm") ? [] : undefined,
+        clueRanks: getClueRanks(choice),
         stackSize: stackRanks.at(-1),
+        specialRanks: getSpecialRanks(choice, stackRanks),
         criticalRanks: stackRanks.filter((rank) =>
           choice.criticalRanks.includes(rank),
         ),
@@ -1039,18 +1043,14 @@ function getRulesVariant(choice: Choice): Variant {
         abundantRanks: stackRanks.filter((rank) =>
           choice.abundantRanks.includes(rank),
         ),
-        upOrDown: choice.flags.has("updown") || undefined,
-        sudoku: choice.flags.has("sudoku") || undefined,
-        // A variant without color clues has no clue colors.
-        clueColors: flags.has("cm") ? [] : undefined,
-        clueRanks: getClueRanks(choice),
-        specialRanks: getSpecialRanks(choice, stackRanks),
         colorCluesTouchNothing: flags.has("cb") || undefined,
         rankCluesTouchNothing: flags.has("nb") || undefined,
-        synesthesia: flags.has("syn") || undefined,
         oddsAndEvens: flags.has("oe") || undefined,
+        synesthesia: flags.has("syn") || undefined,
         funnels: flags.has("funnels") || undefined,
         chimneys: flags.has("chimneys") || undefined,
+        upOrDown: flags.has("updown") || undefined,
+        sudoku: flags.has("sudoku") || undefined,
       },
       DEFAULT_VARIANT_ID,
       recipe,

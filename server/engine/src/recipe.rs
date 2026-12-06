@@ -211,8 +211,8 @@ pub(crate) fn catalog_fields(
                 removed_clue_ranks.push(rank);
             }
             RankRule::Critical => critical_ranks.push(rank),
-            RankRule::Abundant => abundant_ranks.push(rank),
             RankRule::Scarce => set("scarceOnes", json!(true))?,
+            RankRule::Abundant => abundant_ranks.push(rank),
         }
     }
     if !special_ranks.is_empty() {
@@ -228,25 +228,21 @@ pub(crate) fn catalog_fields(
     for flag in &parsed.flags {
         match flag {
             RecipeFlag::ClueStarved => set("clueStarved", json!(true))?,
-            RecipeFlag::ColorBlind => set("colorCluesTouchNothing", json!(true))?,
-            RecipeFlag::NumberBlind => set("rankCluesTouchNothing", json!(true))?,
-            RecipeFlag::ColorMute => set("clueColors", json!([]))?,
-            // These and Sudoku change the rank clues, which are set below.
-            RecipeFlag::NumberMute => {}
             RecipeFlag::AlternatingClues => set("alternatingClues", json!(true))?,
             RecipeFlag::CowAndPig => set("cowAndPig", json!(true))?,
             RecipeFlag::Duck => set("duck", json!(true))?,
+            RecipeFlag::EmptyClues => set("emptyClues", json!(true))?,
+            RecipeFlag::ColorBlind => set("colorCluesTouchNothing", json!(true))?,
+            RecipeFlag::ColorMute => set("clueColors", json!([]))?,
+            RecipeFlag::NumberBlind => set("rankCluesTouchNothing", json!(true))?,
+            // These and Sudoku change the rank clues, which are set below.
+            RecipeFlag::NumberMute => {}
             RecipeFlag::OddsAndEvens => set("oddsAndEvens", json!(true))?,
             RecipeFlag::Synesthesia => set("synesthesia", json!(true))?,
-            RecipeFlag::UpOrDown => set("upOrDown", json!(true))?,
-            RecipeFlag::ThrowItInAHole => set("throwItInAHole", json!(true))?,
             RecipeFlag::Funnels => set("funnels", json!(true))?,
             RecipeFlag::Chimneys => set("chimneys", json!(true))?,
-            RecipeFlag::DeckPlays => set("deckPlays", json!(true))?,
-            RecipeFlag::EmptyClues => set("emptyClues", json!(true))?,
-            RecipeFlag::OneExtraCard => set("oneExtraCard", json!(true))?,
-            RecipeFlag::OneLessCard => set("oneLessCard", json!(true))?,
-            RecipeFlag::AllOrNothing => set("allOrNothing", json!(true))?,
+            RecipeFlag::UpOrDown => set("upOrDown", json!(true))?,
+            RecipeFlag::ThrowItInAHole => set("throwItInAHole", json!(true))?,
             RecipeFlag::Sudoku => {
                 set("sudoku", json!(true))?;
                 if num_suits > usize::try_from(MAX_RANK)? {
@@ -263,6 +259,10 @@ pub(crate) fn catalog_fields(
                     set("stackSize", json!(stack_size))?;
                 }
             }
+            RecipeFlag::DeckPlays => set("deckPlays", json!(true))?,
+            RecipeFlag::AllOrNothing => set("allOrNothing", json!(true))?,
+            RecipeFlag::OneExtraCard => set("oneExtraCard", json!(true))?,
+            RecipeFlag::OneLessCard => set("oneLessCard", json!(true))?,
         }
     }
 
@@ -313,14 +313,14 @@ struct Behavior {
     hidden: u8,
     clue_starved: bool,
     alternating_clues: bool,
+    empty_clues: bool,
     up_or_down: bool,
     throw_it_in_a_hole: bool,
     sudoku: bool,
     deck_plays: bool,
-    empty_clues: bool,
+    all_or_nothing: bool,
     one_extra_card: bool,
     one_less_card: bool,
-    all_or_nothing: bool,
 }
 
 impl Behavior {
@@ -365,14 +365,14 @@ impl Behavior {
             },
             clue_starved: variant.clue_starved,
             alternating_clues: variant.alternating_clues,
+            empty_clues: variant.empty_clues,
             up_or_down: variant.up_or_down,
             throw_it_in_a_hole: variant.throw_it_in_a_hole,
             sudoku: variant.sudoku,
             deck_plays: variant.deck_plays,
-            empty_clues: variant.empty_clues,
+            all_or_nothing: variant.all_or_nothing,
             one_extra_card: variant.one_extra_card,
             one_less_card: variant.one_less_card,
-            all_or_nothing: variant.all_or_nothing,
         }
     }
 }

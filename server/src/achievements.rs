@@ -406,6 +406,7 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
         "Deck the Halls",
         "r-y-emerald-olive-wh-whpi",
     ),
+    wins(AchievementId::ReversedSuit10Wins, "Rewind", "r-y-g-b-p.rev"),
     wins(
         AchievementId::CriticalTwos10Wins,
         "Pair Bond",
@@ -427,6 +428,12 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
         "r-y-g-b-p-t_1scarce",
     ),
     wins(
+        AchievementId::CowAndPig10Wins,
+        "Barnyard Banter",
+        "r-y-g-b-p_cowpig",
+    ),
+    wins(AchievementId::Duck10Wins, "Sitting Duck", "r-y-g-b-p_duck"),
+    wins(
         AchievementId::ColorBlind10Wins,
         "Shades of Gray",
         "r-y-g-b-p_cb",
@@ -442,17 +449,10 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
         "r-y-g-b-p_cb_nb",
     ),
     wins(
-        AchievementId::CowAndPig10Wins,
-        "Barnyard Banter",
-        "r-y-g-b-p_cowpig",
-    ),
-    wins(AchievementId::Duck10Wins, "Sitting Duck", "r-y-g-b-p_duck"),
-    wins(
         AchievementId::OddsAndEvens10Wins,
         "Against the Odds",
         "r-y-g-b-p_oe",
     ),
-    wins(AchievementId::ReversedSuit10Wins, "Rewind", "r-y-g-b-p.rev"),
     wins(
         AchievementId::UpOrDown10Wins,
         "Ups and Downs",
