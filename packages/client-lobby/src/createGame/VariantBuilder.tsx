@@ -108,24 +108,24 @@ const VOWELS: ReadonlySet<string> = new Set(["A", "E", "I", "O", "U"]);
 const SUIT_GROUPS = [
   {
     group: "special",
-    label: "Special suits",
+    label: "Special",
   },
   {
     group: "ambiguous",
-    label: "Ambiguous suits",
+    label: "Ambiguous",
   },
   {
     group: "dualColor",
-    label: "Dual-color suits",
+    label: "Dual-color",
   },
   {
     group: "ambiguousDualColor",
     // A non-breaking hyphen, so that a narrow row wraps the label before "dual-color".
-    label: "Ambiguous dual\u{2011}color suits",
+    label: "Ambiguous dual\u{2011}color",
   },
   {
     group: "matryoshka",
-    label: "Matryoshka suits",
+    label: "Matryoshka",
   },
 ] as const satisfies ReadonlyArray<{
   readonly group: SuitGroup;
@@ -175,7 +175,7 @@ export function VariantBuilder({
   const deckLayout = useDeckLayout();
 
   return (
-    <div className="tw:flex tw:w-full tw:flex-col tw:gap-[0.9em]">
+    <div className="tw:flex tw:w-full tw:flex-col tw:gap-[1.5em]">
       <Deck
         actions={{
           onToggleDark: (id) => {
@@ -239,191 +239,197 @@ export function VariantBuilder({
         variant={deck}
       />
 
-      {SUIT_GROUPS.map(({ group, label }) => (
-        <PartRow key={group} label={label}>
-          {parts.suits
-            .filter((part) => part.group === group)
-            .map(({ id, suit }) => (
-              <Chip
-                disabledReason={
-                  getChosenVersion(choice, id) === undefined
-                    ? (getSuitBlockReason(choice, suit)
-                      ?? getSharedColorBlockReason(
-                        choice,
-                        toggleSuit(choice, id),
-                      )
-                      ?? getChangeBlockReason(choice, toggleSuit(choice, id)))
-                    : undefined
-                }
-                enabled={canAddSuit(choice, id)}
-                key={id}
-                label={suit.displayName}
-                onClick={() => {
-                  choose(toggleSuit(choice, id));
-                }}
-                pressed={getChosenVersion(choice, id) !== undefined}
-                suit={suit}
-                tooltip={getSuitDescription(suit)}
-              />
-            ))}
-        </PartRow>
-      ))}
-
-      <PartRow label="Special ranks">
-        {parts.specialRanks.map((rule) => (
-          <Chip
-            disabledReason={
-              freeSpecialRank === undefined
-                ? "Every rank has a special rule."
-                : getSpecialRankBlockReason(choice, rule)
-            }
-            enabled
-            key={rule.code}
-            label={rule.name}
-            // A suit of the same name can be in the rows above.
-            name={`Add ${VOWELS.has(rule.name.charAt(0)) ? "an" : "a"} ${rule.name} rank`}
-            onClick={() => {
-              choose(addSpecialRank(choice, rule.code));
-            }}
-            tooltip={rule.description}
-          />
-        ))}
-      </PartRow>
-
-      {choice.specialRanks.map(({ rank: chosenRank, code }, index) => {
-        const rule = parts.specialRanks.find((part) => part.code === code);
-        if (rule === undefined) {
-          return null;
-        }
-        return (
-          // A row keeps its place while its rank changes.
-          <PartRow key={index} label={`${rule.name} rank`}>
-            {DEFAULT_CARD_RANKS.map((rank) => {
-              const other = choice.specialRanks.find(
-                (special, i) => i !== index && special.rank === rank,
-              );
-              const otherRule = parts.specialRanks.find(
-                (part) => part.code === other?.code,
-              );
-              return (
+      <PartSection heading="Suits">
+        {SUIT_GROUPS.map(({ group, label }) => (
+          <PartRow key={group} label={label}>
+            {parts.suits
+              .filter((part) => part.group === group)
+              .map(({ id, suit }) => (
                 <Chip
                   disabledReason={
-                    otherRule === undefined
-                      ? getChangeBlockReason(
+                    getChosenVersion(choice, id) === undefined
+                      ? (getSuitBlockReason(choice, suit)
+                        ?? getSharedColorBlockReason(
                           choice,
-                          setSpecialRank(choice, index, rank),
+                          toggleSuit(choice, id),
                         )
-                      : `The ${rank}s already have the ${otherRule.name} rule.`
+                        ?? getChangeBlockReason(choice, toggleSuit(choice, id)))
+                      : undefined
                   }
-                  enabled
-                  key={rank}
-                  label={rank.toString()}
-                  name={`${rule.name} rank ${rank}`}
+                  enabled={canAddSuit(choice, id)}
+                  key={id}
+                  label={suit.displayName}
                   onClick={() => {
-                    choose(setSpecialRank(choice, index, rank));
+                    choose(toggleSuit(choice, id));
                   }}
-                  pressed={rank === chosenRank}
-                  tooltip={getSpecialRankTooltip(rule, rank)}
+                  pressed={getChosenVersion(choice, id) !== undefined}
+                  suit={suit}
+                  tooltip={getSuitDescription(suit)}
                 />
-              );
-            })}
-            <Chip
-              enabled
-              label="Remove"
-              name={`Remove the ${rule.name} rank`}
-              onClick={() => {
-                choose(removeSpecialRank(choice, index));
-              }}
-            />
+              ))}
           </PartRow>
-        );
-      })}
-
-      <PartRow label="Critical ranks">
-        {DEFAULT_CARD_RANKS.map((rank) => (
-          <Chip
-            disabledReason={getCriticalRankBlockReason(choice, rank)}
-            enabled
-            key={rank}
-            label={rank.toString()}
-            name={`Critical ${getRankWord(rank)}`}
-            onClick={() => {
-              choose(toggleCriticalRank(choice, rank));
-            }}
-            pressed={choice.criticalRanks.includes(rank)}
-            tooltip={getCriticalDescription(rank)}
-          />
         ))}
-      </PartRow>
-      <PartRow label="Scarce ranks">
-        <Chip
-          disabledReason={
-            choice.scarceOnes ? undefined : getScarceBlockReason(choice)
+      </PartSection>
+
+      <PartSection heading="Ranks">
+        <PartRow label="Special">
+          {parts.specialRanks.map((rule) => (
+            <Chip
+              disabledReason={
+                freeSpecialRank === undefined
+                  ? "Every rank has a special rule."
+                  : getSpecialRankBlockReason(choice, rule)
+              }
+              enabled
+              key={rule.code}
+              label={rule.name}
+              // A suit of the same name can be in the rows above.
+              name={`Add ${VOWELS.has(rule.name.charAt(0)) ? "an" : "a"} ${rule.name} rank`}
+              onClick={() => {
+                choose(addSpecialRank(choice, rule.code));
+              }}
+              tooltip={rule.description}
+            />
+          ))}
+        </PartRow>
+
+        {choice.specialRanks.map(({ rank: chosenRank, code }, index) => {
+          const rule = parts.specialRanks.find((part) => part.code === code);
+          if (rule === undefined) {
+            return null;
           }
-          enabled
-          label="1"
-          name="Scarce Ones"
-          onClick={() => {
-            choose(toggleScarceOnes(choice));
-          }}
-          pressed={choice.scarceOnes}
-          tooltip={SCARCE_ONES_DESCRIPTION}
-        />
-      </PartRow>
-      <PartRow label="Abundant ranks">
-        {DEFAULT_CARD_RANKS.map((rank) => (
+          return (
+            // A row keeps its place while its rank changes.
+            <PartRow key={index} label={`${rule.name} rank`}>
+              {DEFAULT_CARD_RANKS.map((rank) => {
+                const other = choice.specialRanks.find(
+                  (special, i) => i !== index && special.rank === rank,
+                );
+                const otherRule = parts.specialRanks.find(
+                  (part) => part.code === other?.code,
+                );
+                return (
+                  <Chip
+                    disabledReason={
+                      otherRule === undefined
+                        ? getChangeBlockReason(
+                            choice,
+                            setSpecialRank(choice, index, rank),
+                          )
+                        : `The ${rank}s already have the ${otherRule.name} rule.`
+                    }
+                    enabled
+                    key={rank}
+                    label={rank.toString()}
+                    name={`${rule.name} rank ${rank}`}
+                    onClick={() => {
+                      choose(setSpecialRank(choice, index, rank));
+                    }}
+                    pressed={rank === chosenRank}
+                    tooltip={getSpecialRankTooltip(rule, rank)}
+                  />
+                );
+              })}
+              <Chip
+                enabled
+                label="Remove"
+                name={`Remove the ${rule.name} rank`}
+                onClick={() => {
+                  choose(removeSpecialRank(choice, index));
+                }}
+              />
+            </PartRow>
+          );
+        })}
+
+        <PartRow label="Critical">
+          {DEFAULT_CARD_RANKS.map((rank) => (
+            <Chip
+              disabledReason={getCriticalRankBlockReason(choice, rank)}
+              enabled
+              key={rank}
+              label={rank.toString()}
+              name={`Critical ${getRankWord(rank)}`}
+              onClick={() => {
+                choose(toggleCriticalRank(choice, rank));
+              }}
+              pressed={choice.criticalRanks.includes(rank)}
+              tooltip={getCriticalDescription(rank)}
+            />
+          ))}
+        </PartRow>
+        <PartRow label="Scarce">
           <Chip
             disabledReason={
-              choice.abundantRanks.includes(rank)
-                ? getSmallDeckBlockReason(
-                    choice,
-                    toggleAbundantRank(choice, rank),
-                  )
-                : getAbundantBlockReason(choice, rank)
+              choice.scarceOnes ? undefined : getScarceBlockReason(choice)
             }
             enabled
-            key={rank}
-            label={rank.toString()}
-            name={`Abundant ${getRankWord(rank)}`}
+            label="1"
+            name="Scarce Ones"
             onClick={() => {
-              choose(toggleAbundantRank(choice, rank));
+              choose(toggleScarceOnes(choice));
             }}
-            pressed={choice.abundantRanks.includes(rank)}
-            tooltip={getAbundantDescription(rank)}
+            pressed={choice.scarceOnes}
+            tooltip={SCARCE_ONES_DESCRIPTION}
           />
-        ))}
-      </PartRow>
+        </PartRow>
+        <PartRow label="Abundant">
+          {DEFAULT_CARD_RANKS.map((rank) => (
+            <Chip
+              disabledReason={
+                choice.abundantRanks.includes(rank)
+                  ? getSmallDeckBlockReason(
+                      choice,
+                      toggleAbundantRank(choice, rank),
+                    )
+                  : getAbundantBlockReason(choice, rank)
+              }
+              enabled
+              key={rank}
+              label={rank.toString()}
+              name={`Abundant ${getRankWord(rank)}`}
+              onClick={() => {
+                choose(toggleAbundantRank(choice, rank));
+              }}
+              pressed={choice.abundantRanks.includes(rank)}
+              tooltip={getAbundantDescription(rank)}
+            />
+          ))}
+        </PartRow>
+      </PartSection>
 
-      <FlagRow
-        choice={choice}
-        choose={choose}
-        flags={parts.allClueFlags}
-        label="All clues"
-      />
-      <FlagRow
-        choice={choice}
-        choose={choose}
-        flags={parts.colorClueFlags}
-        label="Color clues"
-      />
-      <FlagRow
-        choice={choice}
-        choose={choose}
-        flags={parts.rankClueFlags}
-        label="Rank clues"
-      />
-      <FlagRow
-        choice={choice}
-        choose={choose}
-        flags={parts.playFlags}
-        label="Play"
-      />
-      <FlagRow
-        choice={choice}
-        choose={choose}
-        flags={parts.handFlags}
-        label="Hand"
-      />
+      <PartSection heading="Rules">
+        <FlagRow
+          choice={choice}
+          choose={choose}
+          flags={parts.allClueFlags}
+          label="All clues"
+        />
+        <FlagRow
+          choice={choice}
+          choose={choose}
+          flags={parts.colorClueFlags}
+          label="Color clues"
+        />
+        <FlagRow
+          choice={choice}
+          choose={choose}
+          flags={parts.rankClueFlags}
+          label="Rank clues"
+        />
+        <FlagRow
+          choice={choice}
+          choose={choose}
+          flags={parts.playFlags}
+          label="Play"
+        />
+        <FlagRow
+          choice={choice}
+          choose={choose}
+          flags={parts.handFlags}
+          label="Hand"
+        />
+      </PartSection>
     </div>
   );
 }
@@ -1287,6 +1293,31 @@ function ResetButton({
     >
       Reset to {DEFAULT_VARIANT_NAME}
     </button>
+  );
+}
+
+/** A group of rows under a heading, such as the rows of suits. */
+function PartSection({
+  children,
+  heading,
+}: {
+  readonly children: React.ReactNode;
+  readonly heading: string;
+}) {
+  const headingId = useId();
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="tw:flex tw:flex-col tw:gap-[0.9em]"
+    >
+      <h4
+        className="tw:m-0 tw:border-b tw:border-border tw:pb-[0.2em] tw:text-[1em] tw:font-bold tw:text-text"
+        id={headingId}
+      >
+        {heading}
+      </h4>
+      {children}
+    </section>
   );
 }
 
