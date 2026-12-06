@@ -849,7 +849,8 @@ function Deck({
 
 /**
  * The place of a suit that the deck does not have. A place within the number of suits that no suit
- * fills is marked, until the player picks a special suit for it.
+ * fills is marked, until the player picks a special suit for it. A place past the number of suits
+ * is blank. It only keeps the cards the same size.
  */
 function EmptySlot({
   cardWidth,
@@ -861,7 +862,9 @@ function EmptySlot({
   return (
     <div
       aria-hidden
-      className={`tw:border tw:border-dashed ${missing ? "tw:border-error" : "tw:border-border tw:opacity-50"}`}
+      className={
+        missing ? "tw:border tw:border-dashed tw:border-error" : undefined
+      }
       style={{
         width: cardWidth,
         height: cardWidth * CARD_HEIGHT_PER_WIDTH,
