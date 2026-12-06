@@ -57,7 +57,8 @@ function outputOptions(command: string, mode: string) {
 /**
  * The packages of the client's code outside of Vite's root. Vite watches each of their files alone,
  * and stops when Git replaces the file, so later changes would not reach the page. Watching their
- * folders sees the new file.
+ * folders sees the new file. Remove this when Vite fixes the bug:
+ * https://github.com/vitejs/vite/issues/23917
  */
 const CLIENT_SOURCE_PACKAGES = [
   "client-core",
