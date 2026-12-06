@@ -4,7 +4,6 @@ import { describe, expect, test } from "vitest";
 import { TEST_RECIPES, setTestVariantNames } from "../test/variantNames.ts";
 import type { Choice } from "./variantBuilder.ts";
 import {
-  addSpecialRank,
   canBeCritical,
   dropUselessCopyRules,
   dropUselessReversals,
@@ -35,9 +34,8 @@ import {
   getSuitDescription,
   getUselessInvertReason,
   getUselessReverseReason,
-  removeSpecialRank,
   setNumSuits,
-  setSpecialRank,
+  setRankRule,
   toggleAbundantRank,
   toggleCriticalRank,
   toggleDark,
@@ -106,8 +104,7 @@ describe("variant builder", () => {
 
     const combined = build(
       choice,
-      (c) => addSpecialRank(c, "pi"),
-      (c) => setSpecialRank(c, 0, 3),
+      (c) => setRankRule(c, 3, "pi"),
       toggleScarceOnes,
       (c) => toggleReversed(c, "bk"),
       (c) => toggleFlag(c, "funnels"),
@@ -124,20 +121,18 @@ describe("variant builder", () => {
   test("gives several ranks a special rule", () => {
     const choice = build(
       FIVE_SUITS,
-      (c) => addSpecialRank(c, "br"),
-      (c) => addSpecialRank(c, "pi"),
-      (c) => setSpecialRank(c, 0, 5),
-      (c) => setSpecialRank(c, 1, 1),
+      (c) => setRankRule(c, 5, "br"),
+      (c) => setRankRule(c, 1, "pi"),
     );
     expect(getRecipe(choice)).toBe("r-y-g-b-p_1pi_5br");
 
     // A rank has one rule, but a rule can be on several ranks.
-    expect(setSpecialRank(choice, 1, 5)).toBe(choice);
-    expect(getRecipe(addSpecialRank(choice, "pi"))).toBe(
+    expect(getRecipe(setRankRule(choice, 5, "ra"))).toBe("r-y-g-b-p_1pi_5ra");
+    expect(getRecipe(setRankRule(choice, 2, "pi"))).toBe(
       "r-y-g-b-p_1pi_2pi_5br",
     );
 
-    expect(getRecipe(removeSpecialRank(choice, 0))).toBe("r-y-g-b-p_1pi");
+    expect(getRecipe(setRankRule(choice, 5, undefined))).toBe("r-y-g-b-p_1pi");
   });
 
   test("turns off a rule that cannot be on with the one that turns on", () => {
@@ -213,16 +208,16 @@ describe("variant builder", () => {
       ["r-y-g-b-p_funnels", "om"],
     ] as const) {
       expect(
-        getSpecialRankBlockReason(getChoice(recipe), rule(code)),
+        getSpecialRankBlockReason(getChoice(recipe), 1, rule(code)),
         `${recipe} ${code}`,
       ).toBeDefined();
     }
     // Omni-Ones also changes the color clues.
     expect(
-      getSpecialRankBlockReason(getChoice("r-y-g-b-p_nm"), rule("om")),
+      getSpecialRankBlockReason(getChoice("r-y-g-b-p_nm"), 1, rule("om")),
     ).toBeUndefined();
     expect(
-      getSpecialRankBlockReason(getChoice("r-y-g-b-p"), rule("de")),
+      getSpecialRankBlockReason(getChoice("r-y-g-b-p"), 1, rule("de")),
     ).toBeUndefined();
     for (const flag of ["nm", "syn", "oe", "nb", "funnels"] as const) {
       expect(
@@ -258,10 +253,10 @@ describe("variant builder", () => {
     const pink = getParts().specialRanks.find(({ code }) => code === "pi");
     expect(omni).toBeDefined();
     expect(pink).toBeDefined();
-    expect(getSpecialRankBlockReason(colorMute, omni!)).toContain(
+    expect(getSpecialRankBlockReason(colorMute, 1, omni!)).toContain(
       "color rule of Omni",
     );
-    expect(getSpecialRankBlockReason(colorMute, pink!)).toBeUndefined();
+    expect(getSpecialRankBlockReason(colorMute, 1, pink!)).toBeUndefined();
 
     const rainbow = toggleSuit(FIVE_SUITS, "ra");
     expect(getFlagBlockReason(rainbow, "cm")).toBe(
@@ -269,7 +264,7 @@ describe("variant builder", () => {
     );
     expect(getFlagBlockReason(rainbow, "nm")).toBeUndefined();
     expect(
-      getFlagBlockReason(addSpecialRank(FIVE_SUITS, "nu"), "cb"),
+      getFlagBlockReason(setRankRule(FIVE_SUITS, 1, "nu"), "cb"),
     ).toContain("Null has a color rule");
   });
 
@@ -336,12 +331,20 @@ describe("variant builder", () => {
   test("blocks a special rank above the ranks of a Sudoku deck", () => {
     // A Sudoku stack has one rank for each suit, so four suits have no 5.
     const sudoku = getChoice("r-y-g-b_4ra_sudoku");
-    expect(getChangeBlockReason(sudoku, setSpecialRank(sudoku, 0, 5))).toBe(
+    const rainbowFives = setRankRule(
+      setRankRule(sudoku, 4, undefined),
+      5,
+      "ra",
+    );
+    expect(getChangeBlockReason(sudoku, rainbowFives)).toBe(
       "A Sudoku deck with 4 suits has the ranks 1 to 4, so the Rainbow rule on the 5s would change nothing.",
     );
-    expect(
-      getChangeBlockReason(sudoku, setSpecialRank(sudoku, 0, 3)),
-    ).toBeUndefined();
+    const rainbowThrees = setRankRule(
+      setRankRule(sudoku, 4, undefined),
+      3,
+      "ra",
+    );
+    expect(getChangeBlockReason(sudoku, rainbowThrees)).toBeUndefined();
     // Sudoku cannot turn on while a rule is on a rank that it takes away.
     expect(getFlagBlockReason(getChoice("r-y-g-b_5ra"), "sudoku")).toContain(
       "the Rainbow rule on the 5s would change nothing",
@@ -353,23 +356,23 @@ describe("variant builder", () => {
     expect(getChangeBlockReason(sudoku, setNumSuits(sudoku, 3))).toContain(
       "the Rainbow rule on the 4s would change nothing",
     );
-    // A new special rank takes the lowest free rank, which the deck may not have.
-    const full = getChoice("r-y_1ra_2wh_sudoku");
-    expect(getSpecialRankBlockReason(full, rule("br"))).toContain(
+    // A special rank cannot go on a rank that the deck does not have.
+    const twoSuits = getChoice("r-y_1ra_sudoku");
+    expect(getSpecialRankBlockReason(twoSuits, 3, rule("br"))).toContain(
       "has the ranks 1 to 2",
     );
   });
 
   test("blocks the special rank that removes the last rank clue", () => {
     const fourPink = getChoice("r-y-g-b-p_1pi_2pi_3pi_4pi");
-    expect(getSpecialRankBlockReason(fourPink, rule("pi"))).toBe(
+    expect(getSpecialRankBlockReason(fourPink, 5, rule("pi"))).toBe(
       "Each rank would have a rule that removes its rank clue, so the deck would have no rank clue. Turn on Number Mute to play without rank clues.",
     );
     // Rainbow-Fives keeps the 5 clue.
-    expect(getSpecialRankBlockReason(fourPink, rule("ra"))).toBeUndefined();
+    expect(getSpecialRankBlockReason(fourPink, 5, rule("ra"))).toBeUndefined();
     // A Sudoku deck of three suits has three rank clues.
     const sudoku = getChoice("r-y-g_1pi_2pi_sudoku");
-    expect(getSpecialRankBlockReason(sudoku, rule("br"))).toContain(
+    expect(getSpecialRankBlockReason(sudoku, 3, rule("br"))).toContain(
       "no rank clue",
     );
     const threePink = getChoice("r-y-g_1pi_2pi_3pi");

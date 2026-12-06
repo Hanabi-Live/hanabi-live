@@ -1095,11 +1095,15 @@ function getStates(): readonly State[] {
             exact: true,
           })
           .click();
-        // Pink starts on the ones and Brown on the twos, which move to the fives.
+        // Pink goes on the ones and Brown on the fives, each from the picker of its rank, which
+        // closes again.
         for (const name of [
-          "Add a Pink rank",
-          "Add a Brown rank",
-          "Brown rank 5",
+          "More rules for the ones",
+          "Pink Ones",
+          "More rules for the ones",
+          "More rules for the fives",
+          "Brown Fives",
+          "More rules for the fives",
         ]) {
           await builder
             .getByRole("button", {

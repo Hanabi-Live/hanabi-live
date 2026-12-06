@@ -38,10 +38,10 @@ import type {
   Choice,
   FlagPart,
   RecipeFlag,
+  SpecialRankRule,
   SuitGroup,
 } from "./variantBuilder.ts";
 import {
-  addSpecialRank,
   dropUselessRules,
   getAbundantBlockReason,
   getAbundantDescription,
@@ -55,7 +55,6 @@ import {
   getDeckVariant,
   getFlagBlockReason,
   getFlagTooltip,
-  getFreeSpecialRank,
   getIncompleteReason,
   getInvertedIds,
   getMissingSuits,
@@ -71,7 +70,7 @@ import {
   getSharedColorBlockReason,
   getSmallDeckBlockReason,
   getSpecialRankBlockReason,
-  getSpecialRankTooltip,
+  getSpecialRule,
   getSuitBackground,
   getSuitBlockReason,
   getSuitDescription,
@@ -81,11 +80,10 @@ import {
   getUselessReverseReason,
   INVERTED_DESCRIPTION,
   isDark,
-  removeSpecialRank,
   REVERSED_DESCRIPTION,
   SCARCE_ONES_DESCRIPTION,
   setNumSuits,
-  setSpecialRank,
+  setRankRule,
   toggleAbundantRank,
   toggleCriticalRank,
   toggleDark,
@@ -102,9 +100,6 @@ import {
  */
 const NAME_ICON_BUTTON_CLASS =
   "tw:-my-[0.5em] tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-[0.5em] tw:text-text-label tw:hover:text-green";
-
-/** The letters that take "an" before a name that starts with them. */
-const VOWELS: ReadonlySet<string> = new Set(["A", "E", "I", "O", "U"]);
 
 /** The rows of suits, in the order that the builder shows them. */
 const SUIT_GROUPS = [
@@ -188,7 +183,6 @@ export function VariantBuilder({
   }
 
   const deckIds = getDeckSuitIds(choice);
-  const freeSpecialRank = getFreeSpecialRank(choice);
   const deck = getDeckVariant(choice, getRecipeName(recipe));
   const tableVariant = useTableVariant(
     incompleteReason === undefined ? recipe : undefined,
@@ -302,130 +296,15 @@ export function VariantBuilder({
       </PartSection>
 
       <PartSection heading="Ranks">
-        <PartRow label="Special">
-          {parts.specialRanks.map((rule) => (
-            <Chip
-              disabledReason={
-                freeSpecialRank === undefined
-                  ? "Every rank has a special rule."
-                  : getSpecialRankBlockReason(choice, rule)
-              }
-              enabled
-              key={rule.code}
-              label={rule.name}
-              // A suit of the same name can be in the rows above.
-              name={`Add ${VOWELS.has(rule.name.charAt(0)) ? "an" : "a"} ${rule.name} rank`}
-              onClick={() => {
-                choose(addSpecialRank(choice, rule.code));
-              }}
-              tooltip={rule.description}
-            />
-          ))}
-        </PartRow>
-
-        {choice.specialRanks.map(({ rank: chosenRank, code }, index) => {
-          const rule = parts.specialRanks.find((part) => part.code === code);
-          if (rule === undefined) {
-            return null;
-          }
-          return (
-            // A row keeps its place while its rank changes.
-            <PartRow key={index} label={`${rule.name} rank`}>
-              {DEFAULT_CARD_RANKS.map((rank) => {
-                const other = choice.specialRanks.find(
-                  (special, i) => i !== index && special.rank === rank,
-                );
-                const otherRule = parts.specialRanks.find(
-                  (part) => part.code === other?.code,
-                );
-                return (
-                  <Chip
-                    disabledReason={
-                      otherRule === undefined
-                        ? getChangeBlockReason(
-                            choice,
-                            setSpecialRank(choice, index, rank),
-                          )
-                        : `The ${rank}s already have the ${otherRule.name} rule.`
-                    }
-                    enabled
-                    key={rank}
-                    label={rank.toString()}
-                    name={`${rule.name} rank ${rank}`}
-                    onClick={() => {
-                      choose(setSpecialRank(choice, index, rank));
-                    }}
-                    pressed={rank === chosenRank}
-                    tooltip={getSpecialRankTooltip(rule, rank)}
-                  />
-                );
-              })}
-              <Chip
-                enabled
-                label="Remove"
-                name={`Remove the ${rule.name} rank`}
-                onClick={() => {
-                  choose(removeSpecialRank(choice, index));
-                }}
-              />
-            </PartRow>
-          );
-        })}
-
-        <PartRow label="Critical">
-          {DEFAULT_CARD_RANKS.map((rank) => (
-            <Chip
-              disabledReason={getCriticalRankBlockReason(choice, rank)}
-              enabled
-              key={rank}
-              label={rank.toString()}
-              name={`Critical ${getRankWord(rank)}`}
-              onClick={() => {
-                choose(toggleCriticalRank(choice, rank));
-              }}
-              pressed={choice.criticalRanks.includes(rank)}
-              tooltip={getCriticalDescription(rank)}
-            />
-          ))}
-        </PartRow>
-        <PartRow label="Scarce">
-          <Chip
-            disabledReason={
-              choice.scarceOnes ? undefined : getScarceBlockReason(choice)
-            }
-            enabled
-            label="1"
-            name="Scarce Ones"
-            onClick={() => {
-              choose(toggleScarceOnes(choice));
-            }}
-            pressed={choice.scarceOnes}
-            tooltip={SCARCE_ONES_DESCRIPTION}
+        {DEFAULT_CARD_RANKS.map((rank) => (
+          <RankRow
+            choice={choice}
+            choose={choose}
+            key={rank}
+            rank={rank}
+            rules={parts.specialRanks}
           />
-        </PartRow>
-        <PartRow label="Abundant">
-          {DEFAULT_CARD_RANKS.map((rank) => (
-            <Chip
-              disabledReason={
-                choice.abundantRanks.includes(rank)
-                  ? getSmallDeckBlockReason(
-                      choice,
-                      toggleAbundantRank(choice, rank),
-                    )
-                  : getAbundantBlockReason(choice, rank)
-              }
-              enabled
-              key={rank}
-              label={rank.toString()}
-              name={`Abundant ${getRankWord(rank)}`}
-              onClick={() => {
-                choose(toggleAbundantRank(choice, rank));
-              }}
-              pressed={choice.abundantRanks.includes(rank)}
-              tooltip={getAbundantDescription(rank)}
-            />
-          ))}
-        </PartRow>
+        ))}
       </PartSection>
 
       <PartSection heading="Rules">
@@ -461,6 +340,167 @@ export function VariantBuilder({
         />
       </PartSection>
     </div>
+  );
+}
+
+/**
+ * The rules of one rank: Critical, Abundant, and for the ones Scarce, which can go with a special
+ * rule. Then the rank's special rule if it has one, and a picker of the special rules, such as Pink
+ * or Deceptive.
+ */
+function RankRow({
+  choice,
+  choose,
+  rank,
+  rules,
+}: {
+  readonly choice: Choice;
+  readonly choose: (next: Choice) => void;
+  readonly rank: number;
+  /** The special rank rules, such as Pink. */
+  readonly rules: readonly SpecialRankRule[];
+}) {
+  const rankWord = getRankWord(rank);
+  const rule = getSpecialRule(choice, rank);
+  const scarce = choice.scarceOnes;
+  const scarceChip = (
+    <Chip
+      disabledReason={scarce ? undefined : getScarceBlockReason(choice)}
+      enabled
+      key="scarce"
+      label="Scarce"
+      name="Scarce Ones"
+      onClick={() => {
+        choose(toggleScarceOnes(choice));
+      }}
+      pressed={scarce}
+      tooltip={SCARCE_ONES_DESCRIPTION}
+    />
+  );
+
+  function ruleChip(part: SpecialRankRule) {
+    const pressed = part.code === rule?.code;
+    return (
+      <Chip
+        disabledReason={
+          pressed ? undefined : getSpecialRankBlockReason(choice, rank, part)
+        }
+        enabled
+        key={part.code}
+        label={part.name}
+        name={`${part.name} ${rankWord}`}
+        onClick={() => {
+          choose(setRankRule(choice, rank, pressed ? undefined : part.code));
+        }}
+        pressed={pressed}
+        suit={part.suit}
+        tooltip={
+          rule === undefined || pressed
+            ? part.description
+            : `${part.description} Replaces ${rule.name}.`
+        }
+      />
+    );
+  }
+
+  return (
+    <PartRow label={rankWord}>
+      <Chip
+        disabledReason={getCriticalRankBlockReason(choice, rank)}
+        enabled
+        label="Critical"
+        name={`Critical ${rankWord}`}
+        onClick={() => {
+          choose(toggleCriticalRank(choice, rank));
+        }}
+        pressed={choice.criticalRanks.includes(rank)}
+        tooltip={getCriticalDescription(rank)}
+      />
+      <Chip
+        disabledReason={
+          choice.abundantRanks.includes(rank)
+            ? getSmallDeckBlockReason(choice, toggleAbundantRank(choice, rank))
+            : getAbundantBlockReason(choice, rank)
+        }
+        enabled
+        label="Abundant"
+        name={`Abundant ${rankWord}`}
+        onClick={() => {
+          choose(toggleAbundantRank(choice, rank));
+        }}
+        pressed={choice.abundantRanks.includes(rank)}
+        tooltip={getAbundantDescription(rank)}
+      />
+      {rank === 1 && scarceChip}
+      {rule !== undefined && ruleChip(rule)}
+      <AddPicker
+        label="More"
+        name={`More rules for the ${rankWord.toLowerCase()}`}
+      >
+        <div className="tw:flex tw:flex-wrap tw:gap-[0.4em]" role="group">
+          {rules.map(ruleChip)}
+        </div>
+      </AddPicker>
+    </PartRow>
+  );
+}
+
+/**
+ * A dashed button at the end of a row that opens a panel of more parts under the row's other chips,
+ * such as the other rules of a rank. The panel stays open while the player picks parts, until a
+ * second click or Escape.
+ */
+function AddPicker({
+  children,
+  label,
+  name,
+}: {
+  readonly children: React.ReactNode;
+  readonly label: string;
+  /** The accessible name, which tells what the button adds. */
+  readonly name: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  return (
+    <>
+      <button
+        aria-controls={panelId}
+        aria-expanded={open}
+        aria-label={name}
+        className={`tw:inline-flex tw:cursor-pointer tw:items-center tw:gap-[0.45em] tw:rounded-full tw:border tw:border-dashed tw:bg-transparent tw:px-[0.8em] tw:py-[0.25em] tw:text-[0.9em] tw:hover:border-green tw:hover:text-text ${open ? "tw:border-green tw:text-text" : "tw:border-text-label tw:text-text-label"}`}
+        onClick={() => {
+          setOpen(!open);
+        }}
+        ref={buttonRef}
+        type="button"
+      >
+        <i
+          aria-hidden
+          className={`fas ${open ? "fa-xmark" : "fa-plus"} tw:text-[0.8em]`}
+        />
+        {label}
+      </button>
+      {open && (
+        // The panel takes a line of its own, under the chips of its row.
+        <div
+          className="tw:flex tw:basis-full tw:flex-col tw:gap-[0.6em] tw:rounded-[0.5em] tw:border tw:border-solid tw:border-border tw:bg-surface-sunken tw:p-[0.6em]"
+          id={panelId}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") {
+              return;
+            }
+
+            event.stopPropagation();
+            setOpen(false);
+            buttonRef.current?.focus();
+          }}
+        >
+          {children}
+        </div>
+      )}
+    </>
   );
 }
 

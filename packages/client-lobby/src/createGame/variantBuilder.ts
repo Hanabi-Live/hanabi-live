@@ -1077,67 +1077,30 @@ function getFirstSpecialRule(
   return specialRanks.toSorted((x, y) => x.rank - y.rank)[0]?.code;
 }
 
-/** The lowest rank that has no special rule, if there is one. */
-export function getFreeSpecialRank(choice: Choice): number | undefined {
-  return DEFAULT_CARD_RANKS.find((rank) =>
-    choice.specialRanks.every((special) => special.rank !== rank),
-  );
-}
-
-/** Adds a special rank with a rule, on the lowest rank that has no rule. */
-export function addSpecialRank(choice: Choice, code: string): Choice {
-  const rank = getFreeSpecialRank(choice);
-  return rank === undefined
-    ? choice
-    : {
-        ...choice,
-        specialRanks: [
-          ...choice.specialRanks,
-          {
-            code,
-            rank,
-          },
-        ],
-      };
-}
-
-/** Moves the special rank at `index` to another rank that has no rule. */
-export function setSpecialRank(
+/**
+ * Gives a rank a special rule, in place of the rule that it had, or takes its rule away when `code`
+ * is `undefined`.
+ */
+export function setRankRule(
   choice: Choice,
-  index: number,
   rank: number,
+  code: string | undefined,
 ): Choice {
-  if (choice.specialRanks.some((special) => special.rank === rank)) {
-    return choice;
-  }
+  const others = choice.specialRanks.filter((special) => special.rank !== rank);
   return {
     ...choice,
-    specialRanks: choice.specialRanks.map((special, i) =>
-      i === index
-        ? {
-            ...special,
-            rank,
-          }
-        : special,
-    ),
+    // A recipe lists the special ranks from the lowest rank up.
+    specialRanks:
+      code === undefined
+        ? others
+        : [
+            ...others,
+            {
+              rank,
+              code,
+            },
+          ].toSorted((a, b) => a.rank - b.rank),
   };
-}
-
-export function removeSpecialRank(choice: Choice, index: number): Choice {
-  return {
-    ...choice,
-    specialRanks: choice.specialRanks.filter((_, i) => i !== index),
-  };
-}
-
-/** The tooltip of a rank in the row of a special rank. */
-export function getSpecialRankTooltip(
-  rule: SpecialRankRule,
-  rank: number,
-): string {
-  return rule.removesRankClue
-    ? `The ${rule.name} rule changes the ${rank}s. There is no ${rank} clue.`
-    : `The ${rule.name} rule changes the ${rank}s.`;
 }
 
 /** How many copies of a rank a suit of the deck has. */
@@ -1401,7 +1364,7 @@ export function getReverseBlocker(choice: Choice): RecipeFlag | undefined {
 }
 
 /** The special rank rule of a rank, if it has one. */
-function getSpecialRule(
+export function getSpecialRule(
   choice: Choice,
   rank: number,
 ): SpecialRankRule | undefined {
@@ -1687,9 +1650,10 @@ export function getSharedColorBlockReason(
   return problem === getSharedColorProblem(choice) ? undefined : problem;
 }
 
-/** Why a special rank rule cannot join a choice, or `undefined` when it can. */
+/** Why a rank cannot take a special rank rule, or `undefined` when it can. */
 export function getSpecialRankBlockReason(
   choice: Choice,
+  rank: number,
   rule: SpecialRankRule,
 ): string | undefined {
   const flag = getRankRuleBlocker(choice, rule);
@@ -1701,7 +1665,8 @@ export function getSpecialRankBlockReason(
       ? undefined
       : getMootRuleReason(choice, rule.suit, rule.name, ["color"]);
   return (
-    mootReason ?? getRulesBlockReason(choice, addSpecialRank(choice, rule.code))
+    mootReason
+    ?? getRulesBlockReason(choice, setRankRule(choice, rank, rule.code))
   );
 }
 
