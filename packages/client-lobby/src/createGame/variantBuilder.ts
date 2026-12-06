@@ -519,12 +519,15 @@ export const SCARCE_ONES_DESCRIPTION = "Each suit has two 1s instead of three.";
 
 /**
  * What a variant adds to a game without a variant, one sentence or more for each part, for its
- * tooltip in the menu of curated variants. A suit's line starts with its name, and says only which
- * clues touch it, since the menu has no room for why a variant uses it.
+ * tooltip in the menu of curated variants. A suit's line says only which clues touch it, since the
+ * menu has no room for why a variant uses it. It starts with the suit's name when the deck has more
+ * than one special suit. Otherwise, the variant's name already names the suit, as the builder's
+ * tooltip of a suit does.
  */
 export function getRecipeDescription(recipe: string): readonly string[] {
   const choice = getChoice(recipe);
   const lines: string[] = [];
+  const namesSuits = choice.suits.filter((suit) => !isNormal(suit)).length > 1;
   for (const recipeSuit of choice.suits) {
     const suit = getSuitsById().get(getRecipeSuitKey(recipeSuit));
     if (suit === undefined) {
@@ -532,7 +535,8 @@ export function getRecipeDescription(recipe: string): readonly string[] {
     }
     const name = suit.displayName;
     if (!isNormal(recipeSuit)) {
-      lines.push(`${name}: ${describeSuit(suit, getClueText(suit))}`);
+      const description = describeSuit(suit, getClueText(suit));
+      lines.push(namesSuits ? `${name}: ${description}` : description);
     }
     if (recipeSuit.flags.includes(suitFlagSchema.enum.rev)) {
       lines.push(

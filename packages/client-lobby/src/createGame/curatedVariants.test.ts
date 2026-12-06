@@ -37,3 +37,9 @@ test("the tooltip of a special rank names the rank", () => {
     "The 1s are touched like Pink cards. Every rank clue touches them. There is no 1 clue.",
   ]);
 });
+
+test("the tooltip of a variant with one special suit does not repeat its name", () => {
+  expect(getRecipeDescription("r-y-g-b-om")).toEqual([
+    "Every color clue touches its cards. Every rank clue touches its cards.",
+  ]);
+});
