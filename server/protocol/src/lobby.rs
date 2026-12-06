@@ -87,6 +87,16 @@ pub struct Blocked {
     pub blocked: Vec<Username>,
 }
 
+/// The variants of the user's last games, which the "Create Game" form offers. The server sends
+/// them with the rest of the lobby, after the welcome.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RecentVariants {
+    /// Their recipes, newest first, without repeats and without `BASIC_VARIANT_RECIPES`. There
+    /// are at most `MAX_RECENT_VARIANTS`.
+    pub recipes: Vec<String>,
+}
+
 /// A problem that the client shows: an `error` message, after which the connection closes, a
 /// recoverable `warning`, a lobby statistics failure, or the body of a JSON HTTP error response.
 /// The text is plain text, which the client escapes; a newline starts a new line. A server failure

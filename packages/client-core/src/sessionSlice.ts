@@ -3,6 +3,7 @@
 
 import type { Settings, TableId, UserId } from "@hanabi-live/data";
 import { defaultSettings } from "@hanabi-live/data";
+import { BASIC_VARIANT_RECIPES, MAX_RECENT_VARIANTS } from "@hanabi-live/game";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
 import type { LobbyPage } from "./types/LobbyPage.ts";
@@ -38,6 +39,11 @@ type SessionState = ScreenState & {
   /** The users whom we have blocked. */
   readonly blocked: readonly string[];
   readonly settings: Settings;
+  /**
+   * The recipes of the variants of our last games, newest first, without the basic ones. "Create
+   * Game" offers them.
+   */
+  readonly recentVariants: readonly string[];
   /** The table that we are joined to, if any (see "joinedTable.ts"). */
   readonly tableId: TableId | undefined;
   /** The half of the lobby that small screens show. */
@@ -66,6 +72,7 @@ function getInitialState(): SessionState {
     friends: [],
     blocked: [],
     settings: defaultSettings,
+    recentVariants: [],
     screen: Screen.Login,
     tableId: undefined,
     lobbyPage: undefined,
@@ -95,6 +102,20 @@ const sessionSlice = createSlice({
     },
     settingsChanged(state, action: PayloadAction<Settings>) {
       state.settings = action.payload;
+    },
+    recentVariantsChanged(state, action: PayloadAction<readonly string[]>) {
+      state.recentVariants = [...action.payload];
+    },
+    /** We started to play a game of this variant, so it becomes the newest recent variant. */
+    variantPlayed(state, action: PayloadAction<string>) {
+      const recipe = action.payload;
+      if ((BASIC_VARIANT_RECIPES as readonly string[]).includes(recipe)) {
+        return;
+      }
+      state.recentVariants = [
+        recipe,
+        ...state.recentVariants.filter((recent) => recent !== recipe),
+      ].slice(0, MAX_RECENT_VARIANTS);
     },
     screenChanged(state, action: PayloadAction<Screen>) {
       if (state.screen === action.payload) {
@@ -144,6 +165,8 @@ export const {
   friendsChanged,
   blockedChanged,
   settingsChanged,
+  recentVariantsChanged,
+  variantPlayed,
   screenChanged,
   joinedTableChanged,
   lobbyPageChanged,

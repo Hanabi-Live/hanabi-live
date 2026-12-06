@@ -39,7 +39,7 @@ import {
 } from "@hanabi-live/data";
 import type { GameOptions } from "@hanabi-live/game";
 import {
-  DEFAULT_VARIANT_RECIPE,
+  BASIC_VARIANT_RECIPES,
   VALID_NUM_PLAYERS,
   getRecipeName,
   isValidNumPlayers,
@@ -73,13 +73,6 @@ import { VariantBuilder } from "./VariantBuilder.tsx";
  */
 const CURATED_VARIANT_RECIPES: readonly string[] =
   CURATED_VARIANT_GROUPS.flatMap(({ recipes }) => recipes);
-
-/** No Variant, Black (6 Suits), and Rainbow. */
-const BASIC_VARIANT_RECIPES = [
-  DEFAULT_VARIANT_RECIPE,
-  "r-y-g-b-p-bk",
-  "r-y-g-b-ra",
-] as const;
 
 const BASIC_VARIANT_RECIPES_SET = new ReadonlySet<string>(
   BASIC_VARIANT_RECIPES,
@@ -534,6 +527,15 @@ function VariantPicker({
   readonly onChange: (recipe: string) => void;
   readonly recipe: string;
 }) {
+  const recentVariants = useAppSelector(
+    (state) => state.session.recentVariants,
+  );
+  // A variant that is not basic and not in our last games, such as one from the builder, is the
+  // newest that we chose.
+  const recent =
+    BASIC_VARIANT_RECIPES_SET.has(recipe) || recentVariants.includes(recipe)
+      ? recentVariants
+      : [recipe, ...recentVariants];
   const selectRef = useRef<HTMLSelectElement>(null);
   // The menu of curated variants picks a variant with the form as it is then, not as it was when
   // the menu opened.
@@ -580,14 +582,23 @@ function VariantPicker({
           ref={selectRef}
           value={recipe}
         >
-          {BASIC_VARIANT_RECIPES.map((basic) => (
-            <option key={basic} value={basic}>
-              {getRecipeName(basic)}
-            </option>
-          ))}
-          {/* After the basic variants, so that they keep their places. */}
-          {!BASIC_VARIANT_RECIPES_SET.has(recipe) && (
-            <option value={recipe}>{getRecipeName(recipe)}</option>
+          <optgroup label="Basic">
+            <GroupHeading>Basic</GroupHeading>
+            {BASIC_VARIANT_RECIPES.map((basic) => (
+              <option key={basic} value={basic}>
+                {getRecipeName(basic)}
+              </option>
+            ))}
+          </optgroup>
+          {recent.length > 0 && (
+            <optgroup label="Recent">
+              <GroupHeading>Recent</GroupHeading>
+              {recent.map((recentRecipe) => (
+                <option key={recentRecipe} value={recentRecipe}>
+                  {getRecipeName(recentRecipe)}
+                </option>
+              ))}
+            </optgroup>
           )}
           <hr />
           <option value={CURATED_VARIANTS}>{CURATED_VARIANTS}</option>
@@ -621,6 +632,18 @@ function VariantPicker({
         <i className="fas fa-sliders" />
       </button>
     </div>
+  );
+}
+
+/**
+ * The heading of a group of options. The page draws the dropdown's list (see "defaults.css"), which
+ * shows a legend in place of the group's label.
+ */
+function GroupHeading({ children }: { readonly children: string }) {
+  return (
+    <legend className="tw:px-[0.625rem] tw:pt-[0.5em] tw:pb-[0.25em] tw:text-[0.75em] tw:font-bold tw:tracking-wider tw:text-text-label tw:uppercase">
+      {children}
+    </legend>
   );
 }
 

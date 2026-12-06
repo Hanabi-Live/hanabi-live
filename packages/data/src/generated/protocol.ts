@@ -1547,6 +1547,20 @@ export const publicPageTableSchema = z.discriminatedUnion("type", [
 ]);
 
 /**
+ * The variants of the user's last games, which the "Create Game" form offers. The server sends
+ * them with the rest of the lobby, after the welcome.
+ */
+export const recentVariantsSchema = z
+  .strictObject({
+    /**
+     * Their recipes, newest first, without repeats and without `BASIC_VARIANT_RECIPES`. There
+     * are at most `MAX_RECENT_VARIANTS`.
+     */
+    recipes: z.array(z.string()).readonly(),
+  })
+  .readonly();
+
+/**
  * Adds a user to, or removes them from, the sender's friends, links, or blocked users.
  */
 export const relationshipRequestSchema = z
@@ -2297,6 +2311,7 @@ export const SERVER_EVENT_SCHEMAS = {
   note: noteSchema,
   pause: pauseSchema,
   pregame: pregameSchema,
+  recentVariants: recentVariantsSchema,
   replayAction: replayActionSchema,
   serverShutdown: serverShutdownSchema,
   spectators: spectatorsSchema,

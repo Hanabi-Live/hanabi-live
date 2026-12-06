@@ -140,6 +140,13 @@ constants! {
     /// The recipe of `DEFAULT_VARIANT_NAME`, from which a client builds the variant before the
     /// server sends one.
     @game pub const DEFAULT_VARIANT_RECIPE: &str = "r-y-g-b-p";
+    /// The recipes of the variants that the "Create Game" form always offers: No Variant, Black (6
+    /// Suits), and Rainbow.
+    @game pub const BASIC_VARIANT_RECIPES: &[&str] =
+        &[DEFAULT_VARIANT_RECIPE, "r-y-g-b-p-bk", "r-y-g-b-ra"];
+    /// The most variants that a user played recently, other than the basic ones, that the "Create
+    /// Game" form offers.
+    @game pub const MAX_RECENT_VARIANTS: usize = 5;
     /// The most suits a variant can have.
     @game pub const MAX_SUITS: usize = 8;
     /// The number of suits of a normal game. A variant's name gives its number of suits only when

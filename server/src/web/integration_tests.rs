@@ -834,6 +834,9 @@ async fn websocket_defers_lobby_reads_without_an_opt_in_postgres() {
     let loading = receive(&mut socket, "lobbyStatus").await;
     assert_eq!(loading["type"], "loading");
     lock.rollback().await.unwrap();
+    // The variants of the user's games come with the rest of the lobby.
+    let recent = receive(&mut socket, "recentVariants").await;
+    assert_eq!(recent, json!({"recipes": []}));
     let ready = receive(&mut socket, "lobbyStatus").await;
     assert_eq!(ready["type"], "ready");
     socket.close(None).await.unwrap();

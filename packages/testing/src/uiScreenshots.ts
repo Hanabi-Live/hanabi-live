@@ -1027,6 +1027,22 @@ function getStates(): readonly State[] {
       },
     },
     {
+      // The open variant dropdown, with the basic variants and those of the account's last games.
+      name: "create-game-variant-dropdown",
+      path: "/",
+      loggedIn: true,
+      isolated: true,
+      setup: async (cast) => {
+        await cast.saveGames([LONG_VARIANT_RECIPE, "r-y-g-b-wh", "r-y-g-b-pi"]);
+      },
+      prepare: async (page) => {
+        await clickNav(page, "create-game");
+        await page.click("#create-game-variant-dropdown1");
+        await page.locator("#create-game-variant-dropdown1:open").waitFor();
+        await settle(page);
+      },
+    },
+    {
       // The menu of curated variants, which opens from the variant dropdown.
       name: "create-game-curated-variants",
       path: "/",
@@ -2822,6 +2838,8 @@ interface Cast {
   readonly watchedGame: () => WatchedGame;
   /** Disconnects the browser's account after the setup of a state, so that the page can connect. */
   readonly disconnectAccount: () => void;
+  /** Saves a game of each variant, in this order, which the browser's account plays with Bob. */
+  readonly saveGames: (variantRecipes: readonly string[]) => Promise<void>;
   /** Closes the table of the last state and disconnects its accounts. */
   readonly closeState: () => Promise<void>;
 }
@@ -2902,12 +2920,18 @@ async function closeTable(peers: readonly Peer[], tableId: number) {
 }
 
 /** Starts a game between two players. Returns the table and each player's seat. */
-async function startGame(alice: Peer, bob: Peer, name: string, suffix: string) {
+async function startGame(
+  alice: Peer,
+  bob: Peer,
+  name: string,
+  suffix: string,
+  variantRecipe?: string,
+) {
   alice.send("tableCreate", {
     settings: {
       name,
       maxPlayers: DEFAULT_MAX_PLAYERS,
-      options: {},
+      options: variantRecipe === undefined ? {} : { variantRecipe },
       seedSuffix: suffix,
     },
   });
@@ -2934,8 +2958,15 @@ async function playGame(
   suffix: string,
   tag: boolean,
   stay = false,
+  variantRecipe?: string,
 ): Promise<number> {
-  const { tableId, seats } = await startGame(alice, bob, "Seeded game", suffix);
+  const { tableId, seats } = await startGame(
+    alice,
+    bob,
+    "Seeded game",
+    suffix,
+    variantRecipe,
+  );
   const first = [...seats].find(([, index]) => index === 0)?.[0];
   assertDefined(first, "Neither player goes first.");
   const events = await loadEvents(first, tableId);
@@ -4023,6 +4054,15 @@ async function createCast(
       return currentWatchedGame;
     },
     disconnectAccount,
+    saveGames: async (variantRecipes) => {
+      const alice = await connect(address, accountName);
+      const bob = await connect(address, name(BOB));
+      for (const variantRecipe of variantRecipes) {
+        await playGame(alice, bob, "recent", false, false, variantRecipe);
+      }
+      alice.socket.close();
+      bob.socket.close();
+    },
     closeState: async () => {
       await closeLockedTable?.();
       closeLockedTable = undefined;

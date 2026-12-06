@@ -9,6 +9,7 @@ import { PATH } from "@hanabi-live/client-core/constants.ts";
 import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
 import { ServerHandlers } from "@hanabi-live/client-core/serverHandlers.ts";
+import { variantPlayed } from "@hanabi-live/client-core/sessionSlice.ts";
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import {
@@ -640,6 +641,9 @@ function initStateStore(data: GameInit) {
   const classic = getClassicScreen();
   classic?.releaseSubscriptions();
   store.dispatch(gameStarted(initialState(metadata)));
+  if (data.mode.type === "playing") {
+    store.dispatch(variantPlayed(data.options.variantRecipe));
+  }
 
   // The observers that work for both screens start first, then the classic screen's views.
   registerGameObservers();

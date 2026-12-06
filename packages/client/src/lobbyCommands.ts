@@ -11,6 +11,7 @@ import {
   blockedChanged,
   friendsChanged,
   joinedTableChanged,
+  recentVariantsChanged,
   settingsChanged,
   userIdChanged,
   usernameChanged,
@@ -64,6 +65,10 @@ lobbyCommands.set("lobbyStatus", (data) => {
   if (data.type === "error") {
     modals.showWarning(noticeHtml(data));
   }
+});
+
+lobbyCommands.set("recentVariants", (data) => {
+  store.dispatch(recentVariantsChanged(data.recipes));
 });
 
 lobbyCommands.set("blocked", (data) => {

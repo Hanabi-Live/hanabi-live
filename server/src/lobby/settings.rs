@@ -26,6 +26,41 @@ pub async fn get_settings(pool: &PgPool, id: UserId) -> Result<Settings> {
     Ok(serde_json::from_value(stored)?)
 }
 
+/// The user's last games in which [`recent_variants`] looks for variants. The limit keeps the query
+/// fast for a user who played thousands of games.
+const RECENT_VARIANT_GAMES: i64 = 200;
+
+/// The recipes of the variants of the user's last games, as `Welcome::recent_variants` describes
+/// them.
+pub async fn recent_variants(pool: &PgPool, id: UserId) -> Result<Vec<String>> {
+    let basic: Vec<String> = hanabi_protocol::BASIC_VARIANT_RECIPES
+        .iter()
+        .map(|&recipe| recipe.to_owned())
+        .collect();
+    Ok(sqlx::query_scalar!(
+        "SELECT variants.recipe
+         FROM (
+             SELECT games.variant_id, MAX(games.id) AS last_game_id
+             FROM (
+                 SELECT game_id FROM game_participants
+                 WHERE user_id=$1 ORDER BY game_id DESC LIMIT $2
+             ) AS recent
+             JOIN games ON games.id=recent.game_id
+             GROUP BY games.variant_id
+         ) AS played
+         JOIN variants ON variants.id=played.variant_id
+         WHERE variants.recipe <> ALL($3)
+         ORDER BY played.last_game_id DESC
+         LIMIT $4",
+        id.get(),
+        RECENT_VARIANT_GAMES,
+        &basic,
+        i64::try_from(hanabi_protocol::MAX_RECENT_VARIANTS)?
+    )
+    .fetch_all(pool)
+    .await?)
+}
+
 /// Stores a change to a user's settings in one statement. A setting changed to its default, and an
 /// optional setting that is cleared, are removed, so that changing a default later reaches everyone
 /// who never chose it.

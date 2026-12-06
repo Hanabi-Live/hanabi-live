@@ -4,10 +4,12 @@ import type { Connection } from "@hanabi-live/client-core/Connection.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import {
   joinedTableChanged,
+  recentVariantsChanged,
   screenChanged,
   settingsChanged,
   userIdChanged,
   usernameChanged,
+  variantPlayed,
 } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
@@ -140,6 +142,7 @@ beforeEach(() => {
   store.dispatch(usernameChanged("Alice"));
   store.dispatch(userIdChanged(OUR_USER_ID));
   store.dispatch(settingsChanged(defaultSettings));
+  store.dispatch(recentVariantsChanged([]));
   store.dispatch(gameChanged(undefined));
   store.dispatch(screenChanged(Screen.Lobby));
   send.mockClear();
@@ -279,6 +282,39 @@ describe("CreateGame", () => {
     expect(
       store.getState().session.settings.createTable.options.variantRecipe,
     ).toBe(getVariantByRecipe("r-y-g-b-pi").recipe);
+  });
+
+  test("the dropdown lists the basic variants apart from the recent ones", () => {
+    store.dispatch(recentVariantsChanged(["r-y-g-b-pi"]));
+    // A game that we play moves its variant to the top. A basic variant stays in its own group.
+    store.dispatch(variantPlayed("r-y-g-b-wh"));
+    store.dispatch(variantPlayed("r-y-g-b-ra"));
+    store.dispatch(
+      settingsChanged({
+        ...defaultSettings,
+        createTable: {
+          ...defaultSettings.createTable,
+          options: {
+            variantRecipe: "r-y-g-b-br",
+          },
+        },
+      }),
+    );
+    showPage();
+
+    const groups = [
+      ...document.querySelectorAll<HTMLOptGroupElement>(
+        "#create-game-variant-dropdown1 optgroup",
+      ),
+    ].map((group) => [
+      group.label,
+      [...group.querySelectorAll("option")].map((option) => option.value),
+    ]);
+    // The variant that we chose and did not play yet is the newest.
+    expect(groups).toStrictEqual([
+      ["Basic", ["r-y-g-b-p", "r-y-g-b-p-bk", "r-y-g-b-ra"]],
+      ["Recent", ["r-y-g-b-br", "r-y-g-b-wh", "r-y-g-b-pi"]],
+    ]);
   });
 
   test("creates a table with a variant from the builder", () => {

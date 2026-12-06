@@ -192,8 +192,11 @@ pub(super) async fn bootstrap(
     })
 }
 
-async fn lobby_initial(app: &App) -> Result<Vec<Frame>> {
+/// The lobby's past chat and the user's recent variants, which read the archive, so that the
+/// welcome does not wait for them.
+async fn lobby_initial(app: &App, user: UserId) -> Result<Vec<Frame>> {
     let pool = &app.store.lobby_reads;
+    let recipes = lobby::recent_variants(pool, user).await?;
     // The server's own lines end the list of past messages, so that the client draws them with the
     // list, and not as messages that just arrived.
     let mut chat = lobby::lobby_history(pool, LOBBY_HISTORY_MESSAGES).await?;
@@ -215,10 +218,16 @@ async fn lobby_initial(app: &App) -> Result<Vec<Frame>> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => return Err(error.into()),
     }
-    Ok(vec![frame(
-        hanabi_protocol::event::CHAT_LIST,
-        hanabi_protocol::ChatList::lobby(chat),
-    )])
+    Ok(vec![
+        frame(
+            hanabi_protocol::event::CHAT_LIST,
+            hanabi_protocol::ChatList::lobby(chat),
+        ),
+        frame(
+            hanabi_protocol::event::RECENT_VARIANTS,
+            hanabi_protocol::RecentVariants { recipes },
+        ),
+    ])
 }
 
 pub(super) fn load_lobby(app: Arc<App>, session: Arc<Session>) {
@@ -231,7 +240,7 @@ pub(super) fn load_lobby(app: Arc<App>, session: Arc<Session>) {
                 StatusCode::SERVICE_UNAVAILABLE))?;
             tokio::time::timeout(
                 LOBBY_LOAD_DEADLINE,
-                lobby_initial(&app),
+                lobby_initial(&app, session.identity.user),
             )
             .await
             .map_err(|_| crate::errors::Fault::new(

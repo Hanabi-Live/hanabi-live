@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT variants.recipe\n         FROM (\n             SELECT games.variant_id, MAX(games.id) AS last_game_id\n             FROM (\n                 SELECT game_id FROM game_participants\n                 WHERE user_id=$1 ORDER BY game_id DESC LIMIT $2\n             ) AS recent\n             JOIN games ON games.id=recent.game_id\n             GROUP BY games.variant_id\n         ) AS played\n         JOIN variants ON variants.id=played.variant_id\n         WHERE variants.recipe <> ALL($3)\n         ORDER BY played.last_game_id DESC\n         LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "recipe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "variants",
+            "name": "recipe"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int8",
+        "TextArray",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3b51ff26b8ba544f0e3148d0bbc12cbfa8ee21acac3991ed2b602e5901f4e9cf"
+}

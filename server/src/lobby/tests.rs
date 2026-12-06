@@ -1,6 +1,7 @@
 use super::*;
 use crate::accounts::{normalize_username, test_support::TestDb};
 use serde_json::{Value, json};
+use std::collections::HashMap;
 
 fn caller(id: i32, name: &str) -> Identity {
     Identity {
@@ -573,6 +574,62 @@ async fn game(db: &TestDb, user: i32, seed: &str, score: i16) -> i32 {
     .await
     .unwrap();
     id
+}
+
+#[tokio::test]
+async fn recent_variants_are_newest_first_without_repeats_or_basic_ones_postgres() {
+    let Some(db) = TestDb::create().await else {
+        return;
+    };
+    let alice = db.user("Alice").await;
+    let bob = db.user("Bob").await;
+    let recipes = ["a", "b", "c", "d", "e", "f", "g", "r-y-g-b-p-bk"];
+    let mut variants = HashMap::new();
+    for recipe in recipes {
+        let id = sqlx::query_scalar!(
+            "INSERT INTO variants(id,recipe) SELECT MAX(id)+1,$1 FROM variants
+             ON CONFLICT (recipe) DO UPDATE SET recipe=EXCLUDED.recipe RETURNING id",
+            recipe
+        )
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+        variants.insert(recipe, id);
+    }
+    variants.insert(hanabi_protocol::DEFAULT_VARIANT_RECIPE, 0);
+    let play = async |user: i32, recipe: &str| {
+        let id = game(&db, user, "p2v0s1", 20).await;
+        sqlx::query!(
+            "UPDATE games SET variant_id=$2 WHERE id=$1",
+            id,
+            variants[recipe]
+        )
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    };
+    // "b" is the sixth newest, and Bob played "g".
+    for recipe in [
+        "a",
+        "b",
+        "r-y-g-b-p-bk",
+        "a",
+        "c",
+        "d",
+        "e",
+        "f",
+        "r-y-g-b-p",
+    ] {
+        play(alice, recipe).await;
+    }
+    play(bob, "g").await;
+    assert_eq!(
+        recent_variants(&db.pool, UserId::new(alice).unwrap())
+            .await
+            .unwrap(),
+        ["f", "e", "d", "c", "a"]
+    );
+    db.close().await;
 }
 
 #[tokio::test]

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO variants(id,recipe) SELECT MAX(id)+1,$1 FROM variants\n             ON CONFLICT (recipe) DO UPDATE SET recipe=EXCLUDED.recipe RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "variants",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "11d46298b901983a7b51d60d614cf47eabd10c8f31aa717906955cd956237ef5"
+}

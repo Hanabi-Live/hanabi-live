@@ -16,8 +16,8 @@ pub use chat::{
 use relationships::Change;
 pub use relationships::{block_relations, blocked, blocked_between, friends};
 pub use seeds::blocked_seeds;
-pub use settings::get_settings;
 use settings::set_settings;
+pub use settings::{get_settings, recent_variants};
 
 use crate::routing::{LobbyRequest, route};
 use crate::transport::{Identity, Outgoing};

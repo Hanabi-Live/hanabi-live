@@ -101,6 +101,7 @@ macro_rules! event_contracts {
             USER_REMOVED "userRemoved" => UserRemoved;
             FRIENDS "friends" => Friends;
             BLOCKED "blocked" => Blocked;
+            RECENT_VARIANTS "recentVariants" => RecentVariants;
             ERROR "error" => Notice;
             WARNING "warning" => Notice;
             ACHIEVEMENT_UNLOCKED "achievementUnlocked" => AchievementUnlocked;
