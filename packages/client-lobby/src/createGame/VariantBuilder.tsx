@@ -955,7 +955,7 @@ function NameField({
     return (
       <span>
         <span
-          className={`tw:font-bold ${replaced ? "tw:text-text-label tw:line-through" : ""}`}
+          className={`tw:text-[1.35em] tw:leading-tight tw:font-bold ${replaced ? "tw:text-text-label tw:line-through" : ""}`}
         >
           {name}
         </span>
