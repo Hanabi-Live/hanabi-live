@@ -460,6 +460,7 @@ describe("CreateGame", () => {
       expect.any(Function),
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "Add a colored suit" }));
     fireEvent.click(screen.getByRole("button", { name: "Tomato" }));
     click("create-game-submit");
     expect(send).toHaveBeenCalledWith(
@@ -470,6 +471,33 @@ describe("CreateGame", () => {
     expect(
       store.getState().session.settings.createTable.options.variantRecipe,
     ).toBe("r-y-g-b-p-t-tomato-ra");
+  });
+
+  test("adds a colored suit from its picker", () => {
+    showPage();
+    fireEvent.click(screen.getByRole("button", { name: "Build a variant" }));
+    expect(screen.queryByRole("button", { name: "Tomato" })).toBe(null);
+
+    const picker = screen.getByRole("button", { name: "Add a colored suit" });
+    fireEvent.click(picker);
+    fireEvent.click(screen.getByRole("button", { name: "Tomato" }));
+    expect(
+      store.getState().session.settings.createTable.options.variantRecipe,
+    ).toBe("r-y-g-b-tomato");
+
+    // Escape closes the picker, and the chosen suit stays in the row. The deck card and the chip in
+    // the row come before the chip in the picker.
+    fireEvent.keyDown(
+      screen.getAllByRole("button", { name: "Tomato" }).at(-1)!,
+      { key: "Escape" },
+    );
+    expect(picker.getAttribute("aria-expanded")).toBe("false");
+    const chips = screen
+      .getAllByRole("button", { name: "Tomato" })
+      .filter((button) => button.hasAttribute("aria-pressed"));
+    expect(chips.map((chip) => chip.getAttribute("aria-pressed"))).toEqual([
+      "true",
+    ]);
   });
 
   test("a deck card's menu reverses its suit, and Escape closes it", () => {

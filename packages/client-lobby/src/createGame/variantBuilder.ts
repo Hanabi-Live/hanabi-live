@@ -234,7 +234,7 @@ export type SuitGroup =
   | "matryoshka";
 
 /** A suit that a player can add to a deck. */
-interface SuitPart {
+export interface SuitPart {
   /** The suit's ID in a recipe, such as "ra.dark". */
   readonly id: string;
   readonly suit: Suit;

@@ -28,6 +28,9 @@ of the repository.
   achievement is removed.
 - The variant dropdown of the "Create Game" screen lists the 5 variants that you
   played most recently, under the basic variants.
+- The variant builder lists the ambiguous, dual-color, and Matryoshka suits in a
+  picker that opens from a new "Colored" row. The row of the number of suits is
+  now "Total suits".
 
 ## December 5th, 2026
 
