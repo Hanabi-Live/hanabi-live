@@ -12,6 +12,7 @@ import { SuitDot } from "./SuitDot.tsx";
 import {
   CRITICAL_ICON,
   SCARCE_ICON,
+  getFlagIcon,
   getRecipeDescription,
   getRecipeSuit,
   getRecipeSuits,
@@ -23,18 +24,18 @@ export const CURATED_VARIANTS = "Other curated variants";
 /** The icon of each curated variant that adds a rule, which marks it in the menu. */
 export const RULE_ICONS: ReadonlyMap<string, string> = new Map([
   ["r-y-g-b-p_cb_nb", "fa-person-walking-with-cane"],
-  ["r-y-g-b-p_cb", "fa-eye-slash"],
-  ["r-y-g-b-p_cowpig", "fa-cow"],
-  ["r-y-g-b-p_duck", "fa-dove"],
-  ["r-y-g-b-p_nb", "fa-eye-low-vision"],
-  ["r-y-g-b-p_oe", "fa-divide"],
-  ["r-y-g-b-p_sudoku", "fa-table-cells"],
+  ["r-y-g-b-p_cb", getFlagIcon("cb")],
+  ["r-y-g-b-p_cowpig", getFlagIcon("cowpig")],
+  ["r-y-g-b-p_duck", getFlagIcon("duck")],
+  ["r-y-g-b-p_nb", getFlagIcon("nb")],
+  ["r-y-g-b-p_oe", getFlagIcon("oe")],
+  ["r-y-g-b-p_sudoku", getFlagIcon("sudoku")],
   ["r-y-g-b-p-t_1scarce", SCARCE_ICON],
   ["r-y-g-b-p-t_2crit", CRITICAL_ICON],
   ["r-y-g-b-p-t_3crit", CRITICAL_ICON],
   ["r-y-g-b-p-t_4crit", CRITICAL_ICON],
-  ["r-y-g-b-p-t_hole", "fa-circle-dot"],
-  ["r-y-g-b-p-t_updown", "fa-arrows-up-down"],
+  ["r-y-g-b-p-t_hole", getFlagIcon("hole")],
+  ["r-y-g-b-p-t_updown", getFlagIcon("updown")],
   ["r-y-g-b-p.rev", "fa-arrow-down-9-1"],
 ]);
 

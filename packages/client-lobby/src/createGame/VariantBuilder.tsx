@@ -526,10 +526,11 @@ function FlagRow({
 }) {
   return (
     <PartRow label={label}>
-      {flags.map(({ flag, name }) => (
+      {flags.map(({ flag, name, icon }) => (
         <Chip
           disabledReason={getFlagBlockReason(choice, flag)}
           enabled
+          icon={icon}
           key={flag}
           label={name}
           onClick={() => {

@@ -78,83 +78,105 @@ const SPECIAL_SUIT_IDS = new ReadonlySet([
 
 const DARK_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`;
 
-/** What each rule that takes no rank does. */
+/** What each rule that takes no rank does, and its icon. */
 const FLAGS = {
   emptyclues: {
+    icon: "fa-expand",
     description: "A player can give a clue that touches no cards.",
   },
   starved: {
+    icon: "fa-circle-half-stroke",
     description: `A discard or a finished stack gives back half a clue. The team still starts with ${MAX_CLUES} clues.`,
   },
   alt: {
+    icon: "fa-right-left",
     description:
       "After the first clue, each clue must be of a different type from the clue before it. For example: color, then rank, then color.",
   },
   cowpig: {
+    icon: "fa-cow",
     description:
       'A clue shows the cards that it touches, and only "moo" for a color clue or "oink" for a rank clue.',
   },
   duck: {
+    icon: "fa-dove",
     description:
       'A clue shows the cards that it touches, and only "quack". It does not tell its color or rank.',
   },
   cb: {
+    icon: "fa-eye-slash",
     description:
       "Color clues touch no cards. A player can give a color clue that touches nothing.",
   },
   cm: {
+    icon: "fa-comment-slash",
     description: "No one can give a color clue.",
   },
   nb: {
+    icon: "fa-eye-low-vision",
     description:
       "Rank clues touch no cards. A player can give a rank clue that touches nothing.",
   },
   nm: {
+    icon: "fa-comment-slash",
     description: "No one can give a rank clue.",
   },
   oe: {
+    icon: "fa-divide",
     description:
       'The only rank clues are "odd", which touches 1s, 3s, and 5s, and "even", which touches 2s and 4s.',
   },
   syn: {
+    icon: "fa-palette",
     description:
       "There are no rank clues. Each color clue also touches one rank: the first color touches the 1s, the second color the 2s, and so on.",
   },
   funnels: {
+    icon: "fa-filter",
     description: "A rank clue also touches every card of a lower rank.",
   },
   chimneys: {
+    icon: "fa-industry",
     description: "A rank clue also touches every card of a higher rank.",
   },
   allornothing: {
+    icon: "fa-layer-group",
     description:
       "The game ends only when every stack is complete. The team scores 0 if it gets 3 strikes, loses a critical card, or cannot move.",
   },
   deckplays: {
+    icon: "fa-person-walking-with-cane",
     description:
       "When 1 card is left in the deck, the player who would draw it can blind-play it instead.",
   },
   updown: {
+    icon: "fa-arrows-up-down",
     description:
       "Each stack starts with a 1, a 5, or a START card, and goes up or down from there. Each suit has one 1 and one START card.",
   },
   hole: {
+    icon: "fa-circle-dot",
     description:
       "Played cards stay face down, so the score shows only at the end. A 5 gives back no clue.",
   },
   sudoku: {
+    icon: "fa-table-cells",
     description:
       "A stack can start at any rank and wraps around, but no two stacks start at the same rank. Each card has two copies, and there are as many ranks as suits.",
   },
   extracard: {
+    icon: "fa-circle-plus",
     description: "Each player gets one more card at the start of the game.",
   },
   lesscard: {
+    icon: "fa-circle-minus",
     description: "Each player gets one card less at the start of the game.",
   },
 } as const satisfies Record<
   RecipeFlag,
   {
+    /** The Font Awesome icon of the rule, in the variant builder and the curated variants. */
+    readonly icon: string;
     readonly description: string;
   }
 >;
@@ -240,7 +262,13 @@ export interface SpecialRankRule {
 export interface FlagPart {
   readonly flag: RecipeFlag;
   readonly name: string;
+  readonly icon: string;
   readonly description: string;
+}
+
+/** The Font Awesome icon of a rule, such as "fa-cow" for Cow and Pig. */
+export function getFlagIcon(flag: RecipeFlag): string {
+  return FLAGS[flag].icon;
 }
 
 /** The parts that a variant can have. */
