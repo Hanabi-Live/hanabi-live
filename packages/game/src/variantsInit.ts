@@ -8,7 +8,6 @@ import {
   DEFAULT_CARD_RANKS,
   START_CARD_RANK,
   SUIT_INVERTED_SUFFIX,
-  SUIT_REVERSED_SUFFIX,
 } from "./generated/protocol.ts";
 import type { Color } from "./interfaces/Color.ts";
 import type { Suit } from "./interfaces/Suit.ts";
@@ -31,8 +30,8 @@ const AUTO_PIP_PRIORITY = [
 
 /**
  * The suit that a variant lists by this name. The suits map has each suit and its reversed version.
- * A name can also have `SUIT_INVERTED_SUFFIX` before the reversed suffix, such as "Rainbow Inverted
- * Reversed", for the suit with inverted cards.
+ * A name can also end with `SUIT_INVERTED_SUFFIX`, after the reversed suffix, such as "Rainbow
+ * Reversed Inverted", for the suit with inverted cards.
  */
 function getVariantSuit(
   suitsMap: ReadonlyMap<string, Suit>,
@@ -42,16 +41,11 @@ function getVariantSuit(
   if (suit !== undefined) {
     return suit;
   }
-  const reversed = suitName.endsWith(SUIT_REVERSED_SUFFIX);
-  const withoutReversed = reversed
-    ? suitName.slice(0, -SUIT_REVERSED_SUFFIX.length)
-    : suitName;
-  if (!withoutReversed.endsWith(SUIT_INVERTED_SUFFIX)) {
+  if (!suitName.endsWith(SUIT_INVERTED_SUFFIX)) {
     return undefined;
   }
-  const baseName = withoutReversed.slice(0, -SUIT_INVERTED_SUFFIX.length);
   const baseSuit = suitsMap.get(
-    reversed ? `${baseName}${SUIT_REVERSED_SUFFIX}` : baseName,
+    suitName.slice(0, -SUIT_INVERTED_SUFFIX.length),
   );
   return baseSuit === undefined
     ? undefined

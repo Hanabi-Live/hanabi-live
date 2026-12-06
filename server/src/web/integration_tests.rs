@@ -1059,7 +1059,7 @@ async fn a_newer_variant_search_cancels_the_older_one_postgres() {
     };
     let before = count().await;
     // This deck plays the same game as about 68,000 others, so its search takes seconds.
-    let slow = json!({"recipe":"b-t-carrot-berry.inv.rev-navy.rev-peach"});
+    let slow = json!({"recipe":"b-t-carrot-berry.rev.inv-navy.rev-peach"});
     send(&mut socket, 1, "tableVariant", slow).await;
     // Three suits of one color play the same game whatever the color.
     send(

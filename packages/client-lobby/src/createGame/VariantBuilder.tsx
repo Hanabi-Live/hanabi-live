@@ -748,7 +748,7 @@ function Deck({
             )}
           </figcaption>
           <p className="tw:m-0 tw:text-[0.9em] tw:text-text-label">
-            Click a card to make it dark, inverted, or reversed.
+            Click a card to make it dark, reversed, or inverted.
           </p>
         </div>
         <ResetButton onReset={onReset} />
@@ -957,7 +957,7 @@ function CountButton({
 /**
  * A card of the deck. Resting the pointer on it shows its suit's name and what the suit does, as
  * the suit's chip does. A click opens its menu in the site's tooltip, which makes the suit dark,
- * inverted, or reversed, or removes it.
+ * reversed, or inverted, or removes it.
  */
 function DeckCard({
   actions,
@@ -988,7 +988,7 @@ function DeckCard({
   const cardRef = useRef<HTMLButtonElement>(null);
   const [menu] = useState(() => document.createElement("div"));
   const menuRef = useRef<Tooltip>(null);
-  const name = `${getSuitName(id)}${inverted ? SUIT_INVERTED_SUFFIX : ""}${reversed ? SUIT_REVERSED_SUFFIX : ""}`;
+  const name = `${getSuitName(id)}${reversed ? SUIT_REVERSED_SUFFIX : ""}${inverted ? SUIT_INVERTED_SUFFIX : ""}`;
 
   useEffect(() => {
     const tooltip = new Tooltip(cardRef.current!, {
@@ -1075,7 +1075,7 @@ function DeckCard({
 }
 
 /**
- * The menu of a deck card: whether its suit is dark, inverted, or reversed, and whether it stays.
+ * The menu of a deck card: whether its suit is dark, reversed, or inverted, and whether it stays.
  */
 function SuitMenu({
   actions,
@@ -1137,17 +1137,6 @@ function SuitMenu({
         }}
       />
       <MenuCheckbox
-        checked={inverted}
-        disabledReason={
-          inverted ? undefined : actions.getUselessInvertReason(id)
-        }
-        label="Inverted"
-        note={INVERTED_DESCRIPTION}
-        onChange={() => {
-          actions.onToggleInverted(id);
-        }}
-      />
-      <MenuCheckbox
         checked={reversed}
         disabledReason={
           getReverseBlockReason(reverseBlocker)
@@ -1157,6 +1146,17 @@ function SuitMenu({
         note={REVERSED_DESCRIPTION}
         onChange={() => {
           actions.onToggleReversed(id);
+        }}
+      />
+      <MenuCheckbox
+        checked={inverted}
+        disabledReason={
+          inverted ? undefined : actions.getUselessInvertReason(id)
+        }
+        label="Inverted"
+        note={INVERTED_DESCRIPTION}
+        onChange={() => {
+          actions.onToggleInverted(id);
         }}
       />
       {removable && (

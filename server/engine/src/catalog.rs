@@ -313,7 +313,7 @@ pub(crate) fn suits_by_id() -> Vec<(String, Suit)> {
         .collect()
 }
 
-/// The suits that recipes use: by name, including each suit's inverted and reversed versions, and
+/// The suits that recipes use: by name, including each suit's reversed and inverted versions, and
 /// by ID.
 struct RecipeData {
     by_name: HashMap<String, Suit>,
@@ -329,14 +329,14 @@ fn recipe_data() -> &'static RecipeData {
         });
         let mut by_name = HashMap::new();
         for (_, suit) in suits_by_id {
-            for inverted in [false, true] {
-                for reversed in [false, true] {
+            for reversed in [false, true] {
+                for inverted in [false, true] {
                     let mut name = suit.name.clone();
-                    if inverted {
-                        name.push_str(hanabi_protocol::SUIT_INVERTED_SUFFIX);
-                    }
                     if reversed {
                         name.push_str(hanabi_protocol::SUIT_REVERSED_SUFFIX);
+                    }
+                    if inverted {
+                        name.push_str(hanabi_protocol::SUIT_INVERTED_SUFFIX);
                     }
                     by_name.insert(
                         name,

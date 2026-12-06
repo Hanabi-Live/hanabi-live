@@ -343,12 +343,20 @@ pull request to it.
 A recipe writes its modifiers in one order, which is also the order of the rows
 of the variant builder: the suits, then the special ranks, the critical ranks,
 the scarce rank, and the abundant ranks, then the rules about every clue, color
-clues, rank clues, play, and the hand. Every list of variant rules follows this
-order, so that players see the same order everywhere. When you add, remove, or
-move a rule, update each of these places:
+clues, rank clues, play, and the hand. A suit writes its flags in the order of
+its menu in the builder: dark, reversed, and inverted. Every list of variant
+rules follows this order, so that players see the same order everywhere. When
+you add, remove, or move a rule, update each of these places:
 
-- `RecipeFlag` and `RankRule::order` in `server/protocol/src/recipe.rs`, which
-  set the order. Then run `bash scripts/dev/generate-protocol.sh`.
+- `SuitFlag`, `RecipeFlag`, and `RankRule::order` in
+  `server/protocol/src/recipe.rs`, which set the order. Then run
+  `bash scripts/dev/generate-protocol.sh`.
+- The suffixes of a suit's name: `recipe_suit_name` in
+  `server/engine/src/naming.rs`, `recipe_data` in
+  `server/engine/src/catalog.rs`, `getSuitFlagsSuffix` in
+  `packages/game/src/recipeDeck.ts`, `getNamedSuit` in
+  `packages/game/src/recipeName.ts`, and `getVariantSuit` in
+  `packages/game/src/variantsInit.ts`.
 - The rule fields of `CatalogVariant` in `server/protocol/src/catalog.rs`.
 - The rule fields of `Variant` and `build_variant` in
   `server/engine/src/catalog.rs`, and of `Rules` in
@@ -359,8 +367,9 @@ move a rule, update each of these places:
 - `LATER_RANK_CODES` in `packages/game/src/recipe.ts`.
 - `RECIPE_FLAG_NAMES` in `packages/game/src/recipeName.ts`.
 - The rule properties in `packages/game/src/variantsInit.ts`.
-- The rows of `packages/client-lobby/src/createGame/VariantBuilder.tsx`, and
-  `FLAGS`, the groups of rules, `Choice`, `getRecipe`, and `getRulesVariant` in
+- The rows and the menu of a deck card in
+  `packages/client-lobby/src/createGame/VariantBuilder.tsx`, and `FLAGS`, the
+  groups of rules, `Choice`, `getRecipe`, and `getRulesVariant` in
   `packages/client-lobby/src/createGame/variantBuilder.ts`.
 - The "Rules" group of `packages/data/src/json/curatedVariants.json`. The
   achievements of these variants follow it: `AchievementId` in

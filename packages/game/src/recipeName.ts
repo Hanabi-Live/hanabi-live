@@ -115,7 +115,7 @@ function getSuitName(id: string): string {
 }
 
 /**
- * Whether a suit counts for the name of its suit set. An inverted or reversed suit is named by
+ * Whether a suit counts for the name of its suit set. An reversed or inverted suit is named by
  * itself, so that the name tells what it does.
  */
 function inSet(suit: RecipeSuit): boolean {
@@ -130,7 +130,7 @@ function inSet(suit: RecipeSuit): boolean {
  * The name of the variant that a recipe describes, as the server names it. It names the game rules
  * in the order of the recipe, then the rank rules, then each suit other than the normal ones, then
  * the number of suits, such as "Throw It in a Hole & Pink-Ones & Black & Rainbow (6 Suits)". A
- * dark, inverted, or reversed suit is named even when it is a normal one, such as "Purple
+ * dark, reversed, or inverted suit is named even when it is a normal one, such as "Purple
  * Reversed". Color Blind and Number Blind together are "Totally Blind", a set of `SUIT_SETS` takes
  * its one name, and the default recipe is "No Variant".
  */
@@ -311,26 +311,26 @@ function getRankModifier(part: string): RankModifier | undefined {
 
 /** A suit in a variant's name, such as "Rainbow Inverted". */
 function getNamedSuit(part: string): RecipeSuit | undefined {
-  const reversedSuffix = SUIT_REVERSED_SUFFIX.toLowerCase();
-  const reversed = part.endsWith(reversedSuffix);
-  const withoutReversed = reversed
-    ? part.slice(0, -reversedSuffix.length)
-    : part;
   const invertedSuffix = SUIT_INVERTED_SUFFIX.toLowerCase();
-  const inverted = withoutReversed.endsWith(invertedSuffix);
+  const inverted = part.endsWith(invertedSuffix);
+  const withoutInverted = inverted
+    ? part.slice(0, -invertedSuffix.length)
+    : part;
+  const reversedSuffix = SUIT_REVERSED_SUFFIX.toLowerCase();
+  const reversed = withoutInverted.endsWith(reversedSuffix);
   const id = getSuitIdsByName().get(
-    inverted
-      ? withoutReversed.slice(0, -invertedSuffix.length)
-      : withoutReversed,
+    reversed
+      ? withoutInverted.slice(0, -reversedSuffix.length)
+      : withoutInverted,
   );
   if (id === undefined) {
     return undefined;
   }
   const flags: SuitFlag[] = [
-    ...(inverted ? [suitFlagSchema.enum.inv] : []),
     ...(reversed ? [suitFlagSchema.enum.rev] : []),
+    ...(inverted ? [suitFlagSchema.enum.inv] : []),
   ];
-  // A name leaves out a normal suit that is not inverted or reversed.
+  // A name leaves out a normal suit that is not reversed or inverted.
   return flags.length === 0 && NORMAL_SUITS.has(id)
     ? undefined
     : getKeyRecipeSuit(id, flags);

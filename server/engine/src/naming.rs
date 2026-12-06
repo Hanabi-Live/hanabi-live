@@ -104,7 +104,7 @@ fn suit_name(id: &str) -> Result<&'static str> {
     Ok(suit.display_name.as_deref().unwrap_or(&suit.name))
 }
 
-/// The name of a suit of a recipe, such as "Dark Brown Inverted Reversed" for `br.dark.inv.rev`.
+/// The name of a suit of a recipe, such as "Dark Brown Reversed Inverted" for `br.dark.rev.inv`.
 pub(crate) fn recipe_suit_name(suit: &RecipeSuit) -> Result<String> {
     let id = if suit.flags.contains(&SuitFlag::Dark) {
         format!(
@@ -117,11 +117,11 @@ pub(crate) fn recipe_suit_name(suit: &RecipeSuit) -> Result<String> {
         suit.id.clone()
     };
     let mut name = suit_name(&id)?.to_owned();
-    if suit.flags.contains(&SuitFlag::Inverted) {
-        name.push_str(hanabi_protocol::SUIT_INVERTED_SUFFIX);
-    }
     if suit.flags.contains(&SuitFlag::Reversed) {
         name.push_str(hanabi_protocol::SUIT_REVERSED_SUFFIX);
+    }
+    if suit.flags.contains(&SuitFlag::Inverted) {
+        name.push_str(hanabi_protocol::SUIT_INVERTED_SUFFIX);
     }
     Ok(name)
 }
@@ -145,7 +145,7 @@ const TOTALLY_BLIND: &str = "Totally Blind";
 /// recipe, then the rank rules, then each suit other than the normal ones, then the number of
 /// suits unless it is `USUAL_SUITS`, such as "Throw It in a Hole & Pink-Ones & Black & Rainbow (6
 /// Suits)" or "Black". A deck of only normal suits is named by its number of suits, such as "6
-/// Suits". A dark, inverted, or reversed suit is named even when it is a normal one, such as
+/// Suits". A dark, reversed, or inverted suit is named even when it is a normal one, such as
 /// "Purple Reversed". Color Blind and Number Blind together are "Totally Blind", a set of
 /// `SUIT_SETS` takes its one name, and the default recipe is "No Variant".
 pub fn recipe_name(recipe: &str) -> Result<String> {
@@ -170,7 +170,7 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
     for modifier in &recipe.ranks {
         names.push(rank_modifier_name(modifier)?);
     }
-    // An inverted or reversed suit is named by itself, so that the name tells what it does.
+    // An reversed or inverted suit is named by itself, so that the name tells what it does.
     let in_set = |suit: &RecipeSuit| {
         !suit.flags.contains(&SuitFlag::Inverted)
             && !suit.flags.contains(&SuitFlag::Reversed)
@@ -275,7 +275,7 @@ mod tests {
             ("r.rev-y-g-b-p", "Red Reversed"),
             ("r-y-g-b.rev-p.rev", "Blue Reversed & Purple Reversed"),
             ("r-y-g-b-p.inv", "Purple Inverted"),
-            ("r-y-g-b-ra.dark.inv.rev", "Dark Rainbow Inverted Reversed"),
+            ("r-y-g-b-ra.dark.rev.inv", "Dark Rainbow Reversed Inverted"),
             ("ruby-yam-geas.inv", "Ruby & Yam & Geas Inverted (3 Suits)"),
             ("r-y-g-b-iceea", "Ice"),
             (
@@ -310,7 +310,7 @@ mod tests {
                 continue;
             }
             let base = id.split('.').next().unwrap_or_default();
-            for flags in ["", ".inv", ".rev", ".inv.rev"] {
+            for flags in ["", ".rev", ".inv", ".rev.inv"] {
                 for num_normal in [
                     hanabi_protocol::USUAL_SUITS - 1,
                     hanabi_protocol::USUAL_SUITS,

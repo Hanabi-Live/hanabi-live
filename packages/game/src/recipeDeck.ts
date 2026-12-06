@@ -57,13 +57,13 @@ export function getKeyRecipeSuit(
 }
 
 /**
- * What follows the name of a suit with these flags of a recipe, such as " Inverted Reversed" for
- * `ra.inv.rev`.
+ * What follows the name of a suit with these flags of a recipe, such as " Reversed Inverted" for
+ * `ra.rev.inv`.
  */
 export function getSuitFlagsSuffix(flags: readonly string[]): string {
   return [
-    flags.includes(suitFlagSchema.enum.inv) ? SUIT_INVERTED_SUFFIX : "",
     flags.includes(suitFlagSchema.enum.rev) ? SUIT_REVERSED_SUFFIX : "",
+    flags.includes(suitFlagSchema.enum.inv) ? SUIT_INVERTED_SUFFIX : "",
   ].join("");
 }
 

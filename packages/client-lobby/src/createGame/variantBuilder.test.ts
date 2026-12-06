@@ -522,7 +522,7 @@ describe("variant builder", () => {
     expect(getRecipe(inverted)).toBe("r-y-g-b-ra.inv");
     expect(getChoice(getRecipe(inverted))).toEqual(inverted);
     const both = toggleReversed(inverted, "ra");
-    expect(getRecipe(both)).toBe("r-y-g-b-ra.inv.rev");
+    expect(getRecipe(both)).toBe("r-y-g-b-ra.rev.inv");
     expect(getChoice(getRecipe(both))).toEqual(both);
 
     // A dark swap keeps the suit inverted, and a removed suit is not inverted anymore.

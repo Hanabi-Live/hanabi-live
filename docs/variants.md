@@ -137,19 +137,19 @@ The pips that are assigned to each suit are documented on the
 
 ### Rules
 
-#### Inverted
-
-- One of the suits is inverted, such as "Rainbow Inverted".
-- Its cards work like the cards of the orange suit: when one tries to discard
-  one, it is played instead, and when one tries to play one, it is discarded
-  instead.
-
 #### Reversed
 
 - One of the suits is replaced with a reversed suit.
 - The reversed suit must be played in the opposite order (5, 4, 3, 2, 1).
 - Two 1s are removed from the reversed suit.
 - Two 5s are added to the reversed suit.
+
+#### Inverted
+
+- One of the suits is inverted, such as "Rainbow Inverted".
+- Its cards work like the cards of the orange suit: when one tries to discard
+  one, it is played instead, and when one tries to play one, it is discarded
+  instead.
 
 #### Copies
 

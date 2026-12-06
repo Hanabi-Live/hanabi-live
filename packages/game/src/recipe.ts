@@ -22,8 +22,8 @@ export type RecipeFlag = z.infer<typeof recipeFlagSchema>;
 export type SuitFlag = z.infer<typeof suitFlagSchema>;
 
 /**
- * A suit of a recipe. `dark` names the dark version of the suit, `inv` makes its cards inverted,
- * and `rev` plays it from 5 down to 1. The flags are in the order of `suitFlagSchema`.
+ * A suit of a recipe. `dark` names the dark version of the suit, `rev` plays it from 5 down to 1,
+ * and `inv` makes its cards inverted. The flags are in the order of `suitFlagSchema`.
  */
 export interface RecipeSuit {
   readonly id: string;

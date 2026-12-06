@@ -8,8 +8,8 @@ export const DEFAULT_VARIANT_ID = 0 as z.output<typeof variantIdSchema>;
 export const DEFAULT_VARIANT_RECIPE = "r-y-g-b-p";
 export const MAX_SUITS = 8;
 export const USUAL_SUITS = 5;
-export const SUIT_INVERTED_SUFFIX = " Inverted";
 export const SUIT_REVERSED_SUFFIX = " Reversed";
+export const SUIT_INVERTED_SUFFIX = " Inverted";
 export const RECIPE_SUIT_SEPARATOR = "-";
 export const UNKNOWN_SUIT_ID = "uk";
 export const RECIPE_SUIT_FLAG_SEPARATOR = ".";
@@ -650,7 +650,7 @@ export const recipeFlagSchema = z.enum([
 
 /**
  * A flag after a suit ID, in the order that a recipe writes them. `dark` names the dark
- * version of the suit, which has one copy of each card. `inv` makes the suit's cards inverted,
- * as the cards of Orange are. `rev` plays the suit from 5 down to 1.
+ * version of the suit, which has one copy of each card. `rev` plays the suit from 5 down to 1.
+ * `inv` makes the suit's cards inverted, as the cards of Orange are.
  */
-export const suitFlagSchema = z.enum(["dark", "inv", "rev"]);
+export const suitFlagSchema = z.enum(["dark", "rev", "inv"]);

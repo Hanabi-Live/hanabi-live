@@ -7,16 +7,20 @@
 -- Create Game recipe. Each variant keeps its ID, so its games and seeds do not change. The server
 -- records the new names when it starts.
 --
--- On 2026-12-06, a copy of production after migration 242 had 1,989 variants and 515 saved
+-- On 2026-12-06, a copy of production after migration 242 had 1,990 variants and 515 saved
 -- recipes in another order.
 --
 -- Stop the server before this migration (with /gracefulStop): the old server writes recipes in
 -- the old order.
 
-/* The recipe with its modifiers in order. A modifier that this does not know sorts last. */
+/*
+ * The recipe with its modifiers in order. A modifier that this does not know sorts last. A suit
+ * that is both inverted and reversed now writes `rev` before `inv`, such as `ra.dark.rev.inv`.
+ */
 CREATE FUNCTION pg_temp.ordered_recipe(recipe text) RETURNS text
 LANGUAGE sql IMMUTABLE AS $$
-    SELECT split_part(recipe, '_', 1) || coalesce((
+    SELECT regexp_replace(split_part(recipe, '_', 1), '\.inv\.rev(-|$)', '.rev.inv\1', 'g')
+        || coalesce((
         SELECT string_agg('_' || modifier, '' ORDER BY
             /* The rank modifiers come before the rules that take no rank. */
             modifier !~ '^[0-9]',

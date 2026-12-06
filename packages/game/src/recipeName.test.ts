@@ -28,8 +28,8 @@ describe("getRecipeName", () => {
 
   test("names an inverted suit", () => {
     expect(getRecipeName("r-y-g-b-p.inv")).toBe("Purple Inverted");
-    expect(getRecipeName("r-y-g-b-ra.dark.inv.rev")).toBe(
-      "Dark Rainbow Inverted Reversed",
+    expect(getRecipeName("r-y-g-b-ra.dark.rev.inv")).toBe(
+      "Dark Rainbow Reversed Inverted",
     );
     expect(getRecipeName("ruby-yam-geas.inv")).toBe(
       "Ruby & Yam & Geas Inverted (3 Suits)",
@@ -55,8 +55,8 @@ describe("getNameRecipe", () => {
       "r-y-g-b-p.rev_cb_nb",
     );
     expect(getNameRecipe("Purple Inverted")).toBe("r-y-g-b-p.inv");
-    expect(getNameRecipe("Dark Rainbow Inverted Reversed")).toBe(
-      "r-y-g-b-ra.dark.inv.rev",
+    expect(getNameRecipe("Dark Rainbow Reversed Inverted")).toBe(
+      "r-y-g-b-ra.dark.rev.inv",
     );
     expect(getNameRecipe("Black & Dark Green & Dark Blue")).toBe(
       "r-y-bk-g.dark-b.dark",

@@ -539,7 +539,7 @@ fn same_kind_and_colors(version: &SuitVersion, colors: Vec<String>) -> &'static 
 }
 
 /// A recipe suit for a version of a suit of `suits.json`, with the flags of `like`, apart from
-/// whether it is inverted or reversed.
+/// whether it is reversed or inverted.
 fn with_version(like: &RecipeSuit, version: &SuitVersion, reversed: bool) -> RecipeSuit {
     let light = version
         .id
@@ -748,7 +748,7 @@ mod tests {
             ("ra-navy-sky", "tomato-mahogany-ra"),
             // Orange is the inverted suit with a color of its own.
             ("r-y-g-b-p.inv", "r-y-g-b-or"),
-            ("r-y-g-b-p.inv.rev", "r-y-g-b-or.rev"),
+            ("r-y-g-b-p.rev.inv", "r-y-g-b-or.rev"),
             // Tomato's inverted version plays like Red's.
             ("r-tomato.inv-wh", "tomato-mahogany.inv-wh"),
         ] {
@@ -784,7 +784,7 @@ mod tests {
             "r-y-g-b-bk",
             "r-y-g-b-ra.dark",
             "r-y-g-b-ra.inv",
-            "r-y-g-b-p.inv.rev",
+            "r-y-g-b-p.rev.inv",
         ];
         for (index, a) in recipes.iter().enumerate() {
             for b in &recipes[index + 1..] {

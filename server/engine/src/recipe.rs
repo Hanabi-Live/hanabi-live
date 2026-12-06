@@ -106,8 +106,8 @@ impl RecipeSuits {
         Ok(Self { names, special })
     }
 
-    /// The name of a suit as a variant lists it, such as "Rainbow Inverted Reversed" for
-    /// `ra.inv.rev`.
+    /// The name of a suit as a variant lists it, such as "Rainbow Reversed Inverted" for
+    /// `ra.rev.inv`.
     fn suit_name(&self, id: &str, flags: &[SuitFlag]) -> Result<String> {
         let mut key = id.to_owned();
         let mut suffix = String::new();
@@ -116,8 +116,8 @@ impl RecipeSuits {
                 SuitFlag::Dark => {
                     key = format!("{key}{RECIPE_SUIT_FLAG_SEPARATOR}{}", flag.name());
                 }
-                SuitFlag::Inverted => suffix.push_str(hanabi_protocol::SUIT_INVERTED_SUFFIX),
                 SuitFlag::Reversed => suffix.push_str(hanabi_protocol::SUIT_REVERSED_SUFFIX),
+                SuitFlag::Inverted => suffix.push_str(hanabi_protocol::SUIT_INVERTED_SUFFIX),
             }
         }
         let name = self
@@ -700,7 +700,7 @@ mod tests {
             "r-y-g-b_sudoku",
             "r-y-g-b-p_1pi_3de_5br_4crit",
             "r-y-g-b-ra.inv",
-            "r-y-g-b-bk.inv.rev",
+            "r-y-g-b-bk.rev.inv",
             "r-y-g-b-or_1or_2or_3or_4or",
         ] {
             if let Err(error) = crate::variant_from_recipe(recipe, 0, recipe) {

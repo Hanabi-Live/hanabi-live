@@ -623,7 +623,7 @@ export function getReversedIds(choice: Choice): ReadonlySet<string> {
   );
 }
 
-/** Turns a flag of a suit of the deck on or off. */
+/** Turns a flag of a suit of the deck on or off. The flags stay in the order of a recipe. */
 function setSuitFlag(
   choice: Choice,
   id: string,
@@ -636,9 +636,9 @@ function setSuitFlag(
       getRecipeSuitKey(suit) === id
         ? {
             ...suit,
-            flags: on
-              ? [...suit.flags.filter((other) => other !== flag), flag]
-              : suit.flags.filter((other) => other !== flag),
+            flags: suitFlagSchema.options.filter((other) =>
+              other === flag ? on : suit.flags.includes(other),
+            ),
           }
         : suit,
     ),
@@ -856,7 +856,7 @@ export function isDark(id: string): boolean {
 }
 
 /**
- * Swaps a suit of the deck for its dark version, or back. It stays inverted or reversed if it was.
+ * Swaps a suit of the deck for its dark version, or back. It stays reversed or inverted if it was.
  * A suit without another version stays as it is. Each version goes to its own place in the deck
  * (see `insertSuit`), so Dark Red goes with the special suits, and Red with the normal ones.
  */
@@ -1413,7 +1413,7 @@ export function dropUselessReversals(choice: Choice): Choice {
 }
 
 /**
- * Turns off the copy rules and the inverted and reversed suits that a change left with nothing to
+ * Turns off the copy rules and the reversed and inverted suits that a change left with nothing to
  * change. One can depend on the other: Critical Fives changes only the 5s of a reversed suit. So
  * this repeats until nothing more turns off.
  */

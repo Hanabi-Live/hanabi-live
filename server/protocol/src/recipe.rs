@@ -24,12 +24,12 @@ use std::fmt;
 
 named_enum! {
     /// A flag after a suit ID, in the order that a recipe writes them. `dark` names the dark
-    /// version of the suit, which has one copy of each card. `inv` makes the suit's cards inverted,
-    /// as the cards of Orange are. `rev` plays the suit from 5 down to 1.
+    /// version of the suit, which has one copy of each card. `rev` plays the suit from 5 down to 1.
+    /// `inv` makes the suit's cards inverted, as the cards of Orange are.
     pub enum SuitFlag {
         Dark => "dark",
-        Inverted => "inv",
         Reversed => "rev",
+        Inverted => "inv",
     }
 }
 
