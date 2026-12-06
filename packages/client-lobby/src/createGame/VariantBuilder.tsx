@@ -506,8 +506,12 @@ function useDeckLayout(): DeckLayout {
     // The width of the deck does not depend on its cards, so a new width of the cards does not
     // change it again.
     function fit() {
+      // `clientWidth` and `offsetWidth` round to whole pixels. The buttons can be a fraction of a
+      // pixel wider than that, and then they wrap under the cards.
       const room =
-        figure.clientWidth - countButtons.offsetWidth - DECK_GAP * slots;
+        Math.floor(figure.getBoundingClientRect().width)
+        - Math.ceil(countButtons.getBoundingClientRect().width)
+        - DECK_GAP * slots;
       setCardWidth(Math.max(MIN_DECK_CARD_WIDTH, Math.floor(room / slots)));
     }
     fit();
