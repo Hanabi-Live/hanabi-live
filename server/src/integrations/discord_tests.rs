@@ -341,7 +341,7 @@ async fn discord_lifecycle_announcements_match_across_channels_postgres() {
     );
     assert!(messages[1].ends_with("Reason: Upgrading <the> database & 'more'"));
     sqlx::query!(
-        "UPDATE chat_log SET datetime_sent=datetime_sent-INTERVAL '150 seconds'
+        "UPDATE chat_log SET datetime_sent=datetime_sent-INTERVAL '330 seconds'
          WHERE source='server'"
     )
     .execute(&fixture.db.pool)
@@ -363,7 +363,7 @@ async fn discord_lifecycle_announcements_match_across_channels_postgres() {
     .unwrap();
     assert!(started.starts_with("The server has successfully started at: "));
     assert!(started.ends_with(&format!(
-        "({}) - Downtime: 3 minutes",
+        "({}) - Downtime: 6 minutes",
         crate::restart::version()
     )));
     // After a restart without a reason, the startup is announced only in the development
@@ -372,7 +372,7 @@ async fn discord_lifecycle_announcements_match_across_channels_postgres() {
     server.info = Arc::new(crate::server_info::ServerInfo::new(
         false,
         "localhost",
-        Some(time::OffsetDateTime::now_utc() - time::Duration::seconds(150)),
+        Some(time::OffsetDateTime::now_utc() - time::Duration::seconds(330)),
     ));
     let quiet_mock = Arc::new(MockDiscord::default());
     let quiet = Bridge::start(server, configuration(), Some(quiet_mock.serve().await))
@@ -388,7 +388,7 @@ async fn discord_lifecycle_announcements_match_across_channels_postgres() {
     assert_eq!(posted.len(), 1, "{posted:?}");
     assert_eq!(posted[0].0, "/channels/666666666666666666/messages");
     assert!(posted[0].1.as_str().unwrap().ends_with(&format!(
-        "({}) - Downtime: 3 minutes",
+        "({}) - Downtime: 6 minutes",
         crate::restart::version()
     )));
     drop(requests);

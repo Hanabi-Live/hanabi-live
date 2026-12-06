@@ -285,8 +285,12 @@ impl Drop for WithdrawStop<'_> {
     }
 }
 
-/// Formats a duration in words, such as "2 hours and 5 minutes", rounding to the minute after the
-/// first minute.
+/// Below this many minutes, a duration in words gives its exact seconds, such as "1 minute and 18
+/// seconds". A longer one rounds to the minute.
+const EXACT_DURATION_MINUTES: u64 = 5;
+
+/// Formats a duration in words, such as "1 minute and 18 seconds" or "2 hours and 5 minutes". It
+/// rounds to the minute from `EXACT_DURATION_MINUTES`.
 pub fn duration(seconds: u64) -> String {
     const MINUTE: u64 = hanabi_protocol::SECONDS_PER_MINUTE.unsigned_abs();
     const HOUR: u64 = hanabi_protocol::SECONDS_PER_HOUR.unsigned_abs();
@@ -294,6 +298,13 @@ pub fn duration(seconds: u64) -> String {
     let unit = |n, label| format!("{n} {label}{}", if n == 1 { "" } else { "s" });
     if seconds < MINUTE {
         return unit(seconds, "second");
+    }
+    if seconds < EXACT_DURATION_MINUTES * MINUTE {
+        let minutes = unit(seconds / MINUTE, "minute");
+        return match seconds % MINUTE {
+            0 => minutes,
+            rest => format!("{minutes} and {}", unit(rest, "second")),
+        };
     }
     let seconds = (seconds + MINUTE / 2) / MINUTE * MINUTE;
     if seconds < HOUR {

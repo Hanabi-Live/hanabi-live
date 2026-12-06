@@ -212,6 +212,13 @@ fn lost_ownership_or_shutdown_stops_connections() {
 #[test]
 fn duration_carries_whole_hours_and_days() {
     assert_eq!(duration(59), "59 seconds");
+    // Below five minutes, the seconds are exact.
+    assert_eq!(duration(78), "1 minute and 18 seconds");
+    assert_eq!(duration(121), "2 minutes and 1 second");
+    assert_eq!(duration(180), "3 minutes");
+    assert_eq!(duration(299), "4 minutes and 59 seconds");
+    assert_eq!(duration(329), "5 minutes");
+    assert_eq!(duration(331), "6 minutes");
     assert_eq!(duration(3_599), "1 hour and 0 minutes");
     assert_eq!(duration(24 * 3_600), "1 day, 0 hours, and 0 minutes");
     assert_eq!(

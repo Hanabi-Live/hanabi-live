@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE chat_log SET datetime_sent=datetime_sent-INTERVAL '330 seconds'\n         WHERE source='server'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "fc70d8fc47b634d42d02f2d1f6fe226e3b716088949d528aabe34470de7e02e4"
+}
