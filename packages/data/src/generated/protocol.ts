@@ -132,7 +132,6 @@ const achievementIdSchema = z.enum([
   "dualColor5Suits10Wins",
   "dualColor6Suits10Wins",
   "ambiguousDualColorMix10Wins",
-  "holidayMix10Wins",
   "reversedSuit10Wins",
   "criticalTwos10Wins",
   "criticalThrees10Wins",

@@ -24,6 +24,8 @@ of the repository.
   an "Apply" button changes the deck to that variant.
 - The tooltip of each variant in the "Other curated variants" menu says what the
   variant changes.
+- Holiday Mix (6 Suits) is no longer a curated variant. Its "Deck the Halls"
+  achievement is removed.
 
 ## December 5th, 2026
 

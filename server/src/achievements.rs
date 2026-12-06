@@ -401,11 +401,6 @@ pub(crate) const ACHIEVEMENTS: &[Definition] = &[
         "Mix and Match",
         "peach-tangerine-magenta-violet-lime-jungle",
     ),
-    wins(
-        AchievementId::HolidayMix10Wins,
-        "Deck the Halls",
-        "r-y-emerald-olive-wh-whpi",
-    ),
     wins(AchievementId::ReversedSuit10Wins, "Rewind", "r-y-g-b-p.rev"),
     wins(
         AchievementId::CriticalTwos10Wins,

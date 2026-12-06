@@ -237,7 +237,6 @@ named_enum! {
         DualColor5Suits10Wins => "dualColor5Suits10Wins",
         DualColor6Suits10Wins => "dualColor6Suits10Wins",
         AmbiguousDualColorMix10Wins => "ambiguousDualColorMix10Wins",
-        HolidayMix10Wins => "holidayMix10Wins",
         ReversedSuit10Wins => "reversedSuit10Wins",
         CriticalTwos10Wins => "criticalTwos10Wins",
         CriticalThrees10Wins => "criticalThrees10Wins",

@@ -186,10 +186,6 @@ const ACHIEVEMENT_CARDS = {
     variantRecipe: "peach-tangerine-magenta-violet-lime-jungle", // Ambiguous & Dual-Color Mix
     allSuits: true,
   },
-  holidayMix10Wins: {
-    variantRecipe: "r-y-emerald-olive-wh-whpi", // Holiday Mix (6 Suits)
-    allSuits: true,
-  },
   reversedSuit10Wins: {
     icon: "fa-arrow-rotate-left",
     suitIndex: 3,
