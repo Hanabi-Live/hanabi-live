@@ -184,6 +184,39 @@ CREATE TABLE login_failures (
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
+/*
+ * The numbers that "games.end_condition" and the value of a game over in "game_actions" store, and
+ * their names in the protocol. See "end_condition_to_db" in "server/src/archive.rs".
+ */
+DROP TABLE IF EXISTS end_conditions CASCADE;
+CREATE TABLE end_conditions (
+    id    SMALLINT  PRIMARY KEY,
+    name  TEXT      NOT NULL  UNIQUE
+);
+INSERT INTO end_conditions (id, name) VALUES
+    (1, 'normal'),
+    (2, 'strikeout'),
+    (3, 'timeout'),
+    (4, 'idleTimeout'),
+    (5, 'terminatedByPlayer'),
+    (6, 'terminatedByVote'),
+    (7, 'allOrNothingFail'),
+    (8, 'allOrNothingSoftlock');
+
+/* The numbers that "game_actions.type" stores. See "RecordedActionType" in the engine. */
+DROP TABLE IF EXISTS action_types CASCADE;
+CREATE TABLE action_types (
+    id    SMALLINT  PRIMARY KEY,
+    name  TEXT      NOT NULL  UNIQUE
+);
+INSERT INTO action_types (id, name) VALUES
+    (0, 'play'),
+    (1, 'discard'),
+    (2, 'colorClue'),
+    (3, 'rankClue'),
+    (4, 'gameOver'),
+    (5, 'gameOverByVote');
+
 DROP TABLE IF EXISTS games CASCADE;
 CREATE TABLE games (
     id                      SERIAL       PRIMARY KEY,
@@ -202,7 +235,7 @@ CREATE TABLE games (
     score                   SMALLINT     NOT NULL,
     num_turns               SMALLINT     NOT NULL,
 
-    /* See "end_condition_to_db" in "server/src/archive.rs". */
+    /* An ID in the "end_conditions" table. */
     end_condition           SMALLINT     NOT NULL,
 
     datetime_started        TIMESTAMPTZ  NOT NULL,
@@ -214,6 +247,7 @@ CREATE TABLE games (
      */
     has_bot                 BOOLEAN      NOT NULL  DEFAULT FALSE,
     CONSTRAINT games_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES variants (id),
+    CONSTRAINT games_end_condition_fkey FOREIGN KEY (end_condition) REFERENCES end_conditions (id),
     CONSTRAINT games_time_control_check CHECK ((time_base IS NULL) = (time_per_turn IS NULL))
 );
 CREATE INDEX games_index_num_players ON games (num_players);
@@ -347,16 +381,7 @@ CREATE TABLE game_actions (
     game_id  INTEGER   NOT NULL,
     turn     SMALLINT  NOT NULL,
 
-    /**
-     * Corresponds to the "RecordedActionType" enum.
-     *
-     * - 0 - play
-     * - 1 - discard
-     * - 2 - color clue
-     * - 3 - rank clue
-     * - 4 - game over
-     * - 5 - game over by vote
-     */
+    /* An ID in the "action_types" table. */
     type     SMALLINT  NOT NULL,
 
     /**
@@ -371,12 +396,12 @@ CREATE TABLE game_actions (
      * - If a play or discard, then NULL.
      * - If a color clue, then 0 if red, 1 if yellow, etc.
      * - If a rank clue, then 1 if 1, 2 if 2, etc.
-     * - If a game over, then the number that "end_condition_to_db" in "server/src/archive.rs"
-     *   gives.
+     * - If a game over, then an ID in the "end_conditions" table.
      */
     value    SMALLINT  NULL,
 
     FOREIGN KEY (game_id) REFERENCES games (id) ON DELETE CASCADE,
+    CONSTRAINT game_actions_type_fkey FOREIGN KEY (type) REFERENCES action_types (id),
     PRIMARY KEY (game_id, turn),
     CONSTRAINT game_actions_value_check CHECK ((type IN (0, 1)) = (value IS NULL)),
     CONSTRAINT game_actions_target_check CHECK (target IS NOT NULL OR type IN (4, 5))

@@ -95,3 +95,51 @@ async fn replay_of_an_unknown_game_is_rejected_postgres() -> Result<()> {
     );
     Ok(())
 }
+
+#[tokio::test]
+async fn code_tables_match_the_stored_numbers_postgres() -> Result<()> {
+    let Some(db) = TestDb::create().await else {
+        return Ok(());
+    };
+    let result = async {
+        let conditions = sqlx::query!("SELECT id,name FROM end_conditions ORDER BY id")
+            .fetch_all(&db.pool)
+            .await?;
+        let all = [
+            EndCondition::Normal,
+            EndCondition::Strikeout,
+            EndCondition::Timeout,
+            EndCondition::TerminatedByPlayer,
+            EndCondition::IdleTimeout,
+            EndCondition::AllOrNothingFail,
+            EndCondition::AllOrNothingSoftlock,
+            EndCondition::TerminatedByVote,
+        ];
+        ensure!(
+            conditions.len() == all.len(),
+            "Wrong number of end conditions"
+        );
+        for row in conditions {
+            let condition = end_condition_from_db(i32::from(row.id))?;
+            ensure!(end_condition_to_db(condition) == row.id);
+            ensure!(
+                serde_json::to_value(condition)? == row.name,
+                "End condition {} is named {}",
+                row.id,
+                row.name
+            );
+        }
+        let types = sqlx::query_scalar!("SELECT id FROM action_types ORDER BY id")
+            .fetch_all(&db.pool)
+            .await?;
+        let known = (-1..=10)
+            .filter(|id| RecordedActionType::try_from(*id).is_ok())
+            .map(i16::try_from)
+            .collect::<Result<Vec<_>, _>>()?;
+        ensure!(types == known, "Action types {types:?} are not {known:?}");
+        Ok(())
+    }
+    .await;
+    db.close().await;
+    result
+}
