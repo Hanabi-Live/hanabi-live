@@ -160,7 +160,9 @@ pub(super) async fn bootstrap(
             username: name.clone().into(),
         },
         muted,
-        first_time_user: OffsetDateTime::now_utc() - created < FIRST_TIME_USER_WINDOW,
+        // A developer makes new accounts all the time, so a development server skips the tutorial.
+        first_time_user: !app.public.is_dev
+            && OffsetDateTime::now_utc() - created < FIRST_TIME_USER_WINDOW,
         settings,
         friends,
         blocked,
