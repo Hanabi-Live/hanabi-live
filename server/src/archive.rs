@@ -359,14 +359,10 @@ pub(crate) async fn insert(
         users.push(p.user()?.get());
         seats.push(i16::try_from(seat)?);
     }
-    // The "count_games_of_participant" trigger updates the `users` row of each new row, in the
-    // order of the rows. Two games that save at once must lock their players in the same order, so
-    // the rows are in the order of `count_game`: players by ID.
     sqlx::query!(
         "INSERT INTO game_participants(game_id,user_id,seat)
          SELECT $1,p.user_id,p.seat
-         FROM UNNEST($2::integer[],$3::smallint[]) AS p(user_id,seat)
-         ORDER BY p.user_id",
+         FROM UNNEST($2::integer[],$3::smallint[]) AS p(user_id,seat)",
         id.get(),
         &users,
         &seats
@@ -417,25 +413,44 @@ pub(crate) async fn insert(
     )
     .execute(&mut **tx)
     .await?;
-    // Pregame statistics compare this count with the player's total, which `users.num_normal_games`
-    // holds, so it counts the same games.
-    if end.condition == EndCondition::Normal && !s.has_bot() {
-        count_game(tx, variant, users).await?;
-    }
+    count_game(
+        tx,
+        variant,
+        users,
+        end.condition == EndCondition::Normal && !s.has_bot(),
+    )
+    .await?;
     Ok(())
 }
 
-/// Adds a game that ended normally to its players' game counts on its variant. It runs in the
-/// transaction that saves the game, so each game is counted once. `stats::refresh` updates the best
-/// scores later.
-async fn count_game(
+/// Adds a game to its players' game counts. A game that ended normally without a bot also counts
+/// in `users.num_normal_games` and in their counts on its variant, so that pregame statistics
+/// compare counts of the same games. It runs in the transaction that saves the game, so each game
+/// is counted once. `stats::refresh` updates the best scores later, and `database::delete_games`
+/// takes a game out of the counts.
+pub(crate) async fn count_game(
     tx: &mut Transaction<'static, Postgres>,
     variant: &hanabi_engine::Variant,
     mut users: Vec<i32>,
+    normal: bool,
 ) -> Result<()> {
     let v = i16::try_from(variant.id)?;
-    // Rows are locked in the same order as in `stats::refresh`: players by ID.
+    // Two games that save at once lock their players in the same order, as `stats::refresh` and
+    // `database::delete_games` do: players by ID.
     users.sort_unstable();
+    for user in &users {
+        sqlx::query!(
+            "UPDATE users SET num_games=num_games+1,num_normal_games=num_normal_games+$2
+             WHERE id=$1",
+            user,
+            i32::from(normal)
+        )
+        .execute(&mut **tx)
+        .await?;
+    }
+    if !normal {
+        return Ok(());
+    }
     sqlx::query!(
         "INSERT INTO user_stats(user_id,variant_id,num_games)
          SELECT u.user_id,$2,1 FROM UNNEST($1::integer[]) AS u(user_id) ORDER BY u.user_id

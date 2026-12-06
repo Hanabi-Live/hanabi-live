@@ -3694,6 +3694,9 @@ async fn pregame_total_counts_only_normal_games() -> Result<()> {
              SELECT id,1,0 FROM unnest($1::integer[]) games(id)", &games)
         .execute(&h.store.primary)
         .await?;
+        let mut tx = h.store.primary.begin().await?;
+        crate::database::recount_users(&mut tx, &[1]).await?;
+        tx.commit().await?;
         let id = h.create(0, "Count parity", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         let snapshot = h.snapshot(id).await?.0;

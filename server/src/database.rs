@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 use hanabi_protocol::UserId;
-use sqlx::PgPool;
-use std::collections::BTreeMap;
+use sqlx::{PgPool, Postgres, Transaction};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The counts of games that ended normally, as pregame statistics show them.
 pub(crate) async fn normal_game_counts(
@@ -105,9 +105,151 @@ pub(crate) async fn user_stats(
     Ok(stats.into_values().collect())
 }
 
+/// Deletes the games in `ids`, and takes them out of the counts and the best scores of their
+/// players and out of the counts of their seeds. The counts are cached in `users`, `user_stats`,
+/// `user_best_scores`, and `seeds`, and only this function and `archive::insert` change them.
+pub(crate) async fn delete_games(
+    tx: &mut Transaction<'static, Postgres>,
+    ids: &[i32],
+) -> Result<()> {
+    let played = sqlx::query!(
+        "SELECT DISTINCT p.user_id,g.variant_id,g.num_players FROM games g
+         JOIN game_participants p ON p.game_id=g.id WHERE g.id=ANY($1)",
+        ids
+    )
+    .fetch_all(&mut **tx)
+    .await?;
+    let seeds = sqlx::query_scalar!("SELECT DISTINCT seed FROM games WHERE id=ANY($1)", ids)
+        .fetch_all(&mut **tx)
+        .await?;
+    let variants = played
+        .iter()
+        .map(|row| row.variant_id)
+        .collect::<BTreeSet<_>>();
+    let users = played
+        .iter()
+        .map(|row| row.user_id)
+        .collect::<BTreeSet<_>>();
+    // Locks in the same order as `stats::refresh` and `archive::insert`: variants, then players by
+    // ID.
+    for variant in &variants {
+        crate::store::advisory_lock(
+            tx,
+            crate::store::LockSpace::VariantStats,
+            i32::from(*variant),
+        )
+        .await?;
+    }
+    let users = users.into_iter().collect::<Vec<_>>();
+    for user in &users {
+        sqlx::query!("SELECT id FROM users WHERE id=$1 FOR UPDATE", user)
+            .fetch_optional(&mut **tx)
+            .await?;
+    }
+    sqlx::query!("DELETE FROM games WHERE id=ANY($1)", ids)
+        .execute(&mut **tx)
+        .await?;
+
+    recount_users(tx, &users).await?;
+    let normal = crate::archive::end_condition_to_db(hanabi_protocol::EndCondition::Normal);
+    let (stat_users, stat_variants, stat_players): (Vec<i32>, Vec<i16>, Vec<i16>) = played
+        .iter()
+        .map(|row| (row.user_id, row.variant_id, row.num_players))
+        .collect();
+    sqlx::query!(
+        "UPDATE user_stats s SET num_games=(SELECT count(*) FROM game_participants p
+           JOIN games g ON g.id=p.game_id
+           WHERE p.user_id=s.user_id AND g.variant_id=s.variant_id
+             AND g.end_condition=$3 AND NOT g.has_bot)
+         FROM UNNEST($1::integer[],$2::smallint[]) AS a(user_id,variant_id)
+         WHERE s.user_id=a.user_id AND s.variant_id=a.variant_id",
+        &stat_users,
+        &stat_variants,
+        normal
+    )
+    .execute(&mut **tx)
+    .await?;
+    // A best score goes to the player's best game that is left, as `stats::refresh` picks it: the
+    // highest score, then the first game. Without such a game, the best score is removed.
+    sqlx::query!(
+        "DELETE FROM user_best_scores b
+         USING UNNEST($1::integer[],$2::smallint[],$3::smallint[]) AS a(user_id,variant_id,num_players)
+         WHERE b.user_id=a.user_id AND b.variant_id=a.variant_id AND b.num_players=a.num_players",
+        &stat_users,
+        &stat_variants,
+        &stat_players
+    )
+    .execute(&mut **tx)
+    .await?;
+    sqlx::query!(
+        "INSERT INTO user_best_scores(user_id,variant_id,num_players,score,game_id)
+         SELECT DISTINCT ON (a.user_id,a.variant_id,a.num_players)
+           a.user_id,a.variant_id,a.num_players,g.score,g.id
+         FROM UNNEST($1::integer[],$2::smallint[],$3::smallint[]) AS a(user_id,variant_id,num_players)
+         JOIN user_stats s ON s.user_id=a.user_id AND s.variant_id=a.variant_id
+         JOIN game_participants p ON p.user_id=a.user_id
+         JOIN games g ON g.id=p.game_id AND g.variant_id=a.variant_id
+           AND g.num_players=a.num_players AND NOT g.has_bot
+         ORDER BY a.user_id,a.variant_id,a.num_players,g.score DESC,g.datetime_finished,g.id",
+        &stat_users,
+        &stat_variants,
+        &stat_players
+    )
+    .execute(&mut **tx)
+    .await?;
+    sqlx::query!(
+        "UPDATE seeds SET num_games=(SELECT count(*) FROM games g WHERE g.seed=seeds.seed)
+         WHERE seed=ANY($1)",
+        &seeds
+    )
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
+/// Counts the games of the users in `users` again, into `users.num_games` and
+/// `users.num_normal_games`.
+pub(crate) async fn recount_users(
+    tx: &mut Transaction<'static, Postgres>,
+    users: &[i32],
+) -> Result<()> {
+    sqlx::query!(
+        "UPDATE users u SET
+           num_games=(SELECT count(*) FROM game_participants p WHERE p.user_id=u.id),
+           num_normal_games=(SELECT count(*) FROM game_participants p
+             JOIN games g ON g.id=p.game_id
+             WHERE p.user_id=u.id AND g.end_condition=$2 AND NOT g.has_bot)
+         WHERE u.id=ANY($1)",
+        users,
+        crate::archive::end_condition_to_db(hanabi_protocol::EndCondition::Normal)
+    )
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
+/// Deletes a user and every game that they played, which the other players of those games lose
+/// too. Returns the number of games, or `None` when there is no such user.
+pub(crate) async fn delete_user(pool: &PgPool, id: i32) -> Result<Option<usize>> {
+    let mut tx = pool.begin().await?;
+    let games = sqlx::query_scalar!("SELECT game_id FROM game_participants WHERE user_id=$1", id)
+        .fetch_all(&mut *tx)
+        .await?;
+    delete_games(&mut tx, &games).await?;
+    let deleted = sqlx::query!("DELETE FROM users WHERE id=$1", id)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+    if deleted == 0 {
+        return Ok(None);
+    }
+    tx.commit().await?;
+    Ok(Some(games.len()))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{UserId, game_count, normal_game_counts};
+    use super::{UserId, delete_games, delete_user, game_count, normal_game_counts};
     use crate::accounts::test_support::TestDb;
 
     async fn game(db: &TestDb, end_condition: i16, players: &[i32]) -> i32 {
@@ -137,7 +279,23 @@ mod tests {
             .await
             .unwrap();
         }
+        let mut tx = db.pool.begin().await.unwrap();
+        crate::archive::count_game(
+            &mut tx,
+            hanabi_engine::get_variant_by_id(0).unwrap(),
+            players.to_vec(),
+            end_condition == 1 && !has_bot,
+        )
+        .await
+        .unwrap();
+        tx.commit().await.unwrap();
         id
+    }
+
+    async fn delete(db: &TestDb, ids: &[i32]) {
+        let mut tx = db.pool.begin().await.unwrap();
+        delete_games(&mut tx, ids).await.unwrap();
+        tx.commit().await.unwrap();
     }
 
     async fn stored_counts_match_a_recount(db: &TestDb) -> bool {
@@ -190,20 +348,19 @@ mod tests {
         // The game history counts every game, however it ended.
         assert_eq!(all_counts(&db, &ids).await, [3, 3, 2]);
 
-        sqlx::query!(
-            "DELETE FROM games WHERE id=ANY($1)",
-            &[shared, ended_early, with_bot]
-        )
-        .execute(&db.pool)
-        .await
-        .unwrap();
+        delete(&db, &[shared, ended_early, with_bot]).await;
         assert!(stored_counts_match_a_recount(&db).await);
         assert_eq!(all_counts(&db, &ids).await, [2, 1, 1]);
         // Deleting a player also deletes their games, which other players lose too.
-        sqlx::query!("DELETE FROM users WHERE id=$1", carol)
-            .execute(&db.pool)
-            .await
-            .unwrap();
+        // SQL cannot delete a player who has games, because the counts of the others would not
+        // change.
+        assert!(
+            sqlx::query!("DELETE FROM users WHERE id=$1", carol)
+                .execute(&db.pool)
+                .await
+                .is_err()
+        );
+        assert_eq!(delete_user(&db.pool, carol).await.unwrap(), Some(1));
         assert!(stored_counts_match_a_recount(&db).await);
         let normal = normal_game_counts(&db.pool, &ids).await.unwrap();
         assert_eq!(
@@ -269,11 +426,7 @@ mod tests {
         .await
         .unwrap();
 
-        sqlx::query("DELETE FROM games WHERE id=$1")
-            .bind(games[1])
-            .execute(&db.pool)
-            .await
-            .unwrap();
+        delete(&db, &[games[1]]).await;
         let stats: Vec<Stats> = sqlx::query_as(
             "SELECT s.num_games,b.score,b.game_id FROM user_stats s
              LEFT JOIN user_best_scores b USING (user_id,variant_id) ORDER BY s.user_id",
@@ -289,11 +442,7 @@ mod tests {
         assert_eq!(seed, 3);
 
         // Without another game, the best score becomes empty.
-        sqlx::query("DELETE FROM games WHERE id=ANY($1)")
-            .bind([games[0], games[2]])
-            .execute(&db.pool)
-            .await
-            .unwrap();
+        delete(&db, &[games[0], games[2]]).await;
         let stats: Vec<(i32, Option<i16>, Option<i32>)> = sqlx::query_as(
             "SELECT s.num_games,b.score,b.game_id FROM user_stats s
              LEFT JOIN user_best_scores b USING (user_id,variant_id) ORDER BY s.user_id",

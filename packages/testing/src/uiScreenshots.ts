@@ -4860,6 +4860,16 @@ async function prepareDatabase(
       score = EXCLUDED.score,
       game_id = EXCLUDED.game_id
   `;
+  // The server counts only the games that it saves, so the counts of the players take in the games
+  // above here.
+  await sql`
+    UPDATE users SET
+      num_games = (SELECT count(*) FROM game_participants p WHERE p.user_id = users.id),
+      num_normal_games = (
+        SELECT count(*) FROM game_participants p JOIN games g ON g.id = p.game_id
+        WHERE p.user_id = users.id AND g.end_condition = 1 AND NOT g.has_bot
+      )
+  `;
 }
 
 /**

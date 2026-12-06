@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT game_id FROM game_participants WHERE user_id=$1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "game_id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "game_participants",
+            "name": "game_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2ce72cd9586f4ab4666c6714f2923a1aeaf8c48aa14e7bbf9f176e2587624ba5"
+}

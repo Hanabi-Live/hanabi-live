@@ -48,7 +48,7 @@ CREATE TABLE users (
     datetime_created     TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
     datetime_last_login  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
 
-    /* Counts of games, kept by the "count_games_of_participant" trigger. */
+    /* Counts of games, kept by "count_game" and "delete_games" in the server. */
     num_games         INTEGER  NOT NULL  DEFAULT 0, /* However each game ended. */
     num_normal_games  INTEGER  NOT NULL  DEFAULT 0, /* Games that ended normally. */
 
@@ -123,7 +123,7 @@ CREATE TABLE user_best_scores (
     score        SMALLINT  NOT NULL,
     /*
      * The game that set the best score: the first game with that score. It is not a foreign key,
-     * so that deleting a game does not search this table. When a game is deleted, "uncount_game"
+     * so that deleting a game does not search this table. When a game is deleted, "delete_games"
      * moves its best scores to other games.
      */
     game_id      INTEGER   NOT NULL,
@@ -261,110 +261,12 @@ CREATE TABLE game_participants (
     user_id               INTEGER   NOT NULL,
     seat                  SMALLINT  NOT NULL, /* 0-indexed. Orders the players and assigns their notes. */
     FOREIGN KEY (game_id) REFERENCES games (id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    /* A user who has games is deleted with "delete_user" in "server/src/database.rs". */
+    FOREIGN KEY (user_id) REFERENCES users (id),
     PRIMARY KEY (game_id, seat),
     CONSTRAINT game_participants_unique UNIQUE (game_id, user_id)
 );
 CREATE INDEX game_participants_index_user_id_game_id ON game_participants (user_id, game_id);
-
-DROP FUNCTION IF EXISTS delete_game_of_deleted_participant;
-CREATE FUNCTION delete_game_of_deleted_participant() RETURNS TRIGGER AS $_$
-BEGIN
-DELETE FROM games WHERE games.id = OLD.game_id;
-RETURN OLD;
-END $_$ LANGUAGE 'plpgsql';
-
-CREATE TRIGGER delete_game_upon_participant_deletion
-AFTER DELETE ON game_participants
-FOR EACH ROW
-EXECUTE PROCEDURE delete_game_of_deleted_participant();
-
-DROP FUNCTION IF EXISTS count_game_of_participant;
-CREATE FUNCTION count_game_of_participant() RETURNS TRIGGER AS $_$
-DECLARE
-    participant game_participants;
-    change INTEGER;
-BEGIN
-    IF TG_OP = 'INSERT' THEN
-        participant := NEW;
-        change := 1;
-    ELSE
-        participant := OLD;
-        change := -1;
-    END IF;
-    /* A deleted game is no longer visible here, so "uncount_game" counts it out instead. */
-    UPDATE users SET
-        num_games = num_games + change,
-        num_normal_games = num_normal_games
-            + CASE WHEN games.end_condition = 1 AND NOT games.has_bot THEN change ELSE 0 END
-    FROM games
-    WHERE users.id = participant.user_id AND games.id = participant.game_id;
-    RETURN NULL;
-END $_$ LANGUAGE 'plpgsql';
-
-/* This name sorts before "delete_game_upon_participant_deletion", so it runs while the game exists. */
-CREATE TRIGGER count_games_of_participant
-AFTER INSERT OR DELETE ON game_participants
-FOR EACH ROW
-EXECUTE PROCEDURE count_game_of_participant();
-
-DROP FUNCTION IF EXISTS uncount_game;
-CREATE FUNCTION uncount_game() RETURNS TRIGGER AS $_$
-DECLARE
-    /* A game with a bot is not in the statistics of its players. */
-    normal INTEGER := CASE WHEN OLD.end_condition = 1 AND NOT OLD.has_bot THEN 1 ELSE 0 END;
-BEGIN
-    UPDATE users SET
-        num_games = num_games - 1,
-        num_normal_games = num_normal_games - normal
-    FROM game_participants
-    WHERE game_participants.game_id = OLD.id AND users.id = game_participants.user_id;
-
-    UPDATE user_stats SET num_games = user_stats.num_games - normal
-    FROM game_participants p
-    WHERE normal = 1 AND p.game_id = OLD.id AND user_stats.user_id = p.user_id
-        AND user_stats.variant_id = OLD.variant_id;
-
-    /*
-     * A best score that this game set goes to the player's next best game, as "stats::refresh"
-     * picks it: the highest score, then the first game. Only the players whose best score this
-     * game set are searched, because a player can have many games. Without another game, the
-     * best score is removed.
-     */
-    WITH removed AS (
-        DELETE FROM user_best_scores b
-        USING game_participants p
-        WHERE p.game_id = OLD.id
-            AND b.user_id = p.user_id
-            AND b.variant_id = OLD.variant_id
-            AND b.num_players = OLD.num_players
-            AND b.game_id = OLD.id
-        RETURNING b.user_id
-    )
-    INSERT INTO user_best_scores (user_id, variant_id, num_players, score, game_id)
-    SELECT r.user_id, OLD.variant_id, OLD.num_players, n.score, n.id
-    FROM removed r
-    CROSS JOIN LATERAL (
-        SELECT g.score, g.id
-        FROM game_participants other
-        JOIN games g ON g.id = other.game_id
-        WHERE other.user_id = r.user_id
-            AND g.id <> OLD.id
-            AND NOT g.has_bot
-            AND g.variant_id = OLD.variant_id
-            AND g.num_players = OLD.num_players
-        ORDER BY g.score DESC, g.datetime_finished, g.id
-        LIMIT 1
-    ) n;
-
-    UPDATE seeds SET num_games = num_games - 1 WHERE seed = OLD.seed;
-    RETURN OLD;
-END $_$ LANGUAGE 'plpgsql';
-
-CREATE TRIGGER uncount_game_upon_deletion
-BEFORE DELETE ON games
-FOR EACH ROW
-EXECUTE PROCEDURE uncount_game();
 
 DROP TABLE IF EXISTS game_participant_notes CASCADE;
 CREATE TABLE game_participant_notes (

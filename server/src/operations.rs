@@ -52,6 +52,7 @@ enum Restriction {
 enum Command {
     Restrict(Restriction),
     Rename,
+    DeleteUser,
     GracefulRestart,
     GracefulStop,
     Metrics,
@@ -59,10 +60,11 @@ enum Command {
 }
 
 impl Command {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 8] = [
         Self::Restrict(Restriction::Ban),
         Self::Restrict(Restriction::Mute),
         Self::Rename,
+        Self::DeleteUser,
         Self::GracefulRestart,
         Self::GracefulStop,
         Self::Metrics,
@@ -74,6 +76,7 @@ impl Command {
             Self::Restrict(Restriction::Ban) => "/ban",
             Self::Restrict(Restriction::Mute) => "/mute",
             Self::Rename => "/rename",
+            Self::DeleteUser => "/deleteUser",
             Self::GracefulRestart => "/gracefulRestart",
             Self::GracefulStop => "/gracefulStop",
             Self::Metrics => "/metrics",
@@ -93,14 +96,17 @@ impl Command {
     /// Whether the command waits for the lifecycle to admit it. A graceful restart checks the
     /// lifecycle itself.
     const fn admitted(self) -> bool {
-        matches!(self, Self::Restrict(_) | Self::Rename | Self::GracefulStop)
+        matches!(
+            self,
+            Self::Restrict(_) | Self::Rename | Self::DeleteUser | Self::GracefulStop
+        )
     }
 
     /// The query parameters that the command takes, and the fields of its form body, if it takes
     /// one.
     const fn accepted(self) -> (&'static [&'static str], Option<&'static [&'static str]>) {
         match self {
-            Self::Restrict(_) => (&[], Some(&["username"])),
+            Self::Restrict(_) | Self::DeleteUser => (&[], Some(&["username"])),
             Self::Rename => (&[], Some(&["username", "newUsername"])),
             Self::GracefulRestart | Self::GracefulStop => (&["message"], None),
             Self::Metrics | Self::Version => (&[], None),
@@ -265,6 +271,7 @@ async fn handle(State(control): State<Arc<Control>>, request: Request) -> Result
                 Err(message) => return Ok(format!("{message}\n").into_response()),
             }
         }
+        Command::DeleteUser => return delete_user(&control, &body).await,
         Command::GracefulRestart => {
             if control.lifecycle.phase() == Phase::Starting {
                 return Err(HttpError::Refused(
@@ -291,6 +298,37 @@ async fn handle(State(control): State<Arc<Control>>, request: Request) -> Result
     }
     Ok("success\n".into_response())
 }
+/// Deletes a user and every game that they played, and closes their connections.
+async fn delete_user(control: &Control, body: &Query) -> Result<Response> {
+    let name = body
+        .get("username")
+        .filter(|v| !v.is_empty())
+        .ok_or_else(|| bad("You must specify a username."))?;
+    let account = sqlx::query!(
+        "SELECT id,username FROM users WHERE normalized_username=$1",
+        crate::accounts::normalize_string(name)
+    )
+    .fetch_optional(&control.pool)
+    .await
+    .map_err(anyhow::Error::from)?;
+    let Some(account) = account else {
+        return Ok(format!("User \"{name}\" does not exist in the database.\n").into_response());
+    };
+    let Some(games) = crate::database::delete_user(&control.pool, account.id).await? else {
+        return Ok(format!("User \"{name}\" does not exist in the database.\n").into_response());
+    };
+    control
+        .operation(Operation::SignOut {
+            user_id: UserId::try_from(account.id)?,
+        })
+        .await?;
+    Ok(format!(
+        "Deleted the user \"{}\" and their games: {games}\n",
+        account.username
+    )
+    .into_response())
+}
+
 async fn restrict(control: &Control, restriction: Restriction, body: &Query) -> Result<Response> {
     let name = body
         .get("username")

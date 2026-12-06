@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE seeds SET num_games=(SELECT count(*) FROM games g WHERE g.seed=seeds.seed)\n         WHERE seed=ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0b3f4c89fff8e5ecc8c4dd828e4e63c1476e4d3360a576e14c3137f7f905f921"
+}

@@ -1712,6 +1712,9 @@ mod tests {
                  SELECT id,1,0 FROM games")
             .execute(&store.primary)
             .await?;
+            let mut tx = store.primary.begin().await?;
+            crate::database::recount_users(&mut tx, &[1]).await?;
+            tx.commit().await?;
             let mut table = pregame(store.allocate_table().await?);
             let Phase::Pregame { players, .. } = &mut table.phase else {
                 unreachable!();

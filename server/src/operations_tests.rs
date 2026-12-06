@@ -297,7 +297,7 @@ async fn moderation_uses_canonical_accounts_and_persists_ip_actions() {
             .1
             .contains("does not exist")
     );
-    let (status, body) = request(app, "/metrics", None).await;
+    let (status, body) = request(app.clone(), "/metrics", None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let metrics: serde_json::Value = serde_json::from_str(&body).unwrap();
     assert!(metrics["database"]["totalConnections"].as_u64().unwrap() > 0);
@@ -307,10 +307,18 @@ async fn moderation_uses_canonical_accounts_and_persists_ip_actions() {
         )
     );
     // The IP stays banned and muted after its account is deleted.
-    sqlx::query!("DELETE FROM users WHERE id=$1", user)
-        .execute(&db.pool)
-        .await
-        .unwrap();
+    assert_eq!(
+        request(app.clone(), "/deleteUser", Some("username=alice"))
+            .await
+            .1,
+        "Deleted the user \"Alice\" and their games: 0\n"
+    );
+    assert!(
+        request(app.clone(), "/deleteUser", Some("username=Alice"))
+            .await
+            .1
+            .contains("does not exist")
+    );
     let kept = sqlx::query!(
         "SELECT COUNT(*) FILTER (WHERE restriction='ban') AS \"banned!\",
          COUNT(*) FILTER (WHERE restriction='mute') AS \"muted!\" FROM ip_restrictions"

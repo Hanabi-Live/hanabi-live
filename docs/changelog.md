@@ -32,6 +32,9 @@ of the repository.
   picker that opens from a new "Colored" row. The row of the number of suits is
   now "Total suits".
 - Added the 14 new global Twitch emotes, such as MyBad and UNOReverse.
+- Server operators delete a user and their games with
+  `scripts/localhost/delete-user.sh`. SQL can no longer delete a user who has
+  games, because the counts of the other players would not change.
 
 ## December 5th, 2026
 
