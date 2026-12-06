@@ -14,7 +14,7 @@ of the repository.
   rules" row of the variant builder. Past games with an option moved to the
   variant with its rule, such as "Empty Clues (6 Suits)", and their scores count
   there as normal scores.
-- The "Create Game" screen shows "Custom Seed" in a section of its own.
+- The "Create Game" screen shows all of its options in one section.
 
 ## December 5th, 2026
 

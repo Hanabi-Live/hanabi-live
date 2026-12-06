@@ -419,12 +419,6 @@ export function CreateGame(): React.JSX.Element {
               />
             </li>
           )}
-        </ul>
-      </div>
-
-      <div className="lobby-group">
-        <h3>Timer</h3>
-        <ul className="lobby-rows">
           <CheckboxRow
             checked={form.timed}
             fields={
@@ -477,12 +471,6 @@ export function CreateGame(): React.JSX.Element {
           >
             Timed
           </CheckboxRow>
-        </ul>
-      </div>
-
-      <div className="lobby-group">
-        <h3>Seed</h3>
-        <ul className="lobby-rows">
           <li className="lobby-row">
             <div className="lobby-row-label">
               <RowLabel htmlFor="create-game-seed" icon="fa-seedling">
