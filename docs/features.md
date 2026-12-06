@@ -280,8 +280,7 @@ remaining.)
 
 ## Game Options
 
-- Variants change the rules of the game.
-- The options of a table can be seen:
+- The options of a game/table can be seen:
   - In a pre-game: Under the name of the table.
   - In a game: By hovering over the "i" icon beside the variant.
 
