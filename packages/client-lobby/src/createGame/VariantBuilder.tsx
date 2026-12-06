@@ -254,7 +254,7 @@ export function VariantBuilder({
       />
 
       <PartSection heading="Suits">
-        <PartRow label="Number">
+        <PartRow label="Count">
           {NUM_SUITS_OPTIONS.map((numSuits) => (
             <Chip
               disabledReason={getNumSuitsBlockReason(choice, numSuits)}
