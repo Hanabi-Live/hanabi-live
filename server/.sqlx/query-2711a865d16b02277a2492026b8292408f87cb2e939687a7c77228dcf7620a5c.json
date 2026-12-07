@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT nextval(pg_get_serial_sequence('chat_log','id')) AS \"value!\"\n         FROM generate_series(1,$1::integer)",
+  "query": "SELECT nextval(pg_get_serial_sequence('table_chat','id')) AS \"value!\"\n         FROM generate_series(1,$1::integer)",
   "describe": {
     "columns": [
       {
@@ -19,5 +19,5 @@
       null
     ]
   },
-  "hash": "f90bc70e515e65ec609b7b3d312f7b17b71ac2bb679a1bd093517d093135d9b2"
+  "hash": "2711a865d16b02277a2492026b8292408f87cb2e939687a7c77228dcf7620a5c"
 }

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE lobby_chat SET message='',discord_name=NULL,datetime_deleted=NOW() WHERE id=$1 AND datetime_deleted IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "585a638c44850bf140117e5a2e769811640154a5c8eef2781e3ee5ddfef0e8dc"
+}

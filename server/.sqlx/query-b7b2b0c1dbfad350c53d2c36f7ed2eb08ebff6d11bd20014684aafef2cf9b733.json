@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO chat_log(user_id,source,message) SELECT $1,id,$2 FROM chat_sources WHERE name='user' RETURNING id",
+  "query": "INSERT INTO lobby_chat(user_id,source,message) SELECT $1,id,'message' FROM chat_sources WHERE name='user' RETURNING id",
   "describe": {
     "columns": [
       {
@@ -9,7 +9,7 @@
         "type_info": "Int4",
         "origin": {
           "Table": {
-            "table": "chat_log",
+            "table": "lobby_chat",
             "name": "id"
           }
         }
@@ -17,13 +17,12 @@
     ],
     "parameters": {
       "Left": [
-        "Int4",
-        "Text"
+        "Int4"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "33ff3ae37d4aff083a626120d6a60780fa4cecde7456b0b8b0541a681f86c919"
+  "hash": "b7b2b0c1dbfad350c53d2c36f7ed2eb08ebff6d11bd20014684aafef2cf9b733"
 }

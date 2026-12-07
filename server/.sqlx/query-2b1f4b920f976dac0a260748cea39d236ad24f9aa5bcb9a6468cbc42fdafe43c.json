@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE lobby_chat SET datetime_sent=datetime_sent-INTERVAL '330 seconds'\n         WHERE source=(SELECT id FROM chat_sources WHERE name='server')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "2b1f4b920f976dac0a260748cea39d236ad24f9aa5bcb9a6468cbc42fdafe43c"
+}

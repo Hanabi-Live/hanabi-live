@@ -16,15 +16,11 @@ source "$DIR/../lib/database.sh"
 
 sql --set=table_id="$TABLE_ID" << 'SQL'
 SELECT
-  '[' || to_char(chat_log.datetime_sent AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '] '
-  || CASE
-    WHEN users.username IS NOT NULL THEN users.username
-    WHEN chat_log.discord_name IS NOT NULL THEN chat_log.discord_name || ' (Discord)'
-    ELSE 'Server'
-  END
-  || ': ' || chat_log.message
-FROM chat_log
-LEFT JOIN users ON users.id = chat_log.user_id
-WHERE chat_log.table_id = :'table_id'
-ORDER BY chat_log.datetime_sent, chat_log.id;
+  '[' || to_char(table_chat.datetime_sent AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '] '
+  || COALESCE(users.username, 'Server')
+  || ': ' || table_chat.message
+FROM table_chat
+LEFT JOIN users ON users.id = table_chat.user_id
+WHERE table_chat.table_id = :'table_id'
+ORDER BY table_chat.datetime_sent, table_chat.id;
 SQL

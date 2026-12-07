@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.message,s.name AS source,c.discord_message_id,u.username FROM chat_log c\n             JOIN chat_sources s ON s.id=c.source LEFT JOIN users u ON u.id=c.user_id WHERE c.id=$1 AND c.table_id IS NULL AND c.datetime_deleted IS NULL",
+  "query": "SELECT c.message,s.name AS source,c.discord_message_id,u.username FROM lobby_chat c\n             JOIN chat_sources s ON s.id=c.source LEFT JOIN users u ON u.id=c.user_id WHERE c.id=$1 AND c.datetime_deleted IS NULL",
   "describe": {
     "columns": [
       {
@@ -9,7 +9,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "chat_log",
+            "table": "lobby_chat",
             "name": "message"
           }
         }
@@ -31,7 +31,7 @@
         "type_info": "Int8",
         "origin": {
           "Table": {
-            "table": "chat_log",
+            "table": "lobby_chat",
             "name": "discord_message_id"
           }
         }
@@ -60,5 +60,5 @@
       true
     ]
   },
-  "hash": "cdd565324bd2c5cb0b19950f78d360bba4a179a4f0591999e306df9ca6247e90"
+  "hash": "3b6f3965efdaf78f9aa1b6fc39301aff3e8526eff8477f3a00658cf1e0a991ae"
 }

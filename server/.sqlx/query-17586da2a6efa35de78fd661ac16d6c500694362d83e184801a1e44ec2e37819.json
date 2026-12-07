@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO lobby_chat(user_id,source,message,discord_message_id,datetime_deleted)\n         VALUES(NULL,(SELECT id FROM chat_sources WHERE name='discord'),'',$1,NOW())\n         ON CONFLICT(discord_message_id) WHERE discord_message_id IS NOT NULL\n         DO UPDATE SET message='',discord_name=NULL,datetime_deleted=EXCLUDED.datetime_deleted\n         WHERE lobby_chat.datetime_deleted IS NULL RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "lobby_chat",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "17586da2a6efa35de78fd661ac16d6c500694362d83e184801a1e44ec2e37819"
+}

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO chat_log(user_id,source,discord_name,message,discord_message_id)\n         VALUES(NULL,(SELECT id FROM chat_sources WHERE name='discord'),$1,$2,$3)\n         ON CONFLICT(discord_message_id) WHERE discord_message_id IS NOT NULL DO NOTHING\n         RETURNING id,datetime_sent",
+  "query": "INSERT INTO lobby_chat(user_id,source,discord_name,message,discord_message_id)\n         VALUES(NULL,(SELECT id FROM chat_sources WHERE name='discord'),$1,$2,$3)\n         ON CONFLICT(discord_message_id) WHERE discord_message_id IS NOT NULL DO NOTHING\n         RETURNING id,datetime_sent",
   "describe": {
     "columns": [
       {
@@ -9,7 +9,7 @@
         "type_info": "Int4",
         "origin": {
           "Table": {
-            "table": "chat_log",
+            "table": "lobby_chat",
             "name": "id"
           }
         }
@@ -20,7 +20,7 @@
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
-            "table": "chat_log",
+            "table": "lobby_chat",
             "name": "datetime_sent"
           }
         }
@@ -38,5 +38,5 @@
       false
     ]
   },
-  "hash": "f1a4ca27eb69e34fdd6ab661898d939925b29b0cf68f16c04234d900aabd3362"
+  "hash": "2ac8643ff80b2c3c378e7cc8451470018ac67c1601f4992b9ea6d8c5b29a6618"
 }

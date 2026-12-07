@@ -468,7 +468,7 @@ Even a size query, such as `pg_total_relation_size`, waits for their locks, and
 `pg_stat_activity`, the `pg_stat_progress_*` views, `pg_class`, and the
 deployment log.
 
-Some tables (such as `chat_log`) are very large:
+Some tables (such as `table_chat`) are very large:
 
 - Adding a nullable column or a constant default is safe while the server is
   online.

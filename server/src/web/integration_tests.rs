@@ -496,10 +496,12 @@ async fn uptime_replies_only_to_requester_in_lobby_and_table_postgres() {
     // Alice's reply comes after the chat that says that Bob joined.
     send(&mut alice, 10, "chatPmHistory", json!({"limit":1})).await;
     reply(&mut alice, 10).await;
-    let before: i64 = sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM chat_log")
-        .fetch_one(&fixture.db.pool)
-        .await
-        .unwrap();
+    let before: i64 = sqlx::query_scalar!(
+        "SELECT (SELECT COUNT(*) FROM lobby_chat)+(SELECT COUNT(*) FROM table_chat) AS \"v!\""
+    )
+    .fetch_one(&fixture.db.pool)
+    .await
+    .unwrap();
     let tables_before = fixture.app.store.load().await.unwrap();
     for (id, table) in [(2, None), (3, Some(table))] {
         let payload = table.map_or_else(
@@ -540,10 +542,12 @@ async fn uptime_replies_only_to_requester_in_lobby_and_table_postgres() {
         .unwrap();
     }
     assert_eq!(
-        sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM chat_log")
-            .fetch_one(&fixture.db.pool)
-            .await
-            .unwrap(),
+        sqlx::query_scalar!(
+            "SELECT (SELECT COUNT(*) FROM lobby_chat)+(SELECT COUNT(*) FROM table_chat) AS \"v!\""
+        )
+        .fetch_one(&fixture.db.pool)
+        .await
+        .unwrap(),
         before
     );
     let tables_after = fixture.app.store.load().await.unwrap();
@@ -677,7 +681,7 @@ async fn native_browser_login_ws_bootstrap_and_command_routing_postgres() {
             .starts_with("Identity token")
     );
     assert_eq!(
-        sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM chat_log WHERE source=(SELECT id FROM chat_sources WHERE name='user')")
+        sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM lobby_chat WHERE source=(SELECT id FROM chat_sources WHERE name='user')")
             .fetch_one(&fixture.db.pool)
             .await
             .unwrap(),

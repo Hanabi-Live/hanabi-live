@@ -190,7 +190,7 @@ wire_integer! {
 }
 
 wire_integer! {
-    /// A chat message's ID in `chat_log`, which stores it as an `INTEGER`.
+    /// A lobby chat message's ID in `lobby_chat`, which stores it as an `INTEGER`.
     ChatId(pub(crate) i64), 1, i32::MAX, brand = "ChatId"
 }
 

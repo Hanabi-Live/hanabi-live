@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT count(*) AS \"v!\" FROM chat_log WHERE table_id=$1",
+  "query": "SELECT COUNT(*) AS \"v!\" FROM lobby_chat WHERE discord_message_id=111111111111111113",
   "describe": {
     "columns": [
       {
@@ -11,13 +11,11 @@
       }
     ],
     "parameters": {
-      "Left": [
-        "Int4"
-      ]
+      "Left": []
     },
     "nullable": [
       null
     ]
   },
-  "hash": "8b424b28409e2aee244ffd16e98ff8b07521196e4cdc5f9f6c4b62aed9083ac5"
+  "hash": "9db70bfad44f7734e44f13799f85f4ee25bef8a77aa90e2fc7077bfbe4e681b1"
 }

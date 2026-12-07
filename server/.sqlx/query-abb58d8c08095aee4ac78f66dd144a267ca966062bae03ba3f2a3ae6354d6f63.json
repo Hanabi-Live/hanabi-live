@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO table_chat(table_id,id,user_id,message,datetime_sent)\n         SELECT c.table_id,c.id,c.user_id,c.message,c.sent\n         FROM UNNEST($1::integer[],$2::integer[],$3::text[],$4::bigint[],$5::timestamptz[])\n           AS c(id,user_id,message,table_id,sent)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4Array",
+        "Int4Array",
+        "TextArray",
+        "Int8Array",
+        "TimestamptzArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "abb58d8c08095aee4ac78f66dd144a267ca966062bae03ba3f2a3ae6354d6f63"
+}

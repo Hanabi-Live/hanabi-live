@@ -412,8 +412,8 @@ impl Bridge {
     pub async fn mirror(&self, chat_id: i32) -> Result<()> {
         let _guard = self.outbound.lock().await;
         self.available()?;
-        let row=sqlx::query!("SELECT c.message,s.name AS source,c.discord_message_id,u.username FROM chat_log c
-             JOIN chat_sources s ON s.id=c.source LEFT JOIN users u ON u.id=c.user_id WHERE c.id=$1 AND c.table_id IS NULL AND c.datetime_deleted IS NULL", chat_id).fetch_optional(&self.pool).await?;
+        let row=sqlx::query!("SELECT c.message,s.name AS source,c.discord_message_id,u.username FROM lobby_chat c
+             JOIN chat_sources s ON s.id=c.source LEFT JOIN users u ON u.id=c.user_id WHERE c.id=$1 AND c.datetime_deleted IS NULL", chat_id).fetch_optional(&self.pool).await?;
         let Some(row) = row else {
             return Ok(());
         };
@@ -603,8 +603,8 @@ impl Bridge {
 /// When the most recent server announcement is a graceful shutdown, returns when it was sent.
 async fn last_shutdown(pool: &PgPool) -> Result<Option<OffsetDateTime>> {
     let row = sqlx::query!(
-        "SELECT message,datetime_sent FROM chat_log WHERE table_id IS NULL
-         AND source=(SELECT id FROM chat_sources WHERE name='server')
+        "SELECT message,datetime_sent FROM lobby_chat
+         WHERE source=(SELECT id FROM chat_sources WHERE name='server')
          ORDER BY datetime_sent DESC,id DESC LIMIT 1"
     )
     .fetch_optional(pool)
@@ -616,8 +616,9 @@ async fn last_shutdown(pool: &PgPool) -> Result<Option<OffsetDateTime>> {
         .map(|row| row.datetime_sent))
 }
 
-/// The number that `chat_log.discord_message_id` stores for a Discord message. The functions below
-/// also lock this number, so that two of them do not change the same message at the same time.
+/// The number that `lobby_chat.discord_message_id` stores for a Discord message. The functions
+/// below also lock this number, so that two of them do not change the same message at the same
+/// time.
 fn stored_id(id: Id<MessageMarker>) -> Result<i64> {
     i64::try_from(id.get()).context("Invalid Discord message ID")
 }
@@ -634,7 +635,7 @@ pub(super) async fn insert_message(
         .execute(&mut *tx)
         .await?;
     let result = sqlx::query!(
-        "INSERT INTO chat_log(user_id,source,discord_name,message,discord_message_id)
+        "INSERT INTO lobby_chat(user_id,source,discord_name,message,discord_message_id)
          VALUES(NULL,(SELECT id FROM chat_sources WHERE name='discord'),$1,$2,$3)
          ON CONFLICT(discord_message_id) WHERE discord_message_id IS NOT NULL DO NOTHING
          RETURNING id,datetime_sent",
@@ -655,11 +656,11 @@ pub(super) async fn delete_message(pool: &PgPool, id: Id<MessageMarker>) -> Resu
         .execute(&mut *tx)
         .await?;
     let result = sqlx::query_scalar!(
-        "INSERT INTO chat_log(user_id,source,message,discord_message_id,datetime_deleted)
+        "INSERT INTO lobby_chat(user_id,source,message,discord_message_id,datetime_deleted)
          VALUES(NULL,(SELECT id FROM chat_sources WHERE name='discord'),'',$1,NOW())
          ON CONFLICT(discord_message_id) WHERE discord_message_id IS NOT NULL
          DO UPDATE SET message='',discord_name=NULL,datetime_deleted=EXCLUDED.datetime_deleted
-         WHERE chat_log.datetime_deleted IS NULL RETURNING id",
+         WHERE lobby_chat.datetime_deleted IS NULL RETURNING id",
         id
     )
     .fetch_optional(&mut *tx)
@@ -676,7 +677,7 @@ pub(super) async fn link_copy(pool: &PgPool, chat_id: i32, id: Id<MessageMarker>
         .execute(&mut *tx)
         .await?;
     let existing = sqlx::query!(
-        "SELECT id,datetime_deleted FROM chat_log WHERE discord_message_id=$1",
+        "SELECT id,datetime_deleted FROM lobby_chat WHERE discord_message_id=$1",
         id
     )
     .fetch_optional(&mut *tx)
@@ -689,9 +690,15 @@ pub(super) async fn link_copy(pool: &PgPool, chat_id: i32, id: Id<MessageMarker>
             row.datetime_deleted.is_some(),
             "Discord copy belongs to another live message"
         );
-        deleted=sqlx::query!("UPDATE chat_log SET message='',discord_name=NULL,datetime_deleted=NOW() WHERE id=$1 AND table_id IS NULL AND datetime_deleted IS NULL", chat_id).execute(&mut *tx).await?.rows_affected()>0;
+        deleted=sqlx::query!("UPDATE lobby_chat SET message='',discord_name=NULL,datetime_deleted=NOW() WHERE id=$1 AND datetime_deleted IS NULL", chat_id).execute(&mut *tx).await?.rows_affected()>0;
     } else {
-        sqlx::query!("UPDATE chat_log SET discord_message_id=$2 WHERE id=$1 AND table_id IS NULL AND datetime_deleted IS NULL", chat_id, id).execute(&mut *tx).await?;
+        sqlx::query!(
+            "UPDATE lobby_chat SET discord_message_id=$2 WHERE id=$1 AND datetime_deleted IS NULL",
+            chat_id,
+            id
+        )
+        .execute(&mut *tx)
+        .await?;
     }
     tx.commit().await?;
     Ok(deleted)
@@ -795,7 +802,7 @@ mod tests {
         assert_ne!(one.unwrap().is_some(), two.unwrap().is_some());
         let author = db.user("Alice").await;
         let chat: i32 = sqlx::query_scalar!(
-            "INSERT INTO chat_log(user_id,source,message) SELECT $1,id,'message' FROM chat_sources WHERE name='user' RETURNING id",
+            "INSERT INTO lobby_chat(user_id,source,message) SELECT $1,id,'message' FROM chat_sources WHERE name='user' RETURNING id",
             author
         )
         .fetch_one(&db.pool)
@@ -803,7 +810,7 @@ mod tests {
         .unwrap();
         assert!(link_copy(&db.pool, chat, id).await.unwrap());
         let row = sqlx::query!(
-            "SELECT user_id,message,datetime_deleted FROM chat_log WHERE id=$1",
+            "SELECT user_id,message,datetime_deleted FROM lobby_chat WHERE id=$1",
             chat
         )
         .fetch_one(&db.pool)

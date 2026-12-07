@@ -40,10 +40,12 @@ async fn uptime_is_private_before_history_or_discord_publication_postgres() {
     };
     let user = db.user("Alice").await;
     let who = caller(user, "Alice");
-    let before: i64 = sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM chat_log")
-        .fetch_one(&db.pool)
-        .await
-        .unwrap();
+    let before: i64 = sqlx::query_scalar!(
+        "SELECT (SELECT COUNT(*) FROM lobby_chat)+(SELECT COUNT(*) FROM table_chat) AS \"v!\""
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
     for table in [None, Some(hanabi_protocol::TableId::new(42).unwrap())] {
         let message = crate::actors::client_message(
             "chat",
@@ -66,10 +68,12 @@ async fn uptime_is_private_before_history_or_discord_publication_postgres() {
         ));
     }
     assert_eq!(
-        sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM chat_log")
-            .fetch_one(&db.pool)
-            .await
-            .unwrap(),
+        sqlx::query_scalar!(
+            "SELECT (SELECT COUNT(*) FROM lobby_chat)+(SELECT COUNT(*) FROM table_chat) AS \"v!\""
+        )
+        .fetch_one(&db.pool)
+        .await
+        .unwrap(),
         before
     );
     db.close().await;
@@ -503,7 +507,7 @@ async fn lobby_private_messages_and_command_privacy_postgres() {
         .is_none()
     );
     assert_eq!(
-        sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM chat_log WHERE source=(SELECT id FROM chat_sources WHERE name='user')")
+        sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM lobby_chat WHERE source=(SELECT id FROM chat_sources WHERE name='user')")
             .fetch_one(&db.pool)
             .await
             .unwrap(),
@@ -523,7 +527,7 @@ async fn lobby_private_messages_and_command_privacy_postgres() {
             |e| matches!(e,Effect::Publish(Publication::Broadcast(message)) if message.data()["text"]=="<plain>")
         )
     );
-    let before: i64 = sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM chat_log")
+    let before: i64 = sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM lobby_chat")
         .fetch_one(&db.pool)
         .await
         .unwrap();
@@ -543,7 +547,7 @@ async fn lobby_private_messages_and_command_privacy_postgres() {
     let result = refusal(&db.pool, &who, &[], "chat", json!({"text":"muted"})).await;
     assert!(result.contains("muted"));
     assert_eq!(
-        sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM chat_log")
+        sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM lobby_chat")
             .fetch_one(&db.pool)
             .await
             .unwrap(),

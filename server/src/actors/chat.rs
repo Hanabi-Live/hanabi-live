@@ -72,7 +72,7 @@ pub(super) fn chat_time() -> hanabi_protocol::Timestamp {
 pub(super) const TABLE_CHAT_LIMIT: usize = 30;
 pub(super) const TABLE_CHAT_WINDOW: Duration = Duration::from_mins(1);
 /// A table keeps only its newest chat, within these limits, so that its chat and its game fit in
-/// its checkpoint. Older messages stay in `chat_log`.
+/// its checkpoint. Older messages stay in `table_chat`.
 pub(super) const MAX_KEPT_CHAT_MESSAGES: usize = crate::model::MAX_TABLE_CHAT / 2;
 pub(super) const MAX_KEPT_CHAT_BYTES: usize = crate::state::MAX_CHECKPOINT_BYTES / 2;
 /// What a table keeps when its chat goes past the limits. Dropping messages rewrites every saved
@@ -104,7 +104,7 @@ impl ChatBytes {
     }
     /// Drops the oldest messages of `chat` when it is past `MAX_KEPT_CHAT_MESSAGES` or
     /// `MAX_KEPT_CHAT_BYTES`, until it is within `TRIMMED_CHAT_MESSAGES` and `TRIMMED_CHAT_BYTES`.
-    /// Keeps messages that `chat_log` does not hold yet. Returns how many messages it dropped.
+    /// Keeps messages that `table_chat` does not hold yet. Returns how many messages it dropped.
     pub(super) fn trim(&mut self, chat: &mut Vec<TableChat>) -> Result<usize> {
         if chat.len() <= MAX_KEPT_CHAT_MESSAGES && self.of(chat)? <= MAX_KEPT_CHAT_BYTES {
             return Ok(0);

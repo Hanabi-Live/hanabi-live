@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.name AS source,c.message FROM chat_log c JOIN chat_sources s ON s.id=c.source\n         ORDER BY c.id DESC LIMIT 1",
+  "query": "SELECT s.name AS source,c.message FROM lobby_chat c JOIN chat_sources s ON s.id=c.source\n         ORDER BY c.id DESC LIMIT 1",
   "describe": {
     "columns": [
       {
@@ -20,7 +20,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "chat_log",
+            "table": "lobby_chat",
             "name": "message"
           }
         }
@@ -34,5 +34,5 @@
       false
     ]
   },
-  "hash": "0d353be61b9f5cdf4aa7fbad799f89721d9cc3b133332c2e2a2b82643599809d"
+  "hash": "84ca2504c397776eecea0887e2ef21b9cb574aaa5357f1223b76e13f2788956e"
 }

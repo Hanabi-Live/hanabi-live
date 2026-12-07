@@ -494,7 +494,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
         ]);
         expect(await checkpointProgress()).toHaveLength(0);
         expect(
-          await client`SELECT user_id FROM chat_log WHERE message = 'retained authored chat'`,
+          await client`SELECT user_id FROM table_chat WHERE message = 'retained authored chat'`,
         ).toHaveLength(1);
         bob.send("tableUnattend", { tableId });
         replacement.send("tableUnattend", { tableId });

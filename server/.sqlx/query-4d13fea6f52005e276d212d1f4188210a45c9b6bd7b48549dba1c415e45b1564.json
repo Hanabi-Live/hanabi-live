@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,datetime_deleted FROM chat_log WHERE discord_message_id=$1",
+  "query": "SELECT id,datetime_deleted FROM lobby_chat WHERE discord_message_id=$1",
   "describe": {
     "columns": [
       {
@@ -9,7 +9,7 @@
         "type_info": "Int4",
         "origin": {
           "Table": {
-            "table": "chat_log",
+            "table": "lobby_chat",
             "name": "id"
           }
         }
@@ -20,7 +20,7 @@
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
-            "table": "chat_log",
+            "table": "lobby_chat",
             "name": "datetime_deleted"
           }
         }
@@ -36,5 +36,5 @@
       true
     ]
   },
-  "hash": "40eb243b8467172e8d5a1e187d4621b30524c9feb08ea04afa51e7bd9aa29f67"
+  "hash": "4d13fea6f52005e276d212d1f4188210a45c9b6bd7b48549dba1c415e45b1564"
 }

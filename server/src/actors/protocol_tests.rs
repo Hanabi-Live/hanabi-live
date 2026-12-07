@@ -3319,7 +3319,7 @@ async fn pregame_history_survives_join_return_and_actor_recovery() -> Result<()>
         let snapshot = h.snapshot(id).await?.0;
         ensure!(snapshot.chat.len() == 7 && snapshot.chat.iter().all(|chat| chat.id.is_some()));
         let count: i64 = sqlx::query_scalar!(
-            "SELECT count(*) AS \"v!\" FROM chat_log WHERE table_id=$1",
+            "SELECT count(*) AS \"v!\" FROM table_chat WHERE table_id=$1",
             i32::try_from(id.get())?
         )
         .fetch_one(&h.store.primary)
@@ -3975,7 +3975,7 @@ async fn table_chat_is_rate_limited_and_drops_its_oldest_messages() -> Result<()
         h.stop_hub().await?;
         let (mut table, revision) = h.snapshot(id).await?;
         let filler = chat::server_chat(id, "Filler");
-        // IDs from the top do not collide with the messages that `chat_log` holds.
+        // IDs from the top do not collide with the messages that `table_chat` holds.
         let archived = (0..)
             .map(|n| crate::model::TableChat {
                 id: Some(i32::MAX - n),
@@ -3992,7 +3992,7 @@ async fn table_chat_is_rate_limited_and_drops_its_oldest_messages() -> Result<()
                 .await?;
         }
 
-        // A message past the limit drops the oldest messages, which `chat_log` holds.
+        // A message past the limit drops the oldest messages, which `table_chat` holds.
         h.send(1, "chat", json!({"tableId":id,"text":"Hello"}))
             .await?;
         let table = h.snapshot(id).await?.0;
@@ -4505,7 +4505,7 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
             "Empty tag list differs"
         );
         let leaked: i64 = sqlx::query_scalar!(
-            "SELECT count(*) AS \"v!\" FROM chat_log WHERE message LIKE 'Successfully%tag%'"
+            "SELECT count(*) AS \"v!\" FROM table_chat WHERE message LIKE 'Successfully%tag%'"
         )
         .fetch_one(&h.store.primary)
         .await?;
@@ -5260,8 +5260,8 @@ async fn games_archive_chat_and_last_replay_departure_retires_table() -> Result<
         .await?;
         h.send(0, "tableTerminate", json!({"tableId":id})).await?;
         let rows: i64 = sqlx::query_scalar!(
-            "SELECT count(*) AS \"v!\" FROM chat_log WHERE user_id=1
-             AND source=(SELECT id FROM chat_sources WHERE name='user') AND table_id=$1 AND message='retained authored chat'",
+            "SELECT count(*) AS \"v!\" FROM table_chat WHERE user_id=1
+             AND table_id=$1 AND message='retained authored chat'",
             i32::try_from(id.get())?
         )
         .fetch_one(&h.store.primary)
@@ -5271,11 +5271,17 @@ async fn games_archive_chat_and_last_replay_departure_retires_table() -> Result<
             "Accepted authored chat was omitted or duplicated in PostgreSQL"
         );
         ensure!(
-            h.snapshot(id).await?.0.chat.iter().all(|chat| chat.id.is_some()),
+            h.snapshot(id)
+                .await?
+                .0
+                .chat
+                .iter()
+                .all(|chat| chat.id.is_some()),
             "Chat was not archived with its checkpoint"
         );
         for index in 0..h.users.len() {
-            h.send(index, "tableUnattend", json!({"tableId":id})).await?;
+            h.send(index, "tableUnattend", json!({"tableId":id}))
+                .await?;
         }
         h.receive(2, "tableRemoved").await?;
         ensure!(

@@ -1035,7 +1035,7 @@ async fn reserve_chat(
         return Ok(pending);
     }
     let ids = sqlx::query_scalar!(
-        "SELECT nextval(pg_get_serial_sequence('chat_log','id')) AS \"value!\"
+        "SELECT nextval(pg_get_serial_sequence('table_chat','id')) AS \"value!\"
          FROM generate_series(1,$1::integer)",
         i32::try_from(pending.len())?
     )
@@ -1056,40 +1056,37 @@ async fn archive_chat(
     transaction: &mut Transaction<'static, Postgres>,
     entries: impl Iterator<Item = &TableChat>,
 ) -> Result<()> {
-    let (mut ids, mut users, mut messages, mut tables, mut sources, mut sent) =
-        (vec![], vec![], vec![], vec![], vec![], vec![]);
+    let (mut ids, mut users, mut messages, mut tables, mut sent) =
+        (vec![], vec![], vec![], vec![], vec![]);
     for entry in entries {
         ids.push(entry.id.context("Missing chat identity")?);
         // Server messages have no author.
-        users.push(entry.user.map(UserId::get));
+        users.push(match entry.message.message.author().source() {
+            ChatSource::User => Some(entry.user.context("Missing chat author")?.get()),
+            ChatSource::Server => None,
+            ChatSource::Discord => bail!("Invalid table chat source"),
+        });
         messages.push(entry.message.message.text.clone());
         let table = entry
             .message
             .table_id
             .context("Invalid archived chat room")?;
         tables.push(i64::try_from(table.get())?);
-        sources.push(match entry.message.message.author().source() {
-            ChatSource::User => "user",
-            ChatSource::Server => "server",
-            ChatSource::Discord => bail!("Invalid table chat source"),
-        });
         sent.push(entry.sent()?);
     }
     if ids.is_empty() {
         return Ok(());
     }
     sqlx::query!(
-        "INSERT INTO chat_log(id,user_id,message,table_id,source,datetime_sent)
-         SELECT c.id,c.user_id,c.message,c.table_id,
-                (SELECT id FROM chat_sources WHERE name=c.source),c.sent
-         FROM UNNEST($1::integer[],$2::integer[],$3::text[],$4::bigint[],$5::text[],
-                     $6::timestamptz[]) AS c(id,user_id,message,table_id,source,sent)",
+        "INSERT INTO table_chat(table_id,id,user_id,message,datetime_sent)
+         SELECT c.table_id,c.id,c.user_id,c.message,c.sent
+         FROM UNNEST($1::integer[],$2::integer[],$3::text[],$4::bigint[],$5::timestamptz[])
+           AS c(id,user_id,message,table_id,sent)",
         &ids,
         // SQLx infers `&[i32]`; the cast allows NULL elements.
         &users as &[Option<i32>],
         &messages,
         &tables,
-        &sources as &[&str],
         &sent
     )
     .execute(&mut **transaction)
@@ -2247,8 +2244,7 @@ mod tests {
             let id = store.allocate_table().await?;
             let mut table = pregame(id);
             store.save_at(&table, 0).await?;
-            // The schema starts the chat log with one message.
-            let initial = count(&pool, "chat_log").await?;
+            let initial = count(&pool, "table_chat").await?;
             table.chat = vec![chat(id, "first")?, chat(id, "second")?];
 
             #[expect(
@@ -2256,7 +2252,7 @@ mod tests {
                 reason = "test SQL that sets up a database failure"
             )]
             sqlx::query(
-                "ALTER TABLE chat_log ADD CONSTRAINT reject_test CHECK(message <> 'second')",
+                "ALTER TABLE table_chat ADD CONSTRAINT reject_test CHECK(message <> 'second')",
             )
             .execute(&pool)
             .await?;
@@ -2268,14 +2264,14 @@ mod tests {
                 "A rejected message committed"
             );
             ensure!(
-                count(&pool, "chat_log").await? == initial,
+                count(&pool, "table_chat").await? == initial,
                 "A partial archive escaped"
             );
             #[expect(
                 clippy::disallowed_methods,
                 reason = "test SQL that sets up a database failure"
             )]
-            sqlx::query("ALTER TABLE chat_log DROP CONSTRAINT reject_test")
+            sqlx::query("ALTER TABLE table_chat DROP CONSTRAINT reject_test")
                 .execute(&pool)
                 .await?;
 
@@ -2291,7 +2287,7 @@ mod tests {
                 .commit_at(&mut table, revision, Commit::default())
                 .await?;
             ensure!(
-                count(&pool, "chat_log").await? == initial + 2,
+                count(&pool, "table_chat").await? == initial + 2,
                 "Messages were not archived once"
             );
             let restored = store.load().await?;

@@ -91,21 +91,20 @@ CHAT_RETENTION="6 months"
 
 # Delete older chat in small batches, so that no single transaction holds many row locks or much WAL.
 function delete_old_chat {
-  local cutoff deleted total=0 batches=0
+  local table=$1 cutoff deleted total=0 batches=0
   # Fix the cutoff once so that every batch uses the same boundary.
   cutoff=$(sql --set=retention="$CHAT_RETENTION" <<< "SELECT NOW() - :'retention'::interval")
-  echo "Deleting chat messages sent before: $cutoff"
+  echo "Deleting $table messages sent before: $cutoff"
   while true; do
     deleted=$(
-      sql --set=cutoff="$cutoff" << 'SQL'
+      sql --set=table="$table" --set=cutoff="$cutoff" << 'SQL'
 WITH deleted AS (
-  DELETE FROM chat_log
-  WHERE id IN (
-    SELECT id FROM chat_log
+  DELETE FROM :"table"
+  WHERE ctid = ANY(ARRAY(
+    SELECT ctid FROM :"table"
     WHERE datetime_sent < :'cutoff'
-    ORDER BY datetime_sent, id
     LIMIT 10000
-  )
+  ))
   RETURNING 1
 )
 SELECT COUNT(*) FROM deleted;
@@ -117,20 +116,21 @@ SQL
     total=$((total + deleted))
     batches=$((batches + 1))
     if ((batches % 100 == 0)); then
-      echo "Deleted $total chat messages so far; vacuuming."
-      sql --command="VACUUM chat_log"
+      echo "Deleted $total $table messages so far; vacuuming."
+      sql --command="VACUUM $table"
     fi
   done
   if ((total > 0)); then
-    sql --command="VACUUM (ANALYZE) chat_log"
+    sql --command="VACUUM (ANALYZE) $table"
   fi
   local messages="messages"
   if ((total == 1)); then
     messages="message"
   fi
-  echo "Deleted $total chat $messages older than $CHAT_RETENTION."
+  echo "Deleted $total $table $messages older than $CHAT_RETENTION."
 }
-delete_old_chat
+delete_old_chat lobby_chat
+delete_old_chat table_chat
 
 PARTIAL_PATH=$(mktemp "$BACKUPS_DIR/.$FILENAME.XXXXXX.partial")
 

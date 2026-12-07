@@ -628,7 +628,7 @@ pub(crate) fn num_players(value: usize) -> hanabi_protocol::NumPlayers {
 }
 
 /// The most messages a table's chat can hold. A table drops its oldest messages long before this,
-/// once `chat_log` holds them.
+/// once `table_chat` holds them.
 pub const MAX_TABLE_CHAT: usize = 4096;
 pub use hanabi_protocol::MAX_HYPOTHETICAL_ACTIONS;
 /// The most bytes that a shared replay's hypothetical moves can hold together. They are stored in
