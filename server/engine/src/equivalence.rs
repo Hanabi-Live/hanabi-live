@@ -599,11 +599,12 @@ fn with_version(version: &SuitVersion, reversed: bool) -> RecipeSuit {
     if dark {
         flags.push(SuitFlag::Dark);
     }
-    if version.inverted_flag {
-        flags.push(SuitFlag::Inverted);
-    }
+    // The flags are in the order of a recipe.
     if reversed {
         flags.push(SuitFlag::Reversed);
+    }
+    if version.inverted_flag {
+        flags.push(SuitFlag::Inverted);
     }
     RecipeSuit {
         id: light.to_owned(),
@@ -824,6 +825,8 @@ mod tests {
             // Every color clue touches Beatnik and Magenta, as they touch Rainbow.
             ("r-y-g-b-beatnik", "r-y-g-b-ra"),
             ("r-b-magenta", "r-y-ra"),
+            // A suit that is reversed and inverted changes like any other.
+            ("r-y-g-b-cobalt.rev.inv", "r-y-g-b-cardinal.rev.inv"),
         ] {
             let variant = variant_from_recipe(recipe, 0, recipe).unwrap();
             assert_eq!(
