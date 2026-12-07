@@ -109,7 +109,7 @@ impl Integrations {
         )
     }
 
-    pub async fn mirror(&self, chat_id: i32) {
+    pub async fn mirror(&self, chat_id: i64) {
         if let Some(bridge) = &self.discord
             && let Err(error) = bridge.mirror(chat_id).await
         {

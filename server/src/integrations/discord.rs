@@ -407,7 +407,7 @@ impl Bridge {
         Ok(())
     }
     /// Copies a saved lobby message to Discord.
-    pub async fn mirror(&self, chat_id: i32) -> Result<()> {
+    pub async fn mirror(&self, chat_id: i64) -> Result<()> {
         let _guard = self.outbound.lock().await;
         self.available()?;
         let row=sqlx::query!("SELECT c.message,c.source,c.discord_message_id,u.username FROM chat_log c
@@ -619,7 +619,7 @@ pub(super) async fn insert_message(
     name: &str,
     text: &str,
     message_id: &str,
-) -> Result<Option<(i32, OffsetDateTime)>> {
+) -> Result<Option<(i64, OffsetDateTime)>> {
     let mut tx = pool.begin().await?;
     sqlx::query!(
         "SELECT pg_advisory_xact_lock(hashtextextended($1,0))",
@@ -642,7 +642,7 @@ pub(super) async fn insert_message(
     Ok(result.map(|row| (row.id, row.datetime_sent)))
 }
 
-pub(super) async fn delete_message(pool: &PgPool, id: &str) -> Result<Option<i32>> {
+pub(super) async fn delete_message(pool: &PgPool, id: &str) -> Result<Option<i64>> {
     ensure!(!id.is_empty(), "Missing Discord identity");
     let mut tx = pool.begin().await?;
     sqlx::query!("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", id)
@@ -662,7 +662,7 @@ pub(super) async fn delete_message(pool: &PgPool, id: &str) -> Result<Option<i32
     Ok(result)
 }
 
-pub(super) async fn link_copy(pool: &PgPool, chat_id: i32, id: &str) -> Result<bool> {
+pub(super) async fn link_copy(pool: &PgPool, chat_id: i64, id: &str) -> Result<bool> {
     ensure!(
         chat_id > 0 && !id.is_empty(),
         "Invalid Discord copy identity"
@@ -790,7 +790,7 @@ mod tests {
         );
         assert_ne!(one.unwrap().is_some(), two.unwrap().is_some());
         let author = db.user("Alice").await;
-        let chat: i32 = sqlx::query_scalar!(
+        let chat: i64 = sqlx::query_scalar!(
             "INSERT INTO chat_log(user_id,source,message) VALUES($1,'user','message') RETURNING id",
             author
         )

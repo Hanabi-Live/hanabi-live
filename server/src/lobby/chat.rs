@@ -521,7 +521,7 @@ pub async fn lobby_chat(
         )
         .fetch_one(&mut *tx)
         .await?;
-        let chat_id: i32 = row.id;
+        let chat_id: i64 = row.id;
         effects.push(Effect::broadcast(Outgoing::new(
             hanabi_protocol::event::CHAT,
             Chat::from(ChatMessage {
@@ -591,7 +591,7 @@ pub async fn server_chat(pool: &PgPool, message: &str) -> Result<SavedChat> {
     )
     .fetch_one(pool)
     .await?;
-    let chat_id: i32 = row.id;
+    let chat_id: i64 = row.id;
     Ok(SavedChat {
         chat_id,
         broadcast: Outgoing::new(

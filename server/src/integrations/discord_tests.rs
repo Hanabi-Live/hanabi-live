@@ -505,7 +505,7 @@ async fn discord_mock_transport_public_privacy_rendering_and_status_postgres() {
     );
     let alice = fixture.db.user("Alice").await;
     let raw = "public <text>";
-    let id: i32 = sqlx::query_scalar!(
+    let id: i64 = sqlx::query_scalar!(
         "INSERT INTO chat_log(user_id,source,message) VALUES($1,'user',$2) RETURNING id",
         alice,
         raw

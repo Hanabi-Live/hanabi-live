@@ -259,6 +259,7 @@
     "setall",
     "setitimer",
     "setleader",
+    "setval",
     "setvariant",
     "sharedmissingscores",
     "shellcheck",

@@ -66,7 +66,7 @@ pub enum Effect {
     Reply(hanabi_protocol::ReplyData),
     /// Copies a saved lobby message to Discord.
     DiscordMirror {
-        chat_id: i32,
+        chat_id: i64,
     },
     /// A chat command whose reply needs the server's domain or uptime. Public commands are
     /// already persisted; uptime is private and is not.
@@ -96,7 +96,7 @@ impl Effect {
 /// A server message saved to the lobby chat.
 #[derive(Clone, Debug)]
 pub struct SavedChat {
-    pub chat_id: i32,
+    pub chat_id: i64,
     /// The chat message for everyone in the lobby.
     pub broadcast: Outgoing,
 }
