@@ -18,12 +18,13 @@ export function lobbyIdleInit(): void {
   // Increment the global idle variable every minute.
   setInterval(timerIncrement, MINUTE_IN_MILLISECONDS);
 
-  // Zero the idle timer on mouse movement or keyboard inputs.
-  document.addEventListener("mousemove", mousemoveOrKeypress);
-  document.addEventListener("keypress", mousemoveOrKeypress);
+  // Zero the idle timer on mouse movement or keyboard inputs. The browser sends "keypress" only for
+  // a key that types a character, so this listens for "keydown".
+  document.addEventListener("mousemove", mousemoveOrKeydown);
+  document.addEventListener("keydown", mousemoveOrKeydown);
 }
 
-function mousemoveOrKeypress() {
+function mousemoveOrKeydown() {
   idleMinutes = 0;
   report();
 }
