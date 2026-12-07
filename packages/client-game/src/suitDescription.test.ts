@@ -1,7 +1,7 @@
 // Each test compares the tooltip of a play stack with the clues that touch the cards of its suit by
 // the rules.
 
-import type { Color, SuitIndex, Variant } from "@hanabi-live/game";
+import type { Color, Rank, SuitIndex, Variant } from "@hanabi-live/game";
 import {
   getVariantByRecipe,
   isCardTouchedByClueColor,
@@ -26,6 +26,19 @@ function touchingColorsOfOne(
       isCardTouchedByClueColor(variant, color, variant.suits[suitIndex]!, 1),
     )
     .map((color) => color.name);
+}
+
+/** A variant with the one special rank of a test variant copied to more ranks. */
+function withRanks(recipe: string, ranks: readonly Rank[]): Variant {
+  const variant = getVariantByRecipe(recipe);
+  const specialRank = variant.specialRanks[0]!;
+  return {
+    ...variant,
+    specialRanks: ranks.map((rank) => ({
+      ...specialRank,
+      rank,
+    })),
+  };
 }
 
 describe("getSuitDescriptionHtml", () => {
@@ -96,5 +109,17 @@ describe("getSuitDescriptionHtml", () => {
     );
     expect(description).toContain("Red</span> and <span");
     expect(description).toContain("Yellow</span> color clues.");
+  });
+
+  test("lists three or more special ranks with commas", () => {
+    const deceptive = withRanks("r-y-g-b-p_1de", [1, 3, 5]);
+    expect(getSuitDescriptionHtml(deceptive, 0)).toContain(
+      "Deceptive: 1, 3, and 5 are touched by",
+    );
+
+    const inverted = withRanks("r-y-g-b-p_1or", [1, 2, 3]);
+    expect(getSuitDescriptionHtml(inverted, 0)).toContain(
+      "Inverted 1, 2, and 3:",
+    );
   });
 });

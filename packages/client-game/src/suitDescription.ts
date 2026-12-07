@@ -9,7 +9,7 @@ import {
   getDeceptiveRanks,
 } from "./rankLabelColors.ts";
 
-const COLOR_LIST_FORMAT = new Intl.ListFormat("en", { type: "conjunction" });
+const LIST_FORMAT = new Intl.ListFormat("en", { type: "conjunction" });
 
 function getColorHtml(color: Color): string {
   return `<span style="color: ${color.fillColorblind}">${color.name}</span>`;
@@ -46,7 +46,7 @@ function getSuitRuleLines(
 
   if (suit.clueColors.length > 1) {
     const colors = suit.clueColors.map((color) => getColorHtml(color));
-    lines.push(`Touched by ${COLOR_LIST_FORMAT.format(colors)} color clues.`);
+    lines.push(`Touched by ${LIST_FORMAT.format(colors)} color clues.`);
   }
 
   if (suit.prism) {
@@ -88,7 +88,7 @@ function getSuitRuleLines(
     const ranks = getDeceptiveRanks(variant);
     const verb = ranks.length === 1 ? "is" : "are";
     lines.push(
-      `Deceptive: ${ranks.join(" and ")} ${verb} touched by the number ${deceptiveRank} clue.`,
+      `Deceptive: ${LIST_FORMAT.format(ranks.map(String))} ${verb} touched by the number ${deceptiveRank} clue.`,
     );
   }
 
@@ -100,7 +100,7 @@ function getSuitRuleLines(
       .map((specialRank) => specialRank.rank);
     if (invertedRanks.length > 0) {
       lines.push(
-        `Inverted ${invertedRanks.join(" and ")}: Plays on an attempted discard and vice versa.`,
+        `Inverted ${LIST_FORMAT.format(invertedRanks.map(String))}: Plays on an attempted discard and vice versa.`,
       );
     }
   }
