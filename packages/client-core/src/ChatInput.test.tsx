@@ -6,6 +6,15 @@ import { createRef } from "react";
 import { Provider } from "react-redux";
 import { afterEach, expect, test, vi } from "vitest";
 
+// A sent message goes nowhere.
+vi.mock("./Globals.ts", () => ({
+  globals: {
+    connection: {
+      canSend: () => true,
+      send: vi.fn(),
+    },
+  },
+}));
 vi.mock("./modals.ts", () => ({}));
 vi.mock("./tooltipRef.ts", () => ({ tooltipRef: () => undefined }));
 const { ChatInput } = await import("./ChatBox.tsx");
@@ -98,4 +107,28 @@ test("the counter shows the length of a draft that moved into the input", () => 
   expect(input.parentElement!.querySelector("span")?.textContent).toBe("5");
   // The text does not run under the counter.
   expect(input.style.paddingRight).not.toBe("");
+});
+
+test("the up arrow keeps a symbol that the picker added to a history entry", () => {
+  const input = renderInput("lobby");
+  for (const text of ["hello", "world"]) {
+    type(input, text, text);
+    fireEvent.keyDown(input, { key: "Enter" });
+  }
+  fireEvent.keyDown(input, { key: "ArrowUp" });
+  expect(store.getState().chatDrafts.lobby).toBe("world");
+
+  // The picker changes the draft without an input event.
+  act(() => {
+    store.dispatch(
+      chatDraftChanged({
+        room: "lobby",
+        text: "world!",
+      }),
+    );
+  });
+  fireEvent.keyDown(input, { key: "ArrowUp" });
+  fireEvent.keyDown(input, { key: "ArrowUp" });
+
+  expect(store.getState().chatDrafts.lobby).toBe("world!");
 });

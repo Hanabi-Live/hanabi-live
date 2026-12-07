@@ -116,10 +116,11 @@ let typedChatHistory: string[] = [];
 /**
  * The state of browsing the typed history with the arrow keys, or undefined when not browsing.
  * `prefix` is the text typed before browsing started. `index` is the history entry shown, or
- * undefined when `prefix` is shown.
+ * undefined when `prefix` is shown. `shown` is the text that browsing last put in the input.
  */
 let typedChatHistoryBrowse:
-  { readonly prefix: string; index: number | undefined } | undefined;
+  | { readonly prefix: string; index: number | undefined; shown: string }
+  | undefined;
 let tabCompleteWordListIndex: number | undefined;
 let tabCompleteWordList: readonly string[] = [];
 let tabCompleteOriginalText = "";
@@ -457,6 +458,11 @@ function keydown(
  * Returns the text to show, or undefined when moving newer without browsing.
  */
 function historyMatchNext(current: string, older: boolean): string | undefined {
+  // The text can change without a key, such as when the picker adds an emoji. Then it is a new
+  // text, not a history entry.
+  if (typedChatHistoryBrowse?.shown !== current) {
+    typedChatHistoryBrowse = undefined;
+  }
   if (typedChatHistoryBrowse === undefined) {
     if (!older) {
       return undefined;
@@ -464,10 +470,21 @@ function historyMatchNext(current: string, older: boolean): string | undefined {
     typedChatHistoryBrowse = {
       prefix: current,
       index: undefined,
+      shown: current,
     };
   }
   const browse = typedChatHistoryBrowse;
 
+  browse.shown = getHistoryMatch(browse, current, older);
+  return browse.shown;
+}
+
+/** The text that browsing shows next, which also moves `browse` to its entry. */
+function getHistoryMatch(
+  browse: { readonly prefix: string; index: number | undefined },
+  current: string,
+  older: boolean,
+): string {
   if (older) {
     const start = browse.index === undefined ? 0 : browse.index + 1;
     for (let index = start; index < typedChatHistory.length; index++) {
