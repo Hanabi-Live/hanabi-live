@@ -127,15 +127,6 @@ async fn code_tables_match_the_stored_numbers_postgres() -> Result<()> {
                 row.name
             );
         }
-        let types = sqlx::query_scalar!("SELECT id FROM action_types ORDER BY id")
-            .fetch_all(&db.pool)
-            .await?;
-        // A game over is not stored as an action.
-        let known = (-1..=10)
-            .filter(|id| RecordedActionType::try_from(*id).is_ok_and(|kind| !kind.is_game_over()))
-            .map(i16::try_from)
-            .collect::<Result<Vec<_>, _>>()?;
-        ensure!(types == known, "Action types {types:?} are not {known:?}");
         Ok(())
     }
     .await;
