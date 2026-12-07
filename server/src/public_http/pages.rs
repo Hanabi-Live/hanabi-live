@@ -80,6 +80,7 @@ const MAIN_PAGE_PARAMETERS: &[&str] = &[
     // The table settings of a "/create-table" link.
     "name",
     "password",
+    "seed",
     "timeBaseSeconds",
     "timed",
     "timePerTurnSeconds",

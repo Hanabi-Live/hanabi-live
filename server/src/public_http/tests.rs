@@ -208,6 +208,8 @@ async fn shell_routes_metadata_and_static_files() {
         "/create-table",
         // The link that docs/features.md gives.
         "/create-table?variantRecipe=r-y-g-b-p-ra&timed=true",
+        // Every table setting that the client reads from a "/create-table" link.
+        "/create-table?name=a&password=b&timed=true&timeBaseSeconds=60&timePerTurnSeconds=5&variantRecipe=r-y-g-b-p&seed=abc",
     ] {
         let (status, body) = request(app.clone(), path).await;
         assert_eq!(status, StatusCode::OK, "{path}: {body}");
