@@ -118,6 +118,8 @@ CREATE TABLE user_stats (
     /* Their games on this variant that ended normally. */
     num_games        INTEGER   NOT NULL  DEFAULT 0,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT user_stats_variant_id_fkey
+        FOREIGN KEY (variant_id) REFERENCES variants (id) ON DELETE CASCADE,
     PRIMARY KEY (user_id, variant_id)
 );
 

@@ -232,9 +232,7 @@ async fn delete_unused_variants(primary: &PgPool, in_use: &[u32]) -> Result<()> 
     if unused.is_empty() {
         return Ok(());
     }
-    sqlx::query!("DELETE FROM user_stats WHERE variant_id = ANY($1)", &unused)
-        .execute(&mut *transaction)
-        .await?;
+    // Deleting a variant deletes its statistics.
     sqlx::query!("DELETE FROM variants WHERE id = ANY($1)", &unused)
         .execute(&mut *transaction)
         .await?;
