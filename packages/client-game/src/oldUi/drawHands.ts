@@ -568,7 +568,7 @@ export function drawHands(winW: number, winH: number): void {
       nameFrameBelow(
         handPos[5][0]!,
         NAME_FRAME_INSET_X,
-        handPos[5][0]!.y + handPos[5][1]!.h + KELDON_NAME_FRAME_GAP_Y,
+        handPos[5][0]!.y + handPos[5][0]!.h + KELDON_NAME_FRAME_GAP_Y,
       ),
       {
         x: handPos[5][1]!.x - KELDON_SIDE_NAME_FRAME_OFFSET[5].leftX,
