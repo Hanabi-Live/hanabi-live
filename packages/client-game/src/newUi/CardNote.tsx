@@ -575,8 +575,10 @@ function NoteEditor({
   const [focusedIndex, setFocusedIndex] = useState(() =>
     rows.findIndex((row) => row.turnText === String(turn)),
   );
-  // The row whose turn field takes the focus, after the player adds a row.
-  const [turnFocusIndex, setTurnFocusIndex] = useState<number | undefined>();
+  // The row whose turn field takes the focus, after the player adds a row. Each added row gets a
+  // new object, because the focus can remove an empty row, and the next row is then at the same
+  // index.
+  const [turnFocus, setTurnFocus] = useState<{ readonly index: number }>();
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const turnInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const focusedInputRef = useRef<HTMLInputElement | null>(null);
@@ -645,7 +647,7 @@ function NoteEditor({
         turn,
       },
     ]);
-    setTurnFocusIndex(rows.length);
+    setTurnFocus({ index: rows.length });
   }
 
   /**
@@ -687,10 +689,10 @@ function NoteEditor({
   }, [focusedIndex]);
 
   useEffect(() => {
-    if (turnFocusIndex !== undefined) {
-      turnInputRefs.current[turnFocusIndex]?.focus();
+    if (turnFocus !== undefined) {
+      turnInputRefs.current[turnFocus.index]?.focus();
     }
-  }, [turnFocusIndex]);
+  }, [turnFocus]);
 
   // It fades in and out as a menu does.
   useMenuFade(layerRef, side);
