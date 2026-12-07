@@ -24,7 +24,7 @@ RESERVE_BYTES = 256 * 1024 * 1024
 KEEP_DEPLOYMENTS = 5  # Replaced files from recent deployments are kept for rollback.
 # A deployment with migrations saves the database first, in this file of its records. The dumps of
 # the newest deployments are kept, so that the data that a migration changed can be found again.
-DATABASE_DUMP = "database.sql.gz"
+DATABASE_DUMP = "database.sql.zst"
 KEEP_DATABASE_DUMPS = 3
 SERVICE = "hanabi-live"
 # What "migrate status" writes after a pending migration that needs a stopped server.
@@ -241,16 +241,16 @@ def dump_database(root, work):
 
     It runs while the server still serves players. pg_dump reads one snapshot and blocks no writes.
     """
-    nightly = [path.stat().st_size for path in (root / "backups").glob("*.sql.gz")]
+    nightly = [path.stat().st_size for path in (root / "backups").glob("*.sql.*")]
     require(shutil.disk_usage(work).free > max(nightly, default=0) * 2 + RESERVE_BYTES,
             "Insufficient disk headroom for a database dump.")
     partial = work / f".{DATABASE_DUMP}.partial"
     script = ('set -euo pipefail; source scripts/lib/database.sh; '
               'PGPASSWORD="$DB_PASSWORD" pg_dump --host="$DB_HOST" --port="$DB_PORT" '
-              '--username="$DB_USER" --dbname="$DB_NAME" | gzip > "$1"')
+              '--username="$DB_USER" --dbname="$DB_NAME" | nice zstd -3 --threads=1 --quiet > "$1"')
     try:
         subprocess.run(["bash", "-c", script, "dump", str(partial)], cwd=root, check=True)
-        subprocess.run(["gzip", "--test", str(partial)], check=True)
+        subprocess.run(["zstd", "--test", "--quiet", str(partial)], check=True)
         os.replace(partial, work / DATABASE_DUMP)
     finally:
         partial.unlink(missing_ok=True)

@@ -20,7 +20,7 @@ REPO_NAME="$(basename "$REPO_ROOT")"
 
 # Configuration
 BACKUPS_DIR="$REPO_ROOT/backups"
-FILENAME=$REPO_NAME-$(date +%s).sql.gz # "date +%s" returns the epoch timestamp.
+FILENAME=$REPO_NAME-$(date +%s).sql.zst # "date +%s" returns the epoch timestamp.
 
 # shellcheck source=../lib/database.sh
 source "$REPO_ROOT/scripts/lib/database.sh"
@@ -138,7 +138,9 @@ function compress_dump {
     unset POSIXLY_CORRECT || return
     ulimit -f "$MAX_BACKUP_KB" || return
   fi
-  gzip -c
+  # zstd uses about a ninth of the CPU time of gzip for a file of the same size. It uses one core at a
+  # low priority, so that the server keeps the other core for players.
+  nice zstd -3 --threads=1 --quiet --stdout
 }
 
 echo "Streaming a compressed database backup..."
@@ -146,7 +148,7 @@ if ! PGPASSWORD="$DB_PASSWORD" pg_dump --host="$DB_HOST" --port="$DB_PORT" --use
   | compress_dump > "$PARTIAL_PATH"; then
   fail "pg_dump or compression failed; the incomplete file was removed."
 fi
-gzip -t "$PARTIAL_PATH"
+zstd --test --quiet "$PARTIAL_PATH"
 mv -- "$PARTIAL_PATH" "$BACKUPS_DIR/$FILENAME"
 echo "Completed database backup: $FILENAME"
 
@@ -155,7 +157,7 @@ KEEP_LOCAL_BACKUPS=2 # Every backup is also uploaded to Google Drive.
 # Delete all but the newest local backups. The names contain fixed-width epoch timestamps, so the
 # glob lists them from oldest to newest. Incomplete backups are hidden and do not match.
 function delete_old_local_backups {
-  local backups=("$BACKUPS_DIR/$REPO_NAME-"*.sql.gz)
+  local backups=("$BACKUPS_DIR/$REPO_NAME-"*.sql.*)
   local index
   for ((index = 0; index < ${#backups[@]} - KEEP_LOCAL_BACKUPS; index++)); do
     rm -- "${backups[index]}"
@@ -188,7 +190,7 @@ function make_room_on_gdrive {
 
   # We need to filter out directories, so we make sure to include the file extension.
   # https://developers.google.com/drive/api/guides/search-shareddrives
-  listing=$(gdrive list --bytes --service-account "$GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME" --no-header --max 9999 --order "createdTime" --query "trashed = false and 'me' in owners and name contains '$REPO_NAME' and name contains '.sql.gz'")
+  listing=$(gdrive list --bytes --service-account "$GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME" --no-header --max 9999 --order "createdTime" --query "trashed = false and 'me' in owners and name contains '$REPO_NAME' and name contains '.sql.'")
   while read -r id _ _ size _; do
     if [[ ! $size =~ ^[0-9]+$ ]]; then
       continue

@@ -40,7 +40,7 @@ function main {
 
   # Install dependencies.
   apt update
-  apt install --yes certbot cron curl git openssl postgresql python3 sudo ufw
+  apt install --yes certbot cron curl git openssl postgresql python3 sudo ufw zstd
 
   # After upgrades, list services that need restarting instead of restarting them, because restarting
   # PostgreSQL stops the game server. Reboot during a quiet time to apply library updates.
