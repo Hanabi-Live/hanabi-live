@@ -586,6 +586,12 @@ describe("variant builder", () => {
       "This deck has 2 special suits. Remove one of them first.",
     );
     expect(getNumSuits(setNumSuits(twoSpecial, 1))).toBe(2);
+    // A deck of one special suit has no room for another.
+    const oneSpecial = toggleSuit(setNumSuits(FIVE_SUITS, 1), "ra");
+    expect(getRecipe(oneSpecial)).toBe("ra");
+    expect(getNoRoomReason(oneSpecial, "pi")).toBe(
+      "The only suit of this deck is special. Remove it, or pick more suits.",
+    );
   });
 
   test("makes a normal suit dark in place of its light version", () => {

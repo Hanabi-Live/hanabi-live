@@ -987,8 +987,11 @@ export function getNoRoomReason(
     getChosenVersion(choice, id) !== undefined
     || getReplacedSuit(choice, id) !== undefined
     || getMissingSuits(choice) > 0;
-  return hasRoom
-    ? undefined
+  if (hasRoom) {
+    return undefined;
+  }
+  return choice.numSuits === 1
+    ? "The only suit of this deck is special. Remove it, or pick more suits."
     : `All ${countSuits(choice.numSuits)} of this deck are special. Remove one, or pick more suits.`;
 }
 
