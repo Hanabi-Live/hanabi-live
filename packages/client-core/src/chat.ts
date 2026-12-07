@@ -568,6 +568,11 @@ export function completeFinalWord(
   // Increment the tab counter.
   if (tabCompleteWordListIndex === undefined) {
     tabInitAutoCompleteList(shiftKey, finalWord);
+    if (tabCompleteWordList.length === 0) {
+      // Nothing matches, so the text stays as it is, with the spaces around it.
+      tabCompleteText = text;
+      return text;
+    }
   } else if (shiftKey) {
     // Shift-Tab goes backwards.
     tabCompleteWordListIndex =

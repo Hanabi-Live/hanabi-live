@@ -36,3 +36,8 @@ test("Tab completes only a word that starts a name, or during a completion", () 
   expect(completeFinalWord(input, "Quinn", false)).toBe("Quinn");
   expect(canCompleteFinalWord(input, "Quinn")).toBe(true);
 });
+
+test("Tab without a match leaves the text as it is", () => {
+  const input = document.createElement("input");
+  expect(completeFinalWord(input, "xylophone ", false)).toBe("xylophone ");
+});
