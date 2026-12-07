@@ -5,7 +5,12 @@ import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { ClientRequestData } from "@hanabi-live/data";
-import type { CardIdentity, CardOrder } from "@hanabi-live/game";
+import type {
+  CardIdentity,
+  CardOrder,
+  MsgClue,
+  PlayerIndex,
+} from "@hanabi-live/game";
 import { getVariantByRecipe } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { getCardIdentityToShow } from "./cardPresentation.ts";
@@ -17,9 +22,13 @@ import {
 import { gameUpdated } from "./gameSlice.ts";
 import type {
   HypotheticalActionIntent,
+  HypotheticalCard,
   HypotheticalCardView,
 } from "./hypotheticalPlanning.ts";
-import { getHypotheticalCard } from "./hypotheticalPlanning.ts";
+import {
+  getHypotheticalCard,
+  getHypotheticalTouchedCards,
+} from "./hypotheticalPlanning.ts";
 import type { HypotheticalState } from "./hypotheticalState.ts";
 import { getLastHypotheticalPosition } from "./hypotheticalTimeline.ts";
 import type { MorphTarget } from "./morph.ts";
@@ -283,6 +292,52 @@ function withSentMorphs(state: State): State {
       },
     },
   };
+}
+
+/**
+ * The cards of a player's hand that a clue would touch in the hypothetical, as a clue of the
+ * hypothetical touches them (see `getHypotheticalTouchedCards`). Returns undefined when there is no
+ * hypothetical. A clue that cannot be planned touches no card.
+ */
+export function getHypotheticalClueTouches(
+  shownState: State,
+  receiverIndex: PlayerIndex,
+  clue: MsgClue,
+): readonly CardOrder[] | undefined {
+  const state = withSentMorphs(shownState);
+  const { hypothetical } = state.replay;
+  if (hypothetical === undefined) {
+    return undefined;
+  }
+
+  const hand = state.visibleState?.hands[receiverIndex];
+  if (hand === undefined) {
+    return [];
+  }
+
+  const cards: HypotheticalCard[] = [];
+  for (const order of hand) {
+    const view = getCardView(state, order);
+    const identity = state.cardIdentities[order];
+    const note = state.notes.ourNotes[order];
+    if (view === undefined || identity === undefined || note === undefined) {
+      return [];
+    }
+    cards.push(
+      getHypotheticalCard({
+        ...view,
+        identity,
+        morphedIdentity: hypothetical.morphedIdentities[order],
+        note,
+        playing: state.playing,
+      }),
+    );
+  }
+  return getHypotheticalTouchedCards(
+    cards,
+    clue,
+    getVariantByRecipe(state.metadata.options.variantRecipe),
+  );
 }
 
 /**

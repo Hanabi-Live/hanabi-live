@@ -17,7 +17,6 @@ import type {
   CardState,
   Clue,
   PlayerIndex,
-  Variant,
 } from "@hanabi-live/game";
 import {
   getCardsPerHand,
@@ -55,7 +54,6 @@ import { getPaceRiskColor } from "../paceRiskColor.ts";
 import { getPauseAction, pause, unpause } from "../pause.ts";
 import * as replay from "../replay.ts";
 import { getSpectatorsTooltip } from "../spectatorsTooltip.ts";
-import type { ClientAction, ClientClue } from "../types/ClientAction.ts";
 import { canChooseSeat, getViewedSeat, viewAs } from "../viewAs.ts";
 import type { CardClueMarker } from "./Card.tsx";
 import { CardFace } from "./Card.tsx";
@@ -143,6 +141,7 @@ import {
   getClueMarkers,
   getPreviewMarker,
 } from "./clueMarkers.ts";
+import { getClueAction, getClueTouches } from "./clueTouches.ts";
 import {
   CHAT_OVERLAY_WIDTH_QUERY,
   STACKED_WIDTH_QUERY,
@@ -185,7 +184,7 @@ import {
   BOTTOM_BAR_BUTTON_COLOR_CLASS,
   RAISED_BUTTON_CLASS,
 } from "./surfaces.ts";
-import { getCluePreviewDeck, getTouchedCards } from "./tableView.ts";
+import { getCluePreviewDeck } from "./tableView.ts";
 import { useCardDrag } from "./useCardDrag.ts";
 import type { CardInput, HoveredCard } from "./useCardInput.ts";
 import { useCardInput } from "./useCardInput.ts";
@@ -220,36 +219,6 @@ const BAR_ONE_ROW_WIDTH = 1600;
 
 /** The tokens of no clue. */
 const NO_CLUE_MARKERS: ReadonlyMap<CardOrder, CardClueMarker> = new Map();
-
-/** The move that gives a clue, as the server takes it. */
-function getClueAction(
-  receiverIndex: PlayerIndex,
-  clue: Clue,
-  variant: Variant,
-): ClientAction {
-  if (clue.type === "color") {
-    const colorIndex = variant.clueColors.findIndex(
-      (color) => color.name === clue.value.name,
-    ) as Extract<ClientClue, { type: "color" }>["color"];
-    return {
-      type: "clue",
-      receiverIndex,
-      clue: {
-        type: "color",
-        color: colorIndex,
-      },
-    };
-  }
-
-  return {
-    type: "clue",
-    receiverIndex,
-    clue: {
-      type: "rank",
-      rank: clue.value,
-    },
-  };
-}
 
 /**
  * The card that the mouse is over. It is outside of React's state, so that a hover draws only the
@@ -779,12 +748,10 @@ export function GameScreen(): React.JSX.Element {
   // With the flashlight in the clue menu on, the target's hand shows what the chosen clue would
   // tell them.
   const previewTarget = cluePreview ? menuTarget : undefined;
-  const previewHand =
-    previewTarget === undefined ? undefined : visibleState.hands[previewTarget];
   const previewTouched =
-    previewHand === undefined || clue === undefined
+    previewTarget === undefined || clue === undefined
       ? []
-      : getTouchedCards(variant, previewHand, getShownIdentities(state), clue);
+      : getClueTouches(state, variant, previewTarget, clue);
   const seats = getSeats(
     state,
     settings,
@@ -885,14 +852,15 @@ export function GameScreen(): React.JSX.Element {
     (seat) => seat.playerIndex !== actingPlayerIndex,
   );
   const shownIdentities = getShownIdentities(state);
+  // A function does not keep the check that there is a state.
+  const shownState = state;
   function getTouched(
     target: PlayerIndex | undefined,
     choice: Clue | undefined,
   ) {
-    const hand = target === undefined ? undefined : visibleState.hands[target];
-    return hand === undefined || choice === undefined
+    return target === undefined || choice === undefined
       ? []
-      : getTouchedCards(variant, hand, shownIdentities, choice);
+      : getClueTouches(shownState, variant, target, choice);
   }
 
   function isAllowed(target: PlayerIndex, choice: Clue) {
