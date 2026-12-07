@@ -40,12 +40,11 @@ mkdir -p /home/hanabi
 git clone https://github.com/Hanabi-Live/hanabi-live.git /home/hanabi/hanabi-live
 ```
 
-The daily database backup uploads to Google Drive with the `gdrive` program
-(version 2). Install it as `/usr/local/bin/gdrive`. The backup also needs a
-Google Drive service account. Put its key file in `/home/hanabi/.gdrive/`. Then
-create `/home/hanabi/hanabi-live/.env` with
-`GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME` and `GOOGLE_DRIVE_PARENT_DIRECTORY_ID`
-(see `.env.example`), and run the setup script:
+The daily database backup uploads to Google Drive. It needs a Google Drive
+service account. Put its key file in `/home/hanabi/.gdrive/`. Then create
+`/home/hanabi/hanabi-live/.env` with `GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME`,
+`GOOGLE_DRIVE_PARENT_DIRECTORY_ID`, and `RESTIC_PASSWORD` (see `.env.example`).
+Keep a copy of `RESTIC_PASSWORD` outside the server. Then run the setup script:
 
 ```sh
 /home/hanabi/hanabi-live/install/initial-production-setup.sh /root/hanabi-live-*-linux-amd64.tar.gz

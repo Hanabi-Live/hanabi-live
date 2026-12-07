@@ -152,7 +152,7 @@ zstd --test --quiet "$PARTIAL_PATH"
 mv -- "$PARTIAL_PATH" "$BACKUPS_DIR/$FILENAME"
 echo "Completed database backup: $FILENAME"
 
-KEEP_LOCAL_BACKUPS=2 # Every backup is also uploaded to Google Drive.
+KEEP_LOCAL_BACKUPS=2 # Google Drive keeps the history.
 
 # Delete all but the newest local backups. The names contain fixed-width epoch timestamps, so the
 # glob lists them from oldest to newest. Incomplete backups are hidden and do not match.
@@ -166,45 +166,75 @@ function delete_old_local_backups {
 }
 delete_old_local_backups
 
+# Google Drive holds a restic repository with a snapshot of each day, and a full dump of each month.
 # Only a few backups are kept locally, so a backup that is not uploaded is a failure.
-if [[ -z ${GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME-} || -z ${GOOGLE_DRIVE_PARENT_DIRECTORY_ID-} ]]; then
-  fail "Google Drive is not configured: set GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME and GOOGLE_DRIVE_PARENT_DIRECTORY_ID in .env."
+if [[ -z ${GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME-} || -z ${GOOGLE_DRIVE_PARENT_DIRECTORY_ID-} || -z ${RESTIC_PASSWORD-} ]]; then
+  fail "Backups are not configured: set GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME, GOOGLE_DRIVE_PARENT_DIRECTORY_ID, and RESTIC_PASSWORD in .env."
 fi
-if ! command -v gdrive > /dev/null; then
-  fail "The gdrive program is not on the PATH, so the backup was not uploaded."
-fi
-
-# Delete the oldest backups until the new one fits, plus a 100 MiB margin. Deleted sizes are added up
-# from the listing because Drive may report the new free space late, which could delete extra files.
-function make_room_on_gdrive {
-  local free needed listing id size
-  needed=$(($(stat -c %s "$BACKUPS_DIR/$FILENAME") + 104857600))
-  free=$(gdrive about --bytes --service-account "$GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME" | awk '$1 == "Free:" { print $2 }')
-  if [[ ! $free =~ ^[0-9]+$ ]]; then
-    fail "Failed to read the free space on Google Drive."
+for program in rclone restic; do
+  if ! command -v "$program" > /dev/null; then
+    fail "The $program program is not on the PATH, so the backup was not uploaded."
   fi
-  echo "Google Drive has $free bytes free and needs $needed bytes."
-  if ((free >= needed)); then
+done
+
+# rclone reads the remote "drive" from these variables, and restic starts rclone to reach it. Deleted
+# files skip the trash, which would still count against the storage quota.
+export RCLONE_CONFIG="/dev/null"
+export RCLONE_CONFIG_DRIVE_TYPE="drive"
+export RCLONE_CONFIG_DRIVE_SCOPE="drive"
+export RCLONE_CONFIG_DRIVE_SERVICE_ACCOUNT_FILE="$HOME/.gdrive/$GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME"
+export RCLONE_CONFIG_DRIVE_ROOT_FOLDER_ID="$GOOGLE_DRIVE_PARENT_DIRECTORY_ID"
+export RCLONE_CONFIG_DRIVE_USE_TRASH="false"
+export RESTIC_REPOSITORY="rclone:drive:restic"
+export RESTIC_PASSWORD
+# restic and rclone use one core, so that the server keeps the other one for players.
+export GOMAXPROCS=1
+
+# Every snapshot restores the whole database. restic stores only the parts of a dump that are not in
+# an earlier snapshot, which is about 35 MB a day, so the repository keeps years of snapshots.
+RESTIC_HOST="hanabi-live"
+KEEP_SNAPSHOTS=(--keep-daily 30 --keep-weekly 52 --keep-monthly unlimited)
+# The full dumps do not depend on restic, so they still restore the database if its repository is
+# damaged or its password is lost.
+KEEP_FULL_BACKUPS=3
+
+function snapshot {
+  local status=0
+  # Exit code 10 means that the repository does not exist yet.
+  nice restic cat config > /dev/null 2>&1 || status=$?
+  if ((status == 10)); then
+    nice restic init
+  elif ((status != 0)); then
+    fail "Failed to open the restic repository on Google Drive (exit code $status)."
+  fi
+  # restic saves no snapshot when the command fails. It needs the plain SQL to find the parts that
+  # an earlier snapshot already has.
+  nice restic backup --quiet --host "$RESTIC_HOST" --stdin-filename "$REPO_NAME.sql" \
+    --stdin-from-command -- zstd --decompress --stdout --quiet "$BACKUPS_DIR/$FILENAME"
+  echo "Saved a snapshot in the restic repository."
+  nice restic forget --quiet --host "$RESTIC_HOST" "${KEEP_SNAPSHOTS[@]}" --prune
+  # Each day reads a different 28th of the stored data, so that every part is checked each month.
+  local day
+  day=$(date +%-d)
+  nice restic check --quiet --read-data-subset="$(((day - 1) % 28 + 1))/28"
+}
+snapshot
+
+# Upload a full dump on the first day of each month, and when there is none yet. Its name contains a
+# fixed-width epoch timestamp, so sorted names list the dumps from oldest to newest.
+function upload_full_backup {
+  local fulls index
+  rclone mkdir drive:full
+  mapfile -t fulls < <(rclone lsf --files-only drive:full | sort)
+  if [[ $(date +%-d) != 1 && ${#fulls[@]} -gt 0 ]]; then
     return
   fi
-
-  # We need to filter out directories, so we make sure to include the file extension.
-  # https://developers.google.com/drive/api/guides/search-shareddrives
-  listing=$(gdrive list --bytes --service-account "$GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME" --no-header --max 9999 --order "createdTime" --query "trashed = false and 'me' in owners and name contains '$REPO_NAME' and name contains '.sql.'")
-  while read -r id _ _ size _; do
-    if [[ ! $size =~ ^[0-9]+$ ]]; then
-      continue
-    fi
-    gdrive delete --service-account "$GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME" "$id"
-    free=$((free + size))
-    echo "Deleted the oldest backup from Google Drive: $id"
-    if ((free >= needed)); then
-      return
-    fi
-  done <<< "$listing"
-  fail "Deleting every old backup would not free enough space on Google Drive."
+  nice rclone copyto "$BACKUPS_DIR/$FILENAME" "drive:full/$FILENAME"
+  echo "Uploaded a full backup to Google Drive: $FILENAME"
+  fulls+=("$FILENAME")
+  for ((index = 0; index < ${#fulls[@]} - KEEP_FULL_BACKUPS; index++)); do
+    rclone deletefile "drive:full/${fulls[index]}"
+    echo "Deleted an old full backup from Google Drive: ${fulls[index]}"
+  done
 }
-make_room_on_gdrive
-
-# Upload the file to Google Drive.
-gdrive upload "$BACKUPS_DIR/$FILENAME" --service-account "$GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME" --parent "$GOOGLE_DRIVE_PARENT_DIRECTORY_ID"
+upload_full_backup

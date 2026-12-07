@@ -10,11 +10,11 @@ APP_DIR="/home/$APP_USER/hanabi-live"
 DB_NAME="hanabi"
 DB_USER="hanabiuser"
 # The values that the operator must set in .env before setup, because the server cannot make them.
-REQUIRED_VARIABLES=(GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME GOOGLE_DRIVE_PARENT_DIRECTORY_ID)
+REQUIRED_VARIABLES=(GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME GOOGLE_DRIVE_PARENT_DIRECTORY_ID RESTIC_PASSWORD)
 # The values that this script writes to .env.
 GENERATED_VARIABLES=(DOMAIN SESSION_SECRET DB_NAME DB_USER DB_PASSWORD TLS_CERT_FILE TLS_KEY_FILE)
-# Where cron looks for the programs of the daily backup. gdrive is in "/usr/local/bin".
-CRON_PATH="/usr/local/bin:/usr/bin:/bin"
+# Where cron looks for the programs of the daily backup.
+CRON_PATH="/usr/bin:/bin"
 
 # Everything is in a function because "git checkout" can replace this file while it is running.
 function main {
@@ -40,7 +40,7 @@ function main {
 
   # Install dependencies.
   apt update
-  apt install --yes certbot cron curl git openssl postgresql python3 sudo ufw zstd
+  apt install --yes certbot cron curl git openssl postgresql python3 rclone restic sudo ufw zstd
 
   # After upgrades, list services that need restarting instead of restarting them, because restarting
   # PostgreSQL stops the game server. Reboot during a quiet time to apply library updates.
@@ -190,16 +190,12 @@ function check_env {
     echo "Error: $APP_DIR/.env sets some of the values that setup makes. Remove them: ${generated[*]}" >&2
     exit 1
   fi
-  # The backup runs as the app user, and gdrive reads the service account from its home directory.
+  # The backup runs as the app user, and rclone reads the service account from its home directory.
   local account
   # shellcheck source=/dev/null
   account="/home/$APP_USER/.gdrive/$(source .env && printf "%s" "$GOOGLE_DRIVE_SERVICE_ACCOUNT_FILENAME")"
   if [[ ! -f "$account" ]]; then
     echo "Error: The Google Drive service account file does not exist: $account" >&2
-    exit 1
-  fi
-  if ! PATH="$CRON_PATH" command -v gdrive > /dev/null; then
-    echo "Error: Install the gdrive program in /usr/local/bin first. The daily backup uploads with it." >&2
     exit 1
   fi
 }
