@@ -397,7 +397,6 @@ CREATE TABLE chat_log_pm (
 );
 CREATE INDEX chat_log_pm_index_user_id          ON chat_log_pm (user_id);
 CREATE INDEX chat_log_pm_index_recipient_id     ON chat_log_pm (recipient_id);
-CREATE INDEX chat_log_pm_index_datetime_sent_id ON chat_log_pm (datetime_sent, id);
 
 /* The numbers that "ip_restrictions.restriction" stores. */
 DROP TABLE IF EXISTS ip_restriction_types CASCADE;
