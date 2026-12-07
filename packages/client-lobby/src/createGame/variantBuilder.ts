@@ -170,7 +170,7 @@ const FLAGS = {
   },
   lesscard: {
     icon: "fa-circle-minus",
-    description: "Each player gets one card less at the start of the game.",
+    description: "Each player gets one fewer card at the start of the game.",
   },
 } as const satisfies Record<
   RecipeFlag,

@@ -235,7 +235,7 @@ export const catalogVariantSchema = z
      */
     oneExtraCard: z.literal(true).optional(),
     /**
-     * Each player gets one card less than usual.
+     * Each player gets one fewer card than usual.
      */
     oneLessCard: z.literal(true).optional(),
     rankCluesTouchNothing: z.literal(true).optional(),
