@@ -36,6 +36,7 @@ import {
 import { backToLobby } from "../backToLobby.ts";
 import * as gameChat from "../chat.ts";
 import * as clock from "../clock.ts";
+import { isClueChopMoved } from "../clueChopMove.ts";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import {
   getCardsGottenByNotes,
@@ -52,7 +53,6 @@ import { getLastClueType, isClueAllowed } from "../isClueAllowed.ts";
 import * as notes from "../notes.ts";
 import { getPaceRiskColor } from "../paceRiskColor.ts";
 import { getPauseAction, pause, unpause } from "../pause.ts";
-import { isChopMovedByTurn } from "../reducers/notesReducer.ts";
 import * as replay from "../replay.ts";
 import { getSpectatorsTooltip } from "../spectatorsTooltip.ts";
 import { canChooseSeat, getViewedSeat, viewAs } from "../viewAs.ts";
@@ -879,16 +879,16 @@ export function GameScreen(): React.JSX.Element {
   // While the player chooses a clue, its tokens show on the cards that it would touch, as the
   // classic screen shows arrows. They take the place of the last clue's tokens and rail.
   const previewing = clue !== undefined && menuTarget !== undefined;
-  // With the H-Group conventions setting, a token on a card that the viewer's note marks as chop
-  // moved has a gray ring, as on the classic screen. Only the sections of the note up to the turn
-  // of the clue count.
-  const { ourNotes } = state.notes;
+  // A token on a card that the viewer's note marks as chop moved has a gray ring, as on the classic
+  // screen.
+  const gameState = state;
   function isChopMoved(order: CardOrder, turn: number): boolean {
-    const note = ourNotes[order];
-    return (
-      settings.hGroupConventions
-      && note !== undefined
-      && isChopMovedByTurn(variant, note.text, turn)
+    return isClueChopMoved(
+      gameState,
+      settings.hGroupConventions,
+      variant,
+      order,
+      turn,
     );
   }
 
