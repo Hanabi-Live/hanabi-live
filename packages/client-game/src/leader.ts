@@ -15,7 +15,7 @@ export function showPassLeaderDialog(): void {
 
   if (state.spectators.length === 1) {
     modals.showWarning(
-      "You are the only person in the shared replay, so you cannot pass the leader to someone else.",
+      "You are the only person in the shared replay, so you cannot pass the lead to someone else.",
     );
     return;
   }
