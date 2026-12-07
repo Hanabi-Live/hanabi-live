@@ -3,8 +3,8 @@ use crate::recipe::{self, RecipeSuits};
 use crate::{ClueType, int};
 use anyhow::{Result, anyhow, ensure};
 use hanabi_protocol::{
-    CatalogColor, CatalogSuit, CatalogVariant, EVEN_RANK_CLUE, MAX_RANK, MIN_RANK, ODD_RANK_CLUE,
-    Recipe, RecipeSuit, START_CARD_RANK, SuitFlag, VariantRules,
+    CatalogColor, CatalogSuit, CatalogVariant, EVEN_RANK_CLUE, MAX_CLUE_COLORS, MAX_RANK, MIN_RANK,
+    ODD_RANK_CLUE, Recipe, RecipeSuit, START_CARD_RANK, SuitFlag, VariantRules,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -229,10 +229,16 @@ fn variant(entry: CatalogVariant, suits: &HashMap<String, Suit>) -> Variant {
 pub(crate) fn catalog_colors() -> &'static [CatalogColor] {
     static DATA: OnceLock<Vec<CatalogColor>> = OnceLock::new();
     DATA.get_or_init(|| {
-        catalog(
+        let colors: Vec<CatalogColor> = catalog(
             "colors.json",
             include_str!("../../../packages/game/src/json/colors.json"),
-        )
+        );
+        // A clue names its color by an index below this limit.
+        assert!(
+            colors.len() <= MAX_CLUE_COLORS,
+            "colors.json has more than {MAX_CLUE_COLORS} colors"
+        );
+        colors
     })
 }
 

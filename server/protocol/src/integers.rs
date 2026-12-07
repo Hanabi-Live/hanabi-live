@@ -231,7 +231,7 @@ wire_integer! {
 
 wire_integer! {
     /// The index of a color in the variant's clue colors.
-    ColorIndex(pub(crate) u8), 0, MAX_SUIT_INDEX, values = up_to(MAX_SUIT_INDEX)
+    ColorIndex(pub(crate) u8), 0, MAX_CLUE_COLORS - 1, values = up_to(MAX_CLUE_COLORS - 1)
 }
 
 wire_integer! {

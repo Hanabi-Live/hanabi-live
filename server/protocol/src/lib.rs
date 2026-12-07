@@ -179,6 +179,9 @@ constants! {
     @game pub const NORMAL_SUIT_IDS: &[&str] = &["r", "y", "g", "b", "p", "t"];
     /// The highest suit index.
     pub(crate) const MAX_SUIT_INDEX: usize = MAX_SUITS - 1;
+    /// The most clue colors a variant can have: every color of `colors.json`. A suit can have two
+    /// colors, so a variant can have more clue colors than suits.
+    pub const MAX_CLUE_COLORS: usize = 10;
     /// The lowest rank.
     @game pub const MIN_RANK: i32 = 1;
     /// The highest normal rank, which is also a suit's stack size unless the variant sets one.

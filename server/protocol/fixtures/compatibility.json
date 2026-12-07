@@ -1082,7 +1082,7 @@
     "valid": true
   },
   {
-    "name": "color clues cannot name a ninth color",
+    "name": "color clues cannot name an eleventh color",
     "direction": "event",
     "command": "gameEvent",
     "input": {
@@ -1092,7 +1092,7 @@
           "type": "clue",
           "clue": {
             "type": "color",
-            "color": 8
+            "color": 10
           },
           "receiverIndex": 1,
           "orders": [3, 4],

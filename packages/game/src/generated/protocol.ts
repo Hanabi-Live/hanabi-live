@@ -280,7 +280,7 @@ export const cardOrderSchema = z
 /**
  * The index of a color in the variant's clue colors.
  */
-export const colorIndexSchema = z.literal([0, 1, 2, 3, 4, 5, 6, 7]);
+export const colorIndexSchema = z.literal([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
 
 /**
  * A clue's type and value: a color clue names one of the variant's clue colors, and a rank clue

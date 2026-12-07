@@ -826,3 +826,21 @@ fn a_deck_with_other_cards_than_its_variant() {
     let state = create_game(input).unwrap();
     assert_eq!(state.max_score, variant.max_score - 1);
 }
+
+#[test]
+fn every_clue_color_of_a_variant_has_a_color_index() {
+    // Dual-color suits bring colors that no normal suit of the deck has.
+    for (id, recipe, colors) in [
+        (31_010, "y-g-b-p-t-maroon-pi-br", 9),
+        (31_011, "t-maroon-lime-indigo-pi-br-or", 10),
+    ] {
+        let variant = variant_from_recipe(recipe, id, recipe).unwrap();
+        assert_eq!(variant.clue_colors.len(), colors, "{recipe}");
+        for color in 0..variant.clue_colors.len() {
+            assert!(
+                hanabi_protocol::ColorIndex::new(color).is_some(),
+                "{recipe} has no index for clue color {color}"
+            );
+        }
+    }
+}
