@@ -51,6 +51,53 @@ import { useWindowSize } from "./hooks.ts";
 import { newUiNoteRead } from "./newUiSlice.ts";
 import { RAISED_BUTTON_CLASS } from "./surfaces.ts";
 
+/**
+ * Where the "Set to" button goes: in a tab out of the left or the right side of the box to type a
+ * note in, or inside the box.
+ */
+type TurnButtonSide = "left" | "right" | "inside";
+
+/**
+ * The tab of the "Set to" button. It is white and has the outline of the box, but not on the side
+ * where it joins the box. There, it covers the box's outline, so that the box and the tab have one
+ * outline. Without room for a tab, the button goes over the end of the row's text.
+ */
+function getTurnTab(side: TurnButtonSide): {
+  readonly className: string;
+  readonly style: React.CSSProperties;
+} {
+  const tab =
+    "tw:border tw:border-solid tw:border-game-line tw:bg-white tw:p-1.5";
+  switch (side) {
+    case "left": {
+      return {
+        className: `${tab} tw:rounded-l-game-panel tw:border-r-0`,
+        style: {
+          right: "100%",
+        },
+      };
+    }
+
+    case "right": {
+      return {
+        className: `${tab} tw:rounded-r-game-panel tw:border-l-0`,
+        style: {
+          left: "100%",
+        },
+      };
+    }
+
+    case "inside": {
+      return {
+        className: "",
+        style: {
+          right: NOTE_EDITOR_PADDING,
+        },
+      };
+    }
+  }
+}
+
 /** The width of the box to type a note in, in CSS pixels. */
 const NOTE_EDITOR_WIDTH = 260;
 
@@ -61,6 +108,9 @@ const NOTE_EDITOR_WINDOW_MARGIN = 8;
  * The gap between the box to type a note in and its card (`tw:mt-3` or `tw:mb-3`), in CSS pixels.
  */
 const NOTE_EDITOR_GAP = 12;
+
+/** The padding of the box to type a note in (`tw:p-1.5`), in CSS pixels. */
+const NOTE_EDITOR_PADDING = 6;
 
 /** The size of a turn's label beside its section, as a fraction of the size of the note's text. */
 const TURN_LABEL_SCALE = 0.75;
@@ -584,6 +634,60 @@ function NoteEditor({
   const turnInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const focusedInputRef = useRef<HTMLInputElement | null>(null);
   const newRowButtonRef = useRef<HTMLButtonElement>(null);
+  // The row whose turn field has the focus. Beside it, a button sets its turn to the turn that
+  // shows, such as a turn of a replay.
+  const [turnFieldIndex, setTurnFieldIndex] = useState<number>();
+  const turnTabRef = useRef<HTMLDivElement>(null);
+  const [turnButtonPlace, setTurnButtonPlace] = useState<{
+    readonly top: number;
+    readonly side: TurnButtonSide;
+  }>();
+  const turnFieldRow =
+    turnFieldIndex === undefined ? undefined : rows[turnFieldIndex];
+  const showTurnButton =
+    turnFieldRow !== undefined && getRowTurn(turnFieldRow) !== turn;
+
+  // The button goes in a tab out of the left side of the box, beside the turn field. The tab goes
+  // on the right side when the window has no room on the left, such as for a card at the left of a
+  // tablet. On a phone, where neither side has room, the button goes over the end of the row's
+  // text.
+  useLayoutEffect(() => {
+    if (!showTurnButton || turnFieldIndex === undefined) {
+      setTurnButtonPlace(undefined);
+      return;
+    }
+    const field = turnInputRefs.current[turnFieldIndex]?.parentElement;
+    const tab = turnTabRef.current;
+    if (field === null || field === undefined || tab === null) {
+      return;
+    }
+    const top = field.offsetTop + field.offsetHeight / 2;
+    const box = boxRef.current!.getBoundingClientRect();
+    const tabWidth = (tab.offsetWidth * box.width) / NOTE_EDITOR_WIDTH;
+    let buttonSide: TurnButtonSide = "inside";
+    if (box.left - tabWidth >= NOTE_EDITOR_WINDOW_MARGIN) {
+      buttonSide = "left";
+    } else if (
+      box.right + tabWidth
+      <= windowSize.width - NOTE_EDITOR_WINDOW_MARGIN
+    ) {
+      buttonSide = "right";
+    }
+    if (turnButtonPlace?.top !== top || turnButtonPlace.side !== buttonSide) {
+      setTurnButtonPlace({
+        top,
+        side: buttonSide,
+      });
+    }
+  }, [
+    showTurnButton,
+    turnFieldIndex,
+    rows,
+    windowSize,
+    shift,
+    layoutChanges,
+    turnButtonPlace,
+  ]);
 
   function updateRow(index: number, change: Partial<NoteRow>) {
     setRows((oldRows) =>
@@ -760,6 +864,7 @@ function NoteEditor({
                       updateRow(index, {
                         turnText: getRowTurnText(row),
                       });
+                      setTurnFieldIndex(undefined);
                       closeOnBlur(event);
                     }}
                     onChange={(event) => {
@@ -772,6 +877,7 @@ function NoteEditor({
                     }}
                     onFocus={() => {
                       moveToRow(index);
+                      setTurnFieldIndex(index);
                     }}
                     onKeyDown={(event) => {
                       event.stopPropagation();
@@ -981,6 +1087,35 @@ function NoteEditor({
             Add turn
           </button>
         </div>
+        {showTurnButton && turnFieldIndex !== undefined && (
+          // Until the tab is measured, it is a hidden tab on the left.
+          <div
+            className={`tw:absolute tw:-translate-y-1/2 ${getTurnTab(turnButtonPlace?.side ?? "left").className} ${turnButtonPlace === undefined ? "tw:invisible" : ""}`}
+            ref={turnTabRef}
+            style={{
+              top: turnButtonPlace?.top ?? 0,
+              ...getTurnTab(turnButtonPlace?.side ?? "left").style,
+            }}
+          >
+            <button
+              className={`tw:flex tw:cursor-pointer tw:items-center tw:rounded-game-control tw:border-0 tw:bg-game-raised tw:px-[0.8em] tw:py-[0.35em] tw:font-semibold tw:whitespace-nowrap tw:text-game-text tw:hover:brightness-110 ${RAISED_BUTTON_CLASS}`}
+              onClick={() => {
+                updateRow(turnFieldIndex, {
+                  turnText: String(turn),
+                });
+              }}
+              // A press keeps the focus in the turn field, so that the box does not close.
+              onMouseDown={(event) => {
+                event.preventDefault();
+              }}
+              style={{ fontSize: noteFontSize * TURN_LABEL_SCALE }}
+              tabIndex={-1}
+              type="button"
+            >
+              Set to #{turn}
+            </button>
+          </div>
+        )}
       </div>
       <MenuPointer
         insideClassName="tw:bg-white"

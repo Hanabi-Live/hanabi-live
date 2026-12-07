@@ -109,3 +109,20 @@ test("the note of the turn that shows is selected when its box opens", () => {
   expect(input.selectionStart).toBe(0);
   expect(input.selectionEnd).toBe("chop moved".length);
 });
+
+test("a button sets a turn to the turn that shows", () => {
+  renderNoteBox();
+  const turn = screen.getByLabelText("Turn");
+  // The box opens on the turn that shows, so the button is not needed yet.
+  fireEvent.focus(turn);
+  expect(screen.queryByRole("button", { name: "Set to #5" })).toBe(null);
+
+  fireEvent.change(turn, {
+    target: {
+      value: "18",
+    },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Set to #5" }));
+  expect(turn).toHaveProperty("value", "5");
+  expect(screen.queryByRole("button", { name: "Set to #5" })).toBe(null);
+});

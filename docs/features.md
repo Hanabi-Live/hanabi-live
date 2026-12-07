@@ -427,7 +427,8 @@ This option is designed for people playing with the
   key keeps it, so that you can change it. A copy that is not changed is not
   saved. The up and down arrow keys move between the rows. To move a section to
   another turn, change the turn beside it, or start its text with the turn, such
-  as "#5". "Add turn" adds a row for a section on another turn.
+  as "#5". While you change a turn, a "Set to" button beside it sets it to the
+  turn that shows. "Add turn" adds a row for a section on another turn.
 - In a replay, the sections after the turn that shows are faint, and the last
   section up to it is bold.
 - This is useful for storing contextual information about a card for later, such
