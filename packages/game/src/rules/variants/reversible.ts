@@ -90,7 +90,7 @@ export function reversibleGetRanksUsefulForMaxScore(
     return ranksSet;
   }
   if (direction === StackDirection.Up) {
-    // We first deal with S and 1, if both are discarded then no other cards can be played:
+    // We first deal with S and 1. If both are discarded, then no other cards can be played:
     if (
       allDiscardedSet.has(MIN_RANK)
       && (!upOrDown || allDiscardedSet.has(START_CARD_RANK))
