@@ -89,6 +89,16 @@ export function useNoteFontSize(): number {
 }
 
 /**
+ * Saves the note that a shortcut made, unless it is too long. The server cuts a note that is too
+ * long, which would lose what the shortcut added at its end. The note box refuses such a note too.
+ */
+function setShortcutNote(order: CardOrder, note: string) {
+  if (notes.NOTE_LENGTH_LIMIT.left(note) >= 0) {
+    notes.set(order, note);
+  }
+}
+
+/**
  * Applies a right-click on a card to its note. It returns whether the viewer now types in the note,
  * as a plain right-click does. The keys held down can instead write a common note at once, such as
  * "f" with Shift.
@@ -115,7 +125,7 @@ export function rightClickNote(
         action.text,
       );
       if (note !== undefined) {
-        notes.set(order, note);
+        setShortcutNote(order, note);
       }
       return false;
     }
@@ -132,7 +142,7 @@ export function rightClickNote(
     case "prependTurn": {
       // The last section moves to the turn that shows.
       if (ourNote !== "") {
-        notes.set(order, moveLastSection(ourNote, turn));
+        setShortcutNote(order, moveLastSection(ourNote, turn));
       }
       return false;
     }
