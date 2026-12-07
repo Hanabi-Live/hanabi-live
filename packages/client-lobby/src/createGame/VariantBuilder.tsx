@@ -992,6 +992,8 @@ function NameField({
           event.preventDefault();
           lookUp(draft);
         } else if (event.key === "Escape") {
+          // Escape must not reach the lobby, which closes the page on it.
+          event.stopPropagation();
           stopEditing();
         }
       }}

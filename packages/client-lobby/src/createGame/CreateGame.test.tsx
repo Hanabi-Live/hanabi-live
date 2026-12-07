@@ -383,6 +383,28 @@ describe("CreateGame", () => {
     );
   });
 
+  test("Escape in the builder's name closes only the field", () => {
+    setTestVariantNames();
+    showPage();
+    fireEvent.click(screen.getByRole("button", { name: "Build a variant" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit the name of the variant" }),
+    );
+    const field = screen.getByRole("textbox", { name: "Variant name" });
+
+    // The lobby closes its page when Escape reaches the document.
+    const onDocumentKeyDown = vi.fn<(event: KeyboardEvent) => void>();
+    document.addEventListener("keydown", onDocumentKeyDown);
+    try {
+      fireEvent.keyDown(field, { key: "Escape" });
+    } finally {
+      document.removeEventListener("keydown", onDocumentKeyDown);
+    }
+
+    expect(screen.queryByRole("textbox", { name: "Variant name" })).toBeNull();
+    expect(onDocumentKeyDown).not.toHaveBeenCalled();
+  });
+
   test("the builder's name takes a pasted variant name", async () => {
     setTestVariantNames();
     showPage();
