@@ -72,10 +72,11 @@ pub(super) struct Selection {
     pub tag_user: Option<i32>,
     /// Each column's required value.
     pub filters: Vec<(&'static str, i64)>,
-    /// The pattern of `filter[variant]`, which the name of each game's variant matches.
-    pub variant_pattern: Option<String>,
-    /// The canonical recipe of `filter[recipe]`, which each game's variant has.
-    pub variant_recipe: Option<String>,
+    /// The variants that match `filter[variant]` and `filter[recipe]`. PostgreSQL can estimate
+    /// how many games a known variant has, but not one that a subquery finds: it then guesses a
+    /// few hundred games, and checks every game of a popular variant for the player, which
+    /// took more than 2 seconds for No Variant.
+    pub variant_ids: Option<Vec<i32>>,
     /// The patterns of `filter[player]`. Each game has a player whose name matches each one.
     pub player_patterns: Vec<String>,
 }
@@ -260,15 +261,8 @@ fn selected(s: Selection) -> QueryBuilder<Postgres> {
     for (column, value) in s.filters {
         push_compare(&mut qb, column, "=", value);
     }
-    if let Some(pattern) = s.variant_pattern {
-        qb.push(" AND g.variant_id IN (SELECT id FROM variants WHERE name ILIKE ")
-            .push_bind(pattern)
-            .push(")");
-    }
-    if let Some(recipe) = s.variant_recipe {
-        qb.push(" AND g.variant_id IN (SELECT id FROM variants WHERE recipe=")
-            .push_bind(recipe)
-            .push(")");
+    if let Some(ids) = s.variant_ids {
+        qb.push(" AND g.variant_id=ANY(").push_bind(ids).push(")");
     }
     for pattern in s.player_patterns {
         qb.push(" AND EXISTS(SELECT 1 FROM game_participants o JOIN users u ON u.id=o.user_id WHERE o.game_id=g.id AND u.username ILIKE ")
@@ -322,13 +316,24 @@ pub(super) async fn list(
     }
     s.filters = filters;
     if mode != "seed" {
-        s.variant_pattern = text_filter(q, VARIANT_FILTER)?.map(contains_pattern);
-        s.variant_recipe = text_filter(q, RECIPE_FILTER)?
+        let pattern = text_filter(q, VARIANT_FILTER)?.map(contains_pattern);
+        let recipe = text_filter(q, RECIPE_FILTER)?
             .map(|recipe| {
                 hanabi_engine::canonical_recipe(recipe)
                     .map_err(|error| HttpError::bad(format!("{error:#}")))
             })
             .transpose()?;
+        if pattern.is_some() || recipe.is_some() {
+            s.variant_ids = Some(
+                sqlx::query_scalar!(
+                    "SELECT id FROM variants WHERE ($1::text IS NULL OR name ILIKE $1) AND ($2::text IS NULL OR recipe = $2)",
+                    pattern,
+                    recipe
+                )
+                .fetch_all(&state.pool)
+                .await?,
+            );
+        }
     }
     if let Some(text) = text_filter(q, PLAYER_FILTER)? {
         s.player_patterns = text
