@@ -1663,6 +1663,15 @@ export function getSpecialRankBlockReason(
   if (flag !== undefined) {
     return getRankRuleConflict(flag, rule);
   }
+  // Orange is the only inverted suit, and it has no other rule.
+  const everySuitInverted = getDeckSuitIds(choice).every(
+    (id) =>
+      getSuitsById().get(id)?.inverted === true
+      || hasSuitFlag(choice, id, suitFlagSchema.enum.inv),
+  );
+  if (everySuitInverted && rule.suit?.inverted === true) {
+    return `Each suit is inverted already, so ${rule.name} would change nothing.`;
+  }
   const mootReason =
     rule.suit === undefined
       ? undefined

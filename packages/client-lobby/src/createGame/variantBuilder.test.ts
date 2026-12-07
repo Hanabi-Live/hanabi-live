@@ -487,6 +487,15 @@ describe("variant builder", () => {
     ).toBeUndefined();
   });
 
+  test("blocks an inverted rank in a deck of inverted suits", () => {
+    expect(getSpecialRankBlockReason(getChoice("or"), 1, rule("or"))).toContain(
+      "inverted already",
+    );
+    expect(
+      getSpecialRankBlockReason(getChoice("r-or"), 1, rule("or")),
+    ).toBeUndefined();
+  });
+
   test("blocks an abundant rank that conflicts with another copy rule", () => {
     const abundant = toggleAbundantRank(FIVE_SUITS, 2);
     expect(getRecipe(abundant)).toBe("r-y-g-b-p_2abundant");
