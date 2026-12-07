@@ -35,6 +35,9 @@ of the repository.
 - Server operators delete a user and their games with
   `scripts/localhost/delete-user.sh`. SQL can no longer delete a user who has
   games, because the counts of the other players would not change.
+- A variant name lists its normal suits when its other suits do not tell which
+  ones the deck has, such as "Red & Yellow & Green & Purple & Jade & Prism (6
+  Suits)". Each variant now has a name of its own.
 
 ## December 5th, 2026
 

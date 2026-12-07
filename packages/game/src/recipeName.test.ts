@@ -65,6 +65,13 @@ describe("getNameRecipe", () => {
     expect(getNameRecipe("No Variant")).toBe("r-y-g-b-p");
   });
 
+  test("reads the normal suits that a name names", () => {
+    expect(
+      getNameRecipe("Red & Yellow & Green & Purple & Jade & Prism (6 Suits)"),
+    ).toBe("r-y-g-p-jade-pr");
+    expect(getNameRecipe("Jade & Prism (6 Suits)")).toBe("r-y-g-b-jade-pr");
+  });
+
   test("fills the deck with normal suits of colors that no named suit shares", () => {
     expect(getNameRecipe("Tomato & Mahogany & Emerald & Olive")).toBe(
       "y-tomato-mahogany-emerald-olive",

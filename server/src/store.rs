@@ -1605,6 +1605,31 @@ mod tests {
         Ok(())
     }
     #[tokio::test]
+    async fn two_games_that_differ_in_their_normal_suits_both_get_variants() -> Result<()> {
+        let Some(db) = TestDb::create().await else {
+            return Ok(());
+        };
+        // Each is the most canonical recipe of its game, and only their normal suits differ.
+        let with_blue = variant_for_recipe(&db.pool, "r-y-g-b-jade-pr").await?;
+        let with_purple = variant_for_recipe(&db.pool, "r-y-g-p-jade-pr").await?;
+        ensure!(
+            with_blue.recipe == "r-y-g-b-jade-pr",
+            "{}",
+            with_blue.recipe
+        );
+        ensure!(
+            with_purple.recipe == "r-y-g-p-jade-pr",
+            "{}",
+            with_purple.recipe
+        );
+        ensure!(
+            with_blue.name != with_purple.name,
+            "Both are named {}",
+            with_blue.name
+        );
+        Ok(())
+    }
+    #[tokio::test]
     async fn startup_deletes_the_variants_that_nothing_uses() -> Result<()> {
         let Some((_db, pool)) = database().await? else {
             return Ok(());

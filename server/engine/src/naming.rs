@@ -138,6 +138,98 @@ pub(crate) fn rank_modifier_name(modifier: &RankModifier) -> Result<String> {
     })
 }
 
+/// Whether a suit of a recipe is a normal suit with no flags, which a name leaves out unless
+/// `named_normal_suits` needs it.
+fn is_plain_normal(suit: &RecipeSuit) -> bool {
+    NORMAL_SUIT_IDS.contains(&suit.id.as_str()) && suit.flags.is_empty()
+}
+
+/// The clue colors that touch a suit of a recipe. A suit that lists none has the color of its name,
+/// unless every clue, no clue, or the rank of the card picks its color.
+fn suit_clue_colors(suit: &RecipeSuit) -> Result<Vec<&'static str>> {
+    let id = if suit.flags.contains(&SuitFlag::Dark) {
+        format!(
+            "{}{}{}",
+            suit.id,
+            hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR,
+            SuitFlag::Dark.name()
+        )
+    } else {
+        suit.id.clone()
+    };
+    let (_, entry) = recipe_catalog_suit(&id)?;
+    Ok(match &entry.clue_colors {
+        Some(colors) => colors.iter().map(String::as_str).collect(),
+        None if entry.all_clue_colors || entry.no_clue_colors || entry.prism => Vec::new(),
+        None => vec![entry.name.as_str()],
+    })
+}
+
+/// The normal suits that a name gives when it does not name them: the first normal suits that the
+/// named suits do not use. A normal suit of a color that a suit other than a normal one has as its
+/// only color, such as red for Tomato, comes last when another named suit also has the color. The
+/// most canonical recipe of a game has as few of these suits as it can (see `recipe_order`).
+fn default_normal_suits(named: &[&RecipeSuit], count: usize) -> Result<Vec<&'static str>> {
+    let mut shared = Vec::new();
+    for (index, suit) in named.iter().enumerate() {
+        if NORMAL_SUIT_IDS.contains(&suit.id.as_str()) || suit.flags.contains(&SuitFlag::Dark) {
+            continue;
+        }
+        let [color] = suit_clue_colors(suit)?[..] else {
+            continue;
+        };
+        for (other_index, other) in named.iter().enumerate() {
+            if other_index != index && suit_clue_colors(other)?.contains(&color) {
+                shared.push(color);
+                break;
+            }
+        }
+    }
+    let unnamed: Vec<&'static str> = NORMAL_SUIT_IDS
+        .iter()
+        .copied()
+        .filter(|id| !named.iter().any(|suit| suit.id == *id))
+        .collect();
+    let mut is_shared = Vec::with_capacity(unnamed.len());
+    for id in &unnamed {
+        is_shared.push(shared.contains(&suit_name(id)?));
+    }
+    let mut fill: Vec<&'static str> = unnamed
+        .iter()
+        .zip(&is_shared)
+        .filter(|(_, shared)| !**shared)
+        .chain(
+            unnamed
+                .iter()
+                .zip(&is_shared)
+                .filter(|(_, shared)| **shared),
+        )
+        .map(|(id, _)| *id)
+        .take(count)
+        .collect();
+    fill.sort_by_key(|id| NORMAL_SUIT_IDS.iter().position(|normal| normal == id));
+    Ok(fill)
+}
+
+/// Whether a name names the normal suits of a recipe with no flags. It does when they are not the
+/// ones that `default_normal_suits` gives. Otherwise, two games that differ only in their normal
+/// suits would have the same name, such as "r-y-g-b-jade-pr" and "r-y-g-p-jade-pr".
+fn named_normal_suits(recipe: &Recipe) -> Result<bool> {
+    let named: Vec<&RecipeSuit> = recipe
+        .suits
+        .iter()
+        .filter(|suit| !is_plain_normal(suit))
+        .collect();
+    let mut plain: Vec<&str> = recipe
+        .suits
+        .iter()
+        .filter(|suit| is_plain_normal(suit))
+        .map(|suit| suit.id.as_str())
+        .collect();
+    plain.sort_by_key(|id| NORMAL_SUIT_IDS.iter().position(|normal| normal == id));
+    Ok(default_normal_suits(&named, plain.len())? != plain)
+}
+
 /// The name of the rules that together blind both kinds of clue.
 const TOTALLY_BLIND: &str = "Totally Blind";
 
@@ -146,8 +238,10 @@ const TOTALLY_BLIND: &str = "Totally Blind";
 /// suits unless it is `USUAL_SUITS`, such as "Throw It in a Hole & Pink-Ones & Black & Rainbow (6
 /// Suits)" or "Black". A deck of only normal suits is named by its number of suits, such as "6
 /// Suits". A dark, reversed, or inverted suit is named even when it is a normal one, such as
-/// "Purple Reversed". Color Blind and Number Blind together are "Totally Blind", a set of
-/// `SUIT_SETS` takes its one name, and the default recipe is "No Variant".
+/// "Purple Reversed". A name names the normal suits too when the other suits would not give them
+/// (see `default_normal_suits`), such as "Green & Lime & Jungle & Jade & Geas". Color Blind and
+/// Number Blind together are "Totally Blind", a set of `SUIT_SETS` takes its one name, and the
+/// default recipe is "No Variant".
 pub fn recipe_name(recipe: &str) -> Result<String> {
     if recipe == hanabi_protocol::DEFAULT_VARIANT_RECIPE {
         return Ok(hanabi_protocol::DEFAULT_VARIANT_NAME.to_owned());
@@ -196,6 +290,7 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
                 && set.iter().all(|id| set_suits.contains(id))
         })
         .map(|(name, _)| *name);
+    let name_normal_suits = named_normal_suits(&recipe)?;
     let mut set_named = false;
     for suit in &recipe.suits {
         if let Some(set_name) = set_name
@@ -208,7 +303,7 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
             }
             continue;
         }
-        if NORMAL_SUIT_IDS.contains(&suit.id.as_str()) && suit.flags.is_empty() {
+        if is_plain_normal(suit) && !name_normal_suits {
             continue;
         }
         names.push(recipe_suit_name(suit)?);
@@ -259,7 +354,18 @@ mod tests {
             ("r-y-g-b.dark-p.dark", "Dark Blue & Dark Purple"),
             ("ruby-yam-geas-beatnik-plum-taupe", "Matryoshka (6 Suits)"),
             ("ruby-yam-geas-pi", "Matryoshka & Pink (4 Suits)"),
-            ("r-ruby-yam-bk-ra", "Ruby & Yam & Black & Rainbow"),
+            // Ruby and Yam share red, so the name gives Yellow unless it names Red.
+            ("r-ruby-yam-bk-ra", "Red & Ruby & Yam & Black & Rainbow"),
+            ("y-ruby-yam-bk-ra", "Ruby & Yam & Black & Rainbow"),
+            (
+                "y-tomato-mahogany-emerald-olive",
+                "Tomato & Mahogany & Emerald & Olive",
+            ),
+            ("r-y-g-b-jade-pr", "Jade & Prism (6 Suits)"),
+            (
+                "r-y-g-p-jade-pr",
+                "Red & Yellow & Green & Purple & Jade & Prism (6 Suits)",
+            ),
             ("ruby-geas-pi", "Ruby & Geas & Pink (3 Suits)"),
             ("r-y-ruby-bk", "Ruby & Black (4 Suits)"),
             ("peach-gold-lime-br", "Dual-Color & Brown (4 Suits)"),
@@ -271,7 +377,7 @@ mod tests {
             ("r-y-g-b-p.rev", "Purple Reversed"),
             ("ruby-yam-geas.rev", "Ruby & Yam & Geas Reversed (3 Suits)"),
             ("r-y-g-b.rev-ra", "Blue Reversed & Rainbow"),
-            ("r-g-b-ra-wh.rev", "Rainbow & White Reversed"),
+            ("r-y-g-ra-wh.rev", "Rainbow & White Reversed"),
             ("r.rev-y-g-b-p", "Red Reversed"),
             ("r-y-g-b.rev-p.rev", "Blue Reversed & Purple Reversed"),
             ("r-y-g-b-p.inv", "Purple Inverted"),

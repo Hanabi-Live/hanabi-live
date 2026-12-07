@@ -131,8 +131,10 @@ function inSet(suit: RecipeSuit): boolean {
  * in the order of the recipe, then the rank rules, then each suit other than the normal ones, then
  * the number of suits, such as "Throw It in a Hole & Pink-Ones & Black & Rainbow (6 Suits)". A
  * dark, reversed, or inverted suit is named even when it is a normal one, such as "Purple
- * Reversed". Color Blind and Number Blind together are "Totally Blind", a set of `SUIT_SETS` takes
- * its one name, and the default recipe is "No Variant".
+ * Reversed". A name names the normal suits too when the other suits would not give them (see
+ * `getDefaultNormalSuits`), such as "Green & Lime & Jungle & Jade & Geas". Color Blind and Number
+ * Blind together are "Totally Blind", a set of `SUIT_SETS` takes its one name, and the default
+ * recipe is "No Variant".
  */
 export function getRecipeName(recipe: string): string {
   if (recipe === DEFAULT_VARIANT_RECIPE) {
@@ -195,6 +197,7 @@ export function getRecipeName(recipe: string): string {
       && ids.length === groupSuitIds.length
       && ids.every((id) => groupSuitIds.includes(id)),
   )?.[0];
+  const nameNormalSuits = namesNormalSuits(suits);
   let groupNamed = false;
   for (const suit of suits) {
     if (groupName !== undefined && inSet(suit)) {
@@ -205,7 +208,7 @@ export function getRecipeName(recipe: string): string {
       }
       continue;
     }
-    if (suit.flags.length === 0 && NORMAL_SUITS.has(suit.id)) {
+    if (!nameNormalSuits && isPlainNormal(suit)) {
       continue;
     }
     names.push(
@@ -330,23 +333,34 @@ function getNamedSuit(part: string): RecipeSuit | undefined {
     ...(reversed ? [suitFlagSchema.enum.rev] : []),
     ...(inverted ? [suitFlagSchema.enum.inv] : []),
   ];
-  // A name leaves out a normal suit that is not reversed or inverted.
-  return flags.length === 0 && NORMAL_SUITS.has(id)
-    ? undefined
-    : getKeyRecipeSuit(id, flags);
+  return getKeyRecipeSuit(id, flags);
+}
+
+/** Whether a suit of a recipe is a normal suit with no flags, which a name can leave out. */
+function isPlainNormal(suit: RecipeSuit): boolean {
+  return suit.flags.length === 0 && NORMAL_SUITS.has(suit.id);
+}
+
+/** The names of the clue colors that touch a suit of a recipe. */
+function getClueColorNames(suit: RecipeSuit): readonly string[] {
+  const found = getSuitsById().get(getRecipeSuitKey(suit));
+  return found === undefined ? [] : found.clueColors.map(({ name }) => name);
 }
 
 /**
- * The colors that a suit other than a normal one has as its only color, such as red for Tomato,
- * when another named suit also has the color. The server's most canonical recipe has as few normal
- * suits of these colors as it can, so that "Tomato & Mahogany & Emerald & Olive" has Yellow and not
- * Red. See `recipe_order` in `server/engine/src/equivalence.rs`. A color that only one named suit
- * has needs its normal suit, or the suit would share its color with no other suit, as in "Tomato &
- * Prism".
+ * The normal suits that a name gives when it does not name them, in their usual order: the first
+ * normal suits that the named suits do not use. A normal suit of a color that a suit other than a
+ * normal one has as its only color, such as red for Tomato, comes last when another named suit also
+ * has the color. The most canonical recipe of a game has as few of these suits as it can (see
+ * `recipe_order` in `server/engine/src/equivalence.rs`). A copy of `default_normal_suits` in
+ * `server/engine/src/naming.rs`.
  */
-function getSharedColors(suits: readonly RecipeSuit[]): ReadonlySet<string> {
-  const colors = new Set<string>();
-  for (const suit of suits) {
+function getDefaultNormalSuits(
+  named: readonly RecipeSuit[],
+  count: number,
+): readonly string[] {
+  const shared = new Set<string>();
+  for (const suit of named) {
     if (
       NORMAL_SUITS.has(suit.id)
       || suit.flags.includes(suitFlagSchema.enum.dark)
@@ -358,27 +372,44 @@ function getSharedColors(suits: readonly RecipeSuit[]): ReadonlySet<string> {
     if (
       color !== undefined
       && ownColors.length === 1
-      && suits.some(
+      && named.some(
         (other) => other !== suit && getClueColorNames(other).includes(color),
       )
     ) {
-      colors.add(color);
+      shared.add(color);
     }
   }
-  return colors;
+  const unnamed = NORMAL_SUIT_IDS.filter(
+    (id) => named.every((suit) => suit.id !== id),
+  );
+  const fill = new Set(
+    [
+      ...unnamed.filter((id) => !shared.has(getSuitName(id))),
+      ...unnamed.filter((id) => shared.has(getSuitName(id))),
+    ].slice(0, Math.max(count, 0)),
+  );
+  return unnamed.filter((id) => fill.has(id));
 }
 
-/** The names of the clue colors that a suit of a recipe lists. */
-function getClueColorNames(suit: RecipeSuit): readonly string[] {
-  const found = getSuitsById().get(getRecipeSuitKey(suit));
-  return found === undefined ? [] : found.clueColors.map(({ name }) => name);
+/**
+ * Whether a name names the normal suits of a recipe with no flags. It does when they are not the
+ * ones that `getDefaultNormalSuits` gives. Otherwise, two games that differ only in their normal
+ * suits would have the same name, such as "r-y-g-b-jade-pr" and "r-y-g-p-jade-pr".
+ */
+function namesNormalSuits(suits: readonly RecipeSuit[]): boolean {
+  const plain = new Set(suits.filter(isPlainNormal).map(({ id }) => id));
+  const fill = getDefaultNormalSuits(
+    suits.filter((suit) => !isPlainNormal(suit)),
+    plain.size,
+  );
+  return fill.length !== plain.size || fill.some((id) => !plain.has(id));
 }
 
 /**
  * The suits of a deck from the suits of its name, or `undefined` when they cannot have the number
- * of suits. The first normal suits fill the deck, and the normal suits of shared colors come last.
- * A set's name, such as "Matryoshka", stands for all of the set's suits, and then the deck has no
- * normal suits.
+ * of suits. A name that names no normal suit with no flags gets the normal suits of
+ * `getDefaultNormalSuits`. A set's name, such as "Matryoshka", stands for all of the set's suits,
+ * and then the deck has no normal suits.
  */
 function getNamedDeck(
   named: ReadonlyArray<RecipeSuit | string>,
@@ -388,21 +419,14 @@ function getNamedDeck(
   let suits: readonly RecipeSuit[];
   if (groupName === undefined) {
     const namedSuits = named.filter((suit) => typeof suit !== "string");
-    const namedIds = new Set(namedSuits.map(({ id }) => id));
-    const shared = getSharedColors(namedSuits);
-    const unnamed = NORMAL_SUIT_IDS.filter((id) => !namedIds.has(id));
-    const fillIds = new Set(
-      [
-        ...unnamed.filter((id) => !shared.has(getSuitName(id))),
-        ...unnamed.filter((id) => shared.has(getSuitName(id))),
-      ].slice(0, numSuits - named.length),
-    );
-    const fill = unnamed
-      .filter((id) => fillIds.has(id))
-      .map((id) => ({
-        id,
-        flags: [],
-      }));
+    const fill = namedSuits.some((suit) => isPlainNormal(suit))
+      ? []
+      : getDefaultNormalSuits(namedSuits, numSuits - named.length).map(
+          (id) => ({
+            id,
+            flags: [],
+          }),
+        );
     suits = [...fill, ...namedSuits];
   } else {
     const groupSize = numSuits - named.length + 1;
@@ -427,9 +451,9 @@ function getNamedDeck(
 /**
  * The recipe of a variant's name, the reverse of `getRecipeName`, or `undefined` when the text is
  * not a name. It ignores case and the spaces around each part. The name can list its parts in any
- * order, but the recipe has its rules in the usual order. Its suits are the first normal suits that
- * fill the deck, apart from those of a color that a named suit shares (see `getSharedColors`), then
- * the named suits in the order of the name. The server checks that the recipe makes a game.
+ * order, but the recipe has its rules in the usual order. Its suits are the normal suits that fill
+ * the deck (see `getNamedDeck`), then the named suits in the order of the name. The server checks
+ * that the recipe makes a game.
  */
 export function getNameRecipe(name: string): string | undefined {
   const text = name.trim().toLowerCase();
