@@ -210,6 +210,8 @@ export function CreateGame(): React.JSX.Element {
   // refusal keeps what the user entered.
   const [waiting, setWaiting] = useState(false);
   const [building, setBuilding] = useState(false);
+  /** How many times the player picked a variant outside of the builder. */
+  const [numPicks, setNumPicks] = useState(0);
   // Why the variant builder's deck is not a variant yet, such as a deck with an empty place.
   const [builderIncomplete, setBuilderIncomplete] = useState<
     string | undefined
@@ -363,6 +365,7 @@ export function CreateGame(): React.JSX.Element {
               }}
               onChange={(variantRecipe) => {
                 change({ variantRecipe }, true);
+                setNumPicks(numPicks + 1);
               }}
               recipe={form.variantRecipe}
             />
@@ -370,6 +373,9 @@ export function CreateGame(): React.JSX.Element {
           {building && (
             <li className="lobby-row" id="create-game-variant-builder">
               <VariantBuilder
+                // A picked variant starts the builder again, even when the form already had it:
+                // the builder can hold a deck with an empty place, which the form does not take.
+                key={numPicks}
                 onChange={(variantRecipe) => {
                   change({ variantRecipe }, true);
                 }}

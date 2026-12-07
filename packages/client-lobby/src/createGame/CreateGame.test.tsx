@@ -495,6 +495,29 @@ describe("CreateGame", () => {
     ).toBe("r-y-g-b-p-t-tomato-ra");
   });
 
+  test("a variant from the curated menu replaces a deck with an empty place", () => {
+    showPage();
+    fireEvent.click(screen.getByRole("button", { name: "Build a variant" }));
+    fireEvent.click(screen.getByRole("button", { name: "8 suits" }));
+    fireEvent.change(getInput("create-game-variant-dropdown1"), {
+      target: {
+        value: "Other curated variants",
+      },
+    });
+    // The form still has its last variant, and the player picks it again.
+    const [recipe, onPick] = showCuratedVariantsModal.mock.calls[0]!;
+    act(() => {
+      onPick(recipe);
+    });
+
+    click("create-game-submit");
+    expect(send).toHaveBeenCalledWith(
+      "tableCreate",
+      expect.anything(),
+      expect.any(Function),
+    );
+  });
+
   test("adds a colored suit from its picker", () => {
     showPage();
     fireEvent.click(screen.getByRole("button", { name: "Build a variant" }));
