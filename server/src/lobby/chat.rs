@@ -283,11 +283,7 @@ fn random_response(args: &[&str]) -> String {
         match arg.parse::<i64>() {
             Ok(value) => numbers.push(value),
             Err(_) => {
-                return if arg.parse::<f64>().is_ok() {
-                    "The /random command only accepts integers.".into()
-                } else {
-                    format!("\"{arg}\" is not an integer.")
-                };
+                return crate::server_info::not_an_integer("random", arg, "an integer");
             }
         }
     }
@@ -621,5 +617,35 @@ mod command_list_tests {
         let mut listed = hanabi_protocol::SERVER_CHAT_COMMANDS.to_vec();
         listed.sort_unstable();
         assert_eq!(names, listed);
+    }
+}
+
+#[cfg(test)]
+mod number_tests {
+    use super::*;
+    use crate::server_info::test_info;
+
+    #[test]
+    fn a_command_names_an_argument_that_is_not_an_integer() {
+        assert_eq!(
+            random_response(&["1.5"]),
+            "The /random command only accepts integers."
+        );
+        // Rust reads these words as floating-point numbers.
+        for word in ["nan", "inf", "-infinity"] {
+            assert_eq!(
+                random_response(&[word]),
+                format!("\"{word}\" is not an integer.")
+            );
+            assert_eq!(
+                test_info().runtime_response(RuntimeCommand::Replay, &[word.into()]),
+                [format!("\"{word}\" is not a number.")]
+            );
+        }
+        // One more than the largest integer that the commands read.
+        assert_eq!(
+            random_response(&["9223372036854775808"]),
+            "\"9223372036854775808\" is too large."
+        );
     }
 }

@@ -60,11 +60,7 @@ impl ServerInfo {
                         match argument.parse::<i64>() {
                             Ok(number) => numbers.push(number),
                             Err(_) => {
-                                return vec![if argument.parse::<f64>().is_ok() {
-                                    "The /replay command only accepts integers.".into()
-                                } else {
-                                    format!("\"{argument}\" is not a number.")
-                                }];
+                                return vec![not_an_integer("replay", argument, "a number")];
                             }
                         }
                     }
@@ -76,6 +72,25 @@ impl ServerInfo {
                 }
             }
         }
+    }
+}
+
+/// Says why a chat command cannot read an argument as an integer. `kind` is what the command asks
+/// for, such as "a number".
+pub(crate) fn not_an_integer(command: &str, argument: &str, kind: &str) -> String {
+    let digits = argument.strip_prefix(['+', '-']).unwrap_or(argument);
+    if !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        let size = if argument.starts_with('-') {
+            "small"
+        } else {
+            "large"
+        };
+        format!("\"{argument}\" is too {size}.")
+    } else if argument.parse::<f64>().is_ok_and(f64::is_finite) {
+        // A number with a fraction. Rust also reads words such as "nan" and "inf" as numbers.
+        format!("The /{command} command only accepts integers.")
+    } else {
+        format!("\"{argument}\" is not {kind}.")
     }
 }
 
