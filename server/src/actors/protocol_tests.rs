@@ -251,7 +251,7 @@ impl Harness {
         let request = self.store.start_request(id).await?;
         self.send(index, "tableStart", request).await
     }
-    async fn snapshot(&self, id: TableId) -> Result<(TableSnapshot, i64)> {
+    async fn snapshot(&self, id: TableId) -> Result<(TableSnapshot, i32)> {
         self.store.get(id).await?.context("Missing durable table")
     }
     async fn wait_locks(&self, count: i64) -> Result<()> {

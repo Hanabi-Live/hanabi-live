@@ -53,7 +53,7 @@ CREATE TABLE users (
     num_normal_games  INTEGER  NOT NULL  DEFAULT 0, /* Games that ended normally. */
 
     /* The time spent in solo and shared replays. */
-    seconds_reviewing          BIGINT   NOT NULL  DEFAULT 0,
+    seconds_reviewing          INTEGER  NOT NULL  DEFAULT 0,
 
     /**
      * The settings a user changed, keyed by their client-facing names. The server supplies the
@@ -406,7 +406,7 @@ CREATE SEQUENCE live_table_ids AS INTEGER;
 DROP TABLE IF EXISTS live_tables CASCADE;
 CREATE TABLE live_tables (
     id        INTEGER  PRIMARY KEY,
-    revision  BIGINT   NOT NULL  CHECK (revision >= 0),
+    revision  INTEGER  NOT NULL  CHECK (revision >= 0),
     /* The checkpoint JSON. A table that is reserved but not saved yet has none. */
     payload   TEXT     NULL      CHECK ((revision = 0) = (payload IS NULL))
 );

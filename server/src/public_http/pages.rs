@@ -290,7 +290,9 @@ pub(super) async fn profile(state: &PublicState, user: i32, name: &str) -> Resul
         num_games_normal: Count::try_from(games.iter().filter(|g| g.ended_normally).count())?,
         time_played_seconds: Count::try_from(played)?,
         time_reviewed_seconds: Count::try_from(account.seconds_reviewing)?,
-        time_total_seconds: Count::try_from(played.saturating_add(account.seconds_reviewing))?,
+        time_total_seconds: Count::try_from(
+            played.saturating_add(i64::from(account.seconds_reviewing)),
+        )?,
         date_joined: account.datetime_created.into(),
         best_streak: crate::achievements::best_streak(&games)?
             .map(|streak| -> Result<BestStreak> {

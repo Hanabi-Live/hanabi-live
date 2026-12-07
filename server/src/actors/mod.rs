@@ -82,7 +82,7 @@ pub struct Allocation {
     pub id: TableId,
     permit: Option<OwnedSemaphorePermit>,
     cleanup: Option<(Store, TaskTracker)>,
-    revision: i64,
+    revision: i32,
     reservation: Option<SeatReservation>,
 }
 /// The hub's hold on the seats of users with a pending request to play at a table, such as a join
@@ -122,7 +122,7 @@ impl Allocation {
         permit: OwnedSemaphorePermit,
         store: Store,
         tasks: TaskTracker,
-        revision: i64,
+        revision: i32,
     ) -> Self {
         Self {
             id,

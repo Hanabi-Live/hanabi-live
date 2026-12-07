@@ -639,12 +639,12 @@ impl Store {
             report(&self.lobby_reads, &self.lobby_name)
         )?)
     }
-    pub async fn remove(&self, id: TableId, revision: i64) -> Result<()> {
+    pub async fn remove(&self, id: TableId, revision: i32) -> Result<()> {
         self.state.remove(id, revision).await
     }
     /// A live table and its revision, as the database holds it.
     #[cfg(test)]
-    pub async fn get(&self, id: TableId) -> Result<Option<(TableSnapshot, i64)>> {
+    pub async fn get(&self, id: TableId) -> Result<Option<(TableSnapshot, i32)>> {
         self.state
             .get(id)
             .await?
@@ -816,7 +816,7 @@ impl Store {
     /// What the database holds for table `id` at `revision`, for tests that save tables by their
     /// revision.
     #[cfg(test)]
-    pub async fn saved_at(&self, id: TableId, revision: i64) -> Result<Saved> {
+    pub async fn saved_at(&self, id: TableId, revision: i32) -> Result<Saved> {
         let parts = match self.state.get(id).await? {
             Some(stored) if stored.revision == revision => stored.parts,
             _ => vec![],
@@ -825,7 +825,7 @@ impl Store {
     }
     /// Saves a table that the database holds at `revision`. Returns its new revision.
     #[cfg(test)]
-    pub async fn save_at(&self, table: &TableSnapshot, revision: i64) -> Result<i64> {
+    pub async fn save_at(&self, table: &TableSnapshot, revision: i32) -> Result<i32> {
         let mut saved = self.saved_at(table.id, revision).await?;
         self.save(&mut table.clone(), &mut saved).await?;
         Ok(saved.revision)
@@ -835,7 +835,7 @@ impl Store {
     pub async fn commit_at(
         &self,
         table: &mut TableSnapshot,
-        revision: i64,
+        revision: i32,
         work: Commit<'_>,
     ) -> Result<Committed> {
         let mut saved = self.saved_at(table.id, revision).await?;
@@ -1008,13 +1008,13 @@ pub struct Outcome {
 /// tells a save which parts to write. The table's actor keeps it.
 #[derive(Clone, Debug, Default)]
 pub struct Saved {
-    pub revision: i64,
+    pub revision: i32,
     parts: SavedParts,
 }
 
 impl Saved {
     /// What the database holds for a table at `revision` with these parts.
-    fn of(revision: i64, parts: &[(String, String)]) -> Self {
+    fn of(revision: i32, parts: &[(String, String)]) -> Self {
         Self {
             revision,
             parts: SavedParts::of(parts),
@@ -1026,9 +1026,9 @@ impl Saved {
 #[cfg(test)]
 pub struct Committed {
     /// The table's new revision, or its last one if it was removed.
-    pub revision: i64,
+    pub revision: i32,
     /// The revision of the table in `Commit::spawn`.
-    pub spawn_revision: Option<i64>,
+    pub spawn_revision: Option<i32>,
 }
 
 /// Gives new chat messages their archive IDs and stored timestamps. Returns their positions.

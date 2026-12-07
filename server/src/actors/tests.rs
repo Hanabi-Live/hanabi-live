@@ -437,7 +437,7 @@ async fn restarting_without_the_original_players_names_who_is_missing() -> Resul
 }
 
 /// Waits for the background work to count a user's review time.
-async fn seconds_reviewing(pool: &sqlx::PgPool, user: UserId, expected: i64) -> Result<i64> {
+async fn seconds_reviewing(pool: &sqlx::PgPool, user: UserId, expected: i32) -> Result<i32> {
     let mut seconds = 0;
     for _ in 0..100 {
         seconds = sqlx::query_scalar!(

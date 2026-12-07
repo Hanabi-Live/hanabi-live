@@ -42,13 +42,13 @@ function evaluationPool(connection: EvaluationConnection): postgres.Sql {
 }
 
 const liveTableSchema = z.object({
-  id: z.coerce.number().int().positive(),
-  revision: z.coerce.number().int().nonnegative(),
+  id: z.number().int().positive(),
+  revision: z.number().int().nonnegative(),
   payload: z.string().nullable(),
 });
 
 const livePartSchema = z.object({
-  table_id: z.coerce.number().int().positive(),
+  table_id: z.number().int().positive(),
   part: z.string(),
   value: z.string(),
 });

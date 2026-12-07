@@ -24,7 +24,7 @@ const WATCHDOG_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub struct StoredState {
     pub id: TableId,
-    pub revision: i64,
+    pub revision: i32,
     /// The checkpoint's head; see `checkpoint`.
     pub payload: String,
     /// The checkpoint's parts, by key.
@@ -41,12 +41,12 @@ fn table_id(id: TableId) -> Result<i32> {
 pub async fn save_in(
     transaction: &mut Transaction<'static, Postgres>,
     id: TableId,
-    expected: i64,
+    expected: i32,
     payload: &str,
     parts: &PartChanges,
-) -> Result<i64> {
+) -> Result<i32> {
     ensure!(
-        (0..hanabi_protocol::MAX_SAFE_INTEGER).contains(&expected),
+        (0..i32::MAX).contains(&expected),
         "Invalid checkpoint revision"
     );
     ensure!(
@@ -114,7 +114,7 @@ pub async fn saved(connection: &mut PgConnection) -> Result<Vec<StoredState>> {
 /// stored tables. Reading heads and parts in one statement sees one snapshot, so a table's parts
 /// always belong to its head.
 fn stored(
-    rows: impl IntoIterator<Item = (i32, i64, String, Option<String>, Option<String>)>,
+    rows: impl IntoIterator<Item = (i32, i32, String, Option<String>, Option<String>)>,
 ) -> Result<Vec<StoredState>> {
     let mut tables: Vec<StoredState> = Vec::new();
     for (id, revision, payload, part, value) in rows {
@@ -139,7 +139,7 @@ fn stored(
 pub async fn remove_in(
     transaction: &mut Transaction<'static, Postgres>,
     id: TableId,
-    expected: i64,
+    expected: i32,
 ) -> Result<()> {
     ensure!(expected >= 0, "Invalid removal revision");
     let id = table_id(id)?;
@@ -285,10 +285,10 @@ impl LiveState {
     pub async fn save(
         &self,
         id: TableId,
-        expected: i64,
+        expected: i32,
         payload: &str,
         parts: &PartChanges,
-    ) -> Result<i64> {
+    ) -> Result<i32> {
         let mut transaction = self.begin().await?;
         let revision = save_in(&mut transaction, id, expected, payload, parts).await?;
         self.commit(transaction).await?;
@@ -308,7 +308,7 @@ impl LiveState {
         Ok(TableId::try_from(id)?)
     }
 
-    pub async fn remove(&self, id: TableId, expected: i64) -> Result<()> {
+    pub async fn remove(&self, id: TableId, expected: i32) -> Result<()> {
         let mut transaction = self.begin().await?;
         remove_in(&mut transaction, id, expected).await?;
         self.commit(transaction).await

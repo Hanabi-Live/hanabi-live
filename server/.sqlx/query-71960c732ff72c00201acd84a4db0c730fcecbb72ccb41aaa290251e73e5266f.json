@@ -17,7 +17,7 @@
       {
         "ordinal": 1,
         "name": "revision",
-        "type_info": "Int8",
+        "type_info": "Int4",
         "origin": {
           "Table": {
             "table": "live_tables",
