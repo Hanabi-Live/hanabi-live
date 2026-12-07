@@ -19,9 +19,11 @@ vi.mock("../gameSession.ts", () => ({
   currentVariant: () => getVariantByRecipe("r-y-g-b-p"),
   getLastNote: () => "",
 }));
+/** The note of the card when its box opens. */
+let ourNote = "";
 vi.mock("../notes.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof Notes>()),
-  getOurNote: () => "",
+  getOurNote: () => ourNote,
 }));
 const { store } = await import("@hanabi-live/client-core/store.ts");
 const { CardNote } = await import("./CardNote.tsx");
@@ -44,7 +46,10 @@ beforeAll(() => {
     new DOMRect(100, 100, 100, 100);
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  ourNote = "";
+});
 
 /** Shows the note box of a card with no note, and returns the mock that closes it. */
 function renderNoteBox() {
@@ -94,4 +99,13 @@ test("Escape on the button of the note box closes the box, not the menu under it
   stopListening();
   expect(onCloseMenu).not.toHaveBeenCalled();
   expect(onCloseNote).toHaveBeenCalledTimes(1);
+});
+
+test("the note of the turn that shows is selected when its box opens", () => {
+  ourNote = "#5 chop moved";
+  renderNoteBox();
+  const input = screen.getByLabelText<HTMLInputElement>("Note on turn 5");
+  expect(document.activeElement).toBe(input);
+  expect(input.selectionStart).toBe(0);
+  expect(input.selectionEnd).toBe("chop moved".length);
 });

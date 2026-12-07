@@ -689,6 +689,13 @@ function NoteEditor({
     chat.tabResetAutoCompleteList();
   }, [focusedIndex]);
 
+  // When the box opens, the text that the note already has for the turn is selected, so that typing
+  // replaces it. This runs after the effect above, which puts the caret at the end.
+  const openIndexRef = useRef(focusedIndex);
+  useEffect(() => {
+    inputRefs.current[openIndexRef.current]?.select();
+  }, []);
+
   useEffect(() => {
     if (turnFocus !== undefined) {
       turnInputRefs.current[turnFocus.index]?.focus();
