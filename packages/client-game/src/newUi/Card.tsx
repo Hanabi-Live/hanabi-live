@@ -33,6 +33,7 @@ import { createPortal } from "react-dom";
 import {
   UNKNOWN_SUIT_ABBREVIATION,
   getSuitAbbreviationForVariant,
+  getSuitAbbreviations,
 } from "../abbreviations.ts";
 import { RANK_PATHS } from "../drawStylizedRank.ts";
 import { getDeceptiveRank, getRankLabelFill } from "../rankLabelColors.ts";
@@ -2476,6 +2477,7 @@ function CardCorner({
   ink,
   deceptiveRank,
   suitLetter,
+  variantSuitLetters,
   showTurnedOver,
 }: {
   readonly rank: Rank | undefined;
@@ -2483,6 +2485,8 @@ function CardCorner({
   readonly ink: readonly string[] | undefined;
   readonly deceptiveRank: Rank | undefined;
   readonly suitLetter: string | undefined;
+  /** The letters of every suit of the variant, which decide the width of the letter's space. */
+  readonly variantSuitLetters: readonly string[];
   readonly showTurnedOver: boolean;
 }): React.JSX.Element {
   const path = rank === undefined ? undefined : RANK_PATHS.get(rank);
@@ -2492,9 +2496,15 @@ function CardCorner({
   const gradientId = useId();
 
   // The suit's letter is sized to the height of the rank, and the rank moves right to make room for
-  // it. The browser measures the letter again when its font finishes loading.
+  // it. The space is as wide as the widest letter of the variant or "?", so that the rank stays in
+  // place when the letter changes, such as when empathy shows "?" for the suit. The letter sits at
+  // the right of the space, next to the rank. The browser measures the letters again when their
+  // font finishes loading.
   const [letterBox, setLetterBox] = useState<SuitLetterBox>(
     ESTIMATED_SUIT_LETTER_BOX,
+  );
+  const [letterSpaceWidth, setLetterSpaceWidth] = useState<number>(
+    ESTIMATED_SUIT_LETTER_BOX.width,
   );
   useLayoutEffect(() => {
     // The test environment has no fonts, so it cannot measure text.
@@ -2502,28 +2512,38 @@ function CardCorner({
       return undefined;
     }
     const letter = suitLetter;
+    const spaceLetters = [
+      letter,
+      UNKNOWN_SUIT_ABBREVIATION,
+      ...variantSuitLetters,
+    ];
     let current = true;
     function measure() {
       const box = measureSuitLetter(letter);
-      if (current && box !== undefined) {
-        setLetterBox(box);
+      if (!current || box === undefined) {
+        return;
       }
+      const widths = spaceLetters.map(
+        (spaceLetter) => measureSuitLetter(spaceLetter)?.width ?? 0,
+      );
+      setLetterBox(box);
+      setLetterSpaceWidth(Math.max(...widths));
     }
     measure();
-    // If the font does not load, the letter keeps the measure of the fallback font.
+    // If the font does not load, the letters keep the measure of the fallback font.
     document.fonts
       .load(
         `bold ${SUIT_LETTER_MEASURE_FONT_SIZE}px ${SUIT_LETTER_FONT_FAMILY}`,
-        letter,
+        spaceLetters.join(""),
       )
       .then(measure)
       .catch(measure);
     return () => {
       current = false;
     };
-  }, [suitLetter]);
+  }, [suitLetter, variantSuitLetters]);
   const rankShift =
-    suitLetter === undefined ? 0 : letterBox.width + SUIT_LETTER_GAP;
+    suitLetter === undefined ? 0 : letterSpaceWidth + SUIT_LETTER_GAP;
   const corner = `translate(${RANK_CORNER_OFFSET.x} ${RANK_CORNER_OFFSET.y})`;
   const shiftedCorner = `translate(${RANK_CORNER_OFFSET.x + rankShift} ${RANK_CORNER_OFFSET.y})`;
   let fill: string | undefined;
@@ -2595,7 +2615,7 @@ function CardCorner({
           dominantBaseline="alphabetic"
           fontFamily={SUIT_LETTER_FONT_FAMILY}
           fontSize={letterBox.fontSize}
-          x={letterBox.x}
+          x={letterBox.x + letterSpaceWidth - letterBox.width}
           y={letterBox.y}
         >
           {suitLetter}
@@ -2892,7 +2912,7 @@ export function CardFace({
   const suit = suitIndex === undefined ? undefined : variant.suits[suitIndex];
   const faceColors = getFaceColors(variant, suit, rank, colorblindMode);
   // A card of known rank and unknown suit shows a question mark for its suit, as on the classic
-  // screen, so that the rank stays in the same place when the suit becomes unknown.
+  // screen.
   let suitLetter: string | undefined;
   if (colorblindMode && !suitLetterHidden) {
     if (suit !== undefined) {
@@ -3066,6 +3086,7 @@ export function CardFace({
             suit === undefined && pips === undefined && arrow === undefined
           }
           suitLetter={suitLetter}
+          variantSuitLetters={getSuitAbbreviations(variant)}
         />
       )}
 
