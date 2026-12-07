@@ -235,7 +235,7 @@ catalog_entry! {
         flag sudoku,
         /// Each player gets one more card than usual.
         flag one_extra_card,
-        /// Each player gets one fewer card than usual.
+        /// Each player gets one less card than usual.
         flag one_less_card,
     }
 }

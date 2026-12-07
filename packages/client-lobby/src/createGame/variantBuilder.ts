@@ -170,7 +170,7 @@ const FLAGS = {
   },
   lesscard: {
     icon: "fa-circle-minus",
-    description: "Each player gets one fewer card at the start of the game.",
+    description: "Each player gets one less card at the start of the game.",
   },
 } as const satisfies Record<
   RecipeFlag,
@@ -921,7 +921,7 @@ function getDeckSize(choice: Choice): number {
 
 /**
  * Why a change would leave a deck too small for any game, or `undefined` when it would not. The
- * server refuses a deck that cannot deal to the fewest players with one fewer card.
+ * server refuses a deck that cannot deal to the fewest players with one less card.
  */
 export function getSmallDeckBlockReason(
   choice: Choice,

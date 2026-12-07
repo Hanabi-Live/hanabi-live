@@ -411,5 +411,5 @@ wacky or too difficult.
 
 ### One Less Card
 
-- Each player gets one fewer card at the start of the game.
+- Each player gets one less card at the start of the game.
 - This can make the game easier with many players, but harder with few players.
