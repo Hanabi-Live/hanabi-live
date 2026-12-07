@@ -734,12 +734,17 @@ function NoteEditor({
     onClose();
   }
 
-  /** The player moves to the row at an index. */
-  function moveToRow(index: number) {
+  /**
+   * The player moves to the row at an index. It returns the row's new index, since the empty rows
+   * before it go.
+   */
+  function moveToRow(index: number): number {
     // The field that the player leaves can change its row in the same event, such as a turn field
     // that shows its turn again.
     setRows((oldRows) => leaveEmptyRows(oldRows, index).rows);
-    setFocusedIndex(leaveEmptyRows(rows, index).index);
+    const newIndex = leaveEmptyRows(rows, index).index;
+    setFocusedIndex(newIndex);
+    return newIndex;
   }
 
   function addRow() {
@@ -876,8 +881,7 @@ function NoteEditor({
                       });
                     }}
                     onFocus={() => {
-                      moveToRow(index);
-                      setTurnFieldIndex(index);
+                      setTurnFieldIndex(moveToRow(index));
                     }}
                     onKeyDown={(event) => {
                       event.stopPropagation();

@@ -126,3 +126,14 @@ test("a button sets a turn to the turn that shows", () => {
   expect(turn).toHaveProperty("value", "5");
   expect(screen.queryByRole("button", { name: "Set to #5" })).toBe(null);
 });
+
+test("the button shows beside a later turn after the empty row of the turn that shows goes", () => {
+  ourNote = "#22 r4, r5";
+  renderNoteBox();
+  // The box has an empty row for turn 5 above the row of turn 22. The focus on turn 22 removes it.
+  const later = screen.getAllByLabelText("Turn").at(-1)!;
+  fireEvent.focus(later);
+  expect(screen.getAllByLabelText("Turn")).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Set to #5" }));
+  expect(later).toHaveProperty("value", "5");
+});
