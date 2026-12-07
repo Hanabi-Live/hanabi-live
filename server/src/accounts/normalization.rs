@@ -122,7 +122,7 @@ pub fn validate_username(input: &str) -> Result<&str, String> {
     }
     if name.len() > MAX_USERNAME_LENGTH {
         return Err(format!(
-            "Usernames must be {MAX_USERNAME_LENGTH} characters or less."
+            "Usernames must be {MAX_USERNAME_LENGTH} characters or fewer."
         ));
     }
     if name.contains(|ch| USERNAME_SPECIAL_CHARACTERS.contains(ch)) {
