@@ -22,6 +22,10 @@ from release import GitHub, REPOSITORY
 
 RESERVE_BYTES = 256 * 1024 * 1024
 KEEP_DEPLOYMENTS = 5  # Replaced files from recent deployments are kept for rollback.
+# A deployment with migrations saves the database first, in this file of its records. The dumps of
+# the newest deployments are kept, so that the data that a migration changed can be found again.
+DATABASE_DUMP = "database.sql.gz"
+KEEP_DATABASE_DUMPS = 3
 SERVICE = "hanabi-live"
 # What "migrate status" writes after a pending migration that needs a stopped server.
 REQUIRES_STOP_NOTE = "(requires a stopped server)"
@@ -232,6 +236,27 @@ def backup(root, staged, names, work):
     return destination
 
 
+def dump_database(root, work):
+    """Saves a compressed copy of the database in the deployment's records, before its migrations.
+
+    It runs while the server still serves players. pg_dump reads one snapshot and blocks no writes.
+    """
+    nightly = [path.stat().st_size for path in (root / "backups").glob("*.sql.gz")]
+    require(shutil.disk_usage(work).free > max(nightly, default=0) * 2 + RESERVE_BYTES,
+            "Insufficient disk headroom for a database dump.")
+    partial = work / f".{DATABASE_DUMP}.partial"
+    script = ('set -euo pipefail; source scripts/lib/database.sh; '
+              'PGPASSWORD="$DB_PASSWORD" pg_dump --host="$DB_HOST" --port="$DB_PORT" '
+              '--username="$DB_USER" --dbname="$DB_NAME" | gzip > "$1"')
+    try:
+        subprocess.run(["bash", "-c", script, "dump", str(partial)], cwd=root, check=True)
+        subprocess.run(["gzip", "--test", str(partial)], check=True)
+        os.replace(partial, work / DATABASE_DUMP)
+    finally:
+        partial.unlink(missing_ok=True)
+    return work / DATABASE_DUMP
+
+
 def publish(root, staged, metadata):
     for name in runtime_files(metadata):
         source = staged / name
@@ -275,11 +300,15 @@ def prune(backups):
                 continue
         # Checks replace no files, so only deployments count toward the rollback limit.
         rollbacks = 0
+        dumps = 0
         for _, work, phase in sorted(finished, reverse=True):
             kept = {"deployment.json"}
             if phase == "verified" and rollbacks < KEEP_DEPLOYMENTS:
                 kept.add("previous")
                 rollbacks += 1
+            if (work / DATABASE_DUMP).is_file() and dumps < KEEP_DATABASE_DUMPS:
+                kept.add(DATABASE_DUMP)
+                dumps += 1
             for path in work.iterdir():
                 if path.name in kept:
                     continue
@@ -445,6 +474,9 @@ def deploy(root, archive, check, apply_migrations):
             record["checkout"] = command(root, "git", "rev-parse", "HEAD")
             backup(root, staged, runtime_files(metadata), work)
             phase("backed-up")
+            if pending:
+                phase("dumping")
+                print(f"Saved the database: {dump_database(root, work)}", flush=True)
             if needs_stop:
                 # A migration needs a stopped server. The site is down until the new server starts.
                 phase("stopping")
