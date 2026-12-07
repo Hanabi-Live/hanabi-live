@@ -30,7 +30,7 @@ KEEP_DATABASE_DUMPS = 3
 SERVICE = "hanabi-live"
 # What "migrate status" writes after a pending migration that needs a stopped server, with the
 # minutes of downtime from its "-- downtime-minutes: N" line, if it has one.
-REQUIRES_STOP_NOTE = re.compile(r"\(requires a stopped server(?: for (\d+) minutes)?\)$")
+REQUIRES_STOP_NOTE = re.compile(r"\(requires a stopped server(?: for (\d+) minutes?)?\)$")
 # The file in "backups" that asks deploy.sh, which runs as root, to start the server.
 START_REQUEST = ".start-request"
 # The CI jobs that must pass before a revision is deployed. A matrix job is named "lint (rust)".

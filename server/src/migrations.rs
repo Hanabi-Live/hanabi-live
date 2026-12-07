@@ -29,8 +29,8 @@ const MAX_BLOCKED_WAIT: Duration = Duration::from_secs(10);
 const BLOCKED_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
 /// What `migrate status` writes after a pending migration that `REQUIRES_STOP` marks. `deploy.py`
-/// looks for it. When the migration has `DOWNTIME_MINUTES`, the note ends with " for N minutes"
-/// before its closing parenthesis.
+/// looks for it. When the migration has `DOWNTIME_MINUTES`, the note ends with " for N minutes" (or
+/// " for 1 minute") before its closing parenthesis.
 const REQUIRES_STOP_NOTE: &str = "(requires a stopped server)";
 /// A comment line at the top of a migration that `REQUIRES_STOP` marks, followed by how many
 /// minutes the site is down for the migration, such as "-- downtime-minutes: 2". `deploy.py`
@@ -168,8 +168,9 @@ fn pending(state: &State, migrator: &Migrator) -> Vec<String> {
                 (false, _) => String::new(),
                 (true, None) => format!(" {REQUIRES_STOP_NOTE}"),
                 (true, Some(minutes)) => format!(
-                    " {} for {minutes} minutes)",
-                    REQUIRES_STOP_NOTE.trim_end_matches(')')
+                    " {} for {minutes} minute{})",
+                    REQUIRES_STOP_NOTE.trim_end_matches(')'),
+                    if minutes == 1 { "" } else { "s" }
                 ),
             };
             format!(
