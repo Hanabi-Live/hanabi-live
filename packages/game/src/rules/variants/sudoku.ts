@@ -273,9 +273,9 @@ function evaluateAssignment(
     assignedLocalSuitIndex,
     assignedStackStartIndex,
   ] of curAssignment.entries()) {
-    // Note that since the 'curAssignment' always has length 5, but potentially we are dealing with
-    // fewer suits, it is expected that this can be undefined (because we never assigned the other
-    // suits), so we don't throw an error here but just stop the loop.
+    // The 'curAssignment' always has length 5, but we might deal with fewer suits. Thus, this can
+    // be undefined (because we never assigned the other suits), so we skip the entry instead of
+    // throwing an error.
     if (assignedStackStartIndex === undefined) {
       continue;
     }
