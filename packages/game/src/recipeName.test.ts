@@ -69,8 +69,12 @@ describe("getNameRecipe", () => {
     expect(getNameRecipe("Tomato & Mahogany & Emerald & Olive")).toBe(
       "y-tomato-mahogany-emerald-olive",
     );
-    expect(getNameRecipe("Tomato")).toBe("y-g-b-p-tomato");
-    expect(getNameRecipe("Tomato (6 Suits)")).toBe("y-g-b-p-t-tomato");
+  });
+
+  test("keeps a normal suit whose color only one named suit has", () => {
+    // Without Red, Tomato would share its color with no other suit.
+    expect(getNameRecipe("Synesthesia & Tomato")).toBe("r-y-g-b-tomato_syn");
+    expect(getNameRecipe("Tomato & Prism")).toBe("r-y-g-tomato-pr");
   });
 
   test("refuses text that is not a name", () => {

@@ -337,10 +337,12 @@ function getNamedSuit(part: string): RecipeSuit | undefined {
 }
 
 /**
- * The colors that a suit other than a normal one has as its only color, such as red for Tomato. The
- * server's most canonical recipe has as few normal suits of these colors as it can, so that "Tomato
- * & Mahogany & Emerald & Olive" has Yellow and not Red. See `recipe_order` in
- * `server/engine/src/equivalence.rs`.
+ * The colors that a suit other than a normal one has as its only color, such as red for Tomato,
+ * when another named suit also has the color. The server's most canonical recipe has as few normal
+ * suits of these colors as it can, so that "Tomato & Mahogany & Emerald & Olive" has Yellow and not
+ * Red. See `recipe_order` in `server/engine/src/equivalence.rs`. A color that only one named suit
+ * has needs its normal suit, or the suit would share its color with no other suit, as in "Tomato &
+ * Prism".
  */
 function getSharedColors(suits: readonly RecipeSuit[]): ReadonlySet<string> {
   const colors = new Set<string>();
@@ -351,13 +353,25 @@ function getSharedColors(suits: readonly RecipeSuit[]): ReadonlySet<string> {
     ) {
       continue;
     }
-    const clueColors = getSuitsById().get(suit.id)?.clueColors ?? [];
-    const [color] = clueColors;
-    if (color !== undefined && clueColors.length === 1) {
-      colors.add(color.name);
+    const ownColors = getClueColorNames(suit);
+    const [color] = ownColors;
+    if (
+      color !== undefined
+      && ownColors.length === 1
+      && suits.some(
+        (other) => other !== suit && getClueColorNames(other).includes(color),
+      )
+    ) {
+      colors.add(color);
     }
   }
   return colors;
+}
+
+/** The names of the clue colors that a suit of a recipe lists. */
+function getClueColorNames(suit: RecipeSuit): readonly string[] {
+  const found = getSuitsById().get(getRecipeSuitKey(suit));
+  return found === undefined ? [] : found.clueColors.map(({ name }) => name);
 }
 
 /**
