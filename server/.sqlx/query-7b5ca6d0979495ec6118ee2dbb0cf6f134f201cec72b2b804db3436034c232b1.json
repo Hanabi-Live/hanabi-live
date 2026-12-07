@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT num_games::bigint AS \"count!\" FROM users WHERE id=$1",
+  "query": "SELECT count(*) AS \"count!\" FROM game_participants WHERE user_id=$1",
   "describe": {
     "columns": [
       {
@@ -19,5 +19,5 @@
       null
     ]
   },
-  "hash": "567d6a160c0bb544b59763056576288acb9640dfc0aed7f85e41d3054b1b70ca"
+  "hash": "7b5ca6d0979495ec6118ee2dbb0cf6f134f201cec72b2b804db3436034c232b1"
 }

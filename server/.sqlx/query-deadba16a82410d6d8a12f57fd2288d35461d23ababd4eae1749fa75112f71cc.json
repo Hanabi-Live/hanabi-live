@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users SET num_normal_games=num_normal_games+1 WHERE id=$1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "deadba16a82410d6d8a12f57fd2288d35461d23ababd4eae1749fa75112f71cc"
+}

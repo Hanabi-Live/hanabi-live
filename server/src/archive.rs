@@ -465,19 +465,17 @@ pub(crate) async fn count_game(
     let v = i16::try_from(variant.id)?;
     // Two games that save at once lock their players in the same order, as `stats::refresh` and
     // `database::delete_games` do: players by ID.
+    if !normal {
+        return Ok(());
+    }
     users.sort_unstable();
     for user in &users {
         sqlx::query!(
-            "UPDATE users SET num_games=num_games+1,num_normal_games=num_normal_games+$2
-             WHERE id=$1",
-            user,
-            i32::from(normal)
+            "UPDATE users SET num_normal_games=num_normal_games+1 WHERE id=$1",
+            user
         )
         .execute(&mut **tx)
         .await?;
-    }
-    if !normal {
-        return Ok(());
     }
     sqlx::query!(
         "INSERT INTO user_stats(user_id,variant_id,num_games)

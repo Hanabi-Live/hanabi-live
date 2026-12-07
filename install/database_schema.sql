@@ -48,9 +48,8 @@ CREATE TABLE users (
     datetime_created     TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
     datetime_last_login  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
 
-    /* Counts of games, kept by "count_game" and "delete_games" in the server. */
-    num_games         INTEGER  NOT NULL  DEFAULT 0, /* However each game ended. */
-    num_normal_games  INTEGER  NOT NULL  DEFAULT 0, /* Games that ended normally. */
+    /* The games that ended normally, counted by "count_game" and "delete_games" in the server. */
+    num_normal_games  INTEGER  NOT NULL  DEFAULT 0,
 
     /* The time spent in solo and shared replays. */
     seconds_reviewing          INTEGER  NOT NULL  DEFAULT 0,

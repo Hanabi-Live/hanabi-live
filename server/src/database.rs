@@ -20,12 +20,11 @@ pub(crate) async fn normal_game_counts(
         .collect()
 }
 
-/// The count of all of a player's games, however each one ended, which tests check the stored count
-/// with.
+/// The count of all of a player's games, however each one ended, as their history shows it.
 #[cfg(test)]
 pub(crate) async fn game_count(pool: &PgPool, id: UserId) -> Result<i64> {
     Ok(sqlx::query_scalar!(
-        "SELECT num_games::bigint AS \"count!\" FROM users WHERE id=$1",
+        "SELECT count(*) AS \"count!\" FROM game_participants WHERE user_id=$1",
         id.get()
     )
     .fetch_optional(pool)
@@ -197,7 +196,7 @@ pub(crate) async fn delete_games(
     Ok(())
 }
 
-/// Counts the games of the users in `users` again, into `users.num_games` and
+/// Counts the games of the users in `users` that ended normally again, into
 /// `users.num_normal_games`.
 pub(crate) async fn recount_users(
     tx: &mut Transaction<'static, Postgres>,
@@ -205,7 +204,6 @@ pub(crate) async fn recount_users(
 ) -> Result<()> {
     sqlx::query!(
         "UPDATE users u SET
-           num_games=(SELECT count(*) FROM game_participants p WHERE p.user_id=u.id),
            num_normal_games=(SELECT count(*) FROM game_participants p
              JOIN games g ON g.id=p.game_id
              WHERE p.user_id=u.id AND g.end_condition=$2 AND NOT g.has_bot)
@@ -291,12 +289,11 @@ mod tests {
     async fn stored_counts_match_a_recount(db: &TestDb) -> bool {
         sqlx::query_scalar!(
             "SELECT NOT EXISTS(SELECT 1 FROM users u LEFT JOIN (
-               SELECT p.user_id, count(*) AS all_games,
+               SELECT p.user_id,
                       count(*) FILTER (WHERE g.end_condition = 1 AND NOT g.has_bot) AS normal
                FROM game_participants p JOIN games g ON g.id = p.game_id
                GROUP BY p.user_id) c ON c.user_id = u.id
-             WHERE u.num_games <> COALESCE(c.all_games, 0)
-                OR u.num_normal_games <> COALESCE(c.normal, 0)) AS \"value!\""
+             WHERE u.num_normal_games <> COALESCE(c.normal, 0)) AS \"value!\""
         )
         .fetch_one(&db.pool)
         .await

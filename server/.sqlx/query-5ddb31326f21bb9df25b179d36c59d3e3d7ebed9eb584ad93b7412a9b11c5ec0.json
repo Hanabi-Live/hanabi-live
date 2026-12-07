@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users u SET\n           num_normal_games=(SELECT count(*) FROM game_participants p\n             JOIN games g ON g.id=p.game_id\n             WHERE p.user_id=u.id AND g.end_condition=$2 AND NOT g.has_bot)\n         WHERE u.id=ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4Array",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5ddb31326f21bb9df25b179d36c59d3e3d7ebed9eb584ad93b7412a9b11c5ec0"
+}
