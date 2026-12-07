@@ -272,7 +272,6 @@ CREATE TABLE games (
     CONSTRAINT games_ending_seat_check
         CHECK (ending_seat IS NULL OR end_condition IN (3, 4, 5, 6))
 );
-CREATE INDEX games_index_num_players ON games (num_players);
 CREATE INDEX games_index_seed        ON games (seed);
 CREATE INDEX games_index_variant_id_score_id ON games (variant_id, score DESC, id DESC);
 CREATE INDEX games_index_variant_id_num_players_seed ON games (variant_id, num_players, seed) INCLUDE (score);
