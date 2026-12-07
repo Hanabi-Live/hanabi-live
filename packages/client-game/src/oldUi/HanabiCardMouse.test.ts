@@ -32,6 +32,7 @@ vi.mock("./notes.ts", () => ({}));
 const { registerMouseHandlers, setEmpathyOnHand } =
   await import("./HanabiCardMouse.ts");
 const { globals } = await import("./UiGlobals.ts");
+const { mouseDownSpeedrun } = await import("./HanabiCardClickSpeedrun.ts");
 const tooltips = await import("@hanabi-live/client-core/tooltips.ts");
 
 function makeCard(parent: unknown): HanabiCard {
@@ -213,6 +214,66 @@ describe('the "Edit cards" box of a hypothetical', () => {
     });
 
     expect(setEmpathy).toHaveBeenCalledWith(true);
+  });
+});
+
+describe("speedrun clicks", () => {
+  test("do not make moves in a hypothetical", () => {
+    const handlers = new Map<string, (event: unknown) => void>();
+    const card = {
+      _id: 42,
+      state: {
+        location: 1,
+      },
+      layout: {
+        parent: null as unknown,
+        draggable: () => false,
+      },
+      on: vi.fn((event: string, handler: (event: unknown) => void) => {
+        handlers.set(event, handler);
+      }),
+    } as unknown as HanabiCard;
+    const hand = {
+      children: [{ card }],
+      setEmpathy: vi.fn(),
+    };
+    Object.assign(card.layout, { parent: hand });
+    const hypothetical = {
+      startingPlayerIndex: 0,
+    };
+    Object.assign(globals, {
+      globalEmpathyEnabled: false,
+      state: {
+        playing: true,
+        replay: {
+          hypothetical,
+          ownHypothetical: hypothetical,
+          shared: undefined,
+        },
+      },
+      options: {},
+      elements: {
+        playerHands: [{ children: [] }, hand],
+      },
+    });
+    store.dispatch(
+      settingsChanged({
+        ...defaultSettings,
+        speedrunFeatures: true,
+      }),
+    );
+
+    // A speedrun click on a teammate's card gives a clue. In a hypothetical, the teammate can be
+    // the player who moves, so the clue would be from the teammate to themselves.
+    registerMouseHandlers.call(card);
+    handlers.get("mousedown")?.call(card, {
+      evt: {
+        buttons: 2,
+      },
+    });
+    store.dispatch(settingsChanged(defaultSettings));
+
+    expect(mouseDownSpeedrun).not.toHaveBeenCalled();
   });
 });
 
