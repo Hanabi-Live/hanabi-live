@@ -921,7 +921,7 @@ function getDeckSize(choice: Choice): number {
 
 /**
  * Why a change would leave a deck too small for any game, or `undefined` when it would not. The
- * server refuses a deck that cannot deal to the fewest players with one less card.
+ * server refuses a deck that cannot deal to the fewest players with one fewer card.
  */
 export function getSmallDeckBlockReason(
   choice: Choice,

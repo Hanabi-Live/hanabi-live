@@ -75,7 +75,7 @@ describe("getStartingPace", () => {
     ).toBe(15);
   });
 
-  test("returns 19 for 2-player No Variant with one less card", () => {
+  test("returns 19 for 2-player No Variant with one fewer card", () => {
     expect(
       getStartingPace(
         getStartingDeckSize(

@@ -663,7 +663,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
             event.type === "draw"
             && event.playerIndex === ourPlayerIndex(game.init),
         );
-        // With 5 players and one less card, each hand has 3 cards.
+        // With 5 players and one fewer card, each hand has 3 cards.
         expect(hand).toHaveLength(3);
         expect(
           hand.every(
