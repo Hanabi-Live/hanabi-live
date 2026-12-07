@@ -34,8 +34,8 @@ export function animate(
   interactive = false,
   fast: boolean = globals.animateFast,
 ): void {
-  // Before animating, ensure that the node is visible (since some elements might be previously
-  // hidden).
+  // Before animating, ensure that the node is visible (since some elements might have been hidden
+  // before).
   node.show();
 
   if (node.tween !== undefined) {
