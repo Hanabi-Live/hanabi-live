@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_identity_tokens (user_id, token_lookup_hash, datetime_expires)\n         (SELECT id,$2,$3 FROM users WHERE id=$1 AND session_version=$4 FOR SHARE)\n         ON CONFLICT (user_id) DO UPDATE SET token_lookup_hash=EXCLUDED.token_lookup_hash,\n         datetime_expires=EXCLUDED.datetime_expires, datetime_updated=NOW()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Text",
+        "Timestamptz",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3872d8b57168e9167ea80e261344b2e368334d39cb551249fd1cdf22ebb9d712"
+}

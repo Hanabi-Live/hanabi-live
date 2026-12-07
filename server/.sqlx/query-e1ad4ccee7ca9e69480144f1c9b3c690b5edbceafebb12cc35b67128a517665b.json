@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT u.id, u.username, t.token_hash, t.datetime_expires FROM user_identity_tokens t\n             JOIN users u ON u.id=t.user_id WHERE t.token_lookup_hash=$1",
+  "query": "SELECT u.id, u.username, t.datetime_expires FROM user_identity_tokens t\n             JOIN users u ON u.id=t.user_id WHERE t.token_lookup_hash=$1",
   "describe": {
     "columns": [
       {
@@ -27,17 +27,6 @@
       },
       {
         "ordinal": 2,
-        "name": "token_hash",
-        "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "user_identity_tokens",
-            "name": "token_hash"
-          }
-        }
-      },
-      {
-        "ordinal": 3,
         "name": "datetime_expires",
         "type_info": "Timestamptz",
         "origin": {
@@ -56,9 +45,8 @@
     "nullable": [
       false,
       false,
-      false,
       false
     ]
   },
-  "hash": "b4ef1745ad8d77f6d9981bdc46de76e2bd7b8af5f6489cd5f8266e99509923c9"
+  "hash": "e1ad4ccee7ca9e69480144f1c9b3c690b5edbceafebb12cc35b67128a517665b"
 }

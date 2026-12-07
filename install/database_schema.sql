@@ -173,8 +173,8 @@ CREATE INDEX user_blocks_index_blocked_id ON user_blocks (blocked_id);
 DROP TABLE IF EXISTS user_identity_tokens CASCADE;
 CREATE TABLE user_identity_tokens (
     user_id           INTEGER      NOT NULL  PRIMARY KEY,
-    token_hash        TEXT         NOT NULL, /* Argon2 hash */
-    token_lookup_hash TEXT         NOT NULL  UNIQUE, /* keyed lookup hash */
+    /* An HMAC of the token. The token is random enough that it needs no slow hash. */
+    token_lookup_hash TEXT         NOT NULL  UNIQUE,
     datetime_expires  TIMESTAMPTZ  NOT NULL,
     datetime_created  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
     datetime_updated  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),

@@ -219,22 +219,6 @@ fn too_many_attempts(wait: std::time::Duration) -> Response {
     response
 }
 
-fn too_many_token_checks(wait: std::time::Duration) -> Response {
-    let mut response = HttpError::refused(
-        StatusCode::TOO_MANY_REQUESTS,
-        format!(
-            "Too many checks of this identity token. Please try again in {}.",
-            rate_limit::minutes_to_wait(wait)
-        ),
-    )
-    .json();
-    response.headers_mut().insert(
-        header::RETRY_AFTER,
-        axum::http::HeaderValue::from(wait.as_secs().max(1)),
-    );
-    response
-}
-
 fn unauthorized(message: impl Into<String>) -> Response {
     HttpError::refused(StatusCode::UNAUTHORIZED, message).json()
 }
@@ -852,12 +836,12 @@ async fn identity_token(
                 HttpError::refused(StatusCode::UNAUTHORIZED, "You must be logged in.").json(),
             );
         };
-        let ip = address.ip().to_string();
+        let ip = address.ip();
         let secret = &state.config.secret;
         let Some(result) =
-            crypto::regenerate_session_token(&state.pool, secret, id, session.version, &ip).await?
+            crypto::regenerate_session_token(&state.pool, secret, id, session.version).await?
         else {
-            // The session ended while the token was hashed.
+            // The session ended after it was read.
             return Ok(
                 HttpError::refused(StatusCode::UNAUTHORIZED, "You must be logged in.").json(),
             );
@@ -906,7 +890,7 @@ async fn identity(
         };
         let lookup = token_lookup_hash(&state.config.secret, &token)?;
         let row = sqlx::query!(
-            "SELECT u.id, u.username, t.token_hash, t.datetime_expires FROM user_identity_tokens t
+            "SELECT u.id, u.username, t.datetime_expires FROM user_identity_tokens t
              JOIN users u ON u.id=t.user_id WHERE t.token_lookup_hash=$1",
             lookup
         )
@@ -915,18 +899,13 @@ async fn identity(
         if let Some(row) = row
             && row.datetime_expires > OffsetDateTime::now_utc()
         {
-            if let Err(wait) = rate_limit::charge_token_work(row.id) {
-                return Ok(too_many_token_checks(wait));
-            }
-            if crypto::verify_hash(token, row.token_hash.clone()).await? {
-                let ip = address.ip();
-                tracing::info!("Verified identity token from IP: {ip}");
-                return Ok(Json(hanabi_protocol::UserRef {
-                    user_id: hanabi_protocol::UserId::try_from(row.id)?,
-                    username: row.username.clone().into(),
-                })
-                .into_response());
-            }
+            let ip = address.ip();
+            tracing::info!("Verified identity token from IP: {ip}");
+            return Ok(Json(hanabi_protocol::UserRef {
+                user_id: hanabi_protocol::UserId::try_from(row.id)?,
+                username: row.username.into(),
+            })
+            .into_response());
         }
         Ok(HttpError::refused(StatusCode::NOT_FOUND, "Identity token not found.").json())
     }

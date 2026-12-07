@@ -454,7 +454,7 @@ pub async fn lobby_chat(
     {
         Some((CommandKind::Token, no_args)) => {
             let response = if no_args {
-                let token = regenerate_token(pool, secret, caller.user.get(), &caller.ip).await?;
+                let token = regenerate_token(pool, secret, caller.user.get()).await?;
                 format!(
                     "Identity token (valid until {} UTC): {}",
                     token
