@@ -46,6 +46,7 @@ import {
   MenuPointer,
   useMenuFade,
 } from "./Menu.tsx";
+import { onEscapeKey } from "./escapeKey.ts";
 import { useWindowSize } from "./hooks.ts";
 import { newUiNoteRead } from "./newUiSlice.ts";
 import { RAISED_BUTTON_CLASS } from "./surfaces.ts";
@@ -694,6 +695,10 @@ function NoteEditor({
     }
   }, [turnFocus]);
 
+  // The button of the box is not a text box, so Escape on it would close the menu under the box
+  // (see "escapeKey.ts"). The text boxes close the box themselves.
+  useEffect(() => onEscapeKey(onClose), [onClose]);
+
   // It fades in and out as a menu does.
   useMenuFade(layerRef, side);
 
@@ -950,12 +955,12 @@ function NoteEditor({
             onClick={addRow}
             onKeyDown={(event) => {
               event.stopPropagation();
-              if (event.key === "ArrowUp") {
-                event.preventDefault();
-                inputRefs.current[rows.length - 1]?.focus();
-              } else if (event.key === "Escape") {
-                onClose();
+              if (event.key !== "ArrowUp") {
+                return;
               }
+
+              event.preventDefault();
+              inputRefs.current[rows.length - 1]?.focus();
             }}
             // A press keeps the focus where it is, so that the box does not close.
             onMouseDown={(event) => {

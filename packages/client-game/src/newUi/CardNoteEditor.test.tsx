@@ -25,6 +25,7 @@ vi.mock("../notes.ts", async (importOriginal) => ({
 }));
 const { store } = await import("@hanabi-live/client-core/store.ts");
 const { CardNote } = await import("./CardNote.tsx");
+const { onEscapeKey } = await import("./escapeKey.ts");
 
 /** A stand-in for jsdom, which has no layout. So nothing changes size. */
 class NoResizeObserver {
@@ -45,7 +46,9 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
-test("each new turn of a note takes the focus", () => {
+/** Shows the note box of a card with no note, and returns the mock that closes it. */
+function renderNoteBox() {
+  const onCloseNote = vi.fn<() => void>();
   const order = 0 as CardOrder;
   render(
     <Provider store={store}>
@@ -55,7 +58,7 @@ test("each new turn of a note takes the focus", () => {
           unreadNotes: new Set(),
           noteCard: order,
           onRightClickCard: undefined,
-          onCloseNote: vi.fn<() => void>(),
+          onCloseNote,
         }}
         order={order}
       >
@@ -63,6 +66,11 @@ test("each new turn of a note takes the focus", () => {
       </CardNote>
     </Provider>,
   );
+  return onCloseNote;
+}
+
+test("each new turn of a note takes the focus", () => {
+  renderNoteBox();
   const button = screen.getByRole("button", { name: "Add turn" });
 
   // The focus on a new turn removes the empty turn before it. So the second new turn is at the
@@ -74,4 +82,16 @@ test("each new turn of a note takes the focus", () => {
     );
     expect(screen.getAllByLabelText("Turn").at(-1)).toHaveProperty("value", "");
   }
+});
+
+test("Escape on the button of the note box closes the box, not the menu under it", () => {
+  const onCloseMenu = vi.fn<() => void>();
+  const stopListening = onEscapeKey(onCloseMenu);
+  const onCloseNote = renderNoteBox();
+  const button = screen.getByRole("button", { name: "Add turn" });
+  button.focus();
+  fireEvent.keyDown(button, { key: "Escape" });
+  stopListening();
+  expect(onCloseMenu).not.toHaveBeenCalled();
+  expect(onCloseNote).toHaveBeenCalledTimes(1);
 });
