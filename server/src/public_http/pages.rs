@@ -567,13 +567,15 @@ pub(super) async fn best_scores(
             Some(row) => row
                 .best_scores
                 .into_iter()
+                .zip(row.player_count_games)
                 .zip(hanabi_protocol::MIN_PLAYERS..)
-                .filter_map(|(best, num_players)| Some((best?, num_players)))
-                .map(|(best, num_players)| {
+                .filter_map(|((best, games), num_players)| Some((best?, games, num_players)))
+                .map(|(best, games, num_players)| {
                     Ok(PlayerCountScore {
                         num_players: NumPlayers::try_from(num_players)?,
                         score: Score::try_from(best.score)?,
                         game_id: GameId::try_from(best.game_id)?,
+                        num_games: Count::try_from(games)?,
                     })
                 })
                 .collect::<Result<Vec<_>>>()?,

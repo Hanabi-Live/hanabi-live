@@ -71,9 +71,15 @@ function ScoreCell({
   const className = max
     ? "tw:inline-block tw:min-w-[2.2em] tw:rounded-full tw:bg-green tw:px-1.5 tw:font-semibold tw:text-text-on-accent"
     : "";
-  const tooltip = `<strong>${score.score}</strong> of ${maxScore}.`;
+  // The count has only the games that ended normally, but a best score can come from any game, such
+  // as a strikeout. A count of 0 next to a score would look wrong, so it is left out.
+  const games = score.numGames === 1 ? "game" : "games";
+  const hasGames = score.numGames > 0;
+  const tooltip = hasGames
+    ? `<strong>${score.score}</strong> of ${maxScore}, in <strong>${score.numGames}</strong> ${games}.`
+    : `<strong>${score.score}</strong> of ${maxScore}.`;
   return (
-    <span className="tw:inline-flex tw:items-center tw:gap-1">
+    <span className="tw:inline-flex tw:flex-col tw:items-center tw:leading-tight">
       {/* The link keeps the look of the score, so that the table stays calm. The tooltip and the
           underline on hover show that it opens the game. */}
       <a
@@ -85,6 +91,11 @@ function ScoreCell({
       >
         {score.score}
       </a>
+      {hasGames && (
+        <span className="tw:text-[0.75em] tw:text-text-label">
+          {score.numGames} {games}
+        </span>
+      )}
     </span>
   );
 }

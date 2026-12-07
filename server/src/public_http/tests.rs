@@ -658,7 +658,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
             "recipe": "r-y-g-b-p",
             "variantName": "No Variant",
             "maxScore": 25,
-            "scores": [{"numPlayers": 2, "score": 25, "gameId": 1}],
+            "scores": [{"numPlayers": 2, "score": 25, "gameId": 1, "numGames": 2}],
         }),
         "{rows}"
     );
@@ -766,7 +766,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     )]
     sqlx::raw_sql(
         "INSERT INTO user_stats(user_id,variant_id,num_players,num_games,best_score,best_game_id)
-          SELECT 1,id,2,1,10,3 FROM variants WHERE recipe='r-y-g-b-p-t'",
+          SELECT 1,id,2,4,10,3 FROM variants WHERE recipe='r-y-g-b-p-t'",
     )
     .execute(&db.pool)
     .await
@@ -789,7 +789,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         api_row("/api/v1/best-scores/Alice?scope=all", "r-y-g-b-p-t")
             .await
             .unwrap()["scores"],
-        json!([{"numPlayers": 2, "score": 10, "gameId": 3}])
+        json!([{"numPlayers": 2, "score": 10, "gameId": 3, "numGames": 4}])
     );
     assert!(
         api_row("/api/v1/best-scores/Alice?scope=all", "r-y-g-b-p")

@@ -1474,6 +1474,10 @@ const playerCountScoreSchema = z
      * The first game with this score.
      */
     gameId: gameIdSchema,
+    /**
+     * The player's games in the variant with this number of players.
+     */
+    numGames: countSchema,
     numPlayers: numPlayersSchema,
     score: scoreSchema,
   })

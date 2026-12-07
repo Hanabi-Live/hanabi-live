@@ -7,6 +7,10 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## December 7th, 2026
+
+- The "Best scores" tab of a profile shows the number of games under each score.
+
 ## December 6th, 2026
 
 - The five extra options (Bottom-Deck Blind Plays, Empty Clues, One Extra Card,

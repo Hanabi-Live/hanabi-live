@@ -380,6 +380,8 @@ pub struct PlayerCountScore {
     pub score: Score,
     /// The first game with this score.
     pub game_id: GameId,
+    /// The player's games in the variant with this number of players.
+    pub num_games: Count,
 }
 
 /// A player of a shared missing scores page.
