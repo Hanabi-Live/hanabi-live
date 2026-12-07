@@ -72,7 +72,6 @@ import {
   getReverseBlocker,
   getReversedIds,
   getScarceBlockReason,
-  getSharedColorBlockReason,
   getSmallDeckBlockReason,
   getSpecialRankBlockReason,
   getSpecialRule,
@@ -201,7 +200,6 @@ export function VariantBuilder({
             ? undefined
             : (getNoRoomReason(choice, id)
               ?? getSuitBlockReason(choice, suit)
-              ?? getSharedColorBlockReason(choice, next)
               ?? getChangeBlockReason(choice, next))
         }
         dot
@@ -241,13 +239,8 @@ export function VariantBuilder({
             getSmallDeckBlockReason(choice, toggleDark(choice, id)),
           getUselessInvertReason: (id) => getUselessInvertReason(choice, id),
           getUselessReverseReason: (id) => getUselessReverseReason(choice, id),
-          getRemoveBlockReason: (id) => {
-            const next = toggleSuit(choice, id);
-            return (
-              getSharedColorBlockReason(choice, next)
-              ?? getChangeBlockReason(choice, next)
-            );
-          },
+          getRemoveBlockReason: (id) =>
+            getChangeBlockReason(choice, toggleSuit(choice, id)),
         }}
         chosen={getChosenSuitIds(choice)}
         ids={deckIds}

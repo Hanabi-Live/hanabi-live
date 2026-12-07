@@ -27,7 +27,6 @@ import {
   getReverseBlocker,
   getReversedIds,
   getScarceBlockReason,
-  getSharedColorBlockReason,
   getSmallDeckBlockReason,
   getSpecialRankBlockReason,
   getSuitBlockReason,
@@ -266,36 +265,6 @@ describe("variant builder", () => {
     expect(
       getFlagBlockReason(setRankRule(FIVE_SUITS, 1, "nu"), "cb"),
     ).toContain("Null has a color rule");
-  });
-
-  test("blocks a suit with shared colors that would play like a simpler suit", () => {
-    const threeSuits = getChoice("r-y-g");
-    expect(
-      getSharedColorBlockReason(threeSuits, toggleSuit(threeSuits, "emerald")),
-    ).toBe(
-      "Emerald shares its clue color with no other suit, so it would play like a normal suit.",
-    );
-    // Red, Yellow, and Peach have only red and yellow.
-    expect(
-      getSharedColorBlockReason(threeSuits, toggleSuit(threeSuits, "peach")),
-    ).toBe("Every color clue touches Peach, so it would play like Rainbow.");
-    // Green shares green with Emerald.
-    expect(
-      getSharedColorBlockReason(FIVE_SUITS, toggleSuit(FIVE_SUITS, "emerald")),
-    ).toBeUndefined();
-    // A smaller deck loses Green.
-    const emerald = getChoice("r-y-g-b-emerald");
-    expect(
-      getSharedColorBlockReason(emerald, setNumSuits(emerald, 4)),
-    ).toBeUndefined();
-    expect(
-      getSharedColorBlockReason(emerald, setNumSuits(emerald, 3)),
-    ).toContain("Emerald shares its clue color");
-    // With one clue color, the Ambiguous suits stay.
-    const ambiguous = getChoice("berry-navy");
-    expect(
-      getSharedColorBlockReason(ambiguous, toggleSuit(ambiguous, "sky")),
-    ).toBeUndefined();
   });
 
   test("blocks a change that leaves a deck too small for any game", () => {
