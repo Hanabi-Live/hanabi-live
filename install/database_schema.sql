@@ -102,6 +102,14 @@ CREATE TABLE user_achievements (
     PRIMARY KEY (user_id, achievement)
 );
 
+/* The rules that "user_achievements" follows. The server writes every player's achievements again
+   when it starts with other rules. */
+DROP TABLE IF EXISTS achievement_rules CASCADE;
+CREATE TABLE achievement_rules (
+    /* A hash of the rules. The table has at most one row. */
+    fingerprint  TEXT  PRIMARY KEY
+);
+
 /* User stats are per variant. */
 DROP TABLE IF EXISTS user_stats CASCADE;
 CREATE TABLE user_stats (

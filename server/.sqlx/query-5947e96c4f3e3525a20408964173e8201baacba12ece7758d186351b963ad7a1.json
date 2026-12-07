@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE achievement_rules SET fingerprint=$1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5947e96c4f3e3525a20408964173e8201baacba12ece7758d186351b963ad7a1"
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_achievements(user_id,achievement,datetime_unlocked)\n             VALUES($1,'prism10Wins','2026-01-01T00:00:00Z')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "90958ae4ef8c278e2abdbc3ecf54b0ef5c292e7448208f2107a74f5b3195836d"
+}

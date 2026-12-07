@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM achievement_rules",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "0fcba77a597626b735bf780b21b3f2078dd67e15c0cdae4cfe37426963e52e91"
+}

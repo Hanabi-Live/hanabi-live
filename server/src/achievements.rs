@@ -1,8 +1,9 @@
 //! The achievements that players unlock by winning games. The server works out each one from the
 //! saved games, so a new achievement also counts the games from before it existed. The
 //! `user_achievements` table keeps the unlocked ones, so that a profile can show how many players
-//! have each one. The server writes a game's players' unlocks after it saves the game, and writes
-//! everyone's again when it starts, so that a changed rule reaches the table.
+//! have each one. The server writes a game's players' unlocks after it saves or deletes the game,
+//! and writes everyone's again when it starts with changed rules, so that the change reaches the
+//! table.
 use crate::{
     model::Snapshot,
     store::{LockSpace, advisory_lock},
@@ -1136,7 +1137,6 @@ async fn write(
 /// Writes the unlocked achievements of the players in `users`, after they finished a game, and
 /// returns the ones that the game unlocked.
 pub(crate) async fn refresh(pool: &PgPool, users: &[i32]) -> Result<Vec<Unlocked>> {
-    let rows = QueryRows::new()?;
     let mut transaction = pool.begin().await?;
     // After a restart, a refresh can wait for the startup sync, which holds the lock for as long as
     // it runs. So the wait gets the time that the sync can take.
@@ -1149,19 +1149,27 @@ pub(crate) async fn refresh(pool: &PgPool, users: &[i32]) -> Result<Vec<Unlocked
     // The lock keeps a refresh and the startup sync from writing a player's unlocks from older
     // wins after the other one wrote newer ones.
     advisory_lock(&mut transaction, LockSpace::Achievements, 0).await?;
+    let unlocked = rewrite(&mut transaction, users).await?;
+    transaction.commit().await?;
+    Ok(unlocked)
+}
+
+/// Writes the unlocked achievements of the players in `users` from their games, and returns the
+/// ones that they did not have before. The caller holds the lock on the achievements.
+pub(crate) async fn rewrite(connection: &mut PgConnection, users: &[i32]) -> Result<Vec<Unlocked>> {
+    let rows = QueryRows::new()?;
     let before: std::collections::HashSet<(i32, String)> = sqlx::query!(
         "SELECT user_id,achievement FROM user_achievements WHERE user_id=ANY($1)",
         users
     )
-    .fetch_all(&mut *transaction)
+    .fetch_all(&mut *connection)
     .await?
     .into_iter()
     .map(|row| (row.user_id, row.achievement))
     .collect();
-    let games = counted_games(&mut transaction, &rows, users).await?;
+    let games = counted_games(connection, &rows, users).await?;
     let records = records_of(&rows, &games)?;
-    let unlocked = write(&mut transaction, &rows, Some(users), &records).await?;
-    transaction.commit().await?;
+    let unlocked = write(connection, &rows, Some(users), &records).await?;
     Ok(unlocked
         .into_iter()
         .filter(|u| !before.contains(&(u.user, u.achievement.id.name().to_owned())))
@@ -1222,11 +1230,30 @@ pub(crate) async fn needed_variants(pool: &PgPool, users: &[i32]) -> Result<Hash
     Ok(needed)
 }
 
-/// Writes the unlocked achievements of every player again, so that the table follows the current
-/// rules.
+/// The rules that the unlocked achievements follow: this file, which defines the achievements and
+/// how they count, and the variants that they count the wins in.
+fn rules_fingerprint(rows: &QueryRows) -> Result<String> {
+    use sha2::{Digest, Sha256};
+    let mut streak_variants = streaks()
+        .into_keys()
+        .map(find)
+        .collect::<Result<Vec<_>>>()?;
+    streak_variants.sort_unstable();
+    let rules = format!(
+        "{}{:?}{:?}{streak_variants:?}{MIN_ACHIEVEMENT_PLAYERS}",
+        include_str!("achievements.rs"),
+        rows.variant_ids,
+        rows.max_scores,
+    );
+    Ok(hex::encode(Sha256::digest(rules)))
+}
+
+/// Writes the unlocked achievements of every player again when the rules changed since the last
+/// time, so that the table follows the current rules.
 pub(crate) async fn sync(pool: &PgPool) -> Result<()> {
     let started = std::time::Instant::now();
     let rows = QueryRows::new()?;
+    let fingerprint = rules_fingerprint(&rows)?;
     let mut transaction = pool.begin().await?;
     sqlx::query_scalar!(
         "SELECT set_config('statement_timeout',$1,true)",
@@ -1235,8 +1262,26 @@ pub(crate) async fn sync(pool: &PgPool) -> Result<()> {
     .fetch_one(&mut *transaction)
     .await?;
     advisory_lock(&mut transaction, LockSpace::Achievements, 0).await?;
+    let current = sqlx::query_scalar!(
+        "SELECT EXISTS(SELECT 1 FROM achievement_rules WHERE fingerprint=$1) AS \"current!\"",
+        fingerprint
+    )
+    .fetch_one(&mut *transaction)
+    .await?;
+    if current {
+        return Ok(());
+    }
     let records = all_records(&mut transaction, &rows).await?;
     write(&mut transaction, &rows, None, &records).await?;
+    sqlx::query!("DELETE FROM achievement_rules")
+        .execute(&mut *transaction)
+        .await?;
+    sqlx::query!(
+        "INSERT INTO achievement_rules(fingerprint) VALUES($1)",
+        fingerprint
+    )
+    .execute(&mut *transaction)
+    .await?;
     transaction.commit().await?;
     tracing::info!(
         "Wrote the achievements of {} {} in {:?}.",
@@ -1617,5 +1662,67 @@ mod tests {
             streak.variant_id,
             i16::try_from(hanabi_protocol::DEFAULT_VARIANT_ID.get()).unwrap()
         );
+    }
+
+    #[tokio::test]
+    async fn the_startup_sync_runs_only_after_the_rules_change() {
+        let Some(db) = crate::accounts::test_support::TestDb::create().await else {
+            return;
+        };
+        let pool = &db.pool;
+        let alice = db.user("Alice").await;
+        let set_fingerprint = |fingerprint: &'static str| async move {
+            sqlx::query!("UPDATE achievement_rules SET fingerprint=$1", fingerprint)
+                .execute(pool)
+                .await
+                .unwrap();
+        };
+        sync(pool).await.unwrap();
+        // An unlock that no win supports, as after a rule changes.
+        sqlx::query!(
+            "INSERT INTO user_achievements(user_id,achievement,datetime_unlocked)
+             VALUES($1,'prism10Wins','2026-01-01T00:00:00Z')",
+            alice
+        )
+        .execute(pool)
+        .await
+        .unwrap();
+        let prism = vec![(alice, "prism10Wins".to_owned())];
+        // The rules did not change, so the sync does not read the games again.
+        sync(pool).await.unwrap();
+        assert_eq!(unlocked(pool).await, prism);
+        set_fingerprint("older rules").await;
+        sync(pool).await.unwrap();
+        assert_eq!(unlocked(pool).await, []);
+        db.close().await;
+    }
+
+    #[tokio::test]
+    async fn a_deleted_game_leaves_the_achievements_of_its_players() {
+        let Some(db) = crate::accounts::test_support::TestDb::create().await else {
+            return;
+        };
+        let pool = &db.pool;
+        let (alice, bob, carol) = (
+            db.user("Alice").await,
+            db.user("Bob").await,
+            db.user("Carol").await,
+        );
+        win(pool, 1, 10, &[alice, bob, carol]).await;
+        refresh(pool, &[alice, bob, carol]).await.unwrap();
+        let ten = AchievementId::NoVariant10Wins.name().to_owned();
+        let three = AchievementId::ThreePlayers10Wins.name().to_owned();
+        let all = |user: i32| [(user, ten.clone()), (user, three.clone())];
+        assert_eq!(
+            unlocked(pool).await,
+            [all(alice), all(bob), all(carol)].concat()
+        );
+        let mut transaction = pool.begin().await.unwrap();
+        crate::database::delete_games(&mut transaction, &[1])
+            .await
+            .unwrap();
+        transaction.commit().await.unwrap();
+        assert_eq!(unlocked(pool).await, []);
+        db.close().await;
     }
 }

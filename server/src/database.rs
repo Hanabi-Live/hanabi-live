@@ -104,13 +104,16 @@ pub(crate) async fn user_stats(
     Ok(stats.into_values().collect())
 }
 
-/// Deletes the games in `ids`, and takes them out of the counts and the best scores of their
-/// players. The counts are cached in `users`, `user_stats`, and `user_best_scores`, and only this
-/// function and `archive::insert` change them.
+/// Deletes the games in `ids`, and takes them out of the counts, the best scores, and the
+/// achievements of their players. The counts are cached in `users`, `user_stats`, and
+/// `user_best_scores`, and only this function and `archive::insert` change them.
 pub(crate) async fn delete_games(
     tx: &mut Transaction<'static, Postgres>,
     ids: &[i32],
 ) -> Result<()> {
+    // The achievements come first: a writer of achievements holds their lock while it waits for
+    // the rows of its players, which are locked below.
+    crate::store::advisory_lock(tx, crate::store::LockSpace::Achievements, 0).await?;
     let played = sqlx::query!(
         "SELECT DISTINCT p.user_id,g.variant_id,g.num_players FROM games g
          JOIN game_participants p ON p.game_id=g.id WHERE g.id=ANY($1)",
@@ -147,6 +150,7 @@ pub(crate) async fn delete_games(
         .await?;
 
     recount_users(tx, &users).await?;
+    crate::achievements::rewrite(tx, &users).await?;
     let normal = crate::archive::end_condition_to_db(hanabi_protocol::EndCondition::Normal);
     let (stat_users, stat_variants, stat_players): (Vec<i32>, Vec<i16>, Vec<i16>) = played
         .iter()

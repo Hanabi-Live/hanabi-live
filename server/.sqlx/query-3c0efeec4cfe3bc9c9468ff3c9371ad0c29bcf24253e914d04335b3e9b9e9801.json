@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO achievement_rules(fingerprint) VALUES($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3c0efeec4cfe3bc9c9468ff3c9371ad0c29bcf24253e914d04335b3e9b9e9801"
+}
