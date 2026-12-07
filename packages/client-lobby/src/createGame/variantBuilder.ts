@@ -1638,6 +1638,21 @@ export function getSuitBlockReason(
   return getMootRuleReason(choice, suit, suit.displayName, ["color", "rank"]);
 }
 
+/**
+ * Why the chip of a suit cannot add the suit to the deck or remove it, or `undefined` when it can.
+ */
+export function getSuitToggleBlockReason(
+  choice: Choice,
+  { id, suit }: SuitPart,
+): string | undefined {
+  const changeReason = getChangeBlockReason(choice, toggleSuit(choice, id));
+  return getChosenVersion(choice, id) === undefined
+    ? (getNoRoomReason(choice, id)
+        ?? getSuitBlockReason(choice, suit)
+        ?? changeReason)
+    : changeReason;
+}
+
 /** Why a rank cannot take a special rank rule, or `undefined` when it can. */
 export function getSpecialRankBlockReason(
   choice: Choice,

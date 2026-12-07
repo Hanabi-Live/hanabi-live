@@ -31,6 +31,7 @@ import {
   getSpecialRankBlockReason,
   getSuitBlockReason,
   getSuitDescription,
+  getSuitToggleBlockReason,
   getUselessInvertReason,
   getUselessReverseReason,
   setNumSuits,
@@ -65,6 +66,14 @@ function rule(code: string) {
   const found = getParts().specialRanks.find((p) => p.code === code);
   if (found === undefined) {
     throw new Error(`No special rank "${code}".`);
+  }
+  return found;
+}
+
+function suitPart(id: string) {
+  const found = getParts().suits.find((p) => p.id === id);
+  if (found === undefined) {
+    throw new Error(`No suit "${id}".`);
   }
   return found;
 }
@@ -461,6 +470,20 @@ describe("variant builder", () => {
     expect(getFlagBlockReason(muted, "nm")).toContain("no rank clue");
     expect(
       getFlagBlockReason(getChoice("r-y-g-b-p_1om_nm"), "nm"),
+    ).toBeUndefined();
+  });
+
+  test("blocks a change of suits that leaves a rule nothing to change", () => {
+    // Tangerine has two clue colors. Red alone would leave Duck one clue to hide.
+    const tangerine = getChoice("tangerine_duck_nm");
+    expect(
+      getSuitToggleBlockReason(tangerine, suitPart("tangerine")),
+    ).toContain("would hide nothing");
+    expect(
+      getSuitToggleBlockReason(getChoice("r-y-g-b-ra"), suitPart("ra")),
+    ).toBeUndefined();
+    expect(
+      getSuitToggleBlockReason(FIVE_SUITS, suitPart("ra")),
     ).toBeUndefined();
   });
 

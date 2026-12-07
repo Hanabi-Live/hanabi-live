@@ -63,7 +63,6 @@ import {
   getIncompleteReason,
   getInvertedIds,
   getMissingSuits,
-  getNoRoomReason,
   getNumSuits,
   getNumSuitsBlockReason,
   getOtherVersion,
@@ -75,10 +74,10 @@ import {
   getSmallDeckBlockReason,
   getSpecialRankBlockReason,
   getSpecialRule,
-  getSuitBlockReason,
   getSuitDescription,
   getSuitDescriptionById,
   getSuitName,
+  getSuitToggleBlockReason,
   getUselessInvertReason,
   getUselessReverseReason,
   INVERTED_DESCRIPTION,
@@ -190,18 +189,13 @@ export function VariantBuilder({
   const deckLayout = useDeckLayout();
 
   /** The chip of a suit, which adds the suit to the deck, or removes it. */
-  function suitChip({ id, suit }: SuitPart) {
+  function suitChip(part: SuitPart) {
+    const { id, suit } = part;
     const pressed = getChosenVersion(choice, id) !== undefined;
     const next = toggleSuit(choice, id);
     return (
       <Chip
-        disabledReason={
-          pressed
-            ? undefined
-            : (getNoRoomReason(choice, id)
-              ?? getSuitBlockReason(choice, suit)
-              ?? getChangeBlockReason(choice, next))
-        }
+        disabledReason={getSuitToggleBlockReason(choice, part)}
         dot
         enabled
         key={id}
