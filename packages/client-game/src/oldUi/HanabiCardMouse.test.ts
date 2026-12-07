@@ -419,6 +419,7 @@ function pressCard() {
     getCardCanvasOrder: () => cardCanvas.style.zIndex,
     position,
     release: () => window.dispatchEvent(new Event("pointerup")),
+    isDragging: () => card.dragging,
   };
 }
 
@@ -430,6 +431,16 @@ describe("hypothetical card rotation in Keldon mode", () => {
     release();
 
     expect(getRotation()).toBe(0);
+  });
+
+  test("lets go of the card when it is released without moving", () => {
+    const { release, isDragging } = pressCard();
+    expect(isDragging()).toBe(true);
+
+    // The straightened card is no longer under the pointer, so it does not get the release.
+    release();
+
+    expect(isDragging()).toBe(false);
   });
 
   test("leaves a dragged card to the drag handling", () => {

@@ -361,6 +361,8 @@ function dragStart(card: HanabiCard) {
         }
 
         card.layout.rotation(rotation);
+        // The card does not get the release, so nothing else ends its raise.
+        dragEnd(card);
         globals.layers.card.batchDraw();
       },
       {
