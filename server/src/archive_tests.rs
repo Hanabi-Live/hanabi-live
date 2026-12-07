@@ -186,6 +186,18 @@ async fn game_checks_follow_the_rules_postgres() -> Result<()> {
                 "The check of {players} players does not follow the player limits"
             );
         }
+        // Only a game that a player ended has the seat of that player.
+        let conditions = sqlx::query_scalar!("SELECT id FROM end_conditions")
+            .fetch_all(&db.pool)
+            .await?;
+        for id in conditions {
+            let condition = end_condition_from_db(i32::from(id))?;
+            ensure!(
+                accepts_game(&db.pool, max, id, Some(0)).await?
+                    == hanabi_engine::ends_by_termination(condition),
+                "The check of the ending seat does not follow {condition:?}"
+            );
+        }
         let alice = db.user("Alice").await;
         sqlx::query!(
             "INSERT INTO games(id,name,num_players,variant_id,seed,score,num_turns,

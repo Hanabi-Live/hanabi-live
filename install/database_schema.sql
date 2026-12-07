@@ -272,7 +272,10 @@ CREATE TABLE games (
     CONSTRAINT games_num_players_check CHECK (num_players BETWEEN 2 AND 5),
     CONSTRAINT games_score_check CHECK (score >= 0),
     CONSTRAINT games_num_turns_check CHECK (num_turns >= 0),
-    /* Only a timeout (3), an idle timeout (4), or a termination (5 and 6) has an ending seat. */
+    /**
+     * Only a timeout (3), an idle timeout (4), or a termination (5 and 6) has an ending seat, as
+     * "ends_by_termination" in the engine says. A test in "server/src/archive_tests.rs" checks it.
+     */
     CONSTRAINT games_ending_seat_check
         CHECK (ending_seat IS NULL OR end_condition IN (3, 4, 5, 6)),
     CONSTRAINT games_ending_seat_range_check CHECK (ending_seat >= 0 AND ending_seat < num_players)
