@@ -227,13 +227,13 @@ export const blockedSchema = z
   .readonly();
 
 /**
- * A chat message's ID in `chat_log`.
+ * A chat message's ID in `chat_log`, which stores it as an `INTEGER`.
  */
 export const chatIdSchema = z
   .number()
   .int()
   .min(1)
-  .max(9_007_199_254_740_991)
+  .max(2_147_483_647)
   .brand<"ChatId">();
 
 /**

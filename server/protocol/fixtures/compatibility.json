@@ -253,7 +253,7 @@
     "input": {
       "text": "hello",
       "sentAt": "2026-01-01T12:00:00.000Z",
-      "chatId": 9007199254740991,
+      "chatId": 2147483647,
       "kind": {
         "type": "private",
         "author": {
