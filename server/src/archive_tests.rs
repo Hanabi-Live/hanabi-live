@@ -12,15 +12,13 @@ async fn archive_reads_use_one_fresh_snapshot_across_concurrent_edits_postgres()
     let bob = db.user("Bob").await;
     let result = async {
         sqlx::query!("INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
-             seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-             VALUES(1,'Archive snapshot',2,0,NULL,NULL,'p2v0s1',0,1,5,NOW(),NOW())").execute(&db.pool).await?;
+             seed,score,num_turns,end_condition,ending_seat,datetime_started,datetime_finished)
+             VALUES(1,'Archive snapshot',2,0,NULL,NULL,'p2v0s1',0,1,5,0,NOW(),NOW())").execute(&db.pool).await?;
         sqlx::query!("INSERT INTO game_participants(game_id,user_id,seat)
              VALUES(1,$1,0),(1,$2,1)", alice, bob).execute(&db.pool).await?;
         sqlx::query!("INSERT INTO game_participant_notes(game_id,seat,card_order,note)
              VALUES(1,0,0,'before-note')").execute(&db.pool).await?;
         sqlx::query!("INSERT INTO game_tags(game_id,user_id,tag) VALUES(1,$1,'before-tag')", alice).execute(&db.pool).await?;
-        sqlx::query!("INSERT INTO game_actions(game_id,turn,type,target,value) VALUES(1,0,4,0,5)")
-            .execute(&db.pool).await?;
 
         let initial = load(&db.pool, GameId::new(1).unwrap()).await?.context("Missing initial archive")?;
         ensure!(initial.players.len() == 2 && initial.players[0].user_id == alice
@@ -132,8 +130,9 @@ async fn code_tables_match_the_stored_numbers_postgres() -> Result<()> {
         let types = sqlx::query_scalar!("SELECT id FROM action_types ORDER BY id")
             .fetch_all(&db.pool)
             .await?;
+        // A game over is not stored as an action.
         let known = (-1..=10)
-            .filter(|id| RecordedActionType::try_from(*id).is_ok())
+            .filter(|id| RecordedActionType::try_from(*id).is_ok_and(|kind| !kind.is_game_over()))
             .map(i16::try_from)
             .collect::<Result<Vec<_>, _>>()?;
         ensure!(types == known, "Action types {types:?} are not {known:?}");

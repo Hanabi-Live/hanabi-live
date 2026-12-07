@@ -72,7 +72,7 @@ pub struct GameSetup {
 }
 
 /// The type of an action in a game's record: a turn, or the end of the game. The database stores
-/// these values in `game_actions`.
+/// the values of the turns in `game_actions`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "i32", into = "i32")]
 #[repr(i32)]

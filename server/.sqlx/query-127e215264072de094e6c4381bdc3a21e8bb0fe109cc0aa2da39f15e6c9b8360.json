@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT actions FROM game_actions",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "actions",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "game_actions",
+            "name": "actions"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "127e215264072de094e6c4381bdc3a21e8bb0fe109cc0aa2da39f15e6c9b8360"
+}

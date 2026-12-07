@@ -1598,8 +1598,8 @@ async fn shared_replay_links_join_an_existing_replay_of_the_same_game() -> Resul
     };
     let outcome = async {
         let game: i32 = sqlx::query_scalar!("INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
-             seed,score,num_turns,end_condition,datetime_started,datetime_finished)
-             VALUES('Linked game',2,0,NULL,NULL,'p2v0s1',0,1,5,NOW(),NOW())
+             seed,score,num_turns,end_condition,ending_seat,datetime_started,datetime_finished)
+             VALUES('Linked game',2,0,NULL,NULL,'p2v0s1',0,1,5,0,NOW(),NOW())
              RETURNING id")
         .fetch_one(&h.store.primary)
         .await?;
@@ -1607,10 +1607,6 @@ async fn shared_replay_links_join_an_existing_replay_of_the_same_game() -> Resul
              VALUES($1,1,0),($1,2,1)", game)
         .execute(&h.store.primary)
         .await?;
-        // The game was terminated on its first turn.
-        sqlx::query!("INSERT INTO game_actions(game_id,turn,type,target,value) VALUES($1,0,4,0,5)", game)
-            .execute(&h.store.primary)
-            .await?;
         let request = |visibility: Value| json!({"source":{"type":"saved","gameId":game},"visibility":visibility});
         let shared = |join_existing: bool| json!({"type":"shared","joinExisting":join_existing,"spoilerFree":false});
         let open = async |h: &mut Harness, index: usize, request: Value| -> Result<Value> {
@@ -5040,18 +5036,12 @@ async fn saved_actions_leave_the_termination_to_the_game_row() -> Result<()> {
             .await?;
         }
         h.barrier(0).await?;
-        let actions = sqlx::query!(
-            "SELECT a.game_id,a.type,a.target,a.value FROM game_actions a ORDER BY a.game_id,a.turn"
-        )
-        .fetch_all(&h.store.primary)
-        .await?;
-        let stored = actions
-            .iter()
-            .map(|a| (a.r#type, a.target, a.value))
-            .collect::<Vec<_>>();
-        let play = i16::try_from(i32::from(hanabi_engine::RecordedActionType::Play))?;
+        let stored = sqlx::query_scalar!("SELECT actions FROM game_actions")
+            .fetch_all(&h.store.primary)
+            .await?;
+        let play = u8::try_from(i32::from(hanabi_engine::RecordedActionType::Play))?;
         ensure!(
-            stored == [(play, i16::try_from(card).ok(), None)],
+            stored == [vec![play, u8::try_from(card)?, 0]],
             "Unexpected stored actions: {stored:?}"
         );
         // The game row stores the termination, which no player caused.

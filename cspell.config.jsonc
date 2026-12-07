@@ -219,6 +219,7 @@
     "pgservicefile",
     "pids",
     "pipefail",
+    "pkey",
     "playerinfo",
     "plpgsql",
     "pmhistory",

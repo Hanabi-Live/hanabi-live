@@ -188,8 +188,8 @@ CREATE TABLE login_failures (
 );
 
 /*
- * The numbers that "games.end_condition" and the value of a game over in "game_actions" store, and
- * their names in the protocol. See "end_condition_to_db" in "server/src/archive.rs".
+ * The numbers that "games.end_condition" stores, and their names in the protocol. See
+ * "end_condition_to_db" in "server/src/archive.rs".
  */
 DROP TABLE IF EXISTS end_conditions CASCADE;
 CREATE TABLE end_conditions (
@@ -206,7 +206,10 @@ INSERT INTO end_conditions (id, name) VALUES
     (7, 'allOrNothingFail'),
     (8, 'allOrNothingSoftlock');
 
-/* The numbers that "game_actions.type" stores. See "RecordedActionType" in the engine. */
+/*
+ * The numbers that the first byte of each action in "game_actions.actions" stores. See
+ * "RecordedActionType" in the engine.
+ */
 DROP TABLE IF EXISTS action_types CASCADE;
 CREATE TABLE action_types (
     id    SMALLINT  PRIMARY KEY,
@@ -216,9 +219,7 @@ INSERT INTO action_types (id, name) VALUES
     (0, 'play'),
     (1, 'discard'),
     (2, 'colorClue'),
-    (3, 'rankClue'),
-    (4, 'gameOver'),
-    (5, 'gameOverByVote');
+    (3, 'rankClue');
 
 DROP TABLE IF EXISTS games CASCADE;
 CREATE TABLE games (
@@ -292,33 +293,22 @@ CREATE TABLE game_participant_notes (
 
 DROP TABLE IF EXISTS game_actions CASCADE;
 CREATE TABLE game_actions (
-    game_id  INTEGER   NOT NULL,
-    turn     SMALLINT  NOT NULL,
-
-    /* An ID in the "action_types" table. */
-    type     SMALLINT  NOT NULL,
+    game_id  INTEGER  PRIMARY KEY,
 
     /**
-     * - If a play or a discard, corresponds to the order of the card that was played/discarded.
-     * - If a clue, corresponds to the index of the player that received the clue.
-     * - Old game over rows, which the server no longer writes or reads: the index of the player
-     *   that caused the game to end, or NULL if no player did.
+     * The actions of the game, in order, as 3 bytes for each action. A game without actions has no
+     * row. The end of a game is in "games.end_condition" and "games.ending_seat", not here.
+     * - The type: an ID in the "action_types" table.
+     * - The target: the order of the card that was played or discarded, or the index of the player
+     *   that received the clue.
+     * - The value: 0 if a play or a discard, the color index if a color clue (0 if red, 1 if yellow,
+     *   etc.), or the rank if a rank clue.
      */
-    target   SMALLINT  NULL,
-
-    /**
-     * - If a play or discard, then NULL.
-     * - If a color clue, then 0 if red, 1 if yellow, etc.
-     * - If a rank clue, then 1 if 1, 2 if 2, etc.
-     * - If a game over, then an ID in the "end_conditions" table.
-     */
-    value    SMALLINT  NULL,
+    actions  BYTEA    NOT NULL,
 
     FOREIGN KEY (game_id) REFERENCES games (id) ON DELETE CASCADE,
-    CONSTRAINT game_actions_type_fkey FOREIGN KEY (type) REFERENCES action_types (id),
-    PRIMARY KEY (game_id, turn),
-    CONSTRAINT game_actions_value_check CHECK ((type IN (0, 1)) = (value IS NULL)),
-    CONSTRAINT game_actions_target_check CHECK (target IS NOT NULL OR type IN (4, 5))
+    CONSTRAINT game_actions_actions_check
+        CHECK (octet_length(actions) > 0 AND octet_length(actions) % 3 = 0)
 );
 
 DROP TABLE IF EXISTS game_tags CASCADE;

@@ -262,15 +262,17 @@ databaseDescribe("normal-server protocol workload", () => {
         Array.from({ length: 8 }, () => ({ score: 25 })),
       );
       expect(
-        await sql`SELECT count(*)::int AS count FROM game_actions`,
+        // Each action is 3 bytes.
+        await sql`SELECT sum(octet_length(actions) / 3)::int AS count FROM game_actions`,
       ).toEqual<unknown>([{ count: 200 }]);
       expect(
         await sql`SELECT count(*)::int AS count FROM game_participants`,
       ).toEqual<unknown>([{ count: 16 }]);
       expect(
         await sql`
-          SELECT g.seed, (SELECT jsonb_agg(a.target ORDER BY a.turn)
-            FROM game_actions a WHERE a.game_id=g.id AND a.type=0) AS plays
+          SELECT g.seed, (SELECT jsonb_agg(get_byte(a.actions, i * 3 + 1) ORDER BY i)
+            FROM game_actions a, generate_series(0, octet_length(a.actions) / 3 - 1) i
+            WHERE a.game_id=g.id AND get_byte(a.actions, i * 3)=0) AS plays
           FROM games g
         `,
       ).toEqual<unknown>(

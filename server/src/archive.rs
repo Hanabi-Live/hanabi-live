@@ -23,8 +23,8 @@ use time::OffsetDateTime;
 #[path = "archive_tests.rs"]
 mod tests;
 
-/// The number that the database stores for an end condition, in `games.end_condition` and as a game
-/// over's value in `game_actions`. Changing a number requires a migration.
+/// The number that the database stores for an end condition, in `games.end_condition`. Changing a
+/// number requires a migration.
 pub(crate) const fn end_condition_to_db(condition: EndCondition) -> i16 {
     match condition {
         EndCondition::Normal => 1,
@@ -60,72 +60,86 @@ pub(crate) struct ArchivePlayer {
     pub seat: i16,
 }
 
-/// An action as `game_actions` stores it: NULL for a play's or a discard's value. A game over is
-/// not stored there, but in `games.end_condition` and `games.ending_seat`.
-#[derive(Clone, Copy, Debug, Deserialize)]
-struct ArchiveAction {
-    #[serde(rename = "type")]
-    kind: RecordedActionType,
-    target: Option<i32>,
-    value: Option<i32>,
-}
+/// The bytes that `game_actions.actions` stores for each action: its type, its target, and its
+/// value. A play or a discard has the value 0. A game over is not stored there, but in
+/// `games.end_condition` and `games.ending_seat`.
+const ACTION_BYTES: usize = 3;
 
-impl TryFrom<ArchiveAction> for RecordedAction {
-    type Error = anyhow::Error;
-
-    fn try_from(action: ArchiveAction) -> Result<Self> {
-        let invalid = || anyhow!("Invalid recorded action: {action:?}");
-        let card = || {
-            Ok::<_, anyhow::Error>(TargetCard {
-                order: action.target.and_then(CardOrder::new).ok_or_else(invalid)?,
-            })
-        };
-        let seat = || action.target.and_then(PlayerIndex::new).ok_or_else(invalid);
-        Ok(match action.kind {
-            RecordedActionType::Play => Self::Play(card()?),
-            RecordedActionType::Discard => Self::Discard(card()?),
-            RecordedActionType::ColorClue => Self::Clue(ClueTurn {
-                receiver_index: seat()?,
-                clue: Clue::Color {
-                    color: action.value.and_then(ColorIndex::new).ok_or_else(invalid)?,
+/// Reads the actions that `game_actions.actions` stores.
+fn read_actions(bytes: &[u8]) -> Result<Vec<RecordedAction>> {
+    let (actions, rest) = bytes.as_chunks::<ACTION_BYTES>();
+    ensure!(
+        rest.is_empty(),
+        "Invalid stored actions length: {}",
+        bytes.len()
+    );
+    actions
+        .iter()
+        .map(|action| {
+            let &[kind, target, value] = action;
+            let invalid = || anyhow!("Invalid stored action: {action:?}");
+            let target = i32::from(target);
+            let value = i32::from(value);
+            let card = || {
+                Ok::<_, anyhow::Error>(TargetCard {
+                    order: CardOrder::new(target).ok_or_else(invalid)?,
+                })
+            };
+            let seat = || PlayerIndex::new(target).ok_or_else(invalid);
+            Ok(
+                match RecordedActionType::try_from(i32::from(kind)).map_err(|_| invalid())? {
+                    RecordedActionType::Play => RecordedAction::Play(card()?),
+                    RecordedActionType::Discard => RecordedAction::Discard(card()?),
+                    RecordedActionType::ColorClue => RecordedAction::Clue(ClueTurn {
+                        receiver_index: seat()?,
+                        clue: Clue::Color {
+                            color: ColorIndex::new(value).ok_or_else(invalid)?,
+                        },
+                    }),
+                    RecordedActionType::RankClue => RecordedAction::Clue(ClueTurn {
+                        receiver_index: seat()?,
+                        clue: Clue::Rank {
+                            rank: ClueRank::new(value).ok_or_else(invalid)?,
+                        },
+                    }),
+                    RecordedActionType::GameOver | RecordedActionType::GameOverByVote => {
+                        return Err(invalid());
+                    }
                 },
-            }),
-            RecordedActionType::RankClue => Self::Clue(ClueTurn {
-                receiver_index: seat()?,
-                clue: Clue::Rank {
-                    rank: action.value.and_then(ClueRank::new).ok_or_else(invalid)?,
-                },
-            }),
-            RecordedActionType::GameOver | RecordedActionType::GameOverByVote => {
-                return Err(invalid());
-            }
+            )
         })
-    }
+        .collect()
 }
 
-/// The type, target, and value that `game_actions` stores for an action.
-fn stored_action(action: RecordedAction) -> Result<(i16, Option<i16>, Option<i16>)> {
-    let (target, value) = match action {
-        RecordedAction::Play(card) | RecordedAction::Discard(card) => {
-            (Some(i32::from(card.order)), None)
-        }
-        RecordedAction::Clue(ClueTurn {
-            receiver_index: target,
-            clue,
-        }) => (
-            Some(i32::from(target)),
-            Some(match clue {
-                Clue::Color { color } => i32::from(color),
-                Clue::Rank { rank } => i32::from(rank),
-            }),
-        ),
-        RecordedAction::GameOver(_) => bail!("A game over is stored in games, not as an action"),
-    };
-    Ok((
-        i16::try_from(i32::from(recorded_action_type(&action)))?,
-        target.map(i16::try_from).transpose()?,
-        value.map(i16::try_from).transpose()?,
-    ))
+/// The bytes that `game_actions.actions` stores for these actions.
+fn stored_actions(actions: &[RecordedAction]) -> Result<Vec<u8>> {
+    let mut bytes = Vec::with_capacity(actions.len() * ACTION_BYTES);
+    for action in actions {
+        let (target, value) = match *action {
+            RecordedAction::Play(card) | RecordedAction::Discard(card) => {
+                (i32::from(card.order), 0)
+            }
+            RecordedAction::Clue(ClueTurn {
+                receiver_index: target,
+                clue,
+            }) => (
+                i32::from(target),
+                match clue {
+                    Clue::Color { color } => i32::from(color),
+                    Clue::Rank { rank } => i32::from(rank),
+                },
+            ),
+            RecordedAction::GameOver(_) => {
+                bail!("A game over is stored in games, not as an action")
+            }
+        };
+        bytes.extend([
+            u8::try_from(i32::from(recorded_action_type(action)))?,
+            u8::try_from(target)?,
+            u8::try_from(value)?,
+        ]);
+    }
+    Ok(bytes)
 }
 
 #[derive(Debug, Deserialize)]
@@ -204,9 +218,7 @@ pub(crate) async fn load(pool: &PgPool, id: GameId) -> Result<Option<Archive>> {
           'user_id',p.user_id,'name',u.username,'seat',p.seat)
           ORDER BY p.seat) FROM game_participants p JOIN users u ON u.id=p.user_id
           WHERE p.game_id=g.id),'[]'::jsonb) AS \"archive_players!: Json<Vec<ArchivePlayer>>\",
-        COALESCE((SELECT jsonb_agg(jsonb_build_object(
-          'type',a.type,'target',a.target,'value',a.value) ORDER BY a.turn)
-          FROM game_actions a WHERE a.game_id=g.id AND a.type<4),'[]'::jsonb) AS \"archive_actions!: Json<Vec<ArchiveAction>>\",
+        (SELECT a.actions FROM game_actions a WHERE a.game_id=g.id) AS \"archive_actions?\",
         COALESCE((SELECT jsonb_agg(jsonb_build_object('seat',n.seat,'order',n.card_order,'note',n.note)
           ORDER BY n.seat,n.card_order) FROM game_participant_notes n
           WHERE n.game_id=g.id),'[]'::jsonb) AS \"archive_notes!: Json<Vec<ArchiveNote>>\",
@@ -221,12 +233,8 @@ pub(crate) async fn load(pool: &PgPool, id: GameId) -> Result<Option<Archive>> {
     else {
         return Ok(None);
     };
-    let mut actions = row
-        .archive_actions
-        .0
-        .into_iter()
-        .map(RecordedAction::try_from)
-        .collect::<Result<Vec<_>>>()?;
+    // A game without actions has no row.
+    let mut actions = read_actions(row.archive_actions.as_deref().unwrap_or_default())?;
     let end_condition = end_condition_from_db(i32::from(row.game.0.end_condition))?;
     if hanabi_engine::ends_by_termination(end_condition) {
         actions.push(RecordedAction::GameOver(GameOverTurn {
@@ -406,16 +414,15 @@ pub(crate) async fn insert(
     )
     .execute(&mut **tx)
     .await?;
-    let mut kinds = Vec::with_capacity(actions.len());
-    let mut targets = Vec::with_capacity(actions.len());
-    let mut values = Vec::with_capacity(actions.len());
-    for action in actions {
-        let (kind, target, value) = stored_action(*action)?;
-        kinds.push(kind);
-        targets.push(target);
-        values.push(value);
+    if !actions.is_empty() {
+        sqlx::query!(
+            "INSERT INTO game_actions(game_id,actions) VALUES($1,$2)",
+            id.get(),
+            stored_actions(actions)?
+        )
+        .execute(&mut **tx)
+        .await?;
     }
-    sqlx::query!("INSERT INTO game_actions(game_id,turn,type,target,value) SELECT $1,(a.turn-1)::smallint,a.kind,a.target,a.value FROM UNNEST($2::smallint[],$3::smallint[],$4::smallint[]) WITH ORDINALITY AS a(kind,target,value,turn)", id.get(), &kinds, &targets as &[Option<i16>], &values as &[Option<i16>]).execute(&mut **tx).await?;
     let tag_users = s.tags.iter().map(|tag| tag.user.get()).collect::<Vec<_>>();
     let tags = s
         .tags

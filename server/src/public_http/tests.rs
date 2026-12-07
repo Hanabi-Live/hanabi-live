@@ -391,7 +391,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
           VALUES(1,1,0),(1,2,1),(2,1,0),(2,3,1),(3,1,0),(3,2,1);
         INSERT INTO seeds(seed,num_games) VALUES('same',2),('custom-seed',1);
         INSERT INTO game_tags(game_id,user_id,tag) VALUES(1,1,'mine'),(1,2,'other'),(3,1,'mine');
-        INSERT INTO game_actions(game_id,turn,type,target,value) VALUES(3,0,0,4,NULL);
+        INSERT INTO game_actions(game_id,actions) VALUES(3,'\\x000400');
         INSERT INTO game_participant_notes(game_id,seat,card_order,note)
           SELECT game_id,seat,0,'<note>' FROM game_participants WHERE game_id=3 AND user_id=1;
         INSERT INTO user_stats(user_id,variant_id,num_games) VALUES(1,0,2);
