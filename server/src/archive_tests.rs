@@ -142,3 +142,79 @@ async fn code_tables_match_the_stored_numbers_postgres() -> Result<()> {
     db.close().await;
     result
 }
+
+/// Whether the database accepts a game with these numbers. Errors other than a failed check fail
+/// the test.
+async fn accepts_game(
+    pool: &PgPool,
+    num_players: i16,
+    end_condition: i16,
+    ending_seat: Option<i16>,
+) -> Result<bool> {
+    let mut transaction = pool.begin().await?;
+    let inserted = sqlx::query!(
+        "INSERT INTO games(name,num_players,variant_id,seed,score,num_turns,
+         end_condition,ending_seat,datetime_started,datetime_finished)
+         VALUES('Check',$1,0,'p2v0s1',0,0,$2,$3,NOW(),NOW())",
+        num_players,
+        end_condition,
+        ending_seat
+    )
+    .execute(&mut *transaction)
+    .await;
+    transaction.rollback().await?;
+    match inserted {
+        Ok(_) => Ok(true),
+        Err(sqlx::Error::Database(error)) if error.is_check_violation() => Ok(false),
+        Err(error) => Err(error.into()),
+    }
+}
+
+#[tokio::test]
+async fn game_checks_follow_the_rules_postgres() -> Result<()> {
+    let Some(db) = TestDb::create().await else {
+        return Ok(());
+    };
+    let result = async {
+        let normal = end_condition_to_db(EndCondition::Normal);
+        let min = i16::try_from(hanabi_protocol::MIN_PLAYERS)?;
+        let max = i16::try_from(hanabi_protocol::MAX_PLAYERS)?;
+        for players in min - 1..=max + 1 {
+            ensure!(
+                accepts_game(&db.pool, players, normal, None).await?
+                    == (min..=max).contains(&players),
+                "The check of {players} players does not follow the player limits"
+            );
+        }
+        let alice = db.user("Alice").await;
+        sqlx::query!(
+            "INSERT INTO games(id,name,num_players,variant_id,seed,score,num_turns,
+             end_condition,datetime_started,datetime_finished)
+             VALUES(1,'Seats',$1,0,'p2v0s1',0,0,$2,NOW(),NOW())",
+            max,
+            normal
+        )
+        .execute(&db.pool)
+        .await?;
+        for seat in [-1, 0, max - 1, max] {
+            let inserted = sqlx::query!(
+                "INSERT INTO game_participants(game_id,user_id,seat) VALUES(1,$1,$2)",
+                alice,
+                seat
+            )
+            .execute(&db.pool)
+            .await;
+            sqlx::query!("DELETE FROM game_participants")
+                .execute(&db.pool)
+                .await?;
+            ensure!(
+                inserted.is_ok() == (0..max).contains(&seat),
+                "The check of seat {seat} does not follow the player limits"
+            );
+        }
+        Ok(())
+    }
+    .await;
+    db.close().await;
+    result
+}

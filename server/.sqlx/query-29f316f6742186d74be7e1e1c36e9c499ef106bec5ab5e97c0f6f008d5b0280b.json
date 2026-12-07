@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM game_participants",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "29f316f6742186d74be7e1e1c36e9c499ef106bec5ab5e97c0f6f008d5b0280b"
+}

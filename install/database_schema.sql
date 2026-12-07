@@ -268,9 +268,14 @@ CREATE TABLE games (
     CONSTRAINT games_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES variants (id),
     CONSTRAINT games_end_condition_fkey FOREIGN KEY (end_condition) REFERENCES end_conditions (id),
     CONSTRAINT games_time_control_check CHECK ((time_base IS NULL) = (time_per_turn IS NULL)),
+    /* "MIN_PLAYERS" and "MAX_PLAYERS" in "server/protocol/src/lib.rs". */
+    CONSTRAINT games_num_players_check CHECK (num_players BETWEEN 2 AND 5),
+    CONSTRAINT games_score_check CHECK (score >= 0),
+    CONSTRAINT games_num_turns_check CHECK (num_turns >= 0),
     /* Only a timeout (3), an idle timeout (4), or a termination (5 and 6) has an ending seat. */
     CONSTRAINT games_ending_seat_check
-        CHECK (ending_seat IS NULL OR end_condition IN (3, 4, 5, 6))
+        CHECK (ending_seat IS NULL OR end_condition IN (3, 4, 5, 6)),
+    CONSTRAINT games_ending_seat_range_check CHECK (ending_seat >= 0 AND ending_seat < num_players)
 );
 CREATE INDEX games_index_seed        ON games (seed);
 CREATE INDEX games_index_variant_id_score_id ON games (variant_id, score DESC, id DESC);
@@ -285,7 +290,9 @@ CREATE TABLE game_participants (
     /* A user who has games is deleted with "delete_user" in "server/src/database.rs". */
     FOREIGN KEY (user_id) REFERENCES users (id),
     PRIMARY KEY (game_id, seat),
-    CONSTRAINT game_participants_unique UNIQUE (game_id, user_id)
+    CONSTRAINT game_participants_unique UNIQUE (game_id, user_id),
+    /* Below "MAX_PLAYERS" in "server/protocol/src/lib.rs". */
+    CONSTRAINT game_participants_seat_check CHECK (seat BETWEEN 0 AND 4)
 );
 CREATE INDEX game_participants_index_user_id_game_id ON game_participants (user_id, game_id);
 

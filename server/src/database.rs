@@ -253,7 +253,9 @@ mod tests {
             "INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
              seed,score,num_turns,end_condition,datetime_started,datetime_finished,has_bot)
              VALUES('Counts',$1,0,NULL,NULL,'counts-'||gen_random_uuid(),0,1,$2,NOW(),NOW(),$3) RETURNING id",
-            i16::try_from(players.len()).unwrap(),
+            // A game has at least `MIN_PLAYERS` players. The seats that a test leaves empty count
+            // for no one.
+            i16::try_from(players.len().max(hanabi_protocol::MIN_PLAYERS)).unwrap(),
             end_condition,
             has_bot,
         )

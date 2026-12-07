@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO games(name,num_players,variant_id,seed,score,num_turns,\n         end_condition,ending_seat,datetime_started,datetime_finished)\n         VALUES('Check',$1,0,'p2v0s1',0,0,$2,$3,NOW(),NOW())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int2",
+        "Int2",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d0a9f0bac0227cb307a0c3b2d2e67c7ba307a4a746c0d9527ab5017081a47843"
+}
