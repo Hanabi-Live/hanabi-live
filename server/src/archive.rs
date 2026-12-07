@@ -58,6 +58,9 @@ pub(crate) struct ArchivePlayer {
     pub user_id: i32,
     pub name: String,
     pub seat: i16,
+    /// Whether the account is a bot. A bot account is flagged at its first connection, and from
+    /// then on it connects only as a bot.
+    pub bot: bool,
 }
 
 /// The bytes that `game_actions.actions` stores for each action: its type, its target, and its
@@ -215,7 +218,7 @@ pub(crate) async fn load(pool: &PgPool, id: GameId) -> Result<Option<Archive>> {
     let Some(row) = sqlx::query!(
         "SELECT to_jsonb(g) AS \"game!: Json<GameRecord>\",g.ending_seat,
         COALESCE((SELECT jsonb_agg(jsonb_build_object(
-          'user_id',p.user_id,'name',u.username,'seat',p.seat)
+          'user_id',p.user_id,'name',u.username,'seat',p.seat,'bot',u.is_bot)
           ORDER BY p.seat) FROM game_participants p JOIN users u ON u.id=p.user_id
           WHERE p.game_id=g.id),'[]'::jsonb) AS \"archive_players!: Json<Vec<ArchivePlayer>>\",
         (SELECT a.actions FROM game_actions a WHERE a.game_id=g.id) AS \"archive_actions?\",
@@ -286,7 +289,7 @@ pub(crate) async fn replay(
         players.push(Player {
             id: Some(UserId::try_from(r.user_id)?),
             name: r.name.clone(),
-            bot: false,
+            bot: r.bot,
             stats: zero_stats(),
         });
     }

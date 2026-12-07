@@ -230,3 +230,54 @@ async fn game_checks_follow_the_rules_postgres() -> Result<()> {
     db.close().await;
     result
 }
+
+#[tokio::test]
+async fn replay_of_a_game_with_a_bot_keeps_the_bot_postgres() -> Result<()> {
+    let Some(db) = TestDb::create().await else {
+        return Ok(());
+    };
+    let alice = db.user("Alice").await;
+    let robot = db.user("Robot").await;
+    let result = async {
+        sqlx::query!("UPDATE users SET is_bot=TRUE WHERE id=$1", robot)
+            .execute(&db.pool)
+            .await?;
+        sqlx::query!(
+            "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
+             seed,score,num_turns,end_condition,ending_seat,datetime_started,datetime_finished,
+             has_bot)
+             VALUES(1,'Bot game',2,0,NULL,NULL,'p2v0s1',0,1,5,0,NOW(),NOW(),TRUE)"
+        )
+        .execute(&db.pool)
+        .await?;
+        sqlx::query!(
+            "INSERT INTO game_participants(game_id,user_id,seat) VALUES(1,$1,0),(1,$2,1)",
+            alice,
+            robot
+        )
+        .execute(&db.pool)
+        .await?;
+        let snapshot = replay(
+            &db.pool,
+            GameId::new(1).unwrap(),
+            TableId::new(1).unwrap(),
+            UserId::try_from(alice)?,
+        )
+        .await?;
+        ensure!(
+            !snapshot.players[0].bot && snapshot.players[1].bot,
+            "The replay lost which player is a bot"
+        );
+        // A restart of the replay refreshes the best scores, which a game with a bot never sets.
+        crate::stats::refresh(&db.pool, &snapshot).await?;
+        let best_scores =
+            sqlx::query_scalar!("SELECT count(*) AS \"count!\" FROM user_best_scores")
+                .fetch_one(&db.pool)
+                .await?;
+        ensure!(best_scores == 0, "A game with a bot set a best score");
+        Ok(())
+    }
+    .await;
+    db.close().await;
+    result
+}
