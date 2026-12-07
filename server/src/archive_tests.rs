@@ -16,8 +16,8 @@ async fn archive_reads_use_one_fresh_snapshot_across_concurrent_edits_postgres()
              VALUES(1,'Archive snapshot',2,0,NULL,NULL,'p2v0s1',0,1,5,0,NOW(),NOW())").execute(&db.pool).await?;
         sqlx::query!("INSERT INTO game_participants(game_id,user_id,seat)
              VALUES(1,$1,0),(1,$2,1)", alice, bob).execute(&db.pool).await?;
-        sqlx::query!("INSERT INTO game_participant_notes(game_id,seat,card_order,note)
-             VALUES(1,0,0,'before-note')").execute(&db.pool).await?;
+        sqlx::query!("INSERT INTO game_participant_notes(game_id,seat,notes)
+             VALUES(1,0,'{\"0\":\"before-note\"}')").execute(&db.pool).await?;
         sqlx::query!("INSERT INTO game_tags(game_id,user_id,tag) VALUES(1,$1,'before-tag')", alice).execute(&db.pool).await?;
 
         let initial = load(&db.pool, GameId::new(1).unwrap()).await?.context("Missing initial archive")?;
@@ -51,7 +51,7 @@ async fn archive_reads_use_one_fresh_snapshot_across_concurrent_edits_postgres()
             Ok::<(),anyhow::Error>(())
         }).await??;
         let mut editing = db.pool.begin().await?;
-        sqlx::query!("UPDATE game_participant_notes SET note='after-note'")
+        sqlx::query!("UPDATE game_participant_notes SET notes='{\"0\":\"after-note\"}'")
             .execute(&mut *editing).await?;
         sqlx::query!("UPDATE game_tags SET tag='after-tag'").execute(&mut *editing).await?;
         editing.commit().await?;

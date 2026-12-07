@@ -219,8 +219,8 @@ pub(crate) async fn load(pool: &PgPool, id: GameId) -> Result<Option<Archive>> {
           ORDER BY p.seat) FROM game_participants p JOIN users u ON u.id=p.user_id
           WHERE p.game_id=g.id),'[]'::jsonb) AS \"archive_players!: Json<Vec<ArchivePlayer>>\",
         (SELECT a.actions FROM game_actions a WHERE a.game_id=g.id) AS \"archive_actions?\",
-        COALESCE((SELECT jsonb_agg(jsonb_build_object('seat',n.seat,'order',n.card_order,'note',n.note)
-          ORDER BY n.seat,n.card_order) FROM game_participant_notes n
+        COALESCE((SELECT jsonb_agg(jsonb_build_object('seat',n.seat,'order',e.key::smallint,'note',e.value)
+          ORDER BY n.seat,e.key::smallint) FROM game_participant_notes n,jsonb_each_text(n.notes) e
           WHERE n.game_id=g.id),'[]'::jsonb) AS \"archive_notes!: Json<Vec<ArchiveNote>>\",
         COALESCE((SELECT jsonb_agg(jsonb_build_object('user',t.user_id,'tag',t.tag)
           ORDER BY t.user_id,t.tag) FROM game_tags t
@@ -394,23 +394,27 @@ pub(crate) async fn insert(
     )
     .execute(&mut **tx)
     .await?;
-    let (mut note_seats, mut note_orders, mut notes) = (vec![], vec![], vec![]);
+    // A seat's notes are an object from card order to note. A seat without notes has no row.
+    let (mut note_seats, mut notes) = (vec![], vec![]);
     for seat in 0..s.players.len() {
         let seat_notes = s.notes.get(seat).context("Missing participant notes")?;
-        for (order, note) in seat_notes.iter().enumerate().filter(|(_, n)| !n.is_empty()) {
+        let object = seat_notes
+            .iter()
+            .enumerate()
+            .filter(|(_, note)| !note.is_empty())
+            .map(|(order, note)| (order.to_string(), serde_json::Value::from(note.as_str())))
+            .collect::<serde_json::Map<_, _>>();
+        if !object.is_empty() {
             note_seats.push(i16::try_from(seat)?);
-            note_orders.push(i16::try_from(order)?);
-            notes.push(note.as_str());
+            notes.push(serde_json::Value::Object(object));
         }
     }
     sqlx::query!(
-        "INSERT INTO game_participant_notes(game_id,seat,card_order,note)
-         SELECT $1,n.seat,n.card_order,n.note
-         FROM UNNEST($2::smallint[],$3::smallint[],$4::text[]) AS n(seat,card_order,note)",
+        "INSERT INTO game_participant_notes(game_id,seat,notes)
+         SELECT $1,n.seat,n.notes FROM UNNEST($2::smallint[],$3::jsonb[]) AS n(seat,notes)",
         id.get(),
         &note_seats,
-        &note_orders,
-        &notes as &[&str]
+        &notes
     )
     .execute(&mut **tx)
     .await?;

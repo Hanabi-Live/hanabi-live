@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE game_participant_notes SET notes='{\"0\":\"after-note\"}'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "4f24df780db3fbf4b2a5616e46480af59677a1e0bc7829abaaa7f67d73e94268"
+}

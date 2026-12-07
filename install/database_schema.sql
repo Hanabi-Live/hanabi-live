@@ -282,13 +282,15 @@ CREATE TABLE game_participants (
 CREATE INDEX game_participants_index_user_id_game_id ON game_participants (user_id, game_id);
 
 DROP TABLE IF EXISTS game_participant_notes CASCADE;
+/* The notes of each seat. A seat without notes has no row. */
 CREATE TABLE game_participant_notes (
-    game_id     INTEGER   NOT NULL,
-    seat        SMALLINT  NOT NULL,
-    card_order  SMALLINT  NOT NULL, /* "order" is a reserved word in PostgreSQL. */
-    note        TEXT      NOT NULL,
+    game_id  INTEGER   NOT NULL,
+    seat     SMALLINT  NOT NULL,
+    /* The notes of the seat, by card order, such as {"0": "chop", "12": "5?"}. */
+    notes    JSONB     NOT NULL,
     FOREIGN KEY (game_id, seat) REFERENCES game_participants (game_id, seat) ON DELETE CASCADE,
-    PRIMARY KEY (game_id, seat, card_order)
+    PRIMARY KEY (game_id, seat),
+    CONSTRAINT game_participant_notes_notes_check CHECK (jsonb_typeof(notes) = 'object')
 );
 
 DROP TABLE IF EXISTS game_actions CASCADE;

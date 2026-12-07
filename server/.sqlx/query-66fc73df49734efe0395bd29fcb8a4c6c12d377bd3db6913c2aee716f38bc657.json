@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO game_participant_notes(game_id,seat,notes)\n         SELECT $1,n.seat,n.notes FROM UNNEST($2::smallint[],$3::jsonb[]) AS n(seat,notes)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int2Array",
+        "JsonbArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "66fc73df49734efe0395bd29fcb8a4c6c12d377bd3db6913c2aee716f38bc657"
+}

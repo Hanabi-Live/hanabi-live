@@ -618,7 +618,7 @@ async fn native_browser_login_ws_bootstrap_and_command_routing_postgres() {
     .execute(&fixture.db.pool)
     .await
     .unwrap();
-    sqlx::query!("INSERT INTO game_participant_notes(game_id,seat,card_order,note) VALUES($1,0,0,'authored note')", historical).execute(&fixture.db.pool).await.unwrap();
+    sqlx::query!("INSERT INTO game_participant_notes(game_id,seat,notes) VALUES($1,0,'{\"0\":\"authored note\"}')", historical).execute(&fixture.db.pool).await.unwrap();
     sqlx::query!(
         "INSERT INTO game_tags(game_id,user_id,tag) VALUES($1,$2,'authored')",
         historical,

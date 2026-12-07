@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT to_jsonb(g) AS \"game!: Json<GameRecord>\",g.ending_seat,\n        COALESCE((SELECT jsonb_agg(jsonb_build_object(\n          'user_id',p.user_id,'name',u.username,'seat',p.seat)\n          ORDER BY p.seat) FROM game_participants p JOIN users u ON u.id=p.user_id\n          WHERE p.game_id=g.id),'[]'::jsonb) AS \"archive_players!: Json<Vec<ArchivePlayer>>\",\n        (SELECT a.actions FROM game_actions a WHERE a.game_id=g.id) AS \"archive_actions?\",\n        COALESCE((SELECT jsonb_agg(jsonb_build_object('seat',n.seat,'order',n.card_order,'note',n.note)\n          ORDER BY n.seat,n.card_order) FROM game_participant_notes n\n          WHERE n.game_id=g.id),'[]'::jsonb) AS \"archive_notes!: Json<Vec<ArchiveNote>>\",\n        COALESCE((SELECT jsonb_agg(jsonb_build_object('user',t.user_id,'tag',t.tag)\n          ORDER BY t.user_id,t.tag) FROM game_tags t\n          WHERE t.game_id=g.id),'[]'::jsonb) AS \"archive_tags!: Json<Vec<Tag>>\"\n        FROM games g WHERE g.id=$1",
+  "query": "SELECT to_jsonb(g) AS \"game!: Json<GameRecord>\",g.ending_seat,\n        COALESCE((SELECT jsonb_agg(jsonb_build_object(\n          'user_id',p.user_id,'name',u.username,'seat',p.seat)\n          ORDER BY p.seat) FROM game_participants p JOIN users u ON u.id=p.user_id\n          WHERE p.game_id=g.id),'[]'::jsonb) AS \"archive_players!: Json<Vec<ArchivePlayer>>\",\n        (SELECT a.actions FROM game_actions a WHERE a.game_id=g.id) AS \"archive_actions?\",\n        COALESCE((SELECT jsonb_agg(jsonb_build_object('seat',n.seat,'order',e.key::smallint,'note',e.value)\n          ORDER BY n.seat,e.key::smallint) FROM game_participant_notes n,jsonb_each_text(n.notes) e\n          WHERE n.game_id=g.id),'[]'::jsonb) AS \"archive_notes!: Json<Vec<ArchiveNote>>\",\n        COALESCE((SELECT jsonb_agg(jsonb_build_object('user',t.user_id,'tag',t.tag)\n          ORDER BY t.user_id,t.tag) FROM game_tags t\n          WHERE t.game_id=g.id),'[]'::jsonb) AS \"archive_tags!: Json<Vec<Tag>>\"\n        FROM games g WHERE g.id=$1",
   "describe": {
     "columns": [
       {
@@ -59,5 +59,5 @@
       null
     ]
   },
-  "hash": "cc34da533b7ceabfa5e4a2131819f8db3e87f9219510a4e04d91a0af6d6e67cb"
+  "hash": "a80807ca7c004ef5854eb2ace9a036df4acef76822f285edf74d32054f032daf"
 }
