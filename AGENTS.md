@@ -480,9 +480,9 @@ Some tables (such as `chat_log`) are very large:
   changes stays locked until it ends. To work in batches, split the work across
   migrations, which each commit.
 - Do slow work only on rows the server does not write. Update rows that it
-  writes (such as `users`, `seeds`, and the statistics tables) last, from values
-  computed beforehand in temporary tables. Check what triggers do: deleting a
-  game updates its players' `users` rows.
+  writes (such as `users` and the statistics tables) last, from values computed
+  beforehand in temporary tables. Check what triggers do: deleting a game
+  updates its players' `users` rows.
 - Before writing a migration that changes many rows, count them with read-only
   queries against production, and plan lock duration and disk headroom.
   `migrate apply` cancels a migration when a live query waits too long for its

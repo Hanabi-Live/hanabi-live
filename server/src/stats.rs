@@ -66,20 +66,18 @@ pub(crate) async fn pregame_stats_of(
         .collect()
 }
 
-/// Updates the seed count and the best scores with a finished game, and records the game that set a
-/// best score. A game with a bot sets no best score. Running it again for the same game changes
-/// nothing. The game counts are updated when the game is saved (`archive::insert`).
+/// Updates the best scores with a finished game, and records the game that set a best score. A game
+/// with a bot sets no best score. Running it again for the same game changes nothing. The game
+/// counts are updated when the game is saved (`archive::insert`).
 pub(crate) async fn refresh(pool: &PgPool, s: &Snapshot) -> Result<()> {
+    if s.has_bot() {
+        return Ok(());
+    }
     let variant = s.game.options.variant()?;
     let v = i16::try_from(variant.id)?;
     let players = i16::try_from(s.players.len())?;
     let mut tx = pool.begin().await?;
     advisory_lock(&mut tx, LockSpace::VariantStats, i32::from(v)).await?;
-    let seed = s.seed.as_ref().context("A saved game has a seed")?;
-    sqlx::query!("INSERT INTO seeds(seed,num_games) VALUES($1,(SELECT count(*) FROM games WHERE seed=$1)) ON CONFLICT(seed) DO UPDATE SET num_games=excluded.num_games", seed).execute(&mut *tx).await?;
-    if s.has_bot() {
-        return Ok(tx.commit().await?);
-    }
     // Rows are locked in the same order as when the game is saved: players by ID.
     let mut users = s
         .players

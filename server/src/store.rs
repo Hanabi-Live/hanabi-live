@@ -204,8 +204,8 @@ pub(crate) async fn record_variants(primary: &PgPool) -> Result<()> {
 }
 
 /// Deletes each variant that has no games, is not curated, and that no live table uses, such as one
-/// that a pregame chose and then left. Its statistics and seeds go with it, so that a new variant
-/// can take its ID without them. `in_use` holds the variant IDs of the live tables.
+/// that a pregame chose and then left. Its statistics go with it, so that a new variant can take
+/// its ID without them. `in_use` holds the variant IDs of the live tables.
 async fn delete_unused_variants(primary: &PgPool, in_use: &[u32]) -> Result<()> {
     let in_use = in_use
         .iter()
@@ -235,16 +235,6 @@ async fn delete_unused_variants(primary: &PgPool, in_use: &[u32]) -> Result<()> 
     sqlx::query!("DELETE FROM user_stats WHERE variant_id = ANY($1)", &unused)
         .execute(&mut *transaction)
         .await?;
-    // A seed starts with its game's player count and variant ID, such as "p5v2441s3" (see
-    // `crate::game::seed_prefix`). The games of an older seed can be in another variant (see
-    // `crate::game::SEED_PATTERN`), so a seed that a game has stays.
-    sqlx::query!(
-        "DELETE FROM seeds s WHERE substring(s.seed FROM '^p[0-9]+v([0-9]+)[sel]')::smallint = ANY($1)
-         AND NOT EXISTS (SELECT 1 FROM games g WHERE g.seed = s.seed)",
-        &unused
-    )
-    .execute(&mut *transaction)
-    .await?;
     sqlx::query!("DELETE FROM variants WHERE id = ANY($1)", &unused)
         .execute(&mut *transaction)
         .await?;
@@ -1645,20 +1635,12 @@ mod tests {
             .await?
             .id;
         let played_seed = format!("p2v{played}s1");
-        let unused_seed = format!("p2v{unused}s1");
         sqlx::query!(
             "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
                seed,score,num_turns,end_condition,datetime_started,datetime_finished)
              VALUES(1,'test',2,$1,NULL,NULL,$2,10,10,1,'2026-01-01T00:00:00Z','2026-01-01T01:00:00Z')",
             i16::try_from(played)?,
             played_seed
-        )
-        .execute(&pool)
-        .await?;
-        sqlx::query!(
-            "INSERT INTO seeds(seed,num_games) VALUES($1,1),($2,1)",
-            played_seed,
-            unused_seed
         )
         .execute(&pool)
         .await?;
@@ -1682,10 +1664,6 @@ mod tests {
             has(live) && has(played) && has(0) && !has(unused),
             "The variants are {ids:?}"
         );
-        let seeds: Vec<String> = sqlx::query_scalar!("SELECT seed FROM seeds")
-            .fetch_all(&pool)
-            .await?;
-        ensure!(seeds == [played_seed], "The seeds are {seeds:?}");
         let stat_rows = sqlx::query_scalar!(r#"SELECT COUNT(*) AS "count!" FROM user_stats"#)
             .fetch_one(&pool)
             .await?;

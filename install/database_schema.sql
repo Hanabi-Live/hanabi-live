@@ -324,12 +324,6 @@ CREATE TABLE game_tags (
     CONSTRAINT game_tags_tag_check CHECK (tag <> '')
 );
 
-DROP TABLE IF EXISTS seeds CASCADE;
-CREATE TABLE seeds (
-    seed       TEXT     NOT NULL  PRIMARY KEY,
-    num_games  INTEGER  NOT NULL
-);
-
 /* The numbers that "chat_log.source" stores. */
 DROP TABLE IF EXISTS chat_sources CASCADE;
 CREATE TABLE chat_sources (

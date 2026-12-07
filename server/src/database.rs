@@ -106,8 +106,8 @@ pub(crate) async fn user_stats(
 }
 
 /// Deletes the games in `ids`, and takes them out of the counts and the best scores of their
-/// players and out of the counts of their seeds. The counts are cached in `users`, `user_stats`,
-/// `user_best_scores`, and `seeds`, and only this function and `archive::insert` change them.
+/// players. The counts are cached in `users`, `user_stats`, and `user_best_scores`, and only this
+/// function and `archive::insert` change them.
 pub(crate) async fn delete_games(
     tx: &mut Transaction<'static, Postgres>,
     ids: &[i32],
@@ -119,9 +119,6 @@ pub(crate) async fn delete_games(
     )
     .fetch_all(&mut **tx)
     .await?;
-    let seeds = sqlx::query_scalar!("SELECT DISTINCT seed FROM games WHERE id=ANY($1)", ids)
-        .fetch_all(&mut **tx)
-        .await?;
     let variants = played
         .iter()
         .map(|row| row.variant_id)
@@ -194,13 +191,6 @@ pub(crate) async fn delete_games(
         &stat_users,
         &stat_variants,
         &stat_players
-    )
-    .execute(&mut **tx)
-    .await?;
-    sqlx::query!(
-        "UPDATE seeds SET num_games=(SELECT count(*) FROM games g WHERE g.seed=seeds.seed)
-         WHERE seed=ANY($1)",
-        &seeds
     )
     .execute(&mut **tx)
     .await?;
@@ -408,10 +398,6 @@ mod tests {
             }
             games.push(id);
         }
-        sqlx::query("INSERT INTO seeds(seed,num_games) VALUES('stats-seed',4)")
-            .execute(&db.pool)
-            .await
-            .unwrap();
         // The 25 is the best score of both players.
         sqlx::query(
             "WITH stats AS (
@@ -435,11 +421,6 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(stats, [(2, Some(22), Some(games[2])); 2]);
-        let seed: i32 = sqlx::query_scalar("SELECT num_games FROM seeds WHERE seed='stats-seed'")
-            .fetch_one(&db.pool)
-            .await
-            .unwrap();
-        assert_eq!(seed, 3);
 
         // Without another game, the best score becomes empty.
         delete(&db, &[games[0], games[2]]).await;

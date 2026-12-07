@@ -14,7 +14,6 @@ source "$DIR/../lib/env.sh"
 # - games
 # - game_participants
 # - game_actions
-# - seeds
 # - variants
 # - user_achievements
 # - login_failures

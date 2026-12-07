@@ -389,7 +389,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
           '2026-01-01T00:00:00Z'::timestamptz,'2026-01-01T01:00:00Z'::timestamptz FROM generate_series(1,3) id;
         INSERT INTO game_participants(game_id,user_id,seat)
           VALUES(1,1,0),(1,2,1),(2,1,0),(2,3,1),(3,1,0),(3,2,1);
-        INSERT INTO seeds(seed,num_games) VALUES('same',2),('custom-seed',1);
         INSERT INTO game_tags(game_id,user_id,tag) VALUES(1,1,'mine'),(1,2,'other'),(3,1,'mine');
         INSERT INTO game_actions(game_id,actions) VALUES(3,'\\x000400');
         INSERT INTO game_participant_notes(game_id,seat,notes)
