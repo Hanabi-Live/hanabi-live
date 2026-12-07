@@ -337,9 +337,34 @@ function getNamedSuit(part: string): RecipeSuit | undefined {
 }
 
 /**
+ * The colors that a suit other than a normal one has as its only color, such as red for Tomato. The
+ * server's most canonical recipe has as few normal suits of these colors as it can, so that "Tomato
+ * & Mahogany & Emerald & Olive" has Yellow and not Red. See `recipe_order` in
+ * `server/engine/src/equivalence.rs`.
+ */
+function getSharedColors(suits: readonly RecipeSuit[]): ReadonlySet<string> {
+  const colors = new Set<string>();
+  for (const suit of suits) {
+    if (
+      NORMAL_SUITS.has(suit.id)
+      || suit.flags.includes(suitFlagSchema.enum.dark)
+    ) {
+      continue;
+    }
+    const clueColors = getSuitsById().get(suit.id)?.clueColors ?? [];
+    const [color] = clueColors;
+    if (color !== undefined && clueColors.length === 1) {
+      colors.add(color.name);
+    }
+  }
+  return colors;
+}
+
+/**
  * The suits of a deck from the suits of its name, or `undefined` when they cannot have the number
- * of suits. The first normal suits fill the deck. A set's name, such as "Matryoshka", stands for
- * all of the set's suits, and then the deck has no normal suits.
+ * of suits. The first normal suits fill the deck, and the normal suits of shared colors come last.
+ * A set's name, such as "Matryoshka", stands for all of the set's suits, and then the deck has no
+ * normal suits.
  */
 function getNamedDeck(
   named: ReadonlyArray<RecipeSuit | string>,
@@ -350,8 +375,16 @@ function getNamedDeck(
   if (groupName === undefined) {
     const namedSuits = named.filter((suit) => typeof suit !== "string");
     const namedIds = new Set(namedSuits.map(({ id }) => id));
-    const fill = NORMAL_SUIT_IDS.filter((id) => !namedIds.has(id))
-      .slice(0, numSuits - named.length)
+    const shared = getSharedColors(namedSuits);
+    const unnamed = NORMAL_SUIT_IDS.filter((id) => !namedIds.has(id));
+    const fillIds = new Set(
+      [
+        ...unnamed.filter((id) => !shared.has(getSuitName(id))),
+        ...unnamed.filter((id) => shared.has(getSuitName(id))),
+      ].slice(0, numSuits - named.length),
+    );
+    const fill = unnamed
+      .filter((id) => fillIds.has(id))
       .map((id) => ({
         id,
         flags: [],
@@ -381,8 +414,8 @@ function getNamedDeck(
  * The recipe of a variant's name, the reverse of `getRecipeName`, or `undefined` when the text is
  * not a name. It ignores case and the spaces around each part. The name can list its parts in any
  * order, but the recipe has its rules in the usual order. Its suits are the first normal suits that
- * fill the deck, then the named suits in the order of the name. The server checks that the recipe
- * makes a game.
+ * fill the deck, apart from those of a color that a named suit shares (see `getSharedColors`), then
+ * the named suits in the order of the name. The server checks that the recipe makes a game.
  */
 export function getNameRecipe(name: string): string | undefined {
   const text = name.trim().toLowerCase();
