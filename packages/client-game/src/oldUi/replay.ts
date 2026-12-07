@@ -74,9 +74,9 @@ export function barClick(this: Konva.Rect): void {
   if (pointer === null) {
     return;
   }
-  const rectX = pointer.x - this.getAbsolutePosition().x;
-  const w = globals.elements.replayBar!.width();
-  goToSegment(segmentFromBarPosition(rectX, w), true);
+  // The segments are where the shuttle stops, which is not the whole width of the bar.
+  const { min, w } = shuttleTrack(globals.elements.replayShuttle!);
+  goToSegment(segmentFromBarPosition(clamp(pointer.x - min, 0, w), w), true);
 }
 
 // Called when the bar is scrolled.
