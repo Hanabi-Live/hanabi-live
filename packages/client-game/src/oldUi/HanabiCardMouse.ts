@@ -430,8 +430,17 @@ function dragEnd(card: HanabiCard) {
   card.setCursor();
 }
 
+/**
+ * Whether the card is in the hand that a hypothetical shows as its player sees it. A hold on such a
+ * card does not change the hand.
+ */
 function checkForHypoEmpathy(card: HanabiCard): boolean {
-  if (globals.state.replay.hypothetical !== undefined) {
+  // While the hypothetical shows drawn cards, that hand shows its cards as the other hands do (see
+  // "hypotheticalHands.ts").
+  if (
+    globals.state.replay.hypothetical !== undefined
+    && !globals.state.replay.hypothetical.showDrawnCards
+  ) {
     const { startingPlayerIndex } = globals.state.replay.hypothetical;
     if (
       startingPlayerIndex === undefined

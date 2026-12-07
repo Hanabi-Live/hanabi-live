@@ -157,6 +157,61 @@ describe("hypothetical empathy mouse handling", () => {
 
     expect(setEmpathy).not.toHaveBeenCalled();
   });
+
+  test("shows the view of the first player while the hypothetical shows drawn cards", () => {
+    const setEmpathy = vi.fn<(enabled: boolean) => void>();
+    const handlers = new Map<string, (event: unknown) => void>();
+    const card = {
+      _id: 42,
+      state: {
+        location: 0,
+      },
+      layout: {
+        parent: null as unknown,
+        draggable: () => false,
+      },
+      on: vi.fn((event: string, handler: (event: unknown) => void) => {
+        handlers.set(event, handler);
+      }),
+    } as unknown as HanabiCard;
+    const hand = {
+      children: [{ card }],
+      setEmpathy,
+    };
+    Object.assign(card.layout, { parent: hand });
+    // The hand of the first player shows its cards, as the other hands do. So a hold on it shows
+    // what its player knows, as on the other hands.
+    const hypothetical = {
+      startingPlayerIndex: 0,
+      showDrawnCards: true,
+    };
+    Object.assign(globals, {
+      globalEmpathyEnabled: false,
+      state: {
+        playing: false,
+        replay: {
+          hypothetical,
+          ownHypothetical: hypothetical,
+          shared: undefined,
+        },
+      },
+      options: {},
+      elements: {
+        editCardsCheckbox: undefined,
+        playerHands: [hand],
+      },
+    });
+    store.dispatch(settingsChanged(defaultSettings));
+
+    registerMouseHandlers.call(card);
+    handlers.get("mousedown")?.call(card, {
+      evt: {
+        buttons: 1,
+      },
+    });
+
+    expect(setEmpathy).toHaveBeenCalledWith(true);
+  });
 });
 
 describe('the "Edit cards" box of a hypothetical', () => {
