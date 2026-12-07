@@ -1865,7 +1865,7 @@ mod tests {
             terminal(&mut table)?;
             table.convert_to_replay()?;
 
-            let id = i64::try_from(table.id.get())?;
+            let id = i32::try_from(table.id.get())?;
             let versions = || async {
                 Ok::<_, anyhow::Error>(
                     sqlx::query!(

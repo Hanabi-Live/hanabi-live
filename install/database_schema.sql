@@ -340,7 +340,7 @@ CREATE TABLE chat_log (
     /* Plain text. */
     message             TEXT         NOT NULL,
     datetime_sent       TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
-    table_id            BIGINT       NULL,     /* The table whose chat this is; NULL for the lobby. */
+    table_id            INTEGER      NULL,     /* The table whose chat this is; NULL for the lobby. */
     CONSTRAINT chat_log_user_id_fkey
         FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
     CONSTRAINT chat_log_user_id_check CHECK ((source = 'user') = (user_id IS NOT NULL)),
@@ -400,15 +400,15 @@ CREATE TABLE ip_restrictions (
 
 /* The IDs of the live tables. */
 DROP SEQUENCE IF EXISTS live_table_ids CASCADE;
-CREATE SEQUENCE live_table_ids MAXVALUE 9007199254740991;
+CREATE SEQUENCE live_table_ids AS INTEGER;
 
 /* The latest checkpoint of each live table. */
 DROP TABLE IF EXISTS live_tables CASCADE;
 CREATE TABLE live_tables (
-    id        BIGINT  PRIMARY KEY,
-    revision  BIGINT  NOT NULL  CHECK (revision >= 0),
+    id        INTEGER  PRIMARY KEY,
+    revision  BIGINT   NOT NULL  CHECK (revision >= 0),
     /* The checkpoint JSON. A table that is reserved but not saved yet has none. */
-    payload   TEXT    NULL      CHECK ((revision = 0) = (payload IS NULL))
+    payload   TEXT     NULL      CHECK ((revision = 0) = (payload IS NULL))
 );
 
 /*
@@ -419,9 +419,9 @@ CREATE TABLE live_tables (
  */
 DROP TABLE IF EXISTS live_table_parts CASCADE;
 CREATE TABLE live_table_parts (
-    table_id  BIGINT  NOT NULL  REFERENCES live_tables (id) ON DELETE CASCADE,
-    part      TEXT    NOT NULL,
-    value     TEXT    NOT NULL,
+    table_id  INTEGER  NOT NULL  REFERENCES live_tables (id) ON DELETE CASCADE,
+    part      TEXT     NOT NULL,
+    value     TEXT     NOT NULL,
     PRIMARY KEY (table_id, part)
 );
 

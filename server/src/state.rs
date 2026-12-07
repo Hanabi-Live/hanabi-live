@@ -31,12 +31,9 @@ pub struct StoredState {
     pub parts: Vec<(String, String)>,
 }
 
-/// Table IDs are positive and stay within the integers that clients represent exactly.
-fn table_id(id: TableId) -> Result<i64> {
-    i64::try_from(id.get())
-        .ok()
-        .filter(|id| (1..=hanabi_protocol::MAX_SAFE_INTEGER).contains(id))
-        .context("Invalid table identity")
+/// A table's ID as the database stores it, as an `INTEGER`.
+fn table_id(id: TableId) -> Result<i32> {
+    i32::try_from(id.get()).context("Invalid table identity")
 }
 
 /// Saves a table's checkpoint head and the changes to its parts in a transaction from
@@ -117,7 +114,7 @@ pub async fn saved(connection: &mut PgConnection) -> Result<Vec<StoredState>> {
 /// stored tables. Reading heads and parts in one statement sees one snapshot, so a table's parts
 /// always belong to its head.
 fn stored(
-    rows: impl IntoIterator<Item = (i64, i64, String, Option<String>, Option<String>)>,
+    rows: impl IntoIterator<Item = (i32, i64, String, Option<String>, Option<String>)>,
 ) -> Result<Vec<StoredState>> {
     let mut tables: Vec<StoredState> = Vec::new();
     for (id, revision, payload, part, value) in rows {

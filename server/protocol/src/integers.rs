@@ -164,8 +164,8 @@ macro_rules! list_indexes {
 }
 
 wire_integer! {
-    /// A table's ID.
-    TableId(pub(crate) u64), 1, MAX_SAFE_INTEGER, brand = "TableId"
+    /// A table's ID. The database stores it as an `INTEGER`.
+    TableId(pub(crate) u64), 1, i32::MAX, brand = "TableId"
 }
 
 wire_integer! {

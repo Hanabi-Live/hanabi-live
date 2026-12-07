@@ -1578,7 +1578,7 @@ fn a_table_that_players_and_spectators_filled_still_fits_in_a_checkpoint() -> Re
                 id: None,
                 user: Some(UserId::new(1).unwrap()),
                 message: authored_chat(
-                    TableId::new(hanabi_protocol::MAX_SAFE_INTEGER.unsigned_abs()).unwrap(),
+                    TableId::new(u64::from(i32::MAX.unsigned_abs())).unwrap(),
                     &name,
                     &text,
                 ),
@@ -1593,7 +1593,7 @@ fn a_table_that_players_and_spectators_filled_still_fits_in_a_checkpoint() -> Re
             id: None,
             user: None,
             message: server_chat(
-                TableId::new(hanabi_protocol::MAX_SAFE_INTEGER.unsigned_abs()).unwrap(),
+                TableId::new(u64::from(i32::MAX.unsigned_abs())).unwrap(),
                 &notice,
             ),
         });

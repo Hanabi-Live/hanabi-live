@@ -3263,7 +3263,7 @@ async fn pregame_history_survives_join_return_and_actor_recovery() -> Result<()>
         ensure!(snapshot.chat.len() == 7 && snapshot.chat.iter().all(|chat| chat.id.is_some()));
         let count: i64 = sqlx::query_scalar!(
             "SELECT count(*) AS \"v!\" FROM chat_log WHERE table_id=$1",
-            i64::try_from(id.get())?
+            i32::try_from(id.get())?
         )
         .fetch_one(&h.store.primary)
         .await?;
@@ -4647,7 +4647,7 @@ async fn pending_join_claim_survives_replacement_until_the_committed_view_is_pub
         let mut blocker = h.db.pool.begin().await?;
         sqlx::query_scalar!(
             "SELECT id FROM live_tables WHERE id = $1 FOR UPDATE",
-            i64::try_from(first.get())?
+            i32::try_from(first.get())?
         )
         .fetch_one(&mut *blocker)
         .await?;
@@ -5216,7 +5216,7 @@ async fn games_archive_chat_and_last_replay_departure_retires_table() -> Result<
         h.send(0, "tableTerminate", json!({"tableId":id})).await?;
         let rows: i64 = sqlx::query_scalar!(
             "SELECT count(*) AS \"v!\" FROM chat_log WHERE user_id=1 AND source='user' AND table_id=$1 AND message='retained authored chat'",
-            i64::try_from(id.get())?
+            i32::try_from(id.get())?
         )
         .fetch_one(&h.store.primary)
         .await?;
@@ -5446,7 +5446,7 @@ async fn a_table_prepared_while_the_hub_drains_recovers_after_the_restart() -> R
             clippy::disallowed_methods,
             reason = "test SQL that sets up database state or failures directly"
         )]
-        let ids: Vec<i64> = sqlx::query_scalar("SELECT id FROM live_tables")
+        let ids: Vec<i32> = sqlx::query_scalar("SELECT id FROM live_tables")
             .fetch_all(&h.db.pool)
             .await?;
         h.start_hub().await?;

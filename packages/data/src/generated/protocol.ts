@@ -171,13 +171,13 @@ export const achievementUnlockedSchema = z
   .readonly();
 
 /**
- * A table's ID.
+ * A table's ID. The database stores it as an `INTEGER`.
  */
 export const tableIdSchema = z
   .number()
   .int()
   .min(1)
-  .max(9_007_199_254_740_991)
+  .max(2_147_483_647)
   .brand<"TableId">();
 
 /**
