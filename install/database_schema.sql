@@ -266,6 +266,13 @@ CREATE TABLE games (
      * did, such as when the rules ended the game.
      */
     ending_seat             SMALLINT     NULL,
+
+    /*
+     * The live table that hosted the game. Its chat is the rows of "chat_log" with this table ID
+     * between "datetime_started" and "datetime_finished". A table can host more than one game. NULL
+     * for games saved before the server stored it.
+     */
+    table_id                INTEGER      NULL,
     CONSTRAINT games_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES variants (id),
     CONSTRAINT games_end_condition_fkey FOREIGN KEY (end_condition) REFERENCES end_conditions (id),
     CONSTRAINT games_time_control_check CHECK ((time_base IS NULL) = (time_per_turn IS NULL)),

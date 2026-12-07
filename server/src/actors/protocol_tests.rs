@@ -5044,14 +5044,15 @@ async fn saved_actions_leave_the_termination_to_the_game_row() -> Result<()> {
             stored == [vec![play, u8::try_from(card)?, 0]],
             "Unexpected stored actions: {stored:?}"
         );
-        // The game row stores the termination, which no player caused.
-        let saved = sqlx::query!("SELECT id,end_condition,ending_seat FROM games")
+        // The game row stores the termination, which no player caused, and the table.
+        let saved = sqlx::query!("SELECT id,end_condition,ending_seat,table_id FROM games")
             .fetch_one(&h.store.primary)
             .await?;
         ensure!(
             saved.end_condition
                 == crate::archive::end_condition_to_db(EndCondition::TerminatedByVote)
-                && saved.ending_seat.is_none(),
+                && saved.ending_seat.is_none()
+                && saved.table_id == Some(i32::try_from(id.get())?),
             "Unexpected stored end: {saved:?}"
         );
         // A replay of the saved game reads the actions back, with the termination.

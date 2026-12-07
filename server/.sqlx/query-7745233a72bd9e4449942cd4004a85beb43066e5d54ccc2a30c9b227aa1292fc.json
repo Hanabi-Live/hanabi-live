@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,end_condition,ending_seat FROM games",
+  "query": "SELECT id,end_condition,ending_seat,table_id FROM games",
   "describe": {
     "columns": [
       {
@@ -35,6 +35,17 @@
             "name": "ending_seat"
           }
         }
+      },
+      {
+        "ordinal": 3,
+        "name": "table_id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "table_id"
+          }
+        }
       }
     ],
     "parameters": {
@@ -43,8 +54,9 @@
     "nullable": [
       false,
       false,
+      true,
       true
     ]
   },
-  "hash": "c9008394325f4914654c643ecf8cecbc7161166f6546bc9a0de4b06a02377318"
+  "hash": "7745233a72bd9e4449942cd4004a85beb43066e5d54ccc2a30c9b227aa1292fc"
 }
