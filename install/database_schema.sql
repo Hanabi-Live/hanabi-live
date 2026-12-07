@@ -141,7 +141,7 @@ CREATE TABLE user_friends (
     CONSTRAINT user_friends_other_check CHECK (user_id <> friend_id)
 );
 
-DROP TABLE IF EXISTS user_linkages;
+DROP TABLE IF EXISTS user_linkages CASCADE;
 CREATE TABLE user_linkages (
     user_id    INTEGER  NOT NULL,
     linked_id  INTEGER  NOT NULL,
