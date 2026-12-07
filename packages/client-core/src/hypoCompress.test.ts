@@ -26,6 +26,29 @@ describe("replay URL seed metadata", () => {
     },
   );
 
+  test("round-trips a deck whose lowest rank is not 1", () => {
+    const game = {
+      ...replayGameSchema.parse(JSON.parse(expand(payload)!)),
+      deck: [
+        {
+          suitIndex: 0,
+          rank: 2,
+        },
+        {
+          suitIndex: 1,
+          rank: 3,
+        },
+        {
+          suitIndex: 4,
+          rank: 4,
+        },
+      ],
+    };
+    const compressed = shrink(JSON.stringify(game));
+    expect(compressed).toBeDefined();
+    expect(expandGame(compressed!)).toEqual(game);
+  });
+
   test.each(["bad seed", "bad/seed", "bad,seed", "bad?seed"])(
     "rejects invalid seed %s",
     (seed) => {

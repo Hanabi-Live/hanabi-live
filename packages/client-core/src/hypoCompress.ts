@@ -311,8 +311,8 @@ function stringToDeckCard(
 ): DeckCard | undefined {
   const r = rankRange.max - rankRange.min + 1;
   const index = BASE62.indexOf(src);
-  const rank = (index % r) + 1;
-  const suitIndex = Math.floor((index - rank + 1) / r);
+  const rank = (index % r) + rankRange.min;
+  const suitIndex = Math.floor(index / r);
 
   const result = deckCardSchema.safeParse({
     suitIndex,
