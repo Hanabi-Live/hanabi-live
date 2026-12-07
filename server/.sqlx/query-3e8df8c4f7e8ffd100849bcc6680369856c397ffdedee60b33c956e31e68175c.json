@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO game_tags(game_id,user_id,tag) SELECT $1,$2,$3 WHERE (SELECT COUNT(*) FROM game_tags WHERE game_id=$1 AND user_id=$2)<$4 ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int4",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3e8df8c4f7e8ffd100849bcc6680369856c397ffdedee60b33c956e31e68175c"
+}

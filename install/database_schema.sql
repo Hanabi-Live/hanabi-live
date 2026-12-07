@@ -319,9 +319,9 @@ CREATE TABLE game_tags (
     tag      TEXT     NOT NULL,
     FOREIGN KEY (game_id) REFERENCES games (id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    PRIMARY KEY (game_id, user_id, tag),
     CONSTRAINT game_tags_tag_check CHECK (tag <> '')
 );
-CREATE INDEX game_tags_index_game_id_user_id ON game_tags (game_id, user_id);
 
 DROP TABLE IF EXISTS seeds CASCADE;
 CREATE TABLE seeds (

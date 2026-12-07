@@ -406,7 +406,7 @@ pub(crate) async fn insert(
         .map(|tag| tag.tag.as_str())
         .collect::<Vec<_>>();
     sqlx::query!(
-        "INSERT INTO game_tags(game_id,user_id,tag) SELECT $1,t.user_id,t.tag FROM UNNEST($2::integer[],$3::text[]) AS t(user_id,tag)",
+        "INSERT INTO game_tags(game_id,user_id,tag) SELECT $1,t.user_id,t.tag FROM UNNEST($2::integer[],$3::text[]) AS t(user_id,tag) ON CONFLICT DO NOTHING",
         id.get(),
         &tag_users,
         &tags as &[&str]

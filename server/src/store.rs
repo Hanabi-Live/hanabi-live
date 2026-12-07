@@ -1124,7 +1124,7 @@ async fn apply_tag(
             // Another table of the game can add a tag after this table checked the limit, so the
             // limit holds here too.
             let limit = i64::try_from(hanabi_protocol::MAX_TAGS_PER_PLAYER)?;
-            sqlx::query!("INSERT INTO game_tags(game_id,user_id,tag) SELECT $1,$2,$3 WHERE NOT EXISTS(SELECT 1 FROM game_tags WHERE game_id=$1 AND user_id=$2 AND tag=$3) AND (SELECT COUNT(*) FROM game_tags WHERE game_id=$1 AND user_id=$2)<$4", edit.game_id.get(), edit.user_id.get(), tag, limit).execute(&mut **transaction).await?;
+            sqlx::query!("INSERT INTO game_tags(game_id,user_id,tag) SELECT $1,$2,$3 WHERE (SELECT COUNT(*) FROM game_tags WHERE game_id=$1 AND user_id=$2)<$4 ON CONFLICT DO NOTHING", edit.game_id.get(), edit.user_id.get(), tag, limit).execute(&mut **transaction).await?;
         }
         TagEdit::Delete(tag) => {
             sqlx::query!(
