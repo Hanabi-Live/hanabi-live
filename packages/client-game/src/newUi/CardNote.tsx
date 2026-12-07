@@ -21,6 +21,7 @@ import {
   tooltipRefHtml,
 } from "@hanabi-live/client-core/tooltipRef.ts";
 import { pixels } from "@hanabi-live/client-core/visibleEdge.ts";
+import { MAX_NOTE_LENGTH } from "@hanabi-live/data";
 import type { CardOrder } from "@hanabi-live/game";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RIGHT_MOUSE_BUTTON } from "../constants.ts";
@@ -589,11 +590,15 @@ function NoteEditor({
     return notes.savedNote(joinNoteSections(getRowSections(rows, index, text)));
   }
 
-  /** The limit on the whole note, for the text of one row. */
+  /**
+   * The limit on the whole note, for the text of one row. The rows look like separate notes, so the
+   * message says that the limit is for all of them.
+   */
   function getLimit(index: number): LengthLimit {
     return {
       ...notes.NOTE_LENGTH_LIMIT,
       left: (text) => notes.NOTE_LENGTH_LIMIT.left(getNote(index, text)),
+      tooLongText: `This card's note is too long. All of its turns together can have ${MAX_NOTE_LENGTH} characters.`,
     };
   }
 
