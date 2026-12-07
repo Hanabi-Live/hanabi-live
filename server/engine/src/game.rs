@@ -503,6 +503,21 @@ pub fn apply_action(
     Ok(())
 }
 
+/// Whether a game ends with `condition` only by a termination, which a game records as its last
+/// action. The other end conditions follow from the rules, so only the rules end a game with them.
+pub const fn ends_by_termination(condition: EndCondition) -> bool {
+    match condition {
+        EndCondition::IdleTimeout
+        | EndCondition::TerminatedByPlayer
+        | EndCondition::TerminatedByVote
+        | EndCondition::Timeout => true,
+        EndCondition::Normal
+        | EndCondition::Strikeout
+        | EndCondition::AllOrNothingFail
+        | EndCondition::AllOrNothingSoftlock => false,
+    }
+}
+
 /// Ends a game. This is a trusted server operation, not a player action. Its events are appended
 /// to `state.events`. A rejected termination leaves the state as it was.
 pub fn terminate_game(
@@ -516,18 +531,7 @@ pub fn terminate_game(
     if termination.actor_index >= previous.players.len() {
         return reject("You are not playing in this game.");
     }
-    // The other end conditions follow from the rules, so only the rules end a game with them.
-    let valid = match termination.condition {
-        EndCondition::IdleTimeout
-        | EndCondition::TerminatedByPlayer
-        | EndCondition::TerminatedByVote
-        | EndCondition::Timeout => true,
-        EndCondition::Normal
-        | EndCondition::Strikeout
-        | EndCondition::AllOrNothingFail
-        | EndCondition::AllOrNothingSoftlock => false,
-    };
-    if !valid {
+    if !ends_by_termination(termination.condition) {
         return reject("That is not a valid value for the end game action.");
     }
     if termination

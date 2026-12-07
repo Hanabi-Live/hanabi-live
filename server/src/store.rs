@@ -2112,7 +2112,7 @@ mod tests {
                 clippy::disallowed_methods,
                 reason = "test SQL that sets up a database failure"
             )]
-            sqlx::query("ALTER TABLE game_actions ADD CONSTRAINT reject_test CHECK(type<0)")
+            sqlx::query("ALTER TABLE game_participants ADD CONSTRAINT reject_test CHECK(seat<0)")
                 .execute(&pool)
                 .await?;
             ensure!(
@@ -2135,7 +2135,7 @@ mod tests {
                 clippy::disallowed_methods,
                 reason = "test SQL that sets up a database failure"
             )]
-            sqlx::query("ALTER TABLE game_actions DROP CONSTRAINT reject_test")
+            sqlx::query("ALTER TABLE game_participants DROP CONSTRAINT reject_test")
                 .execute(&pool)
                 .await?;
 
@@ -2161,7 +2161,8 @@ mod tests {
                     && restored[0].0.game().unwrap().idle_remaining == IDLE_TIMEOUT_MS,
                 "The finished game did not become a fresh review"
             );
-            ensure!(count(&pool, "game_actions").await? == 1);
+            // The game has no action but its termination, which the game row stores.
+            ensure!(count(&pool, "game_actions").await? == 0);
             let replay = crate::archive::replay(
                 &store.primary,
                 GameId::new(1).unwrap(),

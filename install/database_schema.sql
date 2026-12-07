@@ -249,9 +249,18 @@ CREATE TABLE games (
      * scores, or achievements, because a person can make a bot cheat for them.
      */
     has_bot                 BOOLEAN      NOT NULL  DEFAULT FALSE,
+
+    /*
+     * The seat of the player who ended the game by a timeout or a termination. NULL when no player
+     * did, such as when the rules ended the game.
+     */
+    ending_seat             SMALLINT     NULL,
     CONSTRAINT games_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES variants (id),
     CONSTRAINT games_end_condition_fkey FOREIGN KEY (end_condition) REFERENCES end_conditions (id),
-    CONSTRAINT games_time_control_check CHECK ((time_base IS NULL) = (time_per_turn IS NULL))
+    CONSTRAINT games_time_control_check CHECK ((time_base IS NULL) = (time_per_turn IS NULL)),
+    /* Only a timeout (3), an idle timeout (4), or a termination (5 and 6) has an ending seat. */
+    CONSTRAINT games_ending_seat_check
+        CHECK (ending_seat IS NULL OR end_condition IN (3, 4, 5, 6))
 );
 CREATE INDEX games_index_num_players ON games (num_players);
 CREATE INDEX games_index_seed        ON games (seed);
@@ -292,8 +301,8 @@ CREATE TABLE game_actions (
     /**
      * - If a play or a discard, corresponds to the order of the card that was played/discarded.
      * - If a clue, corresponds to the index of the player that received the clue.
-     * - If a game over, corresponds to the index of the player that caused the game to end, or NULL
-     *   if no player did.
+     * - Old game over rows, which the server no longer writes or reads: the index of the player
+     *   that caused the game to end, or NULL if no player did.
      */
     target   SMALLINT  NULL,
 

@@ -5006,7 +5006,7 @@ async fn a_link_to_an_ended_table_forgets_it_without_a_warning() -> Result<()> {
 }
 
 #[tokio::test]
-async fn saved_actions_store_null_for_a_missing_target_or_value() -> Result<()> {
+async fn saved_actions_leave_the_termination_to_the_game_row() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());
     };
@@ -5050,18 +5050,22 @@ async fn saved_actions_store_null_for_a_missing_target_or_value() -> Result<()> 
             .map(|a| (a.r#type, a.target, a.value))
             .collect::<Vec<_>>();
         let play = i16::try_from(i32::from(hanabi_engine::RecordedActionType::Play))?;
-        let vote = i16::try_from(i32::from(hanabi_engine::RecordedActionType::GameOverByVote))?;
-        let end = crate::archive::end_condition_to_db(EndCondition::TerminatedByVote);
         ensure!(
-            stored
-                == [
-                    (play, i16::try_from(card).ok(), None),
-                    (vote, None, Some(end))
-                ],
+            stored == [(play, i16::try_from(card).ok(), None)],
             "Unexpected stored actions: {stored:?}"
         );
-        // A replay of the saved game reads the actions back.
-        let game = actions.first().context("Missing saved game")?.game_id;
+        // The game row stores the termination, which no player caused.
+        let saved = sqlx::query!("SELECT id,end_condition,ending_seat FROM games")
+            .fetch_one(&h.store.primary)
+            .await?;
+        ensure!(
+            saved.end_condition
+                == crate::archive::end_condition_to_db(EndCondition::TerminatedByVote)
+                && saved.ending_seat.is_none(),
+            "Unexpected stored end: {saved:?}"
+        );
+        // A replay of the saved game reads the actions back, with the termination.
+        let game = saved.id;
         h.send(
             0,
             "replayCreate",

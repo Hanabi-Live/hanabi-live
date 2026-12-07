@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,seed,score,num_turns,end_condition,datetime_started,datetime_finished,has_bot) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
+  "query": "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,seed,score,num_turns,end_condition,ending_seat,datetime_started,datetime_finished,has_bot) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)",
   "describe": {
     "columns": [],
     "parameters": {
@@ -15,6 +15,7 @@
         "Int2",
         "Int2",
         "Int2",
+        "Int2",
         "Timestamptz",
         "Timestamptz",
         "Bool"
@@ -22,5 +23,5 @@
     },
     "nullable": []
   },
-  "hash": "95c9bcb7a5e0dc3335346f84ce4f797a7569e72fec87947213f6f96205627808"
+  "hash": "edd243717988fbfe1638817286c09b4ed6b71e08409e4b58ad7b3538ec19ea0b"
 }

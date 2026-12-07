@@ -6,7 +6,7 @@ use crate::{
     model::{Player, Snapshot, Tag},
     stats::zero_stats,
 };
-use anyhow::{Context, Result, anyhow, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use hanabi_engine::{
     EndCondition, GameSetup, Interpretation, RecordedAction, RecordedActionType,
     recorded_action_type,
@@ -60,8 +60,8 @@ pub(crate) struct ArchivePlayer {
     pub seat: i16,
 }
 
-/// An action as `game_actions` stores it: NULL for a game over's target when no player caused it,
-/// and for a play's or a discard's value.
+/// An action as `game_actions` stores it: NULL for a play's or a discard's value. A game over is
+/// not stored there, but in `games.end_condition` and `games.ending_seat`.
 #[derive(Clone, Copy, Debug, Deserialize)]
 struct ArchiveAction {
     #[serde(rename = "type")]
@@ -97,10 +97,7 @@ impl TryFrom<ArchiveAction> for RecordedAction {
                 },
             }),
             RecordedActionType::GameOver | RecordedActionType::GameOverByVote => {
-                Self::GameOver(GameOverTurn {
-                    end_condition: end_condition_from_db(action.value.ok_or_else(invalid)?)?,
-                    player_index: action.target.map(|_| seat()).transpose()?,
-                })
+                return Err(invalid());
             }
         })
     }
@@ -122,10 +119,7 @@ fn stored_action(action: RecordedAction) -> Result<(i16, Option<i16>, Option<i16
                 Clue::Rank { rank } => i32::from(rank),
             }),
         ),
-        RecordedAction::GameOver(end) => (
-            end.player_index.map(i32::from),
-            Some(i32::from(end_condition_to_db(end.end_condition))),
-        ),
+        RecordedAction::GameOver(_) => bail!("A game over is stored in games, not as an action"),
     };
     Ok((
         i16::try_from(i32::from(recorded_action_type(&action)))?,
@@ -205,14 +199,14 @@ pub(crate) struct Archive {
 pub(crate) async fn load(pool: &PgPool, id: GameId) -> Result<Option<Archive>> {
     // One statement preserves a consistent snapshot without per-player note queries.
     let Some(row) = sqlx::query!(
-        "SELECT to_jsonb(g) AS \"game!: Json<GameRecord>\",
+        "SELECT to_jsonb(g) AS \"game!: Json<GameRecord>\",g.ending_seat,
         COALESCE((SELECT jsonb_agg(jsonb_build_object(
           'user_id',p.user_id,'name',u.username,'seat',p.seat)
           ORDER BY p.seat) FROM game_participants p JOIN users u ON u.id=p.user_id
           WHERE p.game_id=g.id),'[]'::jsonb) AS \"archive_players!: Json<Vec<ArchivePlayer>>\",
         COALESCE((SELECT jsonb_agg(jsonb_build_object(
           'type',a.type,'target',a.target,'value',a.value) ORDER BY a.turn)
-          FROM game_actions a WHERE a.game_id=g.id),'[]'::jsonb) AS \"archive_actions!: Json<Vec<ArchiveAction>>\",
+          FROM game_actions a WHERE a.game_id=g.id AND a.type<4),'[]'::jsonb) AS \"archive_actions!: Json<Vec<ArchiveAction>>\",
         COALESCE((SELECT jsonb_agg(jsonb_build_object('seat',n.seat,'order',n.card_order,'note',n.note)
           ORDER BY n.seat,n.card_order) FROM game_participant_notes n
           WHERE n.game_id=g.id),'[]'::jsonb) AS \"archive_notes!: Json<Vec<ArchiveNote>>\",
@@ -227,14 +221,25 @@ pub(crate) async fn load(pool: &PgPool, id: GameId) -> Result<Option<Archive>> {
     else {
         return Ok(None);
     };
+    let mut actions = row
+        .archive_actions
+        .0
+        .into_iter()
+        .map(RecordedAction::try_from)
+        .collect::<Result<Vec<_>>>()?;
+    let end_condition = end_condition_from_db(i32::from(row.game.0.end_condition))?;
+    if hanabi_engine::ends_by_termination(end_condition) {
+        actions.push(RecordedAction::GameOver(GameOverTurn {
+            end_condition,
+            player_index: row
+                .ending_seat
+                .map(|seat| PlayerIndex::new(i32::from(seat)).context("Invalid stored ending seat"))
+                .transpose()?,
+        }));
+    }
     Ok(Some(Archive {
         players: row.archive_players.0,
-        actions: row
-            .archive_actions
-            .0
-            .into_iter()
-            .map(RecordedAction::try_from)
-            .collect::<Result<_>>()?,
+        actions,
         notes: row.archive_notes.0,
         tags: row.archive_tags.0,
         game: row.game.0,
@@ -351,8 +356,20 @@ pub(crate) async fn insert(
         .context("Cannot archive a game without a seed")?;
     let o = &s.game.options;
     let variant = o.variant()?;
+    // A game that a termination ended records it as its last action, which `games` stores instead.
+    let (actions, ending_seat) = match s.game.actions.split_last() {
+        Some((RecordedAction::GameOver(over), actions)) => (actions, over.player_index),
+        _ => (s.game.actions.as_slice(), None),
+    };
+    ensure!(
+        (actions.len() < s.game.actions.len()) == hanabi_engine::ends_by_termination(end.condition),
+        "A game has a game over action only when a termination ended it"
+    );
+    let ending_seat = ending_seat
+        .map(|seat| i16::try_from(i32::from(seat)))
+        .transpose()?;
     let tx = transaction;
-    sqlx::query!("INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,seed,score,num_turns,end_condition,datetime_started,datetime_finished,has_bot) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)", id.get(), &s.name, i16::try_from(o.num_players)?, i16::try_from(variant.id)?, o.time_control.map(|t| i32::try_from(t.base_seconds.get())).transpose()?, o.time_control.map(|t| i32::try_from(t.per_turn_seconds.get())).transpose()?, seed, i16::try_from(s.game.score)?, i16::try_from(s.game.turn)?, end_condition_to_db(end.condition), s.started, finished, s.has_bot()).execute(&mut **tx).await?;
+    sqlx::query!("INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,seed,score,num_turns,end_condition,ending_seat,datetime_started,datetime_finished,has_bot) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)", id.get(), &s.name, i16::try_from(o.num_players)?, i16::try_from(variant.id)?, o.time_control.map(|t| i32::try_from(t.base_seconds.get())).transpose()?, o.time_control.map(|t| i32::try_from(t.per_turn_seconds.get())).transpose()?, seed, i16::try_from(s.game.score)?, i16::try_from(s.game.turn)?, end_condition_to_db(end.condition), ending_seat, s.started, finished, s.has_bot()).execute(&mut **tx).await?;
     let mut users = vec![];
     let mut seats = vec![];
     for (seat, p) in s.players.iter().enumerate() {
@@ -389,10 +406,10 @@ pub(crate) async fn insert(
     )
     .execute(&mut **tx)
     .await?;
-    let mut kinds = Vec::with_capacity(s.game.actions.len());
-    let mut targets = Vec::with_capacity(s.game.actions.len());
-    let mut values = Vec::with_capacity(s.game.actions.len());
-    for action in &s.game.actions {
+    let mut kinds = Vec::with_capacity(actions.len());
+    let mut targets = Vec::with_capacity(actions.len());
+    let mut values = Vec::with_capacity(actions.len());
+    for action in actions {
         let (kind, target, value) = stored_action(*action)?;
         kinds.push(kind);
         targets.push(target);
