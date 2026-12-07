@@ -17,6 +17,15 @@ describe("getRecipeName", () => {
     );
   });
 
+  test("names a dark suit of a suit set by itself", () => {
+    expect(getRecipeName("peach-gold-lime-pi.dark")).toBe(
+      "Dual-Color & Dark Pink (4 Suits)",
+    );
+    expect(getRecipeName("peach-pi.dark-gold.dark-lime.dark")).toBe(
+      "Peach & Dark Pink & Dark Gold & Dark Lime (4 Suits)",
+    );
+  });
+
   test("names a dark normal suit", () => {
     expect(getRecipeName("r-y-bk-g.dark-b.dark")).toBe(
       "Black & Dark Green & Dark Blue",

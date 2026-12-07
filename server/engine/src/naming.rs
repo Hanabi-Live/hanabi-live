@@ -264,10 +264,9 @@ pub fn recipe_name(recipe: &str) -> Result<String> {
     for modifier in &recipe.ranks {
         names.push(rank_modifier_name(modifier)?);
     }
-    // An reversed or inverted suit is named by itself, so that the name tells what it does.
+    // A dark, reversed, or inverted suit is named by itself, so that the name tells what it does.
     let in_set = |suit: &RecipeSuit| {
-        !suit.flags.contains(&SuitFlag::Inverted)
-            && !suit.flags.contains(&SuitFlag::Reversed)
+        suit.flags.is_empty()
             && SUIT_SETS
                 .iter()
                 .any(|(_, set)| set.contains(&suit.id.as_str()))
@@ -448,6 +447,10 @@ mod tests {
             ["y-g-b-p-tomato-mahogany", "y-g-tomato-mahogany-berry-navy"],
             ["y-g-b-peach-gold-lime", "peach-gold-magenta-lime-jade-cyan"],
             ["ruby-yam-geas", "ruby-yam-geas.rev"],
+            [
+                "peach-gold-lime-pi.dark",
+                "peach-pi.dark-gold.dark-lime.dark",
+            ],
         ] {
             let names = recipes.map(|recipe| recipe_name(recipe).unwrap());
             assert_ne!(names[0], names[1], "{recipes:?}");

@@ -115,15 +115,11 @@ function getSuitName(id: string): string {
 }
 
 /**
- * Whether a suit counts for the name of its suit set. An reversed or inverted suit is named by
- * itself, so that the name tells what it does.
+ * Whether a suit counts for the name of its suit set. A dark, reversed, or inverted suit is named
+ * by itself, so that the name tells what it does.
  */
 function inSet(suit: RecipeSuit): boolean {
-  return (
-    SET_SUIT_IDS.has(suit.id)
-    && !suit.flags.includes(suitFlagSchema.enum.inv)
-    && !suit.flags.includes(suitFlagSchema.enum.rev)
-  );
+  return suit.flags.length === 0 && SET_SUIT_IDS.has(suit.id);
 }
 
 /**
@@ -379,8 +375,8 @@ function getDefaultNormalSuits(
       shared.add(color);
     }
   }
-  const unnamed = NORMAL_SUIT_IDS.filter(
-    (id) => named.every((suit) => suit.id !== id),
+  const unnamed = NORMAL_SUIT_IDS.filter((id) =>
+    named.every((suit) => suit.id !== id),
   );
   const fill = new Set(
     [
