@@ -348,7 +348,8 @@ async fn restrict(control: &Control, restriction: Restriction, body: &Query) -> 
     let username: String = account.username.clone();
     let ip: String = account.last_ip.clone();
     let result = sqlx::query!(
-        "INSERT INTO ip_restrictions(ip,restriction,user_id) VALUES($1::text::inet,$2,$3)
+        "INSERT INTO ip_restrictions(ip,restriction,user_id)
+         VALUES($1::text::inet,(SELECT id FROM ip_restriction_types WHERE name=$2),$3)
          ON CONFLICT(ip,restriction) DO NOTHING",
         &ip,
         match restriction {

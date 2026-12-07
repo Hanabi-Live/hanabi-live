@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT EXISTS(SELECT 1 FROM ip_restrictions WHERE user_id=$1 AND restriction='ban') AS \"v!\"",
+  "query": "SELECT EXISTS(SELECT 1 FROM ip_restrictions r JOIN ip_restriction_types t ON t.id=r.restriction\n         WHERE r.user_id=$1 AND t.name='ban') AS \"v!\"",
   "describe": {
     "columns": [
       {
@@ -19,5 +19,5 @@
       null
     ]
   },
-  "hash": "8953eefcab7fc2fc06e9af64649daa6cbbc98644ffdc878eb4e24f3171aef24d"
+  "hash": "58c6cf18fe8f6fa309c0a706858bdfe4436e85a0342eee0b04cbab790abe5015"
 }

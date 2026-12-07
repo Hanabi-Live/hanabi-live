@@ -26,8 +26,8 @@ echo "Their last IP address is: $last_ip"
 # A ban records the IP address that the user had at that time, which can differ from the last one.
 removed=$(
   sql --set=username="$USERNAME" << 'SQL'
-DELETE FROM ip_restrictions r USING users
-WHERE users.username = :'username' AND r.restriction = 'ban'
+DELETE FROM ip_restrictions r USING users, ip_restriction_types t
+WHERE users.username = :'username' AND t.id = r.restriction AND t.name = 'ban'
   AND (r.user_id = users.id OR r.ip = users.last_ip)
 RETURNING host(r.ip);
 SQL

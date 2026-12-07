@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ip_restrictions(ip,restriction,user_id)\n                 SELECT $1::text::inet,id,$2 FROM ip_restriction_types WHERE name='mute'\n                 ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "304c8b74849bb6691e03e5e646838a0a082889b2fbd5a1772a8903fc21de27d5"
+}

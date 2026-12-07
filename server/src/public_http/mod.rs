@@ -348,7 +348,8 @@ async fn ban_check(
     // Forwarded headers are deliberately not trusted. The listener supplies the peer address.
     if let Some(peer) = request.extensions().get::<ConnectInfo<SocketAddr>>() {
         let banned: bool = sqlx::query_scalar!(
-            "SELECT EXISTS(SELECT 1 FROM ip_restrictions WHERE ip=$1::text::inet AND restriction='ban')
+            "SELECT EXISTS(SELECT 1 FROM ip_restrictions r JOIN ip_restriction_types t ON t.id=r.restriction
+             WHERE r.ip=$1::text::inet AND t.name='ban')
              AS \"value!\"",
             peer.0.ip().to_string()
         )

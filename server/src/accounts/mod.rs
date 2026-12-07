@@ -165,7 +165,8 @@ fn with_cookies(mut response: Response, cookies: impl IntoIterator<Item = String
 
 pub async fn is_banned(pool: &PgPool, ip: &str) -> Result<bool> {
     Ok(sqlx::query_scalar!(
-        "SELECT EXISTS (SELECT 1 FROM ip_restrictions WHERE ip=$1::text::inet AND restriction='ban')
+        "SELECT EXISTS (SELECT 1 FROM ip_restrictions r JOIN ip_restriction_types t ON t.id=r.restriction
+         WHERE r.ip=$1::text::inet AND t.name='ban')
          AS \"value!\"",
         ip
     )
@@ -175,7 +176,8 @@ pub async fn is_banned(pool: &PgPool, ip: &str) -> Result<bool> {
 
 pub async fn is_muted(pool: &PgPool, ip: &str) -> Result<bool> {
     Ok(sqlx::query_scalar!(
-        "SELECT EXISTS (SELECT 1 FROM ip_restrictions WHERE ip=$1::text::inet AND restriction='mute')
+        "SELECT EXISTS (SELECT 1 FROM ip_restrictions r JOIN ip_restriction_types t ON t.id=r.restriction
+         WHERE r.ip=$1::text::inet AND t.name='mute')
          AS \"value!\"",
         ip
     )

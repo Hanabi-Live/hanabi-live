@@ -384,17 +384,31 @@ CREATE INDEX chat_log_pm_index_user_id          ON chat_log_pm (user_id);
 CREATE INDEX chat_log_pm_index_recipient_id     ON chat_log_pm (recipient_id);
 CREATE INDEX chat_log_pm_index_datetime_sent_id ON chat_log_pm (datetime_sent, id);
 
+/* The numbers that "ip_restrictions.restriction" stores. */
+DROP TABLE IF EXISTS ip_restriction_types CASCADE;
+CREATE TABLE ip_restriction_types (
+    id    SMALLINT  PRIMARY KEY,
+    name  TEXT      NOT NULL  UNIQUE
+);
+INSERT INTO ip_restriction_types (id, name) VALUES
+    (1, 'ban'),
+    (2, 'mute');
+
 /* The IP addresses that are banned or muted. */
 DROP TABLE IF EXISTS ip_restrictions CASCADE;
 CREATE TABLE ip_restrictions (
     ip                INET         NOT NULL,
-    restriction       TEXT         NOT NULL  CHECK (restriction IN ('ban', 'mute')),
+
+    /* An ID in the "ip_restriction_types" table. */
+    restriction       SMALLINT     NOT NULL,
 
     /* The user whose IP address it was, if any. It outlives the user. */
     user_id           INTEGER      NULL      DEFAULT NULL,
 
     datetime_created  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT ip_restrictions_restriction_fkey
+        FOREIGN KEY (restriction) REFERENCES ip_restriction_types (id),
     PRIMARY KEY (ip, restriction)
 );
 

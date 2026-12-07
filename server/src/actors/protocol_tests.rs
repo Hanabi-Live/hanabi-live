@@ -3876,7 +3876,8 @@ async fn option_proposals_publish_changed_values_but_keep_apply_button_private()
             ensure!(h.snapshot(id).await?.0.chat.len() == before);
             // A proposal is written to the chat, so a muted user cannot make one.
             sqlx::query!(
-                "INSERT INTO ip_restrictions(ip,restriction,user_id) VALUES($1::text::inet,'mute',$2)
+                "INSERT INTO ip_restrictions(ip,restriction,user_id)
+                 SELECT $1::text::inet,id,$2 FROM ip_restriction_types WHERE name='mute'
                  ON CONFLICT DO NOTHING",
                 h.users[1].ip,
                 h.users[1].user.get()
