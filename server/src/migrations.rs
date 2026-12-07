@@ -29,8 +29,13 @@ const MAX_BLOCKED_WAIT: Duration = Duration::from_secs(10);
 const BLOCKED_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
 /// What `migrate status` writes after a pending migration that `REQUIRES_STOP` marks. `deploy.py`
-/// looks for it.
+/// looks for it. When the migration has `DOWNTIME_MINUTES`, the note ends with " for N minutes"
+/// before its closing parenthesis.
 const REQUIRES_STOP_NOTE: &str = "(requires a stopped server)";
+/// A comment line at the top of a migration that `REQUIRES_STOP` marks, followed by how many
+/// minutes the site is down for the migration, such as "-- downtime-minutes: 2". `deploy.py`
+/// refuses to stop the server without it, and tells players the total.
+const DOWNTIME_MINUTES: &str = "-- downtime-minutes:";
 
 /// The command that brings a database to `SCHEMA_VERSION`. A debug build runs from a source
 /// checkout, where `bun run dev` builds the server and there is no `hanabi-live` binary to run.
@@ -118,14 +123,25 @@ fn check_unchanged(applied: &[AppliedMigration], migrator: &Migrator) -> Result<
     Ok(())
 }
 
-/// Whether a migration's comments at its top have `REQUIRES_STOP`.
-fn requires_stop(migration: &Migration) -> bool {
+/// The comment lines at the top of a migration.
+fn header(migration: &Migration) -> impl Iterator<Item = &str> {
     migration
         .sql
         .as_str()
         .lines()
         .take_while(|line| line.starts_with("--"))
-        .any(|line| line.trim() == REQUIRES_STOP)
+}
+
+/// Whether a migration's comments at its top have `REQUIRES_STOP`.
+fn requires_stop(migration: &Migration) -> bool {
+    header(migration).any(|line| line.trim() == REQUIRES_STOP)
+}
+
+/// The minutes of downtime that a migration's `DOWNTIME_MINUTES` line gives, if it has a valid one.
+fn downtime_minutes(migration: &Migration) -> Option<u32> {
+    header(migration)
+        .find_map(|line| line.trim().strip_prefix(DOWNTIME_MINUTES))
+        .and_then(|minutes| minutes.trim().parse().ok())
 }
 
 /// The pending migrations, in order.
@@ -148,10 +164,13 @@ fn pending(state: &State, migrator: &Migrator) -> Vec<String> {
     pending_migrations(state, migrator)
         .into_iter()
         .map(|migration| {
-            let note = if requires_stop(migration) {
-                format!(" {REQUIRES_STOP_NOTE}")
-            } else {
-                String::new()
+            let note = match (requires_stop(migration), downtime_minutes(migration)) {
+                (false, _) => String::new(),
+                (true, None) => format!(" {REQUIRES_STOP_NOTE}"),
+                (true, Some(minutes)) => format!(
+                    " {} for {minutes} minutes)",
+                    REQUIRES_STOP_NOTE.trim_end_matches(')')
+                ),
             };
             format!(
                 "migration {:03} {}{note}",

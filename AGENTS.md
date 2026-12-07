@@ -452,7 +452,10 @@ after partial failure.
 A migration that must run while no server runs, such as one that counts
 statistics that a saving game would change, has `-- requires-stop` among the
 comment lines at its top. `./deploy.sh` then stops the server for it, and
-`migrate apply` refuses it while a server runs.
+`migrate apply` refuses it while a server runs. Such a migration also has
+`-- downtime-minutes: N`, the measured downtime rounded up to whole minutes.
+`./deploy.sh` refuses to stop the server without it, and tells players how long
+the site is down.
 
 Before you deploy a `-- requires-stop` migration, tell the user how long the
 site will be down, and wait for their approval. Measure the time on a local copy

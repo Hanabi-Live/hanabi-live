@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import release
@@ -27,8 +28,9 @@ KEEP_DEPLOYMENTS = 5  # Replaced files from recent deployments are kept for roll
 DATABASE_DUMP = "database.sql.zst"
 KEEP_DATABASE_DUMPS = 3
 SERVICE = "hanabi-live"
-# What "migrate status" writes after a pending migration that needs a stopped server.
-REQUIRES_STOP_NOTE = "(requires a stopped server)"
+# What "migrate status" writes after a pending migration that needs a stopped server, with the
+# minutes of downtime from its "-- downtime-minutes: N" line, if it has one.
+REQUIRES_STOP_NOTE = re.compile(r"\(requires a stopped server(?: for (\d+) minutes)?\)$")
 # The file in "backups" that asks deploy.sh, which runs as root, to start the server.
 START_REQUEST = ".start-request"
 # The CI jobs that must pass before a revision is deployed. A matrix job is named "lint (rust)".
@@ -357,7 +359,19 @@ def prepare(root, staged):
                             check=True, capture_output=True, text=True).stdout
     print(status, end="", flush=True)
     pending = [line for line in status.splitlines() if line.startswith("Pending: ")]
-    return bool(pending), any(line.endswith(REQUIRES_STOP_NOTE) for line in pending)
+    stops = [match for line in pending if (match := REQUIRES_STOP_NOTE.search(line))]
+    require(all(match[1] is not None for match in stops),
+            'A pending migration that requires a stopped server needs a "-- downtime-minutes: N" '
+            "line, so that players know how long the site is down. No live files were changed.")
+    downtime = sum(int(match[1]) for match in stops) if stops else None
+    return bool(pending), downtime
+
+
+def stop_message(downtime):
+    """The reason that players see when the server stops for migrations."""
+    minutes = max(downtime, 1)
+    unit = "minute" if minutes == 1 else "minutes"
+    return f"Updating the database. The site will be back in about {minutes} {unit}."
 
 
 def await_stop(timeout=180):
@@ -460,9 +474,11 @@ def deploy(root, archive, check, apply_migrations):
         needs_stop = False
         try:
             staged, metadata = stage_upload(archive, revision, work)
-            pending, needs_stop = prepare(root, staged)
+            pending, downtime = prepare(root, staged)
+            needs_stop = downtime is not None
             if check:
-                print(f"Preflight passed; pending migrations: {pending}; a stopped server: {needs_stop}. "
+                print(f"Preflight passed; pending migrations: {pending}; a stopped server: {needs_stop}"
+                      + (f" ({stop_message(downtime)})" if needs_stop else "") + ". "
                       "No deployment or restart performed.")
                 phase("checked")
                 prune(backups)
@@ -480,7 +496,9 @@ def deploy(root, archive, check, apply_migrations):
             if needs_stop:
                 # A migration needs a stopped server. The site is down until the new server starts.
                 phase("stopping")
-                require(control(port, "/gracefulStop?message=Updating+the+database.", "POST") == "success", "Stop request was not acknowledged.")
+                query = urllib.parse.urlencode({"message": stop_message(downtime)})
+                require(control(port, f"/gracefulStop?{query}", "POST") == "success",
+                        "Stop request was not acknowledged.")
                 await_stop()
             if pending:
                 phase("migrating")
