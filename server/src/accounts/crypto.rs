@@ -220,11 +220,11 @@ pub async fn regenerate_session_token(
     // The lock makes a change of the session version wait for this statement. Thus, the statement
     // that deletes the token, which runs after that change, sees this token.
     let stored = sqlx::query!(
-        "INSERT INTO user_identity_tokens (user_id, token_hash, token_lookup_hash, expires_at)
+        "INSERT INTO user_identity_tokens (user_id, token_hash, token_lookup_hash, datetime_expires)
          (SELECT id,$2,$3,$4 FROM users WHERE id=$1 AND session_version=$5 FOR SHARE)
          ON CONFLICT (user_id) DO UPDATE SET
          token_hash=EXCLUDED.token_hash, token_lookup_hash=EXCLUDED.token_lookup_hash,
-         expires_at=EXCLUDED.expires_at, datetime_updated=NOW()",
+         datetime_expires=EXCLUDED.datetime_expires, datetime_updated=NOW()",
         id,
         hash,
         lookup,

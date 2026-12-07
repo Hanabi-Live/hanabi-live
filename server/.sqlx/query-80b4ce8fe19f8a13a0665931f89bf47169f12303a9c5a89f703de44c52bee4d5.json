@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE login_failures SET datetime_blocked_until = NOW()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "80b4ce8fe19f8a13a0665931f89bf47169f12303a9c5a89f703de44c52bee4d5"
+}

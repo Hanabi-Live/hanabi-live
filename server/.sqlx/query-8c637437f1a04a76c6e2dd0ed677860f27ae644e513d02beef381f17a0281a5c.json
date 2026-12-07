@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE chat_log SET discord_message_id=$2 WHERE id=$1 AND table_id IS NULL AND datetime_deleted IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8c637437f1a04a76c6e2dd0ed677860f27ae644e513d02beef381f17a0281a5c"
+}

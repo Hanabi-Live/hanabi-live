@@ -35,21 +35,21 @@ const MOST_DOUBLINGS: i32 = 30;
 /// succeeds.
 pub(super) async fn count_attempt(pool: &PgPool, id: i32) -> Result<Option<Duration>> {
     let counted = sqlx::query_scalar!(
-        // While an account makes no client wait, `blocked_until` is the time of its last failed
+        // While an account makes no client wait, `datetime_blocked_until` is the time of its last failed
         // login, which `FORGIVEN_AFTER` counts from.
-        "INSERT INTO login_failures AS f (user_id, failures, blocked_until) VALUES ($1, 1, NOW())
+        "INSERT INTO login_failures AS f (user_id, failures, datetime_blocked_until) VALUES ($1, 1, NOW())
          ON CONFLICT (user_id) DO UPDATE SET
              failures = CASE
-                 WHEN f.blocked_until < NOW() - make_interval(secs => $6::float8) THEN 1
+                 WHEN f.datetime_blocked_until < NOW() - make_interval(secs => $6::float8) THEN 1
                  ELSE f.failures + 1 END,
-             blocked_until = CASE
-                 WHEN f.blocked_until >= NOW() - make_interval(secs => $6::float8)
+             datetime_blocked_until = CASE
+                 WHEN f.datetime_blocked_until >= NOW() - make_interval(secs => $6::float8)
                      AND (f.failures + 1) % $2::integer = 0
                  THEN NOW() + make_interval(secs => LEAST(
                      $4::float8,
                      $3::float8 * power(2, LEAST((f.failures + 1) / $2::integer - 1, $5::integer))))
                  ELSE NOW() END
-         WHERE f.blocked_until <= NOW()
+         WHERE f.datetime_blocked_until <= NOW()
          RETURNING f.failures",
         id,
         FAILURES_PER_WAIT,
@@ -64,7 +64,7 @@ pub(super) async fn count_attempt(pool: &PgPool, id: i32) -> Result<Option<Durat
         return Ok(None);
     }
     let seconds = sqlx::query_scalar!(
-        "SELECT EXTRACT(EPOCH FROM blocked_until - NOW())::float8 AS \"seconds!\"
+        "SELECT EXTRACT(EPOCH FROM datetime_blocked_until - NOW())::float8 AS \"seconds!\"
          FROM login_failures WHERE user_id = $1",
         id
     )

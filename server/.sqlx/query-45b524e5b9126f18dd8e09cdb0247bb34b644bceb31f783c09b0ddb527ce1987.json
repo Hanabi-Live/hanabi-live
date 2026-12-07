@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO login_failures AS f (user_id, failures, datetime_blocked_until) VALUES ($1, 1, NOW())\n         ON CONFLICT (user_id) DO UPDATE SET\n             failures = CASE\n                 WHEN f.datetime_blocked_until < NOW() - make_interval(secs => $6::float8) THEN 1\n                 ELSE f.failures + 1 END,\n             datetime_blocked_until = CASE\n                 WHEN f.datetime_blocked_until >= NOW() - make_interval(secs => $6::float8)\n                     AND (f.failures + 1) % $2::integer = 0\n                 THEN NOW() + make_interval(secs => LEAST(\n                     $4::float8,\n                     $3::float8 * power(2, LEAST((f.failures + 1) / $2::integer - 1, $5::integer))))\n                 ELSE NOW() END\n         WHERE f.datetime_blocked_until <= NOW()\n         RETURNING f.failures",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "failures",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "login_failures",
+            "name": "failures"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int4",
+        "Float8",
+        "Float8",
+        "Int4",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "45b524e5b9126f18dd8e09cdb0247bb34b644bceb31f783c09b0ddb527ce1987"
+}

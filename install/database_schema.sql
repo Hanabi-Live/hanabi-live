@@ -168,7 +168,7 @@ CREATE TABLE user_identity_tokens (
     user_id           INTEGER      NOT NULL  PRIMARY KEY,
     token_hash        TEXT         NOT NULL, /* Argon2 hash */
     token_lookup_hash TEXT         NOT NULL  UNIQUE, /* keyed lookup hash */
-    expires_at        TIMESTAMPTZ  NOT NULL,
+    datetime_expires  TIMESTAMPTZ  NOT NULL,
     datetime_created  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
     datetime_updated  TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
@@ -181,9 +181,9 @@ CREATE TABLE user_identity_tokens (
  */
 DROP TABLE IF EXISTS login_failures CASCADE;
 CREATE TABLE login_failures (
-    user_id        INTEGER      NOT NULL  PRIMARY KEY,
-    failures       INTEGER      NOT NULL,
-    blocked_until  TIMESTAMPTZ  NOT NULL,
+    user_id                 INTEGER      NOT NULL  PRIMARY KEY,
+    failures                INTEGER      NOT NULL,
+    datetime_blocked_until  TIMESTAMPTZ  NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
@@ -336,7 +336,7 @@ CREATE TABLE chat_log (
     source              TEXT         NOT NULL CHECK (source IN ('user', 'server', 'discord')),
     discord_name        TEXT         NULL,     /* Only used if it is a Discord message. */
     discord_message_id  TEXT         NULL,     /* Discord snowflake of the message, or of its copy on Discord. */
-    deleted_at          TIMESTAMPTZ  NULL,     /* Tombstone: do not show or restore removed messages. */
+    datetime_deleted    TIMESTAMPTZ  NULL,     /* Tombstone: do not show or restore removed messages. */
     /* Plain text. */
     message             TEXT         NOT NULL,
     datetime_sent       TIMESTAMPTZ  NOT NULL  DEFAULT NOW(),

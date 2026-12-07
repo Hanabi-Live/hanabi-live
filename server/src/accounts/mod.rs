@@ -904,14 +904,14 @@ async fn identity(
         };
         let lookup = token_lookup_hash(&state.config.secret, &token)?;
         let row = sqlx::query!(
-            "SELECT u.id, u.username, t.token_hash, t.expires_at FROM user_identity_tokens t
+            "SELECT u.id, u.username, t.token_hash, t.datetime_expires FROM user_identity_tokens t
              JOIN users u ON u.id=t.user_id WHERE t.token_lookup_hash=$1",
             lookup
         )
         .fetch_optional(&state.pool)
         .await?;
         if let Some(row) = row
-            && row.expires_at > OffsetDateTime::now_utc()
+            && row.datetime_expires > OffsetDateTime::now_utc()
         {
             if let Err(wait) = rate_limit::charge_token_work(row.id) {
                 return Ok(too_many_token_checks(wait));

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT user_id,message,deleted_at FROM chat_log WHERE id=$1",
+  "query": "SELECT user_id,message,datetime_deleted FROM chat_log WHERE id=$1",
   "describe": {
     "columns": [
       {
@@ -27,12 +27,12 @@
       },
       {
         "ordinal": 2,
-        "name": "deleted_at",
+        "name": "datetime_deleted",
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
             "table": "chat_log",
-            "name": "deleted_at"
+            "name": "datetime_deleted"
           }
         }
       }
@@ -48,5 +48,5 @@
       true
     ]
   },
-  "hash": "d221128eea49a857ea277a3c849c87971e429fa6ec8fb15a5509ff5903cfaaa2"
+  "hash": "03b09a79c7ec50ae5d3c06507750fa0e8d3815ece137c120ef3ca5a702ff81aa"
 }

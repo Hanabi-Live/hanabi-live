@@ -204,7 +204,7 @@ async fn failed_logins_make_unknown_clients_wait_but_not_the_owner_postgres() {
     );
     let wait = |pool: PgPool| async move {
         sqlx::query_scalar!(
-            "SELECT EXTRACT(EPOCH FROM blocked_until - NOW())::float8 AS \"seconds!\"
+            "SELECT EXTRACT(EPOCH FROM datetime_blocked_until - NOW())::float8 AS \"seconds!\"
              FROM login_failures"
         )
         .fetch_one(&pool)
@@ -215,7 +215,7 @@ async fn failed_logins_make_unknown_clients_wait_but_not_the_owner_postgres() {
     assert!((50.0..=60.0).contains(&first), "{first}");
 
     // After the wait, the next group of failed logins doubles it.
-    sqlx::query!("UPDATE login_failures SET blocked_until = NOW()")
+    sqlx::query!("UPDATE login_failures SET datetime_blocked_until = NOW()")
         .execute(&db.pool)
         .await
         .unwrap();
@@ -283,7 +283,7 @@ async fn login_refused_for_password_work_does_not_count_against_the_account_post
         assert!(refused.is::<TooMuchPasswordWork>());
     }
     let wait = sqlx::query_scalar!(
-        "SELECT EXTRACT(EPOCH FROM blocked_until - NOW())::float8 AS \"seconds!\"
+        "SELECT EXTRACT(EPOCH FROM datetime_blocked_until - NOW())::float8 AS \"seconds!\"
              FROM login_failures"
     )
     .fetch_optional(&db.pool)
@@ -674,7 +674,7 @@ async fn native_accounts_http_and_identity_postgres() {
         StatusCode::NOT_FOUND
     );
     sqlx::query!(
-        "UPDATE user_identity_tokens SET expires_at=NOW() WHERE user_id=$1",
+        "UPDATE user_identity_tokens SET datetime_expires=NOW() WHERE user_id=$1",
         id
     )
     .execute(&db.pool)

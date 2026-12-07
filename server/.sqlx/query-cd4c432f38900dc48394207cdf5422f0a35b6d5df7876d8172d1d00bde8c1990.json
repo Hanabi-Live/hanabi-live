@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE user_identity_tokens SET datetime_expires=NOW() WHERE user_id=$1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cd4c432f38900dc48394207cdf5422f0a35b6d5df7876d8172d1d00bde8c1990"
+}

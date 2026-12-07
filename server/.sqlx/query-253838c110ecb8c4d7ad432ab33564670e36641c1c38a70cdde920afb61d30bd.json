@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT EXTRACT(EPOCH FROM blocked_until - NOW())::float8 AS \"seconds!\"\n         FROM login_failures WHERE user_id = $1",
+  "query": "SELECT EXTRACT(EPOCH FROM datetime_blocked_until - NOW())::float8 AS \"seconds!\"\n             FROM login_failures",
   "describe": {
     "columns": [
       {
@@ -11,13 +11,11 @@
       }
     ],
     "parameters": {
-      "Left": [
-        "Int4"
-      ]
+      "Left": []
     },
     "nullable": [
       null
     ]
   },
-  "hash": "1561e5b3d5573f434fb64444b2f61cc054148b013a3409b1095e016fa70cf521"
+  "hash": "253838c110ecb8c4d7ad432ab33564670e36641c1c38a70cdde920afb61d30bd"
 }

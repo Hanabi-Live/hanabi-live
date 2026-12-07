@@ -551,7 +551,7 @@ pub async fn lobby_history(pool: &PgPool, count: i64) -> Result<Vec<ChatMessage>
     let rows = sqlx::query!(
         "SELECT c.id,c.source,c.message,c.discord_name,c.datetime_sent,
          u.username AS \"username?\" FROM chat_log c LEFT JOIN users u ON u.id=c.user_id
-         WHERE c.table_id IS NULL AND c.deleted_at IS NULL
+         WHERE c.table_id IS NULL AND c.datetime_deleted IS NULL
          ORDER BY c.datetime_sent DESC,c.id DESC LIMIT $1",
         count
     )

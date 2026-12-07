@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.message,c.source,c.discord_message_id,u.username FROM chat_log c\n             LEFT JOIN users u ON u.id=c.user_id WHERE c.id=$1 AND c.table_id IS NULL AND c.deleted_at IS NULL",
+  "query": "SELECT c.message,c.source,c.discord_message_id,u.username FROM chat_log c\n             LEFT JOIN users u ON u.id=c.user_id WHERE c.id=$1 AND c.table_id IS NULL AND c.datetime_deleted IS NULL",
   "describe": {
     "columns": [
       {
@@ -60,5 +60,5 @@
       true
     ]
   },
-  "hash": "a1ea1b6eec66bc10b602f3ac25af1fea16a3c3026e279158f8c2742127187cd1"
+  "hash": "384fc0fe6a5b38f9d3cafa952aea29b408ab478a1bff5c5fd0cb99d732a6ec27"
 }
