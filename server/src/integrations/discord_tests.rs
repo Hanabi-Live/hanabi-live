@@ -479,7 +479,7 @@ async fn discord_mock_transport_public_privacy_rendering_and_status_postgres() {
         .await
         .unwrap();
     let stored: String = sqlx::query_scalar!(
-        "SELECT message FROM chat_log WHERE discord_message_id='111111111111111113'"
+        "SELECT message FROM chat_log WHERE discord_message_id=111111111111111113"
     )
     .fetch_one(&fixture.db.pool)
     .await
@@ -499,7 +499,7 @@ async fn discord_mock_transport_public_privacy_rendering_and_status_postgres() {
         .unwrap();
     assert_eq!(
         sqlx::query_scalar!(
-            "SELECT COUNT(*) AS \"v!\" FROM chat_log WHERE discord_message_id='111111111111111113'"
+            "SELECT COUNT(*) AS \"v!\" FROM chat_log WHERE discord_message_id=111111111111111113"
         )
         .fetch_one(&fixture.db.pool)
         .await

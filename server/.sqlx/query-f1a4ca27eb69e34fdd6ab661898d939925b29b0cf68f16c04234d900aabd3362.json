@@ -30,7 +30,7 @@
       "Left": [
         "Text",
         "Text",
-        "Text"
+        "Int8"
       ]
     },
     "nullable": [

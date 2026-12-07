@@ -346,7 +346,7 @@ CREATE TABLE chat_log (
     user_id             INTEGER      NULL,     /* NULL for server or Discord messages. */
     source              SMALLINT     NOT NULL, /* An ID in the "chat_sources" table. */
     discord_name        TEXT         NULL,     /* Only used if it is a Discord message. */
-    discord_message_id  TEXT         NULL,     /* Discord snowflake of the message, or of its copy on Discord. */
+    discord_message_id  BIGINT       NULL,     /* Discord snowflake of the message, or of its copy on Discord. */
     datetime_deleted    TIMESTAMPTZ  NULL,     /* Tombstone: do not show or restore removed messages. */
     /* Plain text. */
     message             TEXT         NOT NULL,

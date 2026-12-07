@@ -30,7 +30,9 @@ use twilight_model::{
     channel::{ChannelType, message::AllowedMentions},
     id::{
         Id,
-        marker::{ChannelMarker, GenericMarker, GuildMarker, RoleMarker, UserMarker},
+        marker::{
+            ChannelMarker, GenericMarker, GuildMarker, MessageMarker, RoleMarker, UserMarker,
+        },
     },
 };
 
@@ -387,7 +389,7 @@ impl Bridge {
     }
 
     /// Posts `text` to `channel`, and returns the message's ID. The message never mentions anyone.
-    async fn send_to(&self, channel: Id<ChannelMarker>, text: &str) -> Result<String> {
+    async fn send_to(&self, channel: Id<ChannelMarker>, text: &str) -> Result<Id<MessageMarker>> {
         let mentions = AllowedMentions::default();
         self.available()?;
         let message = self
@@ -398,7 +400,7 @@ impl Bridge {
             .await?
             .model()
             .await?;
-        Ok(message.id.to_string())
+        Ok(message.id)
     }
 
     /// Posts a server error alert to the development channel, without mentions.
@@ -426,7 +428,7 @@ impl Bridge {
         let id = self
             .send_to(self.config.lobby, &outbound_text(username, &row.message))
             .await?;
-        if link_copy(&self.pool, chat_id, &id).await? {
+        if link_copy(&self.pool, chat_id, id).await? {
             self.broadcast(vec![Outgoing::new(
                 hanabi_protocol::event::CHAT_DELETED,
                 hanabi_protocol::ChatDeleted {
@@ -543,14 +545,14 @@ impl Bridge {
                 {
                     return Ok(());
                 }
-                let id = message.id.to_string();
+                let id = message.id;
                 let author = message.author.id;
                 let Ok(text) = normalize_discord_chat(&message.content) else {
                     return Ok(());
                 };
                 let name = self.nickname(author).await;
                 let rendered = self.render(&text).await;
-                let inserted = insert_message(&self.pool, &name, &rendered, &id).await?;
+                let inserted = insert_message(&self.pool, &name, &rendered, id).await?;
                 let Some((chat_id, time)) = inserted else {
                     return Ok(());
                 };
@@ -570,11 +572,10 @@ impl Bridge {
                 .await?;
             }
             Event::MessageDelete(deleted) if deleted.channel_id == self.config.lobby => {
-                self.delete([deleted.id.to_string()]).await?;
+                self.delete([deleted.id]).await?;
             }
             Event::MessageDeleteBulk(deleted) if deleted.channel_id == self.config.lobby => {
-                self.delete(deleted.ids.iter().map(ToString::to_string))
-                    .await?;
+                self.delete(deleted.ids.iter().copied()).await?;
             }
             _ => {}
         }
@@ -583,9 +584,9 @@ impl Bridge {
 
     /// Removes the lobby copies of Discord messages that were deleted. An ID that comes twice is
     /// removed once.
-    async fn delete(&self, ids: impl IntoIterator<Item = String>) -> Result<()> {
+    async fn delete(&self, ids: impl IntoIterator<Item = Id<MessageMarker>>) -> Result<()> {
         for id in ids {
-            if let Some(chat_id) = delete_message(&self.pool, &id).await? {
+            if let Some(chat_id) = delete_message(&self.pool, id).await? {
                 self.broadcast(vec![Outgoing::new(
                     hanabi_protocol::event::CHAT_DELETED,
                     hanabi_protocol::ChatDeleted {
@@ -615,19 +616,23 @@ async fn last_shutdown(pool: &PgPool) -> Result<Option<OffsetDateTime>> {
         .map(|row| row.datetime_sent))
 }
 
+/// The number that `chat_log.discord_message_id` stores for a Discord message. The functions below
+/// also lock this number, so that two of them do not change the same message at the same time.
+fn stored_id(id: Id<MessageMarker>) -> Result<i64> {
+    i64::try_from(id.get()).context("Invalid Discord message ID")
+}
+
 pub(super) async fn insert_message(
     pool: &PgPool,
     name: &str,
     text: &str,
-    message_id: &str,
+    message_id: Id<MessageMarker>,
 ) -> Result<Option<(i32, OffsetDateTime)>> {
+    let message_id = stored_id(message_id)?;
     let mut tx = pool.begin().await?;
-    sqlx::query!(
-        "SELECT pg_advisory_xact_lock(hashtextextended($1,0))",
-        message_id
-    )
-    .execute(&mut *tx)
-    .await?;
+    sqlx::query!("SELECT pg_advisory_xact_lock($1)", message_id)
+        .execute(&mut *tx)
+        .await?;
     let result = sqlx::query!(
         "INSERT INTO chat_log(user_id,source,discord_name,message,discord_message_id)
          VALUES(NULL,(SELECT id FROM chat_sources WHERE name='discord'),$1,$2,$3)
@@ -643,10 +648,10 @@ pub(super) async fn insert_message(
     Ok(result.map(|row| (row.id, row.datetime_sent)))
 }
 
-pub(super) async fn delete_message(pool: &PgPool, id: &str) -> Result<Option<i32>> {
-    ensure!(!id.is_empty(), "Missing Discord identity");
+pub(super) async fn delete_message(pool: &PgPool, id: Id<MessageMarker>) -> Result<Option<i32>> {
+    let id = stored_id(id)?;
     let mut tx = pool.begin().await?;
-    sqlx::query!("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", id)
+    sqlx::query!("SELECT pg_advisory_xact_lock($1)", id)
         .execute(&mut *tx)
         .await?;
     let result = sqlx::query_scalar!(
@@ -663,13 +668,11 @@ pub(super) async fn delete_message(pool: &PgPool, id: &str) -> Result<Option<i32
     Ok(result)
 }
 
-pub(super) async fn link_copy(pool: &PgPool, chat_id: i32, id: &str) -> Result<bool> {
-    ensure!(
-        chat_id > 0 && !id.is_empty(),
-        "Invalid Discord copy identity"
-    );
+pub(super) async fn link_copy(pool: &PgPool, chat_id: i32, id: Id<MessageMarker>) -> Result<bool> {
+    ensure!(chat_id > 0, "Invalid Discord copy identity");
+    let id = stored_id(id)?;
     let mut tx = pool.begin().await?;
-    sqlx::query!("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", id)
+    sqlx::query!("SELECT pg_advisory_xact_lock($1)", id)
         .execute(&mut *tx)
         .await?;
     let existing = sqlx::query!(
@@ -775,7 +778,7 @@ mod tests {
         let Some(db) = crate::accounts::test_support::TestDb::create().await else {
             return;
         };
-        let id = "111111111111111111";
+        let id = Id::new(111_111_111_111_111_111);
         assert!(delete_message(&db.pool, id).await.unwrap().is_some());
         assert!(
             insert_message(&db.pool, "name", "must not resurrect", id)
@@ -784,7 +787,7 @@ mod tests {
                 .is_none()
         );
         assert!(delete_message(&db.pool, id).await.unwrap().is_none());
-        let live = "222222222222222222";
+        let live = Id::new(222_222_222_222_222_222);
         let (one, two) = tokio::join!(
             insert_message(&db.pool, "name", "one", live),
             insert_message(&db.pool, "name", "two", live)

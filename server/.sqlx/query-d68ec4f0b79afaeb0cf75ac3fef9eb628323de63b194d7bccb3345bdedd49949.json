@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT message FROM chat_log WHERE discord_message_id='111111111111111113'",
+  "query": "SELECT message FROM chat_log WHERE discord_message_id=111111111111111113",
   "describe": {
     "columns": [
       {
@@ -22,5 +22,5 @@
       false
     ]
   },
-  "hash": "93834af0541aa6337acdeb5e844fa585d16eceeaaed98d39ba8aaa2dc6ac84c8"
+  "hash": "d68ec4f0b79afaeb0cf75ac3fef9eb628323de63b194d7bccb3345bdedd49949"
 }
