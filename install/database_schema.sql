@@ -36,8 +36,9 @@ CREATE TABLE users (
      * Transliteration does not catch every lookalike, such as "Modern" next to "Modem", or "AIice" with
      * a capital i next to "Alice". Thus, we also store the key that such usernames share (see
      * "lookalike_key" in "server/src/accounts/normalization.rs"), and a new username must not have
-     * the key of an existing one. Older accounts can share a key. The server computes it, so a
-     * rename goes through the server (see "scripts/localhost/rename.sh").
+     * the key of an existing one. A name without a key looks like no other name, so its key is
+     * empty. The server computes the key, so a rename goes through the server (see
+     * "scripts/localhost/rename.sh").
      */
     lookalike_key        TEXT         NOT NULL,
 
@@ -75,7 +76,7 @@ CREATE TABLE users (
      */
     password_version           INTEGER  NOT NULL  DEFAULT 0
 );
-CREATE INDEX users_index_lookalike_key ON users (lookalike_key);
+CREATE UNIQUE INDEX users_index_lookalike_key ON users (lookalike_key) WHERE lookalike_key <> '';
 
 /**
  * The recipe of each variant ID, such as "r-y-g-b-p" for "No Variant". Games name their variant by
