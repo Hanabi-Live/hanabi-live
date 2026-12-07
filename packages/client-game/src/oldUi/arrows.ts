@@ -24,6 +24,7 @@ import {
 import type { ArrowTarget } from "../highlightArrow.ts";
 import { canDrawArrow, getToggledArrow, sendArrow } from "../highlightArrow.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
+import { isChopMovedByTurn } from "../reducers/notesReducer.ts";
 import { CardLayout } from "./CardLayout.ts";
 import { HanabiCard } from "./HanabiCard.ts";
 import { globals } from "./UiGlobals.ts";
@@ -94,9 +95,17 @@ function getClueArrowColor(
   }
 
   // If H-Group features are enabled, use a different color for cards that have been chop-moved.
+  // Only the sections of the note up to the turn of the clue count. A shown clue was given on the
+  // turn before the one that shows, and a preview is for the turn that shows. Both count from 1.
+  const turnNum =
+    store.getState().game.current?.visibleState?.turn.turnNum ?? 0;
   if (
     store.getState().session.settings.hGroupConventions
-    && element.note.chopMoved
+    && isChopMovedByTurn(
+      globals.variant,
+      element.note.text,
+      preview ? turnNum + 1 : turnNum,
+    )
   ) {
     return ARROW_COLOR.CM_TOUCHED;
   }

@@ -52,6 +52,7 @@ import { getLastClueType, isClueAllowed } from "../isClueAllowed.ts";
 import * as notes from "../notes.ts";
 import { getPaceRiskColor } from "../paceRiskColor.ts";
 import { getPauseAction, pause, unpause } from "../pause.ts";
+import { isChopMovedByTurn } from "../reducers/notesReducer.ts";
 import * as replay from "../replay.ts";
 import { getSpectatorsTooltip } from "../spectatorsTooltip.ts";
 import { canChooseSeat, getViewedSeat, viewAs } from "../viewAs.ts";
@@ -879,16 +880,18 @@ export function GameScreen(): React.JSX.Element {
   // classic screen shows arrows. They take the place of the last clue's tokens and rail.
   const previewing = clue !== undefined && menuTarget !== undefined;
   // With the H-Group conventions setting, a token on a card that the viewer's note marks as chop
-  // moved has a gray ring, as on the classic screen.
-  const chopMoved = new Set<CardOrder>(
-    settings.hGroupConventions
-      ? state.notes.ourNotes
-          .map((note, order) =>
-            note.chopMoved ? (order as CardOrder) : undefined,
-          )
-          .filter((order) => order !== undefined)
-      : [],
-  );
+  // moved has a gray ring, as on the classic screen. Only the sections of the note up to the turn
+  // of the clue count.
+  const { ourNotes } = state.notes;
+  function isChopMoved(order: CardOrder, turn: number): boolean {
+    const note = ourNotes[order];
+    return (
+      settings.hGroupConventions
+      && note !== undefined
+      && isChopMovedByTurn(variant, note.text, turn)
+    );
+  }
+
   function getPreviewMarkers(): ReadonlyMap<CardOrder, CardClueMarker> {
     if (clue === undefined) {
       return new Map<CardOrder, CardClueMarker>();
@@ -901,7 +904,7 @@ export function GameScreen(): React.JSX.Element {
         {
           marker,
           touchedBefore: touchedBefore.has(order),
-          chopMoved: chopMoved.has(order),
+          chopMoved: isChopMoved(order, visibleState.turn.turnNum + 1),
         },
       ]),
     );
@@ -1672,7 +1675,7 @@ export function GameScreen(): React.JSX.Element {
                     shownClue,
                     visibleState.clues,
                     settings.colorblindMode,
-                    chopMoved,
+                    isChopMoved,
                   )}
                   clueMenu={
                     menuTarget === undefined

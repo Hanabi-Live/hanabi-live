@@ -113,4 +113,22 @@ describe("getClueMarkers", () => {
     expect(markers.get(3 as CardOrder)?.touchedBefore).toBe(false);
     expect(markers.has(1 as CardOrder)).toBe(false);
   });
+
+  test("asks whether a card was chop moved by the turn of the clue", () => {
+    const clue = rankClue(4, [2, 3]);
+    const turns: number[] = [];
+    const markers = getClueMarkers(
+      getDefaultVariant(),
+      clue,
+      [clue],
+      false,
+      (order, turn) => {
+        turns.push(turn);
+        return order === 2;
+      },
+    );
+    expect(turns).toEqual([5, 5]);
+    expect(markers.get(2 as CardOrder)?.chopMoved).toBe(true);
+    expect(markers.get(3 as CardOrder)?.chopMoved).toBe(false);
+  });
 });

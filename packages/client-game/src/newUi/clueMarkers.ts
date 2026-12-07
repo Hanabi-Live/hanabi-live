@@ -168,15 +168,16 @@ export function getCardsTouchedBefore(
 
 /**
  * The markers for the cards that a clue touched. A card that an earlier clue touched too gets a dot
- * without a point, so that the cards that the clue touches for the first time stand out. A card in
- * `chopMoved` that the clue touches for the first time gets a gray ring (see `CardClueMarker`).
+ * without a point, so that the cards that the clue touches for the first time stand out. A card
+ * that was chop moved by the turn of the clue, counted from 1, and that the clue touches for the
+ * first time gets a gray ring (see `CardClueMarker`).
  */
 export function getClueMarkers(
   variant: Variant,
   clue: StateClue | undefined,
   clues: readonly StateClue[],
   colorblindMode: boolean,
-  chopMoved: ReadonlySet<CardOrder> = new Set(),
+  isChopMoved: (order: CardOrder, turn: number) => boolean = () => false,
 ): ReadonlyMap<CardOrder, CardClueMarker> {
   const markers = new Map<CardOrder, CardClueMarker>();
   if (clue === undefined) {
@@ -189,7 +190,7 @@ export function getClueMarkers(
     markers.set(order, {
       marker,
       touchedBefore: touchedBefore.has(order),
-      chopMoved: chopMoved.has(order),
+      chopMoved: isChopMoved(order, clue.segment + 1),
     });
   }
   return markers;

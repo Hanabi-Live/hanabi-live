@@ -18,7 +18,11 @@ import {
   SPOOK_NOTES,
   UNCLUED_NOTES,
 } from "../abbreviations.ts";
-import { removeSectionTurn } from "../noteSections.ts";
+import {
+  joinNoteSections,
+  parseNoteSections,
+  removeSectionTurn,
+} from "../noteSections.ts";
 import type { NoteAction } from "../types/actions.ts";
 import type { CardNote } from "../types/CardNote.ts";
 import type { NotesState } from "../types/NotesState.ts";
@@ -288,6 +292,21 @@ export function noteEqual(note1: CardNote, note2: CardNote): boolean {
 
 export function noteHasMeaning(variant: Variant, note: CardNote): boolean {
   return !noteEqual(noteWithoutText(note), getEmptyNote(variant));
+}
+
+/**
+ * Whether a note marks its card as chop moved by a turn, counted from 1. Sections of later turns do
+ * not count, so that a replay of an earlier turn does not show a chop move that came later.
+ */
+export function isChopMovedByTurn(
+  variant: Variant,
+  text: string,
+  turn: number,
+): boolean {
+  const sections = parseNoteSections(text).filter(
+    (section) => (section.turn ?? 0) <= turn,
+  );
+  return parseNote(variant, joinNoteSections(sections)).chopMoved;
 }
 
 export function parseNote(variant: Variant, text: string): CardNote {

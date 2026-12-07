@@ -5,7 +5,7 @@ import {
   getVariantByRecipe,
 } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
-import { notesReducer, parseNote } from "./notesReducer.ts";
+import { isChopMovedByTurn, notesReducer, parseNote } from "./notesReducer.ts";
 
 function noteWithoutText(note: ReturnType<typeof parseNote>) {
   return {
@@ -15,6 +15,21 @@ function noteWithoutText(note: ReturnType<typeof parseNote>) {
 }
 
 const VARIANT = getDefaultVariant();
+
+describe("isChopMovedByTurn", () => {
+  test.each([
+    ["#5 cm", 4, false],
+    ["#5 cm", 5, true],
+    ["#5 cm", 9, true],
+    ["#2 r2 | #5 cm", 3, false],
+    ["#5 cm | #8 r2", 6, true],
+    ["#5 cm | #8 r2", 8, false],
+    ["cm", 1, true],
+    ["", 9, false],
+  ])("reads %j by turn %i", (text, turn, expected) => {
+    expect(isChopMovedByTurn(VARIANT, text, turn)).toBe(expected);
+  });
+});
 
 describe("parseNote", () => {
   test.each([
