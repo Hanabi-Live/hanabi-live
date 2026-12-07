@@ -38,6 +38,7 @@ of the repository.
 - A variant name lists its normal suits when its other suits do not tell which
   ones the deck has, such as "Red & Yellow & Green & Purple & Jade & Prism (6
   Suits)". Each variant now has a name of its own.
+- Chat messages are now kept for 6 months instead of 1 year.
 
 ## December 5th, 2026
 

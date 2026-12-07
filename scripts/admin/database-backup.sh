@@ -86,12 +86,14 @@ if uname -a | grep -v MINGW64 > /dev/null 2>&1; then
   fi
 fi
 
-# Delete chat older than one year in small batches, so that no single transaction holds many row
-# locks or much WAL.
+# How long the database keeps chat messages, as a PostgreSQL interval.
+CHAT_RETENTION="6 months"
+
+# Delete older chat in small batches, so that no single transaction holds many row locks or much WAL.
 function delete_old_chat {
   local cutoff deleted total=0 batches=0
   # Fix the cutoff once so that every batch uses the same boundary.
-  cutoff=$(sql --command="SELECT NOW() - INTERVAL '1 year'")
+  cutoff=$(sql --set=retention="$CHAT_RETENTION" <<< "SELECT NOW() - :'retention'::interval")
   echo "Deleting chat messages sent before: $cutoff"
   while true; do
     deleted=$(
@@ -126,7 +128,7 @@ SQL
   if ((total == 1)); then
     messages="message"
   fi
-  echo "Deleted $total chat $messages older than one year."
+  echo "Deleted $total chat $messages older than $CHAT_RETENTION."
 }
 delete_old_chat
 

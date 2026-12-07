@@ -147,7 +147,7 @@ EOF
   certbot reconfigure --cert-name "$DOMAIN" --webroot --webroot-path "$APP_DIR/letsencrypt" --deploy-hook "sudo --user $APP_USER $APP_DIR/scripts/localhost/gracefulRestart.sh"
   systemctl enable --now certbot.timer
 
-  # Delete chat older than one year and back up PostgreSQL daily, as the app user.
+  # Delete old chat and back up PostgreSQL daily, as the app user.
   printf '%s\n' "PATH=$CRON_PATH" "0 3 * * * $APP_USER $APP_DIR/scripts/admin/database-backup.sh" > /etc/cron.d/hanabi-live
   chmod 644 /etc/cron.d/hanabi-live
   systemctl enable --now cron
