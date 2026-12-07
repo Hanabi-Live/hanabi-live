@@ -236,7 +236,7 @@ remaining.)
 - Some statistics are shown in the bar at the bottom of the screen to show how
   well the game is going.
 - More information about the stats can be found in
-  [the Pace & Efficiency document](pace-efficiency.md)
+  [the Pace & Efficiency document](pace-efficiency.md).
 
 ## Lobby Features
 
