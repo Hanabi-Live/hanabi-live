@@ -1758,13 +1758,13 @@ export function getChangeBlockReason(
   );
 }
 
-/** Why a rule cannot turn on, or `undefined` when it can. */
+/** Why a rule cannot turn on, or cannot turn off, or `undefined` when it can. */
 export function getFlagBlockReason(
   choice: Choice,
   flag: RecipeFlag,
 ): string | undefined {
   if (choice.flags.has(flag)) {
-    return undefined;
+    return getChangeBlockReason(choice, toggleFlag(choice, flag));
   }
   if (flag === "sudoku" && getNumSuits(choice) > MAX_RANK) {
     return SUDOKU_SUITS_REASON;

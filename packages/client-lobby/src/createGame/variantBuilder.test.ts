@@ -455,6 +455,15 @@ describe("variant builder", () => {
     expect(useless).toEqual([]);
   });
 
+  test("blocks turning off a rule that the rest of the recipe needs", () => {
+    // Without Number Mute, the Omni ranks would remove every rank clue, which the server refuses.
+    const muted = getChoice("r-y-g-b-p_1om_2om_3om_4om_5om_nm");
+    expect(getFlagBlockReason(muted, "nm")).toContain("no rank clue");
+    expect(
+      getFlagBlockReason(getChoice("r-y-g-b-p_1om_nm"), "nm"),
+    ).toBeUndefined();
+  });
+
   test("blocks an abundant rank that conflicts with another copy rule", () => {
     const abundant = toggleAbundantRank(FIVE_SUITS, 2);
     expect(getRecipe(abundant)).toBe("r-y-g-b-p_2abundant");
