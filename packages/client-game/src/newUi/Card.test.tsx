@@ -254,7 +254,7 @@ test("colorblind mode shows a question mark for the suit of a card of known rank
   expect(container.querySelector("[data-suit-letter]")?.textContent).toBe("?");
 });
 
-test("colorblind mode keeps the rank in place when the suit becomes unknown", () => {
+test("colorblind mode keeps the rank in place when the suit becomes unknown", async () => {
   // The test environment has no fonts and cannot measure text. Thus, the stubs give "?" a narrower
   // shape than the letters.
   Object.defineProperty(document, "fonts", {
@@ -305,6 +305,11 @@ test("colorblind mode keeps the rank in place when the suit becomes unknown", ()
         ?.querySelector("path")
         ?.getAttribute("transform");
     }
+    // The card measures the letters again when their font loads. Waiting for it keeps the render
+    // that follows inside the test, before the test environment is torn down.
+    await act(async () => {
+      await Promise.resolve();
+    });
     const knownSuitTransform = getRankTransform();
 
     rerender(
@@ -316,6 +321,9 @@ test("colorblind mode keeps the rank in place when the suit becomes unknown", ()
         width={CARD_RECT.width}
       />,
     );
+    await act(async () => {
+      await Promise.resolve();
+    });
 
     expect(knownSuitTransform).toBeDefined();
     expect(getRankTransform()).toBe(knownSuitTransform);
