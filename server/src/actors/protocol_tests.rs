@@ -5216,7 +5216,8 @@ async fn games_archive_chat_and_last_replay_departure_retires_table() -> Result<
         .await?;
         h.send(0, "tableTerminate", json!({"tableId":id})).await?;
         let rows: i64 = sqlx::query_scalar!(
-            "SELECT count(*) AS \"v!\" FROM chat_log WHERE user_id=1 AND source='user' AND table_id=$1 AND message='retained authored chat'",
+            "SELECT count(*) AS \"v!\" FROM chat_log WHERE user_id=1
+             AND source=(SELECT id FROM chat_sources WHERE name='user') AND table_id=$1 AND message='retained authored chat'",
             i32::try_from(id.get())?
         )
         .fetch_one(&h.store.primary)

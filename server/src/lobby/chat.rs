@@ -513,7 +513,8 @@ pub async fn lobby_chat(
     .chain(public_response.map(|r| (None, "server", None, r)))
     {
         let row = sqlx::query!(
-            "INSERT INTO chat_log(user_id,source,message) VALUES($1,$2,$3)
+            "INSERT INTO chat_log(user_id,source,message)
+             VALUES($1,(SELECT id FROM chat_sources WHERE name=$2),$3)
              RETURNING id,datetime_sent",
             id.map(hanabi_protocol::UserId::get),
             source,
@@ -549,8 +550,9 @@ pub async fn lobby_chat(
 pub async fn lobby_history(pool: &PgPool, count: i64) -> Result<Vec<ChatMessage>> {
     ensure!(count >= 0, "Invalid history count");
     let rows = sqlx::query!(
-        "SELECT c.id,c.source,c.message,c.discord_name,c.datetime_sent,
-         u.username AS \"username?\" FROM chat_log c LEFT JOIN users u ON u.id=c.user_id
+        "SELECT c.id,s.name AS source,c.message,c.discord_name,c.datetime_sent,
+         u.username AS \"username?\" FROM chat_log c JOIN chat_sources s ON s.id=c.source
+         LEFT JOIN users u ON u.id=c.user_id
          WHERE c.table_id IS NULL AND c.datetime_deleted IS NULL
          ORDER BY c.datetime_sent DESC,c.id DESC LIMIT $1",
         count
@@ -585,7 +587,7 @@ pub async fn lobby_history(pool: &PgPool, count: i64) -> Result<Vec<ChatMessage>
 /// Persist a runtime-generated lobby response before publishing it.
 pub async fn server_chat(pool: &PgPool, message: &str) -> Result<SavedChat> {
     let row = sqlx::query!(
-        "INSERT INTO chat_log(user_id,source,message) VALUES(NULL,'server',$1)
+        "INSERT INTO chat_log(user_id,source,message) VALUES(NULL,(SELECT id FROM chat_sources WHERE name='server'),$1)
          RETURNING id, datetime_sent",
         message
     )

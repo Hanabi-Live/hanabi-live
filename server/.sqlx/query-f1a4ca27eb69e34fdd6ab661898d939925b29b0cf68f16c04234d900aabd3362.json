@@ -1,16 +1,16 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT message,datetime_sent FROM chat_log WHERE table_id IS NULL AND source='server'\n         ORDER BY datetime_sent DESC,id DESC LIMIT 1",
+  "query": "INSERT INTO chat_log(user_id,source,discord_name,message,discord_message_id)\n         VALUES(NULL,(SELECT id FROM chat_sources WHERE name='discord'),$1,$2,$3)\n         ON CONFLICT(discord_message_id) WHERE discord_message_id IS NOT NULL DO NOTHING\n         RETURNING id,datetime_sent",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "message",
-        "type_info": "Text",
+        "name": "id",
+        "type_info": "Int4",
         "origin": {
           "Table": {
             "table": "chat_log",
-            "name": "message"
+            "name": "id"
           }
         }
       },
@@ -27,12 +27,16 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
     },
     "nullable": [
       false,
       false
     ]
   },
-  "hash": "63271b9e4404ab13133e504f1bd335e3bde7d34fe1a9fd8e973997bc688c7b6d"
+  "hash": "f1a4ca27eb69e34fdd6ab661898d939925b29b0cf68f16c04234d900aabd3362"
 }

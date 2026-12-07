@@ -410,8 +410,8 @@ impl Bridge {
     pub async fn mirror(&self, chat_id: i32) -> Result<()> {
         let _guard = self.outbound.lock().await;
         self.available()?;
-        let row=sqlx::query!("SELECT c.message,c.source,c.discord_message_id,u.username FROM chat_log c
-             LEFT JOIN users u ON u.id=c.user_id WHERE c.id=$1 AND c.table_id IS NULL AND c.datetime_deleted IS NULL", chat_id).fetch_optional(&self.pool).await?;
+        let row=sqlx::query!("SELECT c.message,s.name AS source,c.discord_message_id,u.username FROM chat_log c
+             JOIN chat_sources s ON s.id=c.source LEFT JOIN users u ON u.id=c.user_id WHERE c.id=$1 AND c.table_id IS NULL AND c.datetime_deleted IS NULL", chat_id).fetch_optional(&self.pool).await?;
         let Some(row) = row else {
             return Ok(());
         };
@@ -602,7 +602,8 @@ impl Bridge {
 /// When the most recent server announcement is a graceful shutdown, returns when it was sent.
 async fn last_shutdown(pool: &PgPool) -> Result<Option<OffsetDateTime>> {
     let row = sqlx::query!(
-        "SELECT message,datetime_sent FROM chat_log WHERE table_id IS NULL AND source='server'
+        "SELECT message,datetime_sent FROM chat_log WHERE table_id IS NULL
+         AND source=(SELECT id FROM chat_sources WHERE name='server')
          ORDER BY datetime_sent DESC,id DESC LIMIT 1"
     )
     .fetch_optional(pool)
@@ -629,7 +630,7 @@ pub(super) async fn insert_message(
     .await?;
     let result = sqlx::query!(
         "INSERT INTO chat_log(user_id,source,discord_name,message,discord_message_id)
-         VALUES(NULL,'discord',$1,$2,$3)
+         VALUES(NULL,(SELECT id FROM chat_sources WHERE name='discord'),$1,$2,$3)
          ON CONFLICT(discord_message_id) WHERE discord_message_id IS NOT NULL DO NOTHING
          RETURNING id,datetime_sent",
         name,
@@ -650,7 +651,7 @@ pub(super) async fn delete_message(pool: &PgPool, id: &str) -> Result<Option<i32
         .await?;
     let result = sqlx::query_scalar!(
         "INSERT INTO chat_log(user_id,source,message,discord_message_id,datetime_deleted)
-         VALUES(NULL,'discord','',$1,NOW())
+         VALUES(NULL,(SELECT id FROM chat_sources WHERE name='discord'),'',$1,NOW())
          ON CONFLICT(discord_message_id) WHERE discord_message_id IS NOT NULL
          DO UPDATE SET message='',discord_name=NULL,datetime_deleted=EXCLUDED.datetime_deleted
          WHERE chat_log.datetime_deleted IS NULL RETURNING id",
@@ -791,7 +792,7 @@ mod tests {
         assert_ne!(one.unwrap().is_some(), two.unwrap().is_some());
         let author = db.user("Alice").await;
         let chat: i32 = sqlx::query_scalar!(
-            "INSERT INTO chat_log(user_id,source,message) VALUES($1,'user','message') RETURNING id",
+            "INSERT INTO chat_log(user_id,source,message) SELECT $1,id,'message' FROM chat_sources WHERE name='user' RETURNING id",
             author
         )
         .fetch_one(&db.pool)

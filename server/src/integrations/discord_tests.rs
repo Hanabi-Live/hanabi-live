@@ -330,7 +330,7 @@ async fn discord_lifecycle_announcements_match_across_channels_postgres() {
     );
     drop(requests);
     let messages: Vec<String> =
-        sqlx::query_scalar!("SELECT message FROM chat_log WHERE source='server' ORDER BY id")
+        sqlx::query_scalar!("SELECT message FROM chat_log WHERE source=(SELECT id FROM chat_sources WHERE name='server') ORDER BY id")
             .fetch_all(&fixture.db.pool)
             .await
             .unwrap();
@@ -342,7 +342,7 @@ async fn discord_lifecycle_announcements_match_across_channels_postgres() {
     assert!(messages[1].ends_with("Reason: Upgrading <the> database & 'more'"));
     sqlx::query!(
         "UPDATE chat_log SET datetime_sent=datetime_sent-INTERVAL '330 seconds'
-         WHERE source='server'"
+         WHERE source=(SELECT id FROM chat_sources WHERE name='server')"
     )
     .execute(&fixture.db.pool)
     .await
@@ -356,7 +356,7 @@ async fn discord_lifecycle_announcements_match_across_channels_postgres() {
     .unwrap();
     replacement.event(Event::Resumed).await.unwrap();
     let started: String = sqlx::query_scalar!(
-        "SELECT message FROM chat_log WHERE source='server' ORDER BY id DESC LIMIT 1"
+        "SELECT message FROM chat_log WHERE source=(SELECT id FROM chat_sources WHERE name='server') ORDER BY id DESC LIMIT 1"
     )
     .fetch_one(&fixture.db.pool)
     .await
@@ -393,7 +393,7 @@ async fn discord_lifecycle_announcements_match_across_channels_postgres() {
     )));
     drop(requests);
     let latest: String = sqlx::query_scalar!(
-        "SELECT message FROM chat_log WHERE source='server' ORDER BY id DESC LIMIT 1"
+        "SELECT message FROM chat_log WHERE source=(SELECT id FROM chat_sources WHERE name='server') ORDER BY id DESC LIMIT 1"
     )
     .fetch_one(&fixture.db.pool)
     .await
@@ -460,10 +460,13 @@ async fn discord_mock_transport_public_privacy_rendering_and_status_postgres() {
         .event(posted("111111111111111110", "/new"))
         .await
         .unwrap();
-    let last = sqlx::query!("SELECT source,message FROM chat_log ORDER BY id DESC LIMIT 1")
-        .fetch_one(&fixture.db.pool)
-        .await
-        .unwrap();
+    let last = sqlx::query!(
+        "SELECT s.name AS source,c.message FROM chat_log c JOIN chat_sources s ON s.id=c.source
+         ORDER BY c.id DESC LIMIT 1"
+    )
+    .fetch_one(&fixture.db.pool)
+    .await
+    .unwrap();
     assert_eq!(
         (last.source.as_str(), last.message.as_str()),
         ("discord", "/new")
@@ -506,7 +509,7 @@ async fn discord_mock_transport_public_privacy_rendering_and_status_postgres() {
     let alice = fixture.db.user("Alice").await;
     let raw = "public <text>";
     let id: i32 = sqlx::query_scalar!(
-        "INSERT INTO chat_log(user_id,source,message) VALUES($1,'user',$2) RETURNING id",
+        "INSERT INTO chat_log(user_id,source,message) SELECT $1,id,$2 FROM chat_sources WHERE name='user' RETURNING id",
         alice,
         raw
     )

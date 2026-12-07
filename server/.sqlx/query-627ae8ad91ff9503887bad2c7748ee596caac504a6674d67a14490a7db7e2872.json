@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO chat_log(user_id,source,message) VALUES($1,$2,$3)\n             RETURNING id,datetime_sent",
+  "query": "INSERT INTO chat_log(user_id,source,message)\n             VALUES($1,(SELECT id FROM chat_sources WHERE name=$2),$3)\n             RETURNING id,datetime_sent",
   "describe": {
     "columns": [
       {
@@ -38,5 +38,5 @@
       false
     ]
   },
-  "hash": "c41dbca9719d48b9321ad966a5f112e51abd5aeefb3103cf37713be345eed5b5"
+  "hash": "627ae8ad91ff9503887bad2c7748ee596caac504a6674d67a14490a7db7e2872"
 }

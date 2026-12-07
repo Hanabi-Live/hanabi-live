@@ -503,7 +503,7 @@ async fn lobby_private_messages_and_command_privacy_postgres() {
         .is_none()
     );
     assert_eq!(
-        sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM chat_log WHERE source='user'")
+        sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM chat_log WHERE source=(SELECT id FROM chat_sources WHERE name='user')")
             .fetch_one(&db.pool)
             .await
             .unwrap(),

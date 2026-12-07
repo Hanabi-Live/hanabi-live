@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO chat_log(user_id,source,message) VALUES($1,'user',$2) RETURNING id",
+  "query": "INSERT INTO chat_log(user_id,source,message) SELECT $1,id,'message' FROM chat_sources WHERE name='user' RETURNING id",
   "describe": {
     "columns": [
       {
@@ -17,13 +17,12 @@
     ],
     "parameters": {
       "Left": [
-        "Int4",
-        "Text"
+        "Int4"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "feea27fafb12e0fffdf6e71cdfe29c0e0c28d1517dc200aa4ce7d56e38f7e729"
+  "hash": "e47812ab18ba8fa29010e3031fd1bc6dca1f1314ce06cef2820e39253b99afe0"
 }

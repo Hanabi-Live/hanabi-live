@@ -1092,7 +1092,8 @@ async fn archive_chat(
     }
     sqlx::query!(
         "INSERT INTO chat_log(id,user_id,message,table_id,source,datetime_sent)
-         SELECT c.id,c.user_id,c.message,c.table_id,c.source,c.sent
+         SELECT c.id,c.user_id,c.message,c.table_id,
+                (SELECT id FROM chat_sources WHERE name=c.source),c.sent
          FROM UNNEST($1::integer[],$2::integer[],$3::text[],$4::bigint[],$5::text[],
                      $6::timestamptz[]) AS c(id,user_id,message,table_id,source,sent)",
         &ids,

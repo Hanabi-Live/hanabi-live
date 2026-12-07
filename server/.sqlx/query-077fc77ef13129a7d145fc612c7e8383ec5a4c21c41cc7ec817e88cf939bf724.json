@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT message FROM chat_log WHERE source='server' ORDER BY id",
+  "query": "SELECT message FROM chat_log WHERE source=(SELECT id FROM chat_sources WHERE name='server') ORDER BY id",
   "describe": {
     "columns": [
       {
@@ -22,5 +22,5 @@
       false
     ]
   },
-  "hash": "cd3a3ff06edcd089190e1ed12818d433cdb8029fe6736a9b4d43f1cf33a61164"
+  "hash": "077fc77ef13129a7d145fc612c7e8383ec5a4c21c41cc7ec817e88cf939bf724"
 }

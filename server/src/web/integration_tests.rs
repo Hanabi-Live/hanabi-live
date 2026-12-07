@@ -677,7 +677,7 @@ async fn native_browser_login_ws_bootstrap_and_command_routing_postgres() {
             .starts_with("Identity token")
     );
     assert_eq!(
-        sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM chat_log WHERE source='user'")
+        sqlx::query_scalar!("SELECT COUNT(*) AS \"v!\" FROM chat_log WHERE source=(SELECT id FROM chat_sources WHERE name='user')")
             .fetch_one(&fixture.db.pool)
             .await
             .unwrap(),
