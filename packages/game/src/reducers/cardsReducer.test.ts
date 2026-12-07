@@ -874,7 +874,7 @@ describe("cardsReducer", () => {
       const gameStateDrawR2 = getGameStateWithHands([[0, 1], [], []]);
       deck = cardsReducer(deck, draw(0, 1), gameStateDrawR2, metadata);
 
-      // P0 clued that both cards are red.
+      // P1 clues P0 that both cards are red.
       deck = cardsReducer(
         deck,
         colorClue(0, 1, [0, 1], 0),
@@ -903,7 +903,7 @@ describe("cardsReducer", () => {
       const gameStateDrawR2 = getGameStateWithHands([[0, 1], [], []]);
       deck = cardsReducer(deck, draw(0, 1, 0, 2), gameStateDrawR2, metadata);
 
-      // P0 clued that both cards are red.
+      // P1 clues P0 that both cards are red.
       deck = cardsReducer(
         deck,
         colorClue(0, 1, [0, 1], 0),
