@@ -86,20 +86,13 @@ pub(crate) async fn refresh(pool: &PgPool, s: &Snapshot) -> Result<()> {
         .collect::<Result<Vec<_>>>()?;
     users.sort_unstable();
     for user in users {
-        sqlx::query!(
-            "INSERT INTO user_stats(user_id,variant_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
-            user,
-            v
-        )
-        .execute(&mut *tx)
-        .await?;
         // A later game with the same score keeps the first game.
         sqlx::query!(
-            "INSERT INTO user_best_scores(user_id,variant_id,num_players,score,game_id)
+            "INSERT INTO user_stats(user_id,variant_id,num_players,best_score,best_game_id)
              VALUES($1,$2,$3,$4,$5)
              ON CONFLICT(user_id,variant_id,num_players) DO UPDATE
-             SET score=excluded.score,game_id=excluded.game_id
-             WHERE excluded.score>user_best_scores.score",
+             SET best_score=excluded.best_score,best_game_id=excluded.best_game_id
+             WHERE user_stats.best_score IS NULL OR excluded.best_score>user_stats.best_score",
             user,
             v,
             players,

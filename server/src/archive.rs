@@ -447,6 +447,7 @@ pub(crate) async fn insert(
     count_game(
         tx,
         variant,
+        i16::try_from(o.num_players)?,
         users,
         end.condition == EndCondition::Normal && !s.has_bot(),
     )
@@ -455,13 +456,14 @@ pub(crate) async fn insert(
 }
 
 /// Adds a game to its players' game counts. A game that ended normally without a bot also counts
-/// in `users.num_normal_games` and in their counts on its variant, so that pregame statistics
-/// compare counts of the same games. It runs in the transaction that saves the game, so each game
-/// is counted once. `stats::refresh` updates the best scores later, and `database::delete_games`
-/// takes a game out of the counts.
+/// in `users.num_normal_games` and in their counts on its variant and player count, so that pregame
+/// statistics compare counts of the same games. It runs in the transaction that saves the game, so
+/// each game is counted once. `stats::refresh` updates the best scores later, and
+/// `database::delete_games` takes a game out of the counts.
 pub(crate) async fn count_game(
     tx: &mut Transaction<'static, Postgres>,
     variant: &hanabi_engine::Variant,
+    num_players: i16,
     mut users: Vec<i32>,
     normal: bool,
 ) -> Result<()> {
@@ -481,11 +483,12 @@ pub(crate) async fn count_game(
         .await?;
     }
     sqlx::query!(
-        "INSERT INTO user_stats(user_id,variant_id,num_games)
-         SELECT u.user_id,$2,1 FROM UNNEST($1::integer[]) AS u(user_id) ORDER BY u.user_id
-         ON CONFLICT(user_id,variant_id) DO UPDATE SET num_games=user_stats.num_games+1",
+        "INSERT INTO user_stats(user_id,variant_id,num_players,num_games)
+         SELECT u.user_id,$2,$3,1 FROM UNNEST($1::integer[]) AS u(user_id) ORDER BY u.user_id
+         ON CONFLICT(user_id,variant_id,num_players) DO UPDATE SET num_games=user_stats.num_games+1",
         &users,
-        v
+        v,
+        num_players
     )
     .execute(&mut **tx)
     .await?;

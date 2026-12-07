@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT user_id,variant_id,num_players,score,game_id FROM user_best_scores\n         WHERE user_id=ANY($1) AND ($2::integer IS NULL OR variant_id=$2)",
+  "query": "SELECT user_id,variant_id,num_players,num_games,best_score,best_game_id FROM user_stats\n         WHERE user_id=ANY($1) AND ($2::integer IS NULL OR variant_id=$2)",
   "describe": {
     "columns": [
       {
@@ -9,7 +9,7 @@
         "type_info": "Int4",
         "origin": {
           "Table": {
-            "table": "user_best_scores",
+            "table": "user_stats",
             "name": "user_id"
           }
         }
@@ -20,7 +20,7 @@
         "type_info": "Int4",
         "origin": {
           "Table": {
-            "table": "user_best_scores",
+            "table": "user_stats",
             "name": "variant_id"
           }
         }
@@ -31,30 +31,41 @@
         "type_info": "Int2",
         "origin": {
           "Table": {
-            "table": "user_best_scores",
+            "table": "user_stats",
             "name": "num_players"
           }
         }
       },
       {
         "ordinal": 3,
-        "name": "score",
-        "type_info": "Int2",
+        "name": "num_games",
+        "type_info": "Int4",
         "origin": {
           "Table": {
-            "table": "user_best_scores",
-            "name": "score"
+            "table": "user_stats",
+            "name": "num_games"
           }
         }
       },
       {
         "ordinal": 4,
-        "name": "game_id",
+        "name": "best_score",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "user_stats",
+            "name": "best_score"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "best_game_id",
         "type_info": "Int4",
         "origin": {
           "Table": {
-            "table": "user_best_scores",
-            "name": "game_id"
+            "table": "user_stats",
+            "name": "best_game_id"
           }
         }
       }
@@ -70,8 +81,9 @@
       false,
       false,
       false,
-      false
+      true,
+      true
     ]
   },
-  "hash": "0b0bf496197ceffcf83243673371d7ae594a208dc6a24f0dbaaf369a1f4a93d0"
+  "hash": "468a4adc7b292f1acc1effe922a87f9ce6ce0d8d318b8cad59796ab1892427d8"
 }

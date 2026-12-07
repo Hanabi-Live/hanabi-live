@@ -4844,21 +4844,14 @@ async function prepareDatabase(
       ) AS players
       WHERE players.seat < added.num_players
     )
-    , stats AS (
-      INSERT INTO user_stats (user_id, variant_id, num_games)
-      SELECT DISTINCT cells.user_id, cells.variant_id, 3
-      FROM cells
-      ON CONFLICT (user_id, variant_id) DO UPDATE SET num_games = EXCLUDED.num_games
-      RETURNING user_id, variant_id
-    )
-    INSERT INTO user_best_scores (user_id, variant_id, num_players, score, game_id)
-    SELECT cells.user_id, cells.variant_id, cells.num_players, cells.score, added.id
+    INSERT INTO user_stats (user_id, variant_id, num_players, num_games, best_score, best_game_id)
+    SELECT cells.user_id, cells.variant_id, cells.num_players, 1, cells.score, added.id
     FROM cells
     JOIN added USING (variant_id, num_players)
-    JOIN stats USING (user_id, variant_id)
     ON CONFLICT (user_id, variant_id, num_players) DO UPDATE SET
-      score = EXCLUDED.score,
-      game_id = EXCLUDED.game_id
+      num_games = EXCLUDED.num_games,
+      best_score = EXCLUDED.best_score,
+      best_game_id = EXCLUDED.best_game_id
   `;
   // The server counts only the games that it saves, so the counts of the players take in the games
   // above here.

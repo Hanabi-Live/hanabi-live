@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_stats(user_id,variant_id,num_players,num_games)\n         SELECT u.user_id,$2,$3,1 FROM UNNEST($1::integer[]) AS u(user_id) ORDER BY u.user_id\n         ON CONFLICT(user_id,variant_id,num_players) DO UPDATE SET num_games=user_stats.num_games+1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4Array",
+        "Int4",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3951c154f06eb594d181bc3cf14df0409ccc8275d94a6301875bdf48ade92928"
+}

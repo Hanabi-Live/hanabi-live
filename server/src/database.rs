@@ -59,54 +59,43 @@ pub(crate) async fn user_stats(
     users: &[i32],
     variant: Option<i32>,
 ) -> Result<Vec<UserStats>> {
-    let mut stats = sqlx::query!(
-        "SELECT user_id,variant_id,num_games FROM user_stats
-         WHERE user_id=ANY($1) AND ($2::integer IS NULL OR variant_id=$2)",
-        users,
-        variant
-    )
-    .fetch_all(pool)
-    .await?
-    .into_iter()
-    .map(|row| {
-        (
-            (row.user_id, row.variant_id),
-            UserStats {
-                user_id: row.user_id,
-                variant_id: row.variant_id,
-                num_games: row.num_games,
-                best_scores: [None; PLAYER_COUNTS],
-            },
-        )
-    })
-    .collect::<BTreeMap<_, _>>();
-    let best = sqlx::query!(
-        "SELECT user_id,variant_id,num_players,score,game_id FROM user_best_scores
+    let rows = sqlx::query!(
+        "SELECT user_id,variant_id,num_players,num_games,best_score,best_game_id FROM user_stats
          WHERE user_id=ANY($1) AND ($2::integer IS NULL OR variant_id=$2)",
         users,
         variant
     )
     .fetch_all(pool)
     .await?;
-    for row in best {
+    let mut stats = BTreeMap::new();
+    for row in rows {
         let index = usize::try_from(row.num_players)?
             .checked_sub(hanabi_protocol::MIN_PLAYERS)
             .filter(|index| *index < PLAYER_COUNTS)
             .with_context(|| format!("Invalid player count: {}", row.num_players))?;
         let user = stats
-            .get_mut(&(row.user_id, row.variant_id))
-            .context("A best score has its statistics")?;
-        user.best_scores[index] = Some(BestScore {
-            score: row.score,
-            game_id: row.game_id,
-        });
+            .entry((row.user_id, row.variant_id))
+            .or_insert_with(|| UserStats {
+                user_id: row.user_id,
+                variant_id: row.variant_id,
+                num_games: 0,
+                best_scores: [None; PLAYER_COUNTS],
+            });
+        user.num_games = user
+            .num_games
+            .checked_add(row.num_games)
+            .context("Too many games")?;
+        user.best_scores[index] = row
+            .best_score
+            .zip(row.best_game_id)
+            .map(|(score, game_id)| BestScore { score, game_id });
     }
     Ok(stats.into_values().collect())
 }
 
 /// Deletes the games in `ids`, and takes them out of the counts, the best scores, and the
-/// achievements of their players. The counts are cached in `users`, `user_stats`, and
-/// `user_best_scores`, and only this function and `archive::insert` change them.
+/// achievements of their players. The counts are cached in `users` and `user_stats`, and only this
+/// function, `archive::insert`, and `stats::refresh` change them.
 pub(crate) async fn delete_games(
     tx: &mut Transaction<'static, Postgres>,
     ids: &[i32],
@@ -151,41 +140,32 @@ pub(crate) async fn delete_games(
         .iter()
         .map(|row| (row.user_id, row.variant_id, row.num_players))
         .collect();
+    // A best score goes to the player's best game that is left, as `stats::refresh` picks it: the
+    // highest score, then the first game. A row without games is removed.
     sqlx::query!(
-        "UPDATE user_stats s SET num_games=(SELECT count(*) FROM game_participants p
-           JOIN games g ON g.id=p.game_id
-           WHERE p.user_id=s.user_id AND g.variant_id=s.variant_id
-             AND g.end_condition=$3 AND NOT g.has_bot)
-         FROM UNNEST($1::integer[],$2::integer[]) AS a(user_id,variant_id)
-         WHERE s.user_id=a.user_id AND s.variant_id=a.variant_id",
+        "UPDATE user_stats s SET num_games=c.num_games,best_score=c.score,best_game_id=c.game_id
+         FROM UNNEST($1::integer[],$2::integer[],$3::smallint[]) AS a(user_id,variant_id,num_players)
+         CROSS JOIN LATERAL (
+           SELECT count(*) FILTER (WHERE g.end_condition=$4)::integer AS num_games,
+                  (array_agg(g.score ORDER BY g.score DESC,g.datetime_finished,g.id))[1] AS score,
+                  (array_agg(g.id ORDER BY g.score DESC,g.datetime_finished,g.id))[1] AS game_id
+           FROM game_participants p
+           JOIN games g ON g.id=p.game_id AND g.variant_id=a.variant_id
+             AND g.num_players=a.num_players AND NOT g.has_bot
+           WHERE p.user_id=a.user_id) c
+         WHERE s.user_id=a.user_id AND s.variant_id=a.variant_id AND s.num_players=a.num_players",
         &stat_users,
         &stat_variants,
+        &stat_players,
         normal
     )
     .execute(&mut **tx)
     .await?;
-    // A best score goes to the player's best game that is left, as `stats::refresh` picks it: the
-    // highest score, then the first game. Without such a game, the best score is removed.
     sqlx::query!(
-        "DELETE FROM user_best_scores b
+        "DELETE FROM user_stats s
          USING UNNEST($1::integer[],$2::integer[],$3::smallint[]) AS a(user_id,variant_id,num_players)
-         WHERE b.user_id=a.user_id AND b.variant_id=a.variant_id AND b.num_players=a.num_players",
-        &stat_users,
-        &stat_variants,
-        &stat_players
-    )
-    .execute(&mut **tx)
-    .await?;
-    sqlx::query!(
-        "INSERT INTO user_best_scores(user_id,variant_id,num_players,score,game_id)
-         SELECT DISTINCT ON (a.user_id,a.variant_id,a.num_players)
-           a.user_id,a.variant_id,a.num_players,g.score,g.id
-         FROM UNNEST($1::integer[],$2::integer[],$3::smallint[]) AS a(user_id,variant_id,num_players)
-         JOIN user_stats s ON s.user_id=a.user_id AND s.variant_id=a.variant_id
-         JOIN game_participants p ON p.user_id=a.user_id
-         JOIN games g ON g.id=p.game_id AND g.variant_id=a.variant_id
-           AND g.num_players=a.num_players AND NOT g.has_bot
-         ORDER BY a.user_id,a.variant_id,a.num_players,g.score DESC,g.datetime_finished,g.id",
+         WHERE s.user_id=a.user_id AND s.variant_id=a.variant_id AND s.num_players=a.num_players
+           AND s.num_games=0 AND s.best_score IS NULL",
         &stat_users,
         &stat_variants,
         &stat_players
@@ -272,6 +252,7 @@ mod tests {
         crate::archive::count_game(
             &mut tx,
             hanabi_engine::get_variant_by_id(0).unwrap(),
+            i16::try_from(players.len().max(hanabi_protocol::MIN_PLAYERS)).unwrap(),
             players.to_vec(),
             end_condition == 1 && !has_bot,
         )
@@ -398,11 +379,8 @@ mod tests {
         }
         // The 25 is the best score of both players.
         sqlx::query(
-            "WITH stats AS (
-               INSERT INTO user_stats(user_id,variant_id,num_games)
-               SELECT u,0,3 FROM UNNEST($2::integer[]) u RETURNING user_id)
-             INSERT INTO user_best_scores(user_id,variant_id,num_players,score,game_id)
-             SELECT user_id,0,2,25,$1 FROM stats",
+            "INSERT INTO user_stats(user_id,variant_id,num_players,num_games,best_score,best_game_id)
+             SELECT u,0,2,3,25,$1 FROM UNNEST($2::integer[]) u",
         )
         .bind(games[1])
         .bind([alice, bob])
@@ -412,24 +390,22 @@ mod tests {
 
         delete(&db, &[games[1]]).await;
         let stats: Vec<Stats> = sqlx::query_as(
-            "SELECT s.num_games,b.score,b.game_id FROM user_stats s
-             LEFT JOIN user_best_scores b USING (user_id,variant_id) ORDER BY s.user_id",
+            "SELECT num_games,best_score,best_game_id FROM user_stats ORDER BY user_id",
         )
         .fetch_all(&db.pool)
         .await
         .unwrap();
         assert_eq!(stats, [(2, Some(22), Some(games[2])); 2]);
 
-        // Without another game, the best score becomes empty.
+        // Without another game, the statistics are removed.
         delete(&db, &[games[0], games[2]]).await;
-        let stats: Vec<(i32, Option<i16>, Option<i32>)> = sqlx::query_as(
-            "SELECT s.num_games,b.score,b.game_id FROM user_stats s
-             LEFT JOIN user_best_scores b USING (user_id,variant_id) ORDER BY s.user_id",
+        let stats: Vec<Stats> = sqlx::query_as(
+            "SELECT num_games,best_score,best_game_id FROM user_stats ORDER BY user_id",
         )
         .fetch_all(&db.pool)
         .await
         .unwrap();
-        assert_eq!(stats, [(0, None, None); 2]);
+        assert_eq!(stats, []);
         db.close().await;
     }
 }

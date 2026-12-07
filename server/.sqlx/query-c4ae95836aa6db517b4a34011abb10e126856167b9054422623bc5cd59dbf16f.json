@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE user_stats s SET num_games=c.num_games,best_score=c.score,best_game_id=c.game_id\n         FROM UNNEST($1::integer[],$2::integer[],$3::smallint[]) AS a(user_id,variant_id,num_players)\n         CROSS JOIN LATERAL (\n           SELECT count(*) FILTER (WHERE g.end_condition=$4)::integer AS num_games,\n                  (array_agg(g.score ORDER BY g.score DESC,g.datetime_finished,g.id))[1] AS score,\n                  (array_agg(g.id ORDER BY g.score DESC,g.datetime_finished,g.id))[1] AS game_id\n           FROM game_participants p\n           JOIN games g ON g.id=p.game_id AND g.variant_id=a.variant_id\n             AND g.num_players=a.num_players AND NOT g.has_bot\n           WHERE p.user_id=a.user_id) c\n         WHERE s.user_id=a.user_id AND s.variant_id=a.variant_id AND s.num_players=a.num_players",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4Array",
+        "Int4Array",
+        "Int2Array",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c4ae95836aa6db517b4a34011abb10e126856167b9054422623bc5cd59dbf16f"
+}

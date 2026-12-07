@@ -111,34 +111,32 @@ CREATE TABLE achievement_rules (
     fingerprint  TEXT  PRIMARY KEY
 );
 
-/* User stats are per variant. */
+/* A user's statistics on a variant with a number of players. No row when they have played none. */
 DROP TABLE IF EXISTS user_stats CASCADE;
 CREATE TABLE user_stats (
-    user_id          INTEGER   NOT NULL,
-    variant_id       INTEGER   NOT NULL,
-    /* Their games on this variant that ended normally. */
-    num_games        INTEGER   NOT NULL  DEFAULT 0,
-    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
-    CONSTRAINT user_stats_variant_id_fkey
-        FOREIGN KEY (variant_id) REFERENCES variants (id) ON DELETE CASCADE,
-    PRIMARY KEY (user_id, variant_id)
-);
-
-/* A user's best score on a variant with a number of players. No row when they have played none. */
-DROP TABLE IF EXISTS user_best_scores CASCADE;
-CREATE TABLE user_best_scores (
-    user_id      INTEGER   NOT NULL,
-    variant_id   INTEGER   NOT NULL,
-    num_players  SMALLINT  NOT NULL,
-    score        SMALLINT  NOT NULL,
+    user_id       INTEGER   NOT NULL,
+    variant_id    INTEGER   NOT NULL,
+    num_players   SMALLINT  NOT NULL,
+    /* Their games that ended normally without a bot. */
+    num_games     INTEGER   NOT NULL  DEFAULT 0,
+    /*
+     * Their best score in a game without a bot, however it ended. NULL until "stats::refresh" in the
+     * server records the game, which it does after the game is saved.
+     */
+    best_score    SMALLINT  NULL,
     /*
      * The game that set the best score: the first game with that score. It is not a foreign key,
      * so that deleting a game does not search this table. When a game is deleted, "delete_games"
      * moves its best scores to other games.
      */
-    game_id      INTEGER   NOT NULL,
-    FOREIGN KEY (user_id, variant_id) REFERENCES user_stats (user_id, variant_id) ON DELETE CASCADE,
-    PRIMARY KEY (user_id, variant_id, num_players)
+    best_game_id  INTEGER   NULL,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT user_stats_variant_id_fkey
+        FOREIGN KEY (variant_id) REFERENCES variants (id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id, variant_id, num_players),
+    CONSTRAINT user_stats_best_check CHECK ((best_score IS NULL) = (best_game_id IS NULL)),
+    /* "MIN_PLAYERS" and "MAX_PLAYERS" in "server/protocol/src/lib.rs". */
+    CONSTRAINT user_stats_num_players_check CHECK (num_players BETWEEN 2 AND 5)
 );
 
 DROP TABLE IF EXISTS user_friends CASCADE;

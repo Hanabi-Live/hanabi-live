@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_stats(user_id,variant_id,num_players,num_games) VALUES(1,$1,3,$2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "11a4d92c8905cd81ecbdf67738614e871cf6dccf9abb6c8bd555c1baaf0cfd60"
+}

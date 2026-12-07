@@ -261,10 +261,11 @@ async fn replay_of_a_game_with_a_bot_keeps_the_bot_postgres() -> Result<()> {
         );
         // A restart of the replay refreshes the best scores, which a game with a bot never sets.
         crate::stats::refresh(&db.pool, &snapshot).await?;
-        let best_scores =
-            sqlx::query_scalar!("SELECT count(*) AS \"count!\" FROM user_best_scores")
-                .fetch_one(&db.pool)
-                .await?;
+        let best_scores = sqlx::query_scalar!(
+            "SELECT count(*) AS \"count!\" FROM user_stats WHERE best_score IS NOT NULL"
+        )
+        .fetch_one(&db.pool)
+        .await?;
         ensure!(best_scores == 0, "A game with a bot set a best score");
         Ok(())
     }

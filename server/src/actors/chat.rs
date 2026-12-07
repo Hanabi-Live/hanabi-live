@@ -389,8 +389,8 @@ impl TableActor {
         let store = self.store.clone();
         let query = async move {
             let rows = sqlx::query!(
-                "SELECT variant_id,score FROM user_best_scores
-                 WHERE user_id=ANY($1) AND num_players=$2",
+                r#"SELECT variant_id,best_score AS "score!" FROM user_stats
+                 WHERE user_id=ANY($1) AND num_players=$2 AND best_score IS NOT NULL"#,
                 &ids,
                 i16::try_from(count)?,
             )

@@ -1643,7 +1643,7 @@ mod tests {
         .execute(&pool)
         .await?;
         sqlx::query!(
-            "INSERT INTO user_stats(user_id,variant_id) VALUES(1,$1)",
+            "INSERT INTO user_stats(user_id,variant_id,num_players) VALUES(1,$1,2)",
             i32::try_from(unused)?
         )
         .execute(&pool)

@@ -21,7 +21,6 @@ source "$DIR/../lib/env.sh"
 PGPASSWORD="$DB_PASSWORD" psql --host="$DB_HOST" --port="$DB_PORT" --username="$DB_USER" --dbname="$DB_NAME" --set=ON_ERROR_STOP=1 --single-transaction << EOF
 TRUNCATE
   user_stats,
-  user_best_scores,
   user_friends,
   user_linkages,
   user_blocks,

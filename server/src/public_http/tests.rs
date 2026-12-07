@@ -393,9 +393,8 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         INSERT INTO game_actions(game_id,actions) VALUES(3,'\\x000400');
         INSERT INTO game_participant_notes(game_id,seat,notes)
           SELECT game_id,seat,'{\"0\":\"<note>\"}' FROM game_participants WHERE game_id=3 AND user_id=1;
-        INSERT INTO user_stats(user_id,variant_id,num_games) VALUES(1,0,2);
-        INSERT INTO user_best_scores(user_id,variant_id,num_players,score,game_id)
-          VALUES(1,0,2,25,1);")
+        INSERT INTO user_stats(user_id,variant_id,num_players,num_games,best_score,best_game_id)
+          VALUES(1,0,2,2,25,1);")
         .execute(&db.pool).await.unwrap();
     sqlx::query!("UPDATE games SET datetime_started='2026-01-01T00:00:00.12345Z' WHERE id=3")
         .execute(&db.pool)
@@ -766,10 +765,8 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         reason = "test SQL that sets up database state or failures directly"
     )]
     sqlx::raw_sql(
-        "INSERT INTO user_stats(user_id,variant_id,num_games)
-          SELECT 1,id,1 FROM variants WHERE recipe='r-y-g-b-p-t';
-         INSERT INTO user_best_scores(user_id,variant_id,num_players,score,game_id)
-          SELECT 1,id,2,10,3 FROM variants WHERE recipe='r-y-g-b-p-t'",
+        "INSERT INTO user_stats(user_id,variant_id,num_players,num_games,best_score,best_game_id)
+          SELECT 1,id,2,1,10,3 FROM variants WHERE recipe='r-y-g-b-p-t'",
     )
     .execute(&db.pool)
     .await

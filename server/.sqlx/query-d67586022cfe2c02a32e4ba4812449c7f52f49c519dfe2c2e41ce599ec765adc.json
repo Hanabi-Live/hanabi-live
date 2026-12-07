@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT count(*) AS \"count!\" FROM user_best_scores",
+  "query": "SELECT count(*) AS \"count!\" FROM user_stats WHERE best_score IS NOT NULL",
   "describe": {
     "columns": [
       {
@@ -17,5 +17,5 @@
       null
     ]
   },
-  "hash": "2966fefeccb18258d3f842322b7402b47eecf53918ecd63a4186121cc28d6e1e"
+  "hash": "d67586022cfe2c02a32e4ba4812449c7f52f49c519dfe2c2e41ce599ec765adc"
 }

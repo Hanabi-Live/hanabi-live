@@ -3559,7 +3559,7 @@ async fn a_game_with_a_bot_sets_no_best_score() -> Result<()> {
             .fetch_one(&h.store.primary)
             .await?;
         ensure!(has_bot, "The saved game does not record its bot");
-        let best = sqlx::query_scalar!("SELECT score FROM user_best_scores")
+        let best = sqlx::query_scalar!("SELECT best_score FROM user_stats")
             .fetch_all(&h.store.primary)
             .await?;
         ensure!(
@@ -3711,18 +3711,11 @@ async fn mark_complete_except(h: &Harness, user: i32, except: &[&str]) -> Result
         .map(|v| i16::try_from(v.max_score))
         .collect::<Result<Vec<_>, _>>()?;
     sqlx::query!(
-        "INSERT INTO user_stats(user_id,variant_id) SELECT $1,v.id FROM UNNEST($2::integer[]) AS v(id)
-         JOIN variants USING (id) ON CONFLICT DO NOTHING",
-        user,
-        &ids
-    )
-    .execute(&h.store.primary)
-    .await?;
-    sqlx::query!(
-        "INSERT INTO user_best_scores(user_id,variant_id,num_players,score,game_id)
+        "INSERT INTO user_stats(user_id,variant_id,num_players,best_score,best_game_id)
          SELECT $1,v.id,2,v.score,1 FROM UNNEST($2::integer[],$3::smallint[]) AS v(id,score)
          JOIN variants USING (id)
-         ON CONFLICT(user_id,variant_id,num_players) DO UPDATE SET score=excluded.score,game_id=1",
+         ON CONFLICT(user_id,variant_id,num_players) DO UPDATE
+         SET best_score=excluded.best_score,best_game_id=1",
         user,
         &ids,
         &scores
@@ -4111,14 +4104,9 @@ async fn findvariant_picks_a_variant_for_a_missing_achievement_once_every_curate
         // Alice has the 3-player max score in every variant.
         let variants = hanabi_engine::every_variant();
         sqlx::query!(
-            "WITH stats AS (
-               INSERT INTO user_stats(user_id,variant_id)
-               SELECT u.id,v.id FROM UNNEST($1::integer[]) AS v(id)
-               JOIN variants USING (id),users u WHERE u.username='Alice'
-               RETURNING user_id,variant_id)
-             INSERT INTO user_best_scores(user_id,variant_id,num_players,score,game_id)
-             SELECT s.user_id,s.variant_id,3,v.score,1 FROM stats s
-             JOIN UNNEST($1::integer[],$2::smallint[]) AS v(id,score) ON v.id=s.variant_id",
+            "INSERT INTO user_stats(user_id,variant_id,num_players,best_score,best_game_id)
+             SELECT u.id,v.id,3,v.score,1 FROM UNNEST($1::integer[],$2::smallint[]) AS v(id,score)
+             JOIN variants USING (id),users u WHERE u.username='Alice'",
             &variants.iter().map(|v| i32::try_from(v.id)).collect::<Result<Vec<_>, _>>()?,
             &variants.iter().map(|v| i16::try_from(v.max_score)).collect::<Result<Vec<_>, _>>()?,
         )
@@ -4217,7 +4205,7 @@ async fn findvariant_picks_one_of_the_most_played_needed_variants_once_every_cur
         mark_complete_except(&h, 2, &needed).await?;
         for (games, name) in (1..).zip(needed.iter().rev()) {
             sqlx::query!(
-                "INSERT INTO user_stats(user_id,variant_id,num_games) VALUES(1,$1,$2)",
+                "INSERT INTO user_stats(user_id,variant_id,num_players,num_games) VALUES(1,$1,3,$2)",
                 i32::try_from(hanabi_engine::get_variant(name)?.id)?,
                 games
             )
@@ -4261,7 +4249,7 @@ async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_command
         for index in 0..3{h.frames(index);}
         let mut lock=h.store.primary.begin().await?;
         #[expect(clippy::disallowed_methods, reason = "test SQL that sets up database state or failures directly")]
-        sqlx::query("LOCK TABLE user_stats,user_best_scores IN ACCESS EXCLUSIVE MODE").execute(&mut *lock).await?;
+        sqlx::query("LOCK TABLE user_stats IN ACCESS EXCLUSIVE MODE").execute(&mut *lock).await?;
         let finding=h.begin(1,"chat",json!({"tableId":id,"text":"/fv"})).await?;
         h.wait_locks(1).await?;
         h.send(0,"tableLeave",json!({"tableId":id})).await?;
@@ -4298,7 +4286,7 @@ async fn findvariant_targets_only_the_current_owner_generation() -> Result<()> {
             clippy::disallowed_methods,
             reason = "test SQL that sets up database state or failures directly"
         )]
-        sqlx::query("LOCK TABLE user_stats,user_best_scores IN ACCESS EXCLUSIVE MODE")
+        sqlx::query("LOCK TABLE user_stats IN ACCESS EXCLUSIVE MODE")
             .execute(&mut *lock)
             .await?;
         let finding = h
