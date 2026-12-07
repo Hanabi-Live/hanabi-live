@@ -1095,6 +1095,67 @@ async fn a_new_replay_leader_gets_a_grace_period_of_their_own() -> Result<()> {
 }
 
 #[tokio::test]
+async fn a_replay_leader_after_a_leave_gets_a_grace_period_of_their_own() -> Result<()> {
+    let Some(h) = Harness::new(&["Alice", "Bob", "Cathy"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        let id = h.store.allocate_table().await?;
+        let table = tests::review(id, EndCondition::TerminatedByPlayer)?;
+        let revision = h.store.save_at(&table, 0).await?;
+        let (hub, _notifications) = mpsc::channel(32);
+        let capacity = Arc::new(Semaphore::new(1));
+        let saved = h.store.saved_at(table.id, revision).await?;
+        let mut actor = TableActor::new(
+            table,
+            saved,
+            h.store.clone(),
+            hub,
+            capacity.try_acquire_owned()?,
+            crate::server_info::test_info(),
+        );
+        for user in &h.users {
+            actor
+                .reattend(user.clone(), &BTreeSet::new(), true, None)
+                .await?;
+        }
+        // The leader disconnects, and then leaves the replay from a new connection.
+        h.users[0].cancel.cancel();
+        let now = Instant::now();
+        actor.cleanup(now).await?;
+        let (alice, _outgoing) = test_session(1, "Alice", 2);
+        actor.leave(alice, false).await?;
+        // The lead passes to Bob or to Cathy.
+        let leader = actor.table.owner.user_id;
+        let (leader_session, other_session) = if h.users[1].user == leader {
+            (&h.users[1], &h.users[2])
+        } else {
+            (&h.users[2], &h.users[1])
+        };
+        ensure!(leader_session.user == leader);
+        // The new leader disconnects later, so their grace period ends later than the first
+        // leader's.
+        leader_session.cancel.cancel();
+        let later = now + LEADER_RECONNECT_GRACE / 2;
+        actor.cleanup(later).await?;
+        actor.cleanup(now + LEADER_RECONNECT_GRACE).await?;
+        ensure!(
+            actor.table.owner.user_id == leader,
+            "The lead passed on at the end of the first leader's grace period"
+        );
+        actor.cleanup(later + LEADER_RECONNECT_GRACE).await?;
+        ensure!(
+            actor.table.owner.user_id == other_session.user,
+            "The lead did not pass on after the grace period"
+        );
+        Ok(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn rejoining_a_shared_review_cancels_its_empty_room_deadline() -> Result<()> {
     let Some(h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());

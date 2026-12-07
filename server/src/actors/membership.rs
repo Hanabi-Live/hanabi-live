@@ -401,6 +401,10 @@ impl TableActor {
             successor = Some(next.owner.clone());
         }
         self.persist(next).await?;
+        if successor.is_some() {
+            // The new leader is present. A deadline for the last leader to return is not theirs.
+            self.leader_away_until = None;
+        }
         if seated_in_lobby {
             self.seated_in_lobby.insert(session.user, session.clone());
         } else {
