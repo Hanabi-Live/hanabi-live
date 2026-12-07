@@ -277,9 +277,9 @@ mod tests {
 
     #[test]
     fn imports_accept_the_longest_seed_a_table_makes() {
-        // A variant ID is a SMALLINT in the database.
+        // A variant ID is an INTEGER in the database.
         let suffix = "a".repeat(hanabi_protocol::MAX_SEED_LENGTH);
-        let seed = format!("p{}v{}s{suffix}", hanabi_protocol::MAX_PLAYERS, i16::MAX);
+        let seed = format!("p{}v{}s{suffix}", hanabi_protocol::MAX_PLAYERS, i32::MAX);
         let imported = import(&json!({
             "seed": seed,
             "options": {"variantRecipe": hanabi_protocol::DEFAULT_VARIANT_RECIPE},

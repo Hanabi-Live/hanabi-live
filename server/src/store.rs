@@ -124,7 +124,7 @@ fn read(stored: &crate::state::StoredState) -> Result<TableSnapshot> {
 /// it. Returns the ID and the name of each one that it added. A variant that the engine refuses,
 /// such as one whose rules a new release changed, is left out, with why, so that it does not stop
 /// the server. Its games cannot be read.
-async fn add_variants(database: impl sqlx::PgExecutor<'_>) -> Result<(Vec<i16>, Vec<String>)> {
+async fn add_variants(database: impl sqlx::PgExecutor<'_>) -> Result<(Vec<i32>, Vec<String>)> {
     let rows = sqlx::query!("SELECT id, recipe FROM variants ORDER BY id")
         .fetch_all(database)
         .await
@@ -180,7 +180,7 @@ pub(crate) async fn record_variants(primary: &PgPool) -> Result<()> {
     sqlx::query!(
         "UPDATE variants SET name = NULL
          WHERE name = ANY($2) AND NOT EXISTS (
-             SELECT FROM UNNEST($1::smallint[], $2::text[]) AS named(id, name)
+             SELECT FROM UNNEST($1::integer[], $2::text[]) AS named(id, name)
              WHERE named.id = variants.id AND named.name = variants.name
          )",
         &ids,
@@ -191,7 +191,7 @@ pub(crate) async fn record_variants(primary: &PgPool) -> Result<()> {
     .context("Failed to clear the old variant names")?;
     sqlx::query!(
         "UPDATE variants SET name = named.name
-         FROM UNNEST($1::smallint[], $2::text[]) AS named(id, name)
+         FROM UNNEST($1::integer[], $2::text[]) AS named(id, name)
          WHERE variants.id = named.id AND variants.name IS DISTINCT FROM named.name",
         &ids,
         &names
@@ -209,7 +209,7 @@ pub(crate) async fn record_variants(primary: &PgPool) -> Result<()> {
 async fn delete_unused_variants(primary: &PgPool, in_use: &[u32]) -> Result<()> {
     let in_use = in_use
         .iter()
-        .map(|&id| i16::try_from(id))
+        .map(|&id| i32::try_from(id))
         .collect::<Result<Vec<_>, _>>()?;
     let curated: Vec<String> = crate::public_http::curated_variant_groups()
         .iter()
@@ -407,9 +407,9 @@ async fn record_variant(
     primary: &PgPool,
     recipe: &str,
     known: Option<&hanabi_engine::Variant>,
-) -> Result<(i16, String)> {
+) -> Result<(i32, String)> {
     let generated = hanabi_engine::recipe_name(recipe)?;
-    let recorded = |row: Option<(i16, Option<String>)>| -> Result<Option<(i16, String)>> {
+    let recorded = |row: Option<(i32, Option<String>)>| -> Result<Option<(i32, String)>> {
         let Some((id, name)) = row else {
             return Ok(None);
         };
@@ -442,18 +442,18 @@ async fn record_variant(
         found
     } else {
         let id = if let Some(known) = known {
-            i16::try_from(known.id)?
+            i32::try_from(known.id)?
         } else {
-            let mut taken: std::collections::HashSet<i16> =
+            let mut taken: std::collections::HashSet<i32> =
                 sqlx::query_scalar!("SELECT id FROM variants")
                     .fetch_all(&mut *transaction)
                     .await?
                     .into_iter()
                     .collect();
             for variant in hanabi_engine::every_variant() {
-                taken.insert(i16::try_from(variant.id)?);
+                taken.insert(i32::try_from(variant.id)?);
             }
-            (0..=i16::MAX)
+            (0..=i32::MAX)
                 .find(|id| !taken.contains(id))
                 .context("Every variant ID is taken")?
         };
@@ -1467,7 +1467,7 @@ mod tests {
             return Ok(());
         };
         // Far above the IDs that the other tests create.
-        let id: i16 = 30_000;
+        let id: i32 = 30_000;
         let recipe = "r-y-g-b-ra-wh_2crit_alt";
         let name = hanabi_engine::recipe_name(recipe)?;
         sqlx::query!(
@@ -1489,7 +1489,7 @@ mod tests {
             return Ok(());
         };
         // A variant far above the others leaves a gap below it.
-        let high: i16 = 29_000;
+        let high: i32 = 29_000;
         sqlx::query!(
             "INSERT INTO variants (id, recipe) VALUES ($1, 'r-y-g-b-ra-wh_2crit_nb')",
             high
@@ -1497,10 +1497,10 @@ mod tests {
         .execute(&db.pool)
         .await?;
         let created = variant_for_recipe(&db.pool, "r-y-g-b-bk-wh_4crit_alt").await?;
-        let id = i16::try_from(created.id)?;
+        let id = i32::try_from(created.id)?;
         ensure!(id < high, "The new variant took ID {id}, above the gap");
         // Every lower ID is taken, in this database or by a variant of another test's database.
-        let recorded: std::collections::HashSet<i16> =
+        let recorded: std::collections::HashSet<i32> =
             sqlx::query_scalar!("SELECT id FROM variants")
                 .fetch_all(&db.pool)
                 .await?
@@ -1577,7 +1577,7 @@ mod tests {
         let name = hanabi_engine::recipe_name(&recipe)?;
         sqlx::query!(
             "INSERT INTO variants (id, recipe, name) VALUES ($1, 'other', $2)",
-            i16::MAX,
+            i32::MAX,
             name
         )
         .execute(&pool)
@@ -1637,14 +1637,14 @@ mod tests {
             "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
                seed,score,num_turns,end_condition,datetime_started,datetime_finished)
              VALUES(1,'test',2,$1,NULL,NULL,$2,10,10,1,'2026-01-01T00:00:00Z','2026-01-01T01:00:00Z')",
-            i16::try_from(played)?,
+            i32::try_from(played)?,
             played_seed
         )
         .execute(&pool)
         .await?;
         sqlx::query!(
             "INSERT INTO user_stats(user_id,variant_id) VALUES(1,$1)",
-            i16::try_from(unused)?
+            i32::try_from(unused)?
         )
         .execute(&pool)
         .await?;
@@ -1654,10 +1654,10 @@ mod tests {
         table.options.variant_id = live;
         store.save_at(&table, 0).await?;
         store.delete_unused_variants().await?;
-        let ids: Vec<i16> = sqlx::query_scalar!("SELECT id FROM variants")
+        let ids: Vec<i32> = sqlx::query_scalar!("SELECT id FROM variants")
             .fetch_all(&pool)
             .await?;
-        let has = |id: u32| i16::try_from(id).is_ok_and(|id| ids.contains(&id));
+        let has = |id: u32| i32::try_from(id).is_ok_and(|id| ids.contains(&id));
         ensure!(
             has(live) && has(played) && has(0) && !has(unused),
             "The variants are {ids:?}"

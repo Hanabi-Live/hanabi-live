@@ -5,8 +5,8 @@
     "columns": [],
     "parameters": {
       "Left": [
-        "Int2",
-        "Int2"
+        "Int4",
+        "Int4"
       ]
     },
     "nullable": []

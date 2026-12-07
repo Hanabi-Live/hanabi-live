@@ -342,7 +342,7 @@ pub(super) async fn score_frequencies(
     state: &PublicState,
     seed: &str,
 ) -> Result<Vec<hanabi_protocol::ScoreFrequency>> {
-    Ok(sqlx::query_scalar!("SELECT jsonb_build_object('score',score,'numGames',count(*)) AS \"value!\" FROM games WHERE seed=$1 AND ($2::smallint IS NULL OR variant_id=$2) GROUP BY score ORDER BY score", seed, crate::game::seed_variant(seed))
+    Ok(sqlx::query_scalar!("SELECT jsonb_build_object('score',score,'numGames',count(*)) AS \"value!\" FROM games WHERE seed=$1 AND ($2::integer IS NULL OR variant_id=$2) GROUP BY score ORDER BY score", seed, crate::game::seed_variant(seed))
         .fetch_all(&state.pool)
         .await?
         .into_iter()
@@ -369,7 +369,7 @@ async fn seed_stats(
     let games: i64 = frequencies.iter().map(|row| row.num_games.get()).sum();
     let Some(game) = sqlx::query!(
         "SELECT variant_id,num_players FROM games
-         WHERE seed=$1 AND ($2::smallint IS NULL OR variant_id=$2) LIMIT 1",
+         WHERE seed=$1 AND ($2::integer IS NULL OR variant_id=$2) LIMIT 1",
         seed,
         crate::game::seed_variant(seed),
     )
@@ -441,7 +441,7 @@ async fn seed_stats(
 async fn seed_averages(
     state: &PublicState,
     prefix: String,
-    variant: i16,
+    variant: i32,
     num_players: i16,
 ) -> Result<Averages> {
     let entry = state

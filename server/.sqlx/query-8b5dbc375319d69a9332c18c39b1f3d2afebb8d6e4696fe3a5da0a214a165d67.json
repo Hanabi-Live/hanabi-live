@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT user_id,variant_id,num_games FROM user_stats\n         WHERE user_id=ANY($1) AND ($2::smallint IS NULL OR variant_id=$2)",
+  "query": "SELECT user_id,variant_id,num_games FROM user_stats\n         WHERE user_id=ANY($1) AND ($2::integer IS NULL OR variant_id=$2)",
   "describe": {
     "columns": [
       {
@@ -17,7 +17,7 @@
       {
         "ordinal": 1,
         "name": "variant_id",
-        "type_info": "Int2",
+        "type_info": "Int4",
         "origin": {
           "Table": {
             "table": "user_stats",
@@ -40,7 +40,7 @@
     "parameters": {
       "Left": [
         "Int4Array",
-        "Int2"
+        "Int4"
       ]
     },
     "nullable": [
@@ -49,5 +49,5 @@
       false
     ]
   },
-  "hash": "bbe5dad2e4d910d38be86dcdd5faadc5a6d54d6178ade931b2b4ebc60b68cc4a"
+  "hash": "8b5dbc375319d69a9332c18c39b1f3d2afebb8d6e4696fe3a5da0a214a165d67"
 }

@@ -1,12 +1,12 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT variant_id,num_players FROM games\n         WHERE seed=$1 AND ($2::smallint IS NULL OR variant_id=$2) LIMIT 1",
+  "query": "SELECT variant_id,num_players FROM games\n         WHERE seed=$1 AND ($2::integer IS NULL OR variant_id=$2) LIMIT 1",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
         "name": "variant_id",
-        "type_info": "Int2",
+        "type_info": "Int4",
         "origin": {
           "Table": {
             "table": "games",
@@ -29,7 +29,7 @@
     "parameters": {
       "Left": [
         "Text",
-        "Int2"
+        "Int4"
       ]
     },
     "nullable": [
@@ -37,5 +37,5 @@
       false
     ]
   },
-  "hash": "a35c83b9509a0c65bf5018959817814802730e3550c0275d002af09a50b6ce83"
+  "hash": "d79165520b37dfa7e57da16cb339389f0213701899c695674e3c09df1fedd925"
 }

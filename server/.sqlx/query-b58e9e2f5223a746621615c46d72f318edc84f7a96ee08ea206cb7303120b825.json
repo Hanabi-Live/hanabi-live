@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO variants (id, recipe)\n             SELECT id, recipe FROM UNNEST($1::integer[], $2::text[]) AS test(id, recipe)\n             ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4Array",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b58e9e2f5223a746621615c46d72f318edc84f7a96ee08ea206cb7303120b825"
+}

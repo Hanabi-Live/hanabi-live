@@ -1266,7 +1266,7 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
     let Some(db) = crate::accounts::test_support::TestDb::create().await else {
         return;
     };
-    let dark_variants: Vec<i16> = [
+    let dark_variants: Vec<i32> = [
         "Dark Rainbow",
         "Dark Pink",
         "Gray",
@@ -1282,12 +1282,12 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
     .map(|suit| {
         let name = format!("{suit} (6 Suits)");
         let variant = hanabi_engine::get_variant(&name).unwrap();
-        i16::try_from(variant.id).unwrap()
+        i32::try_from(variant.id).unwrap()
     })
     .collect();
     // Game N is a win in the Nth dark variant, on day N. The first dark variant has a second win
     // (game 11), on day 11, which does not count again. The last dark variant has no win yet.
-    let games = |rows: &[(usize, i16)]| {
+    let games = |rows: &[(usize, i32)]| {
         let values = rows
             .iter()
             .map(|(id, variant)| format!("({id},{variant})"))
@@ -1304,7 +1304,7 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
             SELECT id,1,0 FROM (VALUES{values}) AS g(id,variant);"
         )
     };
-    let mut first: Vec<(usize, i16)> = dark_variants[..dark_variants.len() - 1]
+    let mut first: Vec<(usize, i32)> = dark_variants[..dark_variants.len() - 1]
         .iter()
         .enumerate()
         .map(|(index, &variant)| (index + 1, variant))

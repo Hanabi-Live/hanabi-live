@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT x.user_id AS \"user_id!\",x.row AS \"row!\",x.wins AS \"wins!\",x.n AS \"n!\",\n           x.datetime_finished AS \"datetime_finished!\"\n         FROM (\n           SELECT p.user_id,v.row,g.datetime_finished,\n             row_number() OVER (PARTITION BY p.user_id,v.row ORDER BY g.datetime_finished,g.id)\n               AS n,\n             count(*) OVER (PARTITION BY p.user_id,v.row) AS wins\n           FROM unnest($1::smallint[],$2::smallint[],$3::smallint[],$4::bigint[])\n             AS v(variant_id,max_score,num_players,row)\n           JOIN games g ON g.variant_id=v.variant_id AND g.score=v.max_score\n             AND (v.num_players=0 OR v.num_players=g.num_players)\n           JOIN game_participants p ON p.game_id=g.id\n           WHERE g.end_condition=$5 AND g.num_players>=$6\n           AND NOT g.has_bot\n         ) x JOIN unnest($7::bigint[],$8::bigint[]) AS t(row,n) ON t.row=x.row AND t.n=x.n",
+  "query": "SELECT x.user_id AS \"user_id!\",x.row AS \"row!\",x.wins AS \"wins!\",x.n AS \"n!\",\n           x.datetime_finished AS \"datetime_finished!\"\n         FROM (\n           SELECT p.user_id,v.row,g.datetime_finished,\n             row_number() OVER (PARTITION BY p.user_id,v.row ORDER BY g.datetime_finished,g.id)\n               AS n,\n             count(*) OVER (PARTITION BY p.user_id,v.row) AS wins\n           FROM unnest($1::integer[],$2::smallint[],$3::smallint[],$4::bigint[])\n             AS v(variant_id,max_score,num_players,row)\n           JOIN games g ON g.variant_id=v.variant_id AND g.score=v.max_score\n             AND (v.num_players=0 OR v.num_players=g.num_players)\n           JOIN game_participants p ON p.game_id=g.id\n           WHERE g.end_condition=$5 AND g.num_players>=$6\n           AND NOT g.has_bot\n         ) x JOIN unnest($7::bigint[],$8::bigint[]) AS t(row,n) ON t.row=x.row AND t.n=x.n",
   "describe": {
     "columns": [
       {
@@ -46,7 +46,7 @@
     ],
     "parameters": {
       "Left": [
-        "Int2Array",
+        "Int4Array",
         "Int2Array",
         "Int2Array",
         "Int8Array",
@@ -64,5 +64,5 @@
       false
     ]
   },
-  "hash": "3f0a8b13cf348634c2475f44724f9934a35aff3f39d6ab954df8a6fdf85e6152"
+  "hash": "dd584bca65a3fd058d906fb276131a80db3eacc40aeec1ee07e28bba72f8105c"
 }

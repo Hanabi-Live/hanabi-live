@@ -53,7 +53,7 @@ pub(crate) async fn pregame_stats_of(
 ) -> Result<BTreeMap<UserId, PregameStats>> {
     let counts = crate::database::normal_game_counts(pool, ids).await?;
     let raw_ids = ids.iter().map(|id| id.get()).collect::<Vec<_>>();
-    let rows = crate::database::user_stats(pool, &raw_ids, Some(i16::try_from(variant)?))
+    let rows = crate::database::user_stats(pool, &raw_ids, Some(i32::try_from(variant)?))
         .await?
         .into_iter()
         .map(|row| Ok((UserId::try_from(row.user_id)?, row)))
@@ -74,10 +74,10 @@ pub(crate) async fn refresh(pool: &PgPool, s: &Snapshot) -> Result<()> {
         return Ok(());
     }
     let variant = s.game.options.variant()?;
-    let v = i16::try_from(variant.id)?;
+    let v = i32::try_from(variant.id)?;
     let players = i16::try_from(s.players.len())?;
     let mut tx = pool.begin().await?;
-    advisory_lock(&mut tx, LockSpace::VariantStats, i32::from(v)).await?;
+    advisory_lock(&mut tx, LockSpace::VariantStats, v).await?;
     // Rows are locked in the same order as when the game is saved: players by ID.
     let mut users = s
         .players

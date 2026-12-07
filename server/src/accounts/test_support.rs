@@ -62,9 +62,9 @@ impl TestDb {
         // the engine's IDs. A test can then use them by name, and the variants that a test creates
         // take IDs after them.
         let variants = test_variants::test_variants();
-        let ids: Vec<i16> = variants
+        let ids: Vec<i32> = variants
             .iter()
-            .map(|variant| i16::try_from(variant.id).unwrap())
+            .map(|variant| i32::try_from(variant.id).unwrap())
             .collect();
         let recipes: Vec<&str> = variants
             .iter()
@@ -72,7 +72,7 @@ impl TestDb {
             .collect();
         sqlx::query!(
             "INSERT INTO variants (id, recipe)
-             SELECT id, recipe FROM UNNEST($1::smallint[], $2::text[]) AS test(id, recipe)
+             SELECT id, recipe FROM UNNEST($1::integer[], $2::text[]) AS test(id, recipe)
              ON CONFLICT DO NOTHING",
             &ids,
             &recipes as &[&str]

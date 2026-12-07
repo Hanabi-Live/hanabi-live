@@ -51,7 +51,7 @@ pub(super) async fn export(
             id,
         )
     })?;
-    let deck = crate::game::seeded_deck(i32::from(row.variant_id), &row.seed).map_err(|_| {
+    let deck = crate::game::seeded_deck(row.variant_id, &row.seed).map_err(|_| {
         export_failure(
             hanabi_protocol::NoticeCode::SavedGameInvalidSeed,
             "The saved game's seed cannot produce a deck",

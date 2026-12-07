@@ -172,14 +172,14 @@ export const clueRankSchema = z.literal([1, 2, 3, 4, 5]);
 export const stackSizeSchema = z.literal([1, 2, 3, 4, 5]);
 
 /**
- * A variant's number in the `variants` table. "No Variant" is 0. The database stores it as a
- * `SMALLINT`.
+ * A variant's number in the `variants` table. "No Variant" is 0. The database stores it as an
+ * `INTEGER`.
  */
 export const variantIdSchema = z
   .number()
   .int()
   .min(0)
-  .max(32_767)
+  .max(2_147_483_647)
   .brand<"VariantId">();
 
 /**

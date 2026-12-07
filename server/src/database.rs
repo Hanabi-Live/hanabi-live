@@ -46,7 +46,7 @@ pub(crate) struct BestScore {
 /// A user's statistics on a variant.
 pub(crate) struct UserStats {
     pub user_id: i32,
-    pub variant_id: i16,
+    pub variant_id: i32,
     pub num_games: i32,
     /// The best score for each player count, from the fewest players to the most. `None` for a
     /// player count that the user has no game at.
@@ -57,11 +57,11 @@ pub(crate) struct UserStats {
 pub(crate) async fn user_stats(
     pool: &PgPool,
     users: &[i32],
-    variant: Option<i16>,
+    variant: Option<i32>,
 ) -> Result<Vec<UserStats>> {
     let mut stats = sqlx::query!(
         "SELECT user_id,variant_id,num_games FROM user_stats
-         WHERE user_id=ANY($1) AND ($2::smallint IS NULL OR variant_id=$2)",
+         WHERE user_id=ANY($1) AND ($2::integer IS NULL OR variant_id=$2)",
         users,
         variant
     )
@@ -82,7 +82,7 @@ pub(crate) async fn user_stats(
     .collect::<BTreeMap<_, _>>();
     let best = sqlx::query!(
         "SELECT user_id,variant_id,num_players,score,game_id FROM user_best_scores
-         WHERE user_id=ANY($1) AND ($2::smallint IS NULL OR variant_id=$2)",
+         WHERE user_id=ANY($1) AND ($2::integer IS NULL OR variant_id=$2)",
         users,
         variant
     )
@@ -132,12 +132,7 @@ pub(crate) async fn delete_games(
     // Locks in the same order as `stats::refresh` and `archive::insert`: variants, then players by
     // ID.
     for variant in &variants {
-        crate::store::advisory_lock(
-            tx,
-            crate::store::LockSpace::VariantStats,
-            i32::from(*variant),
-        )
-        .await?;
+        crate::store::advisory_lock(tx, crate::store::LockSpace::VariantStats, *variant).await?;
     }
     let users = users.into_iter().collect::<Vec<_>>();
     for user in &users {
@@ -152,7 +147,7 @@ pub(crate) async fn delete_games(
     recount_users(tx, &users).await?;
     crate::achievements::rewrite(tx, &users).await?;
     let normal = crate::archive::end_condition_to_db(hanabi_protocol::EndCondition::Normal);
-    let (stat_users, stat_variants, stat_players): (Vec<i32>, Vec<i16>, Vec<i16>) = played
+    let (stat_users, stat_variants, stat_players): (Vec<i32>, Vec<i32>, Vec<i16>) = played
         .iter()
         .map(|row| (row.user_id, row.variant_id, row.num_players))
         .collect();
@@ -161,7 +156,7 @@ pub(crate) async fn delete_games(
            JOIN games g ON g.id=p.game_id
            WHERE p.user_id=s.user_id AND g.variant_id=s.variant_id
              AND g.end_condition=$3 AND NOT g.has_bot)
-         FROM UNNEST($1::integer[],$2::smallint[]) AS a(user_id,variant_id)
+         FROM UNNEST($1::integer[],$2::integer[]) AS a(user_id,variant_id)
          WHERE s.user_id=a.user_id AND s.variant_id=a.variant_id",
         &stat_users,
         &stat_variants,
@@ -173,7 +168,7 @@ pub(crate) async fn delete_games(
     // highest score, then the first game. Without such a game, the best score is removed.
     sqlx::query!(
         "DELETE FROM user_best_scores b
-         USING UNNEST($1::integer[],$2::smallint[],$3::smallint[]) AS a(user_id,variant_id,num_players)
+         USING UNNEST($1::integer[],$2::integer[],$3::smallint[]) AS a(user_id,variant_id,num_players)
          WHERE b.user_id=a.user_id AND b.variant_id=a.variant_id AND b.num_players=a.num_players",
         &stat_users,
         &stat_variants,
@@ -185,7 +180,7 @@ pub(crate) async fn delete_games(
         "INSERT INTO user_best_scores(user_id,variant_id,num_players,score,game_id)
          SELECT DISTINCT ON (a.user_id,a.variant_id,a.num_players)
            a.user_id,a.variant_id,a.num_players,g.score,g.id
-         FROM UNNEST($1::integer[],$2::smallint[],$3::smallint[]) AS a(user_id,variant_id,num_players)
+         FROM UNNEST($1::integer[],$2::integer[],$3::smallint[]) AS a(user_id,variant_id,num_players)
          JOIN user_stats s ON s.user_id=a.user_id AND s.variant_id=a.variant_id
          JOIN game_participants p ON p.user_id=a.user_id
          JOIN games g ON g.id=p.game_id AND g.variant_id=a.variant_id

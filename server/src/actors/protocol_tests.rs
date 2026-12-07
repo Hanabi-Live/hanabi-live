@@ -3643,14 +3643,14 @@ async fn mark_complete_except(h: &Harness, user: i32, except: &[&str]) -> Result
         .collect::<Vec<_>>();
     let ids = variants
         .iter()
-        .map(|v| i16::try_from(v.id))
+        .map(|v| i32::try_from(v.id))
         .collect::<Result<Vec<_>, _>>()?;
     let scores = variants
         .iter()
         .map(|v| i16::try_from(v.max_score))
         .collect::<Result<Vec<_>, _>>()?;
     sqlx::query!(
-        "INSERT INTO user_stats(user_id,variant_id) SELECT $1,v.id FROM UNNEST($2::smallint[]) AS v(id)
+        "INSERT INTO user_stats(user_id,variant_id) SELECT $1,v.id FROM UNNEST($2::integer[]) AS v(id)
          JOIN variants USING (id) ON CONFLICT DO NOTHING",
         user,
         &ids
@@ -3659,7 +3659,7 @@ async fn mark_complete_except(h: &Harness, user: i32, except: &[&str]) -> Result
     .await?;
     sqlx::query!(
         "INSERT INTO user_best_scores(user_id,variant_id,num_players,score,game_id)
-         SELECT $1,v.id,2,v.score,1 FROM UNNEST($2::smallint[],$3::smallint[]) AS v(id,score)
+         SELECT $1,v.id,2,v.score,1 FROM UNNEST($2::integer[],$3::smallint[]) AS v(id,score)
          JOIN variants USING (id)
          ON CONFLICT(user_id,variant_id,num_players) DO UPDATE SET score=excluded.score,game_id=1",
         user,
@@ -4052,13 +4052,13 @@ async fn findvariant_picks_a_variant_for_a_missing_achievement_once_every_curate
         sqlx::query!(
             "WITH stats AS (
                INSERT INTO user_stats(user_id,variant_id)
-               SELECT u.id,v.id FROM UNNEST($1::smallint[]) AS v(id)
+               SELECT u.id,v.id FROM UNNEST($1::integer[]) AS v(id)
                JOIN variants USING (id),users u WHERE u.username='Alice'
                RETURNING user_id,variant_id)
              INSERT INTO user_best_scores(user_id,variant_id,num_players,score,game_id)
              SELECT s.user_id,s.variant_id,3,v.score,1 FROM stats s
-             JOIN UNNEST($1::smallint[],$2::smallint[]) AS v(id,score) ON v.id=s.variant_id",
-            &variants.iter().map(|v| i16::try_from(v.id)).collect::<Result<Vec<_>, _>>()?,
+             JOIN UNNEST($1::integer[],$2::smallint[]) AS v(id,score) ON v.id=s.variant_id",
+            &variants.iter().map(|v| i32::try_from(v.id)).collect::<Result<Vec<_>, _>>()?,
             &variants.iter().map(|v| i16::try_from(v.max_score)).collect::<Result<Vec<_>, _>>()?,
         )
         .execute(&h.store.primary)
@@ -4074,7 +4074,7 @@ async fn findvariant_picks_a_variant_for_a_missing_achievement_once_every_curate
                datetime_finished)
              SELECT 'Pink',3,$1,'pink-'||n,$2,30,$3,NOW(),NOW()
              FROM generate_series(1,10) n RETURNING id",
-            i16::try_from(pink.id)?,
+            i32::try_from(pink.id)?,
             i16::try_from(pink.max_score)?,
             crate::archive::end_condition_to_db(EndCondition::Normal),
         )
@@ -4157,7 +4157,7 @@ async fn findvariant_picks_one_of_the_most_played_needed_variants_once_every_cur
         for (games, name) in (1..).zip(needed.iter().rev()) {
             sqlx::query!(
                 "INSERT INTO user_stats(user_id,variant_id,num_games) VALUES(1,$1,$2)",
-                i16::try_from(hanabi_engine::get_variant(name)?.id)?,
+                i32::try_from(hanabi_engine::get_variant(name)?.id)?,
                 games
             )
             .execute(&h.store.primary)

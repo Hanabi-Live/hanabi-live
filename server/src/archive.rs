@@ -154,7 +154,7 @@ pub struct GameRecord {
     pub id: i32,
     pub name: String,
     pub num_players: i16,
-    pub variant_id: i16,
+    pub variant_id: i32,
     /// NULL when the game is untimed.
     pub time_base: Option<i32>,
     /// NULL when the game is untimed.
@@ -377,7 +377,7 @@ pub(crate) async fn insert(
         .map(|seat| i16::try_from(i32::from(seat)))
         .transpose()?;
     let tx = transaction;
-    sqlx::query!("INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,seed,score,num_turns,end_condition,ending_seat,datetime_started,datetime_finished,has_bot) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)", id.get(), &s.name, i16::try_from(o.num_players)?, i16::try_from(variant.id)?, o.time_control.map(|t| i32::try_from(t.base_seconds.get())).transpose()?, o.time_control.map(|t| i32::try_from(t.per_turn_seconds.get())).transpose()?, seed, i16::try_from(s.game.score)?, i16::try_from(s.game.turn)?, end_condition_to_db(end.condition), ending_seat, s.started, finished, s.has_bot()).execute(&mut **tx).await?;
+    sqlx::query!("INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,seed,score,num_turns,end_condition,ending_seat,datetime_started,datetime_finished,has_bot) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)", id.get(), &s.name, i16::try_from(o.num_players)?, i32::try_from(variant.id)?, o.time_control.map(|t| i32::try_from(t.base_seconds.get())).transpose()?, o.time_control.map(|t| i32::try_from(t.per_turn_seconds.get())).transpose()?, seed, i16::try_from(s.game.score)?, i16::try_from(s.game.turn)?, end_condition_to_db(end.condition), ending_seat, s.started, finished, s.has_bot()).execute(&mut **tx).await?;
     let mut users = vec![];
     let mut seats = vec![];
     for (seat, p) in s.players.iter().enumerate() {
@@ -462,7 +462,7 @@ pub(crate) async fn count_game(
     mut users: Vec<i32>,
     normal: bool,
 ) -> Result<()> {
-    let v = i16::try_from(variant.id)?;
+    let v = i32::try_from(variant.id)?;
     // Two games that save at once lock their players in the same order, as `stats::refresh` and
     // `database::delete_games` do: players by ID.
     if !normal {

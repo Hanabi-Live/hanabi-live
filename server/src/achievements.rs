@@ -29,11 +29,11 @@ type Recipe = &'static str;
 
 /// The variant with this recipe: its ID and its max score. A variant that the server has not
 /// created has no games.
-fn find(recipe: &str) -> Result<Option<(i16, i16)>> {
+fn find(recipe: &str) -> Result<Option<(i32, i16)>> {
     hanabi_engine::find_variant_by_recipe(recipe)?
         .map(|variant| {
             Ok((
-                i16::try_from(variant.id)?,
+                i32::try_from(variant.id)?,
                 i16::try_from(variant.max_score)?,
             ))
         })
@@ -484,7 +484,7 @@ fn streaks() -> HashMap<Recipe, Vec<i64>> {
 /// and the one that reaches each goal.
 struct QueryRows {
     games: Vec<Games>,
-    variant_ids: Vec<i16>,
+    variant_ids: Vec<i32>,
     max_scores: Vec<i16>,
     player_counts: Vec<i16>,
     rows: Vec<i64>,
@@ -529,12 +529,12 @@ impl QueryRows {
     fn add(&mut self, games: Games) -> Result<i64> {
         self.games.push(games);
         let row = i64::try_from(self.games.len())?;
-        let (variants, players): (Vec<(i16, i16)>, i16) = match games {
+        let (variants, players): (Vec<(i32, i16)>, i16) = match games {
             Games::Variant(recipe) => (find(recipe)?.into_iter().collect(), 0),
             Games::Players(players) => (
                 crate::public_http::curated_variants()?
                     .iter()
-                    .map(|v| Ok((i16::try_from(v.id)?, i16::try_from(v.max_score)?)))
+                    .map(|v| Ok((i32::try_from(v.id)?, i16::try_from(v.max_score)?)))
                     .collect::<Result<_>>()?,
                 i16::from(players),
             ),
@@ -630,7 +630,7 @@ async fn all_wins(
              row_number() OVER (PARTITION BY p.user_id,v.row ORDER BY g.datetime_finished,g.id)
                AS n,
              count(*) OVER (PARTITION BY p.user_id,v.row) AS wins
-           FROM unnest($1::smallint[],$2::smallint[],$3::smallint[],$4::bigint[])
+           FROM unnest($1::integer[],$2::smallint[],$3::smallint[],$4::bigint[])
              AS v(variant_id,max_score,num_players,row)
            JOIN games g ON g.variant_id=v.variant_id AND g.score=v.max_score
              AND (v.num_players=0 OR v.num_players=g.num_players)
@@ -731,7 +731,7 @@ async fn all_streaks(
 /// A game that a player was in, with what the achievements and the profile read from it.
 pub(crate) struct PlayedGame {
     pub user_id: i32,
-    pub variant_id: i16,
+    pub variant_id: i32,
     pub num_players: i16,
     pub score: i16,
     pub ended_normally: bool,
@@ -800,7 +800,7 @@ async fn counted_games(
          WHERE p.user_id=ANY($1) AND g.num_players>=$3
          AND NOT g.has_bot
          AND (g.variant_id=ANY($4) OR (g.end_condition=$2 AND (g.variant_id,g.score) IN
-           (SELECT v.id,v.max_score FROM unnest($5::smallint[],$6::smallint[]) AS v(id,max_score))))
+           (SELECT v.id,v.max_score FROM unnest($5::integer[],$6::smallint[]) AS v(id,max_score))))
          ORDER BY p.user_id,g.datetime_finished,g.id",
         users,
         normal_end,
@@ -814,17 +814,17 @@ async fn counted_games(
 }
 
 /// The max score of each curated variant, by ID. Only these variants have streaks.
-fn max_scores() -> Result<HashMap<i16, i16>> {
+fn max_scores() -> Result<HashMap<i32, i16>> {
     crate::public_http::curated_variants()?
         .into_iter()
-        .map(|v| Ok((i16::try_from(v.id)?, i16::try_from(v.max_score)?)))
+        .map(|v| Ok((i32::try_from(v.id)?, i16::try_from(v.max_score)?)))
         .collect()
 }
 
 /// A win that extends a streak: its variant and number of players, the streak's length with it,
 /// and when it finished.
 struct StreakStep {
-    variant_id: i16,
+    variant_id: i32,
     num_players: i16,
     length: i64,
     finished: OffsetDateTime,
@@ -834,8 +834,8 @@ struct StreakStep {
 /// player's games in the order that they finished. Each variant and number of players has its own
 /// streak. A game that could count and is not a win breaks its streak. Only the variants in
 /// `max_scores` have streaks, so the games in other variants are left out.
-fn streak_steps(games: &[PlayedGame], max_scores: &HashMap<i16, i16>) -> Vec<StreakStep> {
-    let mut streaks: HashMap<(i16, i16), i64> = HashMap::new();
+fn streak_steps(games: &[PlayedGame], max_scores: &HashMap<i32, i16>) -> Vec<StreakStep> {
+    let mut streaks: HashMap<(i32, i16), i64> = HashMap::new();
     let mut steps = Vec::new();
     for game in games.iter().filter(|game| game.could_count()) {
         let Some(&max_score) = max_scores.get(&game.variant_id) else {
@@ -863,7 +863,7 @@ fn streak_steps(games: &[PlayedGame], max_scores: &HashMap<i16, i16>) -> Vec<Str
 /// them for every player. `games` are in the order that `played_games` returns them.
 fn records_of(rows: &QueryRows, games: &[PlayedGame]) -> Result<Records> {
     // The rows that each variant's wins count toward, with the row's max score and player count.
-    let mut rows_of: HashMap<i16, Vec<(i16, i16, i64)>> = HashMap::new();
+    let mut rows_of: HashMap<i32, Vec<(i16, i16, i64)>> = HashMap::new();
     for (((&variant_id, &max_score), &players), &row) in rows
         .variant_ids
         .iter()
@@ -944,7 +944,7 @@ fn records_of(rows: &QueryRows, games: &[PlayedGame]) -> Result<Records> {
 /// that ended first.
 pub(crate) struct BestStreak {
     pub length: i64,
-    pub variant_id: i16,
+    pub variant_id: i32,
     pub num_players: i16,
 }
 
@@ -1640,7 +1640,7 @@ mod tests {
             let finished = OffsetDateTime::UNIX_EPOCH + time::Duration::days(day);
             PlayedGame {
                 user_id: 1,
-                variant_id: i16::try_from(variant.id).unwrap(),
+                variant_id: i32::try_from(variant.id).unwrap(),
                 num_players: 3,
                 score: i16::try_from(variant.max_score).unwrap(),
                 ended_normally: true,
@@ -1660,7 +1660,7 @@ mod tests {
         assert_eq!(streak.length, 1);
         assert_eq!(
             streak.variant_id,
-            i16::try_from(hanabi_protocol::DEFAULT_VARIANT_ID.get()).unwrap()
+            i32::try_from(hanabi_protocol::DEFAULT_VARIANT_ID.get()).unwrap()
         );
     }
 

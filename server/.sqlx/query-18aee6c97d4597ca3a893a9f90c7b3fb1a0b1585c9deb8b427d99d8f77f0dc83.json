@@ -5,7 +5,7 @@
     "columns": [],
     "parameters": {
       "Left": [
-        "Int2Array"
+        "Int4Array"
       ]
     },
     "nullable": []

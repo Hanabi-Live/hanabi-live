@@ -305,7 +305,7 @@ pub const SEED_PATTERN: &str = r"^(p(\d+)v(\d+)[sel])[-0-9A-Za-z]+$";
 /// "p2v0s5". The games that had an extra option, such as Empty Clues, moved to new variants but
 /// kept their seeds, so a seed can also have games of other variants. A seed that the server did
 /// not make has no variant in its name.
-pub fn seed_variant(seed: &str) -> Option<i16> {
+pub fn seed_variant(seed: &str) -> Option<i32> {
     regex!(SEED_PATTERN).captures(seed)?[3].parse().ok()
 }
 /// The seed of a new game without its number, such as "p2v0s".

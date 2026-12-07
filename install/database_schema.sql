@@ -85,7 +85,7 @@ CREATE UNIQUE INDEX users_index_lookalike_key ON users (lookalike_key) WHERE loo
  */
 DROP TABLE IF EXISTS variants CASCADE;
 CREATE TABLE variants (
-    id      SMALLINT  PRIMARY KEY,
+    id      INTEGER   PRIMARY KEY,
     recipe  TEXT      NOT NULL  UNIQUE,
     name    TEXT      NULL      UNIQUE /* NULL until the server records it. */
 );
@@ -115,7 +115,7 @@ CREATE TABLE achievement_rules (
 DROP TABLE IF EXISTS user_stats CASCADE;
 CREATE TABLE user_stats (
     user_id          INTEGER   NOT NULL,
-    variant_id       SMALLINT  NOT NULL,
+    variant_id       INTEGER   NOT NULL,
     /* Their games on this variant that ended normally. */
     num_games        INTEGER   NOT NULL  DEFAULT 0,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
@@ -128,7 +128,7 @@ CREATE TABLE user_stats (
 DROP TABLE IF EXISTS user_best_scores CASCADE;
 CREATE TABLE user_best_scores (
     user_id      INTEGER   NOT NULL,
-    variant_id   SMALLINT  NOT NULL,
+    variant_id   INTEGER   NOT NULL,
     num_players  SMALLINT  NOT NULL,
     score        SMALLINT  NOT NULL,
     /*
@@ -238,7 +238,7 @@ CREATE TABLE games (
     num_players             SMALLINT     NOT NULL,
 
     /* The ID for a particular variant can be found in the "variants" table. */
-    variant_id              SMALLINT     NOT NULL,
+    variant_id              INTEGER      NOT NULL,
 
     /* In seconds. NULL when the game is untimed. */
     time_base               INTEGER      NULL,

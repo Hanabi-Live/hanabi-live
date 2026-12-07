@@ -13,7 +13,7 @@
     "parameters": {
       "Left": [
         "Text",
-        "Int2",
+        "Int4",
         "Int2"
       ]
     },

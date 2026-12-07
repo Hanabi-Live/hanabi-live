@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE variants SET name = NULL\n         WHERE name = ANY($2) AND NOT EXISTS (\n             SELECT FROM UNNEST($1::integer[], $2::text[]) AS named(id, name)\n             WHERE named.id = variants.id AND named.name = variants.name\n         )",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4Array",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "aecbf62ed7a1a0e0c52acfabd67be41c889eb9042691e3b62666fa8f8a2a2c9d"
+}
