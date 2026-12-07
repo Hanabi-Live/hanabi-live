@@ -423,11 +423,11 @@ This option is designed for people playing with the
 - A note has a section for each turn on which it was written. A new note goes in
   the section of the turn that shows, and the note box has a row for each
   section. On a turn with no section yet, its row starts with the text of the
-  section before it, selected. Typing replaces it, and left or right arrow keeps
-  it to change. A copy that is not changed is not saved. Up and down arrow move
-  between the rows. To move a section to another turn, change the turn beside
-  it, or start its text with the turn, such as "#5". "Add turn" adds a row for a
-  section on another turn.
+  section before it, selected. Typing replaces it, and the left or right arrow
+  key keeps it, so that you can change it. A copy that is not changed is not
+  saved. The up and down arrow keys move between the rows. To move a section to
+  another turn, change the turn beside it, or start its text with the turn, such
+  as "#5". "Add turn" adds a row for a section on another turn.
 - In a replay, the sections after the turn that shows are faint, and the last
   section up to it is bold.
 - This is useful for storing contextual information about a card for later, such
