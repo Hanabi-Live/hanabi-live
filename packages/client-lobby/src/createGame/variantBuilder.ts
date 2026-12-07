@@ -1491,11 +1491,20 @@ export function getUselessReverseReason(
   const normal = setSuitFlag(choice, id, suitFlagSchema.enum.rev, false);
   const variant = getRulesVariant(normal);
   const mirrored = DEFAULT_CARD_RANKS.toReversed();
+  // An inverted special rank tells its rank apart from the others, unless the whole suit is
+  // inverted.
+  const suitInverted = suit.inverted || getInvertedIds(choice).has(id);
+  function isInverted(rank: number): boolean {
+    return (
+      suitInverted || getSpecialRule(choice, rank)?.suit?.inverted === true
+    );
+  }
   const mirrors = DEFAULT_CARD_RANKS.every((rank, index) => {
     const other = mirrored[index];
     return (
       other !== undefined
       && getCopies(reversed, id, rank) === getCopies(normal, id, other)
+      && isInverted(rank) === isInverted(other)
       && getTouches(variant, suitIndex, suit, rank)
         === getTouches(variant, suitIndex, suit, other)
     );

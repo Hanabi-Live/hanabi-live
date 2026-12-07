@@ -433,9 +433,13 @@ describe("variant builder", () => {
       ["r-y-g-b-br_4crit", "br"],
       ["r-y-g-b-br_1ra", "br"],
       ["r-y-g-b-pi_syn", "pi"],
+      // The inverted rank is the last card of the reversed suit, not the first.
+      ["r-y-g-b-br_1or", "br"],
     ] as const) {
       expect(getUselessReverseReason(getChoice(recipe), id)).toBeUndefined();
     }
+    const orangeOnes = dropUselessRules(getChoice("r-y-g-b-br.rev_1or"));
+    expect(getRecipe(orangeOnes)).toBe("r-y-g-b-br.rev_1or");
     const scarce = getChoice("r-y-g-b-br.rev_1scarce");
     expect(getRecipe(dropUselessReversals(scarce))).toBe(
       "r-y-g-b-br.rev_1scarce",
