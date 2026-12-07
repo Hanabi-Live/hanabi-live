@@ -304,7 +304,7 @@ async fn apply_watched(config: &Config, connection: &mut PgConnection) -> Result
         Err(error) => error,
     };
     Err(error.context(format!(
-        "Cancelled the migration because {blocked} live {} waited more than {} seconds for its locks",
+        "Cancelled the migration because {blocked} live {} waited more than {} seconds for locks",
         if blocked == 1 { "query" } else { "queries" },
         MAX_BLOCKED_WAIT.as_secs()
     )))
