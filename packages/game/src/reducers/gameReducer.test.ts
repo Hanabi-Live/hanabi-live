@@ -889,3 +889,24 @@ describe("card deduction", () => {
     },
   );
 });
+
+test("a rank that has no copies left is trash, as the ranks after it are", () => {
+  // A variant with a reversed suit already says this for each of its suits.
+  for (const recipe of [undefined, "r-y-g-b-p-t.rev"]) {
+    const metadata = getDefaultMetadata(NUM_PLAYERS, recipe);
+    let state = getInitialGameStateTest(metadata);
+    // Both copies of the red 3.
+    for (const action of [
+      draw(0, 0, 0, 3),
+      draw(0, 1, 0, 3),
+      discard(0, 0, 0, 3),
+      discard(0, 1, 0, 3),
+    ]) {
+      state = gameReducer(state, action, "seat", metadata);
+    }
+    expect(state.cardStatus[0][2]).toBe(CardStatus.NeedsToBePlayed);
+    for (const rank of [3, 4, 5] as const) {
+      expect(state.cardStatus[0][rank]).toBe(CardStatus.Trash);
+    }
+  }
+});
