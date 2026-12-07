@@ -626,6 +626,21 @@ mod number_tests {
     use crate::server_info::test_info;
 
     #[test]
+    fn replay_refuses_a_game_or_a_turn_that_cannot_exist() {
+        let reply = |args: &[&str]| {
+            let args: Vec<String> = args.iter().map(|&arg| arg.into()).collect();
+            test_info().runtime_response(RuntimeCommand::Replay, &args)
+        };
+        assert_eq!(reply(&["12", "3"]), ["http://localhost/replay/12#3"]);
+        for args in [&["0"][..], &["-5"], &["12", "0"], &["12", "-3"]] {
+            assert_eq!(
+                reply(args),
+                ["The game ID and the turn number of the /replay command start at 1."]
+            );
+        }
+    }
+
+    #[test]
     fn a_command_names_an_argument_that_is_not_an_integer() {
         assert_eq!(
             random_response(&["1.5"]),

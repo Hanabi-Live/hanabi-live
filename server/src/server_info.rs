@@ -64,6 +64,13 @@ impl ServerInfo {
                             }
                         }
                     }
+                    // The first game and the first turn are 1.
+                    if numbers.iter().any(|&number| number < 1) {
+                        return vec![
+                            "The game ID and the turn number of the /replay command start at 1."
+                                .into(),
+                        ];
+                    }
                     vec![self.public_url(&format!(
                         "/replay/{}{}",
                         numbers[0],
