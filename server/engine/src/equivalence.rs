@@ -646,7 +646,7 @@ fn suit_changes(recipe: &Recipe) -> impl Iterator<Item = Recipe> + '_ {
 /// The ID of the Rainbow suit, which every color clue touches.
 const RAINBOW_SUIT_ID: &str = "ra";
 
-/// The recipes that change one light suit of `recipe` for Rainbow, with the same flags. A suit that
+/// The recipes that change one suit of `recipe` for Rainbow, with the same flags. A suit that
 /// every color clue touches, such as Magenta in "r-b-magenta", plays like Rainbow, but it is not of
 /// the same kind (see `kind`), so `suit_changes` cannot reach Rainbow. With one clue color, the
 /// Ambiguous suits stay, so there is no change.
@@ -656,9 +656,7 @@ fn rainbow_changes(recipe: &Recipe) -> impl Iterator<Item = Recipe> + '_ {
         .suits
         .iter()
         .enumerate()
-        .filter(move |(_, suit)| {
-            several_colors && suit.id != RAINBOW_SUIT_ID && !suit.flags.contains(&SuitFlag::Dark)
-        })
+        .filter(move |(_, suit)| several_colors && suit.id != RAINBOW_SUIT_ID)
         .map(|(index, suit)| {
             let mut changed = recipe.clone();
             changed.suits[index] = RecipeSuit {
@@ -827,6 +825,8 @@ mod tests {
             ("r-b-magenta", "r-y-ra"),
             // A suit that is reversed and inverted changes like any other.
             ("r-y-g-b-cobalt.rev.inv", "r-y-g-b-cardinal.rev.inv"),
+            // Every color clue touches Dark Magenta, as they touch Dark Rainbow.
+            ("r-b-magenta.dark", "r-y-ra.dark"),
         ] {
             let variant = variant_from_recipe(recipe, 0, recipe).unwrap();
             assert_eq!(
