@@ -217,6 +217,10 @@ fn push_compare(qb: &mut QueryBuilder<Postgres>, column: &str, op: &str, value: 
 // share one generic plan. Values are always bound, and tests cover each filter and order.
 // "selected" is not materialized, so that counting and paging plan separately: a materialized
 // result would copy every matching game before the page could use an index.
+// The queries that use it are not prepared (`persistent(false)`). A prepared statement switches to
+// a generic plan after five runs on one connection. That plan does not know which players are
+// selected, and it can join the two players with the most games first: about 0.5 s instead of 5 ms
+// for 4 players who share 1 game, 2 of whom are bots with 95,000 games each.
 #[expect(
     clippy::disallowed_methods,
     reason = "the filters and sort order are composed at run time"
@@ -356,7 +360,11 @@ pub(super) async fn list(
 pub(super) async fn count(state: &PublicState, s: Selection) -> Result<hanabi_protocol::Count> {
     let mut qb = selected(s);
     qb.push(") SELECT count(*) FROM selected");
-    let total: i64 = qb.build_query_scalar().fetch_one(&state.pool).await?;
+    let total: i64 = qb
+        .build_query_scalar()
+        .persistent(false)
+        .fetch_one(&state.pool)
+        .await?;
     Ok(hanabi_protocol::Count::try_from(total)?)
 }
 
@@ -388,6 +396,7 @@ async fn history(
         let mut transaction = scan(state).await?;
         let rows = qb
             .build_query_as::<HistoryRow>()
+            .persistent(false)
             .fetch_all(&mut *transaction)
             .await
             .context(StatementLimit(AGGREGATE_STATEMENT_TIMEOUT))?;
@@ -395,6 +404,7 @@ async fn history(
         rows
     } else {
         qb.build_query_as::<HistoryRow>()
+            .persistent(false)
             .fetch_all(&state.pool)
             .await?
     };
