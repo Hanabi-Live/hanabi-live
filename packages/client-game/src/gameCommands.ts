@@ -394,6 +394,10 @@ gameCommands.set("gameState", (data) => {
       ? undefined
       : globalThis.location.hash.replace("#", "");
 
+  // The server answers no request that we sent before this state, such as one from before a
+  // reconnection.
+  hypothetical.resetHypotheticalShows();
+
   // The game's state changes in one update, so that the screens draw the game once.
   store.dispatch(
     gameUpdated({

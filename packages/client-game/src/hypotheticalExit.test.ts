@@ -32,6 +32,7 @@ const {
   finishHypothetical,
   sendHypotheticalAction,
   confirmHypotheticalBack,
+  sendHypotheticalBack,
   showHypotheticalPosition,
   morphCard,
 } = await import("./hypothetical.ts");
@@ -454,6 +455,78 @@ describe("a move at an earlier place of a hypothetical", () => {
     expect(send.mock.calls.map((call) => getControlType(call))).toEqual([
       "back",
       "events",
+      "events",
+    ]);
+  });
+});
+
+describe("a shared hypothetical after a reconnection", () => {
+  test("goes back for each move after the shown place, although a Back was never answered", async () => {
+    const { gameCommands } = await import("./gameCommands.ts");
+    const store = startDealtReplay({
+      amLeader: true,
+      useSharedSegments: true,
+    });
+    store.dispatch({
+      type: "hypotheticalStart",
+      shared: true,
+      showDrawnCards: false,
+      actions: [],
+    });
+    const events: object[] = [];
+    for (let i = 0; i < 2; i++) {
+      send.mockClear();
+      clueNextPlayer();
+      const call: readonly unknown[] = send.mock.calls[0]!;
+      events.push(
+        ...(call[1] as { action: { control: { events: object[] } } }).action
+          .control.events,
+      );
+      echo(call);
+    }
+
+    // The connection drops before the server answers the Back. The server then sends the whole game
+    // again, with the hypothetical as it is there.
+    sendHypotheticalBack();
+    const metadata = getDefaultMetadata(2);
+    vi.stubGlobal("location", { hash: "" });
+    gameCommands.get("gameState")!({
+      tableId: 42,
+      events: Array.from({ length: 10 }, (_value, order) =>
+        draw(order < 5 ? 0 : 1, order),
+      ),
+      notes: [],
+      spectators: [],
+      phase: {
+        type: "replay",
+        deck: Array.from({ length: 50 }, (_value, order) => ({
+          suitIndex: order % 5,
+          rank: 1,
+        })),
+        sharedReplay: {
+          turn: 0,
+          efficiencyModifier: 0,
+          restartDecliners: [],
+          owner: {
+            username: metadata.ourUsername,
+          },
+          hypothetical: {
+            showDrawnCards: false,
+            events,
+            position: undefined,
+          },
+        },
+      },
+    } as never);
+    expect(
+      appStore.getState().game.current!.replay.hypothetical?.states,
+    ).toHaveLength(3);
+
+    showHypotheticalPosition(1);
+    send.mockClear();
+    clueNextPlayer();
+    expect(send.mock.calls.map((call) => getControlType(call))).toEqual([
+      "back",
       "events",
     ]);
   });
