@@ -454,6 +454,17 @@ statistics that a saving game would change, has `-- requires-stop` among the
 comment lines at its top. `./deploy.sh` then stops the server for it, and
 `migrate apply` refuses it while a server runs.
 
+Before you deploy a `-- requires-stop` migration, tell the user how long the
+site will be down, and wait for their approval. Measure the time on a local copy
+of production data, such as a restored nightly backup. A migration that changes
+only metadata needs no measurement.
+
+While migrations run on production, do not query the tables that they change.
+Even a size query, such as `pg_total_relation_size`, waits for their locks, and
+`migrate apply` then cancels the migration. To watch progress, read only
+`pg_stat_activity`, the `pg_stat_progress_*` views, `pg_class`, and the
+deployment log.
+
 Some tables (such as `chat_log`) are very large:
 
 - Adding a nullable column or a constant default is safe while the server is
