@@ -195,7 +195,9 @@ export GOMAXPROCS=1
 # Every snapshot restores the whole database. restic stores only the parts of a dump that are not in
 # an earlier snapshot, which is about 35 MB a day, so the repository keeps years of snapshots.
 RESTIC_HOST="hanabi-live"
-KEEP_SNAPSHOTS=(--keep-daily 30 --keep-weekly 52 --keep-monthly unlimited)
+# Older snapshots are kept further apart. Pruning one frees the old versions of rows that change in
+# place, such as those of "users", while data that is still in the database is stored only once.
+KEEP_SNAPSHOTS=(--keep-daily 30 --keep-weekly 52 --keep-monthly 24 --keep-yearly unlimited)
 # The full dumps do not depend on restic, so they still restore the database if its repository is
 # damaged or its password is lost.
 KEEP_FULL_BACKUPS=3
