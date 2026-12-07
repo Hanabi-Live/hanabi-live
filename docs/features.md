@@ -417,8 +417,8 @@ This option is designed for people playing with the
 - When in the middle of an ongoing game, players can right-click or double-tap
   on any card to add a note to it. (Ctrl + left-click also works, for devices
   without right-click. On a touch screen, a tap on a card also opens its notes,
-  with an "Add note" button.) Afterward, by hovering over a card, a tooltip will
-  appear with the written note.
+  with an "Add note" button.) Afterward, when you hover over the card, a tooltip
+  appears with the written note.
 - Press Delete while hovering over a card to delete its note.
 - A note has a section for each turn on which it was written. A new note goes in
   the section of the turn that shows, and the note box has a row for each
