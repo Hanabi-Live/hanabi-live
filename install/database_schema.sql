@@ -137,7 +137,8 @@ CREATE TABLE user_friends (
     friend_id  INTEGER  NOT NULL,
     FOREIGN KEY (user_id)   REFERENCES users (id) ON DELETE CASCADE,
     FOREIGN KEY (friend_id) REFERENCES users (id) ON DELETE CASCADE,
-    PRIMARY KEY (user_id, friend_id)
+    PRIMARY KEY (user_id, friend_id),
+    CONSTRAINT user_friends_other_check CHECK (user_id <> friend_id)
 );
 
 DROP TABLE IF EXISTS user_linkages;
@@ -146,7 +147,8 @@ CREATE TABLE user_linkages (
     linked_id  INTEGER  NOT NULL,
     FOREIGN KEY (user_id)   REFERENCES users (id) ON DELETE CASCADE,
     FOREIGN KEY (linked_id) REFERENCES users (id) ON DELETE CASCADE,
-    PRIMARY KEY (user_id, linked_id)
+    PRIMARY KEY (user_id, linked_id),
+    CONSTRAINT user_linkages_other_check CHECK (user_id <> linked_id)
 );
 
 /* Blocked players cannot join or spectate each other's tables or exchange private messages. */
@@ -156,7 +158,8 @@ CREATE TABLE user_blocks (
     blocked_id  INTEGER  NOT NULL,
     FOREIGN KEY (user_id)    REFERENCES users (id) ON DELETE CASCADE,
     FOREIGN KEY (blocked_id) REFERENCES users (id) ON DELETE CASCADE,
-    PRIMARY KEY (user_id, blocked_id)
+    PRIMARY KEY (user_id, blocked_id),
+    CONSTRAINT user_blocks_other_check CHECK (user_id <> blocked_id)
 );
 CREATE INDEX user_blocks_index_blocked_id ON user_blocks (blocked_id);
 
