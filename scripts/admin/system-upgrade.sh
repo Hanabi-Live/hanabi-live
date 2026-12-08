@@ -47,7 +47,7 @@ function main {
     echo "Upgrading: $(tr '\n' ' ' <<< "$packages")"
     if grep --quiet '^postgresql-' <<< "$packages"; then
       # The same stop may also last through a reboot, so the message covers both.
-      stop_server "Installing system updates. The site will be back in about 2 minutes."
+      stop_server "Installing system updates. The site will be back in about 1 minute."
     fi
     apt-get "${APT_OPTIONS[@]}" --with-new-pkgs upgrade
     # Remove old kernels, so that "/boot" does not fill up.
@@ -55,7 +55,7 @@ function main {
   fi
 
   if [[ -f /run/reboot-required ]]; then
-    stop_server "Restarting the server machine for system updates. The site will be back in about 2 minutes."
+    stop_server "Restarting the server machine for system updates. The site will be back in about 1 minute."
     REBOOTING=true
     echo "Rebooting for: $(paste --serial --delimiters=' ' /run/reboot-required.pkgs 2> /dev/null)"
     systemctl reboot
