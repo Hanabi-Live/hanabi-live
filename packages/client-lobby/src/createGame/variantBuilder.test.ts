@@ -171,9 +171,6 @@ describe("variant builder", () => {
       ["nm", "cm"],
       ["cm", "syn"],
       ["syn", "cm"],
-      // Synesthesia needs color clues that touch cards.
-      ["cb", "syn"],
-      ["syn", "cb"],
       // Synesthesia leaves only one type of clue.
       ["alt", "syn"],
       ["syn", "alt"],
@@ -196,7 +193,6 @@ describe("variant builder", () => {
       ["nb", "syn"],
       ["syn", "oe"],
       ["nm", "oe"],
-      ["nb", "oe"],
       ["syn", "funnels"],
       ["nm", "chimneys"],
       ["oe", "funnels"],
@@ -207,12 +203,43 @@ describe("variant builder", () => {
     }
   });
 
+  test("pairs a blind rule with a rule for which cards its clues touch only without Empty Clues", () => {
+    // Without Empty Clues, a blind clue must match a card, so the rule changes which hands may get
+    // the clue.
+    const emptyClues = toggleFlag(FIVE_SUITS, "emptyclues");
+    for (const [first, second] of [
+      ["cb", "syn"],
+      ["syn", "cb"],
+      ["nb", "oe"],
+      ["funnels", "nb"],
+    ] as const) {
+      const both = toggleFlag(toggleFlag(FIVE_SUITS, first), second);
+      expect([...both.flags], `${first} then ${second}`).toEqual([
+        first,
+        second,
+      ]);
+      const withEmptyClues = toggleFlag(toggleFlag(emptyClues, first), second);
+      expect(
+        [...withEmptyClues.flags],
+        `Empty Clues, ${first} then ${second}`,
+      ).toEqual(["emptyclues", second]);
+    }
+    // Empty Clues turns off the blind rule.
+    const blindOddsAndEvens = getChoice("r-y-g-b-p_nb_oe");
+    expect(getFlagTooltip(blindOddsAndEvens, "emptyclues")).toContain(
+      "Turns off Number Blind.",
+    );
+    expect(getRecipe(toggleFlag(blindOddsAndEvens, "emptyclues"))).toBe(
+      "r-y-g-b-p_emptyclues_oe",
+    );
+  });
+
   test("blocks a special rank whose rank rule changes nothing", () => {
     for (const [recipe, code] of [
       ["r-y-g-b-p_nm", "pi"],
       ["r-y-g-b-p_syn", "br"],
       ["r-y-g-b-p_oe", "de"],
-      ["r-y-g-b-p_nb", "de"],
+      ["r-y-g-b-p_emptyclues_nb", "de"],
       ["r-y-g-b-p_funnels", "om"],
     ] as const) {
       expect(
@@ -227,12 +254,25 @@ describe("variant builder", () => {
     expect(
       getSpecialRankBlockReason(getChoice("r-y-g-b-p"), 1, rule("de")),
     ).toBeUndefined();
-    for (const flag of ["nm", "syn", "oe", "nb", "funnels"] as const) {
+    // Without Empty Clues, a Number Blind clue must match a card, so Deceptive-Ones changes which
+    // hands may get a 1 clue.
+    expect(
+      getSpecialRankBlockReason(getChoice("r-y-g-b-p_nb"), 1, rule("de")),
+    ).toBeUndefined();
+    for (const flag of ["nm", "syn", "oe", "funnels"] as const) {
       expect(
         getFlagBlockReason(getChoice("r-y-g-b-p_1de"), flag),
         flag,
       ).toBeDefined();
     }
+    expect(
+      getFlagBlockReason(getChoice("r-y-g-b-p_1de"), "nb"),
+    ).toBeUndefined();
+    expect(
+      getFlagBlockReason(getChoice("r-y-g-b-p_1de_nb"), "emptyclues"),
+    ).toBe(
+      "With Number Blind and Empty Clues, the Deceptive rule would change nothing.",
+    );
     expect(
       getFlagBlockReason(getChoice("r-y-g-b-p_1om"), "nm"),
     ).toBeUndefined();
@@ -253,8 +293,12 @@ describe("variant builder", () => {
     );
     // Pink's rule is for rank clues, which still touch cards.
     expect(getSuitBlockReason(colorMute, suit("pi"))).toBeUndefined();
+    // Without Empty Clues, a Number Blind clue must match a card, so Pink changes which hands may
+    // get a rank clue.
+    const numberBlind = toggleFlag(FIVE_SUITS, "nb");
+    expect(getSuitBlockReason(numberBlind, suit("pi"))).toBeUndefined();
     expect(
-      getSuitBlockReason(toggleFlag(FIVE_SUITS, "nb"), suit("pi")),
+      getSuitBlockReason(toggleFlag(numberBlind, "emptyclues"), suit("pi")),
     ).toContain("rank rule of Pink");
 
     const omni = getParts().specialRanks.find(({ code }) => code === "om");
@@ -271,9 +315,14 @@ describe("variant builder", () => {
       "Rainbow has a color rule, which needs color clues that touch cards.",
     );
     expect(getFlagBlockReason(rainbow, "nm")).toBeUndefined();
+    const nullOnes = setRankRule(FIVE_SUITS, 1, "nu");
+    expect(getFlagBlockReason(nullOnes, "cb")).toBeUndefined();
     expect(
-      getFlagBlockReason(setRankRule(FIVE_SUITS, 1, "nu"), "cb"),
+      getFlagBlockReason(toggleFlag(nullOnes, "emptyclues"), "cb"),
     ).toContain("Null has a color rule");
+    expect(getFlagBlockReason(toggleFlag(nullOnes, "cb"), "emptyclues")).toBe(
+      "With Color Blind and Empty Clues, the color rule of Null would change nothing.",
+    );
   });
 
   test("blocks a change that leaves a deck too small for any game", () => {

@@ -12,6 +12,9 @@ of the repository.
 - In Color Blind, Number Blind, and Totally Blind variants, a clue must match a
   card in the hand, unless the variant has Empty Clues. Past games with a clue
   that matched no card moved to the variant with Empty Clues.
+- Color Blind and Number Blind variants can now have suits and rules that change
+  which cards a clue touches, such as Rainbow, Pink, Omni-Ones, Odds and Evens,
+  and Funnels, unless the variant has Empty Clues.
 
 ## December 7th, 2026
 

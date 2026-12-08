@@ -212,7 +212,7 @@ const RANK_TOUCH_FLAGS = [
 /**
  * The rules about rank clues, of which at most one can be on. Without rank clues that touch cards,
  * another such rule changes nothing, and two rules cannot both decide which cards a rank clue
- * touches.
+ * touches. Number Blind is the exception: see `EMPTY_CLUES_PAIRS`.
  */
 const RANK_CLUE_FLAGS = [
   ...NO_RANK_CLUE_FLAGS,
@@ -1357,8 +1357,6 @@ const EXCLUSIVE_PAIRS = [
   // With no type of clue, no clue could be given.
   ["cm", "nm"],
   ["cm", "syn"],
-  // Synesthesia needs color clues that touch cards.
-  ["cb", "syn"],
   // With only one type of clue, players know each clue's type, so Cow and Pig shows no more than
   // Duck.
   ["cowpig", "cm"],
@@ -1370,13 +1368,47 @@ const EXCLUSIVE_PAIRS = [
   ["extracard", "lesscard"],
 ] as const satisfies ReadonlyArray<readonly [RecipeFlag, RecipeFlag]>;
 
-/** The rules that each rule turns off when it turns on. */
+/**
+ * The rules whose clues touch no cards, but must match a card in the hand, unless Empty Clues is
+ * on.
+ */
+const BLIND_FLAGS = new ReadonlySet<RecipeFlag>(["cb", "nb"]);
+
+/**
+ * Pairs of a blind rule and a rule for which cards its clues touch, which cannot be on together
+ * with Empty Clues. Without Empty Clues, a blind clue must match a card, so the rule still changes
+ * which hands may get the clue.
+ */
+const EMPTY_CLUES_PAIRS = [
+  ["cb", "syn"],
+  ["nb", "oe"],
+  ["nb", "funnels"],
+  ["nb", "chimneys"],
+] as const satisfies ReadonlyArray<readonly [RecipeFlag, RecipeFlag]>;
+
+/**
+ * Whether a rule of a choice leaves the clues of its type touching no cards, so that a rule for
+ * which cards those clues touch changes nothing. A blind rule does so only with Empty Clues.
+ */
+function leavesNoTouch(choice: Choice, flag: RecipeFlag): boolean {
+  return (
+    choice.flags.has(flag)
+    && (!BLIND_FLAGS.has(flag) || choice.flags.has("emptyclues"))
+  );
+}
+
+/** The rules that each rule turns off when it turns on, whatever the other rules are. */
 const EXCLUDED_FLAGS: ReadonlyMap<RecipeFlag, readonly RecipeFlag[]> = (() => {
   const excluded = new Map<RecipeFlag, RecipeFlag[]>();
   const pairs: Array<readonly [RecipeFlag, RecipeFlag]> = [...EXCLUSIVE_PAIRS];
   for (const [index, a] of RANK_CLUE_FLAGS.entries()) {
     for (const b of RANK_CLUE_FLAGS.slice(index + 1)) {
-      pairs.push([a, b]);
+      const pairedWithEmptyClues = EMPTY_CLUES_PAIRS.some(
+        ([blind, other]) => blind === a && other === b,
+      );
+      if (!pairedWithEmptyClues) {
+        pairs.push([a, b]);
+      }
     }
   }
   for (const [a, b] of pairs) {
@@ -1385,6 +1417,31 @@ const EXCLUDED_FLAGS: ReadonlyMap<RecipeFlag, readonly RecipeFlag[]> = (() => {
   }
   return excluded;
 })();
+
+/**
+ * The rules that a rule turns off when it turns on in a choice. Empty Clues turns off a blind rule
+ * that a rule for which cards its clues touch needs.
+ */
+function getExcludedFlags(
+  choice: Choice,
+  flag: RecipeFlag,
+): readonly RecipeFlag[] {
+  const excluded = [...(EXCLUDED_FLAGS.get(flag) ?? [])];
+  for (const [blind, other] of EMPTY_CLUES_PAIRS) {
+    if (flag === "emptyclues") {
+      if (choice.flags.has(blind) && choice.flags.has(other)) {
+        excluded.push(blind);
+      }
+    } else if (choice.flags.has("emptyclues")) {
+      if (flag === blind) {
+        excluded.push(other);
+      } else if (flag === other) {
+        excluded.push(blind);
+      }
+    }
+  }
+  return excluded;
+}
 
 /** The rules that play every suit one way, so that no suit can be reversed. */
 const ONE_WAY_FLAGS = new ReadonlySet<RecipeFlag>(["sudoku", "updown"]);
@@ -1619,7 +1676,7 @@ function getNoTouchFlag(
   choice: Choice,
   kind: ClueKind,
 ): RecipeFlag | undefined {
-  return NO_TOUCH_FLAGS[kind].find((flag) => choice.flags.has(flag));
+  return NO_TOUCH_FLAGS[kind].find((flag) => leavesNoTouch(choice, flag));
 }
 
 /**
@@ -1697,9 +1754,9 @@ export function getSpecialRankBlockReason(
 
 /**
  * The rule of a choice that a special rank's rank rule cannot be on with, if any. Funnels,
- * Chimneys, and Number Blind refuse every rank rule, as the server does. The other rules about rank
- * clues leave a rank rule nothing to change, unless the special rank also changes the color clues,
- * such as Omni.
+ * Chimneys, and Number Blind with Empty Clues refuse every rank rule, as the server does. The other
+ * rules about rank clues leave a rank rule nothing to change, unless the special rank also changes
+ * the color clues, such as Omni.
  */
 function getRankRuleBlocker(
   choice: Choice,
@@ -1714,7 +1771,7 @@ function getRankRuleBlocker(
   const blockers: readonly RecipeFlag[] = changesColors
     ? ["nb", "funnels", "chimneys"]
     : RANK_CLUE_FLAGS;
-  return blockers.find((flag) => choice.flags.has(flag));
+  return blockers.find((flag) => leavesNoTouch(choice, flag));
 }
 
 /** Why a special rank's rank rule cannot be on with a rule about rank clues. */
@@ -1813,12 +1870,23 @@ export function getFlagBlockReason(
   }
   for (const { code } of choice.specialRanks) {
     const rule = getParts().specialRanks.find((other) => other.code === code);
-    if (rule !== undefined && getRankRuleBlocker(next, rule) === flag) {
-      return getRankRuleConflict(flag, rule);
+    const blocker =
+      rule === undefined ? undefined : getRankRuleBlocker(next, rule);
+    if (
+      rule !== undefined
+      && blocker !== undefined
+      && blocker !== getRankRuleBlocker(choice, rule)
+    ) {
+      return flag === "emptyclues"
+        ? `With ${RECIPE_FLAG_NAMES[blocker]} and ${RECIPE_FLAG_NAMES.emptyclues}, the ${rule.name} rule would change nothing.`
+        : getRankRuleConflict(blocker, rule);
     }
   }
-  const kind = (["color", "rank"] as const).find((k) =>
-    (NO_TOUCH_FLAGS[k] as readonly RecipeFlag[]).includes(flag),
+  // Turning on a rule, or Empty Clues, can leave the clues of a type touching no cards.
+  const kind = (["color", "rank"] as const).find(
+    (k) =>
+      getNoTouchFlag(next, k) !== undefined
+      && getNoTouchFlag(choice, k) === undefined,
   );
   if (kind === undefined) {
     return undefined;
@@ -1835,8 +1903,12 @@ export function getFlagBlockReason(
   const blocker = blockers.find(
     (suit) => suit !== undefined && hasClueRule(suit, kind),
   );
-  return blocker === undefined
-    ? undefined
+  if (blocker === undefined) {
+    return undefined;
+  }
+  const noTouchFlag = getNoTouchFlag(next, kind);
+  return flag === "emptyclues" && noTouchFlag !== undefined
+    ? `With ${RECIPE_FLAG_NAMES[noTouchFlag]} and ${RECIPE_FLAG_NAMES.emptyclues}, the ${kind} rule of ${blocker.displayName} would change nothing.`
     : `${blocker.displayName} has a ${kind} rule, which needs ${kind} clues that touch cards.`;
 }
 
@@ -1847,7 +1919,7 @@ export function getFlagBlockReason(
 export function getFlagTooltip(choice: Choice, flag: RecipeFlag): string {
   const sentences: string[] = [FLAGS[flag].description];
   if (!choice.flags.has(flag)) {
-    const turnedOff = (EXCLUDED_FLAGS.get(flag) ?? []).filter((other) =>
+    const turnedOff = getExcludedFlags(choice, flag).filter((other) =>
       choice.flags.has(other),
     );
     if (turnedOff.length > 0) {
@@ -1874,11 +1946,8 @@ export function toggleFlag(choice: Choice, flag: RecipeFlag): Choice {
     };
   }
   const flags = new Set(choice.flags).add(flag);
-  const excludedFlags = EXCLUDED_FLAGS.get(flag);
-  if (excludedFlags !== undefined) {
-    for (const excluded of excludedFlags) {
-      flags.delete(excluded);
-    }
+  for (const excluded of getExcludedFlags(choice, flag)) {
+    flags.delete(excluded);
   }
   return {
     ...choice,

@@ -464,12 +464,14 @@ pub(crate) fn check_rules(
             v.alternating_clues && (v.clue_colors.is_empty() || v.clue_ranks.is_empty()),
             "Alternating Clues needs color clues and rank clues",
         ),
+        // Without Empty Clues, a blind clue must match a card, so a rule for which cards a clue
+        // touches still changes which hands may get the clue.
         (
-            v.synesthesia && v.color_clues_touch_nothing,
+            v.empty_clues && v.synesthesia && v.color_clues_touch_nothing,
             "Synesthesia needs color clues that touch cards",
         ),
         (
-            v.rank_clues_touch_nothing && (v.odds_and_evens || has_rank_clue_rule),
+            v.empty_clues && v.rank_clues_touch_nothing && (v.odds_and_evens || has_rank_clue_rule),
             "Rank clues touch nothing, so a rule for which cards they touch changes nothing",
         ),
         (
@@ -554,11 +556,13 @@ pub(crate) fn check_rules(
 
 /// Checks that each rule for which cards a type of clue touches, such as Rainbow's color rule, is
 /// in a variant whose clues of that type touch cards. Otherwise, the rule changes nothing: without
-/// color clues, Rainbow plays like a normal suit, and Omni like Pink.
+/// color clues, Rainbow plays like a normal suit, and Omni like Pink. A blind clue counts, unless
+/// the variant has Empty Clues: it must match a card, so the rule changes which hands may get it.
 fn check_clue_rules_reach_cards(v: &Variant, recipe: &Recipe) -> Result<()> {
     let has = |flag| recipe.flags.contains(&flag);
-    let no_color_touch = has(RecipeFlag::ColorBlind) || has(RecipeFlag::ColorMute);
-    let no_rank_touch = has(RecipeFlag::NumberBlind) || has(RecipeFlag::NumberMute);
+    let blind = |flag| v.empty_clues && has(flag);
+    let no_color_touch = blind(RecipeFlag::ColorBlind) || has(RecipeFlag::ColorMute);
+    let no_rank_touch = blind(RecipeFlag::NumberBlind) || has(RecipeFlag::NumberMute);
     let moot = |part: &str, color_rule: bool, rank_rule: bool| {
         let (kind, rule) = if no_color_touch && color_rule {
             ("color", true)
@@ -680,9 +684,10 @@ mod tests {
             ("r-y-g-b-p.rev_updown", "In Up or Down"),
             ("r-y-g-b-p_cm_nm", "no clues"),
             ("r-y-g-b-p_alt_nm", "Alternating Clues"),
-            ("r-y-g-b-p_cb_syn", "Synesthesia"),
-            ("r-y-g-b-p_nb_oe", "Rank clues touch nothing"),
-            ("r-y-g-b-p_1pi_nb", "Rank clues touch nothing"),
+            ("r-y-g-b-p_emptyclues_cb_syn", "Synesthesia"),
+            ("r-y-g-b-p_emptyclues_nb_oe", "Rank clues touch nothing"),
+            ("r-y-g-b-p_1pi_emptyclues_nb", "Rank clues touch nothing"),
+            ("r-y-g-b-p_emptyclues_nb_funnels", "Funnels changes nothing"),
             ("r-y-g-b-p_oe_funnels", "Funnels and Chimneys"),
             ("r-y-g-b-p_1de_chimneys", "Funnels and Chimneys"),
             ("r-y-g-b-p_funnels_chimneys", "Chimneys changes nothing"),
@@ -774,6 +779,20 @@ mod tests {
             "r-y-g-b-wh.dark_nb",
             "r-y-g-b-p_1pi_cm",
             "r-y-g-b-p_1br_cb",
+            // Without Empty Clues, a blind clue must match a card, so the rule changes which hands
+            // may get the clue.
+            "r-y-g-b-ra_cb",
+            "r-y-g-b-wh_cb",
+            "r-y-g-b-pi_nb",
+            "r-y-g-b-om_nb",
+            "r-y-g-b-nu_cb_nb",
+            "r-y-g-b-p_1om_nb",
+            "r-y-g-b-p_1nu_cb",
+            "r-y-g-b-p_cb_syn",
+            "r-y-g-b-p_nb_oe",
+            "r-y-g-b-p_1pi_nb",
+            "r-y-g-b-p_nb_funnels",
+            "r-y-g-b-p_nb_chimneys",
         ] {
             if let Err(error) = crate::variant_from_recipe(recipe, 0, recipe) {
                 panic!("{recipe} was rejected: {error}");
@@ -782,11 +801,14 @@ mod tests {
         for (recipe, problem) in [
             // Without color clues, Rainbow plays like a normal suit, and Omni like Pink.
             ("r-y-g-b-ra_cm", "the color rule of Rainbow changes nothing"),
-            ("r-y-g-b-wh_cb", "the color rule of White changes nothing"),
+            (
+                "r-y-g-b-wh_emptyclues_cb",
+                "the color rule of White changes nothing",
+            ),
             ("r-y-g-b-om_cm", "the color rule of Omni changes nothing"),
             ("r-y-g-b-pr_cm", "the color rule of Prism changes nothing"),
             (
-                "r-y-g-b-tomato_cb",
+                "r-y-g-b-tomato_emptyclues_cb",
                 "the color rule of Tomato changes nothing",
             ),
             (
@@ -795,7 +817,10 @@ mod tests {
             ),
             // Without rank clues, Pink plays like a normal suit, and Omni like Rainbow.
             ("r-y-g-b-pi_nm", "the rank rule of Pink changes nothing"),
-            ("r-y-g-b-om_nb", "the rank rule of Omni changes nothing"),
+            (
+                "r-y-g-b-om_emptyclues_nb",
+                "the rank rule of Omni changes nothing",
+            ),
             (
                 "r-y-g-b-br.dark_nm",
                 "the rank rule of Dark Brown changes nothing",
@@ -806,7 +831,7 @@ mod tests {
                 "the color rule of Omni-Ones changes nothing",
             ),
             (
-                "r-y-g-b-p_1nu_cb",
+                "r-y-g-b-p_1nu_emptyclues_cb",
                 "the color rule of Null-Ones changes nothing",
             ),
         ] {
