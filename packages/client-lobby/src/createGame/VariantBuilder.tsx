@@ -862,9 +862,9 @@ function EmptySlot({
 }
 
 /**
- * The variant's name, with a pencil that turns it into a text field. A paste, or Enter, looks up
- * the name in the field, such as one that the copy button copied. Escape or a click elsewhere puts
- * back the name.
+ * The variant's name, with a pencil that turns it into a text field. A paste, Enter, or the check
+ * looks up the name in the field, such as one that the copy button copied. Escape, the cross, or a
+ * click elsewhere puts back the name.
  */
 function NameField({
   copyName,
@@ -967,46 +967,94 @@ function NameField({
     );
   }
 
+  // The check and the cross show players how to finish, so that they need not know Enter or Escape.
+  // A press on them keeps the focus in the field: else the field loses it first, which puts back
+  // the name before the click arrives.
   return (
-    <CheckedInput
-      aria-label="Variant name"
-      autoComplete="off"
-      // The field takes the focus as it appears, as the pencil that it replaces had it.
-      autoFocus
-      className="tw:w-[30em] tw:max-w-full"
-      error={error}
-      onBlur={stopEditing}
-      onChange={(value) => {
-        setDraft(value);
-        setError(undefined);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          // Enter looks up the name, and does not submit Create Game.
-          event.preventDefault();
-          lookUp(draft);
-        } else if (event.key === "Escape") {
-          // Escape must not reach the lobby, which closes the page on it.
-          event.stopPropagation();
+    <span
+      className="tw:inline-flex tw:max-w-full tw:items-center tw:gap-[0.25em]"
+      onBlur={(event) => {
+        // Tab from the field to its buttons does not put back the name.
+        if (!event.currentTarget.contains(event.relatedTarget)) {
           stopEditing();
         }
       }}
-      onPaste={(event) => {
-        const pasted = event.clipboardData.getData("text").trim();
-        if (pasted === "") {
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") {
           return;
         }
 
-        event.preventDefault();
-        setDraft(pasted);
-        setError(undefined);
-        lookUp(pasted);
+        // Escape must not reach the lobby, which closes the page on it.
+        event.stopPropagation();
+        stopEditing();
       }}
-      placeholder="Type or paste a variant name"
-      ref={ref}
-      spellCheck={false}
-      value={draft}
-    />
+    >
+      <CheckedInput
+        aria-label="Variant name"
+        autoComplete="off"
+        // The field takes the focus as it appears, as the pencil that it replaces had it.
+        autoFocus
+        className="tw:w-[30em] tw:max-w-full tw:min-w-0"
+        error={error}
+        onChange={(value) => {
+          setDraft(value);
+          setError(undefined);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") {
+            return;
+          }
+
+          // Enter looks up the name, and does not submit Create Game.
+          event.preventDefault();
+          lookUp(draft);
+        }}
+        onPaste={(event) => {
+          const pasted = event.clipboardData.getData("text").trim();
+          if (pasted === "") {
+            return;
+          }
+
+          event.preventDefault();
+          setDraft(pasted);
+          setError(undefined);
+          lookUp(pasted);
+        }}
+        placeholder="Type or paste a variant name"
+        ref={ref}
+        spellCheck={false}
+        value={draft}
+      />
+      <button
+        aria-label="Use this name"
+        // The check is green, unlike the other buttons of the name, since it is what the player
+        // presses next.
+        className="tw:-my-[0.5em] tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-[0.5em] tw:text-green tw:hover:brightness-125 tw:disabled:cursor-not-allowed tw:disabled:text-text-label tw:disabled:opacity-35 tw:disabled:hover:brightness-100"
+        disabled={draft.trim() === ""}
+        onClick={() => {
+          lookUp(draft);
+        }}
+        onMouseDown={(event) => {
+          event.preventDefault();
+        }}
+        ref={tooltipRef("Use this name.")}
+        type="button"
+      >
+        <i aria-hidden className="fas fa-check" />
+      </button>
+      <button
+        aria-label="Cancel"
+        className={NAME_ICON_BUTTON_CLASS}
+        onClick={stopEditing}
+        onMouseDown={(event) => {
+          event.preventDefault();
+        }}
+        ref={tooltipRef("Cancel.")}
+        type="button"
+      >
+        <i aria-hidden className="fas fa-xmark" />
+      </button>
+    </span>
   );
 }
 

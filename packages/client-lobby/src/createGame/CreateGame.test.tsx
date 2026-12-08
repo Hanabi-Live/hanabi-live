@@ -405,6 +405,49 @@ describe("CreateGame", () => {
     expect(onDocumentKeyDown).not.toHaveBeenCalled();
   });
 
+  test("the check beside the builder's name looks up the typed name", async () => {
+    setTestVariantNames();
+    showPage();
+    fireEvent.click(screen.getByRole("button", { name: "Build a variant" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit the name of the variant" }),
+    );
+    const field = screen.getByRole("textbox", { name: "Variant name" });
+    fireEvent.change(field, {
+      target: {
+        value: "Black & Pink-Ones",
+      },
+    });
+
+    // A press on the check keeps the focus in the field, which would else put back the name.
+    const check = screen.getByRole("button", { name: "Use this name" });
+    expect(fireEvent.mouseDown(check)).toBe(false);
+    // Tab to the check also keeps the field.
+    fireEvent.blur(field, { relatedTarget: check });
+    expect(screen.getByRole("textbox", { name: "Variant name" })).toBe(field);
+
+    await act(async () => {
+      fireEvent.click(check);
+      await Promise.resolve();
+    });
+    expect(screen.queryByRole("textbox", { name: "Variant name" })).toBeNull();
+    click("create-game-submit");
+    expect(send).toHaveBeenCalledWith(
+      "tableCreate",
+      {
+        settings: {
+          name: "Alice's table",
+          maxPlayers: defaultSettings.createTable.maxPlayers,
+          options: {
+            ...defaultSettings.createTable.options,
+            variantRecipe: "r-y-g-b-bk_1pi",
+          },
+        },
+      },
+      expect.any(Function),
+    );
+  });
+
   test("the builder's name takes a pasted variant name", async () => {
     setTestVariantNames();
     showPage();
