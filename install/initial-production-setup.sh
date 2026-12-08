@@ -47,8 +47,8 @@ function main {
   mkdir --parents /etc/needrestart/conf.d
   echo "\$nrconf{restart} = 'l';" > /etc/needrestart/conf.d/hanabi.conf
 
-  # Do not upgrade PostgreSQL automatically, because its upgrade restarts it, which stops the game
-  # server without warning. Upgrade it by hand between "/gracefulStop" and starting the server.
+  # Do not let unattended-upgrades upgrade PostgreSQL, because its upgrade restarts it, which stops
+  # the game server without warning. The daily "system-upgrade.sh" upgrades it with a graceful stop.
   printf '%s\n' 'Unattended-Upgrade::Package-Blacklist {' '    "postgresql-";' '    "libpq5";' '};' \
     > /etc/apt/apt.conf.d/51hanabi-unattended-upgrades
 
@@ -152,8 +152,12 @@ EOF
   certbot reconfigure --cert-name "$DOMAIN" --webroot --webroot-path "$APP_DIR/letsencrypt" --deploy-hook "sudo --user $APP_USER $APP_DIR/scripts/localhost/gracefulRestart.sh"
   systemctl enable --now certbot.timer
 
-  # Delete old chat and back up PostgreSQL daily, as the app user.
-  printf '%s\n' "PATH=$CRON_PATH" "0 3 * * * $APP_USER $APP_DIR/scripts/admin/database-backup.sh" > /etc/cron.d/hanabi-live
+  # Delete old chat and back up PostgreSQL daily, as the app user. Install the system updates daily,
+  # at the quietest hour of the site, and log them with the identifier "system-upgrade".
+  printf '%s\n' "PATH=$CRON_PATH" \
+    "0 3 * * * $APP_USER $APP_DIR/scripts/admin/database-backup.sh" \
+    "0 9 * * * root systemd-cat --identifier=system-upgrade $APP_DIR/scripts/admin/system-upgrade.sh" \
+    > /etc/cron.d/hanabi-live
   chmod 644 /etc/cron.d/hanabi-live
   systemctl enable --now cron
 
