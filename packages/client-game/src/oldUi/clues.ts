@@ -1,6 +1,10 @@
 import type { CardOrder, Clue, PlayerIndex } from "@hanabi-live/game";
-import { getClueCost, isCardTouchedByClue } from "@hanabi-live/game";
-import { SECOND_IN_MILLISECONDS, assertDefined, eRange } from "complete-common";
+import {
+  doesCardMatchClue,
+  getClueCost,
+  isCardTouchedByClue,
+} from "@hanabi-live/game";
+import { SECOND_IN_MILLISECONDS, assertDefined } from "complete-common";
 import { getLastClueType, isClueAllowed } from "../isClueAllowed.ts";
 import { isOurSeat } from "../ourSeat.ts";
 import { sendMove } from "../sendMove.ts";
@@ -53,12 +57,14 @@ export function checkLegal(): void {
     return;
   }
 
-  const touchedAtLeastOneCard = showClueMatch(who, clueButton.clue);
+  showClueMatch(who, clueButton.clue);
 
   const enabled = isClueAllowed(
     {
       clue: clueButton.clue,
-      numTouched: touchedAtLeastOneCard ? 1 : 0,
+      numMatched: getHandCards(who).filter((card) =>
+        isTouched(card, clueButton.clue, doesCardMatchClue),
+      ).length,
       lastClueType: getLastClueType(globals.state.visibleState!.clues),
     },
     globals.variant,
@@ -67,23 +73,21 @@ export function checkLegal(): void {
   globals.elements.giveClueButton!.setEnabled(enabled);
 }
 
-function showClueMatch(target: PlayerIndex, clue: Clue): boolean {
+/** The cards of a player's hand, in the order of the hand. */
+function getHandCards(target: PlayerIndex): readonly HanabiCard[] {
+  const cardLayout = globals.elements.playerHands[target];
+  return cardLayout === undefined
+    ? []
+    : cardLayout.children.map(
+        (child) => (child as unknown as LayoutChild).card,
+      );
+}
+
+function showClueMatch(target: PlayerIndex, clue: Clue) {
   arrows.hideAll(true);
 
-  const cardLayout = globals.elements.playerHands[target];
-  if (cardLayout === undefined) {
-    return false;
-  }
-
-  const hand = cardLayout.children;
   const touchedCards: CardOrder[] = [];
-  for (const i of eRange(hand.length)) {
-    const child = hand[i];
-    if (child === undefined) {
-      continue;
-    }
-
-    const { card } = child as unknown as LayoutChild;
+  for (const [i, card] of getHandCards(target).entries()) {
     if (!isTouched(card, clue)) {
       continue;
     }
@@ -97,8 +101,6 @@ function showClueMatch(target: PlayerIndex, clue: Clue): boolean {
     clue,
     touchedCards,
   });
-
-  return touchedCards.length > 0;
 }
 
 /** Restores the normal view after the player deselects a potential clue. */
@@ -110,11 +112,19 @@ function hideClueMatch() {
   cluesView.refreshArrows(false);
 }
 
-function isTouched(card: HanabiCard, clue: Clue): boolean {
+/**
+ * Whether a clue touches a card, as far as we know the card. `isTouchedBy` decides whether the clue
+ * touches an identity.
+ */
+function isTouched(
+  card: HanabiCard,
+  clue: Clue,
+  isTouchedBy: typeof isCardTouchedByClue = isCardTouchedByClue,
+): boolean {
   const morphedPossibilities = card.getMorphedPossibilities();
   return morphedPossibilities.every(
     ([suitIndex, rank]) =>
-      isCardTouchedByClue(globals.variant, clue, suitIndex, rank)
+      isTouchedBy(globals.variant, clue, suitIndex, rank)
       && ((clue.type === "rank" && card.visibleRank !== undefined)
         || (clue.type === "color" && card.visibleSuitIndex !== undefined)),
   );

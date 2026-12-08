@@ -154,11 +154,15 @@ export function getHypotheticalCard(
   };
 }
 
-/** Calculates hypothetical clue touches, including the current visibility rule. */
+/**
+ * Calculates hypothetical clue touches, including the current visibility rule. `isTouched` decides
+ * whether the clue touches an identity; `doesCardMatchClue` finds the cards that the clue matches.
+ */
 export function getHypotheticalTouchedCards(
   cards: readonly HypotheticalCard[],
   clue: MsgClue,
   variant: Variant,
+  isTouched: typeof isCardTouchedByClue = isCardTouchedByClue,
 ): readonly CardOrder[] {
   const fullClue = msgClueToClue(clue, variant);
   const touchedCards: CardOrder[] = [];
@@ -172,7 +176,7 @@ export function getHypotheticalTouchedCards(
 
     if (
       card.possibilities.every(([possibleSuitIndex, possibleRank]) =>
-        isCardTouchedByClue(variant, fullClue, possibleSuitIndex, possibleRank),
+        isTouched(variant, fullClue, possibleSuitIndex, possibleRank),
       )
       && card.possibilities.every(
         () =>

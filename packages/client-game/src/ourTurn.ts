@@ -14,9 +14,9 @@ import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import * as notifications from "@hanabi-live/client-core/notifications.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import {
+  doesCardMatchClue,
   getClueCost,
   getVariantByRecipe,
-  isCardTouchedByClue,
   isDiscardAllowed,
   msgClueToClue,
 } from "@hanabi-live/game";
@@ -141,18 +141,18 @@ function isPremoveAllowed(state: State, premove: ClientAction): boolean {
       }
       const clue = msgClueToClue(premove.clue, variant);
       const hand = hands[premove.receiverIndex] ?? [];
-      const numTouched = hand.filter((order) => {
+      const numMatched = hand.filter((order) => {
         const { suitIndex, rank } = state.cardIdentities[order] ?? {};
         return (
           suitIndex !== undefined
           && rank !== undefined
-          && isCardTouchedByClue(variant, clue, suitIndex, rank)
+          && doesCardMatchClue(variant, clue, suitIndex, rank)
         );
       }).length;
       return isClueAllowed(
         {
           clue,
-          numTouched,
+          numMatched,
           lastClueType: getLastClueType(clues),
         },
         variant,

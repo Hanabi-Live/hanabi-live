@@ -3,8 +3,8 @@
 
 use crate::catalog::{
     Suit, Variant, build_variant, canonical_recipe, catalog_colors, catalog_suits,
-    find_variant_that_plays_like, is_card_touched, num_copies_of_card, suit_order, suits_by_id,
-    variant_from_recipe,
+    does_card_match_clue, find_variant_that_plays_like, is_card_touched, num_copies_of_card,
+    suit_order, suits_by_id, variant_from_recipe,
 };
 use crate::{ClueType, int};
 use anyhow::Result;
@@ -88,12 +88,16 @@ fn touched_cards(suits: impl Iterator<Item = u16>) -> u128 {
 }
 
 pub fn game_key(v: &Variant) -> GameKey {
+    // A clue touches the cards that it matches, unless the variant is blind to its type, which
+    // `Rules` keeps. Without Empty Clues, a clue must match a card, so the key uses the matches.
     let touches = |clue_type, value, suit_index| -> u16 {
-        touched_ranks(
-            v.ranks
-                .iter()
-                .map(|&rank| is_card_touched(v, clue_type, value, suit_index, rank)),
-        )
+        touched_ranks(v.ranks.iter().map(|&rank| {
+            if v.empty_clues {
+                is_card_touched(v, clue_type, value, suit_index, rank)
+            } else {
+                does_card_match_clue(v, clue_type, value, suit_index, rank)
+            }
+        }))
     };
     // The ranks of each suit that each color clue touches, by suit and then by color.
     let color_touches: Vec<Vec<u16>> = (0..v.suits.len())

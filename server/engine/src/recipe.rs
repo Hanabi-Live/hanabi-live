@@ -1,7 +1,7 @@
 //! Builds a variant's catalog entry from its recipe. `hanabi_protocol::Recipe` reads the text; this
 //! module looks up its suits and applies its modifiers.
 
-use crate::catalog::{Suit, Variant, is_card_touched, num_copies_of_card};
+use crate::catalog::{Suit, Variant, does_card_match_clue, is_card_touched, num_copies_of_card};
 use crate::naming::{flag_name, rank_modifier_name, recipe_suit_name};
 use crate::{ClueType, int};
 use anyhow::{Result, anyhow, bail, ensure};
@@ -309,6 +309,10 @@ struct Behavior {
     clue_ranks: Vec<i32>,
     /// Whether each clue touches each card, by suit, then rank, then clue.
     touches: Vec<bool>,
+    /// Whether each card matches each clue (see `does_card_match_clue`), in the order of
+    /// `touches`. A clue must match a card in the hand, unless the variant has Empty Clues, which
+    /// leaves this empty.
+    matches: Vec<bool>,
     /// How much of a clue the other players see: all of it, its type, or nothing.
     hidden: u8,
     empty_clues: bool,
@@ -336,6 +340,7 @@ impl Behavior {
             .collect();
         let mut copies = Vec::new();
         let mut touches = Vec::new();
+        let mut matches = Vec::new();
         let mut inverted = Vec::new();
         for (index, suit) in variant.suits.iter().enumerate() {
             for &rank in &variant.ranks {
@@ -343,6 +348,9 @@ impl Behavior {
                 inverted.push(variant.is_inverted(index, rank));
                 for &(clue_type, value) in &clues {
                     touches.push(is_card_touched(variant, clue_type, value, index, rank));
+                    if !variant.empty_clues {
+                        matches.push(does_card_match_clue(variant, clue_type, value, index, rank));
+                    }
                 }
             }
         }
@@ -358,6 +366,7 @@ impl Behavior {
             num_clue_colors: variant.clue_colors.len(),
             clue_ranks: variant.clue_ranks.clone(),
             touches,
+            matches,
             hidden: if variant.duck {
                 2
             } else {
@@ -388,11 +397,16 @@ impl Behavior {
         self.copies[start..start + num_ranks].reverse();
         self.inverted[start..start + num_ranks].reverse();
         if num_clues > 0 {
-            let cards = &mut self.touches[start * num_clues..(start + num_ranks) * num_clues];
-            let mut ranks: Vec<&[bool]> = cards.chunks(num_clues).collect();
-            ranks.reverse();
-            let swapped = ranks.concat();
-            cards.copy_from_slice(&swapped);
+            for clues in [&mut self.touches, &mut self.matches] {
+                if clues.is_empty() {
+                    continue;
+                }
+                let cards = &mut clues[start * num_clues..(start + num_ranks) * num_clues];
+                let mut ranks: Vec<&[bool]> = cards.chunks(num_clues).collect();
+                ranks.reverse();
+                let swapped = ranks.concat();
+                cards.copy_from_slice(&swapped);
+            }
         }
         self.reversed[suit] = !self.reversed[suit];
         self

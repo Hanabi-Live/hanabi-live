@@ -3,8 +3,8 @@ use crate::{
     EngineState, GameSetup, Interpretation, Options, PlayerAction, RecordedAction, StackDirection,
     Termination, create_shuffled_deck, index, int,
     rules::{
-        calculate_max_score, clue_cost, clue_cost_for, draw_card, has_remaining_play, remove_card,
-        touched_by, try_play, variant_for,
+        calculate_max_score, clue_cost, clue_cost_for, draw_card, has_remaining_play, matches_hand,
+        remove_card, touched_by, try_play, variant_for,
     },
     types::{GameEnd, Move, reject, seat, target_card},
 };
@@ -248,13 +248,16 @@ pub fn validate_action(state: &EngineState, actor: usize, action: &PlayerAction)
                     "You cannot give two clues of the same type in a row in this variant.",
                 );
             }
-            let may_touch_nothing = variant.empty_clues
-                || match clue.clue_type {
+            if !variant.empty_clues && !matches_hand(state, target, clue) {
+                let blind = match clue.clue_type {
                     ClueType::Color => variant.color_clues_touch_nothing,
                     ClueType::Rank => variant.rank_clues_touch_nothing,
                 };
-            if touched_by(state, target, clue).is_empty() && !may_touch_nothing {
-                return reject("You cannot give a clue that touches 0 cards in the hand.");
+                return reject(if blind {
+                    "You cannot give a clue that matches 0 cards in the hand."
+                } else {
+                    "You cannot give a clue that touches 0 cards in the hand."
+                });
             }
         }
     }

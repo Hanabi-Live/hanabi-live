@@ -658,7 +658,25 @@ pub fn num_copies_of_card(variant: &Variant, suit: &Suit, rank: i32) -> usize {
     copies + usize::from(variant.abundant_ranks.contains(&rank))
 }
 
+/// Whether a clue touches a card. In Color Blind and Number Blind variants, the blind clues touch
+/// nothing.
 pub fn is_card_touched(
+    variant: &Variant,
+    clue_type: ClueType,
+    value: i32,
+    suit_index: usize,
+    rank: i32,
+) -> bool {
+    let blind = match clue_type {
+        ClueType::Color => variant.color_clues_touch_nothing,
+        ClueType::Rank => variant.rank_clues_touch_nothing,
+    };
+    !blind && does_card_match_clue(variant, clue_type, value, suit_index, rank)
+}
+
+/// Whether a card matches a clue: the clue would touch the card if the variant were not Color
+/// Blind or Number Blind. A clue must match a card in the hand, unless the variant has Empty Clues.
+pub fn does_card_match_clue(
     variant: &Variant,
     clue_type: ClueType,
     value: i32,
@@ -676,9 +694,6 @@ pub fn is_card_touched(
             else {
                 return false;
             };
-            if variant.color_clues_touch_nothing {
-                return false;
-            }
             if variant.synesthesia
                 && !suit.no_clue_ranks
                 && (rank - MIN_RANK) % int(variant.clue_colors.len()) == value
@@ -710,9 +725,6 @@ pub fn is_card_touched(
             suit.clue_colors.contains(color)
         }
         ClueType::Rank => {
-            if variant.rank_clues_touch_nothing {
-                return false;
-            }
             if suit.all_clue_ranks {
                 return true;
             }

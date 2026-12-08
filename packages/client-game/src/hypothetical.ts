@@ -11,7 +11,7 @@ import type {
   MsgClue,
   PlayerIndex,
 } from "@hanabi-live/game";
-import { getVariantByRecipe } from "@hanabi-live/game";
+import { getVariantByRecipe, isCardTouchedByClue } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { getCardIdentityToShow } from "./cardPresentation.ts";
 import {
@@ -303,6 +303,7 @@ export function getHypotheticalClueTouches(
   shownState: State,
   receiverIndex: PlayerIndex,
   clue: MsgClue,
+  isTouched: typeof isCardTouchedByClue = isCardTouchedByClue,
 ): readonly CardOrder[] | undefined {
   const state = withSentMorphs(shownState);
   const { hypothetical } = state.replay;
@@ -337,6 +338,7 @@ export function getHypotheticalClueTouches(
     cards,
     clue,
     getVariantByRecipe(state.metadata.options.variantRecipe),
+    isTouched,
   );
 }
 

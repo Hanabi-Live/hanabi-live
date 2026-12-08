@@ -9,7 +9,7 @@ import type { PlayerIndex } from "../types/PlayerIndex.ts";
 import type { SuitRankTuple } from "../types/SuitRankTuple.ts";
 import { isCardPotentiallyNextOnPlayStack } from "./card.ts";
 import { getClueCost } from "./clueTokens.ts";
-import { getVisibleClueType, isCardTouchedByClue } from "./clues.ts";
+import { doesCardMatchClue, getVisibleClueType } from "./clues.ts";
 import { getNextPlayerIndex } from "./turn.ts";
 
 /**
@@ -103,11 +103,7 @@ function hasLegalClue(
       return false;
     }
 
-    const touchesNothing =
-      clue.type === "color"
-        ? variant.colorCluesTouchNothing
-        : variant.rankCluesTouchNothing;
-    if (touchesNothing || variant.emptyClues) {
+    if (variant.emptyClues) {
       return true;
     }
 
@@ -125,7 +121,7 @@ function hasLegalClue(
               ? card.possibleCards
               : [[card.suitIndex, card.rank]];
           return identities.some(([suitIndex, rank]) =>
-            isCardTouchedByClue(variant, clue, suitIndex, rank),
+            doesCardMatchClue(variant, clue, suitIndex, rank),
           );
         }),
     );

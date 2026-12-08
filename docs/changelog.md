@@ -7,6 +7,12 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## December 8th, 2026
+
+- In Color Blind, Number Blind, and Totally Blind variants, a clue must match a
+  card in the hand, unless the variant has Empty Clues. Past games with a clue
+  that matched no card moved to the variant with Empty Clues.
+
 ## December 7th, 2026
 
 - The "Best scores" tab of a profile shows the number of games under each score.

@@ -1,6 +1,6 @@
 use crate::{
-    Clue, EngineEvent, EngineState, PlayerAction, StackDirection, Variant, int, is_card_touched,
-    types::Move,
+    Clue, EngineEvent, EngineState, PlayerAction, StackDirection, Variant, does_card_match_clue,
+    int, is_card_touched, types::Move,
 };
 use hanabi_protocol::{MAX_RANK, MIN_RANK, START_CARD_RANK};
 use std::collections::HashSet;
@@ -45,6 +45,22 @@ pub(crate) fn touched_by(state: &EngineState, target: usize, clue: Clue) -> Vec<
             )
         })
         .collect()
+}
+
+/// Whether `clue` matches a card in `target`'s hand (see `does_card_match_clue`).
+pub(crate) fn matches_hand(state: &EngineState, target: usize, clue: Clue) -> bool {
+    state.players.get(target).is_some_and(|player| {
+        player.hand.iter().any(|&order| {
+            let card = &state.deck[order];
+            does_card_match_clue(
+                variant_for(state),
+                clue.clue_type,
+                clue.value,
+                card.suit_index,
+                card.rank,
+            )
+        })
+    })
 }
 
 pub(crate) fn draw_card(state: &mut EngineState, player: usize) {

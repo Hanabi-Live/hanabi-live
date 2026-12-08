@@ -544,19 +544,23 @@ function getNoteBorder(
   return undefined;
 }
 
-/** Returns the cards in a hand that a clue would touch, from the identities that we can see. */
+/**
+ * Returns the cards in a hand that a clue would touch, from the identities that we can see.
+ * `isTouched` decides whether the clue touches an identity.
+ */
 export function getTouchedCards(
   variant: Variant,
   hand: readonly CardOrder[],
   cardIdentities: readonly CardIdentity[],
   clue: Clue,
+  isTouched: typeof isCardTouchedByClue = isCardTouchedByClue,
 ): readonly CardOrder[] {
   return hand.filter((order) => {
     const identity = cardIdentities[order];
     return (
       identity?.suitIndex !== undefined
       && identity.rank !== undefined
-      && isCardTouchedByClue(variant, clue, identity.suitIndex, identity.rank)
+      && isTouched(variant, clue, identity.suitIndex, identity.rank)
     );
   });
 }

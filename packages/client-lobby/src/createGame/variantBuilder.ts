@@ -20,6 +20,8 @@ import {
   createVariant,
   DEFAULT_CARD_RANKS,
   DEFAULT_VARIANT_ID,
+  doesCardMatchClueColor,
+  doesCardMatchClueRank,
   EVEN_RANK_CLUE,
   formatRecipe,
   getKeyRecipeSuit,
@@ -106,7 +108,7 @@ const FLAGS = {
   cb: {
     icon: "fa-eye-slash",
     description:
-      "Color clues touch no cards. A player can give a color clue that touches nothing.",
+      "Color clues touch no cards. A player can give a color clue only when the hand has a card of that color, unless Empty Clues is on.",
   },
   cm: {
     icon: "fa-comment-slash",
@@ -115,7 +117,7 @@ const FLAGS = {
   nb: {
     icon: "fa-eye-low-vision",
     description:
-      "Rank clues touch no cards. A player can give a rank clue that touches nothing.",
+      "Rank clues touch no cards. A player can give a rank clue only when the hand has a card of that rank, unless Empty Clues is on.",
   },
   nm: {
     icon: "fa-comment-slash",
@@ -1451,7 +1453,8 @@ function getClueRanks(choice: Choice): readonly ClueRank[] {
 
 /**
  * Which clues touch a card of a suit of the deck, with one letter for each clue: the color clues,
- * then the rank clues.
+ * then the rank clues. Without Empty Clues, a clue must match a card, so the letters that follow
+ * tell which clues match it (see `doesCardMatchClue`).
  */
 function getTouches(
   variant: Variant,
@@ -1465,7 +1468,17 @@ function getTouches(
   const rankTouches = variant.clueRanks.map((clueRank) =>
     isCardTouchedByClueRank(variant, clueRank, suitIndex, suit, rank),
   );
-  return [...colorTouches, ...rankTouches]
+  const matches = variant.emptyClues
+    ? []
+    : [
+        ...variant.clueColors.map((color) =>
+          doesCardMatchClueColor(variant, color, suit, rank),
+        ),
+        ...variant.clueRanks.map((clueRank) =>
+          doesCardMatchClueRank(variant, clueRank, suitIndex, suit, rank),
+        ),
+      ];
+  return [...colorTouches, ...rankTouches, ...matches]
     .map((touched) => (touched ? "1" : "0"))
     .join("");
 }

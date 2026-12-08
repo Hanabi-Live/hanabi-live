@@ -142,7 +142,11 @@ import {
   getClueMarkers,
   getPreviewMarker,
 } from "./clueMarkers.ts";
-import { getClueAction, getClueTouches } from "./clueTouches.ts";
+import {
+  getClueAction,
+  getClueMatches,
+  getClueTouches,
+} from "./clueTouches.ts";
 import {
   CHAT_OVERLAY_WIDTH_QUERY,
   STACKED_WIDTH_QUERY,
@@ -874,7 +878,7 @@ export function GameScreen(): React.JSX.Element {
     return isClueAllowed(
       {
         clue: choice,
-        numTouched: getTouched(target, choice).length,
+        numMatched: getClueMatches(shownState, variant, target, choice).length,
         lastClueType: getLastClueType(visibleState.clues),
       },
       variant,

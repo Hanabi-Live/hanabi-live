@@ -110,6 +110,24 @@ export function isCardTouchedByClue(
   cardSuitIndex: SuitIndex,
   cardRank: Rank,
 ): boolean {
+  const blind =
+    clue.type === "color"
+      ? variant.colorCluesTouchNothing
+      : variant.rankCluesTouchNothing;
+  return !blind && doesCardMatchClue(variant, clue, cardSuitIndex, cardRank);
+}
+
+/**
+ * Whether a card matches a clue: the clue would touch the card if the variant were not Color Blind
+ * or Number Blind. A clue must match a card in the hand, unless the variant has Empty Clues. This
+ * mirrors `does_card_match_clue` in the server engine.
+ */
+export function doesCardMatchClue(
+  variant: Variant,
+  clue: Clue,
+  cardSuitIndex: SuitIndex,
+  cardRank: Rank,
+): boolean {
   const suit = variant.suits[cardSuitIndex];
   if (suit === undefined) {
     return false;
@@ -117,11 +135,11 @@ export function isCardTouchedByClue(
 
   switch (clue.type) {
     case "color": {
-      return isCardTouchedByClueColor(variant, clue.value, suit, cardRank);
+      return doesCardMatchClueColor(variant, clue.value, suit, cardRank);
     }
 
     case "rank": {
-      return isCardTouchedByClueRank(
+      return doesCardMatchClueRank(
         variant,
         clue.value,
         cardSuitIndex,
@@ -138,10 +156,19 @@ export function isCardTouchedByClueColor(
   cardSuit: Suit,
   cardRank: Rank,
 ): boolean {
-  if (variant.colorCluesTouchNothing) {
-    return false;
-  }
+  return (
+    !variant.colorCluesTouchNothing
+    && doesCardMatchClueColor(variant, clueColor, cardSuit, cardRank)
+  );
+}
 
+/** Whether a card matches a color clue (see `doesCardMatchClue`). */
+export function doesCardMatchClueColor(
+  variant: Variant,
+  clueColor: Color,
+  cardSuit: Suit,
+  cardRank: Rank,
+): boolean {
   if (variant.synesthesia && !cardSuit.noClueRanks) {
     // A card matches if it would match a prism card, in addition to normal color matches. This
     // applies even to suits that color clues do not touch, such as White.
@@ -214,10 +241,26 @@ export function isCardTouchedByClueRank(
   cardSuit: Suit,
   cardRank: Rank,
 ): boolean {
-  if (variant.rankCluesTouchNothing) {
-    return false;
-  }
+  return (
+    !variant.rankCluesTouchNothing
+    && doesCardMatchClueRank(
+      variant,
+      clueRank,
+      cardSuitIndex,
+      cardSuit,
+      cardRank,
+    )
+  );
+}
 
+/** Whether a card matches a rank clue (see `doesCardMatchClue`). */
+export function doesCardMatchClueRank(
+  variant: Variant,
+  clueRank: ClueRank,
+  cardSuitIndex: SuitIndex,
+  cardSuit: Suit,
+  cardRank: Rank,
+): boolean {
   if (cardSuit.allClueRanks) {
     return true;
   }

@@ -844,3 +844,58 @@ fn every_clue_color_of_a_variant_has_a_color_index() {
         }
     }
 }
+
+/// A game of a 5-suit variant in which Bob holds a red 1 and a red 2. It is Alice's turn.
+fn bob_holds_red_one_and_two(recipe: &str) -> EngineState {
+    let mut input = setup(Options {
+        variant_id: test_variants::id(recipe),
+        ..Options::default()
+    });
+    input.deck = Some(create_deck(test_variants::variant(recipe)));
+    let mut state = create_game(input).expect("the options are valid");
+    let order_of = |rank| {
+        state
+            .deck
+            .iter()
+            .position(|c| c.suit_index == 0 && c.rank == rank)
+            .expect("the deck has every card of the variant")
+    };
+    state.players[1].hand = vec![order_of(1), order_of(2)];
+    state
+}
+
+#[test]
+fn a_blind_clue_must_match_a_card_unless_the_variant_has_empty_clues() {
+    let red = 0;
+    let yellow = 1;
+    let gives = |recipe: &str, clue_type, value| {
+        applied(
+            &bob_holds_red_one_and_two(recipe),
+            0,
+            action(clue_type, 1, value),
+            None,
+        )
+        .is_ok()
+    };
+    // Empty Clues comes before the blind flags in a recipe.
+    for (recipe, with_empty_clues) in [
+        ("r-y-g-b-p_cb", "r-y-g-b-p_emptyclues_cb"),
+        ("r-y-g-b-p_cb_nb", "r-y-g-b-p_emptyclues_cb_nb"),
+    ] {
+        assert!(gives(recipe, RecordedActionType::ColorClue, red));
+        assert!(!gives(recipe, RecordedActionType::ColorClue, yellow));
+        assert!(gives(
+            with_empty_clues,
+            RecordedActionType::ColorClue,
+            yellow
+        ));
+    }
+    for (recipe, with_empty_clues) in [
+        ("r-y-g-b-p_nb", "r-y-g-b-p_emptyclues_nb"),
+        ("r-y-g-b-p_cb_nb", "r-y-g-b-p_emptyclues_cb_nb"),
+    ] {
+        assert!(gives(recipe, RecordedActionType::RankClue, 2));
+        assert!(!gives(recipe, RecordedActionType::RankClue, 5));
+        assert!(gives(with_empty_clues, RecordedActionType::RankClue, 5));
+    }
+}

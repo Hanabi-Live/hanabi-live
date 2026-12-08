@@ -8,11 +8,11 @@ import { isClueAllowed } from "./isClueAllowed.ts";
 
 const VARIANT = getDefaultVariant();
 
-function isAllowed(numTouched: number, variant = VARIANT) {
+function isAllowed(numMatched: number, variant = VARIANT) {
   return isClueAllowed(
     {
       clue: newRankClue(1),
-      numTouched,
+      numMatched,
       lastClueType: undefined,
     },
     variant,
@@ -20,12 +20,12 @@ function isAllowed(numTouched: number, variant = VARIANT) {
 }
 
 describe("isClueAllowed", () => {
-  test("needs a clue to touch a card", () => {
+  test("needs a clue to match a card", () => {
     expect(isAllowed(0)).toBe(false);
     expect(isAllowed(2)).toBe(true);
   });
 
-  test("allows a clue that touches nothing in an Empty Clues variant", () => {
+  test("allows a clue that matches nothing in an Empty Clues variant", () => {
     expect(
       isAllowed(0, {
         ...VARIANT,
@@ -40,7 +40,7 @@ describe("isClueAllowed", () => {
       return isClueAllowed(
         {
           clue: newRankClue(1),
-          numTouched: 1,
+          numMatched: 1,
           lastClueType,
         },
         variant,

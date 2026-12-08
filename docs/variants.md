@@ -166,12 +166,15 @@ The pips that are assigned to each suit are documented on the
 - "Duck" means that when players give a clue, they point at the cards clued, but
   say "quack" instead of a color or number. (This variant was invented by
   [Jack Gurev's](https://www.facebook.com/jack.gurev) group.)
-- "Color Blind" means that color clues touch no suits. (Empty color clues are
-  always allowed.)
-- "Number Blind" means that rank clues touch no suits. (Empty rank clues are
-  always allowed.)
-- "Totally Blind" means that color clues and rank clues touch no suits. (Empty
-  clues are always allowed.)
+- "Color Blind" means that color clues touch no suits. A player can give a color
+  clue only when the hand has a card of that color, unless the variant has
+  "Empty Clues".
+- "Number Blind" means that rank clues touch no suits. A player can give a rank
+  clue only when the hand has a card of that rank, unless the variant has "Empty
+  Clues".
+- "Totally Blind" means that color clues and rank clues touch no suits. A player
+  can give a clue only when the hand has a card that matches it, unless the
+  variant has "Empty Clues".
 - "Odds and Evens" means that rank clues are limited to "Odd" (which touches all
   1s, 3s, and 5s) and "Even" (which touches all 2s and 4s).
 
