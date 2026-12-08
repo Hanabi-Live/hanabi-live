@@ -47,6 +47,11 @@ function main {
   mkdir --parents /etc/needrestart/conf.d
   echo "\$nrconf{restart} = 'l';" > /etc/needrestart/conf.d/hanabi.conf
 
+  # Do not upgrade PostgreSQL automatically, because its upgrade restarts it, which stops the game
+  # server without warning. Upgrade it by hand between "/gracefulStop" and starting the server.
+  printf '%s\n' 'Unattended-Upgrade::Package-Blacklist {' '    "postgresql-";' '    "libpq5";' '};' \
+    > /etc/apt/apt.conf.d/51hanabi-unattended-upgrades
+
   # Size PostgreSQL's cache from the server's memory, in KiB.
   local memory_kb
   memory_kb=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo)
