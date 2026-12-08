@@ -863,8 +863,9 @@ function EmptySlot({
 
 /**
  * The variant's name, with a pencil that turns it into a text field. A paste, Enter, or the check
- * looks up the name in the field, such as one that the copy button copied. Escape, the cross, or a
- * click elsewhere puts back the name.
+ * looks up the name in the field, such as one that the copy button copied. Escape or the cross puts
+ * back the name. The field stays open when it loses the focus, as when a phone closes its keyboard,
+ * so that the player can then press the check.
  */
 function NameField({
   copyName,
@@ -968,17 +969,9 @@ function NameField({
   }
 
   // The check and the cross show players how to finish, so that they need not know Enter or Escape.
-  // A press on them keeps the focus in the field: else the field loses it first, which puts back
-  // the name before the click arrives.
   return (
     <span
       className="tw:inline-flex tw:max-w-full tw:items-center tw:gap-[0.25em]"
-      onBlur={(event) => {
-        // Tab from the field to its buttons does not put back the name.
-        if (!event.currentTarget.contains(event.relatedTarget)) {
-          stopEditing();
-        }
-      }}
       onKeyDown={(event) => {
         if (event.key !== "Escape") {
           return;
@@ -995,6 +988,8 @@ function NameField({
         // The field takes the focus as it appears, as the pencil that it replaces had it.
         autoFocus
         className="tw:w-[30em] tw:max-w-full tw:min-w-0"
+        // A phone's keyboard labels its Enter key "Done", which looks up the name.
+        enterKeyHint="done"
         error={error}
         onChange={(value) => {
           setDraft(value);
@@ -1034,9 +1029,6 @@ function NameField({
         onClick={() => {
           lookUp(draft);
         }}
-        onMouseDown={(event) => {
-          event.preventDefault();
-        }}
         ref={tooltipRef("Use this name.")}
         type="button"
       >
@@ -1046,9 +1038,6 @@ function NameField({
         aria-label="Cancel"
         className={NAME_ICON_BUTTON_CLASS}
         onClick={stopEditing}
-        onMouseDown={(event) => {
-          event.preventDefault();
-        }}
         ref={tooltipRef("Cancel.")}
         type="button"
       >

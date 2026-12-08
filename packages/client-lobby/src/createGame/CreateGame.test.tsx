@@ -405,7 +405,7 @@ describe("CreateGame", () => {
     expect(onDocumentKeyDown).not.toHaveBeenCalled();
   });
 
-  test("the check beside the builder's name looks up the typed name", async () => {
+  test("the builder's name field stays open until the check looks up the name", async () => {
     setTestVariantNames();
     showPage();
     fireEvent.click(screen.getByRole("button", { name: "Build a variant" }));
@@ -419,12 +419,13 @@ describe("CreateGame", () => {
       },
     });
 
-    // A press on the check keeps the focus in the field, which would else put back the name.
-    const check = screen.getByRole("button", { name: "Use this name" });
-    expect(fireEvent.mouseDown(check)).toBe(false);
-    // Tab to the check also keeps the field.
-    fireEvent.blur(field, { relatedTarget: check });
+    // The field stays open when it loses the focus, as when a phone closes its keyboard, so that
+    // the player can then press the check.
+    fireEvent.blur(field);
     expect(screen.getByRole("textbox", { name: "Variant name" })).toBe(field);
+    expect(field.getAttribute("enterkeyhint")).toBe("done");
+
+    const check = screen.getByRole("button", { name: "Use this name" });
 
     await act(async () => {
       fireEvent.click(check);
