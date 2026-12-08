@@ -12,7 +12,7 @@ const SHAPE_ORIGIN = {
  * The outline of each rank, as SVG path data relative to `SHAPE_ORIGIN`. Ranks 0 and 6 have no
  * shape.
  */
-export const RANK_PATHS: ReadonlyMap<number, string> = new Map([
+const RANK_PATHS: ReadonlyMap<number, string> = new Map([
   [
     0,
     `

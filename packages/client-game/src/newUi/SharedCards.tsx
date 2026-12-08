@@ -53,13 +53,13 @@ import { getGameEndTooltipHtml } from "../gameEnd.ts";
 import { PACE_HIGH_RISK_COLOR } from "../paceRiskColor.ts";
 import { getSuitDescriptionHtml } from "../suitDescription.ts";
 import { shouldShowSuitNames } from "../variantDrawing.ts";
+import { getBrushGlyph, RANK_GLYPH_BOX } from "./brushGlyphs.ts";
 import {
   CardFace,
   CORNER_INSET_PER_WIDTH,
   describeCard,
   PossibleCardsBubble,
   RANK_BOTTOM_PER_WIDTH,
-  SUIT_LETTER_FONT_FAMILY,
 } from "./Card.tsx";
 import { isDragClick } from "./cardClicks.ts";
 import {
@@ -2160,8 +2160,35 @@ export function DiscardPile({
   );
 }
 
-/** The size of a suit's letter before its row of discards, per the height of a card's rank. */
-const DISCARD_ROW_LETTER_FONT_PER_RANK_HEIGHT = 1.3;
+/**
+ * A suit's letter, painted with the brush of the ranks on the cards, as tall as their paint (see
+ * `RANK_GLYPH_BOX`).
+ */
+function SuitLetterGlyph({
+  letter,
+  height,
+}: {
+  readonly letter: string;
+  readonly height: number;
+}): React.JSX.Element | null {
+  const glyph = getBrushGlyph(letter);
+  if (glyph === undefined) {
+    return null;
+  }
+  const boxHeight = RANK_GLYPH_BOX.bottom - RANK_GLYPH_BOX.top;
+  const width = glyph.right - glyph.left;
+  return (
+    <svg
+      className="tw:overflow-visible tw:fill-game-text"
+      data-suit-letter={letter}
+      height={height}
+      viewBox={`${glyph.left} ${RANK_GLYPH_BOX.top} ${width} ${boxHeight}`}
+      width={(height * width) / boxHeight}
+    >
+      <path d={glyph.path} />
+    </svg>
+  );
+}
 
 /**
  * In colorblind mode, the letter of each row's suit, level with the ranks of its cards. The cards
@@ -2191,19 +2218,20 @@ function DiscardRowLetters({
           suitIndex === undefined ? undefined : variant.suits[suitIndex];
         return (
           <div
-            className="tw:flex tw:shrink-0 tw:items-center tw:justify-center tw:leading-none tw:font-bold tw:text-game-text"
+            className="tw:flex tw:shrink-0 tw:items-center tw:justify-center"
             key={getDiscardRowKey(row)}
             style={{
               height: rankHeight,
               marginTop: rankTop,
               marginBottom: rowStep - rankTop - rankHeight,
-              fontFamily: SUIT_LETTER_FONT_FAMILY,
-              fontSize: rankHeight * DISCARD_ROW_LETTER_FONT_PER_RANK_HEIGHT,
             }}
           >
-            {suit === undefined
-              ? ""
-              : getSuitAbbreviationForVariant(suit, variant)}
+            {suit !== undefined && (
+              <SuitLetterGlyph
+                height={rankHeight}
+                letter={getSuitAbbreviationForVariant(suit, variant)}
+              />
+            )}
           </div>
         );
       })}

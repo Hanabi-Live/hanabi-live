@@ -1,11 +1,3 @@
-/* The suit's letter on a card in colorblind mode, in the New UI. */
-@font-face {
-  font-family: "Kalam";
-  font-style: normal;
-  font-weight: 700;
-  src: url("/public/webfonts/kalam-latin-700-normal.woff2") format("woff2");
-}
-
 /*
   Light and regular, from the version 14 files of Google Fonts. Each script is in its own file,
   which the browser loads only when a page uses it, so most pages load only the Latin file. The

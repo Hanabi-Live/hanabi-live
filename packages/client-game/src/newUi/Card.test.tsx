@@ -251,84 +251,40 @@ test("colorblind mode shows a question mark for the suit of a card of known rank
     { wrapper: StoreProvider },
   );
 
-  expect(container.querySelector("[data-suit-letter]")?.textContent).toBe("?");
+  expect(
+    container.querySelector<SVGElement>("[data-suit-letter]")?.dataset[
+      "suitLetter"
+    ],
+  ).toBe("?");
 });
 
-test("colorblind mode keeps the rank in place when the suit becomes unknown", async () => {
-  // The test environment has no fonts and cannot measure text. Thus, the stubs give "?" a narrower
-  // shape than the letters.
-  Object.defineProperty(document, "fonts", {
-    configurable: true,
-    value: {
-      check: () => true,
-      load: async () => {
-        await Promise.resolve();
-        return [];
-      },
-    },
-  });
-  // The pips also draw on a canvas, so every other method of the context does nothing.
-  const context = new Proxy(
-    {
-      measureText: (text: string) => ({
-        actualBoundingBoxAscent: 70,
-        actualBoundingBoxDescent: 0,
-        actualBoundingBoxLeft: 0,
-        actualBoundingBoxRight: text === "?" ? 40 : 60,
-      }),
-    },
-    {
-      get: (target, property): unknown =>
-        Reflect.get(target, property) ?? (() => undefined),
-    },
+test("colorblind mode keeps the rank in place when the suit becomes unknown", () => {
+  const variant = getDefaultVariant();
+  const { container, rerender } = render(
+    <CardFace
+      colorblindMode
+      rank={1}
+      suitIndex={0}
+      variant={variant}
+      width={CARD_RECT.width}
+    />,
+    { wrapper: StoreProvider },
   );
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-    context as unknown as CanvasRenderingContext2D,
-  );
-
-  try {
-    const variant = getDefaultVariant();
-    const { container, rerender } = render(
-      <CardFace
-        colorblindMode
-        rank={1}
-        suitIndex={0}
-        variant={variant}
-        width={CARD_RECT.width}
-      />,
-      { wrapper: StoreProvider },
-    );
-    function getRankTransform() {
-      return container
-        .querySelector("[data-suit-letter]")
-        ?.closest("svg")
-        ?.querySelector("path")
-        ?.getAttribute("transform");
-    }
-    // The card measures the letters again when their font loads. Waiting for it keeps the render
-    // that follows inside the test, before the test environment is torn down.
-    await act(async () => {
-      await Promise.resolve();
-    });
-    const knownSuitTransform = getRankTransform();
-
-    rerender(
-      <CardFace
-        colorblindMode
-        rank={1}
-        suitIndex={undefined}
-        variant={variant}
-        width={CARD_RECT.width}
-      />,
-    );
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    expect(knownSuitTransform).toBeDefined();
-    expect(getRankTransform()).toBe(knownSuitTransform);
-  } finally {
-    // @ts-expect-error The stub is an own property, which the test removes.
-    delete document.fonts;
+  function getRankTransform() {
+    return container.querySelector("[data-rank]")?.getAttribute("transform");
   }
+  const knownSuitTransform = getRankTransform();
+
+  rerender(
+    <CardFace
+      colorblindMode
+      rank={1}
+      suitIndex={undefined}
+      variant={variant}
+      width={CARD_RECT.width}
+    />,
+  );
+
+  expect(knownSuitTransform).toBeDefined();
+  expect(getRankTransform()).toBe(knownSuitTransform);
 });

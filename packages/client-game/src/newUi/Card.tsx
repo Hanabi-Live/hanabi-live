@@ -35,9 +35,10 @@ import {
   getSuitAbbreviationForVariant,
   getSuitAbbreviations,
 } from "../abbreviations.ts";
-import { RANK_PATHS } from "../drawStylizedRank.ts";
 import { getDeceptiveRank, getRankLabelFill } from "../rankLabelColors.ts";
 import { AnimalEmoji } from "./AnimalEmoji.tsx";
+import type { BrushGlyph } from "./brushGlyphs.ts";
+import { RANK_GLYPH_BOX, getBrushGlyph } from "./brushGlyphs.ts";
 import { fadeOutCopy, useFade } from "./motion.ts";
 import type {
   CardPipsView,
@@ -186,34 +187,20 @@ function getFacePips(rank: Rank | undefined): readonly FacePip[] {
 export const CORNER_INSET_PER_WIDTH = 0.09;
 
 /**
- * The box around every rank shape, relative to the origin of its path, in the card's own units. The
- * lowest shape, the 5, sets the bottom.
+ * Where the paint of the rank in a card's corner starts, from the card's left and top edges, in the
+ * card's own units. Its outline is in the corner's inset.
  */
-const RANK_SHAPE_BOX = {
-  left: -46,
-  top: -113,
-  bottom: -21,
-} as const;
+const RANK_CORNER = CORNER_INSET_PER_WIDTH * CARD_W + RANK_OUTLINE_WIDTH / 2;
 
-/** How far the rank's path moves to put its box, with the outline, in the card's corner. */
-const RANK_CORNER_OFFSET = {
-  x:
-    CORNER_INSET_PER_WIDTH * CARD_W
-    + RANK_OUTLINE_WIDTH / 2
-    - RANK_SHAPE_BOX.left,
-  y:
-    CORNER_INSET_PER_WIDTH * CARD_W
-    + RANK_OUTLINE_WIDTH / 2
-    - RANK_SHAPE_BOX.top,
-} as const;
+/** How far the rank's path moves down to put the top of its paint in the card's corner. */
+const RANK_OFFSET_Y = RANK_CORNER - RANK_GLYPH_BOX.top;
 
 /**
  * How far the bottom of the rank in a card's corner is from the card's top edge, as a fraction of
  * its width.
  */
 export const RANK_BOTTOM_PER_WIDTH =
-  (RANK_CORNER_OFFSET.y + RANK_SHAPE_BOX.bottom + RANK_OUTLINE_WIDTH / 2)
-  / CARD_W;
+  (RANK_OFFSET_Y + RANK_GLYPH_BOX.bottom + RANK_OUTLINE_WIDTH / 2) / CARD_W;
 
 /** The width of the border in the clue color around a clued card (`tw:ring-4`), in CSS pixels. */
 export const CLUED_BORDER_WIDTH = 4;
@@ -2325,12 +2312,6 @@ const NOTE_BORDER_CLASSES = {
     "tw:ring-4 tw:ring-discard-permission tw:inset-ring-2 tw:inset-ring-card-ink",
 } as const satisfies Record<NoteBorder, string>;
 
-/**
- * The box around the shapes of the ranks 1 to 5, relative to the origin of their paths, in the
- * card's own units. It adds the right side to `RANK_SHAPE_BOX`.
- */
-const RANK_SHAPE_RIGHT = 28;
-
 /** The space between the suit's letter and the rank in colorblind mode, in the card's own units. */
 const SUIT_LETTER_GAP = 14;
 
@@ -2344,94 +2325,9 @@ const DECEPTIVE_RANK_SCALE = 0.5;
  */
 const DECEPTIVE_RANK_GAP = 4;
 
-/**
- * The font size of the suit's letter until the browser measures it, in the card's units. Its
- * capital letters are about as tall as the rank.
- */
-const SUIT_LETTER_ESTIMATED_FONT_SIZE = 110;
-
-/** The font size at which the browser measures the shape of the suit's letter, in pixels. */
-const SUIT_LETTER_MEASURE_FONT_SIZE = 100;
-
-/**
- * The font of the suit's letter in colorblind mode. Its brush strokes look like the shapes of the
- * ranks. "public/css/app/common.css" loads it.
- */
-export const SUIT_LETTER_FONT_FAMILY = "Kalam";
-
-/**
- * The width of the suit's letter until the browser measures it, in the card's units. It is about
- * the width of most capital letters.
- */
-const SUIT_LETTER_ESTIMATED_WIDTH = 80;
-
-/**
- * Where the deceptive rank and the bottom of the rank go in the corner, in the card's own units.
- */
-const DECEPTIVE_RANK_X =
-  RANK_CORNER_OFFSET.x + RANK_SHAPE_RIGHT + DECEPTIVE_RANK_GAP;
-const RANK_BOTTOM_Y = RANK_CORNER_OFFSET.y + RANK_SHAPE_BOX.bottom;
-const RANK_LEFT_X = RANK_CORNER_OFFSET.x + RANK_SHAPE_BOX.left;
-const RANK_HEIGHT = RANK_SHAPE_BOX.bottom - RANK_SHAPE_BOX.top;
-
-/** Where and how large the suit's letter is drawn in the corner, in the card's own units. */
-interface SuitLetterBox {
-  readonly fontSize: number;
-  /** The start of the text, which puts the left of the letter's shape at the corner. */
-  readonly x: number;
-  /** The baseline of the text, which puts the bottom of the letter's shape at the rank's bottom. */
-  readonly y: number;
-  /** The width of the letter's shape. */
-  readonly width: number;
-}
-
-const ESTIMATED_SUIT_LETTER_BOX = {
-  fontSize: SUIT_LETTER_ESTIMATED_FONT_SIZE,
-  x: RANK_LEFT_X,
-  y: RANK_BOTTOM_Y,
-  width: SUIT_LETTER_ESTIMATED_WIDTH,
-} as const satisfies SuitLetterBox;
-
-/** The boxes of the letters that the browser measured in the loaded font. */
-const suitLetterBoxes = new Map<string, SuitLetterBox>();
-
-/**
- * Measures the shape of a suit's letter, and sizes it to be as tall as a rank. Letters have shapes
- * of different sizes in the font, so a fixed font size would make some taller than others. Returns
- * `undefined` when the browser cannot measure text.
- */
-function measureSuitLetter(letter: string): SuitLetterBox | undefined {
-  const cached = suitLetterBoxes.get(letter);
-  if (cached !== undefined) {
-    return cached;
-  }
-
-  const context = document.createElement("canvas").getContext("2d");
-  if (context === null) {
-    return undefined;
-  }
-  const font = `bold ${SUIT_LETTER_MEASURE_FONT_SIZE}px ${SUIT_LETTER_FONT_FAMILY}`;
-  context.font = font;
-  const metrics = context.measureText(letter);
-  const shapeHeight =
-    metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
-  if (shapeHeight <= 0) {
-    return undefined;
-  }
-
-  const scale = RANK_HEIGHT / shapeHeight;
-  const box = {
-    fontSize: SUIT_LETTER_MEASURE_FONT_SIZE * scale,
-    x: RANK_LEFT_X + metrics.actualBoundingBoxLeft * scale,
-    y: RANK_BOTTOM_Y - metrics.actualBoundingBoxDescent * scale,
-    width:
-      (metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight) * scale,
-  };
-  // Until the font loads, the browser measures another font.
-  if (document.fonts.check(font, letter)) {
-    suitLetterBoxes.set(letter, box);
-  }
-  return box;
+/** The width of the paint of a glyph, in the card's own units. */
+function getGlyphWidth(glyph: BrushGlyph | undefined): number {
+  return glyph === undefined ? 0 : glyph.right - glyph.left;
 }
 
 /**
@@ -2463,10 +2359,9 @@ function darkenInk(color: string): string {
 }
 
 /**
- * The rank in the top-left corner of a card, drawn as the stylized shapes of the classic screen's
- * "Make numbers on cards match the art style" setting. The possibilities fill the bottom of the
- * card, so the same rank, turned over in the opposite corner as on a playing card, shows only when
- * they do not.
+ * The rank in the top-left corner of a card, painted with a brush (see `brushGlyphs.ts`). The
+ * possibilities fill the bottom of the card, so the same rank, turned over in the opposite corner
+ * as on a playing card, shows only when they do not.
  *
  * Beside the rank, a deceptive card shows the rank that it pretends to be, at half the size and at
  * the top. In colorblind mode, the suit's letter comes before the rank, at the same size, such as
@@ -2489,63 +2384,55 @@ function CardCorner({
   readonly variantSuitLetters: readonly string[];
   readonly showTurnedOver: boolean;
 }): React.JSX.Element {
-  const path = rank === undefined ? undefined : RANK_PATHS.get(rank);
-  const deceptivePath =
-    deceptiveRank === undefined ? undefined : RANK_PATHS.get(deceptiveRank);
+  const glyph = rank === undefined ? undefined : getBrushGlyph(String(rank));
+  const deceptiveGlyph =
+    deceptiveRank === undefined
+      ? undefined
+      : getBrushGlyph(String(deceptiveRank));
+  const letterGlyph =
+    suitLetter === undefined ? undefined : getBrushGlyph(suitLetter);
   const shadowId = useId();
   const gradientId = useId();
 
-  // The suit's letter is sized to the height of the rank, and the rank moves right to make room for
-  // it. The space is as wide as the widest letter of the variant or "?", so that the rank stays in
-  // place when the letter changes, such as when empathy shows "?" for the suit. The letter sits at
-  // the right of the space, next to the rank. The browser measures the letters again when their
-  // font finishes loading.
-  const [letterBox, setLetterBox] = useState<SuitLetterBox>(
-    ESTIMATED_SUIT_LETTER_BOX,
-  );
-  const [letterSpaceWidth, setLetterSpaceWidth] = useState<number>(
-    ESTIMATED_SUIT_LETTER_BOX.width,
-  );
-  useLayoutEffect(() => {
-    // The test environment has no fonts, so it cannot measure text.
-    if (suitLetter === undefined || !("fonts" in document)) {
-      return undefined;
-    }
-    const letter = suitLetter;
-    const spaceLetters = [
-      letter,
-      UNKNOWN_SUIT_ABBREVIATION,
-      ...variantSuitLetters,
-    ];
-    let current = true;
-    function measure() {
-      const box = measureSuitLetter(letter);
-      if (!current || box === undefined) {
-        return;
-      }
-      const widths = spaceLetters.map(
-        (spaceLetter) => measureSuitLetter(spaceLetter)?.width ?? 0,
-      );
-      setLetterBox(box);
-      setLetterSpaceWidth(Math.max(...widths));
-    }
-    measure();
-    // If the font does not load, the letters keep the measure of the fallback font.
-    document.fonts
-      .load(
-        `bold ${SUIT_LETTER_MEASURE_FONT_SIZE}px ${SUIT_LETTER_FONT_FAMILY}`,
-        spaceLetters.join(""),
-      )
-      .then(measure)
-      .catch(measure);
-    return () => {
-      current = false;
-    };
-  }, [suitLetter, variantSuitLetters]);
-  const rankShift =
-    suitLetter === undefined ? 0 : letterSpaceWidth + SUIT_LETTER_GAP;
-  const corner = `translate(${RANK_CORNER_OFFSET.x} ${RANK_CORNER_OFFSET.y})`;
-  const shiftedCorner = `translate(${RANK_CORNER_OFFSET.x + rankShift} ${RANK_CORNER_OFFSET.y})`;
+  // The rank moves right to make room for the suit's letter. The space is as wide as the widest
+  // letter of the variant or "?", so that the rank stays in place when the letter changes, such as
+  // when empathy shows "?" for the suit. The letter sits at the right of the space, next to the
+  // rank.
+  const letterSpaceWidth =
+    suitLetter === undefined
+      ? 0
+      : Math.max(
+          ...[suitLetter, UNKNOWN_SUIT_ABBREVIATION, ...variantSuitLetters].map(
+            (letter) => getGlyphWidth(getBrushGlyph(letter)),
+          ),
+        );
+  const rankLeft =
+    RANK_CORNER
+    + (suitLetter === undefined ? 0 : letterSpaceWidth + SUIT_LETTER_GAP);
+  const rankTransform =
+    glyph === undefined
+      ? undefined
+      : `translate(${rankLeft - glyph.left} ${RANK_OFFSET_Y})`;
+  const turnedOverTransform =
+    glyph === undefined
+      ? undefined
+      : `rotate(180 ${CARD_W / 2} ${CARD_H / 2}) translate(${RANK_CORNER - glyph.left} ${RANK_OFFSET_Y})`;
+  const letterTransform =
+    letterGlyph === undefined
+      ? undefined
+      : `translate(${RANK_CORNER + letterSpaceWidth - letterGlyph.right} ${RANK_OFFSET_Y})`;
+  // The deceptive rank's paint starts beside the rank, level with its top.
+  const deceptiveTransform =
+    deceptiveGlyph === undefined
+      ? undefined
+      : `translate(${
+          rankLeft
+          + getGlyphWidth(glyph)
+          + DECEPTIVE_RANK_GAP
+          - deceptiveGlyph.left * DECEPTIVE_RANK_SCALE
+        } ${
+          RANK_CORNER - RANK_GLYPH_BOX.top * DECEPTIVE_RANK_SCALE
+        }) scale(${DECEPTIVE_RANK_SCALE})`;
   let fill: string | undefined;
   if (ink !== undefined) {
     fill = ink.length === 1 ? ink[0] : `url(#${gradientId})`;
@@ -2585,41 +2472,32 @@ function CardCorner({
           ))}
         </linearGradient>
       )}
-      {path !== undefined && (
-        <path {...strokeProps} d={path} transform={shiftedCorner} />
-      )}
-      {path !== undefined && showTurnedOver && (
+      {glyph !== undefined && (
         <path
           {...strokeProps}
-          d={path}
-          transform={`rotate(180 ${CARD_W / 2} ${CARD_H / 2}) ${corner}`}
+          d={glyph.path}
+          data-rank
+          transform={rankTransform}
         />
       )}
-      {deceptivePath !== undefined && (
+      {glyph !== undefined && showTurnedOver && (
+        <path {...strokeProps} d={glyph.path} transform={turnedOverTransform} />
+      )}
+      {deceptiveGlyph !== undefined && (
         <path
           {...strokeProps}
-          d={deceptivePath}
+          d={deceptiveGlyph.path}
           data-deceptive-rank
-          // Its box starts beside the rank, level with its top.
-          transform={`translate(${DECEPTIVE_RANK_X + rankShift - RANK_SHAPE_BOX.left * DECEPTIVE_RANK_SCALE} ${
-            RANK_CORNER_OFFSET.y
-            + RANK_SHAPE_BOX.top * (1 - DECEPTIVE_RANK_SCALE)
-          }) scale(${DECEPTIVE_RANK_SCALE})`}
+          transform={deceptiveTransform}
         />
       )}
-      {suitLetter !== undefined && (
-        <text
+      {letterGlyph !== undefined && (
+        <path
           {...strokeProps}
-          className={`${strokeProps.className} tw:font-bold`}
-          data-suit-letter
-          dominantBaseline="alphabetic"
-          fontFamily={SUIT_LETTER_FONT_FAMILY}
-          fontSize={letterBox.fontSize}
-          x={letterBox.x + letterSpaceWidth - letterBox.width}
-          y={letterBox.y}
-        >
-          {suitLetter}
-        </text>
+          d={letterGlyph.path}
+          data-suit-letter={suitLetter}
+          transform={letterTransform}
+        />
       )}
     </svg>
   );
