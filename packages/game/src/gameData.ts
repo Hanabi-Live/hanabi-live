@@ -19,16 +19,29 @@ export const SUITS_MAP = suitsInit(COLORS_MAP);
  */
 const variantsByRecipe = new Map<string, Variant>();
 
+/** The rules that built each variant that `addVariant` added, as JSON, by the variant's recipe. */
+const rulesByRecipe = new Map<string, string>();
+
 /** Adds a variant, in the place of the variant with the same recipe. */
 function register(variant: Variant) {
   variantsByRecipe.set(variant.recipe, variant);
+  rulesByRecipe.delete(variant.recipe);
 }
 
 /**
  * Builds a variant from the rules that the server sends, and adds it to the variants that
- * `getVariantByRecipe` finds. It takes the place of the variant with the same recipe.
+ * `getVariantByRecipe` finds. It takes the place of the variant with the same recipe. When the
+ * server sends the same rules again, the variant stays the same object, so that the screens that
+ * find their parts by its suits still find them.
  */
 export function addVariant(rules: VariantRules): Variant {
+  const { recipe } = rules.variant;
+  const rulesJson = JSON.stringify(rules);
+  const existing = variantsByRecipe.get(recipe);
+  if (existing !== undefined && rulesByRecipe.get(recipe) === rulesJson) {
+    return existing;
+  }
+
   const colors = colorsInit(rules.colors);
   const suits = suitsInit(colors, rules.suits);
   const variant = createVariant(
@@ -36,9 +49,10 @@ export function addVariant(rules: VariantRules): Variant {
     suits,
     rules.variant,
     rules.variant.id,
-    rules.variant.recipe,
+    recipe,
   );
   register(variant);
+  rulesByRecipe.set(recipe, rulesJson);
   return variant;
 }
 
