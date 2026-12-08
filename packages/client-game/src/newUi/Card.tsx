@@ -2930,20 +2930,6 @@ export function CardFace({
         opacity: trash ? TRASH_CARD_OPACITY : 1,
       }}
     >
-      {/* The white outline is a layer of its own, so that it can fade in and out while the viewer
-          changes the clue in the menu, as fast as a tooltip opens and closes. Only its opacity
-          changes. */}
-      <span
-        aria-hidden="true"
-        className="tw:pointer-events-none tw:absolute tw:inset-0 tw:outline-4 tw:outline-offset-4 tw:outline-white"
-        style={{
-          borderRadius: "inherit",
-          opacity: highlighted ? 1 : 0,
-          transition: reducedMotion
-            ? undefined
-            : getOpacityTransition(highlighted),
-        }}
-      />
       {suit !== undefined && suit.clueColors.length > 1 && (
         <DualColorTriangles
           colorblindMode={colorblindMode}
@@ -3046,14 +3032,27 @@ export function CardFace({
         />
       )}
       {face}
-      {/* The clue tokens are outside of the face, so that they do not fade with a trash card. They
-          move with the face as it rises. The layer is there for every card, so that a token that
-          goes away can fade out in it. */}
+      {/* The white outline and the clue tokens are outside of the face, so that they do not fade
+          with a trash card. They move with the face as it rises. The layer is there for every card,
+          so that a token that goes away can fade out in it. */}
       <div
         aria-hidden="true"
         className="tw:pointer-events-none tw:absolute tw:inset-0 tw:transition-transform tw:duration-200 tw:ease-out"
         style={{ transform: `translateY(${-raise}px)` }}
       >
+        {/* The outline is a layer of its own, so that it can fade in and out while the viewer
+            changes the clue in the menu, as fast as a tooltip opens and closes. Only its opacity
+            changes. */}
+        <span
+          className="tw:absolute tw:inset-0 tw:outline-4 tw:outline-offset-4 tw:outline-white"
+          style={{
+            borderRadius: width * CARD_CORNER_PER_WIDTH,
+            opacity: highlighted ? 1 : 0,
+            transition: reducedMotion
+              ? undefined
+              : getOpacityTransition(highlighted),
+          }}
+        />
         {clueMarker !== undefined && (
           <ClueMarker
             hidden={clueMarkerHidden}
