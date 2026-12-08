@@ -7,11 +7,6 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
-## December 8th, 2026
-
-- The server installs system updates every day at 09:00 UTC. When an update
-  needs it, the server restarts gracefully, with a message to players.
-
 ## December 7th, 2026
 
 - The "Best scores" tab of a profile shows the number of games under each score.
