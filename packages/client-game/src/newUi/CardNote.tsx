@@ -30,7 +30,6 @@ import type { NoteSection } from "../noteSections.ts";
 import {
   getEditedSections,
   joinNoteSections,
-  moveLastSection,
   readTypedSection,
   splitTypedTurn,
 } from "../noteSections.ts";
@@ -149,36 +148,40 @@ function setShortcutNote(order: CardOrder, note: string) {
   }
 }
 
+/** The turn that shows, counted from 1. */
+export function getShownTurn(): number {
+  return (currentState().visibleState?.turn.turnNum ?? 0) + 1;
+}
+
 /**
- * Applies a right-click on a card to its note. It returns whether the viewer now types in the note,
- * as a plain right-click does. The keys held down can instead write a common note at once, such as
- * "f" with Shift.
+ * Applies a right-click on a card to its note. It returns the turn of the note box that opens, as a
+ * plain right-click opens it on the turn that shows. Ctrl + Alt opens it on the current turn of the
+ * game instead, such as during an in-game replay. Other keys held down write a common note at once,
+ * such as "f" with Shift, and open no box.
  */
 export function rightClickNote(
   event: React.MouseEvent,
   order: CardOrder,
-): boolean {
+): number | undefined {
   // Both a plain right-click and Ctrl + right-click (the way to edit a note with the speedrun
   // controls on the classic screen) edit the note, since a right-click does nothing else on this
   // screen.
   const action =
     getRightClickNoteAction(event, false)
     ?? getRightClickNoteAction(event, true);
-  const ourNote = notes.getOurNote(order);
-  const turn = (currentState().visibleState?.turn.turnNum ?? 0) + 1;
   switch (action?.type) {
     case "append": {
       // The word goes in the section of the turn that shows.
       const note = appendToTurnSection(
         currentVariant(),
-        ourNote,
-        turn,
+        notes.getOurNote(order),
+        getShownTurn(),
         action.text,
       );
       if (note !== undefined) {
         setShortcutNote(order, note);
       }
-      return false;
+      return undefined;
     }
 
     case "repeatLast": {
@@ -187,23 +190,19 @@ export function rightClickNote(
       if (lastNote !== "") {
         notes.set(order, lastNote);
       }
-      return false;
+      return undefined;
     }
 
-    case "prependTurn": {
-      // The last section moves to the turn that shows.
-      if (ourNote !== "") {
-        setShortcutNote(order, moveLastSection(ourNote, turn));
-      }
-      return false;
+    case "currentTurn": {
+      return currentState().ongoingGame.turn.turnNum + 1;
     }
 
     case "edit": {
-      return true;
+      return getShownTurn();
     }
 
     case undefined: {
-      return false;
+      return undefined;
     }
   }
 }
@@ -218,6 +217,9 @@ export interface CardNotes {
 
   /** The card whose note the viewer is typing. */
   readonly noteCard: CardOrder | undefined;
+
+  /** The turn that the note box opened on, counted from 1. The note gets a section for it. */
+  readonly noteTurn: number;
 
   /** Handles a right-click on a card, or is `undefined` when the viewer cannot write notes. */
   readonly onRightClickCard:
@@ -351,7 +353,13 @@ export function CardNote({
       style={style}
     >
       {children}
-      {editing && <NoteEditor onClose={cardNotes.onCloseNote} order={order} />}
+      {editing && (
+        <NoteEditor
+          onClose={cardNotes.onCloseNote}
+          order={order}
+          turn={cardNotes.noteTurn}
+        />
+      )}
     </div>
   );
 }
@@ -531,9 +539,12 @@ export function getRowTurnText(row: NoteRow): string {
  */
 function NoteEditor({
   order,
+  turn,
   onClose,
 }: {
   readonly order: CardOrder;
+  /** The turn that the box opened on, counted from 1. The note gets a section for it. */
+  readonly turn: number;
   readonly onClose: () => void;
 }): React.JSX.Element {
   const layerRef = useRef<HTMLDivElement>(null);
@@ -616,10 +627,6 @@ function NoteEditor({
       inline: "nearest",
     });
   }, [windowSize, shift, side, layoutChanges]);
-  // The turn when the box opened, counted from 1. The note gets a section for it.
-  const [turn] = useState(
-    () => (currentState().visibleState?.turn.turnNum ?? 0) + 1,
-  );
   const [rows, setRows] = useState<readonly NoteRow[]>(() =>
     getNoteRows(notes.getOurNote(order), turn),
   );
@@ -634,8 +641,8 @@ function NoteEditor({
   const turnInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const focusedInputRef = useRef<HTMLInputElement | null>(null);
   const newRowButtonRef = useRef<HTMLButtonElement>(null);
-  // The row whose turn field has the focus. Beside it, a button sets its turn to the turn that
-  // shows, such as a turn of a replay.
+  // The row whose turn field has the focus. Beside it, a button sets its turn to the turn that the
+  // box opened on, such as a turn of a replay.
   const [turnFieldIndex, setTurnFieldIndex] = useState<number>();
   const turnTabRef = useRef<HTMLDivElement>(null);
   const [turnButtonPlace, setTurnButtonPlace] = useState<{

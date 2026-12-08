@@ -41,6 +41,7 @@ const notes: CardNotes = {
   notesHtml: new Map(),
   unreadNotes: new Set(),
   noteCard: undefined,
+  noteTurn: 1,
   onRightClickCard: undefined,
   onCloseNote: doNothing,
 };

@@ -19,8 +19,12 @@ export type RightClickNoteAction =
   | { readonly type: "append"; readonly text: string }
   /** Writes the note that the player saved last. */
   | { readonly type: "repeatLast" }
-  /** Puts the turn number in front of the last part of the note. */
-  | { readonly type: "prependTurn" }
+  /**
+   * The New UI opens the note box on the current turn of the game, rather than on the turn that
+   * shows, such as in an in-game replay. The classic screen puts the turn that shows in front of
+   * the last part of the note.
+   */
+  | { readonly type: "currentTurn" }
   /** Opens the note to type in it. */
   | { readonly type: "edit" };
 
@@ -54,7 +58,7 @@ export function getRightClickNoteAction(
     return { type: "repeatLast" };
   }
   if (ctrlKey && altKey) {
-    return { type: "prependTurn" };
+    return { type: "currentTurn" };
   }
   // "ptd" is short for "permission to discard".
   if (shiftKey && altKey) {

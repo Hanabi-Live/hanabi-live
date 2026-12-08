@@ -59,7 +59,7 @@ import { canChooseSeat, getViewedSeat, viewAs } from "../viewAs.ts";
 import type { CardClueMarker } from "./Card.tsx";
 import { CardFace } from "./Card.tsx";
 import type { CardNotes } from "./CardNote.tsx";
-import { rightClickNote } from "./CardNote.tsx";
+import { getShownTurn, rightClickNote } from "./CardNote.tsx";
 import { CHAT_RAIL_WIDTH, ChatButton, ChatPanel } from "./ChatPanel.tsx";
 import type { LogTab } from "./ClueLog.tsx";
 import { CLUE_LOG_TAB, ClueLog } from "./ClueLog.tsx";
@@ -404,6 +404,7 @@ export function GameScreen(): React.JSX.Element {
   const [hoverStore] = useState(createHoverStore);
   const [editingCardsOn, setEditingCards] = useState(false);
   const [noteCard, setNoteCard] = useNoteCard(state);
+  const [noteTurn, setNoteTurn] = useState(1);
   // Whether the viewer holds the pointer down on the deck, to see which cards can still be in it.
   const [deckEmpathy, setDeckEmpathy] = useState(false);
 
@@ -806,6 +807,7 @@ export function GameScreen(): React.JSX.Element {
     // The game screen marks notes unread only while the game goes on.
     unreadNotes: new Set(state.finished ? [] : unreadNotes),
     noteCard,
+    noteTurn,
     // Notes are only for games that are still going.
     onRightClickCard: state.finished
       ? undefined
@@ -818,12 +820,15 @@ export function GameScreen(): React.JSX.Element {
           // screen. A shortcut writes the note at once, and does not open the box. If the box of
           // that card is open, it still has the text from before, and Enter would save it over the
           // new note, so the box closes then too.
-          const edits = rightClickNote(event, order);
+          const openTurn = rightClickNote(event, order);
+          if (openTurn !== undefined) {
+            setNoteTurn(openTurn);
+          }
           setNoteCard((current) => {
             if (current === order) {
               return undefined;
             }
-            return edits ? order : current;
+            return openTurn === undefined ? current : order;
           });
         },
     onCloseNote: () => {
@@ -836,6 +841,7 @@ export function GameScreen(): React.JSX.Element {
       return;
     }
     setPopupCard(undefined);
+    setNoteTurn(getShownTurn());
     setNoteCard(order);
   }
 

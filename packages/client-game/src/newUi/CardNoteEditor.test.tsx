@@ -62,6 +62,7 @@ function renderNoteBox() {
           notesHtml: new Map(),
           unreadNotes: new Set(),
           noteCard: order,
+          noteTurn: 5,
           onRightClickCard: undefined,
           onCloseNote,
         }}

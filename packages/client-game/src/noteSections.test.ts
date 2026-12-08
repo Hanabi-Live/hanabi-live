@@ -3,7 +3,6 @@ import {
   changeTurnSection,
   getEditedSections,
   joinNoteSections,
-  moveLastSection,
   parseNoteSections,
   readTypedSection,
 } from "./noteSections.ts";
@@ -98,5 +97,4 @@ test("a shortcut changes only the section of the turn", () => {
   expect(changeTurnSection("#3 r2", 7, (text) => `${text} f`.trim())).toBe(
     "#3 r2 | #7 f",
   );
-  expect(moveLastSection("#3 r2 | b2", 8)).toBe("#8 r2 | b2");
 });

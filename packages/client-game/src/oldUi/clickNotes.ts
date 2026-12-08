@@ -38,7 +38,7 @@ export function clickRightCheckAddNote(
       break;
     }
 
-    case "prependTurn": {
+    case "currentTurn": {
       // The turn that shows, counted from 1, as the "Turn" label shows it.
       const turnNum = globals.state.visibleState?.turn.turnNum ?? 0;
       const note = prependTurnToNote(globals.variant, ourNote, turnNum + 1);

@@ -1,6 +1,6 @@
 // The New UI shows a card's note as sections, one for each turn in which the player wrote about the
 // card. The note is still one string: a section starts with its turn, such as "#3 r2", and the
-// sections are joined with " | ", as the Ctrl + Alt + right-click shortcut writes them.
+// sections are joined with " | ", as the note box writes them.
 
 /** The part of a note that the player wrote on one turn. */
 export interface NoteSection {
@@ -160,22 +160,6 @@ export function changeTurnSection(
         : section,
     ),
   );
-}
-
-/** Returns the note with its last section moved to a turn. */
-export function moveLastSection(note: string, turn: number): string {
-  const sections = parseNoteSections(note);
-  const last = sections.at(-1);
-  if (last === undefined) {
-    return note;
-  }
-  return joinNoteSections([
-    ...sections.slice(0, -1),
-    {
-      turn,
-      text: last.text,
-    },
-  ]);
 }
 
 /** Puts sections in the order of their turns. Text before the first turn goes first. */

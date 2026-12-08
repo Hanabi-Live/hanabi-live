@@ -9,10 +9,16 @@ import type * as Notes from "../notes.ts";
 const set = vi.fn<(order: CardOrder, text: string) => void>();
 let ourNote = "";
 vi.mock("../gameSession.ts", () => ({
+  // An in-game replay shows turn 5 while the game is on turn 10.
   currentState: () => ({
     visibleState: {
       turn: {
         turnNum: 4,
+      },
+    },
+    ongoingGame: {
+      turn: {
+        turnNum: 9,
       },
     },
   }),
@@ -26,17 +32,22 @@ vi.mock("../notes.ts", async (importOriginal) => ({
 }));
 const { rightClickNote } = await import("./CardNote.tsx");
 
-function shiftRightClick() {
+function rightClick(keys: Partial<React.MouseEvent> = {}) {
   return rightClickNote(
     {
       button: 2,
       ctrlKey: false,
-      shiftKey: true,
+      shiftKey: false,
       altKey: false,
       metaKey: false,
+      ...keys,
     } as React.MouseEvent,
     0 as CardOrder,
   );
+}
+
+function shiftRightClick() {
+  return rightClick({ shiftKey: true });
 }
 
 beforeEach(() => {
@@ -56,4 +67,18 @@ test("a note shortcut does not make a note longer than the server keeps", () => 
   for (const [, text] of set.mock.calls) {
     expect(text.length).toBeLessThanOrEqual(MAX_NOTE_LENGTH);
   }
+});
+
+test("a right-click opens the note box on the turn that shows", () => {
+  expect(rightClick()).toBe(5);
+});
+
+test("Ctrl + Alt + right-click opens the note box on the current turn", () => {
+  expect(
+    rightClick({
+      ctrlKey: true,
+      altKey: true,
+    }),
+  ).toBe(10);
+  expect(set).not.toHaveBeenCalled();
 });
