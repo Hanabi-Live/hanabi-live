@@ -74,11 +74,11 @@ const BORROWED_CHAT_BOX_CLASSES = [
   // The site's text size changes with the window width, and at its largest it fits only a few words
   // on each line of the narrow panel. The text box sets its own size, so it gets the same size too.
   "tw:text-lg",
-  "tw:[&_input]:text-lg",
+  "tw:[&_textarea]:text-lg",
   // The site's light font weight is hard to read on the green panel. Names stay bolder than the
   // text, as they are on the rest of the site.
   "tw:font-normal",
-  "tw:[&_input]:font-normal",
+  "tw:[&_textarea]:font-normal",
   "tw:[&_strong]:font-semibold",
   "tw:rounded-none",
   "tw:bg-transparent",

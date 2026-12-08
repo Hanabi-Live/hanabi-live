@@ -432,14 +432,18 @@ export function TypingMessage({
   }
 }
 
-/** The input of a chat, with a button that opens the emoji picker. It shows the chat's draft. */
+/**
+ * The input of a chat, with a button that opens the emoji picker. It shows the chat's draft. It is
+ * a text area that wraps a long message onto more lines, instead of a one-line input that scrolls
+ * sideways: Chrome can scroll such an input a pixel short, which hides the caret at the end.
+ */
 export function ChatInput({
   room,
   ref,
   emojiPicker = true,
 }: {
   readonly room: ChatRoom;
-  readonly ref: React.RefObject<HTMLInputElement | null>;
+  readonly ref: React.RefObject<HTMLTextAreaElement | null>;
 
   /** Whether the input has the button. The picker opens only in the page's own window. */
   readonly emojiPicker?: boolean;
@@ -453,9 +457,11 @@ export function ChatInput({
 
   return (
     <div className="tw:relative">
-      <input
+      {/* It grows with its text, up to four lines, and then scrolls. With one line, it is as tall
+          as the site's other inputs (3em). */}
+      <textarea
         autoComplete="off"
-        className={emojiPicker ? "tw:pr-10" : undefined}
+        className={`tw:block tw:max-h-[calc(3lh_+_3em)] tw:resize-none tw:py-[calc((3em_-_1lh)/2_-_1px)] tw:[field-sizing:content] ${emojiPicker ? "tw:pr-10" : ""}`}
         id={CHAT_INPUT_ID[room]}
         onChange={(event) => {
           onChatInput(event.currentTarget, room);
@@ -465,12 +471,12 @@ export function ChatInput({
         }}
         placeholder="Chat"
         ref={ref}
+        rows={1}
         style={
           counterPadding === undefined
             ? undefined
             : { paddingRight: counterPadding }
         }
-        type="text"
         value={text}
       />
       {emojiPicker && (

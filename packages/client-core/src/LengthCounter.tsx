@@ -53,7 +53,7 @@ export function countCharacters(text: string): number {
  * so that the player knows why nothing happened.
  */
 export function rejectTooLong(
-  input: HTMLInputElement,
+  input: HTMLInputElement | HTMLTextAreaElement,
   text: string,
   limit: LengthLimit,
 ): boolean {
@@ -87,7 +87,7 @@ export function getLengthCounterPadding(
 /** Shows the counter of an input that is not rendered by React. */
 export function mountLengthCounter(
   container: HTMLElement,
-  input: HTMLInputElement,
+  input: HTMLInputElement | HTMLTextAreaElement,
   limit: LengthLimit,
   besideButton = false,
 ): Root {
@@ -117,7 +117,9 @@ export function LengthCounter({
   text,
 }: {
   readonly besideButton?: boolean;
-  readonly input: React.RefObject<HTMLInputElement | null>;
+  readonly input: React.RefObject<
+    HTMLInputElement | HTMLTextAreaElement | null
+  >;
   readonly limit: LengthLimit;
   readonly text?: string;
 }): React.JSX.Element | null {

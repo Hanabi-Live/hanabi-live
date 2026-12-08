@@ -201,7 +201,10 @@ function setDraft(room: ChatRoom, text: string) {
 }
 
 /** Handles a change to a chat input's text. */
-export function onChatInput(element: HTMLInputElement, room: ChatRoom): void {
+export function onChatInput(
+  element: HTMLTextAreaElement,
+  room: ChatRoom,
+): void {
   // We have typed something new, so reset the tab-complete variables.
   tabResetAutoCompleteList();
   typedChatHistoryBrowse = undefined;
@@ -210,7 +213,7 @@ export function onChatInput(element: HTMLInputElement, room: ChatRoom): void {
 
 /** Handles a key in a chat input: Enter sends, and the arrows and Tab browse and complete. */
 export function onChatKeyDown(
-  element: HTMLInputElement,
+  element: HTMLTextAreaElement,
   room: ChatRoom,
   event: KeyboardEvent,
 ): void {
@@ -235,8 +238,10 @@ export function onChatKeyDown(
   keydown(element, room, event);
 }
 
-function input(element: HTMLInputElement, room: ChatRoom) {
-  const text = element.value;
+function input(element: HTMLTextAreaElement, room: ChatRoom) {
+  // A message is one line. Enter sends it, but a pasted text can have line breaks, which become
+  // spaces.
+  const text = element.value.replaceAll(/\r?\n/gu, " ");
 
   // If this is a pregame or game input, report to the server that we are typing. (But do not spam
   // the server with more than one message per interval.) The input of a table that we left can
@@ -275,9 +280,6 @@ function input(element: HTMLInputElement, room: ChatRoom) {
   // A new value moves the caret to the end. Put it back after the text that was before it.
   const caret = element.selectionStart;
   setDraft(room, newText);
-  if (caret === null) {
-    return;
-  }
   const textBefore = text.slice(0, caret);
   const newCaret = Math.min(
     (substituteEmoji(textBefore) ?? textBefore).length,
@@ -286,7 +288,7 @@ function input(element: HTMLInputElement, room: ChatRoom) {
   element.setSelectionRange(newCaret, newCaret);
 }
 
-function send(room: ChatRoom, element: HTMLInputElement) {
+function send(room: ChatRoom, element: HTMLTextAreaElement) {
   // A hidden input of a table that we left can still have the focus.
   if (room !== "lobby" && getTableId() === undefined) {
     return;
@@ -415,7 +417,7 @@ function sendText(
 }
 
 function keydown(
-  element: HTMLInputElement,
+  element: HTMLTextAreaElement,
   room: ChatRoom,
   event: KeyboardEvent,
 ) {
@@ -516,7 +518,7 @@ function getHistoryMatch(
  * When typed text is shown (not a history entry), the up arrow first moves the caret to the start
  * of the text, as in Discord. Only a second press browses the history.
  */
-function arrowUp(element: HTMLInputElement, room: ChatRoom) {
+function arrowUp(element: HTMLTextAreaElement, room: ChatRoom) {
   if (
     typedChatHistoryBrowse === undefined
     && (element.selectionStart !== 0 || element.selectionEnd !== 0)
@@ -533,7 +535,7 @@ function arrowUp(element: HTMLInputElement, room: ChatRoom) {
  * When typed text is shown (not a history entry), the down arrow only moves the caret to the end of
  * the text. It never removes the text.
  */
-function arrowDown(element: HTMLInputElement, room: ChatRoom) {
+function arrowDown(element: HTMLTextAreaElement, room: ChatRoom) {
   const text = getDraft(room);
   const retrievedHistory = historyMatchNext(text, false);
   if (retrievedHistory === undefined) {

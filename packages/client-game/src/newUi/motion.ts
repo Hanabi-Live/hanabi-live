@@ -148,8 +148,10 @@ export function fadeOutCopy<Copied extends HTMLElement | SVGElement>(
       copiedPart.scrollTop = part.scrollTop;
     }
     if (
-      part instanceof HTMLInputElement
-      && copiedPart instanceof HTMLInputElement
+      (part instanceof HTMLInputElement
+        && copiedPart instanceof HTMLInputElement)
+      || (part instanceof HTMLTextAreaElement
+        && copiedPart instanceof HTMLTextAreaElement)
     ) {
       copiedPart.value = part.value;
     }

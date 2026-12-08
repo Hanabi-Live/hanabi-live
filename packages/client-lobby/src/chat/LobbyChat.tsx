@@ -15,7 +15,7 @@ const TEXT_BOX_ID = "lobby-chat-text";
 
 export function LobbyChat(): React.JSX.Element {
   const lines = useAppSelector((state) => state.lobbyChat.lines);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   return (
     <>

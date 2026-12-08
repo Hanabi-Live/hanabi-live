@@ -24,7 +24,7 @@ export function GameChatBox({
   const lines = useAppSelector((state) => state.gameChat.lines);
   const typing = useAppSelector((state) => state.typing);
   const poppedOut = useAppSelector((state) => state.newUi.chatPoppedOut);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   return (
     <>

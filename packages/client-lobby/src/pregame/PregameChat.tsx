@@ -13,7 +13,7 @@ import { acceptOptionsFromGuest } from "../createGame.ts";
 export function PregameChat(): React.JSX.Element {
   const lines = useAppSelector((state) => state.pregame.chatLines);
   const typing = useAppSelector((state) => state.typing);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // The chat shows when we join a table, and takes the focus.
   useEffect(() => {

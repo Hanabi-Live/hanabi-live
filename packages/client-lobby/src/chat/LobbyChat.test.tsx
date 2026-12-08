@@ -196,7 +196,7 @@ describe("LobbyChat", () => {
 
   test("moves the caret before browsing the typed history, and never clears typed text", () => {
     const input =
-      document.querySelector<HTMLInputElement>("#lobby-chat-input")!;
+      document.querySelector<HTMLTextAreaElement>("#lobby-chat-input")!;
     fireEvent.input(input, {
       target: {
         value: "draft",
@@ -222,7 +222,7 @@ describe("LobbyChat", () => {
       canSend: () => true,
     } as unknown as NonNullable<typeof globals.conn>;
     const input =
-      document.querySelector<HTMLInputElement>("#lobby-chat-input")!;
+      document.querySelector<HTMLTextAreaElement>("#lobby-chat-input")!;
 
     fireEvent.input(input, {
       target: {
@@ -265,7 +265,7 @@ describe("LobbyChat", () => {
       canSend: () => true,
     } as unknown as NonNullable<typeof globals.conn>;
     const input =
-      document.querySelector<HTMLInputElement>("#lobby-chat-input")!;
+      document.querySelector<HTMLTextAreaElement>("#lobby-chat-input")!;
 
     fireEvent.input(input, {
       target: {
@@ -287,7 +287,7 @@ describe("LobbyChat", () => {
       canSend: () => false,
     } as unknown as NonNullable<typeof globals.conn>;
     const input =
-      document.querySelector<HTMLInputElement>("#lobby-chat-input")!;
+      document.querySelector<HTMLTextAreaElement>("#lobby-chat-input")!;
 
     fireEvent.input(input, {
       target: {

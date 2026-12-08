@@ -10,7 +10,7 @@ import { lobbyPanelChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import type { UserRow } from "@hanabi-live/client-core/usersSlice.ts";
-import { getHtmlInputElement } from "@hanabi-live/client-core/utils.ts";
+import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
 import { useEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 
@@ -214,5 +214,5 @@ function startPrivateMessage(name: string) {
       text: `/pm ${name} `,
     }),
   );
-  getHtmlInputElement(`#${CHAT_INPUT_ID.lobby}`).focus();
+  getHtmlElement(`#${CHAT_INPUT_ID.lobby}`).focus();
 }

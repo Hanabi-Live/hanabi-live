@@ -15,7 +15,7 @@ import {
 import { store } from "./store.ts";
 import { getTabClassName } from "./tabClassName.ts";
 import { tooltipRef } from "./tooltipRef.ts";
-import { getHtmlInputElement } from "./utils.ts";
+import { getHtmlElement } from "./utils.ts";
 
 /** Searching for a short string matches most symbols, and drawing them all would be slow. */
 const MAX_SEARCH_RESULTS = 100;
@@ -111,7 +111,7 @@ function pick(room: ChatRoom, symbol: ChatSymbol) {
   );
   // The page cannot take the focus while the dialog is open.
   closeModals();
-  focusAfterModalCloses(getHtmlInputElement(`#${CHAT_INPUT_ID[room]}`));
+  focusAfterModalCloses(getHtmlElement(`#${CHAT_INPUT_ID[room]}`));
 }
 
 /** The emote and emoji picker, which adds what we pick to the draft of a chat. */

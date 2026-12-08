@@ -134,7 +134,7 @@ describe("PregameChat", () => {
     act(() => {
       screen.getByText("/setleader bob").click();
     });
-    const input = screen.getByPlaceholderText<HTMLInputElement>("Chat");
+    const input = screen.getByPlaceholderText<HTMLTextAreaElement>("Chat");
     expect(input.value).toBe("/setleader bob");
     expect(document.activeElement).toBe(input);
 
@@ -152,7 +152,7 @@ describe("PregameChat", () => {
   // The hidden input can keep the focus after we leave the table.
   test("ignores what is typed after we leave the table", () => {
     store.dispatch(joinedTableChanged(undefined));
-    const input = screen.getByPlaceholderText<HTMLInputElement>("Chat");
+    const input = screen.getByPlaceholderText<HTMLTextAreaElement>("Chat");
     input.value = "hello";
     // The input changes the draft, which renders the chat again. Without act(), React finishes the
     // render after the test, and it can fail when the page is gone.

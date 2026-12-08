@@ -59,7 +59,7 @@ test('"/shrug" with a space or text after it is a command that the website runs'
 
   // A phone keyboard that completes the word adds a space, and a paste can carry text. Then the
   // chat box does not see exactly "/shrug", so it does not replace the text.
-  const input = document.createElement("input");
+  const input = document.createElement("textarea");
   input.value = "/shrug ";
   onChatInput(input, "lobby");
   onChatKeyDown(input, "lobby", new KeyboardEvent("keydown", { key: "Enter" }));
@@ -71,7 +71,7 @@ test('"/shrug" with a space or text after it is a command that the website runs'
 
 test('a message is too long when it is past the limit after "/shrug" becomes the shrug', () => {
   // The shrug is longer than its command. The server counts the text that it receives.
-  const input = document.createElement("input");
+  const input = document.createElement("textarea");
   const text = `/shrug ${"a".repeat(MAX_CHAT_LENGTH - "/shrug ".length)}`;
   input.value = text;
   onChatInput(input, "lobby");

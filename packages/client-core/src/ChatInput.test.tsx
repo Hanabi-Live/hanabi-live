@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 function renderInput(room: "lobby" | "game") {
-  const ref = createRef<HTMLInputElement>();
+  const ref = createRef<HTMLTextAreaElement>();
   render(
     <Provider store={store}>
       <ChatInput ref={ref} room={room} />
@@ -51,9 +51,9 @@ function renderInput(room: "lobby" | "game") {
  * Types into the input: its text becomes `text`, with the caret after `typed`. (React does not see
  * a value set this way, so it sees the input event as a change.)
  */
-function type(input: HTMLInputElement, typed: string, text: string) {
+function type(input: HTMLTextAreaElement, typed: string, text: string) {
   Object.getOwnPropertyDescriptor(
-    HTMLInputElement.prototype,
+    HTMLTextAreaElement.prototype,
     "value",
   )!.set!.call(input, text);
   input.setSelectionRange(typed.length, typed.length);
