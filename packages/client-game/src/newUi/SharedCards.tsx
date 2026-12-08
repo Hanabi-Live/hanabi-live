@@ -2566,6 +2566,32 @@ function getClueTokensTooltipHtml(
   return lines.join("<br>");
 }
 
+/** The sign for half a clue token. */
+const HALF_SIGN = "\u{BD}";
+
+/**
+ * The size of the half of a clue count, such as "7 1/2", as a part of the size of the whole number.
+ */
+const HALF_CLUE_SCALE = 0.6;
+
+/**
+ * A clue count, such as "5" or "7 1/2". In "Clue Starved" variants, a discard gives half a clue
+ * token. The half is a small half sign, so that the count stays about as narrow as one digit.
+ */
+function ClueCount({ clues }: { readonly clues: number }): React.JSX.Element {
+  const whole = Math.trunc(clues);
+  const hasHalf = clues !== whole;
+  return (
+    <>
+      {/* Half a clue shows as a half sign alone, not after a 0. */}
+      {hasHalf && whole === 0 ? "" : whole}
+      {hasHalf && (
+        <span style={{ fontSize: `${HALF_CLUE_SCALE}em` }}>{HALF_SIGN}</span>
+      )}
+    </>
+  );
+}
+
 /**
  * The X drawn inside a box for each strike. A shape, not only a color, so that players who cannot
  * tell red from other colors still see the strikes.
@@ -2603,6 +2629,7 @@ function StrikeMark({
  */
 export function TableTokens({
   clues,
+  clueStarved,
   atMaxClues,
   outOfClues,
   oneClueLeft,
@@ -2615,6 +2642,12 @@ export function TableTokens({
   placementClass,
 }: {
   readonly clues: number;
+
+  /**
+   * Whether the variant is "Clue Starved", whose clue count can have a half. The count then keeps
+   * the width of the widest count, so that the layout does not move when a half comes and goes.
+   */
+  readonly clueStarved: boolean;
 
   /** Whether the team has every clue token, so that no one can discard. */
   readonly atMaxClues: boolean;
@@ -2713,13 +2746,25 @@ export function TableTokens({
             />
           ))}
           <span
-            className="tw:leading-none tw:font-extrabold"
+            className="tw:grid tw:justify-items-center tw:leading-none tw:font-extrabold tw:tabular-nums"
             // A spark flies to the count when a completed stack gives a clue back (see
             // "scoreMotion.ts").
             data-clue-count
             style={{ fontSize: sizes.count }}
           >
-            {clues}
+            {/* The widest count, which is invisible, keeps the width. With tabular digits, each
+                count with a half is as wide as this one. */}
+            {clueStarved && (
+              <span
+                aria-hidden="true"
+                className="tw:invisible tw:col-start-1 tw:row-start-1"
+              >
+                <ClueCount clues={MAX_CLUES - 0.5} />
+              </span>
+            )}
+            <span className="tw:col-start-1 tw:row-start-1">
+              <ClueCount clues={clues} />
+            </span>
           </span>
         </span>
       </section>

@@ -1288,6 +1288,7 @@ export function GameScreen(): React.JSX.Element {
   const tokensProps = {
     atMaxClues: !isDiscardAllowed(visibleState.clueTokens, variant),
     clues: getUnadjustedClueTokens(visibleState.clueTokens, variant),
+    clueStarved: variant.clueStarved,
     oneClueLeft: visibleState.clueTokens === getClueCost(variant),
     onShowStrike: showStrike,
     outOfClues: visibleState.clueTokens < getClueCost(variant),
