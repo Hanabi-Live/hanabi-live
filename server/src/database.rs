@@ -51,8 +51,6 @@ pub(crate) struct UserStats {
     /// The best score for each player count, from the fewest players to the most. `None` for a
     /// player count that the user has no game at.
     pub best_scores: [Option<BestScore>; PLAYER_COUNTS],
-    /// The games for each player count, in the order of `best_scores`.
-    pub player_count_games: [i32; PLAYER_COUNTS],
 }
 
 /// The statistics of the users in `users`, on `variant` or, without one, on every variant.
@@ -82,9 +80,7 @@ pub(crate) async fn user_stats(
                 variant_id: row.variant_id,
                 num_games: 0,
                 best_scores: [None; PLAYER_COUNTS],
-                player_count_games: [0; PLAYER_COUNTS],
             });
-        user.player_count_games[index] = row.num_games;
         user.num_games = user
             .num_games
             .checked_add(row.num_games)

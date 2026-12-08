@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT g.variant_id,g.num_players,count(*) AS \"num_games!\" FROM game_participants p\n           JOIN games g ON g.id=p.game_id\n           WHERE p.user_id=$1 AND NOT g.has_bot GROUP BY g.variant_id,g.num_players",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "variant_id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "variant_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "num_players",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "num_players"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "num_games!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "4a85b981600641d05b608004a1c4082a8450b46e0489c6e62b7e07a056b9ce94"
+}

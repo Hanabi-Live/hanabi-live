@@ -560,6 +560,23 @@ pub(super) async fn best_scores(
     scope: Scope,
 ) -> Result<Vec<VariantBestScores>> {
     let statistics = user_stats(state, id).await?;
+    // `user_stats` counts only the games that ended normally. Players who terminate a game that
+    // they can no longer win still count it as played, so this table counts every game. It leaves
+    // out the games with a bot, as the best scores do.
+    let mut transaction = scan(state).await?;
+    let counts: HashMap<(i32, i16), i64> = sqlx::query!(
+        r#"SELECT g.variant_id,g.num_players,count(*) AS "num_games!" FROM game_participants p
+           JOIN games g ON g.id=p.game_id
+           WHERE p.user_id=$1 AND NOT g.has_bot GROUP BY g.variant_id,g.num_players"#,
+        id
+    )
+    .fetch_all(&mut *transaction)
+    .await
+    .context(StatementLimit(AGGREGATE_STATEMENT_TIMEOUT))?
+    .into_iter()
+    .map(|row| ((row.variant_id, row.num_players), row.num_games))
+    .collect();
+    transaction.commit().await?;
     let mut rows = Vec::new();
     for variant in scope.variants()? {
         let scores = match statistics.get(&i64::from(variant.id)) {
@@ -567,15 +584,15 @@ pub(super) async fn best_scores(
             Some(row) => row
                 .best_scores
                 .into_iter()
-                .zip(row.player_count_games)
                 .zip(hanabi_protocol::MIN_PLAYERS..)
-                .filter_map(|((best, games), num_players)| Some((best?, games, num_players)))
-                .map(|(best, games, num_players)| {
+                .filter_map(|(best, num_players)| Some((best?, num_players)))
+                .map(|(best, num_players)| {
+                    let key = (i32::try_from(variant.id)?, i16::try_from(num_players)?);
                     Ok(PlayerCountScore {
                         num_players: NumPlayers::try_from(num_players)?,
                         score: Score::try_from(best.score)?,
                         game_id: GameId::try_from(best.game_id)?,
-                        num_games: Count::try_from(games)?,
+                        num_games: Count::try_from(counts.get(&key).copied().unwrap_or(0))?,
                     })
                 })
                 .collect::<Result<Vec<_>>>()?,

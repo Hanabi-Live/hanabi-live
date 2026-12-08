@@ -170,7 +170,6 @@ mod tests {
                     game_id: 3,
                 }),
             ],
-            player_count_games: [3, 2, 0, 2],
         };
         let stats = serde_json::to_value(player_stats(12, Some(&row)).unwrap()).unwrap();
         hanabi_protocol::validate::<PregameStats>(&stats).unwrap();

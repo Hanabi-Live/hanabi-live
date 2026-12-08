@@ -4845,8 +4845,7 @@ async function prepareDatabase(
       WHERE players.seat < added.num_players
     )
     INSERT INTO user_stats (user_id, variant_id, num_players, num_games, best_score, best_game_id)
-    SELECT cells.user_id, cells.variant_id, cells.num_players,
-      1 + (cells.variant_id * 7 + cells.num_players * 13) % 60, cells.score, added.id
+    SELECT cells.user_id, cells.variant_id, cells.num_players, 1, cells.score, added.id
     FROM cells
     JOIN added USING (variant_id, num_players)
     ON CONFLICT (user_id, variant_id, num_players) DO UPDATE SET

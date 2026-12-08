@@ -28,7 +28,7 @@ test("a max score stands out, and a score with an option does not count", () => 
                 numPlayers: 4,
                 score: 21,
                 gameId: gameIdSchema.parse(124),
-                numGames: 0,
+                numGames: 1,
               },
             ],
           },
@@ -54,9 +54,8 @@ test("a max score stands out, and a score with an option does not count", () => 
   const cells = noVariant.querySelectorAll("td");
   expect([...cells].map((cell) => cell.textContent)).toEqual([
     "\u{2013}",
-    // A count of 0 is left out.
     "254 games",
-    "21",
+    "211 game",
     "\u{2013}",
   ]);
   expect(cells[1]?.querySelector(".tw\\:bg-green")).not.toBe(null);

@@ -385,7 +385,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         SELECT id,'test',2,CASE WHEN id=3 THEN (SELECT id FROM variants WHERE recipe='r-y-g-b-p-t') ELSE 0 END,
           CASE WHEN id=3 THEN 120 END,CASE WHEN id=3 THEN 20 END,
           CASE WHEN id=3 THEN 'custom-seed' ELSE 'same' END,
-          CASE WHEN id=1 THEN 25 WHEN id=2 THEN 15 ELSE 0 END,10,CASE WHEN id=2 THEN 2 ELSE 1 END,
+          CASE WHEN id=1 THEN 25 WHEN id=2 THEN 15 ELSE 0 END,10,CASE WHEN id=2 THEN 5 ELSE 1 END,
           '2026-01-01T00:00:00Z'::timestamptz,'2026-01-01T01:00:00Z'::timestamptz FROM generate_series(1,3) id;
         INSERT INTO game_participants(game_id,user_id,seat)
           VALUES(1,1,0),(1,2,1),(2,1,0),(2,3,1),(3,1,0),(3,2,1);
@@ -394,7 +394,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         INSERT INTO game_participant_notes(game_id,seat,notes)
           SELECT game_id,seat,'{\"0\":\"<note>\"}' FROM game_participants WHERE game_id=3 AND user_id=1;
         INSERT INTO user_stats(user_id,variant_id,num_players,num_games,best_score,best_game_id)
-          VALUES(1,0,2,2,25,1);")
+          VALUES(1,0,2,1,25,1);")
         .execute(&db.pool).await.unwrap();
     sqlx::query!("UPDATE games SET datetime_started='2026-01-01T00:00:00.12345Z' WHERE id=3")
         .execute(&db.pool)
@@ -585,7 +585,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         Some(json!("profile"))
     );
     assert_eq!(table, scores);
-    // Game 2 ended with a strikeout.
+    // Game 2 was terminated.
     assert_eq!(scores["statistics"]["numGames"], 3);
     assert_eq!(scores["statistics"]["numGamesNormal"], 2);
     assert_eq!(scores["statistics"]["timePlayedSeconds"], 3 * 60 * 60);
@@ -648,7 +648,8 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     let (_, body) = request(app.clone(), "/history/Alice").await;
     assert_eq!(page_table(&body)["list"], "history");
     // The "Best scores" tab lists each curated variant by its recipe, with each player count that
-    // the player played, and the game that set each score.
+    // the player played, and the game that set each score. The count has every game, including the
+    // terminated game 2.
     let (status, body) = request(app.clone(), "/best-scores/Alice").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let rows = page_table(&body)["rows"].clone();
@@ -789,7 +790,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         api_row("/api/v1/best-scores/Alice?scope=all", "r-y-g-b-p-t")
             .await
             .unwrap()["scores"],
-        json!([{"numPlayers": 2, "score": 10, "gameId": 3, "numGames": 4}])
+        json!([{"numPlayers": 2, "score": 10, "gameId": 3, "numGames": 1}])
     );
     assert!(
         api_row("/api/v1/best-scores/Alice?scope=all", "r-y-g-b-p")

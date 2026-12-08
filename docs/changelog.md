@@ -15,6 +15,8 @@ of the repository.
 - Color Blind and Number Blind variants can now have suits and rules that change
   which cards a clue touches, such as Rainbow, Pink, Omni-Ones, Odds and Evens,
   and Funnels, unless the variant has Empty Clues.
+- The game counts of the "Best scores" tab now include the games that ended
+  early, such as terminated games and strikeouts.
 
 ## December 7th, 2026
 

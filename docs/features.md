@@ -276,7 +276,8 @@ remaining.)
 - A profile's "Best scores" tab shows the player's best score in each curated
   variant with 2, 3, 4, and 5 players. A max score is highlighted, and each
   column counts the player's max scores. Each score links to the first game with
-  it, and shows the number of the player's games under it.
+  it, and shows under it the number of the player's games in the variant with
+  that many players, including the games that ended early.
 
 ## Game Options
 
