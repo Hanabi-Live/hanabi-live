@@ -153,6 +153,18 @@ export function getShownTurn(): number {
   return (currentState().visibleState?.turn.turnNum ?? 0) + 1;
 }
 
+/** The current turn of the game, counted from 1, such as during an in-game replay. */
+function getCurrentTurn(): number {
+  return currentState().ongoingGame.turn.turnNum + 1;
+}
+
+/** The modifier keys that the note box reads as one press of Ctrl + Alt. */
+const CTRL_ALT_KEYS: ReadonlySet<string> = new Set([
+  "Alt",
+  "AltGraph",
+  "Control",
+]);
+
 /**
  * Applies a right-click on a card to its note. It returns the turn of the note box that opens, as a
  * plain right-click opens it on the turn that shows. Ctrl + Alt opens it on the current turn of the
@@ -194,7 +206,7 @@ export function rightClickNote(
     }
 
     case "currentTurn": {
-      return currentState().ongoingGame.turn.turnNum + 1;
+      return getCurrentTurn();
     }
 
     case "edit": {
@@ -539,7 +551,7 @@ export function getRowTurnText(row: NoteRow): string {
  */
 function NoteEditor({
   order,
-  turn,
+  turn: openTurn,
   onClose,
 }: {
   readonly order: CardOrder;
@@ -547,6 +559,8 @@ function NoteEditor({
   readonly turn: number;
   readonly onClose: () => void;
 }): React.JSX.Element {
+  // A tap on Ctrl + Alt moves the box to another turn.
+  const [turn, setTurn] = useState(openTurn);
   const layerRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -805,12 +819,58 @@ function NoteEditor({
     chat.tabResetAutoCompleteList();
   }, [focusedIndex]);
 
-  // When the box opens, the text that the note already has for the turn is selected, so that typing
-  // replaces it. This runs after the effect above, which puts the caret at the end.
-  const openIndexRef = useRef(focusedIndex);
+  // When the box opens on a turn, the text that the note already has for the turn is selected, so
+  // that typing replaces it. This runs after the effect above, which puts the caret at the end.
+  const [selectedRow, setSelectedRow] = useState({ index: focusedIndex });
   useEffect(() => {
-    inputRefs.current[openIndexRef.current]?.select();
-  }, []);
+    const input = inputRefs.current[selectedRow.index];
+    input?.focus();
+    input?.select();
+  }, [selectedRow]);
+
+  /**
+   * Moves the box between the turn that shows and the current turn of the game, as if it opened on
+   * the other turn. What the player typed stays.
+   */
+  function switchTurn() {
+    const shownTurn = getShownTurn();
+    const nextTurn = turn === shownTurn ? getCurrentTurn() : shownTurn;
+    if (nextTurn === turn) {
+      return;
+    }
+    const note = joinNoteSections(
+      getRowSections(rows, focusedIndex, rows[focusedIndex]?.text ?? ""),
+    );
+    const nextRows = getNoteRows(note, nextTurn);
+    const nextIndex = nextRows.findIndex(
+      (row) => row.turnText === String(nextTurn),
+    );
+    setTurn(nextTurn);
+    setRows(nextRows);
+    setFocusedIndex(nextIndex);
+    setSelectedRow({ index: nextIndex });
+  }
+
+  // Ctrl + Alt counts only when no other key goes down before they come up. On many keyboards, Ctrl
+  // + Alt is AltGr, which types characters such as "#".
+  const ctrlAltTapRef = useRef(false);
+  function onKeyDownCapture(event: React.KeyboardEvent) {
+    ctrlAltTapRef.current =
+      CTRL_ALT_KEYS.has(event.key)
+      && event.ctrlKey
+      && event.altKey
+      && !event.shiftKey
+      && !event.metaKey;
+  }
+
+  function onKeyUpCapture(event: React.KeyboardEvent) {
+    if (!(CTRL_ALT_KEYS.has(event.key) && ctrlAltTapRef.current)) {
+      return;
+    }
+
+    ctrlAltTapRef.current = false;
+    switchTurn();
+  }
 
   useEffect(() => {
     if (turnFocus !== undefined) {
@@ -830,6 +890,8 @@ function NoteEditor({
     <div className={MENU_LAYER_CLASS} data-note-editor ref={layerRef}>
       <div
         className={`tw:absolute tw:left-1/2 tw:-translate-x-1/2 ${NOTE_EDITOR_SIDE_CLASS[side]} tw:rounded-game-panel tw:bg-white tw:p-1.5 tw:shadow-lg tw:ring-1 tw:ring-game-line`}
+        onKeyDownCapture={onKeyDownCapture}
+        onKeyUpCapture={onKeyUpCapture}
         ref={boxRef}
         style={{
           width: NOTE_EDITOR_WIDTH,

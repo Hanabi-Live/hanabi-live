@@ -10,6 +10,11 @@ import { stubAnimate } from "../test/stubAnimate.ts";
 
 vi.mock("../gameSession.ts", () => ({
   currentState: () => ({
+    ongoingGame: {
+      turn: {
+        turnNum: 9,
+      },
+    },
     visibleState: {
       turn: {
         turnNum: 4,
@@ -137,4 +142,66 @@ test("the button shows beside a later turn after the empty row of the turn that 
   expect(screen.getAllByLabelText("Turn")).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Set to #5" }));
   expect(later).toHaveProperty("value", "5");
+});
+
+/** Presses and lets go of Ctrl and Alt on an element, with other keys between them. */
+function tapCtrlAlt(element: Element, otherKeys: readonly string[] = []) {
+  fireEvent.keyDown(element, {
+    key: "Control",
+    ctrlKey: true,
+  });
+  fireEvent.keyDown(element, {
+    key: "Alt",
+    ctrlKey: true,
+    altKey: true,
+  });
+  for (const key of otherKeys) {
+    fireEvent.keyDown(element, {
+      key,
+      ctrlKey: true,
+      altKey: true,
+    });
+    fireEvent.keyUp(element, {
+      key,
+      ctrlKey: true,
+      altKey: true,
+    });
+  }
+  fireEvent.keyUp(element, {
+    key: "Alt",
+    ctrlKey: true,
+  });
+  fireEvent.keyUp(element, { key: "Control" });
+}
+
+test("Ctrl + Alt moves the note box between the turn that shows and the current turn", () => {
+  ourNote = "#5 chop moved";
+  renderNoteBox();
+  tapCtrlAlt(screen.getByLabelText("Note on turn 5"));
+  // The current turn has no section yet, so its row starts with a copy of turn 5.
+  const current = screen.getByLabelText<HTMLInputElement>("Note on turn 10");
+  expect(document.activeElement).toBe(current);
+  expect(current.value).toBe("chop moved");
+  expect(current.selectionEnd).toBe("chop moved".length);
+
+  tapCtrlAlt(current);
+  expect(screen.queryByLabelText("Note on turn 10")).toBe(null);
+  expect(document.activeElement).toBe(screen.getByLabelText("Note on turn 5"));
+});
+
+test("Ctrl + Alt keeps what the player typed", () => {
+  renderNoteBox();
+  fireEvent.change(screen.getByLabelText("Note on turn 5"), {
+    target: {
+      value: "r2",
+    },
+  });
+  tapCtrlAlt(screen.getByLabelText("Note on turn 5"));
+  expect(screen.getByLabelText("Note on turn 5")).toHaveProperty("value", "r2");
+});
+
+test("a character typed with Ctrl + Alt (AltGr) does not move the note box", () => {
+  renderNoteBox();
+  tapCtrlAlt(screen.getByLabelText("Note on turn 5"), ["#"]);
+  expect(screen.queryByLabelText("Note on turn 10")).toBe(null);
 });

@@ -522,6 +522,8 @@ There are also some keyboard shortcuts for making notes:
 - Alt + right-click --> [cm]
 - Ctrl + alt + right-click --> Open the note on the current turn of the game,
   instead of the turn that shows (such as in a replay during the game)
+  - While the note box is open, press and release Ctrl + Alt to move it between
+    the current turn and the turn that shows.
 - Ctrl + shift + right-click --> Repeat the previously entered note
   - If you need to put the same note on multiple cards, enter the note on the
     first card, and then use this hotkey on the rest of the cards.
