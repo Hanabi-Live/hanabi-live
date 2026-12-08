@@ -26,11 +26,16 @@ STOPPED=false
 REBOOTING=false
 
 function main {
-  # A deployment holds this lock while it works. Do not stop the server under it.
-  exec {lock}>> "$REPO_ROOT/backups/.deploy.lock"
-  if ! flock --nonblock "$lock"; then
-    echo "A deployment is running, so the updates wait until tomorrow."
-    exit 0
+  # A deployment holds this lock while it works. Do not stop the server under it. Open it only to
+  # read, because a lock file that root makes stops the app user from deploying. Without the file,
+  # no deployment has run yet.
+  local lock_file="$REPO_ROOT/backups/.deploy.lock"
+  if [[ -f $lock_file ]]; then
+    exec {lock}< "$lock_file"
+    if ! flock --nonblock "$lock"; then
+      echo "A deployment is running, so the updates wait until tomorrow."
+      exit 0
+    fi
   fi
   trap start_server EXIT
 
