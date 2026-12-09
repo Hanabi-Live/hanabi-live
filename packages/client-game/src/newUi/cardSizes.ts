@@ -41,7 +41,7 @@ export const NAMES_BESIDE_CARDS_MIN_CARD_WIDTH = 90;
 /** The smallest and largest card on the play stacks. */
 const STACK_CARD_WIDTH = {
   MIN: 30,
-  MAX: 96,
+  MAX: 132,
 } as const;
 
 /**
