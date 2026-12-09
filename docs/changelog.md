@@ -11,6 +11,8 @@ of the repository.
 
 - The cards of an inverted suit, such as Yellow Inverted, now show a small Uno
   reverse sign, which is the pip of the Orange suit.
+- The "Lights Out" achievement now strikes through the dark suits that you
+  already won with.
 
 ## December 8th, 2026
 

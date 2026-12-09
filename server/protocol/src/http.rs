@@ -267,13 +267,16 @@ pub struct AchievementUnlocked {
     pub description: Vec<TextPart>,
 }
 
-/// A part of a text. Clients show a highlighted part, such as the name of a variant, in bold.
+/// A part of a text. Clients show a highlighted part, such as the name of a variant, in bold, and
+/// a done part, such as a suit that the player already won with, struck through.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TextPart {
     pub text: String,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub highlighted: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub done: bool,
 }
 
 /// A player's progress toward an achievement.

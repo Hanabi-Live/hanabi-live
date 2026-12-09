@@ -53,6 +53,7 @@ fn plain(text: impl Into<String>) -> TextPart {
     TextPart {
         text: text.into(),
         highlighted: false,
+        done: false,
     }
 }
 
@@ -61,6 +62,16 @@ fn highlighted(text: impl Into<String>) -> TextPart {
     TextPart {
         text: text.into(),
         highlighted: true,
+        done: false,
+    }
+}
+
+/// A highlighted part that clients strike through, such as a suit that the player already won
+/// with.
+fn done(text: impl Into<String>) -> TextPart {
+    TextPart {
+        done: true,
+        ..highlighted(text)
     }
 }
 
@@ -69,7 +80,9 @@ fn joined(parts: impl IntoIterator<Item = TextPart>) -> Vec<TextPart> {
     let mut text: Vec<TextPart> = Vec::new();
     for part in parts {
         match text.last_mut() {
-            Some(last) if last.highlighted == part.highlighted => last.text.push_str(&part.text),
+            Some(last) if last.highlighted == part.highlighted && last.done == part.done => {
+                last.text.push_str(&part.text);
+            }
             _ => text.push(part),
         }
     }
@@ -138,7 +151,8 @@ impl Rule {
         }
     }
 
-    fn description(&self) -> Vec<TextPart> {
+    /// What the rule asks for, in words, with each of the games in `won` marked as done.
+    fn description(&self, won: impl Fn(Games) -> bool) -> Vec<TextPart> {
         match self {
             Self::Wins { games, goal } => joined(
                 std::iter::once(plain(format!("Get the max score in {goal} ")))
@@ -157,18 +171,22 @@ impl Rule {
                 kind,
                 suit_count,
                 suits,
-            } => vec![
-                plain(format!(
+            } => joined(
+                std::iter::once(plain(format!(
                     "Get the max score in a {suit_count}-suit game with each {kind}: "
+                )))
+                .chain(suits.iter().enumerate().flat_map(
+                    |(index, &(suit, recipe))| {
+                        let separator = (index > 0).then(|| highlighted(", "));
+                        let name = if won(Games::Variant(recipe)) {
+                            done(suit)
+                        } else {
+                            highlighted(suit)
+                        };
+                        separator.into_iter().chain([name])
+                    },
                 )),
-                highlighted(
-                    suits
-                        .iter()
-                        .map(|(suit, _)| *suit)
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                ),
-            ],
+            ),
         }
     }
 }
@@ -182,7 +200,7 @@ pub(crate) struct Definition {
 impl Definition {
     /// What the achievement asks for, in words.
     pub(crate) fn description(&self) -> Vec<TextPart> {
-        self.rule.description()
+        self.rule.description(|_| false)
     }
 }
 
@@ -983,6 +1001,15 @@ struct Standing {
     unlocked: Option<OffsetDateTime>,
 }
 
+/// When the player first won one of `games`.
+fn first_win(rows: &QueryRows, record: Option<&Record>, games: Games) -> Option<OffsetDateTime> {
+    rows.row(games)
+        .and_then(|row| record?.wins.get(&row))?
+        .times
+        .get(&1)
+        .copied()
+}
+
 fn progress(achievement: &Definition, rows: &QueryRows, record: Option<&Record>) -> Standing {
     let of = |games: Games| {
         rows.row(games)
@@ -1012,7 +1039,7 @@ fn progress(achievement: &Definition, rows: &QueryRows, record: Option<&Record>)
             let games = achievement.rule.games();
             let firsts: Vec<_> = games
                 .iter()
-                .filter_map(|&games| of(games)?.times.get(&1).copied())
+                .filter_map(|&games| first_win(rows, record, games))
                 .collect();
             let goal = i64::try_from(games.len()).unwrap_or(i64::MAX);
             let progress = i64::try_from(firsts.len()).unwrap_or(i64::MAX);
@@ -1072,10 +1099,19 @@ pub(crate) async fn achievements(
                 goal,
                 unlocked,
             } = progress(achievement, &rows, records.get(&user));
+            // Until the player unlocks it, mark the games that they already won, so that they see
+            // which ones are left.
+            let description = if unlocked.is_some() {
+                achievement.description()
+            } else {
+                achievement
+                    .rule
+                    .description(|games| first_win(&rows, records.get(&user), games).is_some())
+            };
             Ok(Achievement {
                 id: achievement.id,
                 name: achievement.name.into(),
-                description: achievement.rule.description(),
+                description,
                 progress: Count::try_from(progress)?,
                 goal: Count::try_from(goal)?,
                 date_unlocked: unlocked.map(Into::into),
@@ -1362,6 +1398,33 @@ mod tests {
                 plain("Get the max score in 10 games of "),
                 highlighted("No Variant"),
                 plain("."),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_won_suits_of_a_description_are_done() {
+        let lights_out = ACHIEVEMENTS
+            .iter()
+            .find(|achievement| matches!(achievement.id, AchievementId::DarkSuitsWins))
+            .unwrap();
+        let won = [
+            Games::Variant("r-y-g-b-p-pi.dark"),
+            Games::Variant("r-y-g-b-p-wh.dark"),
+            Games::Variant("r-y-g-b-p-or.dark"),
+        ];
+        assert_eq!(
+            lights_out.rule.description(|games| won.contains(&games)),
+            [
+                plain("Get the max score in a 6-suit game with each special dark suit: "),
+                highlighted("Dark Rainbow, "),
+                done("Dark Pink"),
+                highlighted(", "),
+                done("Gray"),
+                highlighted(
+                    ", Dark Brown, Dark Omni, Dark Null, Cocoa Rainbow, Gray Pink, Dark Prism, "
+                ),
+                done("Dark Orange"),
             ]
         );
     }

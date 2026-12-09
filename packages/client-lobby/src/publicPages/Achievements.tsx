@@ -470,7 +470,10 @@ export function AchievementDescription({
     <>
       {description.map((part, index) =>
         part.highlighted === true ? (
-          <span className="tw:font-semibold" key={index}>
+          <span
+            className={`tw:font-semibold ${part.done === true ? "tw:line-through" : ""}`}
+            key={index}
+          >
             {part.text}
           </span>
         ) : (

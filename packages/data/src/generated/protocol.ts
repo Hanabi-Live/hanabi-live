@@ -153,10 +153,15 @@ const achievementIdSchema = z.enum([
 ]);
 
 /**
- * A part of a text. Clients show a highlighted part, such as the name of a variant, in bold.
+ * A part of a text. Clients show a highlighted part, such as the name of a variant, in bold, and
+ * a done part, such as a suit that the player already won with, struck through.
  */
 const textPartSchema = z
-  .strictObject({ highlighted: z.boolean().optional(), text: z.string() })
+  .strictObject({
+    done: z.boolean().optional(),
+    highlighted: z.boolean().optional(),
+    text: z.string(),
+  })
   .readonly();
 
 /**

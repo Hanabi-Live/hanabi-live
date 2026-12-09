@@ -4826,7 +4826,8 @@ async function addBobsGameVariants(
  * Changes the seeded database for the states. The server shows the tutorial to an account that is a
  * few seconds old, and the browser's accounts are not new. A player whom no other score state shows
  * gets best scores, so that the "Best scores" tab has max scores and a lower score. Each score gets
- * a game, which the tab links to and the player's history shows.
+ * a game, which the tab links to and the player's history shows. The account gets wins toward an
+ * achievement.
  */
 async function prepareDatabase(
   sql: ReturnType<Awaited<ReturnType<typeof evaluationDatabase>>["connect"]>,
@@ -4869,6 +4870,26 @@ async function prepareDatabase(
       num_games = EXCLUDED.num_games,
       best_score = EXCLUDED.best_score,
       best_game_id = EXCLUDED.best_game_id
+  `;
+  // The account has a max score with some of the dark suits of "Lights Out", so that its profile
+  // strikes them through.
+  await sql`
+    WITH added AS (
+      INSERT INTO games (name, num_players, variant_id, seed, score, num_turns, end_condition,
+        datetime_started, datetime_finished)
+      SELECT 'Lights Out', 3, variants.id, 'p3v' || variants.id || 'lights-out', 30, 40, 1,
+        now() - interval '2 days', now() - interval '2 days'
+      FROM variants
+      WHERE variants.recipe IN ('r-y-g-b-p-pi.dark', 'r-y-g-b-p-wh.dark', 'r-y-g-b-p-or.dark')
+      RETURNING id
+    )
+    INSERT INTO game_participants (game_id, user_id, seat)
+    SELECT added.id, players.id, players.seat
+    FROM added, (
+      SELECT id, (row_number() OVER (ORDER BY username <> ${USERNAME}, id) - 1)::smallint AS seat
+      FROM users
+    ) AS players
+    WHERE players.seat < 3
   `;
   // The server counts only the games that it saves, so the counts of the players take in the games
   // above here.
