@@ -189,12 +189,6 @@ interface StatusStripProps {
 const STAT_LABEL_CLASS =
   "tw:block tw:text-[13px] tw:leading-[16px] tw:text-game-muted";
 
-/** The height of a stat's label (`tw:leading-[16px]` above), in pixels. */
-const STAT_LABEL_HEIGHT = 16;
-
-/** The gap between a stat's label and its value, in pixels. */
-const STAT_GAP = 2;
-
 /** The height of a stat's value outside the phone layout (`tw:leading-[30px]` below), in pixels. */
 const STAT_VALUE_HEIGHT = 30;
 
@@ -225,7 +219,7 @@ function Stat({
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <div className="tw:flex tw:min-w-0 tw:flex-col" style={{ gap: STAT_GAP }}>
+    <div className="tw:flex tw:min-w-0 tw:flex-col tw:gap-0.5">
       <span className={STAT_LABEL_CLASS}>{label}</span>
       <span
         className={`tw:block ${truncate ? "tw:truncate" : ""} ${STAT_VALUE_CLASS[size]}`}
@@ -1169,23 +1163,25 @@ function useModeFade(
   }, [footer, mode, reducedMotion]);
 }
 
-/**
- * The gap between the turn and the score when they are in a column beside the deck (`tw:gap-[4px]`
- * below), in pixels.
- */
+/** The gap between the turn's row and the score's row beside the deck, in pixels. */
 const TABLE_PROGRESS_GAP = 4;
 
 /**
- * The height of the turn and the score in a column beside the deck. Each is a label and a value
- * (see `STAT_LABEL_CLASS`, `Stat`, and `STAT_VALUE_CLASS`), in pixels, not "rem", so that this sum
- * stays right.
+ * The height of the turn and the score beside the deck: two rows, each with a label before a value
+ * (see `STAT_VALUE_CLASS`), in pixels, not "rem", so that this sum stays right.
  */
-export const TABLE_PROGRESS_HEIGHT =
-  2 * (STAT_LABEL_HEIGHT + STAT_GAP + STAT_VALUE_HEIGHT) + TABLE_PROGRESS_GAP;
+export const TABLE_PROGRESS_HEIGHT = 2 * STAT_VALUE_HEIGHT + TABLE_PROGRESS_GAP;
+
+/** Trims a box's text to the top of its capital letters and the baseline. */
+const TRIM_TO_CAPS_CLASS = "tw:[text-box:trim-both_cap_alphabetic]";
+
+/** The text of a label before its value, beside the deck. */
+const TABLE_STAT_LABEL_CLASS = `tw:text-[15px] tw:text-game-muted ${TRIM_TO_CAPS_CLASS}`;
 
 /**
- * The game's progress: the turn and the score. They are in the bar in the phone layout. Otherwise,
- * they are in a column on the table, beside the deck, which shows how much of the game is left.
+ * The game's progress: the turn and the score. In the bar of the phone layout, each label is above
+ * its value. Otherwise, they are on the table, beside the deck, which shows how much of the game is
+ * left. There, they are two rows, each with a label before its value.
  */
 export function GameProgress({
   turn,
@@ -1198,125 +1194,149 @@ export function GameProgress({
   lowScorePhase,
   colorblindMode,
   reducedMotion,
-  column = false,
+  rows = false,
 }: GameProgressValues & {
   readonly colorblindMode: boolean;
   readonly reducedMotion: boolean;
 
-  /** Whether the score is under the turn, beside the deck, instead of to its right in the bar. */
-  readonly column?: boolean;
+  /** Whether the turn and the score are two rows beside the deck, instead of in the bar. */
+  readonly rows?: boolean;
 }): React.JSX.Element {
   const reservedTurn = Math.max(lastTurn ?? turn, FIRST_TWO_DIGIT_NUMBER);
   const lastTurnAppeared = useAppeared(lastTurn !== undefined);
   const reservedScore = Math.max(score, FIRST_TWO_DIGIT_NUMBER);
-  // In the bar, a value starts at the left of the space that it holds, under its label. Beside the
-  // deck, the labels and the values are centered. The score sets the width of the column there, so
-  // a value that moves a little when it gets another digit moves nothing else.
-  const valueAlignClass = column ? "tw:justify-self-center" : "";
-  return (
-    <div
-      className={
-        column
-          ? "tw:flex tw:shrink-0 tw:flex-col tw:items-center tw:gap-[4px] tw:text-center"
-          : "tw:flex tw:shrink-0 tw:items-end tw:gap-6 tw:phone:gap-5 tw:narrow-530:gap-4"
-      }
+
+  const turnHelp = turnTooltip !== undefined && (
+    <HelpIcon
+      icon="fa-circle-info"
+      label="About the turns: how many turns and rounds are left at most."
+      tooltip={turnTooltip}
+    />
+  );
+  const scoreHelp = lowScorePhase && (
+    <HelpIcon
+      label={LOW_SCORE_PHASE_HELP_LABEL}
+      tooltip={LOW_SCORE_PHASE_HELP}
+    />
+  );
+
+  // An invisible "10 / 10" holds the space (or the real turn, if it is wider). Then the bar does
+  // not move when a replay adds " / 21" to the turn, or when the turn reaches 10.
+  const turnValue = (
+    <button
+      aria-label={`Turn ${turn}. Go to another turn.`}
+      className={`${VALUE_BUTTON_CLASS} tw:inline-grid tw:tabular-nums`}
+      onClick={onTurnClick}
+      type="button"
     >
+      <span
+        aria-hidden="true"
+        className="tw:invisible tw:col-start-1 tw:row-start-1"
+      >
+        <OutOf max={reservedTurn} reserve value={reservedTurn} />
+      </span>
+      <span className="tw:col-start-1 tw:row-start-1" data-turn>
+        <span className={VALUE_LINE_CLASS}>
+          {lastTurn === undefined ? (
+            turn
+          ) : (
+            <OutOf
+              fades={!reducedMotion}
+              fadesIn={lastTurnAppeared}
+              max={lastTurn}
+              value={turn}
+            />
+          )}
+        </span>
+      </span>
+    </button>
+  );
+
+  // The score glows red when the last strike ends the game (see "playMotion.ts"). Like the turn, an
+  // invisible "10 / 25" holds the space, so that nothing moves when the score reaches 10.
+  const scoreValue = (
+    <span
+      className="tw:inline-block tw:whitespace-nowrap"
+      data-score
+      style={markedStyle(LOW_SCORE_PHASE_COLOR, lowScorePhase, colorblindMode)}
+    >
+      <span className="tw:inline-grid tw:tabular-nums">
+        <span
+          aria-hidden="true"
+          className="tw:invisible tw:col-start-1 tw:row-start-1"
+        >
+          {maxScore === undefined ? (
+            reservedScore
+          ) : (
+            <OutOf max={maxScore} reserve value={reservedScore} />
+          )}
+        </span>
+        <span className="tw:col-start-1 tw:row-start-1">
+          {maxScore === undefined ? (
+            score
+          ) : (
+            <OutOf max={maxScore} value={score} />
+          )}
+        </span>
+      </span>
+    </span>
+  );
+
+  if (rows) {
+    // The labels are one column and the values another, so that the values line up. A help icon
+    // follows its value, so that it does not come between the label and the value. Each label is
+    // centered on its value. The text of each cell is trimmed to the height of its capital letters
+    // and digits, so that the letters are centered, not the space that the font leaves above and
+    // below them, which is not the same.
+    return (
+      <div
+        className="tw:grid tw:shrink-0 tw:grid-cols-[auto_auto] tw:items-center tw:gap-x-2.5"
+        style={{
+          gridAutoRows: STAT_VALUE_HEIGHT,
+          rowGap: TABLE_PROGRESS_GAP,
+        }}
+      >
+        <span className={TABLE_STAT_LABEL_CLASS}>Turn:</span>
+        <span
+          className={`tw:whitespace-nowrap ${STAT_VALUE_CLASS.normal} ${TRIM_TO_CAPS_CLASS}`}
+        >
+          {turnValue}
+          <span className="tw:text-[13px]">{turnHelp}</span>
+        </span>
+        <span className={TABLE_STAT_LABEL_CLASS}>{scoreLabel}:</span>
+        <span
+          className={`tw:whitespace-nowrap ${STAT_VALUE_CLASS.large} ${TRIM_TO_CAPS_CLASS}`}
+        >
+          {scoreValue}
+          <span className="tw:text-[13px]">{scoreHelp}</span>
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="tw:flex tw:shrink-0 tw:items-end tw:gap-6 tw:phone:gap-5 tw:narrow-530:gap-4">
       <Stat
         label={
           <>
             Turn
-            {turnTooltip !== undefined && (
-              <HelpIcon
-                icon="fa-circle-info"
-                label="About the turns: how many turns and rounds are left at most."
-                tooltip={turnTooltip}
-              />
-            )}
+            {turnHelp}
           </>
         }
       >
-        {/* An invisible "10 / 10" holds the space (or the real turn, if it is wider). Then the bar
-            does not move when a replay adds " / 21" to the turn, or when the turn reaches 10. */}
-        <button
-          aria-label={`Turn ${turn}. Go to another turn.`}
-          className={`${VALUE_BUTTON_CLASS} tw:inline-grid tw:tabular-nums`}
-          onClick={onTurnClick}
-          type="button"
-        >
-          <span
-            aria-hidden="true"
-            className="tw:invisible tw:col-start-1 tw:row-start-1"
-          >
-            <OutOf max={reservedTurn} reserve value={reservedTurn} />
-          </span>
-          <span
-            className={`tw:col-start-1 tw:row-start-1 ${valueAlignClass}`}
-            data-turn
-          >
-            <span className={VALUE_LINE_CLASS}>
-              {lastTurn === undefined ? (
-                turn
-              ) : (
-                <OutOf
-                  fades={!reducedMotion}
-                  fadesIn={lastTurnAppeared}
-                  max={lastTurn}
-                  value={turn}
-                />
-              )}
-            </span>
-          </span>
-        </button>
+        {turnValue}
       </Stat>
       <Stat
         label={
           <>
             {scoreLabel}
-            {lowScorePhase && (
-              <HelpIcon
-                label={LOW_SCORE_PHASE_HELP_LABEL}
-                tooltip={LOW_SCORE_PHASE_HELP}
-              />
-            )}
+            {scoreHelp}
           </>
         }
         size="large"
         truncate={false}
       >
-        {/* The score glows red when the last strike ends the game (see "playMotion.ts"). */}
-        <span
-          className="tw:inline-block tw:whitespace-nowrap"
-          data-score
-          style={markedStyle(
-            LOW_SCORE_PHASE_COLOR,
-            lowScorePhase,
-            colorblindMode,
-          )}
-        >
-          {/* Like the turn, an invisible "10 / 25" holds the space, so that the bar does not
-              move when the score reaches 10. */}
-          <span className="tw:inline-grid tw:tabular-nums">
-            <span
-              aria-hidden="true"
-              className="tw:invisible tw:col-start-1 tw:row-start-1"
-            >
-              {maxScore === undefined ? (
-                reservedScore
-              ) : (
-                <OutOf max={maxScore} reserve value={reservedScore} />
-              )}
-            </span>
-            <span
-              className={`tw:col-start-1 tw:row-start-1 ${valueAlignClass}`}
-            >
-              {maxScore === undefined ? (
-                score
-              ) : (
-                <OutOf max={maxScore} value={score} />
-              )}
-            </span>
-          </span>
-        </span>
+        {scoreValue}
       </Stat>
     </div>
   );

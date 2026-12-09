@@ -1873,8 +1873,8 @@ export function GameScreen(): React.JSX.Element {
                   >
                     <GameProgress
                       colorblindMode={settings.colorblindMode}
-                      column
                       reducedMotion={settings.reducedMotion}
+                      rows
                       {...progress}
                     />
                   </div>
