@@ -52,8 +52,8 @@ before asking any questions in the chat.
     many cards are left in it, the clue tokens and the strikes, and the turn and
     the score. Below them, the "Clue Log" tab tracks every clue given over the
     course of the game, and the "Action Log" tab lists every action.
-  - The bar at the bottom shows some statistics about how well the game is
-    going, and the variant. Its buttons are on the right.
+  - The bar at the bottom shows the variant and some statistics about how well
+    the game is going. Its buttons are on the right.
   - The chat is along the right edge of the screen.
   - In a narrow window, the bar is a panel at the bottom of the right column.
   - On a phone, the parts are one above the other: the play stacks, the deck,

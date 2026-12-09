@@ -1690,11 +1690,23 @@ export function StatusStrip({
       ref={setFooter}
       style={{ "--strip-height": `${BAR_HEIGHT}px` } as React.CSSProperties}
     >
-      {progress}
-      {phoneLayout && <GroupDivider />}
-      {planning}
-      <GroupDivider />
-      {variant}
+      {/* Outside the phone layout, the turn and the score are on the table, and the variant comes
+          first, in the bottom-left corner. */}
+      {phoneLayout ? (
+        <>
+          {progress}
+          <GroupDivider />
+          {planning}
+          <GroupDivider />
+          {variant}
+        </>
+      ) : (
+        <>
+          {variant}
+          <GroupDivider />
+          {planning}
+        </>
+      )}
       {barControls !== undefined && (
         <GroupDivider
           className="tw:group-data-own-row/strip:hidden"
