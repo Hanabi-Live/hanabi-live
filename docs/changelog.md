@@ -7,6 +7,11 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## December 9th, 2026
+
+- The cards of an inverted suit, such as Yellow Inverted, now show a small Uno
+  reverse sign, which is the pip of the Orange suit.
+
 ## December 8th, 2026
 
 - In Color Blind, Number Blind, and Totally Blind variants, a clue must match a

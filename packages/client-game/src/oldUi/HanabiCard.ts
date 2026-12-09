@@ -57,7 +57,10 @@ import * as sharedNotes from "../notes.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
 import { getSuitDescriptionHtml } from "../suitDescription.ts";
 import type { CardNote } from "../types/CardNote.ts";
-import { shouldOffsetCornerElements } from "../variantDrawing.ts";
+import {
+  shouldOffsetCornerElements,
+  showsInvertedSign,
+} from "../variantDrawing.ts";
 import {
   CARD_FADE,
   CARD_SHADOW_OFFSET,
@@ -148,6 +151,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
   private readonly criticalIndicator: Konva.Image;
   private readonly arrow: Konva.Group | undefined = undefined;
   private readonly arrowBase: Konva.Shape | undefined = undefined;
+  private readonly invertedSign: Konva.Path | undefined = undefined;
   private readonly trashcan: Konva.Image;
   private readonly questionMark: Konva.Image;
   private readonly exclamationMark: Konva.Image;
@@ -173,13 +177,11 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
 
   private _visibleRank: Rank | undefined = undefined;
 
-  private readonly setArrowMiddleRight = () => {
-    this.arrow!.y(REVERSED_ARROW_Y.MIDDLE * CARD_H);
-  };
-
-  private readonly setArrowBottomRight = () => {
-    this.arrow!.y(REVERSED_ARROW_Y.BOTTOM * CARD_H);
-  };
+  /** Beside the rank pips when they show, or near the bottom otherwise. */
+  private readonly getArrowY = () =>
+    (this.rankPips.isVisible() === true
+      ? REVERSED_ARROW_Y.MIDDLE
+      : REVERSED_ARROW_Y.BOTTOM) * CARD_H;
 
   tween: Konva.Tween | undefined = undefined; // Required in order to be able to cancel animations
   tweenFinalPosition: { x: number; y: number } | undefined = undefined;
@@ -265,6 +267,11 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
       this.arrow = arrowElements.arrow;
       this.arrowBase = arrowElements.arrowBase;
       this.add(this.arrow);
+    }
+
+    this.invertedSign = HanabiCardInit.invertedSign(this.variant);
+    if (this.invertedSign !== undefined) {
+      this.add(this.invertedSign);
     }
 
     this.noteIndicator = HanabiCardInit.note(
@@ -438,6 +445,27 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
   private shouldSetCritical(critical: boolean) {
     return (
       critical && !isCardPlayed(this.state) && !isCardDiscarded(this.state)
+    );
+  }
+
+  /** Show or hide the Uno reverse sign on a card of an inverted suit. */
+  private setInvertedSign(): void {
+    const suit =
+      this.visibleSuitIndex === undefined || this.isStackBase
+        ? undefined
+        : this.variant.suits[this.visibleSuitIndex];
+    const shouldShowSign =
+      suit !== undefined && showsInvertedSign(suit, this.variant);
+    this.invertedSign!.visible(shouldShowSign);
+    if (!shouldShowSign) {
+      return;
+    }
+
+    HanabiCardInit.setInvertedSign(
+      this.invertedSign!,
+      suit,
+      this.arrow?.isVisible() === true,
+      this.getArrowY(),
     );
   }
 
@@ -867,6 +895,10 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
       }
     }
 
+    if (this.invertedSign !== undefined) {
+      this.setInvertedSign();
+    }
+
     // Show or hide the shadow on the card.
     this.bare.shadowEnabled(!this.isStackBase);
   }
@@ -924,11 +956,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
       );
       this.arrowBase!.fillPriority("linear-gradient");
     }
-    if (this.rankPips.isVisible() === true) {
-      this.setArrowMiddleRight();
-    } else {
-      this.setArrowBottomRight();
-    }
+    this.arrow!.y(this.getArrowY());
   }
 
   setStatus(): void {

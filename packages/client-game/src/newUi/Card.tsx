@@ -36,6 +36,11 @@ import {
   getSuitAbbreviations,
 } from "../abbreviations.ts";
 import { getDeceptiveRank, getRankLabelFill } from "../rankLabelColors.ts";
+import {
+  INVERTED_SIGN,
+  INVERTED_SIGN_BESIDE_ARROW_SCALE,
+  showsInvertedSign,
+} from "../variantDrawing.ts";
 import { AnimalEmoji } from "./AnimalEmoji.tsx";
 import type { BrushGlyph } from "./brushGlyphs.ts";
 import { RANK_GLYPH_BOX, getBrushGlyph } from "./brushGlyphs.ts";
@@ -1307,7 +1312,10 @@ function Possibilities({
   readonly pips: CardPipsView;
   /** Whether the card shows its rank in the corner, so that the possibilities go below it. */
   readonly rankShown: boolean;
-  /** Whether a badge or an arrow is in a bottom corner, so that the possibilities go above it. */
+  /**
+   * Whether a badge, an arrow, or an Uno reverse sign is in a bottom corner, so that the
+   * possibilities go above it.
+   */
   readonly badgeShown: boolean;
 }): React.JSX.Element {
   const {
@@ -2754,6 +2762,80 @@ function DirectionArrow({
   );
 }
 
+/** The space between the Uno reverse sign and the arrow beside it, in the card's own units. */
+const INVERTED_SIGN_ARROW_GAP = 8;
+
+/**
+ * The Uno reverse sign in the bottom-right corner of a card of an inverted suit, which plays when
+ * it is discarded. It is as tall as the direction arrow, or smaller and to its left when the card
+ * has one. It has the suit's colors, with an outline like the arrow's.
+ */
+function InvertedSign({
+  suit,
+  colorblindMode,
+  besideArrow,
+}: {
+  readonly suit: Suit;
+  readonly colorblindMode: boolean;
+  readonly besideArrow: boolean;
+}): React.JSX.Element {
+  const gradientId = useId();
+  const height =
+    DIRECTION_ARROW.height
+    * (besideArrow ? INVERTED_SIGN_BESIDE_ARROW_SCALE : 1);
+  const scale = height / INVERTED_SIGN.height;
+  const inset = CORNER_INSET_PER_WIDTH * CARD_W;
+  const right =
+    CARD_W
+    - inset
+    - (besideArrow ? DIRECTION_ARROW.width + INVERTED_SIGN_ARROW_GAP : 0);
+  const centerX = right - (INVERTED_SIGN.width / 2) * scale;
+  const centerY = CARD_H - inset - height / 2;
+
+  const solidFill = colorblindMode ? suit.fillColorblind : suit.fill;
+  const fill =
+    suit.fillColors === undefined ? solidFill : `url(#${gradientId})`;
+
+  return (
+    <svg
+      aria-hidden="true"
+      className="tw:pointer-events-none tw:absolute tw:inset-0 tw:size-full"
+      data-inverted-sign
+      viewBox={`0 0 ${CARD_W} ${CARD_H}`}
+    >
+      <g transform={`translate(${centerX} ${centerY}) scale(${scale})`}>
+        {suit.fillColors !== undefined && (
+          <linearGradient
+            gradientUnits="userSpaceOnUse"
+            id={gradientId}
+            x1={0}
+            x2={0}
+            y1={-INVERTED_SIGN.height / 2}
+            y2={INVERTED_SIGN.height / 2}
+          >
+            {suit.fillColors.map((color, i, colors) => (
+              <stop
+                key={i}
+                offset={i / (colors.length - 1)}
+                style={{ stopColor: color }}
+              />
+            ))}
+          </linearGradient>
+        )}
+        {/* The stroke is drawn first and is twice as wide, so the fill covers its inner half. */}
+        <path
+          className="tw:stroke-card-ink"
+          d={INVERTED_SIGN.path}
+          paintOrder="stroke"
+          strokeLinejoin="round"
+          strokeWidth={(2 * DIRECTION_ARROW.outlineWidth) / scale}
+          style={{ fill }}
+        />
+      </g>
+    </svg>
+  );
+}
+
 /** The front of a card, as it shows in a hand, on a play stack, or in the discard pile. */
 export function CardFace({
   variant,
@@ -2859,6 +2941,8 @@ export function CardFace({
     suit === undefined || blank
       ? undefined
       : getDirectionArrow(variant, suit, stackDirection);
+  const invertedSign =
+    suit !== undefined && !blank && showsInvertedSign(suit, variant);
 
   // Clued cards get a thick border in the clue color, with a dark line inside it so that it stands
   // out against faces of a similar color. Other cards get a dark line and a shadow, so that they
@@ -2976,6 +3060,14 @@ export function CardFace({
         />
       )}
 
+      {invertedSign && (
+        <InvertedSign
+          besideArrow={arrow !== undefined}
+          colorblindMode={colorblindMode}
+          suit={suit}
+        />
+      )}
+
       {statusBadge !== undefined && (
         <StatusBadge badge={statusBadge} width={width} />
       )}
@@ -2991,7 +3083,9 @@ export function CardFace({
 
       {pips !== undefined && (
         <Possibilities
-          badgeShown={statusBadge !== undefined || arrow !== undefined}
+          badgeShown={
+            statusBadge !== undefined || arrow !== undefined || invertedSign
+          }
           pips={pips}
           rankShown={rank !== undefined}
           variant={variant}

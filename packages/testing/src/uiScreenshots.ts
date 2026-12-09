@@ -328,6 +328,12 @@ const DUAL_COLOR_VARIANT_RECIPE = "peach-cardinal-lime-cyan-indigo-ra";
 const HOLE_VARIANT_RECIPE = "r-y-g-b-p_hole";
 
 /**
+ * A variant with an inverted suit, a reversed and inverted suit, and the orange suit, whose cards
+ * show the sign of an inverted suit beside or instead of the arrow, or not at all.
+ */
+const INVERTED_VARIANT_RECIPE = "r-y-g.inv-b-or-ra.rev.inv";
+
+/**
  * The variants of Bob's games, with the IDs that their seeds deal from. `LONG_VARIANT_RECIPE` has
  * the ID that it has on hanab.live, for which `BOBS_GAME_SEED_SUFFIX` was chosen. The IDs are above
  * those of the curated variants, which the server creates when it starts.
@@ -1574,6 +1580,17 @@ function getStates(): readonly State[] {
           page.locator("#game-new-ui [data-stack-base]").first(),
           "3",
         );
+      },
+    },
+    // Bob's game with five players in a variant with inverted suits. The cards of the inverted
+    // suits show the Uno reverse sign of the orange suit, beside the arrow of a reversed suit.
+    {
+      name: "new-ui-inverted-suits",
+      path: "/",
+      loggedIn: true,
+      isolated: true,
+      setup: async (cast) => {
+        await cast.startBobsGame(5, { variantRecipe: INVERTED_VARIANT_RECIPE });
       },
     },
     // After every player has discarded cards, so that the discard pile has rows of several suits.

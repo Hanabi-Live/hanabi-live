@@ -301,6 +301,8 @@ remaining.)
   purple).
 - The "Apply" button beside that variant changes your deck to it, so that you
   can edit it from there.
+- The cards of an inverted suit, such as Yellow Inverted, show a small Uno
+  reverse sign, which is the pip of the Orange suit.
 
 ### Timed Games
 

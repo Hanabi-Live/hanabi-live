@@ -33,6 +33,7 @@ import { getSuitAbbreviationForVariant } from "./abbreviations.ts";
 import { CARD_CENTER, RANK_FONT_FAMILY } from "./constants.ts";
 import { drawStylizedRank } from "./drawStylizedRank.ts";
 import { getDeceptiveRank, getRankLabelFill } from "./rankLabelColors.ts";
+import { showsInvertedSign } from "./variantDrawing.ts";
 
 enum CardArea {
   Number = "Number",
@@ -315,8 +316,13 @@ export function drawCards(
         const cardImagesIndex = `Index-${suit.name}-${rank}`;
         cardImages.set(cardImagesIndex, cloneCanvas(cvs));
 
-        // Draw the rank on the bottom right.
-        if (!variant.upOrDown && !suit.reversed) {
+        // Draw the rank on the bottom right. A reversed suit shows its arrow there instead, and an
+        // inverted suit its Uno reverse sign (see "HanabiCard.ts").
+        if (
+          !variant.upOrDown
+          && !suit.reversed
+          && !showsInvertedSign(suit, variant)
+        ) {
           ctx.save();
           ctx.translate(CARD_W, CARD_H);
           ctx.rotate(HALF_TURN_RADIANS);

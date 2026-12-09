@@ -7,6 +7,7 @@ import {
   drawPip,
   getSuitPipRingPosition,
 } from "@hanabi-live/client-core/cardArt/drawPip.ts";
+import { getEvenColorStops } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
 import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
 import type { Suit, Variant } from "@hanabi-live/game";
 import {
@@ -24,6 +25,11 @@ import {
   HALF_TURN_DEGREES,
   RANK_FONT_FAMILY,
 } from "../constants.ts";
+import {
+  INVERTED_SIGN,
+  INVERTED_SIGN_BESIDE_ARROW_SCALE,
+  showsInvertedSign,
+} from "../variantDrawing.ts";
 import type { Pips } from "./Pips.ts";
 import { globals } from "./UiGlobals.ts";
 import {
@@ -296,6 +302,84 @@ export function directionArrow(
     arrow,
     arrowBase,
   };
+}
+
+/**
+ * The top edge of the Uno reverse sign on a card that also shows the arrow of a reversed suit, as a
+ * fraction of the card's height. There is no room for the sign beside the arrow, so it goes above
+ * it, in the same column, under the note indicator and beside the top pip.
+ */
+const INVERTED_SIGN_TOP_BESIDE_ARROW = 0.13;
+
+/**
+ * The Uno reverse sign on a card of an inverted suit (see `INVERTED_SIGN`). The fill is drawn after
+ * the stroke, so that the outline is outside of the sign's shape, as on the arrow.
+ */
+export function invertedSign(variant: Variant): Konva.Path | undefined {
+  if (variant.suits.every((suit) => !showsInvertedSign(suit, variant))) {
+    return undefined;
+  }
+
+  return new Konva.Path({
+    data: INVERTED_SIGN.path,
+    x: DIRECTION_ARROW.x,
+    visible: false,
+    stroke: "black",
+    fillAfterStrokeEnabled: true,
+    lineJoin: "round",
+    listening: false,
+  });
+}
+
+/**
+ * Sizes and places the Uno reverse sign, and gives it the colors of a suit. Alone, it is as tall as
+ * the arrow of a reversed suit, in its place. With the arrow, it is smaller, at the top of the
+ * arrow's column. `arrowY` is the y of the arrow's group, which the arrow's offset moves up (see
+ * `directionArrow`).
+ */
+export function setInvertedSign(
+  signPath: Konva.Path,
+  suit: Suit,
+  besideArrow: boolean,
+  arrowY: number,
+): void {
+  const height =
+    DIRECTION_ARROW.h * (besideArrow ? INVERTED_SIGN_BESIDE_ARROW_SCALE : 1);
+  const scale = height / INVERTED_SIGN.height;
+  signPath.scale({
+    x: scale,
+    y: scale,
+  });
+  // The path is scaled, so its stroke is thinner by as much, to match the arrow's outline.
+  signPath.strokeWidth(
+    (2 * DIRECTION_ARROW.pointerLength * ARROW_STROKE_WIDTH.OUTLINE) / scale,
+  );
+  signPath.y(
+    besideArrow
+      ? INVERTED_SIGN_TOP_BESIDE_ARROW * CARD_H + height / 2
+      : arrowY - DIRECTION_ARROW.offsetY + DIRECTION_ARROW.h / 2,
+  );
+
+  if (suit.fillColors === undefined) {
+    signPath.fill(suit.fill);
+    signPath.fillPriority("color");
+  } else {
+    signPath.fillLinearGradientStartPoint({
+      x: 0,
+      y: -INVERTED_SIGN.height / 2,
+    });
+    signPath.fillLinearGradientEndPoint({
+      x: 0,
+      y: INVERTED_SIGN.height / 2,
+    });
+    signPath.fillLinearGradientColorStops(
+      getEvenColorStops(suit.fillColors).flatMap(({ offset, color }) => [
+        offset,
+        color,
+      ]),
+    );
+    signPath.fillPriority("linear-gradient");
+  }
 }
 
 // Cache the pip objects to save time on the multiple cards.
