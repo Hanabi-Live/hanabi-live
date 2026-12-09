@@ -12,7 +12,6 @@ import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import { MAX_NOTE_LENGTH } from "@hanabi-live/data";
 import type { CardOrder } from "@hanabi-live/game";
 import { ReadonlySet, trimSuffix } from "complete-common";
-import * as gameSession from "./gameSession.ts";
 import { currentState } from "./gameSession.ts";
 import { gameUpdated } from "./gameSlice.ts";
 import { checkOurNote } from "./noteCheckImpossibility.ts";
@@ -105,7 +104,6 @@ export function getShownNoteHtml(order: CardOrder): string {
 export function set(order: CardOrder, text: string): void {
   const state = currentState();
   const oldNote = state.notes.ourNotes[order]!.text;
-  gameSession.setLastNote(text);
 
   // Send the note to the server.
   if (text !== oldNote && !state.finished) {

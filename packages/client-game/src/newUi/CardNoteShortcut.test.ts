@@ -8,6 +8,7 @@ import type * as Notes from "../notes.ts";
 
 const set = vi.fn<(order: CardOrder, text: string) => void>();
 let ourNote = "";
+let lastNote = "";
 vi.mock("../gameSession.ts", () => ({
   // An in-game replay shows turn 5 while the game is on turn 10.
   currentState: () => ({
@@ -23,7 +24,7 @@ vi.mock("../gameSession.ts", () => ({
     },
   }),
   currentVariant: () => getVariantByRecipe("r-y-g-b-p"),
-  getLastNote: () => "",
+  getLastNote: () => lastNote,
 }));
 vi.mock("../notes.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof Notes>()),
@@ -81,4 +82,15 @@ test("Ctrl + Alt + right-click opens the note box on the current turn", () => {
     }),
   ).toBe(10);
   expect(set).not.toHaveBeenCalled();
+});
+
+test("Ctrl + Shift + right-click writes the last note in the turn that shows", () => {
+  // The card keeps its other turns.
+  ourNote = "#2 b1";
+  lastNote = "[r2]";
+  rightClick({
+    ctrlKey: true,
+    shiftKey: true,
+  });
+  expect(set).toHaveBeenCalledWith(0, "#2 b1 | #5 [r2]");
 });

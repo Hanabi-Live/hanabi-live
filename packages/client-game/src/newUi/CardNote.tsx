@@ -25,9 +25,15 @@ import { MAX_NOTE_LENGTH } from "@hanabi-live/data";
 import type { CardOrder } from "@hanabi-live/game";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RIGHT_MOUSE_BUTTON } from "../constants.ts";
-import { currentState, currentVariant, getLastNote } from "../gameSession.ts";
+import {
+  currentState,
+  currentVariant,
+  getLastNote,
+  setLastNote,
+} from "../gameSession.ts";
 import type { NoteSection } from "../noteSections.ts";
 import {
+  changeTurnSection,
   getEditedSections,
   joinNoteSections,
   readTypedSection,
@@ -197,10 +203,18 @@ export function rightClickNote(
     }
 
     case "repeatLast": {
-      // Repeating no note would erase this one.
+      // The note goes in the section of the turn that shows, and the card keeps its other turns.
+      // Repeating no note would erase this section.
       const lastNote = getLastNote();
       if (lastNote !== "") {
-        notes.set(order, lastNote);
+        setShortcutNote(
+          order,
+          changeTurnSection(
+            notes.getOurNote(order),
+            getShownTurn(),
+            () => lastNote,
+          ),
+        );
       }
       return undefined;
     }
@@ -752,6 +766,8 @@ function NoteEditor({
       return;
     }
     notes.set(order, getNote(index, text));
+    // A repeat copies the text of this turn only. Another card has its own turns.
+    setLastNote(text.trim());
     onClose();
   }
 

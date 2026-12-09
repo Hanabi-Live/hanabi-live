@@ -8,6 +8,7 @@ import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import type * as Notes from "../notes.ts";
 import { stubAnimate } from "../test/stubAnimate.ts";
 
+const setLastNote = vi.fn<(text: string) => void>();
 vi.mock("../gameSession.ts", () => ({
   currentState: () => ({
     ongoingGame: {
@@ -23,12 +24,14 @@ vi.mock("../gameSession.ts", () => ({
   }),
   currentVariant: () => getVariantByRecipe("r-y-g-b-p"),
   getLastNote: () => "",
+  setLastNote,
 }));
 /** The note of the card when its box opens. */
 let ourNote = "";
 vi.mock("../notes.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof Notes>()),
   getOurNote: () => ourNote,
+  set: vi.fn<(order: CardOrder, text: string) => void>(),
 }));
 const { store } = await import("@hanabi-live/client-core/store.ts");
 const { CardNote } = await import("./CardNote.tsx");
@@ -204,4 +207,17 @@ test("a character typed with Ctrl + Alt (AltGr) does not move the note box", () 
   renderNoteBox();
   tapCtrlAlt(screen.getByLabelText("Note on turn 5"), ["#"]);
   expect(screen.queryByLabelText("Note on turn 10")).toBe(null);
+});
+
+test("the note box saves the text of one turn as the note to repeat", () => {
+  ourNote = "#2 b1 | #5 chop moved";
+  renderNoteBox();
+  const input = screen.getByLabelText("Note on turn 5");
+  fireEvent.change(input, {
+    target: {
+      value: "r2",
+    },
+  });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(setLastNote).toHaveBeenCalledWith("r2");
 });

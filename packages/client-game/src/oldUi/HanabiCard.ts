@@ -47,6 +47,7 @@ import {
   CARD_IMAGE_UNKNOWN_CARD_RANK_NAME,
 } from "../drawCards.ts";
 import { shouldFadeTrash } from "../fadeTrash.ts";
+import * as gameSession from "../gameSession.ts";
 import { getIdentityFromNote } from "../hypotheticalPlanning.ts";
 import type { MorphTarget } from "../morph.ts";
 import {
@@ -1274,6 +1275,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
   // ------------
 
   setNote(note: string): void {
+    gameSession.setLastNote(note);
     sharedNotes.set(this.order, note);
     notes.update(this, note);
     if (note !== "") {
