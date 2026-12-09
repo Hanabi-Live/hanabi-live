@@ -60,7 +60,7 @@ afterEach(() => {
 });
 
 /** Shows the note box of a card with no note, and returns the mock that closes it. */
-function renderNoteBox() {
+function renderNoteBox(noteTurn = 5) {
   const onCloseNote = vi.fn<() => void>();
   const order = 0 as CardOrder;
   render(
@@ -70,7 +70,7 @@ function renderNoteBox() {
           notesHtml: new Map(),
           unreadNotes: new Set(),
           noteCard: order,
-          noteTurn: 5,
+          noteTurn,
           onRightClickCard: undefined,
           onCloseNote,
         }}
@@ -190,6 +190,25 @@ test("Ctrl + Alt moves the note box between the turn that shows and the current 
   tapCtrlAlt(current);
   expect(screen.queryByLabelText("Note on turn 10")).toBe(null);
   expect(document.activeElement).toBe(screen.getByLabelText("Note on turn 5"));
+});
+
+test("letting go of the Ctrl + Alt that opened the note box does not move it", () => {
+  // Ctrl + Alt + right-click opens the box on the current turn. The keys are still down, and the
+  // keyboard repeats them until the player lets go.
+  renderNoteBox(10);
+  const input = screen.getByLabelText("Note on turn 10");
+  fireEvent.keyDown(input, {
+    key: "Alt",
+    ctrlKey: true,
+    altKey: true,
+    repeat: true,
+  });
+  fireEvent.keyUp(input, {
+    key: "Alt",
+    ctrlKey: true,
+  });
+  fireEvent.keyUp(input, { key: "Control" });
+  expect(screen.queryByLabelText("Note on turn 10")).not.toBe(null);
 });
 
 test("Ctrl + Alt keeps what the player typed", () => {

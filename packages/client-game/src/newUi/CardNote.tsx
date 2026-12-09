@@ -868,9 +868,14 @@ function NoteEditor({
   }
 
   // Ctrl + Alt counts only when no other key goes down before they come up. On many keyboards, Ctrl
-  // + Alt is AltGr, which types characters such as "#".
+  // + Alt is AltGr, which types characters such as "#". A key that is held down repeats. Its
+  // repeats do not start a tap, so that the keys of Ctrl + Alt + right-click, which opened the box,
+  // do not move the box when the player lets go of them.
   const ctrlAltTapRef = useRef(false);
   function onKeyDownCapture(event: React.KeyboardEvent) {
+    if (event.repeat && CTRL_ALT_KEYS.has(event.key)) {
+      return;
+    }
     ctrlAltTapRef.current =
       CTRL_ALT_KEYS.has(event.key)
       && event.ctrlKey
