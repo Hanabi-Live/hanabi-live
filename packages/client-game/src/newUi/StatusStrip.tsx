@@ -1253,12 +1253,14 @@ export function GameProgress({
   );
 
   // Beside the deck, there is no help icon. In the low-score phase, the score itself shows the
-  // phase's help when the mouse is over it. The tooltip points at the score, not at its maximum.
+  // phase's help when the mouse rests on it. Unlike a help icon's, the tooltip waits, so that it
+  // does not open each time the mouse passes over the score. It points at the score, not at its
+  // maximum.
   const shownScore =
     rows && lowScorePhase ? (
       <span
         className="tw:cursor-help"
-        ref={tooltipRefHtml(LOW_SCORE_PHASE_HELP, { instant: true })}
+        ref={tooltipRefHtml(LOW_SCORE_PHASE_HELP)}
       >
         {score}
       </span>
