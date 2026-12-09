@@ -180,7 +180,7 @@ describe("getPlayerActions", () => {
       },
       {
         type: "other",
-        text: "Ran out of time!",
+        text: "Ran out of time.",
       },
     ]);
   });

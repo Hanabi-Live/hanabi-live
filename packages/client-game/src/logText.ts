@@ -198,16 +198,16 @@ function getGameOverText(
     }
 
     case "timeout": {
-      return `${playerName} ran out of time!`;
+      return `${playerName} ran out of time.`;
     }
 
     case "terminatedByPlayer": {
-      return `${playerName} terminated the game!`;
+      return `${playerName} terminated the game.`;
     }
 
     case "terminatedByVote": {
       const playerNames = getPlayerNames(votes, metadata);
-      return `${playerNames} voted to terminate the game!`;
+      return `${playerNames} voted to terminate the game.`;
     }
 
     case "idleTimeout": {
@@ -219,11 +219,11 @@ function getGameOverText(
     }
 
     case "allOrNothingSoftlock": {
-      return `${playerName} was left with 0 cards and no clue to give!`;
+      return `${playerName} was left with 0 cards and no clue to give.`;
     }
   }
 
-  return `${TEAM} lose!`;
+  return `${TEAM} lose.`;
 }
 
 /** Returns the names of the players in alphabetical order, such as "Alice, Bob, and Carol". */
