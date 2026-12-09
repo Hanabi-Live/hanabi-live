@@ -42,23 +42,23 @@ before asking any questions in the chat.
   - Then, the creator of the table needs to click on the "Start Game" button on
     the top navigation bar.
 - Once inside a game:
-  - On the left are the play stacks (one for each suit). Below them are the
-    deck, which shows how many cards are left in it, and then the clue tokens
-    and the strikes.
+  - On the left are the play stacks (one for each suit).
   - In the middle are the player hands. Your hand is at the top, and the other
     hands follow in turn order. Drawn cards are added to the left side of the
     hand.
   - You can tell whose turn it is by the player's name, which is lit, and by the
     yellow border around their hand.
-  - On the right is the discard pile. Below it, the "Clue Log" tab tracks every
-    clue given over the course of the game, and the "Action Log" tab lists every
-    action.
-  - The bar at the bottom shows the turn, the score, some statistics about how
-    well the game is going, and the variant. Its buttons are on the right.
+  - On the right is the discard pile. Below it are the deck, which shows how
+    many cards are left in it, the clue tokens and the strikes, and the turn and
+    the score. Below them, the "Clue Log" tab tracks every clue given over the
+    course of the game, and the "Action Log" tab lists every action.
+  - The bar at the bottom shows some statistics about how well the game is
+    going, and the variant. Its buttons are on the right.
   - The chat is along the right edge of the screen.
   - In a narrow window, the bar is a panel at the bottom of the right column.
-  - On a phone, the parts are one above the other: the play stacks and the deck,
-    then the hands, then the discard pile and the logs, then the bar.
+  - On a phone, the parts are one above the other: the play stacks, the deck,
+    and the clue tokens, then the hands, then the discard pile and the logs,
+    then the bar, which also shows the turn and the score.
 - To perform an action:
   - Play a card by dragging it to the left of the hands (toward the play
     stacks).

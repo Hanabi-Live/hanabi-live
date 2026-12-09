@@ -871,9 +871,38 @@ function Hole({
   );
 }
 
+/** The deck, or the result of the game in its place on the turn on which the game ended. */
+export function TableDeck({
+  deck,
+  cardWidth,
+  gameEnd,
+}: {
+  readonly deck: DeckProps;
+  readonly cardWidth: number;
+
+  /** How the game ended, on the turn on which it ended. It takes the place of the deck. */
+  readonly gameEnd: GameEnd | undefined;
+}): React.JSX.Element {
+  // The result turns over only when the game reaches its end on this screen. It does not when the
+  // screen opens on the last turn, such as in a replay.
+  const resultAppeared = useAppeared(gameEnd !== undefined);
+
+  return gameEnd === undefined ? (
+    <Deck {...deck} cardWidth={cardWidth} />
+  ) : (
+    <DeckResult
+      appeared={resultAppeared}
+      cardWidth={cardWidth}
+      gameEnd={gameEnd}
+      reducedMotion={deck.reducedMotion}
+    />
+  );
+}
+
 /**
- * The play stacks, where the player drops a card to play it, with the deck and the table's tokens
- * below them. Players look to the bottom left for the clue count, as on the classic screen.
+ * The play stacks, where the player drops a card to play it. In the phone layout, the deck and the
+ * table's tokens are in the same row, to the right of the stacks. In the wide layout, the stacks
+ * have the full height of the table, and the deck and the tokens are in the right column.
  */
 export function PlayArea({
   stacks,
@@ -882,12 +911,11 @@ export function PlayArea({
   colorblindMode,
   cardWidth,
   deck,
-  gameEnd,
   zoneState,
   notes,
-  tokens,
   movedCard,
   queueing,
+  reducedMotion,
 }: {
   readonly stacks: readonly StackView[];
 
@@ -896,34 +924,26 @@ export function PlayArea({
   readonly variant: Variant;
   readonly colorblindMode: boolean;
   readonly cardWidth: number;
-  readonly deck: DeckProps;
 
-  /** How the game ended, on the turn on which it ended. It takes the place of the deck. */
-  readonly gameEnd: GameEnd | undefined;
+  /** The deck and the tokens, in the phone layout (see `TableDeck` and `TableTokens`). */
+  readonly deck: React.ReactNode;
   readonly zoneState: ZoneState;
   readonly notes: CardNotes;
-
-  /** The clue tokens and the strikes (see `TableTokens`). */
-  readonly tokens: React.ReactNode;
 
   /** The card played on the last move, if it was a play. */
   readonly movedCard: MovedCard | undefined;
 
   /** Whether a card dropped here is queued, since it is another player's turn. */
   readonly queueing: boolean;
+  readonly reducedMotion: boolean;
 }): React.JSX.Element {
   const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const suitLabels = hasSuitLabels(variant);
   const dragging = zoneState !== "idle";
 
-  // The result turns over only when the game reaches its end on this screen. It does not when the
-  // screen opens on the last turn, such as in a replay.
-  const resultAppeared = useAppeared(gameEnd !== undefined);
-
   return (
-    // One column: the stacks, the deck, and the tokens. The boxes are as wide as the widest, and
-    // the tokens are at the bottom, level with the bottom of the controls below the hands. In the
-    // phone layout, the stacks, the deck, and the tokens are one row.
+    // In the wide layout, one column of stacks. In the phone layout, the stacks, the deck, and the
+    // tokens are one row.
     <div
       className="tw:flex tw:shrink-0 tw:flex-col tw:items-center"
       style={{ gap: PLAY_AREA_GAP }}
@@ -1135,27 +1155,13 @@ export function PlayArea({
             )}
           </div>
           <ZoneLabel
-            reducedMotion={deck.reducedMotion}
+            reducedMotion={reducedMotion}
             state={zoneState}
             text={queueing ? "Queue Play" : "Play"}
             unavailableText={queueing ? "Queue Play" : "Play"}
           />
         </section>
-        {/* In a row, the deck moves down by the stacks' padding, so that its top card is level
-            with the cards of the stacks. */}
-        <div className="tw:contents tw:phone:block tw:phone:pt-(--play-stacks-padding)">
-          {gameEnd === undefined ? (
-            <Deck {...deck} cardWidth={cardWidth} />
-          ) : (
-            <DeckResult
-              appeared={resultAppeared}
-              cardWidth={cardWidth}
-              gameEnd={gameEnd}
-              reducedMotion={deck.reducedMotion}
-            />
-          )}
-        </div>
-        {tokens}
+        {deck}
       </div>
     </div>
   );
@@ -2521,10 +2527,11 @@ function NoEntrySign({
 }
 
 /**
- * The box of the clue tokens and the strikes. Under the deck, the clue count is above the strikes,
- * so that the column stays narrow and short. When the columns stack, they are side by side.
+ * A box on the table: the box of the clue tokens and the strikes, and in the wide layout, the box
+ * of the turn and the score. Beside the deck in the wide layout, the clue count is above the
+ * strikes, so that the box is no taller than the deck. In the phone layout, they are side by side.
  */
-const TOKENS_BOX_CLASS = `tw:relative tw:box-border tw:flex tw:flex-col tw:items-center tw:justify-center tw:rounded-game-panel ${WELL_CLASS}`;
+export const TABLE_BOX_CLASS = `tw:relative tw:box-border tw:flex tw:flex-col tw:items-center tw:justify-center tw:rounded-game-panel ${WELL_CLASS}`;
 
 /**
  * The sizes of the tokens, in pixels. The clue count is the number that players check most, so it
@@ -2559,16 +2566,17 @@ export const PHONE_TOKENS_WIDTH =
   + MAX_STRIKES * TOKEN_SIZES.PHONE.strike
   + (MAX_STRIKES - 1) * STRIKE_GAP;
 
+/** The padding of the tokens' box in the wide layout, in pixels. */
+export const TABLE_TOKENS_PADDING = TOKEN_SIZES.WIDE.padding;
+
 /**
- * The height of the tokens under the deck, with the gap above them. It is the sum of the box's
- * classes, which are in pixels, not "rem", so that this sum stays right: 8 pixels of padding above
- * and below, the clue count (48 pixels), a gap of 8 pixels, and the strike boxes (28 pixels).
+ * The height of the tokens' box in the wide layout, without the turn and the score. It is the sum
+ * of the box's classes, which are in pixels, not "rem", so that this sum stays right: 8 pixels of
+ * padding above and below, the clue count (48 pixels), a gap of 8 pixels, and the strike boxes (28
+ * pixels).
  */
 export const TABLE_TOKENS_HEIGHT =
-  PLAY_AREA_GAP
-  + 3 * TOKEN_SIZES.WIDE.padding
-  + TOKEN_SIZES.WIDE.count
-  + TOKEN_SIZES.WIDE.strike;
+  3 * TABLE_TOKENS_PADDING + TOKEN_SIZES.WIDE.count + TOKEN_SIZES.WIDE.strike;
 
 /** The states of the clue count that change what the team can do, or warn before they do. */
 type ClueLimit = "max" | "one" | "none";
@@ -2706,9 +2714,8 @@ function StrikeMark({
 }
 
 /**
- * The clue tokens and the strikes, below the deck, or beside it in the phone layout. They are real
- * tokens in the physical game, so they sit on the table instead of with the numbers along the
- * bottom.
+ * The clue tokens and the strikes, beside the deck. They are real tokens in the physical game, so
+ * they sit on the table instead of with the numbers along the bottom.
  */
 export function TableTokens({
   clues,
@@ -2784,15 +2791,8 @@ export function TableTokens({
     });
   }, [limit, reducedMotion]);
 
-  return (
-    <div
-      className={`tw:shrink-0 ${placementClass} ${TOKENS_BOX_CLASS}`}
-      style={{
-        padding: sizes.padding,
-        gap: sizes.padding,
-        width: phoneLayout ? PHONE_TOKENS_WIDTH : undefined,
-      }}
-    >
+  const tokens = (
+    <>
       <section
         aria-label="Clue tokens"
         className="tw:flex tw:items-center tw:gap-1"
@@ -2952,6 +2952,19 @@ export function TableTokens({
           })}
         </div>
       </section>
+    </>
+  );
+
+  return (
+    <div
+      className={`tw:shrink-0 ${placementClass} ${TABLE_BOX_CLASS}`}
+      style={{
+        padding: sizes.padding,
+        gap: sizes.padding,
+        width: phoneLayout ? PHONE_TOKENS_WIDTH : undefined,
+      }}
+    >
+      {tokens}
     </div>
   );
 }

@@ -102,10 +102,14 @@ import {
   getNotedStackBase,
   PLAY_STACKS_PADDING,
   PlayArea,
+  TABLE_BOX_CLASS,
+  TABLE_TOKENS_PADDING,
+  TableDeck,
   TableTokens,
 } from "./SharedCards.tsx";
 import { StackStrip, useStacksOutOfView } from "./StackStrip.tsx";
-import { BAR_HEIGHT, StatusStrip } from "./StatusStrip.tsx";
+import type { GameProgressValues } from "./StatusStrip.tsx";
+import { BAR_HEIGHT, GameProgress, StatusStrip } from "./StatusStrip.tsx";
 import { ViewAsMenu } from "./ViewAsMenu.tsx";
 import {
   canDrawArrowNow,
@@ -135,6 +139,7 @@ import {
   NAMES_BESIDE_CARDS_MIN_CARD_WIDTH,
   namesFitBesideCards,
   TABLE_TOP_PADDING,
+  WIDE_DECK_CARD_WIDTH,
 } from "./cardSizes.ts";
 import {
   getCardsTouchedBefore,
@@ -1157,10 +1162,12 @@ export function GameScreen(): React.JSX.Element {
   // Beside the hands, the play area and the discard pile start as low as the hands do, so that the
   // tops of the columns line up.
   const columnTopPadding = stacked ? 0 : handsTopPadding;
+  const stacksHeight =
+    playAreaSize.height - columnTopPadding - 2 * PLAY_STACKS_PADDING;
   const tableCardWidth = Math.min(
     getTableCardWidth(
       playAreaSize.width,
-      playAreaSize.height - columnTopPadding,
+      stacksHeight,
       variant.suits.length,
       stacked,
     ),
@@ -1297,6 +1304,66 @@ export function GameScreen(): React.JSX.Element {
     strikeSegments: getStrikeSegments(state, variant),
     strikesHidden: scoreHidden,
   };
+  const deckCardWidth = stacked ? tableCardWidth : WIDE_DECK_CARD_WIDTH;
+  const tableDeck = (
+    <TableDeck
+      cardWidth={deckCardWidth}
+      deck={{
+        cardsInDeck: visibleState.cardsRemainingInTheDeck,
+        turnsLeft,
+        deckPlays: variant.deckPlays,
+        play: deckPlayable
+          ? {
+              held: held?.fromDeck === true,
+              menuOpen: popupCard === deckOrder,
+              // Only an inverted suit plays when it is discarded.
+              canDiscard: variant.hasInverted ? canDiscard : undefined,
+              onPointerDown: (event) => {
+                if (picksUpCard(event, deckOrder)) {
+                  pressCard(deckOrder, event, {
+                    discardAllowed: variant.hasInverted,
+                  });
+                }
+              },
+              onTap: () => {
+                setPopupCard((current) =>
+                  current === deckOrder ? undefined : deckOrder,
+                );
+              },
+              onCloseMenu: closePopup,
+              onPlay: () => {
+                setPopupCard(undefined);
+                sendAction({
+                  type: "play",
+                  order: deckOrder,
+                });
+              },
+              onDiscard: () => {
+                setPopupCard(undefined);
+                if (canDiscardNow()) {
+                  sendAction({
+                    type: "discard",
+                    order: deckOrder,
+                  });
+                }
+              },
+            }
+          : undefined,
+        // Holding the space bar shows every player's view, and the deck's too.
+        empathy:
+          deckEmpathy || globalEmpathy
+            ? getDeckEmpathy(state, variant)
+            : undefined,
+        onHoldEmpathy: setDeckEmpathy,
+        showPossibleCards: !draggingCard,
+        handCardWidth,
+        colorblindMode: settings.colorblindMode,
+        variant,
+        reducedMotion: settings.reducedMotion,
+      }}
+      gameEnd={shownGameEnd}
+    />
+  );
   const pileWidths = {
     play: tableCardWidth,
     discard: Math.min(tableCardWidth, DISCARD_CARD_MAX_WIDTH),
@@ -1339,6 +1406,42 @@ export function GameScreen(): React.JSX.Element {
     />
   );
 
+  const progress: GameProgressValues = {
+    // The replay controls have no turn, so the turn says how far into the game it is. A
+    // spoiler-free replay hides how long the game lasts.
+    lastTurn:
+      (state.replay.segment !== undefined || state.finished)
+      && state.replay.hypothetical === undefined
+      && state.replay.shared?.spoilerFree !== true
+        ? state.ongoingGame.turn.turnNum + 1
+        : undefined,
+    lowScorePhase:
+      !scoreHidden
+      && settings.hGroupConventions
+      && isLowScorePhase(visibleState.score, variant.suits.length),
+    // In "Throw It in a Hole" variants, the players cannot see the score, so they see how many
+    // cards they played instead, as on the classic screen.
+    maxScore: scoreHidden ? undefined : visibleState.stats.maxScore,
+    onTurnClick: replay.promptTurn,
+    score: scoreHidden
+      ? visibleState.stats.numAttemptedCardsPlayed
+      : visibleState.score,
+    scoreLabel: scoreHidden ? "Plays" : "Score",
+    turn: visibleState.turn.turnNum + 1,
+    turnTooltip: getMaxTurnsTooltip(
+      getMaxTurns(
+        visibleState.stats,
+        visibleState.score,
+        visibleState.turn.turnNum,
+        visibleState.turn.endTurnNum,
+        options.numPlayers,
+        variant.allOrNothing,
+        visibleState.turn.currentPlayerIndex === undefined,
+      ),
+      visibleState.turn.turnNum,
+    ),
+  };
+
   // The bar is along the bottom of the screen, or in a panel at the bottom of the right column (see
   // "setSidePanel").
   const statusStrip = (
@@ -1362,30 +1465,12 @@ export function GameScreen(): React.JSX.Element {
       futureEfficiency={formatEfficiency(efficiencyStats.futureEfficiency)}
       getGameInfoTooltip={getGameInfoTooltip}
       hardVariant={metadata.hardVariant && settings.hGroupConventions}
-      lastTurn={
-        (state.replay.segment !== undefined || state.finished)
-        && state.replay.hypothetical === undefined
-        && state.replay.shared?.spoilerFree !== true
-          ? state.ongoingGame.turn.turnNum + 1
-          : undefined
-      }
-      // The replay controls have no turn, so the turn here says how far into the game it is. A
-      // spoiler-free replay hides how long the game lasts.
       logTab={logTab}
-      lowScorePhase={
-        !scoreHidden
-        && settings.hGroupConventions
-        && isLowScorePhase(visibleState.score, variant.suits.length)
-      }
-      // In "Throw It in a Hole" variants, the players cannot see the score, so they see how many
-      // cards they played instead, as on the classic screen.
-      maxScore={scoreHidden ? undefined : visibleState.stats.maxScore}
       minEfficiency={metadata.minEfficiency.toFixed(EFFICIENCY_DECIMAL_PLACES)}
       mode={getScreenMode(state)}
       onEfficiencyClick={askForEfficiency}
       onLobby={backToLobby}
       onLogTab={setLogTab}
-      onTurnClick={replay.promptTurn}
       pace={formatPace(
         visibleState.stats.pace,
         visibleState.stats.finalRoundEffectivelyStarted,
@@ -1402,6 +1487,7 @@ export function GameScreen(): React.JSX.Element {
       }
       panel={panel}
       phoneLayout={stacked}
+      progress={progress}
       reducedMotion={settings.reducedMotion}
       // In a replay, its controls are in the bar along the bottom, so that the hands keep most of
       // the height of the screen.
@@ -1433,12 +1519,6 @@ export function GameScreen(): React.JSX.Element {
               onToggle: toggleReplay,
             }
       }
-      score={
-        scoreHidden
-          ? visibleState.stats.numAttemptedCardsPlayed
-          : visibleState.score
-      }
-      scoreLabel={scoreHidden ? "Plays" : "Score"}
       tableMenu={
         state.playing && !state.finished ? (
           <EndGameMenu numPlayers={metadata.options.numPlayers} votes={votes} />
@@ -1452,19 +1532,6 @@ export function GameScreen(): React.JSX.Element {
           )
         )
       }
-      turn={visibleState.turn.turnNum + 1}
-      turnTooltip={getMaxTurnsTooltip(
-        getMaxTurns(
-          visibleState.stats,
-          visibleState.score,
-          visibleState.turn.turnNum,
-          visibleState.turn.endTurnNum,
-          options.numPlayers,
-          variant.allOrNothing,
-          visibleState.turn.currentPlayerIndex === undefined,
-        ),
-        visibleState.turn.turnNum,
-      )}
       variantName={variant.name}
       viewAsMenu={
         canChooseSeat() && (
@@ -1572,79 +1639,29 @@ export function GameScreen(): React.JSX.Element {
               <PlayArea
                 cardWidth={tableCardWidth}
                 colorblindMode={settings.colorblindMode}
-                deck={{
-                  cardsInDeck: visibleState.cardsRemainingInTheDeck,
-                  turnsLeft,
-                  deckPlays: variant.deckPlays,
-                  play: deckPlayable
-                    ? {
-                        held: held?.fromDeck === true,
-                        menuOpen: popupCard === deckOrder,
-                        // Only an inverted suit plays when it is discarded.
-                        canDiscard: variant.hasInverted
-                          ? canDiscard
-                          : undefined,
-                        onPointerDown: (event) => {
-                          if (picksUpCard(event, deckOrder)) {
-                            pressCard(deckOrder, event, {
-                              discardAllowed: variant.hasInverted,
-                            });
-                          }
-                        },
-                        onTap: () => {
-                          setPopupCard((current) =>
-                            current === deckOrder ? undefined : deckOrder,
-                          );
-                        },
-                        onCloseMenu: closePopup,
-                        onPlay: () => {
-                          setPopupCard(undefined);
-                          sendAction({
-                            type: "play",
-                            order: deckOrder,
-                          });
-                        },
-                        onDiscard: () => {
-                          setPopupCard(undefined);
-                          if (canDiscardNow()) {
-                            sendAction({
-                              type: "discard",
-                              order: deckOrder,
-                            });
-                          }
-                        },
-                      }
-                    : undefined,
-                  // Holding the space bar shows every player's view, and the deck's too.
-                  empathy:
-                    deckEmpathy || globalEmpathy
-                      ? getDeckEmpathy(state, variant)
-                      : undefined,
-                  onHoldEmpathy: setDeckEmpathy,
-                  showPossibleCards: !draggingCard,
-                  handCardWidth,
-                  colorblindMode: settings.colorblindMode,
-                  variant,
-                  reducedMotion: settings.reducedMotion,
-                }}
-                gameEnd={shownGameEnd}
+                deck={
+                  stacked && (
+                    <>
+                      {/* In the row, the deck moves down by the stacks' padding, so that its top
+                        card is level with the cards of the stacks. */}
+                      <div className="tw:pt-(--play-stacks-padding)">
+                        {tableDeck}
+                      </div>
+                      <TableTokens
+                        phoneLayout
+                        // The tokens are level with the top of the deck.
+                        placementClass="tw:mt-(--play-stacks-padding)"
+                        {...tokensProps}
+                      />
+                    </>
+                  )
+                }
                 hole={getHole(state, variant)}
                 movedCard={outlinedMove}
                 notes={cardNotes}
                 queueing={queueingMove}
+                reducedMotion={settings.reducedMotion}
                 stacks={stacks}
-                tokens={
-                  <TableTokens
-                    phoneLayout={stacked}
-                    // In the phone layout, the tokens are level with the top of the deck.
-                    placementClass={
-                      stacked
-                        ? "tw:mt-(--play-stacks-padding)"
-                        : "tw:mt-auto tw:self-stretch"
-                    }
-                    {...tokensProps}
-                  />
-                }
                 variant={variant}
                 zoneState={playZoneState}
               />
@@ -1834,6 +1851,30 @@ export function GameScreen(): React.JSX.Element {
             >
               {discardPile}
               {queuedMove?.type === "discard" && queuedMoveElement}
+              {/* In the wide layout, the deck, the tokens, and the game's progress are below the
+                  discard pile, so that the play stacks have the full height of the table. When the
+                  column is too narrow for all three, the progress wraps to a row of its own. */}
+              {!stacked && (
+                <div className="tw:flex tw:shrink-0 tw:flex-wrap tw:gap-3">
+                  {tableDeck}
+                  <TableTokens
+                    phoneLayout={false}
+                    placementClass="tw:flex-1"
+                    {...tokensProps}
+                  />
+                  <div
+                    className={`tw:flex-1 tw:px-4 ${TABLE_BOX_CLASS}`}
+                    style={{ paddingBlock: TABLE_TOKENS_PADDING }}
+                  >
+                    <GameProgress
+                      colorblindMode={settings.colorblindMode}
+                      column
+                      reducedMotion={settings.reducedMotion}
+                      {...progress}
+                    />
+                  </div>
+                </div>
+              )}
               {/* The status panel draws the clue log, since the two can share one box (see
                   "StatusStrip.tsx"). */}
               {panel ? statusStrip : clueLog}
@@ -1927,9 +1968,9 @@ export function GameScreen(): React.JSX.Element {
               ? undefined
               : measure(deck);
           }}
-          width={tableCardWidth}
+          width={deckCardWidth}
         >
-          <CardBack width={tableCardWidth} />
+          <CardBack width={deckCardWidth} />
         </HeldCardGhost>
       )}
 

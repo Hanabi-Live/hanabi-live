@@ -51,28 +51,30 @@ function renderStrip(score: number, maxScore: number, hardVariant = false) {
       futureEfficiency="-"
       getGameInfoTooltip={() => ""}
       hardVariant={hardVariant}
-      lastTurn={undefined}
       logTab="clue-log-tab"
-      lowScorePhase={false}
-      maxScore={maxScore}
       minEfficiency="1.00"
       mode={undefined}
       onEfficiencyClick={vi.fn<() => void>()}
       onLobby={vi.fn<() => void>()}
       onLogTab={vi.fn<() => void>()}
-      onTurnClick={vi.fn<() => void>()}
       pace="-"
       paceColor={undefined}
       panel={false}
-      phoneLayout={false}
+      phoneLayout
+      progress={{
+        lastTurn: undefined,
+        lowScorePhase: false,
+        maxScore,
+        onTurnClick: vi.fn<() => void>(),
+        score,
+        scoreLabel: "Score",
+        turn: 1,
+        turnTooltip: "",
+      }}
       reducedMotion={false}
       replayControls={undefined}
       replayToggle={undefined}
-      score={score}
-      scoreLabel="Score"
       tableMenu={undefined}
-      turn={1}
-      turnTooltip=""
       variantName="No Variant"
       viewAsMenu={undefined}
     />,

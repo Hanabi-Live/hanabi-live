@@ -30,7 +30,7 @@ vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
 vi.mock("../oldUi/UiGlobals.ts", () => ({
   globals: {},
 }));
-const { PlayArea, DiscardPile } = await import("./SharedCards.tsx");
+const { TableDeck, DiscardPile } = await import("./SharedCards.tsx");
 
 /** The pile ignores clicks in these tests. */
 function doNothing() {
@@ -148,13 +148,12 @@ const gameEnd: GameEnd = {
   durationMs: undefined,
 };
 
-function playArea(end: GameEnd | undefined) {
+function tableDeck(end: GameEnd | undefined) {
   const variant = getVariantByRecipe(DEFAULT_VARIANT_RECIPE);
   return (
     <Provider store={store}>
-      <PlayArea
+      <TableDeck
         cardWidth={50}
-        colorblindMode={false}
         deck={{
           cardsInDeck: 1,
           turnsLeft: undefined,
@@ -169,32 +168,24 @@ function playArea(end: GameEnd | undefined) {
           reducedMotion: false,
         }}
         gameEnd={end}
-        hole={undefined}
-        movedCard={undefined}
-        notes={notes}
-        queueing={false}
-        stacks={[]}
-        tokens={undefined}
-        variant={variant}
-        zoneState="idle"
       />
     </Provider>
   );
 }
 
-describe("PlayArea", () => {
+describe("TableDeck", () => {
   test("the result of the game turns over when the game reaches its end", () => {
     const animations = stubAnimate();
-    const { rerender } = render(playArea(undefined));
+    const { rerender } = render(tableDeck(undefined));
     expect(animations).toHaveLength(0);
 
-    rerender(playArea(gameEnd));
+    rerender(tableDeck(gameEnd));
     expect(animations).toHaveLength(1);
   });
 
   test("the result of the game does not turn over when the screen opens on it", () => {
     const animations = stubAnimate();
-    render(playArea(gameEnd));
+    render(tableDeck(gameEnd));
     expect(animations).toHaveLength(0);
   });
 });

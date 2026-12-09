@@ -18,7 +18,9 @@ import {
   PLAY_STACK_GAP,
   PLAY_STACKS_PADDING,
   TABLE_TOKENS_HEIGHT,
+  TABLE_TOKENS_PADDING,
 } from "./SharedCards.tsx";
+import { TABLE_PROGRESS_HEIGHT } from "./StatusStrip.tsx";
 
 /**
  * The smallest and largest card in a hand, in CSS pixels of width. The largest keeps the cards of a
@@ -107,14 +109,20 @@ export function getHandsTopPadding(
 }
 
 /**
- * The height in the play area that is not cards: the padding of the stacks' box, the gap above the
- * deck, the edges under the top of the deck, and the tokens under it.
+ * The height of the boxes beside the deck in the wide layout: the box of the tokens, and the box of
+ * the turn and the score. They are as tall as the taller of the two.
  */
-const PLAY_AREA_OTHER_HEIGHT =
-  2 * PLAY_STACKS_PADDING
-  + PLAY_AREA_GAP
-  + DECK_PILE_DEPTH
-  + TABLE_TOKENS_HEIGHT;
+const WIDE_TOKENS_BOX_HEIGHT = Math.max(
+  TABLE_TOKENS_HEIGHT,
+  TABLE_PROGRESS_HEIGHT + 2 * TABLE_TOKENS_PADDING,
+);
+
+/**
+ * The width of the deck's card in the wide layout, where the deck is beside the tokens in the right
+ * column. The deck, with the edges under its top card, is as tall as the boxes beside it.
+ */
+export const WIDE_DECK_CARD_WIDTH =
+  (WIDE_TOKENS_BOX_HEIGHT - DECK_PILE_DEPTH) / CARD_HEIGHT_PER_WIDTH;
 
 /**
  * Whether the column of names and a hand of the smallest cards fit in the width of the hands. If
@@ -410,20 +418,19 @@ export function getHandCardWidth(
 
 /**
  * Returns the width of the cards on the play stacks and in the discard pile, before the discard
- * pile's limit. The play stacks and the deck are one column of cards, or one row when the columns
- * stack. The width is not rounded to whole pixels. Otherwise, as the hands' top padding shrinks,
- * the deck would move up, and then jump down when the cards grow by a pixel.
+ * pile's limit. The play stacks are one column of cards `stacksHeight` tall, or one row with the
+ * deck when the columns stack. The width is not rounded to whole pixels. Otherwise, as the hands'
+ * top padding shrinks, the stacks would jump when the cards grow by a pixel.
  */
 export function getTableCardWidth(
   playAreaWidth: number,
-  playAreaHeight: number,
+  stacksHeight: number,
   numSuits: number,
   stacked: boolean,
 ): number {
   const gaps = PLAY_STACK_GAP * (numSuits - 1);
   const width = stacked
     ? (playAreaWidth - STACKED_PLAY_AREA_OTHER_WIDTH - gaps) / (numSuits + 1)
-    : (playAreaHeight - PLAY_AREA_OTHER_HEIGHT - gaps)
-      / ((numSuits + 1) * CARD_HEIGHT_PER_WIDTH);
+    : (stacksHeight - gaps) / (numSuits * CARD_HEIGHT_PER_WIDTH);
   return clamp(width, STACK_CARD_WIDTH.MIN, STACK_CARD_WIDTH.MAX);
 }
