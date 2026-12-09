@@ -109,7 +109,7 @@ add entries for changes to the New UI while it is in testing.
 Update `docs/features.md` in the same commit only when a change adds or removes
 a feature, or changes what a feature does. A change to how a feature shows its
 information, such as a new style, a highlight, or a hint, is not a reason to
-update it. Do not add a line for one achievement, setting value, or variant.
+update it.
 
 Keep installation instructions limited to the steps and configuration needed to
 install and run the server. When a command changes, update that command rather
