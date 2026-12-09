@@ -1252,6 +1252,20 @@ export function GameProgress({
     </button>
   );
 
+  // Beside the deck, there is no help icon. In the low-score phase, the score itself shows the
+  // phase's help when the mouse is over it. The tooltip points at the score, not at its maximum.
+  const shownScore =
+    rows && lowScorePhase ? (
+      <span
+        className="tw:cursor-help"
+        ref={tooltipRefHtml(LOW_SCORE_PHASE_HELP, { instant: true })}
+      >
+        {score}
+      </span>
+    ) : (
+      score
+    );
+
   // The score glows red when the last strike ends the game (see "playMotion.ts"). Like the turn, an
   // invisible "10 / 25" holds the space, so that nothing moves when the score reaches 10.
   const scoreValue = (
@@ -1273,9 +1287,9 @@ export function GameProgress({
         </span>
         <span className="tw:col-start-1 tw:row-start-1">
           {maxScore === undefined ? (
-            score
+            shownScore
           ) : (
-            <OutOf max={maxScore} value={score} />
+            <OutOf max={maxScore} value={shownScore} />
           )}
         </span>
       </span>
@@ -1283,11 +1297,11 @@ export function GameProgress({
   );
 
   if (rows) {
-    // The labels are one column and the values another, so that the values line up. A help icon
-    // follows its value, so that it does not come between the label and the value. Each label is
-    // centered on its value. The text of each cell is trimmed to the height of its capital letters
-    // and digits, so that the letters are centered, not the space that the font leaves above and
-    // below them, which is not the same.
+    // The labels are one column and the values another, so that the values line up. The help icons
+    // of the bar are left out here (see `shownScore`). Each label is centered on its value. The
+    // text of each cell is trimmed to the height of its capital letters and digits, so that the
+    // letters are centered, not the space that the font leaves above and below them, which is not
+    // the same.
     return (
       <div
         className="tw:grid tw:shrink-0 tw:grid-cols-[auto_auto] tw:items-center tw:gap-x-2.5"
@@ -1301,14 +1315,12 @@ export function GameProgress({
           className={`tw:whitespace-nowrap ${STAT_VALUE_CLASS.normal} ${TRIM_TO_CAPS_CLASS}`}
         >
           {turnValue}
-          <span className="tw:text-[13px]">{turnHelp}</span>
         </span>
         <span className={TABLE_STAT_LABEL_CLASS}>{scoreLabel}:</span>
         <span
           className={`tw:whitespace-nowrap ${STAT_VALUE_CLASS.large} ${TRIM_TO_CAPS_CLASS}`}
         >
           {scoreValue}
-          <span className="tw:text-[13px]">{scoreHelp}</span>
         </span>
       </div>
     );
