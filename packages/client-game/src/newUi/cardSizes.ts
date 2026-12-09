@@ -369,6 +369,48 @@ function getHandCardWidthByWidth(
 }
 
 /**
+ * Returns the height of a hand's box with names beside the cards: its padding, the cards, and the
+ * room above them for a raised clued card. (It reads the imported values when it runs, since they
+ * are not yet set when this module loads.)
+ */
+function getHandRowHeight(cardWidth: number): number {
+  return (
+    HAND_BOX_BOTTOM_PADDING
+    + HAND_BOX_TOP_SPACE
+    + cardWidth * (CARD_HEIGHT_PER_WIDTH + CLUED_RAISE_PER_WIDTH)
+  );
+}
+
+/**
+ * Returns the height of the play stacks in the wide layout, which start level with the top of the
+ * hands. `stacksRoom` is the height that the stacks' box has for them. When the height of the table
+ * limits the hand cards, the stacks end level with the bottom of the last hand. A hand card's width
+ * is a whole number of pixels, so those hands end a little above the bottom of their room, and the
+ * stacks would end below them. When the hand cards are at their largest, the hands end higher, and
+ * the stacks fill their room. This uses the hand cards that the height allows, not their real
+ * width, which the width of the stacks changes.
+ */
+export function getWideStacksHeight(
+  stacksRoom: number,
+  handsHeight: number,
+  numPlayers: number,
+  cardsPerHand: number,
+): number {
+  const cardWidth = getHandCardWidth(
+    Infinity,
+    handsHeight,
+    numPlayers,
+    cardsPerHand,
+    0,
+    0,
+    false,
+  );
+  return cardWidth < HAND_CARD_WIDTH.MAX
+    ? numPlayers * getHandRowHeight(cardWidth)
+    : stacksRoom;
+}
+
+/**
  * Returns the width of the cards in the hands. They fit in `handsHeight`. In the phone layout, that
  * is the height of the table on the screen, so that every hand shows when the page is scrolled to
  * the top. Then the names can be above the cards, in a row `nameRowHeight` tall.
@@ -418,9 +460,10 @@ export function getHandCardWidth(
 
 /**
  * Returns the width of the cards on the play stacks and in the discard pile, before the discard
- * pile's limit. The play stacks are one column of cards `stacksHeight` tall, or one row with the
- * deck when the columns stack. The width is not rounded to whole pixels. Otherwise, as the hands'
- * top padding shrinks, the stacks would jump when the cards grow by a pixel.
+ * pile's limit. The play stacks are one column of cards `stacksHeight` tall (see
+ * `getWideStacksHeight`), or one row with the deck when the columns stack. The width is not rounded
+ * to whole pixels. Otherwise, as the hands' top padding shrinks, the stacks would jump when the
+ * cards grow by a pixel.
  */
 export function getTableCardWidth(
   playAreaWidth: number,

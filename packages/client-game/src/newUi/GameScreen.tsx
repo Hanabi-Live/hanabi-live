@@ -136,6 +136,7 @@ import {
   getTableCardWidth,
   getWideHandsWidth,
   getWideLayoutRoom,
+  getWideStacksHeight,
   NAMES_BESIDE_CARDS_MIN_CARD_WIDTH,
   namesFitBesideCards,
   TABLE_TOP_PADDING,
@@ -1162,8 +1163,12 @@ export function GameScreen(): React.JSX.Element {
   // Beside the hands, the play area and the discard pile start as low as the hands do, so that the
   // tops of the columns line up.
   const columnTopPadding = stacked ? 0 : handsTopPadding;
-  const stacksHeight =
-    playAreaSize.height - columnTopPadding - 2 * PLAY_STACKS_PADDING;
+  const stacksHeight = getWideStacksHeight(
+    playAreaSize.height - columnTopPadding - 2 * PLAY_STACKS_PADDING,
+    handsHeight,
+    options.numPlayers,
+    getCardsPerHand(options),
+  );
   const tableCardWidth = Math.min(
     getTableCardWidth(
       playAreaSize.width,
