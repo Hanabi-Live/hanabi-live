@@ -75,6 +75,18 @@ function replayReducerFunction(
     return;
   }
 
+  // Who declines to play again does not depend on our turn. (A player can have no turn of their own
+  // in a shared replay; see above.)
+  if (action.type === "restartDeclined") {
+    assertDefined(
+      state.shared,
+      `A "${action.type}" action was dispatched, but we are not in a shared replay.`,
+    );
+
+    state.shared.restartDeclined = castDraft(action.restartDeclined);
+    return;
+  }
+
   // Validate current state
   const { segment } = state;
   if (segment === undefined) {
@@ -222,16 +234,6 @@ function replayReducerFunction(
           state.ownHypothetical = undefined;
         }
       }
-      break;
-    }
-
-    case "restartDeclined": {
-      assertDefined(
-        state.shared,
-        `A "${action.type}" action was dispatched, but we are not in a shared replay.`,
-      );
-
-      state.shared.restartDeclined = castDraft(action.restartDeclined);
       break;
     }
 

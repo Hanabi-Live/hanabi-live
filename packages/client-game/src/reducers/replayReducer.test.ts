@@ -747,6 +747,35 @@ describe("replayReducer", () => {
     expect(state.shared?.segment).toBe(2);
   });
 
+  test("a player with no turn of their own gets who declines to play again", () => {
+    const state = replayReducer(
+      {
+        ...testState.replay,
+        segment: undefined,
+        shared: {
+          segment: 1,
+          useSharedSegments: true,
+          leader: "leader",
+          amLeader: false,
+          replayStartedAt: "2026-01-01T00:00:00.000Z",
+          spoilerFree: false,
+          canPlayAgain: true,
+          restartDeclined: [],
+          hypothetical: undefined,
+          hypotheticalPosition: undefined,
+          ownHypotheticalPosition: undefined,
+        },
+      },
+      {
+        type: "restartDeclined",
+        restartDeclined: ["Alice"],
+      },
+      metadata,
+      testState.cardIdentities,
+    );
+    expect(state.shared?.restartDeclined).toStrictEqual(["Alice"]);
+  });
+
   test("rejects a segment that is not an integer", () => {
     expect(() =>
       replayReducer(
