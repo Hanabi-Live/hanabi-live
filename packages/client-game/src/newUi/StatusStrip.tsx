@@ -320,9 +320,8 @@ function OutOf({
         className="tw:inline-block tw:font-medium tw:text-game-muted"
         data-out-of-max={reserve ? undefined : ""}
         ref={maxRef}
-        style={maxStyle}
       >
-        / {max}
+        / <span style={maxStyle}>{max}</span>
       </span>
     </>
   );

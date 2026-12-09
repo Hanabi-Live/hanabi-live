@@ -29,7 +29,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderStrip(score: number, maxScore: number) {
+function renderStrip(score: number, maxScore: number, hardVariant = false) {
   return render(
     <StatusStrip
       chatButton={undefined}
@@ -50,7 +50,7 @@ function renderStrip(score: number, maxScore: number) {
       }}
       futureEfficiency="-"
       getGameInfoTooltip={() => ""}
-      hardVariant={false}
+      hardVariant={hardVariant}
       lastTurn={undefined}
       logTab="clue-log-tab"
       lowScorePhase={false}
@@ -102,6 +102,17 @@ describe("StatusStrip", () => {
       screen.getByRole("button", { name: "Copy the name of the variant" }),
     );
     expect(copyStringToClipboard).toHaveBeenCalledWith("No Variant");
+  });
+
+  // The color of a "Hard" variant marks the minimum efficiency. It once colored the slash before
+  // the number too.
+  test("the color of a hard variant marks only the minimum efficiency", () => {
+    const { container } = renderStrip(0, 25, true);
+    const colored = container.querySelectorAll<HTMLElement>(
+      ":scope [data-efficiency] [data-out-of-max] [style*='color']",
+    );
+    expect(colored).toHaveLength(1);
+    expect(colored[0]?.textContent).toBe("1.00");
   });
 });
 
