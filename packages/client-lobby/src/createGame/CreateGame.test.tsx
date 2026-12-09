@@ -18,6 +18,7 @@ import { defaultSettings } from "@hanabi-live/data";
 import {
   DEFAULT_VARIANT_NAME,
   DEFAULT_VARIANT_RECIPE,
+  MAX_RECENT_VARIANTS,
   getVariantByRecipe,
 } from "@hanabi-live/game";
 import {
@@ -314,6 +315,40 @@ describe("CreateGame", () => {
     expect(groups).toStrictEqual([
       ["Basic", ["r-y-g-b-p", "r-y-g-b-p-bk", "r-y-g-b-ra"]],
       ["Recently played", ["r-y-g-b-br", "r-y-g-b-wh", "r-y-g-b-pi"]],
+    ]);
+  });
+
+  test("the chosen variant does not make the recent variants more than the maximum", () => {
+    const recentVariants = [
+      "r-y-g-b-pi",
+      "r-y-g-b-wh",
+      "r-y-g-b-br",
+      "r-y-g-b-bk",
+      "r-y-g-b-p-pi",
+    ];
+    expect(recentVariants).toHaveLength(MAX_RECENT_VARIANTS);
+    store.dispatch(recentVariantsChanged(recentVariants));
+    store.dispatch(
+      settingsChanged({
+        ...defaultSettings,
+        createTable: {
+          ...defaultSettings.createTable,
+          options: {
+            variantRecipe: "r-y-g-b-p-wh",
+          },
+        },
+      }),
+    );
+    showPage();
+
+    const recent = [
+      ...document.querySelectorAll<HTMLOptionElement>(
+        '#create-game-variant-dropdown1 optgroup[label="Recently played"] option',
+      ),
+    ].map((option) => option.value);
+    expect(recent).toStrictEqual([
+      "r-y-g-b-p-wh",
+      ...recentVariants.slice(0, MAX_RECENT_VARIANTS - 1),
     ]);
   });
 

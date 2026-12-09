@@ -40,6 +40,7 @@ import {
 import type { GameOptions } from "@hanabi-live/game";
 import {
   BASIC_VARIANT_RECIPES,
+  MAX_RECENT_VARIANTS,
   VALID_NUM_PLAYERS,
   getRecipeName,
   isValidNumPlayers,
@@ -537,11 +538,11 @@ function VariantPicker({
     (state) => state.session.recentVariants,
   );
   // A variant that is not basic and not in our last games, such as one from the builder, is the
-  // newest that we chose.
+  // newest that we chose. It takes the place of the oldest.
   const recent =
     BASIC_VARIANT_RECIPES_SET.has(recipe) || recentVariants.includes(recipe)
       ? recentVariants
-      : [recipe, ...recentVariants];
+      : [recipe, ...recentVariants].slice(0, MAX_RECENT_VARIANTS);
   const selectRef = useRef<HTMLSelectElement>(null);
   // The menu of curated variants picks a variant with the form as it is then, not as it was when
   // the menu opened.
