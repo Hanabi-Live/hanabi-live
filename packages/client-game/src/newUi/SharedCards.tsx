@@ -1248,6 +1248,9 @@ const EMPTY_CARDS_LEFT_SIZE = 0.3;
 const TURNS_LEFT_SIZE = 0.4;
 const TURNS_LEFT_CAPTION_SIZE = 0.17;
 
+/** How long the last card of the deck pulses when the deck gets down to it. */
+const LAST_CARD_PULSE_DURATION_IN_MILLISECONDS = 600;
+
 /**
  * How the player plays the last card of the deck, when the "Bottom-Deck Blind Plays" option allows
  * it on their turn.
@@ -1377,8 +1380,32 @@ function Deck({
   const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const edges = getDeckEdges(cardsInDeck);
   const empty = cardsInDeck === 0;
-  // Whoever draws the last card starts the final round, so its count stands out.
+  // Whoever draws the last card starts the final round, so the last card stands out: its count and
+  // caption are orange, an orange line runs inside its edge, and they pulse once when the deck gets
+  // down to it. The line is inside the card, and the pulse ends, so that they do not look like the
+  // glow around the card that the player can play with "Bottom-Deck Blind Plays".
   const lastCard = cardsInDeck === 1;
+  const faceRef = useRef<HTMLSpanElement>(null);
+  const lastCardsInDeck = useRef(cardsInDeck);
+  useEffect(() => {
+    const before = lastCardsInDeck.current;
+    lastCardsInDeck.current = cardsInDeck;
+    // The pulse is decoration, so "Reduced motion" leaves it out.
+    if (reducedMotion || cardsInDeck !== 1 || before <= 1) {
+      return;
+    }
+    faceRef.current?.animate(
+      [
+        { transform: "scale(1)" },
+        { transform: "scale(1.35)" },
+        { transform: "scale(1)" },
+      ],
+      {
+        duration: LAST_CARD_PULSE_DURATION_IN_MILLISECONDS,
+        easing: "ease-out",
+      },
+    );
+  }, [cardsInDeck, reducedMotion]);
   const finalRound = empty && turnsLeft !== undefined;
   const turns = turnsLeft === 1 ? "turn" : "turns";
   const showEmpathy = empathy !== undefined && !empty;
@@ -1549,6 +1576,32 @@ function Deck({
         </span>
       </span>
     );
+  } else if (lastCard) {
+    face = (
+      <span
+        className="tw:flex tw:flex-col tw:items-center tw:leading-none tw:font-extrabold"
+        ref={faceRef}
+        style={{
+          color: PACE_HIGH_RISK_COLOR,
+          opacity: showEmpathy ? 0 : 1,
+          transition: reducedMotion
+            ? undefined
+            : getOpacityTransition(!showEmpathy),
+        }}
+      >
+        <span data-deck-count style={{ fontSize: cardWidth * CARDS_LEFT_SIZE }}>
+          {cardsInDeck}
+        </span>
+        <span
+          className="tw:mt-[0.3em] tw:text-center tw:font-bold tw:uppercase"
+          style={{ fontSize: cardWidth * TURNS_LEFT_CAPTION_SIZE }}
+        >
+          Last
+          <br />
+          card
+        </span>
+      </span>
+    );
   } else {
     face = (
       <span
@@ -1556,7 +1609,6 @@ function Deck({
         data-deck-count
         style={{
           fontSize: cardWidth * CARDS_LEFT_SIZE,
-          color: lastCard ? PACE_HIGH_RISK_COLOR : undefined,
           opacity: showEmpathy ? 0 : 1,
           transition: reducedMotion
             ? undefined
@@ -1576,6 +1628,9 @@ function Deck({
   // The top card dims while the player holds it, and comes back if they put it back.
   const topStyle = {
     ...(!empty && CARD_BACK_STYLE),
+    ...(lastCard && {
+      boxShadow: `inset 0 0 0 3px var(--card-ink), inset 0 0 0 6px ${PACE_HIGH_RISK_COLOR}`,
+    }),
     width: cardWidth,
     borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
     height,

@@ -1669,6 +1669,17 @@ function getStates(): readonly State[] {
         await game.discardTurns(1);
       },
     },
+    // The deck has one card left, so that it shows that the next draw starts the final round.
+    {
+      name: "new-ui-last-card",
+      path: "/",
+      loggedIn: true,
+      isolated: true,
+      setup: async (cast) => {
+        const game = await cast.startBobsGame(5);
+        await game.emptyDeck(1);
+      },
+    },
     // After every player has discarded cards, a click on the third player's name lists their
     // actions: clues and discards. The account shows the clocks, so each action shows its time.
     {
@@ -2763,10 +2774,11 @@ interface BobsGame {
    */
   readonly returnToMaxClues: () => Promise<void>;
   /**
-   * The players take turns until the deck is empty: each plays a card if they can, or else discards
-   * a card that the team can lose, or else gives a clue.
+   * The players take turns until the deck has `cardsLeft` cards (by default, until it is empty):
+   * each plays a card if they can, or else discards a card that the team can lose, or else gives a
+   * clue.
    */
-  readonly emptyDeck: () => Promise<void>;
+  readonly emptyDeck: (cardsLeft?: number) => Promise<void>;
   /**
    * Bob gives the account a rank clue that touches its newest card, the account discards its oldest
    * card, and Bob gives a clue that misses the newest card.
@@ -3757,13 +3769,14 @@ async function createCast(
       }
     }
 
-    async function emptyDeck() {
+    async function emptyDeck(cardsLeft = 0) {
       const variant = getVariantByRecipe(LONG_VARIANT_RECIPE);
       const deckSize = getTotalCardsInDeck(variant);
       for (;;) {
         const events = await loadEvents(viewer, tableId);
         if (
-          events.filter((event) => event.type === "draw").length >= deckSize
+          events.filter((event) => event.type === "draw").length
+          >= deckSize - cardsLeft
         ) {
           return;
         }
