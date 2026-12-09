@@ -1531,7 +1531,10 @@ function HandCard({
   readonly touched: boolean;
   readonly props: HandsProps;
 }): React.JSX.Element {
-  const place = `${HAND_PLACE_PREFIX}${seat.playerIndex}-${slot - 1}`;
+  // The hand is drawn from the chop, on the right, so the place counts from there. When a hand gets
+  // shorter without a new card, its newer cards slide right, and they move only when their place
+  // changes.
+  const place = `${HAND_PLACE_PREFIX}${seat.playerIndex}-${seat.cards.length - slot}`;
   if (editing) {
     return (
       <EditableCard

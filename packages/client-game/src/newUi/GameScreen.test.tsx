@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
-import type { PlayerIndex } from "@hanabi-live/game";
-import { getDefaultMetadata } from "@hanabi-live/game";
+import type { GameState, PlayerIndex } from "@hanabi-live/game";
+import { gameReducer, getDefaultMetadata } from "@hanabi-live/game";
+import { discard, draw } from "@hanabi-live/game/testing";
 import {
   act,
   cleanup,
@@ -142,4 +143,69 @@ test("in a 2-player hypothetical, the first frame of the next turn shows the clu
   expect(screen.queryByRole("dialog")?.getAttribute("aria-label")).toBe(
     "Give Alice a clue",
   );
+});
+
+/**
+ * A replay of a 2-player game with an empty deck after the deal. It shows the discard of the given
+ * card of the first player, if there is one.
+ */
+function replayWithHands(discarded: number | undefined): State {
+  const metadata = getDefaultMetadata(2);
+  const state = initialState(metadata);
+  let gameState: GameState = state.ongoingGame;
+  for (let order = 0; order < 10; order++) {
+    gameState = gameReducer(
+      gameState,
+      draw(order < 5 ? 0 : 1, order),
+      "spectator",
+      metadata,
+    );
+  }
+  if (discarded !== undefined) {
+    // The deck is empty, so no card is drawn.
+    gameState = gameReducer(
+      gameState,
+      discard(0, discarded, 0, 1),
+      "spectator",
+      metadata,
+    );
+  }
+  return {
+    ...state,
+    playing: false,
+    finished: true,
+    visibleState: gameState,
+    replay: {
+      ...state.replay,
+      segment: 0,
+    },
+  };
+}
+
+function getCardPlace(order: number): string | undefined {
+  return document.querySelector<HTMLElement>(
+    `[data-card-order="${CSS.escape(order.toString())}"]`,
+  )?.dataset["cardPlace"];
+}
+
+test("a hand card that slides toward the chop when its hand gets shorter changes its place", () => {
+  store.dispatch(gameStarted(replayWithHands(undefined)));
+  render(
+    <Provider store={store}>
+      <GameScreen />
+    </Provider>,
+  );
+  // The newest card is order 4, and the chop is order 0.
+  const newestBefore = getCardPlace(4);
+  const chopBefore = getCardPlace(0);
+
+  act(() => {
+    store.dispatch(gameStarted(replayWithHands(2)));
+  });
+
+  // The hand is drawn from the chop, on the right. Without a new card, the newer cards slide right,
+  // so they move only when their place changes. The chop stays.
+  expect(newestBefore).toBeDefined();
+  expect(getCardPlace(4)).not.toBe(newestBefore);
+  expect(getCardPlace(0)).toBe(chopBefore);
 });
