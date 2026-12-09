@@ -382,18 +382,23 @@ async fn history(
 ) -> Result<Vec<hanabi_protocol::GameSummary>> {
     let tag_user = s.tag_user;
     let mut qb = selected(s);
-    qb.push(") SELECT ").push(GAME_COLUMNS);
-    // Keep PostgreSQL's existing timestamp text, including fractional-second precision.
-    qb.push(", ARRAY(SELECT u.username FROM game_participants gp JOIN users u ON u.id=gp.user_id WHERE gp.game_id=g.id ORDER BY gp.seat) AS names, (SELECT count(*) FROM games o WHERE o.seed=g.seed AND o.variant_id=g.variant_id)::int AS seed_count, COALESCE((SELECT array_agg(DISTINCT tag ORDER BY tag) FROM game_tags WHERE game_id=g.id");
-    if let Some(user) = tag_user {
-        qb.push(" AND user_id=").push_bind(user);
-    }
-    qb.push("),'{}') AS tags FROM selected g ORDER BY ");
-    qb.push(order)
+    qb.push("), page AS MATERIALIZED (SELECT * FROM selected g ORDER BY ")
+        .push(order)
         .push(" LIMIT ")
         .push_bind(page.limit)
         .push(" OFFSET ")
         .push_bind(page.offset);
+    // Count the games of each seed once, not once for each row: the page of a seed has every game
+    // of that seed, so a count for each row reads the seed's games once for each of them. That
+    // took 4 seconds for a seed with 1,600 games.
+    qb.push("), seed_counts AS (SELECT o.seed,o.variant_id,count(*)::int AS seed_count FROM games o JOIN (SELECT DISTINCT seed,variant_id FROM page) s ON o.seed=s.seed AND o.variant_id=s.variant_id GROUP BY o.seed,o.variant_id) SELECT ").push(GAME_COLUMNS);
+    // Keep PostgreSQL's existing timestamp text, including fractional-second precision.
+    qb.push(", ARRAY(SELECT u.username FROM game_participants gp JOIN users u ON u.id=gp.user_id WHERE gp.game_id=g.id ORDER BY gp.seat) AS names, c.seed_count, COALESCE((SELECT array_agg(DISTINCT tag ORDER BY tag) FROM game_tags WHERE game_id=g.id");
+    if let Some(user) = tag_user {
+        qb.push(" AND user_id=").push_bind(user);
+    }
+    qb.push("),'{}') AS tags FROM page g JOIN seed_counts c ON c.seed=g.seed AND c.variant_id=g.variant_id ORDER BY ")
+        .push(order);
     // A page of the HTTP API can be much larger than a page of the website. Its games are scattered
     // across the database table, so reading their players from disk can take longer than the
     // pool's limit.
