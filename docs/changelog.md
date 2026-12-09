@@ -13,6 +13,7 @@ of the repository.
   reverse sign, which is the pip of the Orange suit.
 - The "Lights Out" achievement now strikes through the dark suits that you
   already won with.
+- Chat now accepts `:thumbsup:` and `:thumbsdown:` for 👍 and 👎.
 
 ## December 8th, 2026
 
