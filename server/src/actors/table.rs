@@ -151,6 +151,7 @@ impl TableActor {
             chat_limit: crate::accounts::Counter::new(TABLE_CHAT_LIMIT, TABLE_CHAT_WINDOW),
             chat_bytes: super::chat::ChatBytes::default(),
             chat_dropped: 0,
+            end_notice: None,
             discovering: false,
             queued_achievements: Vec::new(),
             _permit: permit,
@@ -748,6 +749,11 @@ impl TableActor {
         }
         work.archive = finished && !next.extra.no_write_to_database;
         let archived = work.archive;
+        let end_notice = if finished {
+            super::play::end_notice(&mut next, self.chat_dropped)
+        } else {
+            None
+        };
         let dropped = self.chat_bytes.trim(&mut next.chat)?;
         let outcome = match self.store.commit(&mut next, &mut self.saved, work).await {
             Ok(outcome) => outcome,
@@ -758,6 +764,7 @@ impl TableActor {
             }
         };
         self.chat_dropped += dropped;
+        self.end_notice = end_notice;
         for read in self.chat_read.values_mut() {
             *read = read.saturating_sub(dropped);
         }

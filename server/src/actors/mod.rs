@@ -471,6 +471,8 @@ struct TableActor {
     /// How many of the oldest chat messages the saves dropped in all. It moves a chat position
     /// from before a save to after it.
     chat_dropped: usize,
+    /// The notice of how the game ended, saved with the end. `transitions` sends it after the end.
+    end_notice: Option<chat::ShownNotice>,
     /// Whether a variant search is pending. A table runs one at a time.
     discovering: bool,
     /// The achievements of saved games, which the background statistics work sends, with the

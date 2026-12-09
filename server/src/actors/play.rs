@@ -15,7 +15,7 @@ use crate::{
 };
 use anyhow::Context;
 use hanabi_engine::PlayerAction;
-use hanabi_engine::{CompletionTiming, EndCondition, Recipient};
+use hanabi_engine::{CompletionTiming, EndCondition, EngineEvent, Recipient};
 use hanabi_protocol::MAX_NOTE_LENGTH;
 use hanabi_protocol::ReplyData;
 use hanabi_protocol::{CardOrder, MIN_PLAYERS, TableRef, ViewMode};
@@ -116,7 +116,11 @@ impl TableActor {
         Ok(())
     }
     /// Sends the game's events from position `from` on.
-    pub(super) async fn transitions(&self, from: usize) -> CommandResult<()> {
+    pub(super) async fn transitions(&mut self, from: usize) -> CommandResult<()> {
+        let notice = self.end_notice.take();
+        let readers = notice
+            .as_ref()
+            .map_or_else(Vec::new, |notice| self.read_shown_notice(notice));
         let s = self.table.game().context("Missing game")?;
         let replay = matches!(self.table.phase, Phase::Replay { .. });
         let mut e = self.effects();
@@ -187,6 +191,10 @@ impl TableActor {
                         },
                     ),
                 ));
+            }
+            // The notice follows the end of the game, as it does in the game log.
+            if let Some(notice) = &notice {
+                self.add_shown_notice(&mut e, notice, &readers);
             }
         } else {
             self.add_all(&mut e, hanabi_protocol::event::CLOCK, self.clock()?);
@@ -680,4 +688,63 @@ fn pause_notice(
 ) -> Option<ShownNotice> {
     let action = if paused { "paused" } else { "unpaused" };
     shown_notice(next, &format!("{name} {action} the game."), dropped)
+}
+
+/// Posts how the game ended, in the words of the game log. `dropped` is how many messages the saves
+/// had dropped so far.
+pub(super) fn end_notice(next: &mut TableSnapshot, dropped: usize) -> Option<ShownNotice> {
+    let text = end_text(next.game()?)?;
+    shown_notice(next, &text, dropped)
+}
+
+fn end_text(s: &Snapshot) -> Option<String> {
+    let state = s.game.state();
+    let end = state.end?;
+    let name = end
+        .player
+        .and_then(|i| s.players.get(i))
+        .map_or("A player", |p| p.name.as_str());
+    Some(match end.condition {
+        EndCondition::Normal => {
+            let score = state.score;
+            let points = if score == 1 { "point" } else { "points" };
+            format!("The players scored {score} {points}.")
+        }
+        EndCondition::Strikeout | EndCondition::AllOrNothingFail => "The players lost.".to_owned(),
+        EndCondition::Timeout => format!("{name} ran out of time."),
+        EndCondition::TerminatedByPlayer => format!("{name} terminated the game."),
+        EndCondition::TerminatedByVote => {
+            format!("{} voted to terminate the game.", voter_names(s))
+        }
+        EndCondition::IdleTimeout => "The players were idle for too long.".to_owned(),
+        EndCondition::AllOrNothingSoftlock => {
+            format!("{name} was left with 0 cards and no clue to give.")
+        }
+    })
+}
+
+/// The names of the players who voted to end the game, in alphabetical order, such as "Alice, Bob,
+/// and Carol".
+fn voter_names(s: &Snapshot) -> String {
+    let mut names = s
+        .game
+        .state()
+        .events
+        .iter()
+        .rev()
+        .find_map(|event| match event {
+            EngineEvent::GameOver { votes, .. } => votes.clone(),
+            _ => None,
+        })
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|i| s.players.get(i).map(|p| p.name.as_str()))
+        .collect::<Vec<_>>();
+    names.sort_unstable();
+    match names.as_slice() {
+        [] => "The players".to_owned(),
+        [one] => (*one).to_owned(),
+        [first, second] => format!("{first} and {second}"),
+        [rest @ .., last] => format!("{}, and {last}", rest.join(", ")),
+    }
 }

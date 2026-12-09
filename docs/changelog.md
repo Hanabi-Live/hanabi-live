@@ -14,6 +14,8 @@ of the repository.
 - The "Lights Out" achievement now strikes through the dark suits that you
   already won with.
 - Chat now accepts `:thumbsup:` and `:thumbsdown:` for 👍 and 👎.
+- When a game ends, the table chat now says how, such as: "The players scored 25
+  points."
 
 ## December 8th, 2026
 

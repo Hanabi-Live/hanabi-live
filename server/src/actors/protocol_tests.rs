@@ -852,6 +852,49 @@ async fn a_live_game_sends_its_seed_only_when_it_ends() -> Result<()> {
 }
 
 #[tokio::test]
+async fn the_end_of_a_game_posts_a_chat_notice() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let result = async {
+        let id = h.create(0, "End notice", json!({})).await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        h.start(0, id).await?;
+        for index in 0..2 {
+            h.send(index, "tableReattend", json!({"tableId":id}))
+                .await?;
+        }
+        h.send(0, "chat", json!({"tableId":id,"text":"Unread by Bob"}))
+            .await?;
+        h.send(0, "chatRead", json!({"tableId":id})).await?;
+        for index in [1, 0] {
+            h.send(
+                index,
+                "tableTerminateVote",
+                json!({"tableId":id,"voted":true}),
+            )
+            .await?;
+        }
+        // The notice follows the end of the game. It is read for Alice, who had read all of the
+        // chat, but not for Bob.
+        for (index, read) in [(0, json!(true)), (1, Value::Null)] {
+            h.receive(index, "gameFinished").await?;
+            let notice = h.receive(index, "chat").await?;
+            ensure!(
+                notice["text"] == "Alice and Bob voted to terminate the game."
+                    && notice["read"] == read,
+                "Wrong end notice: {notice}"
+            );
+        }
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    let cleanup = h.close().await;
+    result?;
+    cleanup
+}
+
+#[tokio::test]
 async fn only_the_owner_changes_the_leader_before_the_replay() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob", "Watcher"]).await? else {
         return Ok(());
