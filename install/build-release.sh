@@ -47,7 +47,7 @@ cp LICENSE "$release/"
 target=$(cd server && cargo metadata --format-version 1 --no-deps \
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')
 cp "$target/x86_64-unknown-linux-musl/release/hanabi-live" "$release/hanabi-live"
-if file "$release/hanabi-live" | grep -q interpreter; then
+if grep -q interpreter <<< "$(file "$release/hanabi-live")"; then
   echo "Rust releases must not depend on the build host's dynamic loader." >&2
   exit 1
 fi
