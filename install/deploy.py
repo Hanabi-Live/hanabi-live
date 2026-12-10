@@ -374,6 +374,14 @@ def stop_message(downtime):
     return f"Updating the database. The site will be back in about {minutes} {unit}."
 
 
+def is_stopped():
+    """Whether the server's service is stopped. A server that restarts itself keeps its process, so
+    the service stays active while it restarts."""
+    state = subprocess.run(["systemctl", "is-active", SERVICE], check=False,
+                           capture_output=True, text=True).stdout.strip()
+    return state in ("inactive", "failed")
+
+
 def await_stop(timeout=180):
     """Waits until the server process exits, after a graceful stop."""
     deadline = time.monotonic() + timeout
@@ -431,28 +439,45 @@ def await_restart(port, revision, timeout=180):
 
 
 def running_server(root):
-    """The control port and revision of the installation's server, which must be healthy and match
-    its installed files."""
+    """The control port and revision of the installation's server, and whether it is stopped. A
+    running server must be healthy. Either way, the installed files must be of one revision.
+
+    A stopped server, such as one that a failed deployment left down, has the revision of its
+    installed binary. A deployment or a rollback then starts the server at the end.
+    """
     require(not (root / "release.json").exists(),
             "This script is for the running source-layout installation, not the opt-in release store.")
     require((root / ".env").is_file(), "Missing production .env.")
     require(not command(root, "git", "status", "--porcelain"), "Source checkout is dirty; preserve and resolve changes first.")
     port = int(command(root, "bash", "-c", 'set -e; source .env; printf "%s" "${LOCALHOST_PORT:-8081}"'))
     require(1 <= port <= 65535, "Invalid control port.")
-    running = control(port, "/version")
+    installed = command(root, str(root / "hanabi-live"), "--version")
+    stopped = is_stopped()
+    running = installed if stopped else control(port, "/version")
     require(re.fullmatch(r"[a-f0-9]{40}", running), "Running server did not identify a Rust revision.")
-    require(command(root, str(root / "hanabi-live"), "--version") == running,
+    require(installed == running,
             "Installed and running binaries differ. Investigate the unfinished deployment first.")
     require((root / "public/js/bundles/git_revision.txt").read_text().strip() == running,
             "Installed client and running server revisions differ. Investigate the unfinished deployment first.")
     installed_version = (root / "public/js/bundles/version.txt").read_text().strip()
     require(installed_version == running, "Installed client version does not match the running revision.")
-    require(await_healthy(port), "Recovery is unhealthy, frozen, or draining; refusing deployment.")
-    return port, running
+    if stopped:
+        print(f"The server is stopped. Its installed revision is {running}; it starts at the end.",
+              flush=True)
+    else:
+        require(await_healthy(port), "Recovery is unhealthy, frozen, or draining; refusing deployment.")
+    return port, running, stopped
+
+
+def unchanged(port, running, stopped):
+    """Whether the server is as `running_server` found it, before files change."""
+    if stopped:
+        return is_stopped()
+    return control(port, "/version") == running and await_healthy(port)
 
 
 def deploy(root, archive, check, apply_migrations):
-    port, running = running_server(root)
+    port, running, stopped = running_server(root)
     github = GitHub()
     named = re.fullmatch(r"hanabi-live-([a-f0-9]{40})-linux-amd64\.tar\.gz", archive.name)
     require(named, f"The uploaded release is not named after a revision: {archive.name}")
@@ -468,7 +493,7 @@ def deploy(root, archive, check, apply_migrations):
         print(f"Main moved on to {main}. Deploying the built revision: {revision}", flush=True)
     run = await_approved_run(github, revision)
     print(f"Approved main revision {revision} in CI run: {run['id']}", flush=True)
-    if running == revision:
+    if running == revision and not stopped:
         print("Already serving the approved revision with healthy recovery.")
         return
     command(root, "git", "fetch", "--quiet", "origin", revision)
@@ -508,7 +533,7 @@ def deploy(root, archive, check, apply_migrations):
                 return
             require(not pending or apply_migrations,
                     "Pending migrations require review and --apply-migrations. No live files were changed.")
-            require(control(port, "/version") == running and await_healthy(port),
+            require(unchanged(port, running, stopped),
                     "Server state changed during staging; refusing publication.")
             record["checkout"] = command(root, "git", "rev-parse", "HEAD")
             backup(root, staged, runtime_files(metadata), work)
@@ -516,7 +541,7 @@ def deploy(root, archive, check, apply_migrations):
             if pending:
                 phase("dumping")
                 print(f"Saved the database: {dump_database(root, work)}", flush=True)
-            if needs_stop:
+            if needs_stop and not stopped:
                 # A migration needs a stopped server. The site is down until the new server starts.
                 phase("stopping")
                 query = urllib.parse.urlencode({"message": stop_message(downtime)})
@@ -535,7 +560,7 @@ def deploy(root, archive, check, apply_migrations):
             publish(root, staged, metadata)
             subprocess.run([str(root / "hanabi-live"), "--check-startup"], cwd=root, check=True)
             phase("restarting")
-            if needs_stop:
+            if needs_stop or stopped:
                 request_start(backups)
             else:
                 require(control(port, "/gracefulRestart", "POST") == "success", "Restart request was not acknowledged.")
@@ -549,9 +574,9 @@ def deploy(root, archive, check, apply_migrations):
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
             print(f"Deployment stopped in phase {record['phase']}. Preserve {work}; "
                   "no automatic rollback or state deletion was attempted.", file=sys.stderr)
-            if record["phase"] == "migrating" and needs_stop:
+            if record["phase"] == "migrating" and (needs_stop or stopped):
                 restart_previous(root, backups, port, running)
-            elif record["phase"] in ("stopping", "publishing", "restarting") and needs_stop:
+            elif stopped or (record["phase"] in ("stopping", "publishing", "restarting") and needs_stop):
                 print(f"The server is stopped. Start it with: systemctl start {SERVICE}", file=sys.stderr)
             raise
 
@@ -563,7 +588,7 @@ def rollback(root, check_only):
     the database and the live tables before any file changes. It refuses a database that a
     deployment migrated past it.
     """
-    port, running = running_server(root)
+    port, running, stopped = running_server(root)
     backups = root / "backups"
     with (backups / ".deploy.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -613,7 +638,7 @@ def rollback(root, check_only):
                 phase("checked")
                 prune(backups)
                 return
-            require(control(port, "/version") == running and await_healthy(port),
+            require(unchanged(port, running, stopped),
                     "Server state changed during the check; refusing the rollback.")
             backup(root, saved, names, work)
             phase("backed-up")
@@ -624,7 +649,11 @@ def rollback(root, check_only):
             replace(root, saved, names)
             subprocess.run([str(root / "hanabi-live"), "--check-startup"], cwd=root, check=True)
             phase("restarting")
-            require(control(port, "/gracefulRestart", "POST") == "success", "Restart request was not acknowledged.")
+            if stopped:
+                request_start(backups)
+            else:
+                require(control(port, "/gracefulRestart", "POST") == "success",
+                        "Restart request was not acknowledged.")
             await_restart(port, previous)
             phase("verified")
             print(f"Rolled back to: {previous}")
@@ -632,6 +661,8 @@ def rollback(root, check_only):
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
             print(f"Rollback stopped in phase {record['phase']}. Preserve {work}; "
                   "no forced restart or state deletion was attempted.", file=sys.stderr)
+            if stopped:
+                print(f"The server is stopped. Start it with: systemctl start {SERVICE}", file=sys.stderr)
             raise
 
 
