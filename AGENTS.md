@@ -502,3 +502,8 @@ Some tables (such as `table_chat`) are very large:
   uses.
 - Add `CHECK` constraints with `NOT VALID`, then `VALIDATE CONSTRAINT` without
   blocking normal reads and writes.
+- A migration that changes stored game data, such as the values of actions, also
+  changes the same data in live games: the `live_tables` payloads and the
+  `live_table_parts` rows. Do not make it refuse to run when a live table uses
+  the data. Players can start such a table at any time, so the deployment then
+  fails.
