@@ -404,6 +404,10 @@ deployment included.
 Live tables are in PostgreSQL, so `database-backup.sh` covers them. A binary
 rollback cannot convert live state to another format.
 
+Change production data only with a migration, never with `psql`. `migrate apply`
+cancels a migration that blocks live queries, and `psql` does not. To read
+production data, use queries that take no explicit locks.
+
 **Never use `systemctl restart` or `systemctl stop` on a running game server.**
 Use `/gracefulRestart` to restart, `/gracefulStop` to stop immediately while
 preserving active games for recovery. Verify a successful process exit before
