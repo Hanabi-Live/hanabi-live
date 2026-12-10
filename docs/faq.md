@@ -4,8 +4,8 @@
 
 A: No.
 
-Adding an option to the website for you (and the people who share your use
-case) is not free. We have to evaluate the benefits versus the costs.
+Adding an option to the website for you (and the people who share your use case)
+is not free. We have to evaluate the benefits versus the costs.
 
 1. Every option added to the website has to be stored in the database. For every
    user. In perpetuity. You're not paying for this, I am.
