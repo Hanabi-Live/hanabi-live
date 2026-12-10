@@ -322,7 +322,7 @@ const LONG_VARIANT_RECIPE = "r-y-g-b-p-or_1ra";
 const ANIMAL_CLUE_VARIANT_RECIPE = "r-y-g-b-p-t_cowpig";
 
 /** A variant with suits of two colors, whose play stacks have labels that name their suits. */
-const DUAL_COLOR_VARIANT_RECIPE = "peach-cardinal-lime-cyan-indigo-ra";
+const DUAL_COLOR_VARIANT_RECIPE = "peach-cardinal-lime-cyan-indigo";
 
 /** A variant whose played cards go into a hole, so that the players cannot see their strikes. */
 const HOLE_VARIANT_RECIPE = "r-y-g-b-p_hole";

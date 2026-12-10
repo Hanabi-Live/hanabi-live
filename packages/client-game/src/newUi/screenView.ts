@@ -45,6 +45,7 @@ import type {
 import { getNotedStackBase, getStackBase } from "./SharedCards.tsx";
 import { getClueMarker } from "./clueMarkers.ts";
 import { getNoteSectionsHtml } from "./noteSectionsHtml.ts";
+import { getSuitDisplayOrder, sortBySuitDisplayOrder } from "./suitOrder.ts";
 import type { CardView } from "./tableView.ts";
 import { BLANK_NOTE, getCardView, getTurnWarning } from "./tableView.ts";
 
@@ -246,7 +247,7 @@ export function getStacks(
         visibleState.playStackStarts,
       )
     : undefined;
-  return variant.suits.map((_suit, i) => {
+  const stacks = variant.suits.map((_suit, i) => {
     const suitIndex = i as SuitIndex;
     const stack = visibleState.playStacks[suitIndex] ?? [];
     function rankOf(order: CardOrder | undefined) {
@@ -274,6 +275,7 @@ export function getStacks(
         ),
     };
   });
+  return sortBySuitDisplayOrder(variant, stacks, (stack) => stack.suitIndex);
 }
 
 /**
@@ -340,18 +342,16 @@ export function getDeckEmpathy(state: State, variant: Variant): DeckEmpathy {
     getVisibleMetadata(state),
   );
   return {
-    possibleSuitIndexes: variant.suits
-      .map((_suit, i) => i as SuitIndex)
-      .filter((suitIndex) =>
-        possibilities.some(([possibleSuit]) => possibleSuit === suitIndex),
-      ),
+    possibleSuitIndexes: getSuitDisplayOrder(variant).filter((suitIndex) =>
+      possibilities.some(([possibleSuit]) => possibleSuit === suitIndex),
+    ),
     possibleRanks: variant.ranks.filter((rank) =>
       possibilities.some(([, possibleRank]) => possibleRank === rank),
     ),
     possibleCards: {
-      suits: variant.suits
-        .map((_suit, i) => ({
-          suitIndex: i as SuitIndex,
+      suits: getSuitDisplayOrder(variant)
+        .map((i) => ({
+          suitIndex: i,
           ruledOutBy: undefined,
           positive: false,
           ranks: variant.ranks.filter((rank) =>
@@ -377,22 +377,32 @@ function compareDiscards(a: DiscardView, b: DiscardView): number {
 
 export function getDiscardRows(
   state: State,
+  variant: Variant,
 ): ReadonlyArray<readonly DiscardView[]> {
   const visibleState = state.visibleState!;
   const identities = getShownIdentities(state);
-  return visibleState.discardStacks
-    .map((stack) =>
-      stack
-        .map((order): DiscardView => {
-          const identity = identities[order];
-          return {
-            order,
-            suitIndex: identity?.suitIndex,
-            rank: identity?.rank,
-          };
-        })
-        .toSorted(compareDiscards),
-    )
+  const rows = visibleState.discardStacks.map((stack) =>
+    stack
+      .map((order): DiscardView => {
+        const identity = identities[order];
+        return {
+          order,
+          suitIndex: identity?.suitIndex,
+          rank: identity?.rank,
+        };
+      })
+      .toSorted(compareDiscards),
+  );
+  // Each row is the discard stack of a suit, and its index is the suit's.
+  return sortBySuitDisplayOrder(
+    variant,
+    rows.map((row, suitIndex) => ({
+      row,
+      suitIndex,
+    })),
+    ({ suitIndex }) => suitIndex,
+  )
+    .map(({ row }) => row)
     .filter((row: readonly DiscardView[]) => row.length > 0);
 }
 

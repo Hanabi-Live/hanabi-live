@@ -45,6 +45,7 @@ import { AnimalEmoji } from "./AnimalEmoji.tsx";
 import type { BrushGlyph } from "./brushGlyphs.ts";
 import { RANK_GLYPH_BOX, getBrushGlyph } from "./brushGlyphs.ts";
 import { fadeOutCopy, useFade } from "./motion.ts";
+import { getSuitDisplayOrder } from "./suitOrder.ts";
 import type {
   CardPipsView,
   NoteBorder,
@@ -1338,7 +1339,7 @@ function Possibilities({
       : inset);
 
   const { suits, ranks } = pips;
-  const suitSlots = variant.suits.map((_suit, i) =>
+  const suitSlots = getSuitDisplayOrder(variant).map((i) =>
     suits.find((pip) => pip.suitIndex === i),
   );
   const rankSlots = rankColumns(variant).map((rank) => ({

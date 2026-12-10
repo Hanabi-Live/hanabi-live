@@ -800,7 +800,7 @@ export function GameScreen(): React.JSX.Element {
         }
       : undefined;
   const stacks = getStacks(state, variant);
-  const discardRows = getDiscardRows(state);
+  const discardRows = getDiscardRows(state, variant);
   const cardNotes: CardNotes = {
     // The cards on the screen: in the hands, on top of the play stacks, and in the discard pile,
     // and the stack bases that take notes.

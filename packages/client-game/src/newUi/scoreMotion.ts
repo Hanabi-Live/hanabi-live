@@ -324,17 +324,15 @@ export function stopFinale(): void {
   }
 }
 
-/** The play stacks of the game screen, in suit order. */
+/** The play stacks of the game screen, in the order in which it draws them. */
 function getStacks(
   root: HTMLElement,
   suits: readonly Suit[],
 ): readonly Stack[] {
   const stacks: Stack[] = [];
-  for (const [suitIndex, suit] of suits.entries()) {
-    const slot = root.querySelector(
-      `[data-stack-slot="${CSS.escape(suitIndex.toString())}"]`,
-    );
-    if (slot !== null) {
+  for (const slot of root.querySelectorAll<HTMLElement>("[data-stack-slot]")) {
+    const suit = suits[Number(slot.dataset["stackSlot"])];
+    if (suit !== undefined) {
       stacks.push({
         suit,
         slot,

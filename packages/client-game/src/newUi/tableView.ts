@@ -35,6 +35,7 @@ import {
 } from "../cardPresentation.ts";
 import { shouldFadeTrash } from "../fadeTrash.ts";
 import type { CardNote } from "../types/CardNote.ts";
+import { sortBySuitDisplayOrder } from "./suitOrder.ts";
 
 /**
  * A large mark over a card, from a keyword in the viewer's note, as on the classic screen. A note
@@ -372,7 +373,11 @@ function getPipsView(
   const ruledOut = getRuledOutCards(cardState, note);
   const suits =
     suitIndex === undefined
-      ? getShownPips(presentation.suitPips).map((pip) => ({
+      ? sortBySuitDisplayOrder(
+          variant,
+          getShownPips(presentation.suitPips),
+          (pip) => pip.suitIndex,
+        ).map((pip) => ({
           ruledOutBy: getPipRuledOutBy(
             cardState.possibleCardsFromClues
               .filter(([cardSuitIndex]) => cardSuitIndex === pip.suitIndex)
@@ -428,8 +433,11 @@ function getPossibleCardsView(
     }).possibilityRows ?? [];
 
   return {
-    suits: rows
-      .flatMap((row) => row.suitPips)
+    suits: sortBySuitDisplayOrder(
+      variant,
+      rows.flatMap((row) => row.suitPips),
+      (pip) => pip.suitIndex,
+    )
       .map((pip) => {
         const ranks: Rank[] = [];
         const removed: RemovedCardView[] = [];
