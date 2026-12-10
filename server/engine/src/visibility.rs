@@ -97,8 +97,7 @@ pub fn events_for_recipient(
                 | EngineEvent::Play { .. }
                 | EngineEvent::Discard { .. }
                 | EngineEvent::Turn { .. }
-                | EngineEvent::GameOver { .. }
-                | EngineEvent::PlayerTimes { .. } => {}
+                | EngineEvent::GameOver { .. } => {}
             }
             event
         })

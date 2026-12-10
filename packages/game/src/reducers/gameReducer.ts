@@ -348,6 +348,32 @@ function gameReducerFunction(
         }),
       );
 
+      if (action.timing !== undefined) {
+        for (const playerIndex of VALID_PLAYER_INDEXES) {
+          const playerTime = action.timing.playerTimesMs[playerIndex];
+          if (playerTime === undefined) {
+            break;
+          }
+
+          gameState.log.push(
+            castDraft({
+              type: "playerTime",
+              turn: gameState.turn.turnNum + 1,
+              playerIndex,
+              milliseconds: playerTime,
+            }),
+          );
+        }
+
+        gameState.log.push(
+          castDraft({
+            type: "gameDuration",
+            turn: gameState.turn.turnNum + 1,
+            milliseconds: action.timing.durationMs,
+          }),
+        );
+      }
+
       break;
     }
 
@@ -429,34 +455,6 @@ function gameReducerFunction(
           slot,
           touched,
           perspective,
-        }),
-      );
-
-      break;
-    }
-
-    case "playerTimes": {
-      for (const playerIndex of VALID_PLAYER_INDEXES) {
-        const playerTime = action.playerTimesMs[playerIndex];
-        if (playerTime === undefined) {
-          break;
-        }
-
-        gameState.log.push(
-          castDraft({
-            type: "playerTime",
-            turn: gameState.turn.turnNum + 1,
-            playerIndex,
-            milliseconds: playerTime,
-          }),
-        );
-      }
-
-      gameState.log.push(
-        castDraft({
-          type: "gameDuration",
-          turn: gameState.turn.turnNum + 1,
-          milliseconds: action.durationMs,
         }),
       );
 

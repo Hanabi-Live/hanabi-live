@@ -58,14 +58,9 @@ export function getGameEnd(state: State): GameEnd | undefined {
   let gameOver:
     | Extract<State["replay"]["actions"][number], { type: "gameOver" }>
     | undefined;
-  let playerTimes:
-    | Extract<State["replay"]["actions"][number], { type: "playerTimes" }>
-    | undefined;
   for (const action of state.replay.actions) {
     if (action.type === "gameOver") {
       gameOver = action;
-    } else if (action.type === "playerTimes") {
-      playerTimes = action;
     }
   }
   if (gameOver === undefined) {
@@ -85,8 +80,8 @@ export function getGameEnd(state: State): GameEnd | undefined {
       state.metadata,
       gameOver.voters,
     ),
-    playerTimesMs: playerTimes?.playerTimesMs,
-    durationMs: playerTimes?.durationMs,
+    playerTimesMs: gameOver.timing?.playerTimesMs,
+    durationMs: gameOver.timing?.durationMs,
   };
 }
 

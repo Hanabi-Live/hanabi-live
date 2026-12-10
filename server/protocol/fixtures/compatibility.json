@@ -1272,16 +1272,17 @@
     "valid": false
   },
   {
-    "name": "player times have one entry per player",
+    "name": "a game over's times have one entry per player",
     "direction": "event",
     "command": "gameEvent",
     "input": {
       "tableId": 3,
       "events": [
         {
-          "type": "playerTimes",
-          "playerTimesMs": [1000],
-          "durationMs": 1000
+          "type": "gameOver",
+          "endCondition": "normal",
+          "voters": [],
+          "timing": { "playerTimesMs": [1000], "durationMs": 1000 }
         }
       ]
     },

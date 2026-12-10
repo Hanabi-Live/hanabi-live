@@ -385,7 +385,7 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
   }
 
   // Show the appropriate state depending on the situation.
-  state.visibleState = visualStateToShow(state, action);
+  state.visibleState = visualStateToShow(state);
 }
 
 /** Computes the game from its actions so far, with the state of every segment for replays. */
@@ -489,10 +489,7 @@ function updateCardIdentities(state: Draft<State>) {
   }
 }
 
-function visualStateToShow(
-  state: Draft<State>,
-  action: Action,
-): Draft<GameState> | undefined {
+function visualStateToShow(state: Draft<State>): Draft<GameState> | undefined {
   if (state.visibleState === undefined) {
     // The state is still initializing, so do not show anything.
     return undefined;
@@ -514,12 +511,7 @@ function visualStateToShow(
     return state.replay.hypothetical.ongoing;
   }
 
-  // After an ongoing game ends, do not automatically show the final segment with the players' times
-  // by default in order to avoid drowning out the reason why the game ended. Show the penultimate
-  // segment instead. Otherwise, show the final segment of the current game.
-  return action.type === "playerTimes"
-    ? (state.replay.states.at(-2) ?? undefined)
-    : state.ongoingGame;
+  return state.ongoingGame;
 }
 
 /**

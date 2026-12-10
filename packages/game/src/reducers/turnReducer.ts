@@ -114,19 +114,6 @@ function turnReducerFunction(
       break;
     }
 
-    case "playerTimes": {
-      assertDefined(
-        turn.segment,
-        `A "${action.type}" action happened before all of the initial cards were dealt.`,
-      );
-
-      // At the end of the game, the server will send us how much time each player finished with as
-      // well as the total game duration; we want all of this text on its own replay segment to
-      // avoid cluttering the final turn of the game.
-      turn.segment++;
-      break;
-    }
-
     default: {
       break;
     }

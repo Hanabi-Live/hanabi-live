@@ -287,10 +287,10 @@ pub enum EngineEvent {
         /// The player who caused the game to end, if one did.
         player_index: Option<usize>,
         votes: Option<Vec<usize>>,
-    },
-    PlayerTimes {
-        player_times: Vec<i64>,
-        duration: i64,
+        /// Every player's time and the game's length. Only a live game that the server timed has
+        /// them.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        timing: Option<CompletionTiming>,
     },
 }
 

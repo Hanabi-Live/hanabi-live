@@ -156,6 +156,14 @@ fn typed_game_frames_preserve_wire_schema_and_projected_identities() -> Result<(
             // The wire always lists a game over's voters.
             if event["type"] == "gameOver" {
                 event.entry("voters").or_insert(json!([]));
+                if let Some(timing) = event.get_mut("timing").and_then(Value::as_object_mut) {
+                    for (engine, wire) in
+                        [("playerTimes", "playerTimesMs"), ("duration", "durationMs")]
+                    {
+                        let value = timing.remove(engine).unwrap();
+                        timing.insert(wire.into(), value);
+                    }
+                }
             }
             if event.remove("failed") == Some(json!(true)) {
                 event.insert("type".into(), json!("misplay"));
@@ -164,8 +172,6 @@ fn typed_game_frames_preserve_wire_schema_and_projected_identities() -> Result<(
                 ("list", "orders"),
                 ("giver", "playerIndex"),
                 ("target", "receiverIndex"),
-                ("playerTimes", "playerTimesMs"),
-                ("duration", "durationMs"),
             ] {
                 if let Some(value) = event.remove(engine) {
                     event.insert(wire.into(), value);
@@ -199,9 +205,10 @@ fn typed_game_frames_preserve_wire_schema_and_projected_identities() -> Result<(
         let ended = events.iter().find(|e| e["type"] == "gameOver").unwrap();
         assert_eq!(ended["endCondition"], "terminatedByPlayer");
         assert_eq!(ended["voters"], json!([]));
-        let timing = events.iter().find(|e| e["type"] == "playerTimes").unwrap();
-        assert_eq!(timing["playerTimesMs"], json!([1234, -5678]));
-        assert_eq!(timing["durationMs"], 6912);
+        assert_eq!(
+            ended["timing"],
+            json!({"playerTimesMs": [1234, -5678], "durationMs": 6912})
+        );
     }
     Ok(())
 }

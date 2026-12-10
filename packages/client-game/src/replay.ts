@@ -18,19 +18,9 @@ import type { State } from "./types/State.ts";
 // Main replay functions
 // ---------------------
 
-/**
- * The last segment that the replay controls go to. A finished game ends with a segment that only
- * adds the players' times to the action log. The New UI has no action log, so that segment looks
- * the same as the one before it, and the New UI stops one segment earlier.
- */
-export function getLastSegment(
-  state: State = currentState(),
-  newUi: boolean = store.getState().newUi.shown,
-): number {
-  const finalSegment = state.ongoingGame.turn.segment ?? 0;
-  return newUi && state.replay.actions.at(-1)?.type === "playerTimes"
-    ? finalSegment - 1
-    : finalSegment;
+/** The last segment that the replay controls go to. */
+export function getLastSegment(state: State = currentState()): number {
+  return state.ongoingGame.turn.segment ?? 0;
 }
 
 export function enter(customSegment?: number): void {

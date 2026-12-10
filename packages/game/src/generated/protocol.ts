@@ -339,6 +339,19 @@ export const playerClockSchema = z
   .max(9_007_199_254_740_991);
 
 /**
+ * Every player's time when a game ends.
+ */
+export const gameTimingSchema = z
+  .strictObject({
+    durationMs: millisecondsSchema,
+    /**
+     * Each player's clock, in seat order.
+     */
+    playerTimesMs: z.array(playerClockSchema).min(2).max(5).readonly(),
+  })
+  .readonly();
+
+/**
  * A seat in a game. The game library's `PlayerIndex` type.
  */
 export const playerIndexSchema = z.literal([0, 1, 2, 3, 4]);
@@ -456,21 +469,16 @@ export const gameEventSchema = z.discriminatedUnion("type", [
        * The player who ended the game, such as the one who timed out. Absent when no player did.
        */
       playerIndex: playerIndexSchema.optional(),
+      /**
+       * Every player's time and the game's length. Absent when the server did not time the game,
+       * such as in a saved replay.
+       */
+      timing: gameTimingSchema.optional(),
       type: z.literal("gameOver"),
       /**
        * The players who voted to end the game. Empty when a vote did not end it.
        */
       voters: z.array(playerIndexSchema).max(5).readonly(),
-    })
-    .readonly(),
-  z
-    .strictObject({
-      durationMs: millisecondsSchema,
-      /**
-       * Each player's clock, in seat order.
-       */
-      playerTimesMs: z.array(playerClockSchema).min(2).max(5).readonly(),
-      type: z.literal("playerTimes"),
     })
     .readonly(),
 ]);

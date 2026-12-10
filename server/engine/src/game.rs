@@ -427,24 +427,17 @@ fn finish_action(
             end_condition: end.condition,
             player_index: end.player,
             votes,
+            timing: timing.filter(|_| state.interpretation == Interpretation::Live),
         });
     }
     state.events.push(EngineEvent::Turn {
         num: state.turn,
         current_player_index: state.end.is_none().then_some(state.active_player_index),
     });
-    if let Some(end) = state.end {
-        if end.condition != EndCondition::Normal {
-            state.score = 0;
-        }
-        if state.interpretation == Interpretation::Live
-            && let Some(timing) = timing
-        {
-            state.events.push(EngineEvent::PlayerTimes {
-                player_times: timing.player_times,
-                duration: timing.duration,
-            });
-        }
+    if let Some(end) = state.end
+        && end.condition != EndCondition::Normal
+    {
+        state.score = 0;
     }
 }
 fn validate_timing(state: &EngineState, timing: Option<&CompletionTiming>) -> Result<()> {

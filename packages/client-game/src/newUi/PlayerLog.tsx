@@ -75,8 +75,8 @@ export function getLogStates(
 /**
  * For each line of the log, the segment that shows the game just after it: the first segment whose
  * log has the line. During the game, it is the turn of the line. At the end of the game, it can
- * differ: the score and the times of the players get segments without a new turn. `states` are the
- * states by segment (see `getLogStates`). A line that they do not have is not in the result.
+ * differ: some ends of a game get a segment without a new turn. `states` are the states by segment
+ * (see `getLogStates`). A line that they do not have is not in the result.
  */
 export function getLogSegments(
   log: readonly LogEntry[],

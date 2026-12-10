@@ -1054,7 +1054,7 @@ function TurnsControls({
   const { shared } = replayState;
   const spoilerFree = shared?.spoilerFree === true;
   const segment = visibleState.turn.segment ?? 0;
-  const lastSegment = replay.getLastSegment(state, true);
+  const lastSegment = replay.getLastSegment(state);
   // The buttons and the timeline step through segments, as the classic screen's do.
   const atStart = segment === 0;
   const atEnd = segment >= lastSegment;

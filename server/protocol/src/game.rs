@@ -280,12 +280,16 @@ pub struct GameOverEvent {
     /// The players who voted to end the game. Empty when a vote did not end it.
     #[schemars(length(max = MAX_PLAYERS))]
     pub voters: Vec<PlayerIndex>,
+    /// Every player's time and the game's length. Absent when the server did not time the game,
+    /// such as in a saved replay.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timing: Option<GameTiming>,
 }
 
 /// Every player's time when a game ends.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct PlayerTimesEvent {
+pub struct GameTiming {
     /// Each player's clock, in seat order.
     #[schemars(length(min = MIN_PLAYERS, max = MAX_PLAYERS))]
     pub player_times_ms: Vec<PlayerClock>,
@@ -304,7 +308,6 @@ pub enum GameEvent {
     Clue(ClueEvent),
     Turn(TurnEvent),
     GameOver(GameOverEvent),
-    PlayerTimes(PlayerTimesEvent),
 }
 
 /// The events of one action, such as a play, the draw after it, and the next turn. A client applies

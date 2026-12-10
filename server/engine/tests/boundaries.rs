@@ -162,13 +162,11 @@ fn termination_uses_explicit_timing() {
         timing.clone(),
     )
     .unwrap();
-    assert_eq!(
-        timeout.events.last(),
-        Some(&EngineEvent::PlayerTimes {
-            player_times: vec![0, -1234],
-            duration: 5678
-        })
-    );
+    assert!(timeout.events.iter().any(|e| matches!(
+        e,
+        EngineEvent::GameOver { timing: Some(t), .. }
+            if *t == CompletionTiming { player_times: vec![0, -1234], duration: 5678 }
+    )));
     terminated(
         &state,
         Termination {
@@ -318,7 +316,7 @@ fn custom_shortened_decks_are_preserved_without_reshuffling() {
         !next
             .events
             .iter()
-            .any(|e| matches!(e, EngineEvent::PlayerTimes { .. }))
+            .any(|e| matches!(e, EngineEvent::GameOver { .. }))
     );
     for deck in [
         vec![],

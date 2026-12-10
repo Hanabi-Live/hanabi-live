@@ -18,7 +18,6 @@ export type GameAction =
   | ActionGameOver
   | ActionMisplay
   | ActionPlay
-  | ActionPlayerTimes
   | ActionTurn;
 
 // ------------
@@ -53,7 +52,6 @@ export type ActionPlay = Event<"play">;
 export type ActionMisplay = Event<"misplay">;
 
 /** One time per player, in seat order. */
-export type ActionPlayerTimes = Event<"playerTimes">;
 
 /** `currentPlayerIndex` is absent once the game has ended. */
 export type ActionTurn = Event<"turn">;

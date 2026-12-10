@@ -3,7 +3,7 @@
 use crate::{ClueType, EngineEvent, types::seat};
 use hanabi_protocol::{
     CardEvent, CardIdentity, CardOrder, CardRank, Clue, ClueEvent, ClueRank, ColorIndex, GameEvent,
-    GameOverEvent, PlayerTimesEvent, SuitIndex, Turn, TurnEvent,
+    GameOverEvent, GameTiming, SuitIndex, Turn, TurnEvent,
 };
 
 /// A card that the engine names. The engine only names cards that the game has.
@@ -118,21 +118,20 @@ pub fn wire_event(event: &EngineEvent) -> GameEvent {
             end_condition,
             player_index,
             ref votes,
+            ref timing,
         } => GameEvent::GameOver(GameOverEvent {
             end_condition,
             player_index: player_index.map(seat),
             voters: votes.iter().flatten().copied().map(seat).collect(),
-        }),
-        E::PlayerTimes {
-            ref player_times,
-            duration,
-        } => GameEvent::PlayerTimes(PlayerTimesEvent {
-            player_times_ms: player_times
-                .iter()
-                .copied()
-                .map(hanabi_protocol::PlayerClock::saturating)
-                .collect(),
-            duration_ms: hanabi_protocol::Milliseconds::saturating(duration),
+            timing: timing.as_ref().map(|timing| GameTiming {
+                player_times_ms: timing
+                    .player_times
+                    .iter()
+                    .copied()
+                    .map(hanabi_protocol::PlayerClock::saturating)
+                    .collect(),
+                duration_ms: hanabi_protocol::Milliseconds::saturating(timing.duration),
+            }),
         }),
     }
 }

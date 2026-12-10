@@ -9,23 +9,23 @@ import {
 import { initialState } from "./reducers/initialStates/initialState.ts";
 import type { State } from "./types/State.ts";
 
+const TIMING = {
+  playerTimesMs: [61_000, 125_000],
+  durationMs: 186_000,
+} as const;
+
 const GAME_OVER = {
   type: "gameOver",
   endCondition: "strikeout",
   voters: [],
-} as const satisfies GameAction;
-
-const PLAYER_TIMES = {
-  type: "playerTimes",
-  playerTimesMs: [61_000, 125_000],
-  durationMs: 186_000,
+  timing: TIMING,
 } as const satisfies GameAction;
 
 /** A state that shows a turn of a game, which is over when no player has the turn. */
 function showing({
   finished = true,
   currentPlayerIndex,
-  actions = [GAME_OVER, PLAYER_TIMES],
+  actions = [GAME_OVER],
 }: {
   readonly finished?: boolean;
   readonly currentPlayerIndex?: PlayerIndex;
@@ -76,7 +76,16 @@ describe("how the game ended", () => {
   });
 
   test("shows without times when the server did not send them", () => {
-    const gameEnd = getShownGameEnd(showing({ actions: [GAME_OVER] }));
+    const gameEnd = getShownGameEnd(
+      showing({
+        actions: [
+          {
+            ...GAME_OVER,
+            timing: undefined,
+          },
+        ],
+      }),
+    );
     expect(gameEnd?.playerTimesMs).toBeUndefined();
     expect(getGameEndTooltipHtml(gameEnd!)).toBe(
       "<strong>Strikeout</strong><br />Players had three misplayed cards.",
@@ -92,8 +101,8 @@ describe("how the game ended", () => {
             endCondition: "timeout",
             playerIndex: 0,
             voters: [],
+            timing: TIMING,
           },
-          PLAYER_TIMES,
         ],
       }),
     );

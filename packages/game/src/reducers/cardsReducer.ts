@@ -226,7 +226,6 @@ export function cardsReducer(
 
     // Some actions do not affect the card state.
     case "gameOver":
-    case "playerTimes":
     case "turn": {
       break;
     }
