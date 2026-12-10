@@ -229,6 +229,9 @@ export interface WideLayoutRoom {
  * `clueDrawerWidth` wide. So the width to the right of the hands (the room for the buttons, the
  * gap, the right column, and the padding) is never less than that, and the hands are no wider than
  * the rest. Then the menu always fits, up to the edge of the table.
+ *
+ * The right column is never narrower than `tokensRowWidth`, the width that the deck, the tokens,
+ * and the game's progress need in one row. Then the row never wraps.
  */
 export function getWideLayoutRoom(
   rowWidth: number,
@@ -237,9 +240,14 @@ export function getWideLayoutRoom(
   cardsPerHand: number,
   nameWidth: number,
   clueDrawerWidth: number,
+  tokensRowWidth: number,
 ): WideLayoutRoom {
+  const discardColumnNormalWidth = Math.max(
+    DISCARD_COLUMN_WIDTH.NORMAL,
+    tokensRowWidth,
+  );
   const widest: WideLayoutRoom = {
-    discardColumnWidth: DISCARD_COLUMN_WIDTH.NORMAL,
+    discardColumnWidth: discardColumnNormalWidth,
     handsColumnMaxWidth:
       getHandsWidthForCards(
         HAND_CARD_WIDTH.MAX,
@@ -256,7 +264,7 @@ export function getWideLayoutRoom(
 
   const roomForHands =
     rowWidth
-    - DISCARD_COLUMN_WIDTH.NORMAL
+    - discardColumnNormalWidth
     - CLUE_BUTTON_RIGHT_ROOM
     - 2 * TABLE_SIDE_PADDING.MAX
     - 2 * TABLE_COLUMN_GAP.MAX;
@@ -286,11 +294,11 @@ export function getWideLayoutRoom(
       ...widest,
       handsColumnMaxWidth,
       discardColumnWidth:
-        DISCARD_COLUMN_WIDTH.NORMAL
+        discardColumnNormalWidth
         + clamp(
           Math.floor(roomForHands - neededWidth),
           0,
-          DISCARD_COLUMN_WIDTH.MAX - DISCARD_COLUMN_WIDTH.NORMAL,
+          Math.max(0, DISCARD_COLUMN_WIDTH.MAX - discardColumnNormalWidth),
         ),
     };
   }
@@ -303,11 +311,12 @@ export function getWideLayoutRoom(
       - CLUE_BUTTON_RIGHT_ROOM
       - TABLE_COLUMN_GAP.MIN
       - TABLE_SIDE_PADDING.MIN,
+    tokensRowWidth,
   );
   const discardRoom = clamp(
     missing,
     0,
-    Math.max(0, DISCARD_COLUMN_WIDTH.NORMAL - discardColumnMinWidth),
+    Math.max(0, discardColumnNormalWidth - discardColumnMinWidth),
   );
   missing -= discardRoom;
 
@@ -317,7 +326,7 @@ export function getWideLayoutRoom(
   missing -= spacingShare * TABLE_SPACING_ROOM;
 
   return {
-    discardColumnWidth: DISCARD_COLUMN_WIDTH.NORMAL - discardRoom,
+    discardColumnWidth: discardColumnNormalWidth - discardRoom,
     handsColumnMaxWidth,
     tableSidePadding:
       TABLE_SIDE_PADDING.MAX

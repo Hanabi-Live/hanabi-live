@@ -432,6 +432,17 @@ export function GameScreen(): React.JSX.Element {
     stacked,
   );
   const [nameWidth, setNameWidth] = useState(0);
+  // The width that the deck, the tokens, and the game's progress need in one row, in the wide
+  // layout. The right column is never narrower (see `getWideLayoutRoom`).
+  const [tokensRowElement, setTokensRowElement] =
+    useState<HTMLDivElement | null>(null);
+  const [tokensRowWidth, setTokensRowWidth] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- It measures the layout after every render, and sets the state only when it changes.
+  useLayoutEffect(() => {
+    if (tokensRowElement !== null) {
+      setTokensRowWidth(getRowContentWidth(tokensRowElement));
+    }
+  });
   const [nameHeight, setNameHeight] = useState(0);
   const [nameStackHeight, setNameStackHeight] = useState(0);
   const onNameSizeChange = useCallback(
@@ -603,6 +614,7 @@ export function GameScreen(): React.JSX.Element {
         getCardsPerHand(options),
         nameWidth,
         getClueDrawerWidth(variant),
+        tokensRowWidth,
       );
     }
 
@@ -1091,6 +1103,7 @@ export function GameScreen(): React.JSX.Element {
     getCardsPerHand(options),
     nameWidth,
     getClueDrawerWidth(variant),
+    tokensRowWidth,
   );
   const phoneNameWidth = Math.min(nameWidth, NAME_COLUMN_MAX_WIDTH.PHONE);
   let nameColumnWidth: number | undefined = stacked
@@ -1857,10 +1870,13 @@ export function GameScreen(): React.JSX.Element {
               {discardPile}
               {queuedMove?.type === "discard" && queuedMoveElement}
               {/* In the wide layout, the deck, the tokens, and the game's progress are below the
-                  discard pile, so that the play stacks have the full height of the table. When the
-                  column is too narrow for all three, the progress wraps to a row of its own. */}
+                  discard pile, so that the play stacks have the full height of the table. They are
+                  always in one row: the column is never narrower than the row needs. */}
               {!stacked && (
-                <div className="tw:flex tw:shrink-0 tw:flex-wrap tw:gap-3">
+                <div
+                  className="tw:flex tw:shrink-0 tw:gap-3"
+                  ref={setTokensRowElement}
+                >
                   {tableDeck}
                   <TableTokens
                     phoneLayout={false}
@@ -2035,4 +2051,40 @@ export function GameScreen(): React.JSX.Element {
       )}
     </div>
   );
+}
+
+/**
+ * Returns the width that a row of boxes needs. A box that grows to fill the row centers its
+ * content, so it needs only the width of its content and its padding. The result does not depend on
+ * how wide the row is now.
+ */
+function getRowContentWidth(row: HTMLElement): number {
+  let width = 0;
+  for (const box of row.children) {
+    if (!(box instanceof HTMLElement)) {
+      continue;
+    }
+    const style = getComputedStyle(box);
+    if (Number(style.flexGrow) === 0) {
+      width += box.offsetWidth;
+      continue;
+    }
+    let contentWidth = 0;
+    for (const child of box.children) {
+      if (child instanceof HTMLElement) {
+        contentWidth = Math.max(contentWidth, child.offsetWidth);
+      }
+    }
+    width +=
+      contentWidth
+      + getPixels(style.paddingLeft)
+      + getPixels(style.paddingRight);
+  }
+  const gap = getPixels(getComputedStyle(row).columnGap);
+  return Math.ceil(width + gap * Math.max(0, row.children.length - 1));
+}
+
+/** Returns the number of pixels in a computed length, such as "12px". */
+function getPixels(length: string): number {
+  return Number(length.replace(/px$/u, ""));
 }
