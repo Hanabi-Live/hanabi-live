@@ -8,6 +8,7 @@ import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import type { TurnState } from "../interfaces/TurnState.ts";
 import { isInitialDealFinished } from "../rules/deck.ts";
+import { endsByTermination } from "../rules/gameOver.ts";
 import { getEndTurn, getNextPlayerIndex } from "../rules/turn.ts";
 import type { GameAction } from "../types/gameActions.ts";
 
@@ -97,17 +98,7 @@ function turnReducerFunction(
       // prevent any name frames from being highlighted on subsequent segments.
       turn.currentPlayerIndex = undefined;
 
-      // For some types of game overs, we want the explanation text to appear on its own replay
-      // segment. The types of "gameOver" that do not have to do with the previous action should be
-      // on their own separate replay segment. Otherwise, we want the "gameOver" explanation to be
-      // on the same segment as the final action. Any new end conditions must also be updated in the
-      // "shouldStoreSegment()" function in "client-game/src/reducers/stateReducerHelpers.ts".
-      if (
-        action.endCondition === "timeout"
-        || action.endCondition === "terminatedByPlayer"
-        || action.endCondition === "terminatedByVote"
-        || action.endCondition === "idleTimeout"
-      ) {
+      if (endsByTermination(action.endCondition)) {
         turn.segment++;
       }
 

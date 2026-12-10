@@ -1,4 +1,5 @@
 import type { GameAction, Perspective, PlayerIndex } from "@hanabi-live/game";
+import { endsByTermination } from "@hanabi-live/game";
 import type { Draft } from "immer";
 import { current, isDraft } from "immer";
 import type { State } from "../types/State.ts";
@@ -33,16 +34,8 @@ export function shouldStoreSegment(
     return false;
   }
 
-  // The types of "gameOver" that have to do with the previous action should meld together with the
-  // segment of the previous action. Any new end conditions must also be updated in the "gameOver"
-  // block in "turnReducer.ts".
-  if (
-    action.type === "gameOver"
-    && action.endCondition !== "timeout"
-    && action.endCondition !== "terminatedByPlayer"
-    && action.endCondition !== "terminatedByVote"
-    && action.endCondition !== "idleTimeout"
-  ) {
+  // A game over that follows from the last move replaces the segment of that move.
+  if (action.type === "gameOver" && !endsByTermination(action.endCondition)) {
     return true;
   }
 

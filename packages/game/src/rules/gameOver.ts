@@ -5,12 +5,37 @@ import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import type { Clue } from "../types/Clue.ts";
 import { newColorClue, newRankClue } from "../types/Clue.ts";
+import type { EndCondition } from "../types/EndCondition.ts";
 import type { PlayerIndex } from "../types/PlayerIndex.ts";
 import type { SuitRankTuple } from "../types/SuitRankTuple.ts";
 import { isCardPotentiallyNextOnPlayStack } from "./card.ts";
 import { getClueCost } from "./clueTokens.ts";
 import { doesCardMatchClue, getVisibleClueType } from "./clues.ts";
 import { getNextPlayerIndex } from "./turn.ts";
+
+/**
+ * Whether a game ends with this condition only by a termination, such as a timeout or a vote,
+ * mirroring `ends_by_termination` in the server engine. A termination is not a move, so its game
+ * over gets a replay segment of its own. The other conditions follow from the last move, so their
+ * game over shares its segment.
+ */
+export function endsByTermination(endCondition: EndCondition): boolean {
+  switch (endCondition) {
+    case "timeout":
+    case "terminatedByPlayer":
+    case "terminatedByVote":
+    case "idleTimeout": {
+      return true;
+    }
+
+    case "normal":
+    case "strikeout":
+    case "allOrNothingFail":
+    case "allOrNothingSoftlock": {
+      return false;
+    }
+  }
+}
 
 /**
  * Whether the game ends in this state, mirroring `check_end` in the server engine. (Terminations
