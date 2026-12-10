@@ -71,12 +71,6 @@ export const HOLE_PLACE = "hole";
  */
 export const DECK_KEY = "deck";
 
-/**
- * How far a drawn card slides in from the left of its slot as it fades in, in card widths. A card
- * that goes back to the deck fades out the same way.
- */
-const DRAW_SLIDE_CARD_WIDTHS = 0.5;
-
 /** A play is the big moment of a turn: the card is held up, and lands with a small bounce. */
 const PLAY_LOOK = {
   growScale: 1.2,
@@ -323,7 +317,7 @@ export function animateCardMoves(
     const from = was?.rect;
     if (from === undefined) {
       if (forward) {
-        animateDraw(element, to);
+        animateDraw(element, getSlotStep(after, now));
       }
       continue;
     }
@@ -396,7 +390,7 @@ export function animateCardMoves(
         && was.place.startsWith(HAND_PLACE_PREFIX)
         && !was.element.isConnected
       ) {
-        animateReturnToDeck(was);
+        animateReturnToDeck(was, getSlotStep(before, was));
       }
     }
   }
@@ -682,12 +676,53 @@ export function getPlayLandingSeconds(card: HTMLElement | undefined): number {
   return (landing ?? 0) / SECOND_IN_MILLISECONDS;
 }
 
-/** The keyframes of a drawn card that fades in from the left of a slot as wide as `width`. */
-function drawKeyframes(width: number): readonly Keyframe[] {
+/** The distance from a slot of a hand to the slot on its left. */
+interface SlotStep {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * Returns the distance from the slot of a card in a hand to the slot on its left, from another card
+ * of the same hand. A drawn card slides in by this distance, as far as the other cards of its hand
+ * slide to make room for it, so that it does not land on them. A hand with no other card has no
+ * card to land on, so its card slides in by its own width.
+ */
+function getSlotStep(positions: CardPositions, card: CardPosition): SlotStep {
+  const { rect, place } = card;
+  const fallback = {
+    x: -rect.width,
+    y: 0,
+  };
+  if (!place.startsWith(HAND_PLACE_PREFIX)) {
+    return fallback;
+  }
+  const separator = place.lastIndexOf("-");
+  const hand = place.slice(0, separator + 1);
+  const slot = Number(place.slice(separator + 1));
+  for (const other of positions.values()) {
+    if (!other.place.startsWith(hand) || other.place === place) {
+      continue;
+    }
+    const otherSlot = Number(other.place.slice(hand.length));
+    // The places count from the chop, on the right.
+    const slots = otherSlot - slot;
+    if (slots !== 0 && Number.isSafeInteger(slots)) {
+      return {
+        x: (other.rect.left - rect.left) / slots,
+        y: (other.rect.top - rect.top) / slots,
+      };
+    }
+  }
+  return fallback;
+}
+
+/** The keyframes of a drawn card that fades in as it slides in from the slot on its left. */
+function drawKeyframes(step: SlotStep): readonly Keyframe[] {
   return [
     {
       opacity: 0,
-      transform: `translateX(${-width * DRAW_SLIDE_CARD_WIDTHS}px)`,
+      transform: `translate(${step.x}px, ${step.y}px)`,
     },
     {
       opacity: 1,
@@ -696,9 +731,9 @@ function drawKeyframes(width: number): readonly Keyframe[] {
   ];
 }
 
-/** Fades a drawn card in at its slot, from the left of the slot. */
-function animateDraw(element: HTMLElement, to: DOMRect) {
-  const animation = element.animate([...drawKeyframes(to.width)], {
+/** Fades a drawn card in at its slot, as it slides in from the slot on its left. */
+function animateDraw(element: HTMLElement, step: SlotStep) {
+  const animation = element.animate([...drawKeyframes(step)], {
     id: CARD_MOVE_ANIMATION_ID,
     duration: CARD_ANIMATION_LENGTH_SECONDS * SECOND_IN_MILLISECONDS,
     easing: "ease-out",
@@ -715,7 +750,7 @@ function animateDraw(element: HTMLElement, to: DOMRect) {
  * hand, such as its draw, restores the element's position when it ends, and would drop the card at
  * the corner of the window.
  */
-function animateReturnToDeck(was: CardPosition) {
+function animateReturnToDeck(was: CardPosition, step: SlotStep) {
   const { rect: from } = was;
   const element = was.element.cloneNode(true) as HTMLElement;
   Object.assign(element.style, {
@@ -732,7 +767,7 @@ function animateReturnToDeck(was: CardPosition) {
   });
   document.body.append(element);
 
-  const animation = element.animate(drawKeyframes(from.width).toReversed(), {
+  const animation = element.animate(drawKeyframes(step).toReversed(), {
     id: CARD_MOVE_ANIMATION_ID,
     duration: CARD_ANIMATION_LENGTH_SECONDS * SECOND_IN_MILLISECONDS,
     easing: "ease-in",
