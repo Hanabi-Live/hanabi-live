@@ -767,10 +767,12 @@ function animateReturnToDeck(was: CardPosition, step: SlotStep) {
   });
   document.body.append(element);
 
+  // The card has the same easing as the other cards of its hand, which slide back at the same time.
+  // With another easing, the card next to it would catch up with it.
   const animation = element.animate(drawKeyframes(step).toReversed(), {
     id: CARD_MOVE_ANIMATION_ID,
     duration: CARD_ANIMATION_LENGTH_SECONDS * SECOND_IN_MILLISECONDS,
-    easing: "ease-in",
+    easing: "ease-out",
     fill: "forwards",
   });
   trackCardMove(element, animation);
