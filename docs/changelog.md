@@ -11,6 +11,9 @@ of the repository.
 
 - A `/replay-json/` link can now include the players' notes, which the replay
   then shows.
+- The clue colors of a variant are now always in the same order, such as red,
+  yellow, green, blue, purple. Before, some variants, such as Dual-Color, used
+  the order of their suits.
 
 ## December 9th, 2026
 

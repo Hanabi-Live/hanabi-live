@@ -313,25 +313,14 @@ function getVariantClueColors(
   COLORS: ReadonlyMap<string, Color>,
   suits: readonly Suit[],
 ): readonly Color[] {
-  // If the clue colors were not specified in the JSON, derive them from the suits.
+  // If the clue colors were not specified in the JSON, derive them from the suits, in the order of
+  // "colors.json". (A suit that every color touches does not add every color.)
   if (variantDescription.clueColors === undefined) {
-    const clueColors: Color[] = [];
-
-    for (const suit of suits) {
-      if (suit.allClueColors) {
-        // If a suit is touched by all colors, then we do not want to add every single clue color to
-        // the variant clue list.
-        continue;
-      }
-
-      for (const color of suit.clueColors) {
-        if (!clueColors.includes(color)) {
-          clueColors.push(color);
-        }
-      }
-    }
-
-    return clueColors;
+    return [...COLORS.values()].filter((color) =>
+      suits.some(
+        (suit) => !suit.allClueColors && suit.clueColors.includes(color),
+      ),
+    );
   }
 
   // The clue colors are specified as an array of strings. Convert the strings to objects.

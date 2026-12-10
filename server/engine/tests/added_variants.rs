@@ -51,3 +51,14 @@ fn a_canonical_recipe_puts_normal_then_shared_color_then_special_then_dark_suits
         assert_eq!(hanabi_engine::canonical_recipe(recipe).unwrap(), canonical);
     }
 }
+
+#[test]
+fn the_clue_colors_come_in_the_order_of_the_colors_not_of_the_suits() {
+    // Peach is red and yellow, and Cardinal is red and purple.
+    let variant =
+        variant_from_recipe("peach-cardinal-lime-cyan-indigo", 30_001, "Dual-Color").unwrap();
+    assert_eq!(
+        variant.clue_colors,
+        ["Red", "Yellow", "Green", "Blue", "Purple"]
+    );
+}

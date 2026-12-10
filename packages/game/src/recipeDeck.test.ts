@@ -19,3 +19,16 @@ test("every suit of the largest deck of automatic pips gets its own pip", () => 
 
   expect(new Set(variant.pips).size).toBe(MAX_SUITS);
 });
+
+test("the clue colors come in the order of the colors, not of the suits", () => {
+  // Peach is red and yellow, and Cardinal is red and purple.
+  const variant = getRecipeDeck("peach-cardinal-lime-cyan-indigo");
+
+  expect(variant.clueColors.map((color) => color.name)).toEqual([
+    "Red",
+    "Yellow",
+    "Green",
+    "Blue",
+    "Purple",
+  ]);
+});

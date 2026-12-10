@@ -158,16 +158,18 @@ fn variant(entry: CatalogVariant, suits: &HashMap<String, Suit>) -> Variant {
                 .clone()
         })
         .collect();
+    // The clue colors of the suits, in the order of `colors.json`.
     let clue_colors = entry.clue_colors.unwrap_or_else(|| {
-        let mut colors = Vec::new();
-        for suit in variant_suits.iter().filter(|suit| !suit.all_clue_colors) {
-            for color in &suit.clue_colors {
-                if !colors.contains(color) {
-                    colors.push(color.clone());
-                }
-            }
-        }
-        colors
+        catalog_colors()
+            .iter()
+            .map(|color| &color.name)
+            .filter(|&color| {
+                variant_suits
+                    .iter()
+                    .any(|suit| !suit.all_clue_colors && suit.clue_colors.contains(color))
+            })
+            .cloned()
+            .collect()
     });
     let stack_size = entry.stack_size.map_or(MAX_RANK, |size| size.get().into());
     let mut ranks: Vec<i32> = (MIN_RANK..=stack_size).collect();
