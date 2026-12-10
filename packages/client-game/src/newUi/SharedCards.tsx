@@ -269,16 +269,12 @@ export interface StackView {
   readonly label: string;
 }
 
-/** The hole of a "Throw It in a Hole" variant, where the players' played cards go. */
+/**
+ * The hole of a "Throw It in a Hole" variant, where the players' played cards go: the card that
+ * went into it last, and what the viewer knows of it.
+ */
 export interface HoleView {
-  /**
-   * The number of cards that the viewer has seen go into the hole, for a player, who cannot see the
-   * score. Spectators do not see it.
-   */
-  readonly count: number | undefined;
-
-  /** The card that went into the hole last, and what the viewer knows of it. */
-  readonly topOrder: CardOrder | undefined;
+  readonly topOrder: CardOrder;
   readonly topSuitIndex: SuitIndex | undefined;
   readonly topRank: Rank | undefined;
 }
@@ -648,20 +644,6 @@ function StackLabel({
   );
 }
 
-/** The size of the hole, as a fraction of the width of a card on the table. */
-const HOLE_SIZE_PER_WIDTH = 1.8;
-
-/** The size of the card in the hole, as a fraction of the width of a card on the table. */
-const HOLE_CARD_SIZE_PER_WIDTH = 0.6;
-
-/**
- * The size of the count of cards in the hole, as a fraction of the width of a card on the table.
- */
-const HOLE_COUNT_SIZE_PER_WIDTH = 0.45;
-
-/** The size of the caption under the count, as a fraction of the width of a card on the table. */
-const HOLE_CAPTION_SIZE_PER_WIDTH = 0.18;
-
 /**
  * The card that a player played or discarded on the last move, with the slot that it left, so that
  * the players see what happened without watching the move again.
@@ -787,9 +769,9 @@ function SlotTab({
 }
 
 /**
- * The hole of a "Throw It in a Hole" variant: a dark pit over the middle of the play stacks, as on
- * the classic screen. A played card falls into it and sinks out of sight. For a player, who cannot
- * see the score, the pit shows how many cards went into it.
+ * The hole of a "Throw It in a Hole" variant. It does not show: a played card moves to the middle
+ * of the play stacks and fades out (see "cardMotion.ts"). It is not drawn over the stacks, since
+ * the players write notes on the stacks to track what the hole holds.
  */
 function Hole({
   hole,
@@ -802,70 +784,24 @@ function Hole({
   readonly colorblindMode: boolean;
   readonly cardWidth: number;
 }): React.JSX.Element {
-  const size = cardWidth * HOLE_SIZE_PER_WIDTH;
-  const { count, topOrder } = hole;
-  const cards = `${count === 1 ? "card" : "cards"} in the hole, as far as you know. In this variant, the players cannot see the score or the strikes.`;
-  const description =
-    count === undefined
-      ? "The hole. Played cards go into it."
-      : `${count} ${cards}`;
-  const descriptionHtml =
-    count === undefined ? description : `<strong>${count}</strong> ${cards}`;
   return (
-    <div className="tw:pointer-events-none tw:absolute tw:inset-0 tw:z-10 tw:flex tw:items-center tw:justify-center">
+    <div
+      aria-hidden="true"
+      className="tw:pointer-events-none tw:absolute tw:inset-0 tw:flex tw:items-center tw:justify-center"
+    >
       <div
-        aria-label={description}
-        className="tw:pointer-events-auto tw:relative tw:flex tw:shrink-0 tw:items-center tw:justify-center tw:rounded-full"
-        data-hole
-        ref={tooltipRefHtml(descriptionHtml)}
-        role="img"
-        style={{
-          width: size,
-          height: size,
-          background:
-            "radial-gradient(circle, rgb(0 0 0 / 95%) 0 40%, rgb(0 0 0 / 75%) 58%, rgb(0 0 0 / 0%) 71%)",
-        }}
+        className="tw:opacity-0"
+        data-card-order={hole.topOrder}
+        data-card-place={HOLE_PLACE}
+        data-play-stack
       >
-        {topOrder !== undefined && (
-          <div
-            className="tw:absolute"
-            data-card-order={topOrder}
-            data-card-place={HOLE_PLACE}
-            data-play-stack
-          >
-            <div className="tw:-rotate-12 tw:opacity-60">
-              <CardFace
-                colorblindMode={colorblindMode}
-                rank={hole.topRank}
-                suitIndex={hole.topSuitIndex}
-                variant={variant}
-                width={cardWidth * HOLE_CARD_SIZE_PER_WIDTH}
-              />
-            </div>
-          </div>
-        )}
-        {/* The rim of the pit darkens the card in it, so that the card sinks out of sight. */}
-        <div
-          aria-hidden="true"
-          className="tw:absolute tw:inset-0 tw:rounded-full tw:shadow-[inset_0_0_0_1px_rgb(255_255_255/12%)]"
-          style={{
-            background:
-              "radial-gradient(circle, rgb(0 0 0 / 35%) 0 35%, rgb(0 0 0 / 80%) 55%, rgb(0 0 0 / 0%) 71%)",
-          }}
+        <CardFace
+          colorblindMode={colorblindMode}
+          rank={hole.topRank}
+          suitIndex={hole.topSuitIndex}
+          variant={variant}
+          width={cardWidth}
         />
-        {count !== undefined && (
-          <span className="tw:relative tw:flex tw:flex-col tw:items-center tw:leading-none tw:font-extrabold tw:text-game-text">
-            <span style={{ fontSize: cardWidth * HOLE_COUNT_SIZE_PER_WIDTH }}>
-              {count}
-            </span>
-            <span
-              className="tw:mt-[0.3em] tw:font-bold tw:text-game-muted"
-              style={{ fontSize: cardWidth * HOLE_CAPTION_SIZE_PER_WIDTH }}
-            >
-              in the hole
-            </span>
-          </span>
-        )}
       </div>
     </div>
   );
@@ -919,7 +855,7 @@ export function PlayArea({
 }: {
   readonly stacks: readonly StackView[];
 
-  /** The hole of a "Throw It in a Hole" variant, if it shows. */
+  /** The hole of a "Throw It in a Hole" variant, once a card went into it. */
   readonly hole: HoleView | undefined;
   readonly variant: Variant;
   readonly colorblindMode: boolean;

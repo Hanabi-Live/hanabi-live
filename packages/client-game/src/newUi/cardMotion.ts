@@ -10,9 +10,7 @@ import { MAX_STRIKES } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
-  FULL_TURN_DEGREES,
   PLAY_ANIMATION_SECONDS,
-  VORTEX_TURNS,
 } from "../constants.ts";
 import { rectCenter } from "../motion.ts";
 import type { Misplay, TossLook } from "./playMotion.ts";
@@ -626,10 +624,13 @@ function animateToss(
   }
 }
 
+/** How far into its move into the hole a card starts to fade out, from 0 to 1. */
+const HOLE_FADE_START = 0.7;
+
 /**
- * Moves a played card into the hole of a "Throw It in a Hole" variant. It spins and shrinks as it
- * goes, as if the hole sucks it in, as on the classic screen. The spin only decorates the move, so
- * with "Reduced motion" the card moves as other played cards do.
+ * Moves a played card into the hole of a "Throw It in a Hole" variant: to the middle of the play
+ * stacks, where it fades out, since the players cannot see the cards in the hole. The fade only
+ * decorates the move, so with "Reduced motion" the card moves as other played cards do.
  */
 function animateIntoHole(element: HTMLElement, from: DOMRect, to: DOMRect) {
   const rest = rectCenter(to);
@@ -640,18 +641,23 @@ function animateIntoHole(element: HTMLElement, from: DOMRect, to: DOMRect) {
     [
       {
         transformOrigin: "center",
-        transform: `translate(${start.x - rest.x}px, ${start.y - rest.y}px) rotate(0deg) scale(${from.width / to.width})`,
+        transform: `translate(${start.x - rest.x}px, ${start.y - rest.y}px) scale(${from.width / to.width})`,
+        opacity: 1,
+      },
+      {
+        offset: HOLE_FADE_START,
+        opacity: 1,
       },
       {
         transformOrigin: "center",
-        transform: `translate(0px, 0px) rotate(${VORTEX_TURNS * FULL_TURN_DEGREES}deg) scale(1)`,
+        transform: "none",
+        opacity: 0,
       },
     ],
     {
       id: CARD_MOVE_ANIMATION_ID,
       duration,
-      // The hole pulls the card in faster and faster.
-      easing: "ease-in",
+      easing: "ease-out",
     },
   );
   trackCardMove(element, animation);

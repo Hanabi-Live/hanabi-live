@@ -310,29 +310,24 @@ export function isScoreHidden(state: State, variant: Variant): boolean {
 }
 
 /**
- * The hole of a "Throw It in a Hole" variant. It is `undefined` in other variants, and when it is
- * empty for a viewer who does not count it.
+ * The hole of a "Throw It in a Hole" variant. It is `undefined` in other variants, and while the
+ * hole is empty.
  */
 export function getHole(state: State, variant: Variant): HoleView | undefined {
   if (!variant.throwItInAHole) {
     return undefined;
   }
 
-  const visibleState = state.visibleState!;
-  const count = isScoreHidden(state, variant)
-    ? visibleState.stats.numAttemptedCardsPlayed
-    : undefined;
-  const topOrder = visibleState.hole.at(-1);
-  const identity =
-    topOrder === undefined ? undefined : getShownIdentities(state)[topOrder];
-  return count === undefined && topOrder === undefined
-    ? undefined
-    : {
-        count,
-        topOrder,
-        topSuitIndex: identity?.suitIndex,
-        topRank: identity?.rank,
-      };
+  const topOrder = state.visibleState!.hole.at(-1);
+  if (topOrder === undefined) {
+    return undefined;
+  }
+  const identity = getShownIdentities(state)[topOrder];
+  return {
+    topOrder,
+    topSuitIndex: identity?.suitIndex,
+    topRank: identity?.rank,
+  };
 }
 
 /**

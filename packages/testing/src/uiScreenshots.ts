@@ -1563,18 +1563,32 @@ function getStates(): readonly State[] {
         await hoverForTooltip(page, page.locator("[data-suit-label]").first());
       },
     },
-    // Bob's game with five players in a "Throw It in a Hole" variant. The strike boxes show
-    // question marks, since the players cannot see their strikes. The account notes a rank on the
-    // first stack base, so that the stack shows that card.
+    // Bob's game with five players in a "Throw It in a Hole" variant, after the account plays a
+    // card into the hole, which does not show. The strike boxes show question marks, since the
+    // players cannot see their strikes. The account notes a rank on the first stack base, so that
+    // the stack shows that card.
     {
       name: "new-ui-hole",
       path: "/",
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        await cast.startBobsGame(5, { variantRecipe: HOLE_VARIANT_RECIPE });
+        const game = await cast.startBobsGame(5, {
+          variantRecipe: HOLE_VARIANT_RECIPE,
+        });
+        await game.discardUntilAccountsTurn();
       },
       prepare: async (page) => {
+        await playCard(
+          page,
+          page
+            .locator(
+              '#game-new-ui button[aria-label*="to the play stacks or the discard pile"]',
+            )
+            .first(),
+        );
+        await page.locator("#game-new-ui [data-card-place=hole]").waitFor();
+        await settle(page);
         await writeNote(
           page,
           page.locator("#game-new-ui [data-stack-base]").first(),
