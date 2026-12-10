@@ -65,8 +65,17 @@ export const STACK_PLACE_PREFIX = "stack-";
 /** The place of the top card in the hole of a "Throw It in a Hole" variant. */
 export const HOLE_PLACE = "hole";
 
-/** The key of the deck in `CardPositions`, which a newly drawn card moves from. */
+/**
+ * The key of the deck in `CardPositions`, which the last card of the deck moves from when the
+ * player plays it from the deck.
+ */
 export const DECK_KEY = "deck";
+
+/**
+ * How far a drawn card slides in from the left of its slot as it fades in, in card widths. A card
+ * that goes back to the deck fades out the same way.
+ */
+const DRAW_SLIDE_CARD_WIDTHS = 0.5;
 
 /** A play is the big moment of a turn: the card is held up, and lands with a small bounce. */
 const PLAY_LOOK = {
@@ -285,8 +294,9 @@ export function measureCards(root: HTMLElement): CardPositions {
 
 /**
  * Animates every card that moved, from its old place to its new one. When the game moves forward, a
- * card that was not on the table before was just drawn, so it comes from the deck. When the game
- * moves back, a card that left a hand was put back in the deck, so it goes to the deck.
+ * card that was not on the table before was just drawn, so it fades in at the left of its hand.
+ * When the game moves back, a card that left a hand was put back in the deck, so it fades out to
+ * the left.
  */
 export function animateCardMoves(
   root: HTMLElement,
@@ -295,7 +305,6 @@ export function animateCardMoves(
   forward: boolean,
   effects: MoveEffects,
 ): void {
-  const deck = before.get(DECK_KEY)?.rect;
   for (const element of cardElements(root)) {
     const key = element.dataset["cardOrder"];
     if (key === undefined) {
@@ -311,11 +320,11 @@ export function animateCardMoves(
 
     const to = now.rect;
     // A card that was not on the table before was just drawn, if the game moved forward.
-    let from = was?.rect;
-    if (from === undefined && forward) {
-      from = deck;
-    }
+    const from = was?.rect;
     if (from === undefined) {
+      if (forward) {
+        animateDraw(element, to);
+      }
       continue;
     }
 
@@ -379,7 +388,7 @@ export function animateCardMoves(
     }
   }
 
-  if (!forward && deck !== undefined) {
+  if (!forward) {
     for (const [key, was] of before) {
       if (
         key !== DECK_KEY
@@ -387,7 +396,7 @@ export function animateCardMoves(
         && was.place.startsWith(HAND_PLACE_PREFIX)
         && !was.element.isConnected
       ) {
-        animateReturnToDeck(was, deck);
+        animateReturnToDeck(was);
       }
     }
   }
@@ -673,15 +682,40 @@ export function getPlayLandingSeconds(card: HTMLElement | undefined): number {
   return (landing ?? 0) / SECOND_IN_MILLISECONDS;
 }
 
+/** The keyframes of a drawn card that fades in from the left of a slot as wide as `width`. */
+function drawKeyframes(width: number): readonly Keyframe[] {
+  return [
+    {
+      opacity: 0,
+      transform: `translateX(${-width * DRAW_SLIDE_CARD_WIDTHS}px)`,
+    },
+    {
+      opacity: 1,
+      transform: "none",
+    },
+  ];
+}
+
+/** Fades a drawn card in at its slot, from the left of the slot. */
+function animateDraw(element: HTMLElement, to: DOMRect) {
+  const animation = element.animate([...drawKeyframes(to.width)], {
+    id: CARD_MOVE_ANIMATION_ID,
+    duration: CARD_ANIMATION_LENGTH_SECONDS * SECOND_IN_MILLISECONDS,
+    easing: "ease-out",
+  });
+  trackCardMove(element, animation);
+}
+
 /**
- * Moves a card that left a hand back to the deck. The card is no longer in the page, so a copy of
- * its old element moves over the screen, and is removed when it reaches the deck.
+ * Fades out a card that left a hand and went back to the deck, to the left of its slot: a draw
+ * played backward. The card is no longer in the page, so a copy of its old element fades, and is
+ * removed when it is gone.
  *
  * The copy has none of the old element's moves. A move that was still going when the card left the
  * hand, such as its draw, restores the element's position when it ends, and would drop the card at
  * the corner of the window.
  */
-function animateReturnToDeck(was: CardPosition, deck: DOMRect) {
+function animateReturnToDeck(was: CardPosition) {
   const { rect: from } = was;
   const element = was.element.cloneNode(true) as HTMLElement;
   Object.assign(element.style, {
@@ -698,26 +732,12 @@ function animateReturnToDeck(was: CardPosition, deck: DOMRect) {
   });
   document.body.append(element);
 
-  const dx = deck.left - from.left;
-  const dy = deck.top - from.top;
-  const animation = element.animate(
-    [
-      {
-        transformOrigin: "top left",
-        transform: "none",
-      },
-      {
-        transformOrigin: "top left",
-        transform: `translate(${dx}px, ${dy}px) scale(${deck.width / from.width}, ${deck.height / from.height})`,
-      },
-    ],
-    {
-      id: CARD_MOVE_ANIMATION_ID,
-      duration: CARD_ANIMATION_LENGTH_SECONDS * SECOND_IN_MILLISECONDS,
-      easing: "ease-out",
-      fill: "forwards",
-    },
-  );
+  const animation = element.animate(drawKeyframes(from.width).toReversed(), {
+    id: CARD_MOVE_ANIMATION_ID,
+    duration: CARD_ANIMATION_LENGTH_SECONDS * SECOND_IN_MILLISECONDS,
+    easing: "ease-in",
+    fill: "forwards",
+  });
   trackCardMove(element, animation);
   onEnd(animation, () => {
     element.remove();

@@ -1299,8 +1299,7 @@ function getDeckTooltip(
 /**
  * The deck: a pile of face-down cards with the number left on top, which gets thinner as it runs
  * low. Once it is empty, it is an empty slot, like an empty play stack, that shows 0 cards and the
- * turns left in the game, as on the classic screen. New cards are drawn from it (see
- * "cardMotion.ts").
+ * turns left in the game, as on the classic screen.
  *
  * Held down, it shows which cards can still be in it. When the player can play its last card, it
  * glows in the color of the player's turn, and the player drags it to the play stacks.
