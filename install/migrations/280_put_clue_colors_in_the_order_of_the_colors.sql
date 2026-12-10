@@ -6,7 +6,7 @@
 --
 -- On 2026-12-10, production had 50 such variants, with 2,621 games. Each row below maps the old
 -- index of a color (its position in the list) to its new index. A variant changes only if it still
--- has its recipe from then. A live table that uses one of them stops this migration.
+-- has its recipe from then. The color clues of the live games of these variants change too.
 --
 -- Stop the server before this migration (with /gracefulStop): the old server stores the clues in
 -- the old order.
@@ -74,18 +74,24 @@ WHERE NOT EXISTS (
     WHERE variants.id = clue_color_maps.variant_id AND variants.recipe = clue_color_maps.recipe
 );
 
-DO $$
-BEGIN
-    IF EXISTS (
-        SELECT FROM live_tables, clue_color_maps
-        WHERE live_tables.payload ~ ('"variantId":' || clue_color_maps.variant_id || '[,}]')
-    ) OR EXISTS (
-        SELECT FROM live_table_parts, clue_color_maps
-        WHERE live_table_parts.value ~ ('"variantId":' || clue_color_maps.variant_id || '[,}]')
-    ) THEN
-        RAISE EXCEPTION 'A live table uses a variant whose clue colors this migration reorders.';
-    END IF;
-END $$;
+-- A live game stores each turn in a "step/N" part, and its variant in its "game/start" part. The
+-- server writes a color clue as "clue":{"type":"color","color":N}.
+UPDATE live_table_parts AS step
+SET value = regexp_replace(
+    step.value,
+    '"clue":\{"type":"color","color":[0-9]+\}',
+    '"clue":{"type":"color","color":'
+        || clue_color_maps.new_index[
+            substring(step.value FROM '"clue":\{"type":"color","color":([0-9]+)\}')::INTEGER + 1
+        ]
+        || '}'
+)
+FROM live_table_parts AS start, clue_color_maps
+WHERE start.table_id = step.table_id
+    AND start.part = 'game/start'
+    AND start.value ~ ('"variantId":' || clue_color_maps.variant_id || '[,}]')
+    AND step.part LIKE 'step/%'
+    AND step.value ~ '"clue":\{"type":"color","color":[0-9]+\}';
 
 -- Each action is 3 bytes: the type, the target, and the value. A color clue has the type 2, and its
 -- value is the index of its color.
