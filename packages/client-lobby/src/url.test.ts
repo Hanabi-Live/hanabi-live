@@ -16,6 +16,7 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
 }));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({
   askForPassword: vi.fn(),
+  showWarning: vi.fn(),
 }));
 vi.mock("@hanabi-live/client-core/utils.ts", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -119,6 +120,29 @@ describe("replay URL loading", () => {
       expand(`${payload}${suffix}`),
     );
     expect(globalThis.location.hash).toBe("#42");
+  });
+
+  test.each([
+    "/replay",
+    "/replay/abc",
+    "/replay/0",
+    "/shared-replay/abc",
+    "/replay-json/garbage",
+    "/shared-replay-json/not%20valid",
+  ])("warns about the invalid replay link %s", (path) => {
+    const send = vi.spyOn(globals.connection, "send");
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: new URL(`https://hanab.live${path}`),
+    });
+
+    expect(parseAndGoto(welcome(), vi.fn<() => void>())).toBe(false);
+
+    expect(send).not.toHaveBeenCalled();
+    expect(modals.showWarning).toHaveBeenCalledWith(
+      "That replay link is not valid.",
+    );
+    expect(setBrowserAddressBarPath).toHaveBeenCalledWith("/lobby");
   });
 
   test("opens a link whose recipe has a rule and a reversed suit", () => {

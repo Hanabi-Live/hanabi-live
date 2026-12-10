@@ -270,11 +270,13 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
     // The server expects the uncompressed JSON.
     const gameJsonString = expand(gameJsonStringCompressed);
     if (gameJsonString === undefined) {
+      warnInvalidReplayLink();
       return false;
     }
 
     const parsed = parseGameJson(gameJsonString);
     if ("error" in parsed) {
+      warnInvalidReplayLink();
       return false;
     }
     const { gameJson } = parsed;
@@ -300,7 +302,21 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
     return true;
   }
 
+  // Without a warning, a replay link that we cannot read would leave us in the lobby with no
+  // reason.
+  if (
+    /^\/(?:shared-)?replay(?:-json)?(?:\/|$)/u.test(
+      globalThis.location.pathname,
+    )
+  ) {
+    warnInvalidReplayLink();
+  }
+
   return false;
+}
+
+function warnInvalidReplayLink() {
+  modals.showWarning("That replay link is not valid.");
 }
 
 /** The table that a link names, or `undefined` when its number cannot be a table's ID. */
