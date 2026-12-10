@@ -13,7 +13,7 @@ Chat commands work only on the website, not from Discord.
 | `/discord`                                      | Get the link for the [Discord server](https://discord.gg/FADvkJp)                                                                  |
 | `/doc`                                          | Get the link for the [H-Group reference document](https://hanabi.github.io/reference)                                              |
 | `/new`                                          | Get the link for the [H-Group beginner's guide](https://hanabi.github.io/beginner)                                                 |
-| `/path`                                         | Get the link for the [H-Group level summary](https://hanabi.github.io/learning-path/#level-summary)                                |
+| `/path`                                         | Get the link for the [H-Group level summary](https://hanabi.github.io/learning-path#level-summary)                                 |
 | `/random [max]` or `/random [min] [max]`        | Get a random integer (the minimum is 1 if you do not give one)                                                                     |
 | `/replay [game ID] [turn]`                      | Generate a link to a replay so that you can share it with others                                                                   |
 | `/rules`                                        | Get the link for the [Community Guidelines](https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/community-guidelines.md)     |

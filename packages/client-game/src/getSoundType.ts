@@ -204,7 +204,7 @@ export function getStandardSoundType(ourTurn: boolean): SoundType {
  * - https://hanabi.github.io/level-3#part-1---play-order-inversion-in-the-starting-hand
  * - https://hanabi.github.io/level-3#part-2---the-fresh-1s-rule
  * - https://hanabi.github.io/level-3#part-3---the-chop-focus-exception
- * - https://hanabi.github.io/level-4/#the-order-chop-move-ocm
+ * - https://hanabi.github.io/level-4#the-order-chop-move-ocm
  */
 function isOrderChopMove(
   previousGameState: GameState,
