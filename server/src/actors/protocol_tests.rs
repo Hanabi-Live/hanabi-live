@@ -4118,7 +4118,7 @@ async fn missing_points_to_findvariant_once_every_curated_one_is_maxed() -> Resu
     outcome
 }
 
-/// The number of variants that `/findvariant` says that someone at a 3-player table needs for an
+/// The number of variants that `/findvariant` says that everyone at a 3-player table needs for an
 /// achievement.
 async fn achievement_choices(h: &mut Harness, id: TableId) -> Result<usize> {
     let messages = chat_reply(h, id, "/findvariant").await?;
@@ -4130,16 +4130,16 @@ async fn achievement_choices(h: &mut Harness, id: TableId) -> Result<usize> {
         .with_context(|| format!("{messages:?}"))?;
     let (count, rest) = text.split_once(" total)").context("No total")?;
     ensure!(
-        rest.starts_with(" that someone here needs for an achievement: "),
+        rest.starts_with(" that everyone here needs for an achievement: "),
         "{text}"
     );
     Ok(count.parse()?)
 }
 
 #[tokio::test]
-async fn findvariant_picks_a_variant_for_a_missing_achievement_once_every_curated_one_is_maxed()
+async fn findvariant_picks_a_variant_that_everyone_needs_for_an_achievement_once_every_curated_one_is_maxed()
 -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
+    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol", "Dave"]).await? else {
         return Ok(());
     };
     let outcome = async {
@@ -4160,7 +4160,8 @@ async fn findvariant_picks_a_variant_for_a_missing_achievement_once_every_curate
             h.send(index, "tableJoin", json!({"tableId":id})).await?;
         }
         let before = achievement_choices(&mut h, id).await?;
-        // Everyone wins Pink 10 times, so that no one needs it.
+        // Alice and Bob win Pink 10 times with Dave, who is not at the table. Carol still needs
+        // Pink, but not everyone at the table does.
         let games: Vec<i32> = sqlx::query_scalar!(
             "INSERT INTO games(name,num_players,variant_id,seed,score,num_turns,end_condition,datetime_started,
                datetime_finished)
@@ -4172,12 +4173,16 @@ async fn findvariant_picks_a_variant_for_a_missing_achievement_once_every_curate
         )
         .fetch_all(&h.store.primary)
         .await?;
-        sqlx::query!(
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "test SQL that sets up database state or failures directly"
+        )]
+        sqlx::query(
             "INSERT INTO game_participants(game_id,user_id,seat)
              SELECT g.id,u.id,(row_number() OVER (PARTITION BY g.id ORDER BY u.id))-1
-             FROM unnest($1::integer[]) g(id),users u",
-            &games
+             FROM unnest($1::integer[]) g(id),users u WHERE u.username<>'Carol'",
         )
+        .bind(&games)
         .execute(&h.store.primary)
         .await?;
         let after = achievement_choices(&mut h, id).await?;

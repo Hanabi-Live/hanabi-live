@@ -22,14 +22,14 @@ const TYPING_TIMEOUT: Duration =
 /// The fewest players for the Impostor command, which needs more than one other player.
 const MIN_IMPOSTOR_PLAYERS: usize = MIN_PLAYERS + 1;
 /// How many of the most played variants that a team needs `/findvariant` chooses from, once the
-/// team has every curated max score and every achievement.
+/// team has every curated max score and no variant that everyone needs for an achievement.
 const POPULAR_VARIANT_CHOICES: usize = 5;
 
-/// The end of a sentence that says that the team has every curated max score, when the team
-/// needs no variant for an achievement. A team that is too small for the achievements needs none.
+/// The end of a sentence that says that the team has every curated max score, when no variant is
+/// needed by everyone for an achievement. A team that is too small for the achievements needs none.
 fn no_achievement_variant(count: usize) -> &'static str {
     if count >= usize::from(hanabi_protocol::MIN_ACHIEVEMENT_PLAYERS) {
-        " and needs no variant for an achievement"
+        " and no variant that everyone here needs for an achievement"
     } else {
         ""
     }
@@ -244,8 +244,8 @@ impl TableActor {
 /// A command that searches the participants' scores outside the table's loop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum DiscoveryKind {
-    /// `/findvariant`: a random curated variant that they need, or else a random variant that one
-    /// of them needs for an achievement, or else a random one of the most played variants that
+    /// `/findvariant`: a random curated variant that they need, or else a random variant that all
+    /// of them need for an achievement, or else a random one of the most played variants that
     /// they need.
     FindVariant,
     /// `/missing`: the curated variants that they need.
@@ -275,10 +275,11 @@ pub(super) enum Found {
     /// For `/findvariant`: a random curated variant that the participants need, out of this many.
     RandomCurated(&'static hanabi_engine::Variant, usize),
     /// For `/findvariant`: the participants have every curated max score, and this is a random
-    /// variant that some of them need for an achievement, out of this many.
+    /// variant that all of them need for an achievement, out of this many.
     RandomAchievement(&'static hanabi_engine::Variant, usize),
-    /// For `/findvariant`: the participants have every curated max score and every achievement,
-    /// and this is a random one of the most played variants that they need, out of this many.
+    /// For `/findvariant`: the participants have every curated max score and no variant that all
+    /// of them need for an achievement, and this is a random one of the most played variants that
+    /// they need, out of this many.
     RandomPopular(&'static hanabi_engine::Variant, usize),
     /// For `/missing`: the participants need a curated variant, which the shared missing scores
     /// page lists.
@@ -424,7 +425,9 @@ impl TableActor {
             if count >= usize::from(hanabi_protocol::MIN_ACHIEVEMENT_PLAYERS) {
                 let mut wanted: Vec<_> = crate::achievements::needed_variants(&store.primary, &ids)
                     .await?
-                    .into_keys()
+                    .into_iter()
+                    .filter(|&(_, players)| players == ids.len())
+                    .map(|(id, _)| id)
                     .collect();
                 if !wanted.is_empty() {
                     wanted.sort_unstable();
@@ -560,7 +563,7 @@ impl TableActor {
             ),
             Found::RandomAchievement(variant, choices) => (
                 format!(
-                    "This team has the {count}-player max score in every curated variant. Here is a random variant (of {choices} total) that someone here needs for an achievement: {}",
+                    "This team has the {count}-player max score in every curated variant. Here is a random variant (of {choices} total) that everyone here needs for an achievement: {}",
                     variant.name
                 ),
                 Some(variant.id),
