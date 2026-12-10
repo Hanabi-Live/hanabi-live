@@ -36,6 +36,9 @@ const REQUIRES_STOP_NOTE: &str = "(requires a stopped server)";
 /// minutes the site is down for the migration, such as "-- downtime-minutes: 2". `deploy.py`
 /// refuses to stop the server without it, and tells players the total.
 const DOWNTIME_MINUTES: &str = "-- downtime-minutes:";
+/// What `migrate status` writes when the database is at `SCHEMA_VERSION`. After a failed migration,
+/// `deploy.py` looks for it to know that the previous release can start again.
+const NO_PENDING: &str = "No pending migrations.";
 
 /// The command that brings a database to `SCHEMA_VERSION`. A debug build runs from a source
 /// checkout, where `bun run dev` builds the server and there is no `hanabi-live` binary to run.
@@ -225,10 +228,8 @@ pub async fn apply(connection: &mut PgConnection) -> Result<Vec<String>> {
     connection.lock().await?;
     let state = inspect(connection).await?;
     let steps = pending(&state, &migrator);
-    if let Some(migration) = pending_migrations(&state, &migrator)
-        .into_iter()
-        .find(|migration| requires_stop(migration))
-    {
+    let to_apply = pending_migrations(&state, &migrator);
+    if let Some(migration) = to_apply.iter().find(|migration| requires_stop(migration)) {
         ensure!(
             !live_tables_owned(connection).await?,
             "Migration {} requires a stopped server, but a server is running. Stop it with /gracefulStop first.",
@@ -238,9 +239,31 @@ pub async fn apply(connection: &mut PgConnection) -> Result<Vec<String>> {
     if matches!(state, State::Empty) {
         install(connection, &migrator).await?;
     }
-    migrator.run(&mut *connection).await?;
+    run_pending(connection, &migrator, &to_apply).await?;
     connection.unlock().await?;
     Ok(steps)
+}
+
+/// Runs the pending migrations. When one of them requires a stopped server, they run in one
+/// transaction, so that a failure undoes the ones before it too. The previous release can then
+/// start again on the database. A "-- no-transaction" migration cannot run in a transaction, so
+/// each migration then commits on its own, as it does while a server runs.
+async fn run_pending(
+    connection: &mut PgConnection,
+    migrator: &Migrator,
+    to_apply: &[&Migration],
+) -> Result<()> {
+    let together = to_apply.iter().any(|migration| requires_stop(migration))
+        && to_apply.iter().all(|migration| !migration.no_tx);
+    if together {
+        // Each migration's own transaction nests in this one.
+        let mut transaction = connection.begin().await?;
+        migrator.run(&mut *transaction).await?;
+        transaction.commit().await?;
+    } else {
+        migrator.run(&mut *connection).await?;
+    }
+    Ok(())
 }
 
 /// Whether a running server owns the live tables, which it does for as long as it runs.
@@ -357,7 +380,7 @@ pub async fn run(config: &Config, apply_pending: bool) -> Result<()> {
         );
         let steps = pending(&state, &migrator());
         if steps.is_empty() {
-            println!("No pending migrations.");
+            println!("{NO_PENDING}");
         }
         for step in steps {
             println!("Pending: {step}");
@@ -365,4 +388,80 @@ pub async fn run(config: &Config, apply_pending: bool) -> Result<()> {
     }
     connection.close().await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{REQUIRES_STOP, run_pending};
+    use crate::accounts::test_support::TestDb;
+    use sqlx::{
+        AssertSqlSafe, SqlSafeStr,
+        migrate::{Migration, MigrationType, Migrator},
+    };
+
+    /// A migration after every real one, which creates a table, or fails if `table` is `None`.
+    fn migration(version: i64, header: &str, table: Option<&str>) -> Migration {
+        let body = table.map_or_else(
+            || "SELECT 1 / 0;".to_owned(),
+            |table| format!("CREATE TABLE {table} (id INTEGER);"),
+        );
+        Migration::new(
+            version,
+            format!("test {version}").into(),
+            MigrationType::Simple,
+            AssertSqlSafe(format!("{header}\n{body}")).into_sql_str(),
+            false,
+        )
+    }
+
+    async fn table_exists(db: &TestDb, table: &str) -> bool {
+        sqlx::query_scalar!("SELECT to_regclass($1) IS NOT NULL AS \"exists!\"", table)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap()
+    }
+
+    async fn run(db: &TestDb, migrations: Vec<Migration>) -> anyhow::Result<()> {
+        let mut migrator = Migrator::with_migrations(migrations);
+        migrator.set_ignore_missing(true);
+        migrator.set_locking(false);
+        let to_apply: Vec<&Migration> = migrator.iter().collect();
+        run_pending(&mut db.pool.acquire().await.unwrap(), &migrator, &to_apply).await
+    }
+
+    #[tokio::test]
+    async fn a_failed_migration_undoes_the_others_when_the_server_is_stopped_postgres() {
+        let Some(db) = TestDb::create().await else {
+            return;
+        };
+        let result = run(
+            &db,
+            vec![
+                migration(900_001, "", Some("first_table")),
+                migration(900_002, REQUIRES_STOP, None),
+            ],
+        )
+        .await;
+
+        assert!(result.is_err());
+        assert!(!table_exists(&db, "first_table").await);
+    }
+
+    #[tokio::test]
+    async fn each_migration_commits_on_its_own_while_a_server_runs_postgres() {
+        let Some(db) = TestDb::create().await else {
+            return;
+        };
+        let result = run(
+            &db,
+            vec![
+                migration(900_001, "", Some("first_table")),
+                migration(900_002, "", None),
+            ],
+        )
+        .await;
+
+        assert!(result.is_err());
+        assert!(table_exists(&db, "first_table").await);
+    }
 }

@@ -389,6 +389,29 @@ def request_start(backups):
     (backups / START_REQUEST).touch()
 
 
+def restart_previous(root, backups, port, running):
+    """Starts the previous server again after a migration failed while the server was stopped.
+
+    Such migrations run in one transaction, so a failed one undoes the others, and the previous
+    release can still use the database. A "-- no-transaction" migration commits on its own, so the
+    database can then be too new for the previous release. The server stays stopped then.
+    """
+    status = subprocess.run([str(root / "hanabi-live"), "migrate", "status"], cwd=root,
+                            capture_output=True, text=True, check=False)
+    if status.returncode != 0 or "No pending migrations." not in status.stdout:
+        print(f"{status.stdout}{status.stderr}The database does not fit the previous release. "
+              f"The server is stopped. Start it with: systemctl start {SERVICE}", file=sys.stderr)
+        return
+    request_start(backups)
+    try:
+        await_restart(port, running)
+    except ValueError as error:
+        print(f"The previous server did not start again: {error}", file=sys.stderr)
+        return
+    print(f"The migrations were undone, and the previous server ({running}) is running again.",
+          file=sys.stderr)
+
+
 def await_restart(port, revision, timeout=180):
     deadline = time.monotonic() + timeout
     last = "Waiting for the replacement server."
@@ -525,8 +548,10 @@ def deploy(root, archive, check, apply_migrations):
             prune_client(root, backups, (running, revision))
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
             print(f"Deployment stopped in phase {record['phase']}. Preserve {work}; "
-                  "no automatic rollback, forced restart, or state deletion was attempted.", file=sys.stderr)
-            if record["phase"] in ("stopping", "migrating", "publishing", "restarting") and needs_stop:
+                  "no automatic rollback or state deletion was attempted.", file=sys.stderr)
+            if record["phase"] == "migrating" and needs_stop:
+                restart_previous(root, backups, port, running)
+            elif record["phase"] in ("stopping", "publishing", "restarting") and needs_stop:
                 print(f"The server is stopped. Start it with: systemctl start {SERVICE}", file=sys.stderr)
             raise
 

@@ -484,7 +484,10 @@ Some tables (such as `table_chat`) are very large:
 - A migration file is sent as one query string, so it cannot commit partway: a
   `DO` block or procedure cannot `COMMIT`, and `VACUUM` cannot run. Every row it
   changes stays locked until it ends. To work in batches, split the work across
-  migrations, which each commit.
+  migrations, which each commit. When a pending migration has `-- requires-stop`
+  and none has `-- no-transaction`, all pending migrations run in one
+  transaction, so that a failure undoes them all and the previous release can
+  start again.
 - Do slow work only on rows the server does not write. Update rows that it
   writes (such as `users` and the statistics tables) last, from values computed
   beforehand in temporary tables. Check what triggers do: deleting a game
