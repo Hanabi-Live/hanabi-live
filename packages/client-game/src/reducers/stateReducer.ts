@@ -129,34 +129,24 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
       state.replay.gameId = action.view.gameId;
 
       // If we were in an in-game replay when the game ended, keep us at the current turn so that we
-      // are not taken away from what we are looking at. Otherwise, go to the penultimate segment.
-      // We want to use the penultimate segment instead of the final segment, because the final
-      // segment will contain the times for all of the players, and this will drown out the reason
-      // that the game ended.
+      // are not taken away from what we are looking at. Otherwise, go to the last segment.
       const inInGameReplay = state.replay.segment !== undefined;
 
+      const lastSegment = state.ongoingGame.turn.segment;
       assertDefined(
-        state.ongoingGame.turn.segment,
+        lastSegment,
         "The segment for the ongoing game was undefined when it finished.",
       );
 
-      if (state.ongoingGame.turn.segment < 1) {
-        throw new Error(
-          "The segment for the ongoing game was less than 1 when it finished.",
-        );
-      }
-
-      const penultimateSegment = state.ongoingGame.turn.segment - 1;
-
       if (!inInGameReplay) {
-        state.replay.segment = penultimateSegment;
+        state.replay.segment = lastSegment;
       }
 
-      // Initialize the shared replay. Its players stay on the penultimate segment rather than the
-      // server's shared segment.
+      // Initialize the shared replay. Its players stay on the last segment rather than the server's
+      // shared segment.
       const { view } = action;
       state.replay.shared = {
-        segment: penultimateSegment,
+        segment: lastSegment,
         useSharedSegments: !inInGameReplay,
         leader: action.leader,
         amLeader: action.leader === state.metadata.ourUsername,

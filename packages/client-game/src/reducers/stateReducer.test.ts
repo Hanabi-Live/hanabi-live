@@ -217,6 +217,42 @@ describe("stateReducer", () => {
       queued: false,
     });
   });
+  test("a game that ends shows its last turn", () => {
+    const started = initialState(defaultMetadata);
+    const finished = stateReducer(
+      {
+        ...started,
+        // A spectator, whose game is not computed again from the actions.
+        playing: false,
+        ongoingGame: {
+          ...started.ongoingGame,
+          turn: {
+            ...started.ongoingGame.turn,
+            segment: 3,
+          },
+        },
+      },
+      {
+        type: "gameFinished",
+        actions: [],
+        finishedAt: new Date(0).toString(),
+        leader: "alice",
+        seed: undefined,
+        view: init().mode as Extract<Action, { type: "gameFinished" }>["view"],
+        sharedReplay: {
+          turn: 3,
+          efficiencyModifier: 0,
+          restartDecliners: [],
+          owner: {
+            userId: userIdSchema.parse(1),
+            username: "alice",
+          },
+        },
+      },
+    );
+    expect(finished.replay.segment).toBe(3);
+    expect(finished.replay.shared?.segment).toBe(3);
+  });
   test("choosing a seat in a replay computes its steps again from that seat", () => {
     const joined = stateReducer(initialState(defaultMetadata), init());
     const loaded = stateReducer(
