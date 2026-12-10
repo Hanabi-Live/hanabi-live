@@ -220,3 +220,34 @@ describe("replay URL variant", () => {
     expect(expand("215abcde,00aab,R/Y,")).toBeUndefined();
   });
 });
+
+describe("replay URL notes", () => {
+  // Two players, one card of each rank, one play, No Variant, and no seed.
+  const payload = "215abcde,00aab,r-y-g-b-p,";
+
+  test("round-trips the players' notes", () => {
+    const game = {
+      ...replayGameSchema.parse(JSON.parse(expand(payload)!)),
+      seed: "p4v0s3",
+      notes: [["#2 [f]", "", "#3 y2 if b1 f | #5 y2 \u{2713}"], []],
+    };
+    const compressed = shrink(JSON.stringify(game));
+    expect(compressed).toBeDefined();
+    expect(compressed!).toMatch(/^[\w,\-.]+$/u);
+    expect(expandGame(compressed!)).toEqual(game);
+  });
+
+  test("leaves the notes part out of a game without notes", () => {
+    expect(shrink(expand(payload)!)).toBe(payload);
+  });
+
+  test.each([
+    "",
+    "not+base64",
+    // Valid base64url of text that is not JSON, and of JSON that is not notes.
+    btoa("not json").replaceAll("=", ""),
+    btoa("[[1]]").replaceAll("=", ""),
+  ])("rejects invalid notes %s", (notes) => {
+    expect(expand(`${payload}p4v0s3,${notes}`)).toBeUndefined();
+  });
+});

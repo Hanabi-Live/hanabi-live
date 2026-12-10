@@ -64,6 +64,17 @@ const RECIPE_PART = 2;
 /** The seed is the last of the parts that every compressed game has. */
 const SEED_PART = COMPRESSED_PARTS - 1;
 
+/**
+ * The optional part after the seed: the players' notes, as base64url-encoded JSON. A game without
+ * notes leaves it out.
+ */
+const NOTES_PART = COMPRESSED_PARTS;
+
+/** The characters of base64url without padding, which a replay URL can hold. */
+const BASE64URL_PATTERN = /^[\w-]+$/u;
+
+const notesSchema = replayGameSchema.unwrap().shape.notes;
+
 /** The characters of a recipe, such as "r-y-g-b-p_cm". */
 const RECIPE_PATTERN = /^[\d\-._a-z]+$/u;
 
@@ -100,6 +111,7 @@ function endCondition(index: number | undefined): EndCondition | undefined {
  * - The second substring represents the actions.
  * - The third substring is the recipe of the variant.
  * - The fourth substring is the seed (empty for an unspecified seed).
+ * - An optional fifth substring has the players' notes, as base64url-encoded JSON.
  *
  * Hyphens are added to the first two substrings to make URL text wrap when posting. The recipe and
  * the seed are appended verbatim, because their hyphens have a meaning.
@@ -141,9 +153,15 @@ export function expand(data: string): string | undefined {
     seed === undefined
     || recipe === undefined
     || !RECIPE_PATTERN.test(recipe)
-    || parts.length !== COMPRESSED_PARTS
+    || (parts.length !== COMPRESSED_PARTS
+      && parts.length !== COMPRESSED_PARTS + 1)
     || !/^[\d\-A-Za-z]*$/u.test(seed)
   ) {
+    return undefined;
+  }
+  const notesPart = parts[NOTES_PART];
+  const notes = notesPart === undefined ? [] : decodeNotes(notesPart);
+  if (notes === undefined) {
     return undefined;
   }
   // Remove wrapping hyphens from the compressed data, never from the recipe or the seed.
@@ -189,7 +207,7 @@ export function expand(data: string): string | undefined {
     options: {
       variantRecipe: recipe,
     },
-    notes: [],
+    notes,
     ...(seed !== "" && { seed }),
   };
 
@@ -228,7 +246,44 @@ function gameJsonCompress(
   out = out.match(new RegExp(`.{1,${HYPHEN_INTERVAL}}`, "gu"))!.join("-");
 
   const recipe = data.options?.variantRecipe ?? DEFAULT_VARIANT_RECIPE;
-  return RECIPE_PATTERN.test(recipe) ? `${out},${recipe},${seed}` : undefined;
+  if (!RECIPE_PATTERN.test(recipe)) {
+    return undefined;
+  }
+  const notes =
+    data.notes === undefined || data.notes.length === 0
+      ? ""
+      : `,${encodeNotes(data.notes)}`;
+  return `${out},${recipe},${seed}${notes}`;
+}
+
+/** Encodes the players' notes as base64url JSON, without padding. */
+function encodeNotes(notes: ReadonlyArray<readonly string[]>): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(notes));
+  const binary = Array.from(bytes, (byte) => String.fromCodePoint(byte)).join(
+    "",
+  );
+  return btoa(binary)
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replaceAll("=", "");
+}
+
+/** Decodes the players' notes that `encodeNotes` wrote. Returns undefined if they are invalid. */
+function decodeNotes(
+  data: string,
+): ReadonlyArray<readonly string[]> | undefined {
+  if (!BASE64URL_PATTERN.test(data)) {
+    return undefined;
+  }
+  try {
+    const binary = atob(data.replaceAll("-", "+").replaceAll("_", "/"));
+    const bytes = Uint8Array.from(binary, (char) => char.codePointAt(0)!);
+    const json = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    const result = notesSchema.safeParse(JSON.parse(json));
+    return result.success ? result.data : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

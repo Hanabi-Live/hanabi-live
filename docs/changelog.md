@@ -7,6 +7,11 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## December 10th, 2026
+
+- A `/replay-json/` link can now include the players' notes, which the replay
+  then shows.
+
 ## December 9th, 2026
 
 - The cards of an inverted suit, such as Yellow Inverted, now show a small Uno
