@@ -259,16 +259,29 @@ function getHypotheticalMetadata(
 
 /**
  * The game's metadata for the state that the screen shows. In a hypothetical, its morphed cards
- * change the cards of the deck.
+ * change the cards of the deck. A hypothetical that hides the drawn cards shows the hand of the
+ * player who started it only as the clues show it, so the deck is seen from that player's seat.
+ * Otherwise, the deck would give away the cards of that hand.
  */
 export function getVisibleMetadata(
   state: Pick<State, "metadata" | "replay" | "visibleState">,
 ): GameMetadata {
   const { hypothetical } = state.replay;
-  return hypothetical !== undefined
-    && state.visibleState === hypothetical.ongoing
-    ? getHypotheticalMetadata(hypothetical, state.metadata)
-    : state.metadata;
+  if (
+    hypothetical === undefined
+    || state.visibleState !== hypothetical.ongoing
+  ) {
+    return state.metadata;
+  }
+
+  const metadata = getHypotheticalMetadata(hypothetical, state.metadata);
+  return hypothetical.showDrawnCards
+    || hypothetical.startingPlayerIndex === undefined
+    ? metadata
+    : {
+        ...metadata,
+        ourPlayerIndex: hypothetical.startingPlayerIndex,
+      };
 }
 
 function haveSameCardCounts(a: GameMetadata, b: GameMetadata): boolean {

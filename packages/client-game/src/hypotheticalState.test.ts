@@ -4,6 +4,7 @@ import {
   CardStatus,
   MAX_STRIKES,
   gameReducer,
+  getDeckPossibilities,
   getDefaultMetadata,
   getInitialGameState,
   getVariantByRecipe,
@@ -13,11 +14,13 @@ import { describe, expect, test, vi } from "vitest";
 import { getNumCardOrders } from "./cardOrders.ts";
 import type { ActionIncludingHypothetical } from "./hypotheticalState.ts";
 import {
+  getVisibleMetadata,
   hypotheticalStateReducer,
   initializeHypotheticalState,
   undoHypotheticalTurn,
 } from "./hypotheticalState.ts";
 import { morphedOrders } from "./test/morphedOrders.ts";
+import type { State } from "./types/State.ts";
 
 vi.mock("@hanabi-live/game", async (importOriginal) => {
   const original = await importOriginal<typeof Game>();
@@ -932,4 +935,51 @@ describe("hypothetical state", () => {
     expect(undoHypotheticalTurn(undone)).toEqual([morph, unmorph]);
     expect(undoHypotheticalTurn([morph])).toEqual([morph]);
   });
+
+  test.each([
+    [false, true],
+    [true, false],
+  ])(
+    "with showDrawnCards = %s, the deck can hold the red 5 of the hidden hand: %s",
+    (showDrawnCards, possible) => {
+      // A spectator sees the red 5 in the hand of the first player, who starts the hypothetical.
+      const spectatorMetadata = {
+        ...metadata,
+        ourPlayerIndex: undefined,
+      };
+      let ongoing = getInitialGameState(spectatorMetadata);
+      for (let order = 0; order < 10; order++) {
+        ongoing = gameReducer(
+          ongoing,
+          order === 0
+            ? draw(0, order, 0, 5)
+            : draw(order < 5 ? 0 : 1, order, 1, 1),
+          "spectator",
+          spectatorMetadata,
+        );
+      }
+      const hypothetical = initializeHypotheticalState(
+        ongoing,
+        showDrawnCards,
+        [],
+        spectatorMetadata,
+        [],
+      );
+
+      const possibilities = getDeckPossibilities(
+        hypothetical.ongoing.deck,
+        getVisibleMetadata({
+          metadata: spectatorMetadata,
+          replay: { hypothetical } as State["replay"],
+          visibleState: hypothetical.ongoing,
+        }),
+      );
+
+      expect(
+        possibilities.some(
+          ([suitIndex, rank]) => suitIndex === 0 && rank === 5,
+        ),
+      ).toBe(possible);
+    },
+  );
 });
