@@ -406,8 +406,9 @@ export function animateCardMoves(
 const MOVED_CARD_MARKER_FADE_MILLISECONDS = 200;
 
 /**
- * The last reveal of each outline and tab, so that an older reveal does not show a marker that a
- * newer move hides again. React can keep the same element for the next card on a stack.
+ * The last reveal of each outline, tab, and moving face, so that an older reveal does not show a
+ * marker that a newer move hides again. React can keep the same element for the next card on a
+ * stack.
  */
 const markerReveals = new WeakMap<HTMLElement, object>();
 
@@ -426,7 +427,8 @@ function showMarker(marker: HTMLElement) {
 /**
  * Hides the outline and the tab of the card that moved on the turn that shows until the card has
  * landed on its stack or in the discard pile. Then they fade in. A card that does not move, such as
- * after a jump in a replay, shows them at once.
+ * after a jump in a replay, shows them at once. A discard in colorblind mode keeps its suit's
+ * letter until it lands.
  */
 export function revealMovedCardMarkers(root: HTMLElement): void {
   for (const marker of root.querySelectorAll<HTMLElement>(
@@ -434,28 +436,63 @@ export function revealMovedCardMarkers(root: HTMLElement): void {
   )) {
     const reveal = {};
     markerReveals.set(marker, reveal);
-    const card = marker.closest<HTMLElement>("[data-card-order]");
-    const moves = (card?.getAnimations({ subtree: true }) ?? []).filter(
-      (animation) =>
-        (animation.id === CARD_MOVE_ANIMATION_ID
-          || animation.id === PLAY_EFFECT_ANIMATION_ID)
-        && animation.playState !== "finished",
-    );
+    const moves = getUnfinishedMoves(marker);
     if (moves.length === 0) {
       marker.style.opacity = "";
       continue;
     }
 
     marker.style.opacity = "0";
-    const moving = new Set(moves);
-    for (const move of moves) {
-      onEnd(move, () => {
-        moving.delete(move);
-        if (moving.size === 0 && markerReveals.get(marker) === reveal) {
-          showMarker(marker);
-        }
-      });
+    onMovesEnd(moves, () => {
+      if (markerReveals.get(marker) === reveal) {
+        showMarker(marker);
+      }
+    });
+  }
+
+  // The face of a moving discard that shows the suit's letter stays until the card lands. It starts
+  // hidden, so that a card that does not move shows the face of the discard pile at once.
+  for (const face of root.querySelectorAll<HTMLElement>(
+    "[data-moving-card-face]",
+  )) {
+    const reveal = {};
+    markerReveals.set(face, reveal);
+    const moves = getUnfinishedMoves(face);
+    if (moves.length === 0) {
+      face.style.opacity = "";
+      continue;
     }
+
+    face.style.opacity = "1";
+    onMovesEnd(moves, () => {
+      if (markerReveals.get(face) === reveal) {
+        face.style.opacity = "";
+      }
+    });
+  }
+}
+
+/** The moves of the card around an element that have not finished. */
+function getUnfinishedMoves(element: HTMLElement): readonly Animation[] {
+  const card = element.closest<HTMLElement>("[data-card-order]");
+  return (card?.getAnimations({ subtree: true }) ?? []).filter(
+    (animation) =>
+      (animation.id === CARD_MOVE_ANIMATION_ID
+        || animation.id === PLAY_EFFECT_ANIMATION_ID)
+      && animation.playState !== "finished",
+  );
+}
+
+/** Calls a function when all of the moves have ended. */
+function onMovesEnd(moves: readonly Animation[], end: () => void) {
+  const moving = new Set(moves);
+  for (const move of moves) {
+    onEnd(move, () => {
+      moving.delete(move);
+      if (moving.size === 0) {
+        end();
+      }
+    });
   }
 }
 

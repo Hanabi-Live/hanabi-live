@@ -2132,6 +2132,25 @@ export function DiscardPile({
                           variant={variant}
                           width={cardWidth}
                         />
+                        {moved && colorblindMode && (
+                          // While the card moves to the pile, it still shows its suit's letter, as
+                          // it did in the hand. The letter goes when the card lands.
+                          <div
+                            aria-hidden
+                            className="tw:pointer-events-none tw:absolute tw:inset-0 tw:opacity-0"
+                            data-moving-card-face
+                          >
+                            <CardFace
+                              colorblindMode
+                              note={notes.notesHtml.has(card.order)}
+                              noteUnread={notes.unreadNotes.has(card.order)}
+                              rank={card.rank}
+                              suitIndex={card.suitIndex}
+                              variant={variant}
+                              width={cardWidth}
+                            />
+                          </div>
+                        )}
                         {moved && (
                           // The moved card stays under the cards that cover it, so that their ranks
                           // still show. Its outline goes around the part of it that shows, over the
