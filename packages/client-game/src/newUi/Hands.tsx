@@ -57,7 +57,7 @@ import {
 } from "./ClueMenu.tsx";
 import { useClock, useCloseOnOutsideClick } from "./hooks.ts";
 import { Menu, MENU_BUTTON_CLASS } from "./Menu.tsx";
-import { getVisibilityTransition, useAppeared } from "./motion.ts";
+import { getVisibilityTransition, SLIDE, useAppeared } from "./motion.ts";
 import { newUiNoteRead } from "./newUiSlice.ts";
 import { SendingMark } from "./SendingMark.tsx";
 import {
@@ -513,11 +513,32 @@ function ClueRail({
       token.style.top = `${(fromY + toY) / 2 - tokenSize / 2}px`;
     }
 
-    place();
+    // While a name slides, the rail follows it on each frame.
+    let frame: number | undefined;
+    function follow() {
+      place();
+      frame =
+        hands !== null && hands !== undefined && isNameSliding(hands)
+          ? requestAnimationFrame(follow)
+          : undefined;
+    }
+
+    function onTransitionRun() {
+      if (frame === undefined) {
+        follow();
+      }
+    }
+
+    follow();
     const observer = new ResizeObserver(place);
     observer.observe(hands);
+    hands.addEventListener("transitionrun", onTransitionRun);
     return () => {
       observer.disconnect();
+      hands.removeEventListener("transitionrun", onTransitionRun);
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+      }
     };
   });
 
@@ -638,6 +659,9 @@ export function getNameColumnRoom(cardWidth: number): number {
     - HAND_BOX_BOTTOM_PADDING
   );
 }
+
+/** The space between the name, the clock, and the warning, when the name is beside the cards. */
+const NAME_COLUMN_GAP = 4;
 
 /** The space between a player's name and their cards, when the name is beside them. */
 export const NAME_GAP = 16;
@@ -768,6 +792,7 @@ function PlayerClock({
   return (
     <span
       className={`tw:flex tw:items-center tw:gap-2 ${underName ? "tw:pl-3.5" : ""}`}
+      data-name-slide
     >
       <span
         className={`tw:relative tw:text-sm tw:tabular-nums ${clockClass}`}
@@ -960,7 +985,8 @@ function TurnWarningTag({
 }): React.JSX.Element {
   return (
     <span
-      className={`tw:grid tw:text-[13px] tw:leading-tight ${underName ? "tw:flex-1 tw:grid-rows-1 tw:self-stretch tw:font-bold" : "tw:font-semibold"}`}
+      className={`tw:grid tw:text-[13px] tw:leading-tight ${underName ? "tw:self-stretch tw:font-bold" : "tw:font-semibold"}`}
+      data-turn-warnings={underName ? true : undefined}
     >
       {TURN_WARNINGS.map((key) => {
         const { label, icon, colorClass, badgeClass, tooltip } =
@@ -969,12 +995,10 @@ function TurnWarningTag({
         return (
           <span
             aria-hidden={shown ? undefined : true}
-            // Under the name, the warning is a badge in the name column below the clock. It is
-            // three eighths as tall as the room down to the bottom of the hand, but never shorter
-            // than its text, and centered in it.
+            // Under the name, the warning is a badge in the name column below the clock.
             className={`tw:col-start-1 tw:row-start-1 tw:flex ${
               underName
-                ? `tw:items-center tw:justify-center tw:gap-2 tw:self-center tw:text-center ${warning === undefined ? "" : "tw:h-3/8 tw:min-h-fit"} tw:rounded-game-control tw:border-2 tw:border-solid tw:px-2.5 tw:py-1 ${badgeClass}`
+                ? `tw:items-center tw:justify-center tw:gap-2 tw:self-center tw:text-center tw:rounded-game-control tw:border-2 tw:border-solid tw:px-2.5 tw:py-1 ${badgeClass}`
                 : `tw:items-baseline tw:gap-1.5 ${colorClass}`
             } ${shown ? "" : "tw:invisible"}`}
             data-turn-warning={shown ? key : undefined}
@@ -1839,6 +1863,72 @@ function getCardUnder(
   return undefined;
 }
 
+/**
+ * Keeps the name in the middle of the hand when the H-Group warning is under it. Every hand keeps
+ * room for the warning below the name, so that the hand does not change size when the warning comes
+ * or goes. Without the warning, the name moves down by half of that room, so that it is in the
+ * middle. With the warning, the name and the warning are in the middle together. The name slides
+ * between the two places, and the clue rail follows it (see `isNameSliding`).
+ */
+function useNameSlide(
+  warningShown: boolean,
+  reducedMotion: boolean,
+): React.RefObject<HTMLDivElement | null> {
+  const ref = useRef<HTMLDivElement>(null);
+  const lastWarningShown = useRef<boolean>(undefined);
+
+  // It measures the room on every render, since it changes with the size of the text.
+  useLayoutEffect(() => {
+    const column = ref.current;
+    if (column === null) {
+      return;
+    }
+    const warnings = column.querySelector<HTMLElement>("[data-turn-warnings]");
+    const offset =
+      warnings === null || warningShown
+        ? 0
+        : (warnings.offsetHeight + NAME_COLUMN_GAP) / 2;
+    const slides =
+      !reducedMotion
+      && lastWarningShown.current !== undefined
+      && lastWarningShown.current !== warningShown;
+    lastWarningShown.current = warningShown;
+
+    // Only the name and the clock move. The hidden warning then does not stick out of the hand, and
+    // the clue button beside the name stays in the middle of the hand. When the warning shows, the
+    // name slides up to it.
+    const transform = offset === 0 ? "" : `translateY(${offset}px)`;
+    for (const child of column.querySelectorAll<HTMLElement>(
+      ":scope > [data-name-slide]",
+    )) {
+      if (child.style.transform === transform) {
+        continue;
+      }
+
+      // It is a CSS transition, so that the clue rail can find it.
+      child.style.transition = slides
+        ? `transform ${SLIDE.duration}ms ${SLIDE.easing}`
+        : "";
+      child.style.transform = transform;
+    }
+  });
+
+  return ref;
+}
+
+/** Returns whether a name in the hands slides (see `useNameSlide`). */
+function isNameSliding(hands: Element): boolean {
+  return hands
+    .getAnimations({ subtree: true })
+    .some(
+      (animation) =>
+        animation instanceof CSSTransition
+        && animation.transitionProperty === "transform"
+        && animation.effect instanceof KeyframeEffect
+        && animation.effect.target?.hasAttribute("data-name-slide") === true,
+    );
+}
+
 function Hand({
   seat,
   props,
@@ -1934,6 +2024,7 @@ function Hand({
         warning={seat.turnWarning}
       />
     );
+  const nameColumnRef = useNameSlide(turnWarningShown, props.reducedMotion);
   const showClueButton =
     (canClueSeat || (props.cluesSpent && !seat.acting && !editing))
     && !chosen
@@ -1984,14 +2075,13 @@ function Hand({
         className={`tw:relative tw:flex tw:max-w-full tw:shrink-0 ${
           props.nameColumnWidth === undefined
             ? "tw:items-center tw:gap-3 tw:self-stretch"
-            : "tw:flex-col tw:items-start tw:gap-1"
+            : "tw:flex-col tw:items-start"
         }`}
+        ref={nameColumnRef}
         style={{
           width: props.nameColumnWidth,
+          ...(props.nameColumnWidth !== undefined && { gap: NAME_COLUMN_GAP }),
           paddingRight: buttonBesideName ? CLUE_BUTTON_COLUMN_WIDTH : undefined,
-          // The warning fills the column down to the bottom of the hand.
-          ...(props.nameColumnWidth !== undefined
-            && turnWarningShown && { alignSelf: "stretch" }),
           ...(buttonBelowName && {
             alignSelf: "stretch",
             justifyContent: "center",
@@ -2001,7 +2091,10 @@ function Hand({
         }}
       >
         {buttonBesideName && clueButton}
-        <div className="tw:relative tw:flex tw:max-w-full tw:min-w-0">
+        <div
+          className="tw:relative tw:flex tw:max-w-full tw:min-w-0"
+          data-name-slide
+        >
           {/* The name of the player who gave the clue on the turn that shows keeps a ring, where the
             clue rail starts. A click on the name lists the player's actions. */}
           <button
