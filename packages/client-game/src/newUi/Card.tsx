@@ -2849,7 +2849,7 @@ function InvertedSign({
 }
 
 /** The white margin around the printed color of a card face, as a fraction of its width. */
-const PRINT_MARGIN_PER_WIDTH = 0.045;
+const PRINT_MARGIN_PER_WIDTH = 0.034;
 
 /** A faint grain, so that a card face looks like paper. */
 const PAPER_GRAIN = `url("data:image/svg+xml,${encodeURIComponent(
