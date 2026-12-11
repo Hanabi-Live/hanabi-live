@@ -2,6 +2,7 @@ import type {
   CardIdentity,
   CardOrder,
   GameState,
+  Rank,
   SuitIndex,
 } from "@hanabi-live/game";
 import {
@@ -19,6 +20,7 @@ import type { CardNote } from "../types/CardNote.ts";
 import {
   BLANK_NOTE,
   getCardView,
+  getDoubleDiscardText,
   getTouchedCards,
   getTurnWarning,
 } from "./tableView.ts";
@@ -653,6 +655,35 @@ describe("getTurnWarning", () => {
         VARIANT,
       ),
     ).toBe("doubleDiscard");
+  });
+
+  test("names the card of a double discard and the player who discarded it", () => {
+    const state = withHand(1);
+    const discarded = {
+      ...card,
+      order: 2 as CardOrder,
+      location: "discard" as const,
+      suitIndex: 4 as SuitIndex,
+      rank: 3 as Rank,
+    };
+    expect(
+      getDoubleDiscardText(
+        {
+          ...state,
+          deck: [...state.deck, discarded],
+          stats: {
+            ...state.stats,
+            doubleDiscardCard: 2 as CardOrder,
+          },
+          turn: {
+            ...state.turn,
+            currentPlayerIndex: 0,
+          },
+        },
+        VARIANT,
+        ["Alice", "Bob"],
+      ),
+    ).toBe("Bob discarded a purple 3");
   });
 
   test("leaves the warning to the clue tokens when the team cannot clue", () => {

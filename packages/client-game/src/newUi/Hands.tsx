@@ -112,6 +112,12 @@ export interface Seat {
 
   /** A warning for the current player, from the H-Group conventions. */
   readonly turnWarning: TurnWarning | undefined;
+
+  /**
+   * What the last player did, when the current player is in a "Double Discard" situation, such as
+   * "Alice discarded a yellow 3".
+   */
+  readonly doubleDiscardText: string | undefined;
 }
 
 /**
@@ -889,8 +895,11 @@ const TURN_WARNING = {
     icon: "fa-triangle-exclamation",
     colorClass: "tw:text-game-turn",
     badgeClass: "tw:border-game-turn tw:bg-game-turn/30 tw:text-game-text",
-    tooltip: () =>
-      'The last player discarded a card that may be the other copy of a card in this hand: a "Double Discard" situation.',
+    tooltip: (
+      name: string,
+      doubleDiscardText = "The last player discarded a card",
+    ) =>
+      `${doubleDiscardText}, which may be in ${getPossessive(name)} hand: a "Double Discard" situation.`,
   },
 } as const satisfies Record<
   TurnWarning,
@@ -907,10 +916,21 @@ const TURN_WARNING = {
      */
     readonly badgeClass: string;
 
-    /** The tooltip, with the name of the player whose hand shows the warning. */
-    readonly tooltip: (name: string) => string;
+    /**
+     * The tooltip, with the name of the player whose hand shows the warning, and what the last
+     * player did, for a "Double Discard" situation.
+     */
+    readonly tooltip: (
+      name: string,
+      doubleDiscardText: string | undefined,
+    ) => string;
   }
 >;
+
+/** Returns the possessive of a name, such as "Alice's" or "James'". */
+function getPossessive(name: string): string {
+  return name.endsWith("s") ? `${name}'` : `${name}'s`;
+}
 
 /** Every H-Group warning, so that a hand can keep room for the widest. */
 const TURN_WARNINGS = Object.keys(TURN_WARNING) as readonly TurnWarning[];
@@ -922,10 +942,12 @@ const TURN_WARNINGS = Object.keys(TURN_WARNING) as readonly TurnWarning[];
  * does not change the size of the hand, which would move the cards.
  */
 function TurnWarningTag({
+  doubleDiscardText,
   name,
   warning,
   underName,
 }: {
+  readonly doubleDiscardText?: string;
   readonly name: string;
   readonly warning: TurnWarning | undefined;
   readonly underName: boolean;
@@ -950,7 +972,9 @@ function TurnWarningTag({
             } ${shown ? "" : "tw:invisible"}`}
             data-turn-warning={shown ? key : undefined}
             key={key}
-            ref={shown ? tooltipRef(tooltip(name)) : undefined}
+            ref={
+              shown ? tooltipRef(tooltip(name, doubleDiscardText)) : undefined
+            }
           >
             <i
               aria-hidden="true"
@@ -1897,6 +1921,7 @@ function Hand({
   const turnWarningTag = seat.turnWarnings
     && (!buttonBelowName || turnWarningShown) && (
       <TurnWarningTag
+        doubleDiscardText={seat.doubleDiscardText}
         name={seat.name}
         underName={props.nameColumnWidth !== undefined}
         warning={seat.turnWarning}

@@ -18,6 +18,7 @@ import type {
 } from "@hanabi-live/game";
 import {
   CardStatus,
+  START_CARD_RANK,
   cardsReducer,
   getClueCost,
   isCardClued,
@@ -674,4 +675,40 @@ export function getTurnWarning(
   return gameState.stats.doubleDiscardCard === undefined
     ? undefined
     : "doubleDiscard";
+}
+
+/** The letters that take "an" before a card's name, such as "an orange 3". */
+const VOWELS: ReadonlySet<string> = new Set(["a", "e", "i", "o", "u"]);
+
+/**
+ * Returns what the last player did when the current player is in a "Double Discard" situation, such
+ * as "Alice discarded a yellow 3". A misplayed card also goes to the discard pile.
+ */
+export function getDoubleDiscardText(
+  gameState: GameState,
+  variant: Variant,
+  playerNames: readonly string[],
+): string | undefined {
+  const { doubleDiscardCard } = gameState.stats;
+  const { currentPlayerIndex } = gameState.turn;
+  if (doubleDiscardCard === undefined || currentPlayerIndex === undefined) {
+    return undefined;
+  }
+
+  // The last turn was the discard.
+  const numPlayers = playerNames.length;
+  const name =
+    playerNames[(currentPlayerIndex + numPlayers - 1) % numPlayers] ?? "";
+  const card = gameState.deck[doubleDiscardCard];
+  const verb = card?.isMisplayed === true ? "misplayed" : "discarded";
+  const suit =
+    card?.suitIndex === undefined ? undefined : variant.suits[card.suitIndex];
+  if (suit === undefined || card?.rank === undefined) {
+    return `${name} ${verb} a card`;
+  }
+
+  const rankName = card.rank === START_CARD_RANK ? "START" : card.rank;
+  const cardName = `${suit.displayName.toLowerCase()} ${rankName}`;
+  const article = VOWELS.has(cardName.charAt(0)) ? "an" : "a";
+  return `${name} ${verb} ${article} ${cardName}`;
 }

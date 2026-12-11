@@ -47,7 +47,12 @@ import { getClueMarker } from "./clueMarkers.ts";
 import { getNoteSectionsHtml } from "./noteSectionsHtml.ts";
 import { getSuitDisplayOrder, sortBySuitDisplayOrder } from "./suitOrder.ts";
 import type { CardView } from "./tableView.ts";
-import { BLANK_NOTE, getCardView, getTurnWarning } from "./tableView.ts";
+import {
+  BLANK_NOTE,
+  getCardView,
+  getDoubleDiscardText,
+  getTurnWarning,
+} from "./tableView.ts";
 
 /**
  * The identity of each card, as the screen shows it. In a hypothetical, an edited card shows its
@@ -112,6 +117,10 @@ export function getSeats(
   const turnWarning = settings.hGroupConventions
     ? getTurnWarning(visibleState, variant)
     : undefined;
+  const doubleDiscardText =
+    turnWarning === "doubleDiscard"
+      ? getDoubleDiscardText(visibleState, variant, metadata.playerNames)
+      : undefined;
 
   const seats: Seat[] = [];
   for (let i = 0; i < numPlayers; i++) {
@@ -228,6 +237,7 @@ export function getSeats(
       disconnected: !state.finished && connections[playerIndex] === false,
       turnWarnings: settings.hGroupConventions,
       turnWarning: active ? turnWarning : undefined,
+      doubleDiscardText,
     });
   }
 
