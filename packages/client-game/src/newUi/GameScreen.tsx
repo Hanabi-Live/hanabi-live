@@ -1,6 +1,7 @@
 // The redesigned game screen. It draws a game, or its replay, from the same store as the classic
 // screen.
 
+import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
 import { pauseHoverTooltips } from "@hanabi-live/client-core/Tooltip.ts";
 import { CARD_CORNER_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
@@ -1310,13 +1311,14 @@ export function GameScreen(): React.JSX.Element {
     getCardsGottenByNotes(state),
   );
 
+  const outOfClues = visibleState.clueTokens < getClueCost(variant);
   const tokensProps = {
     atMaxClues: !isDiscardAllowed(visibleState.clueTokens, variant),
     clues: getUnadjustedClueTokens(visibleState.clueTokens, variant),
     clueStarved: variant.clueStarved,
     oneClueLeft: visibleState.clueTokens === getClueCost(variant),
     onShowStrike: showStrike,
-    outOfClues: visibleState.clueTokens < getClueCost(variant),
+    outOfClues,
     reducedMotion: settings.reducedMotion,
     strikes: visibleState.strikes.length,
     strikeSegments: getStrikeSegments(state, variant),
@@ -1573,7 +1575,7 @@ export function GameScreen(): React.JSX.Element {
       // such as the chat input, still let the player select what they type. The text has one size
       // in each layout (see "tailwind.css"). A touch does not draw the browser's tap highlight, a
       // dark box over the element that it touched; the screen shows its own response to a tap.
-      className="tw:fixed tw:inset-0 tw:flex tw:flex-col tw:text-game-screen tw:select-none tw:[-webkit-tap-highlight-color:transparent] tw:phone:text-game-screen-compact tw:bg-game-bg tw:[background-image:var(--game-screen-table)] tw:[background-size:512px,auto,auto] tw:[background-blend-mode:overlay,normal,normal] tw:text-game-text tw:[:where(&)_button]:[font-family:inherit] tw:[:where(&)_button]:[letter-spacing:inherit]"
+      className="tw:fixed tw:inset-0 tw:isolate tw:flex tw:flex-col tw:text-game-screen tw:select-none tw:[-webkit-tap-highlight-color:transparent] tw:phone:text-game-screen-compact tw:bg-game-bg tw:[background-image:var(--game-screen-table)] tw:[background-size:512px,auto,auto] tw:[background-blend-mode:overlay,normal,normal] tw:text-game-text tw:[:where(&)_button]:[font-family:inherit] tw:[:where(&)_button]:[letter-spacing:inherit]"
       {...cardInputHandlers}
       // The "phone" variant of the styles follows it (see "tailwind.css").
       data-phone-layout={stacked ? "" : undefined}
@@ -1594,6 +1596,19 @@ export function GameScreen(): React.JSX.Element {
         ...getScreenModeStyle(state),
       }}
     >
+      {/* The table darkens while no one can give a clue, so that the state is hard to miss. The
+          shade lies over the background of the screen and under everything on it, since the screen
+          is isolated. Only its opacity animates. */}
+      <div
+        aria-hidden="true"
+        className="tw:pointer-events-none tw:absolute tw:inset-0 tw:-z-10 tw:bg-black/50"
+        style={{
+          opacity: outOfClues ? 1 : 0,
+          transition: settings.reducedMotion
+            ? undefined
+            : getOpacityTransition(outOfClues),
+        }}
+      />
       {/* The chat sits above the bar along the bottom, so that the bar's buttons stay in place
           whether the chat is open or not, with "Lobby" in the bottom-right corner. */}
       <div className="tw:relative tw:flex tw:min-h-0 tw:flex-1">
