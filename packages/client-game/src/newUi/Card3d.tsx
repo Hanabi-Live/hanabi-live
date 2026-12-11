@@ -110,7 +110,9 @@ export function Card3d({
 
   function step(last: number) {
     frame.current = requestAnimationFrame((now) => {
-      const seconds = Math.min((now - last) / 1000, 0.05);
+      // A frame's time is when the frame started, which can be before `last`. A negative time would
+      // move the card away from its pose.
+      const seconds = Math.min(Math.max((now - last) / 1000, 0), 0.05);
       const amount = 1 - Math.exp(-seconds * LEAN_SPEED);
       const from = current.current;
       const to = target.current;
