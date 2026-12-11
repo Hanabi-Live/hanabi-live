@@ -338,10 +338,17 @@ export function drawCard3d(
   }
   const renderWidth = pixelWidth * RENDER_SCALE;
   const renderHeight = pixelHeight * RENDER_SCALE;
+  // Cards of different sizes take turns, such as the cards of the hands and of the discard pile. A
+  // new size of the renderer's buffer takes long, so the buffer only grows, and each card draws in
+  // its bottom-left corner.
   const size = renderer.getSize(new THREE.Vector2());
-  if (size.x !== renderWidth || size.y !== renderHeight) {
-    renderer.setSize(renderWidth, renderHeight, false);
+  if (size.x < renderWidth || size.y < renderHeight) {
+    size.set(Math.max(size.x, renderWidth), Math.max(size.y, renderHeight));
+    renderer.setSize(size.x, size.y, false);
   }
+  renderer.setViewport(0, 0, renderWidth, renderHeight);
+  renderer.setScissor(0, 0, renderWidth, renderHeight);
+  renderer.setScissorTest(true);
 
   // The camera sees the page as CSS does: one unit is one CSS pixel, and the eye is `perspective`
   // pixels in front of the card's middle.
@@ -425,7 +432,18 @@ export function drawCard3d(
   context.clearRect(0, 0, pixelWidth, pixelHeight);
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = "high";
-  context.drawImage(renderer.domElement, 0, 0, pixelWidth, pixelHeight);
+  // WebGL counts the corner from the bottom, and the 2D canvas from the top.
+  context.drawImage(
+    renderer.domElement,
+    0,
+    size.y - renderHeight,
+    renderWidth,
+    renderHeight,
+    0,
+    0,
+    pixelWidth,
+    pixelHeight,
+  );
   return true;
 }
 
