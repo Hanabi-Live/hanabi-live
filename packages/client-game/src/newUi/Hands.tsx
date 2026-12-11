@@ -870,8 +870,7 @@ const TURN_WARNING = {
     label: "Locked",
     icon: "fa-lock",
     colorClass: "tw:text-game-text",
-    badgeClass:
-      "tw:bg-game-well tw:text-game-text tw:ring-1 tw:ring-game-text/50",
+    badgeClass: "tw:border-game-text/70 tw:bg-game-text/20 tw:text-game-text",
     tooltip:
       "Every card in this hand is clued, so the player may not be able to discard.",
   },
@@ -879,7 +878,7 @@ const TURN_WARNING = {
     label: "Double Discard",
     icon: "fa-triangle-exclamation",
     colorClass: "tw:text-game-turn",
-    badgeClass: "tw:bg-game-turn tw:text-card-ink",
+    badgeClass: "tw:border-game-turn tw:bg-game-turn/30 tw:text-game-text",
     tooltip:
       'The last player discarded a card that may be the other copy of a card in this hand: a "Double Discard" situation.',
   },
@@ -892,7 +891,10 @@ const TURN_WARNING = {
     /** The color of the warning after the clock, with the name above the cards. */
     readonly colorClass: string;
 
-    /** The colors of the badge under the name, with the name beside the cards. */
+    /**
+     * The colors of the badge under the name, with the name beside the cards. It is a tinted box
+     * with a border, and not a solid shape with a shadow, so that it does not look like a button.
+     */
     readonly badgeClass: string;
 
     readonly tooltip: string;
@@ -930,14 +932,17 @@ function TurnWarningTag({
             // thirds as tall as the room down to the bottom of the hand, and centered in it.
             className={`tw:col-start-1 tw:row-start-1 tw:flex ${
               underName
-                ? `tw:items-center tw:justify-center tw:gap-2 tw:self-center tw:text-center ${warning === undefined ? "" : "tw:h-2/3 tw:min-h-fit"} tw:rounded-game-control tw:px-2.5 tw:py-1 tw:shadow-[0_1px_3px_rgb(0_0_0/50%)] ${badgeClass}`
+                ? `tw:items-center tw:justify-center tw:gap-2 tw:self-center tw:text-center ${warning === undefined ? "" : "tw:h-2/3 tw:min-h-fit"} tw:rounded-game-control tw:border-2 tw:border-solid tw:px-2.5 tw:py-1 ${badgeClass}`
                 : `tw:items-baseline tw:gap-1.5 ${colorClass}`
             } ${shown ? "" : "tw:invisible"}`}
             data-turn-warning={shown ? key : undefined}
             key={key}
             ref={shown ? tooltipRef(tooltip) : undefined}
           >
-            <i aria-hidden="true" className={`fas ${icon}`} />
+            <i
+              aria-hidden="true"
+              className={`fas ${icon} ${underName ? colorClass : ""}`}
+            />
             <span>{label}</span>
           </span>
         );
