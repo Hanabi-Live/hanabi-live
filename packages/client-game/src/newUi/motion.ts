@@ -307,6 +307,7 @@ export function copyCanvases(from: Element, to: Element): void {
     }
     copy.width = source.width;
     copy.height = source.height;
-    copy.getContext("2d")?.drawImage(source, 0, 0);
+    // A 3D card's canvas shows a picture larger than the canvas, so the copy scales it to fit.
+    copy.getContext("2d")?.drawImage(source, 0, 0, copy.width, copy.height);
   }
 }
