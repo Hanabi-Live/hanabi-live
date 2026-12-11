@@ -1,6 +1,7 @@
 // Moves cards from where they were to where they are when the game advances or the replay steps
 // through a turn, as the classic game screen does.
 
+import { CARD_CORNER_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
 import {
   getScreenScale,
   measure,
@@ -14,6 +15,7 @@ import {
 } from "../constants.ts";
 import type { Point } from "../motion.ts";
 import { rectCenter } from "../motion.ts";
+import { LAMP_DIRECTION, SHADOW_COLOR } from "./card3d.ts";
 import { copyCanvases } from "./motion.ts";
 import type { Misplay, TossLook } from "./playMotion.ts";
 import {
@@ -533,6 +535,8 @@ function animateToss(
 
   const pathSteps: Step[] = [];
   const sizeSteps: Step[] = [];
+  /** When each leg of the move travels, for the flight of the card's shadows. */
+  const flightLegs: Array<{ start: number; travel: number }> = [];
 
   /**
    * Adds the path of a leg that arcs upward. With `settles`, the card goes a little past its end
@@ -618,6 +622,10 @@ function animateToss(
       : travel;
 
     if (decorated) {
+      flightLegs.push({
+        start,
+        travel,
+      });
       addArc(
         start,
         travel,
@@ -710,6 +718,91 @@ function animateToss(
     );
     trackCardMove(element, animation);
     onEnd(animation, restore);
+  }
+
+  addFlightShadow(element, flightLegs, to.width);
+}
+
+/**
+ * Adds the shadow of a tossed card while it is in the air (see `TOSS_ARC`). The card's own shadow
+ * stays close under it, as the 3D card's canvas has room only for a card that rises a little. This
+ * shadow drifts away from the card, away from the lamp, as the card rises in its arc, and comes
+ * back under it as it lands. It is in the card, behind its art, so that it moves and grows with the
+ * card.
+ *
+ * @param element The card, where it rests.
+ * @param legs When each leg of the card's move travels, in milliseconds.
+ * @param width The width of the card where it rests.
+ */
+function addFlightShadow(
+  element: HTMLElement,
+  legs: ReadonlyArray<{ readonly start: number; readonly travel: number }>,
+  width: number,
+) {
+  const lastLeg = legs.at(-1);
+  if (lastLeg === undefined) {
+    return;
+  }
+  const duration = lastLeg.start + lastLeg.travel;
+
+  // How high the card is, from 0 on the table to 1 at the top of its arc.
+  function height(time: number): number {
+    let total = 0;
+    for (const { start, travel } of legs) {
+      const t = (time - start) / travel;
+      if (t <= 0 || t >= 1) {
+        continue;
+      }
+      const progress = playEase(t);
+      total += 4 * progress * (1 - progress);
+    }
+    return total;
+  }
+
+  // A shadow falls away from the lamp, by the height over the felt.
+  const rise = TOSS_ARC.height * width;
+  const dx = (-LAMP_DIRECTION.x / LAMP_DIRECTION.z) * rise;
+  const dy = (LAMP_DIRECTION.y / LAMP_DIRECTION.z) * rise;
+
+  const shadow = document.createElement("div");
+  Object.assign(shadow.style, {
+    position: "absolute",
+    inset: "0",
+    zIndex: "-1",
+    pointerEvents: "none",
+    borderRadius: `${width * CARD_CORNER_PER_WIDTH}px`,
+    background: SHADOW_COLOR,
+    filter: `blur(${width * TOSS_ARC.shadowBlur}px)`,
+    opacity: "0",
+  });
+  element.prepend(shadow);
+  const points = Math.max(
+    2,
+    Math.ceil((duration / SECOND_IN_MILLISECONDS) * TOSS_ARC.pointsPerSecond),
+  );
+  const keyframes: Keyframe[] = [];
+  for (let i = 0; i <= points; i++) {
+    const h = height((duration * i) / points);
+    keyframes.push({
+      translate: `${dx * h}px ${dy * h}px`,
+      // The shadow fades in as it comes out from under the card, so that it does not pop in.
+      opacity: TOSS_ARC.shadowOpacity * Math.min(1, 4 * h),
+    });
+  }
+  const animation = shadow.animate(keyframes, { duration });
+  onEnd(animation, () => {
+    shadow.remove();
+  });
+  // A card that starts a new move ends this one, and its shadow.
+  for (const move of element.getAnimations()) {
+    if (
+      move.id === CARD_MOVE_ANIMATION_ID
+      || move.id === PLAY_EFFECT_ANIMATION_ID
+    ) {
+      onEnd(move, () => {
+        animation.cancel();
+      });
+    }
   }
 }
 

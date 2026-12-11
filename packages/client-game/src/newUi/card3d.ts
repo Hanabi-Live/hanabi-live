@@ -123,7 +123,7 @@ const LAMP_SHADOW_OPACITY = 0.45;
  * The color of the shadows on the felt. A shadow on green cloth is darker, richer green, not gray,
  * so the shadows are a deep green instead of black.
  */
-const SHADOW_COLOR = "#03200f";
+export const SHADOW_COLOR = "#03200f";
 
 /**
  * The bevel of a face's edge: the width of the line, in the card's units, and how light its top and
@@ -380,7 +380,7 @@ function makeRenderer(): Renderer {
 }
 
 /** The direction from which the lamp shines, toward the screen from its top left. */
-const LAMP_DIRECTION = new THREE.Vector3(-0.35, 0.5, 1).normalize();
+export const LAMP_DIRECTION = new THREE.Vector3(-0.35, 0.5, 1).normalize();
 
 /**
  * Draws a card into `target`, a canvas that is larger than the card by `CARD_3D_MARGIN_PER_WIDTH`

@@ -142,6 +142,15 @@ export const TOSS_ARC = {
   overshoot: 0.025,
   /** The most that the card goes past its slot, in card widths. */
   maxOvershootCards: 0.08,
+  /**
+   * How high the card flies at the top of its arc, in card widths. Its shadow drifts away from it,
+   * away from the lamp, and comes back under it as it lands.
+   */
+  height: 1.2,
+  /** How dark the shadow of the card in the air is. */
+  shadowOpacity: 0.65,
+  /** How soft the shadow of the card in the air is: its blur, in card widths. */
+  shadowBlur: 0.07,
   /** How many points the path has for each second of travel. */
   pointsPerSecond: 60,
 } as const;
