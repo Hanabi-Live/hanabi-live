@@ -16,6 +16,7 @@ import {
   PHONE_TOKENS_WIDTH,
   PLAY_AREA_GAP,
   PLAY_STACK_GAP,
+  PLAY_STACK_PILE_GAP,
   PLAY_STACKS_PADDING,
   TABLE_TOKENS_HEIGHT,
   TABLE_TOKENS_PADDING,
@@ -480,9 +481,12 @@ export function getTableCardWidth(
   numSuits: number,
   stacked: boolean,
 ): number {
-  const gaps = PLAY_STACK_GAP * (numSuits - 1);
   const width = stacked
-    ? (playAreaWidth - STACKED_PLAY_AREA_OTHER_WIDTH - gaps) / (numSuits + 1)
-    : (stacksHeight - gaps) / (numSuits * CARD_HEIGHT_PER_WIDTH);
+    ? (playAreaWidth
+        - STACKED_PLAY_AREA_OTHER_WIDTH
+        - PLAY_STACK_GAP * (numSuits - 1))
+      / (numSuits + 1)
+    : (stacksHeight - PLAY_STACK_PILE_GAP * (numSuits - 1))
+      / (numSuits * CARD_HEIGHT_PER_WIDTH);
   return clamp(width, STACK_CARD_WIDTH.MIN, STACK_CARD_WIDTH.MAX);
 }

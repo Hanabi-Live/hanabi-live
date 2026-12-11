@@ -94,8 +94,14 @@ const DISCARD_ROW_GAP_PER_WIDTH = 0.04;
 /** The padding inside the play stacks' box, in CSS pixels. */
 export const PLAY_STACKS_PADDING = 8;
 
-/** The space between two play stacks, in CSS pixels. */
+/** The space between two play stacks side by side, in CSS pixels. */
 export const PLAY_STACK_GAP = 6;
+
+/**
+ * The space between two play stacks one above the other, in CSS pixels. It holds the edges of the
+ * cards under the top card of the stack above (see "card3d.ts").
+ */
+export const PLAY_STACK_PILE_GAP = 9;
 
 /** The space between the play stacks, the deck, and the tokens, in CSS pixels. */
 export const PLAY_AREA_GAP = 8;
@@ -253,6 +259,9 @@ export interface StackView {
    * shows while a newly played card moves onto the stack.
    */
   readonly belowRank: Rank | undefined;
+
+  /** The number of cards on the stack. */
+  readonly count: number;
 
   /**
    * The rank that the stack base shows, as on the classic screen. In a hypothetical, it is the rank
@@ -903,7 +912,10 @@ export function PlayArea({
         >
           <div
             className="tw:relative tw:flex tw:flex-col tw:phone:flex-row tw:phone:flex-wrap"
-            style={{ gap: PLAY_STACK_GAP }}
+            style={{
+              columnGap: PLAY_STACK_GAP,
+              rowGap: PLAY_STACK_PILE_GAP,
+            }}
           >
             {stacks.map((stack) => {
               const suit = variant.suits[stack.suitIndex];
@@ -940,6 +952,8 @@ export function PlayArea({
                 ) : (
                   <CardFace
                     colorblindMode={colorblindMode}
+                    // The card under the top card lies on the rest of the stack.
+                    pile={Math.max(stack.count - 2, 0)}
                     rank={belowRank}
                     suitIndex={stack.suitIndex}
                     variant={variant}
@@ -1032,6 +1046,7 @@ export function PlayArea({
                               colorblindMode={colorblindMode}
                               note={topNotesHtml !== undefined}
                               noteUnread={notes.unreadNotes.has(stack.topOrder)}
+                              pile={stack.count - 1}
                               rank={stack.topRank}
                               suitIndex={stack.suitIndex}
                               variant={variant}

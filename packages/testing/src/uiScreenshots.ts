@@ -2,8 +2,9 @@
 // a disposable database and seeds it through the client protocol, so that every run sees the same
 // pages. Run it through "runTests.ts", which provides the database and builds the server and a
 // development client: `bun run ui-screenshots [options]`. An error or warning in a page, a New UI
-// game screen whose hands, play stacks, and discard pile do not line up at the top, or a New UI bar
-// along the bottom of the screen with two rows, fails the run.
+// game screen whose hands, play stacks, and discard pile do not line up at the top, a New UI bar
+// along the bottom of the screen with two rows, or a 3D card whose borders come apart from it while
+// it leans toward the pointer, fails the run.
 
 // Options:
 // - `--reason <text>`: Required. What the user should look at in the screenshots. The top of
@@ -4357,6 +4358,7 @@ async function capture(
       if (
         (type === "error" || type === "warning")
         && message.text() !== state.expectedConsoleError
+        && !message.text().includes(GPU_STALL_WARNING)
       ) {
         results.errors.push(`${state.name}: ${type}: ${message.text()}`);
       }
@@ -4427,6 +4429,204 @@ function hasTwoRowBar(): boolean {
 
 /** How far apart, in CSS pixels, the tops of the New UI's columns can be and still line up. */
 const COLUMN_TOP_TOLERANCE = 1;
+
+/**
+ * How far the borders of a 3D card can be from the card that WebGL draws, and still be on it. The
+ * card's edge is a little wider than the CSS box: by its antialiasing, in CSS pixels, and by its
+ * thickness, as a fraction of the card's width.
+ */
+const LEAN_GAP_TOLERANCE = {
+  pixels: 1,
+  perWidth: 0.006,
+} as const;
+
+/**
+ * The number of animation frames in a row in which a leaning card does not move, after which it is
+ * at rest.
+ */
+const LEAN_STILL_FRAMES = 5;
+
+/**
+ * The warning of Chrome's software GPU when a page reads the pixels of a WebGL canvas, such as when
+ * a 3D card is copied into a moving clone or the lean check reads it. It is about speed, not an
+ * error of the page.
+ */
+const GPU_STALL_WARNING = "GPU stall due to ReadPixels";
+
+/** The name of the global variable through which the page reports the lean of a card. */
+const LEAN_RECORDER = "uiScreenshotsLean";
+
+/** What the page reports about the lean of a card (see `startLeanRecorder`). */
+interface LeanRecorder {
+  /** The largest gap so far, in CSS pixels. */
+  gap: number;
+  /** The number of frames in a row in which the card's borders did not move. */
+  still: number;
+  stopped: boolean;
+  /** The borders' place in the last frame. */
+  last: string;
+}
+
+/**
+ * In the New UI with 3D cards, moves the pointer onto the last card of the first hand, across it,
+ * and off of it. Returns the largest distance in CSS pixels, in any frame, between the card's
+ * borders and the card that WebGL draws, and the card's width. Returns `undefined` on any other
+ * screen.
+ */
+async function measureLeanGap(
+  page: Page,
+): Promise<{ readonly gap: number; readonly width: number } | undefined> {
+  const box = await page.evaluate(startLeanRecorder, LEAN_RECORDER);
+  if (box === undefined) {
+    return undefined;
+  }
+  // The screen can still move after the window changes its size. The measure starts when the card
+  // is still.
+  await waitForStillLean(page);
+  await page.evaluate(resetLeanGap, LEAN_RECORDER);
+  // Onto the top-right corner, across to the bottom-left corner, and off past the top-right corner.
+  for (const [x, y] of [
+    [0.9, 0.1],
+    [0.1, 0.9],
+    [1.6, -0.3],
+  ] as const) {
+    await page.mouse.move(box.left + box.width * x, box.top + box.height * y, {
+      steps: 3,
+    });
+    await waitForStillLean(page);
+  }
+  return {
+    gap: await page.evaluate(stopLeanRecorder, LEAN_RECORDER),
+    width: box.width,
+  };
+}
+
+/** Waits until the card of `startLeanRecorder` has not moved for `LEAN_STILL_FRAMES` frames. */
+async function waitForStillLean(page: Page) {
+  await page.waitForFunction(
+    ([name, frames]) =>
+      ((globalThis as unknown as Record<string, LeanRecorder | undefined>)[name]
+        ?.still ?? 0) >= frames,
+    [LEAN_RECORDER, LEAN_STILL_FRAMES] as const,
+  );
+}
+
+/** Runs in the page. Forgets the gaps that `startLeanRecorder` measured so far. */
+function resetLeanGap(name: string) {
+  const recorder = (
+    globalThis as unknown as Record<string, LeanRecorder | undefined>
+  )[name];
+  if (recorder !== undefined) {
+    recorder.gap = 0;
+  }
+}
+
+/**
+ * Runs in the page. Starts to measure, in each animation frame, how far the borders of the last
+ * card of the first hand are from the card that WebGL draws in its canvas. Returns the card's box,
+ * or `undefined` when it is not drawn in 3D.
+ */
+function startLeanRecorder(
+  name: string,
+): { left: number; top: number; width: number; height: number } | undefined {
+  const faces = document
+    .querySelector("[data-hand]")
+    ?.querySelectorAll<HTMLElement>("[data-card-face]");
+  const face = faces?.[faces.length - 1];
+  const canvas = face?.parentElement?.querySelector("canvas");
+  // The card's own canvas is not made to be read, so its picture is copied into one that is.
+  const context = document
+    .createElement("canvas")
+    .getContext("2d", { willReadFrequently: true });
+  if (
+    face === undefined
+    || canvas === null
+    || canvas === undefined
+    || context === null
+  ) {
+    return undefined;
+  }
+  const recorder: LeanRecorder = {
+    gap: 0,
+    still: 0,
+    stopped: false,
+    last: "",
+  };
+  (globalThis as unknown as Record<string, LeanRecorder>)[name] = recorder;
+  // The card is opaque, and its shadow is not.
+  const opaque = 230;
+  // The function below runs later, so it cannot use the checks above.
+  const card = face;
+  const art = canvas;
+  const pixels = context;
+  function tick() {
+    if (recorder.stopped) {
+      return;
+    }
+    pixels.canvas.width = art.width;
+    pixels.canvas.height = art.height;
+    pixels.drawImage(art, 0, 0);
+    const { data } = pixels.getImageData(0, 0, art.width, art.height);
+    let left = Infinity;
+    let top = Infinity;
+    let right = -Infinity;
+    let bottom = -Infinity;
+    for (let y = 0; y < art.height; y++) {
+      for (let x = 0; x < art.width; x++) {
+        if ((data[(y * art.width + x) * 4 + 3] ?? 0) <= opaque) {
+          continue;
+        }
+
+        left = Math.min(left, x);
+        right = Math.max(right, x + 1);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y + 1);
+      }
+    }
+    const rect = art.getBoundingClientRect();
+    const scale = rect.width / art.width;
+    const drawn = [
+      rect.left + left * scale,
+      rect.top + top * scale,
+      rect.left + right * scale,
+      rect.top + bottom * scale,
+    ];
+    const border = card.getBoundingClientRect();
+    const sides = [border.left, border.top, border.right, border.bottom];
+    // The edge of the card shows as a strip under its face on purpose, so the bottom side does not
+    // count. A lean moves the other sides too.
+    recorder.gap = Math.max(
+      recorder.gap,
+      ...sides
+        .slice(0, 3)
+        .map((side, i) => Math.abs(side - (drawn[i] ?? side))),
+    );
+    const now = sides.join(",");
+    recorder.still = now === recorder.last ? recorder.still + 1 : 0;
+    recorder.last = now;
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  const box = face.getBoundingClientRect();
+  return {
+    left: box.left,
+    top: box.top,
+    width: box.width,
+    height: box.height,
+  };
+}
+
+/** Runs in the page. Stops the measure of `startLeanRecorder`, and returns its largest gap. */
+function stopLeanRecorder(name: string): number {
+  const recorder = (
+    globalThis as unknown as Record<string, LeanRecorder | undefined>
+  )[name];
+  if (recorder === undefined) {
+    return 0;
+  }
+  recorder.stopped = true;
+  return recorder.gap;
+}
 
 /**
  * Runs in the page. Returns each element that sticks out of a box that it is in, such as a button
@@ -4768,6 +4968,22 @@ async function captureState(
           "",
         );
       }
+    }
+    // The cards are largest, and a gap shows most, at the widest size.
+    const widest = sizes.toSorted((a, b) => b.width - a.width)[0];
+    if (widest !== undefined) {
+      await page.setViewportSize(widest);
+      await settle(page);
+    }
+    const lean = await measureLeanGap(page);
+    if (
+      lean !== undefined
+      && lean.gap
+        > LEAN_GAP_TOLERANCE.pixels + lean.width * LEAN_GAP_TOLERANCE.perWidth
+    ) {
+      results.errors.push(
+        `${state.name}: The borders of a 3D card came ${lean.gap.toFixed(1)}px apart from the card while it leaned toward the pointer. The card is ${lean.width.toFixed(0)}px wide.`,
+      );
     }
     await openedWindow?.close();
     await state.cleanup?.(page);

@@ -119,6 +119,7 @@ export function fadeOutCopy<Copied extends HTMLElement | SVGElement>(
   }
 
   const copy = element.cloneNode(true) as Copied;
+  copyCanvases(element, copy);
   copy.setAttribute("aria-hidden", "true");
   copy.setAttribute("inert", "");
   copy.style.pointerEvents = "none";
@@ -291,4 +292,21 @@ export function useEntrance<T extends Element>(
     // change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
+}
+
+/**
+ * Paints the canvases of a copy of an element, such as the cards drawn in 3D, since a copy's
+ * canvases start empty.
+ */
+export function copyCanvases(from: Element, to: Element): void {
+  const copies = to.querySelectorAll("canvas");
+  for (const [i, source] of [...from.querySelectorAll("canvas")].entries()) {
+    const copy = copies[i];
+    if (copy === undefined) {
+      continue;
+    }
+    copy.width = source.width;
+    copy.height = source.height;
+    copy.getContext("2d")?.drawImage(source, 0, 0);
+  }
 }

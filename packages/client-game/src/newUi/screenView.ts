@@ -272,6 +272,7 @@ export function getStacks(
       topOrder: top,
       topRank: rankOf(top),
       belowRank: rankOf(stack.at(-2)),
+      count: stack.length,
       baseRank:
         identities[getStackBase(variant, suitIndex)]?.rank
         ?? getNotedBaseRank(state, variant, suitIndex),

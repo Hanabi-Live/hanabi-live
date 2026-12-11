@@ -13,6 +13,7 @@ import {
   PLAY_ANIMATION_SECONDS,
 } from "../constants.ts";
 import { rectCenter } from "../motion.ts";
+import { copyCanvases } from "./motion.ts";
 import type { Misplay, TossLook } from "./playMotion.ts";
 import {
   CARD_MOVE_ANIMATION_ID,
@@ -753,6 +754,7 @@ function animateDraw(element: HTMLElement, step: SlotStep) {
 function animateReturnToDeck(was: CardPosition, step: SlotStep) {
   const { rect: from } = was;
   const element = was.element.cloneNode(true) as HTMLElement;
+  copyCanvases(was.element, element);
   Object.assign(element.style, {
     position: "fixed",
     // The card is outside of the zoomed game screen, so it takes the same zoom.
