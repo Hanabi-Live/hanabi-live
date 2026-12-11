@@ -264,12 +264,9 @@ async function migrate(env: ReadonlyMap<string, string>): Promise<boolean> {
         `${SHARED_DATABASE} Another checkout applied a migration that this checkout does not have.`,
       );
     } else {
-      // A migration can fail for a reason that a second run fixes, such as a lock that it waited
-      // too long for, so the reset comes last.
-      explainReset(
-        env,
-        "A migration failed. Run this again. If it fails again, fix the migration, or reset the database.",
-      );
+      // Other errors, such as an invalid ".env" or a lock that a migration waited too long for, do
+      // not need a reset, so the error above is the whole explanation.
+      log("dev", 'The command "migrate apply" failed. See the error above.');
     }
     return false;
   }
