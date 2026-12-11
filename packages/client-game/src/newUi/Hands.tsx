@@ -67,6 +67,7 @@ import {
   RAISED_BUTTON_CLASS,
 } from "./surfaces.ts";
 import type { CardView, TurnWarning } from "./tableView.ts";
+import { getNoDiscardText } from "./tableView.ts";
 
 /**
  * How a hand shows its cards: as the viewer sees them, as their player sees them ("empathy"), or as
@@ -910,8 +911,7 @@ const TURN_WARNING = {
     // The color of the clue count at the maximum.
     colorClass: "tw:text-clue",
     badgeClass: "tw:border-clue tw:bg-clue/30 tw:text-game-text",
-    tooltip: (name: string) =>
-      `The team has all ${MAX_CLUES} clue tokens, so ${name} cannot discard.`,
+    tooltip: getNoDiscardText,
   },
   locked: {
     label: "Locked",

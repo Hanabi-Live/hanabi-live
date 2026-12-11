@@ -81,6 +81,7 @@ import {
   WELL_CLASS,
 } from "./surfaces.ts";
 import type { PossibleCardsView } from "./tableView.ts";
+import { getNoDiscardText } from "./tableView.ts";
 
 /** How far each discarded card covers the one before it in its row, as a fraction of its width. */
 const DISCARD_OVERLAP_PER_WIDTH = 0.4;
@@ -2290,9 +2291,7 @@ function getDiscardPileTooltipHtml(
   }
   const lines = ["Discard pile"];
   if (noDiscard) {
-    lines.push(
-      `The team has all ${MAX_CLUES} clue tokens, so ${turnPlayerName} cannot discard.`,
-    );
+    lines.push(getNoDiscardText(turnPlayerName));
   } else if (doubleDiscard) {
     lines.push(
       "Double Discard: the card just discarded is still needed, so the chop of the player whose turn it is could be its last copy.",

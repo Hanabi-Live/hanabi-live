@@ -18,6 +18,7 @@ import type {
 } from "@hanabi-live/game";
 import {
   CardStatus,
+  MAX_CLUES,
   START_CARD_RANK,
   cardsReducer,
   getClueCost,
@@ -675,6 +676,15 @@ export function getTurnWarning(
   return gameState.stats.doubleDiscardCard === undefined
     ? undefined
     : "doubleDiscard";
+}
+
+/**
+ * Returns why a player cannot discard at the maximum clues, such as "The team has all 8 clue
+ * tokens, so Alice cannot discard.". The tooltips of the discard pile and of the "8 Clues" warning
+ * show it.
+ */
+export function getNoDiscardText(name: string): string {
+  return `The team has all ${MAX_CLUES} clue tokens, so ${name} cannot discard.`;
 }
 
 /** The letters that take "an" before a card's name, such as "an orange 3". */
