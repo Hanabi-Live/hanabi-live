@@ -75,6 +75,7 @@ function pile(
         queueing={false}
         reducedMotion={false}
         rows={rows}
+        turnPlayerName="Alice"
         variant={getVariantByRecipe(DEFAULT_VARIANT_RECIPE)}
         zoneState="idle"
       />

@@ -1404,6 +1404,11 @@ export function GameScreen(): React.JSX.Element {
       queueing={queueingMove}
       reducedMotion={settings.reducedMotion}
       rows={discardRows}
+      turnPlayerName={
+        visibleState.turn.currentPlayerIndex === undefined
+          ? undefined
+          : metadata.playerNames[visibleState.turn.currentPlayerIndex]
+      }
       variant={variant}
       zoneState={discardZoneState}
     />

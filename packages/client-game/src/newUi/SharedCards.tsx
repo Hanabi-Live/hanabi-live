@@ -1949,6 +1949,7 @@ export function DiscardPile({
   cardWidth,
   zoneState,
   atMaxClues,
+  turnPlayerName,
   doubleDiscard,
   onShowDiscard,
   notes,
@@ -1965,6 +1966,9 @@ export function DiscardPile({
 
   /** Whether the team has every clue token, so that no one can discard. */
   readonly atMaxClues: boolean;
+
+  /** The name of the player whose turn it is, or undefined when the game is over. */
+  readonly turnPlayerName: string | undefined;
 
   /**
    * Whether the last discard makes a "Double Discard" situation, which the pile shows with the
@@ -2008,7 +2012,12 @@ export function DiscardPile({
       // A right-click beside the cards points the arrow at the pile (see "arrowAnchor.ts").
       data-discard-pile
       ref={tooltipRefHtml(
-        getDiscardPileTooltipHtml(zoneState, showNoDiscard, showDoubleDiscard),
+        getDiscardPileTooltipHtml(
+          zoneState,
+          showNoDiscard,
+          showDoubleDiscard,
+          turnPlayerName,
+        ),
       )}
     >
       {/* While the player drags a card, the well of the pile fades out, so that the pile is part of
@@ -2266,13 +2275,15 @@ function DiscardRowLetters({
 
 /**
  * The tooltip of the discard pile, in HTML. It has none while the player drags a card. A second
- * line explains why no one can discard or warns of a Double Discard, like the tooltip of the clue
- * tokens.
+ * line explains why the player whose turn it is cannot discard or warns of a Double Discard, like
+ * the tooltip of the clue tokens.
  */
 function getDiscardPileTooltipHtml(
   zoneState: ZoneState,
   noDiscard: boolean,
   doubleDiscard: boolean,
+  // When the game is over, it is no one's turn.
+  turnPlayerName = "no one",
 ): string | undefined {
   if (zoneState !== "idle") {
     return undefined;
@@ -2280,7 +2291,7 @@ function getDiscardPileTooltipHtml(
   const lines = ["Discard pile"];
   if (noDiscard) {
     lines.push(
-      `The team has all ${MAX_CLUES} clue tokens, so TODO cannot discard.`,
+      `The team has all ${MAX_CLUES} clue tokens, so ${turnPlayerName} cannot discard.`,
     );
   } else if (doubleDiscard) {
     lines.push(
