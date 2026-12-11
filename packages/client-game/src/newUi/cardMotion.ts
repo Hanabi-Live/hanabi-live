@@ -12,6 +12,7 @@ import {
   CARD_ANIMATION_LENGTH_SECONDS,
   PLAY_ANIMATION_SECONDS,
 } from "../constants.ts";
+import type { Point } from "../motion.ts";
 import { rectCenter } from "../motion.ts";
 import { copyCanvases } from "./motion.ts";
 import type { Misplay, TossLook } from "./playMotion.ts";
@@ -23,10 +24,12 @@ import {
   PLAYED_CARD_Z_INDEX,
   PLAY_EFFECT_ANIMATION_ID,
   PLAY_MOTION,
+  TOSS_ARC,
   animateMisplay,
   getTravelSeconds,
   isShowingPlay,
   onEnd,
+  playEase,
   raiseMovingCard,
 } from "./playMotion.ts";
 
@@ -515,6 +518,10 @@ function animateToss(
   // The card moves on its "translate" property, so that its changes of size do not scale its path.
   function offset(rect: DOMRect): string {
     const { x, y } = rectCenter(rect);
+    return point(x, y);
+  }
+
+  function point(x: number, y: number): string {
     return `${x - rest.x}px ${y - rest.y}px`;
   }
 
@@ -526,6 +533,72 @@ function animateToss(
 
   const pathSteps: Step[] = [];
   const sizeSteps: Step[] = [];
+
+  /**
+   * Adds the path of a leg that arcs upward. With `settles`, the card goes a little past its end
+   * before it settles there (see `TOSS_ARC`). The path is a list of points, since the arc's height
+   * follows how far along the path the card is, not the time.
+   */
+  function addArc(
+    start: number,
+    travel: number,
+    landEnd: number,
+    a: Point,
+    b: Point,
+    cardWidth: number,
+    settles: boolean,
+  ) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const length = Math.hypot(dx, dy);
+    if (length === 0) {
+      pathSteps.push({
+        time: start,
+        value: `${a.x - rest.x}px ${a.y - rest.y}px`,
+      });
+      return;
+    }
+    // The normal of the path that points up the screen.
+    let nx = dy / length;
+    let ny = -dx / length;
+    if (ny > 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    const bow = Math.min(
+      TOSS_ARC.bow * length,
+      TOSS_ARC.maxBowCards * cardWidth,
+    );
+    const overshoot = settles
+      ? Math.min(
+          TOSS_ARC.overshoot * length,
+          TOSS_ARC.maxOvershootCards * cardWidth,
+        )
+      : 0;
+    const points = Math.max(
+      2,
+      Math.ceil((travel / SECOND_IN_MILLISECONDS) * TOSS_ARC.pointsPerSecond),
+    );
+    for (let i = 0; i <= points; i++) {
+      const t = i / points;
+      const progress = playEase(t);
+      // The card goes past its slot in the last part of its travel.
+      const past = overshoot * t * t * t;
+      const lift = bow * 4 * progress * (1 - progress);
+      pathSteps.push({
+        time: start + travel * t,
+        value: point(
+          a.x + dx * progress + nx * lift + (dx / length) * past,
+          a.y + dy * progress + ny * lift + (dy / length) * past,
+        ),
+        ...(i === points && { easing: "ease-out" }),
+      });
+    }
+    pathSteps.push({
+      time: start + landEnd,
+      value: point(b.x, b.y),
+    });
+  }
 
   /**
    * Adds a leg of the move, from one place to another, that starts at a time. Returns when the card
@@ -544,17 +617,29 @@ function animateToss(
       ? travel + PLAY_MOTION.landSeconds * SECOND_IN_MILLISECONDS
       : travel;
 
-    pathSteps.push(
-      {
-        time: start,
-        value: offset(legFrom),
-        easing: PLAY_MOTION.ease,
-      },
-      {
-        time: start + travel,
-        value: offset(legTo),
-      },
-    );
+    if (decorated) {
+      addArc(
+        start,
+        travel,
+        landEnd,
+        a,
+        b,
+        legFrom.width,
+        legLook !== PLAY_LOOK,
+      );
+    } else {
+      pathSteps.push(
+        {
+          time: start,
+          value: offset(legFrom),
+          easing: PLAY_MOTION.ease,
+        },
+        {
+          time: start + travel,
+          value: offset(legTo),
+        },
+      );
+    }
 
     if (decorated) {
       // The card tilts toward the side that it goes to.

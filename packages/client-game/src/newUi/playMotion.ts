@@ -124,6 +124,28 @@ export const PLAY_MOTION = {
   landSeconds: 0.14,
 } as const;
 
+/**
+ * How a played or discarded card arcs on its way and settles into its slot, as a card that is
+ * tossed onto a table does. The arc bows upward. It and the settle are small, so that they show
+ * that the card was tossed without taking the eye from where it lands.
+ */
+export const TOSS_ARC = {
+  /** How far the middle of the path bows from a straight line, as a share of its length. */
+  bow: 0.08,
+  /** The most that the path bows, in card widths. */
+  maxBowCards: 0.6,
+  /**
+   * How far a discarded card goes past its slot before it settles back, as a share of the path. A
+   * played card stops on its stack, which is a fixed place: it already bounces as it lands (see
+   * `PLAY_LOOK`), and a card that also went past its stack would look as if it missed it.
+   */
+  overshoot: 0.025,
+  /** The most that the card goes past its slot, in card widths. */
+  maxOvershootCards: 0.08,
+  /** How many points the path has for each second of travel. */
+  pointsPerSecond: 60,
+} as const;
+
 /** How a card looks as it moves from a hand onto the table. */
 export interface TossLook {
   /** How much the card grows as it leaves the hand, relative to its size there. */
@@ -142,7 +164,7 @@ export const DISCARD_LOOK = {
 } as const satisfies TossLook;
 
 /** The easing of the travel of a played or discarded card. */
-const playEase = cubicBezier(...PLAY_EASE);
+export const playEase = cubicBezier(...PLAY_EASE);
 
 /** The CSS "ease-out", with which a discarded card grows, tilts, and lands. */
 const cssEaseOut = cubicBezier(0, 0, 0.58, 1);
