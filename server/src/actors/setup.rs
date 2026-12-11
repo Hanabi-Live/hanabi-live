@@ -282,12 +282,14 @@ pub(super) async fn prepare_table(
                 store.save(&mut table, &mut saved).await?;
                 // Temporary: measures how often spoiler-free reviews are used, to decide whether
                 // to remove them.
-                tracing::info!(
-                    "Created a {} replay (spoiler-free: {}) for user: {}",
-                    if shared { "shared" } else { "solo" },
-                    spoiler_free,
-                    session.user,
-                );
+                tracing::info_span!("table", id = %id).in_scope(|| {
+                    tracing::info!(
+                        "Created a {} replay (spoiler-free: {}) for user: {}",
+                        if shared { "shared" } else { "solo" },
+                        spoiler_free,
+                        session.user,
+                    );
+                });
                 return Ok((table, saved, warnings));
             }
         };
@@ -332,6 +334,9 @@ pub(super) async fn prepare_table(
         table_notice(&mut table, &format!("{} created the table.", session.name));
         let mut saved = Saved::default();
         store.save(&mut table, &mut saved).await?;
+        tracing::info_span!("table", id = %id).in_scope(|| {
+            tracing::info!("Account {} created the table.", session.user);
+        });
         Ok((table, saved, vec![]))
     }
     .await;
