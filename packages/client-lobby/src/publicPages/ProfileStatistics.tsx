@@ -1,6 +1,7 @@
-// A player's join date, game counts, longest streak, and time on their profile. The counts and the
-// time are two short lists side by side.
+// A player's join date, H-Group level, game counts, longest streak, and time on their profile. The
+// counts and the time are two short lists side by side.
 
+import { H_GROUP_LEVEL_URL_PREFIX } from "@hanabi-live/client-core/constants.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { playerStatisticsSchema } from "@hanabi-live/data";
 import { MIN_ACHIEVEMENT_PLAYERS, SECONDS_PER_MINUTE } from "@hanabi-live/data";
@@ -117,6 +118,20 @@ export function ProfileStatistics({
     <section className="tw:mx-auto tw:mb-8 tw:grid tw:max-w-[36em] tw:gap-x-12 tw:gap-y-5 tw:sm:grid-cols-2">
       <p className="tw:m-0 tw:text-center tw:text-[0.9em] tw:text-text tw:sm:col-span-2">
         Joined {joined}.
+        {statistics.hGroupLevel !== undefined && (
+          <>
+            <br />
+            Self-identified member of the H-Group at{" "}
+            <a
+              href={`${H_GROUP_LEVEL_URL_PREFIX}${statistics.hGroupLevel}`}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              level {statistics.hGroupLevel}
+            </a>
+            .
+          </>
+        )}
       </p>
       <StatisticGroup
         heading="Games"

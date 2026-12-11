@@ -278,13 +278,14 @@ pub(super) async fn profile(state: &PublicState, user: i32, name: &str) -> Resul
         .await
         .context(StatementLimit(AGGREGATE_STATEMENT_TIMEOUT))?;
     let account = sqlx::query!(
-        "SELECT datetime_created,seconds_reviewing FROM users WHERE id=$1",
+        "SELECT datetime_created,seconds_reviewing,settings FROM users WHERE id=$1",
         user
     )
     .fetch_one(&mut *transaction)
     .await?;
     transaction.commit().await?;
     let played = played_seconds(&games);
+    let settings: hanabi_protocol::Settings = serde_json::from_value(account.settings)?;
     let statistics = PlayerStatistics {
         num_games: Count::try_from(games.len())?,
         num_games_normal: Count::try_from(games.iter().filter(|g| g.ended_normally).count())?,
@@ -305,6 +306,9 @@ pub(super) async fn profile(state: &PublicState, user: i32, name: &str) -> Resul
                 })
             })
             .transpose()?,
+        h_group_level: settings
+            .h_group_level
+            .filter(|_| settings.h_group_conventions),
     };
     Ok(PlayerProfile {
         name: name.into(),

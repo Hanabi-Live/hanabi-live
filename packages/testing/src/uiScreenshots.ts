@@ -4921,6 +4921,12 @@ async function prepareDatabase(
     ) AS players
     WHERE players.seat < 3
   `;
+  // The profile shows the account's H-Group level.
+  await sql`
+    UPDATE users SET settings = settings
+      || jsonb_build_object('hGroupConventions', true, 'hGroupLevel', ${H_GROUP_LEVEL}::integer)
+    WHERE username = ${USERNAME}
+  `;
   // The server counts only the games that it saves, so the counts of the players take in the games
   // above here.
   await sql`

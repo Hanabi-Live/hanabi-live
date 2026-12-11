@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT datetime_created,seconds_reviewing FROM users WHERE id=$1",
+  "query": "SELECT datetime_created,seconds_reviewing,settings FROM users WHERE id=$1",
   "describe": {
     "columns": [
       {
@@ -24,6 +24,17 @@
             "name": "seconds_reviewing"
           }
         }
+      },
+      {
+        "ordinal": 2,
+        "name": "settings",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "settings"
+          }
+        }
       }
     ],
     "parameters": {
@@ -33,8 +44,9 @@
     },
     "nullable": [
       false,
+      false,
       false
     ]
   },
-  "hash": "1aa649c5c7752984a9389e46e2438a51b5f6d0e89aabd7f37400d7c2e7d71838"
+  "hash": "4959bb43f8981c1d2c0ecc86ff7c53a9c4aa75bc95035fce0b14fcb2dfa282c2"
 }

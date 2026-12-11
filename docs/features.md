@@ -369,7 +369,8 @@ This option is designed for people playing with the
 
 - an "H" indicator next to the username in the "Online Users" section
 - your highest H-Group level (which you can set on the "Settings" page) beside
-  your name at pre-game tables, with a link to that level's page
+  your name at pre-game tables and on your profile, with a link to that level's
+  page
 - the lowest H-Group level of the players in the game's information tooltip,
   when every player has set one
 - a dashed ring on the clue arrow of a chop-moved card, but not after the game

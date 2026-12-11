@@ -1355,6 +1355,40 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
     db.close().await;
 }
 
+#[tokio::test]
+async fn profile_shows_the_h_group_level_only_with_the_h_group_features() {
+    let Some(db) = crate::accounts::test_support::TestDb::create().await else {
+        return;
+    };
+    let set_settings = |settings: &str| {
+        format!(
+            "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip,
+              settings)
+            VALUES(1,'Alice','alice','alice','test','127.0.0.1','{settings}')
+            ON CONFLICT (id) DO UPDATE SET settings=EXCLUDED.settings;"
+        )
+    };
+    let app = router(db.pool.clone(), &config());
+    for (settings, expected) in [
+        (r#"{"hGroupConventions":true,"hGroupLevel":5}"#, json!(5)),
+        (r#"{"hGroupLevel":5}"#, Value::Null),
+        (r#"{"hGroupConventions":true}"#, Value::Null),
+    ] {
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "test SQL that sets up database state directly"
+        )]
+        sqlx::raw_sql(sqlx::AssertSqlSafe(set_settings(settings)))
+            .execute(&db.pool)
+            .await
+            .unwrap();
+        let (_, body) = request(app.clone(), "/api/v1/profile/Alice").await;
+        let profile = serde_json::from_str::<Value>(&body).unwrap();
+        assert_eq!(profile["statistics"]["hGroupLevel"], expected, "{settings}");
+    }
+    db.close().await;
+}
+
 #[test]
 fn each_curated_recipe_is_the_most_canonical_recipe_of_its_game() {
     for recipe in curated_variant_groups()

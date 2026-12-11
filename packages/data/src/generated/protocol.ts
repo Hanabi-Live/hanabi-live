@@ -1308,6 +1308,11 @@ const achievementSchema = z
   .readonly();
 
 /**
+ * The highest H-Group level that a user wants to play at.
+ */
+const hGroupLevelSchema = z.number().int().min(1).max(25);
+
+/**
  * A player's game counts and time on their profile.
  */
 export const playerStatisticsSchema = z
@@ -1317,6 +1322,11 @@ export const playerStatisticsSchema = z
      */
     bestStreak: bestStreakSchema.optional(),
     dateJoined: z.iso.datetime({ precision: 3 }),
+    /**
+     * The highest H-Group level that the player wants to play at. Absent when they did not choose
+     * one, or when they turned off the H-Group features.
+     */
+    hGroupLevel: hGroupLevelSchema.optional(),
     numGames: countSchema,
     /**
      * The games that ended normally (`EndCondition::Normal`), rather than with a strikeout, a
@@ -1821,11 +1831,6 @@ const createTableSettingsSchema = z
     options: gameOptionsSchema.prefault({ variantRecipe: "r-y-g-b-p" }),
   })
   .readonly();
-
-/**
- * The highest H-Group level that a user wants to play at.
- */
-const hGroupLevelSchema = z.number().int().min(1).max(25);
 
 /**
  * Which moves play a sound: every move, only the moves that start the player's turn, or none.

@@ -182,6 +182,10 @@ pub struct PlayerStatistics {
     /// Absent until the player has a max score in a game that counts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub best_streak: Option<BestStreak>,
+    /// The highest H-Group level that the player wants to play at. Absent when they did not choose
+    /// one, or when they turned off the H-Group features.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub h_group_level: Option<HGroupLevel>,
 }
 
 /// A player's profile: their game counts, their time, and their achievements. The profile page

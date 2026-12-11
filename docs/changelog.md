@@ -14,6 +14,8 @@ of the repository.
 - The clue colors of a variant are now always in the same order, such as red,
   yellow, green, blue, purple. Before, some variants, such as Dual-Color, used
   the order of their suits.
+- Profiles now show the H-Group level that the player chose, when they have the
+  H-Group features enabled.
 
 ## December 9th, 2026
 
