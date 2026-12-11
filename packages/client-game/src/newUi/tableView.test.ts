@@ -655,13 +655,16 @@ describe("getTurnWarning", () => {
     ).toBe("doubleDiscard");
   });
 
-  test("leaves the warning to the clue tokens when the team cannot clue or discard", () => {
+  test("leaves the warning to the clue tokens when the team cannot clue", () => {
     expect(
       getTurnWarning(withHand(2, { clueTokens: 0 }), VARIANT),
     ).toBeUndefined();
+  });
+
+  test("warns at the maximum clues, before the other warnings", () => {
     expect(
       getTurnWarning(withHand(2, { clueTokens: initial.clueTokens }), VARIANT),
-    ).toBeUndefined();
+    ).toBe("maxClues");
   });
 
   test("warns at the maximum clues in a variant with an inverted suit", () => {

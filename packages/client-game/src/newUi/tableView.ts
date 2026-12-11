@@ -638,15 +638,16 @@ export const BLANK_NOTE = {
 } as const satisfies CardNote;
 
 /**
- * A warning for the current player, from the H-Group conventions: their hand is locked, so they may
- * not be able to discard, or the last player discarded a card that may be the other copy of a card
- * in their hand. The classic screen shows it under the current player's name.
+ * A warning for the current player, from the H-Group conventions: the team has the most clues, so
+ * they cannot discard; their hand is locked, so they may not be able to discard; or the last player
+ * discarded a card that may be the other copy of a card in their hand. The classic screen shows the
+ * last two under the current player's name.
  */
-export type TurnWarning = "locked" | "doubleDiscard";
+export type TurnWarning = "maxClues" | "locked" | "doubleDiscard";
 
 /**
- * Returns the warning for the current player. There is none when the team cannot clue or cannot
- * discard, which the clue tokens already show.
+ * Returns the warning for the current player. There is none when the team cannot clue, which the
+ * clue tokens already show.
  */
 export function getTurnWarning(
   gameState: GameState,
@@ -657,12 +658,13 @@ export function getTurnWarning(
     currentPlayerIndex === undefined
       ? undefined
       : gameState.hands[currentPlayerIndex];
-  if (
-    hand === undefined
-    || gameState.clueTokens < getClueCost(variant)
-    || !isDiscardAllowed(gameState.clueTokens, variant)
-  ) {
+  if (hand === undefined || gameState.clueTokens < getClueCost(variant)) {
     return undefined;
+  }
+
+  // The player cannot discard, so a warning about a discard does not matter.
+  if (!isDiscardAllowed(gameState.clueTokens, variant)) {
+    return "maxClues";
   }
 
   if (isHandLocked(hand, gameState.deck)) {

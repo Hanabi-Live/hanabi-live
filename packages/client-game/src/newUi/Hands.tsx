@@ -21,6 +21,7 @@ import {
 } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { CardOrder, PlayerIndex, Variant } from "@hanabi-live/game";
+import { MAX_CLUES } from "@hanabi-live/game";
 import {
   cloneElement,
   useCallback,
@@ -866,6 +867,14 @@ function PauseButton({
 }
 
 const TURN_WARNING = {
+  maxClues: {
+    label: `${MAX_CLUES} Clues`,
+    icon: "fa-ban",
+    // The color of the clue count at the maximum.
+    colorClass: "tw:text-clue",
+    badgeClass: "tw:border-clue tw:bg-clue/30 tw:text-game-text",
+    tooltip: `The team has ${MAX_CLUES} clues, so the player cannot discard.`,
+  },
   locked: {
     label: "Locked",
     icon: "fa-lock",
