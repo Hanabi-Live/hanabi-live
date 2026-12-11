@@ -28,6 +28,7 @@ import {
   movesInHypothetical,
   showsNewestHypotheticalMove,
 } from "../controlsHypothetical.ts";
+import { ALT_HOTKEY, altHotkeyHtml, namedHotkeyHtml } from "../hotkeys.ts";
 import * as hypothetical from "../hypothetical.ts";
 import {
   getHypotheticalStartSegment,
@@ -459,6 +460,7 @@ function IconButton({
   size = "normal",
   disabled = false,
   tooltip = label,
+  hotkey = "",
   iconClassName = "",
   className = "",
   onClick,
@@ -469,6 +471,8 @@ function IconButton({
   readonly disabled?: boolean;
   /** What the button does, in the site's tooltip, when its label does not say enough. */
   readonly tooltip?: string;
+  /** The HTML of the tooltip's line that names the button's hotkey (see "hotkeys.ts"). */
+  readonly hotkey?: string;
   /** Classes for the icon, such as its color. */
   readonly iconClassName?: string;
   /** Classes for the button's place among the controls. */
@@ -481,7 +485,7 @@ function IconButton({
       className={`${ICON_BUTTON_CLASS} ${ICON_BUTTON_SIZE_CLASS[size]} ${className}`}
       disabled={disabled}
       onClick={onClick}
-      ref={tooltipRef(tooltip)}
+      ref={tooltipRefHtml(`${escapeHtml(tooltip)}${hotkey}`)}
       type="button"
     >
       <i aria-hidden="true" className={`fas ${icon} ${iconClassName}`} />
@@ -692,6 +696,7 @@ function TimelineSteps({
       <IconButton
         className={STEP_BUTTON_CLASS}
         disabled={atStart}
+        hotkey={namedHotkeyHtml("Home")}
         icon="fa-backward-step"
         label="First turn"
         onClick={replay.backFull}
@@ -701,6 +706,7 @@ function TimelineSteps({
       <IconButton
         className={STEP_BUTTON_CLASS}
         disabled={atStart}
+        hotkey={namedHotkeyHtml("ArrowLeft")}
         icon="fa-chevron-left"
         label="Previous turn"
         onClick={replay.back}
@@ -709,6 +715,7 @@ function TimelineSteps({
       <IconButton
         className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
         disabled={atEnd}
+        hotkey={namedHotkeyHtml("ArrowRight")}
         icon="fa-chevron-right"
         label="Next turn"
         onClick={replay.forward}
@@ -717,6 +724,7 @@ function TimelineSteps({
       <IconButton
         className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
         disabled={atEnd}
+        hotkey={namedHotkeyHtml("End")}
         icon="fa-forward-step"
         label="Newest move"
         onClick={replay.forwardFull}
@@ -765,6 +773,7 @@ function IconToggle({
   pressed,
   disabled = false,
   tooltip,
+  hotkey = "",
   onClick,
 }: {
   readonly label: string;
@@ -773,6 +782,8 @@ function IconToggle({
   readonly disabled?: boolean;
   /** What the button does, as HTML in the site's tooltip. */
   readonly tooltip: string;
+  /** The HTML of the tooltip's line that names the button's hotkey (see "hotkeys.ts"). */
+  readonly hotkey?: string;
   readonly onClick: () => void;
 }): React.JSX.Element {
   const reducedMotion = useReducedMotion();
@@ -785,7 +796,7 @@ function IconToggle({
       }`}
       disabled={disabled}
       onClick={onClick}
-      ref={tooltipRefHtml(`${escapeHtml(label)}: ${tooltip}`)}
+      ref={tooltipRefHtml(`${escapeHtml(label)}: ${tooltip}${hotkey}`)}
       style={getButtonTextColorStyle(pressed, reducedMotion)}
       type="button"
     >
@@ -864,6 +875,7 @@ function OwnHypotheticalControls({
       <div className={RIGHT_CLASS}>
         <IconToggle
           disabled={!canToggleDrawnCards(state)}
+          hotkey={altHotkeyHtml(ALT_HOTKEY.showDrawnCards)}
           // Two stacked cards. A wand looks too much like the pencil of "Edit cards" beside it.
           icon="fa-clone"
           label="Show drawn cards"
@@ -887,7 +899,7 @@ function OwnHypotheticalControls({
           aria-label="Exit hypothetical"
           className={`${HYPOTHETICAL_BUTTON_SHAPE_CLASS} tw:bg-game-mode/30 tw:text-game-mode tw:inset-ring-1 tw:inset-ring-game-mode tw:hover:bg-game-mode/45`}
           onClick={hypothetical.endHypothetical}
-          ref={tooltipRef(`Exit ${name}.`)}
+          ref={tooltipRefHtml(`Exit ${name}.${namedHotkeyHtml("PageDown")}`)}
           type="button"
         >
           <i aria-hidden="true" className="fas fa-flask" />
@@ -1029,6 +1041,7 @@ function TurnsControls({
         <IconButton
           className={STEP_BUTTON_CLASS}
           disabled={atStart}
+          hotkey={namedHotkeyHtml("Home")}
           icon="fa-backward-step"
           label="First turn"
           onClick={replay.backFull}
@@ -1037,6 +1050,7 @@ function TurnsControls({
         <IconButton
           className={STEP_BUTTON_CLASS}
           disabled={atStart}
+          hotkey={namedHotkeyHtml("ArrowLeft")}
           icon="fa-chevron-left"
           label="Previous turn"
           onClick={() => {
@@ -1047,6 +1061,7 @@ function TurnsControls({
         <IconButton
           className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
           disabled={atEnd}
+          hotkey={namedHotkeyHtml("ArrowRight")}
           icon="fa-chevron-right"
           label="Next turn"
           onClick={replay.forward}
@@ -1056,6 +1071,7 @@ function TurnsControls({
           <IconButton
             className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
             disabled={atEnd}
+            hotkey={namedHotkeyHtml("End")}
             icon="fa-forward-step"
             label="Last turn"
             onClick={replay.forwardFull}
@@ -1077,6 +1093,7 @@ function TurnsControls({
             timeline does not change its width on the last turn. */}
         <IconButton
           disabled={afterGameEnd}
+          hotkey={namedHotkeyHtml("PageUp")}
           icon="fa-flask"
           iconClassName="tw:text-game-hypothetical"
           label="Enter hypothetical"

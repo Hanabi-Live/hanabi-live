@@ -29,6 +29,7 @@ import {
   movesInHypothetical,
 } from "./controlsHypothetical.ts";
 import { currentState, currentVariant } from "./gameSession.ts";
+import { ALT_HOTKEY } from "./hotkeys.ts";
 import * as hypothetical from "./hypothetical.ts";
 import { swapUi } from "./main.ts";
 import { isOurSeat } from "./ourSeat.ts";
@@ -140,55 +141,55 @@ function keydown(event: KeyboardEvent) {
   ) {
     switch (getHotkeyLetter(event)) {
       // Sounds. These are used for fun in shared replays.
-      case "a": {
+      case ALT_HOTKEY.clap: {
         sharedReplaySendSound("clap");
         return;
       }
 
-      case "b": {
+      case ALT_HOTKEY.buzz: {
         sharedReplaySendSound("buzz");
         return;
       }
 
-      case "h": {
+      case ALT_HOTKEY.holy: {
         sharedReplaySendSound("holy");
         return;
       }
 
-      case "n": {
+      case ALT_HOTKEY.nooo: {
         sharedReplaySendSound("nooo");
         return;
       }
 
       // A sound test.
-      case "z": {
+      case ALT_HOTKEY.soundTest: {
         sounds.play(SoundType.Us);
         return;
       }
 
-      case "c": {
+      case ALT_HOTKEY.chat: {
         gameChat.toggle();
         return;
       }
 
-      case "l": {
+      case ALT_HOTKEY.lobby: {
         backToLobby();
         return;
       }
 
-      case "s": {
+      case ALT_HOTKEY.showDrawnCards: {
         if (canToggleDrawnCards(state)) {
           hypothetical.toggleRevealed();
         }
         return;
       }
 
-      case "t": {
+      case ALT_HOTKEY.turn: {
         replay.promptTurn();
         return;
       }
 
-      case "u": {
+      case ALT_HOTKEY.swapUi: {
         swapUi();
         return;
       }

@@ -5,10 +5,7 @@ import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
 } from "@hanabi-live/client-core/Tooltip.ts";
-import {
-  tooltipRef,
-  tooltipRefHtml,
-} from "@hanabi-live/client-core/tooltipRef.ts";
+import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { RefObject } from "react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -18,6 +15,7 @@ import {
 } from "../constants.ts";
 import type { EfficiencyStats } from "../efficiency.ts";
 import { LOW_SCORE_PHASE_CARDS_PER_SUIT } from "../efficiency.ts";
+import { ALT_HOTKEY, altHotkeyHtml } from "../hotkeys.ts";
 import type { LogTab } from "./ClueLog.tsx";
 import { ACTION_LOG_TAB, CLUE_LOG_TAB, getClueLogHeight } from "./ClueLog.tsx";
 import { useElementSize, useNow } from "./hooks.ts";
@@ -1373,7 +1371,7 @@ export function GameProgress({
 }
 
 /** The tooltip of the "Lobby" button in the bar, which shows only its icon. */
-const LOBBY_TOOLTIP = "Return to the lobby.";
+const LOBBY_TOOLTIP = `Return to the lobby.${altHotkeyHtml(ALT_HOTKEY.lobby)}`;
 
 /**
  * The numbers about the whole game, along the bottom of the screen, most important first. (The clue
@@ -1591,7 +1589,7 @@ export function StatusStrip({
         aria-label="Lobby"
         className={buttonClass}
         onClick={onLobby}
-        ref={panel ? undefined : tooltipRef(LOBBY_TOOLTIP)}
+        ref={panel ? undefined : tooltipRefHtml(LOBBY_TOOLTIP)}
         type="button"
       >
         <i aria-hidden="true" className="fas fa-door-open" />

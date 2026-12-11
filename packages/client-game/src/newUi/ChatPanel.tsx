@@ -11,9 +11,11 @@ import {
   tooltipRef,
   tooltipRefHtml,
 } from "@hanabi-live/client-core/tooltipRef.ts";
+import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
 import { GAME_CHAT_TEXT_ID } from "../GameChatBox.tsx";
 import * as gameChat from "../chat.ts";
+import { ALT_HOTKEY, altHotkeyHtml } from "../hotkeys.ts";
 import { toggleZen } from "../zen.ts";
 import {
   chatWindowClosed,
@@ -378,7 +380,9 @@ export function ChatPanel({
             event.preventDefault();
             toggleZen();
           }}
-          ref={tooltipRef(getZenTooltip("Collapse chat", zen, zenAvailable))}
+          ref={tooltipRefHtml(
+            `${escapeHtml(getZenTooltip("Collapse chat", zen, zenAvailable))}${altHotkeyHtml(ALT_HOTKEY.chat)}`,
+          )}
           type="button"
         >
           <i aria-hidden="true" className="fas fa-angles-right" />
@@ -530,7 +534,9 @@ export function ChatButton({
         event.preventDefault();
         toggleZen();
       }}
-      ref={tooltipRef(tooltip)}
+      ref={tooltipRefHtml(
+        `${escapeHtml(tooltip)}${altHotkeyHtml(ALT_HOTKEY.chat)}`,
+      )}
       style={getButtonTextColorStyle(collapses, reducedMotion)}
       type="button"
     >
