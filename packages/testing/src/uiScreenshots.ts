@@ -1659,14 +1659,17 @@ function getStates(): readonly State[] {
       },
     },
     // It is the account's turn and the team has every clue token, so that the discard pile shows
-    // that no one can discard.
+    // that no one can discard. The variant has no inverted suit, since in a variant with one, a
+    // discard at max clues is allowed.
     {
       name: "new-ui-max-clues",
       path: "/",
       loggedIn: true,
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5);
+        const game = await cast.startBobsGame(5, {
+          variantRecipe: DUAL_COLOR_VARIANT_RECIPE,
+        });
         await game.returnToMaxClues();
       },
     },
