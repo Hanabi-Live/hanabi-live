@@ -206,7 +206,7 @@ import { useNoteCard } from "./useNoteCard.ts";
 import { useQueuedMove } from "./useQueuedMove.ts";
 
 /** How long the table takes to darken at 0 clues, and to lighten again when a clue comes back. */
-const OUT_OF_CLUES_FADE_DURATION_IN_MILLISECONDS = 400;
+const OUT_OF_CLUES_FADE_DURATION_IN_MILLISECONDS = 200;
 
 /** The space on each side of the table in the phone layout. */
 const PHONE_SIDE_PADDING = "0.75em";
