@@ -141,6 +141,12 @@ export interface SeatClock {
   readonly tooltip: boolean;
 }
 
+/**
+ * Under the mouse, a card in a hand rises a little and casts a shadow. A card that the viewer drags
+ * passes over the other cards, which then stay still: the browser still sees the pointer over them.
+ */
+const CARD_HOVER_LIFT_CLASS =
+  "tw:hover:-translate-y-0.5 tw:hover:drop-shadow-[0_4px_5px_rgb(0_0_0/35%)]";
 interface HandsProps {
   readonly seats: readonly Seat[];
 
@@ -1430,7 +1436,7 @@ function MovableCard({
         // it up. Pressed, it is picked up (see "HeldCardGhost.tsx"). The shadow is a filter, so
         // that it follows a clued card, which is drawn raised. A touch that lets go of the card
         // where it pressed it opens the note popup (see "useCardDrag.ts").
-        className={`tw:relative tw:block tw:cursor-grab tw:border-0 tw:bg-transparent tw:p-0 tw:transition-[translate,filter] ${HOVER_CLASS} tw:hover:-translate-y-0.5 tw:hover:drop-shadow-[0_4px_5px_rgb(0_0_0/35%)]`}
+        className={`tw:relative tw:block tw:cursor-grab tw:border-0 tw:bg-transparent tw:p-0 tw:transition-[translate,filter] ${HOVER_CLASS} ${props.draggingCard ? "" : CARD_HOVER_LIFT_CLASS}`}
         onClick={(event) => {
           if (hasPopup && !isDragClick(event)) {
             props.onCardTap(order);
@@ -1531,7 +1537,7 @@ function EditableCard({
     <button
       aria-label={`${describeCard(props.variant, card.suitIndex, card.rank)}. Change it into another card.`}
       // It is a block, so that it does not sit on a line of text, which would make the hand taller.
-      className={`tw:block tw:border-0 tw:bg-transparent tw:p-0 tw:transition-[translate,filter] ${HOVER_CLASS} tw:hover:-translate-y-0.5 tw:hover:drop-shadow-[0_4px_5px_rgb(0_0_0/35%)]`}
+      className={`tw:block tw:border-0 tw:bg-transparent tw:p-0 tw:transition-[translate,filter] ${HOVER_CLASS} ${props.draggingCard ? "" : CARD_HOVER_LIFT_CLASS}`}
       data-card-order={card.order}
       data-card-place={place}
       onClick={() => {
