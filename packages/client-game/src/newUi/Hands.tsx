@@ -870,6 +870,8 @@ const TURN_WARNING = {
     label: "Locked",
     icon: "fa-lock",
     colorClass: "tw:text-game-text",
+    badgeClass:
+      "tw:bg-game-well tw:text-game-text tw:ring-1 tw:ring-game-text/50",
     tooltip:
       "Every card in this hand is clued, so the player may not be able to discard.",
   },
@@ -877,6 +879,7 @@ const TURN_WARNING = {
     label: "Double Discard",
     icon: "fa-triangle-exclamation",
     colorClass: "tw:text-game-turn",
+    badgeClass: "tw:bg-game-turn tw:text-card-ink",
     tooltip:
       'The last player discarded a card that may be the other copy of a card in this hand: a "Double Discard" situation.',
   },
@@ -885,7 +888,13 @@ const TURN_WARNING = {
   {
     readonly label: string;
     readonly icon: string;
+
+    /** The color of the warning after the clock, with the name above the cards. */
     readonly colorClass: string;
+
+    /** The colors of the badge under the name, with the name beside the cards. */
+    readonly badgeClass: string;
+
     readonly tooltip: string;
   }
 >;
@@ -908,22 +917,28 @@ function TurnWarningTag({
 }): React.JSX.Element {
   return (
     <span
-      className={`tw:grid tw:text-[13px] tw:leading-tight tw:font-semibold ${underName ? "tw:pl-3.5" : ""}`}
+      className={`tw:grid tw:text-[13px] tw:leading-tight ${underName ? "tw:flex-1 tw:grid-rows-1 tw:self-stretch tw:font-bold" : "tw:font-semibold"}`}
     >
       {TURN_WARNINGS.map((key) => {
-        const { label, icon, colorClass, tooltip } = TURN_WARNING[key];
+        const { label, icon, colorClass, badgeClass, tooltip } =
+          TURN_WARNING[key];
         const shown = key === warning;
         return (
           <span
             aria-hidden={shown ? undefined : true}
-            // When the label wraps in a narrow name column, the icon stays beside its first line.
-            className={`tw:col-start-1 tw:row-start-1 tw:flex tw:items-baseline tw:gap-1.5 ${colorClass} ${shown ? "" : "tw:invisible"}`}
+            // Under the name, the warning is a badge in the name column below the clock. It is two
+            // thirds as tall as the room down to the bottom of the hand, and centered in it.
+            className={`tw:col-start-1 tw:row-start-1 tw:flex ${
+              underName
+                ? `tw:items-center tw:justify-center tw:gap-2 tw:self-center tw:text-center ${warning === undefined ? "" : "tw:h-2/3 tw:min-h-fit"} tw:rounded-game-control tw:px-2.5 tw:py-1 tw:shadow-[0_1px_3px_rgb(0_0_0/50%)] ${badgeClass}`
+                : `tw:items-baseline tw:gap-1.5 ${colorClass}`
+            } ${shown ? "" : "tw:invisible"}`}
             data-turn-warning={shown ? key : undefined}
             key={key}
             ref={shown ? tooltipRef(tooltip) : undefined}
           >
             <i aria-hidden="true" className={`fas ${icon}`} />
-            {label}
+            <span>{label}</span>
           </span>
         );
       })}
@@ -1854,12 +1869,16 @@ function Hand({
   ) {
     buttonPlacement = "belowHand";
   }
-  const turnWarningTag = seat.turnWarnings && (
-    <TurnWarningTag
-      underName={props.nameColumnWidth !== undefined}
-      warning={seat.turnWarning}
-    />
-  );
+  // Below the name, the clue button's room and the warning take turns: the warning is on the
+  // current player's hand, and the buttons are on the other hands.
+  const turnWarningShown = seat.turnWarnings && seat.turnWarning !== undefined;
+  const turnWarningTag = seat.turnWarnings
+    && (!buttonBelowName || turnWarningShown) && (
+      <TurnWarningTag
+        underName={props.nameColumnWidth !== undefined}
+        warning={seat.turnWarning}
+      />
+    );
   const showClueButton =
     (canClueSeat || (props.cluesSpent && !seat.acting && !editing))
     && !chosen
@@ -1915,6 +1934,9 @@ function Hand({
         style={{
           width: props.nameColumnWidth,
           paddingRight: buttonBesideName ? CLUE_BUTTON_COLUMN_WIDTH : undefined,
+          // The warning fills the column down to the bottom of the hand.
+          ...(props.nameColumnWidth !== undefined
+            && turnWarningShown && { alignSelf: "stretch" }),
           ...(buttonBelowName && {
             alignSelf: "stretch",
             justifyContent: "center",
@@ -1953,11 +1975,8 @@ function Hand({
             <NameChip seat={seat} />
           </button>
         </div>
-        {buttonBelowName && (
-          <ClueButtonSlot>
-            {turnWarningTag}
-            {clueButton}
-          </ClueButtonSlot>
+        {buttonBelowName && !turnWarningShown && (
+          <ClueButtonSlot>{clueButton}</ClueButtonSlot>
         )}
         <PlayerClock
           onPause={props.onPause}
@@ -1967,7 +1986,7 @@ function Hand({
           seat={seat}
           underName={props.nameColumnWidth !== undefined}
         />
-        {!buttonBelowName && turnWarningTag}
+        {turnWarningTag}
         {/* The button is at the right end of the row, above the last card. Every hand keeps room
             for it, so that a long name is drawn smaller in every hand alike. */}
         {buttonPlacement === "nameRow" && (
