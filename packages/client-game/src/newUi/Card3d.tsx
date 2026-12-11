@@ -55,6 +55,11 @@ export function Card3d({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const current = useRef<Card3dPose>(rest);
   const target = useRef<Card3dPose>(rest);
+  // The rise that the shadows show. It follows `raise` at the speed of the lean, so that the
+  // shadows change while the canvas slides up with its CSS transition.
+  const shownRaise = useRef(raise);
+  const targetRaise = useRef(raise);
+  targetRaise.current = raise;
   const frame = useRef<number | undefined>(undefined);
   const drawArgs = useRef({
     art,
@@ -89,6 +94,7 @@ export function Card3d({
         pose,
         args.perspective,
         args.pile,
+        shownRaise.current,
         () => {
           args.onPose(pose);
         },
@@ -109,11 +115,16 @@ export function Card3d({
         rotateY: from.rotateY + (to.rotateY - from.rotateY) * amount,
         lift: from.lift + (to.lift - from.lift) * amount,
       };
+      const toRaise = targetRaise.current;
+      const nextRaise =
+        shownRaise.current + (toRaise - shownRaise.current) * amount;
       const done =
         Math.abs(next.rotateX - to.rotateX) < 0.05
         && Math.abs(next.rotateY - to.rotateY) < 0.05
-        && Math.abs(next.lift - to.lift) < 0.1;
+        && Math.abs(next.lift - to.lift) < 0.1
+        && Math.abs(nextRaise - toRaise) < 0.1;
       current.current = done ? to : next;
+      shownRaise.current = done ? toRaise : nextRaise;
       draw();
       if (done) {
         frame.current = undefined;
@@ -140,6 +151,13 @@ export function Card3d({
   }));
 
   useLayoutEffect(draw, [art.key, width, perspective, pile]);
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  useLayoutEffect(() => {
+    if (frame.current === undefined && shownRaise.current !== raise) {
+      stepRef.current(performance.now());
+    }
+  }, [raise]);
   useEffect(() => onBackLoaded(draw), []);
   useEffect(
     () => () => {

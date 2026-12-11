@@ -3238,9 +3238,15 @@ export function CardFace({
   // A card with a "blank" note, and a card that the viewer cannot see, show their back, as on the
   // classic screen.
   const showsBack = blank || hidden;
+  // A tight, dark shadow where the card meets the felt, and a wide, faint one from the light of the
+  // room. A raised card's shadows spread and fade, so that it looks lifted.
+  const cardShadow =
+    raise > 0
+      ? "tw:shadow-[0_3px_4px_rgb(0_0_0/30%),0_10px_20px_rgb(0_0_0/25%)]"
+      : "tw:shadow-[0_1px_2px_rgb(0_0_0/45%),0_4px_12px_rgb(0_0_0/30%)]";
   const surface = showsBack
-    ? "tw:shadow-[0_3px_8px_rgb(0_0_0/35%)]"
-    : `tw:shadow-[0_3px_8px_rgb(0_0_0/35%)] ${faceColors.className}`;
+    ? cardShadow
+    : `${cardShadow} ${faceColors.className}`;
 
   // The rank is printed on a 3D card, unless the corner also has a suit's letter or a deceptive
   // rank. Then the flat corner draws it all on top of the card.

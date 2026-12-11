@@ -79,6 +79,35 @@ export const CARD_3D_MARGIN_PER_WIDTH = 0.3;
 /** How far the felt is under a card that rests on it, as a fraction of the card's width. */
 const FLOOR_GAP_PER_WIDTH = 0.03;
 
+/**
+ * The soft shadow that the light of the room casts under a card, as fractions of the card's width:
+ * how far it spreads past the card's edges, and how far down it lies. `opacity` is its darkness
+ * under the card.
+ */
+const AMBIENT_SHADOW = {
+  spread: 0.1,
+  drop: 0.04,
+  opacity: 0.35,
+} as const;
+
+/**
+ * How the shadows of a raised card change, for each unit that it rises: the ambient shadow spreads
+ * and drops more and gets fainter, and the felt lies further under the card, so that the lamp's
+ * shadow moves out from under it.
+ */
+const RAISED_SHADOW = {
+  spread: 0.8,
+  drop: 0.5,
+  fade: 2.5,
+  floor: 1,
+} as const;
+
+/** How soft the lamp's shadow is, in pixels of its shadow map. */
+const LAMP_SHADOW_RADIUS = 4;
+
+/** How dark the lamp's shadow is on the felt. */
+const LAMP_SHADOW_OPACITY = 0.45;
+
 /** The thickness of a card, as a fraction of its width. */
 const THICKNESS_PER_WIDTH = 0.035;
 
@@ -140,6 +169,7 @@ interface Renderer {
   readonly front: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshPhongMaterial>;
   readonly back: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshPhongMaterial>;
   readonly floor: THREE.Mesh;
+  readonly ambient: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   readonly lamp: THREE.DirectionalLight;
   /** The cards under the top card of a pile. */
   readonly pile: readonly THREE.Mesh[];
@@ -265,10 +295,28 @@ function makeRenderer(): Renderer {
   // The felt under the card shows only the card's shadow.
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
-    new THREE.ShadowMaterial({ opacity: 0.4 }),
+    new THREE.ShadowMaterial({ opacity: LAMP_SHADOW_OPACITY }),
   );
   floor.receiveShadow = true;
   scene.add(floor);
+
+  // The ambient shadow lies on the felt, under the lamp's shadow. A card in a hand leans back, so
+  // its top lies deeper than the felt. The shadow is thus drawn first, with the opaque objects and
+  // without depth, and the card covers it. Custom blending blends it, though it is not
+  // "transparent".
+  const ambient = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({
+      color: "black",
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.SrcAlphaFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
+  ambient.renderOrder = -1;
+  scene.add(ambient);
 
   // A lamp at the top left of the screen, and the light of the room. Together they light a card
   // that lies flat about as brightly as the flat cards. The lamp lights the top and left edges of a
@@ -278,7 +326,7 @@ function makeRenderer(): Renderer {
   const lamp = new THREE.DirectionalLight("#fff8ee", 0.4 * Math.PI);
   lamp.castShadow = true;
   lamp.shadow.mapSize.set(512, 512);
-  lamp.shadow.radius = 10;
+  lamp.shadow.radius = LAMP_SHADOW_RADIUS;
   lamp.shadow.bias = -0.0005;
   scene.add(lamp, lamp.target);
 
@@ -292,6 +340,7 @@ function makeRenderer(): Renderer {
     front,
     back,
     floor,
+    ambient,
     lamp,
     pile,
   };
@@ -303,7 +352,8 @@ const LAMP_DIRECTION = new THREE.Vector3(-0.35, 0.5, 1).normalize();
 /**
  * Draws a card into `target`, a canvas that is larger than the card by `CARD_3D_MARGIN_PER_WIDTH`
  * on each side. `perspective` is the distance of the CSS perspective of the card's lean, in CSS
- * pixels. `pile` is the number of cards under the card, such as on a play stack. The card shows a
+ * pixels. `pile` is the number of cards under the card, such as on a play stack. `raise` is how far
+ * the card rises over the felt, in CSS pixels, such as a clued card in a hand. The card shows a
  * little later, and then `onDrawn` runs, unless the canvas got a newer picture first. Returns false
  * when the browser cannot draw it.
  */
@@ -314,6 +364,7 @@ export function drawCard3d(
   pose: Card3dPose,
   perspective: number,
   pile: number,
+  raise: number,
   onDrawn: () => void,
 ): boolean {
   const shared3d = getRenderer();
@@ -329,6 +380,7 @@ export function drawCard3d(
     front,
     back,
     floor,
+    ambient,
     lamp,
     pile: pileLayers,
   } = shared3d;
@@ -420,7 +472,25 @@ export function drawCard3d(
   // A card on the felt rests a little above it, as the felt is soft, so that it has a soft shadow
   // like the flat cards.
   floor.position.z =
-    -thickness / 2 - shownLayers * thickness - width * FLOOR_GAP_PER_WIDTH;
+    -thickness / 2
+    - shownLayers * thickness
+    - width * FLOOR_GAP_PER_WIDTH
+    - raise * RAISED_SHADOW.floor;
+
+  // The canvas rises with the card, so the ambient shadow moves down by the rise, toward where the
+  // card would rest, and spreads.
+  const rise = raise / width;
+  const spread = width * (AMBIENT_SHADOW.spread + rise * RAISED_SHADOW.spread);
+  ambient.material.map = getAmbientShadowTexture(spread / width);
+  ambient.material.opacity =
+    AMBIENT_SHADOW.opacity / (1 + rise * RAISED_SHADOW.fade);
+  ambient.material.needsUpdate = true;
+  ambient.scale.set(width + 2 * spread, height + 2 * spread, 1);
+  ambient.position.set(
+    0,
+    -width * AMBIENT_SHADOW.drop - raise * RAISED_SHADOW.drop,
+    floor.position.z + 0.01,
+  );
   lamp.position.copy(LAMP_DIRECTION).multiplyScalar(perspective);
   lamp.target.position.set(0, 0, 0);
   const shadowCamera = lamp.shadow.camera;
@@ -569,6 +639,43 @@ function addFaceLight(context: CanvasRenderingContext2D) {
   shade.addColorStop(1, `rgb(0 0 0 / ${FACE_LIGHT.shade})`);
   context.fillStyle = shade;
   context.fillRect(0, 0, CARD_W, CARD_H);
+}
+
+const ambientShadowTextures = new Map<string, THREE.CanvasTexture>();
+
+/**
+ * The picture of an ambient shadow: a card's outline, blurred over `spread` card widths, on a
+ * canvas that is larger than the card by `spread` on each side.
+ */
+function getAmbientShadowTexture(spread: number): THREE.CanvasTexture {
+  const key = spread.toFixed(2);
+  let texture = ambientShadowTextures.get(key);
+  if (texture === undefined) {
+    const pixelsPerWidth = 64;
+    const margin = spread * pixelsPerWidth;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(pixelsPerWidth + 2 * margin);
+    canvas.height = Math.ceil(
+      pixelsPerWidth * CARD_HEIGHT_PER_WIDTH + 2 * margin,
+    );
+    const context = canvas.getContext("2d");
+    if (context !== null) {
+      context.filter = `blur(${margin / 2}px)`;
+      context.fillStyle = "white";
+      context.beginPath();
+      context.roundRect(
+        margin,
+        margin,
+        pixelsPerWidth,
+        pixelsPerWidth * CARD_HEIGHT_PER_WIDTH,
+        pixelsPerWidth * CARD_CORNER_PER_WIDTH,
+      );
+      context.fill();
+    }
+    texture = new THREE.CanvasTexture(canvas);
+    ambientShadowTextures.set(key, texture);
+  }
+  return texture;
 }
 
 function getFaceTexture(
