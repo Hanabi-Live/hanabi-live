@@ -51,17 +51,29 @@ const PACE_HELP = `
 const PACE_HELP_LABEL =
   "About pace: pace is a measure of how many discards can happen while still having a chance to get the maximum score.";
 
-/** The plain text of `LOW_SCORE_PHASE_HELP`, for screen readers. */
-const LOW_SCORE_PHASE_HELP_LABEL = `About the score's color: it is the Low Score Phase of the H-Group's conventions. It lasts until the score reaches ${LOW_SCORE_PHASE_CARDS_PER_SUIT} cards for each suit.`;
+/**
+ * The text that says when the H-Group's "Low Score Phase" ends, such as "It lasts until the score
+ * reaches 10 (2 x number of suits).". A no-break space keeps "2 x" on one line.
+ */
+function getLowScorePhaseEndText(numSuits: number): string {
+  const endScore = numSuits * LOW_SCORE_PHASE_CARDS_PER_SUIT;
+  return `It lasts until the score reaches ${endScore} (${LOW_SCORE_PHASE_CARDS_PER_SUIT}\u{A0}x number of suits).`;
+}
+
+/** The plain text of `getLowScorePhaseHelp`, for screen readers. */
+function getLowScorePhaseHelpLabel(numSuits: number): string {
+  return `About the score's color: it is the Low Score Phase of the H-Group's conventions. ${getLowScorePhaseEndText(numSuits)}`;
+}
 
 /** Explains why the score has another color in the H-Group's "Low Score Phase". */
-const LOW_SCORE_PHASE_HELP = `
-  <p class="tw:m-0 tw:max-w-[19em] tw:phone:max-w-[15em]">
-    It is the <strong>Low Score Phase</strong> of the H-Group's conventions. It
-    lasts until the score reaches ${LOW_SCORE_PHASE_CARDS_PER_SUIT} cards for
-    each suit.
-  </p>
-`;
+function getLowScorePhaseHelp(numSuits: number): string {
+  return `
+    <p class="tw:m-0 tw:max-w-[19em] tw:phone:max-w-[15em]">
+      It is the <strong>Low Score Phase</strong> of the H-Group's conventions.
+      ${getLowScorePhaseEndText(numSuits)}
+    </p>
+  `;
+}
 
 /** The game's progress: the turn and the score (see `GameProgress`). */
 export interface GameProgressValues {
@@ -98,6 +110,9 @@ export interface GameProgressValues {
    * conventions, so that it is in another color, as on the classic screen.
    */
   readonly lowScorePhase: boolean;
+
+  /** The number of suits, which sets the score at which the "Low Score Phase" ends. */
+  readonly numSuits: number;
 }
 
 interface StatusStripProps {
@@ -1192,6 +1207,7 @@ export function GameProgress({
   maxScore,
   scoreLabel,
   lowScorePhase,
+  numSuits,
   colorblindMode,
   reducedMotion,
   rows = false,
@@ -1215,8 +1231,8 @@ export function GameProgress({
   );
   const scoreHelp = lowScorePhase && (
     <HelpIcon
-      label={LOW_SCORE_PHASE_HELP_LABEL}
-      tooltip={LOW_SCORE_PHASE_HELP}
+      label={getLowScorePhaseHelpLabel(numSuits)}
+      tooltip={getLowScorePhaseHelp(numSuits)}
     />
   );
 
@@ -1260,7 +1276,7 @@ export function GameProgress({
     rows && lowScorePhase ? (
       <span
         className="tw:cursor-help"
-        ref={tooltipRefHtml(LOW_SCORE_PHASE_HELP)}
+        ref={tooltipRefHtml(getLowScorePhaseHelp(numSuits))}
       >
         {score}
       </span>

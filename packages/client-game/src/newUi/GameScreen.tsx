@@ -1449,6 +1449,7 @@ export function GameScreen(): React.JSX.Element {
     // In "Throw It in a Hole" variants, the players cannot see the score, so they see how many
     // cards they played instead, as on the classic screen.
     maxScore: scoreHidden ? undefined : visibleState.stats.maxScore,
+    numSuits: variant.suits.length,
     onTurnClick: replay.promptTurn,
     score: scoreHidden
       ? visibleState.stats.numAttemptedCardsPlayed

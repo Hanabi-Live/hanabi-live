@@ -65,6 +65,7 @@ function renderStrip(score: number, maxScore: number, hardVariant = false) {
         lastTurn: undefined,
         lowScorePhase: false,
         maxScore,
+        numSuits: 5,
         onTurnClick: vi.fn<() => void>(),
         score,
         scoreLabel: "Score",
