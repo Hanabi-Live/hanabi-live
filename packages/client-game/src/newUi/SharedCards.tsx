@@ -1192,8 +1192,7 @@ const TURNS_LEFT_CAPTION_SIZE = 0.17;
 
 /**
  * A warning pulse: the element grows and shrinks back once. The deck pulses when it gets down to
- * its last card and when it runs out, and the clue count when the team gets down to one clue or
- * none.
+ * its last card and when it runs out, and the clue count when it reaches a limit (see `ClueLimit`).
  */
 const WARNING_PULSE_MILLISECONDS = 600;
 const WARNING_PULSE_SCALE = 1.35;
@@ -2589,13 +2588,6 @@ const CLUE_LIMITS = [
   "none",
 ] as const satisfies readonly ClueLimit[];
 
-/** The badge pops when the clue count reaches the maximum. */
-const CLUE_BADGE_POP_MILLISECONDS = 300;
-const CLUE_BADGE_POP_SCALE = 1.3;
-
-/** An ease that goes a little past its end and comes back, so that the pop settles. */
-const OVERSHOOT_EASING = "cubic-bezier(0.34, 1.56, 0.64, 1)";
-
 /**
  * The tooltip of the clue tokens, in HTML. It gives the count out of the maximum. Under it, a
  * second line explains the color of the count. The count is in the tokens that the players see, not
@@ -2709,10 +2701,7 @@ export function TableTokens({
   /** Whether the team has the clue tokens for exactly one clue. */
   readonly oneClueLeft: boolean;
 
-  /**
-   * Whether the "Reduced motion" setting is on, which leaves out the pop and the pulse of the clue
-   * count.
-   */
+  /** Whether the "Reduced motion" setting is on, which leaves out the pulse of the clue count. */
   readonly reducedMotion: boolean;
   readonly strikes: number;
 
@@ -2738,8 +2727,8 @@ export function TableTokens({
   const sizes = phoneLayout ? TOKEN_SIZES.PHONE : TOKEN_SIZES.WIDE;
   const limit = getClueLimit(atMaxClues, outOfClues, oneClueLeft);
 
-  // The badge pops when the count reaches the maximum. It pulses as a warning when the count gets
-  // to one clue or none, as the deck does at its last card. It does not move when the screen opens.
+  // The badge pulses as a warning when the count reaches a limit, as the deck does at its last
+  // card. It does not move when the screen opens.
   const badgeRef = useRef<HTMLSpanElement>(null);
   const shownLimit = useRef(limit);
   useEffect(() => {
@@ -2750,14 +2739,7 @@ export function TableTokens({
     if (limit === undefined || reducedMotion) {
       return;
     }
-    if (limit !== "max") {
-      pulseWarning(badgeRef.current);
-      return;
-    }
-    badgeRef.current?.animate([{ scale: CLUE_BADGE_POP_SCALE }, { scale: 1 }], {
-      duration: CLUE_BADGE_POP_MILLISECONDS,
-      easing: OVERSHOOT_EASING,
-    });
+    pulseWarning(badgeRef.current);
   }, [limit, reducedMotion]);
 
   const tokens = (
