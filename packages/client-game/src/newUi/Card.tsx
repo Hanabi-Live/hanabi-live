@@ -2605,16 +2605,28 @@ function DualColorTriangles({
     },
   };
 
+  const margin = width * PRINT_MARGIN_PER_WIDTH;
+
   return (
-    // The card's round corners cut the triangles.
+    // The triangles are printed with the face's color, so the white margin and its round corners
+    // cut them.
     <div
       aria-hidden="true"
-      className="tw:pointer-events-none tw:absolute tw:inset-0 tw:overflow-hidden"
-      style={{ borderRadius: width * CARD_CORNER_PER_WIDTH }}
+      className="tw:pointer-events-none tw:absolute tw:overflow-hidden"
+      style={{
+        inset: margin,
+        borderRadius: getPrintRadius(width),
+      }}
     >
       <svg
-        className="tw:size-full"
+        className="tw:absolute"
         data-color-triangles
+        style={{
+          left: -margin,
+          top: -margin,
+          width,
+          height: width * CARD_HEIGHT_PER_WIDTH,
+        }}
         viewBox={`0 0 ${CARD_W} ${CARD_H}`}
       >
         {[topRight, bottomLeft].map(({ corner, legX, legY }) => (
@@ -2851,6 +2863,11 @@ function InvertedSign({
 /** The white margin around the printed color of a card face, as a fraction of its width. */
 const PRINT_MARGIN_PER_WIDTH = 0.034;
 
+/** The radius of the round corners of the printed color inside the white margin of a card face. */
+function getPrintRadius(width: number): number {
+  return Math.max(width * (CARD_CORNER_PER_WIDTH - PRINT_MARGIN_PER_WIDTH), 1);
+}
+
 /** A faint grain, so that a card face looks like paper. */
 const PAPER_GRAIN = `url("data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.09 0"/></filter><rect width="120" height="120" filter="url(#n)"/></svg>',
@@ -2878,7 +2895,7 @@ function PaperFinish({
           className="tw:pointer-events-none tw:absolute"
           style={{
             inset: margin,
-            borderRadius: Math.max(radius - margin, 1),
+            borderRadius: getPrintRadius(width),
             background: paint,
           }}
         />
