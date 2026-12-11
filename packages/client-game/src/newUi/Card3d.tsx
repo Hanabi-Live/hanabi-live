@@ -79,20 +79,23 @@ export function Card3d({
       return;
     }
     const args = drawArgs.current;
+    const pose = current.current;
+    // The badges and borders lean when the card shows its new lean.
     if (
       !drawCard3d(
         canvas,
         args.art,
         args.width,
-        current.current,
+        pose,
         args.perspective,
         args.pile,
+        () => {
+          args.onPose(pose);
+        },
       )
     ) {
       args.onFail();
-      return;
     }
-    args.onPose(current.current);
   }
 
   function step(last: number) {

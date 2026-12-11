@@ -143,6 +143,9 @@ interface Renderer {
 }
 
 let shared: Renderer | null | undefined;
+
+/** The number of the newest picture of each card's canvas, so that an older one does not show. */
+const drawnPictures = new WeakMap<HTMLCanvasElement, number>();
 const textures = new Map<string, THREE.CanvasTexture>();
 
 function getRenderer(): Renderer | null {
@@ -297,8 +300,9 @@ const LAMP_DIRECTION = new THREE.Vector3(-0.35, 0.5, 1).normalize();
 /**
  * Draws a card into `target`, a canvas that is larger than the card by `CARD_3D_MARGIN_PER_WIDTH`
  * on each side. `perspective` is the distance of the CSS perspective of the card's lean, in CSS
- * pixels. `pile` is the number of cards under the card, such as on a play stack. Returns false when
- * the browser cannot draw it.
+ * pixels. `pile` is the number of cards under the card, such as on a play stack. The card shows a
+ * little later, and then `onDrawn` runs, unless the canvas got a newer picture first. Returns false
+ * when the browser cannot draw it.
  */
 export function drawCard3d(
   target: HTMLCanvasElement,
@@ -307,6 +311,7 @@ export function drawCard3d(
   pose: Card3dPose,
   perspective: number,
   pile: number,
+  onDrawn: () => void,
 ): boolean {
   const shared3d = getRenderer();
   if (shared3d === null) {
@@ -425,26 +430,44 @@ export function drawCard3d(
   shadowCamera.updateProjectionMatrix();
 
   renderer.render(scene, camera);
-  const context = target.getContext("2d");
-  if (context === null) {
-    return false;
-  }
-  context.clearRect(0, 0, pixelWidth, pixelHeight);
-  context.imageSmoothingEnabled = true;
-  context.imageSmoothingQuality = "high";
-  // WebGL counts the corner from the bottom, and the 2D canvas from the top.
-  context.drawImage(
+  // The picture goes to the card's canvas as a bitmap, which the browser copies on the GPU. A copy
+  // through a 2D canvas would wait for the GPU and read the picture back, which takes several
+  // milliseconds for each card. WebGL counts the corner from the bottom.
+  const picture = (drawnPictures.get(target) ?? 0) + 1;
+  drawnPictures.set(target, picture);
+  createImageBitmap(
     renderer.domElement,
     0,
     size.y - renderHeight,
     renderWidth,
     renderHeight,
-    0,
-    0,
-    pixelWidth,
-    pixelHeight,
-  );
+  )
+    .then((bitmap) => {
+      showPicture(target, picture, bitmap, onDrawn);
+    })
+    .catch(ignoreLostPicture);
   return true;
+}
+
+/** Shows a picture of `drawCard3d` in the card's canvas, unless the canvas has a newer one. */
+function showPicture(
+  target: HTMLCanvasElement,
+  picture: number,
+  bitmap: ImageBitmap,
+  onDrawn: () => void,
+) {
+  const context = target.getContext("bitmaprenderer");
+  if (context === null || drawnPictures.get(target) !== picture) {
+    bitmap.close();
+    return;
+  }
+  context.transferFromImageBitmap(bitmap);
+  onDrawn();
+}
+
+/** A picture can fail to copy, such as when the browser loses the GPU. The next draw shows it. */
+function ignoreLostPicture(error: unknown) {
+  console.warn("Failed to show a 3D card:", error);
 }
 
 // --------
