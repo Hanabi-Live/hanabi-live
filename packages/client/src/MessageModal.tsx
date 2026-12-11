@@ -47,7 +47,7 @@ const CENTERED_MESSAGE_CLASS_NAME =
 /** The icon of each cause of an error, in its color. */
 const ERROR_ICONS = {
   disconnected: "fa-plug tw:text-game-turn",
-  maintenance: "fa-plug tw:text-game-turn",
+  maintenance: "fa-server tw:text-game-turn",
   failed: "fa-triangle-exclamation tw:text-game-error",
 } as const satisfies Record<ErrorCause, string>;
 
