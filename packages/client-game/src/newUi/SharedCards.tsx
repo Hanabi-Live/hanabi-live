@@ -2623,6 +2623,8 @@ function getClueTokensTooltipHtml(
   atMaxClues: boolean,
   outOfClues: boolean,
   oneClueLeft: boolean,
+  // When the game is over, it is no one's turn.
+  turnPlayerName = "no one",
 ): string {
   const lines = [`Clue tokens: <strong>${clues}</strong> / ${MAX_CLUES}`];
   if (outOfClues) {
@@ -2630,7 +2632,7 @@ function getClueTokensTooltipHtml(
   } else if (oneClueLeft) {
     lines.push("The team has one clue left.");
   } else if (atMaxClues) {
-    lines.push("No one can discard.");
+    lines.push(getNoDiscardText(turnPlayerName));
   }
   return lines.join("<br>");
 }
@@ -2708,6 +2710,7 @@ export function TableTokens({
   onShowStrike,
   phoneLayout,
   placementClass,
+  turnPlayerName,
 }: {
   readonly clues: number;
 
@@ -2748,6 +2751,9 @@ export function TableTokens({
 
   /** Where the box sits in its column or row. */
   readonly placementClass: string;
+
+  /** The name of the player whose turn it is, or undefined when the game is over. */
+  readonly turnPlayerName: string | undefined;
 }): React.JSX.Element {
   const sizes = phoneLayout ? TOKEN_SIZES.PHONE : TOKEN_SIZES.WIDE;
   const limit = getClueLimit(atMaxClues, outOfClues, oneClueLeft);
@@ -2773,7 +2779,13 @@ export function TableTokens({
         aria-label="Clue tokens"
         className="tw:flex tw:items-center tw:gap-1"
         ref={tooltipRefHtml(
-          getClueTokensTooltipHtml(clues, atMaxClues, outOfClues, oneClueLeft),
+          getClueTokensTooltipHtml(
+            clues,
+            atMaxClues,
+            outOfClues,
+            oneClueLeft,
+            turnPlayerName,
+          ),
           // The arrow points at the count, even when the pointer is over the icon.
           { target: "[data-clue-badge]" },
         )}

@@ -1312,6 +1312,11 @@ export function GameScreen(): React.JSX.Element {
   );
 
   const outOfClues = visibleState.clueTokens < getClueCost(variant);
+  // The player who cannot discard at the maximum clues. It is no one's turn when the game is over.
+  const turnPlayerName =
+    visibleState.turn.currentPlayerIndex === undefined
+      ? undefined
+      : metadata.playerNames[visibleState.turn.currentPlayerIndex];
   const tokensProps = {
     atMaxClues: !isDiscardAllowed(visibleState.clueTokens, variant),
     clues: getUnadjustedClueTokens(visibleState.clueTokens, variant),
@@ -1323,6 +1328,7 @@ export function GameScreen(): React.JSX.Element {
     strikes: visibleState.strikes.length,
     strikeSegments: getStrikeSegments(state, variant),
     strikesHidden: scoreHidden,
+    turnPlayerName,
   };
   const deckCardWidth = stacked ? tableCardWidth : WIDE_DECK_CARD_WIDTH;
   const tableDeck = (
@@ -1404,11 +1410,7 @@ export function GameScreen(): React.JSX.Element {
       queueing={queueingMove}
       reducedMotion={settings.reducedMotion}
       rows={discardRows}
-      turnPlayerName={
-        visibleState.turn.currentPlayerIndex === undefined
-          ? undefined
-          : metadata.playerNames[visibleState.turn.currentPlayerIndex]
-      }
+      turnPlayerName={turnPlayerName}
       variant={variant}
       zoneState={discardZoneState}
     />
