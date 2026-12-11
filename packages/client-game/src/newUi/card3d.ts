@@ -166,7 +166,9 @@ function makeRenderer(): Renderer {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setClearColor(0x00_00_00, 0);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.VSMShadowMap;
+  // PCF shadows are as soft as VSM shadows here. VSM shadows blur their map in extra passes, which
+  // made a page without a GPU, such as in CI, take seconds to draw its cards.
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 5000);
@@ -271,7 +273,6 @@ function makeRenderer(): Renderer {
   lamp.castShadow = true;
   lamp.shadow.mapSize.set(512, 512);
   lamp.shadow.radius = 10;
-  lamp.shadow.blurSamples = 12;
   lamp.shadow.bias = -0.0005;
   scene.add(lamp, lamp.target);
 
