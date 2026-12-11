@@ -1618,7 +1618,7 @@ export function GameScreen(): React.JSX.Element {
           is isolated. Only its opacity animates. */}
       <div
         aria-hidden="true"
-        className="tw:pointer-events-none tw:absolute tw:inset-0 tw:-z-10 tw:bg-black/50"
+        className="tw:pointer-events-none tw:absolute tw:inset-0 tw:-z-10 tw:bg-black/40"
         style={{
           opacity: outOfClues ? 1 : 0,
           transition: settings.reducedMotion
