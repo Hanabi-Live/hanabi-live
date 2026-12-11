@@ -1192,7 +1192,8 @@ const TURNS_LEFT_CAPTION_SIZE = 0.17;
 
 /**
  * A warning pulse: the element grows and shrinks back once. The deck pulses when it gets down to
- * its last card, and the clue count when the team gets down to one clue or none.
+ * its last card and when it runs out, and the clue count when the team gets down to one clue or
+ * none.
  */
 const WARNING_PULSE_MILLISECONDS = 600;
 const WARNING_PULSE_SCALE = 1.35;
@@ -1343,7 +1344,9 @@ function Deck({
   // Whoever draws the last card starts the final round, so the last card stands out: its count and
   // caption are orange, an orange line runs inside its edge, and they pulse once when the deck gets
   // down to it. The line is inside the card, and the pulse ends, so that they do not look like the
-  // glow around the card that the player can play with "Bottom-Deck Blind Plays".
+  // glow around the card that the player can play with "Bottom-Deck Blind Plays". When the deck
+  // runs out, the turns left pulse once in the same way, since the final round starts. A game
+  // without a final round pulses its 0 instead.
   const lastCard = cardsInDeck === 1;
   const faceRef = useRef<HTMLSpanElement>(null);
   const lastCardsInDeck = useRef(cardsInDeck);
@@ -1351,7 +1354,7 @@ function Deck({
     const before = lastCardsInDeck.current;
     lastCardsInDeck.current = cardsInDeck;
     // The pulse is decoration, so "Reduced motion" leaves it out.
-    if (reducedMotion || cardsInDeck !== 1 || before <= 1) {
+    if (reducedMotion || cardsInDeck >= before || cardsInDeck > 1) {
       return;
     }
     pulseWarning(faceRef.current);
@@ -1512,6 +1515,7 @@ function Deck({
         </span>
         <span
           className="tw:mt-[0.25em]"
+          ref={faceRef}
           style={{ fontSize: cardWidth * TURNS_LEFT_SIZE }}
         >
           {turnsLeft}
@@ -1557,6 +1561,7 @@ function Deck({
       <span
         className={`tw:font-extrabold ${empty ? "tw:text-game-muted" : "tw:text-white"}`}
         data-deck-count
+        ref={faceRef}
         style={{
           fontSize: cardWidth * CARDS_LEFT_SIZE,
           opacity: showEmpathy ? 0 : 1,
