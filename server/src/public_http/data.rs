@@ -390,14 +390,17 @@ async fn history(
         .push_bind(page.offset);
     // Count the games of each seed once, not once for each row: the page of a seed has every game
     // of that seed, so a count for each row reads the seed's games once for each of them. That
-    // took 4 seconds for a seed with 1,600 games.
-    qb.push("), seed_counts AS (SELECT o.seed,o.variant_id,count(*)::int AS seed_count FROM games o JOIN (SELECT DISTINCT seed,variant_id FROM page) s ON o.seed=s.seed AND o.variant_id=s.variant_id GROUP BY o.seed,o.variant_id) SELECT ").push(GAME_COLUMNS);
+    // took 4 seconds for a seed with 1,600 games. The first row of each seed counts, and a window
+    // gives the count to the seed's other rows. A join of the page to a table of counts does not
+    // work: PostgreSQL can guess that the page is small and compare each row with each count. For
+    // 7,688 games of a "rainbow" filter, that took 11 seconds.
+    qb.push("), counted AS (SELECT g.*,CASE WHEN row_number() OVER (PARTITION BY g.seed,g.variant_id)=1 THEN (SELECT count(*)::int FROM games o WHERE o.seed=g.seed AND o.variant_id=g.variant_id) END AS first_count FROM page g) SELECT ").push(GAME_COLUMNS);
     // Keep PostgreSQL's existing timestamp text, including fractional-second precision.
-    qb.push(", ARRAY(SELECT u.username FROM game_participants gp JOIN users u ON u.id=gp.user_id WHERE gp.game_id=g.id ORDER BY gp.seat) AS names, c.seed_count, COALESCE((SELECT array_agg(DISTINCT tag ORDER BY tag) FROM game_tags WHERE game_id=g.id");
+    qb.push(", ARRAY(SELECT u.username FROM game_participants gp JOIN users u ON u.id=gp.user_id WHERE gp.game_id=g.id ORDER BY gp.seat) AS names, max(g.first_count) OVER (PARTITION BY g.seed,g.variant_id) AS seed_count, COALESCE((SELECT array_agg(DISTINCT tag ORDER BY tag) FROM game_tags WHERE game_id=g.id");
     if let Some(user) = tag_user {
         qb.push(" AND user_id=").push_bind(user);
     }
-    qb.push("),'{}') AS tags FROM page g JOIN seed_counts c ON c.seed=g.seed AND c.variant_id=g.variant_id ORDER BY ")
+    qb.push("),'{}') AS tags FROM counted g ORDER BY ")
         .push(order);
     // A page of the HTTP API can be much larger than a page of the website. Its games are scattered
     // across the database table, so reading their players from disk can take longer than the
