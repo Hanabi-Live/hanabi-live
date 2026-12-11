@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
 
+import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { CLOSE_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
 import type { Rank, SuitIndex } from "@hanabi-live/game";
-import { getDefaultVariant, getVariantByRecipe } from "@hanabi-live/game";
+import {
+  START_CARD_RANK,
+  getDefaultVariant,
+  getVariantByRecipe,
+} from "@hanabi-live/game";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -280,4 +285,21 @@ test("colorblind mode keeps the rank in place when the suit becomes unknown", ()
   const knownSuitPlace = getRankPlace(variantSuitLetters[0] ?? "");
   expect(knownSuitPlace).toBeDefined();
   expect(getRankPlace(UNKNOWN_SUIT_ABBREVIATION)).toEqual(knownSuitPlace);
+});
+
+test("a START card shows S in its corner, with the suit's letter in colorblind mode", () => {
+  for (const suitLetter of [undefined, "R"]) {
+    const characters = getCornerParts({
+      rank: START_CARD_RANK,
+      deceptiveRank: undefined,
+      suitLetter,
+      variantSuitLetters: ["R"],
+      showTurnedOver: false,
+    }).map((part) => part.character);
+    expect(characters).toEqual(
+      suitLetter === undefined
+        ? [START_CARD_RANK_LABEL]
+        : [suitLetter, START_CARD_RANK_LABEL],
+    );
+  }
 });

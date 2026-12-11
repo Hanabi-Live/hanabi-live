@@ -2435,7 +2435,8 @@ export function getCornerParts({
   readonly variantSuitLetters: readonly string[];
   readonly showTurnedOver: boolean;
 }): readonly CornerPart[] {
-  const glyph = rank === undefined ? undefined : getBrushGlyph(String(rank));
+  const rankLabel = rank === undefined ? undefined : getRankLabel(rank);
+  const glyph = rankLabel === undefined ? undefined : getBrushGlyph(rankLabel);
   const deceptiveGlyph =
     deceptiveRank === undefined
       ? undefined
@@ -2501,7 +2502,7 @@ export function getCornerParts({
       parts.push(
         place(
           "rank",
-          String(rank),
+          rankLabel ?? "",
           glyph,
           rankLeft - glyph.left,
           RANK_OFFSET_Y,
