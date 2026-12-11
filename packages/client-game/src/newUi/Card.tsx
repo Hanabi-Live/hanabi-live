@@ -455,9 +455,12 @@ export interface CardFaceProps {
   /** Whether the "Reduced motion" setting leaves out the fades of the clue being chosen. */
   readonly reducedMotion?: boolean;
 
+  /** Whether the card is in a hand. A card drawn in 3D then tips back a little at rest. */
+  readonly inHand?: boolean;
+
   /**
-   * Whether the card lifts and leans toward the pointer over it, as a card in a hand. The "Reduced
-   * motion" setting leaves it out.
+   * Whether the card lifts and leans toward the pointer over it, as a card in a hand that the
+   * viewer can drag. The "Reduced motion" setting leaves it out.
    */
   readonly tilts?: boolean;
 
@@ -3088,6 +3091,7 @@ export function CardFace({
   clueMarkerHidden = false,
   previewMarker,
   reducedMotion = false,
+  inHand = false,
   tilts = false,
   pile = 0,
 }: CardFaceProps): React.JSX.Element {
@@ -3154,7 +3158,7 @@ export function CardFace({
   const control3d = useRef<Card3dControl>(null);
   // A card in a hand tips back a little at rest.
   const rest: Card3dPose =
-    tilts && draws3d
+    inHand && draws3d
       ? {
           rotateX: REST_LEAN_DEGREES,
           rotateY: 0,
