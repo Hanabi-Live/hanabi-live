@@ -147,7 +147,7 @@ export interface SeatClock {
  * passes over the other cards, which then stay still: the browser still sees the pointer over them.
  */
 const CARD_HOVER_LIFT_CLASS =
-  "tw:hover:-translate-y-0.5 tw:hover:drop-shadow-[0_4px_5px_rgb(0_0_0/35%)]";
+  "tw:hover:-translate-y-0.5 tw:hover:drop-shadow-[0_4px_5px_color-mix(in_srgb,var(--game-card-shadow)_35%,transparent)]";
 interface HandsProps {
   readonly seats: readonly Seat[];
 

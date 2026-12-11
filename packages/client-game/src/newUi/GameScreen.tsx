@@ -119,6 +119,7 @@ import {
   toggleArrow,
 } from "./arrow.ts";
 import { getArrowTargetAt } from "./arrowAnchor.ts";
+import { SHADOW_COLOR } from "./card3d.ts";
 import {
   getCardClickCommand,
   isDragPointer,
@@ -204,6 +205,11 @@ import type { ClueHotkeys } from "./useHotkeys.ts";
 import { useClueHotkeys, useSpacebarEmpathy } from "./useHotkeys.ts";
 import { useNoteCard } from "./useNoteCard.ts";
 import { useQueuedMove } from "./useQueuedMove.ts";
+
+/** The color of the shadows of the cards, for the shadows that CSS draws (see "SHADOW_COLOR"). */
+const CARD_SHADOW_STYLE = {
+  "--game-card-shadow": SHADOW_COLOR,
+} as const;
 
 /** How long the table takes to darken at 0 clues, and to lighten again when a clue comes back. */
 const OUT_OF_CLUES_FADE_DURATION_IN_MILLISECONDS = 200;
@@ -1604,6 +1610,7 @@ export function GameScreen(): React.JSX.Element {
       style={{
         zoom: screenScale,
         ...getScreenModeStyle(state),
+        ...CARD_SHADOW_STYLE,
       }}
     >
       {/* The table darkens while no one can give a clue, so that the state is hard to miss. The

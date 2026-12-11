@@ -10,6 +10,7 @@ import {
 import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
 import { CARD_PERSPECTIVE_PIXELS } from "./Card.tsx";
+import { SHADOW_COLOR } from "./card3d.ts";
 import type { HeldCard } from "./useCardDrag.ts";
 
 /** How much larger the card is while lifted. */
@@ -381,7 +382,7 @@ export function HeldCardGhost({
           height,
           borderRadius: corner,
           transformOrigin: origin,
-          background: "black",
+          background: SHADOW_COLOR,
         }}
       />
       <div
