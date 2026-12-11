@@ -1,13 +1,11 @@
-// Draws New UI cards as real 3D objects with WebGL (three.js). Each card is card stock with a
-// thickness, a printed face, and a printed back, under one lamp, and it casts a shadow on the felt.
-// One WebGL context draws every card, one at a time, and copies each picture into the card's own
-// canvas, so that the card stays in its place in the page, under its badges and borders.
+// The art and the light of the New UI cards, which "Card3d.tsx" draws as 3D objects with CSS. Each
+// card is card stock with a thickness and a printed face or back, under one lamp, and it casts a
+// shadow on the felt.
 
 import {
   CARD_CORNER_PER_WIDTH,
   CARD_FACE_SHADOW_BLUR,
   CARD_H,
-  CARD_HEIGHT_PER_WIDTH,
   CARD_W,
   FACE_BORDER_WIDTH,
   FACE_LIGHT,
@@ -17,7 +15,6 @@ import {
 import { drawPip } from "@hanabi-live/client-core/cardArt/drawPip.ts";
 import { HAND_CARD_BACK_STYLE } from "@hanabi-live/client-core/cardBack.ts";
 import type { Suit, Variant } from "@hanabi-live/game";
-import * as THREE from "three";
 
 /** What is printed on a card's face, in the card's own units (`CARD_W` by `CARD_H`). */
 export interface Card3dArt {
@@ -82,20 +79,15 @@ export interface Card3dPose {
   readonly lift: number;
 }
 
-/**
- * The room around a card in its canvas, for its shadow and its lean, as a fraction of its width.
- */
-export const CARD_3D_MARGIN_PER_WIDTH = 0.3;
-
 /** How far the felt is under a card that rests on it, as a fraction of the card's width. */
-const FLOOR_GAP_PER_WIDTH = 0.03;
+export const FLOOR_GAP_PER_WIDTH = 0.03;
 
 /**
  * The soft shadow that the light of the room casts under a card, as fractions of the card's width:
  * how far it spreads past the card's edges, and how far down it lies. `opacity` is its darkness
  * under the card.
  */
-const AMBIENT_SHADOW = {
+export const AMBIENT_SHADOW = {
   spread: 0.1,
   drop: 0.04,
   opacity: 0.35,
@@ -106,18 +98,18 @@ const AMBIENT_SHADOW = {
  * and drops more and gets fainter, and the felt lies further under the card, so that the lamp's
  * shadow moves out from under it.
  */
-const RAISED_SHADOW = {
+export const RAISED_SHADOW = {
   spread: 0.8,
   drop: 0.5,
   fade: 2.5,
   floor: 1,
 } as const;
 
-/** How soft the lamp's shadow is, in pixels of its shadow map. */
-const LAMP_SHADOW_RADIUS = 4;
+/** How soft the edge of the lamp's shadow is, as a fraction of the card's width. */
+export const LAMP_SHADOW_BLUR_PER_WIDTH = 0.0125;
 
 /** How dark the lamp's shadow is on the felt. */
-const LAMP_SHADOW_OPACITY = 0.45;
+export const LAMP_SHADOW_OPACITY = 0.45;
 
 /**
  * The color of the shadows on the felt. A shadow on green cloth is darker, richer green, not gray,
@@ -136,7 +128,7 @@ const FACE_BEVEL = {
 } as const;
 
 /** The thickness of a card, as a fraction of its width. */
-const THICKNESS_PER_WIDTH = 0.02;
+export const THICKNESS_PER_WIDTH = 0.02;
 
 /**
  * How far below its face the edge of a card shows, as a fraction of the card's width. The screen
@@ -146,436 +138,60 @@ const THICKNESS_PER_WIDTH = 0.02;
  */
 export const CARD_3D_EDGE_PER_WIDTH = 0.01;
 
-const EDGE_COLOR = "#e4dcc8";
+export const EDGE_COLOR = "#e4dcc8";
 
 /**
- * How many pixels WebGL draws for each pixel of a card's canvas, along each side. The canvas then
- * scales the picture down, which smooths the card's edges. A thin edge, such as the card stock
- * along a slanted side, would otherwise step from one row of pixels to the next.
- */
-const RENDER_SCALE = 2;
-
-/**
- * How many pixels of a face's texture there are for each pixel of the card on the screen. A little
- * more than one keeps the art sharp without blurring it through smaller copies of the texture.
+ * How many pixels of a face's picture there are for each pixel of the card on the screen. A little
+ * more than one keeps the art sharp when the card leans.
  */
 const TEXTURE_PIXELS_PER_SCREEN_PIXEL = 1.25;
 
-/** The back has no fine art, so one texture serves every size. */
+/** The back has no fine art, so one picture serves every size. */
 const BACK_RESOLUTION = 1.5;
 
-/** The most face textures to keep. */
-const MAX_TEXTURES = 300;
+/** The most pictures of faces to keep. */
+const MAX_FACES = 300;
 
 /** The most cards that a pile shows under its top card. */
-const MAX_PILE_LAYERS = 6;
+export const MAX_PILE_LAYERS = 6;
 
 /**
  * How far down each card of a pile lies from the card on it, as a fraction of the card's width. The
  * cards line up at their sides, so a pile shows only as a thin, stepped edge below its top card.
  */
-const PILE_STEP_PER_WIDTH = 0.012;
+export const PILE_STEP_PER_WIDTH = 0.012;
 
 /**
  * The color of the card stock of the cards under the top card of a pile, which lie in its shade.
  */
-const PILE_COLOR = "#c9c0aa";
+export const PILE_COLOR = "#c9c0aa";
 
 /**
  * How much darker every other card of a pile is, so that the edges of the cards show one by one.
  */
-const PILE_SHADE_STEP = 0.12;
-
-interface Renderer {
-  readonly renderer: THREE.WebGLRenderer;
-  readonly scene: THREE.Scene;
-  readonly camera: THREE.PerspectiveCamera;
-  readonly pivot: THREE.Group;
-  readonly card: THREE.Group;
-  readonly side: THREE.Mesh;
-  readonly edge: THREE.MeshLambertMaterial;
-  readonly front: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshPhongMaterial>;
-  readonly back: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshPhongMaterial>;
-  readonly floor: THREE.Mesh;
-  readonly ambient: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  readonly lamp: THREE.DirectionalLight;
-  /** The cards under the top card of a pile. */
-  readonly pile: readonly THREE.Mesh[];
-}
-
-let shared: Renderer | null | undefined;
-
-/** The number of the newest picture of each card's canvas, so that an older one does not show. */
-const drawnPictures = new WeakMap<HTMLCanvasElement, number>();
-const textures = new Map<string, THREE.CanvasTexture>();
-
-function getRenderer(): Renderer | null {
-  if (shared !== undefined) {
-    return shared;
-  }
-  try {
-    shared = makeRenderer();
-  } catch {
-    shared = null;
-  }
-  return shared;
-}
-
-function makeRenderer(): Renderer {
-  const renderer = new THREE.WebGLRenderer({
-    alpha: true,
-    antialias: true,
-    preserveDrawingBuffer: true,
-  });
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setClearColor(0x00_00_00, 0);
-  renderer.shadowMap.enabled = true;
-  // PCF shadows are as soft as VSM shadows here. VSM shadows blur their map in extra passes, which
-  // made a page without a GPU, such as in CI, take seconds to draw its cards.
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(30, 1, 1, 5000);
-
-  // The card's shape is one unit wide. Each card scales it to its width, and its thickness.
-  const shape = new THREE.Shape();
-  const w = 0.5;
-  const h = CARD_HEIGHT_PER_WIDTH / 2;
-  const r = CARD_CORNER_PER_WIDTH;
-  shape.moveTo(-w + r, -h);
-  shape.lineTo(w - r, -h);
-  shape.quadraticCurveTo(w, -h, w, -h + r);
-  shape.lineTo(w, h - r);
-  shape.quadraticCurveTo(w, h, w - r, h);
-  shape.lineTo(-w + r, h);
-  shape.quadraticCurveTo(-w, h, -w, h - r);
-  shape.lineTo(-w, -h + r);
-  shape.quadraticCurveTo(-w, -h, -w + r, -h);
-
-  const sideGeometry = new THREE.ExtrudeGeometry(shape, {
-    depth: 1,
-    bevelEnabled: false,
-    curveSegments: 8,
-  });
-  sideGeometry.translate(0, 0, -0.5);
-  // The face is at z = 0.5, and the back at z = -0.5 lies `CARD_3D_EDGE_PER_WIDTH` lower.
-  sideGeometry.applyMatrix4(
-    new THREE.Matrix4().makeShear(0, 0, 0, 0, 0, CARD_3D_EDGE_PER_WIDTH),
-  );
-  sideGeometry.translate(0, -CARD_3D_EDGE_PER_WIDTH / 2, 0);
-  const faceGeometry = new THREE.ShapeGeometry(shape, 8);
-  const uv = faceGeometry.getAttribute("uv");
-  const position = faceGeometry.getAttribute("position");
-  for (let i = 0; i < uv.count; i++) {
-    uv.setXY(i, position.getX(i) + 0.5, position.getY(i) / (2 * h) + 0.5);
-  }
-
-  const card = new THREE.Group();
-  // The extruded shape has caps too. They are hidden, so that they do not fight the printed faces.
-  const edge = new THREE.MeshLambertMaterial({ color: EDGE_COLOR });
-  const side = new THREE.Mesh(sideGeometry, [
-    new THREE.MeshBasicMaterial({ visible: false }),
-    edge,
-  ]);
-  side.castShadow = true;
-  // The print has a faint sheen (Phong shading) where it catches the lamp. A strong sheen adds
-  // white light, which makes a dark card, such as a card back, look gray.
-  const front = new THREE.Mesh(
-    faceGeometry,
-    new THREE.MeshPhongMaterial({
-      specular: 0x10_10_10,
-      shininess: 40,
-    }),
-  );
-  const back = new THREE.Mesh(
-    faceGeometry,
-    new THREE.MeshPhongMaterial({
-      specular: 0x14_14_14,
-      shininess: 40,
-    }),
-  );
-  back.rotation.y = Math.PI;
-  // The caps of the side are hidden, so the faces cast the card's shadow.
-  front.castShadow = true;
-  back.castShadow = true;
-  card.add(side, front, back);
-
-  const pivot = new THREE.Group();
-  pivot.add(card);
-  scene.add(pivot);
-
-  // The cards under the top card of a pile show only their edges, so they are plain card stock.
-  // Each card lies deeper in the shade of the cards on it, so that the cards show one by one.
-  const pile = Array.from({ length: MAX_PILE_LAYERS }, (_, i) => {
-    const color = new THREE.Color(PILE_COLOR).multiplyScalar(
-      1 - (i % 2 === 0 ? 0 : PILE_SHADE_STEP) - (i * PILE_SHADE_STEP) / 2,
-    );
-    const layer = new THREE.Mesh(
-      sideGeometry,
-      new THREE.MeshLambertMaterial({ color }),
-    );
-    layer.castShadow = true;
-    layer.receiveShadow = true;
-    layer.visible = false;
-    pivot.add(layer);
-    return layer;
-  });
-
-  // The felt under the card shows only the card's shadow.
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1),
-    new THREE.ShadowMaterial({
-      color: SHADOW_COLOR,
-      opacity: LAMP_SHADOW_OPACITY,
-    }),
-  );
-  floor.receiveShadow = true;
-  scene.add(floor);
-
-  // The ambient shadow lies on the felt, under the lamp's shadow. A card in a hand leans back, so
-  // its top lies deeper than the felt. The shadow is thus drawn first, with the opaque objects and
-  // without depth, and the card covers it. Custom blending blends it, though it is not
-  // "transparent".
-  const ambient = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshBasicMaterial({
-      color: SHADOW_COLOR,
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.SrcAlphaFactor,
-      blendDst: THREE.OneMinusSrcAlphaFactor,
-      depthTest: false,
-      depthWrite: false,
-    }),
-  );
-  ambient.renderOrder = -1;
-  scene.add(ambient);
-
-  // A lamp at the top left of the screen, and the light of the room. Together they light a card
-  // that lies flat about as brightly as the flat cards. The lamp lights the top and left edges of a
-  // card, leaves its other edges dark, and casts a short, soft shadow to its bottom right. Most of
-  // the light comes from the room, so that a card that leans changes its brightness only a little.
-  scene.add(new THREE.AmbientLight("#ffffff", 0.66 * Math.PI));
-  const lamp = new THREE.DirectionalLight("#fff8ee", 0.4 * Math.PI);
-  lamp.castShadow = true;
-  lamp.shadow.mapSize.set(512, 512);
-  lamp.shadow.radius = LAMP_SHADOW_RADIUS;
-  lamp.shadow.bias = -0.0005;
-  scene.add(lamp, lamp.target);
-
-  return {
-    renderer,
-    scene,
-    camera,
-    pivot,
-    card,
-    side,
-    edge,
-    front,
-    back,
-    floor,
-    ambient,
-    lamp,
-    pile,
-  };
-}
+export const PILE_SHADE_STEP = 0.12;
 
 /** The direction from which the lamp shines, toward the screen from its top left. */
-export const LAMP_DIRECTION = new THREE.Vector3(-0.35, 0.5, 1).normalize();
+export const LAMP_DIRECTION = normalize(-0.35, 0.5, 1);
 
-/**
- * Draws a card into `target`, a canvas that is larger than the card by `CARD_3D_MARGIN_PER_WIDTH`
- * on each side. `perspective` is the distance of the CSS perspective of the card's lean, in CSS
- * pixels. `pile` is the number of cards under the card, such as on a play stack. `raise` is how far
- * the card rises over the felt, in CSS pixels, such as a clued card in a hand. The card shows a
- * little later, and then `onDrawn` runs, unless the canvas got a newer picture first. Returns false
- * when the browser cannot draw it.
- */
-export function drawCard3d(
-  target: HTMLCanvasElement,
-  art: Card3dArt,
-  width: number,
-  pose: Card3dPose,
-  perspective: number,
-  pile: number,
-  raise: number,
-  onDrawn: () => void,
-): boolean {
-  const shared3d = getRenderer();
-  if (shared3d === null) {
-    return false;
-  }
-  const {
-    renderer,
-    scene,
-    camera,
-    pivot,
-    card,
-    edge,
-    front,
-    back,
-    floor,
-    ambient,
-    lamp,
-    pile: pileLayers,
-  } = shared3d;
+/** How bright the light of the room is, in linear light. */
+export const ROOM_LIGHT = 0.66;
 
-  const margin = width * CARD_3D_MARGIN_PER_WIDTH;
-  const height = width * CARD_HEIGHT_PER_WIDTH;
-  const cssWidth = width + 2 * margin;
-  const cssHeight = height + 2 * margin;
-  const pixelRatio = Math.min(globalThis.devicePixelRatio, 2);
-  const pixelWidth = Math.round(cssWidth * pixelRatio);
-  const pixelHeight = Math.round(cssHeight * pixelRatio);
-  if (target.width !== pixelWidth || target.height !== pixelHeight) {
-    target.width = pixelWidth;
-    target.height = pixelHeight;
-  }
-  const renderWidth = pixelWidth * RENDER_SCALE;
-  const renderHeight = pixelHeight * RENDER_SCALE;
-  // Cards of different sizes take turns, such as the cards of the hands and of the discard pile. A
-  // new size of the renderer's buffer takes long, so the buffer only grows, and each card draws in
-  // its bottom-left corner.
-  const size = renderer.getSize(new THREE.Vector2());
-  if (size.x < renderWidth || size.y < renderHeight) {
-    size.set(Math.max(size.x, renderWidth), Math.max(size.y, renderHeight));
-    renderer.setSize(size.x, size.y, false);
-  }
-  renderer.setViewport(0, 0, renderWidth, renderHeight);
-  renderer.setScissor(0, 0, renderWidth, renderHeight);
-  renderer.setScissorTest(true);
+/** How bright the lamp is, in linear light, and its warm color, in sRGB. */
+export const LAMP_LIGHT = 0.4;
+export const LAMP_COLOR = [1, 0xf8 / 255, 0xee / 255] as const;
 
-  // The camera sees the page as CSS does: one unit is one CSS pixel, and the eye is `perspective`
-  // pixels in front of the card's middle.
-  camera.fov = THREE.MathUtils.radToDeg(
-    2 * Math.atan(cssHeight / 2 / perspective),
-  );
-  camera.aspect = cssWidth / cssHeight;
-  camera.near = perspective / 10;
-  camera.far = perspective * 3;
-  camera.position.set(0, 0, perspective);
-  camera.lookAt(0, 0, 0);
-  camera.updateProjectionMatrix();
-
-  // As in CSS, the card turns around X, then around Y, and moves toward the viewer. CSS's Y axis
-  // points down, so the turn around X goes the other way.
-  const thickness = Math.max(width * THICKNESS_PER_WIDTH, 1);
-  pivot.rotation.set(
-    THREE.MathUtils.degToRad(-pose.rotateX),
-    THREE.MathUtils.degToRad(pose.rotateY),
-    0,
-    "XYZ",
-  );
-  card.position.set(0, 0, pose.lift);
-  card.scale.set(width, width, thickness);
-  front.position.z = 0.5 + 0.001;
-  back.position.set(0, -CARD_3D_EDGE_PER_WIDTH, -0.5 - 0.001);
-  const shownLayers = Math.min(pile, MAX_PILE_LAYERS);
-  for (const [i, layer] of pileLayers.entries()) {
-    layer.visible = i < shownLayers;
-    layer.position.set(
-      0,
-      -(i + 1) * width * PILE_STEP_PER_WIDTH,
-      pose.lift - (i + 1) * thickness,
-    );
-    layer.scale.set(width, width, thickness);
-  }
-
-  // The texture has about as many pixels as the card on the screen, in steps of a quarter, so that
-  // cards of the same size share it.
-  const resolution = Math.min(
-    Math.max(
-      Math.ceil(
-        ((width * pixelRatio * TEXTURE_PIXELS_PER_SCREEN_PIXEL) / CARD_W) * 4,
-      ) / 4,
-      0.5,
-    ),
-    3,
-  );
-  const texture = art.back ? getBackTexture() : getFaceTexture(art, resolution);
-  edge.color.set(art.back ? EDGE_COLOR : (art.edge ?? EDGE_COLOR));
-  if (front.material.map !== texture) {
-    front.material.map = texture;
-    front.material.needsUpdate = true;
-  }
-  const backTexture = getBackTexture();
-  if (back.material.map !== backTexture) {
-    back.material.map = backTexture;
-    back.material.needsUpdate = true;
-  }
-
-  floor.scale.set(cssWidth * 2, cssHeight * 2, 1);
-  // A card on the felt rests a little above it, as the felt is soft, so that it has a soft shadow
-  // like the flat cards.
-  floor.position.z =
-    -thickness / 2
-    - shownLayers * thickness
-    - width * FLOOR_GAP_PER_WIDTH
-    - raise * RAISED_SHADOW.floor;
-
-  // The canvas rises with the card, so the ambient shadow moves down by the rise, toward where the
-  // card would rest, and spreads.
-  const rise = raise / width;
-  const spread = width * (AMBIENT_SHADOW.spread + rise * RAISED_SHADOW.spread);
-  ambient.material.map = getAmbientShadowTexture(spread / width);
-  ambient.material.opacity =
-    AMBIENT_SHADOW.opacity / (1 + rise * RAISED_SHADOW.fade);
-  ambient.material.needsUpdate = true;
-  ambient.scale.set(width + 2 * spread, height + 2 * spread, 1);
-  ambient.position.set(
-    0,
-    -width * AMBIENT_SHADOW.drop - raise * RAISED_SHADOW.drop,
-    floor.position.z + 0.01,
-  );
-  lamp.position.copy(LAMP_DIRECTION).multiplyScalar(perspective);
-  lamp.target.position.set(0, 0, 0);
-  const shadowCamera = lamp.shadow.camera;
-  shadowCamera.left = -cssWidth;
-  shadowCamera.right = cssWidth;
-  shadowCamera.top = cssHeight;
-  shadowCamera.bottom = -cssHeight;
-  shadowCamera.near = 1;
-  shadowCamera.far = perspective * 2;
-  shadowCamera.updateProjectionMatrix();
-
-  renderer.render(scene, camera);
-  // The picture goes to the card's canvas as a bitmap, which the browser copies on the GPU. A copy
-  // through a 2D canvas would wait for the GPU and read the picture back, which takes several
-  // milliseconds for each card. WebGL counts the corner from the bottom.
-  const picture = (drawnPictures.get(target) ?? 0) + 1;
-  drawnPictures.set(target, picture);
-  createImageBitmap(
-    renderer.domElement,
-    0,
-    size.y - renderHeight,
-    renderWidth,
-    renderHeight,
-  )
-    .then((bitmap) => {
-      showPicture(target, picture, bitmap, onDrawn);
-    })
-    .catch(ignoreLostPicture);
-  return true;
-}
-
-/** Shows a picture of `drawCard3d` in the card's canvas, unless the canvas has a newer one. */
-function showPicture(
-  target: HTMLCanvasElement,
-  picture: number,
-  bitmap: ImageBitmap,
-  onDrawn: () => void,
-) {
-  const context = target.getContext("bitmaprenderer");
-  if (context === null || drawnPictures.get(target) !== picture) {
-    bitmap.close();
-    return;
-  }
-  context.transferFromImageBitmap(bitmap);
-  onDrawn();
-}
-
-/** A picture can fail to copy, such as when the browser loses the GPU. The next draw shows it. */
-function ignoreLostPicture(error: unknown) {
-  console.warn("Failed to show a 3D card:", error);
+function normalize(
+  x: number,
+  y: number,
+  z: number,
+): { readonly x: number; readonly y: number; readonly z: number } {
+  const length = Math.hypot(x, y, z);
+  return {
+    x: x / length,
+    y: y / length,
+    z: z / length,
+  };
 }
 
 // --------
@@ -610,15 +226,6 @@ export function resolveColor(css: string): string {
     resolvedColors.set(css, color);
   }
   return color;
-}
-
-function makeTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  texture.generateMipmaps = true;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  return texture;
 }
 
 function makeArtCanvas(resolution: number): {
@@ -738,65 +345,46 @@ function addFaceLight(context: CanvasRenderingContext2D) {
   context.fillRect(0, 0, CARD_W, CARD_H);
 }
 
-const ambientShadowTextures = new Map<string, THREE.CanvasTexture>();
+const faces = new Map<string, HTMLCanvasElement>();
 
 /**
- * The picture of an ambient shadow: a card's outline, blurred over `spread` card widths, on a
- * canvas that is larger than the card by `spread` on each side.
+ * The picture of a card's face or back, for a card `width` CSS pixels wide on a screen with
+ * `pixelRatio` device pixels per CSS pixel. Cards of the same size share pictures.
  */
-function getAmbientShadowTexture(spread: number): THREE.CanvasTexture {
-  const key = spread.toFixed(2);
-  let texture = ambientShadowTextures.get(key);
-  if (texture === undefined) {
-    const pixelsPerWidth = 64;
-    const margin = spread * pixelsPerWidth;
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.ceil(pixelsPerWidth + 2 * margin);
-    canvas.height = Math.ceil(
-      pixelsPerWidth * CARD_HEIGHT_PER_WIDTH + 2 * margin,
-    );
-    const context = canvas.getContext("2d");
-    if (context !== null) {
-      context.filter = `blur(${margin / 2}px)`;
-      context.fillStyle = "white";
-      context.beginPath();
-      context.roundRect(
-        margin,
-        margin,
-        pixelsPerWidth,
-        pixelsPerWidth * CARD_HEIGHT_PER_WIDTH,
-        pixelsPerWidth * CARD_CORNER_PER_WIDTH,
-      );
-      context.fill();
-    }
-    texture = new THREE.CanvasTexture(canvas);
-    ambientShadowTextures.set(key, texture);
-  }
-  return texture;
-}
-
-function getFaceTexture(
+export function getArtCanvas(
   art: Card3dArt,
-  resolution: number,
-): THREE.CanvasTexture {
-  const key = `${art.key}@${resolution}`;
-  let texture = textures.get(key);
-  if (texture !== undefined) {
-    // The newest textures are last, so that the oldest go first.
-    textures.delete(key);
-    textures.set(key, texture);
-    return texture;
+  width: number,
+  pixelRatio: number,
+): HTMLCanvasElement {
+  if (art.back) {
+    return getBackCanvas();
   }
-  texture = makeTexture(drawFace(art, resolution));
-  textures.set(key, texture);
-  if (textures.size > MAX_TEXTURES) {
-    const [oldestKey, oldest] = textures.entries().next().value ?? [];
-    if (oldestKey !== undefined && oldest !== undefined) {
-      oldest.dispose();
-      textures.delete(oldestKey);
+  const resolution = Math.min(
+    Math.max(
+      Math.ceil(
+        ((width * pixelRatio * TEXTURE_PIXELS_PER_SCREEN_PIXEL) / CARD_W) * 4,
+      ) / 4,
+      0.5,
+    ),
+    3,
+  );
+  const key = `${art.key}@${resolution}`;
+  let canvas = faces.get(key);
+  if (canvas !== undefined) {
+    // The newest pictures are last, so that the oldest go first.
+    faces.delete(key);
+    faces.set(key, canvas);
+    return canvas;
+  }
+  canvas = drawFace(art, resolution);
+  faces.set(key, canvas);
+  if (faces.size > MAX_FACES) {
+    const oldestKey = faces.keys().next().value;
+    if (oldestKey !== undefined) {
+      faces.delete(oldestKey);
     }
   }
-  return texture;
+  return canvas;
 }
 
 function drawFace(art: Card3dArt, resolution: number): HTMLCanvasElement {
@@ -878,12 +466,12 @@ function drawFace(art: Card3dArt, resolution: number): HTMLCanvasElement {
 /** The width of the box in which `drawPip` draws a pip, in the pip's own units. */
 const PIP_BOX = 220;
 
-let backTexture: THREE.CanvasTexture | undefined;
+let backCanvas: HTMLCanvasElement | undefined;
 
 /** The back of a hand card: dark ink, a faint diagonal lattice, and a firework. */
-function getBackTexture(): THREE.CanvasTexture {
-  if (backTexture !== undefined) {
-    return backTexture;
+function getBackCanvas(): HTMLCanvasElement {
+  if (backCanvas !== undefined) {
+    return backCanvas;
   }
   const { canvas, context } = makeArtCanvas(BACK_RESOLUTION);
   context.fillStyle = getComputedStyle(document.documentElement)
@@ -906,8 +494,7 @@ function getBackTexture(): THREE.CanvasTexture {
     lattice.lineTo(i + CARD_H, 0);
   }
   context.stroke(lattice);
-  const texture = makeTexture(canvas);
-  backTexture = texture;
+  backCanvas = canvas;
 
   const firework = /url\("(?<image>[^"]+)"\)/u.exec(
     HAND_CARD_BACK_STYLE.backgroundImage,
@@ -924,14 +511,13 @@ function getBackTexture(): THREE.CanvasTexture {
         width,
         height,
       );
-      texture.needsUpdate = true;
       for (const listener of backListeners) {
         listener();
       }
     });
     image.src = firework;
   }
-  return texture;
+  return canvas;
 }
 
 const backListeners = new Set<() => void>();

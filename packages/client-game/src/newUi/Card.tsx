@@ -6,13 +6,8 @@ import {
   CARD_IMAGE_SHADOW_COLOR,
   CARD_W,
   FACE_BORDER_PERCENT,
-  FACE_BORDER_WIDTH,
-  FACE_LIGHT,
-  FACE_LIGHT_REACH,
-  FACE_SHADE_START,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
-import { HAND_CARD_BACK_STYLE } from "@hanabi-live/client-core/cardBack.ts";
 import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
@@ -53,6 +48,7 @@ import type { Card3dArt, Card3dPose } from "./card3d.ts";
 import { CARD_3D_EDGE_PER_WIDTH, resolveColor } from "./card3d.ts";
 import type { Card3dControl } from "./Card3d.tsx";
 import { Card3d } from "./Card3d.tsx";
+
 import { fadeOutCopy, useFade } from "./motion.ts";
 import { getSuitDisplayOrder } from "./suitOrder.ts";
 import type {
@@ -2866,39 +2862,6 @@ function InvertedSign({
   );
 }
 
-/** A faint grain, so that a card face looks like paper. */
-const PAPER_GRAIN = `url("data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.09 0"/></filter><rect width="120" height="120" filter="url(#n)"/></svg>',
-)}")`;
-
-/**
- * The light on a card face from the lamp at the top left of the screen, as on a card drawn in 3D
- * (see "card3d.ts").
- */
-const FACE_LIGHTING = [
-  `radial-gradient(circle farthest-corner at 0 0, rgb(255 255 255 / ${FACE_LIGHT.highlight}), rgb(255 255 255 / 0) ${FACE_LIGHT_REACH * 100}%)`,
-  `linear-gradient(to bottom right, rgb(0 0 0 / 0) ${FACE_SHADE_START * 100}%, rgb(0 0 0 / ${FACE_LIGHT.shade}))`,
-].join(", ");
-
-/**
- * The layer that makes a card face look like card stock: a faint paper grain, the light of the
- * lamp, and a light top edge and a dark bottom edge.
- */
-function PaperFinish({ width }: { readonly width: number }): React.JSX.Element {
-  return (
-    <div
-      aria-hidden="true"
-      className="tw:pointer-events-none tw:absolute tw:inset-0"
-      style={{
-        borderRadius: width * CARD_CORNER_PER_WIDTH,
-        backgroundImage: `${PAPER_GRAIN}, ${FACE_LIGHTING}`,
-        boxShadow:
-          "inset 0 1px 0 rgb(255 255 255 / 85%), inset 0 -1.5px 0 rgb(0 0 0 / 22%)",
-      }}
-    />
-  );
-}
-
 /** What a card drawn in 3D prints on its face, from what the flat card shows (see "card3d.ts"). */
 function getCard3dArt({
   variant,
@@ -3034,15 +2997,6 @@ function getLeanTransform({ rotateX, rotateY, lift }: Card3dPose): string {
   return `perspective(${CARD_PERSPECTIVE_PIXELS}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(${lift}px)`;
 }
 
-/** The layers of card stock under a face, which show at its edges as it leans. */
-const EDGE_LAYERS = [1, 2, 3] as const;
-
-/** How far apart the layers of card stock are, in CSS pixels. */
-const EDGE_LAYER_GAP = 1;
-
-/** The color of the card stock at the edge of a card. */
-const EDGE_COLOR = "#d8d0bc";
-
 /** The colors of the border around a card face of a suit, as on a classic card. */
 function getFaceBorderColors(
   suit: Suit | undefined,
@@ -3152,27 +3106,20 @@ export function CardFace({
   const canTilt = tilts && !reducedMotion;
   const tiltRef = useRef<HTMLDivElement>(null);
 
-  // A card drawn in 3D leans in its own canvas. Its badges and borders lean the same way in CSS.
-  const [failed3d, setFailed3d] = useState(false);
-  const draws3d = !failed3d;
+  // A card drawn in 3D leans in its own animation. Its badges and borders lean the same way.
   const control3d = useRef<Card3dControl>(null);
   // A card in a hand tips back a little at rest.
-  const rest: Card3dPose =
-    inHand && draws3d
-      ? {
-          rotateX: REST_LEAN_DEGREES,
-          rotateY: 0,
-          lift: 0,
-        }
-      : FLAT_POSE;
+  const rest: Card3dPose = inHand
+    ? {
+        rotateX: REST_LEAN_DEGREES,
+        rotateY: 0,
+        lift: 0,
+      }
+    : FLAT_POSE;
   const restRef = useRef(rest);
   restRef.current = rest;
 
   function tilt(event: React.PointerEvent<HTMLDivElement>) {
-    const card = tiltRef.current;
-    if (card === null) {
-      return;
-    }
     const rect = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width;
     const y = (event.clientY - rect.top) / rect.height;
@@ -3184,18 +3131,11 @@ export function CardFace({
       rotateY,
       lift,
     };
-    if (draws3d) {
-      // The 3D card leans in its own animation, which also leans its badges and borders.
-      control3d.current?.lean(pose);
-      return;
-    }
-    card.style.transform = getLeanTransform(pose);
+    // The 3D card leans in its own animation, which also leans its badges and borders.
+    control3d.current?.lean(pose);
   }
 
   function resetTilt() {
-    if (tiltRef.current !== null) {
-      tiltRef.current.style.transform = "";
-    }
     control3d.current?.lean(restRef.current);
   }
   // A card that stops tilting, such as when the viewer turns on "Reduced motion", goes back to
@@ -3249,15 +3189,6 @@ export function CardFace({
   // A card with a "blank" note, and a card that the viewer cannot see, show their back, as on the
   // classic screen.
   const showsBack = blank || hidden;
-  // A tight, dark shadow where the card meets the felt, and a wide, faint one from the light of the
-  // room. A raised card's shadows spread and fade, so that it looks lifted.
-  const cardShadow =
-    raise > 0
-      ? "tw:shadow-[0_3px_4px_rgb(0_0_0/30%),0_10px_20px_rgb(0_0_0/25%)]"
-      : "tw:shadow-[0_1px_2px_rgb(0_0_0/45%),0_4px_12px_rgb(0_0_0/30%)]";
-  const surface = showsBack
-    ? cardShadow
-    : `${cardShadow} ${faceColors.className}`;
 
   // The rank is printed on a 3D card, unless the corner also has a suit's letter or a deceptive
   // rank. Then the flat corner draws it all on top of the card.
@@ -3265,54 +3196,39 @@ export function CardFace({
     suitIndex === undefined
       ? undefined
       : getDeceptiveRank(variant, suitIndex, rank);
-  const rankPrinted3d =
-    draws3d && suitLetter === undefined && deceptiveRank === undefined;
-  const art3d = draws3d
-    ? getCard3dArt({
-        variant,
-        suit,
-        rank,
-        colorblindMode,
-        width,
-        showsBack,
-        showTurnedOver,
-        pipScale,
-        pipsCenterY,
-        rankPrinted: rankPrinted3d,
-        ink: faceColors.ink,
-      })
-    : undefined;
-  // A 3D card paints its face in its canvas, so the flat face has no paint.
-  let flatStyle: React.CSSProperties = {
-    background: faceColors.background,
-    color: faceColors.ink,
-  };
-  if (draws3d) {
-    flatStyle = { color: faceColors.ink };
-  } else if (showsBack) {
-    flatStyle = HAND_CARD_BACK_STYLE;
-  }
+  const rankPrinted3d = suitLetter === undefined && deceptiveRank === undefined;
+  const art3d = getCard3dArt({
+    variant,
+    suit,
+    rank,
+    colorblindMode,
+    width,
+    showsBack,
+    showTurnedOver,
+    pipScale,
+    pipsCenterY,
+    rankPrinted: rankPrinted3d,
+    ink: faceColors.ink,
+  });
+  // The 3D card paints the face, so the face's element has no paint.
+  const flatStyle: React.CSSProperties = { color: faceColors.ink };
   // The card's own lean also moves its badges and borders. A card drawn in 3D leans its badges and
   // borders in the same frame as the card, with one animation (see "Card3d.tsx"), so that they
   // never come apart. Only its rise, which is the same for the card and its layers, is a CSS
   // transition.
-  const leanStyle: React.CSSProperties = draws3d
-    ? {
-        transform: `var(--card-tilt, ${getLeanTransform(rest)})`,
-        translate: `0 ${-raise}px`,
-      }
-    : { transform: `translateY(${-raise}px)` };
-  const leanClass = draws3d
-    ? "tw:transition-[translate]"
-    : "tw:transition-transform";
+  const leanStyle: React.CSSProperties = {
+    transform: `var(--card-tilt, ${getLeanTransform(rest)})`,
+    translate: `0 ${-raise}px`,
+  };
+  const leanClass = "tw:transition-[translate]";
   // A card drawn in 3D shows its edge as a strip under its face (see "card3d.ts"). Its borders go
   // around the face and the strip, so that they do not cover the strip.
-  const edgeHeight = draws3d ? width * CARD_3D_EDGE_PER_WIDTH : 0;
+  const edgeHeight = width * CARD_3D_EDGE_PER_WIDTH;
 
   const face = (
     <div
       // A card that a clue newly touches slides up to its raised place, without a bounce.
-      className={`tw:relative tw:shrink-0 ${leanClass} tw:duration-200 tw:ease-out ${draws3d ? "" : `${surface} ${border}`}`}
+      className={`tw:relative tw:shrink-0 ${leanClass} tw:duration-200 tw:ease-out`}
       data-card-blank={blank ? true : undefined}
       // A played card that its holder did not know turns over on its way to the stack (see
       // "playMotion.ts").
@@ -3371,27 +3287,14 @@ export function CardFace({
       }}
     >
       {/* The border and its dark inner line go around the strip too, so that they touch. */}
-      {draws3d && (
-        <div
-          aria-hidden="true"
-          className={`tw:pointer-events-none tw:absolute tw:inset-x-0 tw:top-0 ${border}`}
-          style={{
-            bottom: -edgeHeight,
-            borderRadius: width * CARD_CORNER_PER_WIDTH,
-          }}
-        />
-      )}
-      {!showsBack && !draws3d && suit !== undefined && (
-        <div
-          aria-hidden="true"
-          className="tw:pointer-events-none tw:absolute tw:inset-0"
-          style={{
-            borderRadius: width * CARD_CORNER_PER_WIDTH,
-            boxShadow: `inset 0 0 0 ${(width * FACE_BORDER_WIDTH) / CARD_W}px ${getFaceBorderColors(suit, colorblindMode)[0] ?? "transparent"}`,
-          }}
-        />
-      )}
-      {!showsBack && !draws3d && <PaperFinish width={width} />}
+      <div
+        aria-hidden="true"
+        className={`tw:pointer-events-none tw:absolute tw:inset-x-0 tw:top-0 ${border}`}
+        style={{
+          bottom: -edgeHeight,
+          borderRadius: width * CARD_CORNER_PER_WIDTH,
+        }}
+      />
       {suit !== undefined && suit.clueColors.length > 1 && (
         <DualColorTriangles
           colorblindMode={colorblindMode}
@@ -3409,26 +3312,6 @@ export function CardFace({
           variantSuitLetters={getSuitAbbreviations(variant)}
         />
       )}
-
-      {suit !== undefined
-        && !draws3d
-        && getFacePips(rank).map((pip) => (
-          <div
-            className="tw:absolute"
-            key={`${pip.x} ${pip.y}`}
-            style={{
-              left: width / 2 + width * pipScale * (pip.x - pip.size / 2),
-              top: pipsCenterY + width * pipScale * (pip.y - pip.size / 2),
-            }}
-          >
-            <Pip
-              shadow
-              size={width * pipScale * pip.size}
-              suit={suit}
-              variant={variant}
-            />
-          </div>
-        ))}
 
       {arrow !== undefined && suit !== undefined && (
         <DirectionArrow
@@ -3492,26 +3375,7 @@ export function CardFace({
   // card, so that the face stays the same element when a card starts or stops being trash. A new
   // element would never get the "pointerleave" of the old one, and its bubble would stay open.
   return (
-    <div
-      className={`tw:relative tw:shrink-0 ${canTilt && !draws3d ? "tw:transform-3d tw:transition-transform tw:duration-200 tw:ease-out" : ""}`}
-      ref={tiltRef}
-    >
-      {/* A faded card lets the felt show through it, so it has no card stock under it. */}
-      {canTilt
-        && !trash
-        && !draws3d
-        && EDGE_LAYERS.map((layer) => (
-          <div
-            aria-hidden="true"
-            className="tw:pointer-events-none tw:absolute tw:inset-0 tw:transition-transform tw:duration-200 tw:ease-out"
-            key={layer}
-            style={{
-              borderRadius: width * CARD_CORNER_PER_WIDTH,
-              background: EDGE_COLOR,
-              transform: `translateY(${-raise}px) translateZ(${-layer * EDGE_LAYER_GAP}px)`,
-            }}
-          />
-        ))}
+    <div className="tw:relative tw:shrink-0" ref={tiltRef}>
       {trash && (
         <div
           aria-hidden="true"
@@ -3523,27 +3387,22 @@ export function CardFace({
         />
       )}
       {/* A faded card blurs the felt behind it, but not its own art. */}
-      {art3d !== undefined && (
-        <Card3d
-          art={art3d}
-          controlRef={control3d}
-          onFail={() => {
-            setFailed3d(true);
-          }}
-          onPose={(pose) => {
-            tiltRef.current?.style.setProperty(
-              "--card-tilt",
-              getLeanTransform(pose),
-            );
-          }}
-          opacity={trash ? TRASH_CARD_OPACITY : 1}
-          perspective={CARD_PERSPECTIVE_PIXELS}
-          pile={pile}
-          raise={raise}
-          rest={rest}
-          width={width}
-        />
-      )}
+      <Card3d
+        art={art3d}
+        controlRef={control3d}
+        onPose={(pose) => {
+          tiltRef.current?.style.setProperty(
+            "--card-tilt",
+            getLeanTransform(pose),
+          );
+        }}
+        opacity={trash ? TRASH_CARD_OPACITY : 1}
+        perspective={CARD_PERSPECTIVE_PIXELS}
+        pile={pile}
+        raise={raise}
+        rest={rest}
+        width={width}
+      />
       {face}
       {/* The white outline and the clue tokens are outside of the face, so that they do not fade
           with a trash card. They move with the face as it rises. The layer is there for every card,
