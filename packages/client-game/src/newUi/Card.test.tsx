@@ -7,8 +7,12 @@ import { getDefaultVariant, getVariantByRecipe } from "@hanabi-live/game";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import {
+  UNKNOWN_SUIT_ABBREVIATION,
+  getSuitAbbreviations,
+} from "../abbreviations.ts";
 import { stubAnimate } from "../test/stubAnimate.ts";
-import { CardFace } from "./Card.tsx";
+import { CardFace, getCornerParts } from "./Card.tsx";
 import type { CardPipsView } from "./tableView.ts";
 
 /** Where the card is in these tests, in the window's pixels, since jsdom has no layout. */
@@ -252,39 +256,28 @@ test("colorblind mode shows a question mark for the suit of a card of known rank
   );
 
   expect(
-    container.querySelector<SVGElement>("[data-suit-letter]")?.dataset[
-      "suitLetter"
+    container.querySelector<HTMLElement>("[data-card-face]")?.dataset[
+      "cornerLabel"
     ],
-  ).toBe("?");
+  ).toBe("?1");
 });
 
 test("colorblind mode keeps the rank in place when the suit becomes unknown", () => {
-  const variant = getDefaultVariant();
-  const { container, rerender } = render(
-    <CardFace
-      colorblindMode
-      rank={1}
-      suitIndex={0}
-      variant={variant}
-      width={CARD_RECT.width}
-    />,
-    { wrapper: StoreProvider },
-  );
-  function getRankTransform() {
-    return container.querySelector("[data-rank]")?.getAttribute("transform");
+  const variantSuitLetters = getSuitAbbreviations(getDefaultVariant());
+  function getRankPlace(suitLetter: string) {
+    const rank = getCornerParts({
+      rank: 1,
+      deceptiveRank: undefined,
+      suitLetter,
+      variantSuitLetters,
+      showTurnedOver: false,
+    }).find((part) => part.kind === "rank");
+    return rank === undefined
+      ? undefined
+      : ([rank.x, rank.y, rank.scale] as const);
   }
-  const knownSuitTransform = getRankTransform();
 
-  rerender(
-    <CardFace
-      colorblindMode
-      rank={1}
-      suitIndex={undefined}
-      variant={variant}
-      width={CARD_RECT.width}
-    />,
-  );
-
-  expect(knownSuitTransform).toBeDefined();
-  expect(getRankTransform()).toBe(knownSuitTransform);
+  const knownSuitPlace = getRankPlace(variantSuitLetters[0] ?? "");
+  expect(knownSuitPlace).toBeDefined();
+  expect(getRankPlace(UNKNOWN_SUIT_ABBREVIATION)).toEqual(knownSuitPlace);
 });

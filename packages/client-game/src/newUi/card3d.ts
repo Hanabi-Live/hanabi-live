@@ -47,24 +47,27 @@ export interface Card3dArt {
     readonly size: number;
   }>;
 
-  readonly rank: Card3dRank | undefined;
+  /** The label in the top-left corner, such as the rank, and its copy in the bottom-right one. */
+  readonly label: Card3dLabel | undefined;
 }
 
-interface Card3dRank {
-  /** The SVG path of the rank's glyph. */
-  readonly path: string;
+interface Card3dLabel {
+  readonly parts: ReadonlyArray<{
+    /** The SVG path of the glyph. */
+    readonly path: string;
+    /** Where the path's origin goes on the card, and how large it is. */
+    readonly x: number;
+    readonly y: number;
+    readonly scale: number;
+    /** Whether this copy is turned over, in the bottom-right corner. */
+    readonly turnedOver: boolean;
+    /** Where the colors of the ink start and end, in the path's own units. */
+    readonly inkTop: number;
+    readonly inkBottom: number;
+  }>;
 
-  /** Where the path goes in the top-left corner. */
-  readonly x: number;
-  readonly y: number;
-
-  /** Whether the rank shows again, turned over, in the bottom-right corner. */
-  readonly turnedOver: boolean;
-
-  /** The colors of the rank from its top to its bottom, and where those are. */
+  /** The colors of the label from the top of each glyph to its bottom. */
   readonly ink: readonly string[];
-  readonly inkTop: number;
-  readonly inkBottom: number;
   readonly outlineWidth: number;
   readonly outlineColor: string;
 }
@@ -423,37 +426,38 @@ function drawFace(art: Card3dArt, resolution: number): HTMLCanvasElement {
     }
   }
 
-  // The rank, in the top-left corner, and turned over in the bottom-right one.
-  const { rank } = art;
-  if (rank !== undefined) {
-    const path = new Path2D(rank.path);
-    for (const turned of rank.turnedOver ? [false, true] : [false]) {
+  // The label, in the top-left corner, and turned over in the bottom-right one.
+  const { label } = art;
+  if (label !== undefined) {
+    for (const part of label.parts) {
+      const path = new Path2D(part.path);
       context.save();
-      if (turned) {
+      if (part.turnedOver) {
         context.translate(CARD_W, CARD_H);
         context.rotate(Math.PI);
       }
-      context.translate(rank.x, rank.y);
+      context.translate(part.x, part.y);
+      context.scale(part.scale, part.scale);
       context.lineJoin = "round";
-      context.lineWidth = rank.outlineWidth;
-      context.strokeStyle = rank.outlineColor;
+      context.lineWidth = label.outlineWidth;
+      context.strokeStyle = label.outlineColor;
       context.shadowColor = "rgba(0, 0, 0, 0.9)";
       context.shadowBlur = (CARD_FACE_SHADOW_BLUR / 2) * resolution;
       context.stroke(path);
       context.shadowColor = "transparent";
-      if (rank.ink.length > 1) {
+      if (label.ink.length > 1) {
         const gradient = context.createLinearGradient(
           0,
-          rank.inkTop,
+          part.inkTop,
           0,
-          rank.inkBottom,
+          part.inkBottom,
         );
-        for (const [i, color] of rank.ink.entries()) {
-          gradient.addColorStop(i / (rank.ink.length - 1), color);
+        for (const [i, color] of label.ink.entries()) {
+          gradient.addColorStop(i / (label.ink.length - 1), color);
         }
         context.fillStyle = gradient;
       } else {
-        context.fillStyle = rank.ink[0] ?? rank.outlineColor;
+        context.fillStyle = label.ink[0] ?? label.outlineColor;
       }
       context.fill(path);
       context.restore();

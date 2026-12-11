@@ -1,9 +1,7 @@
 import {
   CARD_CORNER_PER_WIDTH,
-  CARD_FACE_SHADOW_BLUR,
   CARD_H,
   CARD_HEIGHT_PER_WIDTH,
-  CARD_IMAGE_SHADOW_COLOR,
   CARD_W,
   FACE_BORDER_PERCENT,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
@@ -76,12 +74,6 @@ export const CLUED_RAISE_PER_WIDTH = 0.12;
  * rank, because New UI cards are smaller, and a thinner outline blurs into the fill.
  */
 const RANK_OUTLINE_WIDTH = 8;
-
-/**
- * The spread of the shadow under the rank in a card's corner, in the card's own units. It matches
- * the shadow on a classic card, whose canvas blur is twice the standard deviation of the blur.
- */
-const RANK_SHADOW_DEVIATION = CARD_FACE_SHADOW_BLUR / 2;
 
 /**
  * The size of the suit's pip on a card whose rank does not show, as a fraction of the card's width.
@@ -2403,32 +2395,46 @@ function darkenInk(color: string): string {
   return `color-mix(in srgb, ${color} ${INK_PERCENT}%, black)`;
 }
 
+/** A glyph of the label in the corner of a card, placed on the card. */
+export interface CornerPart {
+  /** The character that the glyph paints. */
+  readonly character: string;
+  readonly glyph: BrushGlyph;
+  /** Where the glyph's own origin goes on the card, in the card's own units. */
+  readonly x: number;
+  readonly y: number;
+  /** How large the glyph is, compared to a rank alone. */
+  readonly scale: number;
+  /** Whether this copy is turned over, in the bottom-right corner. */
+  readonly turnedOver: boolean;
+  /** What the glyph is, for tests. */
+  readonly kind: "rank" | "deceptiveRank" | "suitLetter";
+}
+
 /**
- * The rank in the top-left corner of a card, painted with a brush (see `brushGlyphs.ts`). The same
- * rank, turned over, shows in the opposite corner, as on a playing card, unless the possibilities,
- * a direction arrow, or an inverted sign is there. The suit's letter shows there with it.
+ * The glyphs of the label in the top-left corner of a card, painted with a brush (see
+ * `brushGlyphs.ts`). The same rank, turned over, shows in the opposite corner, as on a playing
+ * card, unless the possibilities, a direction arrow, or an inverted sign is there. The suit's
+ * letter shows there with it.
  *
  * Beside the rank, a deceptive card shows the rank that it pretends to be, at half the size and at
  * the top. In colorblind mode, the suit's letter comes before the rank, at the same size, such as
  * "B1". A card of unknown rank shows only the letter, and a card of unknown suit shows "?" for it.
  */
-function CardCorner({
+export function getCornerParts({
   rank,
-  ink,
   deceptiveRank,
   suitLetter,
   variantSuitLetters,
   showTurnedOver,
 }: {
   readonly rank: Rank | undefined;
-  /** The colors of the rank, top to bottom (see `getRankInk`), or the face's ink when undefined. */
-  readonly ink: readonly string[] | undefined;
   readonly deceptiveRank: Rank | undefined;
   readonly suitLetter: string | undefined;
   /** The letters of every suit of the variant, which decide the width of the letter's space. */
   readonly variantSuitLetters: readonly string[];
   readonly showTurnedOver: boolean;
-}): React.JSX.Element {
+}): readonly CornerPart[] {
   const glyph = rank === undefined ? undefined : getBrushGlyph(String(rank));
   const deceptiveGlyph =
     deceptiveRank === undefined
@@ -2436,8 +2442,6 @@ function CardCorner({
       : getBrushGlyph(String(deceptiveRank));
   const letterGlyph =
     suitLetter === undefined ? undefined : getBrushGlyph(suitLetter);
-  const shadowId = useId();
-  const gradientId = useId();
 
   // The rank moves right to make room for the suit's letter. The space is as wide as the widest
   // letter of the variant or "?", so that the rank stays in place when the letter changes, such as
@@ -2455,110 +2459,76 @@ function CardCorner({
     RANK_CORNER
     + (suitLetter === undefined ? 0 : letterSpaceWidth + SUIT_LETTER_GAP);
   // In colorblind mode, the label shrinks toward the card's corner.
-  const shrink =
-    suitLetter === undefined
-      ? ""
-      : `translate(${RANK_CORNER} ${RANK_CORNER}) scale(${COLORBLIND_LABEL_SCALE}) translate(${-RANK_CORNER} ${-RANK_CORNER})`;
-  const rankTransform =
-    glyph === undefined
-      ? undefined
-      : `${shrink} translate(${rankLeft - glyph.left} ${RANK_OFFSET_Y})`;
-  const letterTransform =
-    letterGlyph === undefined
-      ? undefined
-      : `${shrink} translate(${RANK_CORNER + letterSpaceWidth - letterGlyph.right} ${RANK_OFFSET_Y})`;
-  const turnOver = `rotate(180 ${CARD_W / 2} ${CARD_H / 2})`;
+  const shrink = suitLetter === undefined ? 1 : COLORBLIND_LABEL_SCALE;
+  function place(
+    kind: CornerPart["kind"],
+    character: string,
+    partGlyph: BrushGlyph,
+    x: number,
+    y: number,
+    scale: number,
+    turnedOver: boolean,
+  ): CornerPart {
+    return {
+      character,
+      glyph: partGlyph,
+      x: RANK_CORNER + (x - RANK_CORNER) * shrink,
+      y: RANK_CORNER + (y - RANK_CORNER) * shrink,
+      scale: scale * shrink,
+      turnedOver,
+      kind,
+    };
+  }
+
+  const parts: CornerPart[] = [];
+  const copies =
+    glyph !== undefined && showTurnedOver ? [false, true] : [false];
+  for (const turnedOver of copies) {
+    if (letterGlyph !== undefined) {
+      parts.push(
+        place(
+          "suitLetter",
+          suitLetter ?? "",
+          letterGlyph,
+          RANK_CORNER + letterSpaceWidth - letterGlyph.right,
+          RANK_OFFSET_Y,
+          1,
+          turnedOver,
+        ),
+      );
+    }
+    if (glyph !== undefined) {
+      parts.push(
+        place(
+          "rank",
+          String(rank),
+          glyph,
+          rankLeft - glyph.left,
+          RANK_OFFSET_Y,
+          1,
+          turnedOver,
+        ),
+      );
+    }
+  }
   // The deceptive rank's paint starts beside the rank, level with its top.
-  const deceptiveTransform =
-    deceptiveGlyph === undefined
-      ? undefined
-      : `${shrink} translate(${
-          rankLeft
+  if (deceptiveGlyph !== undefined) {
+    parts.push(
+      place(
+        "deceptiveRank",
+        String(deceptiveRank),
+        deceptiveGlyph,
+        rankLeft
           + getGlyphWidth(glyph)
           + DECEPTIVE_RANK_GAP
-          - deceptiveGlyph.left * DECEPTIVE_RANK_SCALE
-        } ${
-          RANK_CORNER - RANK_GLYPH_BOX.top * DECEPTIVE_RANK_SCALE
-        }) scale(${DECEPTIVE_RANK_SCALE})`;
-  let fill: string | undefined;
-  if (ink !== undefined) {
-    fill = ink.length === 1 ? ink[0] : `url(#${gradientId})`;
+          - deceptiveGlyph.left * DECEPTIVE_RANK_SCALE,
+        RANK_CORNER - RANK_GLYPH_BOX.top * DECEPTIVE_RANK_SCALE,
+        DECEPTIVE_RANK_SCALE,
+        false,
+      ),
+    );
   }
-  const strokeProps = {
-    className: `tw:stroke-card-ink ${fill === undefined ? "tw:fill-current" : ""}`,
-    filter: `url(#${shadowId})`,
-    paintOrder: "stroke",
-    strokeLinejoin: "round",
-    strokeWidth: RANK_OUTLINE_WIDTH,
-    style: fill === undefined ? undefined : { fill },
-  } as const;
-
-  return (
-    <svg
-      aria-hidden="true"
-      className="tw:pointer-events-none tw:absolute tw:inset-0 tw:size-full tw:overflow-visible"
-      viewBox={`0 0 ${CARD_W} ${CARD_H}`}
-    >
-      <filter height="200%" id={shadowId} width="200%" x="-50%" y="-50%">
-        <feDropShadow
-          dx={0}
-          dy={0}
-          floodColor={CARD_IMAGE_SHADOW_COLOR}
-          stdDeviation={RANK_SHADOW_DEVIATION}
-        />
-      </filter>
-      {ink !== undefined && ink.length > 1 && (
-        // The colors run from the top of each shape to its bottom, as on the classic screen.
-        <linearGradient id={gradientId} x1={0} x2={0} y1={0} y2={1}>
-          {ink.map((color, i) => (
-            <stop
-              key={i}
-              offset={i / (ink.length - 1)}
-              style={{ stopColor: color }}
-            />
-          ))}
-        </linearGradient>
-      )}
-      {glyph !== undefined && (
-        <path
-          {...strokeProps}
-          d={glyph.path}
-          data-rank
-          transform={rankTransform}
-        />
-      )}
-      {glyph !== undefined && showTurnedOver && (
-        <path
-          {...strokeProps}
-          d={glyph.path}
-          transform={`${turnOver} ${rankTransform}`}
-        />
-      )}
-      {glyph !== undefined && letterGlyph !== undefined && showTurnedOver && (
-        <path
-          {...strokeProps}
-          d={letterGlyph.path}
-          transform={`${turnOver} ${letterTransform}`}
-        />
-      )}
-      {deceptiveGlyph !== undefined && (
-        <path
-          {...strokeProps}
-          d={deceptiveGlyph.path}
-          data-deceptive-rank
-          transform={deceptiveTransform}
-        />
-      )}
-      {letterGlyph !== undefined && (
-        <path
-          {...strokeProps}
-          d={letterGlyph.path}
-          data-suit-letter={suitLetter}
-          transform={letterTransform}
-        />
-      )}
-    </svg>
-  );
+  return parts;
 }
 
 /**
@@ -2894,10 +2864,9 @@ function getCard3dArt({
   colorblindMode,
   width,
   showsBack,
-  showTurnedOver,
   pipScale,
   pipsCenterY,
-  rankPrinted,
+  cornerParts,
   ink,
 }: {
   readonly variant: Variant;
@@ -2906,10 +2875,9 @@ function getCard3dArt({
   readonly colorblindMode: boolean;
   readonly width: number;
   readonly showsBack: boolean;
-  readonly showTurnedOver: boolean;
   readonly pipScale: number;
   readonly pipsCenterY: number;
-  readonly rankPrinted: boolean;
+  readonly cornerParts: readonly CornerPart[];
   readonly ink: string | undefined;
 }): Card3dArt {
   let background: readonly string[];
@@ -2940,25 +2908,24 @@ function getCard3dArt({
           size: CARD_W * pipScale * pip.size,
         }));
 
-  const glyph =
-    rank === undefined || !rankPrinted
-      ? undefined
-      : getBrushGlyph(String(rank));
   const outlineColor = resolveColor("var(--card-ink)");
-  const rankInk = (
+  const labelInk = (
     getRankInk(variant, suit, rank) ?? [ink ?? outlineColor]
   ).map(resolveColor);
-  const rank3d =
-    glyph === undefined
+  const label =
+    cornerParts.length === 0
       ? undefined
       : {
-          path: glyph.path,
-          x: RANK_CORNER - glyph.left,
-          y: RANK_OFFSET_Y,
-          turnedOver: showTurnedOver,
-          ink: rankInk,
-          inkTop: glyph.top,
-          inkBottom: glyph.bottom,
+          parts: cornerParts.map((part) => ({
+            path: part.glyph.path,
+            x: part.x,
+            y: part.y,
+            scale: part.scale,
+            turnedOver: part.turnedOver,
+            inkTop: part.glyph.top,
+            inkBottom: part.glyph.bottom,
+          })),
+          ink: labelInk,
           outlineWidth: RANK_OUTLINE_WIDTH,
           outlineColor,
         };
@@ -2975,9 +2942,9 @@ function getCard3dArt({
           `${pip.x.toFixed(1)},${pip.y.toFixed(1)},${pip.size.toFixed(1)}`,
       )
       .join(" "),
-    rank3d === undefined
+    label === undefined
       ? ""
-      : `${rank} ${rank3d.turnedOver} ${rank3d.ink.join(" ")}`,
+      : `${cornerParts.map((part) => `${part.character} ${part.x.toFixed(1)},${part.y.toFixed(1)},${part.scale} ${part.turnedOver}`).join(" ")} ${label.ink.join(" ")}`,
   ].join("|");
   return {
     key,
@@ -2988,7 +2955,7 @@ function getCard3dArt({
     suit,
     variant,
     pips,
-    rank: rank3d,
+    label,
   };
 }
 
@@ -3232,13 +3199,17 @@ export function CardFace({
   // classic screen.
   const showsBack = blank || hidden;
 
-  // The rank is printed on a 3D card, unless the corner also has a suit's letter or a deceptive
-  // rank. Then the flat corner draws it all on top of the card.
-  const deceptiveRank =
-    suitIndex === undefined
-      ? undefined
-      : getDeceptiveRank(variant, suitIndex, rank);
-  const rankPrinted3d = suitLetter === undefined && deceptiveRank === undefined;
+  // The label in the corner is printed on the 3D card, so that it fades with the card.
+  const cornerParts = getCornerParts({
+    rank,
+    deceptiveRank:
+      suitIndex === undefined
+        ? undefined
+        : getDeceptiveRank(variant, suitIndex, rank),
+    suitLetter,
+    variantSuitLetters: getSuitAbbreviations(variant),
+    showTurnedOver,
+  });
   const art3d = getCard3dArt({
     variant,
     suit,
@@ -3246,10 +3217,9 @@ export function CardFace({
     colorblindMode,
     width,
     showsBack,
-    showTurnedOver,
     pipScale,
     pipsCenterY,
-    rankPrinted: rankPrinted3d,
+    cornerParts,
     ink: faceColors.ink,
   });
   // The 3D card paints the face, so the face's element has no paint.
@@ -3278,6 +3248,11 @@ export function CardFace({
       data-card-unknown={
         suitIndex === undefined || rank === undefined ? true : undefined
       }
+      // The label is printed on the 3D card, so the page names it here.
+      data-corner-label={cornerParts
+        .filter((part) => !part.turnedOver)
+        .map((part) => part.character)
+        .join("")}
       // The card tracks the pointer even without a bubble, so that the bubble opens when the card
       // gets one under the pointer, such as when the viewer holds the pointer down on a hand to see
       // its holder's view.
@@ -3342,16 +3317,6 @@ export function CardFace({
           colorblindMode={colorblindMode}
           colors={suit.clueColors}
           width={width}
-        />
-      )}
-      {(rank !== undefined || suitLetter !== undefined) && !rankPrinted3d && (
-        <CardCorner
-          deceptiveRank={deceptiveRank}
-          ink={getRankInk(variant, suit, rank)}
-          rank={rank}
-          showTurnedOver={showTurnedOver}
-          suitLetter={suitLetter}
-          variantSuitLetters={getSuitAbbreviations(variant)}
         />
       )}
 
