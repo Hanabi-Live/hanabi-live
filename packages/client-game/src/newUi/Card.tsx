@@ -3111,7 +3111,10 @@ export function CardFace({
       onPointerMove={
         canTilt
           ? (event) => {
-              if (event.pointerType !== "touch") {
+              // A card that the viewer drags passes over the other cards, which stay still.
+              if (event.buttons !== 0) {
+                resetTilt();
+              } else if (event.pointerType !== "touch") {
                 tilt(event);
               }
             }
