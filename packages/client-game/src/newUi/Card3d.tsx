@@ -55,11 +55,15 @@ export function Card3d({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const current = useRef<Card3dPose>(rest);
   const target = useRef<Card3dPose>(rest);
-  // The rise that the shadows show. It follows `raise` at the speed of the lean, so that the
-  // shadows change while the canvas slides up with its CSS transition.
-  const shownRaise = useRef(raise);
-  const targetRaise = useRef(raise);
-  targetRaise.current = raise;
+  // The rise that the shadows show, as a fraction of the card's width. It follows `raise` at the
+  // speed of the lean, so that the shadows change while the canvas slides up with its CSS
+  // transition. A fraction stays right when the card changes its size, such as when it moves from a
+  // hand to a play stack. A rise in pixels from a large card would lift a small card far above the
+  // felt, and its shadow would need a huge texture.
+  const rise = width > 0 ? raise / width : 0;
+  const shownRise = useRef(rise);
+  const targetRise = useRef(rise);
+  targetRise.current = rise;
   const frame = useRef<number | undefined>(undefined);
   const drawArgs = useRef({
     art,
@@ -94,7 +98,7 @@ export function Card3d({
         pose,
         args.perspective,
         args.pile,
-        shownRaise.current,
+        shownRise.current * args.width,
         () => {
           args.onPose(pose);
         },
@@ -115,16 +119,16 @@ export function Card3d({
         rotateY: from.rotateY + (to.rotateY - from.rotateY) * amount,
         lift: from.lift + (to.lift - from.lift) * amount,
       };
-      const toRaise = targetRaise.current;
-      const nextRaise =
-        shownRaise.current + (toRaise - shownRaise.current) * amount;
+      const toRise = targetRise.current;
+      const nextRise =
+        shownRise.current + (toRise - shownRise.current) * amount;
       const done =
         Math.abs(next.rotateX - to.rotateX) < 0.05
         && Math.abs(next.rotateY - to.rotateY) < 0.05
         && Math.abs(next.lift - to.lift) < 0.1
-        && Math.abs(nextRaise - toRaise) < 0.1;
+        && Math.abs(nextRise - toRise) < 0.001;
       current.current = done ? to : next;
-      shownRaise.current = done ? toRaise : nextRaise;
+      shownRise.current = done ? toRise : nextRise;
       draw();
       if (done) {
         frame.current = undefined;
@@ -154,10 +158,10 @@ export function Card3d({
   const stepRef = useRef(step);
   stepRef.current = step;
   useLayoutEffect(() => {
-    if (frame.current === undefined && shownRaise.current !== raise) {
+    if (frame.current === undefined && shownRise.current !== rise) {
       stepRef.current(performance.now());
     }
-  }, [raise]);
+  }, [rise]);
   useEffect(() => onBackLoaded(draw), []);
   useEffect(
     () => () => {
