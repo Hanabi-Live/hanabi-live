@@ -120,7 +120,7 @@ const LAMP_SHADOW_RADIUS = 4;
 const LAMP_SHADOW_OPACITY = 0.45;
 
 /** The thickness of a card, as a fraction of its width. */
-const THICKNESS_PER_WIDTH = 0.035;
+const THICKNESS_PER_WIDTH = 0.02;
 
 /**
  * How far below its face the edge of a card shows, as a fraction of the card's width. The screen
@@ -128,7 +128,7 @@ const THICKNESS_PER_WIDTH = 0.035;
  * if seen from a little in front: its back lies lower than its face, and its bottom edge shows as a
  * strip under its face. The face stays in place, so its borders stay on it.
  */
-export const CARD_3D_EDGE_PER_WIDTH = 0.025;
+export const CARD_3D_EDGE_PER_WIDTH = 0.01;
 
 const EDGE_COLOR = "#e4dcc8";
 
