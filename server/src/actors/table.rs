@@ -1099,6 +1099,9 @@ impl TableActor {
             }
         }
         self.credit_review(departed.iter().map(|(_, a)| a), now);
+        for (id, _) in &departed {
+            tracing::info!("Account {id} left the table: its connection closed.");
+        }
         if before != self.attendees.len() || leader.is_some() {
             let mut e = self.effects();
             if let Some(owner) = leader {

@@ -127,6 +127,7 @@ impl TableActor {
             None
         };
         self.persist(next).await?;
+        tracing::info!("Account {} joined the pregame.", session.user);
         self.initialize(session.clone(), vec![]).await?;
         let mut e = self.effects();
         if let Some(message) = message {
@@ -250,6 +251,17 @@ impl TableActor {
         {
             absent.remove(&session.user);
         }
+        tracing::info!(
+            "Account {} entered the table as {}.",
+            session.user,
+            if replay {
+                "a replay viewer"
+            } else if spectating {
+                "a spectator"
+            } else {
+                "a player"
+            }
+        );
         let reviewing_since = self.reviewing_since(session.user);
         let replaced = self.attendees.insert(
             session.user,
@@ -401,6 +413,15 @@ impl TableActor {
             successor = Some(next.owner.clone());
         }
         self.persist(next).await?;
+        tracing::info!(
+            "Account {} left the table with {}.",
+            session.user,
+            if remove {
+                "tableLeave"
+            } else {
+                "tableUnattend"
+            }
+        );
         if successor.is_some() {
             // The new leader is present. A deadline for the last leader to return is not theirs.
             self.leader_away_until = None;

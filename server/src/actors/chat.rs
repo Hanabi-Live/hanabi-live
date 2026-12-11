@@ -878,6 +878,7 @@ impl TableActor {
         )?;
         self.persist(next).await?;
         let mut e = self.effects();
+        tracing::info!("Account {} kicked account {kicked_user}.", session.user);
         if let Some(a) = self.attendees.remove(&kicked_user) {
             self.credit_review([&a], Instant::now());
             self.departed_typing_messages(&mut e, &a);
