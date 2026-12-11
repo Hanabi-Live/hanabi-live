@@ -873,22 +873,23 @@ const TURN_WARNING = {
     // The color of the clue count at the maximum.
     colorClass: "tw:text-clue",
     badgeClass: "tw:border-clue tw:bg-clue/30 tw:text-game-text",
-    tooltip: `The team has ${MAX_CLUES} clues, so the player cannot discard.`,
+    tooltip: (name: string) =>
+      `The team has ${MAX_CLUES} clues, so ${name} cannot discard.`,
   },
   locked: {
     label: "Locked",
     icon: "fa-lock",
     colorClass: "tw:text-game-text",
     badgeClass: "tw:border-game-text/70 tw:bg-game-text/20 tw:text-game-text",
-    tooltip:
-      "Every card in this hand is clued, so the player may not be able to discard.",
+    tooltip: (name: string) =>
+      `Every card in this hand is clued, so ${name} may not be able to discard.`,
   },
   doubleDiscard: {
     label: "Double Discard",
     icon: "fa-triangle-exclamation",
     colorClass: "tw:text-game-turn",
     badgeClass: "tw:border-game-turn tw:bg-game-turn/30 tw:text-game-text",
-    tooltip:
+    tooltip: () =>
       'The last player discarded a card that may be the other copy of a card in this hand: a "Double Discard" situation.',
   },
 } as const satisfies Record<
@@ -906,7 +907,8 @@ const TURN_WARNING = {
      */
     readonly badgeClass: string;
 
-    readonly tooltip: string;
+    /** The tooltip, with the name of the player whose hand shows the warning. */
+    readonly tooltip: (name: string) => string;
   }
 >;
 
@@ -920,9 +922,11 @@ const TURN_WARNINGS = Object.keys(TURN_WARNING) as readonly TurnWarning[];
  * does not change the size of the hand, which would move the cards.
  */
 function TurnWarningTag({
+  name,
   warning,
   underName,
 }: {
+  readonly name: string;
   readonly warning: TurnWarning | undefined;
   readonly underName: boolean;
 }): React.JSX.Element {
@@ -946,7 +950,7 @@ function TurnWarningTag({
             } ${shown ? "" : "tw:invisible"}`}
             data-turn-warning={shown ? key : undefined}
             key={key}
-            ref={shown ? tooltipRef(tooltip) : undefined}
+            ref={shown ? tooltipRef(tooltip(name)) : undefined}
           >
             <i
               aria-hidden="true"
@@ -1053,7 +1057,11 @@ export function NameColumnSizer({
             <NameChip seat={firstSeat} />
             <ClueButtonSlot>
               {firstSeat.turnWarnings && (
-                <TurnWarningTag underName warning={undefined} />
+                <TurnWarningTag
+                  name={firstSeat.name}
+                  underName
+                  warning={undefined}
+                />
               )}
             </ClueButtonSlot>
             <PlayerClock
@@ -1889,6 +1897,7 @@ function Hand({
   const turnWarningTag = seat.turnWarnings
     && (!buttonBelowName || turnWarningShown) && (
       <TurnWarningTag
+        name={seat.name}
         underName={props.nameColumnWidth !== undefined}
         warning={seat.turnWarning}
       />
