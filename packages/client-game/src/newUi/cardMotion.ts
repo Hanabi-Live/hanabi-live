@@ -536,7 +536,7 @@ function animateToss(
   const pathSteps: Step[] = [];
   const sizeSteps: Step[] = [];
   /** When each leg of the move travels, for the flight of the card's shadows. */
-  const flightLegs: Array<{ start: number; travel: number }> = [];
+  const flightLegs: FlightLeg[] = [];
 
   /**
    * Adds the path of a leg that arcs upward. With `settles`, the card goes a little past its end
@@ -622,9 +622,16 @@ function animateToss(
       : travel;
 
     if (decorated) {
+      // A short toss flies only as high as its arc bows, so that a card dropped next to its place
+      // does not jump into the air.
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
       flightLegs.push({
         start,
         travel,
+        height: Math.min(
+          1,
+          (TOSS_ARC.bow * length) / (TOSS_ARC.maxBowCards * legFrom.width),
+        ),
       });
       addArc(
         start,
@@ -723,6 +730,16 @@ function animateToss(
   addFlightShadow(element, flightLegs, to.width);
 }
 
+/** A leg of a tossed card's move, for its shadow in the air. */
+interface FlightLeg {
+  /** When the leg starts, in milliseconds. */
+  readonly start: number;
+  /** How long the card travels, in milliseconds. */
+  readonly travel: number;
+  /** How high the card flies, as a share of `TOSS_ARC.height`. */
+  readonly height: number;
+}
+
 /**
  * Adds the shadow of a tossed card while it is in the air (see `TOSS_ARC`). The card's own shadow
  * stays close under it, as the 3D card's canvas has room only for a card that rises a little. This
@@ -731,12 +748,12 @@ function animateToss(
  * card.
  *
  * @param element The card, where it rests.
- * @param legs When each leg of the card's move travels, in milliseconds.
+ * @param legs The legs of the card's move.
  * @param width The width of the card where it rests.
  */
 function addFlightShadow(
   element: HTMLElement,
-  legs: ReadonlyArray<{ readonly start: number; readonly travel: number }>,
+  legs: readonly FlightLeg[],
   width: number,
 ) {
   const lastLeg = legs.at(-1);
@@ -745,16 +762,16 @@ function addFlightShadow(
   }
   const duration = lastLeg.start + lastLeg.travel;
 
-  // How high the card is, from 0 on the table to 1 at the top of its arc.
+  // How high the card is, from 0 on the table to 1 at the top of the arc of a long toss.
   function height(time: number): number {
     let total = 0;
-    for (const { start, travel } of legs) {
+    for (const { start, travel, height: legHeight } of legs) {
       const t = (time - start) / travel;
       if (t <= 0 || t >= 1) {
         continue;
       }
       const progress = playEase(t);
-      total += 4 * progress * (1 - progress);
+      total += legHeight * 4 * progress * (1 - progress);
     }
     return total;
   }
