@@ -125,6 +125,15 @@ const LAMP_SHADOW_OPACITY = 0.45;
  */
 const SHADOW_COLOR = "#03200f";
 
+/**
+ * The bevel of a face's edge: the width of the line, in the card's units, and how light its top and
+ * left sides are where they catch the lamp, and how dark its bottom and right sides are.
+ */
+const FACE_BEVEL = {
+  width: 3,
+  light: 0.6,
+  dark: 0.25,
+} as const;
 
 /** The thickness of a card, as a fraction of its width. */
 const THICKNESS_PER_WIDTH = 0.02;
@@ -677,6 +686,33 @@ function addFaceBorder(
 }
 
 /**
+ * Draws the rounded edge of a face, in the card's own units: its top and left sides catch the lamp,
+ * and its bottom and right sides are in shade.
+ */
+function addFaceBevel(context: CanvasRenderingContext2D) {
+  context.save();
+  const gradient = context.createLinearGradient(0, 0, CARD_W, CARD_H);
+  gradient.addColorStop(0, `rgb(255 255 255 / ${FACE_BEVEL.light})`);
+  gradient.addColorStop(0.5, "rgb(255 255 255 / 0)");
+  gradient.addColorStop(0.5, "rgb(0 0 0 / 0)");
+  gradient.addColorStop(1, `rgb(0 0 0 / ${FACE_BEVEL.dark})`);
+  context.strokeStyle = gradient;
+  // The stroke is centered on its path, so the path is half of its width in from the edge.
+  const inset = FACE_BEVEL.width / 2;
+  context.lineWidth = FACE_BEVEL.width;
+  context.beginPath();
+  context.roundRect(
+    inset,
+    inset,
+    CARD_W - 2 * inset,
+    CARD_H - 2 * inset,
+    CARD_W * CARD_CORNER_PER_WIDTH - inset,
+  );
+  context.stroke();
+  context.restore();
+}
+
+/**
  * Lights a face, in the card's own units, as the lamp at the top left of the screen would: a light
  * top-left corner and a darker bottom-right one.
  */
@@ -780,6 +816,7 @@ function drawFace(art: Card3dArt, resolution: number): HTMLCanvasElement {
   context.fillRect(0, 0, CARD_W, CARD_H);
   addFaceBorder(context, art.border);
   addFaceLight(context);
+  addFaceBevel(context);
   context.setTransform(1, 0, 0, 1, 0, 0);
   addGrain(context, 9);
   context.scale(resolution, resolution);
