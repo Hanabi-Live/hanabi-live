@@ -2605,28 +2605,16 @@ function DualColorTriangles({
     },
   };
 
-  const margin = width * PRINT_MARGIN_PER_WIDTH;
-
   return (
-    // The triangles are printed with the face's color, so the white margin and its round corners
-    // cut them.
+    // The card's round corners cut the triangles.
     <div
       aria-hidden="true"
-      className="tw:pointer-events-none tw:absolute tw:overflow-hidden"
-      style={{
-        inset: margin,
-        borderRadius: getPrintRadius(width),
-      }}
+      className="tw:pointer-events-none tw:absolute tw:inset-0 tw:overflow-hidden"
+      style={{ borderRadius: width * CARD_CORNER_PER_WIDTH }}
     >
       <svg
-        className="tw:absolute"
+        className="tw:size-full"
         data-color-triangles
-        style={{
-          left: -margin,
-          top: -margin,
-          width,
-          height: width * CARD_HEIGHT_PER_WIDTH,
-        }}
         viewBox={`0 0 ${CARD_W} ${CARD_H}`}
       >
         {[topRight, bottomLeft].map(({ corner, legX, legY }) => (
@@ -2860,57 +2848,27 @@ function InvertedSign({
   );
 }
 
-/** The white margin around the printed color of a card face, as a fraction of its width. */
-const PRINT_MARGIN_PER_WIDTH = 0.034;
-
-/** The radius of the round corners of the printed color inside the white margin of a card face. */
-function getPrintRadius(width: number): number {
-  return Math.max(width * (CARD_CORNER_PER_WIDTH - PRINT_MARGIN_PER_WIDTH), 1);
-}
-
 /** A faint grain, so that a card face looks like paper. */
 const PAPER_GRAIN = `url("data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.09 0"/></filter><rect width="120" height="120" filter="url(#n)"/></svg>',
 )}")`;
 
 /**
- * The layers that make a card face look like printed card stock: the suit's color inside a white
- * margin, a faint paper grain, and a light top edge and a dark bottom edge.
+ * The layer that makes a card face look like card stock: a faint paper grain, and a light top edge
+ * and a dark bottom edge.
  */
-function PaperFinish({
-  paint,
-  width,
-}: {
-  /** The printed color of the face, or undefined when the face has one color from a class. */
-  readonly paint: string | undefined;
-  readonly width: number;
-}): React.JSX.Element {
-  const radius = width * CARD_CORNER_PER_WIDTH;
-  const margin = width * PRINT_MARGIN_PER_WIDTH;
+function PaperFinish({ width }: { readonly width: number }): React.JSX.Element {
   return (
-    <>
-      {paint !== undefined && (
-        <div
-          aria-hidden="true"
-          className="tw:pointer-events-none tw:absolute"
-          style={{
-            inset: margin,
-            borderRadius: getPrintRadius(width),
-            background: paint,
-          }}
-        />
-      )}
-      <div
-        aria-hidden="true"
-        className="tw:pointer-events-none tw:absolute tw:inset-0"
-        style={{
-          borderRadius: radius,
-          backgroundImage: PAPER_GRAIN,
-          boxShadow:
-            "inset 0 1px 0 rgb(255 255 255 / 85%), inset 0 -1.5px 0 rgb(0 0 0 / 22%)",
-        }}
-      />
-    </>
+    <div
+      aria-hidden="true"
+      className="tw:pointer-events-none tw:absolute tw:inset-0"
+      style={{
+        borderRadius: width * CARD_CORNER_PER_WIDTH,
+        backgroundImage: PAPER_GRAIN,
+        boxShadow:
+          "inset 0 1px 0 rgb(255 255 255 / 85%), inset 0 -1.5px 0 rgb(0 0 0 / 22%)",
+      }}
+    />
   );
 }
 
@@ -3167,17 +3125,14 @@ export function CardFace({
         ...(showsBack
           ? HAND_CARD_BACK_STYLE
           : {
-              background:
-                faceColors.background === undefined ? undefined : "white",
+              background: faceColors.background,
               color: faceColors.ink,
             }),
         transform: `translateY(${-raise}px)`,
         opacity: trash ? TRASH_CARD_OPACITY : 1,
       }}
     >
-      {!showsBack && (
-        <PaperFinish paint={faceColors.background} width={width} />
-      )}
+      {!showsBack && <PaperFinish width={width} />}
       {canTilt && (
         <div
           aria-hidden="true"
