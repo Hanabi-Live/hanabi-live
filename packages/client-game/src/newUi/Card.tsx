@@ -5,6 +5,9 @@ import {
   CARD_HEIGHT_PER_WIDTH,
   CARD_IMAGE_SHADOW_COLOR,
   CARD_W,
+  FACE_LIGHT,
+  FACE_LIGHT_REACH,
+  FACE_SHADE_START,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
 import { HAND_CARD_BACK_STYLE } from "@hanabi-live/client-core/cardBack.ts";
@@ -2880,8 +2883,17 @@ const PAPER_GRAIN = `url("data:image/svg+xml,${encodeURIComponent(
 )}")`;
 
 /**
- * The layer that makes a card face look like card stock: a faint paper grain, and a light top edge
- * and a dark bottom edge.
+ * The light on a card face from the lamp at the top left of the screen, as on a card drawn in 3D
+ * (see "card3d.ts").
+ */
+const FACE_LIGHTING = [
+  `radial-gradient(circle farthest-corner at 0 0, rgb(255 255 255 / ${FACE_LIGHT.highlight}), rgb(255 255 255 / 0) ${FACE_LIGHT_REACH * 100}%)`,
+  `linear-gradient(to bottom right, rgb(0 0 0 / 0) ${FACE_SHADE_START * 100}%, rgb(0 0 0 / ${FACE_LIGHT.shade}))`,
+].join(", ");
+
+/**
+ * The layer that makes a card face look like card stock: a faint paper grain, the light of the
+ * lamp, and a light top edge and a dark bottom edge.
  */
 function PaperFinish({ width }: { readonly width: number }): React.JSX.Element {
   return (
@@ -2890,7 +2902,7 @@ function PaperFinish({ width }: { readonly width: number }): React.JSX.Element {
       className="tw:pointer-events-none tw:absolute tw:inset-0"
       style={{
         borderRadius: width * CARD_CORNER_PER_WIDTH,
-        backgroundImage: PAPER_GRAIN,
+        backgroundImage: `${PAPER_GRAIN}, ${FACE_LIGHTING}`,
         boxShadow:
           "inset 0 1px 0 rgb(255 255 255 / 85%), inset 0 -1.5px 0 rgb(0 0 0 / 22%)",
       }}

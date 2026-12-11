@@ -25,3 +25,19 @@ export const CARD_HEIGHT_PER_WIDTH = CARD_H / CARD_W;
  * on a playing card, so that a card does not look like an app icon.
  */
 export const CARD_CORNER_PER_WIDTH = 0.06;
+
+/**
+ * The light on a card face from the lamp at the top left of the screen: how white the face is at
+ * its top-left corner, and how dark it is at its bottom-right corner. It fades to nothing in
+ * between.
+ */
+export const FACE_LIGHT = {
+  highlight: 0.35,
+  shade: 0.16,
+} as const;
+
+/** Where the highlight of `FACE_LIGHT` fades out, as a fraction of the card's diagonal. */
+export const FACE_LIGHT_REACH = 0.7;
+
+/** Where the shade of `FACE_LIGHT` starts, as a fraction of the way along the card's diagonal. */
+export const FACE_SHADE_START = 0.5;

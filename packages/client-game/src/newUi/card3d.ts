@@ -9,6 +9,9 @@ import {
   CARD_H,
   CARD_HEIGHT_PER_WIDTH,
   CARD_W,
+  FACE_LIGHT,
+  FACE_LIGHT_REACH,
+  FACE_SHADE_START,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { drawPip } from "@hanabi-live/client-core/cardArt/drawPip.ts";
 import { HAND_CARD_BACK_STYLE } from "@hanabi-live/client-core/cardBack.ts";
@@ -542,6 +545,32 @@ function addGrain(context: CanvasRenderingContext2D, amount: number) {
   context.putImageData(image, 0, 0);
 }
 
+/**
+ * Lights a face, in the card's own units, as the lamp at the top left of the screen would: a light
+ * top-left corner and a darker bottom-right one.
+ */
+function addFaceLight(context: CanvasRenderingContext2D) {
+  const diagonal = Math.hypot(CARD_W, CARD_H);
+  const highlight = context.createRadialGradient(
+    0,
+    0,
+    0,
+    0,
+    0,
+    diagonal * FACE_LIGHT_REACH,
+  );
+  highlight.addColorStop(0, `rgb(255 255 255 / ${FACE_LIGHT.highlight})`);
+  highlight.addColorStop(1, "rgb(255 255 255 / 0)");
+  context.fillStyle = highlight;
+  context.fillRect(0, 0, CARD_W, CARD_H);
+
+  const shade = context.createLinearGradient(0, 0, CARD_W, CARD_H);
+  shade.addColorStop(FACE_SHADE_START, "rgb(0 0 0 / 0)");
+  shade.addColorStop(1, `rgb(0 0 0 / ${FACE_LIGHT.shade})`);
+  context.fillStyle = shade;
+  context.fillRect(0, 0, CARD_W, CARD_H);
+}
+
 function getFaceTexture(
   art: Card3dArt,
   resolution: number,
@@ -581,6 +610,7 @@ function drawFace(art: Card3dArt, resolution: number): HTMLCanvasElement {
     context.fillStyle = firstColor;
   }
   context.fillRect(0, 0, CARD_W, CARD_H);
+  addFaceLight(context);
   context.setTransform(1, 0, 0, 1, 0, 0);
   addGrain(context, 9);
   context.scale(resolution, resolution);
