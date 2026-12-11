@@ -447,8 +447,8 @@ export interface CardFaceProps {
   readonly reducedMotion?: boolean;
 
   /**
-   * Whether the card lifts and leans toward the pointer over it, under a light that follows the
-   * pointer, as a card in a hand. The "Reduced motion" setting leaves it out.
+   * Whether the card lifts and leans toward the pointer over it, as a card in a hand. The "Reduced
+   * motion" setting leaves it out.
    */
   readonly tilts?: boolean;
 }
@@ -2893,14 +2893,6 @@ const EDGE_LAYER_GAP = 1;
 /** The color of the card stock at the edge of a card. */
 const EDGE_COLOR = "#d8d0bc";
 
-/**
- * The light on a leaning card: a soft spot that follows the pointer. It is gone at rest, so that
- * the colors of a card stay the same.
- */
-function getTiltLight(x: number, y: number): string {
-  return `radial-gradient(circle at ${x * 100}% ${y * 100}%, rgb(255 255 255 / 95%), rgb(255 255 255 / 0%) 60%)`;
-}
-
 /** The front of a card, as it shows in a hand, on a play stack, or in the discard pile. */
 export function CardFace({
   variant,
@@ -2991,27 +2983,20 @@ export function CardFace({
   // styles directly, without a render.
   const canTilt = tilts && !reducedMotion;
   const tiltRef = useRef<HTMLDivElement>(null);
-  const lightRef = useRef<HTMLDivElement>(null);
   function tilt(event: React.PointerEvent<HTMLDivElement>) {
     const card = tiltRef.current;
-    const light = lightRef.current;
-    if (card === null || light === null) {
+    if (card === null) {
       return;
     }
     const rect = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width;
     const y = (event.clientY - rect.top) / rect.height;
     card.style.transform = `perspective(${CARD_PERSPECTIVE_PIXELS}px) rotateX(${(0.5 - y) * 2 * TILT_DEGREES.x}deg) rotateY(${(x - 0.5) * 2 * TILT_DEGREES.y}deg) translateZ(${width * TILT_LIFT_PER_WIDTH}px)`;
-    light.style.background = getTiltLight(x, y);
-    light.style.opacity = "1";
   }
 
   function resetTilt() {
     if (tiltRef.current !== null) {
       tiltRef.current.style.transform = "";
-    }
-    if (lightRef.current !== null) {
-      lightRef.current.style.opacity = "0";
     }
   }
   // A card that stops tilting, such as when the viewer turns on "Reduced motion", goes back to
@@ -3136,14 +3121,6 @@ export function CardFace({
       }}
     >
       {!showsBack && <PaperFinish width={width} />}
-      {canTilt && (
-        <div
-          aria-hidden="true"
-          className="tw:pointer-events-none tw:absolute tw:inset-0 tw:opacity-0 tw:mix-blend-soft-light tw:transition-opacity tw:duration-300"
-          ref={lightRef}
-          style={{ borderRadius: width * CARD_CORNER_PER_WIDTH }}
-        />
-      )}
       {suit !== undefined && suit.clueColors.length > 1 && (
         <DualColorTriangles
           colorblindMode={colorblindMode}
