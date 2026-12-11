@@ -911,7 +911,7 @@ const TURN_WARNING = {
     colorClass: "tw:text-clue",
     badgeClass: "tw:border-clue tw:bg-clue/30 tw:text-game-text",
     tooltip: (name: string) =>
-      `The team has ${MAX_CLUES} clues, so ${name} cannot discard.`,
+      `The team has all ${MAX_CLUES} clue tokens, so ${name} cannot discard.`,
   },
   locked: {
     label: "Locked",

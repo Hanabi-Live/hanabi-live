@@ -2280,7 +2280,7 @@ function getDiscardPileTooltipHtml(
   const lines = ["Discard pile"];
   if (noDiscard) {
     lines.push(
-      `The team has all ${MAX_CLUES} clue tokens, so no one can discard.`,
+      `The team has all ${MAX_CLUES} clue tokens, so TODO cannot discard.`,
     );
   } else if (doubleDiscard) {
     lines.push(
