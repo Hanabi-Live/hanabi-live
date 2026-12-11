@@ -107,6 +107,12 @@ const OUTER_PIP = {
   size: 0.28,
 } as const;
 
+/**
+ * How much the pips shrink toward the middle of a card that shows its rank in two corners, so that
+ * they stay clear of both.
+ */
+const PIP_SCALE_BETWEEN_RANKS = 0.8;
+
 /** The size of the pip in the middle of a 3 or a 5. */
 const CENTER_PIP_SIZE = 0.3;
 
@@ -125,9 +131,8 @@ const SINGLE_PIP = {
 /**
  * The pips on a card of each rank: as many pips as the rank, in the pattern of the classic card
  * images, so that players can tell a rank from the pattern at a glance. Another rank, such as a
- * start card, has one pip. The pips fill the space under the rank in the corner, so the rank does
- * not show again, turned over, in the opposite corner. Every pip is upright, because a card on the
- * screen is never upside down, and a turned pip of many suits looks like another symbol.
+ * start card, has one pip. Every pip is upright, because a card on the screen is never upside down,
+ * and a turned pip of many suits looks like another symbol.
  */
 const RANK_PIP_LAYOUTS: ReadonlyMap<number, readonly FacePip[]> = (() => {
   const center: FacePip = {
@@ -2368,9 +2373,9 @@ function darkenInk(color: string): string {
 }
 
 /**
- * The rank in the top-left corner of a card, painted with a brush (see `brushGlyphs.ts`). The
- * possibilities fill the bottom of the card, so the same rank, turned over in the opposite corner
- * as on a playing card, shows only when they do not.
+ * The rank in the top-left corner of a card, painted with a brush (see `brushGlyphs.ts`). The same
+ * rank, turned over, shows in the opposite corner, as on a playing card, unless the possibilities,
+ * a direction arrow, or an inverted sign is there.
  *
  * Beside the rank, a deceptive card shows the rank that it pretends to be, at half the size and at
  * the top. In colorblind mode, the suit's letter comes before the rank, at the same size, such as
@@ -2922,16 +2927,6 @@ export function CardFace({
   }, [showPossibleCards, faceElement]);
   const raise = clued && raiseClued ? width * CLUED_RAISE_PER_WIDTH : 0;
 
-  // The pips go in the middle of the card, or, under a rank, in the middle of the space between the
-  // rank and the bottom of the card.
-  const pipsTop =
-    rank === undefined
-      ? 0
-      : width * (RANK_BOTTOM_PER_WIDTH + RANK_PIP_GAP_PER_WIDTH);
-  const pipsBottom =
-    rank === undefined ? height : height - width * CORNER_INSET_PER_WIDTH;
-  const pipsCenterY = (pipsTop + pipsBottom) / 2;
-
   const statusBadge = getStatusBadge(
     critical,
     invertedChop,
@@ -2944,6 +2939,23 @@ export function CardFace({
       : getDirectionArrow(variant, suit, stackDirection);
   const invertedSign =
     suit !== undefined && !blank && showsInvertedSign(suit, variant);
+
+  // The rank shows again, turned over, in the bottom-right corner, as on a playing card, unless
+  // something else is there. The pips are then in the middle of the card, smaller, so that they
+  // stay clear of both ranks. Otherwise they are in the middle of the space under the rank.
+  const showTurnedOver =
+    pips === undefined && arrow === undefined && !invertedSign;
+  const pipsTop =
+    rank === undefined || showTurnedOver
+      ? 0
+      : width * (RANK_BOTTOM_PER_WIDTH + RANK_PIP_GAP_PER_WIDTH);
+  const pipsBottom =
+    rank === undefined || showTurnedOver
+      ? height
+      : height - width * CORNER_INSET_PER_WIDTH;
+  const pipsCenterY = (pipsTop + pipsBottom) / 2;
+  const pipScale =
+    rank !== undefined && showTurnedOver ? PIP_SCALE_BETWEEN_RANKS : 1;
 
   // Clued cards get a thick border in the clue color, with a dark line inside it so that it stands
   // out against faces of a similar color. Other cards get a dark line and a shadow, so that they
@@ -3031,9 +3043,7 @@ export function CardFace({
           }
           ink={getRankInk(variant, suit, rank)}
           rank={rank}
-          showTurnedOver={
-            suit === undefined && pips === undefined && arrow === undefined
-          }
+          showTurnedOver={showTurnedOver}
           suitLetter={suitLetter}
           variantSuitLetters={getSuitAbbreviations(variant)}
         />
@@ -3045,11 +3055,16 @@ export function CardFace({
             className="tw:absolute"
             key={`${pip.x} ${pip.y}`}
             style={{
-              left: width / 2 + width * (pip.x - pip.size / 2),
-              top: pipsCenterY + width * (pip.y - pip.size / 2),
+              left: width / 2 + width * pipScale * (pip.x - pip.size / 2),
+              top: pipsCenterY + width * pipScale * (pip.y - pip.size / 2),
             }}
           >
-            <Pip shadow size={width * pip.size} suit={suit} variant={variant} />
+            <Pip
+              shadow
+              size={width * pipScale * pip.size}
+              suit={suit}
+              variant={variant}
+            />
           </div>
         ))}
 
