@@ -2349,6 +2349,17 @@ const NOTE_BORDER_CLASSES = {
 /** The space between the suit's letter and the rank in colorblind mode, in the card's own units. */
 const SUIT_LETTER_GAP = 14;
 
+/**
+ * How large the rank and the suit's letter are in colorblind mode, compared to a rank alone. They
+ * are smaller, as on the classic screen, so that the pips fit between the two corners.
+ */
+const COLORBLIND_LABEL_SCALE = 0.75;
+
+/** How far the bottom of the smaller label of colorblind mode is from the card's top edge. */
+const COLORBLIND_LABEL_BOTTOM_PER_WIDTH =
+  RANK_CORNER / CARD_W
+  + (RANK_BOTTOM_PER_WIDTH - RANK_CORNER / CARD_W) * COLORBLIND_LABEL_SCALE;
+
 /** How large the rank that a deceptive card pretends to be is, beside its real rank. */
 const DECEPTIVE_RANK_SCALE = 0.5;
 
@@ -2443,20 +2454,25 @@ function CardCorner({
   const rankLeft =
     RANK_CORNER
     + (suitLetter === undefined ? 0 : letterSpaceWidth + SUIT_LETTER_GAP);
+  // In colorblind mode, the label shrinks toward the card's corner.
+  const shrink =
+    suitLetter === undefined
+      ? ""
+      : `translate(${RANK_CORNER} ${RANK_CORNER}) scale(${COLORBLIND_LABEL_SCALE}) translate(${-RANK_CORNER} ${-RANK_CORNER})`;
   const rankTransform =
     glyph === undefined
       ? undefined
-      : `translate(${rankLeft - glyph.left} ${RANK_OFFSET_Y})`;
+      : `${shrink} translate(${rankLeft - glyph.left} ${RANK_OFFSET_Y})`;
   const letterTransform =
     letterGlyph === undefined
       ? undefined
-      : `translate(${RANK_CORNER + letterSpaceWidth - letterGlyph.right} ${RANK_OFFSET_Y})`;
+      : `${shrink} translate(${RANK_CORNER + letterSpaceWidth - letterGlyph.right} ${RANK_OFFSET_Y})`;
   const turnOver = `rotate(180 ${CARD_W / 2} ${CARD_H / 2})`;
   // The deceptive rank's paint starts beside the rank, level with its top.
   const deceptiveTransform =
     deceptiveGlyph === undefined
       ? undefined
-      : `translate(${
+      : `${shrink} translate(${
           rankLeft
           + getGlyphWidth(glyph)
           + DECEPTIVE_RANK_GAP
@@ -3172,17 +3188,35 @@ export function CardFace({
   // stay clear of both ranks. Otherwise they are in the middle of the space under the rank.
   const showTurnedOver =
     pips === undefined && arrow === undefined && !invertedSign;
-  const pipsTop =
-    rank === undefined || showTurnedOver
-      ? 0
-      : width * (RANK_BOTTOM_PER_WIDTH + RANK_PIP_GAP_PER_WIDTH);
+  // In colorblind mode, the label is wide enough to reach over the pips in the middle column, so
+  // the pips shrink further to fit between the two labels.
+  const labelBottom =
+    width
+    * ((suitLetter === undefined
+      ? RANK_BOTTOM_PER_WIDTH
+      : COLORBLIND_LABEL_BOTTOM_PER_WIDTH)
+      + RANK_PIP_GAP_PER_WIDTH);
+  const pipsTop = rank === undefined || showTurnedOver ? 0 : labelBottom;
   const pipsBottom =
     rank === undefined || showTurnedOver
       ? height
       : height - width * CORNER_INSET_PER_WIDTH;
   const pipsCenterY = (pipsTop + pipsBottom) / 2;
-  const pipScale =
-    rank !== undefined && showTurnedOver ? PIP_SCALE_BETWEEN_RANKS : 1;
+  let pipScale = 1;
+  if (rank !== undefined && showTurnedOver) {
+    pipScale = PIP_SCALE_BETWEEN_RANKS;
+    if (suitLetter !== undefined) {
+      const pipsHeightPerScale =
+        width
+        * Math.max(
+          ...getFacePips(rank).map((pip) => 2 * Math.abs(pip.y) + pip.size),
+        );
+      pipScale = Math.min(
+        pipScale,
+        (height - 2 * labelBottom) / pipsHeightPerScale,
+      );
+    }
+  }
 
   // Clued cards get a thick border in the clue color, with a dark line inside it so that it stands
   // out against faces of a similar color. Other cards get a dark line and a shadow, so that they
