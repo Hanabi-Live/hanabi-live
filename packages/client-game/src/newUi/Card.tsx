@@ -3293,7 +3293,9 @@ export function CardFace({
       className={`tw:relative tw:shrink-0 ${canTilt ? "tw:transform-3d tw:transition-transform tw:duration-200 tw:ease-out" : ""}`}
       ref={tiltRef}
     >
+      {/* A faded card lets the felt show through it, so it has no card stock under it. */}
       {canTilt
+        && !trash
         && EDGE_LAYERS.map((layer) => (
           <div
             aria-hidden="true"
