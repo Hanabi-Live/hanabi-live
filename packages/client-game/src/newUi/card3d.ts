@@ -128,7 +128,7 @@ const THICKNESS_PER_WIDTH = 0.035;
  * if seen from a little in front: its back lies lower than its face, and its bottom edge shows as a
  * strip under its face. The face stays in place, so its borders stay on it.
  */
-export const CARD_3D_EDGE_PER_WIDTH = 0.012;
+export const CARD_3D_EDGE_PER_WIDTH = 0.025;
 
 const EDGE_COLOR = "#e4dcc8";
 
