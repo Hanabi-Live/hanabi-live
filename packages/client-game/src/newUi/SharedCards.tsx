@@ -1739,7 +1739,7 @@ function Deck({
               >
                 <i
                   aria-hidden="true"
-                  className={`${MENU_ICON_CLASS} fa-trash`}
+                  className={`${MENU_ICON_CLASS} fa-trash-can`}
                 />
                 Discard
               </button>
