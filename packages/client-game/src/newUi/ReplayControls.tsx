@@ -153,7 +153,6 @@ const KNOB_INSET_PX = 16;
 /** The shared replay leader and the turn that they show (see `Timeline`). */
 interface TimelineLeader {
   readonly name: string;
-  readonly amLeader: boolean;
   readonly segment: number;
 
   /** The number of the turn that the leader shows, as players count it, if it is known. */
@@ -406,7 +405,7 @@ function LeaderMark({
   const tooltip = tooltipRefHtml(leaderMarkTooltip(leader));
   return (
     <button
-      aria-label={leader.amLeader ? "Everyone's turn" : `${leader.name}'s turn`}
+      aria-label={`${leader.name}'s turn`}
       className="tw:group/leader tw:absolute tw:bottom-[calc(50%-5px)] tw:flex tw:w-6 tw:-translate-x-1/2 tw:cursor-pointer tw:justify-center tw:border-0 tw:bg-transparent tw:p-0"
       onClick={replay.followSharedTurn}
       onPointerDown={(event) => {
@@ -438,16 +437,13 @@ function LeaderMark({
 
 function leaderMarkTooltip(leader: {
   readonly name: string;
-  readonly amLeader: boolean;
   readonly turn: number | undefined;
 }): string {
   const turn =
     leader.turn === undefined
       ? "this turn"
       : `turn <strong>${leader.turn}</strong>`;
-  return leader.amLeader
-    ? `Everyone else sees ${turn}. Go back to it, and take everyone along again.`
-    : `Follow <strong>${escapeHtml(leader.name)}</strong> again, from ${turn}.`;
+  return `Follow <strong>${escapeHtml(leader.name)}</strong> again, from ${turn}.`;
 }
 
 /** Where a turn is along the timeline, as a CSS length from its left end. */
@@ -545,8 +541,8 @@ function PressedLayer({
  * A spectator's switch to follow the shared replay leader, or to move through the turns on their
  * own. A step through the turns also stops them from following. It is lit while they follow. It is
  * beside the leader's menu in every mode, so that it stays in one place when it is switched on and
- * off, and when the leader starts or ends a hypothetical. The leader has a switch to share their
- * turns in its place. Its chain is linked while they follow, and apart while they do not.
+ * off, and when the leader starts or ends a hypothetical. Its chain is linked while they follow,
+ * and apart while they do not.
  */
 function FollowToggle({
   state,
@@ -555,14 +551,9 @@ function FollowToggle({
 }): React.JSX.Element | undefined {
   const reducedMotion = useReducedMotion();
   const { states, shared } = state.replay;
-  if (shared === undefined) {
+  // The leader always shows the shared turns.
+  if (shared === undefined || shared.amLeader) {
     return undefined;
-  }
-
-  if (shared.amLeader) {
-    return state.replay.hypothetical === undefined ? (
-      <ShareTurnsToggle state={state} />
-    ) : undefined;
   }
 
   const following = shared.useSharedSegments;
@@ -595,62 +586,6 @@ function FollowToggle({
     >
       <PressedLayer pressed={following} />
       <ChainIcon linked={following} />
-    </button>
-  );
-}
-
-/**
- * The leader's switch to take everyone along through the turns, or to look at turns on their own.
- * It is in the place of a spectator's switch to follow the leader, and it is lit while everyone
- * sees the leader's turns. Up and Down also switch it.
- */
-function ShareTurnsToggle({
-  state,
-}: {
-  readonly state: State;
-}): React.JSX.Element | undefined {
-  const reducedMotion = useReducedMotion();
-  const { states, shared } = state.replay;
-  if (shared === undefined) {
-    return undefined;
-  }
-
-  const sharing = shared.useSharedSegments;
-
-  // The states are indexed by segment, and their turn numbers start at 0.
-  const sharedTurnNum = states[shared.segment]?.turn.turnNum;
-  const ourTurnNum =
-    state.replay.segment === undefined
-      ? undefined
-      : states[state.replay.segment]?.turn.turnNum;
-  let tooltip =
-    "Everyone sees the turns that you show. Stop this to look at turns on your own.";
-  if (!sharing) {
-    const others =
-      sharedTurnNum === undefined
-        ? "You look at turns on your own."
-        : `You look at turns on your own, and everyone else stays on turn <strong>${sharedTurnNum + 1}</strong>.`;
-    const take =
-      ourTurnNum === undefined
-        ? "Take everyone to the turn that you show."
-        : `Take everyone to turn <strong>${ourTurnNum + 1}</strong>.`;
-    tooltip = `${others} ${take}`;
-  }
-
-  return (
-    <button
-      aria-label="Share your turns"
-      aria-pressed={sharing}
-      className={`${FOLLOW_BUTTON_SHAPE_CLASS} ${
-        sharing ? "tw:text-card-ink" : "tw:text-game-mode"
-      }`}
-      onClick={replay.toggleSharedSegments}
-      ref={tooltipRefHtml(tooltip)}
-      style={getButtonTextColorStyle(sharing, reducedMotion)}
-      type="button"
-    >
-      <PressedLayer pressed={sharing} />
-      <ChainIcon linked={sharing} />
     </button>
   );
 }
@@ -717,7 +652,6 @@ function HypotheticalTimeline({
     spectates && !shared.useSharedSegments
       ? {
           name: shared.leader,
-          amLeader: false,
           segment: shared.hypotheticalPosition ?? lastPosition,
           turn: undefined,
         }
@@ -1072,14 +1006,12 @@ function TurnsControls({
   const sharedTurn =
     sharedTurnNum === undefined ? undefined : sharedTurnNum + 1;
 
-  // Once we look at other turns on our own, the timeline marks the turn that the leader shows. For
-  // the leader, it marks the turn that everyone else sees.
+  // Once we look at other turns on our own, the timeline marks the turn that the leader shows.
   const leaderMark =
     shared === undefined || shared.useSharedSegments
       ? undefined
       : {
           name: shared.leader,
-          amLeader: shared.amLeader,
           segment: shared.segment,
           turn: sharedTurn,
         };

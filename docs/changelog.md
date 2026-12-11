@@ -16,6 +16,8 @@ of the repository.
   the order of their suits.
 - Profiles now show the H-Group level that the player chose, when they have the
   H-Group features enabled.
+- The leader of a shared replay now always shares their turns. The "Pause Shared
+  Turns" button is gone for the leader.
 
 ## December 9th, 2026
 

@@ -16,7 +16,6 @@ import type { Checkbox } from "./controls/Checkbox.ts";
 import type { CurrentPlayerArea } from "./controls/CurrentPlayerArea.ts";
 import type { EnterHypoButton } from "./controls/EnterHypoButton.ts";
 import type { FitText } from "./controls/FitText.ts";
-import type { SharedTurnsButton } from "./controls/SharedTurnsButton.ts";
 import type { Shuttle } from "./controls/Shuttle.ts";
 import type { SlidableGroup } from "./controls/SlidableGroup.ts";
 import type { StrikeSquare } from "./controls/StrikeSquare.ts";
@@ -119,8 +118,8 @@ export class Elements {
   replayForwardButton: Button | undefined = undefined;
   replayForwardFullButton: Button | undefined = undefined;
   replayExitButton: Button | undefined = undefined;
-  pauseSharedTurnsButton: SharedTurnsButton | undefined = undefined;
-  useSharedTurnsButton: SharedTurnsButton | undefined = undefined;
+  pauseSharedTurnsButton: Button | undefined = undefined;
+  useSharedTurnsButton: Button | undefined = undefined;
   enterHypoButton: EnterHypoButton | undefined = undefined;
   hypoCircle: Konva.Group | undefined = undefined;
   hypoPauseSharedTurnsButton: Button | undefined = undefined;

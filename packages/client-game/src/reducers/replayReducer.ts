@@ -23,6 +23,22 @@ import { snapshot } from "./stateReducerHelpers.ts";
 
 export const replayReducer = produce(replayReducerFunction, {} as ReplayState);
 
+/**
+ * The leader always shows the shared turns, so that the others always see what the leader shows. A
+ * player who becomes the leader goes to the turn that the others see. (A leader who was in their
+ * own hypothetical shares it next; see `shareOwnHypothetical`.)
+ */
+export function keepLeaderOnSharedSegments(state: Draft<ReplayState>): void {
+  const { shared } = state;
+  if (shared === undefined || !shared.amLeader || shared.useSharedSegments) {
+    return;
+  }
+
+  shared.useSharedSegments = true;
+  shared.ownHypotheticalPosition = undefined;
+  state.segment = shared.segment;
+}
+
 function replayReducerFunction(
   state: Draft<ReplayState>,
   action: ReplayAction,
@@ -131,6 +147,11 @@ function replayReducerFunction(
         `A "${action.type}" action was dispatched, but we are not in a shared replay.`,
       );
 
+      // The leader always shows the shared turns.
+      if (state.shared.amLeader && !action.useSharedSegments) {
+        break;
+      }
+
       state.shared.useSharedSegments = action.useSharedSegments;
 
       // We follow the leader again, or we leave their hypothetical to look at the game's turns.
@@ -228,12 +249,10 @@ function replayReducerFunction(
       if (changed && state.shared.hypothetical !== undefined) {
         state.shared.hypotheticalPosition = undefined;
         if (state.shared.amLeader) {
-          state.shared.useSharedSegments = true;
-          state.shared.ownHypotheticalPosition = undefined;
-          state.segment = state.shared.segment;
           state.ownHypothetical = undefined;
         }
       }
+      keepLeaderOnSharedSegments(state);
       break;
     }
 

@@ -298,19 +298,8 @@ export function goToTurn(segment: number): void {
   }
 }
 
-/**
- * Follows the shared replay leader again. The leader goes back to the turn that everyone sees, and
- * takes them along again.
- */
+/** Follows the shared replay leader again. */
 export function followSharedTurn(): void {
-  const { shared } = currentState().replay;
-  if (shared === undefined) {
-    return;
-  }
-
-  if (shared.amLeader) {
-    goToSegment(shared.segment);
-  }
   toggleSharedSegments();
 }
 
@@ -436,9 +425,9 @@ export function goTo(turnString: string): void {
 
 export function toggleSharedSegments(): void {
   // The reducer rejects this action when we are not in a replay. This can happen in a shared replay
-  // where a follower has no turn of its own.
+  // where a follower has no turn of its own. The leader always shows the shared turns.
   const { segment, shared } = currentState().replay;
-  if (shared === undefined || segment === undefined) {
+  if (segment === undefined || shared === undefined || shared.amLeader) {
     return;
   }
 

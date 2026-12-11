@@ -8,7 +8,6 @@ import { getCanvasColors } from "./canvasColors.ts";
 import { BGA_ACTION_LOG, THIN_STROKE_WIDTH } from "./constants.ts";
 import { Button } from "./controls/Button.ts";
 import { EnterHypoButton } from "./controls/EnterHypoButton.ts";
-import { SharedTurnsButton } from "./controls/SharedTurnsButton.ts";
 import { Shuttle } from "./controls/Shuttle.ts";
 import * as classicReplay from "./replay.ts";
 
@@ -304,19 +303,10 @@ export function drawReplayArea(winW: number, winH: number): void {
   globals.elements.replayExitButton.on("click tap", classicReplay.exitButton);
   globals.elements.replayArea.add(globals.elements.replayExitButton);
 
-  // The next two buttons will be moved to the left for replay leaders and centered for
-  // non-replay-leaders.
-  function setCenter(this: SharedTurnsButton) {
-    this.x(bottomCenterReplayButtonX * winW);
-  }
-
-  function setLeft(this: SharedTurnsButton) {
-    this.x(bottomLeftReplayButtonX * winW);
-  }
-
   // The "Pause Shared Turns" button. (This will be shown when the client receives the
-  // "replayLeader" command.)
-  globals.elements.pauseSharedTurnsButton = new SharedTurnsButton({
+  // "replayLeader" command.) The leader always shows the shared turns, so only the others see it.
+  globals.elements.pauseSharedTurnsButton = new Button({
+    x: bottomCenterReplayButtonX * winW,
     y: bottomButtonValues.y * winH,
     width: bottomButtonValues.w * winW,
     height: bottomButtonValues.h * winH,
@@ -327,14 +317,12 @@ export function drawReplayArea(winW: number, winH: number): void {
     "click tap",
     replay.toggleSharedSegments,
   );
-  globals.elements.pauseSharedTurnsButton.setCenter = setCenter;
-  globals.elements.pauseSharedTurnsButton.setCenter(); // Set it to be centered by default
-  globals.elements.pauseSharedTurnsButton.setLeft = setLeft;
   globals.elements.replayArea.add(globals.elements.pauseSharedTurnsButton);
 
   // The "Use Shared Turns" button. (This will be shown when the client receives the "replayLeader"
   // command.)
-  globals.elements.useSharedTurnsButton = new SharedTurnsButton({
+  globals.elements.useSharedTurnsButton = new Button({
+    x: bottomCenterReplayButtonX * winW,
     y: bottomButtonValues.y * winH,
     width: bottomButtonValues.w * winW,
     height: bottomButtonValues.h * winH,
@@ -345,9 +333,6 @@ export function drawReplayArea(winW: number, winH: number): void {
     "click tap",
     replay.toggleSharedSegments,
   );
-  globals.elements.useSharedTurnsButton.setCenter = setCenter;
-  globals.elements.useSharedTurnsButton.setCenter(); // Set it to be centered by default
-  globals.elements.useSharedTurnsButton.setLeft = setLeft;
   globals.elements.replayArea.add(globals.elements.useSharedTurnsButton);
 
   // The "Enter Hypothetical" button.

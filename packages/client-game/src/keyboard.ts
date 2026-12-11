@@ -239,8 +239,6 @@ function keydown(event: KeyboardEvent) {
   // Replay hotkeys. In the leader's hypothetical in the New UI, they move along its timeline, for
   // the leader too.
   const { shared } = state.replay;
-  const leadsHypothetical =
-    shared?.amLeader === true && shared.hypothetical !== undefined;
   if (
     state.replay.hypothetical === undefined
     || replay.isSpectatingHypothetical()
@@ -282,9 +280,12 @@ function keydown(event: KeyboardEvent) {
 
       case "ArrowUp":
       case "ArrowDown": {
-        // The leader always shares their hypothetical. Our own hypothetical starts from a turn of
-        // the replay, so we cannot leave the replay or share its turns under it.
-        if (leadsHypothetical || state.replay.ownHypothetical !== undefined) {
+        // The leader always shares their turns and their hypothetical. Our own hypothetical starts
+        // from a turn of the replay, so we cannot leave the replay or share its turns under it.
+        if (
+          shared?.amLeader === true
+          || state.replay.ownHypothetical !== undefined
+        ) {
           return;
         }
         if (shared !== undefined) {

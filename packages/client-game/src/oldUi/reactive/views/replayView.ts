@@ -118,8 +118,14 @@ export function onSharedSegmentChanged(
     playSharedReplayTween(data.sharedSegment, previousData.sharedSegment);
   }
 
-  globals.elements.pauseSharedTurnsButton?.visible(data.useSharedSegments);
-  globals.elements.useSharedTurnsButton?.visible(!data.useSharedSegments);
+  // The leader always shows the shared turns, so only the others can stop following them.
+  const canToggle = data.amLeader !== true;
+  globals.elements.pauseSharedTurnsButton?.visible(
+    canToggle && data.useSharedSegments,
+  );
+  globals.elements.useSharedTurnsButton?.visible(
+    canToggle && !data.useSharedSegments,
+  );
 
   // There are two replay shuttles, so we have to adjust them whenever the "segment" or the
   // "sharedSegment" changes. The first time we go into a shared replay, always animate fast. (The
@@ -320,16 +326,6 @@ export function onRestartChanged(
 export function onSharedAmLeaderChanged(amLeader: boolean): void {
   globals.elements.sharedReplayLeaderCircle?.visible(amLeader);
   globals.elements.enterHypoButton?.visible(amLeader);
-
-  // Arrange the buttons in the center of the screen in a certain way depending on whether we are
-  // the shared replay leader.
-  if (amLeader) {
-    globals.elements.pauseSharedTurnsButton?.setLeft();
-    globals.elements.useSharedTurnsButton?.setLeft();
-  } else {
-    globals.elements.pauseSharedTurnsButton?.setCenter();
-    globals.elements.useSharedTurnsButton?.setCenter();
-  }
 
   globals.layers.UI.batchDraw();
 }

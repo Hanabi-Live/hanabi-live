@@ -19,7 +19,7 @@ import type {
   ActionNoteListPlayer,
 } from "../types/actions.ts";
 import { notesReducer } from "./notesReducer.ts";
-import { replayReducer } from "./replayReducer.ts";
+import { keepLeaderOnSharedSegments, replayReducer } from "./replayReducer.ts";
 import {
   getPerspective,
   playerNamesAt,
@@ -143,13 +143,15 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
       }
 
       // Initialize the shared replay. Its players stay on the last segment rather than the server's
-      // shared segment.
+      // shared segment. The leader always shows the shared turns, so a leader in an in-game replay
+      // shows the others the turn that they look at.
       const { view } = action;
+      const amLeader = action.leader === state.metadata.ourUsername;
       state.replay.shared = {
-        segment: lastSegment,
-        useSharedSegments: !inInGameReplay,
+        segment: amLeader ? (state.replay.segment ?? lastSegment) : lastSegment,
+        useSharedSegments: amLeader || !inInGameReplay,
         leader: action.leader,
-        amLeader: action.leader === state.metadata.ourUsername,
+        amLeader,
         replayStartedAt: view.replayStartedAt,
         spoilerFree: view.spoilerFree,
         canPlayAgain: view.canPlayAgain,
@@ -233,6 +235,7 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
       }
       shared.leader = action.leader;
       shared.amLeader = action.leader === state.metadata.ourUsername;
+      keepLeaderOnSharedSegments(state.replay);
       shared.restartDeclined = castDraft(
         playerNamesAt(state.metadata.playerNames, action.restartDecliners),
       );

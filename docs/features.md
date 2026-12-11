@@ -191,8 +191,8 @@ remaining.)
   manually navigating to a different turn. To resynchronize with the team, they
   need to click on the follow button again, or on the crown on the timeline.
   (The up arrow and down arrow are also shortcuts for clicking on this button.)
-- The leader can stop sharing their turns with the "Share your turns" button in
-  the same place, to look at turns on their own.
+- The leader always shares their turns, so everyone who follows sees what the
+  leader shows.
 - The leader can right-click on a card to highlight it with an arrow (to point
   out things to the other players).
   - In a solo replay, right-clicking on a card draws an arrow too.

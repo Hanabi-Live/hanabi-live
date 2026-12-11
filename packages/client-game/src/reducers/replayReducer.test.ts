@@ -717,6 +717,51 @@ describe("replayReducer", () => {
     });
   });
 
+  test("the leader always shows the shared turns", () => {
+    let state: ReplayState = {
+      ...testState.replay,
+      segment: 0,
+      shared: {
+        segment: 1,
+        useSharedSegments: false,
+        leader: "leader",
+        amLeader: false,
+        replayStartedAt: "2026-01-01T00:00:00.000Z",
+        spoilerFree: false,
+        canPlayAgain: false,
+        restartDeclined: [],
+        hypothetical: undefined,
+        hypotheticalPosition: undefined,
+        ownHypotheticalPosition: undefined,
+      },
+    };
+
+    // A player who looks at turns on their own goes to the shared turn when they become the leader.
+    state = replayReducer(
+      state,
+      {
+        type: "replayLeader",
+        username: metadata.ourUsername,
+      },
+      metadata,
+      testState.cardIdentities,
+    );
+    expect(state.shared?.useSharedSegments).toBe(true);
+    expect(state.segment).toBe(1);
+
+    // The leader cannot stop showing the shared turns.
+    state = replayReducer(
+      state,
+      {
+        type: "replayUseSharedSegments",
+        useSharedSegments: false,
+      },
+      metadata,
+      testState.cardIdentities,
+    );
+    expect(state.shared?.useSharedSegments).toBe(true);
+  });
+
   test("a follower with no turn of their own takes the leader's turn", () => {
     const state = replayReducer(
       {
