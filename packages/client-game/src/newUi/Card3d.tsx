@@ -123,7 +123,14 @@ export function Card3d({
   useImperativeHandle(controlRef, () => ({
     lean: (pose: Card3dPose) => {
       target.current = pose;
-      if (frame.current === undefined) {
+      // A card that already has the pose does not draw again.
+      const from = current.current;
+      if (
+        frame.current === undefined
+        && (from.rotateX !== pose.rotateX
+          || from.rotateY !== pose.rotateY
+          || from.lift !== pose.lift)
+      ) {
         step(performance.now());
       }
     },
