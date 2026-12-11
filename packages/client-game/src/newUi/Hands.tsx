@@ -941,11 +941,11 @@ function TurnWarningTag({
         return (
           <span
             aria-hidden={shown ? undefined : true}
-            // Under the name, the warning is a badge in the name column below the clock. It is two
-            // thirds as tall as the room down to the bottom of the hand, and centered in it.
+            // Under the name, the warning is a badge in the name column below the clock. It is half
+            // as tall as the room down to the bottom of the hand, and centered in it.
             className={`tw:col-start-1 tw:row-start-1 tw:flex ${
               underName
-                ? `tw:items-center tw:justify-center tw:gap-2 tw:self-center tw:text-center ${warning === undefined ? "" : "tw:h-2/3 tw:min-h-fit"} tw:rounded-game-control tw:border-2 tw:border-solid tw:px-2.5 tw:py-1 ${badgeClass}`
+                ? `tw:items-center tw:justify-center tw:gap-2 tw:self-center tw:text-center ${warning === undefined ? "" : "tw:h-1/2 tw:min-h-fit"} tw:rounded-game-control tw:border-2 tw:border-solid tw:px-2.5 tw:py-1 ${badgeClass}`
                 : `tw:items-baseline tw:gap-1.5 ${colorClass}`
             } ${shown ? "" : "tw:invisible"}`}
             data-turn-warning={shown ? key : undefined}
