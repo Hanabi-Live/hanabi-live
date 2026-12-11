@@ -64,7 +64,7 @@ function Banner(): React.JSX.Element | undefined {
     >
       <i
         aria-hidden="true"
-        className={`fas ${serverRestarting ? "fa-server" : "fa-plug"} tw:text-xl tw:text-error`}
+        className={`fas ${serverRestarting ? "fa-server" : "fa-plug"} tw:text-xl tw:text-game-turn`}
       />
       <div>
         <div className="tw:font-bold">Reconnecting...</div>
