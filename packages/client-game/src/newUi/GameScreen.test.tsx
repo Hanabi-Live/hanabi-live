@@ -88,6 +88,7 @@ function hypotheticalOnTurn(turnNum: number): State {
     cardIdentities: [],
     startingPlayerIndex: 0 as PlayerIndex,
     deducedFromShownIdentities: false,
+    gameOver: undefined,
   };
   return {
     ...state,

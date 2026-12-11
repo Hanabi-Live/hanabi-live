@@ -34,16 +34,46 @@ export interface GameEnd {
 }
 
 /**
- * Returns how the game ended, when the screen shows the turn on which it ended. It is `undefined`
- * on the other turns, in a hypothetical, and in a game that has not ended.
+ * Returns how the game ended, when the screen shows the turn on which it ended. In a hypothetical,
+ * it is how the hypothetical ended, without times. It is `undefined` on the other turns and in a
+ * game that has not ended.
  */
 export function getShownGameEnd(state: State): GameEnd | undefined {
+  // The game is over from the turn of the "gameOver" action on (see "turnReducer.ts"). A
+  // hypothetical is over from the move that ends it on (see "hypotheticalState.ts").
   const onLastTurn =
     state.visibleState !== undefined
-    && state.replay.hypothetical === undefined
-    // The game is over from the turn of the "gameOver" action on (see "turnReducer.ts").
     && state.visibleState.turn.currentPlayerIndex === undefined;
-  return onLastTurn ? getGameEnd(state) : undefined;
+  if (!onLastTurn) {
+    return undefined;
+  }
+
+  const { hypothetical } = state.replay;
+  if (hypothetical === undefined) {
+    return getGameEnd(state);
+  }
+
+  const { gameOver } = hypothetical;
+  if (gameOver === undefined) {
+    return undefined;
+  }
+
+  return {
+    endCondition: gameOver.endCondition,
+    summary: getGameOverSummary(
+      gameOver.endCondition,
+      gameOver.playerIndex,
+      state.metadata,
+    ),
+    description: getGameOverDescription(
+      gameOver.endCondition,
+      gameOver.playerIndex,
+      state.metadata,
+      [],
+    ),
+    playerTimesMs: undefined,
+    durationMs: undefined,
+  };
 }
 
 /**

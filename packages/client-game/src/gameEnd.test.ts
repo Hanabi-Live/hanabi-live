@@ -6,6 +6,7 @@ import {
   getGameEndTooltipHtml,
   getShownGameEnd,
 } from "./gameEnd.ts";
+import type { HypotheticalState } from "./hypotheticalState.ts";
 import { initialState } from "./reducers/initialStates/initialState.ts";
 import type { State } from "./types/State.ts";
 
@@ -90,6 +91,24 @@ describe("how the game ended", () => {
     expect(getGameEndTooltipHtml(gameEnd!)).toBe(
       "<strong>Strikeout</strong><br />Players had three misplayed cards.",
     );
+  });
+
+  test("shows how a hypothetical ended, without times", () => {
+    const state = showing({});
+    const gameEnd = getShownGameEnd({
+      ...state,
+      replay: {
+        ...state.replay,
+        hypothetical: {
+          gameOver: {
+            endCondition: "normal",
+            playerIndex: undefined,
+          },
+        } as unknown as HypotheticalState,
+      },
+    });
+    expect(gameEnd?.summary).toBe("Finished");
+    expect(gameEnd?.durationMs).toBeUndefined();
   });
 
   test("has no sentence when the summary says it all", () => {

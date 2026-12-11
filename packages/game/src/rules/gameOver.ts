@@ -37,12 +37,19 @@ export function endsByTermination(endCondition: EndCondition): boolean {
   }
 }
 
+/** How a game ends, and the player who caused it, if one did. */
+export interface GameOver {
+  readonly endCondition: EndCondition;
+  readonly playerIndex: PlayerIndex | undefined;
+}
+
 /**
- * Whether the game ends in this state, mirroring `check_end` in the server engine. (Terminations
- * are decided by the server alone.) By default, a card in a hand could be played when any of its
+ * How the game ends in this state, mirroring `check_end` in the server engine, or `undefined` if it
+ * does not end. (Terminations are decided by the server alone.) A state in which the game already
+ * ended also gives `undefined`. By default, a card in a hand could be played when any of its
  * possible identities is the next card of its play stack; `isPlayable` can decide this instead.
  */
-export function isGameOver(
+export function getGameOver(
   gameState: GameState,
   metadata: GameMetadata,
   isPlayable: (card: CardState) => boolean = (card) =>
@@ -54,29 +61,50 @@ export function isGameOver(
       gameState.playStackStarts,
       getVariantByRecipe(metadata.options.variantRecipe),
     ),
-): boolean {
+): GameOver | undefined {
   const { options } = metadata;
   const variant = getVariantByRecipe(options.variantRecipe);
   const { turnNum, currentPlayerIndex, endTurnNum } = gameState.turn;
   if (currentPlayerIndex === undefined) {
-    return true;
+    return undefined;
+  }
+
+  if (gameState.strikes.length >= MAX_STRIKES) {
+    return {
+      endCondition: "strikeout",
+      playerIndex: undefined,
+    };
+  }
+
+  if (variant.allOrNothing && gameState.stats.maxScore < variant.maxScore) {
+    return {
+      endCondition: "allOrNothingFail",
+      playerIndex: undefined,
+    };
+  }
+
+  if (gameState.score >= gameState.stats.maxScore) {
+    return {
+      endCondition: "normal",
+      playerIndex: undefined,
+    };
   }
 
   if (
-    gameState.strikes.length >= MAX_STRIKES
-    || (variant.allOrNothing && gameState.stats.maxScore < variant.maxScore)
-    || (variant.allOrNothing
-      && gameState.hands[currentPlayerIndex]?.length === 0
-      && !hasLegalClue(gameState, metadata, currentPlayerIndex))
-    || gameState.score >= gameState.stats.maxScore
+    variant.allOrNothing
+    && gameState.hands[currentPlayerIndex]?.length === 0
+    && !hasLegalClue(gameState, metadata, currentPlayerIndex)
   ) {
-    return true;
+    return {
+      endCondition: "allOrNothingSoftlock",
+      playerIndex: currentPlayerIndex,
+    };
   }
 
   // Everyone gets one more turn after the final card is drawn. The game also ends early when none
   // of the players left to take their final turn can play a card.
   if (endTurnNum === undefined || variant.allOrNothing) {
-    return false;
+    return undefined;
   }
 
   let playerIndex: typeof currentPlayerIndex | undefined = currentPlayerIndex;
@@ -91,13 +119,16 @@ export function isGameOver(
       return card !== undefined && isPlayable(card);
     });
     if (canPlay) {
-      return false;
+      return undefined;
     }
 
     playerIndex = getNextPlayerIndex(playerIndex, options.numPlayers);
   }
 
-  return true;
+  return {
+    endCondition: "normal",
+    playerIndex: undefined,
+  };
 }
 
 /**

@@ -54,6 +54,7 @@ function hypotheticalInOurGame(): State {
     cardIdentities: [],
     startingPlayerIndex: 0 as PlayerIndex,
     deducedFromShownIdentities: false,
+    gameOver: undefined,
   };
   return {
     ...initial,

@@ -766,6 +766,7 @@ describe("hypothetical state", () => {
   test.each([
     {
       name: "the final round",
+      endCondition: "normal",
       turn: {
         ...lastSegment,
         endTurnNum: startingState.turn.turnNum + 1,
@@ -773,6 +774,7 @@ describe("hypothetical state", () => {
     },
     {
       name: "a strikeout",
+      endCondition: "strikeout",
       turn: lastSegment,
       strikes: Array.from({ length: MAX_STRIKES }, (_, i) => ({
         order: i as CardOrder,
@@ -781,11 +783,12 @@ describe("hypothetical state", () => {
     },
     {
       name: "the maximum score",
+      endCondition: "normal",
       turn: lastSegment,
       score: startingState.stats.maxScore,
     },
   ])("ends after $name", (overrides) => {
-    const { name: _name, ...stateOverrides } = overrides;
+    const { name: _name, endCondition, ...stateOverrides } = overrides;
     const ended = initializeHypotheticalState(
       {
         ...startingState,
@@ -797,6 +800,7 @@ describe("hypothetical state", () => {
       [],
     );
     expect(ended.ongoing.turn.currentPlayerIndex).toBeUndefined();
+    expect(ended.gameOver?.endCondition).toBe(endCondition);
 
     const next = hypotheticalStateReducer(
       ended,
@@ -834,6 +838,9 @@ describe("hypothetical state", () => {
     expect(ended.states).toHaveLength(2);
     expect(ended.states[1]).toBe(ended.ongoing);
     expect(ended.ongoing.turn.segment).toBe(1);
+
+    const back = hypotheticalStateReducer(ended, { type: "back" }, metadata);
+    expect(back.gameOver).toBeUndefined();
   });
 
   test.each([

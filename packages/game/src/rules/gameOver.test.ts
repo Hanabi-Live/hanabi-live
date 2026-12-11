@@ -7,7 +7,7 @@ import { getInitialGameState } from "../reducers/initialStates/initialGameState.
 import { draw } from "../testActions.ts";
 import type { Rank } from "../types/Rank.ts";
 import type { SuitIndex } from "../types/SuitIndex.ts";
-import { isGameOver } from "./gameOver.ts";
+import { getGameOver } from "./gameOver.ts";
 
 /** A two-player game in which Alice holds no cards and Bob holds one card. */
 function withBobHolding(
@@ -23,7 +23,7 @@ function withBobHolding(
   );
 }
 
-describe("isGameOver", () => {
+describe("getGameOver", () => {
   const LAST_SUIT_INDEX = 2;
 
   test.each([
@@ -47,7 +47,7 @@ describe("isGameOver", () => {
           endTurnNum: state.turn.turnNum + metadata.options.numPlayers,
         },
       };
-      expect(isGameOver(finalRound, metadata)).toBe(over);
+      expect(getGameOver(finalRound, metadata) !== undefined).toBe(over);
     },
   );
 
@@ -79,7 +79,7 @@ describe("isGameOver", () => {
       );
       const state = withBobHolding(metadata, suitIndex, 5);
       expect(state.turn.currentPlayerIndex).toBe(0);
-      expect(isGameOver(state, metadata)).toBe(over);
+      expect(getGameOver(state, metadata) !== undefined).toBe(over);
     },
   );
 
@@ -114,7 +114,7 @@ describe("isGameOver", () => {
           },
         ],
       };
-      expect(isGameOver(afterClue, metadata)).toBe(over);
+      expect(getGameOver(afterClue, metadata) !== undefined).toBe(over);
     },
   );
 });

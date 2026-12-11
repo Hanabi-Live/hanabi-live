@@ -7,6 +7,7 @@ import type {
   ActionTurn,
   CardIdentity,
   GameMetadata,
+  GameOver,
   GameState,
   hypotheticalEventSchema,
   HypotheticalWireEvent,
@@ -16,10 +17,10 @@ import {
   cardCountsReducer,
   eventClueToClue,
   gameReducer,
+  getGameOver,
   getTotalCardsInDeck,
   getVariantByRecipe,
   isCardPotentiallyNextOnPlayStack,
-  isGameOver,
   recalculateDeductions,
 } from "@hanabi-live/game";
 import { newArray } from "complete-common";
@@ -58,6 +59,9 @@ export interface HypotheticalState {
 
   /** Whether empathy has been deduced from cards shown as other identities. */
   readonly deducedFromShownIdentities: boolean;
+
+  /** How the hypothetical ended, if it did. */
+  readonly gameOver: GameOver | undefined;
 }
 
 /** Shows a card as another identity, or as blank when its suit and rank are absent. */
@@ -138,6 +142,7 @@ export function initializeHypotheticalState(
     cardIdentities,
     startingPlayerIndex: ongoing.turn.currentPlayerIndex,
     deducedFromShownIdentities: false,
+    gameOver: undefined,
   };
 
   for (const action of actions) {
@@ -311,6 +316,8 @@ function hypotheticalStateReducerFunction(
         return;
       }
       state.states.pop();
+      // Only the last state can be one in which the hypothetical ended.
+      state.gameOver = undefined;
       const lastState = state.states.at(-1);
       if (lastState !== undefined) {
         state.ongoing = lastState;
@@ -400,9 +407,11 @@ function hypotheticalStateReducerFunction(
   const newState = gameReducer(state.ongoing, action, "hypothetical", metadata);
   state.ongoing = castDraft(newState);
 
-  const over = isHypotheticalOver(state, newState, metadata);
+  const gameOver = getHypotheticalGameOver(state, newState, metadata);
+  const over = gameOver !== undefined;
   if (over) {
     state.ongoing.turn.currentPlayerIndex = undefined;
+    state.gameOver = gameOver;
   }
 
   if (oldSegment !== newState.turn.segment) {
@@ -417,14 +426,14 @@ function hypotheticalStateReducerFunction(
 }
 
 /**
- * Whether a real game would end in this state. Cards shown as other identities are played as those
- * identities, and a hidden card or a stack pretending to be played up could be anything.
+ * How a real game would end in this state, if it would. Cards shown as other identities are played
+ * as those identities, and a hidden card or a stack pretending to be played up could be anything.
  */
-function isHypotheticalOver(
+function getHypotheticalGameOver(
   state: Draft<HypotheticalState>,
   gameState: GameState,
   metadata: GameMetadata,
-): boolean {
+): GameOver | undefined {
   const variant = getVariantByRecipe(metadata.options.variantRecipe);
   const stackBaseOrder = getTotalCardsInDeck(variant);
   const isStackBaseMorphed = variant.suits.some(
@@ -433,10 +442,10 @@ function isHypotheticalOver(
   );
 
   if (isStackBaseMorphed) {
-    return isGameOver(gameState, metadata, () => true);
+    return getGameOver(gameState, metadata, () => true);
   }
 
-  return isGameOver(gameState, metadata, (card) => {
+  return getGameOver(gameState, metadata, (card) => {
     const morphedIdentity = state.morphedIdentities[card.order];
     let shownCard = card;
     if (morphedIdentity !== undefined) {
