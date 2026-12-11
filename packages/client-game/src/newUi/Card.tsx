@@ -3021,7 +3021,7 @@ const TILT_LIFT_PER_WIDTH = 0.2;
  * How far a 3D card in a hand tips its top back at rest, in degrees, as if it stood a little up
  * from the table toward the player.
  */
-const REST_LEAN_DEGREES = 18;
+const REST_LEAN_DEGREES = 14;
 
 const FLAT_POSE = {
   rotateX: 0,
