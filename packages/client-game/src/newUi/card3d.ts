@@ -119,6 +119,13 @@ const LAMP_SHADOW_RADIUS = 4;
 /** How dark the lamp's shadow is on the felt. */
 const LAMP_SHADOW_OPACITY = 0.45;
 
+/**
+ * The color of the shadows on the felt. A shadow on green cloth is darker, richer green, not gray,
+ * so the shadows are a deep green instead of black.
+ */
+const SHADOW_COLOR = "#03200f";
+
+
 /** The thickness of a card, as a fraction of its width. */
 const THICKNESS_PER_WIDTH = 0.02;
 
@@ -308,7 +315,10 @@ function makeRenderer(): Renderer {
   // The felt under the card shows only the card's shadow.
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
-    new THREE.ShadowMaterial({ opacity: LAMP_SHADOW_OPACITY }),
+    new THREE.ShadowMaterial({
+      color: SHADOW_COLOR,
+      opacity: LAMP_SHADOW_OPACITY,
+    }),
   );
   floor.receiveShadow = true;
   scene.add(floor);
@@ -320,7 +330,7 @@ function makeRenderer(): Renderer {
   const ambient = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({
-      color: "black",
+      color: SHADOW_COLOR,
       blending: THREE.CustomBlending,
       blendSrc: THREE.SrcAlphaFactor,
       blendDst: THREE.OneMinusSrcAlphaFactor,
