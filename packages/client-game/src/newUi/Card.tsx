@@ -2395,7 +2395,7 @@ function darkenInk(color: string): string {
 /**
  * The rank in the top-left corner of a card, painted with a brush (see `brushGlyphs.ts`). The same
  * rank, turned over, shows in the opposite corner, as on a playing card, unless the possibilities,
- * a direction arrow, or an inverted sign is there.
+ * a direction arrow, or an inverted sign is there. The suit's letter shows there with it.
  *
  * Beside the rank, a deceptive card shows the rank that it pretends to be, at half the size and at
  * the top. In colorblind mode, the suit's letter comes before the rank, at the same size, such as
@@ -2447,14 +2447,11 @@ function CardCorner({
     glyph === undefined
       ? undefined
       : `translate(${rankLeft - glyph.left} ${RANK_OFFSET_Y})`;
-  const turnedOverTransform =
-    glyph === undefined
-      ? undefined
-      : `rotate(180 ${CARD_W / 2} ${CARD_H / 2}) translate(${RANK_CORNER - glyph.left} ${RANK_OFFSET_Y})`;
   const letterTransform =
     letterGlyph === undefined
       ? undefined
       : `translate(${RANK_CORNER + letterSpaceWidth - letterGlyph.right} ${RANK_OFFSET_Y})`;
+  const turnOver = `rotate(180 ${CARD_W / 2} ${CARD_H / 2})`;
   // The deceptive rank's paint starts beside the rank, level with its top.
   const deceptiveTransform =
     deceptiveGlyph === undefined
@@ -2515,7 +2512,18 @@ function CardCorner({
         />
       )}
       {glyph !== undefined && showTurnedOver && (
-        <path {...strokeProps} d={glyph.path} transform={turnedOverTransform} />
+        <path
+          {...strokeProps}
+          d={glyph.path}
+          transform={`${turnOver} ${rankTransform}`}
+        />
+      )}
+      {glyph !== undefined && letterGlyph !== undefined && showTurnedOver && (
+        <path
+          {...strokeProps}
+          d={letterGlyph.path}
+          transform={`${turnOver} ${letterTransform}`}
+        />
       )}
       {deceptiveGlyph !== undefined && (
         <path
