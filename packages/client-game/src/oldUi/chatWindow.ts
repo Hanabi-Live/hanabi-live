@@ -1,6 +1,8 @@
 // The classic screen's chat window, which the player can move and resize.
 
 import { LOCAL_STORAGE_KEY } from "@hanabi-live/client-core/constants.ts";
+import { isElementShown } from "@hanabi-live/client-core/elementVisibility.ts";
+import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
 import { parseFloatSafe } from "complete-common";
 import interact from "interactjs";
 import { moveElement } from "../chat.ts";
@@ -23,6 +25,19 @@ export function makeChatWindowDraggable(): void {
   // Make the chat modal draggable (using the InteractJS library). The bundled "interactjs" package
   // references "@interactjs/interactjs" which is not installed as a separate package, so
   // typescript-eslint cannot resolve the interact() type or its event types.
+
+  // InteractJS measures the modal when a drag or a resize starts, on the first move of the pointer.
+  // If the chat closed after the press, the modal has no size, and InteractJS throws an error.
+  // Thus, end any press on the modal as soon as it is hidden.
+  const modal = getHtmlElement("#game-chat-modal");
+  new MutationObserver(() => {
+    if (!isElementShown(modal)) {
+      interact.stop();
+    }
+  }).observe(modal, {
+    attributes: true,
+    attributeFilter: ["style"],
+  });
 
   interact(".draggable")
     .draggable({
