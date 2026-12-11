@@ -276,8 +276,15 @@ export function getCardView({
     rank: undefined,
   };
   const { suitIndex, rank } = identity;
+  // As on the classic screen, a card that a hypothetical keeps blank (such as a hidden drawn card)
+  // shows its back, also in an empathy view.
+  const morphedBlank =
+    morphedIdentity !== undefined
+    && morphedIdentity.suitIndex === undefined
+    && morphedIdentity.rank === undefined;
   const hidden =
-    !empathy && !blank && suitIndex === undefined && rank === undefined;
+    morphedBlank
+    || (!empathy && !blank && suitIndex === undefined && rank === undefined);
 
   const status =
     suitIndex === undefined || rank === undefined
@@ -287,7 +294,7 @@ export function getCardView({
   // As on the classic screen, a card shows no pips when a "blank" note asks for the card to look
   // like the deck.
   const pips =
-    empathy && !blank
+    empathy && !blank && !morphedBlank
       ? getPipsView(variant, cardState, note, {
           suitIndex,
           rank,

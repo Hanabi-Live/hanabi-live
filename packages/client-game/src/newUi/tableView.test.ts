@@ -500,6 +500,19 @@ describe("getCardView", () => {
     });
   });
 
+  test("shows the back of a card that a hypothetical keeps blank in an empathy view", () => {
+    const view = getEmpathyView(learnedByElimination, {
+      morphedIdentity: {
+        suitIndex: undefined,
+        rank: undefined,
+      },
+    });
+    expect(view).toMatchObject({
+      hidden: true,
+      pips: undefined,
+    });
+  });
+
   test("shows the double discard mark only with the H-Group conventions", () => {
     const inDoubleDiscard = { inDoubleDiscard: true };
     expect(getEmpathyView(inDoubleDiscard).doubleDiscard).toBe(false);
