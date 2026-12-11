@@ -221,7 +221,6 @@
     "pgpassword",
     "pgservice",
     "pgservicefile",
-    "Phong",
     "pids",
     "pipefail",
     "pkey",
