@@ -1,7 +1,6 @@
 // The redesigned game screen. It draws a game, or its replay, from the same store as the classic
 // screen.
 
-import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
 import { pauseHoverTooltips } from "@hanabi-live/client-core/Tooltip.ts";
 import { CARD_CORNER_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
@@ -205,6 +204,9 @@ import type { ClueHotkeys } from "./useHotkeys.ts";
 import { useClueHotkeys, useSpacebarEmpathy } from "./useHotkeys.ts";
 import { useNoteCard } from "./useNoteCard.ts";
 import { useQueuedMove } from "./useQueuedMove.ts";
+
+/** How long the table takes to darken at 0 clues, and to lighten again when a clue comes back. */
+const OUT_OF_CLUES_FADE_DURATION_IN_MILLISECONDS = 400;
 
 /** The space on each side of the table in the phone layout. */
 const PHONE_SIDE_PADDING = "0.75em";
@@ -1614,7 +1616,7 @@ export function GameScreen(): React.JSX.Element {
           opacity: outOfClues ? 1 : 0,
           transition: settings.reducedMotion
             ? undefined
-            : getOpacityTransition(outOfClues),
+            : `opacity ${OUT_OF_CLUES_FADE_DURATION_IN_MILLISECONDS}ms ${outOfClues ? "ease-out" : "ease-in"}`,
         }}
       />
       {/* The chat sits above the bar along the bottom, so that the bar's buttons stay in place
