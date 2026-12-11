@@ -113,7 +113,7 @@ export function ReconnectingPanel({
         <div className="tw:flex tw:flex-col tw:items-center tw:gap-1 tw:rounded-game-panel tw:bg-game-panel tw:px-8 tw:py-6 tw:text-center tw:shadow-[0_12px_32px_rgb(0_0_0/55%)] tw:ring-1 tw:ring-game-line tw:phone:sticky tw:phone:top-12">
           <i
             aria-hidden="true"
-            className="fas fa-plug tw:mb-2 tw:text-4xl tw:text-game-turn"
+            className={`fas ${serverRestarting ? "fa-server" : "fa-plug"} tw:mb-2 tw:text-4xl tw:text-game-turn`}
             ref={iconRef}
           />
           <div className="tw:text-2xl tw:font-bold tw:text-game-text">

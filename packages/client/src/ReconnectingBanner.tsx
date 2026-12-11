@@ -62,7 +62,10 @@ function Banner(): React.JSX.Element | undefined {
       ref={bannerRef}
       role="status"
     >
-      <i aria-hidden="true" className="fas fa-plug tw:text-xl tw:text-error" />
+      <i
+        aria-hidden="true"
+        className={`fas ${serverRestarting ? "fa-server" : "fa-plug"} tw:text-xl tw:text-error`}
+      />
       <div>
         <div className="tw:font-bold">Reconnecting...</div>
         <div className="tw:text-[0.9em] tw:leading-snug tw:text-text-label">
