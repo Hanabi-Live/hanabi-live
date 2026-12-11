@@ -5,6 +5,8 @@ import {
   CARD_HEIGHT_PER_WIDTH,
   CARD_IMAGE_SHADOW_COLOR,
   CARD_W,
+  FACE_BORDER_PERCENT,
+  FACE_BORDER_WIDTH,
   FACE_LIGHT,
   FACE_LIGHT_REACH,
   FACE_SHADE_START,
@@ -2936,6 +2938,8 @@ function getCard3dArt({
     );
   }
 
+  const border = getFaceBorderColors(suit, colorblindMode).map(resolveColor);
+
   const unitsPerPixel = CARD_W / width;
   const pips =
     suit === undefined
@@ -2974,6 +2978,7 @@ function getCard3dArt({
     variant.name,
     suit?.name,
     background.join(" "),
+    border.join(" "),
     pips
       .map(
         (pip) =>
@@ -2988,6 +2993,8 @@ function getCard3dArt({
     key,
     back: showsBack,
     background,
+    border,
+    edge: border.at(-1),
     suit,
     variant,
     pips,
@@ -3032,6 +3039,22 @@ const EDGE_LAYER_GAP = 1;
 
 /** The color of the card stock at the edge of a card. */
 const EDGE_COLOR = "#d8d0bc";
+
+/** The colors of the border around a card face of a suit, as on a classic card. */
+function getFaceBorderColors(
+  suit: Suit | undefined,
+  colorblindMode: boolean,
+): readonly string[] {
+  if (suit === undefined) {
+    return [];
+  }
+  const colors = suit.fillColors ?? [
+    colorblindMode ? suit.fillColorblind : suit.fill,
+  ];
+  return colors.map(
+    (color) => `color-mix(in srgb, ${color} ${FACE_BORDER_PERCENT}%, white)`,
+  );
+}
 
 /** The front of a card, as it shows in a hand, on a play stack, or in the discard pile. */
 export function CardFace({
@@ -3351,6 +3374,16 @@ export function CardFace({
           style={{
             bottom: -edgeHeight,
             borderRadius: width * CARD_CORNER_PER_WIDTH,
+          }}
+        />
+      )}
+      {!showsBack && !draws3d && suit !== undefined && (
+        <div
+          aria-hidden="true"
+          className="tw:pointer-events-none tw:absolute tw:inset-0"
+          style={{
+            borderRadius: width * CARD_CORNER_PER_WIDTH,
+            boxShadow: `inset 0 0 0 ${(width * FACE_BORDER_WIDTH) / CARD_W}px ${getFaceBorderColors(suit, colorblindMode)[0] ?? "transparent"}`,
           }}
         />
       )}

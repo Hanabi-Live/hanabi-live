@@ -17,6 +17,15 @@ export const FULL_CIRCLE_RADIANS = 2 * Math.PI;
 /** Turns off a canvas shadow. */
 export const NO_SHADOW_COLOR = "rgba(0, 0, 0, 0)";
 
+/**
+ * The width of the suit-colored border around a card face, in the card's units, as on a classic
+ * card.
+ */
+export const FACE_BORDER_WIDTH = 8;
+
+/** How much of the suit's color is in the border around a card face, as on a classic card. */
+export const FACE_BORDER_PERCENT = 70;
+
 /** Cards keep the proportions of the classic card images. */
 export const CARD_HEIGHT_PER_WIDTH = CARD_H / CARD_W;
 

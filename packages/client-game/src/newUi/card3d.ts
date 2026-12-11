@@ -9,6 +9,7 @@ import {
   CARD_H,
   CARD_HEIGHT_PER_WIDTH,
   CARD_W,
+  FACE_BORDER_WIDTH,
   FACE_LIGHT,
   FACE_LIGHT_REACH,
   FACE_SHADE_START,
@@ -28,6 +29,16 @@ export interface Card3dArt {
 
   /** The colors of the face from its top-left corner to its bottom-right one. */
   readonly background: readonly string[];
+
+  /**
+   * The color of the card's edge. A face with a suit-colored border has an edge of the same color,
+   * so that the border goes on around the edge, and no pale line shows under it. Other cards have
+   * the color of card stock.
+   */
+  readonly edge: string | undefined;
+
+  /** The colors of the border around the face, from its top-left corner to its bottom-right one. */
+  readonly border: readonly string[];
 
   readonly suit: Suit | undefined;
   readonly variant: Variant;
@@ -166,6 +177,7 @@ interface Renderer {
   readonly pivot: THREE.Group;
   readonly card: THREE.Group;
   readonly side: THREE.Mesh;
+  readonly edge: THREE.MeshLambertMaterial;
   readonly front: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshPhongMaterial>;
   readonly back: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshPhongMaterial>;
   readonly floor: THREE.Mesh;
@@ -244,9 +256,10 @@ function makeRenderer(): Renderer {
 
   const card = new THREE.Group();
   // The extruded shape has caps too. They are hidden, so that they do not fight the printed faces.
+  const edge = new THREE.MeshLambertMaterial({ color: EDGE_COLOR });
   const side = new THREE.Mesh(sideGeometry, [
     new THREE.MeshBasicMaterial({ visible: false }),
-    new THREE.MeshLambertMaterial({ color: EDGE_COLOR }),
+    edge,
   ]);
   side.castShadow = true;
   // The print has a faint sheen (Phong shading) where it catches the lamp. A strong sheen adds
@@ -337,6 +350,7 @@ function makeRenderer(): Renderer {
     pivot,
     card,
     side,
+    edge,
     front,
     back,
     floor,
@@ -377,6 +391,7 @@ export function drawCard3d(
     camera,
     pivot,
     card,
+    edge,
     front,
     back,
     floor,
@@ -458,6 +473,7 @@ export function drawCard3d(
     3,
   );
   const texture = art.back ? getBackTexture() : getFaceTexture(art, resolution);
+  edge.color.set(art.back ? EDGE_COLOR : (art.edge ?? EDGE_COLOR));
   if (front.material.map !== texture) {
     front.material.map = texture;
     front.material.needsUpdate = true;
@@ -615,6 +631,41 @@ function addGrain(context: CanvasRenderingContext2D, amount: number) {
   context.putImageData(image, 0, 0);
 }
 
+/** Draws the suit-colored border around a face, in the card's own units. */
+function addFaceBorder(
+  context: CanvasRenderingContext2D,
+  colors: readonly string[],
+) {
+  const [firstColor] = colors;
+  if (firstColor === undefined) {
+    return;
+  }
+  // The pips draw their outlines with the stroke that the canvas has, which must stay black.
+  context.save();
+  if (colors.length > 1) {
+    const gradient = context.createLinearGradient(0, 0, CARD_W, CARD_H);
+    for (const [i, color] of colors.entries()) {
+      gradient.addColorStop(i / (colors.length - 1), color);
+    }
+    context.strokeStyle = gradient;
+  } else {
+    context.strokeStyle = firstColor;
+  }
+  // The stroke is centered on its path, so the path is half of its width in from the edge.
+  const inset = FACE_BORDER_WIDTH / 2;
+  context.lineWidth = FACE_BORDER_WIDTH;
+  context.beginPath();
+  context.roundRect(
+    inset,
+    inset,
+    CARD_W - 2 * inset,
+    CARD_H - 2 * inset,
+    CARD_W * CARD_CORNER_PER_WIDTH - inset,
+  );
+  context.stroke();
+  context.restore();
+}
+
 /**
  * Lights a face, in the card's own units, as the lamp at the top left of the screen would: a light
  * top-left corner and a darker bottom-right one.
@@ -717,6 +768,7 @@ function drawFace(art: Card3dArt, resolution: number): HTMLCanvasElement {
     context.fillStyle = firstColor;
   }
   context.fillRect(0, 0, CARD_W, CARD_H);
+  addFaceBorder(context, art.border);
   addFaceLight(context);
   context.setTransform(1, 0, 0, 1, 0, 0);
   addGrain(context, 9);
