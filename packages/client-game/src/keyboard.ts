@@ -247,11 +247,11 @@ function keydown(event: KeyboardEvent) {
     // The brackets count by where the keys are, to the right of P, because many keyboards need
     // AltGr to type "[" and "]".
     if (event.code === "BracketLeft") {
-      replay.backRound();
+      replay.backRound(event.repeat);
       return;
     }
     if (event.code === "BracketRight") {
-      replay.forwardRound();
+      replay.forwardRound(event.repeat);
       return;
     }
 
@@ -261,9 +261,9 @@ function keydown(event: KeyboardEvent) {
       case "ArrowLeft": {
         event.preventDefault();
         if (event.shiftKey) {
-          replay.backRound();
+          replay.backRound(event.repeat);
         } else {
-          replay.back();
+          replay.back(event.repeat);
         }
         return;
       }
@@ -271,9 +271,9 @@ function keydown(event: KeyboardEvent) {
       case "ArrowRight": {
         event.preventDefault();
         if (event.shiftKey) {
-          replay.forwardRound();
+          replay.forwardRound(event.repeat);
         } else {
-          replay.forward();
+          replay.forward(event.repeat);
         }
         return;
       }

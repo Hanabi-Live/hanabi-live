@@ -313,28 +313,68 @@ export function followSharedTurn(): void {
  * `getHypotheticalPosition`).
  */
 function stepBy(steps: number) {
+  // The steps of a held key come first, so that the steps are taken in the order of the presses.
+  let allSteps = steps;
+  if (heldFrame !== undefined) {
+    cancelAnimationFrame(heldFrame);
+    heldFrame = undefined;
+    allSteps += heldSteps;
+    heldSteps = 0;
+  }
+  if (allSteps === 0) {
+    return;
+  }
+
   const position = getHypotheticalPosition();
   if (position === undefined) {
-    goToSegment(getCurrentReplaySegment() + steps, true);
+    goToSegment(getCurrentReplaySegment() + allSteps, true);
   } else {
-    goToHypotheticalPosition(position + steps, position);
+    goToHypotheticalPosition(position + allSteps, position);
   }
 }
 
-export function back(): void {
-  stepBy(-1);
+/** The steps that a held key asked for since the screen last showed a turn. */
+let heldSteps = 0;
+let heldFrame: number | undefined;
+
+/**
+ * Moves by a number of steps. The browser repeats a held key faster than the screen can show a
+ * turn. Thus, the steps of a held key add up until the next frame, and the screen shows only the
+ * turn where they end.
+ */
+function step(steps: number, held: boolean) {
+  if (!held) {
+    stepBy(steps);
+    return;
+  }
+
+  heldSteps += steps;
+  heldFrame ??= requestAnimationFrame(() => {
+    heldFrame = undefined;
+    const stepsOfFrame = heldSteps;
+    heldSteps = 0;
+    stepBy(stepsOfFrame);
+  });
 }
 
-export function forward(): void {
-  stepBy(1);
+/** @param held Whether a held key repeats the step. */
+export function back(held = false): void {
+  step(-1, held);
 }
 
-export function backRound(): void {
-  stepBy(-currentState().metadata.options.numPlayers);
+/** @param held Whether a held key repeats the step. */
+export function forward(held = false): void {
+  step(1, held);
 }
 
-export function forwardRound(): void {
-  stepBy(currentState().metadata.options.numPlayers);
+/** @param held Whether a held key repeats the step. */
+export function backRound(held = false): void {
+  step(-currentState().metadata.options.numPlayers, held);
+}
+
+/** @param held Whether a held key repeats the step. */
+export function forwardRound(held = false): void {
+  step(currentState().metadata.options.numPlayers, held);
 }
 
 export function backFull(): void {
