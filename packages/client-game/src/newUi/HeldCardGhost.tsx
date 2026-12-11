@@ -9,6 +9,7 @@ import {
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
+import { CARD_PERSPECTIVE_PIXELS } from "./Card.tsx";
 import type { HeldCard } from "./useCardDrag.ts";
 
 /** How much larger the card is while lifted. */
@@ -27,9 +28,6 @@ const MAX_SWING_DEGREES = 4;
 
 /** How hard the card presses down when the player drops it, as a speed of its scale. */
 const DROP_PRESS = 2.4;
-
-/** The distance in which the perspective of the leaning card works, in CSS pixels. */
-const PERSPECTIVE_PIXELS = 700;
 
 /**
  * Damped springs, each as its natural frequency (radians per second, higher is faster) and damping
@@ -216,7 +214,7 @@ export function HeldCardGhost({
       if (card === null || shadow === null) {
         return;
       }
-      card.style.transform = `translate3d(${left}px, ${top}px, 0) perspective(${PERSPECTIVE_PIXELS}px) rotateZ(${sim.swing.x}deg) rotateX(${sim.leanX.x}deg) rotateY(${sim.leanY.x}deg) scale(${s})`;
+      card.style.transform = `translate3d(${left}px, ${top}px, 0) perspective(${CARD_PERSPECTIVE_PIXELS}px) rotateZ(${sim.swing.x}deg) rotateX(${sim.leanX.x}deg) rotateY(${sim.leanY.x}deg) scale(${s})`;
 
       // The light is above the table, so the shadow falls down and away from the side that leans
       // back.

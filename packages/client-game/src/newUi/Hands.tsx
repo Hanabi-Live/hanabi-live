@@ -1153,6 +1153,7 @@ function OwnCard({
       showPossibleCards={props.showPossibleCards && !props.fingerHold}
       stackDirection={card.stackDirection}
       suitIndex={card.suitIndex}
+      tilts
       trash={card.trash}
       trashIcon={card.trashIcon}
       variant={variant}
@@ -1504,6 +1505,7 @@ function EditableCard({
         showPossibleCards={props.showPossibleCards}
         stackDirection={card.stackDirection}
         suitIndex={card.suitIndex}
+        tilts
         trash={card.trash}
         trashIcon={card.trashIcon}
         variant={props.variant}
@@ -1592,6 +1594,7 @@ function HandCard({
       showPossibleCards={props.showPossibleCards && !props.fingerHold}
       stackDirection={card.stackDirection}
       suitIndex={card.suitIndex}
+      tilts
       trash={card.trash}
       trashIcon={card.trashIcon}
       variant={props.variant}

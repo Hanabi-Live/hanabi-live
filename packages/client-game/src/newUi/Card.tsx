@@ -445,6 +445,12 @@ export interface CardFaceProps {
 
   /** Whether the "Reduced motion" setting leaves out the fades of the clue being chosen. */
   readonly reducedMotion?: boolean;
+
+  /**
+   * Whether the card lifts and leans toward the pointer over it, under a light that follows the
+   * pointer, as a card in a hand. The "Reduced motion" setting leaves it out.
+   */
+  readonly tilts?: boolean;
 }
 
 /** The color that stands for a clue on the screen: its own color, or white for a rank. */
@@ -2891,6 +2897,35 @@ function PaperFinish({
   );
 }
 
+/** The distance in which the perspective of a leaning card works, in CSS pixels. */
+export const CARD_PERSPECTIVE_PIXELS = 700;
+
+/** How far a card under the pointer leans at its edges, in degrees. */
+const TILT_DEGREES = {
+  x: 11,
+  y: 13,
+} as const;
+
+/** How far a card under the pointer lifts toward the viewer, as a fraction of its width. */
+const TILT_LIFT_PER_WIDTH = 0.2;
+
+/** The layers of card stock under a face, which show at its edges as it leans. */
+const EDGE_LAYERS = [1, 2, 3] as const;
+
+/** How far apart the layers of card stock are, in CSS pixels. */
+const EDGE_LAYER_GAP = 1;
+
+/** The color of the card stock at the edge of a card. */
+const EDGE_COLOR = "#d8d0bc";
+
+/**
+ * The light on a leaning card: a soft spot that follows the pointer. It is gone at rest, so that
+ * the colors of a card stay the same.
+ */
+function getTiltLight(x: number, y: number): string {
+  return `radial-gradient(circle at ${x * 100}% ${y * 100}%, rgb(255 255 255 / 95%), rgb(255 255 255 / 0%) 60%)`;
+}
+
 /** The front of a card, as it shows in a hand, on a play stack, or in the discard pile. */
 export function CardFace({
   variant,
@@ -2923,6 +2958,7 @@ export function CardFace({
   clueMarkerHidden = false,
   previewMarker,
   reducedMotion = false,
+  tilts = false,
 }: CardFaceProps): React.JSX.Element {
   const suit = suitIndex === undefined ? undefined : variant.suits[suitIndex];
   const faceColors = getFaceColors(variant, suit, rank, colorblindMode);
@@ -2975,6 +3011,41 @@ export function CardFace({
     }
   }, [showPossibleCards, faceElement]);
   const raise = clued && raiseClued ? width * CLUED_RAISE_PER_WIDTH : 0;
+
+  // A card in a hand leans toward the pointer. The pointer moves often, so the card changes its
+  // styles directly, without a render.
+  const canTilt = tilts && !reducedMotion;
+  const tiltRef = useRef<HTMLDivElement>(null);
+  const lightRef = useRef<HTMLDivElement>(null);
+  function tilt(event: React.PointerEvent<HTMLDivElement>) {
+    const card = tiltRef.current;
+    const light = lightRef.current;
+    if (card === null || light === null) {
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = (event.clientY - rect.top) / rect.height;
+    card.style.transform = `perspective(${CARD_PERSPECTIVE_PIXELS}px) rotateX(${(0.5 - y) * 2 * TILT_DEGREES.x}deg) rotateY(${(x - 0.5) * 2 * TILT_DEGREES.y}deg) translateZ(${width * TILT_LIFT_PER_WIDTH}px)`;
+    light.style.background = getTiltLight(x, y);
+    light.style.opacity = "1";
+  }
+
+  function resetTilt() {
+    if (tiltRef.current !== null) {
+      tiltRef.current.style.transform = "";
+    }
+    if (lightRef.current !== null) {
+      lightRef.current.style.opacity = "0";
+    }
+  }
+  // A card that stops tilting, such as when the viewer turns on "Reduced motion", goes back to
+  // rest.
+  useEffect(() => {
+    if (!canTilt) {
+      resetTilt();
+    }
+  }, [canTilt]);
 
   const statusBadge = getStatusBadge(
     critical,
@@ -3060,7 +3131,17 @@ export function CardFace({
       }}
       onPointerLeave={() => {
         setHovered(false);
+        resetTilt();
       }}
+      onPointerMove={
+        canTilt
+          ? (event) => {
+              if (event.pointerType !== "touch") {
+                tilt(event);
+              }
+            }
+          : undefined
+      }
       ref={setFaceElement}
       style={{
         width,
@@ -3079,6 +3160,14 @@ export function CardFace({
     >
       {!showsBack && (
         <PaperFinish paint={faceColors.background} width={width} />
+      )}
+      {canTilt && (
+        <div
+          aria-hidden="true"
+          className="tw:pointer-events-none tw:absolute tw:inset-0 tw:opacity-0 tw:mix-blend-soft-light tw:transition-opacity tw:duration-300"
+          ref={lightRef}
+          style={{ borderRadius: width * CARD_CORNER_PER_WIDTH }}
+        />
       )}
       {suit !== undefined && suit.clueColors.length > 1 && (
         <DualColorTriangles
@@ -3183,7 +3272,23 @@ export function CardFace({
   // card, so that the face stays the same element when a card starts or stops being trash. A new
   // element would never get the "pointerleave" of the old one, and its bubble would stay open.
   return (
-    <div className="tw:relative tw:shrink-0">
+    <div
+      className={`tw:relative tw:shrink-0 ${canTilt ? "tw:transform-3d tw:transition-transform tw:duration-200 tw:ease-out" : ""}`}
+      ref={tiltRef}
+    >
+      {canTilt
+        && EDGE_LAYERS.map((layer) => (
+          <div
+            aria-hidden="true"
+            className="tw:pointer-events-none tw:absolute tw:inset-0 tw:transition-transform tw:duration-200 tw:ease-out"
+            key={layer}
+            style={{
+              borderRadius: width * CARD_CORNER_PER_WIDTH,
+              background: EDGE_COLOR,
+              transform: `translateY(${-raise}px) translateZ(${-layer * EDGE_LAYER_GAP}px)`,
+            }}
+          />
+        ))}
       {trash && (
         <div
           aria-hidden="true"
