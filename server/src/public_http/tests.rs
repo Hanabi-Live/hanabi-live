@@ -1407,3 +1407,81 @@ fn each_curated_recipe_is_the_most_canonical_recipe_of_its_game() {
         );
     }
 }
+
+/// Large pages of the API read slowly. When many come at once, they must not take every connection
+/// of the lobby pool, which also serves the public pages and the lobby's statistics.
+#[tokio::test]
+async fn large_api_pages_leave_lobby_connections_free() {
+    let Some(db) = crate::accounts::test_support::TestDb::create().await else {
+        return;
+    };
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test SQL that sets up database state or failures directly"
+    )]
+    sqlx::raw_sql(
+        "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
+          VALUES(1,'Alice','alice','alice','test','127.0.0.1');
+        INSERT INTO games(id,name,num_players,variant_id,seed,score,num_turns,end_condition,
+          datetime_started,datetime_finished)
+          VALUES(1,'test',2,0,'same',25,10,1,now(),now());
+        INSERT INTO game_participants(game_id,user_id,seat) VALUES(1,1,0);",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let lobby = PgPoolOptions::new()
+        .max_connections(crate::store::LOBBY_READ_CONNECTIONS)
+        .acquire_timeout(crate::store::LOBBY_READ_TIMEOUT)
+        .connect_with(db.pool.connect_options().as_ref().clone())
+        .await
+        .unwrap();
+    let app = router(lobby.clone(), &config());
+    // The lock makes each large page wait until the test releases it.
+    let mut lock = db.pool.begin().await.unwrap();
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test SQL that sets up database state or failures directly"
+    )]
+    sqlx::raw_sql("LOCK TABLE game_tags IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *lock)
+        .await
+        .unwrap();
+    let path = format!(
+        "/api/v1/history/Alice?limit={}",
+        hanabi_protocol::MAX_PAGE_LIMIT + 1
+    );
+    let pages: Vec<_> = (0..crate::store::LOBBY_READ_CONNECTIONS)
+        .map(|_| {
+            let (app, path) = (app.clone(), path.clone());
+            tokio::spawn(async move { request(app, &path).await })
+        })
+        .collect();
+    loop {
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "test SQL that sets up database state or failures directly"
+        )]
+        let waiting: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM pg_stat_activity
+             WHERE datname=current_database() AND wait_event_type='Lock'",
+        )
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+        if waiting > 0 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    // Let the other pages ask for their connections.
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    let reader = lobby.acquire().await;
+    assert!(reader.is_ok(), "{reader:?}");
+    drop(reader);
+    lock.commit().await.unwrap();
+    for page in pages {
+        let (status, body) = page.await.unwrap();
+        assert_eq!(status, StatusCode::OK, "{body}");
+    }
+}

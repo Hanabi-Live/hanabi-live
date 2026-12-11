@@ -1,6 +1,6 @@
 use super::{
     AGGREGATE_STATEMENT_TIMEOUT, HttpError, PAGE_PARAMETERS, Page, Params, PublicState, Query,
-    Result, integer, pagination, scan,
+    Result, integer, large_page, pagination, scan,
 };
 use crate::archive::GameRecord;
 use crate::errors::StatementLimit;
@@ -406,6 +406,7 @@ async fn history(
     // across the database table, so reading their players from disk can take longer than the
     // pool's limit.
     let rows = if page.limit > hanabi_protocol::MAX_PAGE_LIMIT {
+        let _reading = large_page(state).await?;
         let mut transaction = scan(state).await?;
         let rows = qb
             .build_query_as::<HistoryRow>()

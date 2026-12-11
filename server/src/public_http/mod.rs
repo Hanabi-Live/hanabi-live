@@ -45,6 +45,9 @@ struct PublicState {
     templates: Arc<minijinja::Environment<'static>>,
     seed_averages: Arc<std::sync::Mutex<pages::SeedAverages>>,
     api_usage: Arc<usage::ApiUsage>,
+    /// Bounds the pages of more than `MAX_PAGE_LIMIT` games that read at once (see
+    /// `LARGE_PAGES_AT_ONCE`).
+    large_pages: Arc<tokio::sync::Semaphore>,
     /// The hash of each file under "public" that a request has named with a hash (see
     /// `ASSET_HASH_LENGTH`). The files of a release do not change while it runs. It holds only
     /// files that exist, so requests for other paths cannot make it grow.
@@ -81,6 +84,25 @@ const MAX_API_PAGE_LIMIT: i64 = 10_000;
 /// How long a statistics scan or a page of more than `MAX_PAGE_LIMIT` games may run, longer than
 /// the lobby pool's usual limit.
 const AGGREGATE_STATEMENT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// The most pages of more than `MAX_PAGE_LIMIT` games that read at once. A script can ask for many
+/// of them together, and each one can hold a connection of the lobby pool for seconds. The other
+/// connections stay free for the public pages and the lobby's statistics.
+const LARGE_PAGES_AT_ONCE: usize = 1;
+
+/// Waits until a page of more than `MAX_PAGE_LIMIT` games can read. The page reads while it holds
+/// the permit.
+async fn large_page(state: &PublicState) -> Result<tokio::sync::SemaphorePermit<'_>> {
+    let Ok(permit) =
+        tokio::time::timeout(AGGREGATE_STATEMENT_TIMEOUT, state.large_pages.acquire()).await
+    else {
+        return Err(HttpError::refused(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "The server is busy reading other large pages. Please try again later, or ask for fewer games.",
+        ));
+    };
+    Ok(permit?)
+}
 
 /// A transaction whose statements may run for up to `AGGREGATE_STATEMENT_TIMEOUT`.
 async fn scan(state: &PublicState) -> Result<sqlx::Transaction<'static, sqlx::Postgres>> {
@@ -148,6 +170,7 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         templates: Arc::new(pages::templates()),
         seed_averages: Arc::default(),
         api_usage: Arc::default(),
+        large_pages: Arc::new(tokio::sync::Semaphore::new(LARGE_PAGES_AT_ONCE)),
         asset_hashes: Arc::default(),
     };
     let mut router = Router::new();
