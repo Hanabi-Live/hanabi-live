@@ -591,6 +591,7 @@ There are different sounds for:
     (holy), or `Alt + n` (nooo)
 - In a hypothetical:
   - Go back or forward one move: `Left` or `Right`
+  - Show or hide the drawn cards: `Alt + s`
   - Leave the hypothetical: `Page Down` or `Escape`
 
 ## Similar Deals and Competitive Play

@@ -7,6 +7,10 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## December 11th, 2026
+
+- In a hypothetical, `Alt + s` now shows or hides the drawn cards.
+
 ## December 10th, 2026
 
 - A `/replay-json/` link can now include the players' notes, which the replay

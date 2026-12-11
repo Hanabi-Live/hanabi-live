@@ -24,6 +24,7 @@ import * as gameChat from "./chat.ts";
 import { getClassicScreen } from "./classicScreen.ts";
 import { confirmDiscard, confirmPlay } from "./confirmMove.ts";
 import {
+  canToggleDrawnCards,
   controlsHypothetical,
   movesInHypothetical,
 } from "./controlsHypothetical.ts";
@@ -172,6 +173,13 @@ function keydown(event: KeyboardEvent) {
 
       case "l": {
         backToLobby();
+        return;
+      }
+
+      case "s": {
+        if (canToggleDrawnCards(state)) {
+          hypothetical.toggleRevealed();
+        }
         return;
       }
 
