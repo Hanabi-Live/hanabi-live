@@ -466,22 +466,6 @@ export interface CardFaceProps {
   readonly pile?: number;
 }
 
-/** The classes of a border's dark inner line, from its classes. */
-function getInsetRing(border: string): string {
-  return border
-    .split(" ")
-    .filter((name) => name.startsWith("tw:inset-ring"))
-    .join(" ");
-}
-
-/** The classes of a border's ring, without its dark inner line, from its classes. */
-function getOuterRing(border: string): string {
-  return border
-    .split(" ")
-    .filter((name) => !name.startsWith("tw:inset-ring"))
-    .join(" ");
-}
-
 /** The color that stands for a clue on the screen: its own color, or white for a rank. */
 export function getClueMarkerColor(marker: ClueMarkerView): string {
   return marker.type === "color" ? marker.fill : "white";
@@ -3359,23 +3343,16 @@ export function CardFace({
         opacity: trash ? TRASH_CARD_OPACITY : 1,
       }}
     >
+      {/* The border and its dark inner line go around the strip too, so that they touch. */}
       {draws3d && (
-        <>
-          {/* The dark line inside a border marks the face. The ring goes around the strip too. */}
-          <div
-            aria-hidden="true"
-            className={`tw:pointer-events-none tw:absolute tw:inset-0 ${getInsetRing(border)}`}
-            style={{ borderRadius: width * CARD_CORNER_PER_WIDTH }}
-          />
-          <div
-            aria-hidden="true"
-            className={`tw:pointer-events-none tw:absolute tw:inset-x-0 tw:top-0 ${getOuterRing(border)}`}
-            style={{
-              bottom: -edgeHeight,
-              borderRadius: width * CARD_CORNER_PER_WIDTH,
-            }}
-          />
-        </>
+        <div
+          aria-hidden="true"
+          className={`tw:pointer-events-none tw:absolute tw:inset-x-0 tw:top-0 ${border}`}
+          style={{
+            bottom: -edgeHeight,
+            borderRadius: width * CARD_CORNER_PER_WIDTH,
+          }}
+        />
       )}
       {!showsBack && !draws3d && <PaperFinish width={width} />}
       {suit !== undefined && suit.clueColors.length > 1 && (
