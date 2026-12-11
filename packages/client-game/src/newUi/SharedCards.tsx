@@ -1997,6 +1997,7 @@ export function DiscardPile({
       {showNoDiscard ? (
         <NoDiscardSign
           appeared={noDiscardAppeared}
+          covered={zoneState === "blocked"}
           reducedMotion={reducedMotion}
           size={cardWidth * 1.5}
         />
@@ -2346,6 +2347,9 @@ function NoDiscardOutline({
   );
 }
 
+/** The opacity of the small sign in the discard pile at max clues, so that it stays faint. */
+const NO_DISCARD_SIGN_OPACITY = 0.6;
+
 /**
  * The faint sign behind the cards of the discard pile at max clues. It is the sign that shows over
  * the pile when a player tries to discard then. When it shows, it pops in, except with "Reduced
@@ -2353,11 +2357,17 @@ function NoDiscardOutline({
  */
 function NoDiscardSign({
   appeared,
+  covered,
   size,
   reducedMotion,
 }: {
   /** Whether the team got to max clues while the screen showed (see `useAppeared`). */
   readonly appeared: boolean;
+  /**
+   * Whether the large sign shows over the pile (see `NoEntrySign`). Then this sign fades out, so
+   * that the pile does not show two circles.
+   */
+  readonly covered: boolean;
   readonly size: number;
   readonly reducedMotion: boolean;
 }): React.JSX.Element {
@@ -2393,11 +2403,13 @@ function NoDiscardSign({
   return (
     <div
       aria-hidden="true"
-      className="tw:pointer-events-none tw:absolute tw:top-1/2 tw:left-1/2 tw:-translate-1/2 tw:opacity-60"
+      className="tw:pointer-events-none tw:absolute tw:top-1/2 tw:left-1/2 tw:-translate-1/2"
       data-discard-pile-icon
       style={{
         width: size,
         height: size,
+        opacity: covered ? 0 : NO_DISCARD_SIGN_OPACITY,
+        transition: reducedMotion ? undefined : getOpacityTransition(!covered),
       }}
     >
       <NoEntrySvg className="tw:size-full tw:text-critical" ref={ref} />
