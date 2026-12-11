@@ -1190,8 +1190,27 @@ const EMPTY_CARDS_LEFT_SIZE = 0.3;
 const TURNS_LEFT_SIZE = 0.4;
 const TURNS_LEFT_CAPTION_SIZE = 0.17;
 
-/** How long the last card of the deck pulses when the deck gets down to it. */
-const LAST_CARD_PULSE_DURATION_IN_MILLISECONDS = 600;
+/**
+ * A warning pulse: the element grows and shrinks back once. The deck pulses when it gets down to
+ * its last card, and the clue count when the team gets down to one clue or none.
+ */
+const WARNING_PULSE_MILLISECONDS = 600;
+const WARNING_PULSE_SCALE = 1.35;
+
+/** Plays the warning pulse on an element (see `WARNING_PULSE_MILLISECONDS`). */
+function pulseWarning(element: HTMLElement | null) {
+  element?.animate(
+    [
+      { transform: "scale(1)" },
+      { transform: `scale(${WARNING_PULSE_SCALE})` },
+      { transform: "scale(1)" },
+    ],
+    {
+      duration: WARNING_PULSE_MILLISECONDS,
+      easing: "ease-out",
+    },
+  );
+}
 
 /**
  * How the player plays the last card of the deck, when the "Bottom-Deck Blind Plays" option allows
@@ -1335,17 +1354,7 @@ function Deck({
     if (reducedMotion || cardsInDeck !== 1 || before <= 1) {
       return;
     }
-    faceRef.current?.animate(
-      [
-        { transform: "scale(1)" },
-        { transform: "scale(1.35)" },
-        { transform: "scale(1)" },
-      ],
-      {
-        duration: LAST_CARD_PULSE_DURATION_IN_MILLISECONDS,
-        easing: "ease-out",
-      },
-    );
+    pulseWarning(faceRef.current);
   }, [cardsInDeck, reducedMotion]);
   const finalRound = empty && turnsLeft !== undefined;
   const turns = turnsLeft === 1 ? "turn" : "turns";
@@ -2575,7 +2584,7 @@ const CLUE_LIMITS = [
   "none",
 ] as const satisfies readonly ClueLimit[];
 
-/** The badge pops when the clue count reaches a limit. */
+/** The badge pops when the clue count reaches the maximum. */
 const CLUE_BADGE_POP_MILLISECONDS = 300;
 const CLUE_BADGE_POP_SCALE = 1.3;
 
@@ -2695,7 +2704,10 @@ export function TableTokens({
   /** Whether the team has the clue tokens for exactly one clue. */
   readonly oneClueLeft: boolean;
 
-  /** Whether the "Reduced motion" setting is on, which leaves out the pop of the clue count. */
+  /**
+   * Whether the "Reduced motion" setting is on, which leaves out the pop and the pulse of the clue
+   * count.
+   */
   readonly reducedMotion: boolean;
   readonly strikes: number;
 
@@ -2721,7 +2733,8 @@ export function TableTokens({
   const sizes = phoneLayout ? TOKEN_SIZES.PHONE : TOKEN_SIZES.WIDE;
   const limit = getClueLimit(atMaxClues, outOfClues, oneClueLeft);
 
-  // The badge pops when the count reaches a limit, but not when the screen opens.
+  // The badge pops when the count reaches the maximum. It pulses as a warning when the count gets
+  // to one clue or none, as the deck does at its last card. It does not move when the screen opens.
   const badgeRef = useRef<HTMLSpanElement>(null);
   const shownLimit = useRef(limit);
   useEffect(() => {
@@ -2730,6 +2743,10 @@ export function TableTokens({
     }
     shownLimit.current = limit;
     if (limit === undefined || reducedMotion) {
+      return;
+    }
+    if (limit !== "max") {
+      pulseWarning(badgeRef.current);
       return;
     }
     badgeRef.current?.animate([{ scale: CLUE_BADGE_POP_SCALE }, { scale: 1 }], {
