@@ -53,6 +53,8 @@ const INBOUND_QUEUE: usize = 64;
 const PING_INTERVAL: Duration = Duration::from_secs(30);
 /// How long a connection may send nothing, not even a reply to a ping, before it is closed.
 const RECEIVE_TIMEOUT: Duration = Duration::from_secs(60);
+/// Why a connection closed when the server could not write to it.
+const WRITE_FAILED: &str = "a write to it failed or timed out";
 /// The commands per second that a connection runs on average, so that one connection cannot flood
 /// the server and the other users. Faster commands wait. A connection that keeps sending faster
 /// fills its `INBOUND_QUEUE` and is closed.
@@ -585,7 +587,10 @@ async fn connection(
         app.outgoing_bytes.clone(),
     );
     let (mut sink, mut stream) = socket.split();
+    // Why the connection closed, as the reader or the writer first saw it.
+    let close_reason = Arc::new(std::sync::OnceLock::<String>::new());
     let writer_session = session.clone();
+    let writer_reason = close_reason.clone();
     let writer = tokio::spawn(async move {
         let mut ping = tokio::time::interval_at(
             tokio::time::Instant::now() + PING_INTERVAL,
@@ -597,7 +602,7 @@ async fn connection(
                 ()=writer_session.cancel.cancelled()=>break,
                 _=ping.tick()=>{
                     let sent=tokio::time::timeout(WRITE_TIMEOUT,sink.send(Message::Ping(axum::body::Bytes::new()))).await;
-                    if !matches!(sent,Ok(Ok(()))) {break;}
+                    if !matches!(sent,Ok(Ok(()))) {let _=writer_reason.set(WRITE_FAILED.into());break;}
                 }
                 next=outgoing.recv()=>{
                     let Some(Outbound {message,permit,completion,global_permit})=next else {break;};
@@ -614,13 +619,21 @@ async fn connection(
                     };
                     drop(permit);
                     drop(global_permit);
-                    if !matches!(result,Some(Ok(()))) {break;}
-                    if let Some(completion)=completion {let _=completion.send(());break;}
+                    if !matches!(result,Some(Ok(()))) {
+                        if result.is_some() {let _=writer_reason.set(WRITE_FAILED.into());}
+                        break;
+                    }
+                    if let Some(completion)=completion {
+                        let _=writer_reason.set("the server closed it for maintenance".into());
+                        let _=completion.send(());
+                        break;
+                    }
                 }
             }
         }
         writer_session.cancel.cancel();
         if writer_session.was_superseded() {
+            let _ = writer_reason.set("a newer connection of the account replaced it".into());
             let report = crate::errors::Report::known(
                 "Keeping the live connection",
                 hanabi_protocol::NoticeCode::SessionReplaced,
@@ -638,32 +651,50 @@ async fn connection(
     let (incoming, mut commands) = mpsc::channel::<Inbound>(INBOUND_QUEUE);
     let incoming_bytes = InboundBudget::new(app.incoming_bytes.clone());
     let reader_session = session.clone();
+    let reader_reason = close_reason.clone();
     let reader = tokio::spawn(async move {
         loop {
             tokio::select! {
                 ()=reader_session.cancel.cancelled()=>break,
                 next=tokio::time::timeout(RECEIVE_TIMEOUT,stream.next())=>match next {
                     Err(_)=>{
-                        tracing::info!("Closing a connection that sent nothing for {} seconds.",RECEIVE_TIMEOUT.as_secs());
+                        let _=reader_reason.set(format!("it sent nothing for {} seconds",RECEIVE_TIMEOUT.as_secs()));
                         break;
                     }
                     Ok(next)=>match next {
                     Some(Ok(Message::Text(text)))=>{
-                        let Some(message)=incoming_bytes.admit(&reader_session,&text) else {break;};
+                        let Some(message)=incoming_bytes.admit(&reader_session,&text) else {
+                            let _=reader_reason.set("its input was over a limit".into());
+                            break;
+                        };
                         if incoming.try_send(message).is_err() {
                             tracing::warn!("Closing connection with a saturated input command queue.");
+                            let _=reader_reason.set("its command queue was full".into());
                             reader_session.cancel.cancel();
                             break;
                         }
                     }
                     Some(Ok(Message::Ping(_)|Message::Pong(_)))=>{},
-                    _=>break,
+                    Some(Ok(Message::Binary(_)))=>{
+                        let _=reader_reason.set("it sent a binary message".into());
+                        break;
+                    }
+                    Some(Ok(Message::Close(_)))|None=>{
+                        let _=reader_reason.set("the client closed it".into());
+                        break;
+                    }
+                    Some(Err(_))=>{
+                        let _=reader_reason.set("reading from it failed".into());
+                        break;
+                    }
                     },
                 }
             }
         }
         reader_session.cancel.cancel();
     }.in_current_span());
+    // When the hub registered the connection, which is when it counts as connected.
+    let mut connected_at = None;
     let result = async {
         let registered = request(&app.hub, |reply| HubCommand::Register {
             session: session.clone(),
@@ -692,6 +723,8 @@ async fn connection(
             );
             return Ok(());
         }
+        tracing::info!("Connected account {id} from IP: {}", session.ip);
+        connected_at = Some(Instant::now());
         let user = app.users.task(&app, session.user);
         user.send(user::UserCommand::Current(session.generation))
             .await?;
@@ -725,6 +758,15 @@ async fn connection(
     let _ = app.hub.send(HubCommand::Logout(session)).await;
     reader.await?;
     writer.await?;
+    if let Some(connected_at) = connected_at {
+        let reason = close_reason
+            .get()
+            .map_or("the server ended it", String::as_str);
+        tracing::info!(
+            "Closed the connection of account {id} after {} seconds: {reason}.",
+            connected_at.elapsed().as_secs()
+        );
+    }
     result
 }
 
