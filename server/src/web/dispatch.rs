@@ -294,7 +294,28 @@ pub(super) async fn answer(
         });
         return;
     }
+    let table = match crate::routing::route(&message) {
+        Route::Table(table, _) => Some(table),
+        _ => None,
+    };
     let outcome = dispatch(app, user, session.clone(), message).await;
+    // A refusal of a table command, such as a return to a table, explains what a player reports.
+    // Silent refusals, such as a move out of turn, are not worth a line.
+    if let (
+        Some(table),
+        Err(CommandError::Rejected {
+            message,
+            silent: false,
+        }),
+    ) = (table, &outcome)
+    {
+        let _span = tracing::info_span!("table", id = %table).entered();
+        tracing::info!(
+            "Refused {} for account {}: {message}",
+            command.unwrap_or("unknown command"),
+            session.user
+        );
+    }
     respond(app, session, id, command, outcome).await;
 }
 
