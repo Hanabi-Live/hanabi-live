@@ -705,8 +705,9 @@ function NameChip({ seat }: { readonly seat: Seat }): React.JSX.Element {
   if (seat.active) {
     return (
       <span
-        className={`tw:relative tw:inline-flex tw:max-w-full tw:items-center tw:gap-2 tw:rounded-full tw:bg-game-text tw:px-3.5 tw:py-1.5 tw:font-bold tw:text-card-ink ${disconnectedClass}`}
+        className={`tw:relative tw:isolate tw:inline-flex tw:max-w-full tw:items-center tw:gap-2 tw:rounded-full tw:bg-game-text tw:px-3.5 tw:py-1.5 tw:font-bold tw:text-card-ink ${disconnectedClass}`}
       >
+        <NameChipHoverLayer className="tw:bg-black/15" />
         <FitText text={seat.name} />
         {disconnectedBadge}
       </span>
@@ -715,11 +716,30 @@ function NameChip({ seat }: { readonly seat: Seat }): React.JSX.Element {
 
   return (
     <span
-      className={`tw:relative tw:inline-flex tw:max-w-full tw:items-center tw:rounded-full tw:bg-game-well tw:px-3.5 tw:py-1.5 tw:font-medium tw:text-game-text tw:inset-shadow-[0_2px_4px_rgb(0_0_0/45%)] ${disconnectedClass}`}
+      className={`tw:relative tw:isolate tw:inline-flex tw:max-w-full tw:items-center tw:rounded-full tw:bg-game-well tw:px-3.5 tw:py-1.5 tw:font-medium tw:text-game-text tw:inset-shadow-[0_2px_4px_rgb(0_0_0/45%)] ${disconnectedClass}`}
     >
+      <NameChipHoverLayer className="tw:bg-white/15" />
       <FitText text={seat.name} />
       {disconnectedBadge}
     </span>
+  );
+}
+
+/**
+ * A color over a name chip while the pointer is over its button or the button has the keyboard
+ * focus, which shows that a click on the name does something. Only its opacity animates, never a
+ * background color.
+ */
+function NameChipHoverLayer({
+  className,
+}: {
+  readonly className: string;
+}): React.JSX.Element {
+  return (
+    <span
+      aria-hidden="true"
+      className={`tw:pointer-events-none tw:absolute tw:inset-0 tw:-z-10 tw:rounded-[inherit] tw:opacity-0 tw:transition-opacity tw:duration-150 tw:group-hover/name:opacity-100 tw:group-focus-visible/name:opacity-100 ${className}`}
+    />
   );
 }
 
@@ -2100,7 +2120,7 @@ function Hand({
             clue rail starts. A click on the name lists the player's actions. */}
           <button
             aria-haspopup="dialog"
-            className={`tw:relative tw:inline-flex tw:max-w-full tw:min-w-0 tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:p-0 tw:text-[length:inherit] tw:text-inherit tw:hover:brightness-110 ${MENU_BUTTON_CLASS}`}
+            className={`tw:relative tw:inline-flex tw:max-w-full tw:min-w-0 tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:p-0 tw:text-[length:inherit] tw:text-inherit ${MENU_BUTTON_CLASS} tw:group/name`}
             data-name-chip={seat.playerIndex}
             onClick={() => {
               props.onShowPlayerLog(seat.playerIndex);
