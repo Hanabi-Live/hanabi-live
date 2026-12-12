@@ -131,13 +131,14 @@ function keydown(event: KeyboardEvent) {
   }
 
   // Alt hotkeys. They are off while we type in the in-game chat, because Option types accented
-  // letters and symbols on macOS.
+  // letters and symbols on macOS. Alt + C still closes the chat, unless it types a letter there.
   if (
     event.altKey
     && !event.ctrlKey
     && !event.shiftKey
     && !event.metaKey
-    && !isGameChatInputFocused()
+    && (!isGameChatInputFocused()
+      || event.key.toLowerCase() === ALT_HOTKEY.chat)
   ) {
     switch (getHotkeyLetter(event)) {
       // Sounds. These are used for fun in shared replays.

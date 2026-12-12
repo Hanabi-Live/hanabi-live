@@ -44,7 +44,7 @@ vi.mock("./replay.ts", () => ({
   stepsAlongHypothetical: vi.fn(() => false),
 }));
 vi.mock("./sendMove.ts", () => ({}));
-vi.mock("./chat.ts", () => ({}));
+vi.mock("./chat.ts", () => ({ toggle: vi.fn() }));
 vi.mock("./hypothetical.ts", () => ({
   sendHypotheticalBack: vi.fn(),
 }));
@@ -60,6 +60,7 @@ const { screenChanged } =
   await import("@hanabi-live/client-core/sessionSlice.ts");
 const { store } = await import("@hanabi-live/client-core/store.ts");
 const { backToLobby } = await import("./backToLobby.ts");
+const gameChat = await import("./chat.ts");
 const { globals } = await import("./oldUi/UiGlobals.ts");
 const replay = await import("./replay.ts");
 const hypothetical = await import("./hypothetical.ts");
@@ -79,6 +80,27 @@ function pressAltL(target: EventTarget) {
       key: "\u{AC}",
     }),
   );
+}
+
+/** Presses Alt + C, which opens and closes the chat. `key` is what the press types. */
+function pressAltC(target: EventTarget, key: string) {
+  target.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      altKey: true,
+      bubbles: true,
+      code: "KeyC",
+      key,
+    }),
+  );
+}
+
+/** Adds the chat's text box to the page and puts the focus in it. */
+function focusChatInput(): HTMLInputElement {
+  const input = document.createElement("input");
+  input.id = CHAT_INPUT_ID.game;
+  document.body.append(input);
+  input.focus();
+  return input;
 }
 
 /** Shows a game, with the focus in the page, and turns on its hotkeys. */
@@ -109,13 +131,26 @@ describe("Alt hotkeys", () => {
 
   test("do not run while we type in the chat", () => {
     showGame();
-    const input = document.createElement("input");
-    input.id = CHAT_INPUT_ID.game;
-    document.body.append(input);
-    input.focus();
+    const input = focusChatInput();
 
     pressAltL(input);
     expect(backToLobby).not.toHaveBeenCalled();
+  });
+
+  test("close the chat with Alt + C while we type in it", () => {
+    showGame();
+    const input = focusChatInput();
+
+    pressAltC(input, "c");
+    expect(gameChat.toggle).toHaveBeenCalledOnce();
+  });
+
+  test("leave Option + C to type a letter in the chat on macOS", () => {
+    showGame();
+    const input = focusChatInput();
+
+    pressAltC(input, "\u{E7}");
+    expect(gameChat.toggle).not.toHaveBeenCalled();
   });
 });
 
