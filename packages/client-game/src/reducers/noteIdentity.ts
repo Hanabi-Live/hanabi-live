@@ -352,18 +352,27 @@ function extractSquishText(match: RegExpMatchArray): string | undefined {
     : text;
 }
 
+/** One card identity of a keyword, as a note writes it, such as `r1` or `!3`. */
+interface WrittenIdentity {
+  readonly text: string;
+  readonly isNegative: boolean;
+  readonly suitIndex: SuitIndex | undefined;
+  readonly rank: Rank | undefined;
+}
+
 /**
- * Writes a keyword of card identities in one form, such as `ry1` or `r1,y1` to `r1, y1`, or returns
- * `undefined` when the keyword is not only card identities. Squished letters become one identity
- * for each suit and rank that they name, and a comma and a space separate the identities. The
- * keyword keeps its meaning.
+ * Writes a keyword of card identities in one form, such as `ry1`, `yr1`, or `r1,y1` to `r1, y1`, or
+ * returns `undefined` when the keyword is not only card identities. Squished letters become one
+ * identity for each suit and rank that they name. The identities are in the order of the suits of
+ * the variant and then of the ranks, with the identities that remove possibilities last. A comma
+ * and a space separate them. The keyword keeps its meaning.
  */
 export function normalizeIdentityKeyword(
   variant: Variant,
   keyword: string,
 ): string | undefined {
   const pattern = identityPattern(getIdentityNotePattern(variant));
-  const normalizedSegments: string[] = [];
+  const identities: WrittenIdentity[] = [];
 
   for (const segmentRaw of keyword.split(",")) {
     const segment = segmentRaw.trim();
@@ -380,34 +389,86 @@ export function normalizeIdentityKeyword(
     }
 
     const prefix = isNegative ? "!" : "";
-    const squishText = extractSquishText(match);
-    if (squishText === undefined) {
-      normalizedSegments.push(`${prefix}${positiveSegment}`);
+    if (extractSquishText(match) === undefined) {
+      const { suitIndices, ranks } = parseIdentities(variant, lowercaseSegment);
+      identities.push({
+        text: `${prefix}${positiveSegment}`,
+        isNegative,
+        suitIndex: suitIndices[0],
+        rank: ranks[0],
+      });
       continue;
     }
 
     // Keep the case of the letters that the player typed.
-    const suitLetters: string[] = [];
-    const rankLetters: string[] = [];
+    const suits: Array<{ letter: string; suitIndex: SuitIndex }> = [];
+    const ranks: Array<{ letter: string; rank: Rank }> = [];
     // A squished segment has only ASCII letters and digits.
     for (let i = 0; i < lowercaseSegment.length; i++) {
-      const letter = lowercaseSegment.charAt(i);
-      const typedLetter = positiveSegment.charAt(i);
-      if (parseSuit(variant, letter) !== undefined) {
-        suitLetters.push(typedLetter);
-      } else if (parseRank(letter) !== undefined) {
-        rankLetters.push(typedLetter);
+      const letter = positiveSegment.charAt(i);
+      const suitIndex = parseSuit(variant, lowercaseSegment.charAt(i));
+      const rank = parseRank(lowercaseSegment.charAt(i));
+      if (suitIndex !== undefined) {
+        suits.push({
+          letter,
+          suitIndex,
+        });
+      } else if (rank !== undefined) {
+        ranks.push({
+          letter,
+          rank,
+        });
       }
     }
 
-    const suits = suitLetters.length > 0 ? suitLetters : [""];
-    const ranks = rankLetters.length > 0 ? rankLetters : [""];
-    for (const suit of suits) {
-      for (const rank of ranks) {
-        normalizedSegments.push(`${prefix}${suit}${rank}`);
+    for (const suit of suits.length > 0 ? suits : [undefined]) {
+      for (const rank of ranks.length > 0 ? ranks : [undefined]) {
+        identities.push({
+          text: `${prefix}${suit?.letter ?? ""}${rank?.letter ?? ""}`,
+          isNegative,
+          suitIndex: suit?.suitIndex,
+          rank: rank?.rank,
+        });
       }
     }
   }
 
-  return normalizedSegments.join(", ");
+  const texts = identities
+    .toSorted((a, b) => compareIdentities(variant, a, b))
+    .map((identity) => identity.text);
+  return [...new Set(texts)].join(", ");
+}
+
+/**
+ * Orders the identities of a keyword: the ones that add possibilities first, then by suit, with
+ * ranks without a suit last, and then by rank, with a suit without a rank first.
+ */
+function compareIdentities(
+  variant: Variant,
+  a: WrittenIdentity,
+  b: WrittenIdentity,
+): number {
+  const aKeys = identitySortKeys(variant, a);
+  const bKeys = identitySortKeys(variant, b);
+  const index = aKeys.findIndex((key, i) => key !== bKeys[i]);
+  return index === -1 ? 0 : aKeys[index]! - bKeys[index]!;
+}
+
+function identitySortKeys(
+  variant: Variant,
+  identity: WrittenIdentity,
+): readonly number[] {
+  return [
+    Number(identity.isNegative),
+    identity.suitIndex ?? variant.suits.length,
+    rankOrder(identity.rank),
+  ];
+}
+
+/** The START card comes before the 1. A suit without a rank comes before both. */
+function rankOrder(rank: Rank | undefined): number {
+  if (rank === undefined) {
+    return -1;
+  }
+  return rank === START_CARD_RANK ? 0 : rank;
 }
