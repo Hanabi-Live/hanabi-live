@@ -9,6 +9,7 @@ import type * as Notes from "../notes.ts";
 const set = vi.fn<(order: CardOrder, text: string) => void>();
 let ourNote = "";
 let lastNote = "";
+let lastNoteTurn: number | undefined;
 vi.mock("../gameSession.ts", () => ({
   // An in-game replay shows turn 5 while the game is on turn 10.
   currentState: () => ({
@@ -25,6 +26,7 @@ vi.mock("../gameSession.ts", () => ({
   }),
   currentVariant: () => getVariantByRecipe("r-y-g-b-p"),
   getLastNote: () => lastNote,
+  getLastNoteTurn: () => lastNoteTurn,
 }));
 vi.mock("../notes.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof Notes>()),
@@ -84,10 +86,22 @@ test("Ctrl + Alt + right-click opens the note box on the current turn", () => {
   expect(set).not.toHaveBeenCalled();
 });
 
-test("Ctrl + Shift + right-click writes the last note in the turn that shows", () => {
+test("Ctrl + Shift + right-click writes the last note in the turn that it was written on", () => {
   // The card keeps its other turns.
   ourNote = "#2 b1";
   lastNote = "[r2]";
+  lastNoteTurn = 3;
+  rightClick({
+    ctrlKey: true,
+    shiftKey: true,
+  });
+  expect(set).toHaveBeenCalledWith(0, "#2 b1 | #3 [r2]");
+});
+
+test("Ctrl + Shift + right-click writes a last note with no turn in the turn that shows", () => {
+  ourNote = "#2 b1";
+  lastNote = "[r2]";
+  lastNoteTurn = undefined;
   rightClick({
     ctrlKey: true,
     shiftKey: true,

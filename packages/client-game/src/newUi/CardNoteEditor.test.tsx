@@ -8,7 +8,7 @@ import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import type * as Notes from "../notes.ts";
 import { stubAnimate } from "../test/stubAnimate.ts";
 
-const setLastNote = vi.fn<(text: string) => void>();
+const setLastNote = vi.fn<(text: string, turn?: number) => void>();
 vi.mock("../gameSession.ts", () => ({
   currentState: () => ({
     ongoingGame: {
@@ -228,7 +228,7 @@ test("a character typed with Ctrl + Alt (AltGr) does not move the note box", () 
   expect(screen.queryByLabelText("Note on turn 10")).toBe(null);
 });
 
-test("the note box saves the text of one turn as the note to repeat", () => {
+test("the note box saves the text and turn of one turn as the note to repeat", () => {
   ourNote = "#2 b1 | #5 chop moved";
   renderNoteBox();
   const input = screen.getByLabelText("Note on turn 5");
@@ -238,5 +238,5 @@ test("the note box saves the text of one turn as the note to repeat", () => {
     },
   });
   fireEvent.keyDown(input, { key: "Enter" });
-  expect(setLastNote).toHaveBeenCalledWith("r2");
+  expect(setLastNote).toHaveBeenCalledWith("r2", 5);
 });

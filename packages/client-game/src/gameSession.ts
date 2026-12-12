@@ -13,6 +13,12 @@ let loading = false;
 /** The text of the last note that we wrote in this game. */
 let lastNote = "";
 
+/**
+ * The turn of the New UI's note box that the last note was written on, counted from 1, or
+ * `undefined` when it has none.
+ */
+let lastNoteTurn: number | undefined;
+
 /** Whether we asked to play again and the server has not answered yet. */
 let restartPending = false;
 
@@ -24,6 +30,7 @@ export function openGame(): void {
   open = true;
   loading = true;
   lastNote = "";
+  lastNoteTurn = undefined;
   setRestartPending(false);
 }
 
@@ -67,8 +74,13 @@ export function getLastNote(): string {
   return lastNote;
 }
 
-export function setLastNote(text: string): void {
+export function getLastNoteTurn(): number | undefined {
+  return lastNoteTurn;
+}
+
+export function setLastNote(text: string, turn?: number): void {
   lastNote = text;
+  lastNoteTurn = turn;
 }
 
 export function isRestartPending(): boolean {

@@ -29,6 +29,7 @@ import {
   currentState,
   currentVariant,
   getLastNote,
+  getLastNoteTurn,
   setLastNote,
 } from "../gameSession.ts";
 import type { NoteSection } from "../noteSections.ts";
@@ -203,15 +204,16 @@ export function rightClickNote(
     }
 
     case "repeatLast": {
-      // The note goes in the section of the turn that shows, and the card keeps its other turns.
-      // Repeating no note would erase this section.
+      // The note goes in the section of the turn that it was written on, or of the turn that shows
+      // when it has no turn. The card keeps its other turns. Repeating no note would erase this
+      // section.
       const lastNote = getLastNote();
       if (lastNote !== "") {
         setShortcutNote(
           order,
           changeTurnSection(
             notes.getOurNote(order),
-            getShownTurn(),
+            getLastNoteTurn() ?? getShownTurn(),
             () => lastNote,
           ),
         );
@@ -766,8 +768,12 @@ function NoteEditor({
       return;
     }
     notes.set(order, getNote(index, text));
-    // A repeat copies the text of this turn only. Another card has its own turns.
-    setLastNote(text.trim());
+    // A repeat copies the text and the turn of this row only. Another card has its own turns.
+    const section = readTypedSection({
+      turn: getRowTurn(rows[index]!),
+      text,
+    });
+    setLastNote(section.text, section.turn);
     onClose();
   }
 
