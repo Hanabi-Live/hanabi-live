@@ -351,3 +351,63 @@ function extractSquishText(match: RegExpMatchArray): string | undefined {
     ? undefined
     : text;
 }
+
+/**
+ * Writes a keyword of card identities in one form, such as `ry1` or `r1,y1` to `r1, y1`, or returns
+ * `undefined` when the keyword is not only card identities. Squished letters become one identity
+ * for each suit and rank that they name, and a comma and a space separate the identities. The
+ * keyword keeps its meaning.
+ */
+export function normalizeIdentityKeyword(
+  variant: Variant,
+  keyword: string,
+): string | undefined {
+  const pattern = identityPattern(getIdentityNotePattern(variant));
+  const normalizedSegments: string[] = [];
+
+  for (const segmentRaw of keyword.split(",")) {
+    const segment = segmentRaw.trim();
+    const isNegative = segment.startsWith("!");
+    const positiveSegment = isNegative ? segment.slice(1).trim() : segment;
+    const lowercaseSegment = positiveSegment.toLowerCase();
+    if (ALL_RESERVED_NOTES.has(lowercaseSegment)) {
+      return undefined;
+    }
+
+    const match = pattern.exec(lowercaseSegment);
+    if (match === null) {
+      return undefined;
+    }
+
+    const prefix = isNegative ? "!" : "";
+    const squishText = extractSquishText(match);
+    if (squishText === undefined) {
+      normalizedSegments.push(`${prefix}${positiveSegment}`);
+      continue;
+    }
+
+    // Keep the case of the letters that the player typed.
+    const suitLetters: string[] = [];
+    const rankLetters: string[] = [];
+    // A squished segment has only ASCII letters and digits.
+    for (let i = 0; i < lowercaseSegment.length; i++) {
+      const letter = lowercaseSegment.charAt(i);
+      const typedLetter = positiveSegment.charAt(i);
+      if (parseSuit(variant, letter) !== undefined) {
+        suitLetters.push(typedLetter);
+      } else if (parseRank(letter) !== undefined) {
+        rankLetters.push(typedLetter);
+      }
+    }
+
+    const suits = suitLetters.length > 0 ? suitLetters : [""];
+    const ranks = rankLetters.length > 0 ? rankLetters : [""];
+    for (const suit of suits) {
+      for (const rank of ranks) {
+        normalizedSegments.push(`${prefix}${suit}${rank}`);
+      }
+    }
+  }
+
+  return normalizedSegments.join(", ");
+}

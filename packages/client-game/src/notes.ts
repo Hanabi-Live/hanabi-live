@@ -12,9 +12,10 @@ import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import { MAX_NOTE_LENGTH } from "@hanabi-live/data";
 import type { CardOrder } from "@hanabi-live/game";
 import { ReadonlySet, trimSuffix } from "complete-common";
-import { currentState } from "./gameSession.ts";
+import { currentState, currentVariant } from "./gameSession.ts";
 import { gameUpdated } from "./gameSlice.ts";
 import { checkOurNote } from "./noteCheckImpossibility.ts";
+import { normalizeNote } from "./noteNormalize.ts";
 
 /** The keys that remove the separator that editing adds, when they are the first key pressed. */
 export const REMOVE_PIPE_KEYS = new ReadonlySet([
@@ -36,9 +37,15 @@ export const NOTE_LENGTH_LIMIT = {
   tooLongText: "Note is too long.",
 } as const satisfies LengthLimit;
 
-/** The note that the text of a note input saves. */
+/**
+ * The note that the text of a note input saves. It writes card identities in one form, such as
+ * "ry1" to "r1, y1".
+ */
 export function savedNote(text: string): string {
-  return chat.fillEmojis(trimSuffix(text, NOTE_SEPARATOR));
+  return normalizeNote(
+    currentVariant(),
+    chat.fillEmojis(trimSuffix(text, NOTE_SEPARATOR)),
+  );
 }
 
 function prepareContent(rawNote: string): string {

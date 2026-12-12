@@ -460,6 +460,8 @@ This option is designed for people playing with the
 - For example, a note of "r2, r3" on a red card will tell the game that "even
   though this card only has a red clue and nothing else, represent it as having
   a negative 1 clue, a negative 4 clue, and a negative 5 clue".
+- When you save a note, the game writes its possibilities in one form. For
+  example, "r1,y1" and "ry1" both become "r1, y1", also inside brackets.
 - You can also remove card possibilities with an exclamation point.
 - For example, a note of "!r2" will remove the possibility of that card being
   the red 2.

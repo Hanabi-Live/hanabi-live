@@ -7,6 +7,11 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## December 12th, 2026
+
+- A saved note now writes card possibilities in one form, such as "ry1" or
+  "r1,y1" to "r1, y1".
+
 ## December 11th, 2026
 
 - In a hypothetical, `Alt + s` now shows or hides the drawn cards.
