@@ -2,13 +2,7 @@ import {
   CARD_CORNER_PER_WIDTH,
   CARD_HEIGHT_PER_WIDTH,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
-import {
-  useEffect,
-  useId,
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-} from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import type { Card3dArt, Card3dPose } from "./card3d.ts";
 import {
   AMBIENT_SHADOW,
@@ -43,6 +37,11 @@ export interface Card3dControl {
  * of the badges and borders on the card, so that they move together.
  */
 const LEAN_SPEED = 16;
+
+/**
+ * The power that turns linear light into sRGB, near enough to light a face (see `getFaceLight`).
+ */
+const SRGB_GAMMA = 2.2;
 
 type Vector = readonly [number, number, number];
 type Rgb = readonly [number, number, number];
@@ -161,8 +160,9 @@ interface Card3dParts {
   pileSides: Array<HTMLDivElement | null>;
   pileTops: Array<HTMLDivElement | null>;
   edge: HTMLDivElement | null;
-  light: Array<SVGElement | null>;
   face: HTMLCanvasElement | null;
+  /** The light that the face's canvas shows, or undefined when it must paint again. */
+  faceLight: string | undefined;
 }
 
 /**
@@ -292,26 +292,66 @@ function poseCard(
       edgeLight,
     );
   }
-  for (const [i, light] of parts.light.entries()) {
-    light?.setAttribute("slope", String(faceLight[i]));
+  if (parts.face === null) {
+    return;
   }
-  if (parts.face !== null) {
-    parts.face.style.transform = `${lean} translateZ(${thickness / 2}px)`;
+  parts.face.style.transform = `${lean} translateZ(${thickness / 2}px)`;
+  const light = getFaceLight(faceLight);
+  if (light === parts.faceLight) {
+    return;
   }
+
+  parts.faceLight = light;
+  paintFace(parts.face, art, width, light);
 }
 
-/** Paints the art of a card into its face's canvas. */
-function paintFace(canvas: HTMLCanvasElement, art: Card3dArt, width: number) {
+/**
+ * The color that multiplies the face's art to light it, as CSS. The lamp lights the face in linear
+ * light, as light adds up, but a canvas multiplies colors in sRGB. An sRGB value is close to its
+ * linear light to the power of 1 / 2.2. Thus, a factor in linear light is that factor to the same
+ * power in sRGB. A canvas cannot multiply by more than 1, so the brightest light, at most a few
+ * percent over 1, stays at 1.
+ */
+function getFaceLight(light: Rgb): string {
+  const channels = light.map((channel) =>
+    Math.round(Math.min(channel ** (1 / SRGB_GAMMA), 1) * 255),
+  );
+  return `rgb(${channels.join(" ")})`;
+}
+
+/**
+ * Paints the art of a card into its face's canvas, under `light`. A canvas has no filter that works
+ * in every browser: Safari 17 drew the SVG filter that lit the face before with a gray band over
+ * it.
+ */
+function paintFace(
+  canvas: HTMLCanvasElement,
+  art: Card3dArt,
+  width: number,
+  light: string,
+) {
   const context = canvas.getContext("2d");
   if (context === null) {
     return;
   }
   const pixelRatio = Math.min(globalThis.devicePixelRatio, 2);
   const picture = getArtCanvas(art, width, pixelRatio);
-  canvas.width = Math.round(width * pixelRatio);
-  canvas.height = Math.round(width * CARD_HEIGHT_PER_WIDTH * pixelRatio);
+  const canvasWidth = Math.round(width * pixelRatio);
+  const canvasHeight = Math.round(width * CARD_HEIGHT_PER_WIDTH * pixelRatio);
+  // A new size clears the canvas and makes it again, so set it only when it changes.
+  if (canvas.width !== canvasWidth || canvas.height !== canvasHeight) {
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+  }
+  context.globalCompositeOperation = "copy";
   context.imageSmoothingQuality = "high";
-  context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+  context.drawImage(picture, 0, 0, canvasWidth, canvasHeight);
+  context.globalCompositeOperation = "multiply";
+  context.fillStyle = light;
+  context.fillRect(0, 0, canvasWidth, canvasHeight);
+  // The multiply also paints the clear corners, so cut the face's outline out again.
+  context.globalCompositeOperation = "destination-in";
+  context.drawImage(picture, 0, 0, canvasWidth, canvasHeight);
 }
 
 /**
@@ -346,8 +386,6 @@ export function Card3d({
    */
   readonly onPose: (pose: Card3dPose) => void;
 }): React.JSX.Element {
-  // An ID from `useId` has characters that a CSS `url()` would need to escape.
-  const lightId = `card-light-${useId().replaceAll(/\W/gu, "")}`;
   const parts = useRef<Card3dParts>({
     ambient: null,
     lampWrapper: null,
@@ -355,8 +393,8 @@ export function Card3d({
     pileSides: [],
     pileTops: [],
     edge: null,
-    light: [],
     face: null,
+    faceLight: undefined,
   });
   const current = useRef<Card3dPose>(rest);
   const target = useRef<Card3dPose>(rest);
@@ -399,11 +437,10 @@ export function Card3d({
     args.onPose(pose);
   }
 
+  /** Paints the face again, such as when its art changes. */
   function paint() {
-    const { face } = parts.current;
-    if (face !== null) {
-      paintFace(face, poseArgs.current.art, poseArgs.current.width);
-    }
+    parts.current.faceLight = undefined;
+    show();
   }
 
   function step(last: number) {
@@ -455,7 +492,7 @@ export function Card3d({
   }));
 
   useLayoutEffect(paint, [art.key, width]);
-  useLayoutEffect(show, [art.key, width, perspective, pile]);
+  useLayoutEffect(show, [perspective, pile]);
   const stepRef = useRef(step);
   stepRef.current = step;
   useLayoutEffect(() => {
@@ -463,7 +500,15 @@ export function Card3d({
       stepRef.current(performance.now());
     }
   }, [rise]);
-  useEffect(() => onBackLoaded(paint), []);
+  const paintRef = useRef(paint);
+  paintRef.current = paint;
+  useEffect(
+    () =>
+      onBackLoaded(() => {
+        paintRef.current();
+      }),
+    [],
+  );
   useEffect(
     () => () => {
       if (frame.current === undefined) {
@@ -554,42 +599,11 @@ export function Card3d({
         }}
         style={layer}
       />
-      {/* The lamp lights the face in linear light, as light adds up. */}
-      <svg className="tw:absolute" height={0} width={0}>
-        <filter colorInterpolationFilters="linearRGB" id={lightId}>
-          <feComponentTransfer>
-            <feFuncR
-              ref={(element) => {
-                parts.current.light[0] = element;
-              }}
-              slope={1}
-              type="linear"
-            />
-            <feFuncG
-              ref={(element) => {
-                parts.current.light[1] = element;
-              }}
-              slope={1}
-              type="linear"
-            />
-            <feFuncB
-              ref={(element) => {
-                parts.current.light[2] = element;
-              }}
-              slope={1}
-              type="linear"
-            />
-          </feComponentTransfer>
-        </filter>
-      </svg>
       <canvas
         ref={(element) => {
           parts.current.face = element;
         }}
-        style={{
-          ...layer,
-          filter: `url(#${lightId})`,
-        }}
+        style={layer}
       />
     </div>
   );
