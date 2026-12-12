@@ -13,12 +13,12 @@ describe("normalizeNote", () => {
   test.each([
     ["r1,y1", "r1, y1"],
     ["ry1", "r1, y1"],
-    ["RY1", "R1, Y1"],
+    ["RY1", "r1, y1"],
     ["r12", "r1, r2"],
     ["ry", "r, y"],
     ["ry12", "r1, r2, y1, y2"],
     ["r1 ,  !ry", "r1, !r, !y"],
-    ["red 1,blue 2", "red 1, blue 2"],
+    ["red 1,blue 2", "r1, b2"],
     ["[ry1] [f]", "[r1, y1] [f]"],
     ["[ r1,y1 ] some text", "[r1, y1] some text"],
     ["#2 ry1 | #5 r1,b1", "#2 r1, y1 | #5 r1, b1"],
@@ -33,6 +33,11 @@ describe("normalizeNote", () => {
     ["y1, r1", "r1, y1"],
     ["!b, 2, b2, r", "r, b2, 2, !b"],
     ["r1, r1", "r1"],
+    ["red 3", "r3"],
+    ["Red 3, r3", "r3"],
+    ["3 red", "r3"],
+    ["blue", "b"],
+    ["[!red 2] [cm]", "[!r2] [cm]"],
     ["[y2r1]", "[r1, r2, y1, y2]"],
   ])("%s", (note, expected) => {
     const normalized = normalizeNote(DEFAULT_VARIANT, note);

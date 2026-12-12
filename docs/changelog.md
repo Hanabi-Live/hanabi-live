@@ -10,7 +10,7 @@ of the repository.
 ## December 12th, 2026
 
 - A saved note now writes card possibilities in one form and order, such as
-  "yr1" or "r1,y1" to "r1, y1".
+  "yr1", "r1,y1", or "red 1, yellow 1" to "r1, y1".
 
 ## December 11th, 2026
 

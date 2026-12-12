@@ -8,12 +8,16 @@ import type {
 } from "@hanabi-live/game";
 import { DEFAULT_CARD_RANKS, START_CARD_RANK } from "@hanabi-live/game";
 import { eRange, newArray } from "complete-common";
-import { ALL_RESERVED_NOTES, getSuitAbbreviations } from "../abbreviations.ts";
 import {
+  ALL_RESERVED_NOTES,
+  getSuitAbbreviations,
+  START_NOTE_LETTER,
+} from "../abbreviations.ts";
+import {
+  getIdentityNotePattern,
   RANK_GROUP_NAMES,
   SQUISH_GROUP_NAME,
   SUIT_GROUP_NAMES,
-  getIdentityNotePattern,
 } from "../identityNotePattern.ts";
 
 /**
@@ -352,17 +356,17 @@ function extractSquishText(match: RegExpMatchArray): string | undefined {
     : text;
 }
 
-/** One card identity of a keyword, as a note writes it, such as `r1` or `!3`. */
+/** One card identity of a keyword, such as `r1` or `!3`. */
 interface WrittenIdentity {
-  readonly text: string;
   readonly isNegative: boolean;
   readonly suitIndex: SuitIndex | undefined;
   readonly rank: Rank | undefined;
 }
 
 /**
- * Writes a keyword of card identities in one form, such as `ry1`, `yr1`, or `r1,y1` to `r1, y1`, or
- * returns `undefined` when the keyword is not only card identities. Squished letters become one
+ * Writes a keyword of card identities in one form, such as `ry1`, `yr1`, `red 1, yellow 1`, or
+ * `r1,y1` to `r1, y1`, or returns `undefined` when the keyword is not only card identities. Each
+ * identity is written with the abbreviation of its suit, in lowercase. Squished letters become one
  * identity for each suit and rank that they name. The identities are in the order of the suits of
  * the variant and then of the ranks, with the identities that remove possibilities last. A comma
  * and a space separate them. The keyword keeps its meaning.
@@ -375,59 +379,24 @@ export function normalizeIdentityKeyword(
   const identities: WrittenIdentity[] = [];
 
   for (const segmentRaw of keyword.split(",")) {
-    const segment = segmentRaw.trim();
+    const segment = segmentRaw.trim().toLowerCase();
     const isNegative = segment.startsWith("!");
     const positiveSegment = isNegative ? segment.slice(1).trim() : segment;
-    const lowercaseSegment = positiveSegment.toLowerCase();
-    if (ALL_RESERVED_NOTES.has(lowercaseSegment)) {
+    if (
+      ALL_RESERVED_NOTES.has(positiveSegment)
+      || !pattern.test(positiveSegment)
+    ) {
       return undefined;
     }
 
-    const match = pattern.exec(lowercaseSegment);
-    if (match === null) {
-      return undefined;
-    }
-
-    const prefix = isNegative ? "!" : "";
-    if (extractSquishText(match) === undefined) {
-      const { suitIndices, ranks } = parseIdentities(variant, lowercaseSegment);
-      identities.push({
-        text: `${prefix}${positiveSegment}`,
-        isNegative,
-        suitIndex: suitIndices[0],
-        rank: ranks[0],
-      });
-      continue;
-    }
-
-    // Keep the case of the letters that the player typed.
-    const suits: Array<{ letter: string; suitIndex: SuitIndex }> = [];
-    const ranks: Array<{ letter: string; rank: Rank }> = [];
-    // A squished segment has only ASCII letters and digits.
-    for (let i = 0; i < lowercaseSegment.length; i++) {
-      const letter = positiveSegment.charAt(i);
-      const suitIndex = parseSuit(variant, lowercaseSegment.charAt(i));
-      const rank = parseRank(lowercaseSegment.charAt(i));
-      if (suitIndex !== undefined) {
-        suits.push({
-          letter,
-          suitIndex,
-        });
-      } else if (rank !== undefined) {
-        ranks.push({
-          letter,
-          rank,
-        });
-      }
-    }
-
-    for (const suit of suits.length > 0 ? suits : [undefined]) {
+    const { suitIndices, ranks } = parseIdentities(variant, positiveSegment);
+    const suits = suitIndices.length > 0 ? suitIndices : [undefined];
+    for (const suitIndex of suits) {
       for (const rank of ranks.length > 0 ? ranks : [undefined]) {
         identities.push({
-          text: `${prefix}${suit?.letter ?? ""}${rank?.letter ?? ""}`,
           isNegative,
-          suitIndex: suit?.suitIndex,
-          rank: rank?.rank,
+          suitIndex,
+          rank,
         });
       }
     }
@@ -435,8 +404,33 @@ export function normalizeIdentityKeyword(
 
   const texts = identities
     .toSorted((a, b) => compareIdentities(variant, a, b))
-    .map((identity) => identity.text);
+    .map((identity) => writeIdentity(variant, identity));
   return [...new Set(texts)].join(", ");
+}
+
+function writeIdentity(variant: Variant, identity: WrittenIdentity): string {
+  const negative = identity.isNegative ? "!" : "";
+  const suit =
+    identity.suitIndex === undefined
+      ? ""
+      : (getSuitAbbreviations(variant)[identity.suitIndex] ?? "").toLowerCase();
+  return `${negative}${suit}${writeRank(variant, identity.rank)}`;
+}
+
+/**
+ * Writes the START card as its letter, or as "0" when a suit uses the letter, so that the note
+ * still names the START card.
+ */
+function writeRank(variant: Variant, rank: Rank | undefined): string {
+  if (rank === undefined) {
+    return "";
+  }
+  if (rank !== START_CARD_RANK) {
+    return rank.toString();
+  }
+  return parseSuit(variant, START_NOTE_LETTER) === undefined
+    ? START_NOTE_LETTER
+    : "0";
 }
 
 /**
