@@ -38,7 +38,10 @@ import { getClassicScreen } from "@hanabi-live/client-game/classicScreen.ts";
 import * as gameMain from "@hanabi-live/client-game/main.ts";
 import { lobbyChatIntroEnded } from "@hanabi-live/client-lobby/chat/lobbyChatSlice.ts";
 import * as lobbyLogin from "@hanabi-live/client-lobby/login.ts";
-import { shouldPlayJoinSound } from "@hanabi-live/client-lobby/pregame/joinSound.ts";
+import {
+  shouldPlayAwayJoinSound,
+  shouldPlayJoinSound,
+} from "@hanabi-live/client-lobby/pregame/joinSound.ts";
 import * as pregame from "@hanabi-live/client-lobby/pregame/pregame.ts";
 import {
   gameChanged,
@@ -206,6 +209,19 @@ lobbyCommands.set("tableLeft", (data) => {
 
 // Received by the client when a table is created or modified.
 lobbyCommands.set("table", (data) => {
+  // At the pre-game that we look at, the "pregame" message plays the join sound.
+  const state = store.getState();
+  if (
+    getTableId() !== data.tableId
+    && shouldPlayAwayJoinSound(
+      state.tables.entities[data.tableId],
+      data,
+      state.session.username,
+      Date.now(),
+    )
+  ) {
+    sounds.play(SoundType.SomeoneJoined);
+  }
   store.dispatch(tableChanged(data));
 });
 
