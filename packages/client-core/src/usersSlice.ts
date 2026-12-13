@@ -125,6 +125,13 @@ export function selectBotsShown(state: RootState): boolean {
   return state.users.botsShown && selectBotRows(state).length > 0;
 }
 
+/** Whether the user with this name is online with a bot account. */
+export function selectIsBot(state: RootState, username: string): boolean {
+  return usersSelectors
+    .selectAll(state)
+    .some((loopUser) => loopUser.username === username && loopUser.bot);
+}
+
 /**
  * The highest H-Group level that an online user chose, if they chose one and have the H-Group
  * features enabled.

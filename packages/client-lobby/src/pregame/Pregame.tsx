@@ -26,7 +26,10 @@ import {
   tooltipRef,
   tooltipRefHtml,
 } from "@hanabi-live/client-core/tooltipRef.ts";
-import { selectHGroupLevel } from "@hanabi-live/client-core/usersSlice.ts";
+import {
+  selectHGroupLevel,
+  selectIsBot,
+} from "@hanabi-live/client-core/usersSlice.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { TableId } from "@hanabi-live/data";
 import type { GameOptions, NumPlayers, PlayerIndex } from "@hanabi-live/game";
@@ -44,6 +47,7 @@ import { OptionIcon } from "../OptionIcon.tsx";
 import { SHADOW_NAME, UN_SHADOW_NAME } from "../cursorClasses.ts";
 import { getOptionDescriptions } from "../optionDescriptions.ts";
 import { sendTableRequest } from "../tables/tableActions.ts";
+import { BotIcon } from "../users/BotIcon.tsx";
 import type { Game } from "./pregameSlice.ts";
 
 /** What a player's statistics show for a player count that they have not played. */
@@ -323,6 +327,7 @@ function PlayerBox({
               <FitText text={<Name name={player.username} />} />
             )}
           </strong>
+          <PlayerBotIcon name={player.username} />
           {!player.present && (
             <span className="tw:flex-none tw:text-[0.8em] tw:text-text-label">
               Away
@@ -548,6 +553,13 @@ function useNameClassName(name: string): string | undefined {
 }
 
 /** A link to the highest H-Group level that an online player chose, if they chose one. */
+function PlayerBotIcon({ name }: { readonly name: string }) {
+  const isBot = useAppSelector((state) => selectIsBot(state, name));
+  return isBot ? (
+    <BotIcon className="tw:flex-none tw:text-[0.9em]" />
+  ) : undefined;
+}
+
 function HGroupLevelBadge({ name }: { readonly name: string }) {
   const level = useAppSelector((state) => selectHGroupLevel(state, name));
 

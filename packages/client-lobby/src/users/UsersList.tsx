@@ -26,15 +26,13 @@ import {
 } from "@hanabi-live/client-core/usersSlice.ts";
 import { StatusText } from "@hanabi-live/data";
 import { goToTable } from "../tables/goToTable.ts";
+import { BotIcon } from "./BotIcon.tsx";
 import { UserLink } from "./UserMenu.tsx";
 
 const H_GROUP_TOOLTIP =
   "This person is a self-identified member of the H-Group.";
 
-const BOT_TOOLTIP = "This account is a bot.";
-
 const SLEEPING_EMOJI = "\u{1F4A4}";
-const ROBOT_EMOJI = "\u{1F916}";
 
 export function UsersList(): React.JSX.Element {
   const botsShown = useAppSelector(selectBotsShown);
@@ -228,21 +226,6 @@ function UserIcon({ user }: { readonly user: UserRow["user"] }) {
   return (
     <span className="tw:mr-2 tw:inline-flex tw:w-3 tw:justify-center">
       {user.bot ? <BotIcon /> : user.hGroupConventions && <HGroupIcon />}
-    </span>
-  );
-}
-
-function BotIcon() {
-  const ref = tooltipRef(BOT_TOOLTIP, { instant: true });
-
-  return (
-    <span
-      aria-label="Bot"
-      className="tw:relative tw:-top-[0.125em] tw:text-[0.7em] tw:leading-none"
-      ref={ref}
-      role="img"
-    >
-      {ROBOT_EMOJI}
     </span>
   );
 }

@@ -3087,8 +3087,9 @@ interface Seed {
 }
 
 /**
- * Saves a few games. Leaves another account at an open table that has options and spectators, and a
- * bot online, so that the lobby shows a lobby chat message and the tabs of the online users list.
+ * Saves a few games. Leaves another account and a bot at an open table that has options and
+ * spectators, so that the lobby shows a lobby chat message and the tabs of the online users list,
+ * and the pregame screen shows a bot.
  */
 async function seed(address: string): Promise<Seed> {
   let replayId = 0;
@@ -3108,12 +3109,17 @@ async function seed(address: string): Promise<Seed> {
   const spectators = await spectate(address, SPECTATOR_NAMES, tableId);
   const lobbyPeers = await seedLobbyGames(address);
   const bot = await connect(address, "Robot", true);
+  bot.send("tableJoin", { tableId });
+  await bot.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
   const cookie = await login(address, USERNAME);
 
   return {
     replayId,
     cookie,
     closeOpenTable: async () => {
+      // The table ends only when no player is left at it.
+      bot.send("tableLeave", { tableId });
+      await bot.receive("tableLeft", SERVER_EVENT_SCHEMAS.tableLeft);
       bob.send("tableLeave", { tableId });
       await bob.receive(
         "tableRemoved",
