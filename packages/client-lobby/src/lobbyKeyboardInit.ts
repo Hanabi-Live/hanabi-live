@@ -1,5 +1,6 @@
 // Lobby keyboard shortcuts
 
+import { CHAT_INPUT_ID } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import {
   getHotkeyLetter,
   loadKeyboardLayout,
@@ -59,9 +60,15 @@ export function lobbyKeyboardInit(): void {
       return;
     }
 
-    // The rest of the lobby hotkeys only use Alt; do not do anything if other modifiers are pressed
-    // or if a modal is open.
-    if (event.ctrlKey || event.shiftKey || event.metaKey || isModalVisible()) {
+    // A character typed outside of a field goes to the chat. The rest of the lobby hotkeys only use
+    // Alt; do not do anything if other modifiers are pressed or if a modal is open.
+    if (
+      typesIntoChat(event)
+      || event.ctrlKey
+      || event.shiftKey
+      || event.metaKey
+      || isModalVisible()
+    ) {
       return;
     }
 
@@ -212,6 +219,64 @@ function typesInTextField(event: KeyboardEvent): boolean {
     || target instanceof HTMLTextAreaElement
     || (target instanceof HTMLElement && target.isContentEditable);
   return isTextField && !/^[a-z]$/iu.test(event.key);
+}
+
+/**
+ * When we type a character and no field or control has the focus, moves the focus to the chat of
+ * the screen, so that the character goes there. Returns whether it did.
+ */
+function typesIntoChat(event: KeyboardEvent): boolean {
+  if (
+    event.key.length !== 1
+    || event.ctrlKey
+    || event.altKey
+    || event.metaKey
+    || isModalVisible()
+  ) {
+    return false;
+  }
+
+  const { activeElement } = document;
+  if (
+    activeElement instanceof HTMLElement
+    && activeElement !== document.body
+    && (activeElement.isContentEditable
+      || activeElement.closest("input, textarea, select, button, a[href]")
+        !== null)
+  ) {
+    return false;
+  }
+
+  const inputId = getChatInputId(store.getState().session.screen);
+  if (inputId === undefined) {
+    return false;
+  }
+
+  const input = document.querySelector<HTMLElement>(`#${inputId}`);
+  if (input === null) {
+    return false;
+  }
+
+  // The browser types the character into the element that has the focus after this handler.
+  input.focus();
+  return true;
+}
+
+/** The chat that takes the characters that we type outside of a field on a screen, if any. */
+function getChatInputId(screen: Screen): string | undefined {
+  switch (screen) {
+    case Screen.Lobby: {
+      return CHAT_INPUT_ID.lobby;
+    }
+
+    case Screen.PreGame: {
+      return CHAT_INPUT_ID.pregame;
+    }
+
+    default: {
+      return undefined;
+    }
+  }
 }
 
 /** Returns to the lobby from the pregame screen or from a history screen. */
