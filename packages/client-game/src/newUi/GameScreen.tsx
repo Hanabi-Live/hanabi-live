@@ -718,6 +718,8 @@ export function GameScreen(): React.JSX.Element {
         && !inReplay
         && ongoingGame.turn.currentPlayerIndex === metadata.ourPlayerIndex
       : controlsHypo && actingPlayerIndex !== undefined;
+  // A hypothetical is the viewer's turn on every turn, so it has no glow.
+  const yourTurnGlow = ourTurn && hypo === undefined;
   // The move that the player sent on this turn, while it waits for the server. Until it arrives,
   // the player cannot make another move.
   const sendingMove =
@@ -1624,6 +1626,22 @@ export function GameScreen(): React.JSX.Element {
           transition: settings.reducedMotion
             ? undefined
             : `opacity ${OUT_OF_CLUES_FADE_DURATION_IN_MILLISECONDS}ms ${outOfClues ? "ease-out" : "ease-in"}`,
+        }}
+      />
+      {/* The edges of the screen glow in the color of the turn while it is the viewer's turn in a
+          game. It is a frame, not a tint, so that it does not hide the shade of an empty clue
+          pool. It lies over everything, and the pointer goes through it. */}
+      <div
+        aria-hidden="true"
+        className="tw:pointer-events-none tw:absolute tw:inset-0 tw:z-50"
+        data-your-turn-glow
+        style={{
+          boxShadow:
+            "inset 0 0 0 3px var(--game-screen-turn), inset 0 0 56px color-mix(in srgb, var(--game-screen-turn) 55%, transparent)",
+          opacity: yourTurnGlow ? 1 : 0,
+          transition: settings.reducedMotion
+            ? undefined
+            : `opacity ${OUT_OF_CLUES_FADE_DURATION_IN_MILLISECONDS}ms ${yourTurnGlow ? "ease-out" : "ease-in"}`,
         }}
       />
       {/* The chat sits above the bar along the bottom, so that the bar's buttons stay in place
