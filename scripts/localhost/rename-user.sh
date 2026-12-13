@@ -11,6 +11,6 @@ fi
 
 DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 source "$DIR/common.sh"
-admin_request "http://localhost:$LOCALHOST_PORT/rename" \
+admin_request "http://localhost:$LOCALHOST_PORT/renameUser" \
   --data-urlencode "username=$1" \
   --data-urlencode "newUsername=$2"

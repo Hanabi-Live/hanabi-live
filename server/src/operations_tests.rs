@@ -434,7 +434,7 @@ async fn rename_follows_the_rules_of_new_names_postgres() {
     db.user("Bob").await;
     let h = Harness::new(db.pool.clone());
     let app = router(h.control.clone());
-    let rename = |body: &'static str| request(app.clone(), "/rename", Some(body));
+    let rename = |body: &'static str| request(app.clone(), "/renameUser", Some(body));
     assert_eq!(
         rename("username=alice&newUsername=Alicia").await.1,
         "success\n"

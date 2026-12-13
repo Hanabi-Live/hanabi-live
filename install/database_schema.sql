@@ -38,7 +38,7 @@ CREATE TABLE users (
      * "lookalike_key" in "server/src/accounts/normalization.rs"), and a new username must not have
      * the key of an existing one. A name without a key looks like no other name, so its key is
      * empty. The server computes the key, so a rename goes through the server (see
-     * "scripts/localhost/rename.sh").
+     * "scripts/localhost/rename-user.sh").
      */
     lookalike_key        TEXT         NOT NULL,
 

@@ -51,7 +51,7 @@ enum Restriction {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Command {
     Restrict(Restriction),
-    Rename,
+    RenameUser,
     DeleteUser,
     GracefulRestart,
     GracefulStop,
@@ -63,7 +63,7 @@ impl Command {
     const ALL: [Self; 8] = [
         Self::Restrict(Restriction::Ban),
         Self::Restrict(Restriction::Mute),
-        Self::Rename,
+        Self::RenameUser,
         Self::DeleteUser,
         Self::GracefulRestart,
         Self::GracefulStop,
@@ -75,7 +75,7 @@ impl Command {
         match self {
             Self::Restrict(Restriction::Ban) => "/ban",
             Self::Restrict(Restriction::Mute) => "/mute",
-            Self::Rename => "/rename",
+            Self::RenameUser => "/renameUser",
             Self::DeleteUser => "/deleteUser",
             Self::GracefulRestart => "/gracefulRestart",
             Self::GracefulStop => "/gracefulStop",
@@ -98,7 +98,7 @@ impl Command {
     const fn admitted(self) -> bool {
         matches!(
             self,
-            Self::Restrict(_) | Self::Rename | Self::DeleteUser | Self::GracefulStop
+            Self::Restrict(_) | Self::RenameUser | Self::DeleteUser | Self::GracefulStop
         )
     }
 
@@ -107,7 +107,7 @@ impl Command {
     const fn accepted(self) -> (&'static [&'static str], Option<&'static [&'static str]>) {
         match self {
             Self::Restrict(_) | Self::DeleteUser => (&[], Some(&["username"])),
-            Self::Rename => (&[], Some(&["username", "newUsername"])),
+            Self::RenameUser => (&[], Some(&["username", "newUsername"])),
             Self::GracefulRestart | Self::GracefulStop => (&["message"], None),
             Self::Metrics | Self::Version => (&[], None),
         }
@@ -252,7 +252,7 @@ async fn handle(State(control): State<Arc<Control>>, request: Request) -> Result
     };
     match command {
         Command::Restrict(restriction) => return restrict(&control, restriction, &body).await,
-        Command::Rename => {
+        Command::RenameUser => {
             let name = |field| {
                 body.get(field)
                     .filter(|value| !value.is_empty())
