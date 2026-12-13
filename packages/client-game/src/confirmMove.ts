@@ -1,4 +1,5 @@
 import { askForConfirmation } from "@hanabi-live/client-core/modals.ts";
+import { store } from "@hanabi-live/client-core/store.ts";
 import type { CardState, SuitRankTuple } from "@hanabi-live/game";
 import {
   CardStatus,
@@ -97,10 +98,10 @@ export function confirmPlay(
 
 /**
  * Discards a card, first asking the user for confirmation if the card is known to be critical or if
- * the hand has a card that is known to be playable. The second warning does not appear when the
- * card could be of an inverted suit (such as orange), since discarding such a card can play it. The
- * first does not appear when the discard could play the card, as a play warns only when the card is
- * known to be unplayable.
+ * the hand has a card that is known to be playable. The second warning needs the H-Group
+ * conventions setting. It does not appear when the card could be of an inverted suit (such as
+ * orange), since discarding such a card can play it. The first does not appear when the discard
+ * could play the card, as a play warns only when the card is known to be unplayable.
  *
  * @param cardState The state of the card being discarded.
  * @param discard Called if the discard should proceed.
@@ -132,7 +133,11 @@ export function confirmDiscard(
     return;
   }
 
-  if (!couldBeInverted(cardState) && handHasKnownPlayableCard(cardState)) {
+  if (
+    store.getState().session.settings.hGroupConventions
+    && !couldBeInverted(cardState)
+    && handHasKnownPlayableCard(cardState)
+  ) {
     askForConfirmation(
       {
         title: "You have a playable card.",

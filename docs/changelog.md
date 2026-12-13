@@ -10,6 +10,8 @@ of the repository.
 ## December 13th, 2026
 
 - `/findvariant` now works only before the game starts.
+- The warning before you discard while holding a known playable card now appears
+  only with the "H-Group Features" setting.
 
 ## December 12th, 2026
 

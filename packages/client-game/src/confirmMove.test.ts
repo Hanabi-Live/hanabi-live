@@ -14,6 +14,16 @@ vi.mock("./gameSession.ts", () => ({
   currentVariant: () => globals.variant,
 }));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({ askForConfirmation }));
+const settings = { hGroupConventions: true };
+vi.mock("@hanabi-live/client-core/store.ts", () => ({
+  store: {
+    getState: () => ({
+      session: {
+        settings,
+      },
+    }),
+  },
+}));
 const { confirmPlay, confirmDiscard } = await import("./confirmMove.ts");
 
 const NUM_SUITS = 5;
@@ -220,6 +230,7 @@ describe("confirmDiscard", () => {
   beforeEach(() => {
     askForConfirmation.mockClear();
     globals.variant = getVariantByRecipe("r-y-g-b-p");
+    settings.hGroupConventions = true;
   });
 
   test("warns when the card is known to be critical", () => {
@@ -253,6 +264,14 @@ describe("confirmDiscard", () => {
       undefined,
     );
     expect(send).not.toHaveBeenCalled();
+  });
+
+  test("discards without a warning a card beside a known playable card without H-Group conventions", () => {
+    settings.hGroupConventions = false;
+    const send = discard([tuple(BLUE, 3)], [tuple(RED, 1), tuple(BLUE, 1)]);
+
+    expect(askForConfirmation).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalled();
   });
 
   test("discards without a warning when the card could be orange", () => {
