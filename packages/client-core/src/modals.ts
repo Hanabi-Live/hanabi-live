@@ -1,5 +1,6 @@
 // Modals (boxes that hover on top of the UI). "ModalHost.tsx" draws the one that is open.
 
+import type { ServerEventData } from "@hanabi-live/data";
 import type { ChatRoom } from "./chatDraftsSlice.ts";
 import type {
   Confirmation,
@@ -271,6 +272,24 @@ export function showCuratedVariantsModal(
       focusToRestore: getFocusToRestore(),
       onSubmit: onPick,
     },
+  );
+}
+
+/**
+ * Shows the variants that "/findvariant" offers. When the modal closes, the focus goes back to
+ * where it was, such as the chat.
+ */
+export function showFindVariantModal(
+  choices: ServerEventData["variantChoices"],
+): void {
+  showModal(
+    {
+      kind: "findVariant",
+      choices,
+    },
+    true,
+    true,
+    { focusToRestore: getFocusToRestore() },
   );
 }
 

@@ -13,9 +13,9 @@ import {
   CRITICAL_ICON,
   SCARCE_ICON,
   getFlagIcon,
+  getRecipeDeckSuits,
   getRecipeDescription,
   getRecipeSuit,
-  getRecipeSuits,
 } from "./variantBuilder.ts";
 
 /** The choice of the dropdown that opens the modal of curated variants, and the modal's title. */
@@ -76,11 +76,14 @@ export function CuratedVariants({
               <h3 className="tw:m-0 tw:mb-[0.25em] tw:px-[0.5em] tw:text-[0.9em] tw:font-normal tw:text-text-label">
                 {label}
               </h3>
-              <CuratedList
+              <VariantList
                 currentRecipe={currentRecipe}
                 onPick={onPick}
-                recipes={recipes}
                 swatches={showSuitColor}
+                variants={recipes.map((recipe) => ({
+                  recipe,
+                  name: getRecipeName(recipe),
+                }))}
               />
             </section>
           ),
@@ -90,28 +93,40 @@ export function CuratedVariants({
   );
 }
 
-function CuratedList({
+/**
+ * A list of variants, each a button that picks it. A list with `swatches` marks each variant with
+ * the color of its suit. The variant with `currentRecipe` has the row highlight. A variant with
+ * `numGames` shows it at the end of its row.
+ */
+export function VariantList({
   currentRecipe,
   onPick,
-  recipes,
   swatches,
+  variants,
 }: {
-  readonly currentRecipe: string;
+  readonly currentRecipe?: string;
   readonly onPick: (recipe: string) => void;
-  readonly recipes: readonly string[];
   readonly swatches: boolean;
-}) {
+  readonly variants: ReadonlyArray<{
+    readonly recipe: string;
+    readonly name: string;
+    readonly numGames?: number;
+  }>;
+}): React.JSX.Element {
   return (
     <ul className="tw:m-0 tw:list-none tw:p-0">
-      {recipes.map((recipe) => {
+      {variants.map(({ recipe, name, numGames }) => {
         const current = recipe === currentRecipe;
-        const name = getRecipeName(recipe);
         const suit = swatches ? getRecipeSuit(recipe) : undefined;
         return (
           <li key={recipe}>
             <button
               aria-current={current ? "true" : undefined}
-              aria-label={name}
+              aria-label={
+                numGames === undefined
+                  ? name
+                  : `${name}, ${numGames.toLocaleString()} games`
+              }
               className={`tw:flex tw:w-full tw:cursor-pointer tw:items-center tw:gap-[0.5em] tw:rounded-[3px] tw:border-none tw:px-[0.5em] tw:py-[0.15em] tw:text-left tw:leading-snug tw:[font-family:inherit] tw:[font-size:inherit] tw:text-(--text) tw:hover:bg-(--row-hover-bg) tw:hover:text-(--menu-hover-text) tw:[font-weight:inherit] ${current ? "tw:bg-(--row-hover-bg)" : "tw:bg-transparent"}`}
               data-current={current ? "" : undefined}
               onClick={() => {
@@ -126,6 +141,11 @@ function CuratedList({
               {!swatches && <Marker recipe={recipe} />}
               {swatches && <SuitDot size="tw:size-[0.75em]" suit={suit} />}
               {name}
+              {numGames !== undefined && (
+                <span className="tw:ml-auto tw:pl-[1.5em] tw:tabular-nums">
+                  {numGames.toLocaleString()}
+                </span>
+              )}
             </button>
           </li>
         );
@@ -153,7 +173,7 @@ function Marker({ recipe }: { readonly recipe: string }) {
       aria-hidden
       className="tw:flex tw:h-[0.75em] tw:w-[1.8em] tw:shrink-0 tw:overflow-hidden tw:rounded-[3px] tw:border tw:border-solid tw:border-black/40"
     >
-      {getRecipeSuits(recipe).map((suit) => (
+      {getRecipeDeckSuits(recipe).map((suit) => (
         <span
           className="tw:flex-1"
           key={suit.name}

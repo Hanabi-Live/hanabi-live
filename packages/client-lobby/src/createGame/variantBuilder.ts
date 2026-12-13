@@ -1980,11 +1980,13 @@ export function getRecipeSuit(recipe: string): Suit | undefined {
   return id === undefined ? undefined : getSuitsById().get(id);
 }
 
-/** The suits of a recipe's deck, in order, for their colors in a menu. */
-export function getRecipeSuits(recipe: string): readonly Suit[] {
-  return getChosenSuitIds(getChoice(recipe)).flatMap((id) => {
-    const suit = getSuitsById().get(id);
-    return suit === undefined ? [] : [suit];
+/**
+ * The suits of a recipe's deck, including the normal suits, in order, for their colors in a menu.
+ */
+export function getRecipeDeckSuits(recipe: string): readonly Suit[] {
+  return getChoice(recipe).suits.flatMap((suit) => {
+    const deckSuit = getSuitsById().get(getRecipeSuitKey(suit));
+    return deckSuit === undefined ? [] : [deckSuit];
   });
 }
 

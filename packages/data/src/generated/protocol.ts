@@ -2026,9 +2026,9 @@ export const tableSetOwnerRequestSchema = z
   .readonly();
 
 /**
- * Settings for a table that the server suggests to its owner, such as a variant from
- * `/findvariant` or the options that another player proposes. The client shows them in the
- * table's chat with a button that applies them.
+ * Settings for a table that the server suggests to its owner, such as a variant that another
+ * player picks after `/findvariant` or the options that another player proposes. The client shows
+ * them in the table's chat with a button that applies them.
  */
 export const tableSettingsSuggestionSchema = z
   .strictObject({ settings: tableSettingsSchema, tableId: tableIdSchema })
@@ -2064,6 +2064,20 @@ export const tableTerminateVoteRequestSchema = z
   .readonly();
 export const tableUpdateRequestSchema = z
   .strictObject({ settings: tableSettingsSchema, tableId: tableIdSchema })
+  .readonly();
+
+/**
+ * A pick from the variants that `/findvariant` offered. The owner of a table that has not started
+ * sets its variant. Anyone else suggests the variant.
+ */
+export const tableVariantPickRequestSchema = z
+  .strictObject({
+    /**
+     * The recipe of the variant. Absent to pick a random one of the offered variants.
+     */
+    recipe: z.string().min(1).optional(),
+    tableId: tableIdSchema,
+  })
   .readonly();
 
 /**
@@ -2121,6 +2135,50 @@ export const userInactiveRequestSchema = z
   .readonly();
 export const userRemovedSchema = z
   .strictObject({ userId: userIdSchema })
+  .readonly();
+
+/**
+ * A variant that `/findvariant` offers.
+ */
+const variantChoiceSchema = z
+  .strictObject({
+    name: z.string().min(1),
+    /**
+     * How many games of the variant the site has. Only the most played variants (`popular`) have
+     * it.
+     */
+    numGames: countSchema.optional(),
+    recipe: z.string().min(1),
+  })
+  .readonly();
+
+/**
+ * Which variants `/findvariant` offers: the curated variants in which no participant has the
+ * max score (`curated`), or else the variants that every participant needs for an
+ * achievement (`achievement`), or else the most played variants in which no participant has
+ * the max score (`popular`).
+ */
+const variantChoiceKindSchema = z.enum(["curated", "achievement", "popular"]);
+
+/**
+ * The variants that `/findvariant` offers to the player who sent it. The client shows them in a
+ * modal. The player picks one, or a random one, with `tableVariantPick`.
+ */
+export const variantChoicesSchema = z
+  .strictObject({
+    kind: variantChoiceKindSchema,
+    /**
+     * The number of participants, whose max scores the search compared.
+     */
+    numPlayers: numPlayersSchema,
+    /**
+     * Whether a pick sets the table's variant, because the player is the owner of a table that
+     * has not started. Otherwise, a pick suggests the variant.
+     */
+    selects: z.boolean(),
+    tableId: tableIdSchema,
+    variants: z.array(variantChoiceSchema).min(1).readonly(),
+  })
   .readonly();
 
 /**
@@ -2227,6 +2285,7 @@ export const CLIENT_REQUEST_SCHEMAS = {
   tableUnattend: tableRefSchema,
   tableUpdate: tableUpdateRequestSchema,
   tableVariant: tableVariantRequestSchema,
+  tableVariantPick: tableVariantPickRequestSchema,
   tagAdd: tagRequestSchema,
   tagRemove: tagRequestSchema,
   tagSearch: tagSearchRequestSchema,
@@ -2271,6 +2330,7 @@ export const SERVER_EVENT_SCHEMAS = {
   tableSettingsSuggestion: tableSettingsSuggestionSchema,
   user: userSchema,
   userRemoved: userRemovedSchema,
+  variantChoices: variantChoicesSchema,
   votes: votesSchema,
   warning: noticeSchema,
   welcome: welcomeSchema,

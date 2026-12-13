@@ -57,6 +57,7 @@ macro_rules! request_contracts {
             TableVariant "tableVariant" => TableVariantRequest, reply TABLE_VARIANT: VariantListEntry;
             TableCreate "tableCreate" => TableCreateRequest;
             TableUpdate "tableUpdate" => TableUpdateRequest;
+            TableVariantPick "tableVariantPick" => TableVariantPickRequest;
             ReplayCreate "replayCreate" => ReplayCreateRequest;
             PlayerAction "playerAction" => PlayerActionRequest;
             Pause "pause" => PauseRequest;
@@ -94,6 +95,7 @@ macro_rules! event_contracts {
             CHAT_LIST "chatList" => ChatList;
             CHAT_TYPING "chatTyping" => ChatTyping;
             TABLE_SETTINGS_SUGGESTION "tableSettingsSuggestion" => TableSettingsSuggestion;
+            VARIANT_CHOICES "variantChoices" => VariantChoices;
             TABLE_JOINED "tableJoined" => TableJoined;
             TABLE_LEFT "tableLeft" => TableRef;
             TABLE_REMOVED "tableRemoved" => TableRef;

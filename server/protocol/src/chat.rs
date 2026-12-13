@@ -169,9 +169,51 @@ impl ChatMessage {
     }
 }
 
-/// Settings for a table that the server suggests to its owner, such as a variant from
-/// `/findvariant` or the options that another player proposes. The client shows them in the
-/// table's chat with a button that applies them.
+named_enum! {
+    /// Which variants `/findvariant` offers: the curated variants in which no participant has the
+    /// max score (`curated`), or else the variants that every participant needs for an
+    /// achievement (`achievement`), or else the most played variants in which no participant has
+    /// the max score (`popular`).
+    pub enum VariantChoiceKind {
+        Curated => "curated",
+        Achievement => "achievement",
+        Popular => "popular",
+    }
+}
+
+/// The variants that `/findvariant` offers to the player who sent it. The client shows them in a
+/// modal. The player picks one, or a random one, with `tableVariantPick`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct VariantChoices {
+    pub table_id: TableId,
+    pub kind: VariantChoiceKind,
+    /// The number of participants, whose max scores the search compared.
+    pub num_players: NumPlayers,
+    /// Whether a pick sets the table's variant, because the player is the owner of a table that
+    /// has not started. Otherwise, a pick suggests the variant.
+    pub selects: bool,
+    #[schemars(length(min = 1))]
+    pub variants: Vec<VariantChoice>,
+}
+
+/// A variant that `/findvariant` offers.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct VariantChoice {
+    #[schemars(length(min = 1))]
+    pub name: String,
+    #[schemars(length(min = 1))]
+    pub recipe: String,
+    /// How many games of the variant the site has. Only the most played variants (`popular`) have
+    /// it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub num_games: Option<Count>,
+}
+
+/// Settings for a table that the server suggests to its owner, such as a variant that another
+/// player picks after `/findvariant` or the options that another player proposes. The client shows
+/// them in the table's chat with a button that applies them.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TableSettingsSuggestion {

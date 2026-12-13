@@ -71,6 +71,11 @@ commands.set("tableSettingsSuggestion", (data) => {
   chat.addSettingsSuggestion(data, false);
 });
 
+// Received by a player who sent "/findvariant", with the variants to pick from.
+commands.set("variantChoices", (data) => {
+  modals.showFindVariantModal(data);
+});
+
 commands.set("chatDeleted", (data) => {
   removeDeletedLobbyMessage(data.chatId);
 });

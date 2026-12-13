@@ -9,8 +9,8 @@ use crate::errors::CommandResult;
 use crate::errors::OrReject;
 use crate::routing::PhaseRequest;
 use crate::{
-    game::Game,
-    model::{MS_PER_SECOND, Phase, Player, Snapshot, TableSnapshot},
+    game::{Game, Options},
+    model::{ExtraOptions, MS_PER_SECOND, Phase, Player, Snapshot, TableSnapshot},
     transport::{Session, frame},
 };
 use anyhow::Context;
@@ -131,7 +131,7 @@ impl TableActor {
         let name = table_name(&settings.name)?;
         let max_players = usize::from(settings.max_players);
         let extra = requested_extra(&settings)?;
-        let variant = options.variant()?;
+        options.variant()?;
         let changes = option_changes(&self.table, &options, &name, max_players, &extra);
         if session.user != self.table.owner.user_id {
             ensure_or_reject!(!changes.is_empty(), "There are no new options proposed.");
@@ -169,6 +169,22 @@ impl TableActor {
         if changes.is_empty() {
             return Ok(());
         }
+        let notice = format!("{} has changed game options.", session.name);
+        self.apply_settings(&session, options, name, max_players, extra, &notice)
+            .await
+    }
+    /// Sets the table's settings, which its owner `session` changes, and posts `notice` in the
+    /// chat. The players past the new limit leave.
+    pub(super) async fn apply_settings(
+        &mut self,
+        session: &Session,
+        options: Options,
+        name: String,
+        max_players: usize,
+        extra: ExtraOptions,
+        notice: &str,
+    ) -> CommandResult<()> {
+        let variant = options.variant()?;
         let announce = self.charge_notice(session.user);
         let mut next = self.candidate();
         next.name = name;
@@ -176,10 +192,7 @@ impl TableActor {
         next.max_players = max_players;
         next.extra = extra;
         let message = if announce {
-            table_notice(
-                &mut next,
-                &format!("{} has changed game options.", session.name),
-            )
+            table_notice(&mut next, notice)
         } else {
             None
         };

@@ -154,6 +154,18 @@ pub struct TableVariantRequest {
     pub recipe: String,
 }
 
+/// A pick from the variants that `/findvariant` offered. The owner of a table that has not started
+/// sets its variant. Anyone else suggests the variant.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TableVariantPickRequest {
+    pub table_id: TableId,
+    /// The recipe of the variant. Absent to pick a random one of the offered variants.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub recipe: Option<String>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TableCreateRequest {

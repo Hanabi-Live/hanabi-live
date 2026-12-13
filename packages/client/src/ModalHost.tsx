@@ -12,6 +12,7 @@ import {
 import type { ModalContent } from "@hanabi-live/client-core/modalSlice.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { CuratedVariants } from "@hanabi-live/client-lobby/createGame/CuratedVariants.tsx";
+import { FindVariant } from "@hanabi-live/client-lobby/createGame/FindVariant.tsx";
 import { useLayoutEffect, useRef, useState } from "react";
 import { MessageModal } from "./MessageModal.tsx";
 import { PromptModal } from "./PromptModal.tsx";
@@ -38,6 +39,10 @@ const MODAL_ELEMENTS = {
   },
   curatedVariants: {
     id: "curated-variants-modal",
+    className: "modal modal-curated-variants",
+  },
+  findVariant: {
+    id: "find-variant-modal",
     className: "modal modal-curated-variants",
   },
 } as const satisfies Record<
@@ -226,6 +231,10 @@ function ModalBody({ content }: { readonly content: ModalContent }) {
       return (
         <CuratedVariants currentRecipe={content.recipe} onPick={submitPrompt} />
       );
+    }
+
+    case "findVariant": {
+      return <FindVariant choices={content.choices} />;
     }
   }
 }

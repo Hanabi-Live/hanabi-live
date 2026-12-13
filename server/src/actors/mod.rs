@@ -475,6 +475,8 @@ struct TableActor {
     end_notice: Option<chat::ShownNotice>,
     /// Whether a variant search is pending. A table runs one at a time.
     discovering: bool,
+    /// The variants that `/findvariant` last offered to each user, who picks one of them.
+    offered_variants: HashMap<UserId, chat::OfferedVariants>,
     /// The achievements of saved games, which the background statistics work sends, with the
     /// names of each game's players. The table's loop waits for them.
     queued_achievements: Vec<QueuedAchievements>,

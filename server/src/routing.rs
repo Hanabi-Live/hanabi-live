@@ -5,7 +5,8 @@ use hanabi_protocol::{
     PauseQueueRequest, PauseRequest, PlayerActionRequest, RelationshipRequest, ReplayAction,
     SettingsRequest, TableId, TableRestartDeclineRequest, TableSetOwnerRequest,
     TableSpectateRequest, TableStartRequest, TableTerminateVoteRequest, TableUpdateRequest,
-    TableVariantRequest, TagRequest, TagSearchRequest, UserInactiveRequest,
+    TableVariantPickRequest, TableVariantRequest, TagRequest, TagSearchRequest,
+    UserInactiveRequest,
 };
 
 #[derive(Clone, Copy, Debug)]
@@ -63,6 +64,8 @@ pub enum TableRequest<'a> {
     Chat(&'a ChatRequest),
     ChatRead,
     ChatTyping,
+    /// A pick from the variants that `/findvariant` offered.
+    TableVariantPick(&'a TableVariantPickRequest),
     /// A command whose result depends on the table's phase.
     Phase(PhaseRequest<'a>),
 }
@@ -152,6 +155,7 @@ pub fn route(message: &ClientRequest) -> Route<'_> {
         M::ChatTyping(r) => Route::Table(r.table_id, T::ChatTyping),
         M::TableStart(r) => Route::Table(r.table_id, T::Phase(P::TableStart(r))),
         M::TableUpdate(r) => Route::Table(r.table_id, T::Phase(P::TableUpdate(r))),
+        M::TableVariantPick(r) => Route::Table(r.table_id, T::TableVariantPick(r)),
         M::TableTerminate(r) => Route::Table(r.table_id, T::Phase(P::TableTerminate)),
         M::TableTerminateVote(r) => Route::Table(r.table_id, T::Phase(P::TableTerminateVote(r))),
         M::PlayerAction(r) => Route::Table(r.table_id, T::Phase(P::PlayerAction(r))),

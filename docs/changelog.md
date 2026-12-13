@@ -13,6 +13,9 @@ of the repository.
   "yr1", "r1,y1", or "red 1, yellow 1" to "r1, y1".
 - The `/missing` command, the shared missing scores page, and its API route were
   removed. Use `/findvariant` instead.
+- `/findvariant` now shows a list of the variants that the team needs. Pick one,
+  or a random one. The table owner sets the variant, and anyone else suggests it
+  in the chat.
 
 ## December 11th, 2026
 

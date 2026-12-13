@@ -8,7 +8,10 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use hanabi_protocol::UserId;
-use hanabi_protocol::{Chat, ChatAuthor, ChatMessage, MAX_PLAYERS, MIN_PLAYERS, TableId};
+use hanabi_protocol::{
+    Chat, ChatAuthor, ChatMessage, MAX_PLAYERS, MIN_PLAYERS, TableId, TableVariantPickRequest,
+    VariantChoice, VariantChoiceKind, VariantChoices,
+};
 use std::{
     collections::HashSet,
     sync::Arc,
@@ -21,19 +24,9 @@ const TYPING_TIMEOUT: Duration =
     Duration::from_millis(hanabi_protocol::TYPING_TIMEOUT_MS.unsigned_abs());
 /// The fewest players for the Impostor command, which needs more than one other player.
 const MIN_IMPOSTOR_PLAYERS: usize = MIN_PLAYERS + 1;
-/// How many of the most played variants that a team needs `/findvariant` chooses from, once the
+/// How many of the most played variants that a team needs `/findvariant` offers, once the
 /// team has every curated max score and no variant that everyone needs for an achievement.
 const POPULAR_VARIANT_CHOICES: usize = 5;
-
-/// The end of a sentence that says that the team has every curated max score, when no variant is
-/// needed by everyone for an achievement. A team that is too small for the achievements needs none.
-fn no_achievement_variant(count: usize) -> &'static str {
-    if count >= usize::from(hanabi_protocol::MIN_ACHIEVEMENT_PLAYERS) {
-        " and no variant that everyone here needs for an achievement"
-    } else {
-        ""
-    }
-}
 
 pub(super) fn server_chat(id: TableId, message: &str) -> Chat {
     table_chat(id, ChatMessage::server(message, chat_time()))
@@ -241,38 +234,80 @@ impl TableActor {
     }
 }
 
-/// The text of a table chat message that asks for `/findvariant`, as the table shows it, if it
-/// does. The command picks a random curated variant that the participants need, or else a random
-/// variant that all of them need for an achievement, or else a random one of the most played
-/// variants that they need.
-pub(super) fn variant_discovery(message: &str) -> Option<String> {
-    let text = crate::accounts::normalize_chat(message).ok()?;
-    matches!(
-        ChatCommand::parse(&text)?.kind,
-        CommandKind::Table(TableChatCommand::FindVariant)
-    )
-    .then_some(text)
+/// Whether a table chat message asks for `/findvariant`, which offers the participants the curated
+/// variants that they need, or else the variants that all of them need for an achievement, or else
+/// the most played variants that they need.
+pub(super) fn is_variant_discovery(message: &str) -> bool {
+    crate::accounts::normalize_chat(message).is_ok_and(|text| {
+        ChatCommand::parse(&text).is_some_and(|command| {
+            matches!(
+                command.kind,
+                CommandKind::Table(TableChatCommand::FindVariant)
+            )
+        })
+    })
 }
-/// A variant search: who asked and with what message, and whose scores it compares.
+/// A variant search: who asked, and whose scores it compares.
 pub(super) struct VariantDiscovery {
     pub(super) requester: Arc<Session>,
-    pub(super) command: String,
     pub(super) participants: Vec<(UserId, String)>,
 }
 
-/// What a variant search found.
-pub(super) enum Found {
-    /// For `/findvariant`: a random curated variant that the participants need, out of this many.
-    RandomCurated(&'static hanabi_engine::Variant, usize),
-    /// For `/findvariant`: the participants have every curated max score, and this is a random
-    /// variant that all of them need for an achievement, out of this many.
-    RandomAchievement(&'static hanabi_engine::Variant, usize),
-    /// For `/findvariant`: the participants have every curated max score and no variant that all
-    /// of them need for an achievement, and this is a random one of the most played variants that
-    /// they need, out of this many.
-    RandomPopular(&'static hanabi_engine::Variant, usize),
-    /// For `/findvariant`: the participants have a max score in every variant.
-    AllMaxed,
+/// What a variant search found: the variants that it offers, or none when the participants have a
+/// max score in every variant.
+pub(super) type Found = Option<OfferedVariants>;
+
+/// The variants that `/findvariant` offered to a player, who picks one of them.
+pub(super) struct OfferedVariants {
+    kind: VariantChoiceKind,
+    /// The number of participants whose scores the search compared.
+    num_players: usize,
+    variants: Vec<OfferedVariant>,
+}
+
+/// A variant that `/findvariant` offered.
+struct OfferedVariant {
+    variant: &'static hanabi_engine::Variant,
+    /// How many games of the variant the site has, for a most played variant.
+    num_games: Option<hanabi_protocol::Count>,
+}
+
+impl From<&'static hanabi_engine::Variant> for OfferedVariant {
+    fn from(variant: &'static hanabi_engine::Variant) -> Self {
+        Self {
+            variant,
+            num_games: None,
+        }
+    }
+}
+
+impl OfferedVariants {
+    /// How a chat message names a random variant of these, such as "a random curated variant (of
+    /// 12) that no one here has the 3-player max score in".
+    fn random_description(&self) -> String {
+        let count = self.num_players;
+        let choices = self.variants.len();
+        match (self.kind, choices) {
+            (VariantChoiceKind::Curated, 1) => format!(
+                "the only curated variant that no one here has the {count}-player max score in"
+            ),
+            (VariantChoiceKind::Curated, _) => format!(
+                "a random curated variant (of {choices}) that no one here has the {count}-player max score in"
+            ),
+            (VariantChoiceKind::Achievement, 1) => {
+                "the only variant that everyone here needs for an achievement".into()
+            }
+            (VariantChoiceKind::Achievement, _) => format!(
+                "a random variant (of {choices}) that everyone here needs for an achievement"
+            ),
+            (VariantChoiceKind::Popular, 1) => format!(
+                "the most played variant that no one here has the {count}-player max score in"
+            ),
+            (VariantChoiceKind::Popular, _) => format!(
+                "a random variant (of the {choices} most played) that no one here has the {count}-player max score in"
+            ),
+        }
+    }
 }
 
 impl TableActor {
@@ -338,7 +373,6 @@ impl TableActor {
     pub(super) fn start_discovery(
         &mut self,
         requester: Arc<Session>,
-        command: String,
     ) -> CommandResult<impl Future<Output = Completed> + Send + 'static> {
         ensure_or_reject!(
             !self.discovering,
@@ -375,12 +409,17 @@ impl TableActor {
             let curated: Vec<_> = crate::public_http::curated_variants()?
                 .into_iter()
                 .filter(|variant| !completed.contains(&variant.id))
+                .map(OfferedVariant::from)
                 .collect();
+            let offer = |kind, variants| {
+                Ok(Some(OfferedVariants {
+                    kind,
+                    num_players: count,
+                    variants,
+                }))
+            };
             if !curated.is_empty() {
-                return Ok(Found::RandomCurated(
-                    curated[rand::random_range(0..curated.len())],
-                    curated.len(),
-                ));
+                return offer(VariantChoiceKind::Curated, curated);
             }
             // A game with fewer players does not count toward the achievements.
             if count >= usize::from(hanabi_protocol::MIN_ACHIEVEMENT_PLAYERS) {
@@ -392,43 +431,48 @@ impl TableActor {
                     .collect();
                 if !wanted.is_empty() {
                     wanted.sort_unstable();
-                    let id = wanted[rand::random_range(0..wanted.len())];
-                    return Ok(Found::RandomAchievement(
-                        hanabi_engine::get_variant_by_id(id)?,
-                        wanted.len(),
-                    ));
+                    let variants = wanted
+                        .into_iter()
+                        .map(|id| hanabi_engine::get_variant_by_id(id).map(OfferedVariant::from))
+                        .collect::<Result<_>>()?;
+                    return offer(VariantChoiceKind::Achievement, variants);
                 }
             }
-            // Each player's count of games in a variant adds up to how much it is played.
-            let played = sqlx::query_scalar!(
-                r#"SELECT variant_id AS "variant_id!" FROM user_stats
-                   GROUP BY variant_id ORDER BY sum(num_games) DESC, variant_id"#
+            // Each player of a game with a number of players counts the game once, so the counts of
+            // the players with that number add up to that many times the variant's games.
+            let played = sqlx::query!(
+                r#"SELECT variant_id AS "variant_id!",
+                     round(sum(games))::bigint AS "num_games!"
+                   FROM (SELECT variant_id, sum(num_games)::numeric / num_players AS games
+                         FROM user_stats GROUP BY variant_id, num_players) AS counts
+                   GROUP BY variant_id ORDER BY sum(games) DESC, variant_id"#
             )
             .fetch_all(&store.primary)
             .await?;
             let mut needed = Vec::new();
-            for id in played {
+            for row in played {
                 if needed.len() == POPULAR_VARIANT_CHOICES {
                     break;
                 }
-                let Ok(variant) = hanabi_engine::get_variant_by_id(u32::try_from(id)?) else {
+                let Ok(variant) = hanabi_engine::get_variant_by_id(u32::try_from(row.variant_id)?)
+                else {
                     continue;
                 };
                 if !completed.contains(&variant.id) {
-                    needed.push(variant);
+                    needed.push(OfferedVariant {
+                        variant,
+                        num_games: Some(hanabi_protocol::Count::try_from(row.num_games)?),
+                    });
                 }
             }
-            Ok(if needed.is_empty() {
-                Found::AllMaxed
-            } else {
-                let count = needed.len();
-                Found::RandomPopular(needed.swap_remove(rand::random_range(0..count)), count)
-            })
+            if needed.is_empty() {
+                return Ok(None);
+            }
+            offer(VariantChoiceKind::Popular, needed)
         };
         self.discovering = true;
         let discovery = VariantDiscovery {
             requester,
-            command,
             participants,
         };
         Ok(async move {
@@ -484,101 +528,139 @@ impl TableActor {
         }
         self.publish(e).await
     }
+    /// Whether a pick of `/findvariant` by `session` sets the table's variant, rather than suggests
+    /// it.
+    fn pick_selects(&self, session: &Session) -> bool {
+        matches!(self.table.phase, Phase::Pregame { .. })
+            && session.user == self.table.owner.user_id
+    }
+    /// Sends the variants that a search found to the player who asked for them.
     pub(super) async fn finish_discovery(
         &mut self,
         query: VariantDiscovery,
         found: Result<Found>,
     ) -> CommandResult<()> {
+        let requester = query.requester;
         ensure_or_reject!(
-            self.attending(&query.requester),
+            self.attending(&requester),
             "Variant requester is no longer at this table."
         );
-        let count = query.participants.len();
-        let (text, selected) = match found? {
-            Found::RandomCurated(variant, choices) => (
-                if choices == 1 {
-                    format!(
-                        "There is only one variant left that everyone needs the {count}-player max score in: {}",
-                        variant.name
-                    )
-                } else {
-                    format!(
-                        "Here is a random variant (of {choices} total) that everyone needs the {count}-player max score in: {}",
-                        variant.name
-                    )
-                },
-                Some(variant.id),
-            ),
-            Found::RandomPopular(variant, choices) => (
-                format!(
-                    "This team has the {count}-player max score in every curated variant{}. Here is {} that no one here has the {count}-player max score in: {}",
-                    no_achievement_variant(count),
-                    if choices == 1 {
-                        "the most played variant".to_owned()
-                    } else {
-                        format!("a random variant out of the {choices} most played")
-                    },
-                    variant.name
+        let mut e = self.effects();
+        let Some(offered) = found? else {
+            let message = private_server_chat(
+                self.table.id,
+                &requester.name,
+                &format!(
+                    "This team has the {}-player max score in every variant. Create a new variant!",
+                    query.participants.len()
                 ),
-                Some(variant.id),
+            );
+            e.messages
+                .push((requester, frame(hanabi_protocol::event::CHAT, message)));
+            return self.publish(e).await;
+        };
+        let choices = VariantChoices {
+            table_id: self.table.id,
+            kind: offered.kind,
+            num_players: hanabi_protocol::NumPlayers::try_from(offered.num_players)?,
+            selects: self.pick_selects(&requester),
+            variants: offered
+                .variants
+                .iter()
+                .map(|offered| VariantChoice {
+                    name: offered.variant.name.clone(),
+                    recipe: offered.variant.recipe.clone(),
+                    num_games: offered.num_games,
+                })
+                .collect(),
+        };
+        e.messages.push((
+            requester.clone(),
+            frame(hanabi_protocol::event::VARIANT_CHOICES, choices),
+        ));
+        self.offered_variants.insert(requester.user, offered);
+        self.publish(e).await
+    }
+    /// Picks one of the variants that `/findvariant` offered, or a random one. The owner of a table
+    /// that has not started sets its variant. Anyone else suggests the variant in the chat, and the
+    /// owner gets a button that sets it.
+    pub(super) async fn pick_variant(
+        &mut self,
+        session: Arc<Session>,
+        request: &TableVariantPickRequest,
+    ) -> CommandResult<()> {
+        ensure_or_reject!(self.attending(&session), "Not attending.");
+        let offered = self
+            .offered_variants
+            .get(&session.user)
+            .or_reject("Use /findvariant first.")?;
+        let (variant, described) = match &request.recipe {
+            Some(recipe) => (
+                offered
+                    .variants
+                    .iter()
+                    .find(|offered| offered.variant.recipe == *recipe)
+                    .or_reject("/findvariant did not offer this variant.")?
+                    .variant,
+                "the variant".to_owned(),
             ),
-            Found::RandomAchievement(variant, choices) => (
-                format!(
-                    "This team has the {count}-player max score in every curated variant. Here is a random variant (of {choices} total) that everyone here needs for an achievement: {}",
-                    variant.name
-                ),
-                Some(variant.id),
-            ),
-            Found::AllMaxed => (
-                format!(
-                    "This team has the {count}-player max score in every variant. Create a new variant!"
-                ),
-                None,
+            None => (
+                offered.variants[rand::random_range(0..offered.variants.len())].variant,
+                offered.random_description(),
             ),
         };
-        // The command shows who asked for the result.
-        let command = authored_chat(self.table.id, &query.requester.name, &query.command);
-        let message = server_chat(self.table.id, &text);
+        let mut options = self.table.options.clone();
+        options.variant_id = variant.id;
+        hanabi_engine::ensure_deck_deals(&options)?;
+        if self.pick_selects(&session) {
+            let notice = format!("{} selects {described}: {}", session.name, variant.name);
+            let (name, max_players, extra) = (
+                self.table.name.clone(),
+                self.table.max_players,
+                self.table.extra.clone(),
+            );
+            return self
+                .apply_settings(&session, options, name, max_players, extra, &notice)
+                .await;
+        }
+        // A suggestion is a message in the table's chat, which a muted user cannot write to.
+        ensure_or_reject!(
+            !crate::accounts::is_muted(&self.store.primary, &session.ip).await?,
+            "{}",
+            super::MUTED
+        );
+        self.charge_chat(session.user)?;
+        let message = server_chat(
+            self.table.id,
+            &format!("{} suggests {described}: {}", session.name, variant.name),
+        );
         let mut next = self.candidate();
-        push_chat(
-            &mut next,
-            [
-                (Some(query.requester.user), command.clone()),
-                (None, message.clone()),
-            ],
-        )?;
+        push_chat(&mut next, [(None, message.clone())])?;
         self.persist(next).await?;
-        let mut effects = self.effects();
-        self.add_chat(&mut effects, &command);
-        self.add_chat(&mut effects, &message);
-        if let Some(variant) = selected
-            && matches!(self.table.phase, Phase::Pregame { .. })
-            && self.table.players().len() == query.participants.len()
-            && self
-                .table
-                .players()
-                .iter()
-                .all(|player| query.participants.iter().any(|(id, _)| player.is(*id)))
+        let mut e = self.effects();
+        self.add_chat(&mut e, &message);
+        if matches!(self.table.phase, Phase::Pregame { .. })
             && let Some(owner) = self
                 .attendees
                 .get(&self.table.owner.user_id)
                 .filter(|a| self.attending(&a.session))
         {
-            let mut options = self.table.options.clone();
-            options.variant_id = variant;
-            let proposal = options_suggestion(
+            let suggestion = options_suggestion(
                 self.table.id,
                 &options,
                 &self.table.name,
                 self.table.max_players,
                 &self.table.extra,
             );
-            effects.messages.push((
+            e.messages.push((
                 owner.session.clone(),
-                frame(hanabi_protocol::event::TABLE_SETTINGS_SUGGESTION, proposal),
+                frame(
+                    hanabi_protocol::event::TABLE_SETTINGS_SUGGESTION,
+                    suggestion,
+                ),
             ));
         }
-        self.publish(effects).await
+        self.publish(e).await
     }
     pub(super) async fn chat_presence(
         &mut self,

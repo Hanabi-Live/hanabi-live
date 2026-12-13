@@ -1,6 +1,7 @@
 // The modal that is open, if any. "modals.ts" opens and closes it, and keeps the functions that its
 // buttons run, since functions cannot go in the store. "ModalHost.tsx" draws it.
 
+import type { ServerEventData } from "@hanabi-live/data";
 import type { Rank, SuitRankTuple } from "@hanabi-live/game";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
@@ -92,7 +93,12 @@ export type ModalContent =
   /** The emote and emoji picker, which adds to the draft of this chat. */
   | { readonly kind: "emoji"; readonly room: ChatRoom }
   /** The menu of curated variants of Create Game, which marks the variant of the form. */
-  | { readonly kind: "curatedVariants"; readonly recipe: string };
+  | { readonly kind: "curatedVariants"; readonly recipe: string }
+  /** The variants that "/findvariant" offers. */
+  | {
+      readonly kind: "findVariant";
+      readonly choices: ServerEventData["variantChoices"];
+    };
 
 interface OpenModal {
   /** Each modal has its own ID, so that it starts again, even after a modal of the same kind. */

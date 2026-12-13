@@ -3,7 +3,7 @@ use super::{
     Allocation, Attendance, Blocks, Command, Effects, GameInfo, HubCommand, LEADER_RECONNECT_GRACE,
     PREGAME_RECONNECT_GRACE, REPLAY_RECONNECT_GRACE, RequestReply, Status, TableActor,
     TableCommand, TableView,
-    chat::{TABLE_CHAT_LIMIT, TABLE_CHAT_WINDOW, variant_discovery},
+    chat::{TABLE_CHAT_LIMIT, TABLE_CHAT_WINDOW, is_variant_discovery},
     pending::{Completed, Pending},
     pregame::remove_pregame_players,
     setup::table_settings,
@@ -153,6 +153,7 @@ impl TableActor {
             chat_dropped: 0,
             end_notice: None,
             discovering: false,
+            offered_variants: HashMap::new(),
             queued_achievements: Vec::new(),
             _permit: permit,
             info,
@@ -1252,10 +1253,8 @@ impl TableActor {
         }
         if let Command::Client(message) = &command {
             let work = match &**message {
-                ClientRequest::Chat(r) => variant_discovery(&r.text).map(|command| {
-                    self.start_discovery(session.clone(), command)
-                        .map(FutureExt::boxed)
-                }),
+                ClientRequest::Chat(r) => is_variant_discovery(&r.text)
+                    .then(|| self.start_discovery(session.clone()).map(FutureExt::boxed)),
                 ClientRequest::TableJoin(r) => self
                     .start_password_check(&session, blocks, r)
                     .map(|work| Ok(work.boxed())),
@@ -1352,6 +1351,7 @@ impl TableActor {
             TableRequest::Chat(r) => self.chat(session, &r.text).await,
             TableRequest::ChatRead => self.chat_presence(session, false).await,
             TableRequest::ChatTyping => self.chat_presence(session, true).await,
+            TableRequest::TableVariantPick(r) => self.pick_variant(session, r).await,
             TableRequest::TableSetOwner(r) => self.leader(session, r.user_id).await,
             // The rest depend on the table's phase.
             TableRequest::Phase(request) => match self.table.phase {

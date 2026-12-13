@@ -1311,6 +1311,29 @@ function getStates(): readonly State[] {
       },
       cleanup: leaveTable,
     },
+    // The variants that "/findvariant" offers, which the account can suggest to the leader.
+    {
+      name: "pregame-find-variant",
+      path: "/",
+      loggedIn: true,
+      prepare: async (page) => {
+        await joinTable(page);
+        await page
+          .locator("#lobby-toggle-show-game-chat")
+          .dispatchEvent("click");
+        const input = page.locator("#lobby-chat-pregame-input");
+        await input.fill("/fv");
+        await input.press("Enter");
+        await page
+          .getByRole("navigation", { name: "Find a variant" })
+          .waitFor();
+        await settle(page);
+      },
+      cleanup: async (page) => {
+        await page.keyboard.press("Escape");
+        await leaveTable(page);
+      },
+    },
     // The account watches the pregame that it sat at. On the way, it goes back to the lobby with
     // the browser's back button and returns, and it presses "Spectate" twice before the server
     // answers. A page error on one of these steps fails the run.

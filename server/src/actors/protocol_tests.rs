@@ -3726,6 +3726,13 @@ fn browser_json(value: Value) -> Value {
 }
 
 /// The settings of each `tableSettingsSuggestion` in `frames`.
+fn variant_choices(frames: &[(String, Value)]) -> Vec<Value> {
+    frames
+        .iter()
+        .filter(|(name, _)| name == "variantChoices")
+        .map(|(_, data)| data.clone())
+        .collect()
+}
 fn suggestions(frames: &[(String, Value)]) -> Vec<Value> {
     frames
         .iter()
@@ -4057,35 +4064,153 @@ async fn table_chat_is_rate_limited_and_drops_its_oldest_messages() -> Result<()
 }
 
 #[tokio::test]
-async fn findvariant_delivers_owner_button_and_guards_the_start_action() -> Result<()> {
+async fn findvariant_offers_variants_and_a_pick_suggests_one_to_the_owner() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());
     };
-    let outcome=async{
-        mark_complete(&h,2,Some("Rainbow")).await?;
-        let id=h.create(0,"Team discovery",json!({"options":{"timeControl":{"baseSeconds":120,"perTurnSeconds":20}}})).await?;
-        h.send(1,"tableJoin",json!({"tableId":id})).await?;h.barrier(0).await?;
-        h.frames(0);h.frames(1);
-        h.send(1,"chat",json!({"tableId":id,"text":"/findvariant"})).await?;h.barrier(0).await?;
-        let alice=h.frames(0);let bob=h.frames(1);
-        let proposal=suggestions(&alice).into_iter().next().context("Owner did not receive proposal")?;
-        ensure!(suggestions(&bob).is_empty(),"Non-owner received proposal");
-        let chats=chat_messages(&bob);
-        ensure!(chats.iter().map(|v|v["text"].as_str().unwrap_or("")).collect::<Vec<_>>()==vec!["/findvariant","There is only one variant left that everyone needs the 2-player max score in: Rainbow"],"Wrong team discovery result: {chats:?}");
-        ensure!(chats[0]["kind"]["author"]==json!({"type":"user","username":"Bob"}),"The command did not show who ran it");
-        let suggestion=browser_json(proposal);let options=&suggestion["options"];
-        ensure!(options["variantRecipe"]=="r-y-g-b-ra"&&suggestion["name"]=="Team discovery"&&suggestion["maxPlayers"]==5&&options["timeControl"]["baseSeconds"]==120,"Proposal lost table settings");
-        h.send(0,"tableUpdate",json!({"tableId":id,"settings":suggestion})).await?;
-        let before=h.snapshot(id).await?.1;
-        let (alice,bob)=(h.users[0].user,h.users[1].user);
+    let outcome = async {
+        mark_complete(&h, 2, Some("Rainbow")).await?;
+        let id = h
+            .create(
+                0,
+                "Team discovery",
+                json!({"options":{"timeControl":{"baseSeconds":120,"perTurnSeconds":20}}}),
+            )
+            .await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        h.barrier(0).await?;
+        h.frames(0);
+        h.frames(1);
+        // The search answers only the player who asked, with no message in the chat.
+        h.send(1, "chat", json!({"tableId":id,"text":"/findvariant"}))
+            .await?;
+        h.barrier(0).await?;
+        let (alice, bob) = (h.frames(0), h.frames(1));
+        ensure!(
+            variant_choices(&alice).is_empty()
+                && chat_messages(&alice).is_empty()
+                && chat_messages(&bob).is_empty(),
+            "The search wrote to others: {alice:?}"
+        );
+        let choices = variant_choices(&bob)
+            .into_iter()
+            .next()
+            .context("No choices")?;
+        ensure!(
+            choices
+                == json!({"tableId":id,"kind":"curated","numPlayers":2,"selects":false,
+            "variants":[{"name":"Rainbow","recipe":"r-y-g-b-ra"}]}),
+            "Wrong choices: {choices}"
+        );
+        h.send(
+            1,
+            "tableVariantPick",
+            json!({"tableId":id,"recipe":"r-y-g-b-ra"}),
+        )
+        .await?;
+        h.barrier(0).await?;
+        let (alice, bob) = (h.frames(0), h.frames(1));
+        let proposal = suggestions(&alice)
+            .into_iter()
+            .next()
+            .context("Owner did not receive proposal")?;
+        ensure!(suggestions(&bob).is_empty(), "Non-owner received proposal");
+        let chats = chat_messages(&bob);
+        ensure!(
+            chats
+                .iter()
+                .map(|v| v["text"].as_str().unwrap_or(""))
+                .collect::<Vec<_>>()
+                == vec!["Bob suggests the variant: Rainbow"],
+            "Wrong suggestion: {chats:?}"
+        );
+        // Only an offered variant can be picked.
+        let refused = h
+            .send(
+                1,
+                "tableVariantPick",
+                json!({"tableId":id,"recipe":"r-y-g-b-p"}),
+            )
+            .await;
+        ensure!(
+            refused.is_err_and(|e| e.to_string().contains("did not offer")),
+            "An unoffered variant was picked"
+        );
+        let suggestion = browser_json(proposal);
+        let options = &suggestion["options"];
+        ensure!(
+            options["variantRecipe"] == "r-y-g-b-ra"
+                && suggestion["name"] == "Team discovery"
+                && suggestion["maxPlayers"] == 5
+                && options["timeControl"]["baseSeconds"] == 120,
+            "Proposal lost table settings"
+        );
+        h.send(
+            0,
+            "tableUpdate",
+            json!({"tableId":id,"settings":suggestion}),
+        )
+        .await?;
+        let before = h.snapshot(id).await?.1;
+        let (alice, bob) = (h.users[0].user, h.users[1].user);
         for data in [
             json!({"tableId":id,"intendedPlayerIds":[alice,alice]}),
             json!({"tableId":id,"intendedPlayerIds":[alice]}),
-        ]{h.send(0,"tableStart",data).await?;ensure!(h.snapshot(id).await?.1==before,"Stale start intent mutated the game");}
-        h.send(0,"tableStart",json!({"tableId":id,"intendedPlayerIds":[bob,alice]})).await?;
-        ensure!(matches!(h.snapshot(id).await?.0.phase,Phase::Live{..}),"Valid guarded start failed");
-        Ok::<(),anyhow::Error>(())
-    }.await;
+        ] {
+            h.send(0, "tableStart", data).await?;
+            ensure!(
+                h.snapshot(id).await?.1 == before,
+                "Stale start intent mutated the game"
+            );
+        }
+        h.send(
+            0,
+            "tableStart",
+            json!({"tableId":id,"intendedPlayerIds":[bob,alice]}),
+        )
+        .await?;
+        ensure!(
+            matches!(h.snapshot(id).await?.0.phase, Phase::Live { .. }),
+            "Valid guarded start failed"
+        );
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
+async fn a_random_findvariant_pick_by_the_owner_sets_the_variant_and_says_it_was_random()
+-> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        mark_complete(&h, 2, Some("Rainbow")).await?;
+        let id = h.create(0, "Random pick", json!({})).await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        h.barrier(0).await?;
+        h.frames(0);
+        h.send(0, "chat", json!({"tableId":id,"text":"/fv"})).await?;
+        h.barrier(0).await?;
+        let choices = variant_choices(&h.frames(0));
+        ensure!(choices.len() == 1 && choices[0]["selects"] == true, "{choices:?}");
+        h.send(0, "tableVariantPick", json!({"tableId":id})).await?;
+        h.barrier(0).await?;
+        let chats = chat_messages(&h.frames(1));
+        ensure!(
+            chats.iter().any(|m| m["text"]
+                == "Alice selects the only curated variant that no one here has the 2-player max score in: Rainbow"),
+            "{chats:?}"
+        );
+        ensure!(
+            h.snapshot(id).await?.0.options.variant()?.recipe == "r-y-g-b-ra",
+            "The variant did not change"
+        );
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
     h.close().await?;
     outcome
 }
@@ -4112,26 +4237,37 @@ async fn findvariant_says_when_the_team_has_every_max_score() -> Result<()> {
     outcome
 }
 
-/// The number of variants that `/findvariant` says that everyone at a 3-player table needs for an
-/// achievement.
-async fn achievement_choices(h: &mut Harness, id: TableId) -> Result<usize> {
-    let messages = chat_reply(h, id, "/findvariant").await?;
-    let text = messages
+/// The variants that `/findvariant` offers to the second player, with their names.
+async fn choices_reply(h: &mut Harness, id: TableId) -> Result<(Value, Vec<String>)> {
+    h.barrier(0).await?;
+    h.frames(1);
+    h.send(1, "chat", json!({"tableId":id,"text":"/findvariant"}))
+        .await?;
+    h.barrier(0).await?;
+    let frames = h.frames(1);
+    let choices = variant_choices(&frames)
+        .into_iter()
+        .next()
+        .with_context(|| format!("No choices: {frames:?}"))?;
+    let names = choices["variants"]
+        .as_array()
+        .context("No variants")?
         .iter()
-        .find_map(|m| m["text"].as_str()?.strip_prefix(
-            "This team has the 3-player max score in every curated variant. Here is a random variant (of "
-        ))
-        .with_context(|| format!("{messages:?}"))?;
-    let (count, rest) = text.split_once(" total)").context("No total")?;
-    ensure!(
-        rest.starts_with(" that everyone here needs for an achievement: "),
-        "{text}"
-    );
-    Ok(count.parse()?)
+        .map(|v| v["name"].as_str().unwrap_or_default().to_owned())
+        .collect();
+    Ok((choices, names))
+}
+
+/// The number of variants that `/findvariant` offers that everyone at a 3-player table needs for
+/// an achievement.
+async fn achievement_choices(h: &mut Harness, id: TableId) -> Result<usize> {
+    let (choices, names) = choices_reply(h, id).await?;
+    ensure!(choices["kind"] == "achievement", "{choices}");
+    Ok(names.len())
 }
 
 #[tokio::test]
-async fn findvariant_picks_a_variant_that_everyone_needs_for_an_achievement_once_every_curated_one_is_maxed()
+async fn findvariant_offers_the_variants_that_everyone_needs_for_an_achievement_once_every_curated_one_is_maxed()
 -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol", "Dave"]).await? else {
         return Ok(());
@@ -4189,7 +4325,7 @@ async fn findvariant_picks_a_variant_that_everyone_needs_for_an_achievement_once
 }
 
 #[tokio::test]
-async fn findvariant_says_how_many_curated_variants_the_team_needs() -> Result<()> {
+async fn findvariant_offers_the_curated_variants_that_the_team_needs() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());
     };
@@ -4211,14 +4347,8 @@ async fn findvariant_says_how_many_curated_variants_the_team_needs() -> Result<(
         mark_complete_except(&h, 2, &needed).await?;
         let id = h.create(0, "Find variant", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
-        let messages = chat_reply(&mut h, id, "/findvariant").await?;
-        let prefix =
-            "Here is a random variant (of 2 total) that everyone needs the 2-player max score in: ";
-        let name = messages
-            .iter()
-            .find_map(|m| m["text"].as_str()?.strip_prefix(prefix))
-            .with_context(|| format!("{messages:?}"))?;
-        ensure!(needed.contains(&name), "{name} is not in {needed:?}");
+        let (choices, names) = choices_reply(&mut h, id).await?;
+        ensure!(choices["kind"] == "curated" && names == needed, "{choices}");
         Ok::<(), anyhow::Error>(())
     }
     .await;
@@ -4227,13 +4357,14 @@ async fn findvariant_says_how_many_curated_variants_the_team_needs() -> Result<(
 }
 
 #[tokio::test]
-async fn findvariant_picks_one_of_the_most_played_needed_variants_once_every_curated_one_is_maxed()
+async fn findvariant_offers_the_most_played_needed_variants_once_every_curated_one_is_maxed()
 -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());
     };
     let outcome = async {
-        // Six variants that are not curated have games, and Bob needs each of them.
+        // Six variants that are not curated have 1 to 6 games with 3 players, and Bob needs each of
+        // them. Each player counts each game.
         let curated: Vec<_> = crate::public_http::curated_variant_groups()
             .iter()
             .flat_map(|group| &group.recipes)
@@ -4249,28 +4380,24 @@ async fn findvariant_picks_one_of_the_most_played_needed_variants_once_every_cur
             sqlx::query!(
                 "INSERT INTO user_stats(user_id,variant_id,num_players,num_games) VALUES(1,$1,3,$2)",
                 i32::try_from(hanabi_engine::get_variant(name)?.id)?,
-                games
+                games * 3
             )
             .execute(&h.store.primary)
             .await?;
         }
         let id = h.create(0, "Find variant", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
-        let prefix = "This team has the 2-player max score in every curated variant. Here is a random variant out of the 5 most played that no one here has the 2-player max score in: ";
-        let mut found = std::collections::HashSet::new();
-        for _ in 0..10 {
-            let messages = chat_reply(&mut h, id, "/findvariant").await?;
-            let name = messages
-                .iter()
-                .find_map(|m| m["text"].as_str()?.strip_prefix(prefix))
-                .with_context(|| format!("{messages:?}"))?
-                .to_owned();
-            found.insert(name);
-        }
-        // The least played of the six is never chosen.
+        // The least played of the six is left out. Each shows its number of games.
+        let (choices, names) = choices_reply(&mut h, id).await?;
+        let games: Vec<_> = choices["variants"]
+            .as_array()
+            .context("No variants")?
+            .iter()
+            .map(|v| v["numGames"].clone())
+            .collect();
         ensure!(
-            found.iter().all(|name| needed[..5].contains(&name.as_str())),
-            "{found:?} is not in {needed:?}"
+            choices["kind"] == "popular" && names == needed[..5] && games == [6, 5, 4, 3, 2],
+            "{choices} is not {needed:?}"
         );
         Ok::<(), anyhow::Error>(())
     }
@@ -4284,35 +4411,69 @@ async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_command
     let Some(mut h) = Harness::new(&["Alice", "Bob", "Cathy"]).await? else {
         return Ok(());
     };
-    let outcome=async{
-        mark_complete(&h,2,Some("Rainbow")).await?;mark_complete(&h,3,None).await?;
-        let id=h.create(0,"Changing team",json!({})).await?;
-        h.send(1,"tableJoin",json!({"tableId":id})).await?;h.barrier(0).await?;
-        for index in 0..3{h.frames(index);}
-        let mut lock=h.store.primary.begin().await?;
-        #[expect(clippy::disallowed_methods, reason = "test SQL that sets up database state or failures directly")]
-        sqlx::query("LOCK TABLE user_stats IN ACCESS EXCLUSIVE MODE").execute(&mut *lock).await?;
-        let finding=h.begin(1,"chat",json!({"tableId":id,"text":"/fv"})).await?;
-        h.wait_locks(1).await?;
-        h.send(0,"tableLeave",json!({"tableId":id})).await?;
-        let joining=h.begin(2,"tableJoin",json!({"tableId":id})).await?;
-        h.wait_locks(2).await?;lock.commit().await?;
-        joining.await??;finding.await??;h.barrier(1).await?;
-        let (table,_)=h.snapshot(id).await?;
-        ensure!(table.seated_users().collect::<Vec<_>>()==vec![UserId::new(2).unwrap(),UserId::new(3).unwrap()],"Concurrent roster change was blocked");
-        for index in 0..3{
-            let frames=h.frames(index);let chats=chat_messages(&frames);
-            ensure!(suggestions(&frames).is_empty(),"Stale roster received an actionable proposal");
-            if index==1{ensure!(chats.iter().any(|v|v["text"]=="There is only one variant left that everyone needs the 2-player max score in: Rainbow"),"Lookup did not preserve its captured team");}
+    let outcome = async {
+        mark_complete(&h, 2, Some("Rainbow")).await?;
+        mark_complete(&h, 3, None).await?;
+        let id = h.create(0, "Changing team", json!({})).await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        h.barrier(0).await?;
+        for index in 0..3 {
+            h.frames(index);
         }
-        Ok::<(),anyhow::Error>(())
-    }.await;
+        let mut lock = h.store.primary.begin().await?;
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "test SQL that sets up database state or failures directly"
+        )]
+        sqlx::query("LOCK TABLE user_stats IN ACCESS EXCLUSIVE MODE")
+            .execute(&mut *lock)
+            .await?;
+        let finding = h
+            .begin(1, "chat", json!({"tableId":id,"text":"/fv"}))
+            .await?;
+        h.wait_locks(1).await?;
+        h.send(0, "tableLeave", json!({"tableId":id})).await?;
+        let joining = h.begin(2, "tableJoin", json!({"tableId":id})).await?;
+        h.wait_locks(2).await?;
+        lock.commit().await?;
+        joining.await??;
+        finding.await??;
+        h.barrier(1).await?;
+        let (table, _) = h.snapshot(id).await?;
+        ensure!(
+            table.seated_users().collect::<Vec<_>>()
+                == vec![UserId::new(2).unwrap(), UserId::new(3).unwrap()],
+            "Concurrent roster change was blocked"
+        );
+        for index in 0..3 {
+            let frames = h.frames(index);
+            let chats = chat_messages(&frames);
+            ensure!(
+                suggestions(&frames).is_empty()
+                    && !chats.iter().any(|v| v["text"]
+                        .as_str()
+                        .is_some_and(|text| text.contains("Rainbow"))),
+                "The search wrote to the table: {chats:?}"
+            );
+            if index == 1 {
+                ensure!(
+                        variant_choices(&frames)
+                            .iter()
+                            .any(|v| v["variants"]
+                                == json!([{"name":"Rainbow","recipe":"r-y-g-b-ra"}])),
+                        "Lookup did not preserve its captured team"
+                    );
+            }
+        }
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
     h.close().await?;
     outcome
 }
 
 #[tokio::test]
-async fn findvariant_targets_only_the_current_owner_generation() -> Result<()> {
+async fn findvariant_pick_targets_only_the_current_owner_generation() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());
     };
@@ -4339,6 +4500,7 @@ async fn findvariant_targets_only_the_current_owner_generation() -> Result<()> {
         h.send(0, "tableReattend", json!({"tableId":id})).await?;
         lock.commit().await?;
         finding.await??;
+        h.send(1, "tableVariantPick", json!({"tableId":id})).await?;
         h.barrier(0).await?;
         ensure!(!old.active(), "Owner generation was not fenced");
         ensure!(
