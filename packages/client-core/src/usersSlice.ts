@@ -145,3 +145,8 @@ export function selectHGroupLevel(
     .find((loopUser) => loopUser.username === username);
   return user?.hGroupConventions === true ? user.hGroupLevel : undefined;
 }
+
+/** The tooltip that tells which H-Group level a player chose. */
+export function getHGroupLevelTooltip(level: number): string {
+  return `This player wants to play with H-Group conventions up to level <strong>${level}</strong>.`;
+}

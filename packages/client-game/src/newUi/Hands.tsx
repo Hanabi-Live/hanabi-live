@@ -10,7 +10,7 @@ import {
 } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { FitText } from "@hanabi-live/client-core/FitText.tsx";
 import { measure } from "@hanabi-live/client-core/screenScale.ts";
-import { store } from "@hanabi-live/client-core/store.ts";
+import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
@@ -19,6 +19,10 @@ import {
   tooltipRef,
   tooltipRefHtml,
 } from "@hanabi-live/client-core/tooltipRef.ts";
+import {
+  getHGroupLevelTooltip,
+  selectHGroupLevel,
+} from "@hanabi-live/client-core/usersSlice.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { CardOrder, PlayerIndex, Variant } from "@hanabi-live/game";
 import { MAX_CLUES } from "@hanabi-live/game";
@@ -1961,6 +1965,13 @@ function Hand({
   const canClueSeat = props.canChooseClueTarget && !seat.acting && !editing;
   const chosen = canClueSeat && props.clueTarget === seat.playerIndex;
   const menuAppeared = useAppeared(chosen);
+  const hGroupLevel = useAppSelector((state) =>
+    selectHGroupLevel(state, seat.name),
+  );
+  const nameTooltip = [
+    `Click to show the actions of <strong>${escapeHtml(seat.name)}</strong>.`,
+    ...(hGroupLevel === undefined ? [] : [getHGroupLevelTooltip(hGroupLevel)]),
+  ].join("<br>");
 
   let boxClass =
     "tw:bg-black/12 tw:inset-ring-1 tw:inset-ring-game-raised tw:inset-shadow-[0_2px_6px_rgb(0_0_0/35%)]";
@@ -2125,6 +2136,7 @@ function Hand({
             onClick={() => {
               props.onShowPlayerLog(seat.playerIndex);
             }}
+            ref={tooltipRefHtml(nameTooltip)}
             type="button"
           >
             {isRinged && (

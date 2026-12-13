@@ -27,6 +27,7 @@ import {
   tooltipRefHtml,
 } from "@hanabi-live/client-core/tooltipRef.ts";
 import {
+  getHGroupLevelTooltip,
   selectHGroupLevel,
   selectIsBot,
 } from "@hanabi-live/client-core/usersSlice.ts";
@@ -575,9 +576,7 @@ function HGroupLevelBadge({ name }: { readonly name: string }) {
         "tw:whitespace-nowrap tw:text-inherit tw:no-underline tw:hover:underline",
       ].join(" ")}
       href={`${H_GROUP_LEVEL_URL_PREFIX}${level}`}
-      ref={tooltipRefHtml(
-        `This player wants to play with H-Group conventions up to level <strong>${level}</strong>.`,
-      )}
+      ref={tooltipRefHtml(getHGroupLevelTooltip(level))}
       rel="noopener noreferrer"
       target="_blank"
     >
