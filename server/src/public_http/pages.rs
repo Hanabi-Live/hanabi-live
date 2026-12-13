@@ -1,14 +1,13 @@
 use super::{
     AGGREGATE_STATEMENT_TIMEOUT, API_PREFIX, HashMap, HttpError, IntoResponse, Json, Params, Path,
-    PublicState, Query, RawQuery, Response, Result, State, Value, catalog, data, encoded, integer,
-    json, refuse_nul, replay, scan, strict_query,
+    PublicState, Query, RawQuery, Response, Result, State, Value, catalog, data, encoded, json,
+    refuse_nul, replay, scan, strict_query,
 };
 use crate::errors::StatementLimit;
 use anyhow::Context as _;
 use axum::response::Html;
 use hanabi_protocol::{
-    BestStreak, Count, GameId, MissingScore, MissingScores, MissingScoresFilters,
-    MissingScoresPlayer, NumPlayers, PlayerCountScore, PlayerProfile, PlayerStatistics,
+    BestStreak, Count, GameId, NumPlayers, PlayerCountScore, PlayerProfile, PlayerStatistics,
     PublicGameList, PublicPageTable, Score, SeedDifficulty, SeedStatistics, VariantBestScores,
 };
 use std::sync::Arc;
@@ -26,10 +25,6 @@ pub(super) fn templates() -> minijinja::Environment<'static> {
         ("layout.html", include_str!("../../templates/layout.html")),
         ("logo.html", include_str!("../../templates/logo.html")),
         ("main.html", include_str!("../../templates/main.html")),
-        (
-            "missing-scores.html",
-            include_str!("../../templates/missing-scores.html"),
-        ),
         (
             "public-page-scripts.html",
             include_str!("../../templates/public-page-scripts.html"),
@@ -112,17 +107,13 @@ pub(super) async fn page(
             Err(error)
         };
     }
-    let accepted: &[&str] = if mode == "shared-missing-scores" {
-        &[EXCLUDE_PLAYERS]
-    } else {
-        &[]
-    };
-    let q = match strict_query(raw.as_deref(), accepted) {
-        Ok(q) => q,
+    // Every page refuses a query parameter.
+    match strict_query(raw.as_deref(), &[]) {
+        Ok(_) => {}
         // The replay export is JSON.
         Err(error) if mode == "export" => return Ok(error.json()),
         Err(error) => return Err(error),
-    };
+    }
     let mut v = json!({"title":"History","page":mode});
     match mode {
         "export" => {
@@ -131,14 +122,6 @@ pub(super) async fn page(
                 .map_or_else(HttpError::json, |game| Json(game).into_response()));
         }
         "password-reset" => v["title"] = json!("Password Reset"),
-        "shared-missing-scores" => {
-            let (users, missing) = missing_scores(&state, &params, &q, Scope::Curated).await?;
-            let names: Vec<_> = users.iter().map(|u| u.1.clone()).collect();
-            let mut v = json!({"title":"Missing Scores",
-                "namesTitle":format!("Missing Scores for {}",names_title(&names))});
-            set_table(&mut v, &PublicPageTable::MissingScores(missing))?;
-            return render(&state, "missing-scores.html", v);
-        }
         "profile" | "history" | "tags" | "best-scores" => {
             let users = data::players(&state, &params, mode == "history").await?;
             v["name"] = json!(users[0].1);
@@ -609,102 +592,4 @@ pub(super) async fn best_scores(
         });
     }
     Ok(rows)
-}
-
-/// The query parameter of missing scores that names the players to leave out, separated by commas.
-pub(super) const EXCLUDE_PLAYERS: &str = "excludePlayers";
-/// The most comma-separated names that the `EXCLUDE_PLAYERS` filter of missing scores takes.
-pub(super) const MAX_FILTER_TERMS: usize = 100;
-/// The most characters that the `EXCLUDE_PLAYERS` filter of missing scores takes.
-pub(super) const MAX_FILTER_LENGTH: usize = 1000;
-
-/// The players of a shared missing scores page or its API route, and the max scores that they are
-/// missing in the variants of `scope` with the number of players in `params`.
-pub(super) async fn missing_scores(
-    state: &PublicState,
-    params: &Params,
-    q: &Query,
-    scope: Scope,
-) -> Result<(Vec<(i32, String)>, MissingScores)> {
-    let Some(num_players) = params.get("numPlayers").and_then(|n| integer(n)) else {
-        return Err(HttpError::bad(
-            "You must first specify the number of players.",
-        ));
-    };
-    if !hanabi_protocol::is_player_count(num_players) {
-        return Err(HttpError::bad(format!(
-            "Number of players must be between {} and {}.",
-            hanabi_protocol::MIN_PLAYERS,
-            hanabi_protocol::MAX_PLAYERS
-        )));
-    }
-    let users = data::players(state, params, true).await?;
-    if users.len() < hanabi_protocol::MIN_PLAYERS {
-        return Err(HttpError::bad(format!(
-            "You must specify at least {} players.",
-            hanabi_protocol::MIN_PLAYERS
-        )));
-    }
-    let value = q
-        .nonempty(EXCLUDE_PLAYERS)
-        .map_err(HttpError::bad)?
-        .unwrap_or("");
-    let terms: Vec<&str> = value
-        .split(',')
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .collect();
-    if value.chars().count() > MAX_FILTER_LENGTH || terms.len() > MAX_FILTER_TERMS {
-        return Err(HttpError::bad(format!(
-            "The {EXCLUDE_PLAYERS} filter can have at most {MAX_FILTER_TERMS} names and \
-             {MAX_FILTER_LENGTH} characters."
-        )));
-    }
-    let excluded_players: Vec<String> = terms
-        .into_iter()
-        .map(crate::accounts::normalize_string)
-        .collect();
-    let players: Vec<MissingScoresPlayer> = users
-        .iter()
-        .map(|u| MissingScoresPlayer {
-            name: u.1.as_str().into(),
-            excluded: excluded_players.contains(&crate::accounts::normalize_string(&u.1)),
-        })
-        .collect();
-    let mut statistics = Vec::new();
-    for (index, user) in users.iter().enumerate() {
-        if !players[index].excluded {
-            statistics.push(user_stats(state, user.0).await?);
-        }
-    }
-    if statistics.is_empty() {
-        return Err(HttpError::bad("You cannot exclude every player."));
-    }
-    let mut rows = Vec::new();
-    let p = num_players;
-    let seat_count = usize::try_from(p)? - hanabi_protocol::MIN_PLAYERS;
-    for variant in scope.variants()? {
-        let max = i64::from(variant.max_score);
-        // The highest score among the players.
-        let id = i64::from(variant.id);
-        let best = statistics
-            .iter()
-            .filter_map(|s| Some(s.get(&id)?.best_scores[seat_count]?.score))
-            .max();
-        if best.is_some_and(|best| i64::from(best) == max) {
-            continue;
-        }
-        rows.push(MissingScore {
-            recipe: variant.recipe.clone(),
-            variant_name: variant.name.clone(),
-            num_players: NumPlayers::try_from(p)?,
-            score: best.map(Score::try_from).transpose()?,
-            max_score: Score::try_from(max)?,
-        });
-    }
-    let filters = MissingScoresFilters {
-        active: players.iter().any(|player| player.excluded),
-        players,
-    };
-    Ok((users, MissingScores { rows, filters }))
 }

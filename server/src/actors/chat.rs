@@ -241,27 +241,17 @@ impl TableActor {
     }
 }
 
-/// A command that searches the participants' scores outside the table's loop.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum DiscoveryKind {
-    /// `/findvariant`: a random curated variant that they need, or else a random variant that all
-    /// of them need for an achievement, or else a random one of the most played variants that
-    /// they need.
-    FindVariant,
-    /// `/missing`: the curated variants that they need.
-    MissingScores,
-}
-
-/// The variant search that a table chat message asks for, if any, with the message as the table
-/// shows it.
-pub(super) fn variant_discovery(message: &str) -> Option<(DiscoveryKind, String)> {
+/// The text of a table chat message that asks for `/findvariant`, as the table shows it, if it
+/// does. The command picks a random curated variant that the participants need, or else a random
+/// variant that all of them need for an achievement, or else a random one of the most played
+/// variants that they need.
+pub(super) fn variant_discovery(message: &str) -> Option<String> {
     let text = crate::accounts::normalize_chat(message).ok()?;
-    let kind = match ChatCommand::parse(&text)?.kind {
-        CommandKind::Table(TableChatCommand::FindVariant) => DiscoveryKind::FindVariant,
-        CommandKind::Table(TableChatCommand::MissingScores) => DiscoveryKind::MissingScores,
-        _ => return None,
-    };
-    Some((kind, text))
+    matches!(
+        ChatCommand::parse(&text)?.kind,
+        CommandKind::Table(TableChatCommand::FindVariant)
+    )
+    .then_some(text)
 }
 /// A variant search: who asked and with what message, and whose scores it compares.
 pub(super) struct VariantDiscovery {
@@ -281,12 +271,6 @@ pub(super) enum Found {
     /// of them need for an achievement, and this is a random one of the most played variants that
     /// they need, out of this many.
     RandomPopular(&'static hanabi_engine::Variant, usize),
-    /// For `/missing`: the participants need a curated variant, which the shared missing scores
-    /// page lists.
-    CuratedMissing,
-    /// For `/missing`: the participants have every curated max score, so the page has nothing to
-    /// show them.
-    CuratedComplete,
     /// For `/findvariant`: the participants have a max score in every variant.
     AllMaxed,
 }
@@ -349,27 +333,11 @@ impl TableActor {
         );
         Ok(participants)
     }
-    /// The address of the shared missing scores page of the participants.
-    fn missing_scores_link(&self, participants: &[(UserId, String)]) -> String {
-        format!(
-            "{}/shared-missing-scores/{}/{}",
-            self.info.public_url(""),
-            participants.len(),
-            participants
-                .iter()
-                .map(|(_, n)| url::form_urlencoded::byte_serialize(n.as_bytes())
-                    .collect::<String>()
-                    .replace('+', "%20"))
-                .collect::<Vec<_>>()
-                .join("/")
-        )
-    }
     /// Starts a variant search. Returns the query that picks the variant; `finish_discovery`
     /// posts its result.
     pub(super) fn start_discovery(
         &mut self,
         requester: Arc<Session>,
-        kind: DiscoveryKind,
         command: String,
     ) -> CommandResult<impl Future<Output = Completed> + Send + 'static> {
         ensure_or_reject!(
@@ -408,13 +376,6 @@ impl TableActor {
                 .into_iter()
                 .filter(|variant| !completed.contains(&variant.id))
                 .collect();
-            if kind == DiscoveryKind::MissingScores {
-                return Ok(if curated.is_empty() {
-                    Found::CuratedComplete
-                } else {
-                    Found::CuratedMissing
-                });
-            }
             if !curated.is_empty() {
                 return Ok(Found::RandomCurated(
                     curated[rand::random_range(0..curated.len())],
@@ -567,13 +528,6 @@ impl TableActor {
                     variant.name
                 ),
                 Some(variant.id),
-            ),
-            Found::CuratedMissing => (self.missing_scores_link(&query.participants), None),
-            Found::CuratedComplete => (
-                format!(
-                    "This team has the {count}-player max score in every curated variant. Use /findvariant to find another variant."
-                ),
-                None,
             ),
             Found::AllMaxed => (
                 format!(

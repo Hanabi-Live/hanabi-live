@@ -713,36 +713,34 @@ There are different sounds for:
 The website offers pages to show statistics on specific players, seeds, and so
 forth.
 
-| URL                                                | Description                                                                                             |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `/profile/[username]`                              | Shows the player's profile and achievements.                                                            |
-| `/history/[username]`                              | Lists the player's past games.                                                                          |
-| `/history/[username1]/[username2]`                 | Lists the past games that 2 players were in together. (You can specify up to 5 players.)                |
-| `/shared-missing-scores/2/[username1]/[username2]` | Lists the curated variants in which 2 players both need a max score. (You can specify up to 5 players.) |
-| `/tags/[username]`                                 | Lists the player's tagged games.                                                                        |
-| `/best-scores/[username]`                          | Shows the player's best scores in the curated variants.                                                 |
-| `/seed/[seed]`                                     | Lists the games played on a specific seed.                                                              |
-| `/tag/[tag]`                                       | Lists all the games that match the specified tag.                                                       |
-| `/create-table`                                    | Creates a table. Query parameters (such as `?variantRecipe=r-y-g-b-p-ra&timed=true`) set its options.   |
-| `/export/[game ID]`                                | Provides the data for an arbitrary game from the database.                                              |
+| URL                                | Description                                                                                           |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/profile/[username]`              | Shows the player's profile and achievements.                                                          |
+| `/history/[username]`              | Lists the player's past games.                                                                        |
+| `/history/[username1]/[username2]` | Lists the past games that 2 players were in together. (You can specify up to 5 players.)              |
+| `/tags/[username]`                 | Lists the player's tagged games.                                                                      |
+| `/best-scores/[username]`          | Shows the player's best scores in the curated variants.                                               |
+| `/seed/[seed]`                     | Lists the games played on a specific seed.                                                            |
+| `/tag/[tag]`                       | Lists all the games that match the specified tag.                                                     |
+| `/create-table`                    | Creates a table. Query parameters (such as `?variantRecipe=r-y-g-b-p-ra&timed=true`) set its options. |
+| `/export/[game ID]`                | Provides the data for an arbitrary game from the database.                                            |
 
 ## API Endpoints
 
-| URL                                                              | Description                                                                                                   |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `/api/v1/variants`                                               | Displays a list of every variant, with the name and recipe of each.                                           |
-| `/api/v1/history/[username]`                                     | Provides a paginated list of the player's past games.                                                         |
-| `/api/v1/history/[username]/[username2]`                         | Provides a paginated list of past games that the players were in together. (You can specify up to 5 players.) |
-| `/api/v1/tags/[username]`                                        | Provides a paginated list of the games tagged by the player, with only that player's tags on each game.       |
-| `/api/v1/tag/[tag]`                                              | Provides a paginated list of the games containing the specified tag.                                          |
-| `/api/v1/seed/[seed]`                                            | Lists paginated games played on a specific seed.                                                              |
-| `/api/v1/seed/[seed]/stats`                                      | Shows the statistics of the games played on a specific seed.                                                  |
-| `/api/v1/profile/[username]`                                     | Shows the player's statistics and achievements.                                                               |
-| `/api/v1/best-scores/[username]`                                 | Shows the player's best scores in each curated variant.                                                       |
-| `/api/v1/shared-missing-scores/[players]/[username]/[username2]` | Shows the curated variants that have no max score by these players with `[players]` players.                  |
+| URL                                      | Description                                                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `/api/v1/variants`                       | Displays a list of every variant, with the name and recipe of each.                                           |
+| `/api/v1/history/[username]`             | Provides a paginated list of the player's past games.                                                         |
+| `/api/v1/history/[username]/[username2]` | Provides a paginated list of past games that the players were in together. (You can specify up to 5 players.) |
+| `/api/v1/tags/[username]`                | Provides a paginated list of the games tagged by the player, with only that player's tags on each game.       |
+| `/api/v1/tag/[tag]`                      | Provides a paginated list of the games containing the specified tag.                                          |
+| `/api/v1/seed/[seed]`                    | Lists paginated games played on a specific seed.                                                              |
+| `/api/v1/seed/[seed]/stats`              | Shows the statistics of the games played on a specific seed.                                                  |
+| `/api/v1/profile/[username]`             | Shows the player's statistics and achievements.                                                               |
+| `/api/v1/best-scores/[username]`         | Shows the player's best scores in each curated variant.                                                       |
 
-The best scores and the shared missing scores show the curated variants. Add
-`?scope=all` to show every variant that the site has instead (for example,
+The best scores show the curated variants. Add `?scope=all` to show every
+variant that the site has instead (for example,
 `/api/v1/best-scores/Alice?scope=all`).
 
 The paginated lists take the following query parameters, added with a `?` at the

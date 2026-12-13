@@ -88,7 +88,6 @@ const TABLE_ONLY_RESPONSE: &str = "You can only perform this command while in a 
 /// A chat command that runs at a table rather than in the lobby.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TableChatCommand {
-    MissingScores,
     FindVariant,
     Tags,
     Split {
@@ -104,8 +103,6 @@ pub enum TableChatCommand {
 
 /// The names of the table chat commands.
 const TABLE_COMMANDS: &[(&str, TableChatCommand)] = &[
-    ("m", TableChatCommand::MissingScores),
-    ("missing", TableChatCommand::MissingScores),
     ("findvariant", TableChatCommand::FindVariant),
     ("fv", TableChatCommand::FindVariant),
     ("tags", TableChatCommand::Tags),

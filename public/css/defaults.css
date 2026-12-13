@@ -191,18 +191,6 @@ code {
   padding: 0 0 0 2em;
 }
 
-.row.gtr-uniform {
-  margin-top: -2em;
-}
-
-.row.gtr-uniform > * {
-  padding-top: 2em;
-}
-
-.row.gtr-uniform > * > :last-child {
-  margin-bottom: 0;
-}
-
 .row > .off-1 {
   margin-left: 8.3333333333%;
 }

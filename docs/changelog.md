@@ -11,6 +11,8 @@ of the repository.
 
 - A saved note now writes card possibilities in one form and order, such as
   "yr1", "r1,y1", or "red 1, yellow 1" to "r1, y1".
+- The `/missing` command, the shared missing scores page, and its API route were
+  removed. Use `/findvariant` instead.
 
 ## December 11th, 2026
 

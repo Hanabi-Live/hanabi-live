@@ -634,7 +634,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         "/tags/Alice",
         "/seed/same",
         "/tag/mine",
-        "/shared-missing-scores/2/Alice/Bob",
     ] {
         let (status, body) = request(app.clone(), path).await;
         assert_eq!(status, StatusCode::OK, "{path}: {body}");
@@ -698,66 +697,13 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert!(!body.contains("<script>alert(1)</script>"));
     assert!(body.contains("&lt;script&gt;"));
     assert!(body.contains("/history/%3Cscript%3Ealert%281%29%3C%2Fscript%3E"));
-    let missing_variants = |body: &str| -> Vec<Value> {
-        page_table(body)["rows"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|row| row["variantName"].clone())
-            .collect()
-    };
-    let (_, body) = request(
-        app.clone(),
-        "/shared-missing-scores/2/Alice/Bob?excludePlayers=Bob",
-    )
-    .await;
-    assert!(!missing_variants(&body).contains(&json!("No Variant")));
-    let (_, body) = request(
-        app.clone(),
-        "/shared-missing-scores/2/Alice/Bob?excludePlayers=Alice",
-    )
-    .await;
-    assert!(missing_variants(&body).contains(&json!("No Variant")));
     // The API routes give the same data as the pages.
-    let (status, api) = request(
-        app.clone(),
-        "/api/v1/shared-missing-scores/2/Alice/Bob?excludePlayers=Alice",
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{api}");
-    let mut table = page_table(&body);
-    table.as_object_mut().unwrap().remove("type");
-    assert_eq!(serde_json::from_str::<Value>(&api).unwrap(), table);
     let (_, page) = request(app.clone(), "/best-scores/Alice").await;
     let (status, api) = request(app.clone(), "/api/v1/best-scores/Alice").await;
     assert_eq!(status, StatusCode::OK, "{api}");
     assert_eq!(
         serde_json::from_str::<Value>(&api).unwrap(),
         page_table(&page)["rows"]
-    );
-    // The page lists only curated variants, in the order of their groups, with each recipe.
-    let rows = page_table(&body)["rows"].as_array().unwrap().clone();
-    let curated: Vec<&String> = curated_variant_groups()
-        .iter()
-        .flat_map(|group| &group.recipes)
-        .collect();
-    let recipes: Vec<&String> = curated
-        .iter()
-        .copied()
-        .filter(|recipe| rows.iter().any(|row| row["recipe"] == ***recipe))
-        .collect();
-    assert_eq!(recipes.len(), rows.len(), "{rows:?}");
-    assert!(
-        rows.iter()
-            .zip(&recipes)
-            .all(|(row, recipe)| row["recipe"] == **recipe),
-        "{rows:?}"
-    );
-    // A curated recipe that no table has used is missing, with the name that the server gives it.
-    assert!(
-        rows.iter()
-            .any(|row| row["variantName"] == "Critical Twos (6 Suits)"),
-        "{rows:?}"
     );
     // With "scope=all", the API routes also show the variants that are not curated, such as the
     // 6 Suits variant of game 3.
@@ -782,7 +728,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     for path in [
         "/api/v1/best-scores/Alice",
         "/api/v1/best-scores/Alice?scope=curated",
-        "/api/v1/shared-missing-scores/2/Alice/Bob",
     ] {
         assert_eq!(api_row(path, "r-y-g-b-p-t").await, None, "{path}");
     }
@@ -797,22 +742,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
             .await
             .is_some()
     );
-    assert_eq!(
-        api_row(
-            "/api/v1/shared-missing-scores/2/Alice/Bob?scope=all",
-            "r-y-g-b-p-t"
-        )
-        .await
-        .unwrap()["score"],
-        10
-    );
-    // A variant filter no longer exists.
-    let (status, _) = request(
-        app.clone(),
-        "/shared-missing-scores/2/Alice/Bob?excludeVariants=Pink",
-    )
-    .await;
-    assert_eq!(status, StatusCode::BAD_REQUEST);
     for (path, status, text) in [
         ("/profile", 400, "specify a player"),
         ("/history/Missing/Alice/alice", 404, "No player is named"),
@@ -893,12 +822,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         ("/export", 400, "specify a database"),
         ("/export/no", 400, "not a valid database"),
         ("/export/99999", 404, "does not exist"),
-        ("/shared-missing-scores/2/Alice", 400, "specify at least"),
-        (
-            "/shared-missing-scores/2/Alice/Bob?excludePlayers=Alice,Bob",
-            400,
-            "exclude every",
-        ),
         ("/api/v1/tag/%20", 400, "cannot be blank"),
         // PostgreSQL text cannot hold a NUL character.
         ("/seed/%00", 400, "NUL character"),
@@ -910,33 +833,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         ),
     ] {
         let (actual, body) = request(app.clone(), path).await;
-        assert_eq!(actual.as_u16(), status, "{path}: {body}");
-        assert!(body.contains(text), "{path}: {body}");
-    }
-    // A long filter is refused, so that it cannot cost much time to check.
-    let too_many_terms = vec!["x"; pages::MAX_FILTER_TERMS + 1].join(",");
-    let too_long = "x".repeat(pages::MAX_FILTER_LENGTH + 1);
-    for (path, status, text) in [
-        (
-            format!("/shared-missing-scores/2/Alice/Bob?excludePlayers={too_many_terms}"),
-            400,
-            "at most",
-        ),
-        (
-            format!("/shared-missing-scores/2/Alice/Bob?excludePlayers={too_long}"),
-            400,
-            "at most",
-        ),
-        (
-            format!(
-                "/shared-missing-scores/2/Alice/Bob?excludePlayers={}",
-                vec!["x"; pages::MAX_FILTER_TERMS].join(",")
-            ),
-            200,
-            "",
-        ),
-    ] {
-        let (actual, body) = request(app.clone(), &path).await;
         assert_eq!(actual.as_u16(), status, "{path}: {body}");
         assert!(body.contains(text), "{path}: {body}");
     }
@@ -982,19 +878,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     let value: Value = serde_json::from_str(&body).unwrap();
     assert_eq!(value["total"], 1);
     assert_eq!(value["games"][0]["gameId"], 4);
-    let (status, body) = request(
-        app.clone(),
-        "/shared-missing-scores/5/Alice/Player4/Player5/Player6/Player7",
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    assert!(
-        page_table(&body)["rows"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|row| row["numPlayers"] == 5)
-    );
     sqlx::query!("UPDATE game_participants SET seat=3 WHERE game_id=1 AND user_id=2")
         .execute(&db.pool)
         .await

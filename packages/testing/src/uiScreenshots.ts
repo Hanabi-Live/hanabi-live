@@ -826,14 +826,6 @@ function getStates(): readonly State[] {
       },
     },
     {
-      name: "shared-missing-scores",
-      path: `/shared-missing-scores/2/${USERNAME}/Bob`,
-      loggedIn: false,
-      prepare: async (page) => {
-        await page.click("#advanced-filters-toggle");
-      },
-    },
-    {
       name: "seed",
       path: `/seed/${SEED}`,
       loggedIn: false,

@@ -3,7 +3,6 @@ import type * as z from "zod";
 import { GameList } from "../gameList/GameList.tsx";
 import { Achievements } from "./Achievements.tsx";
 import { BestScoresTable } from "./BestScoresTable.tsx";
-import { MissingScoresTable } from "./MissingScoresTable.tsx";
 import { ProfileStatistics } from "./ProfileStatistics.tsx";
 
 export function PublicPageTable({
@@ -23,10 +22,6 @@ export function PublicPageTable({
 
     case "bestScores": {
       return <BestScoresTable table={table} />;
-    }
-
-    case "missingScores": {
-      return <MissingScoresTable table={table} />;
     }
 
     case "games": {

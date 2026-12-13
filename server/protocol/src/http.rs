@@ -332,21 +332,6 @@ pub struct SeedStatistics {
     pub difficulty: Option<SeedDifficulty>,
 }
 
-/// A curated variant at a player count that has no max score yet. See
-/// `CuratedVariantGroup`.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct MissingScore {
-    /// The variant's recipe, which is its identity.
-    pub recipe: String,
-    pub variant_name: String,
-    pub num_players: NumPlayers,
-    /// The best score of the players. Absent when none of them played.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub score: Option<Score>,
-    pub max_score: Score,
-}
-
 /// A group of the variants that players know to be fun, which the site features, such as in the
 /// "Best scores" tab of a profile. `curatedVariants.json` holds the groups. Each variant is a
 /// recipe, which is its identity. A recipe that no variant has yet is a variant that the server
@@ -391,34 +376,6 @@ pub struct PlayerCountScore {
     pub num_games: Count,
 }
 
-/// A player of a shared missing scores page.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct MissingScoresPlayer {
-    pub name: Username,
-    /// Whether the filters leave the player's scores out.
-    pub excluded: bool,
-}
-
-/// The filters of a missing scores page. They are query parameters, so the page reloads to apply
-/// them.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct MissingScoresFilters {
-    pub players: Vec<MissingScoresPlayer>,
-    /// Whether the filters leave out a player.
-    pub active: bool,
-}
-
-/// The max scores that one or more players are missing, from the shared missing scores page and
-/// `/api/v1/shared-missing-scores/{numPlayers}/{players}`.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct MissingScores {
-    pub rows: Vec<MissingScore>,
-    pub filters: MissingScoresFilters,
-}
-
 named_enum! {
     /// A list of games on a public page, which the page loads from the matching `/api/v1` route.
     pub enum PublicGameList {
@@ -438,8 +395,6 @@ pub enum PublicPageTable {
     /// A player's best scores in each variant that they played. The page shows the curated
     /// variants.
     BestScores { rows: Vec<VariantBestScores> },
-    /// The max scores that one or more players are missing.
-    MissingScores(MissingScores),
     /// A list of games that the page loads one page at a time.
     #[serde(rename_all = "camelCase")]
     Games {

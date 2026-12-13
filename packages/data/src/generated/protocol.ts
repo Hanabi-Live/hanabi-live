@@ -54,8 +54,6 @@ export const SERVER_CHAT_COMMANDS = [
   "id",
   "impostor",
   "kick",
-  "m",
-  "missing",
   "random",
   "replay",
   "sa",
@@ -1093,64 +1091,6 @@ export const loginRequestSchema = z
   .readonly();
 
 /**
- * A curated variant at a player count that has no max score yet. See
- * `CuratedVariantGroup`.
- */
-const missingScoreSchema = z
-  .strictObject({
-    maxScore: scoreSchema,
-    numPlayers: numPlayersSchema,
-    /**
-     * The variant's recipe, which is its identity.
-     */
-    recipe: z.string(),
-    /**
-     * The best score of the players. Absent when none of them played.
-     */
-    score: scoreSchema.optional(),
-    variantName: z.string(),
-  })
-  .readonly();
-
-/**
- * A player of a shared missing scores page.
- */
-const missingScoresPlayerSchema = z
-  .strictObject({
-    /**
-     * Whether the filters leave the player's scores out.
-     */
-    excluded: z.boolean(),
-    name: z.string().min(1),
-  })
-  .readonly();
-
-/**
- * The filters of a missing scores page. They are query parameters, so the page reloads to apply
- * them.
- */
-const missingScoresFiltersSchema = z
-  .strictObject({
-    /**
-     * Whether the filters leave out a player.
-     */
-    active: z.boolean(),
-    players: z.array(missingScoresPlayerSchema).readonly(),
-  })
-  .readonly();
-
-/**
- * The max scores that one or more players are missing, from the shared missing scores page and
- * `/api/v1/shared-missing-scores/{numPlayers}/{players}`.
- */
-export const missingScoresSchema = z
-  .strictObject({
-    filters: missingScoresFiltersSchema,
-    rows: z.array(missingScoreSchema).readonly(),
-  })
-  .readonly();
-
-/**
  * One author's note on a single card.
  */
 const authorNoteSchema = z
@@ -1533,13 +1473,6 @@ export const publicPageTableSchema = z.discriminatedUnion("type", [
     .strictObject({
       rows: z.array(variantBestScoresSchema).readonly(),
       type: z.literal("bestScores"),
-    })
-    .readonly(),
-  z
-    .strictObject({
-      filters: missingScoresFiltersSchema,
-      rows: z.array(missingScoreSchema).readonly(),
-      type: z.literal("missingScores"),
     })
     .readonly(),
   z

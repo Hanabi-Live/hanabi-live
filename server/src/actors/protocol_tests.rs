@@ -4091,20 +4091,14 @@ async fn findvariant_delivers_owner_button_and_guards_the_start_action() -> Resu
 }
 
 #[tokio::test]
-async fn missing_points_to_findvariant_once_every_curated_one_is_maxed() -> Result<()> {
+async fn findvariant_says_when_the_team_has_every_max_score() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());
     };
     let outcome = async {
         mark_complete_except(&h, 2, &[]).await?;
-        let id = h.create(0, "Missing scores", json!({})).await?;
+        let id = h.create(0, "Find variant", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
-        let messages = chat_reply(&mut h, id, "/missing").await?;
-        ensure!(
-            messages.iter().any(|m| m["text"]
-                == "This team has the 2-player max score in every curated variant. Use /findvariant to find another variant."),
-            "{messages:?}"
-        );
         let messages = chat_reply(&mut h, id, "/findvariant").await?;
         ensure!(
             messages.iter().any(|m| m["text"]
@@ -4931,10 +4925,7 @@ async fn table_chat_commands_link_to_the_server_url() -> Result<()> {
     let outcome = async {
         let id = h.create(0, "Chat commands", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
-        for (command, expected) in [
-            ("/replay 5 3", "http://localhost/replay/5#3"),
-            ("/missing", "http://localhost/shared-missing-scores/2/"),
-        ] {
+        for (command, expected) in [("/replay 5 3", "http://localhost/replay/5#3")] {
             h.barrier(0).await?;
             h.frames(0);
             h.send(0, "chat", json!({"text":command,"tableId":id}))

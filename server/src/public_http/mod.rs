@@ -204,7 +204,7 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
             .route(&format!("/{root}"), get(pages::page))
             .route(&format!("/{root}/{{{param}}}"), get(pages::page));
     }
-    for root in ["/history", "/shared-missing-scores/{numPlayers}"] {
+    for root in ["/history"] {
         let mut path = root.to_owned();
         router = router.route(&path, get(pages::page));
         for i in 1..=hanabi_protocol::MAX_PLAYERS {
@@ -226,7 +226,7 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         ))
         .layer(CompressionLayer::new());
     let mut api = Router::new();
-    for root in ["history", "shared-missing-scores/{numPlayers}"] {
+    for root in ["history"] {
         let mut path = format!("{API_PREFIX}/{root}");
         api = api.route(&path, get(api_handler));
         for i in 1..=hanabi_protocol::MAX_PLAYERS {
@@ -415,7 +415,6 @@ async fn api_response(
         mode == "seed" && segments.next().is_some() && segments.next() == Some("stats");
     let list_parameters: Vec<String> = match mode {
         "history" | "seed" | "tags" | "tag" if !seed_statistics => data::list_parameters(mode),
-        "shared-missing-scores" => vec![pages::EXCLUDE_PLAYERS.to_owned(), pages::SCOPE.to_owned()],
         "best-scores" => vec![pages::SCOPE.to_owned()],
         _ => Vec::new(),
     };
@@ -445,10 +444,6 @@ async fn api_response(
             let users = data::players(state, params, false).await?;
             let scope = pages::Scope::parse(&q)?;
             Json(pages::best_scores(state, users[0].0, scope).await?).into_response()
-        }
-        "shared-missing-scores" => {
-            let scope = pages::Scope::parse(&q)?;
-            Json(pages::missing_scores(state, params, &q, scope).await?.1).into_response()
         }
         _ => return Err(HttpError::not_found("Not found.")),
     })

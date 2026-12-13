@@ -123,7 +123,7 @@ macro_rules! exported_types {
             ReplayGame, ReplayBoardElement, ReplaySoundEffect, SoundMove, Activity, LoginRequest,
             UserRef, NoticeCode, PasswordHashRequest, PasswordHashResponse,
             VariantList, VariantListEntry, ScoreFrequency, GameListColumn, PublicPageTable,
-            BestStreak, PlayerStatistics, PlayerProfile, MissingScores,
+            BestStreak, PlayerStatistics, PlayerProfile,
             SeedDifficulty, SeedStatistics, CuratedVariantGroup,
         }
     };

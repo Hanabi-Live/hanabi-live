@@ -259,8 +259,6 @@ constants! {
         "id",
         "impostor",
         "kick",
-        "m",
-        "missing",
         "random",
         "replay",
         "sa",
