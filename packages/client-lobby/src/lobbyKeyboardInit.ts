@@ -32,8 +32,9 @@ import * as watchReplay from "./watchReplay/WatchReplay.tsx";
 export function lobbyKeyboardInit(): void {
   loadKeyboardLayout();
   document.addEventListener("keydown", (event) => {
-    // An element of the page already used the key, such as the list of variant suggestions.
-    if (event.defaultPrevented) {
+    // Chrome sends a plain event without a key when it fills in a field from its saved data. An
+    // element of the page may already have used the key, such as the list of variant suggestions.
+    if (!(event instanceof KeyboardEvent) || event.defaultPrevented) {
       return;
     }
 

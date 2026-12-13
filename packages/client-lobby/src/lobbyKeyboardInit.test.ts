@@ -155,3 +155,18 @@ describe("Keys on a lobby page", () => {
     expect(click).not.toHaveBeenCalled();
   });
 });
+
+describe("A keydown event that is not a keyboard event", () => {
+  test("does nothing", () => {
+    // Chrome sends such an event when it fills in a field from its saved data.
+    const errors: unknown[] = [];
+    function onError(event: ErrorEvent) {
+      errors.push(event.error);
+      event.preventDefault();
+    }
+    globalThis.addEventListener("error", onError);
+    document.body.dispatchEvent(new Event("keydown", { bubbles: true }));
+    globalThis.removeEventListener("error", onError);
+    expect(errors).toEqual([]);
+  });
+});
