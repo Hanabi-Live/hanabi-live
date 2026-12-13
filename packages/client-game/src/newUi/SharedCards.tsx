@@ -58,6 +58,7 @@ import {
   CardFace,
   CORNER_INSET_PER_WIDTH,
   describeCard,
+  DualColorTriangles,
   PossibleCardsBubble,
   RANK_BOTTOM_PER_WIDTH,
 } from "./Card.tsx";
@@ -123,13 +124,10 @@ const SUIT_LABEL_VARIABLES = {
   "--suit-label-space": `${SUIT_LABEL_SIZE + SUIT_LABEL_GAP}px`,
 } as React.CSSProperties;
 
-/** The size of each clue color's swatch in a suit label, in CSS pixels. */
-const SUIT_LABEL_SWATCH_SIZE = {
-  normal: 12,
-
-  /** It is larger in colorblind mode to hold the color's letter. */
-  colorblind: 14,
-} as const;
+/**
+ * The size of each clue color's swatch in a suit label, in CSS pixels. It holds the color's letter.
+ */
+const SUIT_LABEL_SWATCH_SIZE = 14;
 
 /**
  * Whether the play stacks have labels that name their suits, as on the classic screen. They show
@@ -160,10 +158,11 @@ function getSuitLabelText(suit: Suit, abbreviation: string): string {
 }
 
 /**
- * The label to the left of a play stack: the letter of the suit in notes and, below it for a suit
- * that two or more colors touch, a swatch of each color. Its tooltip names the suit. When the
- * columns stack, the stacks are a row with no room beside them, so the label is under its stack,
- * with the swatches beside the letter.
+ * The label to the left of a play stack: the letter of the suit in notes and, below it in
+ * colorblind mode for a suit that two or more colors touch, a swatch with the letter of each color.
+ * Without colorblind mode, the triangles on the stack show the colors. Its tooltip names the suit.
+ * When the columns stack, the stacks are a row with no room beside them, so the label is under its
+ * stack, with the swatches beside the letter.
  */
 function SuitLabel({
   suit,
@@ -180,10 +179,6 @@ function SuitLabel({
   readonly colorblindMode: boolean;
   readonly showTooltip: boolean;
 }): React.JSX.Element {
-  const swatchSize = colorblindMode
-    ? SUIT_LABEL_SWATCH_SIZE.colorblind
-    : SUIT_LABEL_SWATCH_SIZE.normal;
-
   return (
     <div
       aria-label={getSuitLabelText(suit, abbreviation)}
@@ -199,20 +194,19 @@ function SuitLabel({
       <span className="tw:text-[19.5px] tw:leading-none tw:font-bold tw:text-game-text">
         {abbreviation}
       </span>
-      {suit.clueColors.length >= 2
+      {colorblindMode
+        && suit.clueColors.length >= 2
         && suit.clueColors.map((color) => (
           <span
             className="tw:box-border tw:flex tw:items-center tw:justify-center tw:rounded-[3px] tw:border tw:border-solid tw:border-white/70 tw:text-[9px] tw:leading-none tw:font-extrabold tw:text-white tw:[text-shadow:0_0_2px_black]"
             key={color.name}
             style={{
-              width: swatchSize,
-              height: swatchSize,
-              backgroundColor: colorblindMode
-                ? color.fillColorblind
-                : color.fill,
+              width: SUIT_LABEL_SWATCH_SIZE,
+              height: SUIT_LABEL_SWATCH_SIZE,
+              backgroundColor: color.fillColorblind,
             }}
           >
-            {colorblindMode && color.abbreviation}
+            {color.abbreviation}
           </span>
         ))}
     </div>
@@ -932,7 +926,8 @@ export function PlayArea({
               const below =
                 belowRank === undefined ? (
                   <div
-                    className="tw:box-border tw:flex tw:items-center tw:justify-center tw:border-2 tw:border-solid tw:border-game-line"
+                    // The border cuts the triangles of a suit that several colors touch.
+                    className="tw:relative tw:box-border tw:flex tw:items-center tw:justify-center tw:overflow-hidden tw:border-2 tw:border-solid tw:border-game-line"
                     style={{
                       width: cardWidth,
                       height,
@@ -941,6 +936,13 @@ export function PlayArea({
                         && getEmptyStackStyle(suit, colorblindMode)),
                     }}
                   >
+                    {suit !== undefined && suit.clueColors.length > 1 && (
+                      <DualColorTriangles
+                        colorblindMode={colorblindMode}
+                        colors={suit.clueColors}
+                        width={cardWidth}
+                      />
+                    )}
                     {suit !== undefined && (
                       <Pip
                         shadow

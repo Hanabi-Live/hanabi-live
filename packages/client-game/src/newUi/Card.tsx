@@ -2574,7 +2574,7 @@ function getPointBetween(
  * that touch the card without a look at the suit's notes. One line runs along the long side of each
  * triangle, so that the slices read as one shape.
  */
-function DualColorTriangles({
+export function DualColorTriangles({
   colors,
   colorblindMode,
   width,
