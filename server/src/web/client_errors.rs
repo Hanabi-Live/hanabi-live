@@ -16,6 +16,18 @@ use std::{
 pub(super) const REPORT_LIMIT: usize = 10;
 const REPORT_WINDOW: Duration = Duration::from_hours(1);
 
+/// Parts of the messages of errors that something outside the website causes, so that they open no
+/// issue:
+/// - React fails to remove or insert a node when a browser extension or a translator changed its
+///   nodes.
+/// - Firefox throws "dead object" when the website uses an object from a browser extension that was
+///   reloaded.
+const EXTERNAL_MESSAGES: [&str; 3] = [
+    "Failed to execute 'removeChild' on 'Node'",
+    "Failed to execute 'insertBefore' on 'Node'",
+    "can't access dead object",
+];
+
 /// Counts each user's client error reports.
 pub(super) struct ClientErrorLimit(pub(super) Mutex<crate::accounts::Counter<i32>>);
 
@@ -30,7 +42,8 @@ impl Default for ClientErrorLimit {
 
 /// Logs a client error and alerts about it. It drops a report over the user's limit, and one that
 /// does not come from the client that this server serves, such as an error in a browser extension
-/// or a position that the user made up. The player sees nothing either way.
+/// or a position that the user made up. It opens no issue for an error that something outside the
+/// website caused (see `EXTERNAL_MESSAGES`). The player sees nothing either way.
 pub(super) fn record(app: &App, session: &Session, request: &ClientErrorRequest) {
     if app
         .client_error_limit
@@ -62,6 +75,9 @@ pub(super) fn record(app: &App, session: &Session, request: &ClientErrorRequest)
             "diagnosticId": diagnostic_id
         })
     );
+    if is_external(message) {
+        return;
+    }
     if let Some(integrations) = app.integrations.get() {
         integrations.client_error(crate::integrations::github::ClientError {
             user: session.user,
@@ -70,6 +86,13 @@ pub(super) fn record(app: &App, session: &Session, request: &ClientErrorRequest)
             diagnostic_id,
         });
     }
+}
+
+/// Whether something outside the website caused the error with `message`.
+fn is_external(message: &str) -> bool {
+    EXTERNAL_MESSAGES
+        .iter()
+        .any(|external| message.contains(external))
 }
 
 /// Whether `file` is a script of the client of `version`: its main module, such as
@@ -132,5 +155,17 @@ mod tests {
             ),
             Vec::<String>::new()
         );
+    }
+
+    #[test]
+    fn errors_from_outside_the_website_are_external() {
+        assert!(is_external(
+            "Uncaught NotFoundError: Failed to execute 'removeChild' on 'Node': The node to be \
+             removed is not a child of this node."
+        ));
+        assert!(is_external("Uncaught TypeError: can't access dead object"));
+        assert!(!is_external(
+            "Uncaught TypeError: Cannot read properties of undefined (reading 'children')"
+        ));
     }
 }
