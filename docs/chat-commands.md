@@ -48,16 +48,16 @@ Chat commands work only on the website, not from Discord.
 
 ## Pre-game Commands
 
-| Command                                    | Description                                                                                                                                                                                                                          |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/setvariant [variant]` or `/sv [variant]` | Change the variant of the current game to the variant with this name, such as "Black & Rainbow (6 Suits)", or to the first variant whose name starts with it. A player who is not the table owner proposes the variant to the owner. |
+| Command                                    | Description                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/setvariant [variant]` or `/sv [variant]` | Change the variant of the current game to the variant with this name, such as "Black & Rainbow (6 Suits)", or to the first variant whose name starts with it. A player who is not the table owner proposes the variant to the owner.                                                                                                                                   |
+| `/findvariant` or `/fv`                    | Show the curated variants in which no one here has the max score. If there is none, show the variants that everyone here needs for an achievement. If there is none, show the 5 variants that are played the most on the site and in which no one here has the max score. Pick one, or a random one: the table owner sets it, and anyone else suggests it in the chat. |
 
 ## Pre-game, Game, and Replay Commands
 
-| Command                                     | Description                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/setleader [username]` or `/sl [username]` | Change the owner/leader of the game                                                                                                                                                                                                                                                                                                                                                           |
-| `/findvariant` or `/fv`                     | Show the curated variants in which no one here has the max score. If there is none, show the variants that everyone here needs for an achievement. If there is none, show the 5 variants that are played the most on the site and in which no one here has the max score. Pick one, or a random one: the table owner sets it before the game starts, and anyone else suggests it in the chat. |
+| Command                                     | Description                         |
+| ------------------------------------------- | ----------------------------------- |
+| `/setleader [username]` or `/sl [username]` | Change the owner/leader of the game |
 
 ## Game or Replay Commands
 

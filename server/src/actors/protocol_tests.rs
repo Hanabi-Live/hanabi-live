@@ -4216,6 +4216,50 @@ async fn a_random_findvariant_pick_by_the_owner_sets_the_variant_and_says_it_was
 }
 
 #[tokio::test]
+async fn findvariant_works_only_before_the_game_starts() -> Result<()> {
+    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
+        return Ok(());
+    };
+    let outcome = async {
+        mark_complete(&h, 2, Some("Rainbow")).await?;
+        let id = h.create(0, "Find variant", json!({})).await?;
+        h.send(1, "tableJoin", json!({"tableId":id})).await?;
+        // An offer from the pregame cannot be picked once the game starts.
+        let (choices, _) = choices_reply(&mut h, id).await?;
+        ensure!(choices["kind"] == "curated", "{choices}");
+        h.start(0, id).await?;
+        let picked = h.send(1, "tableVariantPick", json!({"tableId":id})).await;
+        ensure!(
+            picked.is_err_and(|e| e.to_string().contains("before the game starts")),
+            "A pick during the game was accepted"
+        );
+        h.barrier(0).await?;
+        h.frames(0);
+        h.frames(1);
+        h.send(1, "chat", json!({"tableId":id,"text":"/fv"}))
+            .await?;
+        h.barrier(0).await?;
+        let frames = h.frames(1);
+        let messages = chat_messages(&frames);
+        ensure!(
+            variant_choices(&frames).is_empty()
+                && messages.len() == 1
+                && messages[0]["text"] == "You can only find a variant before the game starts."
+                && messages[0]["kind"]["recipient"] == "Bob",
+            "{messages:?}"
+        );
+        ensure!(
+            chat_messages(&h.frames(0)).is_empty(),
+            "Alice saw the reply"
+        );
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    h.close().await?;
+    outcome
+}
+
+#[tokio::test]
 async fn findvariant_says_when_the_team_has_every_max_score() -> Result<()> {
     let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
         return Ok(());

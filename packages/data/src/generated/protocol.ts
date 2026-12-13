@@ -2172,8 +2172,8 @@ export const variantChoicesSchema = z
      */
     numPlayers: numPlayersSchema,
     /**
-     * Whether a pick sets the table's variant, because the player is the owner of a table that
-     * has not started. Otherwise, a pick suggests the variant.
+     * Whether a pick sets the table's variant, because the player is the table's owner.
+     * Otherwise, a pick suggests the variant.
      */
     selects: z.boolean(),
     tableId: tableIdSchema,

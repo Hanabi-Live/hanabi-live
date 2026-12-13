@@ -1253,8 +1253,10 @@ impl TableActor {
         }
         if let Command::Client(message) = &command {
             let work = match &**message {
-                ClientRequest::Chat(r) => is_variant_discovery(&r.text)
-                    .then(|| self.start_discovery(session.clone()).map(FutureExt::boxed)),
+                // Outside of the pregame, `chat_command` refuses the search.
+                ClientRequest::Chat(r) => (is_variant_discovery(&r.text)
+                    && matches!(self.table.phase, Phase::Pregame { .. }))
+                .then(|| self.start_discovery(session.clone()).map(FutureExt::boxed)),
                 ClientRequest::TableJoin(r) => self
                     .start_password_check(&session, blocks, r)
                     .map(|work| Ok(work.boxed())),

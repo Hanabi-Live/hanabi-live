@@ -348,20 +348,14 @@ impl TableActor {
             |id| format!("Game ID: {id}"),
         )
     }
-    /// The users whose scores the score commands compare: everyone watching a replay, or the
-    /// table's players.
+    /// The players of the pregame, whose scores `/findvariant` compares.
     fn score_participants(&self) -> CommandResult<Vec<(UserId, String)>> {
-        let participants = if matches!(self.table.phase, Phase::Replay { .. }) {
-            self.audience()
-                .map(|a| (a.session.user, a.session.name.clone()))
-                .collect::<Vec<_>>()
-        } else {
-            self.table
-                .players()
-                .iter()
-                .filter_map(|p| Some((p.id?, p.name.clone())))
-                .collect()
-        };
+        let participants: Vec<_> = self
+            .table
+            .players()
+            .iter()
+            .filter_map(|p| Some((p.id?, p.name.clone())))
+            .collect();
         ensure_or_reject!(
             hanabi_protocol::is_player_count(participants.len()),
             "This command requires {MIN_PLAYERS} to {MAX_PLAYERS} participants."
@@ -531,8 +525,7 @@ impl TableActor {
     /// Whether a pick of `/findvariant` by `session` sets the table's variant, rather than suggests
     /// it.
     fn pick_selects(&self, session: &Session) -> bool {
-        matches!(self.table.phase, Phase::Pregame { .. })
-            && session.user == self.table.owner.user_id
+        session.user == self.table.owner.user_id
     }
     /// Sends the variants that a search found to the player who asked for them.
     pub(super) async fn finish_discovery(
@@ -581,15 +574,19 @@ impl TableActor {
         self.offered_variants.insert(requester.user, offered);
         self.publish(e).await
     }
-    /// Picks one of the variants that `/findvariant` offered, or a random one. The owner of a table
-    /// that has not started sets its variant. Anyone else suggests the variant in the chat, and the
-    /// owner gets a button that sets it.
+    /// Picks one of the variants that `/findvariant` offered, or a random one, before the game
+    /// starts. The owner sets the table's variant. Anyone else suggests the variant in the chat,
+    /// and the owner gets a button that sets it.
     pub(super) async fn pick_variant(
         &mut self,
         session: Arc<Session>,
         request: &TableVariantPickRequest,
     ) -> CommandResult<()> {
         ensure_or_reject!(self.attending(&session), "Not attending.");
+        ensure_or_reject!(
+            matches!(self.table.phase, Phase::Pregame { .. }),
+            "You can only pick a variant before the game starts."
+        );
         let offered = self
             .offered_variants
             .get(&session.user)
@@ -639,11 +636,10 @@ impl TableActor {
         self.persist(next).await?;
         let mut e = self.effects();
         self.add_chat(&mut e, &message);
-        if matches!(self.table.phase, Phase::Pregame { .. })
-            && let Some(owner) = self
-                .attendees
-                .get(&self.table.owner.user_id)
-                .filter(|a| self.attending(&a.session))
+        if let Some(owner) = self
+            .attendees
+            .get(&self.table.owner.user_id)
+            .filter(|a| self.attending(&a.session))
         {
             let suggestion = options_suggestion(
                 self.table.id,
@@ -773,8 +769,16 @@ impl TableActor {
         command: TableChatCommand,
         args: &[&str],
     ) -> CommandResult<()> {
-        if matches!(command, TableChatCommand::Seed | TableChatCommand::Id) {
-            let reply = self.game_detail(command);
+        if matches!(
+            command,
+            TableChatCommand::Seed | TableChatCommand::Id | TableChatCommand::FindVariant
+        ) {
+            // A search in the pregame starts in the table's `client` instead.
+            let reply = if command == TableChatCommand::FindVariant {
+                "You can only find a variant before the game starts.".to_owned()
+            } else {
+                self.game_detail(command)
+            };
             let message = private_server_chat(self.table.id, &session.name, &reply);
             let mut e = self.effects();
             e.messages

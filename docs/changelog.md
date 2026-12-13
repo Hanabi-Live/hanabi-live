@@ -7,6 +7,10 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## December 13th, 2026
+
+- `/findvariant` now works only before the game starts.
+
 ## December 12th, 2026
 
 - A saved note now writes card possibilities in one form and order, such as
