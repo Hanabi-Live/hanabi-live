@@ -258,7 +258,9 @@ describe("confirmDiscard", () => {
 
     expect(askForConfirmation).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: "You have a playable card.",
+        title: "The card in slot 1 is playable.",
+        description:
+          "The clues on it and the cards that you can see show that it can be played now. It can be: Red 1, Blue 1",
       }),
       send,
       undefined,

@@ -4,6 +4,7 @@ import type { CardState, SuitRankTuple } from "@hanabi-live/game";
 import {
   CardStatus,
   MAX_STRIKES,
+  getCardName,
   isCardInverted,
   isCardPotentiallyNextOnPlayStack,
   isCardPotentiallyPlayable,
@@ -133,16 +134,24 @@ export function confirmDiscard(
     return;
   }
 
-  if (
+  const playableCard =
     store.getState().session.settings.hGroupConventions
     && !couldBeInverted(cardState)
-    && handHasKnownPlayableCard(cardState)
-  ) {
+      ? getKnownPlayableCard(cardState)
+      : undefined;
+  if (playableCard !== undefined) {
+    const variant = currentVariant();
+    const names = playableCard.possibleCards.map(([suitIndex, rank]) =>
+      getCardName(suitIndex, rank, variant),
+    );
+    const identities =
+      names.length === 1
+        ? `It is: ${names.join(", ")}`
+        : `It can be: ${names.join(", ")}`;
     askForConfirmation(
       {
-        title: "You have a playable card.",
-        description:
-          "The clues and the cards that you can see show that a card in your hand can be played now.",
+        title: `The card in slot ${playableCard.slot} is playable.`,
+        description: `The clues on it and the cards that you can see show that it can be played now. ${identities}`,
         confirmText: "Discard anyway",
       },
       discard,
@@ -155,23 +164,26 @@ export function confirmDiscard(
 }
 
 /**
- * Whether the hand that holds the card has another card whose every possible identity can be played
- * now. The play stacks are hidden in "Throw It in a Hole" variants, so no card is known to be
- * playable there.
+ * The card in the hand that holds the given card whose every possible identity can be played now.
+ * When there are more, it is the one with the lowest slot. The play stacks are hidden in "Throw It
+ * in a Hole" variants, so no card is known to be playable there.
  */
-function handHasKnownPlayableCard(cardState: CardState): boolean {
+function getKnownPlayableCard(
+  cardState: CardState,
+): { slot: number; possibleCards: readonly SuitRankTuple[] } | undefined {
   const { ongoingGame } = currentState();
   const { location } = cardState;
   if (typeof location !== "number" || currentVariant().throwItInAHole) {
-    return false;
+    return undefined;
   }
 
   const hand = ongoingGame.hands[location] ?? [];
-  return hand.some((order) => {
+  // Slot 1 is the last card of the hand, so search from the end.
+  for (const [index, order] of [...hand.entries()].toReversed()) {
     const card = ongoingGame.deck[order];
-    return (
-      order !== cardState.order
-      && card !== undefined
+    if (
+      card !== undefined
+      && order !== cardState.order
       && card.possibleCards.length > 0
       && card.possibleCards.every((possibleCard) =>
         isCardPotentiallyNextOnPlayStack(
@@ -186,8 +198,15 @@ function handHasKnownPlayableCard(cardState: CardState): boolean {
           currentVariant(),
         ),
       )
-    );
-  });
+    ) {
+      return {
+        slot: hand.length - index,
+        possibleCards: card.possibleCards,
+      };
+    }
+  }
+
+  return undefined;
 }
 
 /**

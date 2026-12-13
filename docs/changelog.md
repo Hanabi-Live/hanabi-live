@@ -14,6 +14,8 @@ of the repository.
   only with the "H-Group Features" setting.
 - In the lobby and before a game, text that you type outside of a field now goes
   to the chat.
+- The warning before you discard while holding a known playable card now names
+  the slot of that card and the cards that it can be.
 
 ## December 12th, 2026
 
