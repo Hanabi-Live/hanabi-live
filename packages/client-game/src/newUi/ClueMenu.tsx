@@ -893,15 +893,16 @@ export const CLUE_BUTTON_COLUMN_WIDTH =
 const NO_CLUES_TEXT = "The team has no clues.";
 
 /**
- * To the right of a hand, the clue button is taller than it is wide, to show the word "Clue" below
- * its icon, since new players do not know the icon. It is no taller than the hand. When the hand is
- * too short for the word, the button shows only the icon. The button is a size container, so that
- * the word shows only when the button has room for the icon (40px), the gap, and the word.
+ * To the right of a hand, the clue button is taller than it is wide, to show "Give a Clue" below
+ * its icon, since new players do not know the icon. The words take two lines. The button is no
+ * taller than the hand. When the hand is too short for the words, the button shows only the icon.
+ * The button is a size container, so that the words show only when the button has room for the icon
+ * (40px), the gap, and both lines.
  */
 const LABELED_BUTTON_CLASS =
   "tw:h-[min(80px,100%)] tw:flex-col tw:gap-1 tw:p-0 tw:[container-type:size]";
 const BUTTON_LABEL_CLASS =
-  "tw:hidden tw:text-[13px] tw:font-bold tw:leading-none tw:[@container(min-height:60px)]:block";
+  "tw:hidden tw:text-[13px] tw:font-bold tw:text-center tw:leading-none tw:[@container(min-height:72px)]:block";
 
 /**
  * A red X over the whole clue button. A dark outline goes around both strokes together, so that the
@@ -1030,7 +1031,7 @@ export function ClueButton({
           <ClueTokenIcon className={`tw:shrink-0 ${iconClass}`} />
           {labeled && (
             <span aria-hidden className={BUTTON_LABEL_CLASS}>
-              Clue
+              Give a Clue
             </span>
           )}
           {cluesSpent && <ClueButtonCross />}
