@@ -591,11 +591,11 @@ export function GameScreen(): React.JSX.Element {
   // In the wide layout, the bar is along the bottom of the screen in one row while the screen is at
   // least `BAR_ONE_ROW_WIDTH` wide and the cards keep a width of at least `PANEL_CARD_WIDTH`.
   // Otherwise, it moves to a panel at the bottom of the right column, so that the hands get the
-  // whole height of the screen. So the bar along the bottom never needs a second row. Only the size
-  // of the window, the players, and the chat decide where the bar is, not what the bar holds. So
-  // the bar does not move when a replay starts, a hypothetical starts, or the game ends. In the
-  // panel, the panel and the clue log share one box with tabs when the column is short (see
-  // "StatusStrip.tsx").
+  // whole height of the screen, but only when that makes the cards wider. So the bar along the
+  // bottom never needs a second row. Only the size of the window, the players, and the chat decide
+  // where the bar is, not what the bar holds. So the bar does not move when a replay starts, a
+  // hypothetical starts, or the game ends. In the panel, the panel and the clue log share one box
+  // with tabs when the column is short (see "StatusStrip.tsx").
   /** The width of the screen at the last render, to tell when the window gets narrower. */
   const screenWidth = useRef<number | undefined>(undefined);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- It measures the layout after every render, and sets the state only when it changes.
@@ -644,25 +644,63 @@ export function GameScreen(): React.JSX.Element {
       return;
     }
 
-    // The size of the hands with the bar along the bottom. The panel gives the hands the height of
-    // the bar. It also hides the rail of the collapsed chat, which gives the table its width. The
-    // check counts the rail, so that its width does not move the bar back.
+    // The panel gives the table the height of the bar. It also hides the rail of the collapsed
+    // chat, which gives the table its width. The play stacks get taller with the table, and their
+    // cards get wider, so they take width from the hands. When the width limits the hand cards, the
+    // panel can thus make them smaller.
     const railShown = hasChat && (!chatOpen || chatPoppedOut);
-    const barRowWidth =
-      rowWidth - (sidePanel && railShown ? CHAT_RAIL_WIDTH : 0);
-    const barHandsHeight = handsHeight - (sidePanel ? BAR_HEIGHT : 0);
-    const room = getRoom(barRowWidth, barHandsHeight);
-    const cardWidth = getHandCardWidth(
-      getWideHandsWidth(barRowWidth, room),
-      barHandsHeight,
-      options.numPlayers,
-      getCardsPerHand(options),
-      Math.min(nameWidth, NAME_COLUMN_MAX_WIDTH.WIDE),
-      nameHeight,
-      false,
-    );
+    const stacksRoom =
+      playAreaElement.clientHeight
+      - Number(getComputedStyle(playAreaElement).paddingTop.replace("px", ""))
+      - 2 * PLAY_STACKS_PADDING;
+    function getStackCardWidth(heightChange: number) {
+      return getTableCardWidth(
+        0,
+        getWideStacksHeight(
+          stacksRoom + heightChange,
+          handsHeight + heightChange,
+          options.numPlayers,
+          getCardsPerHand(options),
+        ),
+        variant.suits.length,
+        false,
+      );
+    }
+
+    function getRailWidth(inPanel: boolean) {
+      return railShown && !inPanel ? CHAT_RAIL_WIDTH : 0;
+    }
+
+    /** The width of the hand cards with the bar along the bottom, or in the panel. */
+    function getCardWidth(inPanel: boolean) {
+      const heightChange =
+        (inPanel ? BAR_HEIGHT : 0) - (sidePanel ? BAR_HEIGHT : 0);
+      const height = handsHeight + heightChange;
+      const width =
+        rowWidth
+        + getRailWidth(sidePanel)
+        - getRailWidth(inPanel)
+        - (getStackCardWidth(heightChange) - getStackCardWidth(0));
+      return getHandCardWidth(
+        getWideHandsWidth(width, getRoom(width, height)),
+        height,
+        options.numPlayers,
+        getCardsPerHand(options),
+        Math.min(nameWidth, NAME_COLUMN_MAX_WIDTH.WIDE),
+        nameHeight,
+        false,
+      );
+    }
+    // The bar moves only when the panel gives the hand cards more width. In a tie, the bar stays
+    // where it is, so that it does not move back and forth.
+    const barCardWidth = getCardWidth(false);
+    const panelCardWidth = getCardWidth(true);
     setSidePanel(
-      root.clientWidth < BAR_ONE_ROW_WIDTH || cardWidth < PANEL_CARD_WIDTH,
+      root.clientWidth < BAR_ONE_ROW_WIDTH
+        || (barCardWidth < PANEL_CARD_WIDTH
+          && (sidePanel
+            ? panelCardWidth >= barCardWidth
+            : panelCardWidth > barCardWidth)),
     );
   });
 
