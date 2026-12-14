@@ -1,4 +1,7 @@
-import { STACKED_MAX_WIDTH } from "@hanabi-live/client-core/screenScale.ts";
+import {
+  getScreenScaleForWindow,
+  STACKED_MAX_WIDTH,
+} from "@hanabi-live/client-core/screenScale.ts";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import type { Variant } from "@hanabi-live/game";
 import { getDefaultVariant, getVariantByRecipe } from "@hanabi-live/game";
@@ -115,6 +118,12 @@ export function useWindowSize(): { width: number; height: number } {
   }, []);
 
   return size;
+}
+
+/** How much the game screen grows with the window (see "screenScale.ts"). */
+export function useScreenScale(): number {
+  const windowSize = useWindowSize();
+  return getScreenScaleForWindow(windowSize.width, windowSize.height);
 }
 
 /**

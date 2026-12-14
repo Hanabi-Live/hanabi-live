@@ -1,10 +1,7 @@
 // Moves the cards of the redesigned game screen from where they were to where they are, when the
 // game advances or the replay steps through a turn, and shows the changes of the score.
 
-import {
-  getScreenScaleForWindow,
-  setScreenScale,
-} from "@hanabi-live/client-core/screenScale.ts";
+import { setScreenScale } from "@hanabi-live/client-core/screenScale.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { CardOrder, GameState, StateClue } from "@hanabi-live/game";
 import { getUnadjustedClueTokens } from "@hanabi-live/game";
@@ -25,7 +22,7 @@ import {
   revealMovedCardMarkers,
   stopCardMoves,
 } from "./cardMotion.ts";
-import { useWindowSize } from "./hooks.ts";
+import { useScreenScale } from "./hooks.ts";
 import type { Misplay } from "./playMotion.ts";
 import { stopPlayEffects } from "./playMotion.ts";
 import {
@@ -195,11 +192,7 @@ export function useCardMotion(
 
   // The whole screen grows with the window (see "screenScale.ts"). The card moves below measure
   // with the new scale, so it is set first.
-  const windowSize = useWindowSize();
-  const screenScale = getScreenScaleForWindow(
-    windowSize.width,
-    windowSize.height,
-  );
+  const screenScale = useScreenScale();
   useLayoutEffect(() => {
     setScreenScale(screenScale);
   }, [screenScale]);

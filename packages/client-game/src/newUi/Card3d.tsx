@@ -26,6 +26,7 @@ import {
   onBackLoaded,
   resolveColor,
 } from "./card3d.ts";
+import { useScreenScale } from "./hooks.ts";
 
 /** Leans a 3D card toward a pose. */
 export interface Card3dControl {
@@ -37,6 +38,9 @@ export interface Card3dControl {
  * of the badges and borders on the card, so that they move together.
  */
 const LEAN_SPEED = 16;
+
+/** The most canvas pixels that a card's face has for each pixel of the display. */
+const MAX_DEVICE_PIXEL_RATIO = 2;
 
 /**
  * The power that turns linear light into sRGB, near enough to light a face (see `getFaceLight`).
@@ -177,6 +181,7 @@ function poseCard(
   pile: number,
   pose: Card3dPose,
   rise: number,
+  pixelRatio: number,
 ) {
   const height = width * CARD_HEIGHT_PER_WIDTH;
   const thickness = Math.max(width * THICKNESS_PER_WIDTH, 1);
@@ -302,7 +307,7 @@ function poseCard(
   }
 
   parts.faceLight = light;
-  paintFace(parts.face, art, width, light);
+  paintFace(parts.face, art, width, pixelRatio, light);
 }
 
 /**
@@ -320,21 +325,21 @@ function getFaceLight(light: Rgb): string {
 }
 
 /**
- * Paints the art of a card into its face's canvas, under `light`. A canvas has no filter that works
- * in every browser: Safari 17 drew the SVG filter that lit the face before with a gray band over
- * it.
+ * Paints the art of a card into its face's canvas, under `light`, with `pixelRatio` canvas pixels
+ * for each CSS pixel of the card. A canvas has no filter that works in every browser: Safari 17
+ * drew the SVG filter that lit the face before with a gray band over it.
  */
 function paintFace(
   canvas: HTMLCanvasElement,
   art: Card3dArt,
   width: number,
+  pixelRatio: number,
   light: string,
 ) {
   const context = canvas.getContext("2d");
   if (context === null) {
     return;
   }
-  const pixelRatio = Math.min(globalThis.devicePixelRatio, 2);
   const picture = getArtCanvas(art, width, pixelRatio);
   const canvasWidth = Math.round(width * pixelRatio);
   const canvasHeight = Math.round(width * CARD_HEIGHT_PER_WIDTH * pixelRatio);
@@ -407,11 +412,18 @@ export function Card3d({
   const targetRise = useRef(rise);
   targetRise.current = rise;
   const frame = useRef<number | undefined>(undefined);
+  // The game screen is zoomed with the window (see "screenScale.ts"), so the face's canvas has more
+  // pixels when the screen is larger, and stays sharp. A display with many pixels gets at most two
+  // for each CSS pixel, which is already sharp.
+  const pixelRatio =
+    Math.min(globalThis.devicePixelRatio, MAX_DEVICE_PIXEL_RATIO)
+    * useScreenScale();
   const poseArgs = useRef({
     art,
     width,
     perspective,
     pile,
+    pixelRatio,
     onPose,
   });
   poseArgs.current = {
@@ -419,6 +431,7 @@ export function Card3d({
     width,
     perspective,
     pile,
+    pixelRatio,
     onPose,
   };
 
@@ -433,6 +446,7 @@ export function Card3d({
       args.pile,
       pose,
       shownRise.current * args.width,
+      args.pixelRatio,
     );
     args.onPose(pose);
   }
@@ -491,7 +505,7 @@ export function Card3d({
     },
   }));
 
-  useLayoutEffect(paint, [art.key, width]);
+  useLayoutEffect(paint, [art.key, width, pixelRatio]);
   useLayoutEffect(show, [perspective, pile]);
   const stepRef = useRef(step);
   stepRef.current = step;
