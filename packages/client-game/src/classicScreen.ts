@@ -1,8 +1,8 @@
 // The classic game screen draws with Konva. It loads only when a player first uses it, so that the
 // players of the New UI do not download it.
 
-import { reloadOutdatedClient } from "@hanabi-live/client-core/outdatedClient.ts";
 import type * as Classic from "./oldUi/classic.ts";
+import { handleScreenDownloadError } from "./screenDownload.ts";
 
 type ClassicModule = typeof Classic;
 
@@ -16,8 +16,7 @@ export function getClassicScreen(): ClassicModule | undefined {
 
 /**
  * Calls the function with the classic screen's module: now if it has loaded, or else when it loads.
- * If it cannot load, the page reloads. (After an update, the server no longer has the files of the
- * previous version.)
+ * If it cannot download, the page reloads, or the player sees why.
  */
 export function withClassicScreen(
   callback: (classic: ClassicModule) => void,
@@ -36,7 +35,7 @@ export function withClassicScreen(
     .catch((error: unknown) => {
       if (loaded === undefined) {
         loading = undefined;
-        if (reloadOutdatedClient()) {
+        if (handleScreenDownloadError(error)) {
           return;
         }
       }
