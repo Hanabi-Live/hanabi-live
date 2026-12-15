@@ -99,5 +99,6 @@ pub(super) async fn export(
             vec![]
         },
         seed: Some(row.seed.into()),
+        hypothetical_start: None,
     })
 }

@@ -36,6 +36,11 @@ pub struct ReplayGame {
     /// Absent for a game with its own deck instead of a seed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<Seed>,
+    /// The number of actions that the game played. The actions after them are the moves of a
+    /// hypothetical that starts there, which the replay shows as a hypothetical. Absent for a game
+    /// without a hypothetical.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hypothetical_start: Option<Turn>,
 }
 
 /// Whether every option is the default, so that the replay format omits them.

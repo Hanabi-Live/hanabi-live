@@ -7,6 +7,11 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## December 15th, 2026
+
+- A link that `/copy` makes during a hypothetical now opens the moves of the
+  hypothetical as a hypothetical, instead of as moves of the game.
+
 ## December 13th, 2026
 
 - `/findvariant` now works only before the game starts.

@@ -1669,6 +1669,12 @@ export const replayGameSchema = z
      */
     deck: z.array(cardIdentitySchema).max(120).readonly().optional(),
     /**
+     * The number of actions that the game played. The actions after them are the moves of a
+     * hypothetical that starts there, which the replay shows as a hypothetical. Absent for a game
+     * without a hypothetical.
+     */
+    hypotheticalStart: turnSchema.optional(),
+    /**
      * Each player's notes.
      */
     notes: z.array(notesSchema).max(5).readonly().optional(),

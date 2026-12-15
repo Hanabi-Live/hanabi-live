@@ -27,6 +27,8 @@ const modals = await import("@hanabi-live/client-core/modals.ts");
 const history = await import("./history.ts");
 const { expand } = await import("@hanabi-live/client-core/hypoCompress.ts");
 const { parseAndGoto, leaveTableLink } = await import("./url.ts");
+const { takeReplayHypothetical } =
+  await import("@hanabi-live/client-core/replayHypothetical.ts");
 const { setBrowserAddressBarPath } =
   await import("@hanabi-live/client-core/utils.ts");
 
@@ -143,6 +145,47 @@ describe("replay URL loading", () => {
       "That replay link is not valid.",
     );
     expect(setBrowserAddressBarPath).toHaveBeenCalledWith("/lobby");
+  });
+
+  test("keeps the moves of a link's hypothetical for the game screen", () => {
+    const send = vi.spyOn(globals.connection, "send");
+    Object.defineProperties(globalThis, {
+      location: {
+        configurable: true,
+        value: new URL(`https://hanab.live/replay-json/${payload}p4v0s3,,0#1`),
+      },
+      localStorage: {
+        configurable: true,
+        value: {
+          setItem: vi.fn<() => void>(),
+        },
+      },
+    });
+
+    parseAndGoto(welcome(), vi.fn<() => void>());
+
+    const request = send.mock.lastCall?.[1] as
+      | { readonly source: { readonly game: { hypotheticalStart?: number } } }
+      | undefined;
+    expect(send.mock.lastCall?.[0]).toBe("replayCreate");
+    expect(request?.source.game.hypotheticalStart).toBe(0);
+    expect(takeReplayHypothetical()).toStrictEqual([
+      {
+        type: "play",
+        order: 0,
+      },
+    ]);
+    expect(takeReplayHypothetical()).toBeUndefined();
+
+    // A refused replay has no hypothetical to start.
+    parseAndGoto(welcome(), vi.fn<() => void>());
+    const onReply = send.mock.lastCall?.[2] as
+      ((reply: { ok: false; refused: boolean }) => void) | undefined;
+    onReply?.({
+      ok: false,
+      refused: true,
+    });
+    expect(takeReplayHypothetical()).toBeUndefined();
   });
 
   test("opens a link whose recipe has a rule and a reversed suit", () => {

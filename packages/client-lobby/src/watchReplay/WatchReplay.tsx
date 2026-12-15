@@ -8,6 +8,7 @@ import {
   useRevealClassName,
 } from "@hanabi-live/client-core/fade.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
+import { setReplayHypothetical } from "@hanabi-live/client-core/replayHypothetical.ts";
 import {
   WaitingLabel,
   getWaitingButtonClass,
@@ -112,6 +113,9 @@ export function WatchReplay(): React.JSX.Element {
       spoilerFree.toString(),
     );
 
+    // The game screen starts the game's hypothetical, if it has one, when the replay loads.
+    setReplayHypothetical(replay.type === "imported" ? replay.game : undefined);
+
     // The page stays open until the game screen replaces it. Closing it now would show the lobby
     // until then.
     setWaiting(true);
@@ -122,8 +126,11 @@ export function WatchReplay(): React.JSX.Element {
         // Only shared replays can be spoiler-free reviews.
         visibility: replayVisibility(visibility === "shared", { spoilerFree }),
       },
-      () => {
+      (reply) => {
         setWaiting(false);
+        if (!reply.ok) {
+          setReplayHypothetical(undefined);
+        }
       },
     );
   }

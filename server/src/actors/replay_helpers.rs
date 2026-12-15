@@ -102,7 +102,19 @@ pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
         seeded.as_ref().is_none_or(|d| *d == deck),
         "The deck does not match the seed."
     );
-    let actions: Vec<RecordedAction> = input.actions.clone();
+    // The moves of a hypothetical are not part of the game. The client shows them as a
+    // hypothetical.
+    let played = match input.hypothetical_start {
+        Some(start) => {
+            ensure_or_reject!(
+                start.index() <= input.actions.len(),
+                "The hypothetical must start at or before the last action."
+            );
+            start.index()
+        }
+        None => input.actions.len(),
+    };
+    let actions: Vec<RecordedAction> = input.actions[..played].to_vec();
     for (i, a) in actions.iter().enumerate() {
         ensure_or_reject!(
             match a {
@@ -248,6 +260,30 @@ mod tests {
         );
         let imported = import(&game).unwrap();
         assert!(imported.warnings.is_empty(), "{:?}", imported.warnings);
+    }
+
+    #[test]
+    fn imports_leave_out_the_moves_of_a_hypothetical() {
+        // Each player plays their first card.
+        let play = |order: usize| json!({"type": "play", "order": order});
+        let actions = json!([play(0), play(5), play(1)]);
+        let played = |start: usize| {
+            import(&json!({"seed": "p2v0s1", "actions": actions, "hypotheticalStart": start}))
+                .map(|imported| imported.game.state().turn)
+        };
+        let all = import(&json!({"seed": "p2v0s1", "actions": actions}))
+            .unwrap()
+            .game
+            .state()
+            .turn;
+        assert_eq!(all, 3);
+        assert_eq!(played(3).unwrap(), all);
+        assert_eq!(played(1).unwrap(), 1);
+        assert_eq!(played(0).unwrap(), 0);
+        assert_eq!(
+            played(4).err().unwrap().to_string(),
+            "The hypothetical must start at or before the last action."
+        );
     }
 
     #[test]

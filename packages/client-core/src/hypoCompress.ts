@@ -70,10 +70,20 @@ const SEED_PART = COMPRESSED_PARTS - 1;
  */
 const NOTES_PART = COMPRESSED_PARTS;
 
+/**
+ * The optional part after the notes: the number of actions before a hypothetical, in decimal (see
+ * `hypotheticalStart` of the replay format). A game with a hypothetical and without notes has an
+ * empty notes part before it.
+ */
+const HYPOTHETICAL_START_PART = NOTES_PART + 1;
+
 /** The characters of base64url without padding, which a replay URL can hold. */
 const BASE64URL_PATTERN = /^[\w-]+$/u;
 
 const notesSchema = replayGameSchema.unwrap().shape.notes;
+const hypotheticalStartSchema = replayGameSchema
+  .unwrap()
+  .shape.hypotheticalStart.unwrap();
 
 /** The characters of a recipe, such as "r-y-g-b-p_cm". */
 const RECIPE_PATTERN = /^[\d\-._a-z]+$/u;
@@ -112,6 +122,9 @@ function endCondition(index: number | undefined): EndCondition | undefined {
  * - The third substring is the recipe of the variant.
  * - The fourth substring is the seed (empty for an unspecified seed).
  * - An optional fifth substring has the players' notes, as base64url-encoded JSON.
+ * - An optional sixth substring has the number of actions before a hypothetical, in decimal. The
+ *   actions after them are the moves of the hypothetical. Then the fifth substring is empty when
+ *   there are no notes.
  *
  * Hyphens are added to the first two substrings to make URL text wrap when posting. The recipe and
  * the seed are appended verbatim, because their hyphens have a meaning.
@@ -153,15 +166,28 @@ export function expand(data: string): string | undefined {
     seed === undefined
     || recipe === undefined
     || !RECIPE_PATTERN.test(recipe)
-    || (parts.length !== COMPRESSED_PARTS
-      && parts.length !== COMPRESSED_PARTS + 1)
+    || parts.length < COMPRESSED_PARTS
+    || parts.length > HYPOTHETICAL_START_PART + 1
     || !/^[\d\-A-Za-z]*$/u.test(seed)
   ) {
     return undefined;
   }
   const notesPart = parts[NOTES_PART];
-  const notes = notesPart === undefined ? [] : decodeNotes(notesPart);
+  const hypotheticalStartPart = parts[HYPOTHETICAL_START_PART];
+  // Only a game with a hypothetical has an empty notes part.
+  const notes =
+    notesPart === undefined
+    || (notesPart === "" && hypotheticalStartPart !== undefined)
+      ? []
+      : decodeNotes(notesPart);
   if (notes === undefined) {
+    return undefined;
+  }
+  const hypotheticalStart =
+    hypotheticalStartPart === undefined
+      ? undefined
+      : decodeHypotheticalStart(hypotheticalStartPart);
+  if (hypotheticalStartPart !== undefined && hypotheticalStart === undefined) {
     return undefined;
   }
   // Remove wrapping hyphens from the compressed data, never from the recipe or the seed.
@@ -195,7 +221,10 @@ export function expand(data: string): string | undefined {
   }
 
   const actions = decompressActions(actionsString);
-  if (actions === undefined) {
+  if (
+    actions === undefined
+    || (hypotheticalStart !== undefined && hypotheticalStart > actions.length)
+  ) {
     return undefined;
   }
 
@@ -209,6 +238,7 @@ export function expand(data: string): string | undefined {
     },
     notes,
     ...(seed !== "" && { seed }),
+    ...(hypotheticalStart !== undefined && { hypotheticalStart }),
   };
 
   return JSON.stringify(original);
@@ -252,8 +282,21 @@ function gameJsonCompress(
   const notes =
     data.notes === undefined || data.notes.length === 0
       ? ""
-      : `,${encodeNotes(data.notes)}`;
-  return `${out},${recipe},${seed}${notes}`;
+      : encodeNotes(data.notes);
+  let optional = notes === "" ? "" : `,${notes}`;
+  if (data.hypotheticalStart !== undefined) {
+    optional = `,${notes},${data.hypotheticalStart}`;
+  }
+  return `${out},${recipe},${seed}${optional}`;
+}
+
+/** Reads the number of actions before a hypothetical. Returns undefined if it is invalid. */
+function decodeHypotheticalStart(data: string): number | undefined {
+  if (!/^\d+$/u.test(data)) {
+    return undefined;
+  }
+  const result = hypotheticalStartSchema.safeParse(parseIntSafe(data));
+  return result.success ? result.data : undefined;
 }
 
 /** Encodes the players' notes as base64url JSON, without padding. */

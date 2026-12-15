@@ -6,6 +6,7 @@ import {
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { expand } from "@hanabi-live/client-core/hypoCompress.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
+import { setReplayHypothetical } from "@hanabi-live/client-core/replayHypothetical.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { setBrowserAddressBarPath } from "@hanabi-live/client-core/utils.ts";
 import type { ServerEventData, TableId } from "@hanabi-live/data";
@@ -288,6 +289,8 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
     localStorage.setItem(LOCAL_STORAGE_KEY.WATCH_REPLAY_JSON, gameJsonString);
     localStorage.setItem(LOCAL_STORAGE_KEY.WATCH_REPLAY_VISIBILITY, visibility);
 
+    // The game screen starts the game's hypothetical, if it has one, when the replay loads.
+    setReplayHypothetical(gameJson);
     globals.connection.send(
       "replayCreate",
       {
@@ -297,7 +300,12 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
         },
         visibility: replayVisibility(visibility === "shared"),
       },
-      onReply,
+      (reply) => {
+        if (!reply.ok) {
+          setReplayHypothetical(undefined);
+        }
+        onReply(reply);
+      },
     );
     return true;
   }

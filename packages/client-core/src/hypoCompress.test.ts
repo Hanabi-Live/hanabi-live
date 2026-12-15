@@ -251,3 +251,41 @@ describe("replay URL notes", () => {
     expect(expand(`${payload}p4v0s3,${notes}`)).toBeUndefined();
   });
 });
+
+describe("replay URL hypothetical", () => {
+  // Two players, one card of each rank, one play, No Variant, and no seed.
+  const payload = "215abcde,00aab,r-y-g-b-p,";
+
+  test("round-trips the start of a hypothetical after an empty notes part", () => {
+    const game = {
+      ...replayGameSchema.parse(JSON.parse(expand(payload)!)),
+      seed: "p4v0s3",
+      hypotheticalStart: 0,
+    };
+    const compressed = shrink(JSON.stringify(game));
+    expect(compressed).toBe("215abcde,00aab,r-y-g-b-p,p4v0s3,,0");
+    expect(expandGame(compressed!)).toEqual(game);
+  });
+
+  test("round-trips the start of a hypothetical after the notes", () => {
+    const game = {
+      ...replayGameSchema.parse(JSON.parse(expand(payload)!)),
+      notes: [["a"], []],
+      hypotheticalStart: 1,
+    };
+    const compressed = shrink(JSON.stringify(game));
+    expect(compressed).toMatch(/^[\w,\-.]+,1$/u);
+    expect(expandGame(compressed!)).toEqual(game);
+  });
+
+  test("reads a game without a hypothetical as before", () => {
+    expect(expandGame(`${payload}p4v0s3`).hypotheticalStart).toBeUndefined();
+  });
+
+  test.each(["", "-1", "1.5", "x", "2", "0,0"])(
+    "rejects an invalid start %j",
+    (start) => {
+      expect(expand(`${payload}p4v0s3,,${start}`)).toBeUndefined();
+    },
+  );
+});

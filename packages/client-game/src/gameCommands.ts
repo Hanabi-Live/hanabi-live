@@ -8,6 +8,7 @@ import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
 import { PATH } from "@hanabi-live/client-core/constants.ts";
 import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
+import { takeReplayHypothetical } from "@hanabi-live/client-core/replayHypothetical.ts";
 import { ServerHandlers } from "@hanabi-live/client-core/serverHandlers.ts";
 import { variantPlayed } from "@hanabi-live/client-core/sessionSlice.ts";
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
@@ -30,6 +31,7 @@ import {
   isHardVariant,
   toGameAction,
 } from "@hanabi-live/game";
+import { parseIntSafe } from "complete-common";
 import { getClassicScreen } from "./classicScreen.ts";
 import * as clock from "./clock.ts";
 import { CLASSIC_MAX_SUITS } from "./constants.ts";
@@ -53,6 +55,7 @@ import { initialState } from "./reducers/initialStates/initialState.ts";
 import { getNotesAction } from "./reducers/stateReducer.ts";
 import { playerNamesAt } from "./reducers/stateReducerHelpers.ts";
 import * as replay from "./replay.ts";
+import { startReplayHypothetical } from "./replayHypothetical.ts";
 import type { State } from "./types/State.ts";
 import { toCardIdentity, toPlayerTuple, toSoundType } from "./wire.ts";
 
@@ -457,6 +460,21 @@ gameCommands.set("gameState", (data) => {
   // If the game ended while we were away, the hash is still the last turn that we saw of it.
   const hashIsFromGameInProgress = inProgressTableId === getJoinedTableId();
   inProgressTableId = undefined;
+
+  // A replay link can end with the moves of a hypothetical. Its turn is then a place on the
+  // hypothetical's timeline.
+  const hypotheticalMoves = takeReplayHypothetical();
+  if (
+    hypotheticalMoves !== undefined
+    && startReplayHypothetical(
+      hypotheticalMoves,
+      specificTurnString === undefined
+        ? undefined
+        : parseIntSafe(specificTurnString),
+    )
+  ) {
+    return;
+  }
 
   // We might need to go to a specific turn if we loaded a URL such as:
   // http://localhost/replay/123#5

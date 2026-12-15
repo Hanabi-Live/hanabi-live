@@ -79,6 +79,11 @@ test("copies the game up to the turn that a hypothetical shows before its start"
   createJsonFromReplay(undefined);
 
   const json = writeText.mock.lastCall?.[0] ?? "{}";
-  const game = JSON.parse(json) as { actions: readonly unknown[] };
+  const game = JSON.parse(json) as {
+    actions: readonly unknown[];
+    hypotheticalStart: number;
+  };
   expect(game.actions).toHaveLength(shownSegment);
+  // The hypothetical has no moves yet, and a link to the game starts it on the turn that it shows.
+  expect(game.hypotheticalStart).toBe(shownSegment);
 });

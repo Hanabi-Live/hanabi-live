@@ -107,6 +107,9 @@ export function createJsonFromReplay(tableId: TableId | undefined): void {
       ? segment
       : Math.min(segment, getHypotheticalStartSegment(replay.hypothetical));
   const actions = [...getGameActionsFromState(replay, shownSegment)];
+  // A link to the game opens the moves of the hypothetical as a hypothetical again.
+  const hypotheticalStart =
+    replay.hypothetical === undefined ? undefined : actions.length;
   if (replay.hypothetical !== undefined) {
     actions.push(...getGameActionsFromLog(replay.hypothetical.states));
   }
@@ -125,6 +128,7 @@ export function createJsonFromReplay(tableId: TableId | undefined): void {
       && currentState().metadata.seed !== undefined && {
         seed: currentState().metadata.seed,
       }),
+    ...(hypotheticalStart !== undefined && { hypotheticalStart }),
   };
 
   const json = JSON.stringify(game);
