@@ -278,16 +278,6 @@ The pips that are assigned to each suit are documented on the
   1. Lime (yellow / green)
   1. Jungle (yellow / green)
 
-#### Holiday Mix (6 Suits)
-
-- This is a mix of several variants. The suits are as follows:
-  1. Red
-  1. Yellow
-  1. Emerald (green)
-  1. Olive (green)
-  1. White (colorless)
-  1. Light Pink (all ranks, colorless)
-
 ## Non-Curated Variants
 
 The variant builder allows for customizations that are considered to be too

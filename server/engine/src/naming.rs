@@ -54,13 +54,10 @@ const SUIT_SETS: [(&str, &[&str]); 15] = [
 ];
 
 /// The names of the curated variants whose suits were picked by hand, which no rule makes.
-const MIX_NAMES: [(&str, &str); 2] = [
-    (
-        "peach-tangerine-magenta-violet-lime-jungle",
-        "Ambiguous & Dual-Color Mix",
-    ),
-    ("r-y-emerald-olive-wh-whpi", "Holiday Mix (6 Suits)"),
-];
+const MIX_NAMES: [(&str, &str); 1] = [(
+    "peach-tangerine-magenta-violet-lime-jungle",
+    "Ambiguous & Dual-Color Mix",
+)];
 
 /// The words for the ranks in a name, such as "Ones" in "Pink-Ones".
 const RANK_WORDS: [&str; 5] = ["Ones", "Twos", "Threes", "Fours", "Fives"];
@@ -403,6 +400,21 @@ mod tests {
         ] {
             assert_eq!(recipe_name(recipe).unwrap(), name, "{recipe}");
         }
+    }
+
+    #[test]
+    fn names_a_mix_only_when_it_is_curated() {
+        let curated = include_str!("../../../packages/data/src/json/curatedVariants.json");
+        for (recipe, name) in MIX_NAMES {
+            assert!(
+                curated.contains(&format!("\"{recipe}\"")),
+                "\"{name}\" is not a curated variant."
+            );
+        }
+        assert_eq!(
+            recipe_name("r-y-emerald-olive-wh-whpi").unwrap(),
+            "Emerald & Olive & White & Light Pink (6 Suits)"
+        );
     }
 
     #[test]
