@@ -11,6 +11,9 @@ of the repository.
 
 - A link that `/copy` makes during a hypothetical now opens the moves of the
   hypothetical as a hypothetical, instead of as moves of the game.
+- A deck of Ambiguous, Very Ambiguous, Extremely Ambiguous, or Dual-Color suits
+  takes the set's name only when it is a curated variant. Other decks name each
+  suit, such as "Peach & Gold & Lime (3 Suits)".
 
 ## December 13th, 2026
 

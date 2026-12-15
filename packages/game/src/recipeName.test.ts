@@ -18,11 +18,15 @@ describe("getRecipeName", () => {
   });
 
   test("names a dark suit of a suit set by itself", () => {
-    expect(getRecipeName("peach-gold-lime-pi.dark")).toBe(
-      "Dual-Color & Dark Pink (4 Suits)",
+    expect(getRecipeName("peach-cardinal-lime-cyan-indigo-pi.dark")).toBe(
+      "Dual-Color & Dark Pink (6 Suits)",
     );
-    expect(getRecipeName("peach-pi.dark-gold.dark-lime.dark")).toBe(
-      "Peach & Dark Pink & Dark Gold & Dark Lime (4 Suits)",
+    expect(
+      getRecipeName(
+        "peach-pi.dark-cardinal.dark-lime.dark-cyan.dark-indigo.dark",
+      ),
+    ).toBe(
+      "Peach & Dark Pink & Dark Cardinal & Dark Lime & Dark Cyan & Dark Indigo (6 Suits)",
     );
   });
 

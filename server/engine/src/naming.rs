@@ -11,25 +11,14 @@ use hanabi_protocol::{
 /// normal suits. A set's name does not tell how many of its suits a deck has, so a deck with normal
 /// suits names each of the set's suits. Otherwise, "r-g-b-ruby-yam-geas" and
 /// "ruby-yam-geas-beatnik-plum-taupe" would both be "Matryoshka (6 Suits)".
-const SUIT_SETS: [(&str, &[&str]); 15] = [
-    ("Ambiguous", &["tomato", "mahogany"]),
-    ("Ambiguous", &["tomato", "mahogany", "emerald", "olive"]),
+const SUIT_SETS: [(&str, &[&str]); 9] = [
     (
         "Ambiguous",
         &["tomato", "mahogany", "emerald", "olive", "berry", "navy"],
     ),
-    ("Very Ambiguous", &["tomato", "mahogany", "carrot"]),
     (
         "Very Ambiguous",
         &["tomato", "mahogany", "carrot", "berry", "navy", "sky"],
-    ),
-    (
-        "Extremely Ambiguous",
-        &["tomato", "mahogany", "carrot", "ruby"],
-    ),
-    (
-        "Extremely Ambiguous",
-        &["berry", "navy", "sky", "iceea", "aquaea"],
     ),
     (
         "Extremely Ambiguous",
@@ -42,7 +31,6 @@ const SUIT_SETS: [(&str, &[&str]); 15] = [
         "Matryoshka",
         &["ruby", "yam", "geas", "beatnik", "plum", "taupe"],
     ),
-    ("Dual-Color", &["peach", "gold", "lime"]),
     (
         "Dual-Color",
         &["peach", "cardinal", "lime", "cyan", "indigo"],
@@ -364,7 +352,15 @@ mod tests {
             ),
             ("ruby-geas-pi", "Ruby & Geas & Pink (3 Suits)"),
             ("r-y-ruby-bk", "Ruby & Black (4 Suits)"),
-            ("peach-gold-lime-br", "Dual-Color & Brown (4 Suits)"),
+            (
+                "peach-cardinal-lime-cyan-indigo-br",
+                "Dual-Color & Brown (6 Suits)",
+            ),
+            // Only the sets of curated variants and of Matryoshka take one name.
+            (
+                "peach-gold-lime-br",
+                "Peach & Gold & Lime & Brown (4 Suits)",
+            ),
             (
                 "tomato-mahogany-navy-sky-bk-wh",
                 "Tomato & Mahogany & Navy & Sky & Black & White (6 Suits)",
@@ -460,8 +456,8 @@ mod tests {
             ["y-g-b-peach-gold-lime", "peach-gold-magenta-lime-jade-cyan"],
             ["ruby-yam-geas", "ruby-yam-geas.rev"],
             [
-                "peach-gold-lime-pi.dark",
-                "peach-pi.dark-gold.dark-lime.dark",
+                "peach-cardinal-lime-cyan-indigo-pi.dark",
+                "peach-pi.dark-cardinal.dark-lime.dark-cyan.dark-indigo.dark",
             ],
         ] {
             let names = recipes.map(|recipe| recipe_name(recipe).unwrap());

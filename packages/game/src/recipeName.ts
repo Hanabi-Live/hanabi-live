@@ -65,13 +65,8 @@ const NORMAL_SUITS = new ReadonlySet<string>(NORMAL_SUIT_IDS);
  * be "Matryoshka (6 Suits)".
  */
 const SUIT_SETS = [
-  ["Ambiguous", ["tomato", "mahogany"]],
-  ["Ambiguous", ["tomato", "mahogany", "emerald", "olive"]],
   ["Ambiguous", ["tomato", "mahogany", "emerald", "olive", "berry", "navy"]],
-  ["Very Ambiguous", ["tomato", "mahogany", "carrot"]],
   ["Very Ambiguous", ["tomato", "mahogany", "carrot", "berry", "navy", "sky"]],
-  ["Extremely Ambiguous", ["tomato", "mahogany", "carrot", "ruby"]],
-  ["Extremely Ambiguous", ["berry", "navy", "sky", "iceea", "aquaea"]],
   [
     "Extremely Ambiguous",
     ["berry", "navy", "sky", "iceea", "aquaea", "oceanea"],
@@ -80,7 +75,6 @@ const SUIT_SETS = [
   ["Matryoshka", ["ruby", "yam", "geas", "beatnik"]],
   ["Matryoshka", ["ruby", "yam", "geas", "beatnik", "plum"]],
   ["Matryoshka", ["ruby", "yam", "geas", "beatnik", "plum", "taupe"]],
-  ["Dual-Color", ["peach", "gold", "lime"]],
   ["Dual-Color", ["peach", "cardinal", "lime", "cyan", "indigo"]],
   ["Dual-Color", ["peach", "gold", "magenta", "lime", "jade", "cyan"]],
 ] as const satisfies ReadonlyArray<readonly [string, readonly string[]]>;

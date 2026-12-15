@@ -1096,7 +1096,7 @@ async fn a_newer_variant_search_cancels_the_older_one_postgres() {
     assert_eq!(
         replies[&2]["data"],
         json!({
-            "name": "Very Ambiguous (3 Suits)",
+            "name": "Tomato & Mahogany & Carrot (3 Suits)",
             "recipe": "tomato-mahogany-carrot",
         })
     );
