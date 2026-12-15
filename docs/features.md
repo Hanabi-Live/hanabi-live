@@ -230,8 +230,6 @@ remaining.)
   for a hypothetical is to find the "best move" for a particular turn, and the
   best move should never rely on luck.)
 - To leave the hypothetical, click the "Exit hypothetical" button.
-- The `/copy` command copies a link to the hypothetical. The link opens the
-  replay in the same hypothetical.
 
 ### In-Game Statistics
 
