@@ -15,7 +15,7 @@ import {
   getUrlFromPath,
 } from "@hanabi-live/client-core/utils.ts";
 import { isValidPlayerIndex, MAX_PLAYERS } from "@hanabi-live/game";
-import { Fragment, useLayoutEffect, useRef } from "react";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { OptionIcon } from "../OptionIcon.tsx";
 import {
   FULL_CURSOR,
@@ -77,6 +77,8 @@ const COLUMNS = {
  */
 const TABLE_CLASS_NAME = [
   "tw:mb-0 tw:border-separate tw:border-spacing-x-0 tw:border-spacing-y-(--lobby-table-row-gap) tw:[&>thead]:border-b-0",
+  // The column titles stay in view while the rows scroll under them.
+  "tw:[&>thead>tr>th]:sticky tw:[&>thead>tr>th]:top-0 tw:[&>thead>tr>th]:z-1",
   "tw:[&>tbody>tr]:border-0 tw:[&>tbody>tr]:font-normal tw:[&>tbody>tr]:text-(--lobby-table-text) tw:[&>tbody>tr]:shadow-[inset_var(--lobby-table-mark-width)_0_0_var(--row-mark)]",
   "tw:[&>tbody>tr]:[--name-me:var(--pale-name-me)] tw:[&>tbody>tr]:[--friend:var(--pale-friend)] tw:[&>tbody>tr]:[--link:var(--pale-link)]",
   "tw:[&>tbody>tr>td]:border-(--lobby-table-cell-line) tw:[&>tbody>tr>td]:border-r tw:[&>tbody>tr>td:last-child]:border-r-0 tw:[&>tbody>tr:not(:last-child)>td]:border-b-(length:--lobby-table-row-line-width)",
@@ -95,6 +97,7 @@ const ROW_CLASSES = {
 
 export function TablesList(): React.JSX.Element {
   const rows = useAppSelector(selectTableRows);
+  const [scrolled, setScrolled] = useState(false);
 
   if (rows.length === 0) {
     return (
@@ -108,13 +111,23 @@ export function TablesList(): React.JSX.Element {
     <div
       className="tw:h-full tw:overflow-y-auto"
       id="lobby-games-table-container"
+      onScroll={(event) => {
+        setScrolled(event.currentTarget.scrollTop > 0);
+      }}
     >
       <h3 className="tw:text-[1.3em]">List of games</h3>
       <table className={TABLE_CLASS_NAME} id="lobby-games-table">
         <thead>
           <tr>
             {Object.values(COLUMNS).map(({ title, className }) => (
-              <th className={className} key={title}>
+              <th
+                // In the dark theme, the box is glass, and no fill matches it. Thus, the titles
+                // have a fill only while rows scroll under them.
+                className={
+                  scrolled ? `${className ?? ""} tw:bg-surface` : className
+                }
+                key={title}
+              >
                 {title}
               </th>
             ))}
