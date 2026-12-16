@@ -1,24 +1,24 @@
-// Players write the same card identities in many ways, such as "ry1", "r1,y1", and "r1, y1". A
-// saved note writes them in one form, so that notes are easier to read.
+// A saved note writes card identities with the suit before the rank and a space after each comma,
+// such as "1r,y1" to "r1, y1", so that notes are easier to read.
 
 import { countCharacters } from "@hanabi-live/client-core/LengthCounter.tsx";
 import { MAX_NOTE_LENGTH } from "@hanabi-live/data";
 import type { Variant } from "@hanabi-live/game";
-import { normalizeIdentityKeyword } from "./reducers/noteIdentity.ts";
+import { spaceIdentityKeyword } from "./reducers/noteIdentity.ts";
 
 /** The turn at the start of a part of a note, such as "#3 ". */
 const TURN_PATTERN = /^#\d+\s+/u;
 
 /**
- * Writes the card identities of a note in one form, such as "[ry1] [f]" to "[r1, y1] [f]". It
- * changes the text in each pair of brackets, and each part of the note between pipes, when the text
- * is only card identities. Other text stays as it is. A note that would become too long stays as it
- * is.
+ * Writes card identities with the suit before the rank and a space after each comma, such as
+ * "[1r,y1] [f]" to "[r1, y1] [f]". It changes the text in each pair of brackets, and each part of
+ * the note between pipes, when the text is only card identities. Other text stays as it is. A note
+ * that would become too long stays as it is.
  */
 export function normalizeNote(variant: Variant, note: string): string {
   const normalized = note
     .replaceAll(/\[(?<keyword>[^[\]]*)\]/gu, (bracketed, keyword: string) => {
-      const identities = normalizeIdentityKeyword(variant, keyword);
+      const identities = spaceIdentityKeyword(variant, keyword);
       return identities === undefined ? bracketed : `[${identities}]`;
     })
     .split("|")
@@ -28,7 +28,7 @@ export function normalizeNote(variant: Variant, note: string): string {
       const text = trimmed.slice(turn.length);
       const identities = text.includes("[")
         ? undefined
-        : normalizeIdentityKeyword(variant, text);
+        : spaceIdentityKeyword(variant, text);
       if (identities === undefined) {
         return part;
       }

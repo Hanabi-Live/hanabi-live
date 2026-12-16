@@ -38,8 +38,8 @@ export const NOTE_LENGTH_LIMIT = {
 } as const satisfies LengthLimit;
 
 /**
- * The note that the text of a note input saves. It writes card identities in one form, such as
- * "ry1" to "r1, y1".
+ * The note that the text of a note input saves. It writes card identities with the suit before the
+ * rank and a space after each comma, such as "1r,y1" to "r1, y1".
  */
 export function savedNote(text: string): string {
   return normalizeNote(

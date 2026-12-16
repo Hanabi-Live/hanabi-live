@@ -8,11 +8,7 @@ import type {
 } from "@hanabi-live/game";
 import { DEFAULT_CARD_RANKS, START_CARD_RANK } from "@hanabi-live/game";
 import { eRange, newArray } from "complete-common";
-import {
-  ALL_RESERVED_NOTES,
-  getSuitAbbreviations,
-  START_NOTE_LETTER,
-} from "../abbreviations.ts";
+import { ALL_RESERVED_NOTES, getSuitAbbreviations } from "../abbreviations.ts";
 import {
   getIdentityNotePattern,
   RANK_GROUP_NAMES,
@@ -356,113 +352,71 @@ function extractSquishText(match: RegExpMatchArray): string | undefined {
     : text;
 }
 
-/** One card identity of a keyword, such as `r1` or `!3`. */
-interface WrittenIdentity {
-  readonly isNegative: boolean;
-  readonly suitIndex: SuitIndex | undefined;
-  readonly rank: Rank | undefined;
-}
-
 /**
- * Writes a keyword of card identities in one form, such as `ry1`, `yr1`, `red 1, yellow 1`, or
- * `r1,y1` to `r1, y1`, or returns `undefined` when the keyword is not only card identities. Each
- * identity is written with the abbreviation of its suit, in lowercase. Squished letters become one
- * identity for each suit and rank that they name. The identities are in the order of the suits of
- * the variant and then of the ranks, with the identities that remove possibilities last. A comma
- * and a space separate them. The keyword keeps its meaning.
+ * Writes a keyword of card identities with the suit before the rank and with a comma and a space
+ * between the identities, such as `1r,y1` to `r1, y1`, or returns `undefined` when the keyword is
+ * not only card identities. Each identity keeps the letters that the player typed.
  */
-export function normalizeIdentityKeyword(
+export function spaceIdentityKeyword(
   variant: Variant,
   keyword: string,
 ): string | undefined {
   const pattern = identityPattern(getIdentityNotePattern(variant));
-  const identities: WrittenIdentity[] = [];
+  const segments: string[] = [];
 
   for (const segmentRaw of keyword.split(",")) {
-    const segment = segmentRaw.trim().toLowerCase();
+    const segment = segmentRaw.trim();
     const isNegative = segment.startsWith("!");
     const positiveSegment = isNegative ? segment.slice(1).trim() : segment;
-    if (
-      ALL_RESERVED_NOTES.has(positiveSegment)
-      || !pattern.test(positiveSegment)
-    ) {
+    const lowercaseSegment = positiveSegment.toLowerCase();
+    if (ALL_RESERVED_NOTES.has(lowercaseSegment)) {
       return undefined;
     }
 
-    const { suitIndices, ranks } = parseIdentities(variant, positiveSegment);
-    const suits = suitIndices.length > 0 ? suitIndices : [undefined];
-    for (const suitIndex of suits) {
-      for (const rank of ranks.length > 0 ? ranks : [undefined]) {
-        identities.push({
-          isNegative,
-          suitIndex,
-          rank,
-        });
-      }
+    const match = pattern.exec(lowercaseSegment);
+    if (match === null) {
+      return undefined;
+    }
+
+    const prefix = isNegative ? "!" : "";
+    segments.push(
+      `${prefix}${suitFirst(variant, match, positiveSegment, lowercaseSegment)}`,
+    );
+  }
+
+  return segments.join(", ");
+}
+
+/** Writes one identity with its suit before its rank, such as `1r` to `r1` or `12r` to `r12`. */
+function suitFirst(
+  variant: Variant,
+  match: RegExpMatchArray,
+  typedSegment: string,
+  lowercaseSegment: string,
+): string {
+  const rankText = match.groups?.[RANK_GROUP_NAMES[1]];
+  const suitText = match.groups?.[SUIT_GROUP_NAMES[1]];
+  if (rankText !== undefined && suitText !== undefined) {
+    const rank = typedSegment.slice(0, rankText.length);
+    const space = typedSegment.slice(rankText.length, -suitText.length);
+    const suit = typedSegment.slice(-suitText.length);
+    return `${suit}${space}${rank}`;
+  }
+
+  if (extractSquishText(match) === undefined) {
+    return typedSegment;
+  }
+
+  // A squished identity has only ASCII letters and digits.
+  let suitLetters = "";
+  let rankLetters = "";
+  for (let i = 0; i < typedSegment.length; i++) {
+    const typedLetter = typedSegment.charAt(i);
+    if (parseSuit(variant, lowercaseSegment.charAt(i)) === undefined) {
+      rankLetters += typedLetter;
+    } else {
+      suitLetters += typedLetter;
     }
   }
-
-  const texts = identities
-    .toSorted((a, b) => compareIdentities(variant, a, b))
-    .map((identity) => writeIdentity(variant, identity));
-  return [...new Set(texts)].join(", ");
-}
-
-function writeIdentity(variant: Variant, identity: WrittenIdentity): string {
-  const negative = identity.isNegative ? "!" : "";
-  const suit =
-    identity.suitIndex === undefined
-      ? ""
-      : (getSuitAbbreviations(variant)[identity.suitIndex] ?? "").toLowerCase();
-  return `${negative}${suit}${writeRank(variant, identity.rank)}`;
-}
-
-/**
- * Writes the START card as its letter, or as "0" when a suit uses the letter, so that the note
- * still names the START card.
- */
-function writeRank(variant: Variant, rank: Rank | undefined): string {
-  if (rank === undefined) {
-    return "";
-  }
-  if (rank !== START_CARD_RANK) {
-    return rank.toString();
-  }
-  return parseSuit(variant, START_NOTE_LETTER) === undefined
-    ? START_NOTE_LETTER
-    : "0";
-}
-
-/**
- * Orders the identities of a keyword: the ones that add possibilities first, then by suit, with
- * ranks without a suit last, and then by rank, with a suit without a rank first.
- */
-function compareIdentities(
-  variant: Variant,
-  a: WrittenIdentity,
-  b: WrittenIdentity,
-): number {
-  const aKeys = identitySortKeys(variant, a);
-  const bKeys = identitySortKeys(variant, b);
-  const index = aKeys.findIndex((key, i) => key !== bKeys[i]);
-  return index === -1 ? 0 : aKeys[index]! - bKeys[index]!;
-}
-
-function identitySortKeys(
-  variant: Variant,
-  identity: WrittenIdentity,
-): readonly number[] {
-  return [
-    Number(identity.isNegative),
-    identity.suitIndex ?? variant.suits.length,
-    rankOrder(identity.rank),
-  ];
-}
-
-/** The START card comes before the 1. A suit without a rank comes before both. */
-function rankOrder(rank: Rank | undefined): number {
-  if (rank === undefined) {
-    return -1;
-  }
-  return rank === START_CARD_RANK ? 0 : rank;
+  return `${suitLetters}${rankLetters}`;
 }
