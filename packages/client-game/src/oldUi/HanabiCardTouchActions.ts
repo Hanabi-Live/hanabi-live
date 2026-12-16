@@ -1,5 +1,6 @@
 // Touch actions for the HanabiCard object. These are a subset of the actions in HanabiCardClick.ts.
 
+import { store } from "@hanabi-live/client-core/store.ts";
 import { isCardDiscarded, isCardPlayed } from "@hanabi-live/game";
 import { DOUBLE_TAP_DELAY_MILLISECONDS } from "../constants.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
@@ -24,7 +25,8 @@ export function HanabiCardTap(this: HanabiCard): void {
   this.wasRecentlyTapped = true;
 
   setTimeout(() => {
-    if (this.wasRecentlyTapped) {
+    // The player may have left the game before the delay ended.
+    if (this.wasRecentlyTapped && store.getState().game.current !== undefined) {
       HanabiCardTapAction.call(this);
     }
     this.wasRecentlyTapped = false;
