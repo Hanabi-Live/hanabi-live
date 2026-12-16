@@ -353,9 +353,10 @@ function extractSquishText(match: RegExpMatchArray): string | undefined {
 }
 
 /**
- * Writes a keyword of card identities with the suit before the rank and with a comma and a space
- * between the identities, such as `1r,y1` to `r1, y1`, or returns `undefined` when the keyword is
- * not only card identities. Each identity keeps the letters that the player typed.
+ * Writes a keyword of card identities with the abbreviation of each suit before the rank and with a
+ * comma and a space between the identities, such as `1r,yellow 1` to `r1, y1`, or returns
+ * `undefined` when the keyword is not only card identities. Each identity keeps the other letters
+ * that the player typed.
  */
 export function spaceIdentityKeyword(
   variant: Variant,
@@ -387,6 +388,26 @@ export function spaceIdentityKeyword(
   return segments.join(", ");
 }
 
+/** Writes a suit name as the abbreviation of the suit, such as `red` to `r`. */
+function writeSuit(
+  variant: Variant,
+  suitText: string,
+  typedSuit: string,
+): string {
+  const suitAbbreviations = getSuitAbbreviations(variant);
+  if (
+    suitAbbreviations.some(
+      (abbreviation) => abbreviation.toLowerCase() === suitText,
+    )
+  ) {
+    return typedSuit;
+  }
+  const suitIndex = parseSuit(variant, suitText);
+  return suitIndex === undefined
+    ? typedSuit
+    : (suitAbbreviations[suitIndex] ?? typedSuit).toLowerCase();
+}
+
 /** Writes one identity with its suit before its rank, such as `1r` to `r1` or `12r` to `r12`. */
 function suitFirst(
   variant: Variant,
@@ -394,13 +415,17 @@ function suitFirst(
   typedSegment: string,
   lowercaseSegment: string,
 ): string {
-  const rankText = match.groups?.[RANK_GROUP_NAMES[1]];
-  const suitText = match.groups?.[SUIT_GROUP_NAMES[1]];
-  if (rankText !== undefined && suitText !== undefined) {
-    const rank = typedSegment.slice(0, rankText.length);
-    const space = typedSegment.slice(rankText.length, -suitText.length);
-    const suit = typedSegment.slice(-suitText.length);
-    return `${suit}${space}${rank}`;
+  const suitText = firstGroup(match, SUIT_GROUP_NAMES);
+  if (suitText !== undefined) {
+    const rankText = firstGroup(match, RANK_GROUP_NAMES) ?? "";
+    const isRankFirst = match.groups?.[RANK_GROUP_NAMES[1]] !== undefined;
+    const typedSuit = isRankFirst
+      ? typedSegment.slice(-suitText.length)
+      : typedSegment.slice(0, suitText.length);
+    const typedRank = isRankFirst
+      ? typedSegment.slice(0, rankText.length)
+      : typedSegment.slice(typedSegment.length - rankText.length);
+    return `${writeSuit(variant, suitText, typedSuit)}${typedRank}`;
   }
 
   if (extractSquishText(match) === undefined) {

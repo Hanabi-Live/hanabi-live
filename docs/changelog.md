@@ -12,8 +12,8 @@ of the repository.
 - The game no longer warns you before you discard while you hold a known
   playable card.
 - A saved note no longer rewrites card possibilities in one form and order. It
-  only writes the suit before the rank and puts a space after each comma, such
-  as "1r,y1" to "r1, y1".
+  only writes the abbreviation of the suit before the rank and puts a space
+  after each comma, such as "1r,yellow 1" to "r1, y1".
 
 ## December 15th, 2026
 
