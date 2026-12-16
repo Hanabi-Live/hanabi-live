@@ -3,6 +3,7 @@
 // server.
 
 import { PATH } from "@hanabi-live/client-core/constants.ts";
+import { CopyVariantNameButton } from "@hanabi-live/client-core/CopyVariantNameButton.tsx";
 import {
   getFadeStyle,
   useReducedMotion,
@@ -599,11 +600,17 @@ function GameRow({
               />
             </div>
           ) : (
-            <div
-              className="tw:truncate"
-              ref={tooltipRef(game.variantName, { onlyWhenTruncated: true })}
-            >
-              {game.variantName}
+            <div className="tw:flex tw:min-w-0 tw:items-center">
+              <div
+                className="tw:truncate"
+                ref={tooltipRef(game.variantName, { onlyWhenTruncated: true })}
+              >
+                {game.variantName}
+              </div>
+              <CopyVariantNameButton
+                className="tw:ml-2 tw:shrink-0 tw:cursor-pointer tw:border-0 tw:bg-transparent tw:p-0 tw:text-[0.8em] tw:text-text-label tw:hover:text-text"
+                name={game.variantName}
+              />
             </div>
           )}
           <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-x-3 tw:text-[0.8em] tw:text-text-label">
