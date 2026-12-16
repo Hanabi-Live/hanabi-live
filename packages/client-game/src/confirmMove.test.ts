@@ -14,16 +14,6 @@ vi.mock("./gameSession.ts", () => ({
   currentVariant: () => globals.variant,
 }));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({ askForConfirmation }));
-const settings = { hGroupConventions: true };
-vi.mock("@hanabi-live/client-core/store.ts", () => ({
-  store: {
-    getState: () => ({
-      session: {
-        settings,
-      },
-    }),
-  },
-}));
 const { confirmPlay, confirmDiscard } = await import("./confirmMove.ts");
 
 const NUM_SUITS = 5;
@@ -177,7 +167,6 @@ describe("confirmPlay with an orange card", () => {
 
 function discard(
   possibleCards: readonly SuitRankTuple[],
-  otherCardPossibleCards: readonly SuitRankTuple[] = allCards,
   critical: readonly SuitRankTuple[] = [tuple(RED, 5)],
 ) {
   // Only red 5 is critical, unless the test names other cards.
@@ -192,17 +181,12 @@ function discard(
       },
       ongoingGame: {
         cardStatus,
-        hands: [[0, 1]],
+        hands: [[0]],
         deck: [
           {
             order: 0,
             location: 0,
             possibleCards,
-          },
-          {
-            order: 1,
-            location: 0,
-            possibleCards: otherCardPossibleCards,
           },
         ],
         playStacks: Array.from({ length: NUM_SUITS }, () => []),
@@ -230,7 +214,6 @@ describe("confirmDiscard", () => {
   beforeEach(() => {
     askForConfirmation.mockClear();
     globals.variant = getVariantByRecipe("r-y-g-b-p");
-    settings.hGroupConventions = true;
   });
 
   test("warns when the card is known to be critical", () => {
@@ -253,45 +236,10 @@ describe("confirmDiscard", () => {
     expect(send).toHaveBeenCalled();
   });
 
-  test("warns when the hand has a known playable card", () => {
-    const send = discard([tuple(BLUE, 3)], [tuple(RED, 1), tuple(BLUE, 1)]);
-
-    expect(askForConfirmation).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: "The card in slot 1 is playable.",
-        description:
-          "The clues on it and the cards that you can see show that it can be played now. It can be: Red 1, Blue 1",
-      }),
-      send,
-      undefined,
-    );
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  test("discards without a warning a card beside a known playable card without H-Group conventions", () => {
-    settings.hGroupConventions = false;
-    const send = discard([tuple(BLUE, 3)], [tuple(RED, 1), tuple(BLUE, 1)]);
-
-    expect(askForConfirmation).not.toHaveBeenCalled();
-    expect(send).toHaveBeenCalled();
-  });
-
-  test("discards without a warning when the card could be orange", () => {
-    globals.variant = getVariantByRecipe("r-y-g-b-or");
-    const ORANGE = 4;
-    const send = discard(
-      [tuple(BLUE, 3), tuple(ORANGE, 3)],
-      [tuple(RED, 1), tuple(BLUE, 1)],
-    );
-
-    expect(askForConfirmation).not.toHaveBeenCalled();
-    expect(send).toHaveBeenCalled();
-  });
-
   test("discards without a warning a critical orange card that the discard plays", () => {
     globals.variant = getVariantByRecipe("r-y-g-b-or");
     const ORANGE = 4;
-    const send = discard([tuple(ORANGE, 1)], allCards, [tuple(ORANGE, 1)]);
+    const send = discard([tuple(ORANGE, 1)], [tuple(ORANGE, 1)]);
 
     expect(askForConfirmation).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalled();
@@ -300,7 +248,7 @@ describe("confirmDiscard", () => {
   test("warns for a critical orange card that the discard misplays", () => {
     globals.variant = getVariantByRecipe("r-y-g-b-or");
     const ORANGE = 4;
-    const send = discard([tuple(ORANGE, 5)], allCards, [tuple(ORANGE, 5)]);
+    const send = discard([tuple(ORANGE, 5)], [tuple(ORANGE, 5)]);
 
     expect(askForConfirmation).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -315,21 +263,7 @@ describe("confirmDiscard", () => {
     globals.variant = getVariantByRecipe("r-y-g-b-or.dark");
     const ORANGE = 4;
     const orangeCards = [1, 2, 3, 4, 5].map((rank) => tuple(ORANGE, rank));
-    const send = discard(orangeCards, allCards, orangeCards);
-
-    expect(askForConfirmation).not.toHaveBeenCalled();
-    expect(send).toHaveBeenCalled();
-  });
-
-  test("discards a known playable card without a warning", () => {
-    const send = discard([tuple(RED, 1)], [tuple(RED, 1), tuple(RED, 2)]);
-
-    expect(askForConfirmation).not.toHaveBeenCalled();
-    expect(send).toHaveBeenCalled();
-  });
-
-  test("discards without a warning when no card is known to be playable", () => {
-    const send = discard([tuple(BLUE, 3)], [tuple(RED, 1), tuple(RED, 2)]);
+    const send = discard(orangeCards, orangeCards);
 
     expect(askForConfirmation).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalled();

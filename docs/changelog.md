@@ -7,6 +7,11 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## December 16th, 2026
+
+- The game no longer warns you before you discard while you hold a known
+  playable card.
+
 ## December 15th, 2026
 
 - A link that `/copy` makes during a hypothetical now opens the moves of the

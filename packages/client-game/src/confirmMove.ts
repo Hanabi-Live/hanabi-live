@@ -1,10 +1,8 @@
 import { askForConfirmation } from "@hanabi-live/client-core/modals.ts";
-import { store } from "@hanabi-live/client-core/store.ts";
 import type { CardState, SuitRankTuple } from "@hanabi-live/game";
 import {
   CardStatus,
   MAX_STRIKES,
-  getCardName,
   isCardInverted,
   isCardPotentiallyNextOnPlayStack,
   isCardPotentiallyPlayable,
@@ -98,11 +96,9 @@ export function confirmPlay(
 }
 
 /**
- * Discards a card, first asking the user for confirmation if the card is known to be critical or if
- * the hand has a card that is known to be playable. The second warning needs the H-Group
- * conventions setting. It does not appear when the card could be of an inverted suit (such as
- * orange), since discarding such a card can play it. The first does not appear when the discard
- * could play the card, as a play warns only when the card is known to be unplayable.
+ * Discards a card, first asking the user for confirmation if the card is known to be critical. The
+ * warning does not appear when the discard could play the card (such as an orange card), as a play
+ * warns only when the card is known to be unplayable.
  *
  * @param cardState The state of the card being discarded.
  * @param discard Called if the discard should proceed.
@@ -134,79 +130,7 @@ export function confirmDiscard(
     return;
   }
 
-  const playableCard =
-    store.getState().session.settings.hGroupConventions
-    && !couldBeInverted(cardState)
-      ? getKnownPlayableCard(cardState)
-      : undefined;
-  if (playableCard !== undefined) {
-    const variant = currentVariant();
-    const names = playableCard.possibleCards.map(([suitIndex, rank]) =>
-      getCardName(suitIndex, rank, variant),
-    );
-    const identities =
-      names.length === 1
-        ? `It is: ${names.join(", ")}`
-        : `It can be: ${names.join(", ")}`;
-    askForConfirmation(
-      {
-        title: `The card in slot ${playableCard.slot} is playable.`,
-        description: `The clues on it and the cards that you can see show that it can be played now. ${identities}`,
-        confirmText: "Discard anyway",
-      },
-      discard,
-      cancel,
-    );
-    return;
-  }
-
   discard();
-}
-
-/**
- * The card in the hand that holds the given card whose every possible identity can be played now.
- * When there are more, it is the one with the lowest slot. The play stacks are hidden in "Throw It
- * in a Hole" variants, so no card is known to be playable there.
- */
-function getKnownPlayableCard(
-  cardState: CardState,
-): { slot: number; possibleCards: readonly SuitRankTuple[] } | undefined {
-  const { ongoingGame } = currentState();
-  const { location } = cardState;
-  if (typeof location !== "number" || currentVariant().throwItInAHole) {
-    return undefined;
-  }
-
-  const hand = ongoingGame.hands[location] ?? [];
-  // Slot 1 is the last card of the hand, so search from the end.
-  for (const [index, order] of [...hand.entries()].toReversed()) {
-    const card = ongoingGame.deck[order];
-    if (
-      card !== undefined
-      && order !== cardState.order
-      && card.possibleCards.length > 0
-      && card.possibleCards.every((possibleCard) =>
-        isCardPotentiallyNextOnPlayStack(
-          {
-            ...card,
-            possibleCards: [possibleCard],
-          },
-          ongoingGame.deck,
-          ongoingGame.playStacks,
-          ongoingGame.playStackDirections,
-          ongoingGame.playStackStarts,
-          currentVariant(),
-        ),
-      )
-    ) {
-      return {
-        slot: hand.length - index,
-        possibleCards: card.possibleCards,
-      };
-    }
-  }
-
-  return undefined;
 }
 
 /**
@@ -256,13 +180,6 @@ function playDiscardsCriticalCard(cardState: CardState): boolean {
     && cardState.possibleCards.every(([suitIndex, rank]) =>
       isCardInverted(variant, suitIndex, rank),
     )
-  );
-}
-
-function couldBeInverted(cardState: CardState): boolean {
-  const variant = currentVariant();
-  return cardState.possibleCards.some(([suitIndex, rank]) =>
-    isCardInverted(variant, suitIndex, rank),
   );
 }
 

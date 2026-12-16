@@ -381,8 +381,6 @@ This option is designed for people playing with the
   based on the empathy of the card
 - a yellow exclamation mark badge on an unclued card of an inverted suit (such
   as Orange) on chop, since a discard would play it
-- a warning before you discard while your hand has a card that is known to be
-  playable
 - locked hand notification (a "Locked" tag under the name of the current player)
 - _Low Score Phase_ notification (via the score being cyan)
 - a
