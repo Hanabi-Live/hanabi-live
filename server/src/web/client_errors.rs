@@ -22,9 +22,13 @@ const REPORT_WINDOW: Duration = Duration::from_hours(1);
 ///   nodes.
 /// - Firefox throws "dead object" when the website uses an object from a browser extension that was
 ///   reloaded.
-const EXTERNAL_MESSAGES: [&str; 3] = [
+const EXTERNAL_MESSAGES: [&str; 5] = [
+    // Chrome
     "Failed to execute 'removeChild' on 'Node'",
     "Failed to execute 'insertBefore' on 'Node'",
+    // Firefox
+    "Node.removeChild: The node to be removed is not a child of this node",
+    "Node.insertBefore: Child to insert before is not a child of this node",
     "can't access dead object",
 ];
 
@@ -162,6 +166,14 @@ mod tests {
         assert!(is_external(
             "Uncaught NotFoundError: Failed to execute 'removeChild' on 'Node': The node to be \
              removed is not a child of this node."
+        ));
+        assert!(is_external(
+            "Uncaught NotFoundError: Node.removeChild: The node to be removed is not a child of \
+             this node"
+        ));
+        assert!(is_external(
+            "Uncaught NotFoundError: Node.insertBefore: Child to insert before is not a child of \
+             this node"
         ));
         assert!(is_external("Uncaught TypeError: can't access dead object"));
         assert!(!is_external(
