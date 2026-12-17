@@ -7,7 +7,7 @@
     },
     "jsdom": {
       "lock-version": true,
-      "lock-reason": "jsdom 31.3 calls \"interceptors.decompress\" from undici, which the built-in undici of Bun does not have, so the client tests fail."
+      "lock-reason": "jsdom 31.1 and later fail under Bun 1.4.5, whose built-in undici has no \"interceptors.decompress\". Bun fixed it after 1.4.5: https://github.com/oven-sh/bun/issues/50422"
     }
   }
 }
