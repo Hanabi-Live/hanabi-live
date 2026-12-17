@@ -4,6 +4,10 @@
     "typescript": {
       "lock-version": true,
       "lock-reason": "TSESLint does not work yet with TypeScript 7: https://github.com/Hanabi-Live/hanabi-live/issues/3537"
+    },
+    "jsdom": {
+      "lock-version": true,
+      "lock-reason": "jsdom 31.3 calls \"interceptors.decompress\" from undici, which the built-in undici of Bun does not have, so the client tests fail."
     }
   }
 }

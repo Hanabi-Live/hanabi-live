@@ -170,6 +170,7 @@
     "jitless",
     "journalctl",
     "jscoverage",
+    "jsdom",
     "jsonschema",
     "jspm",
     "kadda",

@@ -18,6 +18,7 @@ updates:
     # Keep in sync with the version locks in "package-metadata.json".
     ignore:
       - dependency-name: typescript
+      - dependency-name: jsdom
   - package-ecosystem: cargo
     directory: /server
     patterns: ["*"]
