@@ -324,9 +324,12 @@ mod tests {
         );
         let mut roots = rustls::RootCertStore::empty();
         roots.add(cert.cert.der().clone())?;
-        let client = rustls::ClientConfig::builder()
-            .with_root_certificates(roots)
-            .with_no_client_auth();
+        let client = rustls::ClientConfig::builder_with_provider(Arc::new(
+            rustls::crypto::aws_lc_rs::default_provider(),
+        ))
+        .with_safe_default_protocol_versions()?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
         let stream = tokio::net::TcpStream::connect(address).await?;
         let mut stream = tokio_rustls::TlsConnector::from(Arc::new(client))
             .connect("localhost".try_into()?, stream)
