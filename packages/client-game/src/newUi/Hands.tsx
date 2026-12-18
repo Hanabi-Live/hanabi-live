@@ -241,11 +241,13 @@ interface HandsProps {
   /** The cards in the acting player's hand now, which are the only ones that can move. */
   readonly movableCards: ReadonlySet<CardOrder>;
   readonly draggedCard: CardOrder | undefined;
-  /**
-   * Whether the viewer drags a card now. Then, the clue buttons fade out, so that they do not get
-   * in the way of the card.
-   */
+  /** Whether the viewer drags a card now. Then, the cards do not rise under the pointer. */
   readonly draggingCard: boolean;
+  /**
+   * Whether the viewer holds a card now, from the moment that they press it, as the places to drop
+   * it show. Then, the clue buttons fade out, so that they do not get in the way of the card.
+   */
+  readonly holdingCard: boolean;
 
   /**
    * The card that the viewer queued to play or discard on their turn. It shows over the play stacks
@@ -2060,7 +2062,7 @@ function Hand({
   const showClueButton =
     (canClueSeat || (props.cluesSpent && !seat.acting && !editing))
     && !chosen
-    && !props.draggingCard;
+    && !props.holdingCard;
   const clueButtonAppeared = useAppeared(showClueButton);
   const clueButton = showClueButton && (
     <ClueButton

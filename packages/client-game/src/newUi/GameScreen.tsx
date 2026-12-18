@@ -1859,6 +1859,7 @@ export function GameScreen(): React.JSX.Element {
                   fingerHold={fingerHold}
                   // The panel of a paused game covers the hands.
                   hidden={paused && !inReplay}
+                  holdingCard={cardInHand}
                   movableCards={movableCards}
                   nameColumnWidth={nameColumnWidth}
                   notes={cardNotes}
