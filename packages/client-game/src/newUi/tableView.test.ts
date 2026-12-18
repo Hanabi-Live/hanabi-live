@@ -696,7 +696,9 @@ describe("getTurnWarning", () => {
         VARIANT,
         ["Alice", "Bob"],
       ),
-    ).toBe("Bob discarded a purple 3");
+    ).toBe(
+      'Bob discarded a purple 3, which may be in Alice\'s hand: a "Double Discard" situation.',
+    );
   });
 
   test("leaves the warning to the clue tokens when the team cannot clue", () => {

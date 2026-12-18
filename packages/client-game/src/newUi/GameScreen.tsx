@@ -196,7 +196,7 @@ import {
   BOTTOM_BAR_BUTTON_COLOR_CLASS,
   RAISED_BUTTON_CLASS,
 } from "./surfaces.ts";
-import { getCluePreviewDeck } from "./tableView.ts";
+import { getCluePreviewDeck, getDoubleDiscardText } from "./tableView.ts";
 import { useCardDrag } from "./useCardDrag.ts";
 import type { CardInput, HoveredCard } from "./useCardInput.ts";
 import { useCardInput } from "./useCardInput.ts";
@@ -1448,9 +1448,10 @@ export function GameScreen(): React.JSX.Element {
       cardCounts={metadata.cardCounts}
       cardWidth={pileWidths.discard}
       colorblindMode={settings.colorblindMode}
-      doubleDiscard={
+      doubleDiscardText={
         settings.hGroupConventions
-        && visibleState.stats.doubleDiscardCard !== undefined
+          ? getDoubleDiscardText(visibleState, variant, metadata.playerNames)
+          : undefined
       }
       movedCard={outlinedMove}
       notes={cardNotes}

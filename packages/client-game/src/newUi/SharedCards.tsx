@@ -1953,7 +1953,7 @@ export function DiscardPile({
   zoneState,
   atMaxClues,
   turnPlayerName,
-  doubleDiscard,
+  doubleDiscardText,
   onShowDiscard,
   notes,
   reducedMotion,
@@ -1974,10 +1974,10 @@ export function DiscardPile({
   readonly turnPlayerName: string | undefined;
 
   /**
-   * Whether the last discard makes a "Double Discard" situation, which the pile shows with the
-   * "Enable H-Group features" setting, as on the classic screen.
+   * The warning, if the last discard makes a "Double Discard" situation, which the pile shows with
+   * the "Enable H-Group features" setting, as on the classic screen.
    */
-  readonly doubleDiscard: boolean;
+  readonly doubleDiscardText: string | undefined;
   readonly onShowDiscard: (order: CardOrder) => void;
   readonly notes: CardNotes;
   readonly reducedMotion: boolean;
@@ -1990,7 +1990,7 @@ export function DiscardPile({
 }): React.JSX.Element {
   const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const showNoDiscard = atMaxClues;
-  const showDoubleDiscard = doubleDiscard && !atMaxClues;
+  const showDoubleDiscard = doubleDiscardText !== undefined && !atMaxClues;
   const noDiscardAppeared = useAppeared(showNoDiscard);
   const doubleDiscardAppeared = useAppeared(showDoubleDiscard);
 
@@ -2018,7 +2018,7 @@ export function DiscardPile({
         getDiscardPileTooltipHtml(
           zoneState,
           showNoDiscard,
-          showDoubleDiscard,
+          showDoubleDiscard ? doubleDiscardText : undefined,
           turnPlayerName,
         ),
       )}
@@ -2303,7 +2303,7 @@ function DiscardRowLetters({
 function getDiscardPileTooltipHtml(
   zoneState: ZoneState,
   noDiscard: boolean,
-  doubleDiscard: boolean,
+  doubleDiscardText: string | undefined,
   // When the game is over, it is no one's turn.
   turnPlayerName = "no one",
 ): string | undefined {
@@ -2313,10 +2313,8 @@ function getDiscardPileTooltipHtml(
   const lines = ["Discard pile"];
   if (noDiscard) {
     lines.push(getNoDiscardText(turnPlayerName));
-  } else if (doubleDiscard) {
-    lines.push(
-      "Double Discard: the card just discarded is still needed, so the chop of the player whose turn it is could be its last copy.",
-    );
+  } else if (doubleDiscardText !== undefined) {
+    lines.push(escapeHtml(doubleDiscardText));
   }
   // The tooltip is narrow, so that the long Double Discard warning wraps as in a paragraph.
   return `<div class="tw:max-w-80">${lines.join("<br>")}</div>`;

@@ -698,8 +698,9 @@ export function getNoDiscardText(name: string): string {
 const VOWELS: ReadonlySet<string> = new Set(["a", "e", "i", "o", "u"]);
 
 /**
- * Returns what the last player did when the current player is in a "Double Discard" situation, such
- * as "Alice discarded a yellow 3". A misplayed card also goes to the discard pile.
+ * Returns the warning of a "Double Discard" situation, such as "Alice discarded a yellow 3, which
+ * may be in Bob's hand: a "Double Discard" situation.". A misplayed card also goes to the discard
+ * pile. The tooltips of the discard pile and of the "Double Discard" warning show it.
  */
 export function getDoubleDiscardText(
   gameState: GameState,
@@ -716,16 +717,28 @@ export function getDoubleDiscardText(
   const numPlayers = playerNames.length;
   const name =
     playerNames[(currentPlayerIndex + numPlayers - 1) % numPlayers] ?? "";
+  const turnPlayerName = playerNames[currentPlayerIndex] ?? "";
   const card = gameState.deck[doubleDiscardCard];
   const verb = card?.isMisplayed === true ? "misplayed" : "discarded";
+  const cardName = getCardName(card, variant);
+  return `${name} ${verb} ${cardName}, which may be in ${getPossessive(turnPlayerName)} hand: a "Double Discard" situation.`;
+}
+
+/** Returns a card's name with its article, such as "an orange 3", or "a card" if it is unknown. */
+function getCardName(card: CardState | undefined, variant: Variant): string {
   const suit =
     card?.suitIndex === undefined ? undefined : variant.suits[card.suitIndex];
   if (suit === undefined || card?.rank === undefined) {
-    return `${name} ${verb} a card`;
+    return "a card";
   }
 
   const rankName = card.rank === START_CARD_RANK ? "START" : card.rank;
   const cardName = `${suit.displayName.toLowerCase()} ${rankName}`;
   const article = VOWELS.has(cardName.charAt(0)) ? "an" : "a";
-  return `${name} ${verb} ${article} ${cardName}`;
+  return `${article} ${cardName}`;
+}
+
+/** Returns the possessive of a name, such as "Alice's" or "James'". */
+function getPossessive(name: string): string {
+  return name.endsWith("s") ? `${name}'` : `${name}'s`;
 }

@@ -1957,6 +1957,25 @@ function getStates(): readonly State[] {
         await game.discardTurns(5);
       },
     },
+    // The last player discarded a card that has one copy left, which may be on the chop of the
+    // player whose turn it is. Every player follows the H-Group conventions, so the hand and the
+    // discard pile warn of a Double Discard, and the pile's tooltip names the card.
+    {
+      name: "new-ui-double-discard",
+      path: "/",
+      loggedIn: true,
+      isolated: true,
+      setup: async (cast) => {
+        const game = await cast.startBobsGame(5, { hGroupLevels: true });
+        await game.discardTurns(7);
+      },
+      hover: async (page) => {
+        await hoverForTooltip(
+          page,
+          page.locator("#game-new-ui [data-discard-pile]"),
+        );
+      },
+    },
     // The tooltip of the game's information. Every player chose an H-Group level, so it shows the
     // lowest.
     {

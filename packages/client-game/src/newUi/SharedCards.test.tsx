@@ -68,7 +68,7 @@ function pile(
         cardCounts={getCardCounts(getVariantByRecipe(DEFAULT_VARIANT_RECIPE))}
         cardWidth={50}
         colorblindMode={false}
-        doubleDiscard={false}
+        doubleDiscardText={undefined}
         movedCard={movedCard}
         notes={notes}
         onShowDiscard={doNothing}
