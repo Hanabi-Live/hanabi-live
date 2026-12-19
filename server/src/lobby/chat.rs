@@ -304,7 +304,7 @@ pub async fn private_message(
     recipient: &str,
 ) -> Result<Vec<Effect>> {
     if is_muted(pool, &caller.ip).await? {
-        return refused("You have been muted by an administrator.");
+        return refused(crate::actors::MUTED);
     }
     let message = match normalize_chat(message) {
         Ok(message) => message,
@@ -425,7 +425,7 @@ pub async fn lobby_chat(
     table: Option<TableId>,
 ) -> Result<Option<Vec<Effect>>> {
     if is_muted(pool, &caller.ip).await? {
-        return refused("You have been muted by an administrator.");
+        return refused(crate::actors::MUTED);
     }
     let message = match normalize_chat(message) {
         Ok(message) => message,
