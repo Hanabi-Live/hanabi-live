@@ -2,7 +2,6 @@
   "name": "@hanabi-live/testing",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
   "scripts": {
     "lint": "bash ../../scripts/lint/check-typescript.sh"
   },
