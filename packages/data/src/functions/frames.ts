@@ -27,14 +27,6 @@ export function packRequest(id: number, name: string, data: unknown): string {
   });
 }
 
-/** Encodes a message that the server sends on its own, for tests that stand in for the server. */
-export function packEvent(name: string, data: unknown): string {
-  return JSON.stringify({
-    event: name,
-    data,
-  });
-}
-
 /** Reads a frame from the server, or returns undefined if it is not one. */
 export function unpackServerFrame(text: string): ServerFrame | undefined {
   let frame: unknown;
