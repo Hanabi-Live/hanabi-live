@@ -6,6 +6,10 @@ import {
   isCardTouchedByClue,
 } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS, assertDefined } from "complete-common";
+import {
+  doCardPossibilitiesMatchClue,
+  isHypotheticalCardTouched,
+} from "../hypotheticalPlanning.ts";
 import { getLastClueType, isClueAllowed } from "../isClueAllowed.ts";
 import { isOurSeat } from "../ourSeat.ts";
 import { sendMove } from "../sendMove.ts";
@@ -113,21 +117,19 @@ function hideClueMatch() {
 
 /**
  * Whether a clue touches a card, as far as we know the card. `isTouchedBy` decides whether the clue
- * touches an identity.
+ * touches an identity. In a hypothetical, the clue touches the cards that it touches when it is
+ * planned, so a card of unknown identity is never touched.
  */
 function isTouched(
   card: HanabiCard,
   clue: Clue,
   isTouchedBy: typeof isCardTouchedByClue = isCardTouchedByClue,
 ): boolean {
-  return card
-    .getHypotheticalCard()
-    .possibilities.every(
-      ([suitIndex, rank]) =>
-        isTouchedBy(globals.variant, clue, suitIndex, rank)
-        && ((clue.type === "rank" && card.visibleRank !== undefined)
-          || (clue.type === "color" && card.visibleSuitIndex !== undefined)),
-    );
+  const test =
+    globals.state.replay.hypothetical === undefined
+      ? doCardPossibilitiesMatchClue
+      : isHypotheticalCardTouched;
+  return test(card.getHypotheticalCard(), clue, globals.variant, isTouchedBy);
 }
 
 export function give(): void {

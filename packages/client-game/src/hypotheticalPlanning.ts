@@ -3,6 +3,7 @@ import type {
   CardIdentity,
   CardOrder,
   CardState,
+  Clue,
   GameMetadata,
   GameState,
   MsgClue,
@@ -158,8 +159,44 @@ export function getHypotheticalCard(
 }
 
 /**
- * Calculates hypothetical clue touches, including the current visibility rule. `isTouched` decides
- * whether the clue touches an identity; `doesCardMatchClue` finds the cards that the clue matches.
+ * Whether every card that the card can be matches the clue, and the card shows the rank or the suit
+ * that the clue names. `isTouched` decides whether the clue touches an identity.
+ */
+export function doCardPossibilitiesMatchClue(
+  card: HypotheticalCard,
+  clue: Clue,
+  variant: Variant,
+  isTouched: typeof isCardTouchedByClue = isCardTouchedByClue,
+): boolean {
+  const visible =
+    clue.type === "rank" ? card.visibleRank : card.visibleSuitIndex;
+  return card.possibilities.every(
+    ([suitIndex, rank]) =>
+      isTouched(variant, clue, suitIndex, rank) && visible !== undefined,
+  );
+}
+
+/**
+ * Whether a clue touches a card in a hypothetical. A clue never touches a card of unknown identity,
+ * such as a blank morph, even when every card that it can be matches the clue.
+ */
+export function isHypotheticalCardTouched(
+  card: HypotheticalCard,
+  clue: Clue,
+  variant: Variant,
+  isTouched: typeof isCardTouchedByClue = isCardTouchedByClue,
+): boolean {
+  const { suitIndex, rank } = card.identity;
+  return (
+    (suitIndex !== undefined || rank !== undefined)
+    && doCardPossibilitiesMatchClue(card, clue, variant, isTouched)
+  );
+}
+
+/**
+ * The cards that a clue touches in a hypothetical (see `isHypotheticalCardTouched`). `isTouched`
+ * decides whether the clue touches an identity; `doesCardMatchClue` finds the cards that the clue
+ * matches.
  */
 export function getHypotheticalTouchedCards(
   cards: readonly HypotheticalCard[],
@@ -168,30 +205,11 @@ export function getHypotheticalTouchedCards(
   isTouched: typeof isCardTouchedByClue = isCardTouchedByClue,
 ): readonly CardOrder[] {
   const fullClue = msgClueToClue(clue, variant);
-  const touchedCards: CardOrder[] = [];
-
-  for (const card of cards) {
-    const { suitIndex, rank } = card.identity;
-    if (suitIndex === undefined && rank === undefined) {
-      // Blank morphs are never touched, even when their underlying possibilities match.
-      continue;
-    }
-
-    if (
-      card.possibilities.every(([possibleSuitIndex, possibleRank]) =>
-        isTouched(variant, fullClue, possibleSuitIndex, possibleRank),
-      )
-      && card.possibilities.every(
-        () =>
-          (clue.type === "rank" ? card.visibleRank : card.visibleSuitIndex)
-          !== undefined,
-      )
-    ) {
-      touchedCards.push(card.order);
-    }
-  }
-
-  return touchedCards;
+  return cards
+    .filter((card) =>
+      isHypotheticalCardTouched(card, fullClue, variant, isTouched),
+    )
+    .map((card) => card.order);
 }
 
 export interface PlanHypotheticalActionContext {

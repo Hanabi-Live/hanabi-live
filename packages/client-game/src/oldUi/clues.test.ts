@@ -22,20 +22,36 @@ const { sendMove } = await import("../sendMove.ts");
 const { checkLegal, give } = await import("./clues.ts");
 
 describe("hypothetical clue matching", () => {
-  test("uses the layout card rather than its first Konva child", () => {
+  const clue = {
+    type: "rank",
+    value: 1,
+  } as const;
+
+  /**
+   * Selects a rank 1 clue to a hand of one card, which shows its rank, and returns the card and the
+   * mock that enables the "Give Clue" button.
+   */
+  function selectClue(hypotheticalCard: {
+    readonly identity: {
+      readonly suitIndex: number | undefined;
+      readonly rank: number | undefined;
+    };
+    readonly possibilities: ReadonlyArray<readonly [number, number]>;
+  }) {
     const metadata = getDefaultMetadata(2);
     const variant = getDefaultVariant();
-    const clue = {
-      type: "rank",
-      value: 1,
-    } as const;
     const card = {
       state: {
         order: 0,
       },
-      getHypotheticalCard: () => ({ possibilities: [[0, 1]] }),
+      getHypotheticalCard: () => ({
+        order: 0,
+        visibleRank: 1,
+        visibleSuitIndex: undefined,
+        ...hypotheticalCard,
+      }),
       visibleRank: 1,
-      visibleSuitIndex: 0,
+      visibleSuitIndex: undefined,
     };
     const setEnabled = vi.fn();
     Object.assign(globals, {
@@ -77,10 +93,43 @@ describe("hypothetical clue matching", () => {
       },
     });
 
+    vi.mocked(arrows.set).mockClear();
     checkLegal();
+
+    return {
+      card,
+      setEnabled,
+    };
+  }
+
+  test("uses the layout card rather than its first Konva child", () => {
+    const { card, setEnabled } = selectClue({
+      identity: {
+        suitIndex: 0,
+        rank: 1,
+      },
+      possibilities: [[0, 1]],
+    });
 
     expect(setEnabled).toHaveBeenCalledWith(true);
     expect(arrows.set).toHaveBeenCalledWith(0, card, undefined, clue, true);
+  });
+
+  test("does not touch a card of unknown identity, as when the clue is planned", () => {
+    const { setEnabled } = selectClue({
+      identity: {
+        suitIndex: undefined,
+        rank: undefined,
+      },
+      // The card is a 1 of an unknown suit, so every card that it can be matches the clue.
+      possibilities: [
+        [0, 1],
+        [1, 1],
+      ],
+    });
+
+    expect(setEnabled).toHaveBeenCalledWith(false);
+    expect(arrows.set).not.toHaveBeenCalled();
   });
 });
 
