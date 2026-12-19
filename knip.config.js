@@ -3,8 +3,20 @@
 
 // @ts-check
 
+// The "check-knip" script runs Knip twice. The second run is in production mode, which leaves out
+// the tests: https://knip.dev/features/production-mode
+// Thus, it reports an export that only a test uses, which the first run cannot see. In the list of
+// entry files below, an exclamation mark at the end of a name marks a file of the site. The other
+// entry files are tests and tools.
+const PRODUCTION = process.argv.includes("--production");
+
 /** @type {import("knip").KnipConfig} */
 const config = {
+  // A file can export a part of itself so that a test can reach it. Such an export is used in its
+  // own file, so the production run does not report it. The first run still reports an export that
+  // nothing imports.
+  ignoreExportsUsedInFile: PRODUCTION,
+
   eslint: {},
   prettier: {},
 
@@ -15,9 +27,9 @@ const config = {
       ],
     },
     "packages/client": {
-      // The standalone pages are built with esbuild from shell scripts. Knip finds the client's Vite
-      // entry point.
-      entry: ["src/standalone/*.tsx", "src/**/*.test.ts"],
+      // The standalone pages are built with esbuild from shell scripts. Knip finds the client's
+      // Vite entry point.
+      entry: ["src/standalone/*.tsx!", "src/**/*.test.ts"],
     },
     "packages/client-core": {
       entry: ["src/**/*.test.ts"],
@@ -30,7 +42,16 @@ const config = {
     },
     "packages/client-lobby": {
       // The client builds the public pages with "vite build --mode public-pages".
-      entry: ["src/publicPages/index.tsx", "src/**/*.test.ts"],
+      entry: ["src/publicPages/index.tsx!", "src/**/*.test.ts"],
+    },
+    "packages/data": {
+      // Every user of this package is in this repository, so an export of its entry file that
+      // nothing imports is dead.
+      includeEntryExports: true,
+      ignore: [
+        "src/generated/**", // The generator exports every schema.
+        "src/version.d.ts", // The types of the generated "version.js".
+      ],
     },
     "packages/scripts": {
       entry: [
