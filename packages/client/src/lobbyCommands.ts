@@ -45,7 +45,6 @@ import {
 import * as pregame from "@hanabi-live/client-lobby/pregame/pregame.ts";
 import {
   gameChanged,
-  returnedTableIdChanged,
   startGameCooldownChanged,
 } from "@hanabi-live/client-lobby/pregame/pregameSlice.ts";
 import * as url from "@hanabi-live/client-lobby/url.ts";
@@ -204,7 +203,6 @@ lobbyCommands.set("tableLeft", (data) => {
     store.dispatch(typingCleared());
   }
   store.dispatch(joinedTableChanged(undefined));
-  store.dispatch(returnedTableIdChanged(undefined));
 });
 
 // Received by the client when a table is created or modified.
@@ -348,5 +346,4 @@ function leaveStalePregame(tableId: TableId | undefined) {
   }
   pregame.hide();
   store.dispatch(joinedTableChanged(undefined));
-  store.dispatch(returnedTableIdChanged(undefined));
 }

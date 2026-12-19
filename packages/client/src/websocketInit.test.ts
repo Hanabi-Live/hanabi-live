@@ -6,13 +6,17 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 let clock: Clock;
 
-vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
-  globals: {
-    conn: undefined,
+vi.mock("@hanabi-live/client-core/Globals.ts", () => {
+  const mockGlobals = {
+    conn: undefined as unknown,
+    get connection(): unknown {
+      return mockGlobals.conn;
+    },
     currentScreen: "Login",
     ui: undefined,
-  },
-}));
+  };
+  return { globals: mockGlobals };
+});
 vi.mock("./commands.ts", () => ({
   commands: new Map([["error", vi.fn()]]),
 }));

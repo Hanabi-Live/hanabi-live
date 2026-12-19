@@ -2,6 +2,7 @@
 
 import type { ChatLine } from "@hanabi-live/client-core/ChatBox.tsx";
 import { withChatLine } from "@hanabi-live/client-core/chatHistory.ts";
+import { joinedTableChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { addSlice } from "@hanabi-live/client-core/store.ts";
 import type { ServerEventData, TableId } from "@hanabi-live/data";
 import type { PayloadAction } from "@reduxjs/toolkit";
@@ -31,7 +32,8 @@ interface PregameState {
 
   /**
    * The table that we went back to, where we already had a seat. Our seat pops in only at a table
-   * where we take a seat.
+   * where we take a seat. It is set when we ask to go back (see `sendReattend`), and it lasts while
+   * that table is our table.
    */
   readonly returnedTableId: TableId | undefined;
 }
@@ -84,6 +86,13 @@ const pregameSlice = createSlice({
     returnedTableIdChanged(state, action: PayloadAction<TableId | undefined>) {
       state.returnedTableId = action.payload;
     },
+  },
+  extraReducers: (builder) => {
+    builder.addCase(joinedTableChanged, (state, action) => {
+      if (action.payload !== state.returnedTableId) {
+        state.returnedTableId = undefined;
+      }
+    });
   },
 });
 

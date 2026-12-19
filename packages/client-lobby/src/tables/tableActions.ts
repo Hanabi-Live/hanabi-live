@@ -1,5 +1,6 @@
 // Joining, spectating, and returning to the tables in the lobby.
 
+import type { Reply } from "@hanabi-live/client-core/Connection.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
@@ -93,18 +94,25 @@ export function tableJoin(table: Table, leaveTableId?: TableId): void {
   }
 }
 
+/**
+ * Asks the server to take us back to a table where we have a seat. Every such request goes through
+ * here, so that the pre-game knows that we did not just take the seat.
+ */
+export function sendReattend(
+  tableId: TableId,
+  onReply: (reply: Reply<"tableReattend">) => void,
+): void {
+  store.dispatch(returnedTableIdChanged(tableId));
+  globals.connection.send("tableReattend", { tableId }, onReply);
+}
+
 export function tableReattend(table: Table): void {
   if (store.getState().session.screen !== Screen.Lobby) {
     return;
   }
 
   sendTableRequest((onReply) => {
-    store.dispatch(returnedTableIdChanged(table.tableId));
-    globals.connection.send(
-      "tableReattend",
-      { tableId: table.tableId },
-      onReply,
-    );
+    sendReattend(table.tableId, onReply);
   });
   // (We will get a "tableJoined" response back from the server, whose stage says whether the game
   // has started.)

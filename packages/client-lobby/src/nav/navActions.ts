@@ -18,10 +18,7 @@ import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { MAX_PLAYERS, MIN_PLAYERS } from "@hanabi-live/game";
 import { createSelector } from "@reduxjs/toolkit";
 import * as pregame from "../pregame/pregame.ts";
-import {
-  returnedTableIdChanged,
-  startGameSentChanged,
-} from "../pregame/pregameSlice.ts";
+import { startGameSentChanged } from "../pregame/pregameSlice.ts";
 import {
   isTableRequestSent,
   sendTableRequest,
@@ -158,7 +155,6 @@ export function spectateGame(): void {
     }
     pregame.hide();
     store.dispatch(joinedTableChanged(undefined));
-    store.dispatch(returnedTableIdChanged(undefined));
   });
 }
 

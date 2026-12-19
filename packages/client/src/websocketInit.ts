@@ -38,7 +38,7 @@ import {
   loginFailed,
   loginStageChanged,
 } from "@hanabi-live/client-lobby/login/loginSlice.ts";
-import { returnedTableIdChanged } from "@hanabi-live/client-lobby/pregame/pregameSlice.ts";
+import { sendReattend } from "@hanabi-live/client-lobby/tables/tableActions.ts";
 import type { ServerEvent, ServerEventData, TableId } from "@hanabi-live/data";
 import { VERSION, errorDetails, withTabAccount } from "@hanabi-live/data";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
@@ -377,45 +377,42 @@ function openConnection(isReconnect: boolean) {
           }
           initCommands(conn);
         });
-        if (data.playingAtTables.includes(retained)) {
-          store.dispatch(returnedTableIdChanged(retained));
+        function onReply(reply: { readonly ok: boolean }) {
+          // A connection that closes also fails its requests. The next connection tries again.
+          if (
+            reply.ok
+            || !isCurrentConnection(conn)
+            || conn.ws.readyState !== WebSocket.OPEN
+          ) {
+            return;
+          }
+          // The table is gone, so the server describes no game. Go back to the lobby.
+          if (store.getState().session.screen === Screen.Game) {
+            // The URL of the game must not stay, or the next reconnect opens it again.
+            setBrowserAddressBarPath(PATH.LOBBY);
+            gameMain.hide();
+          }
+          store.dispatch(joinedTableChanged(undefined));
+          finishReconnecting(conn);
+          initCommands(conn);
         }
-        conn.send(
-          data.playingAtTables.includes(retained)
-            ? "tableReattend"
-            : "tableSpectate",
-          {
-            tableId: retained,
-            ...(!data.playingAtTables.includes(retained) && {
+        if (data.playingAtTables.includes(retained)) {
+          sendReattend(retained, onReply);
+        } else {
+          const game = store.getState().game.current;
+          conn.send(
+            "tableSpectate",
+            {
+              tableId: retained,
               // A replay keeps the seat that we chose in the client.
               shadowingPlayerIndex:
-                store.getState().game.current?.shadowing === true
-                || store.getState().game.current?.finished === true
-                  ? store.getState().game.current?.metadata.ourPlayerIndex
+                game?.shadowing === true || game?.finished === true
+                  ? game.metadata.ourPlayerIndex
                   : undefined,
-            }),
-          },
-          (reply) => {
-            // A connection that closes also fails its requests. The next connection tries again.
-            if (
-              reply.ok
-              || !isCurrentConnection(conn)
-              || conn.ws.readyState !== WebSocket.OPEN
-            ) {
-              return;
-            }
-            // The table is gone, so the server describes no game. Go back to the lobby.
-            if (store.getState().session.screen === Screen.Game) {
-              // The URL of the game must not stay, or the next reconnect opens it again.
-              setBrowserAddressBarPath(PATH.LOBBY);
-              gameMain.hide();
-            }
-            store.dispatch(joinedTableChanged(undefined));
-            store.dispatch(returnedTableIdChanged(undefined));
-            finishReconnecting(conn);
-            initCommands(conn);
-          },
-        );
+            },
+            onReply,
+          );
+        }
       } else {
         gameMain.closeGame();
         finishReconnecting(conn);

@@ -7,7 +7,6 @@ import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { expand } from "@hanabi-live/client-core/hypoCompress.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
 import { setReplayHypothetical } from "@hanabi-live/client-core/replayHypothetical.ts";
-import { store } from "@hanabi-live/client-core/store.ts";
 import { setBrowserAddressBarPath } from "@hanabi-live/client-core/utils.ts";
 import type { ServerEventData, TableId } from "@hanabi-live/data";
 import { DEFAULT_MAX_PLAYERS, tableIdSchema } from "@hanabi-live/data";
@@ -18,8 +17,8 @@ import { DEFAULT_TIME_CONTROL, getDefaultTableName } from "./createGameForm.ts";
 import { parseGameJson } from "./gameJson.ts";
 import * as history from "./history.ts";
 import { getOtherScoresSeed } from "./historyHash.ts";
-import { returnedTableIdChanged } from "./pregame/pregameSlice.ts";
 import { replayVisibility } from "./replayVisibility.ts";
+import { sendReattend } from "./tables/tableActions.ts";
 
 /** The server's answer to a request to go to a table. */
 type GotoReply =
@@ -81,12 +80,7 @@ function reconnectToTable(
   // reconnect to that game.
   const firstTableId = data.playingAtTables[0];
   if (firstTableId !== undefined) {
-    store.dispatch(returnedTableIdChanged(firstTableId));
-    globals.connection.send(
-      "tableReattend",
-      { tableId: firstTableId },
-      onReply,
-    );
+    sendReattend(firstTableId, onReply);
     return true;
   }
 
@@ -156,8 +150,7 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
     const tableId = parseTableId(preGameTableId);
     if (tableId !== undefined) {
       if (data.playingAtTables.includes(tableId)) {
-        store.dispatch(returnedTableIdChanged(tableId));
-        globals.connection.send("tableReattend", { tableId }, onReply);
+        sendReattend(tableId, onReply);
         return true;
       }
 
@@ -203,8 +196,7 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
     const tableId = parseTableId(gameTableId);
     if (tableId !== undefined) {
       if (data.playingAtTables.includes(tableId)) {
-        store.dispatch(returnedTableIdChanged(tableId));
-        globals.connection.send("tableReattend", { tableId }, onReply);
+        sendReattend(tableId, onReply);
         return true;
       }
 
