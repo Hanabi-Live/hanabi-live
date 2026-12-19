@@ -36,6 +36,7 @@ import {
 } from "react";
 import * as clock from "../clock.ts";
 import type { PauseAction } from "../pause.ts";
+import type { CardNote as CardNoteState } from "../types/CardNote.ts";
 import type { CardClueMarker, CardFaceProps, ClueMarkerView } from "./Card.tsx";
 import {
   CardFace,
@@ -282,6 +283,9 @@ interface HandsProps {
   readonly onClosePopup: () => void;
 
   readonly notes: CardNotes;
+
+  /** The viewer's own note on each card, by card order. */
+  readonly ourNotes: readonly CardNoteState[];
 
   /**
    * Opens the box to type a card's note in, or is `undefined` when the viewer cannot write notes.
@@ -1276,7 +1280,7 @@ function OwnCard({
     <ViewFade
       drawnCardsShown={drawnCardsShown}
       face={face}
-      note={props.notes.notesHtml.get(card.order)}
+      note={getFaceNote(card.order, props)}
       reducedMotion={props.reducedMotion}
       view={view}
     />
@@ -1373,6 +1377,17 @@ function useNotePopup(
     popupSide,
     containerRef,
   };
+}
+
+/**
+ * What the face of a card shows of its notes: whether it has any, and the text of the viewer's own
+ * note, whose keywords change the face. The HTML of the notes also changes with the turn that a
+ * replay shows, which does not change the face.
+ */
+function getFaceNote(order: CardOrder, props: HandsProps): string | undefined {
+  return props.notes.notesHtml.has(order)
+    ? (props.ourNotes[order]?.text ?? "")
+    : undefined;
 }
 
 /** Whether a card has a note popup: it has notes, or the viewer can write one. */
@@ -1720,7 +1735,7 @@ function HandCard({
         <ViewFade
           drawnCardsShown={seat.drawnCardsShown}
           face={face}
-          note={props.notes.notesHtml.get(card.order)}
+          note={getFaceNote(card.order, props)}
           reducedMotion={props.reducedMotion}
           view={seat.view}
         />
@@ -1775,7 +1790,10 @@ function ViewFade({
   readonly view: HandView;
   readonly drawnCardsShown: boolean;
 
-  /** The card's note, which can change how the card looks, such as a "blank" note. */
+  /**
+   * The card's note (see `getFaceNote`), which can change how the card looks, such as a "blank"
+   * note.
+   */
   readonly note: string | undefined;
   readonly reducedMotion: boolean;
 }): React.JSX.Element | undefined {

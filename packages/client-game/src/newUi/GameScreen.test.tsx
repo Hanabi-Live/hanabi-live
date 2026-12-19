@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 
 import type { GameState, PlayerIndex } from "@hanabi-live/game";
-import { gameReducer, getDefaultMetadata } from "@hanabi-live/game";
+import {
+  gameReducer,
+  getDefaultMetadata,
+  getVariantByRecipe,
+} from "@hanabi-live/game";
 import { discard, draw } from "@hanabi-live/game/testing";
 import {
   act,
@@ -32,6 +36,7 @@ const { store, useAppSelector } =
   await import("@hanabi-live/client-core/store.ts");
 const { initialState } =
   await import("../reducers/initialStates/initialState.ts");
+const { parseNote } = await import("../reducers/notesReducer.ts");
 const { gameStarted, gameCleared } = await import("../gameSlice.ts");
 const { GameScreen } = await import("./GameScreen.tsx");
 
@@ -209,4 +214,56 @@ test("a hand card that slides toward the chop when its hand gets shorter changes
   expect(newestBefore).toBeDefined();
   expect(getCardPlace(4)).not.toBe(newestBefore);
   expect(getCardPlace(0)).toBe(chopBefore);
+});
+
+/** The replay on the given turn, with our note on the first card of the first player. */
+function replayWithNote(turnNum: number, text: string): State {
+  const state = replayWithHands(undefined);
+  const variant = getVariantByRecipe(state.metadata.options.variantRecipe);
+  const gameState = state.visibleState!;
+  return {
+    ...state,
+    visibleState: {
+      ...gameState,
+      turn: {
+        ...gameState.turn,
+        turnNum,
+      },
+    },
+    notes: {
+      ...state.notes,
+      ourNotes: [parseNote(variant, text)],
+      allNotes: [
+        [
+          {
+            username: "Alice",
+            text,
+            spectator: false,
+          },
+        ],
+      ],
+    },
+  };
+}
+
+test("a hand card fades to its new face when its note changes, but not on a turn of its note", () => {
+  store.dispatch(gameStarted(replayWithNote(0, "#2 [f] | #3 kt")));
+  render(
+    <Provider store={store}>
+      <GameScreen />
+    </Provider>,
+  );
+  // The copy of the face from before, which fades out over the card.
+  const fadingFace = '[data-card-order="0"] > [inert]';
+
+  // The tooltip of the note now shows the section of turn 2 in bold, but the card looks the same.
+  act(() => {
+    store.dispatch(gameStarted(replayWithNote(1, "#2 [f] | #3 kt")));
+  });
+  expect(document.querySelector(fadingFace)).toBeNull();
+
+  act(() => {
+    store.dispatch(gameStarted(replayWithNote(1, "#2 blank")));
+  });
+  expect(document.querySelector(fadingFace)).not.toBeNull();
 });

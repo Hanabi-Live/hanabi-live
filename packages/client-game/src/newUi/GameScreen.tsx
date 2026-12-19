@@ -1896,6 +1896,7 @@ export function GameScreen(): React.JSX.Element {
                   }}
                   onPause={pause}
                   onShowPlayerLog={setLogSeat}
+                  ourNotes={state.notes.ourNotes}
                   pauseAction={getPauseAction(state)}
                   pauseSent={pauseSent}
                   popupCard={popupCard}
