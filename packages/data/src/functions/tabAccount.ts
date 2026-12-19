@@ -6,7 +6,7 @@ import { userRefSchema } from "../generated/protocol.ts";
 const STORAGE_KEY = "hanabi-account";
 const SIGNED_OUT_KEY = "hanabi-signed-out";
 
-export function getTabAccount(): number | undefined {
+function getTabAccount(): number | undefined {
   try {
     const value = Number(sessionStorage.getItem(STORAGE_KEY));
     return Number.isSafeInteger(value) && value > 0 ? value : undefined;
@@ -24,7 +24,7 @@ export function setTabAccount(userId: number): void {
   }
 }
 
-export function clearTabAccount(): void {
+function clearTabAccount() {
   try {
     sessionStorage.removeItem(STORAGE_KEY);
   } catch {
