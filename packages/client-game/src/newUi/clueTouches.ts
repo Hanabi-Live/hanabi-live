@@ -1,10 +1,23 @@
-import type { CardOrder, Clue, PlayerIndex, Variant } from "@hanabi-live/game";
-import { doesCardMatchClue, isCardTouchedByClue } from "@hanabi-live/game";
+import type {
+  CardOrder,
+  Clue,
+  ColorIndex,
+  PlayerIndex,
+  Variant,
+} from "@hanabi-live/game";
+import {
+  clueToMsgClue,
+  doesCardMatchClue,
+  isCardTouchedByClue,
+} from "@hanabi-live/game";
 import { getHypotheticalClueTouches } from "../hypothetical.ts";
-import type { ClientAction, ClientClue } from "../types/ClientAction.ts";
+import type { ClientAction } from "../types/ClientAction.ts";
 import type { State } from "../types/State.ts";
 import { getShownIdentities } from "./screenView.ts";
 import { getTouchedCards } from "./tableView.ts";
+
+/** The color index that a color clue gets when its color is not a clue color of the variant. */
+const MISSING_COLOR_INDEX = -1 as ColorIndex;
 
 /** The move that gives a clue, as the server takes it. */
 export function getClueAction(
@@ -12,26 +25,12 @@ export function getClueAction(
   clue: Clue,
   variant: Variant,
 ): Extract<ClientAction, { type: "clue" }> {
-  if (clue.type === "color") {
-    const colorIndex = variant.clueColors.findIndex(
-      (color) => color.name === clue.value.name,
-    ) as Extract<ClientClue, { type: "color" }>["color"];
-    return {
-      type: "clue",
-      receiverIndex,
-      clue: {
-        type: "color",
-        color: colorIndex,
-      },
-    };
-  }
-
   return {
     type: "clue",
     receiverIndex,
-    clue: {
-      type: "rank",
-      rank: clue.value,
+    clue: clueToMsgClue(clue, variant) ?? {
+      type: "color",
+      color: MISSING_COLOR_INDEX,
     },
   };
 }

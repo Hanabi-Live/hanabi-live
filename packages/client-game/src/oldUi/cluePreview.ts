@@ -5,14 +5,12 @@ import type {
   ActionClue,
   CardOrder,
   Clue,
-  MsgClue,
   PlayerIndex,
 } from "@hanabi-live/game";
-import { cardsReducer } from "@hanabi-live/game";
+import { cardsReducer, clueToMsgClue } from "@hanabi-live/game";
 import type { HanabiCard } from "./HanabiCard.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
 import { globals } from "./UiGlobals.ts";
-import { colorToColorIndex } from "./convert.ts";
 
 interface PotentialClue {
   target: PlayerIndex;
@@ -72,7 +70,7 @@ function show() {
 
   const { visibleState } = globals.state;
   const cardLayout = globals.elements.playerHands[target];
-  const msgClue = clueToMsgClue(clue);
+  const msgClue = clueToMsgClue(clue, globals.variant);
   if (
     visibleState === undefined
     || cardLayout === undefined
@@ -123,25 +121,4 @@ export function hide(): void {
   previewedCards = [];
 
   globals.layers.card.batchDraw();
-}
-
-function clueToMsgClue(clue: Clue): MsgClue | undefined {
-  switch (clue.type) {
-    case "color": {
-      const colorIndex = colorToColorIndex(clue.value, globals.variant);
-      return colorIndex === undefined
-        ? undefined
-        : {
-            type: "color",
-            color: colorIndex,
-          };
-    }
-
-    case "rank": {
-      return {
-        type: "rank",
-        rank: clue.value,
-      };
-    }
-  }
 }

@@ -1,5 +1,6 @@
 import type { CardOrder, Clue, PlayerIndex } from "@hanabi-live/game";
 import {
+  clueToMsgClue,
   doesCardMatchClue,
   getClueCost,
   isCardTouchedByClue,
@@ -8,7 +9,6 @@ import { SECOND_IN_MILLISECONDS, assertDefined } from "complete-common";
 import { getLastClueType, isClueAllowed } from "../isClueAllowed.ts";
 import { isOurSeat } from "../ourSeat.ts";
 import { sendMove } from "../sendMove.ts";
-import type { ClientActionClue } from "../types/ClientAction.ts";
 import type { ColorButton } from "./ColorButton.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
@@ -17,7 +17,6 @@ import { globals } from "./UiGlobals.ts";
 import * as arrows from "./arrows.ts";
 import * as cluePreview from "./cluePreview.ts";
 import type { PlayerButton } from "./controls/PlayerButton.ts";
-import { colorToColorIndex } from "./convert.ts";
 import * as cluesView from "./reactive/views/cluesView.ts";
 
 /**
@@ -155,44 +154,19 @@ export function give(): void {
   // touches in a hypothetical.
   cluePreview.hide();
 
-  switch (clueOrRankButton.clue.type) {
-    case "color": {
-      const colorIndex = colorToColorIndex(
-        clueOrRankButton.clue.value,
-        globals.variant,
-      );
-      assertDefined(
-        colorIndex,
-        `Failed to get the color index for color: ${clueOrRankButton.clue.value.name}`,
-      );
+  const { clue } = clueOrRankButton;
+  const msgClue = clueToMsgClue(clue, globals.variant);
+  // Only a color clue can fail to convert.
+  assertDefined(
+    msgClue,
+    `Failed to get the color index for color: ${clue.type === "color" ? clue.value.name : clue.value}`,
+  );
 
-      const clientActionClue: ClientActionClue = {
-        type: "clue",
-        receiverIndex: playerButton.targetPlayerIndex,
-        clue: {
-          type: "color",
-          color: colorIndex,
-        },
-      };
-      sendMove(clientActionClue);
-
-      break;
-    }
-
-    case "rank": {
-      const clientActionClue: ClientActionClue = {
-        type: "clue",
-        receiverIndex: playerButton.targetPlayerIndex,
-        clue: {
-          type: "rank",
-          rank: clueOrRankButton.clue.value,
-        },
-      };
-      sendMove(clientActionClue);
-
-      break;
-    }
-  }
+  sendMove({
+    type: "clue",
+    receiverIndex: playerButton.targetPlayerIndex,
+    clue: msgClue,
+  });
 }
 
 function shouldGiveClue() {

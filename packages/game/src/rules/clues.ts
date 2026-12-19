@@ -15,6 +15,7 @@ import type { Clue } from "../types/Clue.ts";
 import { newColorClue, newRankClue } from "../types/Clue.ts";
 import type { ClueRank } from "../types/ClueRank.ts";
 import type { ClueType } from "../types/ClueType.ts";
+import type { ColorIndex } from "../types/ColorIndex.ts";
 import type { HiddenClue } from "../types/HiddenClue.ts";
 import type { MsgClue } from "../types/MsgClue.ts";
 import type { Rank } from "../types/Rank.ts";
@@ -100,6 +101,37 @@ export function msgClueToClue(msgClue: MsgClue, variant: Variant): Clue {
 
     case "rank": {
       return newRankClue(msgClue.rank);
+    }
+  }
+}
+
+/**
+ * Convert a clue from the format used by the client to the format used by the server: the inverse
+ * of `msgClueToClue`. Returns undefined for a color that is not a clue color of the variant. Colors
+ * match by name, because a color object can come from another copy of the game data.
+ */
+export function clueToMsgClue(
+  clue: Clue,
+  variant: Variant,
+): MsgClue | undefined {
+  switch (clue.type) {
+    case "color": {
+      const colorIndex = variant.clueColors.findIndex(
+        (color) => color.name === clue.value.name,
+      );
+      return colorIndex === -1
+        ? undefined
+        : {
+            type: "color",
+            color: colorIndex as ColorIndex,
+          };
+    }
+
+    case "rank": {
+      return {
+        type: "rank",
+        rank: clue.value,
+      };
     }
   }
 }

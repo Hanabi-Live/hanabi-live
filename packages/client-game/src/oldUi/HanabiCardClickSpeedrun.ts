@@ -5,9 +5,11 @@ import * as sounds from "@hanabi-live/client-core/sounds.ts";
 import type { ClueRank, ClueType, Color, GameState } from "@hanabi-live/game";
 import {
   START_CARD_RANK,
+  clueToMsgClue,
   getClueCost,
   isCardInPlayerHand,
   isDiscardAllowed,
+  newColorClue,
 } from "@hanabi-live/game";
 import { LEFT_MOUSE_BUTTON, RIGHT_MOUSE_BUTTON } from "../constants.ts";
 import { getLastClueType, isClueTypeAllowed } from "../isClueAllowed.ts";
@@ -22,7 +24,6 @@ import type { HanabiCard } from "./HanabiCard.ts";
 import { RankButton } from "./RankButton.ts";
 import { globals } from "./UiGlobals.ts";
 import { clickRightCheckAddNote } from "./clickNotes.ts";
-import { colorToColorIndex } from "./convert.ts";
 
 export function mouseDownSpeedrun(card: HanabiCard, event: MouseEvent): void {
   if (
@@ -102,18 +103,15 @@ function clickLeft(card: HanabiCard, event: MouseEvent) {
     return;
   }
 
-  const colorIndex = colorToColorIndex(clueColor, globals.variant);
-  if (colorIndex === undefined) {
+  const msgClue = clueToMsgClue(newColorClue(clueColor), globals.variant);
+  if (msgClue === undefined) {
     return;
   }
 
   sendMove({
     type: "clue",
     receiverIndex: card.state.location,
-    clue: {
-      type: "color",
-      color: colorIndex,
-    },
+    clue: msgClue,
   });
 }
 
