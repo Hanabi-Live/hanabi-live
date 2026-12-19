@@ -331,7 +331,7 @@ function decodeNotes(
 
 /**
  * Compresses an array of `DeckCard` into a string. The first two characters of the string are
- * numbers containing the min and max values of `DeckCard.rank`. The rest of the string contains
+ * numbers containing the min and max values of `DeckCard.rank`. The rest of the string contains a
  * series of strings one character long, each representing a `DeckCard`.
  */
 function compressDeck(deck: readonly DeckCard[]): string | undefined {
@@ -351,7 +351,7 @@ function compressDeck(deck: readonly DeckCard[]): string | undefined {
 /**
  * Decompresses a string into an array of `DeckCard`. The first two characters of the string must be
  * numbers containing the min and max values of `DeckCard.rank`. The rest of the string must be
- * composed of series of strings one character long, each representing a `DeckCard`.
+ * composed of a series of strings one character long, each representing a `DeckCard`.
  */
 function decompressDeck(src: string): readonly DeckCard[] | undefined {
   const deck: DeckCard[] = [];
@@ -421,7 +421,7 @@ function stringToDeckCard(
 
 /**
  * Compresses an array of `Action` into a string. The first two characters of the string are numbers
- * containing the min and max values of `Action.type`. The rest of the string contains an `Action`
+ * containing the min and max values of `Action.type`. The rest of the string contains one `Action`
  * after another, each `COMPRESSED_ACTION_LENGTH` characters long.
  */
 function compressActions(actions: readonly Action[]): string {
@@ -442,7 +442,7 @@ function compressActions(actions: readonly Action[]): string {
 
 /**
  * Decompresses a string into an array of `Action`. The first two characters of the string must be
- * numbers containing the min and max values of `Action.type`. The rest of the string must be an
+ * numbers containing the min and max values of `Action.type`. The rest of the string must be one
  * `Action` after another, as `compressActions` writes them.
  */
 function decompressActions(src: string): readonly Action[] | undefined {
