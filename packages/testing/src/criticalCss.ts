@@ -7,19 +7,11 @@
 import { VERSION } from "@hanabi-live/data";
 import { transform } from "lightningcss";
 import { execFile } from "node:child_process";
-import { appendFile, mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
+import { mkdir, symlink } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { chromium } from "playwright";
-import { evaluationDatabase } from "./database.ts";
-import {
-  ROOT,
-  buildRust,
-  installSchema,
-  prepareRoot,
-  startProcess,
-  stopChild,
-} from "./mainProcessSupport.ts";
+import { ROOT, withServerRoot } from "./mainProcessSupport.ts";
 
 // eslint-disable-next-line @typescript-eslint/strict-void-return -- promisify ignores the ChildProcess return value.
 const run = promisify(execFile);
@@ -209,33 +201,18 @@ async function extract(address: string, bundle: string): Promise<string> {
 
 /** Starts the compiled server in a temporary directory that serves the stylesheets. */
 async function generate(): Promise<string> {
-  await mkdir(path.join(ROOT, "dist"), { recursive: true });
-  const directory = await mkdtemp(path.join(ROOT, "dist/critical-css-"));
-  const database = await evaluationDatabase();
-  let server: ReturnType<typeof startProcess> | undefined;
-  try {
-    await prepareRoot(directory, database, PRODUCTION_DOMAIN);
-    // A production domain makes the server listen on every interface unless told otherwise.
-    await appendFile(path.join(directory, ".env"), "LISTEN_HOST=127.0.0.1\n");
-    const bundle = await buildBundle(directory);
-    await symlink(
-      path.join(ROOT, "public/webfonts"),
-      path.join(directory, "public/webfonts"),
-    );
-    await buildRust(directory);
-    await installSchema(directory);
-    server = startProcess(directory);
-    return await extract(await server.ready, bundle);
-  } finally {
-    if (server !== undefined) {
-      await stopChild(server.child);
-    }
-    await database.close();
-    await rm(directory, {
-      recursive: true,
-      force: true,
-    });
-  }
+  return await withServerRoot(
+    "critical-css",
+    PRODUCTION_DOMAIN,
+    async ({ directory, start }) => {
+      const bundle = await buildBundle(directory);
+      await symlink(
+        path.join(ROOT, "public/webfonts"),
+        path.join(directory, "public/webfonts"),
+      );
+      return await extract(await start().ready, bundle);
+    },
+  );
 }
 
 async function main(): Promise<number> {

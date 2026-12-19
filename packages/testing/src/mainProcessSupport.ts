@@ -12,13 +12,13 @@ import { assertDefined } from "complete-common";
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { cp, mkdir, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { WebSocket } from "ws";
 import { z } from "zod";
 import { decodeSessionCookie } from "./cookie.ts";
-import type { evaluationDatabase } from "./database.ts";
+import { evaluationDatabase } from "./database.ts";
 import { serverFrameViolation } from "./serverFrames.ts";
 
 export const ROOT = path.resolve(import.meta.dirname, "../../..");
@@ -140,11 +140,11 @@ export async function stopChild(child: ChildProcess): Promise<void> {
   }
 }
 
-export async function prepareRoot(
+async function prepareRoot(
   directory: string,
   database: Awaited<ReturnType<typeof evaluationDatabase>>,
   domain: string,
-): Promise<void> {
+) {
   await mkdir(path.join(directory, "public/js/bundles"), { recursive: true });
   await mkdir(path.join(directory, "public/img"), { recursive: true });
   await Promise.all([
@@ -160,6 +160,8 @@ export async function prepareRoot(
   const { connection } = database;
   const environment = {
     DOMAIN: domain,
+    // A domain that is not local makes the server listen on every interface unless told otherwise.
+    LISTEN_HOST: "127.0.0.1",
     SESSION_SECRET,
     PORT: "0",
     LOCALHOST_PORT: "0",
@@ -289,7 +291,7 @@ export async function settleLanes(
   }
 }
 
-export async function buildRust(directory: string): Promise<void> {
+async function buildRust(directory: string) {
   await cp(
     path.join(ROOT, "server/target/debug/hanabi-live"),
     path.join(directory, "hanabi-live"),
@@ -297,7 +299,7 @@ export async function buildRust(directory: string): Promise<void> {
 }
 
 /** Installs the schema into the empty test database, as a new installation does. */
-export async function installSchema(directory: string): Promise<void> {
+async function installSchema(directory: string) {
   const child = spawn(
     path.join(directory, "hanabi-live"),
     ["migrate", "apply"],
@@ -313,6 +315,91 @@ export async function installSchema(directory: string): Promise<void> {
   );
   await once(child, "exit");
   expect(child.exitCode).toBe(0);
+}
+
+/** A directory that the compiled server runs from, with its own database. */
+interface ServerRoot {
+  readonly directory: string;
+
+  /** The database of the server. It has the schema and no other data. */
+  readonly database: Awaited<ReturnType<typeof evaluationDatabase>>;
+
+  /**
+   * Starts the server. `withServerRoot` stops it at the end. Call it again to start the server
+   * after it exits.
+   */
+  readonly start: () => ProcessState;
+}
+
+/**
+ * Makes a directory in "dist" and a database for the compiled server, and gives them to `run`.
+ * `run` can add files and rows before it starts the server. At the end, it stops the server, and
+ * deletes the directory and the database, also when a step or `run` fails. A failed cleanup step
+ * does not stop the other steps, and does not hide the error of `run`.
+ */
+export async function withServerRoot<T>(
+  name: string,
+  domain: string,
+  run: (root: ServerRoot) => Promise<T>,
+): Promise<T> {
+  const cleanups: Array<() => Promise<void>> = [];
+  let outcome: { value: T } | { error: unknown };
+  try {
+    const database = await evaluationDatabase();
+    cleanups.push(async () => {
+      await database.close();
+    });
+    await mkdir(path.join(ROOT, "dist"), { recursive: true });
+    const directory = await mkdtemp(path.join(ROOT, `dist/${name}-`));
+    cleanups.push(async () => {
+      await rm(directory, {
+        recursive: true,
+        force: true,
+      });
+    });
+    await prepareRoot(directory, database, domain);
+    await buildRust(directory);
+    await installSchema(directory);
+    const value = await run({
+      directory,
+      database,
+      start: () => {
+        const state = startProcess(directory);
+        cleanups.push(async () => {
+          await stopChild(state.child);
+        });
+        return state;
+      },
+    });
+    outcome = { value };
+  } catch (error) {
+    outcome = { error };
+  }
+
+  const cleanupErrors: unknown[] = [];
+  for (const cleanup of cleanups.toReversed()) {
+    try {
+      // eslint-disable-next-line no-await-in-loop -- Each step undoes a step that came before it.
+      await cleanup();
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+  }
+  if ("error" in outcome) {
+    for (const error of cleanupErrors) {
+      console.error("Failed to clean up after the error below:", error);
+    }
+    throw outcome.error instanceof Error
+      ? outcome.error
+      : new Error(String(outcome.error));
+  }
+  if (cleanupErrors.length > 0) {
+    throw new AggregateError(
+      cleanupErrors,
+      "Failed to clean up the root of the server.",
+    );
+  }
+  return outcome.value;
 }
 
 export async function login(
