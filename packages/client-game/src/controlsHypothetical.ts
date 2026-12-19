@@ -3,6 +3,8 @@ import { isCardClued } from "@hanabi-live/game";
 import {
   getHypotheticalStartSegment,
   getLastHypotheticalPosition,
+  getShownTimelinePosition,
+  getTimelineHypothetical,
 } from "./hypotheticalTimeline.ts";
 import type { State } from "./types/State.ts";
 
@@ -28,20 +30,12 @@ export function getMovesAfterShownPlace(state: State): number | undefined {
     return undefined;
   }
 
-  const { shared, ownHypothetical, ownTimelinePosition } = state.replay;
-  const hypothetical = ownHypothetical ?? shared?.hypothetical;
+  const hypothetical = getTimelineHypothetical(state.replay);
   if (hypothetical === undefined) {
     return undefined;
   }
 
-  let position: number | undefined;
-  if (ownHypothetical !== undefined) {
-    position = ownTimelinePosition;
-  } else if (shared !== undefined) {
-    position = shared.useSharedSegments
-      ? shared.hypotheticalPosition
-      : shared.ownHypotheticalPosition;
-  }
+  const position = getShownTimelinePosition(state.replay);
   if (position === undefined) {
     return 0;
   }

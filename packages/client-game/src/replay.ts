@@ -7,10 +7,11 @@ import { clamp, parseIntSafe } from "complete-common";
 import { currentState } from "./gameSession.ts";
 import { gameUpdated } from "./gameSlice.ts";
 import { showHypotheticalPosition } from "./hypothetical.ts";
-import type { HypotheticalState } from "./hypotheticalState.ts";
 import {
   getHypotheticalPositionOfSegment,
   getLastHypotheticalPosition,
+  getShownTimelinePosition,
+  getTimelineHypothetical,
 } from "./hypotheticalTimeline.ts";
 import type { State } from "./types/State.ts";
 
@@ -81,26 +82,16 @@ function getHypotheticalPosition(): number | undefined {
     return undefined;
   }
 
-  const { shared, ownHypothetical, ownTimelinePosition } =
-    currentState().replay;
-  if (ownHypothetical !== undefined) {
-    return ownTimelinePosition ?? getLastHypotheticalPosition(ownHypothetical);
-  }
-
-  const hypothetical = shared?.hypothetical;
-  if (
-    shared === undefined
-    || hypothetical === undefined
-    || (!shared.amLeader && !isSpectatingHypothetical())
-  ) {
-    return undefined;
-  }
-
-  const position =
-    shared.amLeader || shared.useSharedSegments
-      ? shared.hypotheticalPosition
-      : shared.ownHypotheticalPosition;
-  return position ?? getLastHypotheticalPosition(hypothetical);
+  const { replay } = currentState();
+  const hypothetical = getTimelineHypothetical(replay);
+  const stepsAlongIt =
+    replay.ownHypothetical !== undefined
+    || replay.shared?.amLeader === true
+    || isSpectatingHypothetical();
+  return hypothetical === undefined || !stepsAlongIt
+    ? undefined
+    : (getShownTimelinePosition(replay)
+        ?? getLastHypotheticalPosition(hypothetical));
 }
 
 /**
@@ -112,22 +103,13 @@ export function stepsAlongHypothetical(): boolean {
 }
 
 /**
- * The hypothetical whose timeline the steps through the turns move along: our own, or else the
- * leader's.
- */
-function getTimelineHypothetical(): HypotheticalState | undefined {
-  const { shared, ownHypothetical } = currentState().replay;
-  return ownHypothetical ?? shared?.hypothetical;
-}
-
-/**
  * Shows a place on the timeline of a hypothetical. We show a place of our own hypothetical only to
  * ourselves. The leader shows a place of the shared one to everyone who follows them. A spectator
  * looks at it on their own, and stops following the leader.
  */
 function goToHypotheticalPosition(position: number, currentPosition: number) {
   const { shared, ownHypothetical } = currentState().replay;
-  const hypothetical = getTimelineHypothetical();
+  const hypothetical = getTimelineHypothetical(currentState().replay);
   if (hypothetical === undefined) {
     return;
   }
@@ -287,7 +269,7 @@ export function goToTurn(segment: number): void {
   }
 
   const currentPosition = getHypotheticalPosition();
-  const hypothetical = getTimelineHypothetical();
+  const hypothetical = getTimelineHypothetical(currentState().replay);
   if (currentPosition === undefined || hypothetical === undefined) {
     return;
   }
@@ -411,7 +393,7 @@ export function forwardFull(): void {
  */
 export function promptTurn(): void {
   const position = getHypotheticalPosition();
-  const hypothetical = getTimelineHypothetical();
+  const hypothetical = getTimelineHypothetical(currentState().replay);
   const inHypothetical = position !== undefined && hypothetical !== undefined;
 
   // The moves of a hypothetical are not spoilers: everyone has seen them.

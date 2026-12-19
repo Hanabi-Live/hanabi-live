@@ -17,11 +17,36 @@ export function getNewestState(
   replay: ReplayState,
   ongoingGame: GameState,
 ): GameState {
-  if (replay.hypothetical === undefined) {
-    return ongoingGame;
+  return replay.hypothetical === undefined
+    ? ongoingGame
+    : (getTimelineHypothetical(replay)?.ongoing ?? ongoingGame);
+}
+
+/** The hypothetical whose timeline we can show a place of: our own, or else the leader's. */
+export function getTimelineHypothetical(
+  replay: ReplayState,
+): HypotheticalState | undefined {
+  return replay.ownHypothetical ?? replay.shared?.hypothetical;
+}
+
+/**
+ * The place that we show on the timeline of `getTimelineHypothetical`. Undefined for its newest
+ * move. For the leader's hypothetical, it is the place that the leader shows while we follow them,
+ * and our own place while we do not. The leader always follows (see `keepLeaderOnSharedSegments`).
+ */
+export function getShownTimelinePosition(
+  replay: ReplayState,
+): number | undefined {
+  const { shared, ownHypothetical, ownTimelinePosition } = replay;
+  if (ownHypothetical !== undefined) {
+    return ownTimelinePosition;
   }
-  const hypothetical = replay.ownHypothetical ?? replay.shared?.hypothetical;
-  return hypothetical?.ongoing ?? ongoingGame;
+  if (shared === undefined) {
+    return undefined;
+  }
+  return shared.useSharedSegments
+    ? shared.hypotheticalPosition
+    : shared.ownHypotheticalPosition;
 }
 
 /** The segment of the game where a hypothetical started. */

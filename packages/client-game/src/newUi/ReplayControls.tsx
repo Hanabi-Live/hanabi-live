@@ -34,6 +34,8 @@ import {
   getHypotheticalStartSegment,
   getHypotheticalStartTurn,
   getLastHypotheticalPosition,
+  getShownTimelinePosition,
+  getTimelineHypothetical,
 } from "../hypotheticalTimeline.ts";
 import * as replay from "../replay.ts";
 import type { State } from "../types/State.ts";
@@ -605,17 +607,8 @@ function getTimelinePlaces(state: State): {
   readonly startPosition: number;
   readonly startTurn: number;
 } {
-  const { shared, ownHypothetical, ownTimelinePosition } = state.replay;
-  if (ownHypothetical !== undefined) {
-    const lastPosition = getLastHypotheticalPosition(ownHypothetical);
-    return {
-      position: ownTimelinePosition ?? lastPosition,
-      lastPosition,
-      startPosition: getHypotheticalStartSegment(ownHypothetical),
-      startTurn: getHypotheticalStartTurn(ownHypothetical),
-    };
-  }
-  if (shared?.hypothetical === undefined) {
+  const shownHypothetical = getTimelineHypothetical(state.replay);
+  if (shownHypothetical === undefined) {
     return {
       position: 0,
       lastPosition: 0,
@@ -624,16 +617,12 @@ function getTimelinePlaces(state: State): {
     };
   }
 
-  const lastPosition = getLastHypotheticalPosition(shared.hypothetical);
-  const position =
-    shared.amLeader || shared.useSharedSegments
-      ? shared.hypotheticalPosition
-      : shared.ownHypotheticalPosition;
+  const lastPosition = getLastHypotheticalPosition(shownHypothetical);
   return {
-    position: position ?? lastPosition,
+    position: getShownTimelinePosition(state.replay) ?? lastPosition,
     lastPosition,
-    startPosition: getHypotheticalStartSegment(shared.hypothetical),
-    startTurn: getHypotheticalStartTurn(shared.hypothetical),
+    startPosition: getHypotheticalStartSegment(shownHypothetical),
+    startTurn: getHypotheticalStartTurn(shownHypothetical),
   };
 }
 

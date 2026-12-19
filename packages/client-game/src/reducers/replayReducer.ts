@@ -16,6 +16,8 @@ import {
 import {
   getHypotheticalAt,
   getLastHypotheticalPosition,
+  getShownTimelinePosition,
+  getTimelineHypothetical,
 } from "../hypotheticalTimeline.ts";
 import type { ReplayState } from "../types/ReplayState.ts";
 import type { ReplayAction } from "../types/actions.ts";
@@ -377,48 +379,32 @@ function replayReducerFunction(
     state.ownHypotheticalLog = undefined;
     state.ownTimelinePosition = undefined;
   }
-  state.hypothetical =
-    getOwnHypotheticalShown(state) ?? getSharedHypotheticalShown(state);
+  state.hypothetical = getHypotheticalShown(state);
 }
 
 /**
- * Our own hypothetical, as we see it: at the place on its timeline that we show, or at its newest
- * move.
+ * The hypothetical that we see, at the place on its timeline that we show (see
+ * "hypotheticalTimeline.ts"). We see our own hypothetical, or else the leader's. We do not see the
+ * leader's hypothetical while we look at the game's turns: we do not follow the leader, and we show
+ * no place of our own.
  */
-function getOwnHypotheticalShown(
+function getHypotheticalShown(
   state: Draft<ReplayState>,
 ): Draft<HypotheticalState> | undefined {
-  const { ownHypothetical, ownTimelinePosition } = state;
-  return ownHypothetical === undefined || ownTimelinePosition === undefined
-    ? ownHypothetical
-    : castDraft(
-        getHypotheticalAt(ownHypothetical, state.states, ownTimelinePosition),
-      );
-}
-
-/**
- * The leader's hypothetical, as we see it. We see it at the place on its timeline that the leader
- * shows while we follow them, and at our own place while we look at it on our own. We do not see it
- * while we look at the game's turns.
- */
-function getSharedHypotheticalShown(
-  state: Draft<ReplayState>,
-): Draft<HypotheticalState> | undefined {
-  const { shared } = state;
-  if (shared?.hypothetical === undefined) {
+  const hypothetical = getTimelineHypothetical(state);
+  if (hypothetical === undefined) {
     return undefined;
   }
 
-  const position = shared.useSharedSegments
-    ? shared.hypotheticalPosition
-    : shared.ownHypotheticalPosition;
+  const position = getShownTimelinePosition(state);
   if (position === undefined) {
-    return shared.useSharedSegments ? shared.hypothetical : undefined;
+    const atNewestMove =
+      state.ownHypothetical !== undefined
+      || state.shared?.useSharedSegments === true;
+    return atNewestMove ? castDraft(hypothetical) : undefined;
   }
 
-  return castDraft(
-    getHypotheticalAt(shared.hypothetical, state.states, position),
-  );
+  return castDraft(getHypotheticalAt(hypothetical, state.states, position));
 }
 
 /**
