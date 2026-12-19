@@ -119,10 +119,6 @@ export const catalogSuitSchema = z
      */
     clueColors: z.array(z.string()).readonly().optional(),
     /**
-     * Whether or not to create variant combinations based on this suit.
-     */
-    createVariants: z.literal(true).optional(),
-    /**
      * The suit's dark version, if it has one. It has the rules of this suit, with one card of
      * each rank, and its ID is this suit's ID with `.dark` added. Each side adds it to the
      * catalog after the suits of `suits.json`. The rules of a variant list it as a suit of its

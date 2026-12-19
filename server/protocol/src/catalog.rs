@@ -83,8 +83,6 @@ catalog_entry! {
         #[serde(skip_serializing_if = "Option::is_none")]
         #[schemars(length(min = 1, max = 1))]
         pub abbreviation: Option<String>,
-        /// Whether or not to create variant combinations based on this suit.
-        flag create_variants,
         /// A simplified version of the suit name to show to end-users. If not specified, use the
         /// normal suit name.
         #[serde(skip_serializing_if = "Option::is_none")]
