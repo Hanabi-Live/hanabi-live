@@ -196,7 +196,11 @@ import {
   BOTTOM_BAR_BUTTON_COLOR_CLASS,
   RAISED_BUTTON_CLASS,
 } from "./surfaces.ts";
-import { getCluePreviewDeck, getDoubleDiscardText } from "./tableView.ts";
+import {
+  getCardFaceProps,
+  getCluePreviewDeck,
+  getDoubleDiscardText,
+} from "./tableView.ts";
 import { useCardDrag } from "./useCardDrag.ts";
 import type { CardInput, HoveredCard } from "./useCardInput.ts";
 import { useCardInput } from "./useCardInput.ts";
@@ -1320,22 +1324,8 @@ export function GameScreen(): React.JSX.Element {
         {/* The card moves from here when its move arrives (see "useCardMotion.ts"). */}
         <div data-card-order={queuedView.order} data-card-place="queued">
           <CardFace
-            blank={queuedView.blank}
-            clued={queuedView.clued}
+            {...getCardFaceProps(queuedView)}
             colorblindMode={settings.colorblindMode}
-            critical={queuedView.critical}
-            doubleDiscard={queuedView.doubleDiscard}
-            hidden={queuedView.hidden}
-            identityFromNote={queuedView.identityFromNote}
-            invertedChop={queuedView.invertedChop}
-            noteBorder={queuedView.noteBorder}
-            noteMarks={queuedView.noteMarks}
-            pips={queuedView.pips}
-            rank={queuedView.rank}
-            stackDirection={queuedView.stackDirection}
-            suitIndex={queuedView.suitIndex}
-            trash={queuedView.trash}
-            trashIcon={queuedView.trashIcon}
             variant={variant}
             width={tableCardWidth}
           />
@@ -2116,25 +2106,11 @@ export function GameScreen(): React.JSX.Element {
               />
             )}
           <CardFace
-            blank={heldView.blank}
-            clued={heldView.clued}
+            {...getCardFaceProps(heldView)}
             colorblindMode={settings.colorblindMode}
-            critical={heldView.critical}
-            doubleDiscard={heldView.doubleDiscard}
-            hidden={heldView.hidden}
-            identityFromNote={heldView.identityFromNote}
-            invertedChop={heldView.invertedChop}
-            noteBorder={heldView.noteBorder}
-            noteMarks={heldView.noteMarks}
             // The card in the hand gives way to the held card, so the held card shows the bubble
             // that the card in the hand would show, until the player drags it.
             openPossibleCards={held.phase === "drag" && showHandPossibleCards}
-            pips={heldView.pips}
-            rank={heldView.rank}
-            stackDirection={heldView.stackDirection}
-            suitIndex={heldView.suitIndex}
-            trash={heldView.trash}
-            trashIcon={heldView.trashIcon}
             variant={variant}
             width={handCardWidth}
           />

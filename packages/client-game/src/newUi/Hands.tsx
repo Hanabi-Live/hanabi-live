@@ -72,7 +72,7 @@ import {
   RAISED_BUTTON_CLASS,
 } from "./surfaces.ts";
 import type { CardView, TurnWarning } from "./tableView.ts";
-import { getNoDiscardText } from "./tableView.ts";
+import { getCardFaceProps, getNoDiscardText } from "./tableView.ts";
 
 /**
  * How a hand shows its cards: as the viewer sees them, as their player sees them ("empathy"), or as
@@ -1202,7 +1202,7 @@ function OwnCard({
   /** Whether a finger holds the card, which opens its bubble while the hand shows it. */
   readonly touched: boolean;
 }): React.JSX.Element {
-  const { variant, colorblindMode, cardWidth } = props;
+  const { variant, cardWidth } = props;
   const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const dragged = props.draggedCard === card.order;
   const queued = props.queuedCard === card.order;
@@ -1244,35 +1244,10 @@ function OwnCard({
 
   const face = (
     <CardFace
-      blank={card.blank}
-      clued={card.clued}
-      clueMarker={props.clueMarkers.get(card.order)}
-      clueMarkerHidden={props.previewing}
-      colorblindMode={colorblindMode}
-      critical={card.critical}
-      doubleDiscard={card.doubleDiscard}
-      hidden={card.hidden}
-      identityFromNote={card.identityFromNote}
-      inHand
-      invertedChop={card.invertedChop}
-      note={props.notes.notesHtml.has(card.order)}
-      noteBorder={card.noteBorder}
-      noteMarks={card.noteMarks}
-      noteUnread={props.notes.unreadNotes.has(card.order)}
+      {...getHandCardFaceProps(card, props)}
       openPossibleCards={touched && props.showPossibleCards}
-      pips={card.pips}
-      previewMarker={props.previewMarkers.get(card.order)}
-      raiseClued
-      rank={card.rank}
-      reducedMotion={props.reducedMotion}
       showPossibleCards={props.showPossibleCards && !props.fingerHold}
-      stackDirection={card.stackDirection}
-      suitIndex={card.suitIndex}
       tilts={movable}
-      trash={card.trash}
-      trashIcon={card.trashIcon}
-      variant={variant}
-      width={cardWidth}
     />
   );
   const label = `Slot ${slot}: ${describeCard(variant, card.suitIndex, card.rank)}`;
@@ -1582,6 +1557,24 @@ function TappableCard({
   );
 }
 
+/** What every card in a hand passes to its face. */
+function getHandCardFaceProps(card: CardView, props: HandsProps) {
+  return {
+    ...getCardFaceProps(card),
+    clueMarker: props.clueMarkers.get(card.order),
+    clueMarkerHidden: props.previewing,
+    colorblindMode: props.colorblindMode,
+    inHand: true,
+    note: props.notes.notesHtml.has(card.order),
+    noteUnread: props.notes.unreadNotes.has(card.order),
+    previewMarker: props.previewMarkers.get(card.order),
+    raiseClued: true,
+    reducedMotion: props.reducedMotion,
+    variant: props.variant,
+    width: props.cardWidth,
+  } satisfies CardFaceProps;
+}
+
 /** A card in a hypothetical, while the viewer edits cards: clicking it changes it into another. */
 function EditableCard({
   card,
@@ -1609,33 +1602,8 @@ function EditableCard({
       type="button"
     >
       <CardFace
-        blank={card.blank}
-        clued={card.clued}
-        clueMarker={props.clueMarkers.get(card.order)}
-        clueMarkerHidden={props.previewing}
-        colorblindMode={props.colorblindMode}
-        critical={card.critical}
-        doubleDiscard={card.doubleDiscard}
-        hidden={card.hidden}
-        identityFromNote={card.identityFromNote}
-        inHand
-        invertedChop={card.invertedChop}
-        note={props.notes.notesHtml.has(card.order)}
-        noteBorder={card.noteBorder}
-        noteMarks={card.noteMarks}
-        noteUnread={props.notes.unreadNotes.has(card.order)}
-        pips={card.pips}
-        previewMarker={props.previewMarkers.get(card.order)}
-        raiseClued
-        rank={card.rank}
-        reducedMotion={props.reducedMotion}
+        {...getHandCardFaceProps(card, props)}
         showPossibleCards={props.showPossibleCards}
-        stackDirection={card.stackDirection}
-        suitIndex={card.suitIndex}
-        trash={card.trash}
-        trashIcon={card.trashIcon}
-        variant={props.variant}
-        width={props.cardWidth}
       />
     </button>
   );
@@ -1696,35 +1664,10 @@ function HandCard({
   const label = describeCard(props.variant, card.suitIndex, card.rank);
   const face = (
     <CardFace
-      blank={card.blank}
-      clued={card.clued}
-      clueMarker={props.clueMarkers.get(card.order)}
-      clueMarkerHidden={props.previewing}
-      colorblindMode={props.colorblindMode}
-      critical={card.critical}
-      doubleDiscard={card.doubleDiscard}
-      hidden={card.hidden}
+      {...getHandCardFaceProps(card, props)}
       highlighted={props.touchedCards.has(card.order)}
-      identityFromNote={card.identityFromNote}
-      inHand
-      invertedChop={card.invertedChop}
-      note={props.notes.notesHtml.has(card.order)}
-      noteBorder={card.noteBorder}
-      noteMarks={card.noteMarks}
-      noteUnread={props.notes.unreadNotes.has(card.order)}
       openPossibleCards={touched && props.showPossibleCards}
-      pips={card.pips}
-      previewMarker={props.previewMarkers.get(card.order)}
-      raiseClued
-      rank={card.rank}
-      reducedMotion={props.reducedMotion}
       showPossibleCards={props.showPossibleCards && !props.fingerHold}
-      stackDirection={card.stackDirection}
-      suitIndex={card.suitIndex}
-      trash={card.trash}
-      trashIcon={card.trashIcon}
-      variant={props.variant}
-      width={props.cardWidth}
     />
   );
   return (

@@ -134,6 +134,15 @@ export interface CardView {
   readonly stackDirection: StackDirection | undefined;
 }
 
+/**
+ * What the face of a card takes from its view: every field but `order`. Each place that draws a
+ * card of a hand spreads it into `CardFace`, so that a new field reaches all of them.
+ */
+export function getCardFaceProps(card: CardView): Omit<CardView, "order"> {
+  const { order: _order, ...face } = card;
+  return face;
+}
+
 /** A suit or a rank that a card can be, as a pip on the card. */
 interface PipView {
   /**
