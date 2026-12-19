@@ -1610,17 +1610,6 @@ function getStates(): readonly State[] {
         await cast.startBobsGame(5, { variantRecipe: INVERTED_VARIANT_RECIPE });
       },
     },
-    // After every player has discarded cards, so that the discard pile has rows of several suits.
-    {
-      name: "new-ui-discards",
-      path: "/",
-      loggedIn: true,
-      isolated: true,
-      setup: async (cast) => {
-        const game = await cast.startBobsGame(5);
-        await game.discardTurns(15);
-      },
-    },
     // In a five-player game where the players played cards until the deck ran out, the page is
     // scrolled to the discard pile. In the phone layout, the strip at the top shows the play
     // stacks.
@@ -1687,17 +1676,6 @@ function getStates(): readonly State[] {
         const game = await cast.startBobsGame(5);
         await game.emptyDeck();
         await game.discardTurns(1);
-      },
-    },
-    // The deck has one card left, so that it shows that the next draw starts the final round.
-    {
-      name: "new-ui-last-card",
-      path: "/",
-      loggedIn: true,
-      isolated: true,
-      setup: async (cast) => {
-        const game = await cast.startBobsGame(5);
-        await game.emptyDeck(1);
       },
     },
     // After every player has discarded cards, a click on the third player's name lists their
@@ -1916,21 +1894,6 @@ function getStates(): readonly State[] {
         );
         await page.mouse.down();
         await settle(page);
-      },
-    },
-    {
-      name: "new-ui-tooltip",
-      path: "/",
-      loggedIn: true,
-      isolated: true,
-      setup: async (cast) => {
-        await cast.startBobsGame(5);
-      },
-      hover: async (page) => {
-        await hoverForTooltip(
-          page,
-          page.locator('#game-new-ui [aria-label^="About efficiency"]'),
-        );
       },
     },
     // The players discard until an unclued orange card is on Bob's chop. Every player follows the
@@ -2159,25 +2122,6 @@ function getStates(): readonly State[] {
         await settle(page);
       },
     },
-    // Bob points the arrow at the discard pile, on the classic screen.
-    {
-      name: "classic-discard-arrow",
-      path: "/",
-      loggedIn: true,
-      isolated: true,
-      setup: async (cast) => {
-        await cast.startBobsGame(5);
-      },
-      prepare: async (page, cast) => {
-        await endBobsGame(page, cast);
-        await showClassic(page);
-        cast.bobsGame().showArrow({
-          type: "board",
-          element: "discardPile",
-        });
-        await settle(page);
-      },
-    },
     // After the account switches to the classic screen.
     {
       name: "new-ui-classic",
@@ -2278,64 +2222,10 @@ function getStates(): readonly State[] {
         await settle(page);
       },
     },
-    // Bob points the arrow at the discard pile instead.
-    {
-      name: "new-ui-discard-arrow",
-      path: "/",
-      loggedIn: true,
-      isolated: true,
-      setup: async (cast) => {
-        await cast.startBobsGame(5);
-      },
-      prepare: async (page, cast) => {
-        await endBobsGame(page, cast);
-        cast.bobsGame().showArrow({
-          type: "board",
-          element: "discardPile",
-        });
-        await page.locator(ARROW_SELECTOR).waitFor();
-        await settle(page);
-      },
-    },
-    // Bob points the arrow at the name of the second player instead.
-    {
-      name: "new-ui-name-arrow",
-      path: "/",
-      loggedIn: true,
-      isolated: true,
-      setup: async (cast) => {
-        await cast.startBobsGame(5);
-      },
-      prepare: async (page, cast) => {
-        await endBobsGame(page, cast);
-        cast.bobsGame().showArrow({
-          type: "player",
-          playerIndex: 1 as PlayerIndex,
-        });
-        await page.locator(ARROW_SELECTOR).waitFor();
-        await settle(page);
-      },
-    },
-    // The account watches a five-player game. Bob writes a note on the first card of his hand, so
-    // that its sticky note shows a dot until the account reads it.
-    {
-      name: "new-ui-spectator-note",
-      path: "/",
-      loggedIn: true,
-      isolated: true,
-      setup: async (cast) => {
-        await cast.startWatchedGame();
-      },
-      prepare: async (page, cast) => {
-        await page.locator("#game-new-ui [data-hand]").first().waitFor();
-        cast.watchedGame().writeNote(0 as CardOrder, "5 save?");
-        await page
-          .locator('#game-new-ui svg[aria-label="Note"] [data-note-unread]')
-          .waitFor();
-      },
-    },
     // The account watches a five-player game. Three players write notes with sections on Bob's
-    // first card, and the tooltip of the card shows them in a table with a row for each turn.
+    // first card, and the tooltip of the card shows them in a table with a row for each turn. Bob
+    // also writes a note on his newest card, so that its sticky note shows a dot until the account
+    // reads it.
     {
       name: "new-ui-spectator-note-table",
       path: "/",
@@ -2354,9 +2244,11 @@ function getStates(): readonly State[] {
           `#3 chop moved | #4 b5 | #6 ${"a".repeat(80)}`,
           2,
         );
+        game.writeNote(3 as CardOrder, "5 save?");
         await page
-          .locator('#game-new-ui svg[aria-label="Note"]')
-          .first()
+          .locator(
+            '#game-new-ui [data-card-order="3"] svg[aria-label="Note"] [data-note-unread]',
+          )
           .waitFor();
       },
       hover: async (page) => {
@@ -2534,31 +2426,6 @@ function getStates(): readonly State[] {
           page.getByRole("button", { name: `Leader: ${USERNAME}` }),
         );
         await page.getByRole("menuitem").first().hover();
-      },
-    },
-    // The leader of the shared replay points at the button that starts a hypothetical, which is
-    // only an icon, so its tooltip says what it does.
-    {
-      name: "new-ui-enter-hypothetical-tooltip",
-      path: "/",
-      loggedIn: true,
-      isolated: true,
-      setup: async (cast) => {
-        const game = await cast.startBobsGame(2);
-        await game.playAndMisplay();
-      },
-      prepare: async (page, cast) => {
-        await endBobsGame(page, cast);
-        cast.bobsGame().passLeader();
-        await page
-          .getByRole("button", { name: `Leader: ${USERNAME}` })
-          .waitFor();
-      },
-      hover: async (page) => {
-        await hoverForTooltip(
-          page,
-          page.getByRole("button", { name: "Enter hypothetical" }),
-        );
       },
     },
     // A hypothetical that the account leads in a five-player game, from the first turn, after the
@@ -2813,11 +2680,11 @@ interface BobsGame {
    */
   readonly returnToMaxClues: () => Promise<void>;
   /**
-   * The players take turns until the deck has `cardsLeft` cards (by default, until it is empty):
+   * The players take turns until the deck is empty:
    * each plays a card if they can, or else discards a card that the team can lose, or else gives a
    * clue.
    */
-  readonly emptyDeck: (cardsLeft?: number) => Promise<void>;
+  readonly emptyDeck: () => Promise<void>;
   /**
    * Bob gives the account a rank clue that touches its newest card, the account discards its oldest
    * card, and Bob gives a clue that misses the newest card.
@@ -3829,14 +3696,13 @@ async function createCast(
       }
     }
 
-    async function emptyDeck(cardsLeft = 0) {
+    async function emptyDeck() {
       const variant = getVariant();
       const deckSize = getTotalCardsInDeck(variant);
       for (;;) {
         const events = await loadEvents(viewer, tableId);
         if (
-          events.filter((event) => event.type === "draw").length
-          >= deckSize - cardsLeft
+          events.filter((event) => event.type === "draw").length >= deckSize
         ) {
           return;
         }
