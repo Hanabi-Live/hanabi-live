@@ -2,6 +2,7 @@ use super::table::{game_mut, wrong_phase};
 use super::{
     Attendance, GameInfo, Status, TableActor,
     chat::{ShownNotice, shown_notice},
+    pregame::join_names,
     wire::{game_event_message, game_events},
 };
 use crate::errors::CommandResult;
@@ -741,10 +742,9 @@ fn voter_names(s: &Snapshot) -> String {
         .filter_map(|i| s.players.get(i).map(|p| p.name.as_str()))
         .collect::<Vec<_>>();
     names.sort_unstable();
-    match names.as_slice() {
-        [] => "The players".to_owned(),
-        [one] => (*one).to_owned(),
-        [first, second] => format!("{first} and {second}"),
-        [rest @ .., last] => format!("{}, and {last}", rest.join(", ")),
+    if names.is_empty() {
+        "The players".to_owned()
+    } else {
+        join_names(&names)
     }
 }

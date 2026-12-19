@@ -548,7 +548,7 @@ impl TableActor {
 }
 
 /// Joins names into a list for a sentence.
-fn join_names(names: &[&str]) -> String {
+pub(super) fn join_names(names: &[&str]) -> String {
     match names {
         [] => String::new(),
         [name] => (*name).to_owned(),
