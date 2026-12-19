@@ -243,8 +243,8 @@ function StepContent({
         <>
           <h3>Other Players</h3>
           <p>
-            Good, because this website is mostly used with people who already
-            have a team.
+            Good, because this website is mostly used by people who already have
+            a team.
             <br />
             Good luck and enjoy the website!
           </p>
