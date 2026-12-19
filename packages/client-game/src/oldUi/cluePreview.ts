@@ -105,10 +105,6 @@ function show() {
   globals.layers.card.batchDraw();
 }
 
-export function isShown(): boolean {
-  return previewedCards.length > 0;
-}
-
 /** Restores the normal view of the hand, but leaves the button on. */
 export function hide(): void {
   if (previewedCards.length === 0) {

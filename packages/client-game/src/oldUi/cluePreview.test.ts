@@ -66,7 +66,9 @@ describe("clue preview", () => {
       clue: newColorClue(variant.clueColors[0]!),
       touchedCards: [RED_ONE],
     });
-    expect(cluePreview.isShown()).toBe(false);
+    for (const card of cards) {
+      expect(card.setCluePreview).not.toHaveBeenCalled();
+    }
 
     cluePreview.toggle();
 
@@ -82,14 +84,12 @@ describe("clue preview", () => {
     expect(blueTwo?.possibleCardsFromClues.some(([suit]) => suit === 0)).toBe(
       false,
     );
-    expect(cluePreview.isShown()).toBe(true);
 
     // Deselecting the clue restores the hand, but leaves the button on.
     cluePreview.setPotentialClue(undefined);
     for (const card of cards) {
       expect(card.setCluePreview).toHaveBeenLastCalledWith(undefined);
     }
-    expect(cluePreview.isShown()).toBe(false);
 
     // While the button is on, selecting a clue shows it at once.
     cluePreview.setPotentialClue({
@@ -97,7 +97,9 @@ describe("clue preview", () => {
       clue: newColorClue(variant.clueColors[0]!),
       touchedCards: [RED_ONE],
     });
-    expect(cluePreview.isShown()).toBe(true);
+    for (const card of cards) {
+      expect(card.setCluePreview.mock.lastCall?.[0]).toBeDefined();
+    }
 
     // A new turn turns the button off and restores the hand.
     cluePreview.reset();
@@ -105,6 +107,5 @@ describe("clue preview", () => {
     for (const card of cards) {
       expect(card.setCluePreview).toHaveBeenLastCalledWith(undefined);
     }
-    expect(cluePreview.isShown()).toBe(false);
   });
 });
