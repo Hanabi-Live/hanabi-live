@@ -135,35 +135,10 @@ impl TableActor {
         let changes = option_changes(&self.table, &options, &name, max_players, &extra);
         if session.user != self.table.owner.user_id {
             ensure_or_reject!(!changes.is_empty(), "There are no new options proposed.");
-            // A proposal is announced in the table's chat, which a muted user cannot write to.
-            ensure_or_reject!(
-                !crate::accounts::is_muted(&self.store.primary, &session.ip).await?,
-                "{}",
-                super::MUTED
-            );
-            // A proposal is a message from its player, so it counts like one.
-            self.charge_chat(session.user)?;
-            let message = server_chat(
-                self.table.id,
-                &format!("{} proposes the following options:{changes}", session.name),
-            );
-            let mut next = self.candidate();
-            push_chat(&mut next, [(None, message.clone())])?;
-            self.persist(next).await?;
-            let mut e = self.effects();
-            self.add_chat(&mut e, &message);
-            if let Some(owner) = self.attendees.get(&self.table.owner.user_id) {
-                let suggestion =
-                    options_suggestion(self.table.id, &options, &name, max_players, &extra);
-                e.messages.push((
-                    owner.session.clone(),
-                    frame(
-                        hanabi_protocol::event::TABLE_SETTINGS_SUGGESTION,
-                        suggestion,
-                    ),
-                ));
-            }
-            return self.publish(e).await;
+            let notice = format!("{} proposes the following options:{changes}", session.name);
+            return self
+                .suggest_settings(&session, &notice, &options, &name, max_players, &extra)
+                .await;
         }
         // The owner submitted the dialog without changing anything.
         if changes.is_empty() {
@@ -172,6 +147,47 @@ impl TableActor {
         let notice = format!("{} has changed game options.", session.name);
         self.apply_settings(&session, options, name, max_players, extra, &notice)
             .await
+    }
+    /// Posts `notice` in the chat for `session`, which is not the table's owner and wants these
+    /// settings. The owner gets the settings, so that the client can offer to apply them.
+    pub(super) async fn suggest_settings(
+        &mut self,
+        session: &Session,
+        notice: &str,
+        options: &Options,
+        name: &str,
+        max_players: usize,
+        extra: &ExtraOptions,
+    ) -> CommandResult<()> {
+        // A suggestion is a message in the table's chat, which a muted user cannot write to.
+        ensure_or_reject!(
+            !crate::accounts::is_muted(&self.store.primary, &session.ip).await?,
+            "{}",
+            super::MUTED
+        );
+        // A suggestion is a message from its player, so it counts like one.
+        self.charge_chat(session.user)?;
+        let message = server_chat(self.table.id, notice);
+        let mut next = self.candidate();
+        push_chat(&mut next, [(None, message.clone())])?;
+        self.persist(next).await?;
+        let mut e = self.effects();
+        self.add_chat(&mut e, &message);
+        if let Some(owner) = self
+            .attendees
+            .get(&self.table.owner.user_id)
+            .filter(|a| self.attending(&a.session))
+        {
+            let suggestion = options_suggestion(self.table.id, options, name, max_players, extra);
+            e.messages.push((
+                owner.session.clone(),
+                frame(
+                    hanabi_protocol::event::TABLE_SETTINGS_SUGGESTION,
+                    suggestion,
+                ),
+            ));
+        }
+        self.publish(e).await
     }
     /// Sets the table's settings, which its owner `session` changes, and posts `notice` in the
     /// chat. The players past the new limit leave.

@@ -1,4 +1,4 @@
-use super::{Effects, TableActor, pending::Completed, setup::options_suggestion};
+use super::{Effects, TableActor, pending::Completed};
 use crate::errors::OrReject;
 use crate::errors::{CommandError, CommandResult};
 use crate::{
@@ -609,54 +609,20 @@ impl TableActor {
         let mut options = self.table.options.clone();
         options.variant_id = variant.id;
         hanabi_engine::ensure_deck_deals(&options)?;
+        let (name, max_players, extra) = (
+            self.table.name.clone(),
+            self.table.max_players,
+            self.table.extra.clone(),
+        );
         if self.pick_selects(&session) {
             let notice = format!("{} selects {described}: {}", session.name, variant.name);
-            let (name, max_players, extra) = (
-                self.table.name.clone(),
-                self.table.max_players,
-                self.table.extra.clone(),
-            );
             return self
                 .apply_settings(&session, options, name, max_players, extra, &notice)
                 .await;
         }
-        // A suggestion is a message in the table's chat, which a muted user cannot write to.
-        ensure_or_reject!(
-            !crate::accounts::is_muted(&self.store.primary, &session.ip).await?,
-            "{}",
-            super::MUTED
-        );
-        self.charge_chat(session.user)?;
-        let message = server_chat(
-            self.table.id,
-            &format!("{} suggests {described}: {}", session.name, variant.name),
-        );
-        let mut next = self.candidate();
-        push_chat(&mut next, [(None, message.clone())])?;
-        self.persist(next).await?;
-        let mut e = self.effects();
-        self.add_chat(&mut e, &message);
-        if let Some(owner) = self
-            .attendees
-            .get(&self.table.owner.user_id)
-            .filter(|a| self.attending(&a.session))
-        {
-            let suggestion = options_suggestion(
-                self.table.id,
-                &options,
-                &self.table.name,
-                self.table.max_players,
-                &self.table.extra,
-            );
-            e.messages.push((
-                owner.session.clone(),
-                frame(
-                    hanabi_protocol::event::TABLE_SETTINGS_SUGGESTION,
-                    suggestion,
-                ),
-            ));
-        }
-        self.publish(e).await
+        let notice = format!("{} suggests {described}: {}", session.name, variant.name);
+        self.suggest_settings(&session, &notice, &options, &name, max_players, &extra)
+            .await
     }
     pub(super) async fn chat_presence(
         &mut self,
