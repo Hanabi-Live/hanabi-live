@@ -392,7 +392,6 @@ async fn metrics_report_actual_primary_and_archive_connection_budgets() -> anyho
         assert_eq!(pool["maxConnections"], max);
         assert!((1..=max).contains(&pool["totalConnections"].as_u64().unwrap()));
     }
-    assert_eq!(report["recovery"]["authority"], "PostgreSQL");
     assert_eq!(
         store.lobby_reads.options().get_max_connections(),
         crate::store::LOBBY_READ_CONNECTIONS

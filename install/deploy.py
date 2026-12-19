@@ -166,7 +166,6 @@ def healthy(metrics):
     recovery = metrics["recovery"]
     return (
         metrics["draining"] is False
-        and recovery["storageInitialized"] is True
         and recovery["stateHealthy"] is True
         and recovery["pendingTransactions"] == 0
     )

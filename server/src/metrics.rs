@@ -26,8 +26,6 @@ pub struct Recovery {
     encoded_bytes: u64,
     failed_checkpoints: u64,
     pending_transactions: u64,
-    storage_initialized: bool,
-    authority: &'static str,
     state_healthy: bool,
 }
 pub fn recovery(state_healthy: bool) -> Recovery {
@@ -38,8 +36,6 @@ pub fn recovery(state_healthy: bool) -> Recovery {
         encoded_bytes: ENCODED_BYTES.load(Ordering::Relaxed),
         failed_checkpoints: FAILED_CHECKPOINTS.load(Ordering::Relaxed),
         pending_transactions,
-        storage_initialized: true,
-        authority: "PostgreSQL",
         state_healthy,
     }
 }

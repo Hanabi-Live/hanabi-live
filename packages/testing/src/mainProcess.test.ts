@@ -139,9 +139,6 @@ databaseDescribe("compiled application entry point (rust)", () => {
           .object({
             database: poolSchema,
             lobbyDatabase: poolSchema,
-            recovery: z.object({
-              storageInitialized: z.literal(true),
-            }),
           })
           .parse(await metrics.json());
         expect(reports.database.maxConnections).toBe(14);
