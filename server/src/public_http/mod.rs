@@ -369,18 +369,10 @@ async fn ban_check(
     next: axum::middleware::Next,
 ) -> Result<Response> {
     // Forwarded headers are deliberately not trusted. The listener supplies the peer address.
-    if let Some(peer) = request.extensions().get::<ConnectInfo<SocketAddr>>() {
-        let banned: bool = sqlx::query_scalar!(
-            "SELECT EXISTS(SELECT 1 FROM ip_restrictions r JOIN ip_restriction_types t ON t.id=r.restriction
-             WHERE r.ip=$1::text::inet AND t.name='ban')
-             AS \"value!\"",
-            peer.0.ip().to_string()
-        )
-        .fetch_one(&state.pool)
-        .await?;
-        if banned {
-            return Ok(crate::accounts::banned());
-        }
+    if let Some(peer) = request.extensions().get::<ConnectInfo<SocketAddr>>()
+        && crate::accounts::is_banned(&state.pool, &peer.0.ip().to_string()).await?
+    {
+        return Ok(crate::accounts::banned());
     }
     Ok(next.run(request).await)
 }
