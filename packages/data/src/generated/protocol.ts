@@ -1282,7 +1282,7 @@ export const playerStatisticsSchema = z
      */
     timeReviewedSeconds: countSchema,
     /**
-     * The time from the other two fields, in seconds.
+     * The sum of the other two fields, in seconds.
      */
     timeTotalSeconds: countSchema,
   })

@@ -176,7 +176,7 @@ pub struct PlayerStatistics {
     pub time_played_seconds: Count,
     /// The time that the player spent reviewing replays, in seconds.
     pub time_reviewed_seconds: Count,
-    /// The time from the other two fields, in seconds.
+    /// The sum of the other two fields, in seconds.
     pub time_total_seconds: Count,
     pub date_joined: Timestamp,
     /// Absent until the player has a max score in a game that counts.
