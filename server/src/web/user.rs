@@ -56,9 +56,7 @@ async fn run(app: Arc<App>, mut receiver: mpsc::Receiver<UserCommand>) {
                 reply,
             } => {
                 let result = if session.generation < current || !session.active() {
-                    Err(rejection!(
-                        "This session was replaced or disconnected. Reconnect before sending commands."
-                    ))
+                    Err(rejection!("{}", super::dispatch::SESSION_REPLACED))
                 } else {
                     super::dispatch::lobby_command(&app, session, *message).await
                 };

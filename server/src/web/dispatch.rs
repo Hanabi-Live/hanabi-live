@@ -16,6 +16,10 @@ use hanabi_protocol::{ClientRequest, ReplyData};
 use std::sync::Arc;
 use tokio::sync::mpsc;
 
+/// The refusal of a command from a session that another one replaced, or that disconnected.
+pub(super) const SESSION_REPLACED: &str =
+    "This session was replaced or disconnected. Reconnect before sending commands.";
+
 /// What a player is told about a command that failed, and the report of a failure.
 pub(super) struct CommandFailure {
     pub(super) notice: hanabi_protocol::Notice,
@@ -212,10 +216,7 @@ pub(super) async fn dispatch(
             .into());
         }
     };
-    ensure_or_reject!(
-        session.active(),
-        "This session was replaced or disconnected. Reconnect before sending commands."
-    );
+    ensure_or_reject!(session.active(), "{}", SESSION_REPLACED);
     let mut measurement = crate::metrics::COMMAND_METRICS.start(message.name());
     // A new tag is announced in the table's chat, which a muted user cannot write to.
     if matches!(message, ClientRequest::TagAdd(_)) {
