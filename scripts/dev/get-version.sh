@@ -12,11 +12,7 @@ cd "$REPO_ROOT"
 
 # Embed the source revision so the server can reject clients from a different release.
 export VERSION
-if [[ -v HANABI_BUILD_REVISION ]]; then
-  VERSION="$HANABI_BUILD_REVISION"
-else
-  VERSION=$(git rev-parse HEAD)
-fi
+VERSION=$(git rev-parse HEAD)
 if [[ ! $VERSION =~ ^[a-f0-9]{40}$ ]]; then
   echo "The build revision must be a full lowercase Git SHA." >&2
   exit 1

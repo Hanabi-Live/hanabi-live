@@ -124,13 +124,8 @@ def stamp(binary, revision):
 
 
 def manifest(directory):
-    revision = os.environ.get("HANABI_BUILD_REVISION")
-    if revision is None:
-        revision = git("rev-parse", "HEAD")
-        dirty = bool(git("status", "--porcelain", "--untracked-files=normal"))
-    else:
-        # A supplied revision identifies source but cannot attest checkout cleanliness.
-        dirty = None
+    revision = git("rev-parse", "HEAD")
+    dirty = bool(git("status", "--porcelain", "--untracked-files=normal"))
     require(re.fullmatch(r"[a-f0-9]{40}", revision), "Invalid build revision")
     stamp(directory / "hanabi-live", revision)
     metadata = {
