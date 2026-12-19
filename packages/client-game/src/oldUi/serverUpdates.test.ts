@@ -24,7 +24,6 @@ vi.mock("./arrows.ts", () => ({}));
 vi.mock("./drawUi.ts", () => ({}));
 vi.mock("../noteCheckImpossibility.ts", () => ({
   checkNoteImpossibility: vi.fn(),
-  possibleCardsFromNoteAndClues: vi.fn(),
 }));
 vi.mock("./HanabiCardMouse.ts", () => ({
   registerMouseHandlers: vi.fn(),

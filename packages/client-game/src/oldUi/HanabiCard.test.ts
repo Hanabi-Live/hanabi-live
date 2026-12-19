@@ -11,7 +11,6 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
 }));
 vi.mock("../noteCheckImpossibility.ts", () => ({
   checkNoteImpossibility: vi.fn(),
-  possibleCardsFromNoteAndClues: vi.fn(),
 }));
 vi.mock("./HanabiCardMouse.ts", () => ({
   registerMouseHandlers: vi.fn(),
@@ -150,6 +149,6 @@ describe("isMorphedBlank", () => {
     }) as InstanceType<typeof HanabiCard>;
 
     expect(card.isMorphedBlank()).toBe(false);
-    expect(card.getMorphedIdentity()).toEqual(RED_ONE);
+    expect(card.getHypotheticalCard().identity).toEqual(RED_ONE);
   });
 });

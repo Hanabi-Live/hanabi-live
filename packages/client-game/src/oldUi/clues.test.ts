@@ -33,7 +33,7 @@ describe("hypothetical clue matching", () => {
       state: {
         order: 0,
       },
-      getMorphedPossibilities: () => [[0, 1]],
+      getHypotheticalCard: () => ({ possibilities: [[0, 1]] }),
       visibleRank: 1,
       visibleSuitIndex: 0,
     };

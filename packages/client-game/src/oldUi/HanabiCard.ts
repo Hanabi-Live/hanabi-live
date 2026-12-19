@@ -9,7 +9,6 @@ import type {
   Rank,
   Suit,
   SuitIndex,
-  SuitRankTuple,
   Variant,
 } from "@hanabi-live/game";
 import {
@@ -46,12 +45,13 @@ import {
 } from "../drawCards.ts";
 import { shouldFadeTrash } from "../fadeTrash.ts";
 import * as gameSession from "../gameSession.ts";
-import { getIdentityFromNote } from "../hypotheticalPlanning.ts";
-import type { MorphTarget } from "../morph.ts";
+import type { HypotheticalCard } from "../hypotheticalPlanning.ts";
 import {
-  checkNoteImpossibility,
-  possibleCardsFromNoteAndClues,
-} from "../noteCheckImpossibility.ts";
+  getHypotheticalCard,
+  getIdentityFromNote,
+} from "../hypotheticalPlanning.ts";
+import type { MorphTarget } from "../morph.ts";
+import { checkNoteImpossibility } from "../noteCheckImpossibility.ts";
 import * as sharedNotes from "../notes.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
 import { getSuitDescriptionHtml } from "../suitDescription.ts";
@@ -668,58 +668,32 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     return globals.state.replay.hypothetical?.morphedIdentities[this.order];
   }
 
-  getMorphedIdentity(): CardIdentity {
-    // A morph wins over the note, and a blank card stays blank.
-    if (this.isMorphedBlank()) {
-      return BLANK_IDENTITY;
-    }
-    const morph = this.getMorph();
-    if (morph !== undefined) {
-      return morph;
-    }
-
-    if (globals.state.replay.hypothetical !== undefined) {
-      const noteIdentity = getIdentityFromNote(
-        this.note,
-        this.state,
-        globals.state.playing,
-      );
-      if (noteIdentity !== undefined) {
-        return noteIdentity;
-      }
-    }
-
-    // We do not track the card identities for the stack bases. (For stack bases, the suit and rank
-    // are always baked into the state from the get-go.)
-    return this.isStackBase
-      ? this.state
-      : globals.state.cardIdentities[this.order]!;
+  /**
+   * The card as a hypothetical sees it: its identity and the cards that it can be. Outside a
+   * hypothetical, the card has no morph, and our note does not name it.
+   */
+  getHypotheticalCard(): HypotheticalCard {
+    return getHypotheticalCard({
+      state: this.state,
+      isStackBase: this.isStackBase,
+      visibleSuitIndex: this.visibleSuitIndex,
+      visibleRank: this.visibleRank,
+      identity: globals.state.cardIdentities[this.order] ?? BLANK_IDENTITY,
+      morphedIdentity: this.getMorph(),
+      note: this.note,
+      playing:
+        globals.state.replay.hypothetical !== undefined
+        && globals.state.playing,
+    });
   }
 
   /** The card as the morph dialog starts with it. */
   morphTarget(): MorphTarget {
     return {
       order: this.order,
-      identity: this.getMorphedIdentity(),
+      identity: this.getHypotheticalCard().identity,
       possibilities: this.state.possibleCardsForEmpathy,
     };
-  }
-
-  getMorphedPossibilities(): readonly SuitRankTuple[] {
-    const { suitIndex, rank } = this.getMorphedIdentity();
-    if (suitIndex !== undefined && rank !== undefined) {
-      return [[suitIndex, rank]];
-    }
-
-    const possibleCardsWithoutObservation =
-      globals.state.replay.hypothetical !== undefined && globals.state.playing
-        ? possibleCardsFromNoteAndClues(this.note, this.state)
-        : this.state.possibleCardsFromClues;
-    return possibleCardsWithoutObservation.filter(([suitIndexB, rankB]) =>
-      this.state.possibleCards.some(
-        ([suitIndexC, rankC]) => suitIndexB === suitIndexC && rankB === rankC,
-      ),
-    );
   }
 
   isMorphedBlank(): boolean {

@@ -16,8 +16,6 @@ import {
 import { currentState, currentVariant } from "./gameSession.ts";
 import type { CardNote } from "./types/CardNote.ts";
 
-export { possibleCardsFromNoteAndClues } from "./cardPresentation.ts";
-
 /**
  * Warns when a note on a stack base names another suit, so that players do not mix up which stack
  * base is which. Returns whether it warned.

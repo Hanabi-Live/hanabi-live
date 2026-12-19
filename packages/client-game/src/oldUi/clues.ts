@@ -120,13 +120,14 @@ function isTouched(
   clue: Clue,
   isTouchedBy: typeof isCardTouchedByClue = isCardTouchedByClue,
 ): boolean {
-  const morphedPossibilities = card.getMorphedPossibilities();
-  return morphedPossibilities.every(
-    ([suitIndex, rank]) =>
-      isTouchedBy(globals.variant, clue, suitIndex, rank)
-      && ((clue.type === "rank" && card.visibleRank !== undefined)
-        || (clue.type === "color" && card.visibleSuitIndex !== undefined)),
-  );
+  return card
+    .getHypotheticalCard()
+    .possibilities.every(
+      ([suitIndex, rank]) =>
+        isTouchedBy(globals.variant, clue, suitIndex, rank)
+        && ((clue.type === "rank" && card.visibleRank !== undefined)
+          || (clue.type === "color" && card.visibleSuitIndex !== undefined)),
+    );
 }
 
 export function give(): void {

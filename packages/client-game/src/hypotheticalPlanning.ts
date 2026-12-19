@@ -88,7 +88,10 @@ export function getIdentityFromNote(
   };
 }
 
-/** Reproduces HanabiCard's identity and possibility semantics using only game data. */
+/**
+ * A card's identity in a hypothetical, and the cards that it can be. Both game screens and the
+ * planner of hypothetical moves use this rule.
+ */
 export function getHypotheticalCard(
   input: HypotheticalCardInput,
 ): HypotheticalCard {

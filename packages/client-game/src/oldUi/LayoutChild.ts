@@ -163,7 +163,7 @@ export class LayoutChild extends Konva.Group {
   }
 
   checkHypoUnknown(draggedTo: "playArea" | "discardArea"): boolean {
-    const { suitIndex, rank } = this.card.getMorphedIdentity();
+    const { suitIndex, rank } = this.card.getHypotheticalCard().identity;
     if (suitIndex !== undefined && rank !== undefined) {
       return true; // Known card
     }
