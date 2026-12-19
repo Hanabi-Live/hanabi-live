@@ -5,7 +5,6 @@
     "../../tsconfig.monorepo.json",
   ],
   "compilerOptions": {
-    "types": ["bun"],
     // The Node.js libraries, plus the DOM for the code that "criticalCss.ts" runs in a page.
     "lib": [
       "es2024",
