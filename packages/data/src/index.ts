@@ -10,8 +10,6 @@ export * from "./interfaces/Settings.ts";
 export type * from "./interfaces/Spectator.ts";
 export * from "./serverChatCommands.ts";
 export * from "./statusText.ts";
-export type * from "./types/ChatId.ts";
-export type * from "./types/GameId.ts";
 export type * from "./types/TableId.ts";
 export type * from "./types/UserId.ts";
 export * from "./version.js";
