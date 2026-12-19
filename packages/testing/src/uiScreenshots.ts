@@ -3274,6 +3274,26 @@ function readTurn(events: GameEvents) {
       };
 }
 
+/**
+ * How many clue tokens the team has, as the server counts them in a variant with no rule of its own
+ * about them. A clue costs a token. A discard and the play of the last card of a suit each give one
+ * back, unless the team has them all.
+ */
+function countClues(events: GameEvents): number {
+  let clues = MAX_CLUES;
+  for (const event of events) {
+    if (event.type === "clue") {
+      clues--;
+    } else if (
+      event.type === "discard"
+      || (event.type === "play" && event.identity?.rank === MAX_RANK)
+    ) {
+      clues = Math.min(clues + 1, MAX_CLUES);
+    }
+  }
+  return clues;
+}
+
 /** Creates the accounts of a cast. */
 async function createCast(
   address: string,
@@ -3715,6 +3735,30 @@ async function createCast(
       );
     }
 
+    /** The player gives the next player a clue that touches a card of their hand. */
+    async function clueNextPlayer(player: number, type: "color" | "rank") {
+      const receiver = (player + 1) % seats.size;
+      const receiverCards = await handAt(receiver);
+      const touched = receiverCards.find((other) =>
+        isValidClueRank(other.rank),
+      );
+      assertDefined(touched, `Seat ${receiver} has no card to clue.`);
+      await moveAt(player, {
+        type: "clue",
+        receiverIndex: receiver as PlayerIndex,
+        clue:
+          type === "color"
+            ? {
+                type: "color",
+                color: touched.suitIndex as ColorIndex,
+              }
+            : {
+                type: "rank",
+                rank: touched.rank as ClueRank,
+              },
+      });
+    }
+
     async function discardUntilAccountsTurn() {
       while (
         readTurn(await loadEvents(viewer, tableId)).player !== seat("account")
@@ -3727,10 +3771,7 @@ async function createCast(
       for (;;) {
         const events = await loadEvents(viewer, tableId);
         const { player } = readTurn(events);
-        const clues =
-          MAX_CLUES
-          - events.filter((event) => event.type === "clue").length
-          + events.filter((event) => event.type === "discard").length;
+        const clues = countClues(events);
         const discards = events.filter(
           (event) => event.type === "discard",
         ).length;
@@ -3745,10 +3786,7 @@ async function createCast(
       for (;;) {
         const events = await loadEvents(viewer, tableId);
         const { player } = readTurn(events);
-        const clues =
-          MAX_CLUES
-          - events.filter((event) => event.type === "clue").length
-          + events.filter((event) => event.type === "discard").length;
+        const clues = countClues(events);
         if (clues === 0) {
           if (player === seat("account")) {
             return;
@@ -3757,20 +3795,7 @@ async function createCast(
           continue;
         }
 
-        const receiver = (player + 1) % seats.size;
-        const receiverCards = await handAt(receiver);
-        const touched = receiverCards.find((other) =>
-          isValidClueRank(other.rank),
-        );
-        assertDefined(touched, `Seat ${receiver} has no card to clue.`);
-        await moveAt(player, {
-          type: "clue",
-          receiverIndex: receiver as PlayerIndex,
-          clue: {
-            type: "rank",
-            rank: touched.rank as ClueRank,
-          },
-        });
+        await clueNextPlayer(player, "rank");
       }
     }
 
@@ -3782,10 +3807,7 @@ async function createCast(
       for (let i = 0; i < turns; i++) {
         const events = await loadEvents(viewer, tableId);
         const { player } = readTurn(events);
-        const clues =
-          MAX_CLUES
-          - events.filter((event) => event.type === "clue").length
-          + events.filter((event) => event.type === "discard").length;
+        const clues = countClues(events);
 
         // The team keeps a perfect score possible, so that the game goes on as a good team would
         // play it. So the player keeps 5s and cards that have a copy in the discard pile. They also
@@ -3811,27 +3833,11 @@ async function createCast(
           continue;
         }
 
-        const receiver = (player + 1) % seats.size;
-        const receiverCards = await handAt(receiver);
-        const touched = receiverCards.find((other) =>
-          isValidClueRank(other.rank),
-        );
-        assertDefined(touched, `Seat ${receiver} has no card to clue.`);
         const numClues = events.filter((event) => event.type === "clue").length;
-        await moveAt(player, {
-          type: "clue",
-          receiverIndex: receiver as PlayerIndex,
-          clue:
-            mixClueTypes && numClues % 2 === 0
-              ? {
-                  type: "color",
-                  color: touched.suitIndex as ColorIndex,
-                }
-              : {
-                  type: "rank",
-                  rank: touched.rank as ClueRank,
-                },
-        });
+        await clueNextPlayer(
+          player,
+          mixClueTypes && numClues % 2 === 0 ? "color" : "rank",
+        );
       }
     }
 
@@ -3848,23 +3854,15 @@ async function createCast(
         }
         const { player } = readTurn(events);
 
-        // A discard and the play of the last card of a suit each give back a clue token.
-        let clues = MAX_CLUES;
+        const clues = countClues(events);
         const stacks = new Map<number, number>();
         const discarded = new Map<string, number>();
         for (const event of events) {
-          if (event.type === "clue") {
-            clues--;
-          } else if (event.type === "discard" && event.identity !== undefined) {
-            clues = Math.min(clues + 1, MAX_CLUES);
+          if (event.type === "discard" && event.identity !== undefined) {
             const key = `${event.identity.suitIndex}-${event.identity.rank}`;
             discarded.set(key, (discarded.get(key) ?? 0) + 1);
           } else if (event.type === "play" && event.identity !== undefined) {
-            const { rank, suitIndex } = event.identity;
-            stacks.set(suitIndex, rank);
-            if (rank === MAX_RANK) {
-              clues = Math.min(clues + 1, MAX_CLUES);
-            }
+            stacks.set(event.identity.suitIndex, event.identity.rank);
           }
         }
         // A play of a card of an inverted suit, such as orange, discards it, and a discard plays
@@ -3902,25 +3900,12 @@ async function createCast(
           continue;
         }
 
-        const receiver = (player + 1) % seats.size;
-        const receiverCards = await handAt(receiver);
-        const touched = receiverCards.find((other) =>
-          isValidClueRank(other.rank),
-        );
-        assertDefined(touched, `Seat ${receiver} has no card to clue.`);
         if (clues === 0) {
           throw new Error(
             "The team cannot play, discard, or clue. Choose another seed for Bob's game.",
           );
         }
-        await moveAt(player, {
-          type: "clue",
-          receiverIndex: receiver as PlayerIndex,
-          clue: {
-            type: "rank",
-            rank: touched.rank as ClueRank,
-          },
-        });
+        await clueNextPlayer(player, "rank");
       }
     }
 
