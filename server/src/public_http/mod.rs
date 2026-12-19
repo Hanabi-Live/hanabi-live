@@ -204,13 +204,11 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
             .route(&format!("/{root}"), get(pages::page))
             .route(&format!("/{root}/{{{param}}}"), get(pages::page));
     }
-    for root in ["/history"] {
-        let mut path = root.to_owned();
+    let mut path = "/history".to_owned();
+    router = router.route(&path, get(pages::page));
+    for i in 1..=hanabi_protocol::MAX_PLAYERS {
+        path = format!("{path}/{{player{i}}}");
         router = router.route(&path, get(pages::page));
-        for i in 1..=hanabi_protocol::MAX_PLAYERS {
-            path = format!("{path}/{{player{i}}}");
-            router = router.route(&path, get(pages::page));
-        }
     }
     router = router.route("/password-reset", get(pages::page));
     // The pages are HTML, which compresses to about a third of its size. The page holds what the
@@ -226,13 +224,11 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         ))
         .layer(CompressionLayer::new());
     let mut api = Router::new();
-    for root in ["history"] {
-        let mut path = format!("{API_PREFIX}/{root}");
+    let mut path = format!("{API_PREFIX}/history");
+    api = api.route(&path, get(api_handler));
+    for i in 1..=hanabi_protocol::MAX_PLAYERS {
+        path = format!("{path}/{{player{i}}}");
         api = api.route(&path, get(api_handler));
-        for i in 1..=hanabi_protocol::MAX_PLAYERS {
-            path = format!("{path}/{{player{i}}}");
-            api = api.route(&path, get(api_handler));
-        }
     }
     for (root, param) in [("seed", "seed"), ("tags", "player1"), ("tag", "tag")] {
         api = api
@@ -427,9 +423,10 @@ async fn api_response(
     // The only route under a seed's path is its statistics: "/seed/{seed}/stats".
     let seed_statistics =
         mode == "seed" && segments.next().is_some() && segments.next() == Some("stats");
-    let list_parameters: Vec<String> = match mode {
-        "history" | "seed" | "tags" | "tag" if !seed_statistics => data::list_parameters(mode),
-        "best-scores" => vec![pages::SCOPE.to_owned()],
+    let list = hanabi_protocol::PublicGameList::from_name(mode);
+    let list_parameters: Vec<String> = match list {
+        Some(list) if !seed_statistics => data::list_parameters(list),
+        _ if mode == "best-scores" => vec![pages::SCOPE.to_owned()],
         _ => Vec::new(),
     };
     let list_parameters: Vec<&str> = list_parameters.iter().map(String::as_str).collect();
@@ -444,12 +441,12 @@ async fn api_response(
             .ok_or_else(|| HttpError::not_found("That seed has no games."))?;
         return Ok(Json(statistics).into_response());
     }
+    if let Some(list) = list {
+        let selection = data::selection(state, params, list).await?;
+        return Ok(Json(data::list(state, selection, &q, list).await?).into_response());
+    }
     Ok(match mode {
         "variants" => Json(catalog::list()).into_response(),
-        "history" | "seed" | "tags" | "tag" => {
-            let selection = data::selection(state, params, mode).await?;
-            Json(data::list(state, selection, &q, mode).await?).into_response()
-        }
         "profile" => {
             let users = data::players(state, params, false).await?;
             Json(pages::profile(state, users[0].0, &users[0].1).await?).into_response()

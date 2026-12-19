@@ -484,11 +484,10 @@ pub(crate) fn curated_variants() -> anyhow::Result<Vec<&'static hanabi_engine::V
         .collect()
 }
 
-/// The query parameter of the best scores and missing scores API routes that chooses their
-/// variants. See `Scope`.
+/// The query parameter of the best scores API route that chooses its variants. See `Scope`.
 pub(super) const SCOPE: &str = "scope";
 
-/// The variants that the best scores and missing scores API routes show.
+/// The variants that the best scores API route shows.
 #[derive(Clone, Copy)]
 pub(super) enum Scope {
     /// The curated variants, in the order of `curatedVariants.json`. This is the default.

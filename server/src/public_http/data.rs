@@ -6,6 +6,7 @@ use crate::archive::GameRecord;
 use crate::errors::StatementLimit;
 use anyhow::Context as _;
 use hanabi_protocol::GameListColumn as Column;
+use hanabi_protocol::PublicGameList;
 use sqlx::{Postgres, QueryBuilder};
 
 const GAME_COLUMNS: &str = "g.id,g.name,g.num_players,g.variant_id,
@@ -22,10 +23,10 @@ const fn column_field(column: Column) -> &'static str {
 }
 
 /// The columns that a game list filters by. The games on a seed share its player count and variant.
-const fn filterable_columns(mode: &str) -> &'static [Column] {
-    match mode.as_bytes() {
-        b"seed" => &[Column::GameId, Column::Score],
-        _ => Column::ALL,
+const fn filterable_columns(list: PublicGameList) -> &'static [Column] {
+    match list {
+        PublicGameList::Seed => &[Column::GameId, Column::Score],
+        PublicGameList::History | PublicGameList::Tags | PublicGameList::Tag => Column::ALL,
     }
 }
 
@@ -34,11 +35,12 @@ const fn filterable_columns(mode: &str) -> &'static [Column] {
 /// variant's name, `filter[recipe]` with a variant's recipe, `filter[player]` with parts of
 /// players' names (see `PLAYER_FILTER`), and `start` and `end` with the lowest and highest game ID.
 /// The games on a seed share its variant.
-pub(super) fn list_parameters(mode: &str) -> Vec<String> {
-    let text_filters: &[&str] = if mode == "seed" {
-        &[PLAYER_FILTER]
-    } else {
-        &[VARIANT_FILTER, RECIPE_FILTER, PLAYER_FILTER]
+pub(super) fn list_parameters(list: PublicGameList) -> Vec<String> {
+    let text_filters: &[&str] = match list {
+        PublicGameList::Seed => &[PLAYER_FILTER],
+        PublicGameList::History | PublicGameList::Tags | PublicGameList::Tag => {
+            &[VARIANT_FILTER, RECIPE_FILTER, PLAYER_FILTER]
+        }
     };
     PAGE_PARAMETERS
         .into_iter()
@@ -46,7 +48,7 @@ pub(super) fn list_parameters(mode: &str) -> Vec<String> {
         .chain(text_filters.iter().copied())
         .map(str::to_owned)
         .chain(
-            filterable_columns(mode)
+            filterable_columns(list)
                 .iter()
                 .map(|&c| format!("filter[{}]", c.name())),
         )
@@ -165,24 +167,28 @@ pub(super) async fn players(
 
 /// The games that a list shows: a player's history, the games on a seed, a player's tagged games,
 /// or the games with a tag.
-pub(super) async fn selection(state: &PublicState, p: &Params, mode: &str) -> Result<Selection> {
+pub(super) async fn selection(
+    state: &PublicState,
+    p: &Params,
+    list: PublicGameList,
+) -> Result<Selection> {
     let mut s = Selection::default();
-    match mode {
-        "history" => {
+    match list {
+        PublicGameList::History => {
             s.users = players(state, p, true)
                 .await?
                 .into_iter()
                 .map(|u| u.0)
                 .collect();
         }
-        "seed" => {
+        PublicGameList::Seed => {
             s.seed = p.get("seed").filter(|v| !v.is_empty()).cloned();
             if s.seed.is_none() {
                 return Err(HttpError::bad("You must specify a seed."));
             }
         }
-        "tags" => s.tag_user = Some(players(state, p, false).await?[0].0),
-        _ => {
+        PublicGameList::Tags => s.tag_user = Some(players(state, p, false).await?[0].0),
+        PublicGameList::Tag => {
             let tag = p
                 .get("tag")
                 .filter(|v| !v.is_empty())
@@ -281,11 +287,16 @@ pub(super) async fn list(
     state: &PublicState,
     mut s: Selection,
     q: &Query,
-    mode: &str,
+    list: PublicGameList,
 ) -> Result<hanabi_protocol::GamePage> {
+    // The games on a seed share its variant.
+    let one_variant = match list {
+        PublicGameList::Seed => true,
+        PublicGameList::History | PublicGameList::Tags | PublicGameList::Tag => false,
+    };
     let page = pagination(q)?;
     let column = match q.get("sort") {
-        None if mode == "seed" => Column::Score,
+        None if one_variant => Column::Score,
         None => Column::GameId,
         Some(name) => Column::from_name(name)
             .filter(|column| SORTABLE_COLUMNS.contains(column))
@@ -306,7 +317,7 @@ pub(super) async fn list(
         Some(_) => return Err(HttpError::bad("The order must be asc or desc.")),
     };
     let mut filters = Vec::new();
-    for column in filterable_columns(mode) {
+    for column in filterable_columns(list) {
         if let Some(value) = q.get(&format!("filter[{}]", column.name())) {
             let value = integer(value).ok_or_else(|| {
                 HttpError::bad(format!("Invalid numeric filter for: {}", column.name()))
@@ -315,7 +326,7 @@ pub(super) async fn list(
         }
     }
     s.filters = filters;
-    if mode != "seed" {
+    if !one_variant {
         let pattern = text_filter(q, VARIANT_FILTER)?.map(contains_pattern);
         let recipe = text_filter(q, RECIPE_FILTER)?
             .map(|recipe| {
