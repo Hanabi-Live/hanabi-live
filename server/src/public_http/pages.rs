@@ -1,7 +1,7 @@
 use super::{
-    AGGREGATE_STATEMENT_TIMEOUT, API_PREFIX, HashMap, HttpError, IntoResponse, Json, Params, Path,
+    AGGREGATE_STATEMENT_TIMEOUT, API_PREFIX, HashMap, HttpError, IntoResponse, Params, Path,
     PublicState, Query, RawQuery, Response, Result, State, Value, catalog, data, encoded, json,
-    refuse_nul, replay, scan, strict_query,
+    refuse_nul, scan, strict_query,
 };
 use crate::errors::StatementLimit;
 use anyhow::Context as _;
@@ -99,28 +99,11 @@ pub(super) async fn page(
     RawQuery(raw): RawQuery,
 ) -> Result<Response> {
     let mode = uri.path().split('/').nth(1).unwrap_or("");
-    if let Err(error) = refuse_nul(params.values().map(String::as_str)) {
-        // The replay export is JSON.
-        return if mode == "export" {
-            Ok(error.json())
-        } else {
-            Err(error)
-        };
-    }
+    refuse_nul(params.values().map(String::as_str))?;
     // Every page refuses a query parameter.
-    match strict_query(raw.as_deref(), &[]) {
-        Ok(_) => {}
-        // The replay export is JSON.
-        Err(error) if mode == "export" => return Ok(error.json()),
-        Err(error) => return Err(error),
-    }
+    strict_query(raw.as_deref(), &[])?;
     let mut v = json!({"title":"History","page":mode});
     match mode {
-        "export" => {
-            return Ok(replay::export(&state, &params)
-                .await
-                .map_or_else(HttpError::json, |game| Json(game).into_response()));
-        }
         "password-reset" => v["title"] = json!("Password Reset"),
         "profile" | "history" | "tags" | "best-scores" => {
             let users = data::players(&state, &params, mode == "history").await?;

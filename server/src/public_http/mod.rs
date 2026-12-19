@@ -218,8 +218,8 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
     router = router.layer(CompressionLayer::new());
     // Outside tools read games from the export routes, so their requests are counted with the API.
     let export = Router::new()
-        .route("/export", get(pages::page))
-        .route("/export/{databaseId}", get(pages::page))
+        .route("/export", get(export_handler))
+        .route("/export/{databaseId}", get(export_handler))
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),
             usage::count,
@@ -375,6 +375,28 @@ async fn ban_check(
         return Ok(crate::accounts::banned());
     }
     Ok(next.run(request).await)
+}
+
+/// The export of a saved game. It is JSON, and so are its errors.
+async fn export_handler(
+    State(state): State<PublicState>,
+    Path(params): Path<Params>,
+    RawQuery(raw): RawQuery,
+) -> Response {
+    export_response(&state, &params, raw)
+        .await
+        .unwrap_or_else(HttpError::json)
+}
+
+async fn export_response(
+    state: &PublicState,
+    params: &Params,
+    raw: Option<String>,
+) -> Result<Response> {
+    refuse_nul(params.values().map(String::as_str))?;
+    // The export refuses a query parameter.
+    strict_query(raw.as_deref(), &[])?;
+    Ok(Json(replay::export(state, params).await?).into_response())
 }
 
 async fn api_handler(
