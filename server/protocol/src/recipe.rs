@@ -116,6 +116,33 @@ pub struct RecipeSuit {
     pub flags: Vec<SuitFlag>,
 }
 
+impl RecipeSuit {
+    /// The ID of the suit in `suits.json`, such as `ra.dark` for Dark Rainbow. The other flags do
+    /// not change it.
+    pub fn catalog_id(&self) -> String {
+        if self.flags.contains(&SuitFlag::Dark) {
+            format!("{}{}", self.id, dark_suit_suffix())
+        } else {
+            self.id.clone()
+        }
+    }
+}
+
+/// What a dark suit adds to the ID of its light suit in `suits.json`: `.dark`.
+pub fn dark_suit_suffix() -> String {
+    format!(
+        "{}{}",
+        crate::RECIPE_SUIT_FLAG_SEPARATOR,
+        SuitFlag::Dark.name()
+    )
+}
+
+/// The ID of the light suit of a suit of `suits.json`, and whether the suit is its dark version.
+pub fn split_dark_suit_id(id: &str) -> (&str, bool) {
+    id.strip_suffix(dark_suit_suffix().as_str())
+        .map_or((id, false), |light| (light, true))
+}
+
 /// A modifier that applies to one rank.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RankModifier {

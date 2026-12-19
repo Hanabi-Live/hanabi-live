@@ -91,17 +91,7 @@ fn suit_name(id: &str) -> Result<&'static str> {
 
 /// The name of a suit of a recipe, such as "Dark Brown Reversed Inverted" for `br.dark.rev.inv`.
 pub(crate) fn recipe_suit_name(suit: &RecipeSuit) -> Result<String> {
-    let id = if suit.flags.contains(&SuitFlag::Dark) {
-        format!(
-            "{}{}{}",
-            suit.id,
-            hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR,
-            SuitFlag::Dark.name()
-        )
-    } else {
-        suit.id.clone()
-    };
-    let mut name = suit_name(&id)?.to_owned();
+    let mut name = suit_name(&suit.catalog_id())?.to_owned();
     if suit.flags.contains(&SuitFlag::Reversed) {
         name.push_str(hanabi_protocol::SUIT_REVERSED_SUFFIX);
     }
@@ -132,17 +122,7 @@ fn is_plain_normal(suit: &RecipeSuit) -> bool {
 /// The clue colors that touch a suit of a recipe. A suit that lists none has the color of its name,
 /// unless every clue, no clue, or the rank of the card picks its color.
 fn suit_clue_colors(suit: &RecipeSuit) -> Result<Vec<&'static str>> {
-    let id = if suit.flags.contains(&SuitFlag::Dark) {
-        format!(
-            "{}{}{}",
-            suit.id,
-            hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR,
-            SuitFlag::Dark.name()
-        )
-    } else {
-        suit.id.clone()
-    };
-    let (_, entry) = recipe_catalog_suit(&id)?;
+    let (_, entry) = recipe_catalog_suit(&suit.catalog_id())?;
     Ok(match &entry.clue_colors {
         Some(colors) => colors.iter().map(String::as_str).collect(),
         None if entry.all_clue_colors || entry.no_clue_colors || entry.prism => Vec::new(),

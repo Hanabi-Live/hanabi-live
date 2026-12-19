@@ -293,12 +293,7 @@ fn dark_suit(light: &CatalogSuit, colors: &[CatalogColor]) -> Option<CatalogSuit
             .name
             .clone()
             .unwrap_or_else(|| format!("Dark {}", light.name)),
-        id: format!(
-            "{}{}{}",
-            light.id,
-            hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR,
-            SuitFlag::Dark.name()
-        ),
+        id: format!("{}{}", light.id, hanabi_protocol::dark_suit_suffix()),
         abbreviation: Some(abbreviation),
         display_name: match (&look.name, &light.display_name) {
             (None, Some(name)) => Some(format!("Dark {name}")),
@@ -444,17 +439,7 @@ fn suit_group(suit: &CatalogSuit, dark: bool) -> u8 {
 /// `suits.json`.
 pub(crate) fn suit_order(suit: &RecipeSuit) -> Result<(u8, usize)> {
     let dark = suit.flags.contains(&SuitFlag::Dark);
-    let id = if dark {
-        format!(
-            "{}{}{}",
-            suit.id,
-            hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR,
-            SuitFlag::Dark.name()
-        )
-    } else {
-        suit.id.clone()
-    };
-    let (position, entry) = recipe_catalog_suit(&id)?;
+    let (position, entry) = recipe_catalog_suit(&suit.catalog_id())?;
     Ok((suit_group(entry, dark), position))
 }
 

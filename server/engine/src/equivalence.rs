@@ -525,10 +525,7 @@ fn suit_versions() -> &'static SuitVersions {
             by_kind_and_colors: HashMap::new(),
         };
         for (id, catalog_suit) in recipe_suits() {
-            let (light, dark) = match id.split_once(hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR) {
-                Some((light, _)) => (light, true),
-                None => (id.as_str(), false),
-            };
+            let (light, dark) = hanabi_protocol::split_dark_suit_id(id);
             for inverted_flag in [false, true] {
                 let suit = Suit {
                     inverted: catalog_suit.inverted || inverted_flag,
@@ -595,10 +592,7 @@ fn same_kind_and_colors(version: &SuitVersion, colors: Vec<String>) -> &'static 
 /// A recipe suit for a version of a suit of `suits.json`. The version's ID says whether it is
 /// dark, so that a dark suit can change to a suit with one card of each rank, such as Black.
 fn with_version(version: &SuitVersion, reversed: bool) -> RecipeSuit {
-    let (light, dark) = version
-        .id
-        .split_once(hanabi_protocol::RECIPE_SUIT_FLAG_SEPARATOR)
-        .map_or((version.id, false), |(light, _)| (light, true));
+    let (light, dark) = hanabi_protocol::split_dark_suit_id(version.id);
     let mut flags = Vec::new();
     if dark {
         flags.push(SuitFlag::Dark);

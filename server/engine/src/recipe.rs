@@ -8,8 +8,8 @@ use anyhow::{Result, anyhow, ensure};
 use hanabi_protocol::{
     CardRank, CatalogSpecialRank, CatalogVariant, ClueRank, EVEN_RANK_CLUE, MAX_RANK, MIN_PLAYERS,
     MIN_RANK, ODD_RANK_CLUE, RECIPE_ABUNDANT_RANK, RECIPE_CRITICAL_RANK, RECIPE_DECEPTIVE_RANK,
-    RECIPE_SCARCE_RANK, RECIPE_SUIT_FLAG_SEPARATOR, RankRule, Recipe, RecipeFlag, RecipeSuit,
-    StackSize, SuitFlag, UNKNOWN_SUIT_ID, VariantId,
+    RECIPE_SCARCE_RANK, RankRule, Recipe, RecipeFlag, RecipeSuit, StackSize, SuitFlag,
+    UNKNOWN_SUIT_ID, VariantId,
 };
 use std::collections::HashMap;
 
@@ -74,10 +74,10 @@ impl RecipeSuits {
             if id == UNKNOWN_SUIT_ID {
                 continue;
             }
-            let dark_suffix = format!("{RECIPE_SUIT_FLAG_SEPARATOR}{}", SuitFlag::Dark.name());
+            let dark_suffix = hanabi_protocol::dark_suit_suffix();
             // The catalog makes each dark suit from its light suit, so only a light ID needs a
             // check.
-            if !id.ends_with(&dark_suffix) {
+            if !hanabi_protocol::split_dark_suit_id(id).1 {
                 ensure!(
                     !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_lowercase()),
                     "Suit ID {id} is not lowercase letters with an optional suffix: {dark_suffix}"
@@ -108,14 +108,13 @@ impl RecipeSuits {
 
     /// The name of a suit as a variant lists it, such as "Rainbow Reversed Inverted" for
     /// `ra.rev.inv`.
-    fn suit_name(&self, id: &str, flags: &[SuitFlag]) -> Result<String> {
-        let mut key = id.to_owned();
+    fn suit_name(&self, suit: &RecipeSuit) -> Result<String> {
+        let key = suit.catalog_id();
         let mut suffix = String::new();
-        for flag in flags {
+        for flag in &suit.flags {
             match flag {
-                SuitFlag::Dark => {
-                    key = format!("{key}{RECIPE_SUIT_FLAG_SEPARATOR}{}", flag.name());
-                }
+                // A dark suit has an ID of its own, with its own name.
+                SuitFlag::Dark => {}
                 SuitFlag::Reversed => suffix.push_str(hanabi_protocol::SUIT_REVERSED_SUFFIX),
                 SuitFlag::Inverted => suffix.push_str(hanabi_protocol::SUIT_INVERTED_SUFFIX),
             }
@@ -153,7 +152,7 @@ pub(crate) fn catalog_entry(
     let names = parsed
         .suits
         .iter()
-        .map(|suit| suits.suit_name(&suit.id, &suit.flags))
+        .map(|suit| suits.suit_name(suit))
         .collect::<Result<Vec<_>>>()
         .map_err(|error| anyhow!("Recipe \"{recipe}\": {error}"))?;
     let num_suits = names.len();
