@@ -1,8 +1,11 @@
+// @ts-check
+
 import reactHooks from "eslint-plugin-react-hooks";
 import { defineConfig } from "eslint/config";
 import { hanabiConfigBase } from "../../eslint.config.mjs";
 
-export default defineConfig(
+/** The rules that the client packages share. Each package adds its own rules after them. */
+export const hanabiConfigClient = defineConfig(
   ...hanabiConfigBase,
 
   // Only the rules of hooks. The other rules of the plugin check code for the React Compiler, which
@@ -29,15 +32,6 @@ export default defineConfig(
 
       /**
        * Documentation:
-       * https://typescript-eslint.io/rules/no-deprecated/
-       *
-       * Copying to the clipboard uses the deprecated `execCommand`, and the translators call DOM
-       * methods with deprecated overloads.
-       */
-      "@typescript-eslint/no-deprecated": "off",
-
-      /**
-       * Documentation:
        * https://typescript-eslint.io/rules/no-non-null-assertion/
        *
        * We use many variables that are only null during initialization; adding explicit type guards
@@ -58,8 +52,8 @@ export default defineConfig(
        * Documentation:
        * https://github.com/sindresorhus/eslint-plugin-unicorn/blob/main/docs/rules/no-null.md
        *
-       * The client uses undefined for missing values. The remaining uses of null are for browser
-       * and React APIs that require it.
+       * The client uses undefined for missing values. The remaining uses of null are for browser,
+       * React, and Konva APIs that require it.
        */
       "unicorn/no-null": "off",
 
@@ -81,3 +75,16 @@ export default defineConfig(
 
   { ignores: ["**/test_data/*.js"] },
 );
+
+export default defineConfig(...hanabiConfigClient, {
+  rules: {
+    /**
+     * Documentation:
+     * https://typescript-eslint.io/rules/no-deprecated/
+     *
+     * Copying to the clipboard uses the deprecated `execCommand`, and the translators call DOM
+     * methods with deprecated overloads.
+     */
+    "@typescript-eslint/no-deprecated": "off",
+  },
+});
