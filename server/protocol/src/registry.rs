@@ -139,7 +139,7 @@ macro_rules! game_library_types {
         $apply! {
             CatalogColor, CatalogDarkSuit, CatalogSpecialRank, CatalogSuit, CatalogVariant, CardOrder, Clue, GameEvent,
             GameOptions, HypotheticalEvent, NumPlayers, PlayerIndex, RecipeFlag, SuitFlag,
-            VariantId,
+            VariantId, VariantRules,
         }
     };
 }

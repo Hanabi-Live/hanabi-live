@@ -664,3 +664,21 @@ export const recipeFlagSchema = z.enum([
  * `inv` makes the suit's cards inverted, as the cards of Orange are.
  */
 export const suitFlagSchema = z.enum(["dark", "rev", "inv"]);
+
+/**
+ * The rules of a variant, from which a client builds it: its entry (see `CatalogVariant`), and
+ * the entries of the suits and colors that it uses. A client needs no catalog to build it.
+ */
+export const variantRulesSchema = z
+  .strictObject({
+    /**
+     * The colors that the suits and the clues use.
+     */
+    colors: z.array(catalogColorSchema).readonly(),
+    /**
+     * Each suit of the variant once, without its reversed version, which the client derives.
+     */
+    suits: z.array(catalogSuitSchema).min(1).max(8).readonly(),
+    variant: catalogVariantSchema,
+  })
+  .readonly();

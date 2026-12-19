@@ -1,14 +1,9 @@
 import type { z } from "zod";
-import type { catalogColorSchema } from "../generated/protocol.ts";
-import type { SuitJson } from "./SuitJson.ts";
-import type { VariantJson } from "./VariantJson.ts";
+import type { variantRulesSchema } from "../generated/protocol.ts";
 
 /**
  * The rules of a variant, as the server sends them in `GameInit`: its entry, and the entries of the
- * suits and colors that it uses.
+ * suits and colors that it uses. Generated from the server's catalog contract.
  */
-export interface VariantRules {
-  readonly variant: VariantJson;
-  readonly suits: readonly SuitJson[];
-  readonly colors: ReadonlyArray<z.infer<typeof catalogColorSchema>>;
-}
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface VariantRules extends z.infer<typeof variantRulesSchema> {}
