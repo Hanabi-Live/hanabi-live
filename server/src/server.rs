@@ -158,8 +158,7 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
     let mut interrupt = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::interrupt())?;
     let tls_config = tls::configuration(&config).await?;
     if config.use_tls() {
-        tokio::fs::create_dir_all(config.root.join("letsencrypt/.well-known/acme-challenge"))
-            .await?;
+        tokio::fs::create_dir_all(config.root.join(tls::ACME_CHALLENGE_DIRECTORY)).await?;
     }
     let public = bind(config.listen_host(), config.port())?;
     let address = public.local_addr()?;

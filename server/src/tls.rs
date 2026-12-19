@@ -10,6 +10,9 @@ use axum::{
 };
 use std::{collections::HashSet, path::PathBuf, sync::Arc};
 
+/// The directory, under the server's root, of the files that answer ACME challenges.
+pub const ACME_CHALLENGE_DIRECTORY: &str = "letsencrypt/.well-known/acme-challenge";
+
 /// The host that redirects to the site's domain.
 const WWW_HOST: &str = "www.hanab.live";
 
@@ -42,7 +45,7 @@ pub fn validate_static_roots(config: &Config) -> Result<()> {
         .collect();
     for directory in [
         config.root.join("public"),
-        config.root.join("letsencrypt/.well-known/acme-challenge"),
+        config.root.join(ACME_CHALLENGE_DIRECTORY),
     ] {
         if !directory.exists() {
             continue;
@@ -128,7 +131,7 @@ pub fn redirect_router(root: &std::path::Path, domain: &str, https_port: u16) ->
         .fallback(redirect)
         .with_state(RedirectState {
             origin: origin.into(),
-            acme: root.join("letsencrypt/.well-known/acme-challenge"),
+            acme: root.join(ACME_CHALLENGE_DIRECTORY),
         })
 }
 async fn redirect(State(state): State<RedirectState>, uri: Uri) -> Response {
@@ -345,9 +348,9 @@ mod tests {
         );
         handle.graceful_shutdown(Some(std::time::Duration::from_secs(2)));
         server.await??;
-        std::fs::create_dir_all(root.join("letsencrypt/.well-known/acme-challenge"))?;
+        std::fs::create_dir_all(root.join(ACME_CHALLENGE_DIRECTORY))?;
         std::fs::write(
-            root.join("letsencrypt/.well-known/acme-challenge/test_token"),
+            root.join(ACME_CHALLENGE_DIRECTORY).join("test_token"),
             "proof",
         )?;
         let router = redirect_router(&root, "localhost", address.port());
