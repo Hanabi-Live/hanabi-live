@@ -677,9 +677,6 @@ pub(crate) fn wire_options(options: &Options) -> hanabi_protocol::GameOptions {
         // The wire names the variant by its recipe.
         variant_id: _,
         time_control,
-        // Tables report their name and player limit apart from their options.
-        table_name: _,
-        max_players: _,
     } = options;
     let variant = options
         .variant()
@@ -704,8 +701,6 @@ pub(crate) fn engine_options(options: &hanabi_protocol::GameOptions) -> Result<O
         num_players: hanabi_protocol::MIN_PLAYERS,
         variant_id: variant.id,
         time_control: *time_control,
-        table_name: None,
-        max_players: None,
     })
 }
 

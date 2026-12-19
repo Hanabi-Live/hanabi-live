@@ -12,10 +12,6 @@ pub struct Options {
     pub variant_id: u32,
     /// The clock of a timed game. `None` when the game is untimed.
     pub time_control: Option<TimeControl>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub table_name: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub max_players: Option<usize>,
 }
 
 /// Must match `hanabi_protocol::GameOptions::default()`; a server test checks this.
@@ -25,8 +21,6 @@ impl Default for Options {
             num_players: MIN_PLAYERS,
             variant_id: DEFAULT_VARIANT_ID.get(),
             time_control: None,
-            table_name: None,
-            max_players: None,
         }
     }
 }

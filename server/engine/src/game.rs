@@ -32,19 +32,6 @@ pub(crate) fn validate_options(options: &Options) -> Result<()> {
         }),
         "Invalid game timing."
     );
-    ensure!(
-        options
-            .table_name
-            .as_ref()
-            .is_none_or(|n| !n.is_empty() && n.len() <= MAX_SETUP_TEXT_BYTES),
-        "Invalid table name."
-    );
-    ensure!(
-        options
-            .max_players
-            .is_none_or(|n| (options.num_players..=MAX_PLAYERS).contains(&n)),
-        "Invalid player capacity."
-    );
     ensure_deck_deals(options)
 }
 

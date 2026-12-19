@@ -516,7 +516,5 @@ pub fn options(row: &GameRecord) -> Result<Options> {
         num_players: usize::try_from(row.num_players)?,
         variant_id: variant.id,
         time_control: row.time_control()?,
-        table_name: None,
-        max_players: None,
     })
 }
