@@ -4,13 +4,13 @@
 use crate::catalog::{Suit, Variant, does_card_match_clue, is_card_touched, num_copies_of_card};
 use crate::naming::{flag_name, rank_modifier_name, recipe_suit_name};
 use crate::{ClueType, int};
-use anyhow::{Result, anyhow, bail, ensure};
+use anyhow::{Result, anyhow, ensure};
 use hanabi_protocol::{
-    EVEN_RANK_CLUE, MAX_RANK, MIN_PLAYERS, MIN_RANK, ODD_RANK_CLUE, RECIPE_ABUNDANT_RANK,
-    RECIPE_CRITICAL_RANK, RECIPE_DECEPTIVE_RANK, RECIPE_SCARCE_RANK, RECIPE_SUIT_FLAG_SEPARATOR,
-    RankRule, Recipe, RecipeFlag, RecipeSuit, SuitFlag, UNKNOWN_SUIT_ID,
+    CardRank, CatalogSpecialRank, CatalogVariant, ClueRank, EVEN_RANK_CLUE, MAX_RANK, MIN_PLAYERS,
+    MIN_RANK, ODD_RANK_CLUE, RECIPE_ABUNDANT_RANK, RECIPE_CRITICAL_RANK, RECIPE_DECEPTIVE_RANK,
+    RECIPE_SCARCE_RANK, RECIPE_SUIT_FLAG_SEPARATOR, RankRule, Recipe, RecipeFlag, RecipeSuit,
+    StackSize, SuitFlag, UNKNOWN_SUIT_ID, VariantId,
 };
-use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 
 /// The rules of a suit that a special rank can take: how clues touch it, and whether it is
@@ -141,24 +141,15 @@ fn invalid_variant(name: &str, problem: &str) -> anyhow::Error {
     anyhow!("Invalid variant: {name}\n{problem}")
 }
 
-/// The fields of the `CatalogVariant` entry that `recipe` describes, apart from `id` and `name`.
-/// Each modifier sets its own fields, and two modifiers may not set the same one, so that the order
-/// of the modifiers never changes the result. The rank clues come from several modifiers, so they
-/// are set once, after all of them.
-pub(crate) fn catalog_fields(
+/// The `CatalogVariant` entry that `recipe` describes. The rank clues come from several modifiers,
+/// so they are set once, after all of them.
+pub(crate) fn catalog_entry(
     recipe: &str,
+    id: u32,
     name: &str,
     suits: &RecipeSuits,
-) -> Result<Map<String, Value>> {
+) -> Result<CatalogVariant> {
     let parsed: Recipe = recipe.parse()?;
-    let mut fields = Map::new();
-    let mut set = |field: &str, value: Value| -> Result<()> {
-        if fields.insert(field.to_owned(), value).is_some() {
-            bail!("Two modifiers of recipe \"{recipe}\" set the same field: {field}");
-        }
-        Ok(())
-    };
-
     let names = parsed
         .suits
         .iter()
@@ -175,103 +166,75 @@ pub(crate) fn catalog_fields(
             suit.id
         );
     }
-    set("suits", json!(names))?;
 
     let mut special_ranks = Vec::new();
     let mut removed_clue_ranks = Vec::new();
     let mut critical_ranks = Vec::new();
+    let mut scarce_ones = false;
     let mut abundant_ranks = Vec::new();
     for modifier in &parsed.ranks {
         let rank = modifier.rank;
+        let card_rank = CardRank::try_from(rank)?;
         match &modifier.rule {
             RankRule::Suit(id) => {
                 let touch = suits.special.get(id).ok_or_else(|| {
                     anyhow!("Recipe \"{recipe}\" has an unknown rank modifier: \"{rank}{id}\"")
                 })?;
-                let mut special = Map::new();
-                special.insert("rank".to_owned(), json!(rank));
-                for (field, value) in [
-                    ("allClueColors", touch.all_clue_colors),
-                    ("allClueRanks", touch.all_clue_ranks),
-                    ("noClueColors", touch.no_clue_colors),
-                    ("noClueRanks", touch.no_clue_ranks),
-                    ("inverted", touch.inverted),
-                ] {
-                    if value {
-                        special.insert(field.to_owned(), json!(true));
-                    }
-                }
-                special_ranks.push(Value::Object(special));
+                special_ranks.push(CatalogSpecialRank {
+                    rank: card_rank,
+                    all_clue_colors: touch.all_clue_colors,
+                    all_clue_ranks: touch.all_clue_ranks,
+                    no_clue_colors: touch.no_clue_colors,
+                    no_clue_ranks: touch.no_clue_ranks,
+                    deceptive: false,
+                    inverted: touch.inverted,
+                });
                 if touch.removes_rank_clue() {
                     removed_clue_ranks.push(rank);
                 }
             }
             RankRule::Deceptive => {
-                special_ranks.push(json!({ "rank": rank, "deceptive": true }));
+                special_ranks.push(CatalogSpecialRank {
+                    rank: card_rank,
+                    all_clue_colors: false,
+                    all_clue_ranks: false,
+                    no_clue_colors: false,
+                    no_clue_ranks: false,
+                    deceptive: true,
+                    inverted: false,
+                });
                 removed_clue_ranks.push(rank);
             }
-            RankRule::Critical => critical_ranks.push(rank),
-            RankRule::Scarce => set("scarceOnes", json!(true))?,
-            RankRule::Abundant => abundant_ranks.push(rank),
-        }
-    }
-    if !special_ranks.is_empty() {
-        set("specialRanks", Value::Array(special_ranks))?;
-    }
-    if !critical_ranks.is_empty() {
-        set("criticalRanks", json!(critical_ranks))?;
-    }
-    if !abundant_ranks.is_empty() {
-        set("abundantRanks", json!(abundant_ranks))?;
-    }
-
-    for flag in &parsed.flags {
-        match flag {
-            RecipeFlag::EmptyClues => set("emptyClues", json!(true))?,
-            RecipeFlag::ClueStarved => set("clueStarved", json!(true))?,
-            RecipeFlag::AlternatingClues => set("alternatingClues", json!(true))?,
-            RecipeFlag::CowAndPig => set("cowAndPig", json!(true))?,
-            RecipeFlag::Duck => set("duck", json!(true))?,
-            RecipeFlag::ColorBlind => set("colorCluesTouchNothing", json!(true))?,
-            RecipeFlag::ColorMute => set("clueColors", json!([]))?,
-            RecipeFlag::NumberBlind => set("rankCluesTouchNothing", json!(true))?,
-            // These and Sudoku change the rank clues, which are set below.
-            RecipeFlag::NumberMute => {}
-            RecipeFlag::OddsAndEvens => set("oddsAndEvens", json!(true))?,
-            RecipeFlag::Synesthesia => set("synesthesia", json!(true))?,
-            RecipeFlag::Funnels => set("funnels", json!(true))?,
-            RecipeFlag::Chimneys => set("chimneys", json!(true))?,
-            RecipeFlag::AllOrNothing => set("allOrNothing", json!(true))?,
-            RecipeFlag::DeckPlays => set("deckPlays", json!(true))?,
-            RecipeFlag::UpOrDown => set("upOrDown", json!(true))?,
-            RecipeFlag::ThrowItInAHole => set("throwItInAHole", json!(true))?,
-            RecipeFlag::Sudoku => {
-                set("sudoku", json!(true))?;
-                if num_suits > usize::try_from(MAX_RANK)? {
-                    return Err(invalid_variant(
-                        name,
-                        &format!(
-                            "Sudoku cannot have more than {MAX_RANK} suits, because a Sudoku stack has one rank for each suit."
-                        ),
-                    ));
-                }
-                // A Sudoku stack has one card of each rank for each suit.
-                let stack_size = i32::try_from(num_suits)?;
-                if stack_size != MAX_RANK {
-                    set("stackSize", json!(stack_size))?;
-                }
-            }
-            RecipeFlag::OneExtraCard => set("oneExtraCard", json!(true))?,
-            RecipeFlag::OneLessCard => set("oneLessCard", json!(true))?,
+            RankRule::Critical => critical_ranks.push(card_rank),
+            RankRule::Scarce => scarce_ones = true,
+            RankRule::Abundant => abundant_ranks.push(card_rank),
         }
     }
 
     let has = |flag| parsed.flags.contains(&flag);
+    let mut stack_size = None;
+    if has(RecipeFlag::Sudoku) {
+        if num_suits > usize::try_from(MAX_RANK)? {
+            return Err(invalid_variant(
+                name,
+                &format!(
+                    "Sudoku cannot have more than {MAX_RANK} suits, because a Sudoku stack has one rank for each suit."
+                ),
+            ));
+        }
+        // A Sudoku stack has one card of each rank for each suit.
+        let size = i32::try_from(num_suits)?;
+        if size != MAX_RANK {
+            stack_size = Some(StackSize::try_from(size)?);
+        }
+    }
+
     let top_rank = if has(RecipeFlag::Sudoku) {
         i32::try_from(num_suits)?.min(MAX_RANK)
     } else {
         MAX_RANK
     };
+    // Number Mute, Synesthesia, Odds and Evens, and Sudoku change the rank clues.
     let clue_ranks: Vec<i32> = if has(RecipeFlag::NumberMute) || has(RecipeFlag::Synesthesia) {
         Vec::new()
     } else if has(RecipeFlag::OddsAndEvens) {
@@ -288,10 +251,52 @@ pub(crate) fn catalog_fields(
         }
         clue_ranks
     };
-    if clue_ranks != clue_ranks_without(&[]) {
-        set("clueRanks", json!(clue_ranks))?;
-    }
-    Ok(fields)
+    let clue_ranks = if clue_ranks == clue_ranks_without(&[]) {
+        None
+    } else {
+        Some(
+            clue_ranks
+                .into_iter()
+                .map(ClueRank::try_from)
+                .collect::<Result<Vec<_>, _>>()?,
+        )
+    };
+
+    ensure!(
+        !name.is_empty(),
+        "The variant of recipe \"{recipe}\" has no name."
+    );
+    Ok(CatalogVariant {
+        id: VariantId::try_from(id)?,
+        recipe: recipe.to_owned(),
+        name: name.to_owned(),
+        suits: names,
+        clue_colors: has(RecipeFlag::ColorMute).then(Vec::new),
+        clue_ranks,
+        stack_size,
+        special_ranks,
+        critical_ranks,
+        scarce_ones,
+        abundant_ranks,
+        empty_clues: has(RecipeFlag::EmptyClues),
+        clue_starved: has(RecipeFlag::ClueStarved),
+        alternating_clues: has(RecipeFlag::AlternatingClues),
+        cow_and_pig: has(RecipeFlag::CowAndPig),
+        duck: has(RecipeFlag::Duck),
+        color_clues_touch_nothing: has(RecipeFlag::ColorBlind),
+        rank_clues_touch_nothing: has(RecipeFlag::NumberBlind),
+        odds_and_evens: has(RecipeFlag::OddsAndEvens),
+        synesthesia: has(RecipeFlag::Synesthesia),
+        funnels: has(RecipeFlag::Funnels),
+        chimneys: has(RecipeFlag::Chimneys),
+        all_or_nothing: has(RecipeFlag::AllOrNothing),
+        deck_plays: has(RecipeFlag::DeckPlays),
+        up_or_down: has(RecipeFlag::UpOrDown),
+        throw_it_in_a_hole: has(RecipeFlag::ThrowItInAHole),
+        sudoku: has(RecipeFlag::Sudoku),
+        one_extra_card: has(RecipeFlag::OneExtraCard),
+        one_less_card: has(RecipeFlag::OneLessCard),
+    })
 }
 
 /// What a variant does in a game. Two variants that do the same thing have the same behavior, even
@@ -592,7 +597,7 @@ fn check_clue_rules_reach_cards(v: &Variant, recipe: &Recipe) -> Result<()> {
     for modifier in &recipe.ranks {
         if let RankRule::Suit(id) = &modifier.rule {
             let suit = catalog_suit(id)?;
-            // A special rank's rank rule changes the rank clues, so `catalog_fields` checks it.
+            // A special rank's rank rule changes the rank clues, so `catalog_entry` checks it.
             moot(
                 &rank_modifier_name(modifier)?,
                 suit.all_clue_colors || suit.no_clue_colors,
@@ -621,7 +626,7 @@ mod tests {
     #[test]
     fn rejects_recipes_whose_modifiers_conflict_or_do_not_exist() -> Result<()> {
         let suits = RecipeSuits::new(&crate::catalog::suits_by_id())?;
-        assert!(catalog_fields("r-g-b_1ra_cb_nb", "test", &suits).is_ok());
+        assert!(catalog_entry("r-g-b_1ra_cb_nb", 0, "test", &suits).is_ok());
         for recipe in [
             // Special ranks may not remove every rank clue.
             "r-g-b_1de_2pi_3br_4de_5de",
@@ -638,7 +643,7 @@ mod tests {
             "r-y-g-b-p-ra_sudoku",
         ] {
             assert!(
-                catalog_fields(recipe, recipe, &suits).is_err(),
+                catalog_entry(recipe, 0, recipe, &suits).is_err(),
                 "{recipe} was accepted"
             );
         }

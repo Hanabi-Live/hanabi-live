@@ -363,22 +363,15 @@ fn recipe_data() -> &'static RecipeData {
 
 /// Builds the variant that a recipe describes, without checking that its parts work together.
 pub(crate) fn build_variant(recipe: &str, id: u32, name: &str) -> Result<Variant> {
-    let data = recipe_data();
-    let mut fields = recipe::catalog_fields(recipe, name, &data.by_id)?;
-    fields.insert("id".into(), id.into());
-    fields.insert("recipe".into(), recipe.into());
-    fields.insert("name".into(), name.into());
-    let entry: CatalogVariant = hanabi_protocol::decode(&Value::Object(fields))?;
-    Ok(variant(entry, &data.by_name))
+    Ok(variant(
+        catalog_entry(recipe, id, name)?,
+        &recipe_data().by_name,
+    ))
 }
 
-/// The variant's entry, from its recipe. See `CatalogVariant`.
-fn catalog_entry(variant: &Variant) -> Result<CatalogVariant> {
-    let mut fields = recipe::catalog_fields(&variant.recipe, &variant.name, &recipe_data().by_id)?;
-    fields.insert("id".into(), variant.id.into());
-    fields.insert("recipe".into(), variant.recipe.as_str().into());
-    fields.insert("name".into(), variant.name.as_str().into());
-    hanabi_protocol::decode(&Value::Object(fields))
+/// The entry of the variant that a recipe describes. See `CatalogVariant`.
+fn catalog_entry(recipe: &str, id: u32, name: &str) -> Result<CatalogVariant> {
+    recipe::catalog_entry(recipe, id, name, &recipe_data().by_id)
 }
 
 /// The rules that a client builds a variant from. See `VariantRules`.
@@ -412,7 +405,7 @@ pub fn variant_rules(variant: &Variant) -> Result<VariantRules> {
         .cloned()
         .collect();
     Ok(VariantRules {
-        variant: catalog_entry(variant)?,
+        variant: catalog_entry(&variant.recipe, variant.id, &variant.name)?,
         suits,
         colors,
     })
