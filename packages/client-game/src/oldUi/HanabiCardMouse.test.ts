@@ -7,7 +7,7 @@ import type { HanabiCard } from "./HanabiCard.ts";
 vi.mock("./UiGlobals.ts", () => ({
   globals: {},
 }));
-vi.mock("@hanabi-live/client-core/tooltips.ts", () => ({
+vi.mock("./tooltips.ts", () => ({
   close: vi.fn(),
   getEditingNote: () => undefined,
 }));
@@ -33,7 +33,7 @@ const { registerMouseHandlers, setEmpathyOnHand } =
   await import("./HanabiCardMouse.ts");
 const { globals } = await import("./UiGlobals.ts");
 const { mouseDownSpeedrun } = await import("./HanabiCardClickSpeedrun.ts");
-const tooltips = await import("@hanabi-live/client-core/tooltips.ts");
+const tooltips = await import("./tooltips.ts");
 
 function makeCard(parent: unknown): HanabiCard {
   return {

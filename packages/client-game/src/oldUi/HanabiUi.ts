@@ -3,7 +3,6 @@
 
 import type { ClassicScreen } from "@hanabi-live/client-core/ClassicScreen.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import * as gameSession from "../gameSession.ts";
 import { getChatButtonText } from "../zen.ts";
@@ -19,6 +18,7 @@ import * as cluesView from "./reactive/views/cluesView.ts";
 import { drawConnections } from "./serverUpdates.ts";
 import { setGlobalEmpathy } from "./setGlobalEmpathy.ts";
 import * as timer from "./timer.ts";
+import * as tooltips from "./tooltips.ts";
 import { globals, releaseSubscriptions } from "./UiGlobals.ts";
 import { stopWaitingForImages } from "./uiInit.ts";
 

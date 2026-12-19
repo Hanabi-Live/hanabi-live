@@ -1,4 +1,3 @@
-import type { GameTooltipName } from "@hanabi-live/client-core/tooltips.ts";
 import Konva from "konva";
 import {
   BUTTON_CORNER_RADIUS,
@@ -9,6 +8,7 @@ import {
   MIN_FONT_SIZE,
 } from "../constants.ts";
 import { drawLayer } from "../konvaHelpers.ts";
+import type { GameTooltipName } from "../tooltips.ts";
 
 /** The space to the left of the box, as a fraction of the checkbox's height. */
 const PADDING = 0.24;

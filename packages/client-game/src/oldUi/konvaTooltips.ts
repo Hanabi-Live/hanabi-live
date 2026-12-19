@@ -1,10 +1,10 @@
 import { store } from "@hanabi-live/client-core/store.ts";
 import { TOOLTIP_DELAY_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
-import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { assertDefined } from "complete-common";
 import Konva from "konva";
 import type { NodeWithTooltip } from "./controls/NodeWithTooltip.ts";
+import * as tooltips from "./tooltips.ts";
 import { globals } from "./UiGlobals.ts";
 
 export function initKonvaTooltips(

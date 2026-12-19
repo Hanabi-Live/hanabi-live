@@ -1,6 +1,4 @@
 import { store } from "@hanabi-live/client-core/store.ts";
-import type { GameTooltipName } from "@hanabi-live/client-core/tooltips.ts";
-import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import type { PlayerIndex } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import Konva from "konva";
@@ -21,6 +19,8 @@ import {
   TEXT_SHRINK_FACTOR,
 } from "./constants.ts";
 import * as konvaTooltips from "./konvaTooltips.ts";
+import type { GameTooltipName } from "./tooltips.ts";
+import * as tooltips from "./tooltips.ts";
 import { globals } from "./UiGlobals.ts";
 
 const NAME_SHADOW_OPACITY = 0.9;

@@ -1,6 +1,6 @@
-import type { GameTooltipName } from "@hanabi-live/client-core/tooltips.ts";
 import Konva from "konva";
 import type { StrikeIndex } from "../constants.ts";
+import type { GameTooltipName } from "../tooltips.ts";
 
 export class StrikeX extends Konva.Image {
   readonly num: StrikeIndex;

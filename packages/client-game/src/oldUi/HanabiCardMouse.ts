@@ -1,5 +1,4 @@
 import { store } from "@hanabi-live/client-core/store.ts";
-import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import { isCardDiscarded, isCardPlayed } from "@hanabi-live/game";
 import type Konva from "konva";
 import {
@@ -17,6 +16,7 @@ import { HanabiCardDblTap, HanabiCardTap } from "./HanabiCardTouchActions.ts";
 import * as konvaTooltips from "./konvaTooltips.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
 import * as notes from "./notes.ts";
+import * as tooltips from "./tooltips.ts";
 import { globals } from "./UiGlobals.ts";
 
 export function registerMouseHandlers(this: HanabiCard): void {

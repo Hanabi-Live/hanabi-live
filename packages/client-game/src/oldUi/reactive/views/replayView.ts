@@ -1,4 +1,3 @@
-import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import Konva from "konva";
 import * as replay from "../../../replay.ts";
@@ -6,6 +5,7 @@ import * as restart from "../../../restart.ts";
 import type { SharedReplayState } from "../../../types/SharedReplayState.ts";
 import type { State } from "../../../types/State.ts";
 import * as classicReplay from "../../replay.ts";
+import * as tooltips from "../../tooltips.ts";
 import { globals } from "../../UiGlobals.ts";
 import { toggleZen } from "../../zen.ts";
 import * as cluesView from "./cluesView.ts";

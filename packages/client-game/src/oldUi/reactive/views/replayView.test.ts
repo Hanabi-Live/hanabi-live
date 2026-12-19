@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 vi.mock("konva", () => ({
   default: {},
 }));
-vi.mock("@hanabi-live/client-core/tooltips.ts", () => ({}));
+vi.mock("../../tooltips.ts", () => ({}));
 vi.mock("@hanabi-live/client-core/utils.ts", () => ({ escapeHtml: vi.fn() }));
 vi.mock("../../konvaTooltips.ts", () => ({}));
 vi.mock("../../timer.ts", () => ({}));

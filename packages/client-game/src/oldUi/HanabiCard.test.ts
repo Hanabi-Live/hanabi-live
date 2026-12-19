@@ -5,7 +5,7 @@ vi.mock("./UiGlobals.ts", () => ({
     activeHover: undefined,
   },
 }));
-vi.mock("@hanabi-live/client-core/tooltips.ts", () => ({}));
+vi.mock("./tooltips.ts", () => ({}));
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {},
 }));

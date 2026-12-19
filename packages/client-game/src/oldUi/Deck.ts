@@ -1,7 +1,5 @@
 import { CARD_W } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { TOOLTIP_DELAY_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
-import type { GameTooltipName } from "@hanabi-live/client-core/tooltips.ts";
-import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import type { CardOrder } from "@hanabi-live/game";
 import {
   getDeckPossibilities,
@@ -27,6 +25,8 @@ import { updatePip } from "./HanabiCard.ts";
 import * as HanabiCardInit from "./HanabiCardInit.ts";
 import * as konvaTooltips from "./konvaTooltips.ts";
 import type { Pips } from "./Pips.ts";
+import type { GameTooltipName } from "./tooltips.ts";
+import * as tooltips from "./tooltips.ts";
 import { globals } from "./UiGlobals.ts";
 
 /** The size of the count of cards left in the deck, as a fraction of the deck's height. */

@@ -1,4 +1,3 @@
-import type { GameTooltipName } from "@hanabi-live/client-core/tooltips.ts";
 import Konva from "konva";
 import { WARNING_COLOR } from "../../constants.ts";
 import {
@@ -8,6 +7,7 @@ import {
   TEXT_SHADOW,
   TIMER_WARNING_OPACITY,
 } from "../constants.ts";
+import type { GameTooltipName } from "../tooltips.ts";
 import { FitText } from "./FitText.ts";
 
 /** The background of a timer that is not flashing a warning. */

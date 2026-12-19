@@ -23,7 +23,7 @@ vi.mock("./konvaHelpers.ts", () => ({}));
 vi.mock("@hanabi-live/client-core/cardArt/drawPip.ts", () => ({
   drawPip: vi.fn(),
 }));
-vi.mock("@hanabi-live/client-core/tooltips.ts", () => ({}));
+vi.mock("./tooltips.ts", () => ({}));
 const { globals } = await import("./UiGlobals.ts");
 const { set } = await import("./arrows.ts");
 

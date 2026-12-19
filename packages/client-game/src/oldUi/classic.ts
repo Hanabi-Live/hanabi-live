@@ -5,6 +5,7 @@ import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { HanabiUi } from "./HanabiUi.ts";
 import { StateObserver } from "./reactive/StateObserver.ts";
+import * as tooltips from "./tooltips.ts";
 import { globals, replaceGlobals } from "./UiGlobals.ts";
 import { uiInit } from "./uiInit.ts";
 
@@ -13,8 +14,14 @@ export { HanabiUi } from "./HanabiUi.ts";
 export * as hotkeys from "./hotkeys.ts";
 export { onSpectatorsChanged } from "./reactive/views/spectatorsView.ts";
 export * as serverUpdates from "./serverUpdates.ts";
+export { closeAllTooltips, getEditingNote } from "./tooltips.ts";
 export { releaseSubscriptions, resetGlobals } from "./UiGlobals.ts";
 export { uiInit } from "./uiInit.ts";
+
+/** Clears the player clock tooltips that an earlier game left. */
+export function clearPlayerTimeTooltips(): void {
+  tooltips.clearPlayerTimeTooltips();
+}
 
 /** Lets the classic screen's views observe the game's state. */
 export function observeState(): void {

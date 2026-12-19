@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-vi.mock("@hanabi-live/client-core/tooltips.ts", () => ({
+vi.mock("./tooltips.ts", () => ({
   setContent: vi.fn(),
 }));
 vi.mock("./konvaHelpers.ts", () => ({ drawLayer: vi.fn() }));
@@ -57,7 +57,7 @@ vi.mock("./UiGlobals.ts", () => ({
   },
 }));
 const { globals } = await import("./UiGlobals.ts");
-const tooltips = await import("@hanabi-live/client-core/tooltips.ts");
+const tooltips = await import("./tooltips.ts");
 const clock = await import("../clock.ts");
 const timer = await import("./timer.ts");
 

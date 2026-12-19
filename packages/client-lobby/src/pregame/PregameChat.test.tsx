@@ -29,7 +29,6 @@ vi.mock("@hanabi-live/client-core/chatCommands.ts", () => ({
   chatCommands: new Map(),
 }));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
-vi.mock("@hanabi-live/client-core/tooltips.ts", () => ({}));
 vi.mock("../createGame.ts", () => ({ acceptOptionsFromGuest: vi.fn() }));
 
 // The app adds the chat box when the page starts.

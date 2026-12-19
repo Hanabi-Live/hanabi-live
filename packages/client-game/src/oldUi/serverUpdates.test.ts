@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 vi.mock("./UiGlobals.ts", () => ({
   globals: {},
 }));
-vi.mock("@hanabi-live/client-core/tooltips.ts", () => ({}));
+vi.mock("./tooltips.ts", () => ({}));
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
     ui: {},

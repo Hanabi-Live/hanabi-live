@@ -1,5 +1,5 @@
-import type { GameTooltipName } from "@hanabi-live/client-core/tooltips.ts";
 import Konva from "konva";
+import type { GameTooltipName } from "../tooltips.ts";
 import type { NodeWithTooltip } from "./NodeWithTooltip.ts";
 
 export class TextWithTooltip extends Konva.Text implements NodeWithTooltip {

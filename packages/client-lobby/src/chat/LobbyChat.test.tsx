@@ -31,7 +31,6 @@ vi.mock("@hanabi-live/client-core/chatCommands.ts", () => ({
   chatCommands: new Map(),
 }));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
-vi.mock("@hanabi-live/client-core/tooltips.ts", () => ({}));
 vi.mock("../createGame.ts", () => ({ acceptOptionsFromGuest: vi.fn() }));
 
 // The test page has no layout, so it has no ResizeObserver.

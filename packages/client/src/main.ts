@@ -12,7 +12,6 @@ import {
   loadCachedReducedMotion,
 } from "@hanabi-live/client-core/reducedMotionCache.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import { allowTranslators } from "@hanabi-live/client-core/translators.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { setBrowserAddressBarPath } from "@hanabi-live/client-core/utils.ts";
@@ -104,7 +103,6 @@ function init() {
   // The lobby chat shows its newest lines when we come back from a game.
   game.onHidden(scrollLobbyChatToBottom);
   gameChat.init();
-  tooltips.initGame();
   lobbyIdleInit();
   replayActivityInit();
   lobbyKeyboardInit();

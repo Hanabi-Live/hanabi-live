@@ -1,4 +1,3 @@
-import type { GameTooltipName } from "@hanabi-live/client-core/tooltips.ts";
 import { assertDefined } from "complete-common";
 import Konva from "konva";
 import {
@@ -12,6 +11,7 @@ import {
   FONT_FAMILY,
 } from "../constants.ts";
 import { drawLayer } from "../konvaHelpers.ts";
+import type { GameTooltipName } from "../tooltips.ts";
 import { FitText } from "./FitText.ts";
 
 /** How much of the button's width and height its image fills, centered with an equal margin. */

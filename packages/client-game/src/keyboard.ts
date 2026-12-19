@@ -9,7 +9,6 @@ import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { isModalVisible, showPrompt } from "@hanabi-live/client-core/modals.ts";
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
 import type { CardOrder } from "@hanabi-live/game";
@@ -58,7 +57,7 @@ function keydown(event: KeyboardEvent) {
   if (
     store.getState().session.screen !== Screen.Game
     || currentState().visibleState === undefined
-    || tooltips.getEditingNote() !== undefined
+    || getClassicScreen()?.getEditingNote() !== undefined
     || isModalVisible()
   ) {
     return;

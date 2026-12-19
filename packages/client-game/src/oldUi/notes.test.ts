@@ -5,7 +5,7 @@ import type { HanabiCard } from "./HanabiCard.ts";
 vi.mock("./UiGlobals.ts", () => ({
   globals: {},
 }));
-vi.mock("@hanabi-live/client-core/tooltips.ts", () => ({ close: vi.fn() }));
+vi.mock("./tooltips.ts", () => ({ close: vi.fn() }));
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {},
 }));

@@ -3,7 +3,6 @@
 
 import { drawPip } from "@hanabi-live/client-core/cardArt/drawPip.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import type { Clue, HiddenClue, PlayerIndex, Suit } from "@hanabi-live/game";
 import {
   getRankClueLabel,
@@ -38,6 +37,7 @@ import type { NodeWithTooltip } from "./controls/NodeWithTooltip.ts";
 import { StrikeSquare } from "./controls/StrikeSquare.ts";
 import { getCardOrStackBase } from "./getCardOrStackBase.ts";
 import * as konvaHelpers from "./konvaHelpers.ts";
+import * as tooltips from "./tooltips.ts";
 
 /**
  * Where an arrow points on an element that is not a card or a text label, as fractions of the

@@ -6,8 +6,6 @@ import {
   rejectTooLong,
 } from "@hanabi-live/client-core/LengthCounter.tsx";
 import * as chat from "@hanabi-live/client-core/chat.ts";
-import type { GameTooltipName } from "@hanabi-live/client-core/tooltips.ts";
-import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import {
   getHtmlElement,
   getHtmlInputElement,
@@ -28,6 +26,8 @@ import type { State } from "../types/State.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
 import { globals } from "./UiGlobals.ts";
 import { getCardOrStackBase } from "./getCardOrStackBase.ts";
+import type { GameTooltipName } from "./tooltips.ts";
+import * as tooltips from "./tooltips.ts";
 
 const CLOSE_NOTE_KEYS = new ReadonlySet(["Enter", "Escape"]);
 const META_KEYS = new ReadonlySet(["Alt", "Control", "Shift"]);

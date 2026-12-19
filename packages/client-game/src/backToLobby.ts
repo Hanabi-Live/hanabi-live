@@ -1,10 +1,10 @@
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import { PATH } from "@hanabi-live/client-core/constants.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import { typingCleared } from "@hanabi-live/client-core/typingSlice.ts";
 import { setBrowserAddressBarPath } from "@hanabi-live/client-core/utils.ts";
 import { assertDefined } from "complete-common";
+import { getClassicScreen } from "./classicScreen.ts";
 import * as clock from "./clock.ts";
 
 /**
@@ -19,7 +19,7 @@ export function setHideGameScreen(hide: () => void): void {
 
 export function backToLobby(): void {
   // Hide any tooltips, if showing.
-  tooltips.closeAllTooltips();
+  getClassicScreen()?.closeAllTooltips();
 
   // Stop counting the clocks.
   clock.stop();

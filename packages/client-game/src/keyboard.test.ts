@@ -20,6 +20,7 @@ vi.mock("./classicScreen.ts", async () => {
         hideAll: vi.fn(),
       },
       hotkeys,
+      getEditingNote: () => undefined,
     }),
   };
 });

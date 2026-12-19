@@ -1,7 +1,6 @@
 // The menu that the skull button opens, to vote to end the game or to end it now.
 
 import { store } from "@hanabi-live/client-core/store.ts";
-import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import Konva from "konva";
 import * as terminationVotes from "../terminationVotes.ts";
 import { globals } from "./UiGlobals.ts";
@@ -14,6 +13,7 @@ import {
 } from "./constants.ts";
 import { Button } from "./controls/Button.ts";
 import { resetActiveHover } from "./konvaTooltips.ts";
+import * as tooltips from "./tooltips.ts";
 /**
  * Sizes as fractions of the stage width (`w`, `paddingX`, `stageMargin`, and `arrowW`) or height
  * (everything else).

@@ -37,10 +37,6 @@ vi.mock("@hanabi-live/client-core/startupScreen.ts", () => ({
   isWaiting: () => false,
   leave: vi.fn(),
 }));
-vi.mock("@hanabi-live/client-core/tooltips.ts", () => ({
-  clearPlayerTimeTooltips: vi.fn(),
-  closeAllTooltips: vi.fn(),
-}));
 vi.mock(
   import("@hanabi-live/client-core/utils.ts"),
   async (importOriginal) => ({
@@ -62,6 +58,8 @@ vi.mock("./classicScreen.ts", () => {
       destroy = vi.fn();
     },
     resetGlobals: vi.fn(),
+    clearPlayerTimeTooltips: vi.fn(),
+    closeAllTooltips: vi.fn(),
   };
   return {
     getClassicScreen: () => classic,

@@ -3,7 +3,6 @@
 
 import { millisecondsToClockString } from "@hanabi-live/client-core/clockString.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import type { PlayerIndex } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import type { ClockChange } from "../clock.ts";
@@ -12,6 +11,7 @@ import { isOurSeat } from "../ourSeat.ts";
 import { globals } from "./UiGlobals.ts";
 import type { TimerDisplay } from "./controls/TimerDisplay.ts";
 import { drawLayer } from "./konvaHelpers.ts";
+import * as tooltips from "./tooltips.ts";
 
 /** Draws the clocks as they change. Returns the function that stops drawing them. */
 export function init(): () => void {

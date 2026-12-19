@@ -16,7 +16,6 @@ import * as modals from "@hanabi-live/client-core/modals.ts";
 import { screenChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import * as startupScreen from "@hanabi-live/client-core/startupScreen.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import {
   getHtmlElement,
@@ -85,7 +84,7 @@ export function show(justStarted: boolean): void {
     screenBeforeGame = screen;
   }
 
-  tooltips.clearPlayerTimeTooltips();
+  getClassicScreen()?.clearPlayerTimeTooltips();
   store.dispatch(screenChanged(Screen.Game));
   document.body.dataset["screen"] = "game";
   // When the page loads, the login screen's wait stays up while the game draws itself out of sight.
@@ -259,7 +258,7 @@ export function hide(): void {
   hideElement(getHtmlElement("#game-chat-modal"));
 
   // Make sure that there are not any game-related tooltips showing.
-  tooltips.closeAllTooltips();
+  getClassicScreen()?.closeAllTooltips();
 
   for (const listener of hiddenListeners) {
     listener();

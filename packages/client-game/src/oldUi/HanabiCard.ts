@@ -1,8 +1,6 @@
 import { CARD_H, CARD_W } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { getEvenColorStops } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import type { GameTooltipName } from "@hanabi-live/client-core/tooltips.ts";
-import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import type {
   CardIdentity,
   CardOrder,
@@ -76,6 +74,8 @@ import * as HanabiCardMouse from "./HanabiCardMouse.ts";
 import { animate } from "./konvaHelpers.ts";
 import { LayoutChild } from "./LayoutChild.ts";
 import * as notes from "./notes.ts";
+import type { GameTooltipName } from "./tooltips.ts";
+import * as tooltips from "./tooltips.ts";
 import { globals } from "./UiGlobals.ts";
 
 const DECK_BACK_IMAGE = "deck-back";

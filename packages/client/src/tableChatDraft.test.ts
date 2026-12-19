@@ -12,7 +12,6 @@ vi.mock("@hanabi-live/client-core/chatCommands.ts", () => ({
   chatCommands: new Map(),
 }));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
-vi.mock("@hanabi-live/client-core/tooltips.ts", () => ({}));
 vi.mock("@hanabi-live/client-lobby/lobbyPage.ts", () => ({ hide: vi.fn() }));
 
 function typeInPregame() {
