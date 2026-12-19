@@ -1,5 +1,6 @@
 import { CopyVariantNameButton } from "@hanabi-live/client-core/CopyVariantNameButton.tsx";
 import { FadeInLabel } from "@hanabi-live/client-core/FadeLayer.tsx";
+import { getPixels } from "@hanabi-live/client-core/screenScale.ts";
 import { formatEfficiency } from "@hanabi-live/client-core/statFormat.ts";
 import {
   CLOSE_DURATION_IN_MILLISECONDS,
@@ -864,12 +865,6 @@ const STACKED_CLUE_LOG_ROWS = 4;
  */
 const PANEL_REPLAY_CONTROLS_HEIGHT = 144;
 
-/** Reads a length in pixels from a computed style, such as "12px". */
-function getPixels(value: string): number {
-  const pixels = Number(value.replace(/px$/u, ""));
-  return Number.isNaN(pixels) ? 0 : pixels;
-}
-
 /**
  * In the panel, the replay controls keep the largest height that they have had, so that the panel
  * keeps its size when a hypothetical starts or ends. The controls of each mode wrap onto rows of
@@ -1008,8 +1003,7 @@ export function getPaddingOverlap(element: HTMLElement): number {
   const style = getComputedStyle(element);
   const contentRight =
     box.right
-    - (Number(style.paddingRight.replace("px", ""))
-      + Number(style.borderRightWidth.replace("px", "")))
+    - (getPixels(style.paddingRight) + getPixels(style.borderRightWidth))
       * scale;
   const reach = Math.max(
     box.left,

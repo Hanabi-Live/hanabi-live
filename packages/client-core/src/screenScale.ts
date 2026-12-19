@@ -66,3 +66,12 @@ export function measure(element: Element): DOMRect {
     rect.height / screenScale,
   );
 }
+
+/**
+ * Returns the number of pixels in a computed length, such as "12px". A value that is not a length
+ * in pixels, such as "normal", gives 0.
+ */
+export function getPixels(length: string): number {
+  const pixels = Number(length.replace(/px$/u, ""));
+  return Number.isNaN(pixels) ? 0 : pixels;
+}

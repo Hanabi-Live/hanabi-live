@@ -4,7 +4,7 @@
 import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
 import { pauseHoverTooltips } from "@hanabi-live/client-core/Tooltip.ts";
 import { CARD_CORNER_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
-import { measure } from "@hanabi-live/client-core/screenScale.ts";
+import { getPixels, measure } from "@hanabi-live/client-core/screenScale.ts";
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
 import {
   EFFICIENCY_DECIMAL_PLACES,
@@ -655,7 +655,7 @@ export function GameScreen(): React.JSX.Element {
     const railShown = hasChat && (!chatOpen || chatPoppedOut);
     const stacksRoom =
       playAreaElement.clientHeight
-      - Number(getComputedStyle(playAreaElement).paddingTop.replace("px", ""))
+      - getPixels(getComputedStyle(playAreaElement).paddingTop)
       - 2 * PLAY_STACKS_PADDING;
     function getStackCardWidth(heightChange: number) {
       return getTableCardWidth(
@@ -2149,9 +2149,4 @@ function getRowContentWidth(row: HTMLElement): number {
   }
   const gap = getPixels(getComputedStyle(row).columnGap);
   return Math.ceil(width + gap * Math.max(0, row.children.length - 1));
-}
-
-/** Returns the number of pixels in a computed length, such as "12px". */
-function getPixels(length: string): number {
-  return Number(length.replace(/px$/u, ""));
 }
