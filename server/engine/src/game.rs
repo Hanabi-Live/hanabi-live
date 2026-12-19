@@ -100,7 +100,6 @@ pub fn create_game(setup: GameSetup) -> Result<EngineState> {
                 suit_index: card.suit_index,
                 rank: card.rank,
                 order,
-                touched: false,
                 discarded: false,
                 played: false,
                 failed: false,
@@ -311,16 +310,12 @@ fn give_clue(
     state.actions.push(RecordedAction::from(action));
     state.clue_tokens -= clue_cost(state);
     state.last_clue_type_given = Some(clue.clue_type);
-    for &order in &touched {
-        state.deck[order].touched = true;
-    }
     state.events.push(EngineEvent::Clue {
         clue: Some(clue),
         clue_type: None,
         giver: actor,
         target,
-        list: touched.clone(),
-        turn: state.turn,
+        list: touched,
     });
 }
 

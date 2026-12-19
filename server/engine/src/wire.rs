@@ -85,7 +85,6 @@ pub fn wire_event(event: &EngineEvent) -> GameEvent {
             giver,
             target,
             ref list,
-            turn: _,
         } => GameEvent::Clue(ClueEvent {
             // The wire omits a clue, or its value, that the recipient may not see.
             clue: clue

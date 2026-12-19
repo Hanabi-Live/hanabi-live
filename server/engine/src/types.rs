@@ -198,7 +198,6 @@ pub struct EngineCard {
     pub suit_index: usize,
     pub rank: i32,
     pub order: usize,
-    pub touched: bool,
     pub discarded: bool,
     pub played: bool,
     pub failed: bool,
@@ -269,7 +268,6 @@ pub enum EngineEvent {
         giver: usize,
         target: usize,
         list: Vec<usize>,
-        turn: i32,
     },
     Turn {
         num: i32,
