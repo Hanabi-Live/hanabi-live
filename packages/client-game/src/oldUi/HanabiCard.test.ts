@@ -74,6 +74,10 @@ describe("isMorphedBlank", () => {
             morphedIdentities,
           },
         },
+        playing: false,
+        notes: {
+          ourNotes: [],
+        },
         ongoingGame: {
           deck: Array.from({ length: PRESENT_DECK_LENGTH }),
         },
@@ -87,6 +91,9 @@ describe("isMorphedBlank", () => {
     const card = Object.assign(Object.create(HanabiCard.prototype), {
       order,
       isStackBase: false,
+      cluePreviewState: {
+        order,
+      },
     }) as InstanceType<typeof HanabiCard>;
 
     return card.isMorphedBlank();
@@ -102,5 +109,47 @@ describe("isMorphedBlank", () => {
 
   test("shows a hypothetical draw from beyond the real deck once it is morphed", () => {
     expect(isBlank(PRESENT_DECK_LENGTH, RED_ONE)).toBe(false);
+  });
+
+  test("names a hypothetical draw from beyond the real deck by a note that leaves one card", () => {
+    const order = PRESENT_DECK_LENGTH;
+    const ourNotes: Array<{ possibilities: Array<[number, number]> }> = [];
+    ourNotes[order] = { possibilities: [[RED_ONE.suitIndex, RED_ONE.rank]] };
+    Object.assign(globals, {
+      state: {
+        playing: true,
+        replay: {
+          hypothetical: {
+            morphedIdentities: [],
+          },
+        },
+        ongoingGame: {
+          deck: Array.from({ length: PRESENT_DECK_LENGTH }),
+        },
+        cardIdentities: [
+          ...Array.from({ length: PRESENT_DECK_LENGTH }, () => RED_ONE),
+          UNKNOWN,
+        ],
+        notes: {
+          ourNotes,
+        },
+      },
+    });
+    const possibleCards = [
+      [RED_ONE.suitIndex, RED_ONE.rank],
+      [RED_ONE.suitIndex, 2],
+    ];
+    const card = Object.assign(Object.create(HanabiCard.prototype), {
+      order,
+      isStackBase: false,
+      cluePreviewState: {
+        order,
+        possibleCards,
+        possibleCardsFromClues: possibleCards,
+      },
+    }) as InstanceType<typeof HanabiCard>;
+
+    expect(card.isMorphedBlank()).toBe(false);
+    expect(card.getMorphedIdentity()).toEqual(RED_ONE);
   });
 });

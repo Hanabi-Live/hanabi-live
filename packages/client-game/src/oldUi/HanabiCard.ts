@@ -349,7 +349,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
 
   /**
    * A card that a hypothetical draws from beyond the real game's deck has no identity to reveal, so
-   * it stays blank even when drawn cards are shown.
+   * it stays blank even when drawn cards are shown, until it is morphed or our note names it.
    */
   private isUnknownHypotheticalDraw(): boolean {
     if (globals.state.replay.hypothetical === undefined || this.isStackBase) {
@@ -724,7 +724,12 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
 
   isMorphedBlank(): boolean {
     if (!this.isMorphed()) {
-      return this.isUnknownHypotheticalDraw();
+      // Our note names such a card when it leaves one possibility, as it does for any other card.
+      return (
+        this.isUnknownHypotheticalDraw()
+        && getIdentityFromNote(this.note, this.state, globals.state.playing)
+          === undefined
+      );
     }
 
     const morphedIdentity = this.getMorph()!;
