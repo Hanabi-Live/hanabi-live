@@ -186,7 +186,7 @@ def await_healthy(port):
     return True
 
 
-VERSION_FILES = ["public/js/bundles/git_revision.txt", "public/js/bundles/version.txt"]
+VERSION_FILE = "public/js/bundles/version.txt"
 
 
 def runtime_files(metadata):
@@ -198,13 +198,13 @@ def runtime_files(metadata):
 
 def publication_order(names):
     """Orders files so that the server and the pages that name new client files come after those
-    files, and the version files come last."""
+    files, and the version file comes last."""
     names = set(names)
-    supporting = sorted(name for name in names if name not in VERSION_FILES
+    supporting = sorted(name for name in names if name != VERSION_FILE
                         and name != "hanabi-live" and not name.endswith(".html"))
     html = sorted(name for name in names if name.endswith(".html"))
     return (supporting + (["hanabi-live"] if "hanabi-live" in names else []) + html
-            + [name for name in VERSION_FILES if name in names])
+            + ([VERSION_FILE] if VERSION_FILE in names else []))
 
 
 def safe_target(root, name):
@@ -456,10 +456,8 @@ def running_server(root):
     require(re.fullmatch(r"[a-f0-9]{40}", running), "Running server did not identify a Rust revision.")
     require(installed == running,
             "Installed and running binaries differ. Investigate the unfinished deployment first.")
-    require((root / "public/js/bundles/git_revision.txt").read_text().strip() == running,
+    require((root / VERSION_FILE).read_text().strip() == running,
             "Installed client and running server revisions differ. Investigate the unfinished deployment first.")
-    installed_version = (root / "public/js/bundles/version.txt").read_text().strip()
-    require(installed_version == running, "Installed client version does not match the running revision.")
     if stopped:
         print(f"The server is stopped. Its installed revision is {running}; it starts at the end.",
               flush=True)
@@ -603,7 +601,7 @@ def rollback(root, check_only):
         previous, saved = deployed["previous"], deployment / "previous"
         names = publication_order(
             path.relative_to(saved).as_posix() for path in saved.rglob("*") if path.is_file())
-        require("hanabi-live" in names and "public/js/bundles/version.txt" in names,
+        require("hanabi-live" in names and VERSION_FILE in names,
                 f"{saved} does not hold a server and its client version.")
         require(command(root, str(saved / "hanabi-live"), "--version") == previous,
                 f"The saved server is not the previous revision: {previous}")
@@ -625,7 +623,7 @@ def rollback(root, check_only):
             # changes. Its migration status refuses a database newer than it.
             check = work / "check"
             (check / "public/js/bundles").mkdir(parents=True)
-            shutil.copy2(saved / "public/js/bundles/version.txt", check / "public/js/bundles")
+            shutil.copy2(saved / VERSION_FILE, check / "public/js/bundles")
             (check / ".env").symlink_to(root / ".env")
             if (root / "letsencrypt").exists():
                 (check / "letsencrypt").symlink_to(root / "letsencrypt", target_is_directory=True)

@@ -132,7 +132,6 @@ def manifest(directory):
         "format": RELEASE_FORMAT,
         "platform": RELEASE_PLATFORM,
         "revision": revision,
-        "clientVersion": (directory / "public/js/bundles/version.txt").read_text().strip(),
         "dirty": dirty,
         "bunVersion": subprocess.check_output(["bun", "--version"], text=True).strip(),
         "files": files_in(directory),
@@ -154,7 +153,6 @@ def verify(directory):
     require(metadata.get("format") == RELEASE_FORMAT, "Unsupported release format")
     require(metadata.get("platform") == RELEASE_PLATFORM, "Unsupported platform")
     require(re.fullmatch(r"[a-f0-9]{40}", revision), "Invalid revision")
-    require(metadata.get("clientVersion") == revision, "Invalid client cache version")
     expected = metadata["files"]
     require(
         isinstance(expected, dict)
@@ -168,20 +166,18 @@ def verify(directory):
     for name in (
         "hanabi-live",
         "public/js/bundles/version.txt",
-        "public/js/bundles/git_revision.txt",
-        f"public/js/bundles/main.{metadata['clientVersion']}.min.js",
-        f"public/css/main.{metadata['clientVersion']}.min.css",
+        f"public/js/bundles/main.{revision}.min.js",
+        f"public/css/main.{revision}.min.css",
     ):
         require(name in expected, f"Missing required file: {name}")
     require(
         "packages/data/src/json/chatReplyCommands.json" in expected,
         "Missing required file: packages/data/src/json/chatReplyCommands.json",
     )
-    for name, value in (("git_revision.txt", revision), ("version.txt", metadata["clientVersion"])):
-        require(
-            (directory / "public/js/bundles" / name).read_text().strip() == value,
-            f"Client/server mismatch: {name}",
-        )
+    require(
+        (directory / "public/js/bundles/version.txt").read_text().strip() == revision,
+        "Client/server mismatch: version.txt",
+    )
     require(
         subprocess.check_output(
             [str(directory / "hanabi-live"), "--version"],

@@ -26,8 +26,6 @@ struct Manifest {
     format: u32,
     platform: String,
     revision: String,
-    #[serde(rename = "clientVersion")]
-    client_version: String,
     files: BTreeMap<String, String>,
 }
 
@@ -113,26 +111,18 @@ pub fn verify(root: &Path) -> Result<()> {
         "Release does not match the compiled Rust revision"
     );
     ensure!(
-        manifest.client_version == manifest.revision,
-        "Invalid client version"
-    );
-    ensure!(
         manifest.files.keys().all(|name| safe_path(name)),
         "Unsafe release path"
     );
-    for required in [
-        "hanabi-live",
-        "public/js/bundles/version.txt",
-        "public/js/bundles/git_revision.txt",
-    ] {
+    for required in ["hanabi-live", "public/js/bundles/version.txt"] {
         ensure!(
             manifest.files.contains_key(required),
             "Missing release asset: {required}"
         );
     }
     for required in [
-        format!("public/js/bundles/main.{}.min.js", manifest.client_version),
-        format!("public/css/main.{}.min.css", manifest.client_version),
+        format!("public/js/bundles/main.{}.min.js", manifest.revision),
+        format!("public/css/main.{}.min.css", manifest.revision),
     ] {
         ensure!(
             manifest.files.contains_key(&required),
@@ -145,15 +135,11 @@ pub fn verify(root: &Path) -> Result<()> {
         actual == manifest.files,
         "Release assets do not match the verified manifest"
     );
-    for (name, expected) in [
-        ("version.txt", manifest.client_version),
-        ("git_revision.txt", manifest.revision),
-    ] {
-        ensure!(
-            std::fs::read_to_string(root.join("public/js/bundles").join(name))?.trim() == expected,
-            "Client/server version mismatch"
-        );
-    }
+    ensure!(
+        std::fs::read_to_string(root.join("public/js/bundles/version.txt"))?.trim()
+            == manifest.revision,
+        "Client/server version mismatch"
+    );
     Ok(())
 }
 
@@ -205,7 +191,6 @@ mod tests {
         for (name, value) in [
             ("hanabi-live".into(), "binary"),
             ("public/js/bundles/version.txt".into(), revision),
-            ("public/js/bundles/git_revision.txt".into(), revision),
             (format!("public/js/bundles/main.{revision}.min.js"), "js"),
             (format!("public/css/main.{revision}.min.css"), "css"),
         ] {
@@ -219,7 +204,6 @@ mod tests {
             "format": RELEASE_FORMAT,
             "platform": RELEASE_PLATFORM,
             "revision": revision,
-            "clientVersion": revision,
             "files": files,
         });
         let write_manifest = |manifest: &serde_json::Value| {
@@ -227,15 +211,6 @@ mod tests {
         };
         write_manifest(&manifest);
         assert!(verify(&root).is_ok());
-        for version in ["42", &revision[..12], &"a".repeat(40)] {
-            manifest["clientVersion"] = json!(version);
-            write_manifest(&manifest);
-            assert_eq!(
-                verify(&root).unwrap_err().to_string(),
-                "Invalid client version"
-            );
-        }
-        manifest["clientVersion"] = json!(revision);
         std::fs::write(root.join("public/js/bundles/version.txt"), "42").unwrap();
         manifest["files"]["public/js/bundles/version.txt"] =
             json!(hash_file(&root.join("public/js/bundles/version.txt")).unwrap());

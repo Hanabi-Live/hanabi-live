@@ -52,14 +52,13 @@ bun "$REPO_ROOT/packages/scripts/src/compressAssets.ts" "$JS_BUNDLES_DIR"/*.js \
 echo
 
 echo "$VERSION" > "$JS_BUNDLES_DIR/version.txt"
-echo "$VERSION" > "$JS_BUNDLES_DIR/git_revision.txt"
 date > "$JS_BUNDLES_DIR/date_compiled.txt"
 
 # Clean up the bundles of older versions and of removed standalone pages.
 cd "$JS_BUNDLES_DIR"
 for file in *; do
   case $file in
-    "main.$VERSION".* | public-pages.min.js* | version.txt | git_revision.txt | date_compiled.txt) continue ;;
+    "main.$VERSION".* | public-pages.min.js* | version.txt | date_compiled.txt) continue ;;
     *) ;;
   esac
   page=${file%%.*}
