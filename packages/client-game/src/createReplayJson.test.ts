@@ -18,21 +18,8 @@ vi.mock("@hanabi-live/client-core/chat.ts", () => ({
 }));
 vi.mock("./gameSession.ts", () => ({}));
 vi.mock("@hanabi-live/client-core/store.ts", () => ({ addSlice: vi.fn() }));
-const {
-  getReplayOptions,
-  getCardOrderInSlot,
-  getGameActionsFromLog,
-  getClueAction,
-} = await import("./createReplayJson.ts");
-
-test("finds the card of a slot in a full hand and in a short hand", () => {
-  const hand = [10, 11, 12, 13] as CardOrder[];
-  expect(getCardOrderInSlot(hand, 1)).toBe(13);
-  expect(getCardOrderInSlot(hand, 4)).toBe(10);
-  // The deck is empty, so the hand has fewer cards than the game deals.
-  expect(getCardOrderInSlot(hand.slice(0, 2), 1)).toBe(11);
-  expect(getCardOrderInSlot(hand.slice(0, 2), 2)).toBe(10);
-});
+const { getReplayOptions, getGameActionsFromLog, getClueAction } =
+  await import("./createReplayJson.ts");
 
 test("a copied game keeps the variant, which has its rules", () => {
   expect(

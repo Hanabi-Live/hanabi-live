@@ -7,12 +7,7 @@ import { shrink } from "@hanabi-live/client-core/hypoCompress.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { TableId } from "@hanabi-live/data";
 import { SITE_URL } from "@hanabi-live/data";
-import type {
-  CardOrder,
-  GameState,
-  LogEntry,
-  Options,
-} from "@hanabi-live/game";
+import type { GameState, LogEntry, Options } from "@hanabi-live/game";
 import { DEFAULT_PLAYER_NAMES } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { currentState } from "./gameSession.ts";
@@ -28,17 +23,6 @@ export function getReplayOptions(
   options: Options,
 ): NonNullable<GameJson["options"]> {
   return { variantRecipe: options.variantRecipe };
-}
-
-/**
- * The card in a slot of a hand, as the game log counts slots: slot 1 is the newest card, which is
- * the last one of the hand. A hand can be short when the deck is empty.
- */
-export function getCardOrderInSlot(
-  hand: readonly CardOrder[],
-  slot: number,
-): CardOrder | undefined {
-  return hand[hand.length - slot];
 }
 
 export function createJsonFromReplay(tableId: TableId | undefined): void {
