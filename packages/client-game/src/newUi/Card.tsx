@@ -388,13 +388,6 @@ export interface CardFaceProps {
   readonly showPossibleCards?: boolean;
 
   /**
-   * Whether a tap on a touch screen opens the bubble of possible cards, when `showPossibleCards` is
-   * on. It stays open until the next tap elsewhere. A card in a hand leaves it off, since a tap
-   * opens the card's note popup, and holding the card opens the bubble.
-   */
-  readonly tapOpensPossibleCards?: boolean;
-
-  /**
    * Whether the bubble of possible cards is open without the pointer over the card. A card that the
    * player holds does not take the pointer, but it shows its bubble until it moves.
    */
@@ -1272,12 +1265,10 @@ function SuitChip({
 function RankChip({
   pip,
   chipWidth,
-  chipHeight = chipWidth * RANK_CHIP_HEIGHT_PER_WIDTH,
   width,
 }: {
   readonly pip: RankPipView;
   readonly chipWidth: number;
-  readonly chipHeight?: number;
   /** The width of the card. */
   readonly width: number;
 }): React.JSX.Element {
@@ -1287,7 +1278,7 @@ function RankChip({
       data-ruled-out-by={pip.ruledOutBy}
       style={{
         width: chipWidth,
-        height: chipHeight,
+        height: chipWidth * RANK_CHIP_HEIGHT_PER_WIDTH,
       }}
     >
       <span
@@ -3025,7 +3016,6 @@ export function CardFace({
   highlighted = false,
   pips,
   showPossibleCards = false,
-  tapOpensPossibleCards = false,
   openPossibleCards = false,
   blank = false,
   hidden = false,
@@ -3058,27 +3048,6 @@ export function CardFace({
   const [hovered, setHovered] = useState(false);
   // A callback ref keeps the bubble on the face that is on the page.
   const [faceElement, setFaceElement] = useState<HTMLDivElement | null>(null);
-  // A tap opens the bubble until the next tap elsewhere, since a touch screen has no hover.
-  const canTap = showPossibleCards && tapOpensPossibleCards;
-  const [tapped, setTapped] = useState(false);
-  if (tapped && !canTap) {
-    setTapped(false);
-  }
-  useEffect(() => {
-    if (!tapped || faceElement === null) {
-      return undefined;
-    }
-    const face = faceElement;
-    function onPointerDown(event: PointerEvent) {
-      if (event.target instanceof Node && !face.contains(event.target)) {
-        setTapped(false);
-      }
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [tapped, faceElement]);
   // The browser can miss a "pointerleave", such as when the pointer moves fast while the spacebar
   // goes up and down. Then the card would open its bubble on every press of the spacebar. So, when
   // the bubble can open, the card checks that the pointer is still over it.
@@ -3256,23 +3225,10 @@ export function CardFace({
         .join("")}
       // The card tracks the pointer even without a bubble, so that the bubble opens when the card
       // gets one under the pointer, such as when the viewer holds the pointer down on a hand to see
-      // its holder's view.
-      onClick={
-        canTap
-          ? (event) => {
-              const { nativeEvent } = event;
-              if (
-                nativeEvent instanceof PointerEvent
-                && nativeEvent.pointerType === "touch"
-              ) {
-                setTapped((open) => !open);
-              }
-            }
-          : undefined
-      }
-      // A touch has no hover. The hand opens the bubble of the card under a finger that holds it
-      // (`openPossibleCards`). A finger that taps a card can also leave without a "pointerleave",
-      // and the card would then open its bubble on the next press anywhere.
+      // its holder's view. A touch has no hover. The hand opens the bubble of the card under a
+      // finger that holds it (`openPossibleCards`). A finger that taps a card can also leave
+      // without a "pointerleave", and the card would then open its bubble on the next press
+      // anywhere.
       onPointerEnter={(event) => {
         if (event.pointerType !== "touch") {
           setHovered(true);
@@ -3372,7 +3328,7 @@ export function CardFace({
         // A held card is drawn larger as it lifts, but its bubble stays the size of a card.
         cardWidth={width}
         colorblindMode={colorblindMode}
-        open={(showPossibleCards && (hovered || tapped)) || openPossibleCards}
+        open={(showPossibleCards && hovered) || openPossibleCards}
         variant={variant}
       />
     </div>
