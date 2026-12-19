@@ -3495,6 +3495,15 @@ async function createCast(
       }
     };
 
+    /**
+     * The variant of the game. It must be a test variant (see
+     * "packages/game/test/testRecipes.txt"). A state whose variant is not one can start the game,
+     * but it cannot use the moves that read the variant.
+     */
+    function getVariant() {
+      return getVariantByRecipe(variantRecipe);
+    }
+
     function seat(player: "account" | "bob") {
       const index = seats.get(player === "bob" ? bob : you);
       assertDefined(
@@ -3610,7 +3619,7 @@ async function createCast(
           `It is not the turn of ${player === "bob" ? "Bob" : "the account"}.`,
         );
       }
-      const variant = getVariantByRecipe(LONG_VARIANT_RECIPE);
+      const variant = getVariant();
       // A play of a card of an inverted suit, such as orange, discards it instead.
       const cards = await hand(player);
       const card = cards.find(
@@ -3654,7 +3663,7 @@ async function createCast(
     }
 
     async function clueAgain() {
-      const variant = getVariantByRecipe(LONG_VARIANT_RECIPE);
+      const variant = getVariant();
       const { player } = readTurn(await loadEvents(viewer, tableId));
       // The receiver is neither of the two players who give the clues. It is not the account
       // either, whose cards do not show.
@@ -3769,7 +3778,7 @@ async function createCast(
       turns: number,
       { mixClueTypes = false }: { readonly mixClueTypes?: boolean } = {},
     ) {
-      const variant = getVariantByRecipe(LONG_VARIANT_RECIPE);
+      const variant = getVariant();
       for (let i = 0; i < turns; i++) {
         const events = await loadEvents(viewer, tableId);
         const { player } = readTurn(events);
@@ -3827,7 +3836,7 @@ async function createCast(
     }
 
     async function emptyDeck(cardsLeft = 0) {
-      const variant = getVariantByRecipe(LONG_VARIANT_RECIPE);
+      const variant = getVariant();
       const deckSize = getTotalCardsInDeck(variant);
       for (;;) {
         const events = await loadEvents(viewer, tableId);
@@ -3946,7 +3955,7 @@ async function createCast(
         await play("account", false);
       },
       strikeOut: async () => {
-        const variant = getVariantByRecipe(LONG_VARIANT_RECIPE);
+        const variant = getVariant();
         for (let i = 0; i < MAX_STRIKES; i++) {
           const { player } = readTurn(await loadEvents(viewer, tableId));
           // A play of a card of an inverted suit discards it instead.
@@ -4034,9 +4043,7 @@ async function createCast(
         const card = cards.find((other) => other.order === order);
         assertDefined(card, `The card ${order} is not in the account's hand.`);
         // No two suits of this variant share an abbreviation, so each keeps its own.
-        const abbreviation =
-          getVariantByRecipe(LONG_VARIANT_RECIPE).suits[card.suitIndex]
-            ?.abbreviation;
+        const abbreviation = getVariant().suits[card.suitIndex]?.abbreviation;
         assertDefined(
           abbreviation,
           `The suit ${card.suitIndex} has no abbreviation.`,
