@@ -25,12 +25,7 @@ import {
 import type { PauseAction } from "../pause.ts";
 import type { CardNote as CardNoteState } from "../types/CardNote.ts";
 import type { CardFaceProps } from "./Card.tsx";
-import {
-  CardFace,
-  ClueToken,
-  describeCard,
-  getClueTokenSize,
-} from "./Card.tsx";
+import { CardFace, describeCard } from "./Card.tsx";
 import { isDragClick } from "./cardClicks.ts";
 import { HAND_PLACE_PREFIX } from "./cardMotion.ts";
 import type { CardNotes } from "./CardNote.tsx";
@@ -38,6 +33,7 @@ import { CardNote } from "./CardNote.tsx";
 import { getFullHandCardsWidth } from "./cardSizes.ts";
 import type { ClueButtonPlacement } from "./ClueMenu.tsx";
 import { ClueButton, ClueHandLayer } from "./ClueMenu.tsx";
+import { ClueToken, getClueTokenSize } from "./ClueToken.tsx";
 import { useCloseOnOutsideClick, useNoteFontSize } from "./hooks.ts";
 import {
   CARD_GAP,

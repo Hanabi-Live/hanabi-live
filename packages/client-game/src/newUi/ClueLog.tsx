@@ -10,7 +10,7 @@ import {
   ColorSymbolView,
   getClueMarkerColor,
   getClueMarkerLabel,
-} from "./Card.tsx";
+} from "./ClueToken.tsx";
 import { WELL_CLASS } from "./surfaces.ts";
 import { getTabPanelStyle, Tabs, TABS_HEIGHT } from "./Tabs.tsx";
 import type {
