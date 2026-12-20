@@ -59,6 +59,10 @@ impl Player {
     pub fn is(&self, user: UserId) -> bool {
         self.id == Some(user)
     }
+    /// Whether a player typed this seat's name, in any case.
+    pub fn has_name(&self, name: &str) -> bool {
+        crate::accounts::normalize_string(&self.name) == crate::accounts::normalize_string(name)
+    }
     /// The user in the seat. Every seat of a pregame or a live game has one.
     pub fn user(&self) -> Result<UserId> {
         self.id.context("A seat has no user")

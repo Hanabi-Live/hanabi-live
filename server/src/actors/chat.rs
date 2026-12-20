@@ -828,10 +828,7 @@ impl TableActor {
         ensure_or_reject!(args.len() == 1, "Expected /kick [username].");
         let index = players
             .iter()
-            .position(|p| {
-                crate::accounts::normalize_string(&p.name)
-                    == crate::accounts::normalize_string(args[0])
-            })
+            .position(|p| p.has_name(args[0]))
             .or_reject("Player not found.")?;
         ensure_or_reject!(
             !players[index].is(session.user),

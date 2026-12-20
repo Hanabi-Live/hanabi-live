@@ -458,10 +458,7 @@ impl TableActor {
             for name in args {
                 let player = players
                     .iter()
-                    .find(|p| {
-                        crate::accounts::normalize_string(&p.name)
-                            == crate::accounts::normalize_string(name)
-                    })
+                    .find(|p| p.has_name(name))
                     .or_reject("Unknown split player.")?;
                 ensure_or_reject!(
                     !selected.iter().any(|p: &Player| p.id == player.id),
