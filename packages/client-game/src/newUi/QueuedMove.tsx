@@ -3,7 +3,7 @@ import type { Variant } from "@hanabi-live/game";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ClientAction } from "../types/ClientAction.ts";
 import { CardFace } from "./Card.tsx";
-import { CLOSE_FADE, fadeOutCopy, OPEN_FADE } from "./motion.ts";
+import { CLOSE_FADE, EASE_OUT_BACK, fadeOutCopy, OPEN_FADE } from "./motion.ts";
 import { RAISED_BUTTON_CLASS } from "./surfaces.ts";
 import type { CardView } from "./tableView.ts";
 import { getCardFaceProps } from "./tableView.ts";
@@ -99,7 +99,7 @@ function QueuedMove({
       ],
       {
         duration: SETTLE_MILLISECONDS,
-        easing: "cubic-bezier(0.34, 1.56, 0.64, 1)",
+        easing: EASE_OUT_BACK,
       },
     );
     return () => {

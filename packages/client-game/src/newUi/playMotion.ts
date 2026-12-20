@@ -85,9 +85,6 @@ export const PLAY_EFFECT_ANIMATION_ID = "play-effect";
 /** Shows a strike box as empty, until the misplayed card explodes on it. */
 const STRIKE_PENDING_ATTRIBUTE = "data-strike-pending";
 
-/** An ease that overshoots its end and settles back, for things that pop. */
-export const EASE_OUT_BACK = "cubic-bezier(0.34, 1.56, 0.64, 1)";
-
 /** How many keyframes a sampled animation has for each second that it runs. */
 const SAMPLES_PER_SECOND = 60;
 

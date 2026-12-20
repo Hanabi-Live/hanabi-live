@@ -23,6 +23,9 @@ export function getFade(opening: boolean): KeyframeAnimationOptions {
   return opening ? OPEN_FADE : CLOSE_FADE;
 }
 
+/** An ease that overshoots its end and settles back, for things that pop. */
+export const EASE_OUT_BACK = "cubic-bezier(0.34, 1.56, 0.64, 1)";
+
 /** The control points of the cubic Bezier curve of `SLIDE`. */
 const SLIDE_CURVE = [0.33, 1, 0.68, 1] as const;
 
