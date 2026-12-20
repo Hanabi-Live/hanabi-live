@@ -18,11 +18,7 @@ import {
 } from "../variantDrawing.ts";
 import type { BrushGlyph } from "./brushGlyphs.ts";
 import { RANK_GLYPH_BOX, getBrushGlyph } from "./brushGlyphs.ts";
-import {
-  CORNER_INSET_PER_WIDTH,
-  INK_PERCENT,
-  getRankLabel,
-} from "./cardFace.ts";
+import { CORNER_INSET_PER_WIDTH, getInk, getRankLabel } from "./cardFace.ts";
 
 /**
  * The width of the outline around the rank in a card's corner, in the card's own units. Half of it
@@ -96,12 +92,7 @@ export function getRankInk(
   }
 
   const colors = "fill" in fill ? [fill.fill] : fill.fillColors;
-  return colors.map(darkenInk);
-}
-
-/** Darkens a suit's color, so that it reads on the light face of a card. */
-function darkenInk(color: string): string {
-  return `color-mix(in srgb, ${color} ${INK_PERCENT}%, black)`;
+  return colors.map(getInk);
 }
 
 /** A glyph of the label in the corner of a card, placed on the card. */

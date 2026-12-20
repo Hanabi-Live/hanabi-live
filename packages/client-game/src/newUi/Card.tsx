@@ -5,7 +5,13 @@ import {
   getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
-import type { Rank, Suit, SuitIndex, Variant, StackDirection } from "@hanabi-live/game";
+import type {
+  Rank,
+  StackDirection,
+  Suit,
+  SuitIndex,
+  Variant,
+} from "@hanabi-live/game";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   UNKNOWN_SUIT_ABBREVIATION,
@@ -38,8 +44,8 @@ import {
 } from "./CardCorner.tsx";
 import {
   CORNER_INSET_PER_WIDTH,
-  FACE_TINT_PERCENT,
   getFaceColors,
+  getFaceTint,
   getRankLabel,
 } from "./cardFace.ts";
 import { ClueMarker, getClueMarkerLabel } from "./ClueToken.tsx";
@@ -339,7 +345,7 @@ function getCard3dArt({
     ];
   } else {
     background = suit.fillColors.map((color) =>
-      resolveColor(`color-mix(in srgb, ${color} ${FACE_TINT_PERCENT}%, white)`),
+      resolveColor(getFaceTint(color)),
     );
   }
 

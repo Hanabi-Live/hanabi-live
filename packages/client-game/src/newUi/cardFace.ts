@@ -11,16 +11,26 @@ import { START_CARD_RANK, getColorForPrismCard } from "@hanabi-live/game";
 export const CORNER_INSET_PER_WIDTH = 0.09;
 
 /** How much of a suit's color tints a card face. The rest is white. */
-export const FACE_TINT_PERCENT = 44;
+const FACE_TINT_PERCENT = 44;
 
 /** How much of its rank's color a prism card's tint has. The rest is white, or black if dark. */
 const PRISM_TINT_PERCENT = 50;
 
 /** How much of a suit's color is in the rank and the possible ranks. The rest is black. */
-export const INK_PERCENT = 80;
+const INK_PERCENT = 80;
 
 /** The size of a badge in the corner of a card, per card width. */
 export const BADGE_SIZE_PER_WIDTH = 0.2;
+
+/** Mixes a color with white, for the face of a card. */
+export function getFaceTint(color: string): string {
+  return `color-mix(in srgb, ${color} ${FACE_TINT_PERCENT}%, white)`;
+}
+
+/** Darkens a suit's color, so that it reads on the light face of a card. */
+export function getInk(color: string): string {
+  return `color-mix(in srgb, ${color} ${INK_PERCENT}%, black)`;
+}
 
 /**
  * Returns the colors of a card face for a suit, or the colors of an unknown card. The colors that
@@ -37,9 +47,7 @@ export function getFaceColors(
   }
 
   if (suit.fillColors !== undefined) {
-    const stops = suit.fillColors.map(
-      (color) => `color-mix(in srgb, ${color} ${FACE_TINT_PERCENT}%, white)`,
-    );
+    const stops = suit.fillColors.map(getFaceTint);
     return {
       className: "tw:text-card-ink",
       background: `linear-gradient(135deg, ${stops.join(", ")})`,
@@ -64,8 +72,8 @@ export function getFaceColors(
 
   return {
     className: "",
-    background: `color-mix(in srgb, ${tint} ${FACE_TINT_PERCENT}%, white)`,
-    ink: `color-mix(in srgb, ${fill} ${INK_PERCENT}%, black)`,
+    background: getFaceTint(tint),
+    ink: getInk(fill),
   };
 }
 
