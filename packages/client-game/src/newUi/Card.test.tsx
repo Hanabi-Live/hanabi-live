@@ -17,7 +17,8 @@ import {
   getSuitAbbreviations,
 } from "../abbreviations.ts";
 import { stubAnimate } from "../test/stubAnimate.ts";
-import { CardFace, getCornerParts } from "./Card.tsx";
+import { CardFace } from "./Card.tsx";
+import { getCornerParts } from "./CardCorner.tsx";
 import type { CardPipsView } from "./tableView.ts";
 
 /** Where the card is in these tests, in the window's pixels, since jsdom has no layout. */
