@@ -179,7 +179,6 @@ export function VariantBuilder({
     }
   }
 
-  const deckIds = getDeckSuitIds(choice);
   const deck = getDeckVariant(choice, getRecipeName(recipe));
   const tableVariant = useTableVariant(
     incompleteReason === undefined ? recipe : undefined,
@@ -214,32 +213,10 @@ export function VariantBuilder({
   return (
     <div className="tw:flex tw:w-full tw:flex-col tw:gap-[1.5em]">
       <Deck
-        actions={{
-          onToggleDark: (id) => {
-            choose(toggleDark(choice, id));
-          },
-          onToggleInverted: (id) => {
-            choose(toggleInverted(choice, id));
-          },
-          onToggleReversed: (id) => {
-            choose(toggleReversed(choice, id));
-          },
-          onRemove: (id) => {
-            choose(toggleSuit(choice, id));
-          },
-          getDarkBlockReason: (id) =>
-            getSmallDeckBlockReason(choice, toggleDark(choice, id)),
-          getUselessInvertReason: (id) => getUselessInvertReason(choice, id),
-          getUselessReverseReason: (id) => getUselessReverseReason(choice, id),
-          getRemoveBlockReason: (id) =>
-            getChangeBlockReason(choice, toggleSuit(choice, id)),
-        }}
-        chosen={getChosenSuitIds(choice)}
-        ids={deckIds}
+        choice={choice}
+        choose={choose}
         incompleteReason={incompleteReason}
-        inverted={getInvertedIds(choice)}
         layout={deckLayout}
-        missing={getMissingSuits(choice)}
         onApply={
           tableVariant === undefined
             ? undefined
@@ -257,8 +234,6 @@ export function VariantBuilder({
                 choose(getChoice(DEFAULT_VARIANT_RECIPE));
               }
         }
-        reverseBlocker={getReverseBlocker(choice)}
-        reversed={getReversedIds(choice)}
         tableVariantName={tableVariant?.name}
         variant={deck}
       />
@@ -652,61 +627,29 @@ function SuitFace({
   );
 }
 
-/** What a deck card's menu can change about its suit. */
-interface DeckActions {
-  readonly onToggleDark: (id: string) => void;
-  readonly onToggleInverted: (id: string) => void;
-  readonly onToggleReversed: (id: string) => void;
-  readonly onRemove: (id: string) => void;
-  /** Why a suit cannot become dark or light, if it cannot. */
-  readonly getDarkBlockReason: (id: string) => string | undefined;
-  /** Why a suit cannot leave the deck, if it cannot. */
-  readonly getRemoveBlockReason: (id: string) => string | undefined;
-  /** Why inverting a suit would change nothing, if it would. */
-  readonly getUselessInvertReason: (id: string) => string | undefined;
-  /** Why reversing a suit would change nothing, if it would. */
-  readonly getUselessReverseReason: (id: string) => string | undefined;
-}
-
 /** The variant's suits, drawn as the cards of a game, without ranks. */
 function Deck({
-  actions,
-  chosen,
-  ids,
+  choice,
+  choose,
   incompleteReason,
-  inverted,
   layout,
-  missing,
   onApply,
   onReset,
   onRecipe,
-  reversed,
-  reverseBlocker,
   tableVariantName,
   variant,
 }: {
-  readonly actions: DeckActions;
-  /**
-   * The suits that the player picked, which the menu can remove. The normal suits fill the rest.
-   */
-  readonly chosen: readonly string[];
-  /** The ID of each suit of the deck, in order. */
-  readonly ids: readonly string[];
+  readonly choice: Choice;
+  readonly choose: (changed: Choice) => void;
   /** Why the deck is not a variant yet, which shows under its name. */
   readonly incompleteReason: string | undefined;
-  readonly inverted: ReadonlySet<string>;
   readonly layout: DeckLayout;
-  /** How many suits the deck lacks. Their empty slots are marked. */
-  readonly missing: number;
   /** Changes the deck to the variant that a table gets. Absent when there is no other variant. */
   readonly onApply: (() => void) | undefined;
   /** Absent when the variant is already No Variant. */
   readonly onReset: (() => void) | undefined;
   /** Takes the recipe of a name that the player typed or pasted. */
   readonly onRecipe: (recipe: string) => void;
-  readonly reversed: ReadonlySet<string>;
-  /** The rule that stops a suit from being reversed, such as "Up or Down". */
-  readonly reverseBlocker: RecipeFlag | undefined;
   /** The name of the variant that a table with this deck gets, when it is another variant. */
   readonly tableVariantName: string | undefined;
   readonly variant: Variant;
@@ -714,13 +657,10 @@ function Deck({
   const { cardWidth, figureRef } = layout;
   // A dark swap changes a suit's ID, and so its card. The new card opens its menu again.
   const [reopenId, setReopenId] = useState<string | undefined>();
-  const menuActions: DeckActions = {
-    ...actions,
-    onToggleDark: (id) => {
-      setReopenId(getOtherVersion(id));
-      actions.onToggleDark(id);
-    },
-  };
+  /** The ID of each suit of the deck, in order. */
+  const ids = getDeckSuitIds(choice);
+  /** How many suits the deck lacks. Their empty slots are marked. */
+  const missing = getMissingSuits(choice);
 
   return (
     <figure
@@ -737,18 +677,18 @@ function Deck({
           return (
             id !== undefined && (
               <DeckCard
-                actions={menuActions}
                 cardWidth={cardWidth}
+                choice={choice}
+                choose={choose}
                 id={id}
-                inverted={inverted.has(id)}
                 key={id}
+                onDarkSwap={() => {
+                  setReopenId(getOtherVersion(id));
+                }}
                 onReopened={() => {
                   setReopenId(undefined);
                 }}
-                removable={chosen.includes(id)}
                 reopen={reopenId === id}
-                reverseBlocker={reverseBlocker}
-                reversed={reversed.has(id)}
                 suitIndex={suitIndex}
                 variant={variant}
               />
@@ -1041,34 +981,33 @@ function NameField({
  * reversed, or inverted, or removes it.
  */
 function DeckCard({
-  actions,
   cardWidth,
+  choice,
+  choose,
   id,
-  inverted,
+  onDarkSwap,
   onReopened,
-  removable,
   reopen,
-  reverseBlocker,
-  reversed,
   suitIndex,
   variant,
 }: {
-  readonly actions: DeckActions;
   readonly cardWidth: number;
+  readonly choice: Choice;
+  readonly choose: (changed: Choice) => void;
   readonly id: string;
-  readonly inverted: boolean;
+  /** The menu is about to swap the suit with its dark or light version, which is a new card. */
+  readonly onDarkSwap: () => void;
   readonly onReopened: () => void;
-  readonly removable: boolean;
   /** Whether the card opens its menu as it appears, after a dark swap. */
   readonly reopen: boolean;
-  readonly reverseBlocker: RecipeFlag | undefined;
-  readonly reversed: boolean;
   readonly suitIndex: SuitIndex;
   readonly variant: Variant;
 }) {
   const cardRef = useRef<HTMLButtonElement>(null);
   const [menu] = useState(() => document.createElement("div"));
   const menuRef = useRef<Tooltip>(null);
+  const reversed = getReversedIds(choice).has(id);
+  const inverted = getInvertedIds(choice).has(id);
   const name = `${getSuitName(id)}${reversed ? SUIT_REVERSED_SUFFIX : ""}${inverted ? SUIT_INVERTED_SUFFIX : ""}`;
 
   useEffect(() => {
@@ -1140,13 +1079,13 @@ function DeckCard({
       </span>
       {createPortal(
         <SuitMenu
-          actions={actions}
+          choice={choice}
+          choose={choose}
           id={id}
           inverted={inverted}
           name={name}
           onClose={closeMenu}
-          removable={removable}
-          reverseBlocker={reverseBlocker}
+          onDarkSwap={onDarkSwap}
           reversed={reversed}
         />,
         menu,
@@ -1159,23 +1098,23 @@ function DeckCard({
  * The menu of a deck card: whether its suit is dark, reversed, or inverted, and whether it stays.
  */
 function SuitMenu({
-  actions,
+  choice,
+  choose,
   id,
   inverted,
   name,
   onClose,
-  removable,
-  reverseBlocker,
+  onDarkSwap,
   reversed,
 }: {
-  readonly actions: DeckActions;
+  readonly choice: Choice;
+  readonly choose: (changed: Choice) => void;
   readonly id: string;
   readonly inverted: boolean;
   readonly name: string;
   /** Closes the menu. `returnFocus` moves the focus back to the card. */
   readonly onClose: (returnFocus: boolean) => void;
-  readonly removable: boolean;
-  readonly reverseBlocker: RecipeFlag | undefined;
+  readonly onDarkSwap: () => void;
   readonly reversed: boolean;
 }) {
   const otherVersion = getOtherVersion(id);
@@ -1209,43 +1148,45 @@ function SuitMenu({
         disabledReason={
           darkId === undefined
             ? `${lightName} has no dark version.`
-            : actions.getDarkBlockReason(id)
+            : getSmallDeckBlockReason(choice, toggleDark(choice, id))
         }
         label={getDarkLabel(darkId)}
         note="One card of each rank."
         onChange={() => {
-          actions.onToggleDark(id);
+          onDarkSwap();
+          choose(toggleDark(choice, id));
         }}
       />
       <MenuCheckbox
         checked={reversed}
         disabledReason={
-          getReverseBlockReason(reverseBlocker)
-          ?? (reversed ? undefined : actions.getUselessReverseReason(id))
+          getReverseBlockReason(getReverseBlocker(choice))
+          ?? (reversed ? undefined : getUselessReverseReason(choice, id))
         }
         label="Reversed"
         note={REVERSED_DESCRIPTION}
         onChange={() => {
-          actions.onToggleReversed(id);
+          choose(toggleReversed(choice, id));
         }}
       />
       <MenuCheckbox
         checked={inverted}
         disabledReason={
-          inverted ? undefined : actions.getUselessInvertReason(id)
+          inverted ? undefined : getUselessInvertReason(choice, id)
         }
         label="Inverted"
         note={INVERTED_DESCRIPTION}
         onChange={() => {
-          actions.onToggleInverted(id);
+          choose(toggleInverted(choice, id));
         }}
       />
-      {removable && (
+      {/* The menu can remove a suit that the player picked. The normal suits fill the rest. */}
+      {getChosenSuitIds(choice).includes(id) && (
         <RemoveButton
-          blockedReason={actions.getRemoveBlockReason(id)}
+          blockedReason={getChangeBlockReason(choice, toggleSuit(choice, id))}
           onRemove={() => {
             onClose(false);
-            actions.onRemove(id);
+            choose(toggleSuit(choice, id));
           }}
         />
       )}
