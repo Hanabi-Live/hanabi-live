@@ -283,17 +283,6 @@ body[data-screen="game"] {
   margin-right: 0.625em;
 }
 
-.horizontal {
-  margin: 0;
-  padding: 0;
-}
-
-.horizontal > li {
-  list-style-type: none;
-  float: left;
-  margin-right: 1em;
-}
-
 .container.max {
   width: calc(90% - 2em);
 }
