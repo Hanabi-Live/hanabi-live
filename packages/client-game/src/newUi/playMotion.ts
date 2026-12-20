@@ -72,6 +72,7 @@ import {
   randomBetween,
   rectCenter,
 } from "../motion.ts";
+import { onEnd } from "./motion.ts";
 
 /** The ID of every card movement, so that the page can tell them from other animations. */
 export const CARD_MOVE_ANIMATION_ID = "card-move";
@@ -334,12 +335,6 @@ export function raiseMovingCard(
 function poseTransform(rest: DOMRect, pose: Pose): string {
   const { x, y } = rectCenter(rest);
   return `translate(${pose.x - x}px, ${pose.y - y}px) rotate(${pose.rotation}deg) scale(${pose.scaleX}, ${pose.scaleY})`;
-}
-
-/** Runs a function when an animation ends, whether it finishes or is canceled. */
-export function onEnd(animation: Animation, end: () => void): void {
-  animation.addEventListener("finish", end);
-  animation.addEventListener("cancel", end);
 }
 
 /**

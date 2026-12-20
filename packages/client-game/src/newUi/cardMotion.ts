@@ -16,7 +16,7 @@ import {
 import type { Point } from "../motion.ts";
 import { rectCenter } from "../motion.ts";
 import { LAMP_DIRECTION, SHADOW_COLOR } from "./card3d.ts";
-import { EASE_OUT_BACK, copyCanvases } from "./motion.ts";
+import { EASE_OUT_BACK, copyCanvases, onEnd } from "./motion.ts";
 import type { Misplay, TossLook } from "./playMotion.ts";
 import {
   CARD_MOVE_ANIMATION_ID,
@@ -29,7 +29,6 @@ import {
   animateMisplay,
   getTravelSeconds,
   isShowingPlay,
-  onEnd,
   playEase,
   raiseMovingCard,
 } from "./playMotion.ts";

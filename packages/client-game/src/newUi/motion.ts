@@ -26,6 +26,12 @@ export function getFade(opening: boolean): KeyframeAnimationOptions {
 /** An ease that overshoots its end and settles back, for things that pop. */
 export const EASE_OUT_BACK = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 
+/** Runs a function when an animation ends, whether it finishes or is canceled. */
+export function onEnd(animation: Animation, end: () => void): void {
+  animation.addEventListener("finish", end);
+  animation.addEventListener("cancel", end);
+}
+
 /** The control points of the cubic Bezier curve of `SLIDE`. */
 const SLIDE_CURVE = [0.33, 1, 0.68, 1] as const;
 
@@ -185,8 +191,7 @@ export function fadeOutCopy<Copied extends HTMLElement | SVGElement>(
   function remove() {
     copy.remove();
   }
-  animation.addEventListener("finish", remove);
-  animation.addEventListener("cancel", remove);
+  onEnd(animation, remove);
 
   // In development, React's strict mode runs the cleanup of a new element's effects once more,
   // without removing the element. React removes an element in the same task as the cleanup, so an

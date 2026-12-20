@@ -1,6 +1,13 @@
 import type { RefObject } from "react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { CLOSE_FADE, getFade, OPEN_FADE, SLIDE, SLIDE_BACK } from "./motion.ts";
+import {
+  CLOSE_FADE,
+  getFade,
+  onEnd,
+  OPEN_FADE,
+  SLIDE,
+  SLIDE_BACK,
+} from "./motion.ts";
 import type { ScreenMode } from "./screenMode.ts";
 
 /**
@@ -364,8 +371,7 @@ export function useModeFade(
       layer.remove();
       footer?.style.removeProperty("isolation");
     }
-    fade.addEventListener("finish", remove);
-    fade.addEventListener("cancel", remove);
+    onEnd(fade, remove);
     return () => {
       fade.cancel();
     };
