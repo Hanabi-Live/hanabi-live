@@ -10,6 +10,7 @@ import type { State } from "../../types/State.ts";
 import { globals } from "../UiGlobals.ts";
 import * as notes from "../notes.ts";
 import * as restart from "../restart.ts";
+import { observeConnections, observeVotes } from "../serverUpdates.ts";
 import * as turn from "../turn.ts";
 import * as animateFastView from "./views/animateFastView.ts";
 import * as cardLayoutView from "./views/cardLayoutView.ts";
@@ -57,7 +58,12 @@ export class StateObserver {
     this.unsubscribe = observeStore(gameStateSource, subscriptions);
 
     // What the classic screen shows of the parts of the page's state that are not the game's.
-    this.unsubscribeOthers = [turn.observeSentMove(), restart.observePending()];
+    this.unsubscribeOthers = [
+      turn.observeSentMove(),
+      restart.observePending(),
+      observeConnections(),
+      observeVotes(),
+    ];
   }
 
   unregisterObservers(): void {

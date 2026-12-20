@@ -38,7 +38,6 @@ import { CLASSIC_MAX_SUITS } from "./constants.ts";
 import { setEfficiencyModifier } from "./efficiencyModifier.ts";
 import { registerGameObservers } from "./gameObservers.ts";
 import * as gameSession from "./gameSession.ts";
-import type { Votes } from "./gameSlice.ts";
 import {
   connectionsChanged,
   gameStarted,
@@ -84,14 +83,8 @@ gameCommands.set("clock", (data) => {
   clock.update(data);
 });
 
-/** Records which players are connected, and shows it on the classic screen. */
-function setConnections(connections: readonly boolean[]) {
-  store.dispatch(connectionsChanged(connections));
-  getClassicScreen()?.serverUpdates.drawConnections();
-}
-
 gameCommands.set("connections", (data) => {
-  setConnections(data.connections);
+  store.dispatch(connectionsChanged(data.connections));
 });
 
 function setCardIdentities(deck: ServerEventData["gameFinished"]["deck"]) {
@@ -119,8 +112,10 @@ gameCommands.set("gameFinished", (data) => {
   setCardIdentities(data.deck);
 
   // A replay has no players to wait for.
-  setConnections(
-    gameSession.currentState().metadata.playerNames.map(() => true),
+  store.dispatch(
+    connectionsChanged(
+      gameSession.currentState().metadata.playerNames.map(() => true),
+    ),
   );
 
   // Zero out the user-created efficiency modifier, if any. In a shared replay, this must be synced
@@ -437,9 +432,9 @@ gameCommands.set("gameState", (data) => {
 
   if (phase.type === "playing") {
     if (phase.votes !== undefined) {
-      setVotes(phase.votes);
+      store.dispatch(votesChanged(phase.votes));
     }
-    setConnections(phase.connections);
+    store.dispatch(connectionsChanged(phase.connections));
     clock.update(phase.clock);
     // We may have missed the idle warning while we were away, or the move or "keep playing" that
     // ended it.
@@ -534,13 +529,8 @@ gameCommands.set("pause", (data) => {
 });
 
 gameCommands.set("votes", (data) => {
-  setVotes(data);
+  store.dispatch(votesChanged(data));
 });
-
-function setVotes(votes: Votes) {
-  store.dispatch(votesChanged(votes));
-  getClassicScreen()?.serverUpdates.drawTerminationVotes();
-}
 
 // The table's owner leads its shared replay.
 gameCommands.set("tableOwner", (data) => {

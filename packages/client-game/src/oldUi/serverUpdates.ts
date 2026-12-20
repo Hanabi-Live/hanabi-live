@@ -1,5 +1,6 @@
 // Draws on the classic screen what the server's game messages change outside of the game's state.
-// The game's message handlers ("../gameCommands.ts") call these for both screens, so each one does
+// The classic screen observes the connections and the votes in the store. The game's message
+// handlers ("../gameCommands.ts") call the other functions for both screens, so each of those does
 // nothing while the classic screen is not shown.
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
@@ -19,10 +20,6 @@ function isClassicScreenShown(): boolean {
 
 /** Shows on the classic screen's player names which players are connected. */
 export function drawConnections(): void {
-  if (!isClassicScreenShown()) {
-    return;
-  }
-
   for (const [i, connected] of store.getState().game.connections.entries()) {
     const nameFrame = globals.elements.nameFrames[i];
     if (nameFrame !== undefined) {
@@ -31,6 +28,40 @@ export function drawConnections(): void {
   }
 
   globals.layers.UI.batchDraw();
+}
+
+/**
+ * Shows each change of the connections on the classic screen. Returns the function that stops. (A
+ * newly drawn screen shows them with `drawConnections`.)
+ */
+export function observeConnections(): () => void {
+  let previous = store.getState().game.connections;
+  return store.subscribe(() => {
+    const { connections } = store.getState().game;
+    if (connections === previous) {
+      return;
+    }
+
+    previous = connections;
+    drawConnections();
+  });
+}
+
+/**
+ * Shows on the classic screen each change of the votes to end the game. Returns the function that
+ * stops. (A newly drawn screen shows them when it draws the button.)
+ */
+export function observeVotes(): () => void {
+  let previous = store.getState().game.votes;
+  return store.subscribe(() => {
+    const { votes } = store.getState().game;
+    if (votes === previous) {
+      return;
+    }
+
+    previous = votes;
+    updateTerminationVotes();
+  });
 }
 
 /** Shows the arrow that the shared replay's leader points with, or hides it. */
@@ -76,13 +107,4 @@ export function drawAllNotes(): void {
   for (const stackBase of globals.stackBases) {
     stackBase.drawNote();
   }
-}
-
-/** Shows whether we voted to end the game. */
-export function drawTerminationVotes(): void {
-  if (!isClassicScreenShown()) {
-    return;
-  }
-
-  updateTerminationVotes();
 }
