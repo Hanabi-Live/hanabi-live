@@ -81,7 +81,7 @@ impl TestDb {
         .await
         .unwrap();
         // Games refer to the variants, which the server records at startup.
-        crate::store::record_variants(&pool).await.unwrap();
+        crate::variants::record_variants(&pool).await.unwrap();
         Some(Self { pool, admin, name })
     }
 

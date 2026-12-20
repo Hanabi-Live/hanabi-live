@@ -285,7 +285,7 @@ pub(super) async fn answer(
         let (task_app, session) = (app.clone(), session.clone());
         app.connections.spawn(async move {
             let mut measurement = crate::metrics::COMMAND_METRICS.start(message.name());
-            let outcome = crate::store::table_variant(&recipe, &cancel)
+            let outcome = crate::variants::table_variant(&recipe, &cancel)
                 .await
                 .map(|variant| Some(hanabi_protocol::reply::TABLE_VARIANT.data(variant)));
             if outcome.is_ok() {

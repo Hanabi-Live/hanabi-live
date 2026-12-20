@@ -91,6 +91,7 @@ mod stats;
 mod store;
 mod tls;
 mod transport;
+mod variants;
 mod web;
 
 pub use server::main;

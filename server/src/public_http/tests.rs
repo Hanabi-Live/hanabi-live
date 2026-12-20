@@ -930,7 +930,7 @@ async fn seed_page_shows_only_the_variant_of_its_seed() {
         return;
     };
     // The extra options became variants, but their games kept their seeds.
-    crate::store::variant_for_recipe(&db.pool, "r-y-g-b-p_deckplays")
+    crate::variants::variant_for_recipe(&db.pool, "r-y-g-b-p_deckplays")
         .await
         .unwrap();
     db.user("Alice").await;

@@ -260,7 +260,7 @@ pub(super) async fn prepare_table(
                 let mut custom_seed = None;
                 let snapshot = match &r.source {
                     hanabi_protocol::ReplaySource::Imported { game } => {
-                        crate::store::variant_for_recipe(
+                        crate::variants::variant_for_recipe(
                             &store.primary,
                             &game.options.variant_recipe,
                         )
@@ -293,7 +293,7 @@ pub(super) async fn prepare_table(
                 return Ok((table, saved, warnings));
             }
         };
-        let settings = crate::store::requested_settings(&store.primary, &r.settings).await?;
+        let settings = crate::variants::requested_settings(&store.primary, &r.settings).await?;
         let name = table_name(&settings.name)?;
         let options = table_options(&settings.options)?;
         let extra = requested_extra(&settings)?;

@@ -126,7 +126,7 @@ impl TableActor {
         ensure_or_reject!(self.attending(&session), "You must attend this table.");
         self.seat(&session)?;
         let settings =
-            crate::store::requested_settings(&self.store.primary, &request.settings).await?;
+            crate::variants::requested_settings(&self.store.primary, &request.settings).await?;
         let options = table_options(&settings.options)?;
         let name = table_name(&settings.name)?;
         let max_players = usize::from(settings.max_players);
