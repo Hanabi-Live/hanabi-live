@@ -232,21 +232,33 @@ export function getMinEfficiency(
   return maxScore / totalClues;
 }
 
+interface CluesStillUsableOptions {
+  readonly score: number;
+  readonly scorePerStack: readonly number[];
+  readonly maxScorePerStack: readonly number[];
+  readonly stackSize: number;
+  readonly deckSize: number;
+  readonly endGameLength: number;
+  readonly discardClueTokenValue: number;
+  readonly suitCompleteClueTokenValue: number;
+  readonly currentClues: number;
+}
+
 /**
  * @returns The max number of clues that can be spent while getting the max possible score from a
  *          given game state onward (not accounting for the locations of playable cards).
  */
-export function getCluesStillUsableNotRounded(
-  score: number,
-  scorePerStack: readonly number[],
-  maxScorePerStack: readonly number[],
-  stackSize: number,
-  deckSize: number,
-  endGameLength: number,
-  discardClueTokenValue: number,
-  suitCompleteClueTokenValue: number,
-  currentClues: number,
-): number | undefined {
+export function getCluesStillUsableNotRounded({
+  score,
+  scorePerStack,
+  maxScorePerStack,
+  stackSize,
+  deckSize,
+  endGameLength,
+  discardClueTokenValue,
+  suitCompleteClueTokenValue,
+  currentClues,
+}: CluesStillUsableOptions): number | undefined {
   if (scorePerStack.length !== maxScorePerStack.length) {
     throw new Error(
       "Failed to calculate efficiency: scorePerStack must have the same length as maxScorePerStack.",
@@ -316,32 +328,22 @@ export function getCluesStillUsableNotRounded(
   return cluesFromDiscards + cluesFromSuits + currentClues;
 }
 
-export function getCluesStillUsable(
-  score: number,
-  scorePerStack: readonly number[],
-  maxScorePerStack: readonly number[],
-  stackSize: number,
-  deckSize: number,
-  endGameLength: number,
-  discardClueTokenValue: number,
-  suitCompleteClueTokenValue: number,
-  currentClues: number,
+/**
+ * Since we can't use up a fractional clue, we round it down for most purposes. This only matters in
+ * Clue Starved variants.
+ */
+export function roundCluesStillUsable(
+  cluesStillUsableNotRounded: number | undefined,
 ): number | undefined {
-  const result = getCluesStillUsableNotRounded(
-    score,
-    scorePerStack,
-    maxScorePerStack,
-    stackSize,
-    deckSize,
-    endGameLength,
-    discardClueTokenValue,
-    suitCompleteClueTokenValue,
-    currentClues,
-  );
+  return cluesStillUsableNotRounded === undefined
+    ? undefined
+    : Math.floor(cluesStillUsableNotRounded);
+}
 
-  // Since we can't use up a fractional clue, we round it down for most purposes. This only matters
-  // in Clue Starved variants.
-  return result === undefined ? undefined : Math.floor(result);
+export function getCluesStillUsable(
+  options: CluesStillUsableOptions,
+): number | undefined {
+  return roundCluesStillUsable(getCluesStillUsableNotRounded(options));
 }
 
 /**
@@ -364,17 +366,17 @@ export function getStartingCluesUsable(
   const discardClueTokenValue = getDiscardClueTokenValue(variant);
   const suitCompleteClueTokenValue = getSuitCompleteClueTokenValue(variant);
 
-  const startingClues = getCluesStillUsable(
+  const startingClues = getCluesStillUsable({
     score,
     scorePerStack,
     maxScorePerStack,
-    variant.stackSize,
+    stackSize: variant.stackSize,
     deckSize,
     endGameLength,
     discardClueTokenValue,
     suitCompleteClueTokenValue,
-    MAX_CLUES,
-  );
+    currentClues: MAX_CLUES,
+  });
   assertDefined(
     startingClues,
     "The number of starting clues usable was undefined.",

@@ -21,6 +21,7 @@ import {
   getPaceRisk,
   getStartingDeckSize,
   getStartingPace,
+  roundCluesStillUsable,
 } from "../../rules/stats.ts";
 import { getEndGameLength } from "../../rules/turn.ts";
 import type { CardOrder } from "../../types/CardOrder.ts";
@@ -88,25 +89,22 @@ export function getInitialGameState(metadata: GameMetadata): GameState {
   const pace = getStartingPace(startingDeckSize, maxScore, endGameLength);
   const paceRisk = getPaceRisk(pace, options.numPlayers);
   const scorePerStack = playStacks.map((playStack) => playStack.length);
-  const discardClueValue = getDiscardClueTokenValue(variant);
-  const suitClueValue = getSuitCompleteClueTokenValue(variant);
+  const discardClueTokenValue = getDiscardClueTokenValue(variant);
+  const suitCompleteClueTokenValue = getSuitCompleteClueTokenValue(variant);
   const score = sumArray(scorePerStack);
   const currentClues = getUnadjustedClueTokens(clueTokens, variant);
-  const cluesStillUsableNotRounded = getCluesStillUsableNotRounded(
+  const cluesStillUsableNotRounded = getCluesStillUsableNotRounded({
     score,
     scorePerStack,
     maxScorePerStack,
-    variant.stackSize,
-    startingDeckSize,
+    stackSize: variant.stackSize,
+    deckSize: startingDeckSize,
     endGameLength,
-    discardClueValue,
-    suitClueValue,
+    discardClueTokenValue,
+    suitCompleteClueTokenValue,
     currentClues,
-  );
-  const cluesStillUsable =
-    cluesStillUsableNotRounded === undefined
-      ? undefined
-      : Math.floor(cluesStillUsableNotRounded);
+  });
+  const cluesStillUsable = roundCluesStillUsable(cluesStillUsableNotRounded);
 
   return {
     turn,

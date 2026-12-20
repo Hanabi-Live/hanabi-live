@@ -19,12 +19,12 @@ import {
 } from "../rules/clueTokens.ts";
 import {
   getCardsGotten,
-  getCluesStillUsable,
   getCluesStillUsableNotRounded,
   getDoubleDiscardCard,
   getMaxScorePerStack,
   getPace,
   getPaceRisk,
+  roundCluesStillUsable,
 } from "../rules/stats.ts";
 import { getEndGameLength } from "../rules/turn.ts";
 import type { GameAction } from "../types/gameActions.ts";
@@ -246,27 +246,19 @@ function setScoreStats(
     gameState.clueTokens,
     variant,
   );
-  statsState.cluesStillUsable = getCluesStillUsable(
+  statsState.cluesStillUsableNotRounded = getCluesStillUsableNotRounded({
     score,
     scorePerStack,
-    statsState.maxScorePerStack,
-    variant.stackSize,
-    gameState.cardsRemainingInTheDeck,
-    numEndGameTurns,
+    maxScorePerStack: statsState.maxScorePerStack,
+    stackSize: variant.stackSize,
+    deckSize: gameState.cardsRemainingInTheDeck,
+    endGameLength: numEndGameTurns,
     discardClueTokenValue,
     suitCompleteClueTokenValue,
-    unadjustedClueTokens,
-  );
-  statsState.cluesStillUsableNotRounded = getCluesStillUsableNotRounded(
-    score,
-    scorePerStack,
-    statsState.maxScorePerStack,
-    variant.stackSize,
-    gameState.cardsRemainingInTheDeck,
-    numEndGameTurns,
-    discardClueTokenValue,
-    suitCompleteClueTokenValue,
-    unadjustedClueTokens,
+    currentClues: unadjustedClueTokens,
+  });
+  statsState.cluesStillUsable = roundCluesStillUsable(
+    statsState.cluesStillUsableNotRounded,
   );
 
   // Check if the final round has effectively started because it is guaranteed to start in a fixed

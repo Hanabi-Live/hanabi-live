@@ -151,17 +151,18 @@ describe("getPaceRisk", () => {
 describe("getCluesStillUsable", () => {
   test("discarding the first 5 gains a clue", () => {
     expect(
-      getCluesStillUsable(
-        0,
-        [0, 0, 0, 0, 0],
-        [5, 5, 5, 5, 4],
-        5,
-        getStartingDeckSize(2, CARDS_PER_HAND_2_PLAYER, DEFAULT_VARIANT) - 1,
-        2,
-        1,
-        1,
-        8,
-      ),
+      getCluesStillUsable({
+        score: 0,
+        scorePerStack: [0, 0, 0, 0, 0],
+        maxScorePerStack: [5, 5, 5, 5, 4],
+        stackSize: 5,
+        deckSize:
+          getStartingDeckSize(2, CARDS_PER_HAND_2_PLAYER, DEFAULT_VARIANT) - 1,
+        endGameLength: 2,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 8,
+      }),
     ).toBe(
       getStartingCluesUsable(
         2,
@@ -172,17 +173,18 @@ describe("getCluesStillUsable", () => {
   });
   test("discarding the second 5 does not gain a clue", () => {
     expect(
-      getCluesStillUsable(
-        0,
-        [0, 0, 0, 0, 0],
-        [5, 5, 5, 4, 4],
-        5,
-        getStartingDeckSize(2, CARDS_PER_HAND_2_PLAYER, DEFAULT_VARIANT) - 2,
-        2,
-        1,
-        1,
-        8,
-      ),
+      getCluesStillUsable({
+        score: 0,
+        scorePerStack: [0, 0, 0, 0, 0],
+        maxScorePerStack: [5, 5, 5, 4, 4],
+        stackSize: 5,
+        deckSize:
+          getStartingDeckSize(2, CARDS_PER_HAND_2_PLAYER, DEFAULT_VARIANT) - 2,
+        endGameLength: 2,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 8,
+      }),
     ).toBe(
       getStartingCluesUsable(
         2,
@@ -193,204 +195,204 @@ describe("getCluesStillUsable", () => {
   });
   test("playing a 5 does not gain a possible clue", () => {
     expect(
-      getCluesStillUsable(
-        4,
-        [0, 0, 0, 0, 4],
-        [5, 5, 5, 5, 5],
-        5,
-        26,
-        5,
-        1,
-        1,
-        4,
-      ),
+      getCluesStillUsable({
+        score: 4,
+        scorePerStack: [0, 0, 0, 0, 4],
+        maxScorePerStack: [5, 5, 5, 5, 5],
+        stackSize: 5,
+        deckSize: 26,
+        endGameLength: 5,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 4,
+      }),
     ).toBe(17);
     expect(
-      getCluesStillUsable(
-        5,
-        [0, 0, 0, 0, 5],
-        [5, 5, 5, 5, 5],
-        5,
-        25,
-        5,
-        1,
-        1,
-        5,
-      ),
+      getCluesStillUsable({
+        score: 5,
+        scorePerStack: [0, 0, 0, 0, 5],
+        maxScorePerStack: [5, 5, 5, 5, 5],
+        stackSize: 5,
+        deckSize: 25,
+        endGameLength: 5,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 5,
+      }),
     ).toBe(17);
   });
   test("discarding a non-critical card does not gain a possible clue", () => {
     expect(
-      getCluesStillUsable(
-        0,
-        [0, 0, 0, 0, 0],
-        [5, 5, 5, 5, 5],
-        5,
-        33,
-        2,
-        1,
-        1,
-        4,
-      ),
+      getCluesStillUsable({
+        score: 0,
+        scorePerStack: [0, 0, 0, 0, 0],
+        maxScorePerStack: [5, 5, 5, 5, 5],
+        stackSize: 5,
+        deckSize: 33,
+        endGameLength: 2,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 4,
+      }),
     ).toBe(18);
     expect(
-      getCluesStillUsable(
-        0,
-        [0, 0, 0, 0, 0],
-        [5, 5, 5, 5, 5],
-        5,
-        32,
-        2,
-        1,
-        1,
-        5,
-      ),
+      getCluesStillUsable({
+        score: 0,
+        scorePerStack: [0, 0, 0, 0, 0],
+        maxScorePerStack: [5, 5, 5, 5, 5],
+        stackSize: 5,
+        deckSize: 32,
+        endGameLength: 2,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 5,
+      }),
     ).toBe(18);
   });
   test("playing the last 1 in a 4-player game loses a clue", () => {
     expect(
-      getCluesStillUsable(
-        4,
-        [1, 1, 1, 1, 0],
-        [5, 5, 5, 5, 5],
-        5,
-        27,
-        4,
-        1,
-        1,
-        4,
-      ),
+      getCluesStillUsable({
+        score: 4,
+        scorePerStack: [1, 1, 1, 1, 0],
+        maxScorePerStack: [5, 5, 5, 5, 5],
+        stackSize: 5,
+        deckSize: 27,
+        endGameLength: 4,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 4,
+      }),
     ).toBe(18);
     expect(
-      getCluesStillUsable(
-        5,
-        [1, 1, 1, 1, 1],
-        [5, 5, 5, 5, 5],
-        5,
-        26,
-        4,
-        1,
-        1,
-        4,
-      ),
+      getCluesStillUsable({
+        score: 5,
+        scorePerStack: [1, 1, 1, 1, 1],
+        maxScorePerStack: [5, 5, 5, 5, 5],
+        stackSize: 5,
+        deckSize: 26,
+        endGameLength: 4,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 4,
+      }),
     ).toBe(17);
   });
   test("finishing an imperfect suit can lose a clue", () => {
     expect(
-      getCluesStillUsable(
-        15,
-        [3, 3, 3, 3, 3],
-        [5, 5, 5, 5, 4],
-        5,
-        17,
-        2,
-        1,
-        1,
-        4,
-      ),
+      getCluesStillUsable({
+        score: 15,
+        scorePerStack: [3, 3, 3, 3, 3],
+        maxScorePerStack: [5, 5, 5, 5, 4],
+        stackSize: 5,
+        deckSize: 17,
+        endGameLength: 2,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 4,
+      }),
     ).toBe(17);
     expect(
-      getCluesStillUsable(
-        16,
-        [3, 3, 3, 3, 4],
-        [5, 5, 5, 5, 4],
-        5,
-        16,
-        2,
-        1,
-        1,
-        4,
-      ),
+      getCluesStillUsable({
+        score: 16,
+        scorePerStack: [3, 3, 3, 3, 4],
+        maxScorePerStack: [5, 5, 5, 5, 4],
+        stackSize: 5,
+        deckSize: 16,
+        endGameLength: 2,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 4,
+      }),
     ).toBe(16);
   });
   test("finishing an imperfect suit may not lose a clue", () => {
     expect(
-      getCluesStillUsable(
-        15,
-        [3, 3, 3, 3, 3],
-        [5, 5, 5, 5, 4],
-        5,
-        16,
-        3,
-        1,
-        1,
-        4,
-      ),
+      getCluesStillUsable({
+        score: 15,
+        scorePerStack: [3, 3, 3, 3, 3],
+        maxScorePerStack: [5, 5, 5, 5, 4],
+        stackSize: 5,
+        deckSize: 16,
+        endGameLength: 3,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 4,
+      }),
     ).toBe(16);
     expect(
-      getCluesStillUsable(
-        16,
-        [3, 3, 3, 3, 4],
-        [5, 5, 5, 5, 4],
-        5,
-        15,
-        3,
-        1,
-        1,
-        4,
-      ),
+      getCluesStillUsable({
+        score: 16,
+        scorePerStack: [3, 3, 3, 3, 4],
+        maxScorePerStack: [5, 5, 5, 5, 4],
+        stackSize: 5,
+        deckSize: 15,
+        endGameLength: 3,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 4,
+      }),
     ).toBe(16);
   });
   test("the discard that draws the last card counts when the final round has a spare turn", () => {
     // 2 players: discard (5 clues), clue, play.
     expect(
-      getCluesStillUsable(
-        24,
-        [5, 5, 5, 5, 4],
-        [5, 5, 5, 5, 5],
-        5,
-        1,
-        2,
-        1,
-        1,
-        4,
-      ),
+      getCluesStillUsable({
+        score: 24,
+        scorePerStack: [5, 5, 5, 5, 4],
+        maxScorePerStack: [5, 5, 5, 5, 5],
+        stackSize: 5,
+        deckSize: 1,
+        endGameLength: 2,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 4,
+      }),
     ).toBe(5);
     // 3 players: discard, discard (2 clues), clue, clue, play.
     expect(
-      getCluesStillUsable(
-        24,
-        [5, 5, 5, 5, 4],
-        [5, 5, 5, 5, 5],
-        5,
-        2,
-        3,
-        1,
-        1,
-        0,
-      ),
+      getCluesStillUsable({
+        score: 24,
+        scorePerStack: [5, 5, 5, 5, 4],
+        maxScorePerStack: [5, 5, 5, 5, 5],
+        stackSize: 5,
+        deckSize: 2,
+        endGameLength: 3,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 0,
+      }),
     ).toBe(2);
   });
   test("the discard that draws the last card does not count when the final round has no spare turn", () => {
     // 2 players, 2 cards left to play: both turns of the final round are plays.
     expect(
-      getCluesStillUsable(
-        23,
-        [5, 5, 5, 4, 4],
-        [5, 5, 5, 5, 5],
-        5,
-        2,
-        2,
-        1,
-        1,
-        0,
-      ),
+      getCluesStillUsable({
+        score: 23,
+        scorePerStack: [5, 5, 5, 4, 4],
+        maxScorePerStack: [5, 5, 5, 5, 5],
+        stackSize: 5,
+        deckSize: 2,
+        endGameLength: 2,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 0,
+      }),
     ).toBe(1);
   });
   test("spare turns of the final round allow a discard and then a clue", () => {
     // 4 players, 1 card left to play: discard, clue, discard, clue, play.
     expect(
-      getCluesStillUsable(
-        24,
-        [5, 5, 5, 5, 4],
-        [5, 5, 5, 5, 5],
-        5,
-        1,
-        4,
-        1,
-        1,
-        0,
-      ),
+      getCluesStillUsable({
+        score: 24,
+        scorePerStack: [5, 5, 5, 5, 4],
+        maxScorePerStack: [5, 5, 5, 5, 5],
+        stackSize: 5,
+        deckSize: 1,
+        endGameLength: 4,
+        discardClueTokenValue: 1,
+        suitCompleteClueTokenValue: 1,
+        currentClues: 0,
+      }),
     ).toBe(2);
   });
 });

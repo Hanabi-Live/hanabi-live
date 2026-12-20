@@ -17,6 +17,7 @@ import {
   isAllCardPossibilitiesTrash,
   isCardClued,
   isCardInPlayerHand,
+  roundCluesStillUsable,
 } from "@hanabi-live/game";
 import type { CardNote } from "./types/CardNote.ts";
 import type { State } from "./types/State.ts";
@@ -78,10 +79,9 @@ export function getEfficiencyStats(
   const cardsGotten =
     stats.cardsGotten + (modifier ?? 0) + (cardsGottenByNotes ?? 0);
   const cardsNotGotten = Math.max(stats.maxScore - cardsGotten, 0);
-  const cluesStillUsable =
-    stats.cluesStillUsableNotRounded === undefined
-      ? undefined
-      : Math.floor(stats.cluesStillUsableNotRounded);
+  const cluesStillUsable = roundCluesStillUsable(
+    stats.cluesStillUsableNotRounded,
+  );
 
   return {
     cardsGotten: stats.cardsGotten,
