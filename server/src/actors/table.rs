@@ -171,7 +171,7 @@ impl TableActor {
         }
     }
     pub(super) fn view(&self) -> TableView {
-        let replay = matches!(self.table.phase, Phase::Replay { .. });
+        let replay = self.table.is_replay();
         let max_progress = i32::from(hanabi_protocol::MAX_PROGRESS);
         let progress = if let Some(s) = self.table.game() {
             if let Phase::Replay { replay, .. } = &self.table.phase {
@@ -523,7 +523,7 @@ impl TableActor {
     }
     /// The game's timers as they stand now, read without copying the table.
     fn timers(&self) -> Option<Timers> {
-        let live = matches!(self.table.phase, Phase::Live { .. });
+        let live = self.table.is_live();
         Some(Timers::of(self.table.game()?, live, self.elapsed_ms()))
     }
     /// When the table next has timed work: an expiring typing indicator or reconnection grace, an
@@ -639,7 +639,7 @@ impl TableActor {
     }
     pub(super) fn candidate(&self) -> TableSnapshot {
         let mut next = self.table.clone();
-        let live = matches!(next.phase, Phase::Live { .. });
+        let live = next.is_live();
         let now = Instant::now();
         let elapsed = self.elapsed_ms_at(now);
         *self
@@ -659,7 +659,7 @@ impl TableActor {
     /// the candidate was taken. A turn or an idle reset that restarts the idle timer lets the idle
     /// warning be sent again.
     fn install(&mut self, next: TableSnapshot) {
-        let was_replay = matches!(self.table.phase, Phase::Replay { .. });
+        let was_replay = self.table.is_replay();
         self.table = next;
         self.anchor = self
             .candidate_at
@@ -668,7 +668,7 @@ impl TableActor {
             .take()
             .unwrap_or_else(Instant::now);
         // Review time starts when a game becomes a replay, and ends when a replay is restarted.
-        let replay = matches!(self.table.phase, Phase::Replay { .. });
+        let replay = self.table.is_replay();
         if replay != was_replay {
             if was_replay {
                 self.credit_review(self.attendees.values(), self.anchor);
@@ -690,7 +690,7 @@ impl TableActor {
     /// When a user who enters the table started viewing it as a replay. A user who is already
     /// here, such as from another tab, keeps their start.
     pub(super) fn reviewing_since(&self, user: UserId) -> Option<Instant> {
-        matches!(self.table.phase, Phase::Replay { .. }).then(|| {
+        self.table.is_replay().then(|| {
             self.attendees
                 .get(&user)
                 .and_then(|a| a.reviewing_since)
@@ -784,8 +784,7 @@ impl TableActor {
                 .collect();
             self.queued_achievements.push((receiver, names));
         }
-        let became_replay = matches!(self.table.phase, Phase::Live { .. })
-            && matches!(next.phase, Phase::Replay { .. });
+        let became_replay = self.table.is_live() && next.is_replay();
         self.install(next);
         for a in self.attendees.values_mut() {
             if became_replay {
@@ -815,7 +814,7 @@ impl TableActor {
         if let Some(absent) = self.absent_players() {
             absent.remove(&s.user);
         }
-        let replay = matches!(self.table.phase, Phase::Replay { .. });
+        let replay = self.table.is_replay();
         if replay {
             let mut next = self.candidate();
             next.shadows.insert(s.user, None);
@@ -843,7 +842,7 @@ impl TableActor {
         if let Some(replaced) = &replaced {
             self.departed_typing_messages(&mut e, replaced);
         }
-        if matches!(self.table.phase, Phase::Pregame { .. }) {
+        if self.table.is_pregame() {
             self.pregame_messages(&mut e);
             e.enter(s.clone(), Status::Pregame, TableStage::Pregame);
             self.chat_history(&mut e, &s)?;
@@ -864,7 +863,7 @@ impl TableActor {
         initial: Option<(Arc<Session>, Vec<String>, RequestReply)>,
     ) {
         let mut pending = Pending::default();
-        if initial.is_none() && matches!(self.table.phase, Phase::Pregame { .. }) {
+        if initial.is_none() && self.table.is_pregame() {
             let pool = self.store.lobby_reads.clone();
             let users = self.table.seated_users().collect::<Vec<_>>();
             pending.start(
@@ -1183,7 +1182,7 @@ impl TableActor {
             .game()
             .context("A clock was read without a game")?;
         let now = self.timers().context("A clock was read without a game")?;
-        let live = matches!(self.table.phase, Phase::Live { .. }) && s.game.end.is_none();
+        let live = self.table.is_live() && s.game.end.is_none();
         let mut times = s.clocks.clone();
         times[s.game.active_player_index] = now.active_clock;
         Ok(hanabi_protocol::Clock {
@@ -1220,7 +1219,7 @@ impl TableActor {
     ) -> CommandResult<Started> {
         ensure_or_reject!(session.active(), "Stale session or unavailable authority.");
         // A game that ran out of time ends before the command runs, so the command sees the end.
-        if matches!(self.table.phase, Phase::Live { .. })
+        if self.table.is_live()
             && self
                 .timers()
                 .is_some_and(|t| t.idle_remaining == 0 || t.timed_out())
@@ -1231,7 +1230,7 @@ impl TableActor {
             let work = match &**message {
                 // Outside of the pregame, `chat_command` refuses the search.
                 ClientRequest::Chat(r) => (is_variant_discovery(&r.text)
-                    && matches!(self.table.phase, Phase::Pregame { .. }))
+                    && self.table.is_pregame())
                 .then(|| self.start_discovery(session.clone()).map(FutureExt::boxed)),
                 ClientRequest::TableJoin(r) => self
                     .start_password_check(&session, blocks, r)
@@ -1316,7 +1315,7 @@ impl TableActor {
                     a.loaded = true;
                 }
                 let mut e = self.effects();
-                if matches!(self.table.phase, Phase::Live { .. }) {
+                if self.table.is_live() {
                     self.add_all(
                         &mut e,
                         hanabi_protocol::event::CONNECTIONS,
@@ -1362,13 +1361,13 @@ impl TableActor {
             }
             self.publish(e).await?;
         }
-        if matches!(self.table.phase, Phase::Pregame { .. }) {
+        if self.table.is_pregame() {
             return Ok(());
         }
         let timers = self
             .timers()
             .context("A game's timers were read without a game")?;
-        if matches!(self.table.phase, Phase::Replay { .. }) {
+        if self.table.is_replay() {
             if timers.idle_remaining == 0 {
                 return self.retire().await;
             }

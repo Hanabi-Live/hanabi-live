@@ -123,7 +123,7 @@ impl TableActor {
             .as_ref()
             .map_or_else(Vec::new, |notice| self.read_shown_notice(notice));
         let s = self.table.game().context("Missing game")?;
-        let replay = matches!(self.table.phase, Phase::Replay { .. });
+        let replay = self.table.is_replay();
         let mut e = self.effects();
         for a in self.audience().filter(|a| a.loaded || a.synced) {
             let recipient = if let Some(seat) = self
@@ -422,15 +422,12 @@ impl TableActor {
     }
     /// Whether `a` may see the notes of the player in `seat`.
     fn sees_player_notes(&self, a: &Attendance, seat: usize) -> bool {
-        a.shadow.is_none_or(|shadow| shadow.index() == seat)
-            || matches!(self.table.phase, Phase::Replay { .. })
+        a.shadow.is_none_or(|shadow| shadow.index() == seat) || self.table.is_replay()
     }
     /// Whether `a` may see the notes of the spectator `user`. A replay shows every note, also to a
     /// spectator who shadowed a player and came back after the game ended.
     fn sees_spectator_notes(&self, a: &Attendance, user: UserId) -> bool {
-        user == a.session.user
-            || a.shadow.is_none()
-            || matches!(self.table.phase, Phase::Replay { .. })
+        user == a.session.user || a.shadow.is_none() || self.table.is_replay()
     }
     pub(super) fn observer_notes(&self, a: &Attendance) -> Vec<hanabi_protocol::AuthorNotes> {
         let Some(s) = self.table.game() else {
@@ -532,7 +529,7 @@ impl TableActor {
             .attendance(&session)
             .or_reject("Reattend before requesting private game data.")?;
         let s = self.table.game().or_reject("The game has not started.")?;
-        let replay = matches!(self.table.phase, Phase::Replay { .. });
+        let replay = self.table.is_replay();
         let seat = s.players.iter().position(|p| p.is(session.user));
         let mut e = self.effects();
         let data = if part == GameInfo::Init {
@@ -541,7 +538,7 @@ impl TableActor {
             // The seed finds other games on the same deck, so a live game keeps it hidden. Its
             // players chose a custom deal, so they know its seed.
             let custom_deal = self.table.extra.custom_seed.is_some();
-            let live = matches!(self.table.phase, Phase::Live { .. });
+            let live = self.table.is_live();
             let init = hanabi_protocol::GameInit {
                 player_names: s.players.iter().map(|p| p.name.as_str().into()).collect(),
                 mode: match (shared_replay, a.shadow) {

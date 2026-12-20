@@ -182,7 +182,7 @@ impl TableActor {
         spectating: bool,
         requested_shadow: Option<PlayerIndex>,
     ) -> CommandResult<()> {
-        let replay = matches!(self.table.phase, Phase::Replay { .. });
+        let replay = self.table.is_replay();
         let seat = self.table.seat_of(session.user);
         ensure_or_reject!(
             spectating || seat.is_some() || replay,
@@ -221,7 +221,7 @@ impl TableActor {
         } else {
             None
         };
-        let pregame = matches!(self.table.phase, Phase::Pregame { .. });
+        let pregame = self.table.is_pregame();
         // A spectator of a pregame who only changes whom they shadow stays on the pregame screen.
         let staying =
             pregame && spectating && self.attending(&session) && self.spectating(session.user);
@@ -329,7 +329,7 @@ impl TableActor {
     /// Keeps the seat of a pre-game player who connected again, while they stay in the lobby. A
     /// player who comes back to the pre-game attends it as well.
     pub(super) fn keep_lobby_seat(&mut self, session: Arc<Session>) {
-        if matches!(self.table.phase, Phase::Pregame { .. }) && self.table.is_seated(session.user) {
+        if self.table.is_pregame() && self.table.is_seated(session.user) {
             self.seated_in_lobby.insert(session.user, session);
         }
     }
@@ -343,14 +343,11 @@ impl TableActor {
         let returning = !attending
             && !remove
             && self.table.shadows.contains_key(&session.user)
-            && (matches!(self.table.phase, Phase::Replay { .. })
-                || !self.table.is_seated(session.user));
+            && (self.table.is_replay() || !self.table.is_seated(session.user));
         ensure_or_reject!(
             attending
                 || returning
-                || (remove
-                    && matches!(self.table.phase, Phase::Pregame { .. })
-                    && self.table.is_seated(session.user)),
+                || (remove && self.table.is_pregame() && self.table.is_seated(session.user)),
             "You are not attending this table."
         );
         let mut next = self.candidate();
@@ -359,7 +356,7 @@ impl TableActor {
         // Whether the user keeps a seat while they are in the lobby. It changes only after the
         // save, so that a failed leave changes nothing.
         let mut seated_in_lobby = false;
-        if matches!(next.phase, Phase::Pregame { .. }) {
+        if next.is_pregame() {
             if self.spectating(session.user) || returning {
                 if self.charge_notice(session.user) {
                     notices.extend(table_notice(
@@ -380,7 +377,7 @@ impl TableActor {
         }
         // A replay's leader who leaves passes the lead to someone who stays.
         let mut successor = None;
-        if matches!(next.phase, Phase::Replay { .. })
+        if next.is_replay()
             && next.owner.user_id == session.user
             && let Some(a) = self.audience().find(|a| a.session.user != session.user)
         {
@@ -421,10 +418,10 @@ impl TableActor {
         } else {
             self.effects()
         };
-        if matches!(self.table.phase, Phase::Pregame { .. }) {
+        if self.table.is_pregame() {
             self.pregame_messages(&mut e);
         }
-        if attending && matches!(self.table.phase, Phase::Live { .. }) {
+        if attending && self.table.is_live() {
             self.add_all(
                 &mut e,
                 hanabi_protocol::event::CONNECTIONS,
@@ -439,7 +436,7 @@ impl TableActor {
         }
         self.spectator_messages(&mut e);
         self.publish(e).await?;
-        if matches!(self.table.phase, Phase::Replay { .. })
+        if self.table.is_replay()
             && self.attendees.is_empty()
             && let Err(error) = self.retire().await
         {

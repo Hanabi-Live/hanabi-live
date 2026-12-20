@@ -4,7 +4,6 @@ use super::{
     setup::{Creation, prepare_table},
 };
 use crate::errors::{CommandError, CommandResult, Report};
-use crate::model::Phase;
 use crate::{
     integrations::IntegrationSlot,
     lobby::{OnlineUser, Publication},
@@ -822,7 +821,7 @@ impl Hub {
                     } else if self.tables.contains_key(&table.id) || allocation.id != table.id {
                         let _ = reply.send(Err(internal!("Duplicate table installation.")));
                     } else {
-                        if matches!(table.phase, Phase::Replay { .. }) {
+                        if table.is_replay() {
                             self.close_solo_replays(&session);
                         }
                         // The creator has seen the chat that preparing the table wrote.

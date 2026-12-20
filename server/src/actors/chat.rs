@@ -329,7 +329,7 @@ impl TableActor {
         let Some(game) = self.table.game() else {
             return "The game has not started yet.".into();
         };
-        let live = matches!(self.table.phase, Phase::Live { .. });
+        let live = self.table.is_live();
         if command == TableChatCommand::Seed {
             // The seed finds other games on the same deck, so a live game keeps it hidden.
             if live {
@@ -578,7 +578,7 @@ impl TableActor {
     ) -> CommandResult<()> {
         ensure_or_reject!(self.attending(&session), "Not attending.");
         ensure_or_reject!(
-            matches!(self.table.phase, Phase::Pregame { .. }),
+            self.table.is_pregame(),
             "You can only pick a variant before the game starts."
         );
         let offered = self
@@ -742,7 +742,7 @@ impl TableActor {
         }
         let mut next = self.candidate();
         if command == TableChatCommand::Tags {
-            let messages = if matches!(self.table.phase, Phase::Replay { .. }) {
+            let messages = if self.table.is_replay() {
                 let id = self
                     .table
                     .game()

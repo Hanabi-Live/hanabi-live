@@ -104,7 +104,7 @@ impl TableActor {
     async fn tag(&mut self, session: Arc<Session>, edit: TagEdit) -> CommandResult<()> {
         ensure_or_reject!(self.attending(&session), "Not attending.");
         let mut next = self.candidate();
-        let replay = matches!(next.phase, Phase::Replay { .. });
+        let replay = next.is_replay();
         let s = next.game_mut().or_reject("No game.")?;
         if replay {
             let game = s
@@ -208,12 +208,12 @@ impl TableActor {
     ) -> CommandResult<()> {
         ensure_or_reject!(self.attending(&session), "Not attending.");
         // Anyone at a shared replay can take the lead. Elsewhere, only the owner can pass it on.
-        let shared_replay = matches!(self.table.phase, Phase::Replay { .. }) && self.table.visible;
+        let shared_replay = self.table.is_replay() && self.table.visible;
         ensure_or_reject!(
             shared_replay || session.user == self.table.owner.user_id,
             "Only the table owner can change the leader."
         );
-        let target = if matches!(self.table.phase, Phase::Replay { .. }) {
+        let target = if self.table.is_replay() {
             self.audience()
                 .find(|a| a.session.user == user)
                 .map(|a| (a.session.user, a.session.name.clone()))
@@ -230,7 +230,7 @@ impl TableActor {
             "That player is already the leader."
         );
         ensure_or_reject!(
-            !matches!(self.table.phase, Phase::Replay { .. }) || self.table.visible,
+            !self.table.is_replay() || self.table.visible,
             "A solo replay cannot change its leader."
         );
         let owner = hanabi_protocol::UserRef {
@@ -277,7 +277,7 @@ impl TableActor {
                 owner,
             },
         );
-        if matches!(self.table.phase, Phase::Pregame { .. }) {
+        if self.table.is_pregame() {
             self.pregame_messages(&mut e);
         }
         self.publish(e).await
@@ -417,7 +417,7 @@ impl TableActor {
         session: &Arc<Session>,
         hide: bool,
     ) -> Option<CommandResult<impl Future<Output = Completed> + Send + 'static>> {
-        if !matches!(self.table.phase, Phase::Replay { .. }) {
+        if !self.table.is_replay() {
             return None;
         }
         Some(self.prepare_restart(session, hide))

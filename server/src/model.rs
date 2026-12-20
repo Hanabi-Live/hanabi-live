@@ -331,6 +331,15 @@ impl TableSnapshot {
             Phase::Live { snapshot, .. } | Phase::Replay { snapshot, .. } => &snapshot.players,
         }
     }
+    pub const fn is_pregame(&self) -> bool {
+        matches!(self.phase, Phase::Pregame { .. })
+    }
+    pub const fn is_live(&self) -> bool {
+        matches!(self.phase, Phase::Live { .. })
+    }
+    pub const fn is_replay(&self) -> bool {
+        matches!(self.phase, Phase::Replay { .. })
+    }
     /// The index of the seat of `user`, if they sit at this table.
     pub fn seat_of(&self, user: UserId) -> Option<usize> {
         self.players().iter().position(|p| p.is(user))
@@ -461,10 +470,12 @@ impl TableSnapshot {
         );
         ensure!(
             self.players().len() <= self.max_players
-                && self.players().iter().all(|p| p.id.map_or(
-                    matches!(self.phase, Phase::Replay { .. }) && self.extra.no_write_to_database,
-                    |id| id.get() > 0
-                ) && !p.name.is_empty()
+                && self.players().iter().all(|p| p
+                    .id
+                    .map_or(self.is_replay() && self.extra.no_write_to_database, |id| id
+                        .get()
+                        > 0)
+                    && !p.name.is_empty()
                     && p.name.len() <= crate::accounts::MAX_USERNAME_LENGTH),
             "Invalid players"
         );
@@ -500,7 +511,7 @@ impl TableSnapshot {
                 snapshot.validate()?;
                 // A game becomes a replay in the same commit that ends it.
                 ensure!(
-                    matches!(self.phase, Phase::Replay { .. }) || snapshot.game.end.is_none(),
+                    self.is_replay() || snapshot.game.end.is_none(),
                     "A finished game is stored as a live game"
                 );
                 ensure!(
