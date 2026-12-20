@@ -98,7 +98,6 @@ describe("Escape on the history screen", () => {
 function showForm() {
   lobbyPageShown.value = true;
   const section = document.createElement("section");
-  section.className = "lobby-page";
   const select = document.createElement("select");
   const option = document.createElement("option");
   select.append(option);

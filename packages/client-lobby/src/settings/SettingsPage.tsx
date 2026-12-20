@@ -21,7 +21,13 @@ import {
 } from "@hanabi-live/data";
 import { iRange, parseIntSafe } from "complete-common";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { CheckboxRow, RowGroup, RowLabel } from "../LobbyRows.tsx";
+import {
+  CheckboxRow,
+  FIELD_ROW_CLASS,
+  ROW_CONTROL_HEIGHT_CLASS,
+  RowGroup,
+  RowLabel,
+} from "../LobbyRows.tsx";
 import { PageTitle } from "../PageTitle.tsx";
 
 /** How long "Saved" stays beside a setting before it fades out. */
@@ -145,12 +151,13 @@ function SoundMoveRow() {
   const [status, showSaved] = useSavedStatus();
 
   return (
-    <li className="lobby-row">
+    <li className={FIELD_ROW_CLASS}>
       <RowLabel htmlFor="soundMove" icon="fa-music">
         Move sounds
       </RowLabel>
       {status}
       <Select
+        className={ROW_CONTROL_HEIGHT_CLASS}
         id="soundMove"
         onChange={(event) => {
           changeSetting(
@@ -190,7 +197,7 @@ function VolumeRow() {
   }, [showSaved]);
 
   return (
-    <li className="lobby-row tw:narrow-640:flex-col tw:narrow-640:items-stretch tw:narrow-640:gap-2">
+    <li className={FIELD_ROW_CLASS}>
       <RowLabel htmlFor="settings-volume-slider" icon="fa-volume-high">
         Volume
       </RowLabel>
@@ -237,7 +244,7 @@ function HGroupLevelRow({ shown }: { readonly shown: boolean }) {
 
   return (
     <li
-      className={`lobby-row ${useRevealClassName(shown)}`}
+      className={`${FIELD_ROW_CLASS} ${useRevealClassName(shown)}`}
       style={getFadeStyle(reducedMotion)}
     >
       <RowLabel htmlFor="hGroupLevel" icon="fa-signal">
@@ -252,7 +259,7 @@ function HGroupLevelRow({ shown }: { readonly shown: boolean }) {
       </RowLabel>
       {status}
       <Select
-        className={LEVEL_PICKER_CLASS}
+        className={`${LEVEL_PICKER_CLASS} ${ROW_CONTROL_HEIGHT_CLASS}`}
         id="hGroupLevel"
         onChange={(event) => {
           const level = parseIntSafe(event.target.value);

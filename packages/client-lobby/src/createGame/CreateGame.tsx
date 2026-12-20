@@ -57,7 +57,16 @@ import {
 } from "../createGameForm.ts";
 import { HELP } from "../help.ts";
 import * as lobbyPage from "../lobbyPage.ts";
-import { CheckboxRow, RowGroup, RowLabel } from "../LobbyRows.tsx";
+import {
+  CheckboxRow,
+  FIELD_ROW_CLASS,
+  ROW_CLASS,
+  ROW_CONTROL_HEIGHT_CLASS,
+  ROW_TEXT_FIELD_CLASS,
+  RowGroup,
+  RowLabel,
+  RowText,
+} from "../LobbyRows.tsx";
 import { PageTitle } from "../PageTitle.tsx";
 import type { Game } from "../pregame/pregameSlice.ts";
 import { Segmented } from "../Segmented.tsx";
@@ -312,7 +321,7 @@ export function CreateGame(): React.JSX.Element {
       <PageTitle>{TITLES[mode]}</PageTitle>
 
       <RowGroup heading="Table">
-        <li className="lobby-row">
+        <li className={FIELD_ROW_CLASS}>
           <RowLabel htmlFor="createTableName" icon="fa-signature">
             Name
           </RowLabel>
@@ -320,7 +329,7 @@ export function CreateGame(): React.JSX.Element {
                 the row. */}
           <span className="tw:relative tw:flex-[0_0_20em] tw:narrow-640:basis-auto">
             <input
-              className="tw:w-full"
+              className={`tw:w-full ${ROW_CONTROL_HEIGHT_CLASS}`}
               id="createTableName"
               onChange={(event) => {
                 change({ name: event.target.value }, false);
@@ -343,7 +352,7 @@ export function CreateGame(): React.JSX.Element {
             />
           </span>
         </li>
-        <li className="lobby-row">
+        <li className={FIELD_ROW_CLASS}>
           <RowLabel
             help={HELP.variants}
             htmlFor="create-game-variant-dropdown1"
@@ -364,7 +373,7 @@ export function CreateGame(): React.JSX.Element {
           />
         </li>
         {building && (
-          <li className="lobby-row" id="create-game-variant-builder">
+          <li className={ROW_CLASS} id="create-game-variant-builder">
             <VariantBuilder
               // A picked variant starts the builder again, even when the form already had it:
               // the builder can hold a deck with an empty place, which the form does not take.
@@ -380,7 +389,7 @@ export function CreateGame(): React.JSX.Element {
         <CheckboxRow
           checked={form.timed}
           // A narrow screen puts the fields below the description and the box.
-          className="tw:narrow-640:flex-row tw:narrow-640:flex-wrap tw:narrow-640:items-center"
+          className="tw:narrow-640:flex-wrap tw:narrow-640:gap-2"
           fields={
             <div className="tw:narrow-640:order-last tw:narrow-640:basis-full">
               {/* Dimmed while the table is untimed. A click on them then checks the box, like a
@@ -391,7 +400,7 @@ export function CreateGame(): React.JSX.Element {
               >
                 <CheckedInput
                   aria-label="Base time (minutes)"
-                  className="tw:min-w-0 tw:flex-1 tw:text-center"
+                  className={`tw:min-w-0 tw:flex-1 tw:text-center ${ROW_CONTROL_HEIGHT_CLASS}`}
                   disabled={!form.timed}
                   error={errors.timeBaseMinutes}
                   id="createTableTimeBaseMinutes"
@@ -407,7 +416,7 @@ export function CreateGame(): React.JSX.Element {
                 min +
                 <CheckedInput
                   aria-label="Time per turn (seconds)"
-                  className="tw:min-w-0 tw:flex-1 tw:text-center"
+                  className={`tw:min-w-0 tw:flex-1 tw:text-center ${ROW_CONTROL_HEIGHT_CLASS}`}
                   disabled={!form.timed}
                   error={errors.timePerTurnSeconds}
                   id="createTableTimePerTurnSeconds"
@@ -433,11 +442,10 @@ export function CreateGame(): React.JSX.Element {
         >
           Timed
         </CheckboxRow>
-        <li className="lobby-row">
-          <span className="lobby-row-text" id="createTableMaxPlayersLabel">
-            <i className="fas fa-users fa-fw" />
+        <li className={FIELD_ROW_CLASS}>
+          <RowText icon="fa-users" id="createTableMaxPlayersLabel">
             Max Players
-          </span>
+          </RowText>
           {/* As wide as the text fields, so that their edges line up. */}
           <Segmented
             className="tw:w-[20em] tw:narrow-640:w-auto tw:[&>label]:flex-1"
@@ -454,7 +462,7 @@ export function CreateGame(): React.JSX.Element {
         </li>
         {/* The password cannot change once the table exists. */}
         {mode === "create" && (
-          <li className="lobby-row">
+          <li className={FIELD_ROW_CLASS}>
             <RowLabel
               help={HELP.password}
               htmlFor="createTablePassword"
@@ -463,6 +471,7 @@ export function CreateGame(): React.JSX.Element {
               Password
             </RowLabel>
             <input
+              className={ROW_TEXT_FIELD_CLASS}
               id="createTablePassword"
               onChange={(event) => {
                 change({ password: event.target.value }, false);
@@ -473,7 +482,7 @@ export function CreateGame(): React.JSX.Element {
             />
           </li>
         )}
-        <li className="lobby-row">
+        <li className={FIELD_ROW_CLASS}>
           <RowLabel
             help={HELP.customSeed}
             htmlFor="create-game-seed"
@@ -483,6 +492,7 @@ export function CreateGame(): React.JSX.Element {
           </RowLabel>
           <CheckedInput
             autoComplete="off"
+            className={ROW_TEXT_FIELD_CLASS}
             error={errors.seed}
             id="create-game-seed"
             maxLength={MAX_SEED_LENGTH}
@@ -501,7 +511,7 @@ export function CreateGame(): React.JSX.Element {
       <button
         aria-busy={waiting}
         aria-disabled={blocked || waiting}
-        className={`button fit primary tw:mt-6 ${getWaitingButtonClass(waiting)}${blocked ? " disabled" : ""}`}
+        className={`button fit primary tw:mt-6 tw:text-[1em] ${getWaitingButtonClass(waiting)}${blocked ? " disabled" : ""}`}
         id="create-game-submit"
         ref={tooltipRef(blockedReason)}
         type="submit"
@@ -560,7 +570,7 @@ function VariantPicker({
     <div className={`tw:flex tw:items-center tw:gap-[0.9em] ${FIELD_WIDTH}`}>
       <div className="tw:min-w-0 tw:flex-1">
         <select
-          className="tw:w-full"
+          className={`tw:w-full ${ROW_CONTROL_HEIGHT_CLASS}`}
           id="create-game-variant-dropdown1"
           onChange={(event) => {
             if (event.target.value === CURATED_VARIANTS) {

@@ -72,7 +72,7 @@ export function LobbyPages(): React.JSX.Element | undefined {
   const { id, Page, width } = PAGES[page];
   return (
     <section
-      className={`box lobby-page tw:mx-auto tw:my-0 tw:h-auto tw:max-h-full tw:overflow-y-auto tw:p-6 tw:[scrollbar-gutter:stable] ${width}`}
+      className={`box tw:mx-auto tw:my-0 tw:h-auto tw:max-h-full tw:overflow-y-auto tw:p-6 tw:[scrollbar-gutter:stable] ${width}`}
       id={id}
       key={page}
       ref={sectionRef}

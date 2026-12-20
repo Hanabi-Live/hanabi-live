@@ -33,6 +33,7 @@ import {
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckedInput } from "../CheckedInput.tsx";
+import { ROW_CONTROL_HEIGHT_CLASS } from "../LobbyRows.tsx";
 import { SuitDot } from "./SuitDot.tsx";
 import type {
   Choice,
@@ -873,7 +874,7 @@ function NameField({
         autoComplete="off"
         // The field takes the focus as it appears, as the pencil that it replaces had it.
         autoFocus
-        className="tw:w-[30em] tw:max-w-full tw:min-w-0"
+        className={`tw:w-[30em] tw:max-w-full tw:min-w-0 ${ROW_CONTROL_HEIGHT_CLASS}`}
         // A phone's keyboard labels its Enter key "Done", which looks up the name.
         enterKeyHint="done"
         error={error}

@@ -146,9 +146,7 @@ export async function toggleHGroupConventions(
   on: boolean,
 ): Promise<void> {
   if ((await page.locator("#hGroupConventions").isChecked()) !== on) {
-    await page
-      .locator('.lobby-row-checkbox label[for="hGroupConventions"]')
-      .click();
+    await page.locator("#hGroupConventions + label").click();
   }
 }
 

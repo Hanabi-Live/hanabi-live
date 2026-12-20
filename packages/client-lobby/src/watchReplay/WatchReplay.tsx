@@ -10,8 +10,8 @@ import {
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { setReplayHypothetical } from "@hanabi-live/client-core/replayHypothetical.ts";
 import {
-  WaitingLabel,
   getWaitingButtonClass,
+  WaitingLabel,
 } from "@hanabi-live/client-core/WaitingCard.tsx";
 import { parseIntSafe } from "complete-common";
 import { useEffect, useRef, useState } from "react";
@@ -21,7 +21,15 @@ import type { GameJson } from "../gameJson.ts";
 import { parseGameJson } from "../gameJson.ts";
 import { HELP } from "../help.ts";
 import * as lobbyPage from "../lobbyPage.ts";
-import { CheckboxRow, RowGroup, RowLabel } from "../LobbyRows.tsx";
+import {
+  CheckboxRow,
+  COLUMN_ROW_CLASS,
+  FIELD_ROW_CLASS,
+  ROW_TEXT_FIELD_CLASS,
+  RowGroup,
+  RowLabel,
+  RowText,
+} from "../LobbyRows.tsx";
 import { PageTitle } from "../PageTitle.tsx";
 import { replayVisibility } from "../replayVisibility.ts";
 import { Segmented } from "../Segmented.tsx";
@@ -148,11 +156,8 @@ export function WatchReplay(): React.JSX.Element {
       <PageTitle>Watch a Specific Replay</PageTitle>
 
       <RowGroup heading="Replay">
-        <li className="lobby-row">
-          <span className="lobby-row-text">
-            <i className="fas fa-database fa-fw" />
-            Source
-          </span>
+        <li className={FIELD_ROW_CLASS}>
+          <RowText icon="fa-database">Source</RowText>
           <Segmented
             name="replay-source"
             onChange={setSource}
@@ -164,12 +169,13 @@ export function WatchReplay(): React.JSX.Element {
           />
         </li>
         {source === "id" ? (
-          <li className="lobby-row">
+          <li className={FIELD_ROW_CLASS}>
             <RowLabel htmlFor="replay-id" icon="fa-fingerprint">
               ID
             </RowLabel>
             <CheckedInput
               autoComplete="off"
+              className={ROW_TEXT_FIELD_CLASS}
               error={idError}
               id="replay-id"
               inputMode="numeric"
@@ -181,7 +187,7 @@ export function WatchReplay(): React.JSX.Element {
           </li>
         ) : (
           // A pasted game is too long for one line, so its box goes below its description.
-          <li className="lobby-row tw:flex-col tw:items-stretch tw:gap-2">
+          <li className={COLUMN_ROW_CLASS}>
             <RowLabel
               help={HELP.jsonGames}
               htmlFor="replay-json"
@@ -216,11 +222,8 @@ export function WatchReplay(): React.JSX.Element {
       </RowGroup>
 
       <RowGroup heading="Viewing">
-        <li className="lobby-row">
-          <span className="lobby-row-text">
-            <i className="fas fa-share-nodes fa-fw" />
-            Visibility
-          </span>
+        <li className={FIELD_ROW_CLASS}>
+          <RowText icon="fa-share-nodes">Visibility</RowText>
           <Segmented
             name="replay-visibility"
             onChange={setVisibility}
@@ -258,7 +261,7 @@ export function WatchReplay(): React.JSX.Element {
       <button
         aria-busy={waiting}
         aria-disabled={waiting}
-        className={`button fit primary tw:mt-6 ${getWaitingButtonClass(waiting)}`}
+        className={`button fit primary tw:mt-6 tw:text-[1em] ${getWaitingButtonClass(waiting)}`}
         id="replay-submit"
         type="submit"
       >
