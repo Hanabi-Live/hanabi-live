@@ -264,21 +264,6 @@ export function startProcess(directory: string): ProcessState {
   };
 }
 
-export function summary(values: readonly number[]): {
-  count: number;
-  p50Milliseconds: number | undefined;
-  p95Milliseconds: number | undefined;
-  maxMilliseconds: number | undefined;
-} {
-  const sorted = values.toSorted((a, b) => a - b);
-  return {
-    count: sorted.length,
-    p50Milliseconds: sorted[Math.floor(sorted.length * 0.5)],
-    p95Milliseconds: sorted[Math.floor(sorted.length * 0.95)],
-    maxMilliseconds: sorted.at(-1),
-  };
-}
-
 export async function settleLanes(
   tasks: ReadonlyArray<Promise<void>>,
 ): Promise<void> {

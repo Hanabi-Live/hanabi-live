@@ -3,7 +3,6 @@ import { DEFAULT_MAX_PLAYERS, SERVER_EVENT_SCHEMAS } from "@hanabi-live/data";
 import { expect, test } from "bun:test";
 import { assertDefined } from "complete-common";
 import { once } from "node:events";
-import { readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import type { WebSocket } from "ws";
 import {
@@ -16,12 +15,8 @@ import {
   settleLanes,
   socketClient,
   stopChild,
-  summary,
   withServerRoot,
 } from "./mainProcessSupport.ts";
-
-/** Whether the system reports the server's memory in "/proc". */
-const REPORTS_MEMORY = process.platform === "linux";
 
 /** The deal of this two-player seed lets the players alternate 25 plays. */
 const SEED_SUFFIX = "77621";
@@ -34,21 +29,12 @@ const PLAYS = [
 databaseDescribe("normal-server protocol workload", () => {
   test("executes matched gameplay, live reconnects, and cold historical replays", async () => {
     await withServerRoot(
-      "normal-comparison",
+      "normal-workload",
       "localhost",
       async ({ database, start: startServer }) => {
         const sql = database.connect();
         let processState: ReturnType<typeof startServer> | undefined;
         const sockets = new Set<WebSocket>();
-        const samples = {
-          action: [] as number[],
-          liveReconnect: [] as number[],
-          replay: [] as number[],
-          reconnect: [] as number[],
-          replayHistoryReady: [] as number[],
-          reconnectHistoryReady: [] as number[],
-        };
-        let peakRssKib = 0;
         const completed: Array<{
           gameId: number;
           aliceCookie: string;
@@ -62,23 +48,6 @@ databaseDescribe("normal-server protocol workload", () => {
           });
           expect(page.status).toBe(200);
           await page.text();
-          // Only Linux reports a process's memory in "/proc", so on another system, such as a
-          // developer's Mac, the report has none.
-          async function sample() {
-            if (!REPORTS_MEMORY || processState?.child.pid === undefined) {
-              return;
-            }
-            const status = await readFile(
-              `/proc/${processState.child.pid}/status`,
-              "utf8",
-            );
-            peakRssKib = Math.max(
-              peakRssKib,
-              Number(
-                /VmHWM:\s+(?<kib>\d+)/u.exec(status)?.groups?.["kib"] ?? 0,
-              ),
-            );
-          }
 
           async function connect(cookie: string) {
             const peer = socketClient(address, cookie);
@@ -122,7 +91,6 @@ databaseDescribe("normal-server protocol workload", () => {
               history,
             };
           }
-          const gameplayStart = performance.now();
           await settleLanes(
             Array.from({ length: 4 }, async (_, lane) => {
               for (let game = 0; game < 2; game++) {
@@ -183,7 +151,6 @@ databaseDescribe("normal-server protocol workload", () => {
                 ).toEqual([0, 1]);
                 for (const [turn, order] of PLAYS.entries()) {
                   const peer = turn % 2 === aliceSeat ? alice : bob;
-                  const start = performance.now();
                   peer.send("playerAction", {
                     tableId,
                     action: {
@@ -200,12 +167,10 @@ databaseDescribe("normal-server protocol workload", () => {
                           event.type === "play" && event.order === order,
                       ),
                   );
-                  samples.action.push(performance.now() - start);
                   if (turn !== 4) {
                     continue;
                   }
 
-                  const reconnectStart = performance.now();
                   await close(alice);
                   alice = await connect(aliceCookie);
                   alice.send("tableReattend", { tableId });
@@ -229,9 +194,6 @@ databaseDescribe("normal-server protocol workload", () => {
                         && event.identity === undefined,
                     ),
                   ).toBe(true);
-                  samples.liveReconnect.push(
-                    performance.now() - reconnectStart,
-                  );
                 }
                 await alice.receive(
                   "gameFinished",
@@ -262,7 +224,6 @@ databaseDescribe("normal-server protocol workload", () => {
               }
             }),
           );
-          const gameplayMilliseconds = performance.now() - gameplayStart;
           expect(await sql`SELECT score FROM games`).toEqual<unknown>(
             Array.from({ length: 8 }, () => ({ score: 25 })),
           );
@@ -299,7 +260,6 @@ databaseDescribe("normal-server protocol workload", () => {
             }
             await delay(10);
           }
-          await sample();
           await stopChild(processState.child);
           processState = startServer();
           address = await bounded(
@@ -307,7 +267,6 @@ databaseDescribe("normal-server protocol workload", () => {
             "Server cold replay readiness",
           );
           await delay(50);
-          const readStart = performance.now();
           async function readReplay(
             peer: ReturnType<typeof socketClient>,
             gameId: number,
@@ -334,9 +293,7 @@ databaseDescribe("normal-server protocol workload", () => {
             expect(
               replay.history.events.filter((event) => event.type === "play"),
             ).toHaveLength(25);
-            const historyReady = performance.now();
             await unattend(peer, tableId);
-            return historyReady;
           }
           await settleLanes(
             completed.map(async (game) => {
@@ -344,48 +301,18 @@ databaseDescribe("normal-server protocol workload", () => {
               await settleLanes([
                 (async () => {
                   for (let index = 0; index < 20; index++) {
-                    const start = performance.now();
-                    const ready = await readReplay(peer, game.gameId);
-                    samples.replayHistoryReady.push(ready - start);
-                    samples.replay.push(performance.now() - start);
+                    await readReplay(peer, game.gameId);
                   }
                 })(),
                 (async () => {
                   for (let index = 0; index < 10; index++) {
-                    const start = performance.now();
                     const returning = await connect(game.aliceCookie);
-                    const ready = await readReplay(returning, game.gameId);
-                    samples.reconnectHistoryReady.push(ready - start);
+                    await readReplay(returning, game.gameId);
                     await close(returning);
-                    samples.reconnect.push(performance.now() - start);
                   }
                 })(),
               ]);
               await close(peer);
-            }),
-          );
-          await sample();
-          const latency = Object.fromEntries(
-            Object.entries(samples).map(([name, values]) => [
-              name,
-              summary(values),
-            ]),
-          );
-          console.info(
-            "NORMAL_SERVER_EVALUATION",
-            JSON.stringify({
-              language: "rust",
-              driverBun: process.versions.bun,
-              scope:
-                "Release-mode server with real login, cookies, client protocol, and disposable PostgreSQL live state and history. Not a capacity benchmark.",
-              seed: `p2v0s${SEED_SUFFIX}`,
-              games: completed.length,
-              lanes: 4,
-              peakRssKib: REPORTS_MEMORY ? peakRssKib : undefined,
-              stateStore: "PostgreSQL",
-              gameplayMilliseconds,
-              mixedReadMilliseconds: performance.now() - readStart,
-              latency,
             }),
           );
         } catch (error) {
