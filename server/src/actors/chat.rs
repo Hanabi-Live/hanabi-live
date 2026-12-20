@@ -538,20 +538,14 @@ impl TableActor {
             self.attending(&requester),
             "Variant requester is no longer at this table."
         );
-        let mut e = self.effects();
         let Some(offered) = found? else {
-            let message = private_server_chat(
-                self.table.id,
-                &requester.name,
-                &format!(
-                    "This team has the {}-player max score in every variant. Create a new variant!",
-                    query.participants.len()
-                ),
+            let text = format!(
+                "This team has the {}-player max score in every variant. Create a new variant!",
+                query.participants.len()
             );
-            e.messages
-                .push((requester, frame(hanabi_protocol::event::CHAT, message)));
-            return self.publish(e).await;
+            return self.whisper(requester, &text).await;
         };
+        let mut e = self.effects();
         let choices = VariantChoices {
             table_id: self.table.id,
             kind: offered.kind,
@@ -651,38 +645,14 @@ impl TableActor {
         if let Some(response) = command.as_ref().and_then(ChatCommand::general_response) {
             let responses = match response {
                 crate::lobby::GeneralResponse::Private(response) => {
-                    let mut e = self.effects();
-                    let message = private_server_chat(self.table.id, &session.name, &response);
-                    e.messages
-                        .push((session, frame(hanabi_protocol::event::CHAT, message)));
-                    return self.publish(e).await;
+                    return self.whisper(session, &response).await;
                 }
                 crate::lobby::GeneralResponse::Public(response) => vec![response],
                 crate::lobby::GeneralResponse::Runtime { command, args } => {
                     self.info.runtime_response(command, &args)
                 }
             };
-            let mut messages = vec![authored_chat(self.table.id, &session.name, &text)];
-            messages.extend(
-                responses
-                    .iter()
-                    .map(|response| server_chat(self.table.id, response)),
-            );
-            let mut next = self.candidate();
-            push_chat(
-                &mut next,
-                messages.iter().enumerate().map(|(index, message)| {
-                    let author = (index == 0).then_some(session.user);
-                    (author, message.clone())
-                }),
-            )?;
-            self.persist(next).await?;
-            let mut e = self.effects();
-            for message in messages {
-                self.add_chat(&mut e, &message);
-            }
-            self.stop_typing(&mut e, &session);
-            return self.publish(e).await;
+            return self.say(&session, &text, &responses).await;
         }
         if let Some(ChatCommand {
             kind: CommandKind::Table(table_command),
@@ -700,20 +670,43 @@ impl TableActor {
             .as_ref()
             .filter(|command| matches!(command.kind, CommandKind::Unknown))
         {
-            let message =
-                private_server_chat(self.table.id, &session.name, &command.invalid_response());
-            let mut e = self.effects();
-            e.messages
-                .push((session, frame(hanabi_protocol::event::CHAT, message)));
-            return self.publish(e).await;
+            return self.whisper(session, &command.invalid_response()).await;
         }
-        let message = authored_chat(self.table.id, &session.name, &text);
+        self.say(&session, &text, &[]).await
+    }
+    /// Sends a message from the server that only `session` sees. The table does not keep it.
+    async fn whisper(&self, session: Arc<Session>, text: &str) -> CommandResult<()> {
+        let message = private_server_chat(self.table.id, &session.name, text);
+        let mut e = self.effects();
+        e.messages
+            .push((session, frame(hanabi_protocol::event::CHAT, message)));
+        self.publish(e).await
+    }
+    /// Saves a message of `session`, and then each reply of the server to it, and sends them to
+    /// everyone at the table.
+    async fn say(
+        &mut self,
+        session: &Session,
+        text: &str,
+        replies: &[String],
+    ) -> CommandResult<()> {
+        let authored = authored_chat(self.table.id, &session.name, text);
+        let replies: Vec<Chat> = replies
+            .iter()
+            .map(|reply| server_chat(self.table.id, reply))
+            .collect();
         let mut next = self.candidate();
-        push_chat(&mut next, [(Some(session.user), message.clone())])?;
+        push_chat(
+            &mut next,
+            std::iter::once((Some(session.user), authored.clone()))
+                .chain(replies.iter().map(|reply| (None, reply.clone()))),
+        )?;
         self.persist(next).await?;
         let mut e = self.effects();
-        self.add_chat(&mut e, &message);
-        self.stop_typing(&mut e, &session);
+        for message in std::iter::once(&authored).chain(&replies) {
+            self.add_chat(&mut e, message);
+        }
+        self.stop_typing(&mut e, session);
         self.publish(e).await
     }
     /// The author of a message that everyone sees no longer types. The clients take the author off
@@ -745,11 +738,7 @@ impl TableActor {
             } else {
                 self.game_detail(command)
             };
-            let message = private_server_chat(self.table.id, &session.name, &reply);
-            let mut e = self.effects();
-            e.messages
-                .push((session, frame(hanabi_protocol::event::CHAT, message)));
-            return self.publish(e).await;
+            return self.whisper(session, &reply).await;
         }
         let mut next = self.candidate();
         if command == TableChatCommand::Tags {
