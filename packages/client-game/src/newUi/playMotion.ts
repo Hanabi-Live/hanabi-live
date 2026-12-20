@@ -13,7 +13,7 @@ import {
   measure,
 } from "@hanabi-live/client-core/screenScale.ts";
 import { MAX_STRIKES } from "@hanabi-live/game";
-import { clamp } from "complete-common";
+import { SECOND_IN_MILLISECONDS, clamp } from "complete-common";
 import { QUARTER_TURN_DEGREES, WARNING_COLOR } from "../constants.ts";
 import {
   FLASH_START_RADIUS,
@@ -215,7 +215,7 @@ function uniform(scale: number): {
 
 /** The progress (from 0 to 1) of a step that starts at `start` and lasts `duration`. */
 function progress(time: number, start: number, duration: number): number {
-  return Math.min(1, Math.max(0, (time - start) / duration));
+  return clamp((time - start) / duration, 0, 1);
 }
 
 /**
@@ -268,7 +268,7 @@ export function animateSampled(
 ): Animation {
   const count = Math.max(
     2,
-    Math.ceil((duration / 1000) * SAMPLES_PER_SECOND) + 1,
+    Math.ceil((duration / SECOND_IN_MILLISECONDS) * SAMPLES_PER_SECOND) + 1,
   );
   const keyframes: Keyframe[] = [];
   for (let i = 0; i < count; i++) {
@@ -559,8 +559,8 @@ export function animateMisplay(
         -Math.PI / 2 + randomBetween(-spread, spread),
         randomBetween(0.22, 0.55) * unit,
         0.28 * unit,
-        duration * randomBetween(0.7, 1.2) * 1000,
-        sparksStart * 1000,
+        duration * randomBetween(0.7, 1.2) * SECOND_IN_MILLISECONDS,
+        sparksStart * SECOND_IN_MILLISECONDS,
       );
     }
   }
@@ -570,7 +570,7 @@ export function animateMisplay(
       const x = origin.x + randomBetween(-0.12, 0.12) * unit;
       const drift = randomBetween(-0.18, 0.18) * unit;
       const rise = randomBetween(0.5, 0.88) * unit;
-      const duration = SMOKE_SECONDS * 1000;
+      const duration = SMOKE_SECONDS * SECOND_IN_MILLISECONDS;
       addEffect(
         {
           x,
@@ -593,13 +593,13 @@ export function animateMisplay(
             opacity: 0.55 * Math.sin(Math.PI * t),
           };
         },
-        (smokeStart + i * SMOKE_STAGGER_SECONDS) * 1000,
+        (smokeStart + i * SMOKE_STAGGER_SECONDS) * SECOND_IN_MILLISECONDS,
       );
     }
   }
 
   function rays(raysStart: number, at: Point) {
-    const duration = RAYS_SECONDS * 1000;
+    const duration = RAYS_SECONDS * SECOND_IN_MILLISECONDS;
     for (let i = 0; i < NUM_RAYS; i++) {
       const angle = (i / NUM_RAYS) * 2 * Math.PI + randomBetween(0, 0.2);
       const length = randomBetween(0.42, 0.65) * unit;
@@ -625,7 +625,7 @@ export function animateMisplay(
             opacity: 1 - t * t,
           };
         },
-        raysStart * 1000,
+        raysStart * SECOND_IN_MILLISECONDS,
       );
     }
   }
@@ -738,16 +738,16 @@ export function animateMisplay(
     unit,
     FLASH_RADIUS,
     FLASH_COLOR,
-    FLASH_SECONDS * 1000,
-    explosion * 1000,
+    FLASH_SECONDS * SECOND_IN_MILLISECONDS,
+    explosion * SECOND_IN_MILLISECONDS,
   );
   addRing(
     blast,
     unit,
     RING_RADIUS,
     RING_COLOR,
-    RING_SECONDS * 1000,
-    explosion * 1000,
+    RING_SECONDS * SECOND_IN_MILLISECONDS,
+    explosion * SECOND_IN_MILLISECONDS,
   );
   rays(explosion, blast);
   smoke(explosion, blast, 4);
@@ -798,10 +798,10 @@ export function animateMisplay(
     return step.pose(progress(seconds, step.start, step.duration));
   }
 
-  const total = time * 1000;
+  const total = time * SECOND_IN_MILLISECONDS;
   const restore = raiseMovingCard(element, PLAYED_CARD_Z_INDEX);
   const cardAnimation = animateSampled(element, total, (ms) => {
-    const { pose } = poseAt(ms / 1000);
+    const { pose } = poseAt(ms / SECOND_IN_MILLISECONDS);
     return {
       transform: poseTransform(to, {
         ...pose,
@@ -827,7 +827,7 @@ export function animateMisplay(
   element.append(scorch);
   onEnd(
     animateSampled(scorch, total, (ms) => ({
-      opacity: poseAt(ms / 1000).scorch,
+      opacity: poseAt(ms / SECOND_IN_MILLISECONDS).scorch,
     })),
     () => {
       scorch.remove();
@@ -844,7 +844,7 @@ export function animateMisplay(
   // An attribute gives the box its empty look. Do not animate its background color instead: Chrome
   // 157 runs such an animation on the compositor, and then sometimes crashes the tab when the box's
   // style changes.
-  const explosionMilliseconds = explosion * 1000;
+  const explosionMilliseconds = explosion * SECOND_IN_MILLISECONDS;
   strikeBox.toggleAttribute(STRIKE_PENDING_ATTRIBUTE, true);
   onEnd(
     strikeBox.animate([], {
@@ -872,7 +872,7 @@ export function animateMisplay(
     ],
     {
       id: PLAY_EFFECT_ANIMATION_ID,
-      duration: STRIKE_POP_SECONDS * 1000,
+      duration: STRIKE_POP_SECONDS * SECOND_IN_MILLISECONDS,
       delay: explosionMilliseconds,
     },
   );
@@ -881,7 +881,8 @@ export function animateMisplay(
     strikeout(
       root,
       unit,
-      (explosion + STRIKE_POP_SECONDS + STRIKEOUT_DELAY_SECONDS) * 1000,
+      (explosion + STRIKE_POP_SECONDS + STRIKEOUT_DELAY_SECONDS)
+        * SECOND_IN_MILLISECONDS,
     );
   }
 }
@@ -893,7 +894,7 @@ const STRIKEOUT_SCORE_RED_PART = 0.5;
  * The strike that ends the game: every strike box flashes red with a ring, and the score glows red.
  */
 function strikeout(root: HTMLElement, unit: number, delay: number) {
-  const duration = STRIKEOUT_SECONDS * 1000;
+  const duration = STRIKEOUT_SECONDS * SECOND_IN_MILLISECONDS;
   const boxes = root.querySelectorAll<HTMLElement>("[data-strike-box]");
   if (boxes.length !== MAX_STRIKES) {
     return;
@@ -905,7 +906,7 @@ function strikeout(root: HTMLElement, unit: number, delay: number) {
       unit,
       STRIKEOUT_RING_RADIUS,
       WARNING_COLOR,
-      STRIKEOUT_RING_SECONDS * 1000,
+      STRIKEOUT_RING_SECONDS * SECOND_IN_MILLISECONDS,
       delay,
     );
     addEffect(
