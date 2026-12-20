@@ -3,7 +3,7 @@
 
 /* eslint-disable no-await-in-loop -- The accounts send their requests in order. */
 
-import type { playerActionRequestSchema, UserId } from "@hanabi-live/data";
+import type { playerActionRequestSchema } from "@hanabi-live/data";
 import { DEFAULT_MAX_PLAYERS, SERVER_EVENT_SCHEMAS } from "@hanabi-live/data";
 import type {
   CardOrder,
@@ -24,13 +24,13 @@ import {
 } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import type * as z from "zod";
-import type { SocketClient } from "./mainProcessSupport.ts";
+import type { Player } from "./mainProcessSupport.ts";
 import {
   connectClient,
-  entersGame,
-  loadGame,
+  createTable,
   login,
   ourPlayerIndex,
+  startTable,
 } from "./mainProcessSupport.ts";
 
 /** The seed of the first seeded game: two players, the variant with ID 0, and the first seed. */
@@ -273,26 +273,16 @@ export interface Cast {
   readonly closeState: () => Promise<void>;
 }
 
-type Peer = SocketClient & { readonly userId: UserId };
-
 async function connect(
   address: string,
   username: string,
   bot = false,
-): Promise<Peer> {
-  const { welcome, ...peer } = await connectClient(
-    address,
-    await login(address, username, bot),
-    bot,
-  );
-  return {
-    ...peer,
-    userId: welcome.userId,
-  };
+): Promise<Player> {
+  return await connectClient(address, await login(address, username, bot), bot);
 }
 
 /** The events of a game, as a peer sees them. A spectator sees every card. */
-async function loadEvents(peer: Peer, tableId: number) {
+async function loadEvents(peer: Player, tableId: number) {
   peer.send("gameStateLoad", { tableId });
   const { events } = await peer.receive(
     "gameState",
@@ -304,36 +294,28 @@ async function loadEvents(peer: Peer, tableId: number) {
 type GameEvents = Awaited<ReturnType<typeof loadEvents>>;
 
 /** Starts a table's game and loads it for each of its players. Returns each player's seat. */
-async function startTable(
-  owner: Peer,
-  players: readonly Peer[],
+async function startSeats(
+  owner: Player,
+  players: readonly Player[],
   tableId: number,
-): Promise<ReadonlyMap<Peer, number>> {
-  owner.send("tableStart", {
-    tableId,
-    intendedPlayerIds: players.map((peer) => peer.userId),
-  });
-  const seats = await Promise.all(
-    players.map(async (peer) => {
-      await peer.receive(
-        "tableJoined",
-        SERVER_EVENT_SCHEMAS.tableJoined,
-        entersGame,
-      );
-      const { init } = await loadGame(peer, tableId);
-      const index = ourPlayerIndex(init);
-      assertDefined(index, "The game has no seat for the account.");
-      return [peer, index] as const;
+): Promise<ReadonlyMap<Player, number>> {
+  const games = await startTable(owner, players, tableId);
+  return new Map(
+    players.map((peer, index) => {
+      const game = games[index];
+      assertDefined(game, "The game did not load for the account.");
+      const seat = ourPlayerIndex(game.init);
+      assertDefined(seat, "The game has no seat for the account.");
+      return [peer, seat] as const;
     }),
   );
-  return new Map(seats);
 }
 
 /**
  * Makes every account leave a table, which closes it. The first account must still attend it, and
  * gets the lobby's message that the table is gone.
  */
-async function closeTable(peers: readonly Peer[], tableId: number) {
+async function closeTable(peers: readonly Player[], tableId: number) {
   for (const peer of peers) {
     peer.send("tableUnattend", { tableId });
   }
@@ -348,27 +330,23 @@ async function closeTable(peers: readonly Peer[], tableId: number) {
 
 /** Starts a game between two players. Returns the table and each player's seat. */
 async function startGame(
-  alice: Peer,
-  bob: Peer,
+  alice: Player,
+  bob: Player,
   name: string,
   suffix: string,
   variantRecipe?: string,
 ) {
-  alice.send("tableCreate", {
-    settings: {
+  const tableId = await createTable(
+    alice,
+    {
       name,
       maxPlayers: DEFAULT_MAX_PLAYERS,
       options: variantRecipe === undefined ? {} : { variantRecipe },
       seedSuffix: suffix,
     },
-  });
-  const { tableId } = await alice.receive(
-    "tableJoined",
-    SERVER_EVENT_SCHEMAS.tableJoined,
+    [bob],
   );
-  bob.send("tableJoin", { tableId });
-  await bob.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
-  const seats = await startTable(alice, [alice, bob], tableId);
+  const seats = await startSeats(alice, [alice, bob], tableId);
   return {
     tableId,
     seats,
@@ -380,8 +358,8 @@ async function startGame(
  * show it if it has the tag. The players leave its shared replay unless `stay` is set.
  */
 async function playGame(
-  alice: Peer,
-  bob: Peer,
+  alice: Player,
+  bob: Player,
   suffix: string,
   tag: boolean,
   stay = false,
@@ -439,7 +417,7 @@ export interface Seed {
    * Closes the open table and disconnects the accounts there, so that casts can use their names.
    */
   readonly closeOpenTable: () => Promise<void>;
-  readonly peers: readonly Peer[];
+  readonly peers: readonly Player[];
 }
 
 /**
@@ -494,7 +472,7 @@ export async function seed(address: string): Promise<Seed> {
  * Other accounts play a game and review another, so that the lobby shows a row of each kind. They
  * stay until the end, and the lobby is the only screen that shows them.
  */
-async function seedLobbyGames(address: string): Promise<readonly Peer[]> {
+async function seedLobbyGames(address: string): Promise<readonly Player[]> {
   const [malloryName, noraName, oscarName, peggyName] = LOBBY_GAME_NAMES;
   const mallory = await connect(address, malloryName);
   const nora = await connect(address, noraName);
@@ -510,7 +488,7 @@ async function seedLobbyGames(address: string): Promise<readonly Peer[]> {
  * show how they fit both, unless a state asks for another variant. Returns the table.
  */
 async function createBobsTable(
-  bob: Peer,
+  bob: Player,
   name: string,
   seedSuffix?: string,
   variantRecipe = LONG_VARIANT_RECIPE,
@@ -522,22 +500,15 @@ async function createBobsTable(
       hGroupLevel: H_GROUP_LEVEL,
     },
   });
-  bob.send("tableCreate", {
-    settings: {
-      name,
-      maxPlayers: DEFAULT_MAX_PLAYERS,
-      options: {
-        variantRecipe,
-        ...(timed && { timeControl: TIME_CONTROL }),
-      },
-      ...(seedSuffix !== undefined && { seedSuffix }),
+  return await createTable(bob, {
+    name,
+    maxPlayers: DEFAULT_MAX_PLAYERS,
+    options: {
+      variantRecipe,
+      ...(timed && { timeControl: TIME_CONTROL }),
     },
+    ...(seedSuffix !== undefined && { seedSuffix }),
   });
-  const { tableId } = await bob.receive(
-    "tableJoined",
-    SERVER_EVENT_SCHEMAS.tableJoined,
-  );
-  return tableId;
 }
 
 /**
@@ -548,8 +519,8 @@ async function spectate(
   address: string,
   names: readonly string[],
   tableId: number,
-): Promise<readonly Peer[]> {
-  const spectators: Peer[] = [];
+): Promise<readonly Player[]> {
+  const spectators: Player[] = [];
   for (const name of names) {
     const spectator = await connect(address, name);
     spectator.send("tableSpectate", { tableId });
@@ -620,13 +591,13 @@ export async function createCast(
   }
 
   /** The accounts that the last state connected, besides the browser's. */
-  let peers: Peer[] = [];
+  let peers: Player[] = [];
   /** The connection of the browser's account, before the page loads. */
-  let account: Peer | undefined;
+  let account: Player | undefined;
   /**
    * The table of the last state, which the browser's account is at, and the first account there.
    */
-  let table: { readonly id: number; readonly owner: Peer } | undefined;
+  let table: { readonly id: number; readonly owner: Player } | undefined;
   /** Ends the game of the last state, if it is not over. */
   let endGame: (() => Promise<void>) | undefined;
   let currentBobsGame: BobsGame | undefined;
@@ -673,17 +644,15 @@ export async function createCast(
 
   async function openLockedTable() {
     const bob = await connectPeer(name(BOB));
-    bob.send("tableCreate", {
-      settings: {
+    const tableId = await createTable(
+      bob,
+      {
         name: LOCKED_TABLE_NAME,
         maxPlayers: DEFAULT_MAX_PLAYERS,
         options: {},
       },
-      password: "hanabi",
-    });
-    const { tableId } = await bob.receive(
-      "tableJoined",
-      SERVER_EVENT_SCHEMAS.tableJoined,
+      [],
+      "hanabi",
     );
     closeLockedTable = async () => {
       bob.send("tableLeave", { tableId });
@@ -703,7 +672,7 @@ export async function createCast(
       `${name(BOB)}'s table`,
       BOBS_GAME_SEED_SUFFIX,
     );
-    const players: Peer[] = [bob];
+    const players: Player[] = [bob];
     for (const other of [...OTHER_PLAYER_NAMES, SPECTATOR_NAMES[0]]) {
       const peer = await connectPeer(name(other));
       peer.send("tableJoin", { tableId });
@@ -761,7 +730,7 @@ export async function createCast(
   ): Promise<BobsGame> {
     const you = await connectAccount(true, showClocks, colorblindMode);
     // Bob always chooses H_GROUP_LEVEL, so the other players choose higher levels.
-    function chooseHGroupLevel(peer: Peer, levelAboveBob: number) {
+    function chooseHGroupLevel(peer: Player, levelAboveBob: number) {
       if (hGroupLevels) {
         peer.send("settings", {
           settings: {
@@ -796,10 +765,10 @@ export async function createCast(
     }
     const [firstSpectator] = spectators;
     assertDefined(firstSpectator, "There is no spectator to see every card.");
-    const viewer: Peer = firstSpectator;
+    const viewer: Player = firstSpectator;
     you.send("tableJoin", { tableId });
     await you.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
-    const others: Peer[] = [];
+    const others: Player[] = [];
     for (const other of OTHER_PLAYER_NAMES.slice(0, numPlayers - 2)) {
       const peer = await connectPeer(name(other));
       chooseHGroupLevel(peer, others.length + 2);
@@ -807,7 +776,7 @@ export async function createCast(
       await peer.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
       others.push(peer);
     }
-    const seats = await startTable(bob, [bob, you, ...others], tableId);
+    const seats = await startSeats(bob, [bob, you, ...others], tableId);
     table = {
       id: tableId,
       owner: bob,

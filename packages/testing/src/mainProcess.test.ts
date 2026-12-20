@@ -17,7 +17,7 @@ import type { CheckpointProgress, SocketClient } from "./mainProcessSupport.ts";
 import {
   bounded,
   connectClient,
-  cookieUserId,
+  createTable,
   databaseDescribe,
   entersGame,
   loadGame,
@@ -25,6 +25,7 @@ import {
   ourPlayerIndex,
   rustProgressTableSchema,
   socketClient,
+  startTable,
   withServerRoot,
 } from "./mainProcessSupport.ts";
 
@@ -150,9 +151,9 @@ databaseDescribe("compiled application entry point (rust)", () => {
             sockets.push(firstBob.socket);
             expect(firstBob.welcome.username).toBe("SmokeBob");
             let bob: SocketClient = firstBob;
-            alice.send("tableCreate", {
-              password: "synthetic-table-password",
-              settings: {
+            const tableId = await createTable(
+              alice,
+              {
                 name: "Compiled smoke table",
                 maxPlayers: DEFAULT_MAX_PLAYERS,
                 options: {
@@ -164,10 +165,8 @@ databaseDescribe("compiled application entry point (rust)", () => {
                     : undefined,
                 },
               },
-            });
-            const { tableId } = await alice.receive(
-              "tableJoined",
-              SERVER_EVENT_SCHEMAS.tableJoined,
+              [],
+              "synthetic-table-password",
             );
             bob.send("tableJoin", {
               tableId,
@@ -197,37 +196,28 @@ databaseDescribe("compiled application entry point (rust)", () => {
               password: "synthetic-table-password",
             });
             await bob.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
-            alice.send("tableStart", {
+            const [aliceGame, bobGame] = await startTable(
+              alice,
+              [alice, firstBob],
               tableId,
-              intendedPlayerIds: [
-                alice.welcome.userId,
-                firstBob.welcome.userId,
-              ],
-            });
-            await alice.receive(
-              "tableJoined",
-              SERVER_EVENT_SCHEMAS.tableJoined,
-              entersGame,
             );
-            await bob.receive(
-              "tableJoined",
-              SERVER_EVENT_SCHEMAS.tableJoined,
-              entersGame,
-            );
-
-            async function bootstrap(peer: SocketClient) {
-              const loaded = await loadGame(peer, tableId);
+            /** Waits until the peer sees that every player is connected. */
+            async function allConnected(peer: SocketClient) {
               await peer.receive(
                 "connections",
                 SERVER_EVENT_SCHEMAS.connections,
                 (data) => data.connections.every(Boolean),
               );
+            }
+
+            async function bootstrap(peer: SocketClient) {
+              const loaded = await loadGame(peer, tableId);
+              await allConnected(peer);
               return loaded;
             }
-            const [aliceGame, bobGame] = await Promise.all([
-              bootstrap(alice),
-              bootstrap(bob),
-            ]);
+            await Promise.all([alice, bob].map(allConnected));
+            assertDefined(aliceGame, "Alice's game did not load.");
+            assertDefined(bobGame, "Bob's game did not load.");
             const active = ourPlayerIndex(aliceGame.init) === 0 ? alice : bob;
             const activeGame =
               ourPlayerIndex(aliceGame.init) === 0 ? aliceGame : bobGame;
@@ -577,43 +567,19 @@ databaseDescribe("compiled application entry point (rust)", () => {
           const observer = peers[MAX_PLAYERS];
           assertDefined(owner, "Missing owner.");
           assertDefined(observer, "Missing observer.");
-          owner.send("tableCreate", {
-            settings: {
+          const players = peers.slice(0, MAX_PLAYERS);
+          const tableId = await createTable(
+            owner,
+            {
               name: "Full-table variant parity",
               maxPlayers: MAX_PLAYERS,
               options: {
                 variantRecipe: FULL_TABLE_RECIPE,
               },
             },
-          });
-          const { tableId } = await owner.receive(
-            "tableJoined",
-            SERVER_EVENT_SCHEMAS.tableJoined,
+            players.slice(1),
           );
-          const players = peers.slice(0, MAX_PLAYERS);
-          await Promise.all(
-            players.slice(1).map(async (peer) => {
-              peer.send("tableJoin", { tableId });
-              await peer.receive(
-                "tableJoined",
-                SERVER_EVENT_SCHEMAS.tableJoined,
-              );
-            }),
-          );
-          owner.send("tableStart", {
-            tableId,
-            intendedPlayerIds: players.map((peer) => cookieUserId(peer.cookie)),
-          });
-          const games = await Promise.all(
-            players.map(async (peer) => {
-              await peer.receive(
-                "tableJoined",
-                SERVER_EVENT_SCHEMAS.tableJoined,
-                entersGame,
-              );
-              return await loadGame(peer, tableId);
-            }),
-          );
+          const games = await startTable(owner, players, tableId);
           for (const game of games) {
             expect(game.init.playerNames).toHaveLength(MAX_PLAYERS);
             expect(game.init.options).toMatchObject({
@@ -742,19 +708,17 @@ databaseDescribe("compiled application entry point (rust)", () => {
             ).toBe(true);
             let replayPeer: SocketClient = owner;
             if (source === "json") {
-              owner.send("tableCreate", {
-                password: "preserved-password",
-                settings: {
+              const pendingTableId = await createTable(
+                owner,
+                {
                   name: "Recover this pregame",
                   maxPlayers: 3,
                   options: {
                     variantRecipe: getVariantByRecipe("r-y-g-b-p-ra").recipe,
                   },
                 },
-              });
-              const pending = await owner.receive(
-                "tableJoined",
-                SERVER_EVENT_SCHEMAS.tableJoined,
+                [],
+                "preserved-password",
               );
               const crashed = once(state.child, "close");
               state.child.kill("SIGKILL");
@@ -766,11 +730,11 @@ databaseDescribe("compiled application entry point (rust)", () => {
               );
               const returning = await connectClient(address, owner.cookie);
               sockets.push(returning.socket);
-              returning.send("tableReattend", { tableId: pending.tableId });
+              returning.send("tableReattend", { tableId: pendingTableId });
               const pregame = await returning.receive(
                 "pregame",
                 SERVER_EVENT_SCHEMAS.pregame,
-                (message) => message.tableId === pending.tableId,
+                (message) => message.tableId === pendingTableId,
               );
               expect(pregame).toMatchObject({
                 passwordProtected: true,
@@ -788,13 +752,13 @@ databaseDescribe("compiled application entry point (rust)", () => {
               );
               sockets.push(returningObserver.socket);
               returningObserver.send("tableJoin", {
-                tableId: pending.tableId,
+                tableId: pendingTableId,
                 password: "preserved-password",
               });
               await returningObserver.receive(
                 "tableJoined",
                 SERVER_EVENT_SCHEMAS.tableJoined,
-                (message) => message.tableId === pending.tableId,
+                (message) => message.tableId === pendingTableId,
               );
               returning.send("tableReattend", { tableId: created.tableId });
               await returning.receive(
@@ -827,13 +791,13 @@ databaseDescribe("compiled application entry point (rust)", () => {
               });
               expect(recovered.history.events).toEqual(imported.history.events);
               returningObserver.send("tableLeave", {
-                tableId: pending.tableId,
+                tableId: pendingTableId,
               });
-              returning.send("tableLeave", { tableId: pending.tableId });
+              returning.send("tableLeave", { tableId: pendingTableId });
               await returning.receive(
                 "tableRemoved",
                 SERVER_EVENT_SCHEMAS.tableRemoved,
-                (message) => message.tableId === pending.tableId,
+                (message) => message.tableId === pendingTableId,
               );
               replayPeer = returning;
             }

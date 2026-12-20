@@ -10,12 +10,14 @@ import { liveTables } from "./database.ts";
 import {
   bounded,
   cookieUserId,
+  createTable,
   databaseDescribe,
   entersGame,
   loadGame,
   login,
   ourPlayerIndex,
   socketClient,
+  startTable,
   withServerRoot,
 } from "./mainProcessSupport.ts";
 
@@ -45,45 +47,24 @@ databaseDescribe("Rust actor durability and ownership", () => {
               await peer.receive("welcome", SERVER_EVENT_SCHEMAS.welcome);
               return {
                 ...peer,
+                userId: cookieUserId(cookie),
                 frames,
               };
             }
             let alice = await connect(aliceCookie);
             let bob = await connect(bobCookie);
-            alice.send("tableCreate", {
-              settings: {
+            const tableId = await createTable(
+              alice,
+              {
                 name: "Recovery",
                 maxPlayers: DEFAULT_MAX_PLAYERS,
                 options: {},
               },
-            });
-            const { tableId } = await alice.receive(
-              "tableJoined",
-              SERVER_EVENT_SCHEMAS.tableJoined,
+              [bob],
             );
-            bob.send("tableJoin", { tableId });
-            await bob.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
-            alice.send("tableStart", {
-              tableId,
-              intendedPlayerIds: [
-                cookieUserId(aliceCookie),
-                cookieUserId(bobCookie),
-              ],
-            });
-            await alice.receive(
-              "tableJoined",
-              SERVER_EVENT_SCHEMAS.tableJoined,
-              entersGame,
-            );
-            await bob.receive(
-              "tableJoined",
-              SERVER_EVENT_SCHEMAS.tableJoined,
-              entersGame,
-            );
-            const [a, b] = await Promise.all([
-              loadGame(alice, tableId),
-              loadGame(bob, tableId),
-            ]);
+            const [a, b] = await startTable(alice, [alice, bob], tableId);
+            assertDefined(a, "Alice's game did not load.");
+            assertDefined(b, "Bob's game did not load.");
             await alice.receive(
               "connections",
               SERVER_EVENT_SCHEMAS.connections,

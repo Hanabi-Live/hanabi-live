@@ -9,13 +9,14 @@ import type { SocketClient } from "./mainProcessSupport.ts";
 import {
   bounded,
   connectClient,
-  cookieUserId,
+  createTable,
   databaseDescribe,
   entersGame,
   loadGame,
   login,
   ourPlayerIndex,
   settleLanes,
+  startTable,
   stopChild,
   withServerRoot,
 } from "./mainProcessSupport.ts";
@@ -81,44 +82,19 @@ databaseDescribe("normal-server protocol workload", () => {
                 );
                 let alice = await connect(aliceCookie);
                 const bob = await connect(bobCookie);
-                alice.send("tableCreate", {
-                  settings: {
+                const tableId = await createTable(
+                  alice,
+                  {
                     name: "Benchmark",
                     maxPlayers: DEFAULT_MAX_PLAYERS,
                     options: {},
                     seedSuffix: SEED_SUFFIX,
                   },
-                });
-                const { tableId } = await alice.receive(
-                  "tableJoined",
-                  SERVER_EVENT_SCHEMAS.tableJoined,
+                  [bob],
                 );
-                bob.send("tableJoin", { tableId });
-                await bob.receive(
-                  "tableJoined",
-                  SERVER_EVENT_SCHEMAS.tableJoined,
-                );
-                alice.send("tableStart", {
-                  tableId,
-                  intendedPlayerIds: [
-                    cookieUserId(aliceCookie),
-                    cookieUserId(bobCookie),
-                  ],
-                });
-                await alice.receive(
-                  "tableJoined",
-                  SERVER_EVENT_SCHEMAS.tableJoined,
-                  entersGame,
-                );
-                await bob.receive(
-                  "tableJoined",
-                  SERVER_EVENT_SCHEMAS.tableJoined,
-                  entersGame,
-                );
-                const [a, b] = await Promise.all([
-                  loadGame(alice, tableId),
-                  loadGame(bob, tableId),
-                ]);
+                const [a, b] = await startTable(alice, [alice, bob], tableId);
+                assertDefined(a, "Alice's game did not load.");
+                assertDefined(b, "Bob's game did not load.");
                 const aliceSeat = ourPlayerIndex(a.init);
                 const bobSeat = ourPlayerIndex(b.init);
                 assertDefined(aliceSeat, "Alice has no seat.");

@@ -3,6 +3,7 @@ import type {
   ClientRequest,
   ReplyData,
   ServerEventData,
+  TableId,
   UserId,
 } from "@hanabi-live/data";
 import {
@@ -89,6 +90,9 @@ export interface SocketClient {
     data: z.input<(typeof CLIENT_REQUEST_SCHEMAS)[Command]>,
   ) => Promise<ServerEventData["warning"]>;
 }
+
+/** A client whose account is known. */
+export type Player = SocketClient & { readonly userId: UserId };
 
 const rustProgressSnapshotSchema = z.object({
   game_id: z.number().int().positive(),
@@ -635,13 +639,14 @@ export async function connectClient(
   address: string,
   cookie: string,
   bot = false,
-): Promise<SocketClient & { readonly welcome: ServerEventData["welcome"] }> {
+): Promise<Player & { readonly welcome: ServerEventData["welcome"] }> {
   const peer = socketClient(address, cookie, bot);
   try {
     const welcome = await peer.receive("welcome", SERVER_EVENT_SCHEMAS.welcome);
     return {
       ...peer,
       welcome,
+      userId: welcome.userId,
     };
   } catch (error) {
     peer.socket.terminate();
@@ -673,4 +678,56 @@ export async function loadGame(
     init,
     history,
   };
+}
+
+/** The owner creates a table, and then each other client joins it. Returns the ID of the table. */
+export async function createTable(
+  owner: SocketClient,
+  settings: z.input<(typeof CLIENT_REQUEST_SCHEMAS)["tableCreate"]>["settings"],
+  others: readonly SocketClient[] = [],
+  password?: string,
+): Promise<TableId> {
+  owner.send("tableCreate", {
+    settings,
+    ...(password !== undefined && { password }),
+  });
+  const { tableId } = await owner.receive(
+    "tableJoined",
+    SERVER_EVENT_SCHEMAS.tableJoined,
+  );
+  await Promise.all(
+    others.map(async (peer) => {
+      peer.send("tableJoin", {
+        tableId,
+        ...(password !== undefined && { password }),
+      });
+      await peer.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
+    }),
+  );
+  return tableId;
+}
+
+/**
+ * Starts the game of a table, and loads it for each of its players. Returns the game of each
+ * player, in the order of `players`.
+ */
+export async function startTable(
+  owner: SocketClient,
+  players: readonly Player[],
+  tableId: number,
+): Promise<ReadonlyArray<Awaited<ReturnType<typeof loadGame>>>> {
+  owner.send("tableStart", {
+    tableId,
+    intendedPlayerIds: players.map((peer) => peer.userId),
+  });
+  return await Promise.all(
+    players.map(async (peer) => {
+      await peer.receive(
+        "tableJoined",
+        SERVER_EVENT_SCHEMAS.tableJoined,
+        entersGame,
+      );
+      return await loadGame(peer, tableId);
+    }),
+  );
 }
