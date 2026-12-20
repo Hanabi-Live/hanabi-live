@@ -43,6 +43,8 @@ const LOBBY_HISTORY_MESSAGES: i64 = 50;
 /// The most characters of a connection's User-Agent header that `users.last_user_agent` keeps. A
 /// browser sends far fewer, so only a client that sends junk loses any.
 pub(super) const MAX_USER_AGENT_CHARS: usize = 512;
+/// The operation of the failures that refuse a new live connection.
+const OPENING_CONNECTION: &str = "Opening a live connection";
 /// How long sending an error to a rejected or failed connection may take.
 const ERROR_SEND_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long writing one frame to a connection may take before it is dropped.
@@ -292,20 +294,44 @@ pub(super) fn load_lobby(app: Arc<App>, session: Arc<Session>) {
     });
 }
 
-pub(super) async fn websocket(
-    State(app): State<Arc<App>>,
-    ConnectInfo(address): ConnectInfo<SocketAddr>,
-    uri: Uri,
-    headers: HeaderMap,
+/// A live connection that passed the checks of `admit`.
+struct Admission {
     upgrade: WebSocketUpgrade,
-) -> Response {
+    client: ClientKind,
+    version: String,
+    id: UserId,
+    account: Account,
+    generation: u64,
+    slots: (
+        tokio::sync::OwnedSemaphorePermit,
+        super::network_sockets::NetworkSlot,
+    ),
+}
+
+/// Checks whether a live connection may open. On a refusal, returns the response that says why.
+async fn admit(
+    app: &Arc<App>,
+    address: SocketAddr,
+    uri: &Uri,
+    headers: &HeaderMap,
+    upgrade: WebSocketUpgrade,
+) -> Result<Admission, Response> {
     if !app.lifecycle.healthy() || !app.lifecycle.accepting() {
-        return crate::errors::Report::known("Opening a live connection", hanabi_protocol::NoticeCode::ServerUnavailable,
-            if app.lifecycle.healthy() { "The server is not accepting connections while it starts or drains for maintenance." } else { "Live-state recovery or ownership is unavailable. Wait for recovery before reconnecting." },
-            StatusCode::SERVICE_UNAVAILABLE).response(true);
+        let description = if app.lifecycle.healthy() {
+            "The server is not accepting connections while it starts or drains for maintenance."
+        } else {
+            "Live-state recovery or ownership is unavailable. Wait for recovery before reconnecting."
+        };
+        return Err(crate::errors::Report::known(
+            OPENING_CONNECTION,
+            hanabi_protocol::NoticeCode::ServerUnavailable,
+            description,
+            StatusCode::SERVICE_UNAVAILABLE,
+        )
+        .response(true));
     }
-    let query =
-        match accounts::account_query(uri.query(), &WebSocketQuery::PARAMETERS).and_then(|query| {
+    let query = accounts::account_query(uri.query(), &WebSocketQuery::PARAMETERS)
+        .and_then(|query| {
             let mut json = query.to_json();
             if let Some(account) = accounts::requested_account(&query) {
                 json["account"] = account.into();
@@ -318,34 +344,36 @@ pub(super) async fn websocket(
                     .join(", ");
                 format!("The client must be one of: {clients}")
             })
-        }) {
-            Ok(query) => query,
-            Err(message) => {
-                return HttpError::refused(StatusCode::BAD_REQUEST, message).json();
-            }
-        };
-    let version = query.version.unwrap_or_default();
+        })
+        .map_err(|message| HttpError::refused(StatusCode::BAD_REQUEST, message).json())?;
     let client = query.client;
     let bot = client == ClientKind::Bot;
     let ip = address.ip();
-    let user_agent = user_agent(&headers);
     let requested = query.account.map(UserId::get);
-    let session = accounts::session(&headers, &app.public.session_secret, requested);
+    let session = accounts::session(headers, &app.public.session_secret, requested);
     let Some((id, session_version)) =
         session.and_then(|session| Some((UserId::new(session.id)?, session.version)))
     else {
         tracing::warn!("Rejected websocket from {ip} without a valid session.");
-        return refuse_session(&app, client, upgrade, "A valid session is required.");
+        return Err(refuse_session(
+            app,
+            client,
+            upgrade,
+            "A valid session is required.",
+        ));
     };
     match accounts::is_banned(&app.store.primary, &address.ip().to_string()).await {
         Ok(false) => {}
         Ok(true) => {
             tracing::warn!("Rejected websocket for account {id} from banned IP: {ip}");
-            return accounts::banned();
+            return Err(accounts::banned());
         }
         Err(error) => {
-            return crate::errors::Report::from_error("Checking live-connection access", &error)
-                .response(true);
+            return Err(crate::errors::Report::from_error(
+                "Checking live-connection access",
+                &error,
+            )
+            .response(true));
         }
     }
     let account = match Account::read(&app.store.primary, id).await {
@@ -353,41 +381,41 @@ pub(super) async fn websocket(
             tracing::warn!(
                 "Rejected a websocket without the bot client for bot account {id} from IP: {ip}"
             );
-            return refuse_session(&app, client, upgrade, accounts::BOT_ACCOUNT);
+            return Err(refuse_session(app, client, upgrade, accounts::BOT_ACCOUNT));
         }
         // Only a bot's own connection gets the privileges of a bot, such as a seat at several
         // tables. The first one also flags the account below.
         Ok(Some(account)) => Account { bot, ..account },
         Ok(None) => {
             tracing::warn!("Rejected websocket for deleted account {id} from IP: {ip}");
-            return refuse_session(
-                &app,
+            return Err(refuse_session(
+                app,
                 client,
                 upgrade,
                 "The account for this session no longer exists. Please sign in again.",
-            );
+            ));
         }
         Err(error) => {
-            return crate::errors::Report::from_error(
+            return Err(crate::errors::Report::from_error(
                 "Checking the live-connection account",
                 &error.into(),
             )
-            .response(true);
+            .response(true));
         }
     };
     if account.session_version != session_version {
         tracing::warn!("Rejected websocket for account {id} with an ended session from IP: {ip}");
-        return refuse_session(
-            &app,
+        return Err(refuse_session(
+            app,
             client,
             upgrade,
             "This session has ended, such as after a password change. Please sign in again.",
-        );
+        ));
     }
     let Some(network_slot) = app.network_sockets.acquire(ip) else {
         tracing::warn!("Rejected websocket for account {id} from {ip} over the network limit.");
-        return crate::errors::Report::known(
-            "Opening a live connection",
+        return Err(crate::errors::Report::known(
+            OPENING_CONNECTION,
             hanabi_protocol::NoticeCode::ConnectionLimit,
             format!(
                 "Your network has reached its limit of {} live connections. Close another tab or \
@@ -396,38 +424,77 @@ pub(super) async fn websocket(
             ),
             StatusCode::TOO_MANY_REQUESTS,
         )
-        .response(true);
+        .response(true));
     };
     let Ok(slot) = app.sockets.clone().try_acquire_owned() else {
-        return crate::errors::Report::known(
-            "Opening a live connection",
+        return Err(crate::errors::Report::known(
+            OPENING_CONNECTION,
             hanabi_protocol::NoticeCode::ConnectionLimit,
             "The server has reached its live-connection limit. Please retry shortly.",
             StatusCode::SERVICE_UNAVAILABLE,
         )
-        .response(true);
+        .response(true));
     };
     let Ok(generation) = app
         .generation
         .try_update(Ordering::Relaxed, Ordering::Relaxed, |id| id.checked_add(1))
     else {
-        return crate::errors::Report::known("Opening a live connection", hanabi_protocol::NoticeCode::SessionGenerationExhausted,
-            "The server's session identifier space is exhausted. An administrator must restart the server.",
-            StatusCode::SERVICE_UNAVAILABLE).response(true);
+        return Err(crate::errors::Report::known(
+            OPENING_CONNECTION,
+            hanabi_protocol::NoticeCode::SessionGenerationExhausted,
+            "The server's session identifier space is exhausted. An administrator must restart the \
+             server.",
+            StatusCode::SERVICE_UNAVAILABLE,
+        )
+        .response(true));
     };
+    if bot {
+        tracing::info!("Accepted bot websocket for account {id} from IP: {ip}");
+        if let Err(error) = accounts::mark_bot(&app.store.primary, id.get()).await {
+            return Err(
+                crate::errors::Report::from_error("Recording a bot connection", &error)
+                    .response(true),
+            );
+        }
+    }
+    Ok(Admission {
+        upgrade,
+        client,
+        version: query.version.unwrap_or_default(),
+        id,
+        account,
+        generation,
+        slots: (slot, network_slot),
+    })
+}
+
+pub(super) async fn websocket(
+    State(app): State<Arc<App>>,
+    ConnectInfo(address): ConnectInfo<SocketAddr>,
+    uri: Uri,
+    headers: HeaderMap,
+    upgrade: WebSocketUpgrade,
+) -> Response {
+    let Admission {
+        upgrade,
+        client,
+        version,
+        id,
+        account,
+        generation,
+        slots,
+    } = match admit(&app, address, &uri, &headers, upgrade).await {
+        Ok(admission) => admission,
+        Err(response) => return response,
+    };
+    let ip = address.ip();
+    let user_agent = user_agent(&headers);
     // Only the website sends a version.
     let version_check = if client == ClientKind::Web {
         accounts::validate_client_version(&version, &app.public.client_version)
     } else {
         Ok(())
     };
-    if bot {
-        tracing::info!("Accepted bot websocket for account {id} from IP: {ip}");
-        if let Err(error) = accounts::mark_bot(&app.store.primary, id.get()).await {
-            return crate::errors::Report::from_error("Recording a bot connection", &error)
-                .response(true);
-        }
-    }
     let span = tracing::info_span!("session", user = %id, generation);
     upgrade
         .max_message_size(crate::transport::MAX_MESSAGE_BYTES)
@@ -437,7 +504,7 @@ pub(super) async fn websocket(
             tracker
                 .track_future(
                     async move {
-                    let _slots = (slot, network_slot);
+                    let _slots = slots;
                     let result = match version_check {
                         Ok(()) => {
                             connection(
