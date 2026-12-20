@@ -17,7 +17,7 @@ use anyhow::Context;
 use hanabi_engine::{GameSetup, Interpretation};
 use hanabi_protocol::PlayerIndex;
 use hanabi_protocol::UserId;
-use hanabi_protocol::{Chat, MAX_TABLE_NAME_LENGTH, MIN_PLAYERS, TableJoined, TableStage};
+use hanabi_protocol::{Chat, MAX_TABLE_NAME_LENGTH, MIN_PLAYERS, TableStage};
 use std::{
     collections::{HashMap, HashSet},
     sync::Arc,
@@ -333,25 +333,15 @@ impl TableActor {
             a.synced = false;
         }
         for a in self.audience() {
-            e.statuses.push((
+            e.enter(
                 a.session.clone(),
                 if a.spectator {
                     Status::Spectating
                 } else {
                     Status::Playing
                 },
-                Some(self.table.id),
-            ));
-            e.messages.push((
-                a.session.clone(),
-                frame(
-                    hanabi_protocol::event::TABLE_JOINED,
-                    TableJoined {
-                        table_id: self.table.id,
-                        stage: TableStage::JustStarted,
-                    },
-                ),
-            ));
+                TableStage::JustStarted,
+            );
         }
     }
     pub(super) async fn transfer(

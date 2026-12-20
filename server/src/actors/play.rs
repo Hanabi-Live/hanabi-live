@@ -1,6 +1,6 @@
 use super::table::{game_mut, wrong_phase};
 use super::{
-    Attendance, GameInfo, Status, TableActor,
+    Attendance, GameInfo, TableActor,
     chat::{ShownNotice, shown_notice},
     pregame::join_names,
     wire::{game_event_message, game_events},
@@ -163,15 +163,8 @@ impl TableActor {
             let deck = Self::card_identities(s);
             let events = game_events(&s.game.state().events);
             for a in self.audience() {
-                e.statuses.push((
-                    a.session.clone(),
-                    if self.table.visible {
-                        Status::SharedReplay
-                    } else {
-                        Status::Replay
-                    },
-                    Some(self.table.id),
-                ));
+                e.statuses
+                    .push((a.session.clone(), self.replay_status(), Some(self.table.id)));
                 e.messages.push((
                     a.session.clone(),
                     frame(

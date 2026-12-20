@@ -546,31 +546,24 @@ impl TableActor {
         if hide {
             self.start_messages(&mut e);
         } else {
-            for a in self.audience() {
-                e.statuses.push((
-                    a.session.clone(),
-                    if a.spectator {
+            self.pregame_messages(&mut e);
+            let audience = self
+                .audience()
+                .map(|a| {
+                    let attendee_status = if a.spectator {
                         Status::Spectating
                     } else {
                         Status::Pregame
-                    },
-                    Some(self.table.id),
-                ));
-            }
-            self.pregame_messages(&mut e);
-            let joined = frame(
-                hanabi_protocol::event::TABLE_JOINED,
-                hanabi_protocol::TableJoined {
-                    table_id: self.table.id,
-                    stage: hanabi_protocol::TableStage::Pregame,
-                },
-            );
-            let audience = self
-                .audience()
-                .map(|a| a.session.clone())
+                    };
+                    (a.session.clone(), attendee_status)
+                })
                 .collect::<Vec<_>>();
-            for session in audience {
-                e.messages.push((session.clone(), joined.clone()));
+            for (session, status) in audience {
+                e.enter(
+                    session.clone(),
+                    status,
+                    hanabi_protocol::TableStage::Pregame,
+                );
                 self.chat_history(&mut e, &session)?;
             }
         }

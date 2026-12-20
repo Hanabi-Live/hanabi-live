@@ -23,8 +23,7 @@ use futures_util::{FutureExt, future::BoxFuture};
 use hanabi_engine::{CompletionTiming, EndCondition};
 use hanabi_protocol::PlayerIndex;
 use hanabi_protocol::{
-    Chat, ChatTyping, ClientRequest, IdleWarning, Notice, ReplyData, TableJoined, TableStage,
-    UserId,
+    Chat, ChatTyping, ClientRequest, IdleWarning, Notice, ReplyData, TableStage, UserId,
 };
 use serde::Serialize;
 use std::{
@@ -264,6 +263,14 @@ impl TableActor {
                 spectators: self.spectators(),
             },
         );
+    }
+    /// The status of a user who watches this table's replay.
+    pub(super) const fn replay_status(&self) -> Status {
+        if self.table.visible {
+            Status::SharedReplay
+        } else {
+            Status::Replay
+        }
     }
     pub(super) fn effects(&self) -> Effects {
         Effects {
@@ -839,40 +846,11 @@ impl TableActor {
             self.departed_typing_messages(&mut e, replaced);
         }
         if matches!(self.table.phase, Phase::Pregame { .. }) {
-            e.statuses
-                .push((s.clone(), Status::Pregame, Some(self.table.id)));
             self.pregame_messages(&mut e);
-            e.messages.push((
-                s.clone(),
-                frame(
-                    hanabi_protocol::event::TABLE_JOINED,
-                    TableJoined {
-                        table_id: self.table.id,
-                        stage: TableStage::Pregame,
-                    },
-                ),
-            ));
+            e.enter(s.clone(), Status::Pregame, TableStage::Pregame);
             self.chat_history(&mut e, &s)?;
         } else {
-            e.statuses.push((
-                s.clone(),
-                if self.table.visible {
-                    Status::SharedReplay
-                } else {
-                    Status::Replay
-                },
-                Some(self.table.id),
-            ));
-            e.messages.push((
-                s.clone(),
-                frame(
-                    hanabi_protocol::event::TABLE_JOINED,
-                    TableJoined {
-                        table_id: self.table.id,
-                        stage: TableStage::Replay,
-                    },
-                ),
-            ));
+            e.enter(s.clone(), self.replay_status(), TableStage::Replay);
         }
         for warning in warnings {
             e.messages.push((

@@ -9,7 +9,7 @@ use crate::{
 };
 use hanabi_protocol::PlayerIndex;
 use hanabi_protocol::UserId;
-use hanabi_protocol::{TableJoinRequest, TableJoined, TableStage};
+use hanabi_protocol::{TableJoinRequest, TableStage};
 use std::{
     collections::{BTreeSet, HashSet},
     sync::Arc,
@@ -295,53 +295,33 @@ impl TableActor {
                 ));
             }
         }
-        e.statuses.push((
-            session.clone(),
-            if replay {
-                if self.table.visible {
-                    Status::SharedReplay
-                } else {
-                    Status::Replay
-                }
-            } else if spectating {
-                Status::Spectating
-            } else if pregame {
-                Status::Pregame
-            } else {
-                Status::Playing
-            },
-            Some(self.table.id),
-        ));
+        let status = if replay {
+            self.replay_status()
+        } else if spectating {
+            Status::Spectating
+        } else if pregame {
+            Status::Pregame
+        } else {
+            Status::Playing
+        };
         if pregame {
             self.pregame_messages(&mut e);
-            if !staying {
-                e.messages.push((
-                    session.clone(),
-                    frame(
-                        hanabi_protocol::event::TABLE_JOINED,
-                        TableJoined {
-                            table_id: self.table.id,
-                            stage: TableStage::Pregame,
-                        },
-                    ),
-                ));
+            if staying {
+                e.statuses.push((session, status, Some(self.table.id)));
+            } else {
+                e.enter(session.clone(), status, TableStage::Pregame);
                 self.chat_history(&mut e, &session)?;
             }
         } else {
-            e.messages.push((
+            e.enter(
                 session,
-                frame(
-                    hanabi_protocol::event::TABLE_JOINED,
-                    TableJoined {
-                        table_id: self.table.id,
-                        stage: if replay {
-                            TableStage::Replay
-                        } else {
-                            TableStage::Playing
-                        },
-                    },
-                ),
-            ));
+                status,
+                if replay {
+                    TableStage::Replay
+                } else {
+                    TableStage::Playing
+                },
+            );
         }
         self.spectator_messages(&mut e);
         self.publish(e).await

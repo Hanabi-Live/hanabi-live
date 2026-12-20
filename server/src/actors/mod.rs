@@ -237,6 +237,26 @@ pub struct Effects {
     pub messages: Vec<(Arc<Session>, Frame)>,
 }
 impl Effects {
+    /// Shows the table to a user who enters it, at the given stage.
+    pub fn enter(
+        &mut self,
+        session: Arc<Session>,
+        status: Status,
+        stage: hanabi_protocol::TableStage,
+    ) {
+        self.statuses
+            .push((session.clone(), status, Some(self.table)));
+        self.messages.push((
+            session,
+            crate::transport::frame(
+                hanabi_protocol::event::TABLE_JOINED,
+                hanabi_protocol::TableJoined {
+                    table_id: self.table,
+                    stage,
+                },
+            ),
+        ));
+    }
     /// Sends a user who leaves the table back to the lobby.
     pub fn leave(&mut self, session: Arc<Session>) {
         self.statuses.push((session.clone(), Status::Lobby, None));
