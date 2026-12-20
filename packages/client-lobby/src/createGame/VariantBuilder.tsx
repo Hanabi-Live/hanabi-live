@@ -197,7 +197,6 @@ export function VariantBuilder({
       <Chip
         disabledReason={getSuitToggleBlockReason(choice, part)}
         dot
-        enabled
         key={id}
         label={suit.displayName}
         onClick={() => {
@@ -270,7 +269,6 @@ export function VariantBuilder({
           {NUM_SUITS_OPTIONS.map((numSuits) => (
             <Chip
               disabledReason={getNumSuitsBlockReason(choice, numSuits)}
-              enabled
               key={numSuits}
               label={numSuits.toString()}
               name={`${numSuits} ${numSuits === 1 ? "suit" : "suits"}`}
@@ -372,7 +370,6 @@ function RankRow({
   const scarceChip = (
     <Chip
       disabledReason={scarce ? undefined : getScarceBlockReason(choice)}
-      enabled
       icon={SCARCE_ICON}
       key="scarce"
       label="Scarce"
@@ -393,7 +390,6 @@ function RankRow({
           pressed ? undefined : getSpecialRankBlockReason(choice, rank, part)
         }
         dot
-        enabled
         key={part.code}
         label={part.name}
         name={`${part.name} ${rankWord}`}
@@ -415,7 +411,6 @@ function RankRow({
     <PartRow label={rankWord}>
       <Chip
         disabledReason={getCriticalRankBlockReason(choice, rank)}
-        enabled
         icon={CRITICAL_ICON}
         label="Critical"
         name={`Critical ${rankWord}`}
@@ -431,7 +426,6 @@ function RankRow({
             ? getSmallDeckBlockReason(choice, toggleAbundantRank(choice, rank))
             : getAbundantBlockReason(choice, rank)
         }
-        enabled
         icon={ABUNDANT_ICON}
         label="Abundant"
         name={`Abundant ${rankWord}`}
@@ -555,7 +549,6 @@ function FlagRow({
       {flags.map(({ flag, name, icon }) => (
         <Chip
           disabledReason={getFlagBlockReason(choice, flag)}
-          enabled
           icon={icon}
           key={flag}
           label={name}
@@ -1439,7 +1432,6 @@ function PartRow({
 function Chip({
   disabledReason,
   dot = false,
-  enabled,
   icon,
   label,
   name = label,
@@ -1455,7 +1447,6 @@ function Chip({
   readonly disabledReason?: string;
   /** Whether the chip has the dot of `suit`, or the dot of no suit when `suit` is undefined. */
   readonly dot?: boolean;
-  readonly enabled: boolean;
   /** The Font Awesome icon before the label, such as "fa-battery-full". */
   readonly icon?: string;
   readonly label: string;
@@ -1474,12 +1465,11 @@ function Chip({
       aria-disabled={blocked ? true : undefined}
       aria-label={name === label ? undefined : name}
       aria-pressed={pressed}
-      className={`tw:inline-flex tw:items-center tw:gap-[0.45em] tw:rounded-full tw:border tw:border-solid tw:px-[0.8em] tw:py-[0.25em] tw:text-[0.9em] tw:disabled:cursor-not-allowed tw:disabled:opacity-35 ${blocked ? "tw:cursor-not-allowed tw:opacity-35" : "tw:cursor-pointer"} ${
+      className={`tw:inline-flex tw:items-center tw:gap-[0.45em] tw:rounded-full tw:border tw:border-solid tw:px-[0.8em] tw:py-[0.25em] tw:text-[0.9em] ${blocked ? "tw:cursor-not-allowed tw:opacity-35" : "tw:cursor-pointer"} ${
         pressed === true
           ? "tw:border-green tw:bg-green tw:text-text-on-accent"
-          : `tw:border-border tw:bg-surface tw:text-text ${blocked ? "" : "tw:enabled:hover:border-green"}`
+          : `tw:border-border tw:bg-surface tw:text-text ${blocked ? "" : "tw:hover:border-green"}`
       }`}
-      disabled={!enabled}
       onClick={blocked ? undefined : onClick}
       ref={tooltipRef(disabledReason ?? tooltip)}
       type="button"
