@@ -9,6 +9,7 @@ use crate::{
     lobby,
 };
 use anyhow::{Context, Result, ensure};
+use hanabi_protocol::ChatSource;
 use sqlx::PgPool;
 use std::{
     collections::HashMap,
@@ -417,13 +418,13 @@ impl Bridge {
         let Some(row) = row else {
             return Ok(());
         };
-        if row.source == "discord" || row.discord_message_id.is_some() {
+        let source = ChatSource::from_name(&row.source).context("Unknown chat source")?;
+        if source == ChatSource::Discord || row.discord_message_id.is_some() {
             return Ok(());
         }
-        let username = if row.source == "server" {
-            None
-        } else {
-            row.username.as_deref()
+        let username = match source {
+            ChatSource::Server => None,
+            ChatSource::User | ChatSource::Discord => row.username.as_deref(),
         };
         let id = self
             .send_to(self.config.lobby, &outbound_text(username, &row.message))

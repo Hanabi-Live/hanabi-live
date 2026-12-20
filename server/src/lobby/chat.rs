@@ -493,18 +493,18 @@ pub async fn lobby_chat(
     let mut effects = Vec::new();
     for (id, source, who, content) in std::iter::once((
         Some(caller.user),
-        "user",
+        ChatSource::User,
         Some(caller.name.as_str()),
         message.clone(),
     ))
-    .chain(public_response.map(|r| (None, "server", None, r)))
+    .chain(public_response.map(|r| (None, ChatSource::Server, None, r)))
     {
         let row = sqlx::query!(
             "INSERT INTO lobby_chat(user_id,source,message)
              VALUES($1,(SELECT id FROM chat_sources WHERE name=$2),$3)
              RETURNING id,datetime_sent",
             id.map(hanabi_protocol::UserId::get),
-            source,
+            source.name(),
             &content
         )
         .fetch_one(&mut *tx)
@@ -516,11 +516,7 @@ pub async fn lobby_chat(
                 chat_id: Some(hanabi_protocol::ChatId::try_from(chat_id)?),
                 ..ChatMessage::public(
                     content,
-                    ChatAuthor::new(
-                        ChatSource::from_name(source).context("Unknown chat source")?,
-                        who.map(Into::into),
-                    )
-                    .context("Invalid chat author")?,
+                    ChatAuthor::new(source, who.map(Into::into)).context("Invalid chat author")?,
                     hanabi_protocol::Timestamp::from(row.datetime_sent),
                 )
             }),
@@ -547,23 +543,18 @@ pub async fn lobby_history(pool: &PgPool, count: i64) -> Result<Vec<ChatMessage>
     .fetch_all(pool)
     .await?;
     let mut result = Vec::new();
-    for row in rows.iter().rev() {
-        let source: String = row.source.clone();
-        let message: String = row.message.clone();
-        let who = match source.as_str() {
-            "server" => None,
-            "discord" => row.discord_name.clone(),
-            _ => row.username.clone(),
+    for row in rows.into_iter().rev() {
+        let source = ChatSource::from_name(&row.source).context("Unknown chat source")?;
+        let who = match source {
+            ChatSource::Server => None,
+            ChatSource::Discord => row.discord_name,
+            ChatSource::User => row.username,
         };
         result.push(ChatMessage {
             chat_id: Some(hanabi_protocol::ChatId::try_from(row.id)?),
             ..ChatMessage::public(
-                message,
-                ChatAuthor::new(
-                    ChatSource::from_name(&source).context("Unknown chat source")?,
-                    who.map(Into::into),
-                )
-                .context("Invalid chat author")?,
+                row.message,
+                ChatAuthor::new(source, who.map(Into::into)).context("Invalid chat author")?,
                 hanabi_protocol::Timestamp::from(row.datetime_sent),
             )
         });
