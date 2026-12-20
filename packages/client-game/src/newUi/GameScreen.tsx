@@ -77,7 +77,7 @@ import {
   getPlayerLog,
   PlayerLog,
 } from "./PlayerLog.tsx";
-import { QueuedMove } from "./QueuedMove.tsx";
+import { QueuedMoveBox } from "./QueuedMove.tsx";
 import { ReconnectingPanel } from "./ReconnectingPanel.tsx";
 import { hasReplayControls, ReplayControls } from "./ReplayControls.tsx";
 import { SendingMark } from "./SendingMark.tsx";
@@ -940,50 +940,18 @@ export function GameScreen(): React.JSX.Element {
           .find((seat) => seat.you)
           ?.cards.find((card) => card.order === queuedMove.order)
       : undefined;
-  const queuedCard = queuedView?.order;
-  function getQueuedMoveElement(): React.JSX.Element | undefined {
-    if (queuedMove === undefined) {
-      return undefined;
-    }
-    if (queuedMove.type === "clue") {
-      const name = metadata.playerNames[queuedMove.receiverIndex] ?? "";
-      return (
-        <QueuedMove
-          cancelLabel={`Cancel the clue for ${name}`}
-          onCancel={queued.cancel}
-          sent={queued.sent}
-          text={`Clue for ${name} on your turn`}
-        />
-      );
-    }
-    if (queuedView === undefined) {
-      return undefined;
-    }
-    const verb = queuedMove.type === "play" ? "play" : "discard";
-    return (
-      <QueuedMove
-        cancelLabel={`Cancel the queued ${verb}`}
-        onCancel={queued.cancel}
-        sent={queued.sent}
-        text={
-          queuedMove.type === "play"
-            ? "Plays on your turn"
-            : "Discards on your turn"
-        }
-      >
-        {/* The card moves from here when its move arrives (see "useCardMotion.ts"). */}
-        <div data-card-order={queuedView.order} data-card-place="queued">
-          <CardFace
-            {...getCardFaceProps(queuedView)}
-            colorblindMode={settings.colorblindMode}
-            variant={variant}
-            width={tableCardWidth}
-          />
-        </div>
-      </QueuedMove>
-    );
-  }
-  const queuedMoveElement = getQueuedMoveElement();
+  const queuedMoveBox = queuedMove !== undefined && (
+    <QueuedMoveBox
+      card={queuedView}
+      cardWidth={tableCardWidth}
+      colorblindMode={settings.colorblindMode}
+      move={queuedMove}
+      onCancel={queued.cancel}
+      playerNames={metadata.playerNames}
+      sent={queued.sent}
+      variant={variant}
+    />
+  );
 
   // A game of "All or Nothing" has no final round. The game sends one more turn after the last, to
   // show the times, so the turns left never go below 0.
@@ -1403,7 +1371,7 @@ export function GameScreen(): React.JSX.Element {
                 variant={variant}
                 zoneState={playZoneState}
               />
-              {queuedMove?.type === "play" && queuedMoveElement}
+              {queuedMove?.type === "play" && queuedMoveBox}
             </div>
 
             {/* In the phone layout, the hands keep room on their left for the clue rail, which
@@ -1531,7 +1499,7 @@ export function GameScreen(): React.JSX.Element {
                   previewMarkers={
                     previewing ? getPreviewMarkers() : NO_CLUE_MARKERS
                   }
-                  queuedCard={queuedCard}
+                  queuedCard={queuedView?.order}
                   seats={seats}
                   sendingCard={
                     sendingMove?.type === "play"
@@ -1564,7 +1532,7 @@ export function GameScreen(): React.JSX.Element {
                   touchedCards={new Set(touched)}
                   variant={variant}
                 />
-                {queuedMove?.type === "clue" && queuedMoveElement}
+                {queuedMove?.type === "clue" && queuedMoveBox}
                 <PausePanel
                   onUnpause={state.playing ? unpause : undefined}
                   pausedBy={paused && !inReplay ? pausedBy : undefined}
@@ -1582,7 +1550,7 @@ export function GameScreen(): React.JSX.Element {
               }}
             >
               {discardPile}
-              {queuedMove?.type === "discard" && queuedMoveElement}
+              {queuedMove?.type === "discard" && queuedMoveBox}
               {/* In the wide layout, the deck, the tokens, and the game's progress are below the
                   discard pile, so that the play stacks have the full height of the table. They are
                   always in one row: the column is never narrower than the row needs. */}

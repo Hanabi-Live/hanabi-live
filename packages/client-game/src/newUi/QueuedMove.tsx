@@ -3,9 +3,14 @@ import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
 } from "@hanabi-live/client-core/Tooltip.ts";
+import type { Variant } from "@hanabi-live/game";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import type { ClientAction } from "../types/ClientAction.ts";
+import { CardFace } from "./Card.tsx";
 import { fadeOutCopy } from "./motion.ts";
 import { RAISED_BUTTON_CLASS } from "./surfaces.ts";
+import type { CardView } from "./tableView.ts";
+import { getCardFaceProps } from "./tableView.ts";
 
 /** How long the queued card takes to settle into its place when the player queues it. */
 const SETTLE_MILLISECONDS = 220;
@@ -17,7 +22,7 @@ const SETTLE_MILLISECONDS = 220;
  * in the color of clues and the slight tilt tell it apart from the cards on the table. Once the
  * move is sent, the button fades out, and the card moves from here when the move arrives.
  */
-export function QueuedMove({
+function QueuedMove({
   text,
   cancelLabel,
   sent,
@@ -146,5 +151,63 @@ export function QueuedMove({
         Cancel
       </button>
     </div>
+  );
+}
+
+/** Says what the queued move does, and shows its card. */
+export function QueuedMoveBox({
+  move,
+  card,
+  cardWidth,
+  sent,
+  onCancel,
+  playerNames,
+  colorblindMode,
+  variant,
+}: {
+  readonly move: ClientAction;
+  /** The card of a move that plays or discards a card from the viewer's hand. */
+  readonly card: CardView | undefined;
+  readonly cardWidth: number;
+  readonly sent: boolean;
+  readonly onCancel: () => void;
+  readonly playerNames: readonly string[];
+  readonly colorblindMode: boolean;
+  readonly variant: Variant;
+}): React.JSX.Element | undefined {
+  if (move.type === "clue") {
+    const name = playerNames[move.receiverIndex] ?? "";
+    return (
+      <QueuedMove
+        cancelLabel={`Cancel the clue for ${name}`}
+        onCancel={onCancel}
+        sent={sent}
+        text={`Clue for ${name} on your turn`}
+      />
+    );
+  }
+  if (card === undefined) {
+    return undefined;
+  }
+  const verb = move.type === "play" ? "play" : "discard";
+  return (
+    <QueuedMove
+      cancelLabel={`Cancel the queued ${verb}`}
+      onCancel={onCancel}
+      sent={sent}
+      text={
+        move.type === "play" ? "Plays on your turn" : "Discards on your turn"
+      }
+    >
+      {/* The card moves from here when its move arrives (see "useCardMotion.ts"). */}
+      <div data-card-order={card.order} data-card-place="queued">
+        <CardFace
+          {...getCardFaceProps(card)}
+          colorblindMode={colorblindMode}
+          variant={variant}
+          width={cardWidth}
+        />
+      </div>
+    </QueuedMove>
   );
 }
