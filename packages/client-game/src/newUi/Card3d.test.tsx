@@ -17,6 +17,7 @@ const noop = vi.fn<() => void>();
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 test("a frame that is older than the start of the rise does not move the card away", () => {
@@ -69,4 +70,41 @@ test("a frame that is older than the start of the rise does not move the card aw
   expect(opacity).toBeGreaterThanOrEqual(
     AMBIENT_SHADOW.opacity / (1 + (raised / width) * RAISED_SHADOW.fade),
   );
+});
+
+test("a card paints its face again when the browser restores its canvas", () => {
+  const drawImage = vi.fn<() => void>();
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    drawImage,
+    fillRect: noop,
+  } as unknown as RenderingContext);
+  const { container } = render(
+    <Card3d
+      art={
+        {
+          key: "test",
+          back: true,
+        } as Card3dArt
+      }
+      controlRef={null}
+      onPose={noop}
+      opacity={1}
+      perspective={1000}
+      pile={0}
+      raise={0}
+      rest={{
+        rotateX: 0,
+        rotateY: 0,
+        lift: 0,
+      }}
+      width={100}
+    />,
+  );
+  expect(drawImage).toHaveBeenCalled();
+  drawImage.mockClear();
+
+  container
+    .querySelector("canvas")
+    ?.dispatchEvent(new Event("contextrestored"));
+  expect(drawImage).toHaveBeenCalled();
 });

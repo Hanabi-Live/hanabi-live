@@ -523,6 +523,19 @@ export function Card3d({
       }),
     [],
   );
+  // The browser clears every canvas when the graphics card resets, such as after a crash of its
+  // driver. It then makes the canvas usable again, but empty. The pictures that the faces are
+  // painted from are lost too, and "card3d.ts" has dropped them by then.
+  useEffect(() => {
+    const { face } = parts.current;
+    function repaint() {
+      paintRef.current();
+    }
+    face?.addEventListener("contextrestored", repaint);
+    return () => {
+      face?.removeEventListener("contextrestored", repaint);
+    };
+  }, []);
   useEffect(
     () => () => {
       if (frame.current === undefined) {

@@ -242,6 +242,7 @@ function makeArtCanvas(resolution: number): {
   canvas.width = Math.round(CARD_W * resolution);
   canvas.height = Math.round(CARD_H * resolution);
   const context = canvas.getContext("2d", { willReadFrequently: true })!;
+  canvas.addEventListener("contextlost", forgetPictures);
   context.scale(resolution, resolution);
   context.beginPath();
   context.roundRect(0, 0, CARD_W, CARD_H, CARD_W * CARD_CORNER_PER_WIDTH);
@@ -504,6 +505,15 @@ function getBackCanvas(): HTMLCanvasElement {
 }
 
 const backListeners = new Set<() => void>();
+
+/**
+ * Drops every picture, so that the next card that needs one draws it again. The browser clears all
+ * canvases when the graphics card resets, even those that are not on the page.
+ */
+function forgetPictures() {
+  faces.clear();
+  backCanvas = undefined;
+}
 
 /** Calls `listener` when the art of the back has loaded, so that cards can draw it again. */
 export function onBackLoaded(listener: () => void): () => void {
