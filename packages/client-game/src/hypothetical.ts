@@ -19,6 +19,7 @@ import {
   movesInHypothetical,
   showsNewestHypotheticalMove,
 } from "./controlsHypothetical.ts";
+import { currentState } from "./gameSession.ts";
 import { gameUpdated } from "./gameSlice.ts";
 import type {
   HypotheticalActionIntent,
@@ -37,12 +38,6 @@ import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
 import type { ActionIncludingHypothetical } from "./types/actions.ts";
 import { toWireHypotheticalAction } from "./wire.ts";
-
-function getState(): State {
-  const { current } = store.getState().game;
-  assertDefined(current, "The game's state does not exist yet.");
-  return current;
-}
 
 type HypotheticalControl = Extract<
   ClientRequestData["replayAction"]["action"],
@@ -78,7 +73,7 @@ function startsSharedHypothetical(state: State): boolean {
 }
 
 export function startHypothetical(): void {
-  const state = getState();
+  const state = currentState();
   if (state.replay.hypothetical !== undefined || isAfterGameEnd(state)) {
     return;
   }
@@ -112,7 +107,7 @@ export function startHypothetical(): void {
 
 /** The leader starts the shared hypothetical without waiting for the server. */
 export function startSharedHypothetical(): void {
-  const { shared } = getState().replay;
+  const { shared } = currentState().replay;
   if (shared === undefined || shared.hypothetical !== undefined) {
     return;
   }
@@ -133,7 +128,7 @@ export function startSharedHypothetical(): void {
  * to the turn that it started on, and get its moves.
  */
 export function shareOwnHypothetical(): void {
-  const { shared, ownHypothetical, ownHypotheticalLog } = getState().replay;
+  const { shared, ownHypothetical, ownHypotheticalLog } = currentState().replay;
   if (
     shared === undefined
     || ownHypothetical === undefined
@@ -182,7 +177,7 @@ export function shareOwnHypothetical(): void {
 }
 
 export function endHypothetical(): void {
-  const { shared, ownHypothetical, hypothetical } = getState().replay;
+  const { shared, ownHypothetical, hypothetical } = currentState().replay;
   if (hypothetical === undefined) {
     return;
   }
@@ -205,7 +200,7 @@ export function endHypothetical(): void {
 
 /** Apply the server's end of the shared hypothetical. */
 export function finishHypothetical(): void {
-  if (getState().replay.shared?.hypothetical === undefined) {
+  if (currentState().replay.shared?.hypothetical === undefined) {
     return;
   }
 
@@ -220,7 +215,8 @@ export function finishHypothetical(): void {
 /** Makes a move in the hypothetical. Returns false if the move cannot be made there. */
 export function sendHypotheticalAction(hypoAction: ClientAction): boolean {
   return (
-    movesInHypothetical(getState()) && planAndSendHypotheticalAction(hypoAction)
+    movesInHypothetical(currentState())
+    && planAndSendHypotheticalAction(hypoAction)
   );
 }
 
@@ -352,7 +348,7 @@ let sentMoveFrom: HypotheticalState | undefined;
 function planAndSendHypotheticalAction(
   intent: HypotheticalActionIntent,
 ): boolean {
-  const state = withSentMorphs(getState());
+  const state = withSentMorphs(currentState());
   const { shared, ownHypothetical, hypothetical } = state.replay;
   assertDefined(hypothetical, "There is no hypothetical.");
   if (
@@ -440,7 +436,7 @@ export function confirmHypotheticalBack(): void {
  * from that place.
  */
 function undoMovesAfterShownPlace() {
-  const state = getState();
+  const state = currentState();
   const moves = getMovesAfterShownPlace(state) ?? 0;
   if (state.replay.ownHypothetical !== undefined) {
     for (let i = 0; i < moves; i++) {
@@ -468,7 +464,7 @@ function sendHypotheticalActionsToServer(
   onReply?: () => void,
 ) {
   undoMovesAfterShownPlace();
-  if (getState().replay.ownHypothetical === undefined) {
+  if (currentState().replay.ownHypothetical === undefined) {
     sendControl(
       {
         type: "events",
@@ -488,7 +484,7 @@ function sendHypotheticalActionsToServer(
 }
 
 export function sendHypotheticalBack(): void {
-  const state = getState();
+  const state = currentState();
   const { shared, ownHypothetical, hypothetical } = state.replay;
   if (
     hypothetical === undefined
@@ -523,7 +519,7 @@ let unconfirmedShows = 0;
  * leader can make moves only there.
  */
 export function showHypotheticalPosition(position: number): void {
-  const hypothetical = getState().replay.shared?.hypothetical;
+  const hypothetical = currentState().replay.shared?.hypothetical;
   if (hypothetical === undefined) {
     return;
   }
@@ -561,7 +557,7 @@ export function resetHypotheticalShows(): void {
 }
 
 export function toggleRevealed(): void {
-  const state = getState();
+  const state = currentState();
   const { shared, ownHypothetical, hypothetical } = state.replay;
   if (hypothetical === undefined || !movesInHypothetical(state)) {
     return;
@@ -589,7 +585,7 @@ export function morphCard(
   order: CardOrder,
   identity: CardIdentity | "original",
 ): void {
-  const state = getState();
+  const state = currentState();
   if (!movesInHypothetical(state)) {
     return;
   }
