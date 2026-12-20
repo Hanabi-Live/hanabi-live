@@ -49,11 +49,6 @@ import { getShownGameEnd } from "../gameEnd.ts";
 import { getGameInfoTooltip } from "../gameInfoTooltip.ts";
 import { getArrowTargetKey } from "../highlightArrow.ts";
 import { getLastClueType, isClueAllowed } from "../isClueAllowed.ts";
-import {
-  canMoveOwnCards,
-  getActionState,
-  isOurTurnInOngoingGame,
-} from "../isOurTurn.ts";
 import * as notes from "../notes.ts";
 import { getPaceRiskColor } from "../paceRiskColor.ts";
 import { getPauseAction, pause, unpause } from "../pause.ts";
@@ -198,6 +193,7 @@ import {
   useTokensRowWidth,
 } from "./useTableLayout.ts";
 import type { CardClueMarker } from "./viewTypes.ts";
+import { getViewerActions } from "./viewerActions.ts";
 
 /** The color of the shadows of the cards, for the shadows that CSS draws (see "SHADOW_COLOR"). */
 const CARD_SHADOW_STYLE = {
@@ -536,61 +532,34 @@ export function GameScreen(): React.JSX.Element {
   const { visibleState, ongoingGame, metadata } = state;
   const shownArrow = getShownArrowTarget(arrow, state);
   const { options } = metadata;
-  const inReplay = state.replay.segment !== undefined;
   // Zen mode is for players in a game. A finished game shows the chat as usual.
   const zen = zenOn && !state.finished;
+  const {
+    inReplay,
+    actingPlayerIndex,
+    ourTurn,
+    sendingMove,
+    pausedBy,
+    paused,
+    canSendMove,
+    canMoveCards,
+    queueingMove,
+    movableCards,
+    canDiscard,
+    clueAvailable,
+    couldClue,
+    canClue,
+    deckPlayable,
+  } = getViewerActions(state, variant, settings, {
+    editingCards,
+    reconnecting,
+    sentMove,
+  });
   const hypo = state.replay.hypothetical;
-  // In a hypothetical that the viewer controls, they make every player's moves in turn.
-  const controlsHypo = movesInHypothetical(state);
-  const actionState = getActionState(state);
-  const actingPlayerIndex =
-    hypo === undefined
-      ? metadata.ourPlayerIndex
-      : actionState.turn.currentPlayerIndex;
-  const ourTurn =
-    hypo === undefined
-      ? isOurTurnInOngoingGame(state) && !inReplay
-      : controlsHypo && actingPlayerIndex !== undefined;
   // A hypothetical is the viewer's turn on every turn, so it has no glow.
   const yourTurnGlow = ourTurn && hypo === undefined;
-  // The move that the player sent on this turn, while it waits for the server. Until it arrives,
-  // the player cannot make another move.
-  const sendingMove =
-    hypo === undefined && sentMove?.turnNum === ongoingGame.turn.turnNum
-      ? sentMove.move
-      : undefined;
   // The speedrun controls use clicks instead of dragging.
   const speedrunClicks = usesSpeedrunClicks(state, settings.speedrunFeatures);
-  const pausedBy =
-    state.pause.pausingPlayerIndex === undefined
-      ? undefined
-      : metadata.playerNames[state.pause.pausingPlayerIndex];
-  // A hypothetical goes on while the game is paused.
-  const paused = hypo === undefined && pausedBy !== undefined;
-  // Whether a move can go to the server now.
-  const canSendMove = !paused && sendingMove === undefined && !reconnecting;
-  // A queued move must be canceled before another card moves. In the in-game replay, the player can
-  // still play or discard a card from their hand, as on the classic screen. The move ends the
-  // replay.
-  const canMoveCards =
-    hypo === undefined
-      ? canSendMove && canMoveOwnCards(state, settings)
-      : ourTurn && !editingCards;
-  // On another player's turn, a card that the player moves is queued (a "premove").
-  const queueingMove =
-    hypo === undefined
-    && ongoingGame.turn.currentPlayerIndex !== metadata.ourPlayerIndex;
-  // The cards that can move: those in the acting player's hand now. A replay shows cards that have
-  // since left the hand.
-  const movableCards = new Set(
-    actingPlayerIndex === undefined ? [] : actionState.hands[actingPlayerIndex],
-  );
-  const canDiscard = isDiscardAllowed(actionState.clueTokens, variant);
-  const clueAvailable = actionState.clueTokens >= getClueCost(variant);
-  // At 0 clues, the clue buttons still show, crossed out, so that the viewer sees that they cannot
-  // clue.
-  const couldClue = ourTurn && !editingCards && canSendMove;
-  const canClue = couldClue && clueAvailable;
   const onlyOtherPlayer =
     actingPlayerIndex !== undefined && metadata.playerNames.length === 2
       ? ((1 - actingPlayerIndex) as PlayerIndex)
@@ -979,16 +948,9 @@ export function GameScreen(): React.JSX.Element {
       ? undefined
       : actingCards.find((card) => card.order === held.order);
 
-  // With the "Bottom-Deck Blind Plays" option, the player whose turn it is can play the last card
-  // of the deck instead of drawing it. The cards are numbered in the order that they are drawn, so
-  // the last card of the deck has the last number.
+  // The cards are numbered in the order that they are drawn, so the last card of the deck has the
+  // last number.
   const deckOrder = (getTotalCardsInDeck(variant) - 1) as CardOrder;
-  const deckPlayable =
-    variant.deckPlays
-    && ourTurn
-    && !editingCards
-    && canSendMove
-    && actionState.cardsRemainingInTheDeck === 1;
   const scoreHidden = isScoreHidden(state, variant);
   // The move that the viewer queued shows only in the game as it stands, not in a replay of it.
   const queuedMove = inReplay || hypo !== undefined ? undefined : queued.move;
