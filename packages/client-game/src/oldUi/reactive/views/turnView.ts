@@ -2,17 +2,13 @@ import type { ClueType } from "@hanabi-live/game";
 import { getClueCost, getVariantByRecipe } from "@hanabi-live/game";
 import { movesInHypothetical } from "../../../controlsHypothetical.ts";
 import { isOurTurnInOngoingGame } from "../../../isOurTurn.ts";
-import { isOurSeat } from "../../../ourSeat.ts";
 import type { State } from "../../../types/State.ts";
 import { globals } from "../../UiGlobals.ts";
 import { DISABLED_OPACITY } from "../../constants.ts";
 import * as turn from "../../turn.ts";
 
 export function shouldShowYourTurnIndicator(state: State): boolean {
-  return (
-    state.playing
-    && isOurSeat(state.ongoingGame.turn.currentPlayerIndex, state.metadata)
-  );
+  return isOurTurnInOngoingGame(state);
 }
 
 export function shouldShowYourTurnIndicatorChanged(shouldShow: boolean): void {
@@ -23,9 +19,7 @@ export function shouldShowYourTurnIndicatorChanged(shouldShow: boolean): void {
 export function shouldShowTurnUi(state: State): boolean {
   return (
     movesInHypothetical(state)
-    || (state.playing
-      && state.replay.segment === undefined
-      && isOurSeat(state.ongoingGame.turn.currentPlayerIndex, state.metadata))
+    || (isOurTurnInOngoingGame(state) && state.replay.segment === undefined)
   );
 }
 
@@ -34,11 +28,7 @@ export function shouldShowTurnUi(state: State): boolean {
  * replay, where the player can still make a move with a card or with the deck.
  */
 function isOurTurnToMove(state: State): boolean {
-  return (
-    movesInHypothetical(state)
-    || (state.playing
-      && isOurSeat(state.ongoingGame.turn.currentPlayerIndex, state.metadata))
-  );
+  return movesInHypothetical(state) || isOurTurnInOngoingGame(state);
 }
 
 export function shouldShowTurnUiChanged(shouldShow: boolean): void {
@@ -135,7 +125,7 @@ export function onLastClueTypeChanged(
 export function onOngoingTurnChanged(): void {
   if (
     globals.state.replay.hypothetical === undefined
-    && isOurTurnInOngoingGame()
+    && isOurTurnInOngoingGame(globals.state)
   ) {
     turn.resetSelectedClue();
   }

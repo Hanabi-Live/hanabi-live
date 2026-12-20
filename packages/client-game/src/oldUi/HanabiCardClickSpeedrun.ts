@@ -2,7 +2,7 @@
 
 import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
-import type { ClueRank, ClueType, Color, GameState } from "@hanabi-live/game";
+import type { ClueRank, ClueType, Color } from "@hanabi-live/game";
 import {
   START_CARD_RANK,
   clueToMsgClue,
@@ -13,7 +13,7 @@ import {
 } from "@hanabi-live/game";
 import { LEFT_MOUSE_BUTTON, RIGHT_MOUSE_BUTTON } from "../constants.ts";
 import { getLastClueType, isClueTypeAllowed } from "../isClueAllowed.ts";
-import { hasLeftItsHand } from "../isOurTurn.ts";
+import { getActionState, hasLeftItsHand } from "../isOurTurn.ts";
 import { sendMove } from "../sendMove.ts";
 import {
   getColorForSpeedrunClue,
@@ -134,7 +134,12 @@ function clickRight(card: HanabiCard, event: MouseEvent) {
     && !event.metaKey
   ) {
     // Prevent a discard that the rules do not allow, such as at the maximum number of clues.
-    if (!isDiscardAllowed(getActionState().clueTokens, globals.variant)) {
+    if (
+      !isDiscardAllowed(
+        getActionState(globals.state).clueTokens,
+        globals.variant,
+      )
+    ) {
       rejectClueTokenAction();
       return;
     }
@@ -192,22 +197,17 @@ function clickRight(card: HanabiCard, event: MouseEvent) {
   clickRightCheckAddNote(event, card, true);
 }
 
-/** The state that a click changes: the hypothetical's, or else the game's. */
-function getActionState(): GameState {
-  return (
-    globals.state.replay.hypothetical?.ongoing ?? globals.state.ongoingGame
-  );
-}
-
 function isClueTokenAvailable(): boolean {
-  return getActionState().clueTokens >= getClueCost(globals.variant);
+  return (
+    getActionState(globals.state).clueTokens >= getClueCost(globals.variant)
+  );
 }
 
 /** In "Alternating Clues" variants, a clue cannot have the same type as the last clue. */
 function isClueTypeAvailable(clueType: ClueType): boolean {
   return isClueTypeAllowed(
     clueType,
-    getLastClueType(getActionState().clues),
+    getLastClueType(getActionState(globals.state).clues),
     globals.variant,
   );
 }

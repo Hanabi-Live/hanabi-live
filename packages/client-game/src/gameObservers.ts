@@ -80,7 +80,7 @@ function onOngoingTurnChanged(
   if (
     previousData === undefined
     || gameSession.isLoading()
-    || !isOurTurnInOngoingGame()
+    || !isOurTurnInOngoingGame(gameSession.currentState())
   ) {
     return;
   }

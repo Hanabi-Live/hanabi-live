@@ -4,7 +4,7 @@ import type { PlayerIndex } from "@hanabi-live/game";
 import { isDiscardAllowed } from "@hanabi-live/game";
 import Konva from "konva";
 import { confirmDiscard, confirmPlay } from "../confirmMove.ts";
-import { hasLeftItsHand } from "../isOurTurn.ts";
+import { getActionState, hasLeftItsHand } from "../isOurTurn.ts";
 import * as morph from "../morph.ts";
 import { sendMove } from "../sendMove.ts";
 import type { CardLayout } from "./CardLayout.ts";
@@ -134,10 +134,7 @@ export class LayoutChild extends Konva.Group {
     // We have to unregister the handler or else it will send multiple actions for one drag.
     this.off("dragend");
 
-    const ongoingGameState =
-      globals.state.replay.hypothetical === undefined
-        ? globals.state.ongoingGame
-        : globals.state.replay.hypothetical.ongoing;
+    const ongoingGameState = getActionState(globals.state);
 
     let draggedTo = cursor.getElementDragLocation(this);
     if (
@@ -184,10 +181,7 @@ export class LayoutChild extends Konva.Group {
     };
 
     // The in-game replay shows a past turn, but the move is made on the turn that is played now.
-    const actionState =
-      globals.state.replay.hypothetical === undefined
-        ? globals.state.ongoingGame
-        : globals.state.replay.hypothetical.ongoing;
+    const actionState = getActionState(globals.state);
     const cardState = actionState.deck[this.card.order] ?? this.card.state;
 
     switch (draggedTo) {

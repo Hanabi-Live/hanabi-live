@@ -11,7 +11,7 @@ import {
   isHypotheticalCardTouched,
 } from "../hypotheticalPlanning.ts";
 import { getLastClueType, isClueAllowed } from "../isClueAllowed.ts";
-import { isOurSeat } from "../ourSeat.ts";
+import { getActionState, isOurTurnInOngoingGame } from "../isOurTurn.ts";
 import { sendMove } from "../sendMove.ts";
 import type { ColorButton } from "./ColorButton.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
@@ -173,13 +173,9 @@ export function give(): void {
 }
 
 function shouldGiveClue() {
-  const { currentPlayerIndex } = globals.state.ongoingGame.turn;
-  const ongoingGameState =
-    globals.state.replay.hypothetical === undefined
-      ? globals.state.ongoingGame
-      : globals.state.replay.hypothetical.ongoing;
+  const ongoingGameState = getActionState(globals.state);
   const ourTurn =
-    (globals.state.playing && isOurSeat(currentPlayerIndex, globals.metadata))
+    isOurTurnInOngoingGame(globals.state)
     || globals.state.replay.hypothetical !== undefined;
   const clueTokenAvailable =
     ongoingGameState.clueTokens >= getClueCost(globals.variant);

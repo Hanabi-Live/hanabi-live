@@ -22,6 +22,7 @@ import {
 } from "@hanabi-live/game";
 import { getClassicScreen } from "./classicScreen.ts";
 import { PREPLAY_DELAY_MILLISECONDS } from "./constants.ts";
+import { currentState } from "./gameSession.ts";
 import { gameUpdated, moveSent, sentMoveCleared } from "./gameSlice.ts";
 import { getLastClueType, isClueAllowed } from "./isClueAllowed.ts";
 import { isOurTurnInOngoingGame } from "./isOurTurn.ts";
@@ -61,7 +62,7 @@ export function sendQueuedMove(state: State): void {
   const { premove } = state;
   if (
     premove === undefined
-    || !isOurTurnInOngoingGame()
+    || !isOurTurnInOngoingGame(currentState())
     || isPausedOrAboutToPause(state)
   ) {
     return;
@@ -105,7 +106,7 @@ export function sendQueuedMove(state: State): void {
     const { current } = store.getState().game;
     if (
       current === undefined
-      || !isOurTurnInOngoingGame()
+      || !isOurTurnInOngoingGame(current)
       || isPausedOrAboutToPause(current)
     ) {
       clearSentMove();

@@ -13,6 +13,7 @@ import { confirmDiscard, confirmPlay } from "../confirmMove.ts";
 import { currentState, currentVariant } from "../gameSession.ts";
 import * as hypothetical from "../hypothetical.ts";
 import { getNewestState } from "../hypotheticalTimeline.ts";
+import { getActionState } from "../isOurTurn.ts";
 import * as morph from "../morph.ts";
 import * as replay from "../replay.ts";
 import { sendMove } from "../sendMove.ts";
@@ -83,11 +84,6 @@ export function moveCard(
   }
 
   send();
-}
-
-/** The state that the player's moves change: the hypothetical's, or else the game's. */
-export function getActionState(state: State): GameState {
-  return state.replay.hypothetical?.ongoing ?? state.ongoingGame;
 }
 
 export function canDiscardNow(): boolean {

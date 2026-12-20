@@ -1,7 +1,7 @@
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { PlayerIndex } from "@hanabi-live/game";
 import { movesInHypothetical } from "../../../controlsHypothetical.ts";
-import { isOurSeat } from "../../../ourSeat.ts";
+import { canMoveOwnCards } from "../../../isOurTurn.ts";
 import type { State } from "../../../types/State.ts";
 import { globals } from "../../UiGlobals.ts";
 
@@ -14,25 +14,9 @@ export function draggablePlayerIndex(state: State): PlayerIndex | undefined {
       : undefined;
   }
 
-  const { ourPlayerIndex } = state.metadata;
-  const { preplay, speedrunFeatures } = store.getState().session.settings;
-  const ourTurn = isOurSeat(
-    state.ongoingGame.turn.currentPlayerIndex,
-    state.metadata,
-  );
-
-  return (
-    // The speedrun controls use clicks instead of dragging.
-    !speedrunFeatures
-      // Spectators and replays cannot drag cards.
-      && state.playing
-      // Our cards can only be dragged on our turn, unless pre-playing is enabled.
-      && (ourTurn || preplay)
-      // A queued move must be canceled before dragging another card.
-      && state.premove === undefined
-      ? ourPlayerIndex
-      : undefined
-  );
+  return canMoveOwnCards(state, store.getState().session.settings)
+    ? state.metadata.ourPlayerIndex
+    : undefined;
 }
 
 export function onDraggablePlayerIndexChanged(): void {

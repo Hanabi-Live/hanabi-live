@@ -30,8 +30,8 @@ import {
 import { currentState, currentVariant } from "./gameSession.ts";
 import { ALT_HOTKEY } from "./hotkeys.ts";
 import * as hypothetical from "./hypothetical.ts";
+import { getActionState, isOurTurnInOngoingGame } from "./isOurTurn.ts";
 import { swapUi } from "./main.ts";
-import { isOurSeat } from "./ourSeat.ts";
 import * as replay from "./replay.ts";
 import { canSendMove, sendMove } from "./sendMove.ts";
 import type { State } from "./types/State.ts";
@@ -351,11 +351,9 @@ function getNormalGameplayHotkeyFunction(
   state: State,
 ): Callback | undefined {
   // Do nothing if we are not in a normal game situation.
-  const { currentPlayerIndex } = state.ongoingGame.turn;
   const ourTurnInOngoingGame =
-    state.playing
+    isOurTurnInOngoingGame(state)
     && state.replay.segment === undefined
-    && isOurSeat(currentPlayerIndex, state.metadata)
     && canSendMove();
   // The hotkeys also act on a hypothetical that we control: our own, or the shared one as leader.
   const shouldHaveKeyboardHotkeysForActions =
@@ -364,10 +362,7 @@ function getNormalGameplayHotkeyFunction(
     return undefined;
   }
 
-  const ongoingGameState =
-    state.replay.hypothetical === undefined
-      ? state.ongoingGame
-      : state.replay.hypothetical.ongoing;
+  const ongoingGameState = getActionState(state);
 
   const variant = currentVariant();
   const isClueAvailable = ongoingGameState.clueTokens >= getClueCost(variant);
@@ -453,10 +448,7 @@ function promptCardOrder(actionType: PlayOrDiscard) {
     return;
   }
 
-  const hand =
-    state.replay.hypothetical === undefined
-      ? state.ongoingGame.hands[playerIndex]
-      : state.replay.hypothetical.ongoing.hands[playerIndex];
+  const hand = getActionState(state).hands[playerIndex];
 
   if (hand === undefined) {
     return;

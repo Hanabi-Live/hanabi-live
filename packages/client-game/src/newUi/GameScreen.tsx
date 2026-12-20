@@ -50,6 +50,11 @@ import { getShownGameEnd } from "../gameEnd.ts";
 import { getGameInfoTooltip } from "../gameInfoTooltip.ts";
 import { getArrowTargetKey } from "../highlightArrow.ts";
 import { getLastClueType, isClueAllowed } from "../isClueAllowed.ts";
+import {
+  canMoveOwnCards,
+  getActionState,
+  isOurTurnInOngoingGame,
+} from "../isOurTurn.ts";
 import * as notes from "../notes.ts";
 import { getPaceRiskColor } from "../paceRiskColor.ts";
 import { getPauseAction, pause, unpause } from "../pause.ts";
@@ -166,7 +171,6 @@ import { newUiArrowChanged } from "./newUiSlice.ts";
 import {
   canDiscardNow,
   editCard,
-  getActionState,
   sendAction,
   showClue,
   showDiscard,
@@ -756,9 +760,7 @@ export function GameScreen(): React.JSX.Element {
       : actionState.turn.currentPlayerIndex;
   const ourTurn =
     hypo === undefined
-      ? state.playing
-        && !inReplay
-        && ongoingGame.turn.currentPlayerIndex === metadata.ourPlayerIndex
+      ? isOurTurnInOngoingGame(state) && !inReplay
       : controlsHypo && actingPlayerIndex !== undefined;
   // A hypothetical is the viewer's turn on every turn, so it has no glow.
   const yourTurnGlow = ourTurn && hypo === undefined;
@@ -783,12 +785,7 @@ export function GameScreen(): React.JSX.Element {
   // replay.
   const canMoveCards =
     hypo === undefined
-      ? state.playing
-        && canSendMove
-        && !speedrunClicks
-        && state.premove === undefined
-        && (ongoingGame.turn.currentPlayerIndex === metadata.ourPlayerIndex
-          || settings.preplay)
+      ? canSendMove && canMoveOwnCards(state, settings)
       : ourTurn && !editingCards;
   // On another player's turn, a card that the player moves is queued (a "premove").
   const queueingMove =

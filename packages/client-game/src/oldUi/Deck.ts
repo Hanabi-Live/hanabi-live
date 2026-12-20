@@ -320,7 +320,7 @@ export class Deck extends Konva.Group {
     return (
       globals.variant.deckPlays
       && this.numLeft === 1
-      && isOurTurn()
+      && isOurTurn(globals.state)
       // An old turn of the game can show one card in the deck when the deck is empty now.
       && (globals.state.replay.hypothetical !== undefined
         || globals.state.ongoingGame.cardsRemainingInTheDeck === 1)
