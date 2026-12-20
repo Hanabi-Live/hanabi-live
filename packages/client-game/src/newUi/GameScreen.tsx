@@ -7,12 +7,7 @@ import { CARD_CORNER_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constant
 import { measure } from "@hanabi-live/client-core/screenScale.ts";
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
-import type {
-  CardOrder,
-  CardState,
-  Clue,
-  PlayerIndex,
-} from "@hanabi-live/game";
+import type { CardOrder, Clue, PlayerIndex } from "@hanabi-live/game";
 import {
   getCardsPerHand,
   getClueCost,
@@ -20,13 +15,7 @@ import {
   getUnadjustedClueTokens,
   isDiscardAllowed,
 } from "@hanabi-live/game";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as gameChat from "../chat.ts";
 import * as clock from "../clock.ts";
 import { isClueChopMoved } from "../clueChopMove.ts";
@@ -41,7 +30,7 @@ import { CardFace } from "./Card.tsx";
 import type { CardNotes } from "./CardNote.tsx";
 import { ChatButton, ChatPanel } from "./ChatPanel.tsx";
 import type { LogTab } from "./ClueLog.tsx";
-import { CLUE_LOG_TAB, ClueLog } from "./ClueLog.tsx";
+import { CLUE_LOG_TAB } from "./ClueLog.tsx";
 import { ClueMenu } from "./ClueMenu.tsx";
 import { CardBack, TableDeck } from "./Deck.tsx";
 import { DISCARD_COLUMN_CLASS, DropZones } from "./DropZones.tsx";
@@ -49,6 +38,7 @@ import { GameStatusStrip, getGameProgress } from "./GameStatusStrip.tsx";
 import { Hands, NameColumnSizer, PHONE_CLUE_RAIL_SPACE } from "./Hands.tsx";
 import { HeldCardGhost } from "./HeldCardGhost.tsx";
 import { HighlightArrow } from "./HighlightArrow.tsx";
+import { createHoverStore, HoverClueLog } from "./HoverClueLog.tsx";
 import { LeaderDirection } from "./LeaderDirection.tsx";
 import { PausePanel } from "./PausePanel.tsx";
 import {
@@ -80,11 +70,6 @@ import {
   isDragPointer,
   usesSpeedrunClicks,
 } from "./cardClicks.ts";
-import {
-  DISCARD_PLACE_PREFIX,
-  HAND_PLACE_PREFIX,
-  STACK_PLACE_PREFIX,
-} from "./cardMotion.ts";
 import {
   DISCARD_CARD_MAX_WIDTH,
   TABLE_TOP_PADDING,
@@ -154,7 +139,7 @@ import {
   getNotedStackBase,
 } from "./tableView.ts";
 import { useCardDrag } from "./useCardDrag.ts";
-import type { CardInput, HoveredCard } from "./useCardInput.ts";
+import type { CardInput } from "./useCardInput.ts";
 import { useCardInput } from "./useCardInput.ts";
 import { useCardMotion } from "./useCardMotion.ts";
 import { useClueChoice } from "./useClueChoice.ts";
@@ -186,86 +171,6 @@ const PHONE_SIDE_PADDING = "0.75em";
 
 /** The tokens of no clue. */
 const NO_CLUE_MARKERS: ReadonlyMap<CardOrder, CardClueMarker> = new Map();
-
-/**
- * The card that the mouse is over. It is outside of React's state, so that a hover draws only the
- * clue log again, not the whole screen.
- */
-interface HoverStore {
-  readonly get: () => HoveredCard | undefined;
-  readonly set: (card: HoveredCard | undefined) => void;
-  readonly subscribe: (listener: () => void) => () => void;
-}
-
-function createHoverStore(): HoverStore {
-  let hovered: HoveredCard | undefined;
-  const listeners = new Set<() => void>();
-  return {
-    get: () => hovered,
-    set: (card) => {
-      hovered = card;
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-  };
-}
-
-/**
- * The hovered card, if it is still where the mouse went over it: in a hand, on top of a play stack,
- * or in the discard pile. A card that leaves its place, such as one just played, no longer counts.
- */
-function getHoveredCardInPlace(
-  hoveredCard: HoveredCard | undefined,
-  deck: readonly CardState[],
-): CardOrder | undefined {
-  if (hoveredCard === undefined) {
-    return undefined;
-  }
-  const { order, place = "" } = hoveredCard;
-  const location = deck[order]?.location;
-  if (place.startsWith(HAND_PLACE_PREFIX)) {
-    return typeof location === "number" ? order : undefined;
-  }
-  if (place.startsWith(STACK_PLACE_PREFIX)) {
-    return location === "playStack" ? order : undefined;
-  }
-  if (place.startsWith(DISCARD_PLACE_PREFIX)) {
-    return location === "discard" ? order : undefined;
-  }
-  return undefined;
-}
-
-/** The clue log, with the card that the mouse is over. */
-function HoverClueLog({
-  hoverStore,
-  deck,
-  ...props
-}: Omit<React.ComponentProps<typeof ClueLog>, "hoveredCard"> & {
-  readonly hoverStore: HoverStore;
-  readonly deck: readonly CardState[];
-}): React.JSX.Element {
-  const hoveredCard = useSyncExternalStore(
-    hoverStore.subscribe,
-    hoverStore.get,
-  );
-  return (
-    <ClueLog
-      {...props}
-      // No card counts while the player holds a card: the held card is under the pointer, not the
-      // card below it.
-      hoveredCard={
-        props.dragging ? undefined : getHoveredCardInPlace(hoveredCard, deck)
-      }
-    />
-  );
-}
 
 export function GameScreen(): React.JSX.Element {
   const state = useAppSelector((root) => root.game.current);
