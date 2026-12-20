@@ -4,6 +4,7 @@ import { CARD_HEIGHT_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constant
 import { clamp } from "complete-common";
 import { CLUE_TOKEN_REACH_PER_WIDTH, CLUED_RAISE_PER_WIDTH } from "./Card.tsx";
 import { CLUE_BUTTON_RIGHT_ROOM } from "./ClueMenu.tsx";
+import { DECK_PILE_DEPTH } from "./Deck.tsx";
 import {
   CARD_GAP,
   HAND_BOX_BOTTOM_PADDING,
@@ -12,7 +13,6 @@ import {
   NAME_GAP,
 } from "./Hands.tsx";
 import {
-  DECK_PILE_DEPTH,
   PLAY_AREA_GAP,
   PLAY_STACK_GAP,
   PLAY_STACK_PILE_GAP,

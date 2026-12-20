@@ -75,6 +75,7 @@ import {
   ClueMenu,
   getClueDrawerWidth,
 } from "./ClueMenu.tsx";
+import { CardBack, TableDeck } from "./Deck.tsx";
 import { DISCARD_COLUMN_CLASS, DropZones } from "./DropZones.tsx";
 import { EndGameMenu } from "./EndGame.tsx";
 import {
@@ -102,12 +103,10 @@ import { hasReplayControls, ReplayControls } from "./ReplayControls.tsx";
 import { SendingMark } from "./SendingMark.tsx";
 import type { ZoneState } from "./SharedCards.tsx";
 import {
-  CardBack,
   DiscardPile,
   getNotedStackBase,
   PLAY_STACKS_PADDING,
   PlayArea,
-  TableDeck,
 } from "./SharedCards.tsx";
 import { StackStrip, useStacksOutOfView } from "./StackStrip.tsx";
 import type { GameProgressValues } from "./StatusStrip.tsx";

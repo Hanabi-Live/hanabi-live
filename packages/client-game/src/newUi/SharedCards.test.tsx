@@ -30,7 +30,8 @@ vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
 vi.mock("../oldUi/UiGlobals.ts", () => ({
   globals: {},
 }));
-const { TableDeck, DiscardPile } = await import("./SharedCards.tsx");
+const { DiscardPile } = await import("./SharedCards.tsx");
+const { TableDeck } = await import("./Deck.tsx");
 
 /** The pile ignores clicks in these tests. */
 function doNothing() {
