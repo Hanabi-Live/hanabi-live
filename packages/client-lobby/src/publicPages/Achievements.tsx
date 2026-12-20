@@ -7,7 +7,7 @@ import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { publicPageTableSchema } from "@hanabi-live/data";
 import { MIN_ACHIEVEMENT_PLAYERS } from "@hanabi-live/data";
 import type { Variant } from "@hanabi-live/game";
-import { getRecipeDeck } from "@hanabi-live/game";
+import { DEFAULT_VARIANT_RECIPE, getRecipeDeck } from "@hanabi-live/game";
 import type * as z from "zod";
 
 type ProfileTable = Extract<
@@ -24,11 +24,11 @@ type Achievement = ProfileTable["achievements"][number];
  */
 const ACHIEVEMENT_CARDS = {
   noVariant10Wins: {
-    variantRecipe: "r-y-g-b-p", // No Variant
+    variantRecipe: DEFAULT_VARIANT_RECIPE,
     allSuits: true,
   },
   noVariant100Wins: {
-    variantRecipe: "r-y-g-b-p", // No Variant
+    variantRecipe: DEFAULT_VARIANT_RECIPE,
     allSuits: true,
   },
   black10Wins: {
@@ -144,11 +144,11 @@ const ACHIEVEMENT_CARDS = {
     label: "5",
   },
   deceptiveOnes10Wins: {
-    rankOf: "r-y-g-b-p", // No Variant
+    rankOf: DEFAULT_VARIANT_RECIPE,
     label: "?",
   },
   deceptiveFives10Wins: {
-    rankOf: "r-y-g-b-p", // No Variant
+    rankOf: DEFAULT_VARIANT_RECIPE,
     label: "?",
   },
   orangeOnes10Wins: {
@@ -249,7 +249,7 @@ const ACHIEVEMENT_CARDS = {
     players: 5,
   },
   noVariant5Streak: {
-    variantRecipe: "r-y-g-b-p", // No Variant
+    variantRecipe: DEFAULT_VARIANT_RECIPE,
     allSuits: true,
   },
 } as const satisfies Record<
