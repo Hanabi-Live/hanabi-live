@@ -371,7 +371,7 @@ export function HeldCardGhost({
     <div
       aria-hidden="true"
       className="tw:pointer-events-none tw:fixed tw:inset-0 tw:z-50"
-      // The bubble of possible cards finds the hand of the card from it (see "Card.tsx").
+      // The bubble of possible cards finds the hand of the card from it (see "PossibleCards.tsx").
       data-held-card={order}
     >
       <div

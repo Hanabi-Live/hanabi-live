@@ -47,7 +47,6 @@ import {
   ClueToken,
   describeCard,
   getClueTokenSize,
-  isHandCardBubbleBelow,
 } from "./Card.tsx";
 import { isDragClick } from "./cardClicks.ts";
 import { HAND_PLACE_PREFIX } from "./cardMotion.ts";
@@ -65,6 +64,7 @@ import { useClock, useCloseOnOutsideClick } from "./hooks.ts";
 import { Menu, MENU_BUTTON_CLASS } from "./Menu.tsx";
 import { getVisibilityTransition, SLIDE, useAppeared } from "./motion.ts";
 import { newUiNoteRead } from "./newUiSlice.ts";
+import { isHandCardBubbleBelow } from "./PossibleCards.tsx";
 import { SendingMark } from "./SendingMark.tsx";
 import {
   HOVER_CLASS,

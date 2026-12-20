@@ -1,0 +1,74 @@
+// The colors and the sizes of a card's face that the card and its possible cards share.
+
+import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
+import type { Rank, Suit, Variant } from "@hanabi-live/game";
+import { START_CARD_RANK, getColorForPrismCard } from "@hanabi-live/game";
+
+/**
+ * How far the rank and the badges in the corners of a card are from its edges, as a fraction of its
+ * width. It is the same from the side and from the top, so the corners look even.
+ */
+export const CORNER_INSET_PER_WIDTH = 0.09;
+
+/** How much of a suit's color tints a card face. The rest is white. */
+export const FACE_TINT_PERCENT = 44;
+
+/** How much of its rank's color a prism card's tint has. The rest is white, or black if dark. */
+const PRISM_TINT_PERCENT = 50;
+
+/** How much of a suit's color is in the rank and the possible ranks. The rest is black. */
+export const INK_PERCENT = 80;
+
+/** The size of a badge in the corner of a card, per card width. */
+export const BADGE_SIZE_PER_WIDTH = 0.2;
+
+/**
+ * Returns the colors of a card face for a suit, or the colors of an unknown card. The colors that
+ * come from the theme are classes, since the theme does not define them as CSS variables.
+ */
+export function getFaceColors(
+  variant: Variant,
+  suit: Suit | undefined,
+  rank: Rank | undefined,
+  colorblindMode: boolean,
+): { className: string; background?: string; ink?: string } {
+  if (suit === undefined) {
+    return { className: "tw:bg-card-unknown tw:text-card-ink" };
+  }
+
+  if (suit.fillColors !== undefined) {
+    const stops = suit.fillColors.map(
+      (color) => `color-mix(in srgb, ${color} ${FACE_TINT_PERCENT}%, white)`,
+    );
+    return {
+      className: "tw:text-card-ink",
+      background: `linear-gradient(135deg, ${stops.join(", ")})`,
+    };
+  }
+
+  const fill = colorblindMode ? suit.fillColorblind : suit.fill;
+
+  // A prism card is tinted with the color that touches it, which depends on its rank. As on the
+  // classic screen, that color is first mixed evenly with white (or with black for a dark suit), so
+  // that a prism card looks paler than a card of that color. A card of unknown rank uses the suit
+  // color.
+  let tint = fill;
+  if (rank !== undefined && suit.prism) {
+    const prismColor = getColorForPrismCard(variant, rank);
+    const rankTint = colorblindMode
+      ? prismColor.fillColorblind
+      : prismColor.fill;
+    const mixColor = suit.oneOfEach ? "black" : "white";
+    tint = `color-mix(in srgb, ${rankTint} ${PRISM_TINT_PERCENT}%, ${mixColor})`;
+  }
+
+  return {
+    className: "",
+    background: `color-mix(in srgb, ${tint} ${FACE_TINT_PERCENT}%, white)`,
+    ink: `color-mix(in srgb, ${fill} ${INK_PERCENT}%, black)`,
+  };
+}
+
+export function getRankLabel(rank: Rank): string {
+  return rank === START_CARD_RANK ? START_CARD_RANK_LABEL : rank.toString();
+}

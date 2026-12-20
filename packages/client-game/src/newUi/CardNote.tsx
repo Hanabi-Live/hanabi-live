@@ -45,13 +45,16 @@ import {
   getRightClickNoteAction,
 } from "../noteShortcuts.ts";
 import * as notes from "../notes.ts";
-import { getOpenPossibleCards, isHandCardBubbleBelow } from "./Card.tsx";
 import {
   getSideWithRoom,
   MENU_LAYER_CLASS,
   MenuPointer,
   useMenuFade,
 } from "./Menu.tsx";
+import {
+  getOpenPossibleCards,
+  isHandCardBubbleBelow,
+} from "./PossibleCards.tsx";
 import { onEscapeKey } from "./escapeKey.ts";
 import { useWindowSize } from "./hooks.ts";
 import { newUiNoteRead } from "./newUiSlice.ts";

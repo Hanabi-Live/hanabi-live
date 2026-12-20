@@ -4,7 +4,7 @@ import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import type { Variant } from "@hanabi-live/game";
 import { useEffect, useRef, useState } from "react";
 import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
-import { getFaceColors, getRankLabel } from "./Card.tsx";
+import { getFaceColors, getRankLabel } from "./cardFace.ts";
 import type { StackView } from "./SharedCards.tsx";
 
 /** The height of the strip, in CSS pixels. */

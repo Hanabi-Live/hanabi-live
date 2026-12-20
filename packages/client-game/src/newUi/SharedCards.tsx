@@ -57,13 +57,12 @@ import { shouldShowSuitNames } from "../variantDrawing.ts";
 import { getBrushGlyph, RANK_GLYPH_BOX } from "./brushGlyphs.ts";
 import {
   CardFace,
-  CORNER_INSET_PER_WIDTH,
   describeCard,
   DualColorTriangles,
-  PossibleCardsBubble,
   RANK_BOTTOM_PER_WIDTH,
 } from "./Card.tsx";
 import { isDragClick } from "./cardClicks.ts";
+import { CORNER_INSET_PER_WIDTH } from "./cardFace.ts";
 import {
   DISCARD_PLACE_PREFIX,
   HOLE_PLACE,
@@ -76,6 +75,7 @@ import { DROP_ZONE_FADE_MILLISECONDS } from "./DropZones.tsx";
 import { useCloseOnOutsideClick, useElementSize } from "./hooks.ts";
 import { Menu } from "./Menu.tsx";
 import { useAppeared, useEntrance, useFade } from "./motion.ts";
+import { PossibleCardsBubble } from "./PossibleCards.tsx";
 import {
   HOVER_CLASS,
   MENU_ICON_CLASS,
