@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { isLeaderAway, setLeader } from "../leader.ts";
 import { useCloseOnOutsideClick } from "./hooks.ts";
 import { Menu, MENU_BUTTON_CLASS, MenuCaret } from "./Menu.tsx";
+import { SLIDE } from "./motion.ts";
 import {
   MENU_ITEM_CLASS,
   MENU_ITEM_COLOR_CLASS,
@@ -73,7 +74,7 @@ export function LeaderMenu({
       ],
       {
         duration: CROWN_PULSE_MILLISECONDS,
-        easing: "cubic-bezier(0.33, 1, 0.68, 1)",
+        easing: SLIDE.easing,
       },
     );
     return () => {
