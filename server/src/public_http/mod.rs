@@ -13,7 +13,7 @@ use axum::{
     Json, Router,
     extract::{ConnectInfo, Path, RawQuery, State},
     http::StatusCode,
-    response::{IntoResponse, Response},
+    response::{IntoResponse, Redirect, Response},
     routing::get,
 };
 use serde_json::{Value, json};
@@ -23,6 +23,11 @@ use std::{collections::HashMap, net::SocketAddr, path::PathBuf, sync::Arc};
 use tower_http::compression::CompressionLayer;
 
 pub(crate) use hanabi_protocol::API_PREFIX;
+
+/// The Hanabi Engine's analysis page. The engine's repository publishes it, so that it changes
+/// with the engine. "/engine" sends a browser there with its query; the browser keeps the
+/// fragment, which can hold the game to analyze.
+const ENGINE_PAGE_URL: &str = "https://zamiell.github.io/hanabi-engine/";
 
 /// How long browsers keep a release's versioned assets, which never change under the same URL.
 const VERSIONED_ASSET_MAX_AGE_SECONDS: i64 = 365 * hanabi_protocol::SECONDS_PER_DAY;
@@ -210,6 +215,7 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         router = router.route(&path, get(pages::page));
     }
     router = router.route("/password-reset", get(pages::page));
+    router = router.route("/engine", get(engine_page));
     // The pages are HTML, which compresses to about a third of its size. The page holds what the
     // browser draws first, so a slow connection shows it sooner.
     router = router.layer(CompressionLayer::new());
@@ -220,6 +226,17 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),
             usage::count,
+        ))
+        // The engine's analysis page reads games from another site (see `ENGINE_PAGE_URL`). A game
+        // is public, and the export sends nothing that depends on who asks.
+        .layer(axum::middleware::map_response(
+            |mut response: Response| async {
+                response.headers_mut().insert(
+                    axum::http::header::ACCESS_CONTROL_ALLOW_ORIGIN,
+                    axum::http::HeaderValue::from_static("*"),
+                );
+                response
+            },
         ))
         .layer(CompressionLayer::new());
     let mut api = Router::new();
@@ -374,6 +391,13 @@ async fn ban_check(
 }
 
 /// The export of a saved game. It is JSON, and so are its errors.
+async fn engine_page(RawQuery(raw): RawQuery) -> Redirect {
+    match raw {
+        Some(query) => Redirect::to(&format!("{ENGINE_PAGE_URL}?{query}")),
+        None => Redirect::to(ENGINE_PAGE_URL),
+    }
+}
+
 async fn export_handler(
     State(state): State<PublicState>,
     Path(params): Path<Params>,

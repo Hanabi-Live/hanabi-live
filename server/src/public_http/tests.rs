@@ -192,6 +192,38 @@ async fn content_security_policy_allows_each_inline_script() {
 }
 
 #[tokio::test]
+async fn engine_page_redirects_and_exports_are_readable_from_it() {
+    let pool = PgPoolOptions::new()
+        .connect_lazy("postgres://unused:unused@localhost/unused")
+        .unwrap();
+    let app = router(pool, &config());
+    for (path, location) in [
+        ("/engine", ENGINE_PAGE_URL.to_owned()),
+        ("/engine?turn=3", format!("{ENGINE_PAGE_URL}?turn=3")),
+    ] {
+        let response = app
+            .clone()
+            .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::SEE_OTHER, "{path}");
+        assert_eq!(response.headers()["location"], location.as_str(), "{path}");
+    }
+    // A refused export is readable too, so that the page can show why.
+    let response = app
+        .oneshot(
+            Request::builder()
+                .uri("/export/no")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(response.headers()["access-control-allow-origin"], "*");
+}
+
+#[tokio::test]
 async fn shell_routes_metadata_and_static_files() {
     let pool = PgPoolOptions::new()
         .connect_lazy("postgres://unused:unused@localhost/unused")
