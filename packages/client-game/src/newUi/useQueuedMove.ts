@@ -8,11 +8,12 @@ import type { ClientAction } from "../types/ClientAction.ts";
 import type { State } from "../types/State.ts";
 
 /**
- * How long a queued card keeps its place after its move is sent, while the move is on its way. The
+ * How long a card keeps its place after its move is sent, while the move is on its way: a queued
+ * card in its box, and a card that the player dropped on the play stacks or the discard pile. The
  * card then moves from there, not from the hand. If the move does not arrive, such as when the
  * server refuses it, the card goes back to the hand.
  */
-const SENT_MOVE_WAIT_MILLISECONDS = 3000;
+export const SENT_MOVE_WAIT_MILLISECONDS = 3000;
 
 interface QueuedMove {
   /** The queued move, which shows until it arrives. */

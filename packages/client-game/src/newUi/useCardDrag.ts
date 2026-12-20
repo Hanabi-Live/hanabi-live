@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { LONG_PRESS_MILLISECONDS } from "./cardClicks.ts";
 import { onEscapeKey } from "./escapeKey.ts";
 import { canDiscardNow, moveCard } from "./screenActions.ts";
+import { SENT_MOVE_WAIT_MILLISECONDS } from "./useQueuedMove.ts";
 
 /**
  * What is under the held card: a target that takes it, or the discard pile when the team cannot
@@ -59,13 +60,6 @@ export interface HeldCard {
    */
   readonly asking?: boolean;
 }
-
-/**
- * How long a card that the player dropped on the play stacks or the discard pile waits there for
- * the move to arrive. If the move does not arrive, such as when the server refuses it, the card
- * goes back to the hand.
- */
-const DROP_WAIT_MILLISECONDS = 3000;
 
 /**
  * How far the pointer moves a pressed card, in the screen's CSS pixels, before it counts as moved.
@@ -156,7 +150,7 @@ export function useCardDrag(
           phase: "return",
         });
       }
-    }, DROP_WAIT_MILLISECONDS);
+    }, SENT_MOVE_WAIT_MILLISECONDS);
     return () => {
       clearTimeout(timeout);
     };
