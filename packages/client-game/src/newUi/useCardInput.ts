@@ -4,6 +4,7 @@
 import type { CardOrder } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
+import { takesNote } from "../cardOrders.ts";
 import {
   DOUBLE_TAP_DELAY_MILLISECONDS,
   MIDDLE_MOUSE_BUTTON,
@@ -15,7 +16,6 @@ import {
   getPointerType,
   getSpeedrunCommand,
   LONG_PRESS_MILLISECONDS,
-  takesNote,
 } from "./cardClicks.ts";
 import { isGameKey } from "./useHotkeys.ts";
 

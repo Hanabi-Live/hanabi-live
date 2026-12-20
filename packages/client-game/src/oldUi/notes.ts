@@ -13,6 +13,7 @@ import {
 import type { CardOrder } from "@hanabi-live/game";
 import { ReadonlySet } from "complete-common";
 import type { Root } from "react-dom/client";
+import { takesNote } from "../cardOrders.ts";
 import {
   getOurNote,
   getShownNoteHtml,
@@ -131,12 +132,8 @@ export function show(card: HanabiCard): void {
 
 /** Whether we can write a note on the card. */
 export function canEditNote(card: HanabiCard): boolean {
-  // Do not edit any notes in dedicated replays. Disable making notes on the stack bases outside of
-  // special variants.
-  return (
-    !globals.state.finished
-    && (!card.isStackBase || globals.variant.throwItInAHole)
-  );
+  // Do not edit any notes in dedicated replays.
+  return !globals.state.finished && takesNote(card.order, globals.variant);
 }
 
 export function openEditTooltip(card: HanabiCard, isDesktop = true): void {

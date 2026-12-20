@@ -12,13 +12,13 @@ import type {
 import {
   START_CARD_RANK,
   getClueCost,
-  getTotalCardsInDeck,
   isCardDiscarded,
   isCardPlayed,
   isDiscardAllowed,
   newColorClue,
   newRankClue,
 } from "@hanabi-live/game";
+import { isStackBase, takesNote } from "../cardOrders.ts";
 import {
   DOUBLE_TAP_DELAY_MILLISECONDS,
   LEFT_MOUSE_BUTTON,
@@ -104,16 +104,6 @@ export function usesSpeedrunClicks(
   speedrunFeatures: boolean,
 ): boolean {
   return speedrunFeatures && state.playing;
-}
-
-/** Stack bases use the orders after the final card in the deck. */
-function isStackBase(order: CardOrder, variant: Variant): boolean {
-  return order >= getTotalCardsInDeck(variant);
-}
-
-/** Whether a card takes notes. Only the stack bases of "Throw It in a Hole" variants do. */
-export function takesNote(order: CardOrder, variant: Variant): boolean {
-  return !isStackBase(order, variant) || variant.throwItInAHole;
 }
 
 /**
