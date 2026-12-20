@@ -2,10 +2,9 @@
 // leader, as on the classic screen. A spectator who follows the leader sees which way they went.
 
 import { store } from "@hanabi-live/client-core/store.ts";
-import { CLOSE_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { State } from "../types/State.ts";
-import { fadeOutCopy } from "./motion.ts";
+import { CLOSE_FADE, fadeOutCopy } from "./motion.ts";
 
 /** How long the arrows take to fade out, in milliseconds, as on the classic screen. */
 const FADE_MILLISECONDS = 1000;
@@ -76,10 +75,7 @@ function LeaderArrows({
       }
 
       arrows.style.opacity = String(shown);
-      fadeOutCopy(arrows, [{ opacity: shown }, { opacity: 0 }], {
-        duration: CLOSE_DURATION_IN_MILLISECONDS,
-        easing: "ease-in",
-      });
+      fadeOutCopy(arrows, [{ opacity: shown }, { opacity: 0 }], CLOSE_FADE);
       arrows.style.opacity = "";
     };
   }, []);

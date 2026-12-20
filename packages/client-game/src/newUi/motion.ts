@@ -6,6 +6,23 @@ import {
 import { useLayoutEffect, useRef, useState } from "react";
 import { cubicBezier } from "../motion.ts";
 
+/** How an element fades in: as fast as a tooltip opens. */
+export const OPEN_FADE = {
+  duration: OPEN_DURATION_IN_MILLISECONDS,
+  easing: "ease-out",
+} as const satisfies KeyframeAnimationOptions;
+
+/** How an element fades out: as fast as a tooltip closes. */
+export const CLOSE_FADE = {
+  duration: CLOSE_DURATION_IN_MILLISECONDS,
+  easing: "ease-in",
+} as const satisfies KeyframeAnimationOptions;
+
+/** How an element fades in or out. */
+export function getFade(opening: boolean): KeyframeAnimationOptions {
+  return opening ? OPEN_FADE : CLOSE_FADE;
+}
+
 /** The control points of the cubic Bezier curve of `SLIDE`. */
 const SLIDE_CURVE = [0.33, 1, 0.68, 1] as const;
 
@@ -217,8 +234,8 @@ export function useFade(
     }
     const animation = fadeIn.current
       ? element.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: milliseconds ?? OPEN_DURATION_IN_MILLISECONDS,
-          easing: "ease-out",
+          ...OPEN_FADE,
+          duration: milliseconds ?? OPEN_FADE.duration,
         })
       : undefined;
 
@@ -227,8 +244,8 @@ export function useFade(
       const shown = Number(getComputedStyle(element).opacity);
       animation?.cancel();
       fadeOutCopy(element, [{ opacity: shown }, { opacity: 0 }], {
-        duration: milliseconds ?? CLOSE_DURATION_IN_MILLISECONDS,
-        easing: "ease-in",
+        ...CLOSE_FADE,
+        duration: milliseconds ?? CLOSE_FADE.duration,
       });
     };
   }, [ref, reducedMotion, milliseconds]);

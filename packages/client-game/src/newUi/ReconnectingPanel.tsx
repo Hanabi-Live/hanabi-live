@@ -1,17 +1,13 @@
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import {
-  CLOSE_DURATION_IN_MILLISECONDS,
-  OPEN_DURATION_IN_MILLISECONDS,
-} from "@hanabi-live/client-core/Tooltip.ts";
-import {
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
-import { fadeOutCopy } from "./motion.ts";
+import { CLOSE_FADE, fadeOutCopy, OPEN_FADE } from "./motion.ts";
 
 /**
  * How long the connection must stay down before the panel shows, in milliseconds. Most drops
@@ -73,10 +69,7 @@ export function ReconnectingPanel(): React.JSX.Element | undefined {
       return undefined;
     }
 
-    const appear = panel.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: OPEN_DURATION_IN_MILLISECONDS,
-      easing: "ease-out",
-    });
+    const appear = panel.animate([{ opacity: 0 }, { opacity: 1 }], OPEN_FADE);
     const breathe = icon.animate(
       [{ opacity: 1 }, { opacity: 0.35 }, { opacity: 1 }],
       {
@@ -89,10 +82,7 @@ export function ReconnectingPanel(): React.JSX.Element | undefined {
       const opacity = Number(getComputedStyle(panel).opacity);
       appear.cancel();
       breathe.cancel();
-      fadeOutCopy(panel, [{ opacity }, { opacity: 0 }], {
-        duration: CLOSE_DURATION_IN_MILLISECONDS,
-        easing: "ease-in",
-      });
+      fadeOutCopy(panel, [{ opacity }, { opacity: 0 }], CLOSE_FADE);
     };
   }, [shown, reducedMotion]);
 

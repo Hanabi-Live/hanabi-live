@@ -3,13 +3,12 @@ import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 // "arrow.ts").
 
 import { getScreenScale } from "@hanabi-live/client-core/screenScale.ts";
-import { CLOSE_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
 import type { CardState } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ArrowTarget } from "../highlightArrow.ts";
 import { findArrowAnchor, measureArrowAnchor } from "./arrowAnchor.ts";
-import { fadeOutCopy, SLIDE } from "./motion.ts";
+import { CLOSE_FADE, fadeOutCopy, SLIDE } from "./motion.ts";
 
 /** The size of the arrow's box, in the screen's CSS pixels. Its outline fits inside it. */
 const ARROW_WIDTH = 38;
@@ -189,10 +188,7 @@ export function HighlightArrow({
       drop.cancel();
       shape.style.opacity = opacity;
       shape.style.transform = transform;
-      fadeOutCopy(arrow, [{ opacity: 1 }, { opacity: 0 }], {
-        duration: CLOSE_DURATION_IN_MILLISECONDS,
-        easing: "ease-in",
-      });
+      fadeOutCopy(arrow, [{ opacity: 1 }, { opacity: 0 }], CLOSE_FADE);
       shape.style.opacity = "";
       shape.style.transform = "";
     };

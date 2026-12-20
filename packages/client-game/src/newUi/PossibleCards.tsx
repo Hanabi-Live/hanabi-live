@@ -25,7 +25,7 @@ import {
   getFaceColors,
   getRankLabel,
 } from "./cardFace.ts";
-import { fadeOutCopy } from "./motion.ts";
+import { fadeOutCopy, OPEN_FADE } from "./motion.ts";
 import { getSuitDisplayOrder } from "./suitOrder.ts";
 import type {
   CardPipsView,
@@ -1023,10 +1023,7 @@ function PossibleCardsGrid({
           translate: "0 0",
         },
       ],
-      {
-        duration: OPEN_DURATION_IN_MILLISECONDS,
-        easing: "ease-out",
-      },
+      OPEN_FADE,
     );
   }, [side, closedOffset, closing]);
 

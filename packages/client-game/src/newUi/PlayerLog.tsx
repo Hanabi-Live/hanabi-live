@@ -1,10 +1,6 @@
 import { CARD_HEIGHT_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { millisecondsToClockString } from "@hanabi-live/client-core/clockString.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import {
-  CLOSE_DURATION_IN_MILLISECONDS,
-  OPEN_DURATION_IN_MILLISECONDS,
-} from "@hanabi-live/client-core/Tooltip.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import type {
   GameMetadata,
@@ -22,7 +18,7 @@ import type { State } from "../types/State.ts";
 import { CardFace } from "./Card.tsx";
 import { ClueDisc, getClueText } from "./ClueLog.tsx";
 import { onEscapeKey } from "./escapeKey.ts";
-import { fadeOutCopy } from "./motion.ts";
+import { CLOSE_FADE, fadeOutCopy, OPEN_FADE } from "./motion.ts";
 import type { ClueLogEntry } from "./viewTypes.ts";
 
 /** The width of the card at the start of a row, in CSS pixels. */
@@ -384,10 +380,7 @@ export function PlayerLog({
     if (backdrop === null || panel === null || reducedMotion) {
       return undefined;
     }
-    const opening = {
-      duration: OPEN_DURATION_IN_MILLISECONDS,
-      easing: "ease-out",
-    };
+    const opening = OPEN_FADE;
     backdrop.animate([{ opacity: 0 }, { opacity: 1 }], opening);
     panel.animate(
       [{ transform: `scale(${OPENING_SCALE})` }, { transform: "none" }],
@@ -400,10 +393,7 @@ export function PlayerLog({
           { opacity: Number(getComputedStyle(backdrop).opacity) },
           { opacity: 0 },
         ],
-        {
-          duration: CLOSE_DURATION_IN_MILLISECONDS,
-          easing: "ease-in",
-        },
+        CLOSE_FADE,
       );
     };
   }, [reducedMotion]);

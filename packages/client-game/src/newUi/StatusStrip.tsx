@@ -3,10 +3,6 @@ import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { FadeInLabel } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { getPixels } from "@hanabi-live/client-core/screenScale.ts";
 import { formatEfficiency } from "@hanabi-live/client-core/statFormat.ts";
-import {
-  CLOSE_DURATION_IN_MILLISECONDS,
-  OPEN_DURATION_IN_MILLISECONDS,
-} from "@hanabi-live/client-core/Tooltip.ts";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { RefObject } from "react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
@@ -23,7 +19,10 @@ import { ACTION_LOG_TAB, CLUE_LOG_TAB, getClueLogHeight } from "./ClueLog.tsx";
 import { useElementSize, useNow } from "./hooks.ts";
 import { STAT_VALUE_HEIGHT, TABLE_PROGRESS_GAP } from "./layoutSizes.ts";
 import {
+  CLOSE_FADE,
+  getFade,
   getVisibilityTransition,
+  OPEN_FADE,
   SLIDE,
   SLIDE_BACK,
   useAppeared,
@@ -610,10 +609,10 @@ function useReplayDrawer(
     // When a hypothetical starts or ends, the controls of the other mode fade in where the others
     // were, as in the bar along the bottom (see "useBarControlsFade").
     if (open && !opened && modeChanged && !reducedMotion && group !== null) {
-      const animation = group.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: OPEN_DURATION_IN_MILLISECONDS,
-        easing: "ease-out",
-      });
+      const animation = group.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        OPEN_FADE,
+      );
       return () => {
         animation.cancel();
       };
@@ -786,8 +785,7 @@ function useBarControlsFade(
     if (closing) {
       animations = elements.map((element) =>
         element.animate([shown, hidden], {
-          duration: CLOSE_DURATION_IN_MILLISECONDS,
-          easing: "ease-in",
+          ...CLOSE_FADE,
           fill: "forwards",
         }),
       );
@@ -797,18 +795,10 @@ function useBarControlsFade(
         .catch(() => undefined);
     } else if (open && !previous.open) {
       animations = elements.map((element) =>
-        element.animate([hidden, shown], {
-          duration: OPEN_DURATION_IN_MILLISECONDS,
-          easing: "ease-out",
-        }),
+        element.animate([hidden, shown], OPEN_FADE),
       );
     } else if (open && previous.mode !== mode) {
-      animations = [
-        group.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: OPEN_DURATION_IN_MILLISECONDS,
-          easing: "ease-out",
-        }),
-      ];
+      animations = [group.animate([{ opacity: 0 }, { opacity: 1 }], OPEN_FADE)];
     }
     return () => {
       for (const animation of animations) {
@@ -1149,10 +1139,7 @@ function useModeFade(
     footer.append(layer);
     const opening = getModeDepth(mode) > getModeDepth(previous.mode);
     const fade = layer.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: opening
-        ? OPEN_DURATION_IN_MILLISECONDS
-        : CLOSE_DURATION_IN_MILLISECONDS,
-      easing: opening ? "ease-out" : "ease-in",
+      ...getFade(opening),
       fill: "forwards",
     });
     function remove() {

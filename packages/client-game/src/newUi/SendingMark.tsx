@@ -1,7 +1,6 @@
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { CLOSE_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { fadeOutCopy } from "./motion.ts";
+import { CLOSE_FADE, fadeOutCopy } from "./motion.ts";
 
 /**
  * How long the mark waits before it shows, so that it does not flash on every move. Most moves
@@ -72,10 +71,7 @@ export function SendingMark({
     return () => {
       const shown = Number(getComputedStyle(mark).opacity);
       if (shown > 0) {
-        fadeOutCopy(mark, [{ opacity: shown }, { opacity: 0 }], {
-          duration: CLOSE_DURATION_IN_MILLISECONDS,
-          easing: "ease-in",
-        });
+        fadeOutCopy(mark, [{ opacity: shown }, { opacity: 0 }], CLOSE_FADE);
       }
     };
   }, [reducedMotion]);

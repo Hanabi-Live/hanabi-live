@@ -6,10 +6,7 @@ import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { FitText } from "@hanabi-live/client-core/FitText.tsx";
 import { measure } from "@hanabi-live/client-core/screenScale.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
-import {
-  CLOSE_DURATION_IN_MILLISECONDS,
-  OPEN_DURATION_IN_MILLISECONDS,
-} from "@hanabi-live/client-core/Tooltip.ts";
+import { OPEN_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import {
   getHGroupLevelTooltip,
@@ -55,7 +52,12 @@ import {
   NAME_GAP,
 } from "./layoutSizes.ts";
 import { Menu, MENU_BUTTON_CLASS } from "./Menu.tsx";
-import { getVisibilityTransition, SLIDE, useAppeared } from "./motion.ts";
+import {
+  getFade,
+  getVisibilityTransition,
+  SLIDE,
+  useAppeared,
+} from "./motion.ts";
 import { newUiNoteRead } from "./newUiSlice.ts";
 import { ClueButtonSlot, PlayerClock, TurnWarningTag } from "./PlayerClock.tsx";
 import { isHandCardBubbleBelow } from "./PossibleCards.tsx";
@@ -1380,10 +1382,7 @@ function ViewFade({
     const animation = element.animate(
       [{ opacity: fading.from }, { opacity: 0 }],
       {
-        duration: fading.opening
-          ? OPEN_DURATION_IN_MILLISECONDS
-          : CLOSE_DURATION_IN_MILLISECONDS,
-        easing: fading.opening ? "ease-out" : "ease-in",
+        ...getFade(fading.opening),
         fill: "forwards",
       },
     );

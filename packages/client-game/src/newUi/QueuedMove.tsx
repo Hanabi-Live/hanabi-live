@@ -1,13 +1,9 @@
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import {
-  CLOSE_DURATION_IN_MILLISECONDS,
-  OPEN_DURATION_IN_MILLISECONDS,
-} from "@hanabi-live/client-core/Tooltip.ts";
 import type { Variant } from "@hanabi-live/game";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ClientAction } from "../types/ClientAction.ts";
 import { CardFace } from "./Card.tsx";
-import { fadeOutCopy } from "./motion.ts";
+import { CLOSE_FADE, fadeOutCopy, OPEN_FADE } from "./motion.ts";
 import { RAISED_BUTTON_CLASS } from "./surfaces.ts";
 import type { CardView } from "./tableView.ts";
 import { getCardFaceProps } from "./tableView.ts";
@@ -64,15 +60,9 @@ function QueuedMove({
               visibility: "visible",
             },
           ],
-          {
-            duration: CLOSE_DURATION_IN_MILLISECONDS,
-            easing: "ease-in",
-          },
+          CLOSE_FADE,
         )
-      : box.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: OPEN_DURATION_IN_MILLISECONDS,
-          easing: "ease-out",
-        });
+      : box.animate([{ opacity: 0 }, { opacity: 1 }], OPEN_FADE);
     return () => {
       animation.cancel();
     };
@@ -85,10 +75,7 @@ function QueuedMove({
     const box = boxRef.current;
     return () => {
       if (box !== null && canceledRef.current) {
-        fadeOutCopy(box, [{ opacity: 1 }, { opacity: 0 }], {
-          duration: CLOSE_DURATION_IN_MILLISECONDS,
-          easing: "ease-in",
-        });
+        fadeOutCopy(box, [{ opacity: 1 }, { opacity: 0 }], CLOSE_FADE);
       }
     };
   }, []);

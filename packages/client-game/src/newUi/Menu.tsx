@@ -11,7 +11,7 @@ import {
   OPEN_DURATION_IN_MILLISECONDS,
 } from "@hanabi-live/client-core/Tooltip.ts";
 import { useLayoutEffect, useRef, useState } from "react";
-import { fadeOutCopy } from "./motion.ts";
+import { CLOSE_FADE, fadeOutCopy, OPEN_FADE } from "./motion.ts";
 
 /**
  * The button that opens a menu. It stays pressed down while its menu is open, so that it shows
@@ -318,10 +318,7 @@ export function useMenuFade(
           transform: "none",
         },
       ],
-      {
-        duration: OPEN_DURATION_IN_MILLISECONDS,
-        easing: "ease-out",
-      },
+      OPEN_FADE,
     );
 
     // The menu is still on the page when the cleanup runs: React removes it after that.
@@ -335,10 +332,7 @@ export function useMenuFade(
             transform: getNear(),
           },
         ],
-        {
-          duration: CLOSE_DURATION_IN_MILLISECONDS,
-          easing: "ease-in",
-        },
+        CLOSE_FADE,
       );
     };
   }, [layerRef]);
