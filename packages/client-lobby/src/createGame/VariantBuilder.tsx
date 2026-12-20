@@ -16,8 +16,8 @@ import {
 } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import {
-  findVariant,
-  findVariantByStart,
+  findTypedVariantRecipe,
+  getNoVariantNotice,
   loadVariantNames,
 } from "@hanabi-live/client-core/variantNames.ts";
 import type { Suit, SuitIndex, Variant } from "@hanabi-live/game";
@@ -25,7 +25,6 @@ import {
   DEFAULT_CARD_RANKS,
   DEFAULT_VARIANT_NAME,
   DEFAULT_VARIANT_RECIPE,
-  getNameRecipe,
   getRankWord,
   getRecipeName,
   SUIT_INVERTED_SUFFIX,
@@ -907,20 +906,16 @@ function NameField({
     }
     lookups.current++;
     const lookup = lookups.current;
-    // The same order as /setvariant. Without the list of variants, such as when it fails to load,
-    // only a name that parses can match.
+    // A failed load still finds a name that parses.
     loadVariantNames()
       .catch(() => undefined)
       .then(() => {
         if (lookup !== lookups.current) {
           return;
         }
-        const recipe =
-          findVariant(text)?.recipe
-          ?? getNameRecipe(text)
-          ?? findVariantByStart(text)?.recipe;
+        const recipe = findTypedVariantRecipe(text);
         if (recipe === undefined) {
-          setError(`There is no variant named "${text.trim()}".`);
+          setError(getNoVariantNotice(text));
           return;
         }
         stopEditing();

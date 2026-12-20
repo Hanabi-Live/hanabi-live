@@ -3,6 +3,7 @@
 // these.
 
 import { variantListSchema } from "@hanabi-live/data";
+import { getNameRecipe } from "@hanabi-live/game";
 import { ReadonlyMap } from "complete-common";
 import { useEffect, useSyncExternalStore } from "react";
 import type * as z from "zod";
@@ -85,7 +86,7 @@ export function findVariant(text: string): ListedVariant | undefined {
  * The variant that the text names, or else the first variant whose name starts with it, ignoring
  * case and spaces around it.
  */
-export function findVariantByStart(text: string): ListedVariant | undefined {
+function findVariantByStart(text: string): ListedVariant | undefined {
   const lowercase = text.trim().toLowerCase();
   if (loaded === undefined || lowercase === "") {
     return undefined;
@@ -97,6 +98,25 @@ export function findVariantByStart(text: string): ListedVariant | undefined {
   return name === undefined
     ? undefined
     : byLowercaseName.get(name.toLowerCase());
+}
+
+/**
+ * The recipe of the variant that a player typed, for `/setvariant` and the Variant box of the
+ * variant builder. It is the variant with this name, even one that no table has used yet.
+ * Otherwise, it is the first variant whose name starts with the text. Without the list of variants,
+ * such as when it fails to load, only a name that parses can match.
+ */
+export function findTypedVariantRecipe(text: string): string | undefined {
+  return (
+    findVariant(text)?.recipe
+    ?? getNameRecipe(text)
+    ?? findVariantByStart(text)?.recipe
+  );
+}
+
+/** The notice for a typed name that `findTypedVariantRecipe` does not find. */
+export function getNoVariantNotice(text: string): string {
+  return `There is no variant named "${text.trim()}".`;
 }
 
 /**

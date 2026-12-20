@@ -13,12 +13,12 @@ import { getTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import {
-  findVariant,
-  findVariantByStart,
+  findTypedVariantRecipe,
+  getNoVariantNotice,
   loadVariantNames,
 } from "@hanabi-live/client-core/variantNames.ts";
 import type { TableId } from "@hanabi-live/data";
-import { getNameRecipe, getRecipeName } from "@hanabi-live/game";
+import { getRecipeName } from "@hanabi-live/game";
 import { rememberVariant } from "./createGame.ts";
 
 /** Adds "/setvariant" and its short form "/sv" to the chat commands. */
@@ -66,17 +66,12 @@ function setVariant(tableId: TableId | undefined, args: readonly string[]) {
     );
     return;
   }
-  // The variant that the name names, even one that no table has used yet. Otherwise, the first
-  // variant whose name starts with the text.
   loadVariantNames()
     .then(() => {
-      const recipe =
-        findVariant(variantName)?.recipe
-        ?? getNameRecipe(variantName)
-        ?? findVariantByStart(variantName)?.recipe;
+      const recipe = findTypedVariantRecipe(variantName);
       if (recipe === undefined) {
         sendSelfPmFromServer(
-          `There is no variant named "${variantName}".`,
+          getNoVariantNotice(variantName),
           tableId,
           SelfChatMessageType.Error,
         );
