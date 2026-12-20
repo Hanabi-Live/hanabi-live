@@ -4,7 +4,7 @@ import { CHAT_EMOJIS } from "@hanabi-live/data";
 import { expect, test, vi } from "vitest";
 
 vi.mock("./modals.ts", () => ({}));
-const { init, substituteEmoji } = await import("./chat.ts");
+const { init, substituteEmoji } = await import("./chatCompletion.ts");
 init();
 
 test("chat fills in the aliases of thumbs up and thumbs down", () => {

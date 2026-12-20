@@ -5,7 +5,7 @@ import {
   mountLengthCounter,
   rejectTooLong,
 } from "@hanabi-live/client-core/LengthCounter.tsx";
-import * as chat from "@hanabi-live/client-core/chat.ts";
+import * as chat from "@hanabi-live/client-core/chatCompletion.ts";
 import {
   getHtmlElement,
   getHtmlInputElement,

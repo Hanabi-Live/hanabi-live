@@ -16,8 +16,9 @@ vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
 vi.mock("@hanabi-live/client-lobby/createGame.ts", () => ({}));
 vi.mock("@hanabi-live/client-game/createReplayJson.ts", () => ({}));
 const { store } = await import("@hanabi-live/client-core/store.ts");
-const { onChatInput, onChatKeyDown, add, addList } =
-  await import("@hanabi-live/client-core/chat.ts");
+const { add, addList } = await import("@hanabi-live/client-core/chat.ts");
+const { onChatInput, onChatKeyDown } =
+  await import("@hanabi-live/client-core/chatInput.ts");
 const { Screen } = await import("@hanabi-live/client-core/types/Screen.ts");
 const { screenChanged, joinedTableChanged } =
   await import("@hanabi-live/client-core/sessionSlice.ts");

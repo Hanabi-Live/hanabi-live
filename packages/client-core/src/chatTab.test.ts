@@ -6,7 +6,8 @@ vi.mock("./onlineUsers.ts", () => ({
   getOnlineUsernames: () => ["Quincy", "Quinn", "Quentin"],
 }));
 vi.mock("./modals.ts", () => ({}));
-const { completeFinalWord, canCompleteFinalWord } = await import("./chat.ts");
+const { completeFinalWord, canCompleteFinalWord } =
+  await import("./chatCompletion.ts");
 
 test("each text box completes its own word", () => {
   const lobby = document.createElement("input");

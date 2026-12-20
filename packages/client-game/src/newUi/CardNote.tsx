@@ -12,7 +12,7 @@ import {
   LARGE_TEXT_SCALE,
   FONT_SIZE_IN_EMS as TOOLTIP_FONT_SIZE_IN_EMS,
 } from "@hanabi-live/client-core/Tooltip.ts";
-import * as chat from "@hanabi-live/client-core/chat.ts";
+import * as chat from "@hanabi-live/client-core/chatCompletion.ts";
 import { getScreenScaleForWindow } from "@hanabi-live/client-core/screenScale.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import {

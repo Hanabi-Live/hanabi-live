@@ -10,7 +10,7 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {},
 }));
 vi.mock("@hanabi-live/client-core/LengthCounter.tsx", () => ({}));
-vi.mock("@hanabi-live/client-core/chat.ts", () => ({}));
+vi.mock("@hanabi-live/client-core/chatCompletion.ts", () => ({}));
 vi.mock("@hanabi-live/client-core/chatText.ts", () => ({}));
 vi.mock("@hanabi-live/client-core/store.ts", () => ({ addSlice: vi.fn() }));
 vi.mock("@hanabi-live/client-core/utils.ts", () => ({}));

@@ -3,9 +3,9 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { openEmojiPicker } from "./EmojiPicker.tsx";
 import { getLengthCounterPadding, LengthCounter } from "./LengthCounter.tsx";
-import { CHAT_LENGTH_LIMIT, onChatInput, onChatKeyDown } from "./chat.ts";
 import type { ChatRoom } from "./chatDraftsSlice.ts";
 import { CHAT_INPUT_ID } from "./chatDraftsSlice.ts";
+import { CHAT_LENGTH_LIMIT, onChatInput, onChatKeyDown } from "./chatInput.ts";
 import type { SuggestedSettings } from "./chatKind.ts";
 import type { ChatSegment, ChatTextOptions } from "./chatText.ts";
 import { chatSegments } from "./chatText.ts";

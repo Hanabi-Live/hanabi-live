@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 
+import { add, addSettingsSuggestion } from "@hanabi-live/client-core/chat.ts";
 import {
-  add,
-  addSettingsSuggestion,
   onChatInput,
   onChatKeyDown,
-} from "@hanabi-live/client-core/chat.ts";
+} from "@hanabi-live/client-core/chatInput.ts";
 import {
   joinedTableChanged,
   screenChanged,

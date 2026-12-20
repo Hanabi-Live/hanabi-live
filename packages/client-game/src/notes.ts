@@ -4,7 +4,7 @@
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import type { LengthLimit } from "@hanabi-live/client-core/LengthCounter.tsx";
 import { countCharacters } from "@hanabi-live/client-core/LengthCounter.tsx";
-import * as chat from "@hanabi-live/client-core/chat.ts";
+import * as chat from "@hanabi-live/client-core/chatCompletion.ts";
 import { chatTextHtml } from "@hanabi-live/client-core/chatText.ts";
 import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
