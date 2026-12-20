@@ -426,6 +426,35 @@ API with the bot token in `DISCORD_TOKEN`. Send it as
 `DISCORD_TOKEN` is empty, read it from `/home/hanabi/hanabi-live/.env` on the
 production server. Do not print or commit the token.
 
+## Posting on GitHub
+
+Post comments on issues, and close issues, from the bot account
+`hanabi-live-issues-bot`, not from the user's account. Show the user a draft
+first, and post it only after they approve it. Write it so that the bot does not
+speak as the user: "There are no plans to add this.", not "I don't plan to add
+this.".
+
+`GITHUB_TOKEN` is the user's account (`Zamiell`). Use it to read GitHub and to
+push, not to post comments.
+
+The bot is a GitHub App that can only read and write issues. Its credentials are
+only on the production server, in `/home/hanabi/hanabi-live/.env`:
+`GITHUB_APP_ID`, and `GITHUB_APP_PRIVATE_KEY_FILE`, which is a path relative to
+that directory. To post, pipe a Python script to
+`ssh root@hanab.live python3 -`, so that the key stays on the server. In the
+script:
+
+1. Sign a JWT (RS256) with the key, using the `openssl` command. Its `iss` is
+   the app ID, and it lasts at most 10 minutes.
+2. With the JWT, get the installation ID from
+   `GET /repos/Hanabi-Live/hanabi-live/installation`. Then get a token from
+   `POST /app/installations/<id>/access_tokens`.
+3. With the token, call the API, such as
+   `POST /repos/Hanabi-Live/hanabi-live/issues/<number>/comments`.
+4. Revoke the token with `DELETE /installation/token`.
+
+Do not print or commit the key or the tokens.
+
 ## Database migrations
 
 Use `./hanabi-live migrate status` to inspect migration state and
