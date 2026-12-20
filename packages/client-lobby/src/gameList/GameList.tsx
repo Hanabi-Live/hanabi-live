@@ -12,6 +12,7 @@ import {
   Select,
   SMALL_SELECT_CLASS,
 } from "@hanabi-live/client-core/Select.tsx";
+import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { suggestVariants } from "@hanabi-live/client-core/SuggestBox.tsx";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { useDelayedCallback } from "@hanabi-live/client-core/useDelayedCallback.ts";
@@ -31,16 +32,10 @@ import type {
 import { errorDetails, gamePageSchema, httpError } from "@hanabi-live/data";
 import { MAX_PLAYERS, MIN_PLAYERS } from "@hanabi-live/game";
 import { iRange } from "complete-common";
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type * as z from "zod";
-import type { OpeningReplay } from "../gameHistory/watchReplay.ts";
+import { selectOpeningReplay } from "../gameHistory/historySlice.ts";
 import { Pages, usePages } from "../publicPages/Pages.tsx";
 import {
   END_CONDITION_TEXT,
@@ -70,25 +65,7 @@ type GameListColumn = z.infer<typeof gameListColumnSchema>;
  */
 export interface GameActions {
   readonly watchReplay: (gameId: number, shared: boolean) => void;
-  /** The replay that the server is opening, whose button looks disabled until then. */
-  readonly openingReplay: {
-    readonly subscribe: (listener: () => void) => () => void;
-    readonly get: () => OpeningReplay | undefined;
-  };
   readonly showOtherGames: (seed: string) => void;
-}
-
-/** For the lists of the public pages, whose buttons are links and open no replay here. */
-function subscribeToNothing(): () => void {
-  return unsubscribeFromNothing;
-}
-
-function unsubscribeFromNothing() {
-  // There is nothing to stop listening to.
-}
-
-function getNothing(): OpeningReplay | undefined {
-  return undefined;
 }
 
 interface SortChoice {
@@ -733,10 +710,7 @@ function GameButtons({
   readonly actions: GameActions | undefined;
 }) {
   const others = game.numGamesOnSeed - 1;
-  const opening = useSyncExternalStore(
-    actions?.openingReplay.subscribe ?? subscribeToNothing,
-    actions?.openingReplay.get ?? getNothing,
-  );
+  const opening = useAppSelector(selectOpeningReplay);
   // The button of the replay that the server is opening looks disabled until then. A second click
   // would open another replay.
   function waitingClass(shared: boolean) {

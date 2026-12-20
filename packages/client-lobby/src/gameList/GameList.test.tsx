@@ -13,37 +13,10 @@ import {
 } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { OpeningReplay } from "../gameHistory/watchReplay.ts";
+import { openingReplayChanged } from "../gameHistory/historySlice.ts";
 import { setTestVariantNames } from "../test/variantNames.ts";
 import type { GameActions } from "./GameList.tsx";
 import { GameList } from "./GameList.tsx";
-
-/** The replay that the test opens, as "watchReplay.ts" does. */
-let opening: OpeningReplay | undefined;
-const openingListeners = new Set<() => void>();
-
-function subscribeToOpening(listener: () => void): () => void {
-  openingListeners.add(listener);
-  return () => {
-    openingListeners.delete(listener);
-  };
-}
-
-function getOpening(): OpeningReplay | undefined {
-  return opening;
-}
-
-function setOpening(replay: OpeningReplay | undefined) {
-  opening = replay;
-  for (const listener of openingListeners) {
-    listener();
-  }
-}
-
-const OPENING_REPLAY = {
-  subscribe: subscribeToOpening,
-  get: getOpening,
-} as const;
 
 // The server sends the names of the variants.
 setTestVariantNames();
@@ -305,7 +278,6 @@ describe("GameList", () => {
   test("the button of a replay that opens is disabled until it opens", async () => {
     await renderHistory({
       watchReplay: vi.fn<GameActions["watchReplay"]>(),
-      openingReplay: OPENING_REPLAY,
       showOtherGames: vi.fn<GameActions["showOtherGames"]>(),
     });
     const shared = screen.getByRole("link", {
@@ -313,11 +285,14 @@ describe("GameList", () => {
     });
     expect(shared.getAttribute("aria-disabled")).toBe("false");
 
+    // The replay that the test opens, as "watchReplay.ts" does.
     act(() => {
-      setOpening({
-        gameId: 7,
-        shared: true,
-      });
+      store.dispatch(
+        openingReplayChanged({
+          gameId: 7,
+          shared: true,
+        }),
+      );
     });
     expect(shared.getAttribute("aria-disabled")).toBe("true");
     // Only the button that was clicked waits.
@@ -327,14 +302,13 @@ describe("GameList", () => {
         .getAttribute("aria-disabled"),
     ).toBe("false");
     act(() => {
-      setOpening(undefined);
+      store.dispatch(openingReplayChanged(undefined));
     });
   });
 
   test("the buttons are links, which the lobby's actions take over", async () => {
     const actions = {
       watchReplay: vi.fn(),
-      openingReplay: OPENING_REPLAY,
       showOtherGames: vi.fn(),
     };
     await renderHistory(actions);
