@@ -311,3 +311,26 @@ export function copyCanvases(from: Element, to: Element): void {
     copy.getContext("2d")?.drawImage(source, 0, 0, copy.width, copy.height);
   }
 }
+
+/**
+ * A warning pulse: the element grows and shrinks back once. The deck pulses when it gets down to
+ * its last card and when it runs out, and the clue count when it reaches a limit (see `ClueLimit`
+ * in "TableTokens.tsx").
+ */
+const WARNING_PULSE_MILLISECONDS = 600;
+const WARNING_PULSE_SCALE = 1.35;
+
+/** Plays the warning pulse on an element (see `WARNING_PULSE_MILLISECONDS`). */
+export function pulseWarning(element: HTMLElement | null): void {
+  element?.animate(
+    [
+      { transform: "scale(1)" },
+      { transform: `scale(${WARNING_PULSE_SCALE})` },
+      { transform: "scale(1)" },
+    ],
+    {
+      duration: WARNING_PULSE_MILLISECONDS,
+      easing: "ease-out",
+    },
+  );
+}

@@ -107,14 +107,16 @@ import {
   getNotedStackBase,
   PLAY_STACKS_PADDING,
   PlayArea,
-  TABLE_BOX_CLASS,
-  TABLE_TOKENS_PADDING,
   TableDeck,
-  TableTokens,
 } from "./SharedCards.tsx";
 import { StackStrip, useStacksOutOfView } from "./StackStrip.tsx";
 import type { GameProgressValues } from "./StatusStrip.tsx";
 import { BAR_HEIGHT, GameProgress, StatusStrip } from "./StatusStrip.tsx";
+import {
+  TABLE_BOX_CLASS,
+  TABLE_TOKENS_PADDING,
+  TableTokens,
+} from "./TableTokens.tsx";
 import { ViewAsMenu } from "./ViewAsMenu.tsx";
 import {
   canDrawArrowNow,

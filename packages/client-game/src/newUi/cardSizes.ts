@@ -13,15 +13,17 @@ import {
 } from "./Hands.tsx";
 import {
   DECK_PILE_DEPTH,
-  PHONE_TOKENS_WIDTH,
   PLAY_AREA_GAP,
   PLAY_STACK_GAP,
   PLAY_STACK_PILE_GAP,
   PLAY_STACKS_PADDING,
-  TABLE_TOKENS_HEIGHT,
-  TABLE_TOKENS_PADDING,
 } from "./SharedCards.tsx";
 import { TABLE_PROGRESS_HEIGHT } from "./StatusStrip.tsx";
+import {
+  PHONE_TOKENS_WIDTH,
+  TABLE_TOKENS_HEIGHT,
+  TABLE_TOKENS_PADDING,
+} from "./TableTokens.tsx";
 
 /**
  * The smallest and largest card in a hand, in CSS pixels of width. The largest keeps the cards of a
