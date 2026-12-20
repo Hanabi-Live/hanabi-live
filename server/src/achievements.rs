@@ -6,7 +6,7 @@
 //! table.
 use crate::{
     model::Snapshot,
-    store::{LockSpace, advisory_lock},
+    store::{LockSpace, advisory_lock, begin_with_statement_timeout},
 };
 use anyhow::Result;
 use hanabi_engine::EndCondition;
@@ -1173,15 +1173,9 @@ async fn write(
 /// Writes the unlocked achievements of the players in `users`, after they finished a game, and
 /// returns the ones that the game unlocked.
 pub(crate) async fn refresh(pool: &PgPool, users: &[i32]) -> Result<Vec<Unlocked>> {
-    let mut transaction = pool.begin().await?;
     // After a restart, a refresh can wait for the startup sync, which holds the lock for as long as
     // it runs. So the wait gets the time that the sync can take.
-    sqlx::query_scalar!(
-        "SELECT set_config('statement_timeout',$1,true)",
-        SYNC_STATEMENT_TIMEOUT.as_millis().to_string()
-    )
-    .fetch_one(&mut *transaction)
-    .await?;
+    let mut transaction = begin_with_statement_timeout(pool, SYNC_STATEMENT_TIMEOUT).await?;
     // The lock keeps a refresh and the startup sync from writing a player's unlocks from older
     // wins after the other one wrote newer ones.
     advisory_lock(&mut transaction, LockSpace::Achievements, 0).await?;
@@ -1290,13 +1284,7 @@ pub(crate) async fn sync(pool: &PgPool) -> Result<()> {
     let started = std::time::Instant::now();
     let rows = QueryRows::new()?;
     let fingerprint = rules_fingerprint(&rows)?;
-    let mut transaction = pool.begin().await?;
-    sqlx::query_scalar!(
-        "SELECT set_config('statement_timeout',$1,true)",
-        SYNC_STATEMENT_TIMEOUT.as_millis().to_string()
-    )
-    .fetch_one(&mut *transaction)
-    .await?;
+    let mut transaction = begin_with_statement_timeout(pool, SYNC_STATEMENT_TIMEOUT).await?;
     advisory_lock(&mut transaction, LockSpace::Achievements, 0).await?;
     let current = sqlx::query_scalar!(
         "SELECT EXISTS(SELECT 1 FROM achievement_rules WHERE fingerprint=$1) AS \"current!\"",

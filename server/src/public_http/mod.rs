@@ -110,14 +110,10 @@ async fn large_page(state: &PublicState) -> Result<tokio::sync::SemaphorePermit<
 
 /// A transaction whose statements may run for up to `AGGREGATE_STATEMENT_TIMEOUT`.
 async fn scan(state: &PublicState) -> Result<sqlx::Transaction<'static, sqlx::Postgres>> {
-    let mut transaction = state.pool.begin().await?;
-    sqlx::query_scalar!(
-        "SELECT set_config('statement_timeout',$1,true)",
-        AGGREGATE_STATEMENT_TIMEOUT.as_millis().to_string()
+    Ok(
+        crate::store::begin_with_statement_timeout(&state.pool, AGGREGATE_STATEMENT_TIMEOUT)
+            .await?,
     )
-    .fetch_one(&mut *transaction)
-    .await?;
-    Ok(transaction)
 }
 
 /// The query parameters that page a list.

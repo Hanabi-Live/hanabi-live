@@ -77,6 +77,21 @@ pub(crate) async fn advisory_lock(
     Ok(())
 }
 
+/// Begins a transaction whose statements may run for up to `timeout`.
+pub(crate) async fn begin_with_statement_timeout(
+    pool: &PgPool,
+    timeout: Duration,
+) -> Result<Transaction<'static, Postgres>> {
+    let mut transaction = pool.begin().await?;
+    sqlx::query_scalar!(
+        "SELECT set_config('statement_timeout',$1,true)",
+        timeout.as_millis().to_string()
+    )
+    .fetch_one(&mut *transaction)
+    .await?;
+    Ok(transaction)
+}
+
 /// Opens a pool whose connections time out stuck statements and transactions.
 async fn pool(options: PgConnectOptions, max: u32) -> Result<PgPool> {
     let timeout = DATABASE_TIMEOUT.as_millis();
