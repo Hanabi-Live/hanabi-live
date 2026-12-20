@@ -192,6 +192,21 @@ async fn is_restricted(pool: &PgPool, ip: &str, restriction: Restriction) -> Res
     .await?)
 }
 
+/// The ID of the user with this name, if there is one.
+pub async fn user_id(executor: impl sqlx::PgExecutor<'_>, name: &str) -> Result<Option<i32>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT id FROM users WHERE normalized_username=$1",
+        normalize_string(name)
+    )
+    .fetch_optional(executor)
+    .await?)
+}
+
+/// The message for a name that no user has.
+pub fn unknown_user(name: &str) -> String {
+    format!("User \"{name}\" does not exist.")
+}
+
 pub async fn is_banned(pool: &PgPool, ip: &str) -> Result<bool> {
     is_restricted(pool, ip, Restriction::Ban).await
 }
@@ -681,16 +696,8 @@ pub(crate) async fn rename(
     // second one sees the first.
     let mut transaction = pool.begin().await?;
     crate::store::advisory_lock(&mut transaction, crate::store::LockSpace::NewAccount, 0).await?;
-    let Some(id) = sqlx::query_scalar!(
-        "SELECT id FROM users WHERE normalized_username=$1",
-        normalize_string(username)
-    )
-    .fetch_optional(&mut *transaction)
-    .await?
-    else {
-        return Ok(Err(format!(
-            "User \"{username}\" does not exist in the database."
-        )));
+    let Some(id) = user_id(&mut *transaction, username).await? else {
+        return Ok(Err(unknown_user(username)));
     };
     if let Some(similar) = similar_username(&mut *transaction, &keys, &key, Some(id)).await? {
         return Ok(Err(format!(

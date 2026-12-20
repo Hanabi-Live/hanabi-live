@@ -88,7 +88,7 @@ const MAX_CLICK_ATTEMPTS = 3;
 const MISSING_USERNAME = "NoSuchPlayer";
 
 /** The warning that the server sends for `MISSING_USERNAME`. */
-const MISSING_USERNAME_WARNING = `The username of "${MISSING_USERNAME}" does not exist in the database.`;
+const MISSING_USERNAME_WARNING = `User "${MISSING_USERNAME}" does not exist.`;
 
 /** The error that the server sends when it stops for maintenance. */
 const MAINTENANCE_ERROR =

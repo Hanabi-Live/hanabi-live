@@ -361,13 +361,12 @@ pub async fn private_history(
 ) -> CommandResult<Vec<Effect>> {
     let amount = data.limit.get();
     let peer: Option<i32> = if let Some(username) = data.recipient.as_deref() {
-        let found = sqlx::query_scalar!(
-            "SELECT id FROM users WHERE normalized_username=$1",
-            normalize_string(username)
-        )
-        .fetch_optional(pool)
-        .await?;
-        ensure_or_reject!(found.is_some(), "User \"{username}\" does not exist.");
+        let found = crate::accounts::user_id(pool, username).await?;
+        ensure_or_reject!(
+            found.is_some(),
+            "{}",
+            crate::accounts::unknown_user(username)
+        );
         found
     } else {
         None

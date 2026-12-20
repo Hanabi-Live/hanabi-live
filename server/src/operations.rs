@@ -306,10 +306,10 @@ async fn delete_user(control: &Control, body: &Query) -> Result<Response> {
     .await
     .map_err(anyhow::Error::from)?;
     let Some(account) = account else {
-        return Ok(format!("User \"{name}\" does not exist in the database.\n").into_response());
+        return Ok(format!("{}\n", crate::accounts::unknown_user(name)).into_response());
     };
     let Some(games) = crate::database::delete_user(&control.pool, account.id).await? else {
-        return Ok(format!("User \"{name}\" does not exist in the database.\n").into_response());
+        return Ok(format!("{}\n", crate::accounts::unknown_user(name)).into_response());
     };
     control
         .operation(Operation::SignOut {
@@ -336,7 +336,7 @@ async fn restrict(control: &Control, restriction: Restriction, body: &Query) -> 
     .await
     .map_err(anyhow::Error::from)?;
     let Some(account) = account else {
-        return Ok(format!("User \"{name}\" does not exist in the database.\n").into_response());
+        return Ok(format!("{}\n", crate::accounts::unknown_user(name)).into_response());
     };
     let id = account.id;
     let username = account.username;

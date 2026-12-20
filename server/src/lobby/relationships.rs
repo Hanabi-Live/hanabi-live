@@ -159,14 +159,9 @@ pub async fn relationship(
         normalized != caller.normalized_name,
         "You cannot {verb} yourself."
     );
-    let target: Option<i32> = sqlx::query_scalar!(
-        "SELECT id FROM users WHERE normalized_username=$1",
-        normalized
-    )
-    .fetch_optional(pool)
-    .await?;
+    let target = crate::accounts::user_id(pool, name).await?;
     let Some(target) = target.map(UserId::try_from).transpose()? else {
-        reject!("The username of \"{name}\" does not exist in the database.");
+        reject!("{}", crate::accounts::unknown_user(name));
     };
     if matches!(change, Change::Block | Change::Unblock) {
         return block(pool, caller, target, name, change == Change::Block).await;
