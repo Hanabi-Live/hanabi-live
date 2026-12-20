@@ -156,14 +156,6 @@ export default defineConfig(({ command, mode }) => ({
     ],
     // The tests read the variants that the engine builds for them, since the game library has none.
     setupFiles: [path.join(REPO_ROOT, "packages/game/test/testVariants.ts")],
-    // Vitest's default pool, "forks", does not start under Bun, which lacks "channel.unref":
-    // https://github.com/oven-sh/bun/issues/33593
-    // TODO: Use the default pool when a Bun release fixes the bug:
-    // https://github.com/Hanabi-Live/hanabi-live/issues/3536
-    pool: "threads",
-    // With many threads, Bun gets so slow that tests time out. On a 24-core machine, 4 threads are
-    // as fast as 8, and 16 fail.
-    maxWorkers: 4,
     // Many tests import the client's modules, which is slow while the other suites and lint run.
     testTimeout: 30_000,
   },
