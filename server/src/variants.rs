@@ -98,10 +98,7 @@ pub(crate) async fn delete_unused_variants(primary: &PgPool, in_use: &[u32]) -> 
         .iter()
         .map(|&id| i32::try_from(id))
         .collect::<Result<Vec<_>, _>>()?;
-    let curated: Vec<String> = crate::public_http::curated_variant_groups()
-        .iter()
-        .flat_map(|group| group.recipes.iter().cloned())
-        .collect();
+    let curated: Vec<String> = crate::public_http::curated_recipes().cloned().collect();
     let mut transaction = primary.begin().await?;
     sqlx::query!("LOCK TABLE variants IN EXCLUSIVE MODE")
         .execute(&mut *transaction)
@@ -131,10 +128,7 @@ pub(crate) async fn delete_unused_variants(primary: &PgPool, in_use: &[u32]) -> 
 /// Creates each curated variant that the `variants` table does not have, so that every curated
 /// variant has an ID before a table uses it.
 async fn record_curated_variants(primary: &PgPool) -> Result<()> {
-    let recipes: Vec<String> = crate::public_http::curated_variant_groups()
-        .iter()
-        .flat_map(|group| group.recipes.iter().cloned())
-        .collect();
+    let recipes: Vec<String> = crate::public_http::curated_recipes().cloned().collect();
     let missing = sqlx::query_scalar!(
         r#"SELECT recipe AS "recipe!" FROM UNNEST($1::text[]) WITH ORDINALITY AS curated(recipe, n)
            WHERE NOT EXISTS (SELECT FROM variants WHERE variants.recipe = curated.recipe)

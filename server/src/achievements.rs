@@ -1370,9 +1370,7 @@ mod tests {
     /// it, or "Lights Out" for a dark suit.
     #[test]
     fn each_curated_variant_has_an_achievement() {
-        let missing: Vec<&str> = crate::public_http::curated_variant_groups()
-            .iter()
-            .flat_map(|group| &group.recipes)
+        let missing: Vec<&str> = crate::public_http::curated_recipes()
             .map(String::as_str)
             .filter(|recipe| {
                 !ACHIEVEMENTS

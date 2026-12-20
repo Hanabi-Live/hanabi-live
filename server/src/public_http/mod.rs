@@ -23,7 +23,7 @@ use std::{collections::HashMap, net::SocketAddr, path::PathBuf, sync::Arc};
 use tower_http::compression::CompressionLayer;
 
 pub(crate) use hanabi_protocol::API_PREFIX;
-pub(crate) use pages::{curated_variant_groups, curated_variants};
+pub(crate) use pages::{curated_recipes, curated_variants};
 
 /// How long browsers keep a release's versioned assets, which never change under the same URL.
 const VERSIONED_ASSET_MAX_AGE_SECONDS: i64 = 365 * hanabi_protocol::SECONDS_PER_DAY;
