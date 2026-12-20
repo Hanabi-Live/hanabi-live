@@ -49,7 +49,9 @@ vi.mock("@hanabi-live/client-core/modals.ts", () => ({
 
 vi.mock("@hanabi-live/client-core/utils.ts", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  copyStringToClipboard: vi.fn(),
+  copyStringToClipboard: vi.fn(async () => {
+    await Promise.resolve();
+  }),
 }));
 const { copyStringToClipboard } =
   await import("@hanabi-live/client-core/utils.ts");

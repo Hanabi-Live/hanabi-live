@@ -173,8 +173,14 @@ function TableRowView({
       onClick={(event) => {
         if (event.ctrlKey) {
           // Copy the URL that clicking on this row would go to.
-          copyStringToClipboard(getUrlFromPath(getPath(table, action)));
-          tooltips.showCopied(ref.current!);
+          const row = event.currentTarget;
+          copyStringToClipboard(getUrlFromPath(getPath(table, action)))
+            .then(() => {
+              tooltips.showCopied(row);
+            })
+            .catch((error: unknown) => {
+              tooltips.showCopyFailed(row, error);
+            });
           return;
         }
         goToTable(table);

@@ -1,14 +1,6 @@
-/**
- * From: https://techoverflow.net/2018/03/30/copying-strings-to-the-clipboard-using-pure-javascript/
- */
-export function copyStringToClipboard(str: string): void {
-  const element = document.createElement("textarea"); // Create new element.
-  element.value = str; // Set the value (the string to be copied).
-  element.setAttribute("readonly", ""); // Set non-editable to avoid focus.
-  document.body.append(element);
-  element.select(); // Select text inside element.
-  document.execCommand("copy"); // Copy text to clipboard.
-  element.remove(); // Remove temporary element.
+/** Fails on a site that does not use HTTPS, because browsers have no clipboard there. */
+export async function copyStringToClipboard(text: string): Promise<void> {
+  await navigator.clipboard.writeText(text);
 }
 
 export const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {

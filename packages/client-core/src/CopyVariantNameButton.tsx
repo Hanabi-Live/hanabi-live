@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { closeTooltip, openTooltipOnSide, tooltipRef } from "./tooltipRef.ts";
 import { copyStringToClipboard } from "./utils.ts";
 
-/** How long the tooltip says that the button copied the name. */
-const COPIED_MILLISECONDS = SECOND_IN_MILLISECONDS;
+/** How long the tooltip says whether the button copied the name. */
+const RESULT_MILLISECONDS = SECOND_IN_MILLISECONDS;
 
 export function CopyVariantNameButton({
   className,
@@ -17,10 +17,11 @@ export function CopyVariantNameButton({
   readonly name: string;
 }): React.JSX.Element {
   const ref = useRef<HTMLButtonElement>(null);
-  const [copied, setCopied] = useState(false);
+  /** What the tooltip says after a press. */
+  const [result, setResult] = useState<string>();
 
   useEffect(() => {
-    if (!copied) {
+    if (result === undefined) {
       return undefined;
     }
     const button = ref.current;
@@ -28,29 +29,32 @@ export function CopyVariantNameButton({
       openTooltipOnSide(button, "top");
     }
     const timeout = setTimeout(() => {
-      setCopied(false);
+      setResult(undefined);
       if (button !== null) {
         closeTooltip(button);
       }
-    }, COPIED_MILLISECONDS);
+    }, RESULT_MILLISECONDS);
     return () => {
       clearTimeout(timeout);
     };
-  }, [copied]);
+  }, [result]);
 
   return (
     <button
       aria-label="Copy the name of the variant"
       className={className}
       onClick={() => {
-        copyStringToClipboard(name);
-        setCopied(true);
+        copyStringToClipboard(name)
+          .then(() => {
+            setResult("Copied.");
+          })
+          .catch((error: unknown) => {
+            setResult(`Failed to copy the name: ${error}`);
+          });
       }}
       ref={(element) => {
         ref.current = element;
-        return tooltipRef(copied ? "Copied." : "Copy the name of the variant.")(
-          element,
-        );
+        return tooltipRef(result ?? "Copy the name of the variant.")(element);
       }}
       type="button"
     >

@@ -27,6 +27,7 @@ import { TablesList } from "./TablesList.tsx";
 
 vi.mock("@hanabi-live/client-core/tooltips.ts", () => ({
   showCopied: vi.fn(),
+  showCopyFailed: vi.fn(),
 }));
 vi.mock("./tableActions.ts", () => ({
   tableJoin: vi.fn(),
@@ -214,12 +215,15 @@ describe("TablesList", () => {
   });
 
   test("copies the link that joins our own table that has not started", () => {
-    // The copy puts the link in a text box and runs the "copy" command.
-    let copied: string | undefined;
-    document.execCommand = () => {
-      copied = document.querySelector("textarea")?.value;
-      return true;
-    };
+    const writeText = vi.fn<(text: string) => Promise<void>>();
+    writeText.mockResolvedValue();
+    // The page of a test does not have a clipboard.
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText,
+      },
+    });
     store.dispatch(
       tablesListed([table(7, "ours", { playerNames: ["me", "alice"] })]),
     );
@@ -227,7 +231,9 @@ describe("TablesList", () => {
     waitForRowsToSettle();
 
     fireEvent.click(screen.getByText("ours"), { ctrlKey: true });
-    expect(copied).toMatch(/\/pre-game\/7$/u);
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringMatching(/\/pre-game\/7$/u),
+    );
   });
 
   test("ignores clicks on rows that just appeared or moved", () => {
