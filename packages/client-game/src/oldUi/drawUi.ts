@@ -38,7 +38,6 @@ import {
   WARNING_COLOR,
 } from "../constants.ts";
 import { askForEfficiency } from "../efficiencyModifier.ts";
-import * as gameSession from "../gameSession.ts";
 import { gameUpdated } from "../gameSlice.ts";
 import * as hypothetical from "../hypothetical.ts";
 import { showPassLeaderDialog } from "../leader.ts";
@@ -3107,7 +3106,7 @@ function drawRestartArea() {
   globals.elements.restartWaitingOnServer = waitingOnServer;
   globals.elements.restartWaitingOnServerAnimation =
     createWaitingOnServerAnimation(waitingOnServer, globals.layers.UI2);
-  classicRestart.showPending(gameSession.isRestartPending());
+  classicRestart.showPending(store.getState().game.restartSent);
 }
 
 function drawTerminateMenu() {

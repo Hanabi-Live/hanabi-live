@@ -1,8 +1,8 @@
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
+import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
-import { useRef, useState, useSyncExternalStore } from "react";
-import * as gameSession from "../gameSession.ts";
+import { useRef, useState } from "react";
 import * as restart from "../restart.ts";
 import type { SharedReplayState } from "../types/SharedReplayState.ts";
 import { useCloseOnOutsideClick } from "./hooks.ts";
@@ -94,10 +94,7 @@ function PlayAgainMenu({
   useCloseOnOutsideClick(open, containerRef, setOpen);
 
   // From the request to play again until the server answers, the button waits instead.
-  const pending = useSyncExternalStore(
-    gameSession.subscribeToRestartPending,
-    gameSession.isRestartPending,
-  );
+  const pending = useAppSelector((root) => root.game.restartSent);
 
   const reducedMotion = useReducedMotion();
   // When the button goes back from the wait to its label, the label fades in, as the wait did.

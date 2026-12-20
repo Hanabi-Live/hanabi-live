@@ -42,6 +42,12 @@ interface GameSliceState {
    * wait for the answer, since the server refuses a second request for the same.
    */
   readonly pauseSent: boolean;
+
+  /**
+   * Whether we asked the server to play again, and it has not answered. It stays set after the
+   * server agrees, until the game screen opens the new game.
+   */
+  readonly restartSent: boolean;
 }
 
 const initialState: GameSliceState = {
@@ -50,6 +56,7 @@ const initialState: GameSliceState = {
   connections: [],
   sentMove: undefined,
   pauseSent: false,
+  restartSent: false,
 };
 
 /** The server described the game, so its state starts. */
@@ -70,6 +77,10 @@ export const connectionsChanged = createAction<readonly boolean[]>(
 export const moveSent = createAction<SentMove>("game/moveSent");
 
 export const pauseSentChanged = createAction<boolean>("game/pauseSentChanged");
+
+export const restartSentChanged = createAction<boolean>(
+  "game/restartSentChanged",
+);
 
 /** The server refused the move that the player sent, or it never reached the server. */
 export const sentMoveCleared = createAction("game/sentMoveCleared");
@@ -139,6 +150,13 @@ function gameSliceReducer(
     return {
       ...state,
       pauseSent: action.payload,
+    };
+  }
+
+  if (restartSentChanged.match(action)) {
+    return {
+      ...state,
+      restartSent: action.payload,
     };
   }
 

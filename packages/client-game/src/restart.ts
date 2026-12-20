@@ -1,7 +1,8 @@
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
+import { store } from "@hanabi-live/client-core/store.ts";
 import { MIN_PLAYERS } from "@hanabi-live/game";
-import * as gameSession from "./gameSession.ts";
+import { restartSentChanged } from "./gameSlice.ts";
 import type { SharedReplayState } from "./types/SharedReplayState.ts";
 
 /**
@@ -38,11 +39,11 @@ export function canRestart(
 
 /** Asks to play again: at once with the same players, or else in a new pregame. */
 export function request(startNow: boolean): void {
-  if (gameSession.isRestartPending()) {
+  if (store.getState().game.restartSent) {
     return;
   }
 
-  setPending(true);
+  store.dispatch(restartSentChanged(true));
   lobbyGlobals.connection.send(
     "tableRestart",
     {
@@ -52,13 +53,8 @@ export function request(startNow: boolean): void {
     (reply) => {
       // A restart that succeeds leaves this replay.
       if (!reply.ok) {
-        setPending(false);
+        store.dispatch(restartSentChanged(false));
       }
     },
   );
-}
-
-function setPending(pending: boolean) {
-  // The classic screen shows it (see "oldUi/restart.ts").
-  gameSession.setRestartPending(pending);
 }

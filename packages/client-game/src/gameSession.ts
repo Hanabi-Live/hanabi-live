@@ -5,6 +5,7 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import type { Variant } from "@hanabi-live/game";
 import { getDefaultVariant, getVariantByRecipe } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
+import { restartSentChanged } from "./gameSlice.ts";
 import type { State } from "./types/State.ts";
 
 let open = false;
@@ -19,19 +20,14 @@ let lastNote = "";
  */
 let lastNoteTurn: number | undefined;
 
-/** Whether we asked to play again and the server has not answered yet. */
-let restartPending = false;
-
-/** The functions to call when `restartPending` changes. */
-const restartPendingListeners = new Set<() => void>();
-
 /** Called when the game screen opens a game. */
 export function openGame(): void {
   open = true;
   loading = true;
   lastNote = "";
   lastNoteTurn = undefined;
-  setRestartPending(false);
+  // The classic screen of the previous game still observes the store here, so it stops its wait.
+  store.dispatch(restartSentChanged(false));
 }
 
 /** Called when the game closes, for "main.ts" to stop what the game started. */
@@ -81,30 +77,4 @@ export function getLastNoteTurn(): number | undefined {
 export function setLastNote(text: string, turn?: number): void {
   lastNote = text;
   lastNoteTurn = turn;
-}
-
-export function isRestartPending(): boolean {
-  return restartPending;
-}
-
-export function setRestartPending(pending: boolean): void {
-  if (pending === restartPending) {
-    return;
-  }
-
-  restartPending = pending;
-  for (const listener of restartPendingListeners) {
-    listener();
-  }
-}
-
-/**
- * Calls the function each time `isRestartPending` changes, until the returned function is called.
- * Its shape suits React's `useSyncExternalStore`.
- */
-export function subscribeToRestartPending(listener: () => void): () => void {
-  restartPendingListeners.add(listener);
-  return () => {
-    restartPendingListeners.delete(listener);
-  };
 }

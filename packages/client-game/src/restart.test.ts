@@ -54,7 +54,8 @@ vi.mock("./oldUi/UiGlobals.ts", () => ({
     },
   },
 }));
-const gameSession = await import("./gameSession.ts");
+const { store } = await import("@hanabi-live/client-core/store.ts");
+const { restartSentChanged } = await import("./gameSlice.ts");
 const { request } = await import("./restart.ts");
 const { showPending, observePending } = await import("./oldUi/restart.ts");
 
@@ -63,7 +64,7 @@ observePending();
 
 beforeEach(() => {
   // The classic screen shows the reset, so the mocks are cleared after it.
-  gameSession.setRestartPending(false);
+  store.dispatch(restartSentChanged(false));
   vi.clearAllMocks();
   reply = undefined;
 });
@@ -72,7 +73,7 @@ test.each([true, false])(
   "restart with startNow=%s blocks repeated and competing requests",
   (startNow) => {
     send.mockImplementationOnce(() => {
-      expect(gameSession.isRestartPending()).toBe(true);
+      expect(store.getState().game.restartSent).toBe(true);
       expect(contentsVisible).toHaveBeenLastCalledWith(false);
       expect(waitingVisible).toHaveBeenLastCalledWith(true);
       expect(start).toHaveBeenCalledTimes(1);
@@ -122,7 +123,7 @@ test("a restart that succeeds keeps waiting for the new table", () => {
   reply = { ok: true };
   request(true);
 
-  expect(gameSession.isRestartPending()).toBe(true);
+  expect(store.getState().game.restartSent).toBe(true);
   expect(stop).not.toHaveBeenCalled();
 });
 
@@ -130,7 +131,7 @@ test("rebuilding the pending UI does not allow another restart", () => {
   request(false);
   vi.clearAllMocks();
 
-  showPending(gameSession.isRestartPending());
+  showPending(store.getState().game.restartSent);
   request(true);
 
   expect(contentsVisible).toHaveBeenCalledWith(false);

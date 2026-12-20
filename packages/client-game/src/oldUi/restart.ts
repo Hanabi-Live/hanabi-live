@@ -1,4 +1,4 @@
-import * as gameSession from "../gameSession.ts";
+import { store } from "@hanabi-live/client-core/store.ts";
 import { globals } from "./UiGlobals.ts";
 
 /**
@@ -22,7 +22,14 @@ export function showPending(pending: boolean): void {
  * Shows each change of the restart request on the classic screen. Returns the function that stops.
  */
 export function observePending(): () => void {
-  return gameSession.subscribeToRestartPending(() => {
-    showPending(gameSession.isRestartPending());
+  let previous = store.getState().game.restartSent;
+  return store.subscribe(() => {
+    const { restartSent } = store.getState().game;
+    if (restartSent === previous) {
+      return;
+    }
+
+    previous = restartSent;
+    showPending(restartSent);
   });
 }
