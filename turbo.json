@@ -231,8 +231,26 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "!.github/**",
+        "!.husky/**",
+        "!.markdownlint.json",
+        "!.prettierignore",
+        "!.shellcheckrc",
+        "!.vscode/**",
+        "!cspell.config.jsonc",
+        "!deploy.sh",
+        "!knip.config.js",
+        "!lint.sh",
         "!packages/client*/**",
-        "!public/**"
+        "!packages/scripts/**",
+        "!packages/testing/src/criticalCss.ts",
+        "!packages/testing/src/uiScreenshots.ts",
+        "!prettier.config.mjs",
+        "!public/**",
+        "!scripts/admin/**",
+        "!scripts/ci/**",
+        "!scripts/lint/**",
+        "!scripts/localhost/**"
       ],
       "env": [
         "CARGO_BUILD_TARGET",
