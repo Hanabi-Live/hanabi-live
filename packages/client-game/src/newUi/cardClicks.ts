@@ -191,7 +191,7 @@ export function getSpeedrunCommand(
 /**
  * What a click on a card does, after the mouse button comes up: a left-click (or a tap), a middle
  * click, or a right-click. A right-click that this does not handle edits the card's note (see
- * "CardNote.tsx").
+ * "rightClickNote.ts").
  */
 export function getCardClickCommand(
   click: CardClick,

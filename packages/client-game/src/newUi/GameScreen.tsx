@@ -62,7 +62,6 @@ import { getSpectatorsTooltip } from "../spectatorsTooltip.ts";
 import { canChooseSeat, getViewedSeat, viewAs } from "../viewAs.ts";
 import { CardFace } from "./Card.tsx";
 import type { CardNotes } from "./CardNote.tsx";
-import { getShownTurn, rightClickNote } from "./CardNote.tsx";
 import { ChatButton, ChatPanel } from "./ChatPanel.tsx";
 import type { LogTab } from "./ClueLog.tsx";
 import { CLUE_LOG_TAB, ClueLog } from "./ClueLog.tsx";
@@ -143,6 +142,7 @@ import {
   TABLE_TOKENS_PADDING,
 } from "./layoutSizes.ts";
 import { newUiArrowChanged } from "./newUiSlice.ts";
+import { getShownTurn, rightClickNote } from "./rightClickNote.ts";
 import {
   canDiscardNow,
   editCard,

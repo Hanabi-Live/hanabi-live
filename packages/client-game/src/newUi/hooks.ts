@@ -1,8 +1,13 @@
 import {
+  LARGE_TEXT_SCALE,
+  FONT_SIZE_IN_EMS as TOOLTIP_FONT_SIZE_IN_EMS,
+} from "@hanabi-live/client-core/Tooltip.ts";
+import {
   getScreenScaleForWindow,
   STACKED_MAX_WIDTH,
 } from "@hanabi-live/client-core/screenScale.ts";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
+import { pixels } from "@hanabi-live/client-core/visibleEdge.ts";
 import type { Variant } from "@hanabi-live/game";
 import { getDefaultVariant, getVariantByRecipe } from "@hanabi-live/game";
 import type { RefObject } from "react";
@@ -183,4 +188,23 @@ export function useCloseOnOutsideClick(
       stopEscape();
     };
   }, [open, containerRef, setOpen]);
+}
+
+/**
+ * The size of a note's text in the card tooltips, in the CSS pixels of the zoomed screen. The
+ * tooltip is outside the zoomed screen, and its size comes from the page's text, which is smaller
+ * in a smaller window. Use it for notes on the screen, so that they have the same size.
+ */
+export function useNoteFontSize(): number {
+  const windowSize = useWindowSize();
+  const screenScale = getScreenScaleForWindow(
+    windowSize.width,
+    windowSize.height,
+  );
+  return (
+    (pixels(getComputedStyle(document.body).fontSize)
+      * TOOLTIP_FONT_SIZE_IN_EMS
+      * LARGE_TEXT_SCALE)
+    / screenScale
+  );
 }

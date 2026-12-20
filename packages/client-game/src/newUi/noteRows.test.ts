@@ -9,7 +9,7 @@ import {
   getRowTurnText,
   getTypedRowChange,
   leaveEmptyRows,
-} from "./CardNote.tsx";
+} from "./noteRows.ts";
 
 test("a row keeps its turn when the player types 0 or clears it", () => {
   const [row] = getNoteRows("#2 5 save", 7);

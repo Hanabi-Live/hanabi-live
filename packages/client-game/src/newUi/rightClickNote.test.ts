@@ -33,7 +33,7 @@ vi.mock("../notes.ts", async (importOriginal) => ({
   getOurNote: () => ourNote,
   set,
 }));
-const { rightClickNote } = await import("./CardNote.tsx");
+const { rightClickNote } = await import("./rightClickNote.ts");
 
 function rightClick(keys: Partial<React.MouseEvent> = {}) {
   return rightClickNote(
