@@ -2,7 +2,7 @@
 // created. The boxes that take a variant's name, such as the Variant box of a game list, read
 // these.
 
-import { variantListSchema } from "@hanabi-live/data";
+import { API_PREFIX, variantListSchema } from "@hanabi-live/data";
 import { getNameRecipe } from "@hanabi-live/game";
 import { ReadonlyMap } from "complete-common";
 import { useEffect, useSyncExternalStore } from "react";
@@ -32,7 +32,7 @@ export async function loadVariantNames(): Promise<void> {
     return;
   }
   loading ??= (async () => {
-    const response = await fetch("/api/v1/variants");
+    const response = await fetch(`${API_PREFIX}/variants`);
     if (!response.ok) {
       throw new Error(
         `Failed to load the variant names: HTTP ${response.status}`,
