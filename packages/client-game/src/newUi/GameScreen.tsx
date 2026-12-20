@@ -6,11 +6,6 @@ import { pauseHoverTooltips } from "@hanabi-live/client-core/Tooltip.ts";
 import { CARD_CORNER_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { measure } from "@hanabi-live/client-core/screenScale.ts";
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
-import {
-  EFFICIENCY_DECIMAL_PLACES,
-  formatEfficiency,
-  formatPace,
-} from "@hanabi-live/client-core/statFormat.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import type {
   CardOrder,
@@ -32,29 +27,16 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { backToLobby } from "../backToLobby.ts";
 import * as gameChat from "../chat.ts";
 import * as clock from "../clock.ts";
 import { isClueChopMoved } from "../clueChopMove.ts";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
-import {
-  getCardsGottenByNotes,
-  getEfficiencyStats,
-  getMaxTurns,
-  getMaxTurnsTooltip,
-  isLowScorePhase,
-} from "../efficiency.ts";
-import { askForEfficiency } from "../efficiencyModifier.ts";
 import { getShownGameEnd } from "../gameEnd.ts";
-import { getGameInfoTooltip } from "../gameInfoTooltip.ts";
 import { getArrowTargetKey } from "../highlightArrow.ts";
 import { getLastClueType, isClueAllowed } from "../isClueAllowed.ts";
 import * as notes from "../notes.ts";
-import { getPaceRiskColor } from "../paceRiskColor.ts";
 import { getPauseAction, pause, unpause } from "../pause.ts";
-import * as replay from "../replay.ts";
 import { getSpectatorsTooltip } from "../spectatorsTooltip.ts";
-import { canChooseSeat, getViewedSeat, viewAs } from "../viewAs.ts";
 import { CardFace } from "./Card.tsx";
 import type { CardNotes } from "./CardNote.tsx";
 import { ChatButton, ChatPanel } from "./ChatPanel.tsx";
@@ -63,13 +45,12 @@ import { CLUE_LOG_TAB, ClueLog } from "./ClueLog.tsx";
 import { ClueMenu } from "./ClueMenu.tsx";
 import { CardBack, TableDeck } from "./Deck.tsx";
 import { DISCARD_COLUMN_CLASS, DropZones } from "./DropZones.tsx";
-import { EndGameMenu } from "./EndGame.tsx";
+import { GameStatusStrip, getGameProgress } from "./GameStatusStrip.tsx";
 import { Hands, NameColumnSizer, PHONE_CLUE_RAIL_SPACE } from "./Hands.tsx";
 import { HeldCardGhost } from "./HeldCardGhost.tsx";
 import { HighlightArrow } from "./HighlightArrow.tsx";
 import { LeaderDirection } from "./LeaderDirection.tsx";
 import { PausePanel } from "./PausePanel.tsx";
-import { PlayAgain } from "./PlayAgain.tsx";
 import {
   getLogSegments,
   getLogStates,
@@ -79,15 +60,12 @@ import {
 } from "./PlayerLog.tsx";
 import { QueuedMoveBox } from "./QueuedMove.tsx";
 import { ReconnectingPanel } from "./ReconnectingPanel.tsx";
-import { hasReplayControls, ReplayControls } from "./ReplayControls.tsx";
 import { SendingMark } from "./SendingMark.tsx";
 import type { ZoneState } from "./SharedCards.tsx";
 import { DiscardPile, PlayArea } from "./SharedCards.tsx";
 import { StackStrip, useStacksOutOfView } from "./StackStrip.tsx";
-import type { GameProgressValues } from "./StatusStrip.tsx";
-import { GameProgress, StatusStrip } from "./StatusStrip.tsx";
+import { GameProgress } from "./StatusStrip.tsx";
 import { TABLE_BOX_CLASS, TableTokens } from "./TableTokens.tsx";
-import { ViewAsMenu } from "./ViewAsMenu.tsx";
 import {
   canDrawArrowNow,
   getArrowView,
@@ -148,9 +126,8 @@ import {
   showStrike,
   showTurn,
   showTurnAndIndicateCard,
-  toggleReplay,
 } from "./screenActions.ts";
-import { getScreenMode, getScreenModeStyle } from "./screenMode.ts";
+import { getScreenModeStyle } from "./screenMode.ts";
 import {
   getActionLogEntries,
   getClueForTurn,
@@ -509,7 +486,7 @@ export function GameScreen(): React.JSX.Element {
     );
   }
 
-  const { visibleState, ongoingGame, metadata } = state;
+  const { visibleState, metadata } = state;
   const shownArrow = getShownArrowTarget(arrow, state);
   const { options } = metadata;
   // Zen mode is for players in a game. A finished game shows the chat as usual.
@@ -961,12 +938,6 @@ export function GameScreen(): React.JSX.Element {
       ? undefined
       : Math.max(endTurnNum - visibleState.turn.turnNum, 0);
 
-  const efficiencyStats = getEfficiencyStats(
-    visibleState.stats,
-    state.notes.efficiencyModifier,
-    getCardsGottenByNotes(state),
-  );
-
   const outOfClues = visibleState.clueTokens < getClueCost(variant);
   // The player who cannot discard at the maximum clues. It is no one's turn when the game is over.
   const turnPlayerName =
@@ -1086,47 +1057,17 @@ export function GameScreen(): React.JSX.Element {
     />
   );
 
-  const progress: GameProgressValues = {
-    // The replay controls have no turn, so the turn says how far into the game it is. A
-    // spoiler-free replay hides how long the game lasts.
-    lastTurn:
-      (state.replay.segment !== undefined || state.finished)
-      && state.replay.hypothetical === undefined
-      && state.replay.shared?.spoilerFree !== true
-        ? state.ongoingGame.turn.turnNum + 1
-        : undefined,
-    lowScorePhase:
-      !scoreHidden
-      && settings.hGroupConventions
-      && isLowScorePhase(visibleState.score, variant.suits.length),
-    // In "Throw It in a Hole" variants, the players cannot see the score, so they see how many
-    // cards they played instead, as on the classic screen.
-    maxScore: scoreHidden ? undefined : visibleState.stats.maxScore,
-    numSuits: variant.suits.length,
-    onTurnClick: replay.promptTurn,
-    score: scoreHidden
-      ? visibleState.stats.numAttemptedCardsPlayed
-      : visibleState.score,
-    scoreLabel: scoreHidden ? "Plays" : "Score",
-    turn: visibleState.turn.turnNum + 1,
-    turnTooltip: getMaxTurnsTooltip(
-      getMaxTurns(
-        visibleState.stats,
-        visibleState.score,
-        visibleState.turn.turnNum,
-        visibleState.turn.endTurnNum,
-        options.numPlayers,
-        variant.allOrNothing,
-        visibleState.turn.currentPlayerIndex === undefined,
-      ),
-      visibleState.turn.turnNum,
-    ),
-  };
+  const progress = getGameProgress(
+    state,
+    visibleState,
+    variant,
+    settings.hGroupConventions,
+  );
 
   // The bar is along the bottom of the screen, or in a panel at the bottom of the right column (see
   // `useSidePanel`).
   const statusStrip = (
-    <StatusStrip
+    <GameStatusStrip
       chatButton={
         hasChat && (
           <ChatButton
@@ -1140,88 +1081,20 @@ export function GameScreen(): React.JSX.Element {
         )
       }
       clueLog={clueLog}
-      colorblindMode={settings.colorblindMode}
-      efficiencyModified={efficiencyStats.modified}
-      efficiencyStats={efficiencyStats}
-      futureEfficiency={formatEfficiency(efficiencyStats.futureEfficiency)}
-      getGameInfoTooltip={getGameInfoTooltip}
-      hardVariant={metadata.hardVariant && settings.hGroupConventions}
+      editingCards={editingCards}
       logTab={logTab}
-      minEfficiency={metadata.minEfficiency.toFixed(EFFICIENCY_DECIMAL_PLACES)}
-      mode={getScreenMode(state)}
-      onEfficiencyClick={askForEfficiency}
-      onLobby={backToLobby}
       onLogTab={setLogTab}
-      pace={formatPace(
-        visibleState.stats.pace,
-        visibleState.stats.finalRoundEffectivelyStarted,
-        variant.allOrNothing,
-      )}
-      // As on the classic screen, the pace takes a color by how risky it would be to discard,
-      // except when it shows no number.
-      paceColor={
-        visibleState.stats.pace === undefined
-        || visibleState.stats.finalRoundEffectivelyStarted
-        || variant.allOrNothing
-          ? undefined
-          : getPaceRiskColor(visibleState.stats.paceRisk)
-      }
+      onToggleEditCards={() => {
+        setEditingCards(!editingCards);
+      }}
       panel={panel}
       phoneLayout={stacked}
       progress={progress}
-      // In a replay, its controls are in the bar along the bottom, so that the hands keep most of
-      // the height of the screen.
-      replayControls={
-        hasReplayControls(state) ? (
-          <ReplayControls
-            editingCards={editingCards}
-            onToggleEditCards={() => {
-              setEditingCards(!editingCards);
-            }}
-            state={state}
-          />
-        ) : undefined
-      }
-      replayToggle={
-        state.finished
-          ? undefined
-          : {
-              inReplay,
-              currentName:
-                ongoingGame.turn.currentPlayerIndex === undefined
-                  ? undefined
-                  : metadata.playerNames[ongoingGame.turn.currentPlayerIndex],
-              ourTurn:
-                state.playing
-                && ongoingGame.turn.currentPlayerIndex
-                  === metadata.ourPlayerIndex,
-              onToggle: toggleReplay,
-            }
-      }
-      tableMenu={
-        state.playing && !state.finished ? (
-          <EndGameMenu numPlayers={metadata.options.numPlayers} votes={votes} />
-        ) : (
-          state.replay.shared?.canPlayAgain === true && (
-            <PlayAgain
-              ourUsername={metadata.ourUsername}
-              playerNames={metadata.playerNames}
-              shared={state.replay.shared}
-            />
-          )
-        )
-      }
-      variantName={variant.name}
-      viewAsMenu={
-        canChooseSeat() && (
-          <ViewAsMenu
-            finished={state.finished}
-            onViewAs={viewAs}
-            playerNames={metadata.playerNames}
-            viewedSeat={getViewedSeat()}
-          />
-        )
-      }
+      settings={settings}
+      state={state}
+      variant={variant}
+      visibleState={visibleState}
+      votes={votes}
     />
   );
 
