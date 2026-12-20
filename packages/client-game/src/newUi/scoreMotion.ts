@@ -117,7 +117,7 @@ import { onEnd } from "./motion.ts";
 import {
   EFFECT_Z_INDEX,
   animateSampled,
-  getFadeBackPercent,
+  getFadeBackColor,
 } from "./playMotion.ts";
 
 /** Something that the canvas draws for a while, starting at a time in seconds. */
@@ -612,17 +612,14 @@ export function animateMaxScoreDrop(
   animateSampled(
     maxScore,
     duration,
-    (ms) => {
-      const fade = Math.max(0, (ms - red) / (duration - red));
-      return {
-        scale: interpolate(
-          MAX_SCORE_POP_SCALE,
-          1,
-          easeOut(Math.min(1, ms / pop)),
-        ),
-        color: `color-mix(in srgb, ${normal} ${fade * 100}%, ${WARNING_COLOR})`,
-      };
-    },
+    (ms) => ({
+      scale: interpolate(
+        MAX_SCORE_POP_SCALE,
+        1,
+        easeOut(Math.min(1, ms / pop)),
+      ),
+      color: getFadeBackColor(normal, WARNING_COLOR, ms, red, duration),
+    }),
     landed * SECOND_IN_MILLISECONDS,
     SCORE_SIGNAL_ANIMATION_ID,
     "none",
@@ -1057,7 +1054,7 @@ function glowScore(root: HTMLElement, start: number, unit: number) {
     score,
     glow,
     (ms) => ({
-      color: `color-mix(in srgb, ${normal} ${getFadeBackPercent(ms, gold, glow)}%, ${GOLD})`,
+      color: getFadeBackColor(normal, GOLD, ms, gold, glow),
       textShadow: `0 0 ${toScreenPixels(SCORE_GLOW_BLUR * unit * (1 - ms / glow))}px ${GOLD}`,
     }),
     delay,

@@ -242,7 +242,7 @@ export function isShowingPlay(element: HTMLElement): boolean {
  * How far a color has faded back to its own, in percent, at `ms` milliseconds into an animation of
  * `duration` milliseconds. It keeps the new color until `hold`, and then fades back by the end.
  */
-export function getFadeBackPercent(
+function getFadeBackPercent(
   ms: number,
   hold: number,
   duration: number,
@@ -250,6 +250,20 @@ export function getFadeBackPercent(
   return duration <= hold
     ? 0
     : Math.min(100, (Math.max(0, ms - hold) / (duration - hold)) * 100);
+}
+
+/**
+ * The color of an element that turned `color` and fades back to its own color, `normal`, at `ms`
+ * milliseconds into an animation of `duration` milliseconds (see `getFadeBackPercent`).
+ */
+export function getFadeBackColor(
+  normal: string,
+  color: string,
+  ms: number,
+  hold: number,
+  duration: number,
+): string {
+  return `color-mix(in srgb, ${normal} ${getFadeBackPercent(ms, hold, duration)}%, ${color})`;
 }
 
 /**
@@ -937,7 +951,7 @@ function strikeout(root: HTMLElement, unit: number, delay: number) {
       const t = ms / duration;
       return {
         textShadow: `0 0 ${STRIKEOUT_GLOW * unit * (1 - t)}px ${WARNING_COLOR}`,
-        color: `color-mix(in srgb, ${normal} ${getFadeBackPercent(ms, hold, duration)}%, ${WARNING_COLOR})`,
+        color: getFadeBackColor(normal, WARNING_COLOR, ms, hold, duration),
       };
     },
     delay,
