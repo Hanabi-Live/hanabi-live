@@ -40,80 +40,11 @@ export function createJsonFromReplay(tableId: TableId | undefined): void {
     );
     return;
   }
-  // Copy the entire deck.
-  const deck: Array<NonNullable<GameJson["deck"]>[number]> = [];
-  for (const [i, cardIdentity] of currentState().cardIdentities.entries()) {
-    const morph = currentState().replay.hypothetical?.morphedIdentities[i];
-    if (
-      morph !== undefined
-      && morph.suitIndex !== undefined
-      && morph.rank !== undefined
-    ) {
-      deck.push({
-        suitIndex: morph.suitIndex,
-        rank: morph.rank,
-      });
-    } else if (
-      cardIdentity.suitIndex === undefined
-      || cardIdentity.rank === undefined
-    ) {
-      sendSelfPmFromServer(
-        "The deck is still loading. Please try again after it loads.",
-        tableId,
-        SelfChatMessageType.Error,
-      );
-      return;
-    } else {
-      deck.push({
-        suitIndex: cardIdentity.suitIndex,
-        rank: cardIdentity.rank,
-      });
-    }
+  const game = getShownGame(segment);
+  if (typeof game === "string") {
+    sendSelfPmFromServer(game, tableId, SelfChatMessageType.Error);
+    return;
   }
-
-  // A morphed deck no longer necessarily matches its original seed. Preserve seed metadata only
-  // when every exported identity is unchanged.
-  const unchanged = deck.every((card, i) => {
-    const original = currentState().cardIdentities[i];
-    return (
-      original !== undefined
-      && card.suitIndex === original.suitIndex
-      && card.rank === original.rank
-    );
-  });
-
-  // Copy the actions of the game up to the segment that the screen shows, then add the moves of the
-  // hypothetical from the log. A hypothetical can show a segment before the one where it started,
-  // and then its first state is the game at that segment.
-  const { replay } = currentState();
-  const shownSegment =
-    replay.hypothetical === undefined
-      ? segment
-      : Math.min(segment, getHypotheticalStartSegment(replay.hypothetical));
-  const actions = [...getGameActionsFromState(replay, shownSegment)];
-  // A link to the game opens the moves of the hypothetical as a hypothetical again.
-  const hypotheticalStart =
-    replay.hypothetical === undefined ? undefined : actions.length;
-  if (replay.hypothetical !== undefined) {
-    actions.push(...getGameActionsFromLog(replay.hypothetical.states));
-  }
-
-  // Anonymize the players
-  const game: GameJson = {
-    playerNames: DEFAULT_PLAYER_NAMES.slice(
-      0,
-      currentState().metadata.playerNames.length,
-    ),
-    deck,
-    actions,
-    options: getReplayOptions(currentState().metadata.options),
-    notes: [],
-    ...(unchanged
-      && currentState().metadata.seed !== undefined && {
-        seed: currentState().metadata.seed,
-      }),
-    ...(hypotheticalStart !== undefined && { hypotheticalStart }),
-  };
 
   const json = JSON.stringify(game);
   // A link cannot hold every game. If it cannot hold this one, we copy the JSON data instead.
@@ -168,6 +99,93 @@ export function createJsonFromReplay(tableId: TableId | undefined): void {
       );
       sendSelfPmFromServer(URL, tableId);
     });
+}
+
+/**
+ * The game that the screen shows, with anonymous player names, or a message that says why it cannot
+ * be copied yet. It has the moves up to the turn on the screen, then the moves of a hypothetical.
+ * With `wholeGame`, a game with no hypothetical keeps all of its moves.
+ */
+export function getShownGame(
+  segment: number,
+  wholeGame = false,
+): GameJson | string {
+  // Copy the entire deck.
+  const deck: Array<NonNullable<GameJson["deck"]>[number]> = [];
+  for (const [i, cardIdentity] of currentState().cardIdentities.entries()) {
+    const morph = currentState().replay.hypothetical?.morphedIdentities[i];
+    if (
+      morph !== undefined
+      && morph.suitIndex !== undefined
+      && morph.rank !== undefined
+    ) {
+      deck.push({
+        suitIndex: morph.suitIndex,
+        rank: morph.rank,
+      });
+    } else if (
+      cardIdentity.suitIndex === undefined
+      || cardIdentity.rank === undefined
+    ) {
+      return "The deck is still loading. Please try again after it loads.";
+    } else {
+      deck.push({
+        suitIndex: cardIdentity.suitIndex,
+        rank: cardIdentity.rank,
+      });
+    }
+  }
+
+  // A morphed deck no longer necessarily matches its original seed. Preserve seed metadata only
+  // when every exported identity is unchanged.
+  const unchanged = deck.every((card, i) => {
+    const original = currentState().cardIdentities[i];
+    return (
+      original !== undefined
+      && card.suitIndex === original.suitIndex
+      && card.rank === original.rank
+    );
+  });
+
+  // Copy the actions of the game up to the segment that the screen shows, then add the moves of the
+  // hypothetical from the log. A hypothetical can show a segment before the one where it started,
+  // and then its first state is the game at that segment.
+  const { replay } = currentState();
+  const shownSegment =
+    replay.hypothetical === undefined
+      ? segment
+      : Math.min(segment, getHypotheticalStartSegment(replay.hypothetical));
+  const actions = [
+    ...getGameActionsFromState(
+      replay,
+      wholeGame && replay.hypothetical === undefined ? Infinity : shownSegment,
+    ),
+  ];
+  // A link to the game opens the moves of the hypothetical as a hypothetical again.
+  const hypotheticalStart =
+    replay.hypothetical === undefined ? undefined : actions.length;
+  if (replay.hypothetical !== undefined) {
+    actions.push(...getGameActionsFromLog(replay.hypothetical.states));
+  }
+
+  // Anonymize the players
+  const game: GameJson = {
+    playerNames: DEFAULT_PLAYER_NAMES.slice(
+      0,
+      currentState().metadata.playerNames.length,
+    ),
+    deck,
+    actions,
+    options: getReplayOptions(currentState().metadata.options),
+    notes: [],
+    ...(unchanged
+      && currentState().metadata.seed !== undefined && {
+        seed: currentState().metadata.seed,
+      }),
+    ...(hypotheticalStart !== undefined && { hypotheticalStart }),
+  };
+
+  return game;
 }
 
 function getGameActionsFromState(

@@ -118,6 +118,7 @@ export class Elements {
   replayForwardButton: Button | undefined = undefined;
   replayForwardFullButton: Button | undefined = undefined;
   replayExitButton: Button | undefined = undefined;
+  engineButton: Button | undefined = undefined;
   pauseSharedTurnsButton: Button | undefined = undefined;
   useSharedTurnsButton: Button | undefined = undefined;
   enterHypoButton: EnterHypoButton | undefined = undefined;

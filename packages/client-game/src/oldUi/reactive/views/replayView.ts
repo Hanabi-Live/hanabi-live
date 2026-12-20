@@ -1,5 +1,6 @@
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import Konva from "konva";
+import { canAnalyzeWithEngine } from "../../../engineAnalysis.ts";
 import * as replay from "../../../replay.ts";
 import * as restart from "../../../restart.ts";
 import type { SharedReplayState } from "../../../types/SharedReplayState.ts";
@@ -145,9 +146,13 @@ export function enterHypoButtonLocationChanged(data: {
   finished: boolean;
   shared: boolean;
 }): void {
+  // The "Ask the Engine" button takes the left in a solo replay. A shared replay has no room for
+  // it.
+  const showEngine = data.finished && !data.shared && canAnalyzeWithEngine();
+  globals.elements.engineButton?.visible(showEngine);
   if (!data.finished) {
     globals.elements.enterHypoButton?.setLeft();
-  } else if (data.shared) {
+  } else if (showEngine || data.shared) {
     globals.elements.enterHypoButton?.setRight();
   } else {
     globals.elements.enterHypoButton?.setCenter();
