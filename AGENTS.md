@@ -353,9 +353,8 @@ you add, remove, or move a rule, update each of these places:
 - `SuitFlag`, `RecipeFlag`, and `RankRule::order` in
   `server/protocol/src/recipe.rs`, which set the order. Then run
   `bash scripts/dev/generate-protocol.sh`.
-- The suffixes of a suit's name: `recipe_suit_name` in
-  `server/engine/src/naming.rs`, `recipe_data` in
-  `server/engine/src/catalog.rs`, `getSuitFlagsSuffix` in
+- The suffixes of a suit's name: `suit_flags_suffix` in
+  `server/engine/src/naming.rs`, `getSuitFlagsSuffix` in
   `packages/game/src/recipeDeck.ts`, `getNamedSuit` in
   `packages/game/src/recipeName.ts`, and `getVariantSuit` in
   `packages/game/src/variantsInit.ts`.

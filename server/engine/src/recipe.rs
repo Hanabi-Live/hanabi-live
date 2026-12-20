@@ -2,7 +2,7 @@
 //! module looks up its suits and applies its modifiers.
 
 use crate::catalog::{Suit, Variant, does_card_match_clue, is_card_touched, num_copies_of_card};
-use crate::naming::{flag_name, rank_modifier_name, recipe_suit_name};
+use crate::naming::{flag_name, rank_modifier_name, recipe_suit_name, suit_flags_suffix};
 use crate::{ClueType, int};
 use anyhow::{Result, anyhow, ensure};
 use hanabi_protocol::{
@@ -52,7 +52,7 @@ impl Touch {
 
 /// The suits that recipes name, by ID.
 pub(crate) struct RecipeSuits {
-    names: HashMap<String, String>,
+    suits: HashMap<String, Suit>,
     /// The suits whose ID a special rank may use, such as `ra` in `1ra`.
     special: HashMap<String, Touch>,
 }
@@ -68,7 +68,7 @@ impl RecipeSuits {
         let by_id: HashMap<&str, &Suit> =
             suits.iter().map(|(id, suit)| (id.as_str(), suit)).collect();
         ensure!(by_id.len() == suits.len(), "Two suits have the same ID.");
-        let mut names = HashMap::new();
+        let mut by_recipe_id = HashMap::new();
         let mut special = HashMap::new();
         for (id, suit) in suits {
             if id == UNKNOWN_SUIT_ID {
@@ -101,29 +101,27 @@ impl RecipeSuits {
                     special.insert(id.clone(), touch);
                 }
             }
-            names.insert(id.clone(), suit.name.clone());
+            by_recipe_id.insert(id.clone(), suit.clone());
         }
-        Ok(Self { names, special })
+        Ok(Self {
+            suits: by_recipe_id,
+            special,
+        })
     }
 
-    /// The name of a suit as a variant lists it, such as "Rainbow Reversed Inverted" for
-    /// `ra.rev.inv`.
-    fn suit_name(&self, suit: &RecipeSuit) -> Result<String> {
+    /// A suit of a recipe as the rules use it, with what its flags change. It keeps the name of
+    /// its catalog suit, such as "Rainbow" for `ra.rev.inv`.
+    fn suit(&self, suit: &RecipeSuit) -> Result<Suit> {
         let key = suit.catalog_id();
-        let mut suffix = String::new();
-        for flag in &suit.flags {
-            match flag {
-                // A dark suit has an ID of its own, with its own name.
-                SuitFlag::Dark => {}
-                SuitFlag::Reversed => suffix.push_str(hanabi_protocol::SUIT_REVERSED_SUFFIX),
-                SuitFlag::Inverted => suffix.push_str(hanabi_protocol::SUIT_INVERTED_SUFFIX),
-            }
-        }
-        let name = self
-            .names
+        let entry = self
+            .suits
             .get(&key)
             .ok_or_else(|| anyhow!("Unknown suit ID: {key}"))?;
-        Ok(format!("{name}{suffix}"))
+        Ok(Suit {
+            inverted: entry.inverted || suit.flags.contains(&SuitFlag::Inverted),
+            reversed: suit.flags.contains(&SuitFlag::Reversed),
+            ..entry.clone()
+        })
     }
 }
 
@@ -140,22 +138,29 @@ fn invalid_variant(name: &str, problem: &str) -> anyhow::Error {
     anyhow!("Invalid variant: {name}\n{problem}")
 }
 
-/// The `CatalogVariant` entry that `recipe` describes. The rank clues come from several modifiers,
-/// so they are set once, after all of them.
+/// The `CatalogVariant` entry that `recipe` describes, and its suits in the same order. The entry
+/// lists each suit by its name, such as "Rainbow Reversed Inverted" for `ra.rev.inv`. The rank
+/// clues come from several modifiers, so they are set once, after all of them.
 pub(crate) fn catalog_entry(
     recipe: &str,
     id: u32,
     name: &str,
     suits: &RecipeSuits,
-) -> Result<CatalogVariant> {
+) -> Result<(CatalogVariant, Vec<Suit>)> {
     let parsed: Recipe = recipe.parse()?;
+    let variant_suits = parsed
+        .suits
+        .iter()
+        .map(|suit| suits.suit(suit))
+        .collect::<Result<Vec<_>>>()
+        .map_err(|error| anyhow!("Recipe \"{recipe}\": {error}"))?;
     let names = parsed
         .suits
         .iter()
-        .map(|suit| suits.suit_name(suit))
-        .collect::<Result<Vec<_>>>()
-        .map_err(|error| anyhow!("Recipe \"{recipe}\": {error}"))?;
-    let num_suits = names.len();
+        .zip(&variant_suits)
+        .map(|(suit, entry)| format!("{}{}", entry.name, suit_flags_suffix(suit)))
+        .collect();
+    let num_suits = variant_suits.len();
     for (index, suit) in parsed.suits.iter().enumerate() {
         ensure!(
             parsed.suits[..index]
@@ -265,7 +270,7 @@ pub(crate) fn catalog_entry(
         !name.is_empty(),
         "The variant of recipe \"{recipe}\" has no name."
     );
-    Ok(CatalogVariant {
+    let entry = CatalogVariant {
         id: VariantId::try_from(id)?,
         recipe: recipe.to_owned(),
         name: name.to_owned(),
@@ -295,7 +300,8 @@ pub(crate) fn catalog_entry(
         sudoku: has(RecipeFlag::Sudoku),
         one_extra_card: has(RecipeFlag::OneExtraCard),
         one_less_card: has(RecipeFlag::OneLessCard),
-    })
+    };
+    Ok((entry, variant_suits))
 }
 
 /// What a variant does in a game. Two variants that do the same thing have the same behavior, even

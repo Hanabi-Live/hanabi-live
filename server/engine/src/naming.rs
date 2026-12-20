@@ -91,14 +91,21 @@ fn suit_name(id: &str) -> Result<&'static str> {
 
 /// The name of a suit of a recipe, such as "Dark Brown Reversed Inverted" for `br.dark.rev.inv`.
 pub(crate) fn recipe_suit_name(suit: &RecipeSuit) -> Result<String> {
-    let mut name = suit_name(&suit.catalog_id())?.to_owned();
+    let name = suit_name(&suit.catalog_id())?;
+    Ok(format!("{name}{}", suit_flags_suffix(suit)))
+}
+
+/// What the flags of a suit of a recipe add to its name, such as " Reversed Inverted" for
+/// `br.dark.rev.inv`. A dark suit has an ID of its own, with its own name.
+pub(crate) fn suit_flags_suffix(suit: &RecipeSuit) -> String {
+    let mut suffix = String::new();
     if suit.flags.contains(&SuitFlag::Reversed) {
-        name.push_str(hanabi_protocol::SUIT_REVERSED_SUFFIX);
+        suffix.push_str(hanabi_protocol::SUIT_REVERSED_SUFFIX);
     }
     if suit.flags.contains(&SuitFlag::Inverted) {
-        name.push_str(hanabi_protocol::SUIT_INVERTED_SUFFIX);
+        suffix.push_str(hanabi_protocol::SUIT_INVERTED_SUFFIX);
     }
-    Ok(name)
+    suffix
 }
 
 /// The name of a rank modifier, such as "Pink-Ones" or "Critical Fours".

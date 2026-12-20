@@ -147,17 +147,9 @@ fn suit(entry: CatalogSuit, colors: &[CatalogColor]) -> Suit {
     }
 }
 
-fn variant(entry: CatalogVariant, suits: &HashMap<String, Suit>) -> Variant {
-    let variant_suits: Vec<Suit> = entry
-        .suits
-        .iter()
-        .map(|name| {
-            suits
-                .get(name)
-                .unwrap_or_else(|| panic!("The {} variant has an unknown suit: {name}", entry.name))
-                .clone()
-        })
-        .collect();
+/// The variant of a catalog entry. `variant_suits` has the suits that the entry names, in the same
+/// order.
+fn variant(entry: CatalogVariant, variant_suits: Vec<Suit>) -> Variant {
     // The clue colors of the suits, in the order of `colors.json`.
     let clue_colors = entry.clue_colors.unwrap_or_else(|| {
         catalog_colors()
@@ -316,57 +308,25 @@ pub(crate) fn suits_by_id() -> Vec<(String, Suit)> {
         .collect()
 }
 
-/// The suits that recipes use: by name, including each suit's reversed and inverted versions, and
-/// by ID.
-struct RecipeData {
-    by_name: HashMap<String, Suit>,
-    by_id: RecipeSuits,
-}
-
-fn recipe_data() -> &'static RecipeData {
-    static DATA: OnceLock<RecipeData> = OnceLock::new();
+/// The suits that recipes use, by ID.
+fn recipe_suits() -> &'static RecipeSuits {
+    static DATA: OnceLock<RecipeSuits> = OnceLock::new();
     DATA.get_or_init(|| {
-        let suits_by_id = suits_by_id();
-        let by_id = RecipeSuits::new(&suits_by_id).unwrap_or_else(|error| {
+        RecipeSuits::new(&suits_by_id()).unwrap_or_else(|error| {
             panic!("suits.json: {error:#}");
-        });
-        let mut by_name = HashMap::new();
-        for (_, suit) in suits_by_id {
-            for reversed in [false, true] {
-                for inverted in [false, true] {
-                    let mut name = suit.name.clone();
-                    if reversed {
-                        name.push_str(hanabi_protocol::SUIT_REVERSED_SUFFIX);
-                    }
-                    if inverted {
-                        name.push_str(hanabi_protocol::SUIT_INVERTED_SUFFIX);
-                    }
-                    by_name.insert(
-                        name,
-                        Suit {
-                            inverted: suit.inverted || inverted,
-                            reversed,
-                            ..suit.clone()
-                        },
-                    );
-                }
-            }
-        }
-        RecipeData { by_name, by_id }
+        })
     })
 }
 
 /// Builds the variant that a recipe describes, without checking that its parts work together.
 pub(crate) fn build_variant(recipe: &str, id: u32, name: &str) -> Result<Variant> {
-    Ok(variant(
-        catalog_entry(recipe, id, name)?,
-        &recipe_data().by_name,
-    ))
+    let (entry, suits) = recipe::catalog_entry(recipe, id, name, recipe_suits())?;
+    Ok(variant(entry, suits))
 }
 
 /// The entry of the variant that a recipe describes. See `CatalogVariant`.
 fn catalog_entry(recipe: &str, id: u32, name: &str) -> Result<CatalogVariant> {
-    recipe::catalog_entry(recipe, id, name, &recipe_data().by_id)
+    Ok(recipe::catalog_entry(recipe, id, name, recipe_suits())?.0)
 }
 
 /// The rules that a client builds a variant from. See `VariantRules`.
@@ -471,11 +431,7 @@ pub fn canonical_recipe(recipe: &str) -> Result<String> {
 /// The codes that a special rank can use: the suits that a special rank can be touched like, such
 /// as `pi` in `1pi`, and the deceptive rank.
 pub fn special_rank_codes() -> Vec<String> {
-    let mut codes: Vec<String> = recipe_data()
-        .by_id
-        .special_ids()
-        .map(str::to_owned)
-        .collect();
+    let mut codes: Vec<String> = recipe_suits().special_ids().map(str::to_owned).collect();
     codes.sort();
     codes.push(hanabi_protocol::RECIPE_DECEPTIVE_RANK.to_owned());
     codes
