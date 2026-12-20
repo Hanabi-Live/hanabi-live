@@ -475,7 +475,7 @@ export function PlayArea({
         <section
           aria-label="Play stacks"
           className="tw:relative tw:flex tw:flex-col tw:items-center tw:self-stretch"
-          // The clue rail runs halfway between this box and the hands (see "Hands.tsx").
+          // The clue rail runs halfway between this box and the hands (see "ClueRail.tsx").
           data-play-stacks
           ref={tooltipRef(dragging ? undefined : "Play stacks")}
           style={{ padding: PLAY_STACKS_PADDING }}

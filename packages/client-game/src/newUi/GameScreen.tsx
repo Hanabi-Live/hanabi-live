@@ -32,11 +32,12 @@ import { ChatButton, ChatPanel } from "./ChatPanel.tsx";
 import type { LogTab } from "./ClueLog.tsx";
 import { CLUE_LOG_TAB } from "./ClueLog.tsx";
 import { ClueMenu } from "./ClueMenu.tsx";
+import { PHONE_CLUE_RAIL_SPACE } from "./ClueRail.tsx";
 import { CardBack, TableDeck } from "./Deck.tsx";
 import { DiscardPile } from "./DiscardPile.tsx";
 import { DISCARD_COLUMN_CLASS, DropZones } from "./DropZones.tsx";
 import { GameStatusStrip, getGameProgress } from "./GameStatusStrip.tsx";
-import { Hands, NameColumnSizer, PHONE_CLUE_RAIL_SPACE } from "./Hands.tsx";
+import { Hands, NameColumnSizer } from "./Hands.tsx";
 import { HeldCardGhost } from "./HeldCardGhost.tsx";
 import { HighlightArrow } from "./HighlightArrow.tsx";
 import { createHoverStore, HoverClueLog } from "./HoverClueLog.tsx";
@@ -1144,7 +1145,7 @@ export function GameScreen(): React.JSX.Element {
             </div>
 
             {/* In the phone layout, the hands keep room on their left for the clue rail, which
-                runs beside them (see "Hands.tsx"). The screen's padding is part of that room. In
+                runs beside them (see "ClueRail.tsx"). The screen's padding is part of that room. In
                 the wide layout, they keep room on their right for the clue buttons. */}
             <div
               className="tw:flex tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3.5 tw:phone:ml-(--clue-rail-margin) tw:phone:flex-none"

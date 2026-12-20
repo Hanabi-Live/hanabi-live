@@ -1086,7 +1086,7 @@ const CLUE_TIMING = {
 const CLUE_ANIMATION_ID = "clue";
 
 /**
- * Shows a clue that was just given. The parts are in the page already (see "Hands.tsx",
+ * Shows a clue that was just given. The parts are in the page already (see "ClueRail.tsx",
  * "Card.tsx", and "ClueToken.tsx"). This only moves them, and each part ends where it rests.
  */
 export function animateClue(root: HTMLElement): void {
