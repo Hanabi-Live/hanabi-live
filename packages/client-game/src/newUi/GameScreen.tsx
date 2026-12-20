@@ -166,8 +166,11 @@ const CARD_SHADOW_STYLE = {
   "--game-card-shadow": SHADOW_COLOR,
 } as const;
 
-/** How long the table takes to darken at 0 clues, and to lighten again when a clue comes back. */
-const OUT_OF_CLUES_FADE_DURATION_IN_MILLISECONDS = 200;
+/**
+ * How long a layer over the whole screen takes to fade in or out: the shade of the table at 0
+ * clues, and the glow of the viewer's turn.
+ */
+const SCREEN_LAYER_FADE_DURATION_IN_MILLISECONDS = 200;
 
 /** The space on each side of the table in the phone layout. */
 const PHONE_SIDE_PADDING = "0.75em";
@@ -1037,7 +1040,7 @@ export function GameScreen(): React.JSX.Element {
           opacity: outOfClues ? 1 : 0,
           transition: settings.reducedMotion
             ? undefined
-            : `opacity ${OUT_OF_CLUES_FADE_DURATION_IN_MILLISECONDS}ms ${outOfClues ? "ease-out" : "ease-in"}`,
+            : `opacity ${SCREEN_LAYER_FADE_DURATION_IN_MILLISECONDS}ms ${outOfClues ? "ease-out" : "ease-in"}`,
         }}
       />
       {/* The edges of the screen glow in the color of the turn while it is the viewer's turn in a
@@ -1053,7 +1056,7 @@ export function GameScreen(): React.JSX.Element {
           opacity: yourTurnGlow ? 1 : 0,
           transition: settings.reducedMotion
             ? undefined
-            : `opacity ${OUT_OF_CLUES_FADE_DURATION_IN_MILLISECONDS}ms ${yourTurnGlow ? "ease-out" : "ease-in"}`,
+            : `opacity ${SCREEN_LAYER_FADE_DURATION_IN_MILLISECONDS}ms ${yourTurnGlow ? "ease-out" : "ease-in"}`,
         }}
       />
       {/* The chat sits above the bar along the bottom, so that the bar's buttons stay in place
