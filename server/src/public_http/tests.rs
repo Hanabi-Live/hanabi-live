@@ -685,7 +685,7 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         }),
         "{rows}"
     );
-    let curated: Vec<&String> = curated_recipes().collect();
+    let curated: Vec<&String> = crate::variants::curated_recipes().collect();
     assert_eq!(rows.as_array().unwrap().len(), curated.len());
     // At startup, the server creates each curated variant that no table has used yet.
     let critical_twos = rows
@@ -1294,7 +1294,7 @@ async fn profile_shows_the_h_group_level_only_with_the_h_group_features() {
 
 #[test]
 fn each_curated_recipe_is_the_most_canonical_recipe_of_its_game() {
-    for recipe in curated_recipes() {
+    for recipe in crate::variants::curated_recipes() {
         let name = hanabi_engine::recipe_name(recipe).unwrap();
         let variant = hanabi_engine::variant_from_recipe(recipe, 0, &name).unwrap();
         // A table that asks for a recipe gets the variant of the most canonical one.

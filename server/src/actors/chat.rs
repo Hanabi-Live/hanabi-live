@@ -400,7 +400,7 @@ impl TableActor {
                     completed.insert(id);
                 }
             }
-            let curated: Vec<_> = crate::public_http::curated_variants()?
+            let curated: Vec<_> = crate::variants::curated_variants()?
                 .into_iter()
                 .filter(|variant| !completed.contains(&variant.id))
                 .map(OfferedVariant::from)

@@ -459,36 +459,6 @@ async fn user_stats(
         .collect())
 }
 
-/// The groups of curated variants. See `CuratedVariantGroup`.
-pub(crate) fn curated_variant_groups() -> &'static [hanabi_protocol::CuratedVariantGroup] {
-    static GROUPS: std::sync::OnceLock<Vec<hanabi_protocol::CuratedVariantGroup>> =
-        std::sync::OnceLock::new();
-    GROUPS.get_or_init(|| {
-        serde_json::from_str(include_str!(
-            "../../../packages/data/src/json/curatedVariants.json"
-        ))
-        .expect("curatedVariants.json is valid")
-    })
-}
-
-/// The recipes of the curated variants, in the order of `curatedVariants.json`.
-pub(crate) fn curated_recipes() -> impl Iterator<Item = &'static String> {
-    curated_variant_groups()
-        .iter()
-        .flat_map(|group| &group.recipes)
-}
-
-/// The curated variants, in the order of `curatedVariants.json`. The server creates each one at
-/// startup.
-pub(crate) fn curated_variants() -> anyhow::Result<Vec<&'static hanabi_engine::Variant>> {
-    curated_recipes()
-        .map(|recipe| {
-            hanabi_engine::find_variant_by_recipe(recipe)?
-                .with_context(|| format!("The curated variant \"{recipe}\" was not created"))
-        })
-        .collect()
-}
-
 /// The query parameter of the best scores API route that chooses its variants. See `Scope`.
 pub(super) const SCOPE: &str = "scope";
 
@@ -520,7 +490,7 @@ impl Scope {
 
     fn variants(self) -> anyhow::Result<Vec<&'static hanabi_engine::Variant>> {
         match self {
-            Self::Curated => curated_variants(),
+            Self::Curated => crate::variants::curated_variants(),
             Self::All => Ok(hanabi_engine::every_variant()),
         }
     }

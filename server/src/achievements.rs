@@ -550,7 +550,7 @@ impl QueryRows {
         let (variants, players): (Vec<(i32, i16)>, i16) = match games {
             Games::Variant(recipe) => (find(recipe)?.into_iter().collect(), 0),
             Games::Players(players) => (
-                crate::public_http::curated_variants()?
+                crate::variants::curated_variants()?
                     .iter()
                     .map(|v| Ok((i32::try_from(v.id)?, i16::try_from(v.max_score)?)))
                     .collect::<Result<_>>()?,
@@ -833,7 +833,7 @@ async fn counted_games(
 
 /// The max score of each curated variant, by ID. Only these variants have streaks.
 fn max_scores() -> Result<HashMap<i32, i16>> {
-    crate::public_http::curated_variants()?
+    crate::variants::curated_variants()?
         .into_iter()
         .map(|v| Ok((i32::try_from(v.id)?, i16::try_from(v.max_score)?)))
         .collect()
@@ -1370,7 +1370,7 @@ mod tests {
     /// it, or "Lights Out" for a dark suit.
     #[test]
     fn each_curated_variant_has_an_achievement() {
-        let missing: Vec<&str> = crate::public_http::curated_recipes()
+        let missing: Vec<&str> = crate::variants::curated_recipes()
             .map(String::as_str)
             .filter(|recipe| {
                 !ACHIEVEMENTS

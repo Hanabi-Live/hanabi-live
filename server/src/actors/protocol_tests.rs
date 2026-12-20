@@ -4286,7 +4286,7 @@ async fn findvariant_offers_the_curated_variants_that_the_team_needs() -> Result
         return Ok(());
     };
     let outcome = async {
-        let curated: Vec<_> = crate::public_http::curated_recipes().collect();
+        let curated: Vec<_> = crate::variants::curated_recipes().collect();
         let needed: Vec<_> = hanabi_engine::every_variant()
             .into_iter()
             .filter(|v| curated.contains(&&v.recipe))
@@ -4318,7 +4318,7 @@ async fn findvariant_offers_the_most_played_needed_variants_once_every_curated_o
     let outcome = async {
         // Six variants that are not curated have 1 to 6 games with 3 players, and Bob needs each of
         // them. Each player counts each game.
-        let curated: Vec<_> = crate::public_http::curated_recipes()
+        let curated: Vec<_> = crate::variants::curated_recipes()
             .collect();
         let needed: Vec<_> = hanabi_engine::every_variant()
             .into_iter()
