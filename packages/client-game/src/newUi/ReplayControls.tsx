@@ -182,7 +182,7 @@ const OWN_HYPOTHETICAL_TIMELINE_CLASS =
 
 /**
  * The room for the timeline of a hypothetical that we control, in the bar along the bottom. The bar
- * must keep one row (see `BAR_ONE_ROW_WIDTH` in "GameScreen.tsx"), and these controls are the
+ * must keep one row (see `BAR_ONE_ROW_WIDTH` in "useTableLayout.ts"), and these controls are the
  * widest. So the slot has no smallest width, and the timeline is hidden when the slot is narrower
  * than the smallest timeline. In the phone layout and in the panel, the controls wrap, so the slot
  * is not a box there.
@@ -961,7 +961,7 @@ function LeaderControls({
       {shared !== undefined && (
         // The menu takes the width of its full text (up to its largest width), so that the bar
         // knows the room that it needs. In the bar along the bottom, the largest width lets the bar
-        // keep one row on a 16:9 screen (see `BAR_ONE_ROW_WIDTH` in "GameScreen.tsx"). The panel
+        // keep one row on a 16:9 screen (see `BAR_ONE_ROW_WIDTH` in "useTableLayout.ts"). The panel
         // and the phone layout have room for a longer name.
         <div className="tw:flex tw:w-max tw:max-w-30 tw:min-w-0 tw:phone:w-auto tw:phone:max-w-56 tw:group-data-panel/strip:max-w-56">
           <LeaderMenu

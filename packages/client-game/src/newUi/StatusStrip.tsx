@@ -344,7 +344,7 @@ function usePanelTabs(
 /**
  * The largest width of the variant's name in the bar along the bottom of the screen, in CSS pixels.
  * A longer name gets smaller text on two lines, so that the bar has room for one row (see
- * `BAR_ONE_ROW_WIDTH` in "GameScreen.tsx").
+ * `BAR_ONE_ROW_WIDTH` in "useTableLayout.ts").
  */
 const VARIANT_NAME_MAX_WIDTH = 160;
 

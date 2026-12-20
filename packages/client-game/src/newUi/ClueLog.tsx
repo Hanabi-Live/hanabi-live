@@ -66,7 +66,7 @@ type Match = "none" | "positive" | "negative";
 /**
  * The color of a row about a hovered card, for each match. It is a layer under the row's text, so
  * that it can fade in and out as the mouse moves over the hands. Only its opacity animates, never a
- * background color (see `useModeFade` in "StatusStrip.tsx").
+ * background color (see `useModeFade` in "useBarMotion.ts").
  */
 const MATCH_BACKGROUND = {
   positive:

@@ -6,7 +6,7 @@ import {
 
 /**
  * The CSS transition of the opacity of an element that shows or hides, as fast as a tooltip opens
- * or closes. Only the opacity changes, never a color (see `useModeFade` in "StatusStrip.tsx").
+ * or closes. Only the opacity changes, never a color (see `useModeFade` in "useBarMotion.ts").
  */
 export function getOpacityTransition(shown: boolean): string {
   return shown
@@ -34,7 +34,7 @@ export const FADE_LAYER_PARENT_CLASS = "tw:group/layer tw:relative tw:isolate";
 /**
  * A color over the background of its parent and under its content (see `FADE_LAYER_PARENT_CLASS`),
  * which fades in and out, as fast as a tooltip opens and closes. Only its opacity animates, never a
- * background color (see `useModeFade` in "StatusStrip.tsx").
+ * background color (see `useModeFade` in "useBarMotion.ts").
  */
 export function FadeLayer({
   shown,
