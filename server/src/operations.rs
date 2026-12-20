@@ -338,9 +338,9 @@ async fn restrict(control: &Control, restriction: Restriction, body: &Query) -> 
     let Some(account) = account else {
         return Ok(format!("User \"{name}\" does not exist in the database.\n").into_response());
     };
-    let id: i32 = account.id;
-    let username: String = account.username.clone();
-    let ip: String = account.last_ip.clone();
+    let id = account.id;
+    let username = account.username;
+    let ip = account.last_ip;
     let result = sqlx::query!(
         "INSERT INTO ip_restrictions(ip,restriction,user_id)
          VALUES($1::text::inet,(SELECT id FROM ip_restriction_types WHERE name=$2),$3)

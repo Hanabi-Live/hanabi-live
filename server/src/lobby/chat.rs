@@ -389,19 +389,13 @@ pub async fn private_history(
     .fetch_all(pool)
     .await?;
     let mut list = Vec::new();
-    for row in rows.iter().rev() {
+    for row in rows.into_iter().rev() {
         list.push(ChatMessage::private(
-            row.message.clone(),
+            row.message,
             ChatAuthor::User {
-                username: row
-                    .who
-                    .clone()
-                    .context("Missing private message author")?
-                    .into(),
+                username: row.who.context("Missing private message author")?.into(),
             },
-            row.recipient
-                .clone()
-                .context("Missing private message recipient")?,
+            row.recipient.context("Missing private message recipient")?,
             hanabi_protocol::Timestamp::from(row.datetime_sent),
         ));
     }
