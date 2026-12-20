@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
-import { store } from "@hanabi-live/client-core/store.ts";
 import { CLOSE_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
 import type { Rank, SuitIndex } from "@hanabi-live/game";
 import {
@@ -10,12 +9,12 @@ import {
   getVariantByRecipe,
 } from "@hanabi-live/game";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
-import { Provider } from "react-redux";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   UNKNOWN_SUIT_ABBREVIATION,
   getSuitAbbreviations,
 } from "../abbreviations.ts";
+import { StoreProvider } from "../test/StoreProvider.tsx";
 import { stubAnimate } from "../test/stubAnimate.ts";
 import { CardFace } from "./Card.tsx";
 import { getCornerParts } from "./CardCorner.tsx";
@@ -44,15 +43,6 @@ const PIPS = {
     ],
   },
 } as const satisfies CardPipsView;
-
-/** Gives the card the store, which it reads the settings from. */
-function StoreProvider({
-  children,
-}: {
-  readonly children: React.ReactNode;
-}): React.JSX.Element {
-  return <Provider store={store}>{children}</Provider>;
-}
 
 function renderCard(trash: boolean, showPossibleCards = true) {
   return (

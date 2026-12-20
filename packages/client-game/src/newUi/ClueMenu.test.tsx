@@ -5,8 +5,8 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import { defaultSettings } from "@hanabi-live/data";
 import { getVariantByRecipe } from "@hanabi-live/game";
 import { cleanup, render } from "@testing-library/react";
-import { Provider } from "react-redux";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { StoreProvider } from "../test/StoreProvider.tsx";
 
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({
   isModalVisible: () => false,
@@ -17,15 +17,6 @@ const { ClueMenu } = await import("./ClueMenu.tsx");
 class NoResizeObserver {
   readonly observe = vi.fn();
   readonly disconnect = vi.fn();
-}
-
-/** Gives the menu the store, which it reads the settings from. */
-function StoreProvider({
-  children,
-}: {
-  readonly children: React.ReactNode;
-}): React.JSX.Element {
-  return <Provider store={store}>{children}</Provider>;
 }
 
 beforeEach(() => {

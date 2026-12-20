@@ -1,22 +1,12 @@
 // @vitest-environment jsdom
 
-import { store } from "@hanabi-live/client-core/store.ts";
 import { cleanup, render } from "@testing-library/react";
-import { Provider } from "react-redux";
 import { afterEach, describe, expect, test } from "vitest";
+import { StoreProvider } from "../test/StoreProvider.tsx";
 import { stubAnimate } from "../test/stubAnimate.ts";
 import { PausePanel } from "./PausePanel.tsx";
 
 afterEach(cleanup);
-
-/** Gives the component the store, which it reads the settings from. */
-function StoreProvider({
-  children,
-}: {
-  readonly children: React.ReactNode;
-}): React.JSX.Element {
-  return <Provider store={store}>{children}</Provider>;
-}
 
 function panel(pausedBy: string | undefined) {
   return (

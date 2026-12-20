@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 
-import { store } from "@hanabi-live/client-core/store.ts";
 import type { CardOrder } from "@hanabi-live/game";
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { Provider } from "react-redux";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { StoreProvider } from "../test/StoreProvider.tsx";
 import { CLUE_LOG_TAB, ClueLog } from "./ClueLog.tsx";
 import type { ClueLogEntry } from "./viewTypes.ts";
 
@@ -15,15 +14,6 @@ class NoResizeObserver {
 }
 
 vi.stubGlobal("ResizeObserver", NoResizeObserver);
-
-/** Gives the component the store, which it reads the settings from. */
-function StoreProvider({
-  children,
-}: {
-  readonly children: React.ReactNode;
-}): React.JSX.Element {
-  return <Provider store={store}>{children}</Provider>;
-}
 
 function entry(
   segment: number,
