@@ -1,3 +1,4 @@
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { useRef } from "react";
 import { useAppeared, useFade } from "./motion.ts";
 import { RAISED_BUTTON_CLASS } from "./surfaces.ts";
@@ -10,7 +11,6 @@ interface PausePanelProps {
 
   /** Unpauses the game. It is `undefined` for a spectator, who cannot unpause it. */
   readonly onUnpause: (() => void) | undefined;
-  readonly reducedMotion: boolean;
 }
 
 /**
@@ -34,12 +34,12 @@ function Panel({
   pausedBy,
   unpauseSent,
   onUnpause,
-  reducedMotion,
   fadesIn,
 }: PausePanelProps & {
   /** Whether the panel fades in, which it does only when the game pauses while the screen shows. */
   readonly fadesIn: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
 
   // The panel fades in as fast as a tooltip opens, so that the pause reads as something that just

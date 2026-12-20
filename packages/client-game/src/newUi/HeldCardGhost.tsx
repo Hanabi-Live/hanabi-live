@@ -1,3 +1,4 @@
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 // The card that the player holds, drawn above the table. Pressed, it lifts off the table: it grows
 // a little and casts a deeper shadow. It then follows the pointer closely on stiff springs, and
 // leans and swings only a little as it moves. Dropped, it presses down onto the table. Released
@@ -106,7 +107,6 @@ export function HeldCardGhost({
   held,
   width,
   pileWidths,
-  reducedMotion,
   pointerRef,
   heldRectRef,
   slotElement,
@@ -120,7 +120,6 @@ export function HeldCardGhost({
    * the card shrinks to halfway between its own width and the width of that pile's cards.
    */
   readonly pileWidths: Readonly<Record<"play" | "discard", number>>;
-  readonly reducedMotion: boolean;
   readonly pointerRef: RefObject<{ x: number; y: number }>;
   readonly heldRectRef: RefObject<DOMRect | undefined>;
   /** Finds where the card's slot in the hand is now, in the screen's CSS pixels. */
@@ -128,6 +127,7 @@ export function HeldCardGhost({
   readonly onReturned: () => void;
   readonly children: React.ReactNode;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const cardRef = useRef<HTMLDivElement>(null);
   const shadowRef = useRef<HTMLDivElement>(null);
   const height = width * CARD_HEIGHT_PER_WIDTH;

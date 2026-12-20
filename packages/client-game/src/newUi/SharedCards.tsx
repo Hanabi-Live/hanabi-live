@@ -4,6 +4,7 @@ import {
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
 import { CARD_BACK_STYLE } from "@hanabi-live/client-core/cardBack.ts";
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import {
   FADE_LAYER_PARENT_CLASS,
   FadeLayer,
@@ -569,7 +570,6 @@ interface ZoneLabelProps {
   readonly state: ZoneState;
   readonly text: string;
   readonly unavailableText: string;
-  readonly reducedMotion: boolean;
 }
 
 /**
@@ -585,8 +585,8 @@ function ShownZoneLabel({
   state,
   text,
   unavailableText,
-  reducedMotion,
 }: ZoneLabelProps): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const ref = useRef<HTMLSpanElement>(null);
   // A label shows only while the viewer drags a card.
   useFade(ref, {
@@ -834,7 +834,6 @@ export function TableDeck({
       appeared={resultAppeared}
       cardWidth={cardWidth}
       gameEnd={gameEnd}
-      reducedMotion={deck.reducedMotion}
     />
   );
 }
@@ -855,7 +854,6 @@ export function PlayArea({
   notes,
   movedCard,
   queueing,
-  reducedMotion,
 }: {
   readonly stacks: readonly StackView[];
 
@@ -875,7 +873,6 @@ export function PlayArea({
 
   /** Whether a card dropped here is queued, since it is another player's turn. */
   readonly queueing: boolean;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
   const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const suitLabels = hasSuitLabels(variant);
@@ -1109,7 +1106,6 @@ export function PlayArea({
             )}
           </div>
           <ZoneLabel
-            reducedMotion={reducedMotion}
             state={zoneState}
             text={queueing ? "Queue Play" : "Play"}
             unavailableText={queueing ? "Queue Play" : "Play"}
@@ -1289,7 +1285,6 @@ export interface DeckProps {
   readonly handCardWidth: number;
   readonly colorblindMode: boolean;
   readonly variant: Variant;
-  readonly reducedMotion: boolean;
 }
 
 /**
@@ -1352,9 +1347,9 @@ function Deck({
   handCardWidth,
   colorblindMode,
   variant,
-  reducedMotion,
   cardWidth,
 }: DeckProps & { readonly cardWidth: number }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const edges = getDeckEdges(cardsInDeck);
   const empty = cardsInDeck === 0;
@@ -1837,15 +1832,14 @@ function DeckResult({
   gameEnd,
   cardWidth,
   appeared,
-  reducedMotion,
 }: {
   readonly gameEnd: GameEnd;
   readonly cardWidth: number;
 
   /** Whether the game ended while the screen showed, so that the card turns over. */
   readonly appeared: boolean;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const face = RESULT_FACES[gameEnd.endCondition];
   const longestLine = Math.max(...face.caption.map((line) => line.length));
@@ -1956,7 +1950,6 @@ export function DiscardPile({
   doubleDiscardText,
   onShowDiscard,
   notes,
-  reducedMotion,
   movedCard,
   queueing,
 }: {
@@ -1980,7 +1973,6 @@ export function DiscardPile({
   readonly doubleDiscardText: string | undefined;
   readonly onShowDiscard: (order: CardOrder) => void;
   readonly notes: CardNotes;
-  readonly reducedMotion: boolean;
 
   /** The card discarded or misplayed on the last move, if there was one. */
   readonly movedCard: MovedCard | undefined;
@@ -1988,6 +1980,7 @@ export function DiscardPile({
   /** Whether a card dropped here is queued, since it is another player's turn. */
   readonly queueing: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const showNoDiscard = atMaxClues;
   const showDoubleDiscard = doubleDiscardText !== undefined && !atMaxClues;
@@ -2038,7 +2031,6 @@ export function DiscardPile({
         <NoDiscardSign
           appeared={noDiscardAppeared}
           covered={zoneState === "blocked"}
-          reducedMotion={reducedMotion}
           size={cardWidth * 1.5}
         />
       ) : (
@@ -2190,26 +2182,19 @@ export function DiscardPile({
           ))}
         </div>
       </div>
-      {zoneState === "blocked" && <NoEntrySign reducedMotion={reducedMotion} />}
+      {zoneState === "blocked" && <NoEntrySign />}
       <ZoneLabel
-        reducedMotion={reducedMotion}
         state={zoneState}
         text={queueing ? "Queue Discard" : "Discard"}
         unavailableText="No discarding at max clues"
       />
       {/* At max clues, a red border shows that no one can discard, before anyone picks up a
           card and while they drag one. It is last, so that the well does not darken it. */}
-      {showNoDiscard && (
-        <NoDiscardOutline
-          appeared={noDiscardAppeared}
-          reducedMotion={reducedMotion}
-        />
-      )}
+      {showNoDiscard && <NoDiscardOutline appeared={noDiscardAppeared} />}
       {showDoubleDiscard && (
         <DoubleDiscardOutline
           appeared={doubleDiscardAppeared}
           hovered={zoneState === "hovered"}
-          reducedMotion={reducedMotion}
         />
       )}
     </section>
@@ -2331,13 +2316,12 @@ const NO_DISCARD_PULSE_MILLISECONDS = 900;
 function DoubleDiscardOutline({
   appeared,
   hovered,
-  reducedMotion,
 }: {
   /** Whether the situation started while the screen showed (see `useAppeared`). */
   readonly appeared: boolean;
   readonly hovered: boolean;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   useFade(ref, {
     reducedMotion,
@@ -2365,12 +2349,11 @@ function DoubleDiscardOutline({
  */
 function NoDiscardOutline({
   appeared,
-  reducedMotion,
 }: {
   /** Whether the team got to max clues while the screen showed (see `useAppeared`). */
   readonly appeared: boolean;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   // It fades out when the team can discard again.
   useFade(ref, {
@@ -2416,7 +2399,6 @@ function NoDiscardSign({
   appeared,
   covered,
   size,
-  reducedMotion,
 }: {
   /** Whether the team got to max clues while the screen showed (see `useAppeared`). */
   readonly appeared: boolean;
@@ -2426,8 +2408,8 @@ function NoDiscardSign({
    */
   readonly covered: boolean;
   readonly size: number;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const ref = useRef<SVGSVGElement>(null);
   useEntrance(ref, {
     appeared,
@@ -2508,11 +2490,8 @@ function NoEntrySvg({
  * the border of the pile at max clues. It is larger than the held card, so that the card does not
  * cover it. It is in the middle of the pile, around the label.
  */
-function NoEntrySign({
-  reducedMotion,
-}: {
-  readonly reducedMotion: boolean;
-}): React.JSX.Element {
+function NoEntrySign(): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   // It fades in and out as the card moves over the pile and away.
   const ref = useRef<HTMLDivElement>(null);
   // The sign shows only while the viewer holds a card over the pile.
@@ -2722,7 +2701,6 @@ export function TableTokens({
   atMaxClues,
   outOfClues,
   oneClueLeft,
-  reducedMotion,
   strikes,
   strikesHidden,
   strikeSegments,
@@ -2749,7 +2727,6 @@ export function TableTokens({
   readonly oneClueLeft: boolean;
 
   /** Whether the "Reduced motion" setting is on, which leaves out the pulse of the clue count. */
-  readonly reducedMotion: boolean;
   readonly strikes: number;
 
   /**
@@ -2774,6 +2751,7 @@ export function TableTokens({
   /** The name of the player whose turn it is, or undefined when the game is over. */
   readonly turnPlayerName: string | undefined;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const sizes = phoneLayout ? TOKEN_SIZES.PHONE : TOKEN_SIZES.WIDE;
   const limit = getClueLimit(atMaxClues, outOfClues, oneClueLeft);
 

@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 
+import { settingsChanged } from "@hanabi-live/client-core/sessionSlice.ts";
+import { store } from "@hanabi-live/client-core/store.ts";
+import { defaultSettings } from "@hanabi-live/data";
 import { getVariantByRecipe } from "@hanabi-live/game";
 import { cleanup, render } from "@testing-library/react";
+import { Provider } from "react-redux";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({
@@ -15,13 +19,30 @@ class NoResizeObserver {
   readonly disconnect = vi.fn();
 }
 
+/** Gives the menu the store, which it reads the settings from. */
+function StoreProvider({
+  children,
+}: {
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  return <Provider store={store}>{children}</Provider>;
+}
+
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", NoResizeObserver);
+  // The menu does not animate in these tests.
+  store.dispatch(
+    settingsChanged({
+      ...defaultSettings,
+      reducedMotion: true,
+    }),
+  );
 });
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  store.dispatch(settingsChanged(defaultSettings));
 });
 
 test.each([
@@ -81,12 +102,12 @@ test.each([
             onShowActions={vi.fn<() => void>()}
             onToggleCluePreview={vi.fn<() => void>()}
             openedItself={false}
-            reducedMotion
             slides
             variant={getVariantByRecipe("r-y-g-b-p")}
           />
         </div>
       </main>,
+      { wrapper: StoreProvider },
     );
 
     await vi.waitFor(() => {
@@ -116,7 +137,6 @@ test("a press on a clue button or on a hand leaves the menu open", () => {
           onShowActions={vi.fn<() => void>()}
           onToggleCluePreview={vi.fn<() => void>()}
           openedItself={false}
-          reducedMotion
           slides
           variant={getVariantByRecipe("r-y-g-b-p")}
         />
@@ -129,6 +149,7 @@ test("a press on a clue button or on a hand leaves the menu open", () => {
       </div>
       <button id="elsewhere" type="button" />
     </main>,
+    { wrapper: StoreProvider },
   );
   function press(id: string) {
     container

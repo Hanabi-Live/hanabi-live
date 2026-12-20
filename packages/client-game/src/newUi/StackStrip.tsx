@@ -1,4 +1,5 @@
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import type { Variant } from "@hanabi-live/game";
 import { useEffect, useRef, useState } from "react";
@@ -60,17 +61,16 @@ export function StackStrip({
   stacks,
   variant,
   colorblindMode,
-  reducedMotion,
   shown,
   onShowStacks,
 }: {
   readonly stacks: readonly StackView[];
   readonly variant: Variant;
   readonly colorblindMode: boolean;
-  readonly reducedMotion: boolean;
   readonly shown: boolean;
   readonly onShowStacks: () => void;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   return (
     <button
       aria-hidden={!shown}
@@ -89,7 +89,6 @@ export function StackStrip({
         <StripStack
           colorblindMode={colorblindMode}
           key={stack.suitIndex}
-          reducedMotion={reducedMotion}
           shown={shown}
           stack={stack}
           variant={variant}
@@ -103,15 +102,14 @@ function StripStack({
   stack,
   variant,
   colorblindMode,
-  reducedMotion,
   shown,
 }: {
   readonly stack: StackView;
   readonly variant: Variant;
   readonly colorblindMode: boolean;
-  readonly reducedMotion: boolean;
   readonly shown: boolean;
 }): React.JSX.Element | null {
+  const reducedMotion = useReducedMotion();
   const suit = variant.suits[stack.suitIndex];
   const rankRef = useRef<HTMLSpanElement>(null);
   const lastRank = useRef(stack.topRank);

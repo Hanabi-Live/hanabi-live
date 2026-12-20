@@ -1,3 +1,4 @@
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { CLOSE_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { fadeOutCopy } from "./motion.ts";
@@ -32,7 +33,6 @@ export function SendingMark({
   radius,
   label,
   labelEdge,
-  reducedMotion,
 }: {
   /** The corner radius of the thing that the mark surrounds, in CSS pixels. */
   readonly radius: number;
@@ -40,8 +40,8 @@ export function SendingMark({
   readonly label: string;
   /** The edge on which the label sits, so that it covers the least. */
   readonly labelEdge: "top" | "bottom";
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const markRef = useRef<HTMLDivElement>(null);
   const rippleRef = useRef<HTMLDivElement>(null);
 

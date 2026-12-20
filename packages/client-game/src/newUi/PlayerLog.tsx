@@ -1,5 +1,6 @@
 import { CARD_HEIGHT_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { millisecondsToClockString } from "@hanabi-live/client-core/clockString.ts";
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
@@ -344,7 +345,6 @@ export function PlayerLog({
   colorblindMode,
   onShowSegment,
   onClose,
-  reducedMotion,
 }: {
   readonly name: string;
   readonly entries: readonly PlayerActionEntry[];
@@ -353,8 +353,8 @@ export function PlayerLog({
   /** Shows the state of the game after an action, which is a segment of the game. */
   readonly onShowSegment: (segment: number) => void;
   readonly onClose: () => void;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const backdropRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);

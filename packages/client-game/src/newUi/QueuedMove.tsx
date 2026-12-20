@@ -1,3 +1,4 @@
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
@@ -20,7 +21,6 @@ export function QueuedMove({
   text,
   cancelLabel,
   sent,
-  reducedMotion,
   onCancel,
   children,
 }: {
@@ -28,11 +28,11 @@ export function QueuedMove({
   readonly text: string;
   readonly cancelLabel: string;
   readonly sent: boolean;
-  readonly reducedMotion: boolean;
   readonly onCancel: () => void;
   /** The queued card, if the move has one. */
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const cardRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);

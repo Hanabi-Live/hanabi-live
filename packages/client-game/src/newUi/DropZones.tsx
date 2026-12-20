@@ -1,3 +1,4 @@
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { measure } from "@hanabi-live/client-core/screenScale.ts";
 import type { CardOrder } from "@hanabi-live/game";
@@ -33,11 +34,10 @@ const HANDS_MARGIN = 16;
  */
 function ZoneLayers({
   state,
-  reducedMotion,
 }: {
   readonly state: ZoneState;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const shown = state === "hovered";
   return (
     <>
@@ -89,7 +89,6 @@ export function DropZones({
   phoneLayout,
   playState,
   discardState,
-  reducedMotion,
   playZoneRef,
   discardZoneRef,
   chatCoversTable,
@@ -101,12 +100,12 @@ export function DropZones({
   readonly phoneLayout: boolean;
   readonly playState: ZoneState;
   readonly discardState: ZoneState;
-  readonly reducedMotion: boolean;
   readonly playZoneRef: RefObject<HTMLElement | null>;
   readonly discardZoneRef: RefObject<HTMLElement | null>;
   /** Whether the open chat covers the table. */
   readonly chatCoversTable: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const dragging = playState !== "idle";
 
   // The boxes stay while they fade out after the drag ends.
@@ -175,7 +174,7 @@ export function DropZones({
           ...fadeStyle,
         }}
       >
-        <ZoneLayers reducedMotion={reducedMotion} state={playState} />
+        <ZoneLayers state={playState} />
       </div>
       <div
         aria-hidden="true"
@@ -186,7 +185,7 @@ export function DropZones({
           ...fadeStyle,
         }}
       >
-        <ZoneLayers reducedMotion={reducedMotion} state={discardState} />
+        <ZoneLayers state={discardState} />
       </div>
     </div>
   );

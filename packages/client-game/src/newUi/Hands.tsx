@@ -3,6 +3,7 @@ import {
   CARD_HEIGHT_PER_WIDTH,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { millisecondsToClockString } from "@hanabi-live/client-core/clockString.ts";
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import {
   FADE_LAYER_PARENT_CLASS,
   FadeLayer,
@@ -325,7 +326,6 @@ interface HandsProps {
   /** Whether the server has not yet answered our pause, which disables the button. */
   readonly pauseSent: boolean;
   readonly onPause: () => void;
-  readonly reducedMotion: boolean;
 }
 
 /**
@@ -394,10 +394,13 @@ const CLUE_RAIL_HEAD = {
  * The opacity of a part of the clue on the turn that shows, which fades out while the viewer
  * chooses a clue in the menu, and back in after.
  */
-function getPreviewFadeStyle(props: HandsProps): React.CSSProperties {
+function getPreviewFadeStyle(
+  props: HandsProps,
+  reducedMotion: boolean,
+): React.CSSProperties {
   return {
     opacity: props.previewing ? 0 : 1,
-    transition: props.reducedMotion
+    transition: reducedMotion
       ? undefined
       : getVisibilityTransition(!props.previewing),
   };
@@ -838,7 +841,6 @@ function PlayerClock({
           // Only a pause waits for the server. A queued pause shows at once.
           disabled={pauseSent && pauseAction === "pause"}
           onPause={onPause}
-          reducedMotion={reducedMotion}
         />
       )}
     </span>
@@ -901,13 +903,12 @@ function PauseButton({
   action,
   disabled,
   onPause,
-  reducedMotion,
 }: {
   readonly action: PauseAction;
   readonly disabled: boolean;
   readonly onPause: () => void;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const queued = action === "unqueue";
   return (
     <button
@@ -1202,6 +1203,7 @@ function OwnCard({
   /** Whether a finger holds the card, which opens its bubble while the hand shows it. */
   readonly touched: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const { variant, cardWidth } = props;
   const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const dragged = props.draggedCard === card.order;
@@ -1244,7 +1246,7 @@ function OwnCard({
 
   const face = (
     <CardFace
-      {...getHandCardFaceProps(card, props)}
+      {...getHandCardFaceProps(card, props, reducedMotion)}
       openPossibleCards={touched && props.showPossibleCards}
       showPossibleCards={props.showPossibleCards && !props.fingerHold}
       tilts={movable}
@@ -1256,7 +1258,6 @@ function OwnCard({
       drawnCardsShown={drawnCardsShown}
       face={face}
       note={getFaceNote(card.order, props)}
-      reducedMotion={props.reducedMotion}
       view={view}
     />
   );
@@ -1266,7 +1267,6 @@ function OwnCard({
       label="Sending your move"
       labelEdge="bottom"
       radius={cardWidth * CARD_CORNER_PER_WIDTH}
-      reducedMotion={props.reducedMotion}
     />
   );
 
@@ -1558,7 +1558,11 @@ function TappableCard({
 }
 
 /** What every card in a hand passes to its face. */
-function getHandCardFaceProps(card: CardView, props: HandsProps) {
+function getHandCardFaceProps(
+  card: CardView,
+  props: HandsProps,
+  reducedMotion: boolean,
+) {
   return {
     ...getCardFaceProps(card),
     clueMarker: props.clueMarkers.get(card.order),
@@ -1569,7 +1573,7 @@ function getHandCardFaceProps(card: CardView, props: HandsProps) {
     noteUnread: props.notes.unreadNotes.has(card.order),
     previewMarker: props.previewMarkers.get(card.order),
     raiseClued: true,
-    reducedMotion: props.reducedMotion,
+    reducedMotion,
     variant: props.variant,
     width: props.cardWidth,
   } satisfies CardFaceProps;
@@ -1585,6 +1589,7 @@ function EditableCard({
   readonly place: string;
   readonly props: HandsProps;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   return (
     <button
       aria-label={`${describeCard(props.variant, card.suitIndex, card.rank)}. Change it into another card.`}
@@ -1602,7 +1607,7 @@ function EditableCard({
       type="button"
     >
       <CardFace
-        {...getHandCardFaceProps(card, props)}
+        {...getHandCardFaceProps(card, props, reducedMotion)}
         showPossibleCards={props.showPossibleCards}
       />
     </button>
@@ -1627,6 +1632,7 @@ function HandCard({
   readonly touched: boolean;
   readonly props: HandsProps;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   // The hand is drawn from the chop, on the right, so the place counts from there. When a hand gets
   // shorter without a new card, its newer cards slide right, and they move only when their place
   // changes.
@@ -1664,7 +1670,7 @@ function HandCard({
   const label = describeCard(props.variant, card.suitIndex, card.rank);
   const face = (
     <CardFace
-      {...getHandCardFaceProps(card, props)}
+      {...getHandCardFaceProps(card, props, reducedMotion)}
       highlighted={props.touchedCards.has(card.order)}
       openPossibleCards={touched && props.showPossibleCards}
       showPossibleCards={props.showPossibleCards && !props.fingerHold}
@@ -1679,7 +1685,6 @@ function HandCard({
           drawnCardsShown={seat.drawnCardsShown}
           face={face}
           note={getFaceNote(card.order, props)}
-          reducedMotion={props.reducedMotion}
           view={seat.view}
         />
       }
@@ -1727,7 +1732,6 @@ function ViewFade({
   view,
   drawnCardsShown,
   note,
-  reducedMotion,
 }: {
   readonly face: React.ReactElement<CardFaceProps>;
   readonly view: HandView;
@@ -1738,8 +1742,8 @@ function ViewFade({
    * note.
    */
   readonly note: string | undefined;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element | undefined {
+  const reducedMotion = useReducedMotion();
   const last = useRef({
     face,
     view,
@@ -1916,6 +1920,7 @@ function Hand({
   readonly seat: Seat;
   readonly props: HandsProps;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const editing = props.onEditCard !== undefined;
   const canClueSeat = props.canChooseClueTarget && !seat.acting && !editing;
   const chosen = canClueSeat && props.clueTarget === seat.playerIndex;
@@ -2011,7 +2016,7 @@ function Hand({
         warning={seat.turnWarning}
       />
     );
-  const nameColumnRef = useNameSlide(turnWarningShown, props.reducedMotion);
+  const nameColumnRef = useNameSlide(turnWarningShown, reducedMotion);
   const showClueButton =
     (canClueSeat || (props.cluesSpent && !seat.acting && !editing))
     && !chosen
@@ -2026,7 +2031,6 @@ function Hand({
         props.onChooseClueTarget(seat.playerIndex);
       }}
       placement={buttonPlacement}
-      reducedMotion={props.reducedMotion}
     />
   );
 
@@ -2053,7 +2057,7 @@ function Hand({
     >
       {/* The layer stays when the viewer can no longer give a clue, such as after they give one,
           so that it fades as the menu slides back. */}
-      <ClueHandLayer reducedMotion={props.reducedMotion} shown={chosen} />
+      <ClueHandLayer shown={chosen} />
       {/* Beside the cards, the clock goes under the name, so that it does not take width from the
           name. Above the cards, it goes after the name, so that it does not take height from the
           cards. It is positioned, as are the cards, so that both are drawn over the layer behind
@@ -2104,7 +2108,7 @@ function Hand({
                   boxShadow: `0 0 0 ${CLUE_RING_WIDTH}px ${CLUE_RAIL_COLOR}, 0 0 0 ${
                     CLUE_RING_WIDTH + CLUE_EDGE_WIDTH
                   }px ${CLUE_EDGE_COLOR}`,
-                  ...getPreviewFadeStyle(props),
+                  ...getPreviewFadeStyle(props, reducedMotion),
                 }}
               />
             )}
@@ -2118,7 +2122,7 @@ function Hand({
           onPause={props.onPause}
           pauseAction={seat.you ? props.pauseAction : undefined}
           pauseSent={props.pauseSent}
-          reducedMotion={props.reducedMotion}
+          reducedMotion={reducedMotion}
           seat={seat}
           underName={props.nameColumnWidth !== undefined}
         />
@@ -2214,7 +2218,7 @@ function Hand({
           aria-hidden={props.previewing ? true : undefined}
           className={`tw:absolute tw:top-0 tw:left-1/2 tw:-translate-x-1/2 tw:-translate-y-1/2 tw:rounded-game-control tw:bg-clue tw:px-2.5 tw:py-1 tw:text-sm tw:font-bold tw:whitespace-nowrap tw:text-card-ink tw:shadow-md tw:ring-2 tw:ring-card-ink ${props.previewing ? "tw:invisible" : ""}`}
           data-clue-empty
-          style={getPreviewFadeStyle(props)}
+          style={getPreviewFadeStyle(props, reducedMotion)}
         >
           The clue touched no cards.
         </span>
@@ -2224,7 +2228,6 @@ function Hand({
           label="Sending your clue"
           labelEdge="top"
           radius={HAND_BOX_RADIUS}
-          reducedMotion={props.reducedMotion}
         />
       )}
       {(buttonPlacement === "right" || buttonPlacement === "belowHand")
@@ -2240,13 +2243,14 @@ function Hand({
  * different numbers of cards, such as after the deck runs out.
  */
 export function Hands(props: HandsProps): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   return (
     <section
       aria-hidden={props.hidden === true ? true : undefined}
       aria-label="Hands"
       className={`tw:relative tw:flex tw:flex-col tw:items-stretch tw:justify-center tw:self-center ${props.hidden === true ? "tw:invisible" : ""}`}
       style={
-        props.hidden === true && !props.reducedMotion
+        !reducedMotion && props.hidden === true
           ? {
               transition: `visibility 0s linear ${OPEN_DURATION_IN_MILLISECONDS}ms`,
             }
@@ -2258,7 +2262,7 @@ export function Hands(props: HandsProps): React.JSX.Element {
       ))}
       {props.shownClue !== undefined && (
         <ClueRail
-          fadeStyle={getPreviewFadeStyle(props)}
+          fadeStyle={getPreviewFadeStyle(props, reducedMotion)}
           giver={props.shownClue.giver}
           marker={props.shownClue.marker}
           target={props.shownClue.target}

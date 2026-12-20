@@ -1,3 +1,4 @@
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { CardOrder } from "@hanabi-live/game";
@@ -209,7 +210,6 @@ export function ClueLog({
   dragging,
   onShowClue,
   onShowSegment,
-  reducedMotion,
 }: {
   /**
    * Whether the screen scrolls, as in the phone layout. Then the box is as tall as the log that
@@ -232,8 +232,8 @@ export function ClueLog({
   readonly dragging: boolean;
   readonly onShowClue: (segment: number) => void;
   readonly onShowSegment: (segment: number) => void;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   function getPanelClass(name: LogTab): string {
     return `tw:col-start-1 tw:row-start-1 tw:flex tw:min-h-0 tw:flex-col ${tab === name ? "" : "tw:invisible tw:group-data-screen-scrolls/logs:hidden"}`;
   }
@@ -250,7 +250,6 @@ export function ClueLog({
         <Tabs
           label="Clue log and action log"
           onTab={onTab}
-          reducedMotion={reducedMotion}
           tab={tab}
           tabs={[
             [CLUE_LOG_TAB, "Clue Log"],
@@ -270,7 +269,6 @@ export function ClueLog({
             entries={entries}
             hoveredCard={hoveredCard}
             onShowClue={onShowClue}
-            reducedMotion={reducedMotion}
             shownSegment={shownSegment}
           />
         </div>
@@ -284,7 +282,6 @@ export function ClueLog({
             dragging={dragging}
             entries={actions}
             onShowSegment={onShowSegment}
-            reducedMotion={reducedMotion}
             shownSegment={shownSegment}
           />
         </div>
@@ -300,12 +297,11 @@ export function ClueLog({
 function ShownLayer({
   shown,
   hoverLights,
-  reducedMotion,
 }: {
   readonly shown: boolean;
   readonly hoverLights: boolean;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   return (
     <span
       aria-hidden="true"
@@ -338,15 +334,14 @@ function ClueList({
   hoveredCard,
   dragging,
   onShowClue,
-  reducedMotion,
 }: {
   readonly entries: readonly ClueLogEntry[];
   readonly shownSegment: number | undefined;
   readonly hoveredCard: CardOrder | undefined;
   readonly dragging: boolean;
   readonly onShowClue: (segment: number) => void;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const listRef = useRef<HTMLOListElement>(null);
   const [scrolledDown, onScroll] = useNewestInView(listRef, entries.length);
 
@@ -384,11 +379,7 @@ function ClueList({
               style={{ lineHeight: `${ROW_LINE_HEIGHT}px` }}
               type="button"
             >
-              <ShownLayer
-                hoverLights={hoverLights}
-                reducedMotion={reducedMotion}
-                shown={shown}
-              />
+              <ShownLayer hoverLights={hoverLights} shown={shown} />
               {(["positive", "negative"] as const).map((layer) => (
                 <span
                   aria-hidden="true"
@@ -445,13 +436,11 @@ function ActionList({
   shownSegment,
   dragging,
   onShowSegment,
-  reducedMotion,
 }: {
   readonly entries: readonly ActionLogEntry[];
   readonly shownSegment: number | undefined;
   readonly dragging: boolean;
   readonly onShowSegment: (segment: number) => void;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
   const listRef = useRef<HTMLOListElement>(null);
   const [scrolledDown, onScroll] = useNewestInView(listRef, entries.length);
@@ -488,11 +477,7 @@ function ActionList({
               style={{ lineHeight: `${ROW_LINE_HEIGHT}px` }}
               type="button"
             >
-              <ShownLayer
-                hoverLights={!dragging}
-                reducedMotion={reducedMotion}
-                shown={shown}
-              />
+              <ShownLayer hoverLights={!dragging} shown={shown} />
               <span className="tw:text-[13px] tw:text-game-muted">
                 {entry.turn === undefined ? "" : `#${entry.turn}`}
               </span>

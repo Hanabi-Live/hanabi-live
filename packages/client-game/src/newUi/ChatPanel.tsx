@@ -200,7 +200,6 @@ export function ChatPanel({
   ourUsername,
   friends,
   spectatorsTooltip,
-  reducedMotion,
 }: {
   readonly open: boolean;
 
@@ -242,7 +241,6 @@ export function ChatPanel({
 
   /** The tooltip of the rail's spectator count, which lists the people watching, one per line. */
   readonly spectatorsTooltip: string;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -327,7 +325,7 @@ export function ChatPanel({
   }
 
   return (
-    <OpenChat overlay={overlay} reducedMotion={reducedMotion}>
+    <OpenChat overlay={overlay}>
       <header className="tw:flex tw:items-start tw:gap-2 tw:border-b tw:border-game-zone tw:py-3.5 tw:pr-2 tw:pl-5 tw:text-sm tw:text-game-muted">
         {/* With no one watching, the header stays blank. It names everyone and whom each person
             shadows, and wraps when the names need more than one line. */}
@@ -404,13 +402,12 @@ export function ChatPanel({
  */
 function OpenChat({
   overlay,
-  reducedMotion,
   children,
 }: {
   readonly overlay: boolean;
-  readonly reducedMotion: boolean;
   readonly children: React.ReactNode;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const asideRef = useRef<HTMLElement>(null);
 
   // A chat that starts or stops covering the table while it is open, such as when the window
@@ -548,13 +545,7 @@ export function ChatButton({
         />
       )}
       <i aria-hidden="true" className={`fas ${icon}`} />
-      {showsUnread && (
-        <UnreadBadge
-          fadesIn={unreadAppeared}
-          reducedMotion={reducedMotion}
-          unread={unread}
-        />
-      )}
+      {showsUnread && <UnreadBadge fadesIn={unreadAppeared} unread={unread} />}
     </button>
   );
 }
@@ -562,15 +553,14 @@ export function ChatButton({
 /** The count of unread messages on the chat button. It fades in and out. */
 function UnreadBadge({
   unread,
-  reducedMotion,
   fadesIn,
 }: {
   readonly unread: number;
-  readonly reducedMotion: boolean;
 
   /** Whether the badge fades in, which it does only when it appears while the screen shows. */
   readonly fadesIn: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const ref = useRef<HTMLSpanElement>(null);
   useFade(ref, {
     reducedMotion,

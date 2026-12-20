@@ -1,3 +1,4 @@
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { getVisibilityTransition, SLIDE } from "./motion.ts";
 
 /**
@@ -10,7 +11,6 @@ export function Tabs<Tab extends string>({
   tabs,
   tab,
   onTab,
-  reducedMotion,
 }: {
   /** What the tabs switch between, for screen readers. */
   readonly label: string;
@@ -18,8 +18,8 @@ export function Tabs<Tab extends string>({
   readonly tabs: ReadonlyArray<readonly [Tab, string]>;
   readonly tab: Tab;
   readonly onTab: (tab: Tab) => void;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const index = Math.max(
     tabs.findIndex(([id]) => id === tab),
     0,

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
+import { store } from "@hanabi-live/client-core/store.ts";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({
@@ -20,6 +22,15 @@ const { getPaddingOverlap, StatusStrip } = await import("./StatusStrip.tsx");
 class NoResizeObserver {
   readonly observe = vi.fn();
   readonly disconnect = vi.fn();
+}
+
+/** Gives the component the store, which it reads the settings from. */
+function StoreProvider({
+  children,
+}: {
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  return <Provider store={store}>{children}</Provider>;
 }
 
 beforeEach(() => {
@@ -74,13 +85,13 @@ function renderStrip(score: number, maxScore: number, hardVariant = false) {
         turn: 1,
         turnTooltip: "",
       }}
-      reducedMotion={false}
       replayControls={undefined}
       replayToggle={undefined}
       tableMenu={undefined}
       variantName="No Variant"
       viewAsMenu={undefined}
     />,
+    { wrapper: StoreProvider },
   );
 }
 

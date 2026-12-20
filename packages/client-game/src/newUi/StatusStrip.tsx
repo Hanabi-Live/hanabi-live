@@ -1,4 +1,5 @@
 import { CopyVariantNameButton } from "@hanabi-live/client-core/CopyVariantNameButton.tsx";
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { FadeInLabel } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { getPixels } from "@hanabi-live/client-core/screenScale.ts";
 import { formatEfficiency } from "@hanabi-live/client-core/statFormat.ts";
@@ -175,7 +176,6 @@ interface StatusStripProps {
   readonly onLobby: () => void;
   /** Whether the game screen uses the phone layout (see "GameScreen.tsx"). */
   readonly phoneLayout: boolean;
-  readonly reducedMotion: boolean;
   /** The screen's mode, whose colors the bar takes (see "screenMode.ts"). */
   readonly mode: ScreenMode | undefined;
   /**
@@ -458,7 +458,6 @@ interface ReplayToggleProps {
   /** Whose turn it is in the game now, which the screen does not show while we look back. */
   readonly currentName: string | undefined;
   readonly ourTurn: boolean;
-  readonly reducedMotion: boolean;
   readonly onToggle: () => void;
 }
 
@@ -473,9 +472,9 @@ function ReplayToggle({
   inReplay,
   currentName,
   ourTurn,
-  reducedMotion,
   onToggle,
 }: ReplayToggleProps): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const ringRef = useRef<HTMLSpanElement>(null);
   const wasOurTurn = useRef(ourTurn);
   useLayoutEffect(() => {
@@ -1201,15 +1200,14 @@ export function GameProgress({
   lowScorePhase,
   numSuits,
   colorblindMode,
-  reducedMotion,
   rows = false,
 }: GameProgressValues & {
   readonly colorblindMode: boolean;
-  readonly reducedMotion: boolean;
 
   /** Whether the turn and the score are two rows beside the deck, instead of in the bar. */
   readonly rows?: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const reservedTurn = Math.max(lastTurn ?? turn, FIRST_TWO_DIGIT_NUMBER);
   const lastTurnAppeared = useAppeared(lastTurn !== undefined);
   const reservedScore = Math.max(score, FIRST_TWO_DIGIT_NUMBER);
@@ -1393,13 +1391,13 @@ export function StatusStrip({
   chatButton,
   onLobby,
   phoneLayout,
-  reducedMotion,
   mode,
   panel,
   clueLog,
   logTab,
   onLogTab,
 }: StatusStripProps): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   const inReplay = replayControls !== undefined;
   useModeFade(footer, mode, reducedMotion);
@@ -1453,11 +1451,7 @@ export function StatusStrip({
   // Three groups: the game's progress, the numbers that help to plan, and what game this is. Only
   // the phone layout has the progress here (see `GameProgress`).
   const progress = phoneLayout && (
-    <GameProgress
-      colorblindMode={colorblindMode}
-      reducedMotion={reducedMotion}
-      {...progressValues}
-    />
+    <GameProgress colorblindMode={colorblindMode} {...progressValues} />
   );
   const planning = (
     <div className="tw:flex tw:shrink-0 tw:items-end tw:gap-6 tw:phone:gap-5 tw:narrow-530:gap-4">
@@ -1691,7 +1685,6 @@ export function StatusStrip({
                 onLogTab(id);
               }
             }}
-            reducedMotion={reducedMotion}
             tab={tab}
             tabs={[
               [STATUS_TAB, "Status"],

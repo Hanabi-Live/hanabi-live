@@ -1,3 +1,4 @@
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import {
   FADE_LAYER_PARENT_CLASS,
   FadeLayer,
@@ -26,7 +27,6 @@ interface ClueMenuProps {
   readonly name: string;
   readonly variant: Variant;
   readonly colorblindMode: boolean;
-  readonly reducedMotion: boolean;
 
   /** The chosen clue, if any. Clicking the chosen clue again clears the choice. */
   readonly clue: Clue | undefined;
@@ -234,7 +234,6 @@ export function ClueMenu({
   name,
   variant,
   colorblindMode,
-  reducedMotion,
   clue,
   onChooseClue,
   isAllowed,
@@ -248,6 +247,7 @@ export function ClueMenu({
   slides,
   below,
 }: ClueMenuProps): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const colorClues = variant.clueColors.map((color) => newColorClue(color));
@@ -591,7 +591,6 @@ export function ClueMenu({
                     <ChoiceRing
                       className="tw:ring-game-text"
                       pressed={pressed}
-                      reducedMotion={reducedMotion}
                     />
                     {symbol !== undefined && (
                       <ColorSymbolView size={CHOICE_SIZE} symbol={symbol} />
@@ -617,11 +616,7 @@ export function ClueMenu({
                     }}
                     type="button"
                   >
-                    <ChoiceRing
-                      className="tw:ring-clue"
-                      pressed={pressed}
-                      reducedMotion={reducedMotion}
-                    />
+                    <ChoiceRing className="tw:ring-clue" pressed={pressed} />
                     {getRankClueLabel(variant, rank)}
                   </button>
                 );
@@ -773,14 +768,13 @@ function getShownDrawer(side: DrawerSide): Keyframe & { clipPath: string } {
 function ChoiceRing({
   pressed,
   className,
-  reducedMotion,
 }: {
   readonly pressed: boolean;
 
   /** The color of the ring, such as `tw:ring-clue`. */
   readonly className: string;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   return (
     <span
       aria-hidden="true"
@@ -807,11 +801,10 @@ function ChoiceRing({
  */
 export function ClueHandLayer({
   shown,
-  reducedMotion,
 }: {
   readonly shown: boolean;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   // Whether the layer shows, or still fades out.
   const [visible, setVisible] = useState(shown);
   if (shown && !visible) {
@@ -969,19 +962,18 @@ export function ClueButton({
   cluesSpent,
   name,
   placement,
-  reducedMotion,
   fadesIn,
   onOpen,
 }: {
   readonly cluesSpent: boolean;
   readonly name: string;
   readonly placement: ClueButtonPlacement;
-  readonly reducedMotion: boolean;
 
   /** Whether the button fades in, which it does only when it appears while the screen shows. */
   readonly fadesIn: boolean;
   readonly onOpen: () => void;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   useFade(ref, {
     reducedMotion,

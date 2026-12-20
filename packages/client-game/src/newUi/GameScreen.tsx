@@ -1296,7 +1296,6 @@ export function GameScreen(): React.JSX.Element {
         <QueuedMove
           cancelLabel={`Cancel the clue for ${name}`}
           onCancel={queued.cancel}
-          reducedMotion={settings.reducedMotion}
           sent={queued.sent}
           text={`Clue for ${name} on your turn`}
         />
@@ -1310,7 +1309,6 @@ export function GameScreen(): React.JSX.Element {
       <QueuedMove
         cancelLabel={`Cancel the queued ${verb}`}
         onCancel={queued.cancel}
-        reducedMotion={settings.reducedMotion}
         sent={queued.sent}
         text={
           queuedMove.type === "play"
@@ -1359,7 +1357,6 @@ export function GameScreen(): React.JSX.Element {
     oneClueLeft: visibleState.clueTokens === getClueCost(variant),
     onShowStrike: showStrike,
     outOfClues,
-    reducedMotion: settings.reducedMotion,
     strikes: visibleState.strikes.length,
     strikeSegments: getStrikeSegments(state, variant),
     strikesHidden: scoreHidden,
@@ -1420,7 +1417,6 @@ export function GameScreen(): React.JSX.Element {
         handCardWidth,
         colorblindMode: settings.colorblindMode,
         variant,
-        reducedMotion: settings.reducedMotion,
       }}
       gameEnd={shownGameEnd}
     />
@@ -1444,7 +1440,6 @@ export function GameScreen(): React.JSX.Element {
       notes={cardNotes}
       onShowDiscard={showDiscard}
       queueing={queueingMove}
-      reducedMotion={settings.reducedMotion}
       rows={discardRows}
       turnPlayerName={turnPlayerName}
       variant={variant}
@@ -1462,7 +1457,6 @@ export function GameScreen(): React.JSX.Element {
       onShowClue={showClue}
       onShowSegment={showTurn}
       onTab={setLogTab}
-      reducedMotion={settings.reducedMotion}
       screenScrolls={stacked}
       shownSegment={visibleState.turn.segment}
       tab={logTab}
@@ -1552,7 +1546,6 @@ export function GameScreen(): React.JSX.Element {
       panel={panel}
       phoneLayout={stacked}
       progress={progress}
-      reducedMotion={settings.reducedMotion}
       // In a replay, its controls are in the bar along the bottom, so that the hands keep most of
       // the height of the screen.
       replayControls={
@@ -1579,7 +1572,6 @@ export function GameScreen(): React.JSX.Element {
                 state.playing
                 && ongoingGame.turn.currentPlayerIndex
                   === metadata.ourPlayerIndex,
-              reducedMotion: settings.reducedMotion,
               onToggle: toggleReplay,
             }
       }
@@ -1683,7 +1675,6 @@ export function GameScreen(): React.JSX.Element {
           phoneLayout={stacked}
           playState={playZoneState}
           playZoneRef={playZoneRef}
-          reducedMotion={settings.reducedMotion}
         />
         <main className="tw:relative tw:flex tw:min-w-0 tw:flex-1 tw:flex-col">
           {stacked && (
@@ -1695,7 +1686,6 @@ export function GameScreen(): React.JSX.Element {
                   behavior: settings.reducedMotion ? "instant" : "smooth",
                 });
               }}
-              reducedMotion={settings.reducedMotion}
               shown={stacksOutOfView}
               stacks={stacks}
               variant={variant}
@@ -1754,7 +1744,6 @@ export function GameScreen(): React.JSX.Element {
                 movedCard={outlinedMove}
                 notes={cardNotes}
                 queueing={queueingMove}
-                reducedMotion={settings.reducedMotion}
                 stacks={stacks}
                 variant={variant}
                 zoneState={playZoneState}
@@ -1828,7 +1817,6 @@ export function GameScreen(): React.JSX.Element {
                               setCluePreview(!cluePreview);
                             }}
                             openedItself={clueTarget === undefined}
-                            reducedMotion={settings.reducedMotion}
                             slides={slides}
                             variant={variant}
                           />
@@ -1892,7 +1880,6 @@ export function GameScreen(): React.JSX.Element {
                     previewing ? getPreviewMarkers() : NO_CLUE_MARKERS
                   }
                   queuedCard={queuedCard}
-                  reducedMotion={settings.reducedMotion}
                   seats={seats}
                   sendingCard={
                     sendingMove?.type === "play"
@@ -1929,12 +1916,9 @@ export function GameScreen(): React.JSX.Element {
                 <PausePanel
                   onUnpause={state.playing ? unpause : undefined}
                   pausedBy={paused && !inReplay ? pausedBy : undefined}
-                  reducedMotion={settings.reducedMotion}
                   unpauseSent={pauseSent}
                 />
-                {reconnecting && (
-                  <ReconnectingPanel reducedMotion={settings.reducedMotion} />
-                )}
+                {reconnecting && <ReconnectingPanel />}
               </div>
             </div>
 
@@ -1967,7 +1951,6 @@ export function GameScreen(): React.JSX.Element {
                   >
                     <GameProgress
                       colorblindMode={settings.colorblindMode}
-                      reducedMotion={settings.reducedMotion}
                       rows
                       {...progress}
                     />
@@ -1991,7 +1974,6 @@ export function GameScreen(): React.JSX.Element {
             overlay={chatOverlay}
             poppedOut={chatPoppedOut}
             railHidden={panel}
-            reducedMotion={settings.reducedMotion}
             spectators={
               zen
                 ? []
@@ -2023,7 +2005,6 @@ export function GameScreen(): React.JSX.Element {
           deck={visibleState.deck}
           // A new arrow drops in, even on a card that had one before.
           key={getArrowTargetKey(shownArrow)}
-          reducedMotion={settings.reducedMotion}
           root={rootRef}
           target={shownArrow}
         />
@@ -2046,7 +2027,6 @@ export function GameScreen(): React.JSX.Element {
             closePlayerLog();
             showTurn(segment);
           }}
-          reducedMotion={settings.reducedMotion}
           variant={variant}
         />
       )}
@@ -2059,7 +2039,6 @@ export function GameScreen(): React.JSX.Element {
           onReturned={finishReturn}
           pileWidths={pileWidths}
           pointerRef={pointerRef}
-          reducedMotion={settings.reducedMotion}
           // The card goes back to the deck.
           slotElement={() => {
             const deck = rootRef.current?.querySelector("[data-deck]");
@@ -2081,7 +2060,6 @@ export function GameScreen(): React.JSX.Element {
           onReturned={finishReturn}
           pileWidths={pileWidths}
           pointerRef={pointerRef}
-          reducedMotion={settings.reducedMotion}
           slotElement={() => {
             const slot = rootRef.current?.querySelector(
               `[data-card-order="${CSS.escape(held.order.toString())}"]`,
@@ -2099,7 +2077,6 @@ export function GameScreen(): React.JSX.Element {
                 label="Sending your move"
                 labelEdge="bottom"
                 radius={handCardWidth * CARD_CORNER_PER_WIDTH}
-                reducedMotion={settings.reducedMotion}
               />
             )}
           <CardFace

@@ -73,7 +73,6 @@ function pile(
         notes={notes}
         onShowDiscard={doNothing}
         queueing={false}
-        reducedMotion={false}
         rows={rows}
         turnPlayerName="Alice"
         variant={getVariantByRecipe(DEFAULT_VARIANT_RECIPE)}
@@ -166,7 +165,6 @@ function tableDeck(end: GameEnd | undefined) {
           handCardWidth: 50,
           colorblindMode: false,
           variant,
-          reducedMotion: false,
         }}
         gameEnd={end}
       />

@@ -1,8 +1,9 @@
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
+import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
 } from "@hanabi-live/client-core/Tooltip.ts";
-import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import {
   useEffect,
   useLayoutEffect,
@@ -44,11 +45,8 @@ export function useOnline(): boolean {
  * server receives no move, so the panel also stops clicks on the cards. The cards show through it,
  * so that the player can keep thinking about the game.
  */
-export function ReconnectingPanel({
-  reducedMotion,
-}: {
-  readonly reducedMotion: boolean;
-}): React.JSX.Element | undefined {
+export function ReconnectingPanel(): React.JSX.Element | undefined {
+  const reducedMotion = useReducedMotion();
   const [shown, setShown] = useState(false);
   const online = useOnline();
   const serverRestarting = useAppSelector(

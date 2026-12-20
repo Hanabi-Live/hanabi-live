@@ -1,3 +1,4 @@
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 // The highlight arrow: a yellow arrow that points at a card or at a part of the board (see
 // "arrow.ts").
 
@@ -124,13 +125,12 @@ export function HighlightArrow({
   root,
   target,
   deck,
-  reducedMotion,
 }: {
   readonly root: RefObject<HTMLElement | null>;
   readonly target: ArrowTarget;
   readonly deck: readonly CardState[];
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const arrowRef = useRef<HTMLDivElement>(null);
   const shapeRef = useRef<SVGSVGElement>(null);
   const deckRef = useRef(deck);
