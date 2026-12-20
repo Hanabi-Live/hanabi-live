@@ -21,6 +21,7 @@ pub enum Operation {
     },
 }
 
+use crate::accounts::Restriction;
 use crate::store::PoolReport;
 use crate::{
     errors::HttpError,
@@ -39,13 +40,6 @@ use axum::{
 };
 use serde::Serialize;
 use std::{collections::BTreeMap, net::SocketAddr, sync::Arc};
-
-/// A restriction that an administrator puts on an account's IP address.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Restriction {
-    Ban,
-    Mute,
-}
 
 /// A command of the localhost operations interface.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -352,10 +346,7 @@ async fn restrict(control: &Control, restriction: Restriction, body: &Query) -> 
          VALUES($1::text::inet,(SELECT id FROM ip_restriction_types WHERE name=$2),$3)
          ON CONFLICT(ip,restriction) DO NOTHING",
         &ip,
-        match restriction {
-            Restriction::Ban => "ban",
-            Restriction::Mute => "mute",
-        },
+        restriction.name(),
         id
     )
     .execute(&control.pool)

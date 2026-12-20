@@ -163,26 +163,41 @@ fn with_cookies(mut response: Response, cookies: impl IntoIterator<Item = String
     response
 }
 
-pub async fn is_banned(pool: &PgPool, ip: &str) -> Result<bool> {
+/// A restriction that an administrator puts on an account's IP address.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Restriction {
+    Ban,
+    Mute,
+}
+
+impl Restriction {
+    /// Its name in the `ip_restriction_types` table.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Ban => "ban",
+            Self::Mute => "mute",
+        }
+    }
+}
+
+async fn is_restricted(pool: &PgPool, ip: &str, restriction: Restriction) -> Result<bool> {
     Ok(sqlx::query_scalar!(
         "SELECT EXISTS (SELECT 1 FROM ip_restrictions r JOIN ip_restriction_types t ON t.id=r.restriction
-         WHERE r.ip=$1::text::inet AND t.name='ban')
+         WHERE r.ip=$1::text::inet AND t.name=$2)
          AS \"value!\"",
-        ip
+        ip,
+        restriction.name()
     )
     .fetch_one(pool)
     .await?)
 }
 
+pub async fn is_banned(pool: &PgPool, ip: &str) -> Result<bool> {
+    is_restricted(pool, ip, Restriction::Ban).await
+}
+
 pub async fn is_muted(pool: &PgPool, ip: &str) -> Result<bool> {
-    Ok(sqlx::query_scalar!(
-        "SELECT EXISTS (SELECT 1 FROM ip_restrictions r JOIN ip_restriction_types t ON t.id=r.restriction
-         WHERE r.ip=$1::text::inet AND t.name='mute')
-         AS \"value!\"",
-        ip
-    )
-    .fetch_one(pool)
-    .await?)
+    is_restricted(pool, ip, Restriction::Mute).await
 }
 
 fn cookie_header(config: &AccountConfig, name: &str, value: &str, clear: bool) -> String {
