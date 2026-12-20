@@ -728,140 +728,121 @@ impl TableActor {
         command: TableChatCommand,
         args: &[&str],
     ) -> CommandResult<()> {
-        if matches!(
-            command,
-            TableChatCommand::Seed | TableChatCommand::Id | TableChatCommand::FindVariant
-        ) {
-            // A search in the pregame starts in the table's `client` instead.
-            let reply = if command == TableChatCommand::FindVariant {
-                "You can only find a variant before the game starts.".to_owned()
-            } else {
-                self.game_detail(command)
-            };
-            return self.whisper(session, &reply).await;
-        }
-        let mut next = self.candidate();
-        if command == TableChatCommand::Tags {
-            let messages = if self.table.is_replay() {
-                let id = self
-                    .table
-                    .game()
-                    .context("A replay command ran without a game")?
-                    .game_id;
-                // A replay of uploaded JSON has no game in the database, so it has no tags.
-                let tags = match id {
-                    Some(id) => crate::archive::tags(&self.store.primary, id)
-                        .await?
-                        .unwrap_or_default(),
-                    None => vec![],
-                };
-                let tags = tags
-                    .into_iter()
-                    .map(|t| t.tag)
-                    .collect::<std::collections::BTreeSet<_>>();
-                if tags.is_empty() {
-                    vec!["There are not yet any tags for this game.".to_owned()]
-                } else {
-                    let mut lines =
-                        vec!["The list of tags for this game is as follows:".to_owned()];
-                    lines.extend(
-                        tags.iter()
-                            .enumerate()
-                            .map(|(index, tag)| format!("{}) {}", index + 1, tag)),
-                    );
-                    lines
-                }
-            } else {
-                vec!["You can only perform this command while in a replay.".to_owned()]
-            };
-            ensure_or_reject!(
-                self.attending(&session),
-                "Tag reader is no longer at this table."
-            );
-            let command = authored_chat(self.table.id, &session.name, text);
-            let messages = messages
-                .iter()
-                .map(|text| server_chat(self.table.id, text))
-                .collect::<Vec<_>>();
-            push_chat(
-                &mut next,
-                std::iter::once((Some(session.user), command.clone()))
-                    .chain(messages.iter().map(|message| (None, message.clone()))),
-            )?;
-            self.persist(next).await?;
-            let mut e = self.effects();
-            for message in std::iter::once(command).chain(messages) {
-                self.add_chat(&mut e, &message);
+        match command {
+            TableChatCommand::Seed | TableChatCommand::Id => {
+                let reply = self.game_detail(command);
+                self.whisper(session, &reply).await
             }
-            self.stop_typing(&mut e, &session);
-            return self.publish(e).await;
+            // A search in the pregame starts in the table's `client` instead.
+            TableChatCommand::FindVariant => {
+                self.whisper(
+                    session,
+                    "You can only find a variant before the game starts.",
+                )
+                .await
+            }
+            TableChatCommand::Tags => self.tags(&session, text).await,
+            TableChatCommand::Split { automatic } => self.split(session, args, automatic).await,
+            TableChatCommand::Kick => self.kick(&session, text, args).await,
+            TableChatCommand::Impostor => self.impostor(&session).await,
         }
-        if let TableChatCommand::Split { automatic } = command {
-            return self.split(session, args, automatic).await;
+    }
+    /// Lists the tags of the game of a replay.
+    async fn tags(&mut self, session: &Session, text: &str) -> CommandResult<()> {
+        let mut next = self.candidate();
+        let messages = if self.table.is_replay() {
+            let id = self
+                .table
+                .game()
+                .context("A replay command ran without a game")?
+                .game_id;
+            // A replay of uploaded JSON has no game in the database, so it has no tags.
+            let tags = match id {
+                Some(id) => crate::archive::tags(&self.store.primary, id)
+                    .await?
+                    .unwrap_or_default(),
+                None => vec![],
+            };
+            let tags = tags
+                .into_iter()
+                .map(|t| t.tag)
+                .collect::<std::collections::BTreeSet<_>>();
+            if tags.is_empty() {
+                vec!["There are not yet any tags for this game.".to_owned()]
+            } else {
+                let mut lines = vec!["The list of tags for this game is as follows:".to_owned()];
+                lines.extend(
+                    tags.iter()
+                        .enumerate()
+                        .map(|(index, tag)| format!("{}) {}", index + 1, tag)),
+                );
+                lines
+            }
+        } else {
+            vec!["You can only perform this command while in a replay.".to_owned()]
+        };
+        ensure_or_reject!(
+            self.attending(session),
+            "Tag reader is no longer at this table."
+        );
+        let command = authored_chat(self.table.id, &session.name, text);
+        let messages = messages
+            .iter()
+            .map(|text| server_chat(self.table.id, text))
+            .collect::<Vec<_>>();
+        push_chat(
+            &mut next,
+            std::iter::once((Some(session.user), command.clone()))
+                .chain(messages.iter().map(|message| (None, message.clone()))),
+        )?;
+        self.persist(next).await?;
+        let mut e = self.effects();
+        for message in std::iter::once(command).chain(messages) {
+            self.add_chat(&mut e, &message);
         }
+        self.stop_typing(&mut e, session);
+        self.publish(e).await
+    }
+    /// Rejects a command of the owner of a pregame from anyone else.
+    fn ensure_pregame_owner(&self, session: &Session) -> CommandResult<()> {
         ensure_or_reject!(
             session.user == self.table.owner.user_id,
             "Only the table owner can use that command."
         );
+        ensure_or_reject!(
+            self.table.is_pregame(),
+            "This command requires a pregame table."
+        );
+        Ok(())
+    }
+    /// Removes a player from the pregame, and keeps them from joining it again.
+    async fn kick(&mut self, session: &Session, text: &str, args: &[&str]) -> CommandResult<()> {
+        self.ensure_pregame_owner(session)?;
+        let mut next = self.candidate();
         let Phase::Pregame {
             players, kicked, ..
         } = &mut next.phase
         else {
-            reject!("This command requires a pregame table.");
+            bail_internal!("A pregame command ran without a pregame");
         };
-        let (notice, kicked_user) = match command {
-            TableChatCommand::Kick => {
-                ensure_or_reject!(args.len() == 1, "Expected /kick [username].");
-                let index = players
-                    .iter()
-                    .position(|p| {
-                        crate::accounts::normalize_string(&p.name)
-                            == crate::accounts::normalize_string(args[0])
-                    })
-                    .or_reject("Player not found.")?;
-                ensure_or_reject!(
-                    !players[index].is(session.user),
-                    "You cannot kick yourself."
-                );
-                let player = players.remove(index);
-                let user = player.user()?;
-                kicked.push(user);
-                // Otherwise, the table would restore them as a spectator when they reconnect.
-                next.shadows.remove(&user);
-                (
-                    format!("Successfully kicked \"{}\" from the game.", player.name),
-                    user,
-                )
-            }
-            TableChatCommand::Impostor => {
-                ensure_or_reject!(
-                    players.len() >= MIN_IMPOSTOR_PLAYERS,
-                    "Impostor requires at least {MIN_IMPOSTOR_PLAYERS} players."
-                );
-                let chosen = rand::random_range(0..players.len());
-                let mut e = self.effects();
-                for (i, p) in players.iter().enumerate() {
-                    if let Some(a) = p.id.and_then(|id| self.attendees.get(&id)) {
-                        let message = private_server_chat(
-                            self.table.id,
-                            &a.session.name,
-                            if i == chosen {
-                                "You are an IMPOSTOR."
-                            } else {
-                                "You are a CREWMATE."
-                            },
-                        );
-                        e.messages.push((
-                            a.session.clone(),
-                            frame(hanabi_protocol::event::CHAT, message),
-                        ));
-                    }
-                }
-                return self.publish(e).await;
-            }
-            // The table runs the variant search before its chat.
-            _ => bail_internal!("The table chat got an unexpected command: {command:?}"),
-        };
+        ensure_or_reject!(args.len() == 1, "Expected /kick [username].");
+        let index = players
+            .iter()
+            .position(|p| {
+                crate::accounts::normalize_string(&p.name)
+                    == crate::accounts::normalize_string(args[0])
+            })
+            .or_reject("Player not found.")?;
+        ensure_or_reject!(
+            !players[index].is(session.user),
+            "You cannot kick yourself."
+        );
+        let player = players.remove(index);
+        let kicked_user = player.user()?;
+        kicked.push(kicked_user);
+        // Otherwise, the table would restore them as a spectator when they reconnect.
+        next.shadows.remove(&kicked_user);
+        let notice = format!("Successfully kicked \"{}\" from the game.", player.name);
         let authored = authored_chat(self.table.id, &session.name, text);
         let notice = server_chat(self.table.id, &notice);
         push_chat(
@@ -882,7 +863,37 @@ impl TableActor {
         self.pregame_messages(&mut e);
         self.add_chat(&mut e, &authored);
         self.add_chat(&mut e, &notice);
-        self.stop_typing(&mut e, &session);
+        self.stop_typing(&mut e, session);
+        self.publish(e).await
+    }
+    /// Tells one random player of the pregame that they are the impostor, and the others that they
+    /// are not.
+    async fn impostor(&self, session: &Session) -> CommandResult<()> {
+        self.ensure_pregame_owner(session)?;
+        let players = self.table.players();
+        ensure_or_reject!(
+            players.len() >= MIN_IMPOSTOR_PLAYERS,
+            "Impostor requires at least {MIN_IMPOSTOR_PLAYERS} players."
+        );
+        let chosen = rand::random_range(0..players.len());
+        let mut e = self.effects();
+        for (i, p) in players.iter().enumerate() {
+            if let Some(a) = p.id.and_then(|id| self.attendees.get(&id)) {
+                let message = private_server_chat(
+                    self.table.id,
+                    &a.session.name,
+                    if i == chosen {
+                        "You are an IMPOSTOR."
+                    } else {
+                        "You are a CREWMATE."
+                    },
+                );
+                e.messages.push((
+                    a.session.clone(),
+                    frame(hanabi_protocol::event::CHAT, message),
+                ));
+            }
+        }
         self.publish(e).await
     }
 }
