@@ -4,7 +4,7 @@
 import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
 import { pauseHoverTooltips } from "@hanabi-live/client-core/Tooltip.ts";
 import { CARD_CORNER_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
-import { getPixels, measure } from "@hanabi-live/client-core/screenScale.ts";
+import { measure } from "@hanabi-live/client-core/screenScale.ts";
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
 import {
   EFFICIENCY_DECIMAL_PLACES,
@@ -28,7 +28,6 @@ import {
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -64,24 +63,14 @@ import { canChooseSeat, getViewedSeat, viewAs } from "../viewAs.ts";
 import { CardFace } from "./Card.tsx";
 import type { CardNotes } from "./CardNote.tsx";
 import { getShownTurn, rightClickNote } from "./CardNote.tsx";
-import { CHAT_RAIL_WIDTH, ChatButton, ChatPanel } from "./ChatPanel.tsx";
+import { ChatButton, ChatPanel } from "./ChatPanel.tsx";
 import type { LogTab } from "./ClueLog.tsx";
 import { CLUE_LOG_TAB, ClueLog } from "./ClueLog.tsx";
-import {
-  CLUE_BUTTON_COLUMN_WIDTH,
-  clueDrawerFitsBelow,
-  ClueMenu,
-  getClueDrawerWidth,
-} from "./ClueMenu.tsx";
+import { ClueMenu } from "./ClueMenu.tsx";
 import { CardBack, TableDeck } from "./Deck.tsx";
 import { DISCARD_COLUMN_CLASS, DropZones } from "./DropZones.tsx";
 import { EndGameMenu } from "./EndGame.tsx";
-import {
-  getNameColumnRoom,
-  Hands,
-  NameColumnSizer,
-  PHONE_CLUE_RAIL_SPACE,
-} from "./Hands.tsx";
+import { Hands, NameColumnSizer, PHONE_CLUE_RAIL_SPACE } from "./Hands.tsx";
 import { HeldCardGhost } from "./HeldCardGhost.tsx";
 import { HighlightArrow } from "./HighlightArrow.tsx";
 import { LeaderDirection } from "./LeaderDirection.tsx";
@@ -102,7 +91,7 @@ import type { ZoneState } from "./SharedCards.tsx";
 import { DiscardPile, PlayArea } from "./SharedCards.tsx";
 import { StackStrip, useStacksOutOfView } from "./StackStrip.tsx";
 import type { GameProgressValues } from "./StatusStrip.tsx";
-import { BAR_HEIGHT, GameProgress, StatusStrip } from "./StatusStrip.tsx";
+import { GameProgress, StatusStrip } from "./StatusStrip.tsx";
 import { TABLE_BOX_CLASS, TableTokens } from "./TableTokens.tsx";
 import { ViewAsMenu } from "./ViewAsMenu.tsx";
 import {
@@ -126,14 +115,6 @@ import {
 } from "./cardMotion.ts";
 import {
   DISCARD_CARD_MAX_WIDTH,
-  getHandCardWidth,
-  getHandsTopPadding,
-  getTableCardWidth,
-  getWideHandsWidth,
-  getWideLayoutRoom,
-  getWideStacksHeight,
-  NAMES_BESIDE_CARDS_MIN_CARD_WIDTH,
-  namesFitBesideCards,
   TABLE_TOP_PADDING,
   WIDE_DECK_CARD_WIDTH,
 } from "./cardSizes.ts";
@@ -158,7 +139,6 @@ import {
 } from "./hooks.ts";
 import {
   CLUE_BUTTON_RIGHT_ROOM,
-  NAME_COLUMN_MAX_WIDTH,
   PLAY_STACKS_PADDING,
   TABLE_TOKENS_PADDING,
 } from "./layoutSizes.ts";
@@ -209,6 +189,13 @@ import type { ClueHotkeys } from "./useHotkeys.ts";
 import { useClueHotkeys, useSpacebarEmpathy } from "./useHotkeys.ts";
 import { useNoteCard } from "./useNoteCard.ts";
 import { useQueuedMove } from "./useQueuedMove.ts";
+import {
+  getTableLayout,
+  PHONE_TABLE_GAP,
+  useClueBelowLowestHand,
+  useSidePanel,
+  useTokensRowWidth,
+} from "./useTableLayout.ts";
 import type { CardClueMarker } from "./viewTypes.ts";
 
 /** The color of the shadows of the cards, for the shadows that CSS draws (see "SHADOW_COLOR"). */
@@ -221,26 +208,6 @@ const OUT_OF_CLUES_FADE_DURATION_IN_MILLISECONDS = 200;
 
 /** The space on each side of the table in the phone layout. */
 const PHONE_SIDE_PADDING = "0.75em";
-
-/** The space between the play stacks, the hands, and the discard pile in the phone layout. */
-const PHONE_TABLE_GAP = 16;
-
-/**
- * The bar moves into the panel of the right column when the hand cards would be narrower than this
- * with the bar (see "setSidePanel"). It is the width that the check finds for a five-player game on
- * a window that is 1920px wide and at least 900px tall, so that such a window keeps the bar.
- */
-const PANEL_CARD_WIDTH = 82;
-
-/**
- * The width of the screen, in its own CSS pixels (see "screenScale.ts"), from which the bar along
- * the bottom has room for one row in every game: the widest bar is a shared replay that we lead,
- * with the "Play again" button, and the longest names (see `VARIANT_NAME_MAX_WIDTH` in
- * "StatusStrip.tsx"). The bar spans the whole screen, below the chat. On a narrower screen, the bar
- * is a panel in the right column, so that it never needs a second row. A full-screen 16:9 window is
- * 1600px wide in these pixels, so it keeps the bar along the bottom.
- */
-const BAR_ONE_ROW_WIDTH = 1600;
 
 /** The tokens of no clue. */
 const NO_CLUE_MARKERS: ReadonlyMap<CardOrder, CardClueMarker> = new Map();
@@ -347,9 +314,6 @@ export function GameScreen(): React.JSX.Element {
   const narrowWindow = useMediaQuery(STACKED_WIDTH_QUERY);
   // The phone layout: the columns stack, and the page scrolls.
   const stacked = narrowWindow;
-  // Whether the wide layout's bar is a panel in the right column (see "setSidePanel").
-  const [sidePanel, setSidePanel] = useState(false);
-  const panel = !stacked && sidePanel;
   // A tap on a card in a hand opens its note popup, since a touch screen has no hover or
   // right-click. A tap on the deck, when its card can be played, opens its menu. Dragging a card
   // plays or discards it.
@@ -446,17 +410,9 @@ export function GameScreen(): React.JSX.Element {
     stacked,
   );
   const [nameWidth, setNameWidth] = useState(0);
-  // The width that the deck, the tokens, and the game's progress need in one row, in the wide
-  // layout. The right column is never narrower (see `getWideLayoutRoom`).
   const [tokensRowElement, setTokensRowElement] =
     useState<HTMLDivElement | null>(null);
-  const [tokensRowWidth, setTokensRowWidth] = useState(0);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- It measures the layout after every render, and sets the state only when it changes.
-  useLayoutEffect(() => {
-    if (tokensRowElement !== null) {
-      setTokensRowWidth(getRowContentWidth(tokensRowElement));
-    }
-  });
+  const tokensRowWidth = useTokensRowWidth(tokensRowElement);
   const [nameHeight, setNameHeight] = useState(0);
   const [nameStackHeight, setNameStackHeight] = useState(0);
   const onNameSizeChange = useCallback(
@@ -593,145 +549,29 @@ export function GameScreen(): React.JSX.Element {
   );
 
   const chatBeside = !chatOverlay && chatOpen && !chatPoppedOut;
-  // In the wide layout, the bar is along the bottom of the screen in one row while the screen is at
-  // least `BAR_ONE_ROW_WIDTH` wide and the cards keep a width of at least `PANEL_CARD_WIDTH`.
-  // Otherwise, it moves to a panel at the bottom of the right column, so that the hands get the
-  // whole height of the screen, but only when that makes the cards wider. So the bar along the
-  // bottom never needs a second row. Only the size of the window, the players, and the chat decide
-  // where the bar is, not what the bar holds. So the bar does not move when a replay starts, a
-  // hypothetical starts, or the game ends. In the panel, the panel and the clue log share one box
-  // with tabs when the column is short (see "StatusStrip.tsx").
-  /** The width of the screen at the last render, to tell when the window gets narrower. */
-  const screenWidth = useRef<number | undefined>(undefined);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- It measures the layout after every render, and sets the state only when it changes.
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    const previousScreenWidth = screenWidth.current;
-    screenWidth.current = root?.clientWidth;
-    if (
-      narrowWindow
-      || root === null
-      || tableElement === null
-      || playAreaElement === null
-      || handsElement === null
-      || state === undefined
-    ) {
-      return;
-    }
-
-    const { options } = state.metadata;
-    function getRoom(rowWidth: number, handsHeight: number) {
-      return getWideLayoutRoom(
-        rowWidth,
-        handsHeight,
-        options.numPlayers,
-        getCardsPerHand(options),
-        nameWidth,
-        getClueDrawerWidth(variant),
-        tokensRowWidth,
-      );
-    }
-
-    // The elements are measured now, because the wide layout might have just started, before their
-    // sizes were observed.
-    const rowWidth = tableElement.clientWidth - playAreaElement.clientWidth;
-    const handsHeight = handsElement.clientHeight;
-    // When the window gets narrower, the chat beside the table collapses before the hands get
-    // smaller. The screen's scale does not count, since the layout does not change with it. A
-    // player who opens the chat again keeps it open until the window gets narrower again.
-    if (
-      chatBeside
-      && previousScreenWidth !== undefined
-      && root.clientWidth < previousScreenWidth
-      && getRoom(rowWidth, handsHeight).handsNarrowed
-    ) {
-      gameChat.hide();
-      return;
-    }
-
-    // The panel gives the table the height of the bar. It also hides the rail of the collapsed
-    // chat, which gives the table its width. The play stacks get taller with the table, and their
-    // cards get wider, so they take width from the hands. When the width limits the hand cards, the
-    // panel can thus make them smaller.
-    const railShown = hasChat && (!chatOpen || chatPoppedOut);
-    const stacksRoom =
-      playAreaElement.clientHeight
-      - getPixels(getComputedStyle(playAreaElement).paddingTop)
-      - 2 * PLAY_STACKS_PADDING;
-    function getStackCardWidth(heightChange: number) {
-      return getTableCardWidth(
-        0,
-        getWideStacksHeight(
-          stacksRoom + heightChange,
-          handsHeight + heightChange,
-          options.numPlayers,
-          getCardsPerHand(options),
-        ),
-        variant.suits.length,
-        false,
-      );
-    }
-
-    function getRailWidth(inPanel: boolean) {
-      return railShown && !inPanel ? CHAT_RAIL_WIDTH : 0;
-    }
-
-    /** The width of the hand cards with the bar along the bottom, or in the panel. */
-    function getCardWidth(inPanel: boolean) {
-      const heightChange =
-        (inPanel ? BAR_HEIGHT : 0) - (sidePanel ? BAR_HEIGHT : 0);
-      const height = handsHeight + heightChange;
-      const width =
-        rowWidth
-        + getRailWidth(sidePanel)
-        - getRailWidth(inPanel)
-        - (getStackCardWidth(heightChange) - getStackCardWidth(0));
-      return getHandCardWidth(
-        getWideHandsWidth(width, getRoom(width, height)),
-        height,
-        options.numPlayers,
-        getCardsPerHand(options),
-        Math.min(nameWidth, NAME_COLUMN_MAX_WIDTH.WIDE),
-        nameHeight,
-        false,
-      );
-    }
-    // The bar moves only when the panel gives the hand cards more width. In a tie, the bar stays
-    // where it is, so that it does not move back and forth.
-    const barCardWidth = getCardWidth(false);
-    const panelCardWidth = getCardWidth(true);
-    setSidePanel(
-      root.clientWidth < BAR_ONE_ROW_WIDTH
-        || (barCardWidth < PANEL_CARD_WIDTH
-          && (sidePanel
-            ? panelCardWidth >= barCardWidth
-            : panelCardWidth > barCardWidth)),
-    );
+  // Whether the wide layout's bar is a panel in the right column (see `useSidePanel`).
+  const sidePanel = useSidePanel({
+    rootRef,
+    narrowWindow,
+    tableElement,
+    playAreaElement,
+    handsElement,
+    gameOptions: state?.metadata.options,
+    variant,
+    nameWidth,
+    nameHeight,
+    tokensRowWidth,
+    chatBeside,
+    railShown: hasChat && (!chatOpen || chatPoppedOut),
   });
+  const panel = !stacked && sidePanel;
 
-  // In the wide layout of a 2-player game, the clue menu of the lowest hand opens below it when the
-  // table has room for it there. Then it covers nothing. The hand's clue button goes below it too.
-  // The box of the hands reaches to the bottom of the table. With more players, the button stays to
-  // the right of every hand, so that all of the hands look the same.
-  const [clueBelowLowestHand, setClueBelowLowestHand] = useState(false);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- It measures the layout after every render, and sets the state only when it changes.
-  useLayoutEffect(() => {
-    const lowestHand =
-      handsElement === null
-        ? undefined
-        : [...handsElement.querySelectorAll("[data-hand]")].at(-1);
-    setClueBelowLowestHand(
-      !stacked
-        && state?.metadata.options.numPlayers === 2
-        && handsElement !== null
-        && lowestHand !== undefined
-        && clueDrawerFitsBelow(
-          measure(lowestHand),
-          measure(handsElement).bottom,
-          variant,
-        ),
-    );
-  });
+  const clueBelowLowestHand = useClueBelowLowestHand(
+    handsElement,
+    stacked,
+    state?.metadata.options.numPlayers,
+    variant,
+  );
 
   if (state?.visibleState === undefined) {
     return (
@@ -1141,103 +981,27 @@ export function GameScreen(): React.JSX.Element {
     onGive: giveClue,
   };
 
-  // The parts of the wide layout beside the hands give up room only when the hands need it.
-  const rowWidth = tableSize.width - playAreaSize.width;
-  const wideRoom = getWideLayoutRoom(
-    rowWidth,
-    handsSize.height,
-    options.numPlayers,
-    getCardsPerHand(options),
-    nameWidth,
-    getClueDrawerWidth(variant),
-    tokensRowWidth,
-  );
-  const phoneNameWidth = Math.min(nameWidth, NAME_COLUMN_MAX_WIDTH.PHONE);
-  let nameColumnWidth: number | undefined = stacked
-    ? phoneNameWidth
-    : Math.min(nameWidth, NAME_COLUMN_MAX_WIDTH.WIDE);
-  // In the phone layout, the page scrolls. The play stacks are at the top, and the hands fit in the
-  // rest of the height of the table on the screen, with the same space below them as above the
-  // stacks.
-  const phoneTableHeight = tableSize.height - 2 * TABLE_TOP_PADDING.STACKED;
-  const handsHeight = stacked
-    ? phoneTableHeight - playAreaSize.height - PHONE_TABLE_GAP
-    : handsSize.height;
-  const handsWidth = stacked
-    ? handsSize.width
-    : getWideHandsWidth(rowWidth, wideRoom);
-  function getHandCardWidthFor(
-    columnWidth: number | undefined,
-    height = handsHeight,
-  ) {
-    return getHandCardWidth(
-      handsWidth,
-      height,
-      options.numPlayers,
-      getCardsPerHand(options),
-      columnWidth,
-      nameHeight,
-      stacked,
-    );
-  }
-  let handCardWidth = getHandCardWidthFor(nameColumnWidth);
-  // In the phone layout with the names beside the cards, the clue button goes below the name, so
-  // that the cards get the width that it would take. When the hand's box is too short for that name
-  // column (see `getNameColumnRoom`), the hands would be taller than the room for them. Then, the
-  // button goes to the right of the name.
-  const clueButtonBesideName =
-    stacked && nameStackHeight > getNameColumnRoom(handCardWidth);
-  if (clueButtonBesideName) {
-    nameColumnWidth = phoneNameWidth + CLUE_BUTTON_COLUMN_WIDTH;
-    handCardWidth = getHandCardWidthFor(nameColumnWidth);
-  }
-  // In the phone layout, the cards on the table are no wider than the hand cards would be without
-  // the play stacks above them. This keeps the stacks short, so that more hands fit below them.
-  // (The hands without the stacks are used, since the size of the stacks changes the room for the
-  // hands.)
-  const phoneTableCardMaxWidth = stacked
-    ? Math.max(
-        getHandCardWidthFor(nameColumnWidth, phoneTableHeight),
-        getHandCardWidthFor(undefined, phoneTableHeight),
-      )
-    : undefined;
-  if (stacked && handCardWidth < NAMES_BESIDE_CARDS_MIN_CARD_WIDTH) {
-    const widthWithNamesAbove = getHandCardWidthFor(undefined);
-    if (
-      widthWithNamesAbove > handCardWidth
-      || !namesFitBesideCards(
-        handsWidth,
-        getCardsPerHand(options),
-        nameColumnWidth,
-      )
-    ) {
-      nameColumnWidth = undefined;
-      handCardWidth = widthWithNamesAbove;
-    }
-  }
-  const handsTopPadding = getHandsTopPadding(
+  const {
+    wideRoom,
+    phoneNameWidth,
+    nameColumnWidth,
     handCardWidth,
-    nameColumnWidth !== undefined,
+    clueButtonBesideName,
+    handsTopPadding,
+    columnTopPadding,
+    tableCardWidth,
+  } = getTableLayout({
+    tableSize,
+    playAreaSize,
+    handsSize,
+    options,
+    variant,
+    nameWidth,
+    nameHeight,
+    nameStackHeight,
+    tokensRowWidth,
     stacked,
-  );
-  // Beside the hands, the play area and the discard pile start as low as the hands do, so that the
-  // tops of the columns line up.
-  const columnTopPadding = stacked ? 0 : handsTopPadding;
-  const stacksHeight = getWideStacksHeight(
-    playAreaSize.height - columnTopPadding - 2 * PLAY_STACKS_PADDING,
-    handsHeight,
-    options.numPlayers,
-    getCardsPerHand(options),
-  );
-  const tableCardWidth = Math.min(
-    getTableCardWidth(
-      playAreaSize.width,
-      stacksHeight,
-      variant.suits.length,
-      stacked,
-    ),
-    phoneTableCardMaxWidth ?? Infinity,
-  );
+  });
 
   let playZoneState: ZoneState = "idle";
   let discardZoneState: ZoneState = "idle";
@@ -1498,7 +1262,7 @@ export function GameScreen(): React.JSX.Element {
   };
 
   // The bar is along the bottom of the screen, or in a panel at the bottom of the right column (see
-  // "setSidePanel").
+  // `useSidePanel`).
   const statusStrip = (
     <StatusStrip
       chatButton={
@@ -2089,35 +1853,4 @@ export function GameScreen(): React.JSX.Element {
       )}
     </div>
   );
-}
-
-/**
- * Returns the width that a row of boxes needs. A box that grows to fill the row centers its
- * content, so it needs only the width of its content and its padding. The result does not depend on
- * how wide the row is now.
- */
-function getRowContentWidth(row: HTMLElement): number {
-  let width = 0;
-  for (const box of row.children) {
-    if (!(box instanceof HTMLElement)) {
-      continue;
-    }
-    const style = getComputedStyle(box);
-    if (Number(style.flexGrow) === 0) {
-      width += box.offsetWidth;
-      continue;
-    }
-    let contentWidth = 0;
-    for (const child of box.children) {
-      if (child instanceof HTMLElement) {
-        contentWidth = Math.max(contentWidth, child.offsetWidth);
-      }
-    }
-    width +=
-      contentWidth
-      + getPixels(style.paddingLeft)
-      + getPixels(style.paddingRight);
-  }
-  const gap = getPixels(getComputedStyle(row).columnGap);
-  return Math.ceil(width + gap * Math.max(0, row.children.length - 1));
 }
