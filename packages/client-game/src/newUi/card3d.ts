@@ -228,6 +228,12 @@ export function resolveColor(css: string): string {
   return color;
 }
 
+/**
+ * A canvas for the picture of a card, in the card's own units. It clips everything drawn on it to
+ * the card's rounded outline. The CSS `border-radius` of the canvas that shows the picture is not
+ * enough, because Chrome does not clip the canvas of a card that lies flat, such as on a play
+ * stack.
+ */
 function makeArtCanvas(resolution: number): {
   canvas: HTMLCanvasElement;
   context: CanvasRenderingContext2D;
@@ -237,6 +243,9 @@ function makeArtCanvas(resolution: number): {
   canvas.height = Math.round(CARD_H * resolution);
   const context = canvas.getContext("2d", { willReadFrequently: true })!;
   context.scale(resolution, resolution);
+  context.beginPath();
+  context.roundRect(0, 0, CARD_W, CARD_H, CARD_W * CARD_CORNER_PER_WIDTH);
+  context.clip();
   return {
     canvas,
     context,
