@@ -90,12 +90,6 @@ export const DISCARD_PLACE_PREFIX = "discard-";
 /** When each played card reaches its stack, in milliseconds from the start of its move. */
 const playLandings = new WeakMap<HTMLElement, number>();
 
-/**
- * Moving through more turns than this at once skips the animations, as on the classic screen, so
- * that a jump in a replay does not send every card flying.
- */
-export const MAX_ANIMATED_SEGMENT_CHANGE = 1;
-
 function cardElements(root: HTMLElement): readonly HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>("[data-card-order]")];
 }

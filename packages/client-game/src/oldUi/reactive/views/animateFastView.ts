@@ -1,3 +1,4 @@
+import { MAX_ANIMATED_SEGMENT_CHANGE } from "../../../constants.ts";
 import type { State } from "../../../types/State.ts";
 import { globals } from "../../UiGlobals.ts";
 
@@ -25,8 +26,8 @@ export function onObserversStarted(
     // Converting a game to a shared replay should always be fast.
     || (state.replay.shared !== undefined
       && previousState.replay.shared === undefined)
-    // Jumping ahead or behind in a replay by 2 or more segments should always be fast.
-    || segmentDifference >= 2
+    // Jumping ahead or behind in a replay by more than one segment should always be fast.
+    || segmentDifference > MAX_ANIMATED_SEGMENT_CHANGE
     // If the replay shuttle is being dragged, always animate fast. (Note that it can be undefined.)
     || globals.elements.replayShuttle?.isDragging() === true
     // Entering a hypothetical should always be fast.

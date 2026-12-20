@@ -7,6 +7,7 @@ import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import * as startupScreen from "@hanabi-live/client-core/startupScreen.ts";
 import { setBrowserAddressBarPath } from "@hanabi-live/client-core/utils.ts";
 import type { PlayerIndex } from "@hanabi-live/game";
+import { MAX_ANIMATED_SEGMENT_CHANGE } from "./constants.ts";
 import * as gameSession from "./gameSession.ts";
 import { gameStateSource } from "./gameStateSource.ts";
 import { isOurTurnInOngoingGame } from "./isOurTurn.ts";
@@ -87,7 +88,8 @@ function onOngoingTurnChanged(
   const jumped =
     data.segment !== undefined
     && previousData.segment !== undefined
-    && Math.abs(data.segment - previousData.segment) >= 2;
+    && Math.abs(data.segment - previousData.segment)
+      > MAX_ANIMATED_SEGMENT_CHANGE;
   if (jumped) {
     dropQueuedMove();
   } else {

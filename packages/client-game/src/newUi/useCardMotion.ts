@@ -7,6 +7,7 @@ import type { CardOrder, GameState, StateClue } from "@hanabi-live/game";
 import { getUnadjustedClueTokens } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
+import { MAX_ANIMATED_SEGMENT_CHANGE } from "../constants.ts";
 import { currentVariant } from "../gameSession.ts";
 import { areReplayAnimationsOn } from "../replayAnimations.ts";
 import type { State } from "../types/State.ts";
@@ -16,7 +17,6 @@ import {
   animateClue,
   areCardsMoving,
   DECK_KEY,
-  MAX_ANIMATED_SEGMENT_CHANGE,
   measureCards,
   measureMovingCards,
   revealMovedCardMarkers,

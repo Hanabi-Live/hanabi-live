@@ -71,6 +71,18 @@ export const WARNING_COLOR = "#df1c2d";
 /** Amber, for the count of an empty deck (since each player then has one turn left). */
 export const EMPTY_DECK_COLOR = "#ffb13b";
 
+// ------
+// Replay
+// ------
+
+/**
+ * The most replay segments that one change of the shown state can move through and still be
+ * animated. A longer jump, such as in a replay or after a reconnection, is shown at once, so that
+ * it does not send every card flying. It also drops a queued move, which was made before the moves
+ * that we missed.
+ */
+export const MAX_ANIMATED_SEGMENT_CHANGE = 1;
+
 // --------------
 // Time constants
 // --------------
