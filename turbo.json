@@ -4,7 +4,6 @@
     ".gitignore",
     "bunfig.toml",
     "eslint.config.mjs",
-    "patches/**",
     "tsconfig*.json"
   ],
   "tasks": {
