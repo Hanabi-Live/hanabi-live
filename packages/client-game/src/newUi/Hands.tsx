@@ -37,18 +37,15 @@ import type { CardNotes } from "./CardNote.tsx";
 import { CardNote } from "./CardNote.tsx";
 import { getFullHandCardsWidth } from "./cardSizes.ts";
 import type { ClueButtonPlacement } from "./ClueMenu.tsx";
-import {
-  CLUE_BUTTON_COLUMN_WIDTH,
-  ClueButton,
-  ClueHandLayer,
-} from "./ClueMenu.tsx";
+import { ClueButton, ClueHandLayer } from "./ClueMenu.tsx";
 import { useCloseOnOutsideClick, useNoteFontSize } from "./hooks.ts";
 import {
   CARD_GAP,
+  CLUE_BUTTON_COLUMN_WIDTH,
   CLUE_TOKEN_REACH_PER_WIDTH,
   CLUED_RAISE_PER_WIDTH,
+  getHandBoxTopPadding,
   HAND_BOX_BOTTOM_PADDING,
-  HAND_BOX_TOP_SPACE,
   NAME_GAP,
 } from "./layoutSizes.ts";
 import { Menu, MENU_BUTTON_CLASS } from "./Menu.tsx";
@@ -561,27 +558,6 @@ const EMPATHY_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
 const EDIT_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M2 22 3.4 16.3 18.3 1.5 22.5 5.7 7.7 20.6z' fill='white' stroke='black' stroke-width='1.5' stroke-linejoin='round'/><path d='M3.4 16.3 7.7 20.6M14.7 5 19 9.3' fill='none' stroke='black' stroke-width='1.5'/></svg>",
 )}") 2 22, pointer`;
-
-/**
- * The space in a hand's box above its cards, for a clued card, which is raised. It is no more than
- * that, because with many players, the height limits the size of the cards.
- */
-function getHandBoxTopPadding(cardWidth: number): number {
-  return cardWidth * CLUED_RAISE_PER_WIDTH + HAND_BOX_TOP_SPACE;
-}
-
-/**
- * The height of the name column, when the clue button is below the name. The column spans the
- * hand's box, with the box's bottom padding as a margin above and below it, so that it can use the
- * space above the cards.
- */
-export function getNameColumnRoom(cardWidth: number): number {
-  return (
-    getHandBoxTopPadding(cardWidth)
-    + cardWidth * CARD_HEIGHT_PER_WIDTH
-    - HAND_BOX_BOTTOM_PADDING
-  );
-}
 
 /** The space between the name, the clock, and the warning, when the name is beside the cards. */
 const NAME_COLUMN_GAP = 4;

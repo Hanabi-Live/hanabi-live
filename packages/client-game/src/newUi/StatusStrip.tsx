@@ -17,7 +17,11 @@ import { ALT_HOTKEY, altHotkeyHtml } from "../hotkeys.ts";
 import type { LogTab } from "./ClueLog.tsx";
 import { ACTION_LOG_TAB, CLUE_LOG_TAB, getClueLogHeight } from "./ClueLog.tsx";
 import { useElementSize, useNow } from "./hooks.ts";
-import { STAT_VALUE_HEIGHT, TABLE_PROGRESS_GAP } from "./layoutSizes.ts";
+import {
+  BAR_HEIGHT,
+  STAT_VALUE_HEIGHT,
+  TABLE_PROGRESS_GAP,
+} from "./layoutSizes.ts";
 import { getVisibilityTransition, useAppeared, useFade } from "./motion.ts";
 import type { ScreenMode } from "./screenMode.ts";
 import {
@@ -688,9 +692,6 @@ function usePanelTabs(
   });
   return panel && tabs;
 }
-
-/** The height of the bar along the bottom of the screen. */
-export const BAR_HEIGHT = 76;
 
 /**
  * The largest width of the variant's name in the bar along the bottom of the screen, in CSS pixels.

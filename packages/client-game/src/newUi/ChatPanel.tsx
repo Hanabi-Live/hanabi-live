@@ -24,6 +24,7 @@ import {
   getChatWindow,
   popOutChat,
 } from "./chatWindow.ts";
+import { CHAT_RAIL_WIDTH } from "./layoutSizes.ts";
 import {
   fadeOutCopy,
   SLIDE,
@@ -166,9 +167,6 @@ interface ChatSpectator {
   readonly username: string;
   readonly shadowing: string | undefined;
 }
-
-/** The width of the thin rail of the collapsed chat. */
-export const CHAT_RAIL_WIDTH = 56;
 
 /** Our own name and our friends' names have their colors, as in the lobby. */
 function getSpectatorClassName(

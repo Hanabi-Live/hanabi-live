@@ -1,6 +1,7 @@
 // The sizes of the parts of the redesigned game screen that its layout needs (see "cardSizes.ts").
 // The components that draw the parts use the same values.
 
+import { CARD_HEIGHT_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { MAX_STRIKES } from "@hanabi-live/game";
 
 /** How far a clued card in a hand sits above the others, as a fraction of the card's width. */
@@ -41,6 +42,27 @@ export const HAND_BOX_TOP_SPACE = CLUED_BORDER_WIDTH + 2;
  */
 export const HAND_BOX_BOTTOM_PADDING = 8;
 
+/**
+ * The space in a hand's box above its cards, for a clued card, which is raised. It is no more than
+ * that, because with many players, the height limits the size of the cards.
+ */
+export function getHandBoxTopPadding(cardWidth: number): number {
+  return cardWidth * CLUED_RAISE_PER_WIDTH + HAND_BOX_TOP_SPACE;
+}
+
+/**
+ * The height of the name column, when the clue button is below the name. The column spans the
+ * hand's box, with the box's bottom padding as a margin above and below it, so that it can use the
+ * space above the cards.
+ */
+export function getNameColumnRoom(cardWidth: number): number {
+  return (
+    getHandBoxTopPadding(cardWidth)
+    + cardWidth * CARD_HEIGHT_PER_WIDTH
+    - HAND_BOX_BOTTOM_PADDING
+  );
+}
+
 /** The space between a player's name and their cards, when the name is beside them. */
 export const NAME_GAP = 16;
 
@@ -71,6 +93,25 @@ export const CLUE_BUTTON_HAND_GAP = 10;
  */
 export const CLUE_BUTTON_RIGHT_ROOM =
   CLUE_BUTTON_HAND_GAP + CLUE_BUTTON_SIZE.WIDE;
+
+/** The space between a player's name and their clue button in the name column, in CSS pixels. */
+const CLUE_BUTTON_NAME_GAP = 8;
+
+/**
+ * The height that the clue button takes in the name column, below the name, in the phone layout
+ * with the names beside the cards. Every hand keeps it, so that the names line up and do not move
+ * when the buttons show.
+ */
+export const CLUE_BUTTON_COLUMN_HEIGHT =
+  CLUE_BUTTON_SIZE.PHONE + CLUE_BUTTON_NAME_GAP;
+
+/**
+ * The width that the clue button takes in the name column, to the right of the name, when the cards
+ * are too short for it below the name. Every hand keeps it, so that the names line up and do not
+ * move when the buttons show.
+ */
+export const CLUE_BUTTON_COLUMN_WIDTH =
+  CLUE_BUTTON_SIZE.PHONE + CLUE_BUTTON_NAME_GAP;
 
 /** The padding inside the play stacks' box, in CSS pixels. */
 export const PLAY_STACKS_PADDING = 8;
@@ -175,3 +216,9 @@ export const TABLE_PROGRESS_GAP = 4;
  * right.
  */
 export const TABLE_PROGRESS_HEIGHT = 2 * STAT_VALUE_HEIGHT + TABLE_PROGRESS_GAP;
+
+/** The width of the thin rail of the collapsed chat. */
+export const CHAT_RAIL_WIDTH = 56;
+
+/** The height of the bar along the bottom of the screen. */
+export const BAR_HEIGHT = 76;

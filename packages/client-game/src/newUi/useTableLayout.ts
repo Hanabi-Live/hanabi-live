@@ -7,14 +7,6 @@ import { getCardsPerHand } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import * as gameChat from "../chat.ts";
-import { CHAT_RAIL_WIDTH } from "./ChatPanel.tsx";
-import {
-  CLUE_BUTTON_COLUMN_WIDTH,
-  clueDrawerFitsBelow,
-  getClueDrawerWidth,
-} from "./ClueMenu.tsx";
-import { getNameColumnRoom } from "./Hands.tsx";
-import { BAR_HEIGHT } from "./StatusStrip.tsx";
 import {
   getHandCardWidth,
   getHandsTopPadding,
@@ -26,7 +18,15 @@ import {
   namesFitBesideCards,
   TABLE_TOP_PADDING,
 } from "./cardSizes.ts";
-import { NAME_COLUMN_MAX_WIDTH, PLAY_STACKS_PADDING } from "./layoutSizes.ts";
+import { clueDrawerFitsBelow, getClueDrawerWidth } from "./clueDrawerSizes.ts";
+import {
+  BAR_HEIGHT,
+  CHAT_RAIL_WIDTH,
+  CLUE_BUTTON_COLUMN_WIDTH,
+  getNameColumnRoom,
+  NAME_COLUMN_MAX_WIDTH,
+  PLAY_STACKS_PADDING,
+} from "./layoutSizes.ts";
 
 /** The space between the play stacks, the hands, and the discard pile in the phone layout. */
 export const PHONE_TABLE_GAP = 16;

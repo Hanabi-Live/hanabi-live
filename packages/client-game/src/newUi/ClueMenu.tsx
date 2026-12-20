@@ -10,6 +10,7 @@ import type { Clue, Variant } from "@hanabi-live/game";
 import { getRankClueLabel, newColorClue, newRankClue } from "@hanabi-live/game";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ColorSymbolView } from "./Card.tsx";
+import { CHOICE_SIZE, getClueDrawerWidth, SPACING } from "./clueDrawerSizes.ts";
 import { getColorSymbol } from "./clueMarkers.ts";
 import { ClueTokenIcon } from "./ClueTokenIcon.tsx";
 import { onEscapeKey } from "./escapeKey.ts";
@@ -78,32 +79,6 @@ type DrawerSide = "right" | "below";
 /** The radius of the drawer's corners, in CSS pixels (`tw:rounded-game-panel`). */
 const DRAWER_RADIUS = 8;
 
-/**
- * The spaces in the drawer to the right of the hand, in CSS pixels: around its content, below its
- * title, and above the button to give the clue. The classes are in pixels, not in Tailwind's
- * spacing, which grows with the font of the game screen. When the drawer is only a little taller
- * than the hand, it uses the compact spaces, so that it is as tall as the hand. A small step
- * between them would look like a mistake.
- */
-const SPACING = {
-  NORMAL: {
-    padding: 12,
-    title: 8,
-    button: 16,
-    className: "tw:p-[12px]",
-    titleClassName: "tw:gap-[8px]",
-    buttonClassName: "tw:gap-[16px]",
-  },
-  COMPACT: {
-    padding: 8,
-    title: 4,
-    button: 8,
-    className: "tw:px-[12px] tw:py-[8px]",
-    titleClassName: "tw:gap-[4px]",
-    buttonClassName: "tw:gap-[8px]",
-  },
-} as const;
-
 function getSpaces(spacing: (typeof SPACING)[keyof typeof SPACING]): number {
   return 2 * spacing.padding + spacing.title + spacing.button;
 }
@@ -118,44 +93,6 @@ const COMPACT_SAVING = getSpaces(SPACING.NORMAL) - getSpaces(SPACING.COMPACT);
 const BELOW_CLASS =
   "tw:inset-x-0 tw:top-full tw:rounded-b-game-panel tw:pt-[4px] tw:[box-shadow:inset_1px_0_0_var(--game-screen-line),inset_-1px_0_0_var(--game-screen-line),inset_0_-1px_0_var(--game-screen-line),0_16px_20px_-10px_rgb(0_0_0/55%)]";
 
-/** The space above the content of the menu below the hand, in CSS pixels (`BELOW_CLASS`). */
-const BELOW_TOP_PADDING = 4;
-
-/**
- * The height of the menu's title row, in CSS pixels: its buttons (`tw:size-[28px]` in `ClueMenu`),
- * which are taller than its text.
- */
-const TITLE_HEIGHT = 28;
-
-/**
- * The space between the clues and the button to give the clue below the hand, in CSS pixels
- * (`tw:gap-[24px]` in `ClueMenu`).
- */
-const BELOW_BUTTON_GAP = 24;
-
-/**
- * The width of the button to give the clue, at its narrowest, in CSS pixels (`tw:min-w-[140px]`).
- */
-const GIVE_BUTTON_MIN_WIDTH = 140;
-
-/**
- * Returns whether the drawer fits below a hand in the wide layout, where the hands do not leave
- * room for it there. It does when the hand is the lowest, the table has room below it down to
- * `bottom`, and the hand is wide enough for the button to go beside the clues. Then the drawer is
- * `BELOW_HEIGHT` tall. The rectangle is in the screen's CSS pixels (see `measure`).
- */
-export function clueDrawerFitsBelow(
-  hand: DOMRect,
-  bottom: number,
-  variant: Variant,
-): boolean {
-  return (
-    hand.width
-      >= getClueDrawerWidth(variant) + BELOW_BUTTON_GAP + GIVE_BUTTON_MIN_WIDTH
-    && hand.bottom + BELOW_HEIGHT <= bottom
-  );
-}
-
 /**
  * The menu to the right of the hand. It has an outline on every side, and a line in the panel's
  * color covers the outline where it joins the hand (see `ClueMenu`). Its shadow falls down and to
@@ -168,51 +105,6 @@ const DRAWER_CLASS = {
   right: RIGHT_CLASS,
   below: BELOW_CLASS,
 } as const satisfies Record<DrawerSide, string>;
-
-/**
- * The width and height of a clue choice, in CSS pixels (`choiceSizeClass`). It is in pixels, not in
- * Tailwind's spacing, which grows with the font of the game screen and of the choice.
- */
-const CHOICE_SIZE = 44;
-
-/** The space between the clue choices in a row, in CSS pixels (`tw:gap-[8px]` in `ClueRow`). */
-const CHOICE_GAP = 8;
-
-/**
- * The height of the drawer below the hand, in CSS pixels, when the button to give the clue is
- * beside the clues: its title row, and its rows of colors and ranks, with its spaces.
- */
-const BELOW_HEIGHT =
-  BELOW_TOP_PADDING
-  + TITLE_HEIGHT
-  + SPACING.NORMAL.title
-  + 2 * CHOICE_SIZE
-  + CHOICE_GAP
-  + SPACING.NORMAL.padding;
-
-/**
- * The fewest choices that the drawer to the right of the hand is as wide as, so that a variant with
- * few clues still has room for the player's name above them.
- */
-const DRAWER_MIN_CHOICES = 4;
-
-/**
- * Returns the width of the drawer to the right of the hand, in CSS pixels: its row of the most
- * clues, and its padding on each side. The hands leave this room to their right, so that the drawer
- * always fits there (see "getWideLayoutRoom"). A long name is cut off.
- */
-export function getClueDrawerWidth(variant: Variant): number {
-  const choices = Math.max(
-    variant.clueColors.length,
-    variant.clueRanks.length,
-    DRAWER_MIN_CHOICES,
-  );
-  return (
-    choices * CHOICE_SIZE
-    + (choices - 1) * CHOICE_GAP
-    + 2 * SPACING.NORMAL.padding
-  );
-}
 
 // A choice is never wider than its column (see `ClueRow`).
 const choiceSizeClass =
@@ -847,25 +739,6 @@ function getLayerTransition(shown: boolean): string {
   const { duration, easing } = shown ? SLIDE : SLIDE_BACK_FADE;
   return `opacity ${duration}ms ${easing}`;
 }
-
-/** The space between a player's name and their clue button in the name column, in CSS pixels. */
-const CLUE_BUTTON_NAME_GAP = 8;
-
-/**
- * The height that the clue button takes in the name column, below the name, in the phone layout
- * with the names beside the cards. Every hand keeps it, so that the names line up and do not move
- * when the buttons show.
- */
-export const CLUE_BUTTON_COLUMN_HEIGHT =
-  CLUE_BUTTON_SIZE.PHONE + CLUE_BUTTON_NAME_GAP;
-
-/**
- * The width that the clue button takes in the name column, to the right of the name, when the cards
- * are too short for it below the name. Every hand keeps it, so that the names line up and do not
- * move when the buttons show.
- */
-export const CLUE_BUTTON_COLUMN_WIDTH =
-  CLUE_BUTTON_SIZE.PHONE + CLUE_BUTTON_NAME_GAP;
 
 const NO_CLUES_TEXT = "The team has no clues.";
 
