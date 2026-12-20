@@ -368,6 +368,186 @@ fn too_similar(similar: &str) -> String {
     )
 }
 
+/// The account that a login names.
+struct ExistingAccount {
+    id: i32,
+    username: String,
+    password_hash: Option<String>,
+    session_version: i32,
+    password_version: i32,
+    is_bot: bool,
+}
+
+/// The account that a login signed in to or created.
+struct SignedIn {
+    id: i32,
+    /// With the case that the account was created with.
+    username: String,
+    session_version: i32,
+    /// Signs the device cookie.
+    password_version: i32,
+    /// The browser, if it signed in to the account before with the account's current password.
+    device: Option<cookie::Device>,
+}
+
+/// Signs in to an existing account, and changes its password if the login asks for it. Returns the
+/// response to send if it refuses the login.
+async fn sign_in(
+    state: &Accounts,
+    ip: &str,
+    headers: &HeaderMap,
+    input: LoginRequest,
+    attempt: rate_limit::LoginAttempt<'_>,
+    user: ExistingAccount,
+) -> Result<Result<SignedIn, Response>> {
+    let id = user.id;
+    let mut session_version = user.session_version;
+    let mut password_version = user.password_version;
+    let Some(original) = user.password_hash else {
+        let error = Notice {
+            code: Some(hanabi_protocol::NoticeCode::PasswordResetRequired),
+            ..Notice::new("This account requires a password reset.")
+        };
+        return Ok(Err((StatusCode::UNAUTHORIZED, Json(error)).into_response()));
+    };
+    // An account with too many failed logins checks no more passwords for a while, not even
+    // the correct one. A browser that signed in to the account before has its own limit, so
+    // that the guesses of others cannot lock the owner out (see `lockout`).
+    let mut device = known_device(headers, &state.config.secret, id, password_version);
+    // An address with no password checks left is refused here, before the login counts
+    // against the account or the device. Otherwise, such an address could make an account
+    // wait without one password check.
+    rate_limit::charge_password_work(ip)?;
+    let wait = match device {
+        Some(device) => state.limits.charge_device(device).err(),
+        None => lockout::count_attempt(&state.pool, id).await?,
+    };
+    if let Some(wait) = wait {
+        tracing::warn!("Refused a login for account {id} from IP: {ip}");
+        return Ok(Err(too_many_attempts(wait)));
+    }
+    if !crypto::verify_hash(input.password.clone(), original.clone()).await? {
+        attempt.keep();
+        tracing::warn!("Failed login for account {id} from IP: {ip}");
+        return Ok(Err(unauthorized("That is not the correct password.")));
+    }
+    if let Some(device) = device {
+        state.limits.refund_device(device);
+    }
+    lockout::clear(&state.pool, id).await?;
+    if user.is_bot && input.client != ClientKind::Bot {
+        tracing::warn!("Refused a login without the bot client for bot account {id} from IP: {ip}");
+        return Ok(Err(unauthorized(BOT_ACCOUNT)));
+    }
+    let automatic_upgrade =
+        input.new_password.is_none() && crypto::password_needs_upgrade(&original)?;
+    if input.new_password.is_some() || automatic_upgrade {
+        let password = input.new_password.unwrap_or(input.password);
+        let hash = hash_password(ip, password).await?;
+        // Do not let a concurrent login overwrite a newer password change. A password change
+        // ends the account's other sessions, and this one gets a cookie with the new version.
+        let changed =
+            update_password_if_unchanged(&state.pool, id, &hash, &original, !automatic_upgrade)
+                .await?;
+        match changed {
+            Some(changed) => {
+                session_version = changed.session_version;
+                password_version = changed.password_version;
+                // A password change raises the password version, so the device cookies of the
+                // old password are no longer valid. An automatic upgrade keeps them.
+                if !automatic_upgrade {
+                    device = None;
+                    close_sessions(state, id).await?;
+                }
+            }
+            None if !automatic_upgrade => {
+                return Ok(Err(unauthorized("That is not the correct password.")));
+            }
+            None => tracing::info!(
+                "Skipped password hash upgrade after a concurrent credential change."
+            ),
+        }
+    }
+    if input.client == ClientKind::Bot {
+        mark_bot(&state.pool, id).await?;
+    }
+    Ok(Ok(SignedIn {
+        id,
+        username: user.username,
+        session_version,
+        password_version,
+        device,
+    }))
+}
+
+/// Creates the account that a login names, if the login asks for it. Returns the response to send
+/// if it refuses the login.
+async fn create_account(
+    state: &Accounts,
+    ip: &str,
+    username: &str,
+    input: LoginRequest,
+    attempt: rate_limit::LoginAttempt<'_>,
+) -> Result<Result<SignedIn, Response>> {
+    let normalized = normalize_string(username);
+    if normalized.is_empty() {
+        return Ok(Err(unauthorized(
+            "That username cannot be transliterated to ASCII. Please try using a simpler username or try using fewer special characters.",
+        )));
+    }
+    // A new name must also not look like an existing one, such as "AIice" (with a capital i)
+    // next to "Alice", or "Modern" next to "Modem".
+    let key = normalization::lookalike_key(username);
+    let keys = [normalized.clone(), key.clone()];
+    let similar = similar_username(&state.pool, &keys, &key, None).await?;
+    if let Some(similar) = similar {
+        return Ok(Err(unauthorized(too_similar(&similar))));
+    }
+    if !input.create_account {
+        let error = Notice {
+            code: Some(hanabi_protocol::NoticeCode::NoAccount),
+            ..Notice::new(format!("There is no account named \"{username}\"."))
+        };
+        return Ok(Err((StatusCode::UNAUTHORIZED, Json(error)).into_response()));
+    }
+    if input.new_password.is_some() {
+        return Ok(Err(unauthorized(
+            "You requested an account creation. You cannot ask for a password change at the same time.",
+        )));
+    }
+    let hash = hash_password(ip, input.password).await?;
+    // Creating an account costs as much as a guess, so it counts against the address.
+    attempt.keep();
+    // Another account with a similar name can have been created since the check above. The
+    // lock makes the creations wait for each other, so that the second one sees the first.
+    let mut transaction = state.pool.begin().await?;
+    crate::store::advisory_lock(&mut transaction, crate::store::LockSpace::NewAccount, 0).await?;
+    if let Some(similar) = similar_username(&mut *transaction, &keys, &key, None).await? {
+        return Ok(Err(unauthorized(too_similar(&similar))));
+    }
+    let account = sqlx::query!(
+        "INSERT INTO users
+         (username, normalized_username, lookalike_key, password_hash, last_ip, is_bot)
+         VALUES ($1,$2,$3,$4,$5::text::inet,$6) RETURNING id, session_version, password_version",
+        username,
+        normalized,
+        key,
+        hash,
+        ip,
+        input.client == ClientKind::Bot
+    )
+    .fetch_one(&mut *transaction)
+    .await?;
+    transaction.commit().await?;
+    Ok(Ok(SignedIn {
+        id: account.id,
+        username: username.to_owned(),
+        session_version: account.session_version,
+        password_version: account.password_version,
+        device: None,
+    }))
+}
+
 async fn login_inner(
     state: &Accounts,
     ip: &str,
@@ -393,7 +573,7 @@ async fn login_inner(
         }
     }
     let username = match validate_username(&input.username) {
-        Ok(username) => username,
+        Ok(username) => username.to_owned(),
         Err(message) => return Ok(unauthorized(message)),
     };
     if let Err(message) = validate_client_version(
@@ -404,6 +584,7 @@ async fn login_inner(
         let error = Notice::outdated_client(message, &state.config.version);
         return Ok((StatusCode::UNAUTHORIZED, Json(error)).into_response());
     }
+    let client = input.client;
     let attempt = match state.limits.begin(ip) {
         Ok(attempt) => attempt,
         Err(wait) => return Ok(too_many_attempts(wait)),
@@ -411,7 +592,8 @@ async fn login_inner(
     // A login ignores the case of the name, because phones often capitalize its first letter. Two
     // accounts cannot differ only in case, since their normalized names are unique. The search
     // by the normalized name uses its index.
-    let existing = sqlx::query!(
+    let existing = sqlx::query_as!(
+        ExistingAccount,
         "SELECT id, username, password_hash AS \"password_hash?\", session_version,
                 password_version, is_bot
          FROM users
@@ -419,154 +601,39 @@ async fn login_inner(
          ORDER BY username=$1 DESC
          LIMIT 1",
         username,
-        normalize_string(username)
+        normalize_string(&username)
     )
     .fetch_optional(&state.pool)
     .await?;
-    // The name of the account, with the case that it was created with.
-    let mut account_name = username.to_owned();
-    let id: i32;
-    // New accounts start at the column's default.
-    let mut version = 0;
-    // The version of the password, which signs the device cookie.
-    let mut password_version = 0;
-    let mut device = None;
-    if let Some(user) = existing {
-        id = user.id;
-        account_name = user.username;
-        version = user.session_version;
-        password_version = user.password_version;
-        let Some(original) = user.password_hash else {
-            let error = Notice {
-                code: Some(hanabi_protocol::NoticeCode::PasswordResetRequired),
-                ..Notice::new("This account requires a password reset.")
-            };
-            return Ok((StatusCode::UNAUTHORIZED, Json(error)).into_response());
-        };
-        // An account with too many failed logins checks no more passwords for a while, not even
-        // the correct one. A browser that signed in to the account before has its own limit, so
-        // that the guesses of others cannot lock the owner out (see `lockout`).
-        device = known_device(headers, &state.config.secret, id, password_version);
-        // An address with no password checks left is refused here, before the login counts
-        // against the account or the device. Otherwise, such an address could make an account
-        // wait without one password check.
-        rate_limit::charge_password_work(ip)?;
-        let wait = match device {
-            Some(device) => state.limits.charge_device(device).err(),
-            None => lockout::count_attempt(&state.pool, id).await?,
-        };
-        if let Some(wait) = wait {
-            tracing::warn!("Refused a login for account {id} from IP: {ip}");
-            return Ok(too_many_attempts(wait));
-        }
-        if !crypto::verify_hash(input.password.clone(), original.clone()).await? {
-            attempt.keep();
-            tracing::warn!("Failed login for account {id} from IP: {ip}");
-            return Ok(unauthorized("That is not the correct password."));
-        }
-        if let Some(device) = device {
-            state.limits.refund_device(device);
-        }
-        lockout::clear(&state.pool, id).await?;
-        if user.is_bot && input.client != ClientKind::Bot {
-            tracing::warn!(
-                "Refused a login without the bot client for bot account {id} from IP: {ip}"
-            );
-            return Ok(unauthorized(BOT_ACCOUNT));
-        }
-        let automatic_upgrade =
-            input.new_password.is_none() && crypto::password_needs_upgrade(&original)?;
-        if input.new_password.is_some() || automatic_upgrade {
-            let password = input.new_password.unwrap_or(input.password);
-            let hash = hash_password(ip, password).await?;
-            // Do not let a concurrent login overwrite a newer password change. A password change
-            // ends the account's other sessions, and this one gets a cookie with the new version.
-            let changed =
-                update_password_if_unchanged(&state.pool, id, &hash, &original, !automatic_upgrade)
-                    .await?;
-            match changed {
-                Some(changed) => {
-                    version = changed.session_version;
-                    password_version = changed.password_version;
-                    // A password change raises the password version, so the device cookies of the
-                    // old password are no longer valid. An automatic upgrade keeps them.
-                    if !automatic_upgrade {
-                        device = None;
-                        close_sessions(state, id).await?;
-                    }
-                }
-                None if !automatic_upgrade => {
-                    return Ok(unauthorized("That is not the correct password."));
-                }
-                None => tracing::info!(
-                    "Skipped password hash upgrade after a concurrent credential change."
-                ),
-            }
-        }
-        if input.client == ClientKind::Bot {
-            mark_bot(&state.pool, id).await?;
-        }
-    } else {
-        let normalized = normalize_string(username);
-        if normalized.is_empty() {
-            return Ok(unauthorized(
-                "That username cannot be transliterated to ASCII. Please try using a simpler username or try using fewer special characters.",
-            ));
-        }
-        // A new name must also not look like an existing one, such as "AIice" (with a capital i)
-        // next to "Alice", or "Modern" next to "Modem".
-        let key = normalization::lookalike_key(username);
-        let keys = [normalized.clone(), key.clone()];
-        let similar = similar_username(&state.pool, &keys, &key, None).await?;
-        if let Some(similar) = similar {
-            return Ok(unauthorized(too_similar(&similar)));
-        }
-        if !input.create_account {
-            let error = Notice {
-                code: Some(hanabi_protocol::NoticeCode::NoAccount),
-                ..Notice::new(format!("There is no account named \"{username}\"."))
-            };
-            return Ok((StatusCode::UNAUTHORIZED, Json(error)).into_response());
-        }
-        if input.new_password.is_some() {
-            return Ok(unauthorized(
-                "You requested an account creation. You cannot ask for a password change at the same time.",
-            ));
-        }
-        let hash = hash_password(ip, input.password).await?;
-        // Creating an account costs as much as a guess, so it counts against the address.
-        attempt.keep();
-        // Another account with a similar name can have been created since the check above. The
-        // lock makes the creations wait for each other, so that the second one sees the first.
-        let mut transaction = state.pool.begin().await?;
-        crate::store::advisory_lock(&mut transaction, crate::store::LockSpace::NewAccount, 0)
-            .await?;
-        if let Some(similar) = similar_username(&mut *transaction, &keys, &key, None).await? {
-            return Ok(unauthorized(too_similar(&similar)));
-        }
-        id = sqlx::query_scalar!(
-            "INSERT INTO users
-             (username, normalized_username, lookalike_key, password_hash, last_ip, is_bot)
-             VALUES ($1,$2,$3,$4,$5::text::inet,$6) RETURNING id",
-            username,
-            normalized,
-            key,
-            hash,
-            ip,
-            input.client == ClientKind::Bot
-        )
-        .fetch_one(&mut *transaction)
-        .await?;
-        transaction.commit().await?;
-    }
-    let client = match input.client {
+    let signed_in = match existing {
+        Some(user) => sign_in(state, ip, headers, input, attempt, user).await?,
+        None => create_account(state, ip, &username, input, attempt).await?,
+    };
+    let SignedIn {
+        id,
+        username,
+        session_version,
+        password_version,
+        device,
+    } = match signed_in {
+        Ok(signed_in) => signed_in,
+        Err(refusal) => return Ok(refusal),
+    };
+    let client = match client {
         ClientKind::Web => "",
         ClientKind::Bot => " as a bot",
         ClientKind::App => " from an app",
     };
     tracing::info!("Successful login for account {id}{client} from IP: {ip}");
     let now = OffsetDateTime::now_utc().unix_timestamp();
-    let signed = cookie::encode(cookie::Session { id, version }, &state.config.secret, now)?;
+    let signed = cookie::encode(
+        cookie::Session {
+            id,
+            version: session_version,
+        },
+        &state.config.secret,
+        now,
+    )?;
     // From now on, this browser is one that signed in to the account before.
     let device = cookie::encode_device(
         device.unwrap_or_else(|| cookie::Device {
@@ -580,7 +647,7 @@ async fn login_inner(
     Ok(with_cookies(
         Json(hanabi_protocol::UserRef {
             user_id: hanabi_protocol::UserId::try_from(id)?,
-            username: account_name.into(),
+            username: username.into(),
         })
         .into_response(),
         [
