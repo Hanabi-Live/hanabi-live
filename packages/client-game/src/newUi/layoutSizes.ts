@@ -202,8 +202,8 @@ export const TABLE_TOKENS_HEIGHT =
   3 * TABLE_TOKENS_PADDING + TOKEN_SIZES.WIDE.count + TOKEN_SIZES.WIDE.strike;
 
 /**
- * The height of a stat's value outside the phone layout (`tw:leading-[30px]` in "StatusStrip.tsx"),
- * in pixels.
+ * The height of a stat's value outside the phone layout (`tw:leading-[30px]` in
+ * "GameProgress.tsx"), in pixels.
  */
 export const STAT_VALUE_HEIGHT = 30;
 
@@ -212,7 +212,7 @@ export const TABLE_PROGRESS_GAP = 4;
 
 /**
  * The height of the turn and the score beside the deck: two rows, each with a label before a value
- * (see `STAT_VALUE_CLASS` in "StatusStrip.tsx"), in pixels, not "rem", so that this sum stays
+ * (see `STAT_VALUE_CLASS` in "GameProgress.tsx"), in pixels, not "rem", so that this sum stays
  * right.
  */
 export const TABLE_PROGRESS_HEIGHT = 2 * STAT_VALUE_HEIGHT + TABLE_PROGRESS_GAP;

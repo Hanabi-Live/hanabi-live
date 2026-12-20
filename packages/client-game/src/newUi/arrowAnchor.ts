@@ -145,7 +145,7 @@ function findTargetElement(
 /**
  * The text of the first number that an element shows. For "5 / 21", it is the "5". The number can
  * be some elements deep, and an invisible copy of the text can come before it to hold its space
- * (see "StatusStrip.tsx").
+ * (see "GameProgress.tsx").
  */
 export function findFirstNumberText(anchor: Element): Text | undefined {
   const walker = document.createTreeWalker(anchor, NodeFilter.SHOW_TEXT);

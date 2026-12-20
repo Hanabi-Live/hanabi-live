@@ -123,7 +123,7 @@ test("a target in a hidden tab points at the tab", () => {
 });
 
 test("the first number of a value is its own text, not the invisible copy before it", () => {
-  // As in "StatusStrip.tsx": a hidden copy holds the space, and wrappers are around the text.
+  // As in "GameProgress.tsx": a hidden copy holds the space, and wrappers are around the text.
   const value = add(document.body, {});
   const grid = add(value, {});
   const copy = add(grid, { "aria-hidden": "true" });

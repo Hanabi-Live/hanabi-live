@@ -36,6 +36,7 @@ import { PHONE_CLUE_RAIL_SPACE } from "./ClueRail.tsx";
 import { CardBack, TableDeck } from "./Deck.tsx";
 import { DiscardPile } from "./DiscardPile.tsx";
 import { DISCARD_COLUMN_CLASS, DropZones } from "./DropZones.tsx";
+import { GameProgress } from "./GameProgress.tsx";
 import { GameStatusStrip, getGameProgress } from "./GameStatusStrip.tsx";
 import { Hands } from "./Hands.tsx";
 import { HeldCardGhost } from "./HeldCardGhost.tsx";
@@ -51,7 +52,6 @@ import { SendingMark } from "./SendingMark.tsx";
 import type { ZoneState } from "./SharedCards.tsx";
 import { PlayArea } from "./SharedCards.tsx";
 import { StackStrip, useStacksOutOfView } from "./StackStrip.tsx";
-import { GameProgress } from "./StatusStrip.tsx";
 import { TABLE_BOX_CLASS, TableTokens } from "./TableTokens.tsx";
 import {
   canDrawArrowNow,
