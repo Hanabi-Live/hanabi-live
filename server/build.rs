@@ -44,7 +44,7 @@ fn migration_number(name: &str) -> Option<i64> {
 
 /// A comment line at the top of a migration that must run while no server runs, such as one that
 /// counts statistics that a game that saves meanwhile would change. `migrate apply` refuses such a
-/// migration while a server owns the live tables, and `deploy.py` stops the server for it.
+/// migration while a server owns the live tables, and `deploy.sh` stops the server for it.
 const REQUIRES_STOP: &str = "-- requires-stop";
 /// The command that a migration's comments name when they say to stop the server first.
 const GRACEFUL_STOP: &str = "/gracefulStop";
