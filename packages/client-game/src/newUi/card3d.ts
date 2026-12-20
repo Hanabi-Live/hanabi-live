@@ -253,10 +253,22 @@ function makeArtCanvas(resolution: number): {
   };
 }
 
-/** A faint grain, so that a face looks like paper. */
-function addGrain(context: CanvasRenderingContext2D, amount: number) {
+/**
+ * Adds a faint grain, so that a face looks like paper. Returns false when the canvas has no pixels,
+ * as when Safari has no memory left for them. Safari then throws an `InvalidStateError`, and every
+ * other drawing on the canvas does nothing.
+ */
+function addGrain(context: CanvasRenderingContext2D, amount: number): boolean {
   const { canvas } = context;
-  const image = context.getImageData(0, 0, canvas.width, canvas.height);
+  let image: ImageData;
+  try {
+    image = context.getImageData(0, 0, canvas.width, canvas.height);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "InvalidStateError") {
+      return false;
+    }
+    throw error;
+  }
   const { data } = image;
   for (let i = 0; i < data.length; i += 4) {
     const noise = (Math.random() - 0.5) * amount;
@@ -265,6 +277,7 @@ function addGrain(context: CanvasRenderingContext2D, amount: number) {
     data[i + 2] = (data[i + 2] ?? 0) + noise;
   }
   context.putImageData(image, 0, 0);
+  return true;
 }
 
 /** Draws the suit-colored border around a face, in the card's own units. */
@@ -353,14 +366,18 @@ export function getArtCanvas(
     3,
   );
   const key = `${art.key}@${resolution}`;
-  let canvas = faces.get(key);
-  if (canvas !== undefined) {
+  const cached = faces.get(key);
+  if (cached !== undefined) {
     // The newest pictures are last, so that the oldest go first.
     faces.delete(key);
-    faces.set(key, canvas);
+    faces.set(key, cached);
+    return cached;
+  }
+  const { canvas, hasPixels } = drawFace(art, resolution);
+  if (!hasPixels) {
+    // An empty picture is not kept, so that the next card that needs it tries again.
     return canvas;
   }
-  canvas = drawFace(art, resolution);
   faces.set(key, canvas);
   if (faces.size > MAX_FACES) {
     const oldestKey = faces.keys().next().value;
@@ -371,7 +388,13 @@ export function getArtCanvas(
   return canvas;
 }
 
-function drawFace(art: Card3dArt, resolution: number): HTMLCanvasElement {
+function drawFace(
+  art: Card3dArt,
+  resolution: number,
+): {
+  canvas: HTMLCanvasElement;
+  hasPixels: boolean;
+} {
   const { canvas, context } = makeArtCanvas(resolution);
 
   // The face's color. Several colors run from the top-left corner to the bottom-right one.
@@ -389,7 +412,12 @@ function drawFace(art: Card3dArt, resolution: number): HTMLCanvasElement {
   addFaceBorder(context, art.border);
   addFaceBevel(context);
   context.setTransform(1, 0, 0, 1, 0, 0);
-  addGrain(context, 9);
+  if (!addGrain(context, 9)) {
+    return {
+      canvas,
+      hasPixels: false,
+    };
+  }
   context.scale(resolution, resolution);
 
   // The pips. `drawPip` draws a pip in a box of `PIP_BOX` units.
@@ -444,7 +472,10 @@ function drawFace(art: Card3dArt, resolution: number): HTMLCanvasElement {
     }
   }
 
-  return canvas;
+  return {
+    canvas,
+    hasPixels: true,
+  };
 }
 
 /** The width of the box in which `drawPip` draws a pip, in the pip's own units. */
