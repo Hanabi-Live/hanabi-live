@@ -42,7 +42,7 @@ export function PasswordReset(): React.JSX.Element {
     hashInput.current?.select();
   }, [hash]);
 
-  function submit(event: React.FormEvent) {
+  function submit(event: React.SubmitEvent) {
     event.preventDefault();
     setGenerating(true);
     setHash("");

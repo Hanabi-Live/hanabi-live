@@ -14,7 +14,7 @@ export function isTranslated(): boolean {
   return (
     TRANSLATED_CLASSES.some((className) =>
       document.documentElement.classList.contains(className),
-    ) || document.querySelector("font") !== null
+    ) || document.querySelector<HTMLElement>("font") !== null
   );
 }
 

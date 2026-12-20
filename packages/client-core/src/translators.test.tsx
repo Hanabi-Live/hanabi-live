@@ -23,7 +23,7 @@ function Greeting({ show }: { readonly show: boolean }): React.JSX.Element {
 function renderTranslated() {
   const rendered = render(<Greeting show />);
   const text = rendered.container.querySelector("p")?.firstChild;
-  const font = document.createElement("font");
+  const font = document.createElementNS("http://www.w3.org/1999/xhtml", "font");
   font.textContent = "Bonjour";
   text?.replaceWith(font);
   return rendered;

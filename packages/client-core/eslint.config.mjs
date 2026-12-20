@@ -76,15 +76,4 @@ export const hanabiConfigClient = defineConfig(
   { ignores: ["**/test_data/*.js"] },
 );
 
-export default defineConfig(...hanabiConfigClient, {
-  rules: {
-    /**
-     * Documentation:
-     * https://typescript-eslint.io/rules/no-deprecated/
-     *
-     * Copying to the clipboard uses the deprecated `execCommand`, and the translators call DOM
-     * methods with deprecated overloads.
-     */
-    "@typescript-eslint/no-deprecated": "off",
-  },
-});
+export default defineConfig(...hanabiConfigClient);
