@@ -17,7 +17,9 @@ import type {
 } from "@hanabi-live/game";
 import {
   COLORS_MAP,
+  createSuitsVariant,
   createVariant,
+  DARK_SUIT_KEY_SUFFIX,
   DEFAULT_CARD_RANKS,
   DEFAULT_VARIANT_ID,
   doesCardMatchClueColor,
@@ -28,7 +30,7 @@ import {
   getNumCopiesOfCard,
   getRankWord,
   getRecipeSuitKey,
-  getSuitFlagsSuffix,
+  getRecipeSuitNames,
   getSuitsById,
   getTotalCardsInDeck,
   isCardTouchedByClueColor,
@@ -77,8 +79,6 @@ const SPECIAL_SUIT_IDS = new ReadonlySet([
   "wh",
   "whpi",
 ]);
-
-const DARK_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`;
 
 /** What each rule that takes no rank does, and its icon. */
 const FLAGS = {
@@ -620,7 +620,7 @@ function sharesColors(suit: Suit): boolean {
 }
 
 function getSuitGroup(id: string, suit: Suit): SuitGroup {
-  if (id.endsWith(DARK_SUFFIX)) {
+  if (id.endsWith(DARK_SUIT_KEY_SUFFIX)) {
     return "dark";
   }
   if (SPECIAL_SUIT_IDS.has(id)) {
@@ -654,7 +654,7 @@ function hasEarlierTwin(id: string, suit: Suit): boolean {
     }
     if (
       !other.reversed
-      && !other.id.endsWith(DARK_SUFFIX)
+      && !other.id.endsWith(DARK_SUIT_KEY_SUFFIX)
       && !SPECIAL_SUIT_IDS.has(other.id)
       && !MATRYOSHKA_SUIT_IDS.has(other.id)
       && other.clueColors.length > 1
@@ -1030,14 +1030,14 @@ export function getChosenVersion(
 
 /** The ID of the dark version of a suit, or of the light version of a dark suit, if it has one. */
 export function getOtherVersion(id: string): string | undefined {
-  const other = id.endsWith(DARK_SUFFIX)
-    ? id.slice(0, -DARK_SUFFIX.length)
-    : `${id}${DARK_SUFFIX}`;
+  const other = id.endsWith(DARK_SUIT_KEY_SUFFIX)
+    ? id.slice(0, -DARK_SUIT_KEY_SUFFIX.length)
+    : `${id}${DARK_SUIT_KEY_SUFFIX}`;
   return getSuitsById().has(other) ? other : undefined;
 }
 
 export function isDark(id: string): boolean {
-  return id.endsWith(DARK_SUFFIX);
+  return id.endsWith(DARK_SUIT_KEY_SUFFIX);
 }
 
 /**
@@ -1175,7 +1175,7 @@ function getRulesVariant(choice: Choice): Variant {
       SUITS_MAP,
       {
         name: recipe,
-        suits: getDeckSuitNames(choice),
+        suits: getRecipeSuitNames(choice.suits),
         // A variant without color clues has no clue colors.
         clueColors: flags.has("cm") ? [] : undefined,
         clueRanks: getClueRanks(choice),
@@ -1995,24 +1995,11 @@ export function getRecipeDeckSuits(recipe: string): readonly Suit[] {
  * since the server decides them.
  */
 export function getDeckVariant(choice: Choice, name: string): Variant {
-  return createVariant(
-    COLORS_MAP,
-    SUITS_MAP,
-    {
-      name,
-      suits: getDeckSuitNames(choice),
-    },
-    // The variant has no ID until the server creates it. Nothing reads the ID of this one.
+  // The variant has no ID until the server creates it. Nothing reads the ID of this one.
+  return createSuitsVariant(
+    choice.suits,
+    name,
     DEFAULT_VARIANT_ID,
     getRecipe(choice),
   );
-}
-
-/** The names of the suits of the deck of a choice, as a variant lists them. */
-function getDeckSuitNames(choice: Choice): readonly string[] {
-  return choice.suits.map((suit) => {
-    const id = getRecipeSuitKey(suit);
-    const suitName = getSuitsById().get(id)?.name ?? id;
-    return `${suitName}${getSuitFlagsSuffix(suit.flags)}`;
-  });
 }

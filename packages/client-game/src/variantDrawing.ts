@@ -2,11 +2,7 @@
 
 import { getSuitPip } from "@hanabi-live/client-core/cardArt/drawPip.ts";
 import type { Suit, Variant } from "@hanabi-live/game";
-import {
-  Pip,
-  RECIPE_SUIT_FLAG_SEPARATOR,
-  suitFlagSchema,
-} from "@hanabi-live/game";
+import { DARK_SUIT_KEY_SUFFIX, Pip } from "@hanabi-live/game";
 
 /**
  * Whether the elements in the corners of a card move inward. A dual-color suit shows its colors in
@@ -54,10 +50,9 @@ export function shouldShowSuitNames(variant: Variant): boolean {
   // A dark suit looks like its light suit, and an "Ambiguous" suit is touched by a color whose name
   // it does not have. Thus, these suits are not easily identifiable at a glance, and we want to
   // show the suit names for the variant.
-  const darkSuffix = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`;
   const hasHardToIdentifySuit = variant.suits.some(
     (suit) =>
-      suit.id.endsWith(darkSuffix)
+      suit.id.endsWith(DARK_SUIT_KEY_SUFFIX)
       || (suit.clueColors.length === 1
         && suit.clueColors[0]?.name !== suit.name),
   );

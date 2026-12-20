@@ -15,6 +15,9 @@ import { parseRecipe } from "./recipe.ts";
 import type { VariantId } from "./types/VariantId.ts";
 import { createVariant } from "./variantsInit.ts";
 
+/** What follows the ID of a dark suit in `getSuitsById`, such as in "ra.dark" for Dark Rainbow. */
+export const DARK_SUIT_KEY_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`;
+
 let suitsById: ReadonlyMap<string, Suit> | undefined;
 
 /** The suits that are not reversed, by their IDs in recipes, such as "ra.dark" for Dark Rainbow. */
@@ -33,7 +36,7 @@ export function getSuitsById(): ReadonlyMap<string, Suit> {
  */
 export function getRecipeSuitKey(suit: RecipeSuit): string {
   return suit.flags.includes(suitFlagSchema.enum.dark)
-    ? `${suit.id}${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`
+    ? `${suit.id}${DARK_SUIT_KEY_SUFFIX}`
     : suit.id;
 }
 
@@ -45,10 +48,9 @@ export function getKeyRecipeSuit(
   key: string,
   flags: readonly SuitFlag[] = [],
 ): RecipeSuit {
-  const darkSuffix = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`;
-  const dark = key.endsWith(darkSuffix);
+  const dark = key.endsWith(DARK_SUIT_KEY_SUFFIX);
   return {
-    id: dark ? key.slice(0, -darkSuffix.length) : key,
+    id: dark ? key.slice(0, -DARK_SUIT_KEY_SUFFIX.length) : key,
     flags: [
       ...(dark ? [suitFlagSchema.enum.dark] : []),
       ...flags.filter((flag) => flag !== suitFlagSchema.enum.dark),
@@ -93,7 +95,35 @@ function createVariantOfSuits(
   name: string,
   id: VariantId,
 ): Variant {
-  const suits = parseRecipe(recipe).suits.map((recipeSuit) => {
+  return createSuitsVariant(parseRecipe(recipe).suits, name, id, recipe);
+}
+
+/**
+ * A variant with these suits of a recipe, for drawing its cards. It leaves out the recipe's rules.
+ */
+export function createSuitsVariant(
+  recipeSuits: readonly RecipeSuit[],
+  name: string,
+  id: VariantId,
+  recipe: string,
+): Variant {
+  return createVariant(
+    COLORS_MAP,
+    SUITS_MAP,
+    {
+      name,
+      suits: getRecipeSuitNames(recipeSuits),
+    },
+    id,
+    recipe,
+  );
+}
+
+/** The names of these suits of a recipe, as a variant lists them, such as "Rainbow Reversed". */
+export function getRecipeSuitNames(
+  recipeSuits: readonly RecipeSuit[],
+): readonly string[] {
+  return recipeSuits.map((recipeSuit) => {
     const key = getRecipeSuitKey(recipeSuit);
     const suit = getSuitsById().get(key);
     if (suit === undefined) {
@@ -101,14 +131,4 @@ function createVariantOfSuits(
     }
     return `${suit.name}${getSuitFlagsSuffix(recipeSuit.flags)}`;
   });
-  return createVariant(
-    COLORS_MAP,
-    SUITS_MAP,
-    {
-      name,
-      suits,
-    },
-    id,
-    recipe,
-  );
 }
