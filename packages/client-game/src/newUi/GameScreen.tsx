@@ -42,13 +42,7 @@ import { HighlightArrow } from "./HighlightArrow.tsx";
 import { createHoverStore, HoverClueLog } from "./HoverClueLog.tsx";
 import { LeaderDirection } from "./LeaderDirection.tsx";
 import { PausePanel } from "./PausePanel.tsx";
-import {
-  getLogSegments,
-  getLogStates,
-  getPlayerActions,
-  getPlayerLog,
-  PlayerLog,
-} from "./PlayerLog.tsx";
+import { PlayerLog } from "./PlayerLog.tsx";
 import { QueuedMoveBox } from "./QueuedMove.tsx";
 import { ReconnectingPanel } from "./ReconnectingPanel.tsx";
 import { SendingMark } from "./SendingMark.tsx";
@@ -101,6 +95,12 @@ import {
   TABLE_TOKENS_PADDING,
 } from "./layoutSizes.ts";
 import { newUiArrowChanged } from "./newUiSlice.ts";
+import {
+  getLogSegments,
+  getLogStates,
+  getPlayerActions,
+  getPlayerLog,
+} from "./playerLog.ts";
 import { getShownTurn, rightClickNote } from "./rightClickNote.ts";
 import {
   canDiscardNow,

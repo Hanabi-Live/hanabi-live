@@ -39,7 +39,7 @@ const { globals } = await import("./oldUi/UiGlobals.ts");
 const { store: appStore } = await import("@hanabi-live/client-core/store.ts");
 const { gameStarted, gameUpdated } = await import("./gameSlice.ts");
 const { newUiShownChanged } = await import("./newUi/newUiSlice.ts");
-const { getLogStates, getLogSegments } = await import("./newUi/PlayerLog.tsx");
+const { getLogStates, getLogSegments } = await import("./newUi/playerLog.ts");
 const { movesInHypothetical, showsNewestHypotheticalMove } =
   await import("./controlsHypothetical.ts");
 const { confirmHypotheticalShow, resetHypotheticalShows } =

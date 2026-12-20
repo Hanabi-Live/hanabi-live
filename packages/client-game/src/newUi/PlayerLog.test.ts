@@ -1,13 +1,9 @@
 import type { CardOrder, LogEntry, Perspective } from "@hanabi-live/game";
 import { getDefaultMetadata } from "@hanabi-live/game";
 import { colorClue, discard, misplay, play } from "@hanabi-live/game/testing";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
+import { getLogSegments, getPlayerActions, getPlayerLog } from "./playerLog.ts";
 import type { ClueLogEntry } from "./viewTypes.ts";
-
-// The modals need a page.
-vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
-const { getPlayerLog, getLogSegments, getPlayerActions } =
-  await import("./PlayerLog.tsx");
 
 // Alice is seat 0 and Bob is seat 1.
 const METADATA = getDefaultMetadata(2);

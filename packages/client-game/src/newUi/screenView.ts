@@ -32,9 +32,9 @@ import {
   getSudokuStackLabels,
 } from "../stackLabels.ts";
 import type { State } from "../types/State.ts";
-import { getLogSegments, getLogStates } from "./PlayerLog.tsx";
 import { getClueMarker } from "./clueMarkers.ts";
 import { getNoteSectionsHtml } from "./noteSectionsHtml.ts";
+import { getLogSegments, getLogStates } from "./playerLog.ts";
 import { getSuitDisplayOrder, sortBySuitDisplayOrder } from "./suitOrder.ts";
 import type { CardView } from "./tableView.ts";
 import {
