@@ -305,6 +305,9 @@ pub struct Report {
     pub description: String,
     pub diagnostic_id: String,
     pub status: StatusCode,
+    /// The error chain of an unexpected failure. It could hold anything, so only the server log
+    /// shows it: never a client, an alert, or a notice.
+    pub cause: Option<String>,
 }
 
 impl Report {
@@ -320,7 +323,14 @@ impl Report {
             description: description.into(),
             diagnostic_id: diagnostic_id(),
             status,
+            cause: None,
         }
+    }
+
+    /// Adds the error chain to the log of this report.
+    pub fn with_cause(mut self, error: &anyhow::Error) -> Self {
+        self.cause = Some(format!("{error:#}"));
+        self
     }
 
     pub fn from_error(operation: impl Into<String>, error: &anyhow::Error) -> Self {
@@ -472,7 +482,12 @@ impl Report {
         } else {
             (NoticeCode::InternalOperationFailed, "An unexpected server failure prevented completion. Report the diagnostic ID to an administrator.".into(), StatusCode::INTERNAL_SERVER_ERROR)
         };
-        Self::known(operation, code, description, status)
+        let report = Self::known(operation, code, description, status);
+        if code == NoticeCode::InternalOperationFailed {
+            report.with_cause(error)
+        } else {
+            report
+        }
     }
 
     pub fn text(&self) -> String {
@@ -499,17 +514,22 @@ impl Report {
         if !self.is_failure() {
             return;
         }
-        tracing::error!(
-            "Server failure: {}",
-            json!({
-                "timestamp": crate::clock::rfc3339(time::OffsetDateTime::now_utc()),
-                "revision": crate::restart::version(),
-                "operation": self.operation,
-                "code": self.code,
-                "description": self.description,
-                "diagnosticId": self.diagnostic_id
-            })
-        );
+        tracing::error!("Server failure: {}", self.log_fields());
+    }
+
+    fn log_fields(&self) -> serde_json::Value {
+        let mut fields = json!({
+            "timestamp": crate::clock::rfc3339(time::OffsetDateTime::now_utc()),
+            "revision": crate::restart::version(),
+            "operation": self.operation,
+            "code": self.code,
+            "description": self.description,
+            "diagnosticId": self.diagnostic_id
+        });
+        if let Some(cause) = &self.cause {
+            fields["cause"] = json!(cause);
+        }
+        fields
     }
 
     pub fn response(&self, json_response: bool) -> Response {
@@ -552,6 +572,22 @@ mod tests {
         assert!(!report.text().contains("synthetic-secret"));
         assert!(!report.text().contains("SELECT"));
         assert!(report.text().contains(&report.diagnostic_id));
+    }
+
+    #[tokio::test]
+    async fn unexpected_errors_log_their_cause_only() {
+        let error = anyhow::anyhow!("synthetic-secret root").context("Reading the synthetic row");
+        let report = Report::from_error("Saving settings", &error);
+        assert_eq!(report.code, NoticeCode::InternalOperationFailed);
+        let logged = report.log_fields().to_string();
+        assert!(logged.contains("Reading the synthetic row: synthetic-secret root"));
+        assert!(!report.text().contains("synthetic-secret"));
+        assert!(!report.notice().message.contains("synthetic-secret"));
+        let body = report.response(true).into_body();
+        let body = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("response body");
+        assert!(!String::from_utf8_lossy(&body).contains("synthetic-secret"));
     }
 
     #[test]

@@ -101,11 +101,8 @@ impl Hub {
                         "Table {id} could not be read from its checkpoint, so it was not restored. Its checkpoint stays in the database, and the next start reads it again."
                     ),
                     StatusCode::INTERNAL_SERVER_ERROR,
-                );
-                tracing::error!(
-                    diagnostic_id = %report.diagnostic_id,
-                    "Table {id} checkpoint is unreadable: {error:#}"
-                );
+                )
+                .with_cause(&error);
                 report.log();
                 report
             })

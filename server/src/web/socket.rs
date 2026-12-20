@@ -486,13 +486,6 @@ pub(super) async fn websocket(
                     if let Err(error) = result {
                         let report = crate::errors::Report::from_error("WebSocket session", &error);
                         report.log();
-                        if report.code == hanabi_protocol::NoticeCode::InternalOperationFailed {
-                            // The cause could hold anything, so only the log shows it.
-                            tracing::error!(
-                                diagnostic_id = %report.diagnostic_id,
-                                "WebSocket session failed: {error:#}"
-                            );
-                        }
                         app.alert(&report);
                     }
                     }

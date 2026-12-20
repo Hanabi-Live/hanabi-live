@@ -53,9 +53,9 @@ pub(super) fn command_failure(error: CommandError, command: Option<&str>) -> Com
         }
         CommandError::Internal(error) => {
             let report = crate::errors::Report::from_error(operation.clone(), &error);
-            if report.code != hanabi_protocol::NoticeCode::InternalOperationFailed {
-                report
-            } else if error.root_cause().is::<crate::errors::Described>() {
+            if report.code == hanabi_protocol::NoticeCode::InternalOperationFailed
+                && error.root_cause().is::<crate::errors::Described>()
+            {
                 // The server wrote this description, so the player sees all of it.
                 crate::errors::Report::known(
                     operation,
@@ -64,12 +64,6 @@ pub(super) fn command_failure(error: CommandError, command: Option<&str>) -> Com
                     StatusCode::INTERNAL_SERVER_ERROR,
                 )
             } else {
-                // The cause could hold anything, so only the log shows it. The alert has only the
-                // operation, the code, and the diagnostic ID.
-                tracing::error!(
-                    diagnostic_id = %report.diagnostic_id,
-                    "{operation} failed: {error:#}"
-                );
                 report
             }
         }
