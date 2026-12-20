@@ -179,7 +179,7 @@ function registerReconnectWakeListeners() {
 }
 
 function reconnectAfterTimeout(conn: Connection, timeoutMs: number) {
-  if (activeConnection !== conn || stopped) {
+  if (!isCurrentConnection(conn)) {
     return;
   }
 
@@ -236,7 +236,7 @@ function openConnection(isReconnect: boolean) {
   }, CONNECT_TIMEOUT_MS);
 
   conn.on("open", () => {
-    if (activeConnection !== conn || stopped) {
+    if (!isCurrentConnection(conn)) {
       return;
     }
     clearConnectTimer();
@@ -249,7 +249,7 @@ function openConnection(isReconnect: boolean) {
     }, WELCOME_TIMEOUT_MS);
   });
   conn.on("close", () => {
-    if (activeConnection !== conn || stopped) {
+    if (!isCurrentConnection(conn)) {
       return;
     }
     clearConnectTimer();
@@ -262,7 +262,7 @@ function openConnection(isReconnect: boolean) {
     console.error("WebSocket error:", error);
   });
   conn.invalidMessage = (command, error) => {
-    if (activeConnection !== conn || stopped) {
+    if (!isCurrentConnection(conn)) {
       return;
     }
     modals.showError(
@@ -289,145 +289,162 @@ function openConnection(isReconnect: boolean) {
   if (isReconnect) {
     initCommands(conn);
     conn.on("welcome", (data) => {
-      if (activeConnection !== conn || stopped) {
-        return;
-      }
-      if (reloadWhenBack) {
-        stopRecovery();
-        globalThis.location.reload();
-        return;
-      }
-      clearWelcomeTimer();
-      reconnectBackoff.reset();
-      // A retry before the server first welcomed the page goes on with the page's first load.
-      const firstWelcome = !welcomed;
-      welcomed = true;
-      setRecovering(false);
-      globals.conn = conn;
-      // We may have missed that someone stopped typing. The server tells us again who types now.
-      store.dispatch(typingCleared());
-      store.dispatch(usersListed(data.users));
-      store.dispatch(tablesListed(data.tables));
-      if (
-        store.getState().session.screen === Screen.Game
-        && gameSession.isOpen()
-        && data.userId === store.getState().session.userId
-      ) {
-        globals.muted = data.muted;
-        store.dispatch(settingsChanged(data.settings));
-        theme.setDarkMode(data.settings.darkMode);
-        store.dispatch(friendsChanged(data.friends));
-        store.dispatch(blockedChanged(data.blocked));
-        const retained = getJoinedTableId();
-        conn.on("tableJoined", (table) => {
-          if (!isCurrentConnection(conn)) {
-            return;
-          }
-          if (!gameSession.isOpen()) {
-            finishAfterLeaving(conn, retained);
-            return;
-          }
-          if (table.stage === "pregame") {
-            // The table went back to a pregame while we were away, so we missed leaving its game.
-            gameMain.hide();
-            finishReconnecting(conn);
-            initCommands(conn);
-            lobbyCommands.get("tableJoined")?.(table);
-          } else if (
-            table.tableId === retained
-            && table.stage !== "replay"
-            && gameSession.isOpen()
-            && store.getState().game.current?.finished === false
-          ) {
-            resumeGame(conn, retained);
-          } else {
-            gameMain.closeGame();
-            lobbyCommands.get("tableJoined")?.(table);
-          }
-        });
-        conn.on("gameState", (state) => {
-          if (!isCurrentConnection(conn)) {
-            return;
-          }
-          if (!gameSession.isOpen()) {
-            finishAfterLeaving(conn, retained);
-            return;
-          }
-          // The game can open again while we reconnect, such as for another table. Then this state
-          // does not fit it, and the game asks for its own state once the server describes it.
-          if (
-            state.tableId !== getTableId()
-            || store.getState().game.current === undefined
-          ) {
-            finishReconnecting(conn);
-            initCommands(conn);
-            return;
-          }
-          if (endedAfterDescribed(state)) {
-            reopenGame();
-            finishReconnecting(conn);
-            initCommands(conn);
-            return;
-          }
-          const rebuilding = gameSession.isLoading();
-          gameCommands.get("gameState")?.(state);
-          finishReconnecting(conn);
-          if (!rebuilding) {
-            conn.send("gameLoaded", { tableId: getJoinedTableId() });
-          }
-          initCommands(conn);
-        });
-        function onReply(reply: { readonly ok: boolean }) {
-          // A connection that closes also fails its requests. The next connection tries again.
-          if (
-            reply.ok
-            || !isCurrentConnection(conn)
-            || conn.ws.readyState !== WebSocket.OPEN
-          ) {
-            return;
-          }
-          // The table is gone, so the server describes no game. Go back to the lobby.
-          if (store.getState().session.screen === Screen.Game) {
-            // The URL of the game must not stay, or the next reconnect opens it again.
-            setBrowserAddressBarPath(PATH.LOBBY);
-            gameMain.hide();
-          }
-          store.dispatch(joinedTableChanged(undefined));
-          finishReconnecting(conn);
-          initCommands(conn);
-        }
-        if (data.playingAtTables.includes(retained)) {
-          sendReattend(retained, onReply);
-        } else {
-          const game = store.getState().game.current;
-          conn.send(
-            "tableSpectate",
-            {
-              tableId: retained,
-              // A replay keeps the seat that we chose in the client.
-              shadowingPlayerIndex:
-                game?.shadowing === true || game?.finished === true
-                  ? game.metadata.ourPlayerIndex
-                  : undefined,
-            },
-            onReply,
-          );
-        }
-      } else {
-        gameMain.closeGame();
-        finishReconnecting(conn);
-        if (firstWelcome) {
-          lobbyCommands.get("welcome")?.(data);
-        } else {
-          welcomeAfterReconnect(data);
-        }
-      }
+      onWelcomeAfterReconnect(conn, data);
     });
     conn.on("error", errorCallback(conn));
     return;
   }
 
   initCommands(conn);
+}
+
+/** The server welcomed a connection that replaces one that closed. */
+function onWelcomeAfterReconnect(
+  conn: Connection,
+  data: ServerEventData["welcome"],
+) {
+  if (!isCurrentConnection(conn)) {
+    return;
+  }
+  if (reloadWhenBack) {
+    stopRecovery();
+    globalThis.location.reload();
+    return;
+  }
+  clearWelcomeTimer();
+  reconnectBackoff.reset();
+  // A retry before the server first welcomed the page goes on with the page's first load.
+  const firstWelcome = !welcomed;
+  welcomed = true;
+  setRecovering(false);
+  globals.conn = conn;
+  // We may have missed that someone stopped typing. The server tells us again who types now.
+  store.dispatch(typingCleared());
+  store.dispatch(usersListed(data.users));
+  store.dispatch(tablesListed(data.tables));
+  if (
+    store.getState().session.screen === Screen.Game
+    && gameSession.isOpen()
+    && data.userId === store.getState().session.userId
+  ) {
+    restoreGame(conn, data);
+    return;
+  }
+
+  gameMain.closeGame();
+  finishReconnecting(conn);
+  if (firstWelcome) {
+    lobbyCommands.get("welcome")?.(data);
+  } else {
+    welcomeAfterReconnect(data);
+  }
+}
+
+/**
+ * After a reconnect, takes our settings from the server again, and goes back to the game that the
+ * game screen shows.
+ */
+function restoreGame(conn: Connection, data: ServerEventData["welcome"]) {
+  globals.muted = data.muted;
+  store.dispatch(settingsChanged(data.settings));
+  theme.setDarkMode(data.settings.darkMode);
+  store.dispatch(friendsChanged(data.friends));
+  store.dispatch(blockedChanged(data.blocked));
+  const retained = getJoinedTableId();
+  conn.on("tableJoined", (table) => {
+    if (!isCurrentConnection(conn)) {
+      return;
+    }
+    if (!gameSession.isOpen()) {
+      finishAfterLeaving(conn, retained);
+      return;
+    }
+    if (table.stage === "pregame") {
+      // The table went back to a pregame while we were away, so we missed leaving its game.
+      gameMain.hide();
+      finishReconnecting(conn);
+      initCommands(conn);
+      lobbyCommands.get("tableJoined")?.(table);
+    } else if (
+      table.tableId === retained
+      && table.stage !== "replay"
+      && gameSession.isOpen()
+      && store.getState().game.current?.finished === false
+    ) {
+      resumeGame(conn, retained);
+    } else {
+      gameMain.closeGame();
+      lobbyCommands.get("tableJoined")?.(table);
+    }
+  });
+  conn.on("gameState", (state) => {
+    if (!isCurrentConnection(conn)) {
+      return;
+    }
+    if (!gameSession.isOpen()) {
+      finishAfterLeaving(conn, retained);
+      return;
+    }
+    // The game can open again while we reconnect, such as for another table. Then this state does
+    // not fit it, and the game asks for its own state once the server describes it.
+    if (
+      state.tableId !== getTableId()
+      || store.getState().game.current === undefined
+    ) {
+      finishReconnecting(conn);
+      initCommands(conn);
+      return;
+    }
+    if (endedAfterDescribed(state)) {
+      reopenGame();
+      finishReconnecting(conn);
+      initCommands(conn);
+      return;
+    }
+    const rebuilding = gameSession.isLoading();
+    gameCommands.get("gameState")?.(state);
+    finishReconnecting(conn);
+    if (!rebuilding) {
+      conn.send("gameLoaded", { tableId: getJoinedTableId() });
+    }
+    initCommands(conn);
+  });
+  function onReply(reply: { readonly ok: boolean }) {
+    // A connection that closes also fails its requests. The next connection tries again.
+    if (
+      reply.ok
+      || !isCurrentConnection(conn)
+      || conn.ws.readyState !== WebSocket.OPEN
+    ) {
+      return;
+    }
+    // The table is gone, so the server describes no game. Go back to the lobby.
+    if (store.getState().session.screen === Screen.Game) {
+      // The URL of the game must not stay, or the next reconnect opens it again.
+      setBrowserAddressBarPath(PATH.LOBBY);
+      gameMain.hide();
+    }
+    store.dispatch(joinedTableChanged(undefined));
+    finishReconnecting(conn);
+    initCommands(conn);
+  }
+  if (data.playingAtTables.includes(retained)) {
+    sendReattend(retained, onReply);
+  } else {
+    const game = store.getState().game.current;
+    conn.send(
+      "tableSpectate",
+      {
+        tableId: retained,
+        // A replay keeps the seat that we chose in the client.
+        shadowingPlayerIndex:
+          game?.shadowing === true || game?.finished === true
+            ? game.metadata.ourPlayerIndex
+            : undefined,
+      },
+      onReply,
+    );
+  }
 }
 
 export function websocketInit(): void {
