@@ -234,7 +234,6 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
         restart::version().into(),
         stops,
     );
-    let mut failures = Vec::new();
     let mut handles = Vec::new();
     let requests = TaskTracker::new();
     let mut services = JoinSet::new();
@@ -335,7 +334,31 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
         StopReason::Restart(Some(_)) => Some(restart::Replacement::Announced),
         _ => None,
     };
-    match &reason {
+    let failures = shut_down(
+        &app, &lifecycle, &tables, &reason, &handles, &requests, services,
+    )
+    .await;
+    ensure!(
+        failures.is_empty(),
+        "Server shutdown failed: {}",
+        failures.join("; ")
+    );
+    tracing::info!("The server successfully shut down.");
+    Ok(replace)
+}
+
+/// Stops the server for `reason`. Returns the steps that failed.
+async fn shut_down(
+    app: &App,
+    lifecycle: &Lifecycle,
+    tables: &TaskTracker,
+    reason: &StopReason,
+    handles: &[axum_server::Handle<SocketAddr>],
+    requests: &TaskTracker,
+    mut services: JoinSet<(&'static str, std::io::Result<()>)>,
+) -> Vec<String> {
+    let mut failures = Vec::new();
+    match reason {
         StopReason::OwnershipLost => {
             failures.push("Live-table ownership or durability was lost".into());
             lifecycle.shut_down();
@@ -349,12 +372,7 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
         result => tracing::warn!("Optional read cancellation did not complete: {result:?}"),
     }
     lifecycle.drain().await;
-    match tokio::time::timeout(
-        GAME_DRAIN_DEADLINE,
-        drain_game_runtime(&app, &tables, &reason),
-    )
-    .await
-    {
+    match tokio::time::timeout(GAME_DRAIN_DEADLINE, drain_game_runtime(app, tables, reason)).await {
         Ok(Ok(())) => {}
         Ok(Err(error)) => failures.push(format!("{error:#}")),
         Err(_) => failures.push(
@@ -363,7 +381,7 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
         ),
     }
     lifecycle.shut_down();
-    for handle in &handles {
+    for handle in handles {
         handle.graceful_shutdown(Some(LISTENER_SHUTDOWN_GRACE));
     }
     // A client that has gone away can keep an idle HTTP/2 connection open until the grace ends,
@@ -374,7 +392,7 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
         .await
         .is_ok()
     {
-        for handle in &handles {
+        for handle in handles {
             handle.shutdown();
         }
     }
@@ -397,11 +415,5 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
     if let Err(error) = app.store.close().await {
         failures.push(format!("Storage shutdown failed: {error:#}"));
     }
-    ensure!(
-        failures.is_empty(),
-        "Server shutdown failed: {}",
-        failures.join("; ")
-    );
-    tracing::info!("The server successfully shut down.");
-    Ok(replace)
+    failures
 }
