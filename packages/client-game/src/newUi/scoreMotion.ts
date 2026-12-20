@@ -17,7 +17,7 @@
 // The fireworks are drawn on a canvas over the whole window, as the classic screen draws them,
 // since they have hundreds of sparks.
 
-import { CARD_CORNER_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
+import { getCardCornerRadius } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { toScreenPixels } from "@hanabi-live/client-core/screenScale.ts";
 import type { Suit } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
@@ -950,7 +950,7 @@ function glowCard(
   const duration = seconds * SECOND_IN_MILLISECONDS;
   const delay = start * SECOND_IN_MILLISECONDS;
   const lineWidth = CARD_GLOW_WIDTH * width;
-  const borderRadius = `${width * CARD_CORNER_PER_WIDTH}px`;
+  const borderRadius = `${getCardCornerRadius(width)}px`;
 
   const glow = document.createElement("div");
   Object.assign(glow.style, {

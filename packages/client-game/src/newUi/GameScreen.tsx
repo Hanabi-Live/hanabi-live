@@ -3,7 +3,7 @@
 
 import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
 import { pauseHoverTooltips } from "@hanabi-live/client-core/Tooltip.ts";
-import { CARD_CORNER_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
+import { getCardCornerRadius } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { measure } from "@hanabi-live/client-core/screenScale.ts";
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
@@ -1465,7 +1465,7 @@ export function GameScreen(): React.JSX.Element {
               <SendingMark
                 label="Sending your move"
                 labelEdge="bottom"
-                radius={handCardWidth * CARD_CORNER_PER_WIDTH}
+                radius={getCardCornerRadius(handCardWidth)}
               />
             )}
           <CardFace

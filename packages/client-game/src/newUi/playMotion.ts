@@ -7,7 +7,7 @@
 // These animations last longer than a normal card move, so the next update of the game does not
 // finish them, as it does a card move (see "cardMotion.ts").
 
-import { CARD_CORNER_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
+import { getCardCornerRadius } from "@hanabi-live/client-core/cardArt/constants.ts";
 import {
   getScreenScale,
   measure,
@@ -822,7 +822,7 @@ export function animateMisplay(
     pointerEvents: "none",
     background: SCORCH_COLOR,
     opacity: "0",
-    borderRadius: `${to.width * CARD_CORNER_PER_WIDTH}px`,
+    borderRadius: `${getCardCornerRadius(to.width)}px`,
   });
   element.append(scorch);
   onEnd(

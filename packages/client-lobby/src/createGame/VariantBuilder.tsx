@@ -2,8 +2,8 @@
 // the deck of the variant that they make.
 
 import {
-  CARD_CORNER_PER_WIDTH,
   CARD_HEIGHT_PER_WIDTH,
+  getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { SuitFace } from "@hanabi-live/client-core/cardArt/SuitFace.tsx";
 import { CopyVariantNameButton } from "@hanabi-live/client-core/CopyVariantNameButton.tsx";
@@ -745,7 +745,7 @@ function EmptySlot({
       style={{
         width: cardWidth,
         height: cardWidth * CARD_HEIGHT_PER_WIDTH,
-        borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
+        borderRadius: getCardCornerRadius(cardWidth),
       }}
     />
   );

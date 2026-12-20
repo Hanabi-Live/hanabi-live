@@ -1,6 +1,6 @@
 import {
-  CARD_CORNER_PER_WIDTH,
   CARD_HEIGHT_PER_WIDTH,
+  getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
@@ -505,7 +505,7 @@ export function PlayArea({
                     style={{
                       width: cardWidth,
                       height,
-                      borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
+                      borderRadius: getCardCornerRadius(cardWidth),
                       ...(suit !== undefined
                         && getEmptyStackStyle(suit, colorblindMode)),
                     }}
@@ -639,7 +639,7 @@ export function PlayArea({
                               className="tw:pointer-events-none tw:absolute tw:inset-0 tw:z-10 tw:outline-4 tw:outline-offset-4 tw:outline-white tw:outline-solid"
                               data-moved-card-marker
                               style={{
-                                borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
+                                borderRadius: getCardCornerRadius(cardWidth),
                               }}
                             />
                           )}

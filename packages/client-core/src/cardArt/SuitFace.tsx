@@ -2,7 +2,7 @@
 // on an achievement.
 
 import type { Suit, Variant } from "@hanabi-live/game";
-import { CARD_CORNER_PER_WIDTH, CARD_HEIGHT_PER_WIDTH } from "./constants.ts";
+import { CARD_HEIGHT_PER_WIDTH, getCardCornerRadius } from "./constants.ts";
 import { Pip } from "./Pip.tsx";
 import { getCardBackgroundCss } from "./suitGradient.ts";
 
@@ -45,7 +45,7 @@ export function SuitFace({
         ...style,
         width: cardWidth,
         height: cardWidth * CARD_HEIGHT_PER_WIDTH,
-        borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
+        borderRadius: getCardCornerRadius(cardWidth),
         background: getCardBackgroundCss(suit),
       }}
     >

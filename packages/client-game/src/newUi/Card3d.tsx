@@ -1,6 +1,6 @@
 import {
-  CARD_CORNER_PER_WIDTH,
   CARD_HEIGHT_PER_WIDTH,
+  getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import type { Card3dArt, Card3dPose } from "./card3d.ts";
@@ -569,7 +569,7 @@ export function Card3d({
     top: 0,
     width,
     height,
-    borderRadius: width * CARD_CORNER_PER_WIDTH,
+    borderRadius: getCardCornerRadius(width),
   };
   return (
     <div

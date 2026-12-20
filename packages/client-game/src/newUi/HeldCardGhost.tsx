@@ -5,8 +5,8 @@ import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 // elsewhere, it flies back to its slot.
 
 import {
-  CARD_CORNER_PER_WIDTH,
   CARD_HEIGHT_PER_WIDTH,
+  getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
@@ -365,7 +365,7 @@ export function HeldCardGhost({
     };
   }, [order, pointerRef, heldRectRef]);
 
-  const corner = width * CARD_CORNER_PER_WIDTH;
+  const corner = getCardCornerRadius(width);
   const origin = `${grab.x}px ${grab.y}px`;
   return (
     <div

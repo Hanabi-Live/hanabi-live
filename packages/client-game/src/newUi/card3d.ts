@@ -3,11 +3,11 @@
 // shadow on the felt.
 
 import {
-  CARD_CORNER_PER_WIDTH,
   CARD_FACE_SHADOW_BLUR,
   CARD_H,
   CARD_W,
   FACE_BORDER_WIDTH,
+  getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { drawPip } from "@hanabi-live/client-core/cardArt/drawPip.ts";
 import { HAND_CARD_BACK_STYLE } from "@hanabi-live/client-core/cardBack.ts";
@@ -245,7 +245,7 @@ function makeArtCanvas(resolution: number): {
   canvas.addEventListener("contextlost", forgetPictures);
   context.scale(resolution, resolution);
   context.beginPath();
-  context.roundRect(0, 0, CARD_W, CARD_H, CARD_W * CARD_CORNER_PER_WIDTH);
+  context.roundRect(0, 0, CARD_W, CARD_H, getCardCornerRadius(CARD_W));
   context.clip();
   return {
     canvas,
@@ -309,7 +309,7 @@ function addFaceBorder(
     inset,
     CARD_W - 2 * inset,
     CARD_H - 2 * inset,
-    CARD_W * CARD_CORNER_PER_WIDTH - inset,
+    getCardCornerRadius(CARD_W) - inset,
   );
   context.stroke();
   context.restore();
@@ -336,7 +336,7 @@ function addFaceBevel(context: CanvasRenderingContext2D) {
     inset,
     CARD_W - 2 * inset,
     CARD_H - 2 * inset,
-    CARD_W * CARD_CORNER_PER_WIDTH - inset,
+    getCardCornerRadius(CARD_W) - inset,
   );
   context.stroke();
   context.restore();

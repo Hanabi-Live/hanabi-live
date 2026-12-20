@@ -1,8 +1,8 @@
 // The possibilities on a card's face, and the bubble of the cards that a card can still be.
 
 import {
-  CARD_CORNER_PER_WIDTH,
   CARD_HEIGHT_PER_WIDTH,
+  getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
@@ -527,7 +527,7 @@ function PossibleCard({
         background: faceColors.background,
         color: faceColors.ink,
         fontSize: unit * POSSIBLE_CARDS.font,
-        borderRadius: width * CARD_CORNER_PER_WIDTH * 2,
+        borderRadius: getCardCornerRadius(width) * 2,
       }}
     >
       {getRankLabel(rank)}
@@ -673,7 +673,7 @@ function ImpossibleCard({
       style={{
         width,
         height: unit * POSSIBLE_CARDS.cardHeight,
-        borderRadius: width * CARD_CORNER_PER_WIDTH * 2,
+        borderRadius: getCardCornerRadius(width) * 2,
       }}
     />
   );
@@ -957,7 +957,7 @@ function PossibleCardsGrid({
       Math.max(middle - (width * scale) / 2, POSSIBLE_CARDS_WINDOW_MARGIN),
       window.innerWidth - width * scale - POSSIBLE_CARDS_WINDOW_MARGIN,
     );
-    const radius = unit * CARD_CORNER_PER_WIDTH * 2;
+    const radius = getCardCornerRadius(unit) * 2;
     const halfPointer = POSSIBLE_CARDS_POINTER.width / 2 / scale;
     setPosition({
       left,
@@ -1115,7 +1115,7 @@ function PossibleCardsGrid({
         style={{
           gap: unit * POSSIBLE_CARDS.padding,
           padding: unit * POSSIBLE_CARDS.padding,
-          borderRadius: unit * CARD_CORNER_PER_WIDTH * 2,
+          borderRadius: getCardCornerRadius(unit) * 2,
           boxShadow: `0 0 0 ${POSSIBLE_CARDS_OUTLINE}px ${POSSIBLE_CARDS_OUTLINE_COLOR}`,
         }}
       >

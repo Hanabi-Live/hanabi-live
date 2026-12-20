@@ -1,6 +1,6 @@
 import {
-  CARD_CORNER_PER_WIDTH,
   CARD_HEIGHT_PER_WIDTH,
+  getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
@@ -486,7 +486,7 @@ export function DiscardPile({
                           onShowDiscard(card.order);
                         }}
                         style={{
-                          borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
+                          borderRadius: getCardCornerRadius(cardWidth),
                         }}
                         type="button"
                       >
@@ -524,7 +524,7 @@ export function DiscardPile({
                           // still show. Its outline goes around the part of it that shows, over the
                           // cards around it.
                           <DiscardMovedOutline
-                            cornerRadius={cardWidth * CARD_CORNER_PER_WIDTH}
+                            cornerRadius={getCardCornerRadius(cardWidth)}
                             rects={getVisibleDiscardRects(
                               rows,
                               columns,

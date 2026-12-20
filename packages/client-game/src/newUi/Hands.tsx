@@ -1,6 +1,6 @@
 import {
-  CARD_CORNER_PER_WIDTH,
   CARD_HEIGHT_PER_WIDTH,
+  getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { FitText } from "@hanabi-live/client-core/FitText.tsx";
@@ -808,7 +808,7 @@ function OwnCard({
         style={{
           width: cardWidth,
           height,
-          borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
+          borderRadius: getCardCornerRadius(cardWidth),
         }}
       />
     );
@@ -825,7 +825,7 @@ function OwnCard({
         style={{
           width: cardWidth,
           height,
-          borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
+          borderRadius: getCardCornerRadius(cardWidth),
           transform: `translateY(${-raise}px)`,
         }}
       />
@@ -854,7 +854,7 @@ function OwnCard({
     <SendingMark
       label="Sending your move"
       labelEdge="bottom"
-      radius={cardWidth * CARD_CORNER_PER_WIDTH}
+      radius={getCardCornerRadius(cardWidth)}
     />
   );
 
@@ -1068,7 +1068,7 @@ function MovableCard({
           props.onCardPointerDown(event, order);
         }}
         style={{
-          borderRadius: props.cardWidth * CARD_CORNER_PER_WIDTH,
+          borderRadius: getCardCornerRadius(props.cardWidth),
           // A touch drags the card, so it must not scroll the page.
           touchAction: "none",
         }}
@@ -1189,7 +1189,7 @@ function EditableCard({
         props.onEditCard?.(card.order);
       }}
       style={{
-        borderRadius: props.cardWidth * CARD_CORNER_PER_WIDTH,
+        borderRadius: getCardCornerRadius(props.cardWidth),
         cursor: EDIT_CURSOR,
       }}
       type="button"

@@ -5,8 +5,8 @@ import { FitText } from "@hanabi-live/client-core/FitText.tsx";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { SpectatorsIcon } from "@hanabi-live/client-core/SpectatorsIcon.tsx";
 import {
-  CARD_CORNER_PER_WIDTH,
   CARD_HEIGHT_PER_WIDTH,
+  getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { HAND_CARD_BACK_STYLE } from "@hanabi-live/client-core/cardBack.ts";
 import { H_GROUP_LEVEL_URL_PREFIX } from "@hanabi-live/client-core/constants.ts";
@@ -431,7 +431,7 @@ function OpenSeat({
               ...HAND_CARD_BACK_STYLE,
               width: `${OPEN_SEAT_CARD_WIDTH_EM}em`,
               height: `${OPEN_SEAT_CARD_WIDTH_EM * CARD_HEIGHT_PER_WIDTH}em`,
-              borderRadius: `${OPEN_SEAT_CARD_WIDTH_EM * CARD_CORNER_PER_WIDTH}em`,
+              borderRadius: `${getCardCornerRadius(OPEN_SEAT_CARD_WIDTH_EM)}em`,
               rotate: `${(i - (cardsPerHand - 1) / 2) * HAND_FAN_STEP_DEGREES}deg`,
             }}
           />

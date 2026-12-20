@@ -1,8 +1,8 @@
 // The deck on the table, and the result of the game that takes its place when the game ends.
 
 import {
-  CARD_CORNER_PER_WIDTH,
   CARD_HEIGHT_PER_WIDTH,
+  getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { CARD_BACK_STYLE } from "@hanabi-live/client-core/cardBack.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
@@ -48,7 +48,7 @@ export function CardBack({
         ...CARD_BACK_STYLE,
         width,
         height: width * CARD_HEIGHT_PER_WIDTH,
-        borderRadius: width * CARD_CORNER_PER_WIDTH,
+        borderRadius: getCardCornerRadius(width),
       }}
     />
   );
@@ -438,7 +438,7 @@ function Deck({
       boxShadow: `inset 0 0 0 3px var(--card-ink), inset 0 0 0 6px ${PACE_HIGH_RISK_COLOR}`,
     }),
     width: cardWidth,
-    borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
+    borderRadius: getCardCornerRadius(cardWidth),
     height,
     opacity: held ? HELD_DECK_OPACITY : undefined,
     transition: reducedMotion ? undefined : getOpacityTransition(!held),
@@ -478,7 +478,7 @@ function Deck({
               style={{
                 ...CARD_BACK_STYLE,
                 width: cardWidth,
-                borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
+                borderRadius: getCardCornerRadius(cardWidth),
                 height,
                 left: offset,
                 top: offset,
@@ -506,7 +506,7 @@ function Deck({
               style={{
                 width: cardWidth,
                 height,
-                borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
+                borderRadius: getCardCornerRadius(cardWidth),
               }}
             />
           </div>
@@ -737,7 +737,7 @@ function DeckResult({
           style={{
             width: cardWidth,
             height,
-            borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
+            borderRadius: getCardCornerRadius(cardWidth),
           }}
         >
           <i

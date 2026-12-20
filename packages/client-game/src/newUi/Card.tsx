@@ -1,9 +1,9 @@
 import {
-  CARD_CORNER_PER_WIDTH,
   CARD_H,
   CARD_HEIGHT_PER_WIDTH,
   CARD_W,
   FACE_BORDER_PERCENT,
+  getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
 import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
@@ -1273,7 +1273,7 @@ export function DualColorTriangles({
     <div
       aria-hidden="true"
       className="tw:pointer-events-none tw:absolute tw:inset-0 tw:overflow-hidden"
-      style={{ borderRadius: width * CARD_CORNER_PER_WIDTH }}
+      style={{ borderRadius: getCardCornerRadius(width) }}
     >
       <svg
         className="tw:size-full"
@@ -1915,7 +1915,7 @@ export function CardFace({
       style={{
         width,
         height,
-        borderRadius: width * CARD_CORNER_PER_WIDTH,
+        borderRadius: getCardCornerRadius(width),
         ...flatStyle,
         ...leanStyle,
         opacity: trash ? TRASH_CARD_OPACITY : 1,
@@ -1927,7 +1927,7 @@ export function CardFace({
         className={`tw:pointer-events-none tw:absolute tw:inset-x-0 tw:top-0 ${border}`}
         style={{
           bottom: -edgeHeight,
-          borderRadius: width * CARD_CORNER_PER_WIDTH,
+          borderRadius: getCardCornerRadius(width),
         }}
       />
       {suit !== undefined && suit.clueColors.length > 1 && (
@@ -2006,7 +2006,7 @@ export function CardFace({
           aria-hidden="true"
           className={`tw:pointer-events-none tw:absolute tw:inset-0 tw:backdrop-blur-lg tw:transition-transform ${CARD_RISE_TIMING_CLASS}`}
           style={{
-            borderRadius: width * CARD_CORNER_PER_WIDTH,
+            borderRadius: getCardCornerRadius(width),
             transform: `translateY(${-raise}px)`,
           }}
         />
@@ -2044,7 +2044,7 @@ export function CardFace({
           className="tw:absolute tw:inset-x-0 tw:top-0 tw:outline-4 tw:outline-offset-4 tw:outline-white"
           style={{
             bottom: -edgeHeight,
-            borderRadius: width * CARD_CORNER_PER_WIDTH,
+            borderRadius: getCardCornerRadius(width),
             opacity: highlighted ? 1 : 0,
             transition: reducedMotion
               ? undefined

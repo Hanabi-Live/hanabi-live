@@ -33,4 +33,9 @@ export const CARD_HEIGHT_PER_WIDTH = CARD_H / CARD_W;
  * How round the corners of a card face are, as a fraction of its width. The corners are tight, as
  * on a playing card, so that a card does not look like an app icon.
  */
-export const CARD_CORNER_PER_WIDTH = 0.06;
+const CARD_CORNER_PER_WIDTH = 0.06;
+
+/** The corner radius of a card of this width, in the same unit. */
+export function getCardCornerRadius(width: number): number {
+  return width * CARD_CORNER_PER_WIDTH;
+}

@@ -1,7 +1,7 @@
 // Moves cards from where they were to where they are when the game advances or the replay steps
 // through a turn, as the classic game screen does.
 
-import { CARD_CORNER_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
+import { getCardCornerRadius } from "@hanabi-live/client-core/cardArt/constants.ts";
 import {
   getScreenScale,
   measure,
@@ -818,7 +818,7 @@ function addFlightShadow(
     inset: "0",
     zIndex: "-1",
     pointerEvents: "none",
-    borderRadius: `${width * CARD_CORNER_PER_WIDTH}px`,
+    borderRadius: `${getCardCornerRadius(width)}px`,
     background: SHADOW_COLOR,
     filter: `blur(${width * TOSS_ARC.shadowBlur}px)`,
     opacity: "0",
