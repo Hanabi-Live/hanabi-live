@@ -58,6 +58,12 @@ export const BOTTOM_BAR_BUTTON_CLASS = `${BAR_BUTTON_CLASS} tw:phone:h-9 tw:phon
 export const BOTTOM_BAR_BUTTON_COLOR_CLASS =
   "tw:bg-button-translucent tw:hover:bg-button-translucent-hover";
 
+/** The shape of a button on the bar of the game's status. It sets no color. */
+const STATUS_BAR_BUTTON_SHAPE_CLASS = `tw:flex tw:h-11 tw:cursor-pointer tw:items-center tw:gap-2 tw:rounded-game-control tw:border-0 tw:px-4 tw:text-[15px] tw:phone:h-9 tw:phone:px-3 tw:phone:text-sm tw:narrow-530:px-2 tw:disabled:cursor-default tw:disabled:opacity-50 ${RAISED_BUTTON_CLASS}`;
+
+/** A button on the bar of the game's status, in its usual color. */
+export const STATUS_BAR_BUTTON_CLASS = `${STATUS_BAR_BUTTON_SHAPE_CLASS} ${BOTTOM_BAR_BUTTON_COLOR_CLASS} tw:text-game-text`;
+
 /** A button on the replay bar that is not its main action. */
 export const REPLAY_BAR_BUTTON_CLASS = `${BAR_BUTTON_CLASS} tw:justify-center tw:bg-button-translucent tw:font-semibold tw:hover:bg-button-translucent-hover`;
 
