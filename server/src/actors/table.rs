@@ -214,7 +214,7 @@ impl TableActor {
                 .table
                 .shadows
                 .iter()
-                .filter(|(id, _)| replay || self.table.players().iter().all(|p| !p.is(**id)))
+                .filter(|(id, _)| replay || !self.table.is_seated(**id))
                 .map(|(id, shadow)| (*id, *shadow))
                 .collect(),
             listing: self.table.visible.then(|| hanabi_protocol::Table {
@@ -306,9 +306,7 @@ impl TableActor {
     }
     pub(super) fn seat(&self, s: &Session) -> CommandResult<usize> {
         self.table
-            .players()
-            .iter()
-            .position(|p| p.is(s.user))
+            .seat_of(s.user)
             .or_reject("You are not playing at this table.")
     }
     /// Whether the user in `s` played the game at this table and can play it again with a restart.

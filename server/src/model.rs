@@ -331,6 +331,14 @@ impl TableSnapshot {
             Phase::Live { snapshot, .. } | Phase::Replay { snapshot, .. } => &snapshot.players,
         }
     }
+    /// The index of the seat of `user`, if they sit at this table.
+    pub fn seat_of(&self, user: UserId) -> Option<usize> {
+        self.players().iter().position(|p| p.is(user))
+    }
+    /// Whether `user` sits at this table.
+    pub fn is_seated(&self, user: UserId) -> bool {
+        self.seat_of(user).is_some()
+    }
     /// The users in the seats.
     pub fn seated_users(&self) -> impl Iterator<Item = UserId> + '_ {
         self.players().iter().filter_map(|p| p.id)

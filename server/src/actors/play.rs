@@ -365,7 +365,7 @@ impl TableActor {
             "Notes cannot contain more than {} consecutive diacritics.",
             crate::accounts::MAX_CONSECUTIVE_MARKS
         );
-        let seat = self.table.players().iter().position(|p| p.is(session.user));
+        let seat = self.table.seat_of(session.user);
         let mut next = self.candidate();
         let s = game_mut(&mut next)?;
         let size = s.game.deck.len() + s.game.stacks.len();

@@ -183,7 +183,7 @@ impl TableActor {
         requested_shadow: Option<PlayerIndex>,
     ) -> CommandResult<()> {
         let replay = matches!(self.table.phase, Phase::Replay { .. });
-        let seat = self.table.players().iter().position(|p| p.is(session.user));
+        let seat = self.table.seat_of(session.user);
         ensure_or_reject!(
             spectating || seat.is_some() || replay,
             "You are not a player."
@@ -329,9 +329,7 @@ impl TableActor {
     /// Keeps the seat of a pre-game player who connected again, while they stay in the lobby. A
     /// player who comes back to the pre-game attends it as well.
     pub(super) fn keep_lobby_seat(&mut self, session: Arc<Session>) {
-        if matches!(self.table.phase, Phase::Pregame { .. })
-            && self.table.players().iter().any(|p| p.is(session.user))
-        {
+        if matches!(self.table.phase, Phase::Pregame { .. }) && self.table.is_seated(session.user) {
             self.seated_in_lobby.insert(session.user, session);
         }
     }
@@ -346,13 +344,13 @@ impl TableActor {
             && !remove
             && self.table.shadows.contains_key(&session.user)
             && (matches!(self.table.phase, Phase::Replay { .. })
-                || self.table.players().iter().all(|p| !p.is(session.user)));
+                || !self.table.is_seated(session.user));
         ensure_or_reject!(
             attending
                 || returning
                 || (remove
                     && matches!(self.table.phase, Phase::Pregame { .. })
-                    && self.table.players().iter().any(|p| p.is(session.user))),
+                    && self.table.is_seated(session.user)),
             "You are not attending this table."
         );
         let mut next = self.candidate();
@@ -376,7 +374,7 @@ impl TableActor {
                 if next.players().is_empty() {
                     return self.retire().await;
                 }
-            } else if attending && next.players().iter().any(|p| p.is(session.user)) {
+            } else if attending && next.is_seated(session.user) {
                 seated_in_lobby = true;
             }
         }
