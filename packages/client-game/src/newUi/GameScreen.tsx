@@ -191,9 +191,8 @@ export function GameScreen(): React.JSX.Element {
   const settings = useAppSelector((root) => root.session.settings);
   const variant = useVariant();
   const chatOverlay = useMediaQuery(CHAT_OVERLAY_WIDTH_QUERY);
-  const narrowWindow = useMediaQuery(STACKED_WIDTH_QUERY);
   // The phone layout: the columns stack, and the page scrolls.
-  const stacked = narrowWindow;
+  const stacked = useMediaQuery(STACKED_WIDTH_QUERY);
   // A tap on a card in a hand opens its note popup, since a touch screen has no hover or
   // right-click. A tap on the deck, when its card can be played, opens its menu. Dragging a card
   // plays or discards it.
@@ -362,7 +361,7 @@ export function GameScreen(): React.JSX.Element {
   // Whether the wide layout's bar is a panel in the right column (see `useSidePanel`).
   const sidePanel = useSidePanel({
     rootRef,
-    narrowWindow,
+    narrowWindow: stacked,
     tableElement,
     playAreaElement,
     handsElement,
@@ -439,13 +438,14 @@ export function GameScreen(): React.JSX.Element {
   if (heldEmpathy !== undefined) {
     empathyPlayers.add(heldEmpathy);
   }
+  // The cards that the chosen clue would touch.
+  const touched =
+    menuTarget === undefined || clue === undefined
+      ? []
+      : getClueTouches(state, variant, menuTarget, clue);
   // With the flashlight in the clue menu on, the target's hand shows what the chosen clue would
   // tell them.
   const previewTarget = cluePreview ? menuTarget : undefined;
-  const previewTouched =
-    previewTarget === undefined || clue === undefined
-      ? []
-      : getClueTouches(state, variant, previewTarget, clue);
   const seats = getSeats(
     state,
     settings,
@@ -462,7 +462,7 @@ export function GameScreen(): React.JSX.Element {
             giver: actingPlayerIndex,
             target: previewTarget,
             clue,
-            touched: previewTouched,
+            touched,
           }),
         },
   );
@@ -553,14 +553,6 @@ export function GameScreen(): React.JSX.Element {
   const shownIdentities = getShownIdentities(state);
   // A function does not keep the check that there is a state.
   const shownState = state;
-  function getTouched(
-    target: PlayerIndex | undefined,
-    choice: Clue | undefined,
-  ) {
-    return target === undefined || choice === undefined
-      ? []
-      : getClueTouches(shownState, variant, target, choice);
-  }
 
   function isAllowed(target: PlayerIndex, choice: Clue) {
     return isClueAllowed(
@@ -572,17 +564,15 @@ export function GameScreen(): React.JSX.Element {
       variant,
     );
   }
-  const touched = getTouched(menuTarget, clue);
 
   // While the player chooses a clue, its tokens show on the cards that it would touch, as the
   // classic screen shows arrows. They take the place of the last clue's tokens and rail.
   const previewing = clue !== undefined && menuTarget !== undefined;
   // A token on a card that the viewer's note marks as chop moved has a gray ring, as on the classic
   // screen.
-  const gameState = state;
   function isChopMoved(order: CardOrder, turn: number): boolean {
     return isClueChopMoved(
-      gameState,
+      shownState,
       settings.hGroupConventions,
       variant,
       order,
