@@ -2,7 +2,6 @@ import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
 import { getRecipeName, getSuit } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { TEST_RECIPES, setTestVariantNames } from "../test/variantNames.ts";
-import type { Choice } from "./variantBuilder.ts";
 import {
   canBeCritical,
   dropUselessCopyRules,
@@ -10,30 +9,32 @@ import {
   dropUselessRules,
   getAbundantBlockReason,
   getChangeBlockReason,
-  getChoice,
-  getChosenSuitIds,
   getCriticalRankBlockReason,
   getFlagBlockReason,
+  getNumSuitsBlockReason,
+  getReverseBlocker,
+  getScarceBlockReason,
+  getSmallDeckBlockReason,
+  getSpecialRankBlockReason,
+  getSuitBlockReason,
+  getSuitToggleBlockReason,
+  getUselessInvertReason,
+  getUselessReverseReason,
+} from "./variantBlockReasons.ts";
+import type { Choice } from "./variantBuilder.ts";
+import {
+  getChoice,
+  getChosenSuitIds,
   getFlagTooltip,
   getIncompleteReason,
   getMaxSuits,
   getMissingSuits,
   getNoRoomReason,
   getNumSuits,
-  getNumSuitsBlockReason,
   getOtherVersion,
   getParts,
   getRecipe,
-  getReverseBlocker,
   getReversedIds,
-  getScarceBlockReason,
-  getSmallDeckBlockReason,
-  getSpecialRankBlockReason,
-  getSuitBlockReason,
-  getSuitDescription,
-  getSuitToggleBlockReason,
-  getUselessInvertReason,
-  getUselessReverseReason,
   setNumSuits,
   setRankRule,
   toggleAbundantRank,
@@ -45,6 +46,7 @@ import {
   toggleScarceOnes,
   toggleSuit,
 } from "./variantBuilder.ts";
+import { getSuitDescription } from "./variantDescriptions.ts";
 
 // The server sends the names of the variants.
 setTestVariantNames();

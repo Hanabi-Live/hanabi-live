@@ -35,6 +35,21 @@ import { createPortal } from "react-dom";
 import { CheckedInput } from "../CheckedInput.tsx";
 import { ROW_CONTROL_HEIGHT_CLASS } from "../LobbyRows.tsx";
 import { SuitDot } from "./SuitDot.tsx";
+import {
+  dropUselessRules,
+  getAbundantBlockReason,
+  getChangeBlockReason,
+  getCriticalRankBlockReason,
+  getFlagBlockReason,
+  getNumSuitsBlockReason,
+  getReverseBlocker,
+  getScarceBlockReason,
+  getSmallDeckBlockReason,
+  getSpecialRankBlockReason,
+  getSuitToggleBlockReason,
+  getUselessInvertReason,
+  getUselessReverseReason,
+} from "./variantBlockReasons.ts";
 import type {
   Choice,
   FlagPart,
@@ -44,46 +59,23 @@ import type {
   SuitPart,
 } from "./variantBuilder.ts";
 import {
-  ABUNDANT_ICON,
-  CRITICAL_ICON,
-  dropUselessRules,
-  getAbundantBlockReason,
-  getAbundantDescription,
-  getChangeBlockReason,
   getChoice,
   getChosenSuitIds,
   getChosenVersion,
-  getCriticalDescription,
-  getCriticalRankBlockReason,
   getDeckSuitIds,
   getDeckVariant,
-  getFlagBlockReason,
   getFlagTooltip,
   getIncompleteReason,
   getInvertedIds,
   getMissingSuits,
   getNumSuits,
-  getNumSuitsBlockReason,
   getOtherVersion,
   getParts,
   getRecipe,
-  getReverseBlocker,
   getReversedIds,
-  getScarceBlockReason,
-  getSmallDeckBlockReason,
-  getSpecialRankBlockReason,
   getSpecialRule,
-  getSuitDescription,
-  getSuitDescriptionById,
   getSuitName,
-  getSuitToggleBlockReason,
-  getUselessInvertReason,
-  getUselessReverseReason,
-  INVERTED_DESCRIPTION,
   isDark,
-  REVERSED_DESCRIPTION,
-  SCARCE_ICON,
-  SCARCE_ONES_DESCRIPTION,
   setNumSuits,
   setRankRule,
   toggleAbundantRank,
@@ -95,6 +87,18 @@ import {
   toggleScarceOnes,
   toggleSuit,
 } from "./variantBuilder.ts";
+import {
+  ABUNDANT_ICON,
+  CRITICAL_ICON,
+  getAbundantDescription,
+  getCriticalDescription,
+  getSuitDescription,
+  getSuitDescriptionById,
+  INVERTED_DESCRIPTION,
+  REVERSED_DESCRIPTION,
+  SCARCE_ICON,
+  SCARCE_ONES_DESCRIPTION,
+} from "./variantDescriptions.ts";
 
 /**
  * The icon buttons after the variant's name. The padding makes a target that is easy to tap, and

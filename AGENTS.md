@@ -369,8 +369,9 @@ you add, remove, or move a rule, update each of these places:
 - `RECIPE_FLAG_NAMES` in `packages/game/src/recipeName.ts`.
 - The rule properties in `packages/game/src/variantsInit.ts`.
 - The rows and the menu of a deck card in
-  `packages/client-lobby/src/createGame/VariantBuilder.tsx`, and `FLAGS`, the
-  groups of rules, `Choice`, `getRecipe`, and `getRulesVariant` in
+  `packages/client-lobby/src/createGame/VariantBuilder.tsx`, `FLAGS` in
+  `packages/client-lobby/src/createGame/variantDescriptions.ts`, and the groups
+  of rules, `Choice`, `getRecipe`, and `getRulesVariant` in
   `packages/client-lobby/src/createGame/variantBuilder.ts`.
 - The "Rules" group of `packages/data/src/json/curatedVariants.json`. The
   achievements of these variants follow it: `AchievementId` in

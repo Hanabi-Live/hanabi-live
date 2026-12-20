@@ -10,13 +10,15 @@ import { useEffect, useRef } from "react";
 
 import { SuitDot } from "./SuitDot.tsx";
 import {
-  CRITICAL_ICON,
-  SCARCE_ICON,
-  getFlagIcon,
   getRecipeDeckSuits,
   getRecipeDescription,
   getRecipeSuit,
 } from "./variantBuilder.ts";
+import {
+  CRITICAL_ICON,
+  SCARCE_ICON,
+  getFlagIcon,
+} from "./variantDescriptions.ts";
 
 /** The choice of the dropdown that opens the modal of curated variants, and the modal's title. */
 export const CURATED_VARIANTS = "Other curated variants";
