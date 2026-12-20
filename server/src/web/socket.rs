@@ -18,7 +18,10 @@ use axum::{
     http::{HeaderMap, StatusCode, Uri},
     response::Response,
 };
-use futures_util::{SinkExt, StreamExt};
+use futures_util::{
+    SinkExt, StreamExt,
+    stream::{SplitSink, SplitStream},
+};
 use hanabi_protocol::{ClientKind, UserId, WebSocketQuery};
 use std::{
     future::Future,
@@ -545,6 +548,120 @@ async fn still_allowed(
     Ok(current && !accounts::is_banned(pool, ip).await?)
 }
 
+/// Why a connection closed, as its reader or its writer first saw it.
+type CloseReason = Arc<std::sync::OnceLock<String>>;
+
+/// Sends the session's frames and the pings, until the session ends or a write fails. Then it ends
+/// the session and closes the connection.
+async fn write_frames(
+    mut sink: SplitSink<WebSocket, Message>,
+    mut outgoing: mpsc::Receiver<Outbound>,
+    session: Arc<Session>,
+    close_reason: CloseReason,
+) {
+    let mut ping =
+        tokio::time::interval_at(tokio::time::Instant::now() + PING_INTERVAL, PING_INTERVAL);
+    ping.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    loop {
+        tokio::select! {
+            ()=session.cancel.cancelled()=>break,
+            _=ping.tick()=>{
+                let sent=tokio::time::timeout(WRITE_TIMEOUT,sink.send(Message::Ping(axum::body::Bytes::new()))).await;
+                if !matches!(sent,Ok(Ok(()))) {let _=close_reason.set(WRITE_FAILED.into());break;}
+            }
+            next=outgoing.recv()=>{
+                let Some(Outbound {message,permit,completion,global_permit})=next else {break;};
+                let send=sink.send(message);
+                tokio::pin!(send);
+                // Recheck live-table ownership on every poll, including the first poll
+                // after a stalled executor resumes.
+                let guarded=futures_util::future::poll_fn(|cx| {
+                    if session.active() {send.as_mut().poll(cx).map(Some)} else {Poll::Ready(None)}
+                });
+                let result=tokio::select! {
+                    ()=session.cancel.cancelled()=>None,
+                    result=tokio::time::timeout(WRITE_TIMEOUT,guarded)=>result.ok().flatten(),
+                };
+                drop(permit);
+                drop(global_permit);
+                if !matches!(result,Some(Ok(()))) {
+                    if result.is_some() {let _=close_reason.set(WRITE_FAILED.into());}
+                    break;
+                }
+                if let Some(completion)=completion {
+                    let _=close_reason.set("the server closed it for maintenance".into());
+                    let _=completion.send(());
+                    break;
+                }
+            }
+        }
+    }
+    session.cancel.cancel();
+    if session.was_superseded() {
+        let _ = close_reason.set("a newer connection of the account replaced it".into());
+        let report = crate::errors::Report::known(
+            "Keeping the live connection",
+            hanabi_protocol::NoticeCode::SessionReplaced,
+            "This account connected in another browser tab or window. Reconnect here only if you want to move the connection back.",
+            StatusCode::CONFLICT,
+        );
+        report.log();
+        let message = frame(hanabi_protocol::event::ERROR, report.notice());
+        let _ = tokio::time::timeout(CLOSE_SEND_TIMEOUT, sink.send(Message::Text(message))).await;
+    }
+    let _ = tokio::time::timeout(CLOSE_SEND_TIMEOUT, sink.send(Message::Close(None))).await;
+}
+
+/// Queues the commands that the client sends, until the session or the connection ends. Then it
+/// ends the session.
+async fn read_commands(
+    mut stream: SplitStream<WebSocket>,
+    commands: mpsc::Sender<Inbound>,
+    budget: InboundBudget,
+    session: Arc<Session>,
+    close_reason: CloseReason,
+) {
+    loop {
+        tokio::select! {
+            ()=session.cancel.cancelled()=>break,
+            next=tokio::time::timeout(RECEIVE_TIMEOUT,stream.next())=>match next {
+                Err(_)=>{
+                    let _=close_reason.set(format!("it sent nothing for {} seconds",RECEIVE_TIMEOUT.as_secs()));
+                    break;
+                }
+                Ok(next)=>match next {
+                Some(Ok(Message::Text(text)))=>{
+                    let Some(message)=budget.admit(&session,&text) else {
+                        let _=close_reason.set("its input was over a limit".into());
+                        break;
+                    };
+                    if commands.try_send(message).is_err() {
+                        tracing::warn!("Closing connection with a saturated input command queue.");
+                        let _=close_reason.set("its command queue was full".into());
+                        session.cancel.cancel();
+                        break;
+                    }
+                }
+                Some(Ok(Message::Ping(_)|Message::Pong(_)))=>{},
+                Some(Ok(Message::Binary(_)))=>{
+                    let _=close_reason.set("it sent a binary message".into());
+                    break;
+                }
+                Some(Ok(Message::Close(_)))|None=>{
+                    let _=close_reason.set("the client closed it".into());
+                    break;
+                }
+                Some(Err(_))=>{
+                    let _=close_reason.set("reading from it failed".into());
+                    break;
+                }
+                },
+            }
+        }
+    }
+    session.cancel.cancel();
+}
+
 async fn connection(
     mut socket: WebSocket,
     app: Arc<App>,
@@ -574,7 +691,7 @@ async fn connection(
             return Err(error);
         }
     };
-    let (session, mut outgoing) = Session::with_token(
+    let (session, outgoing) = Session::with_token(
         Identity {
             user: id,
             name: data.name,
@@ -586,113 +703,22 @@ async fn connection(
         app.lifecycle.connection_token(),
         app.outgoing_bytes.clone(),
     );
-    let (mut sink, mut stream) = socket.split();
-    // Why the connection closed, as the reader or the writer first saw it.
-    let close_reason = Arc::new(std::sync::OnceLock::<String>::new());
-    let writer_session = session.clone();
-    let writer_reason = close_reason.clone();
-    let writer = tokio::spawn(async move {
-        let mut ping = tokio::time::interval_at(
-            tokio::time::Instant::now() + PING_INTERVAL,
-            PING_INTERVAL,
-        );
-        ping.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-        loop {
-            tokio::select! {
-                ()=writer_session.cancel.cancelled()=>break,
-                _=ping.tick()=>{
-                    let sent=tokio::time::timeout(WRITE_TIMEOUT,sink.send(Message::Ping(axum::body::Bytes::new()))).await;
-                    if !matches!(sent,Ok(Ok(()))) {let _=writer_reason.set(WRITE_FAILED.into());break;}
-                }
-                next=outgoing.recv()=>{
-                    let Some(Outbound {message,permit,completion,global_permit})=next else {break;};
-                    let send=sink.send(message);
-                    tokio::pin!(send);
-                    // Recheck live-table ownership on every poll, including the first poll
-                    // after a stalled executor resumes.
-                    let guarded=futures_util::future::poll_fn(|cx| {
-                        if writer_session.active() {send.as_mut().poll(cx).map(Some)} else {Poll::Ready(None)}
-                    });
-                    let result=tokio::select! {
-                        ()=writer_session.cancel.cancelled()=>None,
-                        result=tokio::time::timeout(WRITE_TIMEOUT,guarded)=>result.ok().flatten(),
-                    };
-                    drop(permit);
-                    drop(global_permit);
-                    if !matches!(result,Some(Ok(()))) {
-                        if result.is_some() {let _=writer_reason.set(WRITE_FAILED.into());}
-                        break;
-                    }
-                    if let Some(completion)=completion {
-                        let _=writer_reason.set("the server closed it for maintenance".into());
-                        let _=completion.send(());
-                        break;
-                    }
-                }
-            }
-        }
-        writer_session.cancel.cancel();
-        if writer_session.was_superseded() {
-            let _ = writer_reason.set("a newer connection of the account replaced it".into());
-            let report = crate::errors::Report::known(
-                "Keeping the live connection",
-                hanabi_protocol::NoticeCode::SessionReplaced,
-                "This account connected in another browser tab or window. Reconnect here only if you want to move the connection back.",
-                StatusCode::CONFLICT,
-            );
-            report.log();
-            let message = frame(hanabi_protocol::event::ERROR, report.notice());
-            let _ =
-                tokio::time::timeout(CLOSE_SEND_TIMEOUT, sink.send(Message::Text(message)))
-                    .await;
-        }
-        let _ = tokio::time::timeout(CLOSE_SEND_TIMEOUT, sink.send(Message::Close(None))).await;
-    }.in_current_span());
+    let (sink, stream) = socket.split();
+    let close_reason = CloseReason::default();
+    let writer = tokio::spawn(
+        write_frames(sink, outgoing, session.clone(), close_reason.clone()).in_current_span(),
+    );
     let (incoming, mut commands) = mpsc::channel::<Inbound>(INBOUND_QUEUE);
-    let incoming_bytes = InboundBudget::new(app.incoming_bytes.clone());
-    let reader_session = session.clone();
-    let reader_reason = close_reason.clone();
-    let reader = tokio::spawn(async move {
-        loop {
-            tokio::select! {
-                ()=reader_session.cancel.cancelled()=>break,
-                next=tokio::time::timeout(RECEIVE_TIMEOUT,stream.next())=>match next {
-                    Err(_)=>{
-                        let _=reader_reason.set(format!("it sent nothing for {} seconds",RECEIVE_TIMEOUT.as_secs()));
-                        break;
-                    }
-                    Ok(next)=>match next {
-                    Some(Ok(Message::Text(text)))=>{
-                        let Some(message)=incoming_bytes.admit(&reader_session,&text) else {
-                            let _=reader_reason.set("its input was over a limit".into());
-                            break;
-                        };
-                        if incoming.try_send(message).is_err() {
-                            tracing::warn!("Closing connection with a saturated input command queue.");
-                            let _=reader_reason.set("its command queue was full".into());
-                            reader_session.cancel.cancel();
-                            break;
-                        }
-                    }
-                    Some(Ok(Message::Ping(_)|Message::Pong(_)))=>{},
-                    Some(Ok(Message::Binary(_)))=>{
-                        let _=reader_reason.set("it sent a binary message".into());
-                        break;
-                    }
-                    Some(Ok(Message::Close(_)))|None=>{
-                        let _=reader_reason.set("the client closed it".into());
-                        break;
-                    }
-                    Some(Err(_))=>{
-                        let _=reader_reason.set("reading from it failed".into());
-                        break;
-                    }
-                    },
-                }
-            }
-        }
-        reader_session.cancel.cancel();
-    }.in_current_span());
+    let reader = tokio::spawn(
+        read_commands(
+            stream,
+            incoming,
+            InboundBudget::new(app.incoming_bytes.clone()),
+            session.clone(),
+            close_reason.clone(),
+        )
+        .in_current_span(),
+    );
     // When the hub registered the connection, which is when it counts as connected.
     let mut connected_at = None;
     let result = async {
