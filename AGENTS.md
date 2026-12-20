@@ -155,8 +155,8 @@ such as "The clue menu now stays open after a press on a hand.". The top of
 and `--dark` to show the dark theme. For a CSS change, add
 `--compare <git ref>`: it reports every computed style that differs from the
 stylesheets of that ref. If a screen or state that you need is missing, add it
-to `packages/testing/src/uiScreenshots.ts`. Keep one state for each screen or
-main element. Do not commit a state that only checks one change, such as a
+to `packages/testing/src/uiScreenshotsStates.ts`. Keep one state for each screen
+or main element. Do not commit a state that only checks one change, such as a
 variant of a screen that another state shows. Make each state set up what it
 shows, so that `--state` can run it alone. Mark it `isolated` unless it shows
 the lobby, so that it runs in parallel with its own accounts. Wait for what the
@@ -197,7 +197,7 @@ in text.
 
 Show game screens in a 5-player game, so that the user sees a crowded table. If
 the state that you need has fewer players, add a 5-player state to
-`packages/testing/src/uiScreenshots.ts`.
+`packages/testing/src/uiScreenshotsStates.ts`.
 
 When running in WSL, the host app cannot display screenshots that you send it.
 Open them in the Windows browser instead. Each run of `bun run ui-screenshots`
