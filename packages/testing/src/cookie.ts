@@ -2,7 +2,7 @@
 import type { UserId } from "@hanabi-live/data";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-const SESSION_COOKIE_NAME = "hanabi.sid";
+export const SESSION_COOKIE_NAME = "hanabi.sid";
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 

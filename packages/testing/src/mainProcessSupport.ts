@@ -22,7 +22,7 @@ import path from "node:path";
 
 import { WebSocket } from "ws";
 import { z } from "zod";
-import { decodeSessionCookie } from "./cookie.ts";
+import { decodeSessionCookie, SESSION_COOKIE_NAME } from "./cookie.ts";
 import { evaluationDatabase } from "./database.ts";
 import { serverFrameViolation } from "./serverFrames.ts";
 
@@ -411,7 +411,7 @@ export async function login(
   const body: unknown = await response.json();
   const cookie = response.headers
     .getSetCookie()
-    .find((value) => value.startsWith("hanabi.sid="))
+    .find((value) => value.startsWith(`${SESSION_COOKIE_NAME}=`))
     ?.split(";", 1)[0];
   assertDefined(cookie, "Login did not return a session cookie.");
   expect(body).toEqual({
@@ -424,7 +424,7 @@ export async function login(
 /** The user whom a session cookie from `login` signs in. */
 export function cookieUserId(cookie: string): UserId {
   const userId = decodeSessionCookie(
-    cookie.slice("hanabi.sid=".length),
+    cookie.slice(`${SESSION_COOKIE_NAME}=`.length),
     SESSION_SECRET,
   );
   assertDefined(userId, "The session cookie is not valid.");
