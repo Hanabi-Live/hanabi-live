@@ -3,6 +3,7 @@
 
 import { PATH } from "@hanabi-live/client-core/constants.ts";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
+import { pluralize } from "@hanabi-live/client-core/utils.ts";
 import type { publicPageTableSchema } from "@hanabi-live/data";
 import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
 import { VALID_NUM_PLAYERS } from "@hanabi-live/game";
@@ -71,7 +72,7 @@ function ScoreCell({
   const className = max
     ? "tw:inline-block tw:min-w-[2.2em] tw:rounded-full tw:bg-green tw:px-1.5 tw:font-semibold tw:text-text-on-accent"
     : "";
-  const games = score.numGames === 1 ? "game" : "games";
+  const games = pluralize(score.numGames, "game");
   const tooltip = `<strong>${score.score}</strong> of ${maxScore}, in <strong>${score.numGames}</strong> ${games}.`;
   return (
     <span className="tw:inline-flex tw:flex-col tw:items-center tw:leading-tight">

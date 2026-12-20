@@ -5,7 +5,7 @@ import {
   secondsToClockString,
 } from "@hanabi-live/client-core/clockString.ts";
 import { OptionIcons } from "@hanabi-live/client-core/enums/OptionIcons.ts";
-import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
+import { escapeHtml, pluralize } from "@hanabi-live/client-core/utils.ts";
 import type { ServerEventData } from "@hanabi-live/data";
 import { SECONDS_PER_MINUTE } from "@hanabi-live/data";
 
@@ -25,7 +25,7 @@ export interface OptionDescription {
  */
 function getBaseTimeText(baseSeconds: number): string {
   if (baseSeconds < SECONDS_PER_MINUTE) {
-    return `${baseSeconds} second${baseSeconds === 1 ? "" : "s"}`;
+    return `${baseSeconds} ${pluralize(baseSeconds, "second")}`;
   }
 
   const [unit, unitSeconds] =
@@ -52,9 +52,10 @@ export function getOptionDescriptions(
       label: `${timeBase} + ${secondsToClockString(timeControl.perTurnSeconds)}`,
       tooltip: `This is a <strong>Timed Game</strong>. The base time is <strong>${getBaseTimeText(
         timeControl.baseSeconds,
-      )}</strong> plus <strong>${timeControl.perTurnSeconds} second${
-        timeControl.perTurnSeconds === 1 ? "" : "s"
-      }</strong> per turn.`,
+      )}</strong> plus <strong>${timeControl.perTurnSeconds} ${pluralize(
+        timeControl.perTurnSeconds,
+        "second",
+      )}</strong> per turn.`,
     });
   }
 

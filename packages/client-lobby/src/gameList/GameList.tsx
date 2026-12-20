@@ -16,6 +16,7 @@ import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { suggestVariants } from "@hanabi-live/client-core/SuggestBox.tsx";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { useDelayedCallback } from "@hanabi-live/client-core/useDelayedCallback.ts";
+import { pluralize } from "@hanabi-live/client-core/utils.ts";
 import type { ListedVariant } from "@hanabi-live/client-core/variantNames.ts";
 import {
   findVariant,
@@ -797,7 +798,7 @@ function OtherGamesLabel({ others }: { readonly others: number }) {
         {others}
         <span className="tw:narrow-640:hidden">
           {" "}
-          {others === 1 ? "other" : "others"}
+          {pluralize(others, "other")}
         </span>
       </span>
     </>

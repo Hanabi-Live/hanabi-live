@@ -2,6 +2,7 @@
 // writes its recipe. Every recipe that the server accepts is a variant: the server gives a recipe
 // that the catalog does not have an ID and a name the first time that a table uses it.
 
+import { pluralize } from "@hanabi-live/client-core/utils.ts";
 import type {
   BasicRank,
   catalogSpecialRankSchema,
@@ -1016,7 +1017,7 @@ function getClueRanks(choice: Choice): readonly ClueRank[] {
 }
 
 export function countSuits(numSuits: number): string {
-  return `${numSuits} suit${numSuits === 1 ? "" : "s"}`;
+  return `${numSuits} ${pluralize(numSuits, "suit")}`;
 }
 
 /**

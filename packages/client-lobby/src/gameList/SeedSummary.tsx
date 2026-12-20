@@ -2,6 +2,7 @@
 // chart of how many games reached each score. A click on a score's bar shows only those games.
 
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
+import { pluralize } from "@hanabi-live/client-core/utils.ts";
 import type {
   scoreFrequencySchema,
   seedStatisticsSchema,
@@ -71,11 +72,11 @@ function Facts({ statistics }: { readonly statistics: SeedStatistics }) {
     <ul className="tw:mx-auto tw:mt-4 tw:mb-0 tw:list-none tw:p-0 tw:text-text-label">
       <li className="tw:p-0">
         <span className={strong}>{statistics.numGames}</span>{" "}
-        {statistics.numGames === 1 ? "game" : "games"}.
+        {pluralize(statistics.numGames, "game")}.
       </li>
       <li className="tw:p-0">
         <span className={strong}>{statistics.numMaxScores}</span> perfect{" "}
-        {statistics.numMaxScores === 1 ? "score" : "scores"} (
+        {pluralize(statistics.numMaxScores, "score")} (
         {Math.round(statistics.maxScoreRate)}%).
       </li>
       <li className="tw:p-0">
@@ -90,7 +91,7 @@ function Facts({ statistics }: { readonly statistics: SeedStatistics }) {
           Harder than{" "}
           <span className={strong}>{Math.round(difficulty.percentile)}%</span>{" "}
           of the {difficulty.numSeeds} other {difficulty.numPlayers}-player{" "}
-          {difficulty.numSeeds === 1 ? "seed" : "seeds"} of this variant.
+          {pluralize(difficulty.numSeeds, "seed")} of this variant.
         </li>
       )}
     </ul>
@@ -198,11 +199,11 @@ function ScoreBar({
   readonly dimmed: boolean;
   readonly onSelect: () => void;
 }) {
-  const games = `${count} ${count === 1 ? "game" : "games"}`;
+  const games = `${count} ${pluralize(count, "game")}`;
   // The count and the bar dim, but not the average's line.
   const dim = dimmed ? "tw:opacity-35" : "";
   const label = `${games} scored ${score}.`;
-  const tooltip = `<strong>${count}</strong> ${count === 1 ? "game" : "games"} scored <strong>${score}</strong>.`;
+  const tooltip = `<strong>${count}</strong> ${pluralize(count, "game")} scored <strong>${score}</strong>.`;
   if (count === 0) {
     return (
       <div

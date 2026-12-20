@@ -1,6 +1,7 @@
 // Why the variant builder cannot make a change, such as adding a suit, and the rules that a change
 // drops because they would do nothing.
 
+import { pluralize } from "@hanabi-live/client-core/utils.ts";
 import type {
   Rank,
   RecipeFlag,
@@ -70,7 +71,7 @@ export function getSmallDeckBlockReason(
 ): string | undefined {
   const cards = getDeckSize(next);
   return cards <= MIN_CARDS_DEALT && cards < getDeckSize(choice)
-    ? `This deck would have ${cards} ${cards === 1 ? "card" : "cards"}, too few to deal to ${MIN_PLAYERS} players.`
+    ? `This deck would have ${cards} ${pluralize(cards, "card")}, too few to deal to ${MIN_PLAYERS} players.`
     : undefined;
 }
 
@@ -522,7 +523,7 @@ function getRankRuleConflict(flag: RecipeFlag, rule: SpecialRankRule): string {
 /** "1 clue" or "2 clues", with the type of the clues if one is given. */
 function countClues(count: number, kind?: ClueKind): string {
   const noun = kind === undefined ? "clue" : `${kind} clue`;
-  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+  return `${count} ${pluralize(count, noun)}`;
 }
 
 /**

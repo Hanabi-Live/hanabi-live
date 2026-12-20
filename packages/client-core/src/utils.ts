@@ -18,6 +18,18 @@ export function escapeHtml(unsafe: string): string {
     .replaceAll("'", "&#039;");
 }
 
+/**
+ * The form of a noun for a count, without the count: "game" for 1, and "games" for any other count.
+ * Give `plural` for a noun that does not add an "s".
+ */
+export function pluralize(
+  count: number,
+  singular: string,
+  plural = `${singular}s`,
+): string {
+  return count === 1 ? singular : plural;
+}
+
 /** The HTML of plain text from the server, where a newline starts a new line. */
 export function textToHtml(text: string): string {
   return escapeHtml(text).replaceAll("\n", "<br />");

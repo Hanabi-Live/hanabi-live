@@ -5,6 +5,7 @@ import {
   Select,
   SMALL_SELECT_CLASS,
 } from "@hanabi-live/client-core/Select.tsx";
+import { pluralize } from "@hanabi-live/client-core/utils.ts";
 import { PAGE_SIZES } from "@hanabi-live/data";
 import { useState } from "react";
 
@@ -89,7 +90,7 @@ export function Pages({
   if (total <= PAGE_SIZES[0]) {
     return (
       <p className="tw:mt-4 tw:mb-0 tw:text-center tw:text-[0.9em] tw:text-text-label">
-        {total} {total === 1 ? one : other}
+        {total} {pluralize(total, one, other)}
         {inAll}
       </p>
     );

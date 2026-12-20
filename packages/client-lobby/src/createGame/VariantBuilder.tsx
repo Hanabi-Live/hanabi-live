@@ -3,6 +3,7 @@
 
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
+import { pluralize } from "@hanabi-live/client-core/utils.ts";
 import type { Suit } from "@hanabi-live/game";
 import {
   DEFAULT_CARD_RANKS,
@@ -202,7 +203,7 @@ export function VariantBuilder({
               disabledReason={getNumSuitsBlockReason(choice, numSuits)}
               key={numSuits}
               label={numSuits.toString()}
-              name={`${numSuits} ${numSuits === 1 ? "suit" : "suits"}`}
+              name={`${numSuits} ${pluralize(numSuits, "suit")}`}
               onClick={() => {
                 choose(setNumSuits(choice, numSuits));
               }}
