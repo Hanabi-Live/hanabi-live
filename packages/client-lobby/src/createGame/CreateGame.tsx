@@ -21,12 +21,8 @@ import {
 import { creatingTableChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import type { RootState } from "@hanabi-live/client-core/store.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
-import {
-  tooltipRef,
-  tooltipRefHtml,
-} from "@hanabi-live/client-core/tooltipRef.ts";
+import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
-import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import {
   WaitingLabel,
   getWaitingButtonClass,
@@ -59,9 +55,9 @@ import {
   readFormSeedSuffix,
   readTable,
 } from "../createGameForm.ts";
-import type { Help } from "../help.ts";
 import { HELP } from "../help.ts";
 import * as lobbyPage from "../lobbyPage.ts";
+import { CheckboxRow, RowGroup, RowLabel } from "../LobbyRows.tsx";
 import { PageTitle } from "../PageTitle.tsx";
 import type { Game } from "../pregame/pregameSlice.ts";
 import { Segmented } from "../Segmented.tsx";
@@ -315,81 +311,80 @@ export function CreateGame(): React.JSX.Element {
     >
       <PageTitle>{TITLES[mode]}</PageTitle>
 
-      <div className="lobby-group">
-        <h3>Table</h3>
-        <ul className="lobby-rows">
-          <li className="lobby-row">
-            <RowLabel htmlFor="createTableName" icon="fa-signature">
-              Name
-            </RowLabel>
-            {/* The counter is positioned in the input's container, which takes the input's place in
+      <RowGroup heading="Table">
+        <li className="lobby-row">
+          <RowLabel htmlFor="createTableName" icon="fa-signature">
+            Name
+          </RowLabel>
+          {/* The counter is positioned in the input's container, which takes the input's place in
                 the row. */}
-            <span className="tw:relative tw:flex-[0_0_20em] tw:narrow-640:basis-auto">
-              <input
-                className="tw:w-full"
-                id="createTableName"
-                onChange={(event) => {
-                  change({ name: event.target.value }, false);
-                }}
-                placeholder="Name"
-                ref={nameRef}
-                style={{
-                  paddingRight: getLengthCounterPadding(
-                    TABLE_NAME_LENGTH_LIMIT,
-                    form.name,
-                  ),
-                }}
-                type="text"
-                value={form.name}
-              />
-              <LengthCounter
-                input={nameRef}
-                limit={TABLE_NAME_LENGTH_LIMIT}
-                text={form.name}
-              />
-            </span>
-          </li>
-          <li className="lobby-row">
-            <div className="lobby-row-label">
-              <RowLabel
-                htmlFor="create-game-variant-dropdown1"
-                icon="fa-palette"
-              >
-                Variant
-              </RowLabel>
-              <HelpLink help={HELP.variants} />
-            </div>
-            <VariantPicker
-              building={building}
-              onBuild={() => {
-                setBuilding(!building);
+          <span className="tw:relative tw:flex-[0_0_20em] tw:narrow-640:basis-auto">
+            <input
+              className="tw:w-full"
+              id="createTableName"
+              onChange={(event) => {
+                change({ name: event.target.value }, false);
               }}
+              placeholder="Name"
+              ref={nameRef}
+              style={{
+                paddingRight: getLengthCounterPadding(
+                  TABLE_NAME_LENGTH_LIMIT,
+                  form.name,
+                ),
+              }}
+              type="text"
+              value={form.name}
+            />
+            <LengthCounter
+              input={nameRef}
+              limit={TABLE_NAME_LENGTH_LIMIT}
+              text={form.name}
+            />
+          </span>
+        </li>
+        <li className="lobby-row">
+          <RowLabel
+            help={HELP.variants}
+            htmlFor="create-game-variant-dropdown1"
+            icon="fa-palette"
+          >
+            Variant
+          </RowLabel>
+          <VariantPicker
+            building={building}
+            onBuild={() => {
+              setBuilding(!building);
+            }}
+            onChange={(variantRecipe) => {
+              change({ variantRecipe }, true);
+              setNumPicks(numPicks + 1);
+            }}
+            recipe={form.variantRecipe}
+          />
+        </li>
+        {building && (
+          <li className="lobby-row" id="create-game-variant-builder">
+            <VariantBuilder
+              // A picked variant starts the builder again, even when the form already had it:
+              // the builder can hold a deck with an empty place, which the form does not take.
+              key={numPicks}
               onChange={(variantRecipe) => {
                 change({ variantRecipe }, true);
-                setNumPicks(numPicks + 1);
               }}
+              onIncomplete={setBuilderIncomplete}
               recipe={form.variantRecipe}
             />
           </li>
-          {building && (
-            <li className="lobby-row" id="create-game-variant-builder">
-              <VariantBuilder
-                // A picked variant starts the builder again, even when the form already had it:
-                // the builder can hold a deck with an empty place, which the form does not take.
-                key={numPicks}
-                onChange={(variantRecipe) => {
-                  change({ variantRecipe }, true);
-                }}
-                onIncomplete={setBuilderIncomplete}
-                recipe={form.variantRecipe}
-              />
-            </li>
-          )}
-          <CheckboxRow
-            checked={form.timed}
-            fields={
-              // Dimmed while the table is untimed. A click on them then checks the box, like a
-              // click anywhere else on the row.
+        )}
+        <CheckboxRow
+          checked={form.timed}
+          // A narrow screen puts the fields below the description and the box.
+          className="tw:narrow-640:flex-row tw:narrow-640:flex-wrap tw:narrow-640:items-center"
+          fields={
+            <div className="tw:narrow-640:order-last tw:narrow-640:basis-full">
+              {/* Dimmed while the table is untimed. A click on them then checks the box, like a
+                  click anywhere else on the row. */}
               <div
                 className={`tw:flex tw:items-center tw:gap-[0.5em] tw:whitespace-nowrap ${TIME_FIELDS_WIDTH}${form.timed ? " tw:relative tw:z-1" : ""}`}
                 style={form.timed ? undefined : { opacity: DIMMED_OPACITY }}
@@ -427,77 +422,79 @@ export function CreateGame(): React.JSX.Element {
                 />
                 sec per turn
               </div>
-            }
-            help={HELP.timed}
-            icon="fa-clock"
-            id="createTableTimed"
-            onChange={(checked) => {
-              change({ timed: checked }, true);
-            }}
-          >
-            Timed
-          </CheckboxRow>
-          <li className="lobby-row">
-            <span className="lobby-row-text" id="createTableMaxPlayersLabel">
-              <i className="fas fa-users fa-fw" />
-              Max Players
-            </span>
-            {/* As wide as the text fields, so that their edges line up. */}
-            <Segmented
-              className="tw:w-[20em] tw:narrow-640:w-auto tw:[&>label]:flex-1"
-              labelId="createTableMaxPlayersLabel"
-              name="createTableMaxPlayers"
-              onChange={(maxPlayers) => {
-                change({ maxPlayers }, true);
-              }}
-              options={VALID_NUM_PLAYERS.map(
-                (numPlayers) => [numPlayers, numPlayers.toString()] as const,
-              )}
-              value={form.maxPlayers}
-            />
-          </li>
-          {/* The password cannot change once the table exists. */}
-          {mode === "create" && (
-            <li className="lobby-row">
-              <div className="lobby-row-label">
-                <RowLabel htmlFor="createTablePassword" icon="fa-key">
-                  Password
-                </RowLabel>
-                <HelpLink help={HELP.password} />
-              </div>
-              <input
-                id="createTablePassword"
-                onChange={(event) => {
-                  change({ password: event.target.value }, false);
-                }}
-                placeholder="Optional"
-                type="text"
-                value={form.password}
-              />
-            </li>
-          )}
-          <li className="lobby-row">
-            <div className="lobby-row-label">
-              <RowLabel htmlFor="create-game-seed" icon="fa-seedling">
-                Custom Seed
-              </RowLabel>
-              <HelpLink help={HELP.customSeed} />
             </div>
-            <CheckedInput
-              autoComplete="off"
-              error={errors.seed}
-              id="create-game-seed"
-              maxLength={MAX_SEED_LENGTH}
-              onChange={(value) => {
-                change({ seed: value }, false);
+          }
+          help={HELP.timed}
+          icon="fa-clock"
+          id="createTableTimed"
+          onChange={(checked) => {
+            change({ timed: checked }, true);
+          }}
+        >
+          Timed
+        </CheckboxRow>
+        <li className="lobby-row">
+          <span className="lobby-row-text" id="createTableMaxPlayersLabel">
+            <i className="fas fa-users fa-fw" />
+            Max Players
+          </span>
+          {/* As wide as the text fields, so that their edges line up. */}
+          <Segmented
+            className="tw:w-[20em] tw:narrow-640:w-auto tw:[&>label]:flex-1"
+            labelId="createTableMaxPlayersLabel"
+            name="createTableMaxPlayers"
+            onChange={(maxPlayers) => {
+              change({ maxPlayers }, true);
+            }}
+            options={VALID_NUM_PLAYERS.map(
+              (numPlayers) => [numPlayers, numPlayers.toString()] as const,
+            )}
+            value={form.maxPlayers}
+          />
+        </li>
+        {/* The password cannot change once the table exists. */}
+        {mode === "create" && (
+          <li className="lobby-row">
+            <RowLabel
+              help={HELP.password}
+              htmlFor="createTablePassword"
+              icon="fa-key"
+            >
+              Password
+            </RowLabel>
+            <input
+              id="createTablePassword"
+              onChange={(event) => {
+                change({ password: event.target.value }, false);
               }}
               placeholder="Optional"
-              spellCheck={false}
-              value={form.seed}
+              type="text"
+              value={form.password}
             />
           </li>
-        </ul>
-      </div>
+        )}
+        <li className="lobby-row">
+          <RowLabel
+            help={HELP.customSeed}
+            htmlFor="create-game-seed"
+            icon="fa-seedling"
+          >
+            Custom Seed
+          </RowLabel>
+          <CheckedInput
+            autoComplete="off"
+            error={errors.seed}
+            id="create-game-seed"
+            maxLength={MAX_SEED_LENGTH}
+            onChange={(value) => {
+              change({ seed: value }, false);
+            }}
+            placeholder="Optional"
+            spellCheck={false}
+            value={form.seed}
+          />
+        </li>
+      </RowGroup>
 
       {/* A disabled button gets no pointer events, so this one only looks disabled, to keep its
           tooltip. */}
@@ -661,110 +658,5 @@ function OptionGroup({
       </legend>
       {children}
     </optgroup>
-  );
-}
-
-function RowLabel({
-  children,
-  htmlFor,
-  icon,
-}: {
-  readonly children: React.ReactNode;
-  readonly htmlFor: string;
-  readonly icon: string;
-}) {
-  return (
-    <label htmlFor={htmlFor}>
-      <i className={`fas ${icon} fa-fw`} />
-      {children}
-    </label>
-  );
-}
-
-/**
- * A link to the manual beside a description. Its tooltip shows what the manual says. A tap on a
- * touch screen opens the manual.
- */
-export function HelpLink({ help }: { readonly help: Help }): React.JSX.Element {
-  const html = help.paragraphs
-    .map((paragraph) => `<p class="tw:m-0">${escapeHtml(paragraph)}</p>`)
-    .join("");
-  return (
-    <a
-      aria-label={help.label}
-      href={help.href}
-      ref={tooltipRefHtml(
-        `<div class="tw:flex tw:flex-col tw:gap-[0.5em]">${html}</div>`,
-        { tapOpens: false },
-      )}
-      rel="noopener noreferrer"
-      target="_blank"
-    >
-      <i className="fas fa-circle-question tw:hover:text-(--link)" />
-    </a>
-  );
-}
-
-function CheckboxRow({
-  checked,
-  children,
-  disabled = false,
-  fields,
-  help,
-  icon,
-  id,
-  onChange,
-}: {
-  readonly checked: boolean;
-  readonly children: React.ReactNode;
-  readonly disabled?: boolean;
-  /** Fields between the description and the box. A narrow screen puts them below both. */
-  readonly fields?: React.ReactNode;
-  readonly help?: Help;
-  readonly icon: string;
-  readonly id: string;
-  readonly onChange: (checked: boolean) => void;
-}) {
-  const label = (
-    <RowLabel htmlFor={id} icon={icon}>
-      {children}
-    </RowLabel>
-  );
-
-  return (
-    <li
-      className={
-        fields === undefined
-          ? "lobby-row"
-          : "lobby-row tw:narrow-640:flex-row tw:narrow-640:flex-wrap tw:narrow-640:items-center"
-      }
-      style={disabled ? { opacity: DIMMED_OPACITY } : undefined}
-    >
-      {help === undefined ? (
-        label
-      ) : (
-        <div className="lobby-row-label">
-          {label}
-          <HelpLink help={help} />
-        </div>
-      )}
-      {fields !== undefined && (
-        <div className="tw:narrow-640:order-last tw:narrow-640:basis-full">
-          {fields}
-        </div>
-      )}
-      <span className="lobby-row-checkbox">
-        <input
-          checked={checked}
-          disabled={disabled}
-          id={id}
-          onChange={(event) => {
-            onChange(event.target.checked);
-          }}
-          type="checkbox"
-        />
-        <label htmlFor={id} />
-      </span>
-    </li>
   );
 }

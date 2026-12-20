@@ -16,12 +16,12 @@ import {
 import { parseIntSafe } from "complete-common";
 import { useEffect, useRef, useState } from "react";
 import { CheckedInput } from "../CheckedInput.tsx";
-import { HelpLink } from "../createGame/CreateGame.tsx";
 import { getGameIdError } from "../createGameForm.ts";
 import type { GameJson } from "../gameJson.ts";
 import { parseGameJson } from "../gameJson.ts";
 import { HELP } from "../help.ts";
 import * as lobbyPage from "../lobbyPage.ts";
+import { CheckboxRow, RowGroup, RowLabel } from "../LobbyRows.tsx";
 import { PageTitle } from "../PageTitle.tsx";
 import { replayVisibility } from "../replayVisibility.ts";
 import { Segmented } from "../Segmented.tsx";
@@ -147,118 +147,102 @@ export function WatchReplay(): React.JSX.Element {
     >
       <PageTitle>Watch a Specific Replay</PageTitle>
 
-      <div className="lobby-group">
-        <h3>Replay</h3>
-        <ul className="lobby-rows">
+      <RowGroup heading="Replay">
+        <li className="lobby-row">
+          <span className="lobby-row-text">
+            <i className="fas fa-database fa-fw" />
+            Source
+          </span>
+          <Segmented
+            name="replay-source"
+            onChange={setSource}
+            options={[
+              ["id", "Database ID"],
+              ["json", "JSON Data"],
+            ]}
+            value={source}
+          />
+        </li>
+        {source === "id" ? (
           <li className="lobby-row">
-            <span className="lobby-row-text">
-              <i className="fas fa-database fa-fw" />
-              Source
-            </span>
-            <Segmented
-              name="replay-source"
-              onChange={setSource}
-              options={[
-                ["id", "Database ID"],
-                ["json", "JSON Data"],
-              ]}
-              value={source}
+            <RowLabel htmlFor="replay-id" icon="fa-fingerprint">
+              ID
+            </RowLabel>
+            <CheckedInput
+              autoComplete="off"
+              error={idError}
+              id="replay-id"
+              inputMode="numeric"
+              onChange={setGameId}
+              placeholder="Game ID"
+              ref={gameIdRef}
+              value={gameId}
             />
           </li>
-          {source === "id" ? (
-            <li className="lobby-row">
-              <label htmlFor="replay-id">
-                <i className="fas fa-fingerprint fa-fw" />
-                ID
-              </label>
-              <CheckedInput
-                autoComplete="off"
-                error={idError}
-                id="replay-id"
-                inputMode="numeric"
-                onChange={setGameId}
-                placeholder="Game ID"
-                ref={gameIdRef}
-                value={gameId}
-              />
-            </li>
-          ) : (
-            // A pasted game is too long for one line, so its box goes below its description.
-            <li className="lobby-row tw:flex-col tw:items-stretch tw:gap-2">
-              <div className="lobby-row-label">
-                <label htmlFor="replay-json">
-                  <i className="fas fa-table fa-fw" />
-                  JSON
-                </label>
-                <HelpLink help={HELP.jsonGames} />
-              </div>
-              <textarea
-                className="tw:min-h-[9em] tw:resize-y"
-                id="replay-json"
-                onChange={(event) => {
-                  setJson(event.target.value);
-                }}
-                // Enter adds a line here, so a modifier is needed to submit.
-                onKeyDown={(event) => {
-                  if (
-                    event.key !== "Enter"
-                    || (!event.ctrlKey && !event.metaKey)
-                  ) {
-                    return;
-                  }
+        ) : (
+          // A pasted game is too long for one line, so its box goes below its description.
+          <li className="lobby-row tw:flex-col tw:items-stretch tw:gap-2">
+            <RowLabel
+              help={HELP.jsonGames}
+              htmlFor="replay-json"
+              icon="fa-table"
+            >
+              JSON
+            </RowLabel>
+            <textarea
+              className="tw:min-h-[9em] tw:resize-y"
+              id="replay-json"
+              onChange={(event) => {
+                setJson(event.target.value);
+              }}
+              // Enter adds a line here, so a modifier is needed to submit.
+              onKeyDown={(event) => {
+                if (
+                  event.key !== "Enter"
+                  || (!event.ctrlKey && !event.metaKey)
+                ) {
+                  return;
+                }
 
-                  event.preventDefault();
-                  submit();
-                }}
-                placeholder="Paste the game's JSON data (Ctrl+Enter to watch)"
-                ref={jsonRef}
-                value={json}
-              />
-            </li>
-          )}
-        </ul>
-      </div>
-
-      <div className="lobby-group">
-        <h3>Viewing</h3>
-        <ul className="lobby-rows">
-          <li className="lobby-row">
-            <span className="lobby-row-text">
-              <i className="fas fa-share-nodes fa-fw" />
-              Visibility
-            </span>
-            <Segmented
-              name="replay-visibility"
-              onChange={setVisibility}
-              options={[
-                ["solo", "Solo"],
-                ["shared", "Shared"],
-              ]}
-              value={visibility}
+                event.preventDefault();
+                submit();
+              }}
+              placeholder="Paste the game's JSON data (Ctrl+Enter to watch)"
+              ref={jsonRef}
+              value={json}
             />
           </li>
-          <li className={`lobby-row ${sharedRowClass}`} style={fadeStyle}>
-            <div className="lobby-row-label">
-              <label htmlFor="replay-spoiler-free">
-                <i className="fas fa-eye-slash fa-fw" />
-                Spoiler-free review
-              </label>
-              <HelpLink help={HELP.spoilerFree} />
-            </div>
-            <span className="lobby-row-checkbox">
-              <input
-                checked={spoilerFree}
-                id="replay-spoiler-free"
-                onChange={(event) => {
-                  setSpoilerFree(event.target.checked);
-                }}
-                type="checkbox"
-              />
-              <label htmlFor="replay-spoiler-free" />
-            </span>
-          </li>
-        </ul>
-      </div>
+        )}
+      </RowGroup>
+
+      <RowGroup heading="Viewing">
+        <li className="lobby-row">
+          <span className="lobby-row-text">
+            <i className="fas fa-share-nodes fa-fw" />
+            Visibility
+          </span>
+          <Segmented
+            name="replay-visibility"
+            onChange={setVisibility}
+            options={[
+              ["solo", "Solo"],
+              ["shared", "Shared"],
+            ]}
+            value={visibility}
+          />
+        </li>
+        <CheckboxRow
+          checked={spoilerFree}
+          className={sharedRowClass}
+          help={HELP.spoilerFree}
+          icon="fa-eye-slash"
+          id="replay-spoiler-free"
+          onChange={setSpoilerFree}
+          style={fadeStyle}
+        >
+          Spoiler-free review
+        </CheckboxRow>
+      </RowGroup>
 
       {error !== undefined && (
         <p

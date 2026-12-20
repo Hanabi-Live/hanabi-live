@@ -21,6 +21,7 @@ import {
 } from "@hanabi-live/data";
 import { iRange, parseIntSafe } from "complete-common";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { CheckboxRow, RowGroup, RowLabel } from "../LobbyRows.tsx";
 import { PageTitle } from "../PageTitle.tsx";
 
 /** How long "Saved" stays beside a setting before it fades out. */
@@ -39,76 +40,67 @@ export function SettingsPage(): React.JSX.Element {
     <>
       <PageTitle>Settings</PageTitle>
 
-      <div className="lobby-group">
-        <h3>Notifications &amp; Sound</h3>
-        <ul className="lobby-rows">
-          <CheckboxRow icon="fa-bell" setting="desktopNotification">
-            Show a desktop notification when it reaches your turn
-          </CheckboxRow>
-          <SoundMoveRow />
-          <CheckboxRow icon="fa-stopwatch" setting="soundTimer">
-            Play a sound when a timer is below 10 seconds
-          </CheckboxRow>
-          <VolumeRow />
-        </ul>
-      </div>
+      <RowGroup heading="Notifications & Sound">
+        <SettingRow icon="fa-bell" setting="desktopNotification">
+          Show a desktop notification when it reaches your turn
+        </SettingRow>
+        <SoundMoveRow />
+        <SettingRow icon="fa-stopwatch" setting="soundTimer">
+          Play a sound when a timer is below 10 seconds
+        </SettingRow>
+        <VolumeRow />
+      </RowGroup>
 
-      <div className="lobby-group">
-        <h3>Appearance</h3>
-        <ul className="lobby-rows">
-          <CheckboxRow icon="fa-shapes" setting="newUi">
-            New UI (redesigned game screen, in testing)
-          </CheckboxRow>
-          <CheckboxRow icon="fa-circle-half-stroke" setting="darkMode">
-            Dark mode (only applies to non-game screens)
-          </CheckboxRow>
-          <CheckboxRow icon="fa-table-columns" setting="keldonMode">
-            Keldon mode (hands spread around the table; legacy UI only)
-          </CheckboxRow>
-          <CheckboxRow icon="fa-paintbrush" setting="styleNumbers">
-            Make numbers on cards match the art style (legacy UI only)
-          </CheckboxRow>
-          <CheckboxRow icon="fa-eye" setting="colorblindMode">
-            Colorblind mode
-          </CheckboxRow>
-          <CheckboxRow icon="fa-clock" setting="showTimerInUntimed">
-            Show timers in untimed games
-          </CheckboxRow>
-          <CheckboxRow icon="fa-wind" setting="reducedMotion">
-            Reduced motion (fewer animations)
-          </CheckboxRow>
-        </ul>
-      </div>
+      <RowGroup heading="Appearance">
+        <SettingRow icon="fa-shapes" setting="newUi">
+          New UI (redesigned game screen, in testing)
+        </SettingRow>
+        <SettingRow icon="fa-circle-half-stroke" setting="darkMode">
+          Dark mode (only applies to non-game screens)
+        </SettingRow>
+        <SettingRow icon="fa-table-columns" setting="keldonMode">
+          Keldon mode (hands spread around the table; legacy UI only)
+        </SettingRow>
+        <SettingRow icon="fa-paintbrush" setting="styleNumbers">
+          Make numbers on cards match the art style (legacy UI only)
+        </SettingRow>
+        <SettingRow icon="fa-eye" setting="colorblindMode">
+          Colorblind mode
+        </SettingRow>
+        <SettingRow icon="fa-clock" setting="showTimerInUntimed">
+          Show timers in untimed games
+        </SettingRow>
+        <SettingRow icon="fa-wind" setting="reducedMotion">
+          Reduced motion (fewer animations)
+        </SettingRow>
+      </RowGroup>
 
-      <div className="lobby-group">
-        <h3>Expert Features</h3>
-        <ul className="lobby-rows">
-          <CheckboxRow icon="fa-heading" setting="hGroupConventions">
-            Enable{" "}
-            <a
-              href="https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/features.md#h-group-conventions"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              H-Group
-            </a>{" "}
-            features
-          </CheckboxRow>
-          {/* The level only matters to people who use the H-Group features. */}
-          <HGroupLevelRow shown={hGroupConventions} />
-          <CheckboxRow icon="fa-forward" setting="preplay">
-            Enable pre-playing cards
-          </CheckboxRow>
-          <CheckboxRow icon="fa-person-running" setting="speedrunFeatures">
-            Enable speedrun controls
-          </CheckboxRow>
-        </ul>
-      </div>
+      <RowGroup heading="Expert Features">
+        <SettingRow icon="fa-heading" setting="hGroupConventions">
+          Enable{" "}
+          <a
+            href="https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/features.md#h-group-conventions"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            H-Group
+          </a>{" "}
+          features
+        </SettingRow>
+        {/* The level only matters to people who use the H-Group features. */}
+        <HGroupLevelRow shown={hGroupConventions} />
+        <SettingRow icon="fa-forward" setting="preplay">
+          Enable pre-playing cards
+        </SettingRow>
+        <SettingRow icon="fa-person-running" setting="speedrunFeatures">
+          Enable speedrun controls
+        </SettingRow>
+      </RowGroup>
     </>
   );
 }
 
-function CheckboxRow({
+function SettingRow({
   children,
   icon,
   setting,
@@ -121,37 +113,30 @@ function CheckboxRow({
   const [status, showSaved] = useSavedStatus();
 
   return (
-    <li className="lobby-row">
-      <RowLabel htmlFor={setting} icon={icon}>
-        {children}
-      </RowLabel>
-      {status}
-      <span className="lobby-row-checkbox">
-        <input
-          checked={checked}
-          id={setting}
-          onChange={(event) => {
-            const value = event.target.checked;
-            // Apply the theme first: a change that cannot be sent replies at once, and its undo
-            // must come last.
-            if (setting === "darkMode") {
-              theme.setDarkMode(value);
-            }
-            changeSetting({ [setting]: value }, (saved) => {
-              showSaved(saved);
-              if (!saved && setting === "darkMode") {
-                theme.setDarkMode(!value);
-              }
-            });
-            if (setting === "desktopNotification" && value) {
-              notifications.test();
-            }
-          }}
-          type="checkbox"
-        />
-        <label htmlFor={setting} />
-      </span>
-    </li>
+    <CheckboxRow
+      checked={checked}
+      fields={status}
+      icon={icon}
+      id={setting}
+      onChange={(value) => {
+        // Apply the theme first: a change that cannot be sent replies at once, and its undo must
+        // come last.
+        if (setting === "darkMode") {
+          theme.setDarkMode(value);
+        }
+        changeSetting({ [setting]: value }, (saved) => {
+          showSaved(saved);
+          if (!saved && setting === "darkMode") {
+            theme.setDarkMode(!value);
+          }
+        });
+        if (setting === "desktopNotification" && value) {
+          notifications.test();
+        }
+      }}
+    >
+      {children}
+    </CheckboxRow>
   );
 }
 
@@ -351,23 +336,6 @@ function moveInLevelGrid(event: React.KeyboardEvent<HTMLSelectElement>) {
   if (index >= 0 && index !== option.index) {
     options[index]?.focus();
   }
-}
-
-function RowLabel({
-  children,
-  htmlFor,
-  icon,
-}: {
-  readonly children: React.ReactNode;
-  readonly htmlFor: string;
-  readonly icon: string;
-}) {
-  return (
-    <label htmlFor={htmlFor}>
-      <i className={`fas ${icon} fa-fw`} />
-      {children}
-    </label>
-  );
 }
 
 /**
