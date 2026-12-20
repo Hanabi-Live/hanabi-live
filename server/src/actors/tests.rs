@@ -299,6 +299,26 @@ async fn fixture_store() -> Result<Option<(TestDb, Store, LiveState)>> {
     let store = Store::fixture(db.pool.clone(), state.clone());
     Ok(Some((db, store, state)))
 }
+/// Saves `table`, and makes the actor that runs it. The receiver gets what the actor sends to the
+/// hub.
+pub(super) async fn saved_actor(
+    store: &Store,
+    table: TableSnapshot,
+) -> Result<(TableActor, mpsc::Receiver<HubCommand>)> {
+    let revision = store.save_at(&table, 0).await?;
+    let (hub, notifications) = mpsc::channel(64);
+    let capacity = Arc::new(Semaphore::new(1));
+    let saved = store.saved_at(table.id, revision).await?;
+    let actor = TableActor::new(
+        table,
+        saved,
+        store.clone(),
+        hub,
+        capacity.try_acquire_owned()?,
+        crate::server_info::test_info(),
+    );
+    Ok((actor, notifications))
+}
 pub(super) fn pregame(id: TableId) -> TableSnapshot {
     TableSnapshot {
         format: FORMAT.into(),
@@ -355,18 +375,7 @@ async fn joining_or_reattending_a_review_does_not_restart_its_idle_timer() -> Re
         let finished = table.game().unwrap().finished;
         let duration = table.game().unwrap().duration;
         let clocks = table.game().unwrap().clocks.clone();
-        let revision = store.save_at(&table, 0).await?;
-        let (hub, _notifications) = mpsc::channel(16);
-        let capacity = Arc::new(Semaphore::new(1));
-        let saved = store.saved_at(table.id, revision).await?;
-        let mut actor = TableActor::new(
-            table,
-            saved,
-            store.clone(),
-            hub,
-            capacity.try_acquire_owned()?,
-            crate::server_info::test_info(),
-        );
+        let (mut actor, _notifications) = saved_actor(&store, table).await?;
         actor.anchor = Instant::now()
             .checked_sub(Duration::from_millis(900))
             .unwrap();
@@ -414,18 +423,7 @@ async fn restarting_without_the_original_players_names_who_is_missing() -> Resul
     let id = store.allocate_table().await?;
     let mut table = review(id, EndCondition::TerminatedByPlayer)?;
     table.visible = true;
-    let revision = store.save_at(&table, 0).await?;
-    let (hub, _notifications) = mpsc::channel(16);
-    let capacity = Arc::new(Semaphore::new(1));
-    let saved = store.saved_at(table.id, revision).await?;
-    let mut actor = TableActor::new(
-        table,
-        saved,
-        store.clone(),
-        hub,
-        capacity.try_acquire_owned()?,
-        crate::server_info::test_info(),
-    );
+    let (mut actor, _notifications) = saved_actor(&store, table).await?;
     let (leader, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
     actor
         .attendees
@@ -474,18 +472,7 @@ async fn replay_viewers_get_review_time_without_the_idle_time() -> Result<()> {
     .await?;
     let id = store.allocate_table().await?;
     let table = review(id, EndCondition::TerminatedByPlayer)?;
-    let revision = store.save_at(&table, 0).await?;
-    let (hub, _notifications) = mpsc::channel(16);
-    let capacity = Arc::new(Semaphore::new(1));
-    let saved = store.saved_at(table.id, revision).await?;
-    let mut actor = TableActor::new(
-        table,
-        saved,
-        store.clone(),
-        hub,
-        capacity.try_acquire_owned()?,
-        crate::server_info::test_info(),
-    );
+    let (mut actor, _notifications) = saved_actor(&store, table).await?;
     let ago = |seconds| Instant::now().checked_sub(Duration::from_secs(seconds));
     let (alice, _alice_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
     let (cathy, _cathy_frames) = Session::new(UserId::new(3).unwrap(), "Cathy".into(), 1);
@@ -532,18 +519,7 @@ async fn idle_reviews_expire_without_someone_joining() -> Result<()> {
     let id = store.allocate_table().await?;
     let mut table = review(id, EndCondition::TerminatedByPlayer)?;
     table.game_mut().unwrap().idle_remaining = 1000;
-    let revision = store.save_at(&table, 0).await?;
-    let (hub, mut notifications) = mpsc::channel(16);
-    let capacity = Arc::new(Semaphore::new(1));
-    let saved = store.saved_at(table.id, revision).await?;
-    let mut actor = TableActor::new(
-        table,
-        saved,
-        store.clone(),
-        hub,
-        capacity.try_acquire_owned()?,
-        crate::server_info::test_info(),
-    );
+    let (mut actor, mut notifications) = saved_actor(&store, table).await?;
     actor.anchor = Instant::now().checked_sub(Duration::from_secs(2)).unwrap();
     actor.tick().await?;
     ensure!(
@@ -724,18 +700,7 @@ async fn idle_live_games_warn_once_and_players_can_keep_them_going() -> Result<(
         snapshot: Box::new(snapshot),
         runtime: crate::model::LiveRuntime::default(),
     };
-    let revision = store.save_at(&table, 0).await?;
-    let (hub, mut notifications) = mpsc::channel(64);
-    let capacity = Arc::new(Semaphore::new(1));
-    let saved = store.saved_at(table.id, revision).await?;
-    let mut actor = TableActor::new(
-        table,
-        saved,
-        store.clone(),
-        hub,
-        capacity.try_acquire_owned()?,
-        crate::server_info::test_info(),
-    );
+    let (mut actor, mut notifications) = saved_actor(&store, table).await?;
     let player = actor.table.players()[0].user()?;
     let (alice, _alice_frames) = Session::new(player, "Alice".into(), 1);
     let (viewer, _viewer_frames) = Session::new(UserId::new(99).unwrap(), "Viewer".into(), 1);
@@ -819,18 +784,7 @@ async fn spectating_a_live_game_does_not_refresh_its_idle_deadline() -> Result<(
         snapshot: Box::new(snapshot),
         runtime: crate::model::LiveRuntime::default(),
     };
-    let revision = store.save_at(&table, 0).await?;
-    let (hub, _notifications) = mpsc::channel(16);
-    let capacity = Arc::new(Semaphore::new(1));
-    let saved = store.saved_at(table.id, revision).await?;
-    let mut actor = TableActor::new(
-        table,
-        saved,
-        store.clone(),
-        hub,
-        capacity.try_acquire_owned()?,
-        crate::server_info::test_info(),
-    );
+    let (mut actor, _notifications) = saved_actor(&store, table).await?;
     actor.anchor = Instant::now()
         .checked_sub(Duration::from_millis(900))
         .unwrap();
@@ -1014,18 +968,7 @@ async fn restored_pregames_allow_reconnects_and_keep_connected_afk_players() -> 
     let id = store.allocate_table().await?;
     let mut table = pregame(id);
     table.created = OffsetDateTime::now_utc() - TimeDuration::days(1);
-    let revision = store.save_at(&table, 0).await?;
-    let (hub, _notifications) = mpsc::channel(32);
-    let capacity = Arc::new(Semaphore::new(1));
-    let saved = store.saved_at(table.id, revision).await?;
-    let mut actor = TableActor::new(
-        table,
-        saved,
-        store.clone(),
-        hub,
-        capacity.try_acquire_owned()?,
-        crate::server_info::test_info(),
-    );
+    let (mut actor, _notifications) = saved_actor(&store, table).await?;
     let now = Instant::now();
     actor.cleanup(now).await?;
     ensure!(
@@ -1072,18 +1015,7 @@ async fn a_join_whose_session_was_replaced_during_the_save_wakes_the_cleanup() -
     };
     let id = store.allocate_table().await?;
     let table = pregame(id);
-    let revision = store.save_at(&table, 0).await?;
-    let (hub, _notifications) = mpsc::channel(32);
-    let capacity = Arc::new(Semaphore::new(1));
-    let saved = store.saved_at(table.id, revision).await?;
-    let mut actor = TableActor::new(
-        table,
-        saved,
-        store.clone(),
-        hub,
-        capacity.try_acquire_owned()?,
-        crate::server_info::test_info(),
-    );
+    let (mut actor, _notifications) = saved_actor(&store, table).await?;
     // The player connected again while the table saved the join. The hub did not tell the table,
     // because the table did not list the player yet.
     let (replaced, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
@@ -1207,18 +1139,7 @@ async fn a_failed_save_does_not_use_up_the_full_table_notice() -> Result<()> {
     };
     let id = store.allocate_table().await?;
     let table = pregame(id);
-    let revision = store.save_at(&table, 0).await?;
-    let (hub, _notifications) = mpsc::channel(32);
-    let capacity = Arc::new(Semaphore::new(1));
-    let saved = store.saved_at(table.id, revision).await?;
-    let mut actor = TableActor::new(
-        table,
-        saved,
-        store.clone(),
-        hub,
-        capacity.try_acquire_owned()?,
-        crate::server_info::test_info(),
-    );
+    let (mut actor, _notifications) = saved_actor(&store, table).await?;
     let (bob, _frames) = Session::new(UserId::new(2).unwrap(), "Bob".into(), 1);
     // Another save makes the first notice's save fail.
     let newer = store.save_at(&actor.table, actor.saved.revision).await?;
@@ -1689,18 +1610,7 @@ async fn unlocked_achievements_reach_the_table_chat_and_the_player() -> Result<(
     };
     let id = store.allocate_table().await?;
     let table = review(id, EndCondition::TerminatedByPlayer)?;
-    let revision = store.save_at(&table, 0).await?;
-    let (hub, mut notifications) = mpsc::channel(16);
-    let capacity = Arc::new(Semaphore::new(1));
-    let saved = store.saved_at(table.id, revision).await?;
-    let mut actor = TableActor::new(
-        table,
-        saved,
-        store.clone(),
-        hub,
-        capacity.try_acquire_owned()?,
-        crate::server_info::test_info(),
-    );
+    let (mut actor, mut notifications) = saved_actor(&store, table).await?;
     let (alice, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
     actor.reattend(alice, &BTreeSet::new(), false, None).await?;
     while notifications.try_recv().is_ok() {}
@@ -1878,18 +1788,7 @@ async fn a_failed_leave_keeps_the_seat_of_a_player_in_the_lobby() -> Result<()> 
             stats: crate::stats::zero_stats(),
         });
     }
-    let revision = store.save_at(&table, 0).await?;
-    let (hub, _notifications) = mpsc::channel(32);
-    let capacity = Arc::new(Semaphore::new(1));
-    let saved = store.saved_at(table.id, revision).await?;
-    let mut actor = TableActor::new(
-        table,
-        saved,
-        store.clone(),
-        hub,
-        capacity.try_acquire_owned()?,
-        crate::server_info::test_info(),
-    );
+    let (mut actor, _notifications) = saved_actor(&store, table).await?;
     // Bob returned to the lobby and kept his seat.
     let (bob, _frames) = Session::new(bob_id, "Bob".into(), 1);
     actor.keep_lobby_seat(bob.clone());

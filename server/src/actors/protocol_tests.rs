@@ -991,18 +991,7 @@ async fn abandoned_shared_reviews_expire_without_a_new_visitor() -> Result<()> {
         for recovered in [false, true] {
             let id = h.store.allocate_table().await?;
             let table = tests::review(id, EndCondition::TerminatedByPlayer)?;
-            let revision = h.store.save_at(&table, 0).await?;
-            let (hub, mut notifications) = mpsc::channel(32);
-            let capacity = Arc::new(Semaphore::new(1));
-            let saved = h.store.saved_at(table.id, revision).await?;
-            let mut actor = TableActor::new(
-                table,
-                saved,
-                h.store.clone(),
-                hub,
-                capacity.try_acquire_owned()?,
-                crate::server_info::test_info(),
-            );
+            let (mut actor, mut notifications) = tests::saved_actor(&h.store, table).await?;
             if !recovered {
                 actor.initialize(h.users[0].clone(), vec![]).await?;
                 h.users[0].cancel.cancel();
@@ -1046,18 +1035,7 @@ async fn a_disconnected_replay_leader_keeps_the_lead_for_a_grace_period() -> Res
     let outcome = async {
         let id = h.store.allocate_table().await?;
         let table = tests::review(id, EndCondition::TerminatedByPlayer)?;
-        let revision = h.store.save_at(&table, 0).await?;
-        let (hub, _notifications) = mpsc::channel(32);
-        let capacity = Arc::new(Semaphore::new(1));
-        let saved = h.store.saved_at(table.id, revision).await?;
-        let mut actor = TableActor::new(
-            table,
-            saved,
-            h.store.clone(),
-            hub,
-            capacity.try_acquire_owned()?,
-            crate::server_info::test_info(),
-        );
+        let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
         let alice = UserId::new(1).unwrap();
         ensure!(actor.table.owner.user_id == alice);
         for user in &h.users {
@@ -1092,18 +1070,7 @@ async fn a_new_replay_leader_gets_a_grace_period_of_their_own() -> Result<()> {
     let outcome = async {
         let id = h.store.allocate_table().await?;
         let table = tests::review(id, EndCondition::TerminatedByPlayer)?;
-        let revision = h.store.save_at(&table, 0).await?;
-        let (hub, _notifications) = mpsc::channel(32);
-        let capacity = Arc::new(Semaphore::new(1));
-        let saved = h.store.saved_at(table.id, revision).await?;
-        let mut actor = TableActor::new(
-            table,
-            saved,
-            h.store.clone(),
-            hub,
-            capacity.try_acquire_owned()?,
-            crate::server_info::test_info(),
-        );
+        let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
         for user in &h.users {
             actor
                 .reattend(user.clone(), &BTreeSet::new(), true, None)
@@ -1145,18 +1112,7 @@ async fn a_replay_leader_after_a_leave_gets_a_grace_period_of_their_own() -> Res
     let outcome = async {
         let id = h.store.allocate_table().await?;
         let table = tests::review(id, EndCondition::TerminatedByPlayer)?;
-        let revision = h.store.save_at(&table, 0).await?;
-        let (hub, _notifications) = mpsc::channel(32);
-        let capacity = Arc::new(Semaphore::new(1));
-        let saved = h.store.saved_at(table.id, revision).await?;
-        let mut actor = TableActor::new(
-            table,
-            saved,
-            h.store.clone(),
-            hub,
-            capacity.try_acquire_owned()?,
-            crate::server_info::test_info(),
-        );
+        let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
         for user in &h.users {
             actor
                 .reattend(user.clone(), &BTreeSet::new(), true, None)
@@ -1208,18 +1164,7 @@ async fn rejoining_a_shared_review_cancels_its_empty_room_deadline() -> Result<(
         let mut table = tests::review(id, EndCondition::TerminatedByPlayer)?;
         let idle_remaining = IDLE_TIMEOUT_MS / 2;
         table.game_mut().unwrap().idle_remaining = idle_remaining;
-        let revision = h.store.save_at(&table, 0).await?;
-        let (hub, _notifications) = mpsc::channel(32);
-        let capacity = Arc::new(Semaphore::new(1));
-        let saved = h.store.saved_at(table.id, revision).await?;
-        let mut actor = TableActor::new(
-            table,
-            saved,
-            h.store.clone(),
-            hub,
-            capacity.try_acquire_owned()?,
-            crate::server_info::test_info(),
-        );
+        let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
         actor
             .cleanup(Instant::now().checked_sub(Duration::from_secs(61)).unwrap())
             .await?;
@@ -1257,18 +1202,7 @@ async fn shared_review_chat_refreshes_idle_and_inactive_reviews_expire() -> Resu
     let outcome = Box::pin(async {
         let id = h.store.allocate_table().await?;
         let table = tests::review(id, EndCondition::TerminatedByPlayer)?;
-        let revision = h.store.save_at(&table, 0).await?;
-        let (hub, _notifications) = mpsc::channel(32);
-        let capacity = Arc::new(Semaphore::new(1));
-        let saved = h.store.saved_at(table.id, revision).await?;
-        let mut actor = TableActor::new(
-            table,
-            saved,
-            h.store.clone(),
-            hub,
-            capacity.try_acquire_owned()?,
-            crate::server_info::test_info(),
-        );
+        let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
         actor.initialize(h.users[0].clone(), vec![]).await?;
         for text in ["We are still discussing this game.", "/random 1"] {
             let mut next = actor.candidate();
@@ -1315,18 +1249,7 @@ async fn a_solo_replay_stays_open_while_its_viewer_is_active() -> Result<()> {
         let id = h.store.allocate_table().await?;
         let mut table = tests::review(id, EndCondition::TerminatedByPlayer)?;
         table.visible = false;
-        let revision = h.store.save_at(&table, 0).await?;
-        let (hub, _notifications) = mpsc::channel(32);
-        let capacity = Arc::new(Semaphore::new(1));
-        let saved = h.store.saved_at(table.id, revision).await?;
-        let mut actor = TableActor::new(
-            table,
-            saved,
-            h.store.clone(),
-            hub,
-            capacity.try_acquire_owned()?,
-            crate::server_info::test_info(),
-        );
+        let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
         actor.initialize(h.users[0].clone(), vec![]).await?;
         let mut next = actor.candidate();
         next.game_mut().unwrap().idle_remaining = 1000;
@@ -1493,18 +1416,7 @@ async fn shared_review_hypothetical_actions_refresh_idle() -> Result<()> {
     let outcome = async {
         let id = h.store.allocate_table().await?;
         let table = tests::review(id, EndCondition::TerminatedByPlayer)?;
-        let revision = h.store.save_at(&table, 0).await?;
-        let (hub, _notifications) = mpsc::channel(32);
-        let capacity = Arc::new(Semaphore::new(1));
-        let saved = h.store.saved_at(table.id, revision).await?;
-        let mut actor = TableActor::new(
-            table,
-            saved,
-            h.store.clone(),
-            hub,
-            capacity.try_acquire_owned()?,
-            crate::server_info::test_info(),
-        );
+        let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
         actor.initialize(h.users[0].clone(), vec![]).await?;
         let action = json!({"type":"turn","turn":1,"currentPlayerIndex":1});
         for request in [
