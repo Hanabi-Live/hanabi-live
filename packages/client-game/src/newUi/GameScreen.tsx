@@ -181,6 +181,7 @@ import type { CardInput, HoveredCard } from "./useCardInput.ts";
 import { useCardInput } from "./useCardInput.ts";
 import { useCardMotion } from "./useCardMotion.ts";
 import { useClueChoice } from "./useClueChoice.ts";
+import { useHeldEmpathy } from "./useHeldEmpathy.ts";
 import type { ClueHotkeys } from "./useHotkeys.ts";
 import { useClueHotkeys, useSpacebarEmpathy } from "./useHotkeys.ts";
 import { useNoteCard } from "./useNoteCard.ts";
@@ -341,8 +342,6 @@ export function GameScreen(): React.JSX.Element {
   const [editingCardsOn, setEditingCards] = useState(false);
   const [noteCard, setNoteCard] = useNoteCard(state);
   const [noteTurn, setNoteTurn] = useState(1);
-  // Whether the viewer holds the pointer down on the deck, to see which cards can still be in it.
-  const [deckEmpathy, setDeckEmpathy] = useState(false);
 
   const [handsElement, setHandsElement] = useState<HTMLDivElement | null>(null);
   const [playAreaElement, setPlayAreaElement] = useState<HTMLDivElement | null>(
@@ -372,32 +371,13 @@ export function GameScreen(): React.JSX.Element {
     [],
   );
 
-  // The hand that shows its player's view of it, while the viewer holds the pointer down on it.
-  const [heldEmpathy, setHeldEmpathy] = useState<PlayerIndex>();
-  const [fingerHold, setFingerHold] = useState(false);
-  // The deck and the hands end a hold when the pointer goes up on them. They can miss that: the
-  // screen can replace the deck while it is held, such as when the game ends, and a window that
-  // loses the focus never gets the release. So the window ends every hold too.
-  const empathyHeld = deckEmpathy || heldEmpathy !== undefined;
-  useEffect(() => {
-    if (!empathyHeld) {
-      return undefined;
-    }
-
-    function endHolds() {
-      setDeckEmpathy(false);
-      setHeldEmpathy(undefined);
-      setFingerHold(false);
-    }
-    globalThis.addEventListener("pointerup", endHolds);
-    globalThis.addEventListener("pointercancel", endHolds);
-    globalThis.addEventListener("blur", endHolds);
-    return () => {
-      globalThis.removeEventListener("pointerup", endHolds);
-      globalThis.removeEventListener("pointercancel", endHolds);
-      globalThis.removeEventListener("blur", endHolds);
-    };
-  }, [empathyHeld]);
+  const {
+    deckEmpathy,
+    setDeckEmpathy,
+    heldEmpathy,
+    fingerHold,
+    holdHandEmpathy,
+  } = useHeldEmpathy();
   // The log that the box of logs shows.
   const [logTab, setLogTab] = useState<LogTab>(CLUE_LOG_TAB);
   // The player whose actions the screen lists, after a click on their name.
@@ -1540,10 +1520,7 @@ export function GameScreen(): React.JSX.Element {
                       ? undefined
                       : editNote
                   }
-                  onHoldEmpathy={(playerIndex, byFinger = false) => {
-                    setHeldEmpathy(playerIndex);
-                    setFingerHold(playerIndex !== undefined && byFinger);
-                  }}
+                  onHoldEmpathy={holdHandEmpathy}
                   onPause={pause}
                   onShowPlayerLog={setLogSeat}
                   ourNotes={state.notes.ourNotes}
