@@ -5,8 +5,8 @@ import type { CardOrder } from "@hanabi-live/game";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type { ClueLogEntry } from "./ClueLog.tsx";
 import { CLUE_LOG_TAB, ClueLog } from "./ClueLog.tsx";
+import type { ClueLogEntry } from "./viewTypes.ts";
 
 /** A stand-in for jsdom, which has no layout. So nothing changes size. */
 class NoResizeObserver {

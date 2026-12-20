@@ -37,18 +37,26 @@ import {
   getFaceColors,
   getRankLabel,
 } from "./cardFace.ts";
+import {
+  CLUED_RAISE_PER_WIDTH,
+  CLUE_TOKEN_PART_ABOVE_CARD,
+  CLUE_TOKEN_SIZE_PER_WIDTH,
+} from "./layoutSizes.ts";
 import { useFade } from "./motion.ts";
 import { Possibilities, PossibleCardsBubble } from "./PossibleCards.tsx";
 import type { CardPipsView, NoteBorder, NoteMark } from "./tableView.ts";
+import type {
+  CardClueMarker,
+  ClueBadgeView,
+  ClueMarkerView,
+  ColorSymbol,
+} from "./viewTypes.ts";
 
 /**
  * How opaque a trash card is. It fades more than on the classic screen (`CARD_FADE`), so that it
  * stands further apart from the cards that still matter.
  */
 const TRASH_CARD_OPACITY = 0.4;
-
-/** How far a clued card in a hand sits above the others, as a fraction of the card's width. */
-export const CLUED_RAISE_PER_WIDTH = 0.12;
 
 /**
  * The width of the outline around the rank in a card's corner, in the card's own units. Half of it
@@ -186,17 +194,6 @@ const RANK_OFFSET_Y = RANK_CORNER - RANK_GLYPH_BOX.top;
 export const RANK_BOTTOM_PER_WIDTH =
   (RANK_OFFSET_Y + RANK_GLYPH_BOX.bottom + RANK_OUTLINE_WIDTH / 2) / CARD_W;
 
-/** The width of the border in the clue color around a clued card (`tw:ring-4`), in CSS pixels. */
-export const CLUED_BORDER_WIDTH = 4;
-
-/**
- * The width of the token that marks a card that a clue touched, as a fraction of the card's width.
- */
-const CLUE_TOKEN_SIZE_PER_WIDTH = 0.46;
-
-/** How much of the token is above the card's top edge. The rest overlaps the card. */
-const CLUE_TOKEN_PART_ABOVE_CARD = 0.8;
-
 /**
  * The size of the dot on a card that an earlier clue touched too, as a fraction of the full token.
  * The dot has no point, so that the pins of the cards that the clue touches for the first time
@@ -206,63 +203,6 @@ const CLUE_DOT_SCALE = 0.8;
 
 /** How much of the dot is above the card's top edge. It sits on the edge. */
 const CLUE_DOT_PART_ABOVE_CARD = 0.5;
-
-/**
- * How far a clue token reaches above the place where its card rests in a hand, as a fraction of the
- * card's width. (A touched card is clued, so it is also raised.) A hand whose name sits above its
- * cards leaves this much room between them.
- */
-export const CLUE_TOKEN_REACH_PER_WIDTH =
-  CLUE_TOKEN_SIZE_PER_WIDTH * CLUE_TOKEN_PART_ABOVE_CARD
-  + CLUED_RAISE_PER_WIDTH;
-
-/**
- * The clue that a marker on a card shows: a color, a rank, or the animal of a clue that the viewer
- * may not see (in some variants).
- */
-export type ClueMarkerView =
-  | {
-      readonly type: "color";
-      readonly name: string;
-      readonly fill: string;
-      /** The symbol on the color in colorblind mode. */
-      readonly symbol?: ColorSymbol;
-    }
-  | { readonly type: "rank"; readonly label: string }
-  | {
-      readonly type: "sound";
-      readonly emoji: string;
-      /**
-       * The badge on the token's edge that says which type of clue the animal stands for: a mark,
-       * such as "#" for "some number", or a fill, such as every color for "some color". The clue
-       * log's discs are too small to show it.
-       */
-      readonly badge?: ClueBadgeView;
-    };
-
-/** The token of a clue on a card that the clue touched. */
-export interface CardClueMarker {
-  readonly marker: ClueMarkerView;
-
-  /** Whether an earlier clue touched the card too. Then the token is a dot, without a point. */
-  readonly touchedBefore: boolean;
-
-  /**
-   * Whether the viewer's note marks the card as chop moved, with the H-Group conventions setting. A
-   * token that touches it for the first time has a dashed ring, between the solid ring of a new
-   * card and the dot of a card touched before, as the classic screen's arrow is a lighter gray, so
-   * that the viewer sees that the clue may only confirm the chop move.
-   */
-  readonly chopMoved?: boolean;
-}
-
-/**
- * What colorblind mode shows on a clue color, as the classic screen does: the pip of the color's
- * suit, or the color's abbreviation in a dual-color variant, where a color stands for many suits.
- */
-export type ColorSymbol =
-  | { readonly type: "pip"; readonly suit: Suit; readonly variant: Variant }
-  | { readonly type: "text"; readonly text: string };
 
 /** How much of a clue token or button the abbreviation of a color fills. */
 export const COLOR_SYMBOL_PER_SIZE = 0.6;
@@ -303,11 +243,6 @@ export function ColorSymbolView({
     </span>
   );
 }
-
-/** What a badge on the edge of a clue token shows. */
-type ClueBadgeView =
-  | { readonly type: "mark"; readonly mark: string }
-  | { readonly type: "fill"; readonly fill: string };
 
 export interface CardFaceProps {
   readonly variant: Variant;

@@ -19,7 +19,7 @@ import type {
   SuitIndex,
   Variant,
 } from "@hanabi-live/game";
-import { getNumCopiesInDeck, getTotalCardsInDeck } from "@hanabi-live/game";
+import { getNumCopiesInDeck } from "@hanabi-live/game";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import {
   getSuitAbbreviationForVariant,
@@ -44,10 +44,25 @@ import type { CardNotes } from "./CardNote.tsx";
 import { CardNote } from "./CardNote.tsx";
 import { DROP_ZONE_FADE_MILLISECONDS } from "./DropZones.tsx";
 import { useElementSize } from "./hooks.ts";
+import {
+  PLAY_AREA_GAP,
+  PLAY_STACK_GAP,
+  PLAY_STACK_PILE_GAP,
+  PLAY_STACKS_PADDING,
+} from "./layoutSizes.ts";
 import { useAppeared, useEntrance, useFade } from "./motion.ts";
 import { HOVER_CLASS, WELL_CLASS } from "./surfaces.ts";
-import type { PossibleCardsView } from "./tableView.ts";
-import { getNoDiscardText } from "./tableView.ts";
+import {
+  getNoDiscardText,
+  getNotedStackBase,
+  getStackBase,
+} from "./tableView.ts";
+import type {
+  DiscardView,
+  HoleView,
+  MovedCardLabel,
+  StackView,
+} from "./viewTypes.ts";
 
 /** How far each discarded card covers the one before it in its row, as a fraction of its width. */
 const DISCARD_OVERLAP_PER_WIDTH = 0.4;
@@ -57,21 +72,6 @@ const DISCARD_OVERLAP_PER_WIDTH = 0.4;
  * the card's width.
  */
 const DISCARD_ROW_GAP_PER_WIDTH = 0.04;
-
-/** The padding inside the play stacks' box, in CSS pixels. */
-export const PLAY_STACKS_PADDING = 8;
-
-/** The space between two play stacks side by side, in CSS pixels. */
-export const PLAY_STACK_GAP = 6;
-
-/**
- * The space between two play stacks one above the other, in CSS pixels. It holds the edges of the
- * cards under the top card of the stack above (see "card3d.ts").
- */
-export const PLAY_STACK_PILE_GAP = 9;
-
-/** The space between the play stacks, the deck, and the tokens, in CSS pixels. */
-export const PLAY_AREA_GAP = 8;
 
 /**
  * The width of the label to the left of each play stack that names its suit, in CSS pixels. When
@@ -203,64 +203,6 @@ function getEmptyStackStyle(
         : `linear-gradient(135deg, ${tints.join(", ")})`,
     borderColor: colors.length === 1 ? colors[0] : "white",
   };
-}
-
-export interface StackView {
-  readonly suitIndex: SuitIndex;
-
-  /** The rank on top of the stack, or `undefined` before the stack starts. */
-  readonly topRank: Rank | undefined;
-
-  /** The card on top of the stack, so that a card can move between a hand and the stack. */
-  readonly topOrder: CardOrder | undefined;
-
-  /**
-   * The rank of the card under the top card, or `undefined` when the top card is the first. It
-   * shows while a newly played card moves onto the stack.
-   */
-  readonly belowRank: Rank | undefined;
-
-  /** The number of cards on the stack. */
-  readonly count: number;
-
-  /**
-   * The rank that the stack base shows, as on the classic screen. In a hypothetical, it is the rank
-   * that the stack base was changed into. Otherwise, it is the rank that the viewer's note gives
-   * the stack base, in a game that is still going: in "Throw It in a Hole" variants, players note
-   * what they think the hole holds.
-   */
-  readonly baseRank: Rank | undefined;
-
-  /**
-   * The label on the stack, or an empty string: which way it goes in "Up or Down" variants and for
-   * a reversed suit, or which ranks it can start with in "Sudoku" variants (see "stackLabels.ts").
-   */
-  readonly label: string;
-}
-
-/**
- * The hole of a "Throw It in a Hole" variant, where the players' played cards go: the card that
- * went into it last, and what the viewer knows of it.
- */
-export interface HoleView {
-  readonly topOrder: CardOrder;
-  readonly topSuitIndex: SuitIndex | undefined;
-  readonly topRank: Rank | undefined;
-}
-
-/** The suits and ranks that the cards left in the deck can still be. */
-export interface DeckEmpathy {
-  readonly possibleSuitIndexes: readonly SuitIndex[];
-  readonly possibleRanks: readonly Rank[];
-
-  /** The exact cards that the deck can still hold, for the bubble of possible cards. */
-  readonly possibleCards: PossibleCardsView;
-}
-
-export interface DiscardView {
-  readonly order: CardOrder;
-  readonly suitIndex: SuitIndex | undefined;
-  readonly rank: Rank | undefined;
 }
 
 interface Rect {
@@ -628,12 +570,6 @@ export interface MovedCard {
   /** What the tab adds after the slot (see `MovedCardLabel`). */
   readonly label: MovedCardLabel | undefined;
 }
-
-/**
- * The note after the slot on a moved card's tab: "misplayed" for a misplayed card, "blind" for a
- * card that was played without a clue, and "clued" for a discarded card that had a clue.
- */
-export type MovedCardLabel = "misplayed" | "blind" | "clued";
 
 /** The height of the tab on a moved card, for each CSS pixel of the card's width. */
 const SLOT_TAB_HEIGHT_PER_WIDTH = 0.3;
@@ -1052,28 +988,6 @@ export function PlayArea({
       </div>
     </div>
   );
-}
-
-/**
- * The order of the stack base of a suit. Stack bases use the orders after the final card in the
- * deck.
- */
-export function getStackBase(
-  variant: Variant,
-  suitIndex: SuitIndex,
-): CardOrder {
-  return (getTotalCardsInDeck(variant) + suitIndex) as CardOrder;
-}
-
-/**
- * The order of the stack base of a suit, when it takes notes: only in "Throw It in a Hole"
- * variants, as on the classic screen.
- */
-export function getNotedStackBase(
-  variant: Variant,
-  suitIndex: SuitIndex,
-): CardOrder | undefined {
-  return variant.throwItInAHole ? getStackBase(variant, suitIndex) : undefined;
 }
 
 /**

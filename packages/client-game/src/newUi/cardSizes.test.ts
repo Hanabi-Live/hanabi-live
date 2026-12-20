@@ -2,12 +2,12 @@
 
 import { CARD_HEIGHT_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { expect, test } from "vitest";
-import { CLUED_RAISE_PER_WIDTH } from "./Card.tsx";
 import {
   getHandCardWidth,
   getHandsTopPadding,
   getWideStacksHeight,
 } from "./cardSizes.ts";
+import { CLUED_RAISE_PER_WIDTH } from "./layoutSizes.ts";
 
 /** The height of the screen's hands at 1920 by 900 pixels, with 5 players. */
 const HANDS_HEIGHT = 786;

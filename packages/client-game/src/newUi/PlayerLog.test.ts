@@ -2,7 +2,7 @@ import type { CardOrder, LogEntry, Perspective } from "@hanabi-live/game";
 import { getDefaultMetadata } from "@hanabi-live/game";
 import { colorClue, discard, misplay, play } from "@hanabi-live/game/testing";
 import { describe, expect, test, vi } from "vitest";
-import type { ClueLogEntry } from "./ClueLog.tsx";
+import type { ClueLogEntry } from "./viewTypes.ts";
 
 // The modals need a page.
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));

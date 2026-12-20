@@ -17,42 +17,19 @@ import { PACE_HIGH_RISK_COLOR } from "../paceRiskColor.ts";
 import { CardFace } from "./Card.tsx";
 import { isDragClick } from "./cardClicks.ts";
 import { useCloseOnOutsideClick } from "./hooks.ts";
+import {
+  DECK_EDGES,
+  DECK_EDGE_OFFSET,
+  DECK_PILE_DEPTH,
+} from "./layoutSizes.ts";
 import { Menu } from "./Menu.tsx";
 import { pulseWarning, useAppeared, useEntrance } from "./motion.ts";
 import { PossibleCardsBubble } from "./PossibleCards.tsx";
-import type { DeckEmpathy } from "./SharedCards.tsx";
 import { MENU_ICON_CLASS, MENU_ICON_ITEM_CLASS } from "./surfaces.ts";
-
-/**
- * How far each card under the top of the deck shows below and to the right of the card above it, in
- * CSS pixels.
- */
-const DECK_EDGE_OFFSET = 2;
+import type { DeckEmpathy } from "./viewTypes.ts";
 
 /** The opacity of the deck's top card while the player holds it. */
 const HELD_DECK_OPACITY = 0.3;
-
-/**
- * How many card edges show under the top of the deck, by the cards left: the most at the start,
- * fewer as it runs low, and none for the last card. Each entry is the fewest cards for its edges.
- */
-const DECK_EDGES = [
-  {
-    minCards: 20,
-    edges: 3,
-  },
-  {
-    minCards: 8,
-    edges: 2,
-  },
-  {
-    minCards: 2,
-    edges: 1,
-  },
-] as const;
-
-/** The most room that the edges under the top of the deck take, below and to the right of it. */
-export const DECK_PILE_DEPTH = DECK_EDGES[0].edges * DECK_EDGE_OFFSET;
 
 function getDeckEdges(cardsInDeck: number): number {
   return DECK_EDGES.find((entry) => cardsInDeck >= entry.minCards)?.edges ?? 0;

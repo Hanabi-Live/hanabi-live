@@ -2,28 +2,25 @@
 
 import { CARD_HEIGHT_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { clamp } from "complete-common";
-import { CLUE_TOKEN_REACH_PER_WIDTH, CLUED_RAISE_PER_WIDTH } from "./Card.tsx";
-import { CLUE_BUTTON_RIGHT_ROOM } from "./ClueMenu.tsx";
-import { DECK_PILE_DEPTH } from "./Deck.tsx";
 import {
   CARD_GAP,
+  CLUED_RAISE_PER_WIDTH,
+  CLUE_BUTTON_RIGHT_ROOM,
+  CLUE_TOKEN_REACH_PER_WIDTH,
+  DECK_PILE_DEPTH,
   HAND_BOX_BOTTOM_PADDING,
   HAND_BOX_TOP_SPACE,
   NAME_COLUMN_MAX_WIDTH,
   NAME_GAP,
-} from "./Hands.tsx";
-import {
+  PHONE_TOKENS_WIDTH,
   PLAY_AREA_GAP,
+  PLAY_STACKS_PADDING,
   PLAY_STACK_GAP,
   PLAY_STACK_PILE_GAP,
-  PLAY_STACKS_PADDING,
-} from "./SharedCards.tsx";
-import { TABLE_PROGRESS_HEIGHT } from "./StatusStrip.tsx";
-import {
-  PHONE_TOKENS_WIDTH,
+  TABLE_PROGRESS_HEIGHT,
   TABLE_TOKENS_HEIGHT,
   TABLE_TOKENS_PADDING,
-} from "./TableTokens.tsx";
+} from "./layoutSizes.ts";
 
 /**
  * The smallest and largest card in a hand, in CSS pixels of width. The largest keeps the cards of a

@@ -21,6 +21,7 @@ import { ALT_HOTKEY, altHotkeyHtml } from "../hotkeys.ts";
 import type { LogTab } from "./ClueLog.tsx";
 import { ACTION_LOG_TAB, CLUE_LOG_TAB, getClueLogHeight } from "./ClueLog.tsx";
 import { useElementSize, useNow } from "./hooks.ts";
+import { STAT_VALUE_HEIGHT, TABLE_PROGRESS_GAP } from "./layoutSizes.ts";
 import {
   getVisibilityTransition,
   SLIDE,
@@ -202,9 +203,6 @@ interface StatusStripProps {
  */
 const STAT_LABEL_CLASS =
   "tw:block tw:text-[13px] tw:leading-[16px] tw:text-game-muted";
-
-/** The height of a stat's value outside the phone layout (`tw:leading-[30px]` below), in pixels. */
-const STAT_VALUE_HEIGHT = 30;
 
 /**
  * The sizes of the values. The score is what players check most, so it is the largest. Pace and
@@ -1168,15 +1166,6 @@ function useModeFade(
     };
   }, [footer, mode, reducedMotion]);
 }
-
-/** The gap between the turn's row and the score's row beside the deck, in pixels. */
-const TABLE_PROGRESS_GAP = 4;
-
-/**
- * The height of the turn and the score beside the deck: two rows, each with a label before a value
- * (see `STAT_VALUE_CLASS`), in pixels, not "rem", so that this sum stays right.
- */
-export const TABLE_PROGRESS_HEIGHT = 2 * STAT_VALUE_HEIGHT + TABLE_PROGRESS_GAP;
 
 /** Trims a box's text to the top of its capital letters and the baseline. */
 const TRIM_TO_CAPS_CLASS = "tw:[text-box:trim-both_cap_alphabetic]";

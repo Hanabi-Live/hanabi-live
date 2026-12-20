@@ -17,11 +17,11 @@ import { useEffect, useRef } from "react";
 import * as clock from "../clock.ts";
 import type { PauseAction } from "../pause.ts";
 import { CLUE_BUTTON_COLUMN_HEIGHT } from "./ClueMenu.tsx";
-import type { Seat } from "./Hands.tsx";
 import { useClock } from "./hooks.ts";
 import { RAISED_BUTTON_CLASS } from "./surfaces.ts";
 import type { TurnWarning } from "./tableView.ts";
 import { getNoDiscardText } from "./tableView.ts";
+import type { Seat } from "./viewTypes.ts";
 
 /**
  * The time under a player's name. The current player's clock is the one that runs, so it is

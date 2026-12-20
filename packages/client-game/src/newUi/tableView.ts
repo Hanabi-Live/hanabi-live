@@ -22,6 +22,7 @@ import {
   START_CARD_RANK,
   cardsReducer,
   getClueCost,
+  getTotalCardsInDeck,
   isCardClued,
   isCardInverted,
   isCardTouchedByClue,
@@ -750,4 +751,26 @@ function getCardName(card: CardState | undefined, variant: Variant): string {
 /** Returns the possessive of a name, such as "Alice's" or "James'". */
 function getPossessive(name: string): string {
   return name.endsWith("s") ? `${name}'` : `${name}'s`;
+}
+
+/**
+ * The order of the stack base of a suit. Stack bases use the orders after the final card in the
+ * deck.
+ */
+export function getStackBase(
+  variant: Variant,
+  suitIndex: SuitIndex,
+): CardOrder {
+  return (getTotalCardsInDeck(variant) + suitIndex) as CardOrder;
+}
+
+/**
+ * The order of the stack base of a suit, when it takes notes: only in "Throw It in a Hole"
+ * variants, as on the classic screen.
+ */
+export function getNotedStackBase(
+  variant: Variant,
+  suitIndex: SuitIndex,
+): CardOrder | undefined {
+  return variant.throwItInAHole ? getStackBase(variant, suitIndex) : undefined;
 }

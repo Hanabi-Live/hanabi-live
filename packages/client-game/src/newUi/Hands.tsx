@@ -27,12 +27,9 @@ import {
 } from "react";
 import type { PauseAction } from "../pause.ts";
 import type { CardNote as CardNoteState } from "../types/CardNote.ts";
-import type { CardClueMarker, CardFaceProps, ClueMarkerView } from "./Card.tsx";
+import type { CardFaceProps } from "./Card.tsx";
 import {
   CardFace,
-  CLUE_TOKEN_REACH_PER_WIDTH,
-  CLUED_BORDER_WIDTH,
-  CLUED_RAISE_PER_WIDTH,
   ClueToken,
   describeCard,
   getClueTokenSize,
@@ -49,6 +46,14 @@ import {
   ClueHandLayer,
 } from "./ClueMenu.tsx";
 import { useCloseOnOutsideClick } from "./hooks.ts";
+import {
+  CARD_GAP,
+  CLUE_TOKEN_REACH_PER_WIDTH,
+  CLUED_RAISE_PER_WIDTH,
+  HAND_BOX_BOTTOM_PADDING,
+  HAND_BOX_TOP_SPACE,
+  NAME_GAP,
+} from "./layoutSizes.ts";
 import { Menu, MENU_BUTTON_CLASS } from "./Menu.tsx";
 import { getVisibilityTransition, SLIDE, useAppeared } from "./motion.ts";
 import { newUiNoteRead } from "./newUiSlice.ts";
@@ -56,81 +61,14 @@ import { ClueButtonSlot, PlayerClock, TurnWarningTag } from "./PlayerClock.tsx";
 import { isHandCardBubbleBelow } from "./PossibleCards.tsx";
 import { SendingMark } from "./SendingMark.tsx";
 import { HOVER_CLASS, MENU_ICON_CLASS, MENU_ITEM_CLASS } from "./surfaces.ts";
-import type { CardView, TurnWarning } from "./tableView.ts";
+import type { CardView } from "./tableView.ts";
 import { getCardFaceProps } from "./tableView.ts";
-
-/**
- * How a hand shows its cards: as the viewer sees them, as their player sees them ("empathy"), or as
- * their player sees them with the viewer's notes, as the viewer's own hand does.
- */
-export type HandView = "viewer" | "player" | "notes";
-
-export interface Seat {
-  readonly playerIndex: PlayerIndex;
-  readonly name: string;
-
-  /** Whether it is this player's turn. */
-  readonly active: boolean;
-
-  /** Whether this is the viewer's own seat. */
-  readonly you: boolean;
-
-  /**
-   * Whether the viewer plays and clues as this player: their own seat in a game, or the current
-   * player in a hypothetical that they control.
-   */
-  readonly acting: boolean;
-
-  readonly cards: readonly CardView[];
-
-  /** How the hand shows its cards. */
-  readonly view: HandView;
-
-  /** Whether a hypothetical shows the cards that its players draw. */
-  readonly drawnCardsShown: boolean;
-
-  /** The player's clock, if the clocks show. */
-  readonly clock: SeatClock | undefined;
-
-  /** Whether the player left the game, so that the others wait for them to come back. */
-  readonly disconnected: boolean;
-
-  /**
-   * Whether the screen shows the H-Group warnings. Then the hand always keeps room for one, so that
-   * the hands do not move when a warning comes or goes.
-   */
-  readonly turnWarnings: boolean;
-
-  /** A warning for the current player, from the H-Group conventions. */
-  readonly turnWarning: TurnWarning | undefined;
-
-  /**
-   * The warning, when the current player is in a "Double Discard" situation (see
-   * `getDoubleDiscardText`).
-   */
-  readonly doubleDiscardText: string | undefined;
-}
-
-/**
- * What a player's clock needs from the game. The time itself comes from "../clock.ts", which counts
- * outside of the store (see `PlayerClock`).
- */
-export interface SeatClock {
-  /**
-   * The player's time when the game ended, on the turn on which it ended. Otherwise, the clock
-   * shows the player's time now: the time left in a timed game, or the time taken in an untimed
-   * one.
-   */
-  readonly endTime: number | undefined;
-
-  readonly timed: boolean;
-
-  /** Whether the game is paused. Then no clock is almost out of time. */
-  readonly paused: boolean;
-
-  /** Whether the clock has a tooltip. */
-  readonly tooltip: boolean;
-}
+import type {
+  CardClueMarker,
+  ClueMarkerView,
+  HandView,
+  Seat,
+} from "./viewTypes.ts";
 
 /**
  * Under the mouse, a card in a hand rises a little and casts a shadow. A card that the viewer drags
@@ -622,15 +560,6 @@ const EDIT_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M2 22 3.4 16.3 18.3 1.5 22.5 5.7 7.7 20.6z' fill='white' stroke='black' stroke-width='1.5' stroke-linejoin='round'/><path d='M3.4 16.3 7.7 20.6M14.7 5 19 9.3' fill='none' stroke='black' stroke-width='1.5'/></svg>",
 )}") 2 22, pointer`;
 
-/** The space between cards in a hand, in CSS pixels. */
-export const CARD_GAP = 10;
-
-/**
- * The space in a hand's box above a raised clued card: its border, and a little more so that the
- * border does not touch the box.
- */
-export const HAND_BOX_TOP_SPACE = CLUED_BORDER_WIDTH + 2;
-
 /**
  * The space in a hand's box above its cards, for a clued card, which is raised. It is no more than
  * that, because with many players, the height limits the size of the cards.
@@ -638,12 +567,6 @@ export const HAND_BOX_TOP_SPACE = CLUED_BORDER_WIDTH + 2;
 function getHandBoxTopPadding(cardWidth: number): number {
   return cardWidth * CLUED_RAISE_PER_WIDTH + HAND_BOX_TOP_SPACE;
 }
-
-/**
- * The space in a hand's box below its cards, for the outline around a card that a chosen clue would
- * touch.
- */
-export const HAND_BOX_BOTTOM_PADDING = 8;
 
 /**
  * The height of the name column, when the clue button is below the name. The column spans the
@@ -660,20 +583,6 @@ export function getNameColumnRoom(cardWidth: number): number {
 
 /** The space between the name, the clock, and the warning, when the name is beside the cards. */
 const NAME_COLUMN_GAP = 4;
-
-/** The space between a player's name and their cards, when the name is beside them. */
-export const NAME_GAP = 16;
-
-/**
- * The most width that the column with each player's name takes, in CSS pixels. Below it, the column
- * is as wide as the widest name. A longer name is drawn smaller. In the wide layout, the column
- * does not give up width when the hands need it, since a name drawn much smaller cannot be read.
- * The cards get smaller instead (see "getWideLayoutRoom").
- */
-export const NAME_COLUMN_MAX_WIDTH = {
-  WIDE: 150,
-  PHONE: 110,
-} as const;
 
 /**
  * A player's name. The current player's name stands out. Any other name is a label: a small well,

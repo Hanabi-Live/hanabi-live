@@ -20,10 +20,10 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { getLogEntryPlayerIndex, getLogLine, HYPO_PREFIX } from "../logText.ts";
 import type { State } from "../types/State.ts";
 import { CardFace } from "./Card.tsx";
-import type { ClueLogEntry } from "./ClueLog.tsx";
 import { ClueDisc, getClueText } from "./ClueLog.tsx";
 import { onEscapeKey } from "./escapeKey.ts";
 import { fadeOutCopy } from "./motion.ts";
+import type { ClueLogEntry } from "./viewTypes.ts";
 
 /** The width of the card at the start of a row, in CSS pixels. */
 const ROW_CARD_WIDTH = 30;

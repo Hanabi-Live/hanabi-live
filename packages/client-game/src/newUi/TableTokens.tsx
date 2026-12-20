@@ -15,6 +15,7 @@ import { MAX_CLUES, MAX_STRIKES } from "@hanabi-live/game";
 import { eRange } from "complete-common";
 import { useEffect, useRef } from "react";
 import { ClueTokenIcon } from "./ClueTokenIcon.tsx";
+import { PHONE_TOKENS_WIDTH, STRIKE_GAP, TOKEN_SIZES } from "./layoutSizes.ts";
 import { pulseWarning } from "./motion.ts";
 import { WELL_CLASS } from "./surfaces.ts";
 import { getNoDiscardText } from "./tableView.ts";
@@ -25,51 +26,6 @@ import { getNoDiscardText } from "./tableView.ts";
  * strikes, so that the box is no taller than the deck. In the phone layout, they are side by side.
  */
 export const TABLE_BOX_CLASS = `tw:relative tw:box-border tw:flex tw:flex-col tw:items-center tw:justify-center tw:rounded-game-panel ${WELL_CLASS}`;
-
-/**
- * The sizes of the tokens, in pixels. The clue count is the number that players check most, so it
- * is the largest number on the table. In the phone layout, the tokens sit in the row of the play
- * stacks and the deck, so that they show at the top of the screen, and they are smaller.
- */
-const TOKEN_SIZES = {
-  WIDE: {
-    padding: 8,
-    count: 48,
-    iconClass: "tw:size-[34px]",
-    strike: 28,
-    strikeMarkClass: "tw:size-[21px]",
-    strikeMark: 17,
-  },
-  PHONE: {
-    padding: 4,
-    count: 26,
-    iconClass: "tw:size-[18px]",
-    strike: 14,
-    strikeMarkClass: "tw:size-[11px]",
-    strikeMark: 10,
-  },
-} as const;
-
-/** The gap between the strike boxes, in pixels. */
-const STRIKE_GAP = 4;
-
-/** The width of the tokens in the row of the play stacks in the phone layout. */
-export const PHONE_TOKENS_WIDTH =
-  2 * TOKEN_SIZES.PHONE.padding
-  + MAX_STRIKES * TOKEN_SIZES.PHONE.strike
-  + (MAX_STRIKES - 1) * STRIKE_GAP;
-
-/** The padding of the tokens' box in the wide layout, in pixels. */
-export const TABLE_TOKENS_PADDING = TOKEN_SIZES.WIDE.padding;
-
-/**
- * The height of the tokens' box in the wide layout, without the turn and the score. It is the sum
- * of the box's classes, which are in pixels, not "rem", so that this sum stays right: 8 pixels of
- * padding above and below, the clue count (48 pixels), a gap of 8 pixels, and the strike boxes (28
- * pixels).
- */
-export const TABLE_TOKENS_HEIGHT =
-  3 * TABLE_TOKENS_PADDING + TOKEN_SIZES.WIDE.count + TOKEN_SIZES.WIDE.strike;
 
 /** The states of the clue count that change what the team can do, or warn before they do. */
 type ClueLimit = "max" | "one" | "none";

@@ -13,6 +13,7 @@ import { ColorSymbolView } from "./Card.tsx";
 import { getColorSymbol } from "./clueMarkers.ts";
 import { ClueTokenIcon } from "./ClueTokenIcon.tsx";
 import { onEscapeKey } from "./escapeKey.ts";
+import { CLUE_BUTTON_HAND_GAP, CLUE_BUTTON_SIZE } from "./layoutSizes.ts";
 import {
   fadeOutCopy,
   SLIDE,
@@ -846,23 +847,6 @@ function getLayerTransition(shown: boolean): string {
   const { duration, easing } = shown ? SLIDE : SLIDE_BACK_FADE;
   return `opacity ${duration}ms ${easing}`;
 }
-
-/** The width and height of a clue button, in CSS pixels. */
-const CLUE_BUTTON_SIZE = {
-  WIDE: 56,
-  PHONE: 40,
-} as const;
-
-/** The space between a hand and the clue button to the right of it, in CSS pixels. */
-const CLUE_BUTTON_HAND_GAP = 10;
-
-/**
- * The width that a clue button to the right of a hand takes, in CSS pixels. The wide layout keeps
- * this room to the right of the hands (see "getWideLayoutRoom"), so that the buttons do not cover
- * the right column.
- */
-export const CLUE_BUTTON_RIGHT_ROOM =
-  CLUE_BUTTON_HAND_GAP + CLUE_BUTTON_SIZE.WIDE;
 
 /** The space between a player's name and their clue button in the name column, in CSS pixels. */
 const CLUE_BUTTON_NAME_GAP = 8;

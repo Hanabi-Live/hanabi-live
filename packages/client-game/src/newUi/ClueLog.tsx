@@ -5,7 +5,6 @@ import type { CardOrder } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { AnimalEmoji } from "./AnimalEmoji.tsx";
-import type { ClueMarkerView } from "./Card.tsx";
 import {
   COLOR_SYMBOL_PER_SIZE,
   ColorSymbolView,
@@ -14,6 +13,11 @@ import {
 } from "./Card.tsx";
 import { WELL_CLASS } from "./surfaces.ts";
 import { getTabPanelStyle, Tabs, TABS_HEIGHT } from "./Tabs.tsx";
+import type {
+  ActionLogEntry,
+  ClueLogEntry,
+  ClueMarkerView,
+} from "./viewTypes.ts";
 
 /** The size of the disc that shows each clue in the log, in CSS pixels. */
 const CLUE_DISC_SIZE = 16;
@@ -77,30 +81,6 @@ const MATCH_LABEL_SUFFIX = {
   positive: ", touched it",
   negative: ", did not touch it",
 } as const satisfies Record<Match, string>;
-
-export interface ClueLogEntry {
-  /** The segment on which the clue was given. */
-  readonly segment: number;
-  readonly turn: number;
-  readonly giverName: string;
-  readonly targetName: string;
-  /** The clue as words, such as "Red" or "3". */
-  readonly clueName: string;
-  readonly marker: ClueMarkerView;
-  /** The cards that the clue touched. */
-  readonly touchedCards: readonly CardOrder[];
-  /** The other cards in the hand that got the clue. */
-  readonly missedCards: readonly CardOrder[];
-}
-
-/** A line of the action log. */
-export interface ActionLogEntry {
-  /** The segment that shows the game just after the action. */
-  readonly segment: number;
-  /** The turn of the action, or nothing for a line about the start of the game. */
-  readonly turn: number | undefined;
-  readonly text: string;
-}
 
 /** The IDs of the two logs, which are tabs of one box. */
 export const CLUE_LOG_TAB = "clue-log-tab";

@@ -5,7 +5,7 @@ import type { Variant } from "@hanabi-live/game";
 import { useEffect, useRef, useState } from "react";
 import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
 import { getFaceColors, getRankLabel } from "./cardFace.ts";
-import type { StackView } from "./SharedCards.tsx";
+import type { StackView } from "./viewTypes.ts";
 
 /** The height of the strip, in CSS pixels. */
 const STRIP_HEIGHT = 24;

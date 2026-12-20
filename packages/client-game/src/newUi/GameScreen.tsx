@@ -61,7 +61,6 @@ import { getPauseAction, pause, unpause } from "../pause.ts";
 import * as replay from "../replay.ts";
 import { getSpectatorsTooltip } from "../spectatorsTooltip.ts";
 import { canChooseSeat, getViewedSeat, viewAs } from "../viewAs.ts";
-import type { CardClueMarker } from "./Card.tsx";
 import { CardFace } from "./Card.tsx";
 import type { CardNotes } from "./CardNote.tsx";
 import { getShownTurn, rightClickNote } from "./CardNote.tsx";
@@ -70,7 +69,6 @@ import type { LogTab } from "./ClueLog.tsx";
 import { CLUE_LOG_TAB, ClueLog } from "./ClueLog.tsx";
 import {
   CLUE_BUTTON_COLUMN_WIDTH,
-  CLUE_BUTTON_RIGHT_ROOM,
   clueDrawerFitsBelow,
   ClueMenu,
   getClueDrawerWidth,
@@ -81,7 +79,6 @@ import { EndGameMenu } from "./EndGame.tsx";
 import {
   getNameColumnRoom,
   Hands,
-  NAME_COLUMN_MAX_WIDTH,
   NameColumnSizer,
   PHONE_CLUE_RAIL_SPACE,
 } from "./Hands.tsx";
@@ -102,20 +99,11 @@ import { ReconnectingPanel } from "./ReconnectingPanel.tsx";
 import { hasReplayControls, ReplayControls } from "./ReplayControls.tsx";
 import { SendingMark } from "./SendingMark.tsx";
 import type { ZoneState } from "./SharedCards.tsx";
-import {
-  DiscardPile,
-  getNotedStackBase,
-  PLAY_STACKS_PADDING,
-  PlayArea,
-} from "./SharedCards.tsx";
+import { DiscardPile, PlayArea } from "./SharedCards.tsx";
 import { StackStrip, useStacksOutOfView } from "./StackStrip.tsx";
 import type { GameProgressValues } from "./StatusStrip.tsx";
 import { BAR_HEIGHT, GameProgress, StatusStrip } from "./StatusStrip.tsx";
-import {
-  TABLE_BOX_CLASS,
-  TABLE_TOKENS_PADDING,
-  TableTokens,
-} from "./TableTokens.tsx";
+import { TABLE_BOX_CLASS, TableTokens } from "./TableTokens.tsx";
 import { ViewAsMenu } from "./ViewAsMenu.tsx";
 import {
   canDrawArrowNow,
@@ -168,6 +156,12 @@ import {
   useMediaQuery,
   useVariant,
 } from "./hooks.ts";
+import {
+  CLUE_BUTTON_RIGHT_ROOM,
+  NAME_COLUMN_MAX_WIDTH,
+  PLAY_STACKS_PADDING,
+  TABLE_TOKENS_PADDING,
+} from "./layoutSizes.ts";
 import { newUiArrowChanged } from "./newUiSlice.ts";
 import {
   canDiscardNow,
@@ -205,6 +199,7 @@ import {
   getCardFaceProps,
   getCluePreviewDeck,
   getDoubleDiscardText,
+  getNotedStackBase,
 } from "./tableView.ts";
 import { useCardDrag } from "./useCardDrag.ts";
 import type { CardInput, HoveredCard } from "./useCardInput.ts";
@@ -214,6 +209,7 @@ import type { ClueHotkeys } from "./useHotkeys.ts";
 import { useClueHotkeys, useSpacebarEmpathy } from "./useHotkeys.ts";
 import { useNoteCard } from "./useNoteCard.ts";
 import { useQueuedMove } from "./useQueuedMove.ts";
+import type { CardClueMarker } from "./viewTypes.ts";
 
 /** The color of the shadows of the cards, for the shadows that CSS draws (see "SHADOW_COLOR"). */
 const CARD_SHADOW_STYLE = {

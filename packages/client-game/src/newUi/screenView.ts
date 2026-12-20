@@ -32,17 +32,7 @@ import {
   getSudokuStackLabels,
 } from "../stackLabels.ts";
 import type { State } from "../types/State.ts";
-import type { ActionLogEntry, ClueLogEntry } from "./ClueLog.tsx";
-import type { HandView, Seat, SeatClock } from "./Hands.tsx";
 import { getLogSegments, getLogStates } from "./PlayerLog.tsx";
-import type {
-  DeckEmpathy,
-  DiscardView,
-  HoleView,
-  MovedCardLabel,
-  StackView,
-} from "./SharedCards.tsx";
-import { getNotedStackBase, getStackBase } from "./SharedCards.tsx";
 import { getClueMarker } from "./clueMarkers.ts";
 import { getNoteSectionsHtml } from "./noteSectionsHtml.ts";
 import { getSuitDisplayOrder, sortBySuitDisplayOrder } from "./suitOrder.ts";
@@ -51,8 +41,22 @@ import {
   BLANK_NOTE,
   getCardView,
   getDoubleDiscardText,
+  getNotedStackBase,
+  getStackBase,
   getTurnWarning,
 } from "./tableView.ts";
+import type {
+  ActionLogEntry,
+  ClueLogEntry,
+  DeckEmpathy,
+  DiscardView,
+  HandView,
+  HoleView,
+  MovedCardLabel,
+  Seat,
+  SeatClock,
+  StackView,
+} from "./viewTypes.ts";
 
 /**
  * The identity of each card, as the screen shows it. In a hypothetical, an edited card shows its
