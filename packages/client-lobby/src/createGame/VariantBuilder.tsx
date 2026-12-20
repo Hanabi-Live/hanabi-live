@@ -1,4 +1,3 @@
-import { getCardBackgroundCss } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
 // The variant builder of Create Game: rows of suits and rules that a player turns on and off, and
 // the deck of the variant that they make.
 
@@ -6,7 +5,7 @@ import {
   CARD_CORNER_PER_WIDTH,
   CARD_HEIGHT_PER_WIDTH,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
-import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
+import { SuitFace } from "@hanabi-live/client-core/cardArt/SuitFace.tsx";
 import { CopyVariantNameButton } from "@hanabi-live/client-core/CopyVariantNameButton.tsx";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
@@ -543,12 +542,6 @@ function FlagRow({
  */
 const MIN_DECK_CARD_WIDTH = 36;
 
-/**
- * The width of the area that a deck card's pip is drawn in, as a fraction of the card's width. The
- * pip itself fills about half of it.
- */
-const PIP_PER_CARD_WIDTH = 1.2;
-
 /** The gap between the cards of the deck, in CSS pixels. */
 const DECK_GAP = 4;
 
@@ -590,41 +583,6 @@ function useDeckLayout(): DeckLayout {
     cardWidth,
     figureRef,
   };
-}
-
-/** A card of a suit, face up, with the suit's color and a white pip. */
-function SuitFace({
-  cardWidth,
-  suitIndex,
-  variant,
-}: {
-  readonly cardWidth: number;
-  readonly suitIndex: SuitIndex;
-  readonly variant: Variant;
-}): React.JSX.Element | null {
-  const suit = variant.suits[suitIndex];
-  if (suit === undefined) {
-    return null;
-  }
-  return (
-    <div
-      className="tw:flex tw:items-center tw:justify-center tw:shadow-[0_1px_3px_rgb(0_0_0/0.35)] tw:ring-1 tw:ring-black/30"
-      style={{
-        width: cardWidth,
-        height: cardWidth * CARD_HEIGHT_PER_WIDTH,
-        borderRadius: cardWidth * CARD_CORNER_PER_WIDTH,
-        background: getCardBackgroundCss(suit),
-      }}
-    >
-      <Pip
-        fill="white"
-        shadow
-        size={cardWidth * PIP_PER_CARD_WIDTH}
-        suit={suit}
-        variant={variant}
-      />
-    </div>
-  );
 }
 
 /** The variant's suits, drawn as the cards of a game, without ranks. */
@@ -1006,6 +964,7 @@ function DeckCard({
   const cardRef = useRef<HTMLButtonElement>(null);
   const [menu] = useState(() => document.createElement("div"));
   const menuRef = useRef<Tooltip>(null);
+  const suit = variant.suits[suitIndex];
   const reversed = getReversedIds(choice).has(id);
   const inverted = getInvertedIds(choice).has(id);
   const name = `${getSuitName(id)}${reversed ? SUIT_REVERSED_SUFFIX : ""}${inverted ? SUIT_INVERTED_SUFFIX : ""}`;
@@ -1070,11 +1029,9 @@ function DeckCard({
           ref={cardRef}
           type="button"
         >
-          <SuitFace
-            cardWidth={cardWidth}
-            suitIndex={suitIndex}
-            variant={variant}
-          />
+          {suit !== undefined && (
+            <SuitFace cardWidth={cardWidth} suit={suit} variant={variant} />
+          )}
         </button>
       </span>
       {createPortal(

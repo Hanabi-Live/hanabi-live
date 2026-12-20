@@ -1,11 +1,8 @@
 // The achievements on a player's profile: what each one asks for, and how far the player has come.
 // Each one shows the cards of the suit that it is about.
 
-import {
-  CARD_CORNER_PER_WIDTH,
-  CARD_HEIGHT_PER_WIDTH,
-} from "@hanabi-live/client-core/cardArt/constants.ts";
-import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
+import { CARD_HEIGHT_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
+import { SuitFace } from "@hanabi-live/client-core/cardArt/SuitFace.tsx";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { publicPageTableSchema } from "@hanabi-live/data";
 import { MIN_ACHIEVEMENT_PLAYERS } from "@hanabi-live/data";
@@ -272,12 +269,6 @@ const MAX_PLAYERS_PER_ROW = 3;
 /** The width of a card, in CSS pixels. */
 const CARD_WIDTH = 32;
 
-/**
- * The width of the area that a pip is drawn in, as a fraction of its card's width. The pip itself
- * fills about half of it.
- */
-const PIP_PER_CARD_WIDTH = 1.2;
-
 /** How far each card of a fan turns from the next, in degrees. */
 const FAN_DEGREES_PER_CARD = 7;
 
@@ -305,7 +296,7 @@ function rarityText(percentage: number): string {
   return `${shown}% of players`;
 }
 
-/** A card of a suit, face up, with the suit's color and a white pip, as on a clue token. */
+/** A card of a suit, face up, with a white pip, as on a clue token. */
 function SuitCard({
   suitIndex,
   variant,
@@ -320,26 +311,16 @@ function SuitCard({
     return null;
   }
   return (
-    <div
-      className="tw:absolute tw:flex tw:items-center tw:justify-center tw:shadow-[0_1px_3px_rgb(0_0_0/0.35)] tw:ring-1 tw:ring-black/30"
+    <SuitFace
+      cardWidth={CARD_WIDTH}
+      className="tw:absolute"
       style={{
-        width: CARD_WIDTH,
-        height: CARD_WIDTH * CARD_HEIGHT_PER_WIDTH,
-        borderRadius: CARD_WIDTH * CARD_CORNER_PER_WIDTH,
-        background:
-          suit.fill ?? `linear-gradient(160deg, ${suit.fillColors.join(", ")})`,
         rotate: `${rotation}deg`,
         transformOrigin: "50% 120%",
       }}
-    >
-      <Pip
-        fill="white"
-        shadow
-        size={CARD_WIDTH * PIP_PER_CARD_WIDTH}
-        suit={suit}
-        variant={variant}
-      />
-    </div>
+      suit={suit}
+      variant={variant}
+    />
   );
 }
 
@@ -362,18 +343,14 @@ function LabelCard({
     return null;
   }
   return (
-    <div
-      className="tw:absolute tw:flex tw:items-center tw:justify-center tw:text-[1.6em] tw:leading-none tw:font-bold tw:text-white tw:shadow-[0_1px_3px_rgb(0_0_0/0.35)] tw:ring-1 tw:ring-black/30 tw:[text-shadow:0_1px_2px_rgb(0_0_0/0.6)] tw:[-webkit-text-stroke:3px_rgb(0_0_0/0.55)] tw:[paint-order:stroke_fill]"
-      style={{
-        width: CARD_WIDTH,
-        height: CARD_WIDTH * CARD_HEIGHT_PER_WIDTH,
-        borderRadius: CARD_WIDTH * CARD_CORNER_PER_WIDTH,
-        background:
-          suit.fill ?? `linear-gradient(160deg, ${suit.fillColors.join(", ")})`,
-      }}
+    <SuitFace
+      cardWidth={CARD_WIDTH}
+      className="tw:absolute tw:text-[1.6em] tw:leading-none tw:font-bold tw:text-white tw:[text-shadow:0_1px_2px_rgb(0_0_0/0.6)] tw:[-webkit-text-stroke:3px_rgb(0_0_0/0.55)] tw:[paint-order:stroke_fill]"
+      suit={suit}
+      variant={variant}
     >
       {children}
-    </div>
+    </SuitFace>
   );
 }
 
