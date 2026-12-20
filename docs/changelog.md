@@ -10,10 +10,6 @@ of the repository.
 ## December 20th, 2026
 
 - Added the `/api/v1/games` API endpoint, which lists every game on the site.
-- Added the "Ask the Engine" button to the replay of a finished No Variant game.
-  It opens the turn that you look at in the
-  [Hanabi Engine](https://github.com/Zamiell/hanabi-engine), which shows the
-  move that it would make and why. The engine is experimental.
 
 ## December 16th, 2026
 

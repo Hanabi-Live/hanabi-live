@@ -4,6 +4,7 @@
 
 import { IDLE_WARNING_MS, MAX_CHAT_LENGTH } from "@hanabi-live/data";
 import type { CardOrder, PlayerIndex } from "@hanabi-live/game";
+import { DEFAULT_VARIANT_RECIPE } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
 import type { Page, WebSocketRoute } from "playwright";
 import { BUNDLE_FILENAME } from "./browserSupport.ts";
@@ -1539,6 +1540,26 @@ export function getStates(): readonly State[] {
         await endBobsGame(page, cast);
         await page.getByRole("button", { name: "Previous turn" }).click();
         await page.getByRole("button", { name: /'s turn$/u }).waitFor();
+      },
+    },
+    // After Bob ends a four-player game of No Variant, the replay controls have the button that
+    // asks the engine about the turn on screen. The pointer rests on it, which shows its tooltip.
+    {
+      name: "new-ui-engine-button",
+      path: "/",
+      loggedIn: true,
+      isolated: true,
+      setup: async (cast) => {
+        await cast.startBobsGame(4, { variantRecipe: DEFAULT_VARIANT_RECIPE });
+      },
+      prepare: async (page, cast) => {
+        await endBobsGame(page, cast);
+      },
+      hover: async (page) => {
+        await hoverForTooltip(
+          page,
+          page.getByRole("button", { name: "Ask the engine" }),
+        );
       },
     },
     // The players of a five-player game strike out. On the turn on which the game ended, the deck

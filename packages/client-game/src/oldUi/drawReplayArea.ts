@@ -1,7 +1,6 @@
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import Konva from "konva";
-import { openEngineAnalysis } from "../engineAnalysis.ts";
 import * as hypothetical from "../hypothetical.ts";
 import * as replay from "../replay.ts";
 import { globals } from "./UiGlobals.ts";
@@ -303,19 +302,6 @@ export function drawReplayArea(winW: number, winH: number): void {
   });
   globals.elements.replayExitButton.on("click tap", classicReplay.exitButton);
   globals.elements.replayArea.add(globals.elements.replayExitButton);
-
-  // The "Ask the Engine" button. It shows only in a solo replay (see
-  // `enterHypoButtonLocationChanged`).
-  globals.elements.engineButton = new Button({
-    x: bottomLeftReplayButtonX * winW,
-    y: bottomButtonValues.y * winH,
-    width: bottomButtonValues.w * winW,
-    height: bottomButtonValues.h * winH,
-    text: "Ask the Engine",
-    visible: false,
-  });
-  globals.elements.engineButton.on("click tap", openEngineAnalysis);
-  globals.elements.replayArea.add(globals.elements.engineButton);
 
   // The "Pause Shared Turns" button. (This will be shown when the client receives the
   // "replayLeader" command.) The leader always shows the shared turns, so only the others see it.

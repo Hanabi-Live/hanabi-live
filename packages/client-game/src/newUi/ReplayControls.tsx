@@ -28,6 +28,7 @@ import {
   movesInHypothetical,
   showsNewestHypotheticalMove,
 } from "../controlsHypothetical.ts";
+import { canAnalyzeWithEngine, openEngineAnalysis } from "../engineAnalysis.ts";
 import { ALT_HOTKEY, altHotkeyHtml, namedHotkeyHtml } from "../hotkeys.ts";
 import * as hypothetical from "../hypothetical.ts";
 import {
@@ -1078,6 +1079,14 @@ function TurnsControls({
         )}
       </div>
       <div className={RIGHT_CLASS}>
+        {canAnalyzeWithEngine() && (
+          <IconButton
+            icon="fa-robot"
+            label="Ask the engine"
+            onClick={openEngineAnalysis}
+            tooltip="Ask the engine: open this turn in the Hanabi Engine, in a new tab. It shows the move that the engine would make and why. The engine is experimental."
+          />
+        )}
         {/* On a turn after the game ended, the button is disabled instead of hidden, so that the
             timeline does not change its width on the last turn. */}
         <IconButton
