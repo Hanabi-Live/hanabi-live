@@ -113,7 +113,14 @@ const GAME_DRAIN_DEADLINE: Duration = Duration::from_secs(120);
 /// How long shutdown waits for the responses in progress to end.
 const LISTENER_SHUTDOWN_GRACE: Duration = Duration::from_secs(30);
 
-fn http_settings<A>(server: &mut axum_server::Server<SocketAddr, A>) {
+/// Adds the HTTP settings, and a handle in `handles` that shuts the server down.
+fn http_server<A>(
+    server: axum_server::Server<SocketAddr, A>,
+    handles: &mut Vec<axum_server::Handle<SocketAddr>>,
+) -> axum_server::Server<SocketAddr, A> {
+    let handle = axum_server::Handle::new();
+    handles.push(handle.clone());
+    let mut server = server.handle(handle);
     server
         .http_builder()
         .http1()
@@ -126,11 +133,15 @@ fn http_settings<A>(server: &mut axum_server::Server<SocketAddr, A>) {
         .timer(hyper_util::rt::TokioTimer::new())
         .keep_alive_interval(Some(HTTP2_KEEP_ALIVE_INTERVAL))
         .keep_alive_timeout(HTTP2_KEEP_ALIVE_TIMEOUT);
+    server
 }
 
 /// Adds the request timeout. Each request also holds a token of `requests` until its response
 /// ends, so that shutdown waits for responses but not for idle connections.
-fn http_layers(router: axum::Router, requests: &TaskTracker) -> axum::Router {
+fn http_service(
+    router: axum::Router,
+    requests: &TaskTracker,
+) -> axum::extract::connect_info::IntoMakeServiceWithConnectInfo<axum::Router, SocketAddr> {
     let requests = requests.clone();
     router
         .layer(tower_http::timeout::TimeoutLayer::with_status_code(
@@ -150,6 +161,7 @@ fn http_layers(router: axum::Router, requests: &TaskTracker) -> axum::Router {
                 }
             },
         ))
+        .into_make_service_with_connect_info::<SocketAddr>()
 }
 
 /// Runs the server. When it stops to restart, returns how to replace this process.
@@ -227,50 +239,36 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
     let requests = TaskTracker::new();
     let mut services = JoinSet::new();
     let startup: Result<()> = async {
-        let public_handle = axum_server::Handle::new();
-        handles.push(public_handle.clone());
         let routes = router(app.clone());
         let routes = if config.use_tls() {
             tls::canonical_host_router(routes, &config.domain, address.port())
         } else {
             routes
         };
-        let service =
-            http_layers(routes, &requests).into_make_service_with_connect_info::<SocketAddr>();
+        let service = http_service(routes, &requests);
         if let Some(tls) = tls_config {
-            let mut server = axum_server::from_tcp_rustls(public, tls)?
-                .map(|acceptor| {
-                    acceptor
-                        .handshake_timeout(TLS_HANDSHAKE_TIMEOUT)
-                        .acceptor(axum_server::accept::NoDelayAcceptor::new())
-                })
-                .handle(public_handle);
-            http_settings(&mut server);
+            let server = axum_server::from_tcp_rustls(public, tls)?.map(|acceptor| {
+                acceptor
+                    .handshake_timeout(TLS_HANDSHAKE_TIMEOUT)
+                    .acceptor(axum_server::accept::NoDelayAcceptor::new())
+            });
+            let server = http_server(server, &mut handles);
             services.spawn(async move { ("HTTPS", server.serve(service).await) });
         } else {
-            let mut server = axum_server::from_tcp(public)?
-                .acceptor(axum_server::accept::NoDelayAcceptor::new())
-                .handle(public_handle);
-            http_settings(&mut server);
+            let server = axum_server::from_tcp(public)?
+                .acceptor(axum_server::accept::NoDelayAcceptor::new());
+            let server = http_server(server, &mut handles);
             services.spawn(async move { ("HTTP", server.serve(service).await) });
         }
-        let operations_handle = axum_server::Handle::new();
-        handles.push(operations_handle.clone());
-        let mut server = axum_server::from_tcp(operations_listener)?.handle(operations_handle);
-        http_settings(&mut server);
-        let service = http_layers(operations::router(control.clone()), &requests)
-            .into_make_service_with_connect_info::<SocketAddr>();
+        let server = http_server(axum_server::from_tcp(operations_listener)?, &mut handles);
+        let service = http_service(operations::router(control.clone()), &requests);
         services.spawn(async move { ("operations", server.serve(service).await) });
         if let Some(redirect) = redirect {
-            let redirect_handle = axum_server::Handle::new();
-            handles.push(redirect_handle.clone());
-            let mut server = axum_server::from_tcp(redirect)?.handle(redirect_handle);
-            http_settings(&mut server);
-            let service = http_layers(
+            let server = http_server(axum_server::from_tcp(redirect)?, &mut handles);
+            let service = http_service(
                 tls::redirect_router(&config.root, &config.domain, address.port()),
                 &requests,
-            )
-            .into_make_service_with_connect_info::<SocketAddr>();
+            );
             services.spawn(async move { ("HTTP redirect", server.serve(service).await) });
         }
         app.store.check_state()?;
