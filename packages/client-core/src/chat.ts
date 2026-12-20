@@ -5,6 +5,7 @@ import type { ServerEventData, TableId } from "@hanabi-live/data";
 import { PROJECT_NAME } from "@hanabi-live/data";
 import type { ChatLine, LocalPart } from "./ChatBox.tsx";
 import { LobbyChatDeletionState } from "./chatDeletion.ts";
+import type { ChatRoom } from "./chatDraftsSlice.ts";
 import { chatHistoryId, withoutShown } from "./chatHistory.ts";
 import type { SuggestedSettings } from "./chatKind.ts";
 import { chatAuthor, chatAuthorName, chatRecipient } from "./chatKind.ts";
@@ -21,9 +22,6 @@ const chatTimeFormatter = new Intl.DateTimeFormat("en-US", {
 });
 
 export type ChatData = ServerEventData["chat"];
-
-/** The chat boxes that a message can go to (see `getChatBox`). */
-type ChatBoxName = "lobby" | "pregame" | "game";
 
 /** A chat box that the chat writes its lines to. The lobby and the game add theirs. */
 export interface ChatBoxTarget {
@@ -45,10 +43,10 @@ export interface ChatBoxTarget {
   readonly hidden?: () => boolean;
 }
 
-const chatBoxes = new Map<ChatBoxName, ChatBoxTarget>();
+const chatBoxes = new Map<ChatRoom, ChatBoxTarget>();
 
 /** Lets the chat write the lines of a chat box. The app adds every box when the page starts. */
-export function addChatBox(name: ChatBoxName, target: ChatBoxTarget): void {
+export function addChatBox(name: ChatRoom, target: ChatBoxTarget): void {
   chatBoxes.set(name, target);
 }
 
@@ -135,7 +133,7 @@ export function addList(messages: readonly ChatData[]): void {
   }
 }
 
-function getChatBoxLines(box: ChatBoxName) {
+function getChatBoxLines(box: ChatRoom) {
   return chatBoxes.get(box)?.getLines() ?? [];
 }
 
@@ -262,7 +260,7 @@ function addInternal(
 }
 
 /** Finds out which chat box we should add the new chat message to. */
-function getChatBox(data: ChatData): ChatBoxName | undefined {
+function getChatBox(data: ChatData): ChatRoom | undefined {
   // A private message (PM) or private notice outside of a table has no room, so we display it on
   // the chat window that the user currently has open.
   const isPm = data.tableId === undefined && chatRecipient(data) !== undefined;
