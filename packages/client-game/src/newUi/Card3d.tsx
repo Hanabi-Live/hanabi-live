@@ -39,6 +39,18 @@ export interface Card3dControl {
  */
 const LEAN_SPEED = 16;
 
+/**
+ * How long a card takes to slide up to its raised place when a clue newly touches it, without a
+ * bounce.
+ */
+export const CARD_RISE_TIMING_CLASS = "tw:duration-200 tw:ease-out";
+
+/**
+ * The rise of a card and of the layers that rise with it (see "Card.tsx"). They all use this class,
+ * so that they never come apart.
+ */
+export const CARD_RISE_CLASS = `tw:transition-[translate] ${CARD_RISE_TIMING_CLASS}`;
+
 /** The most canvas pixels that a card's face has for each pixel of the display. */
 const MAX_DEVICE_PIXEL_RATIO = 2;
 
@@ -562,7 +574,7 @@ export function Card3d({
   return (
     <div
       aria-hidden="true"
-      className="tw:pointer-events-none tw:absolute tw:top-0 tw:left-0 tw:transition-[translate] tw:duration-200 tw:ease-out"
+      className={`tw:pointer-events-none tw:absolute tw:top-0 tw:left-0 ${CARD_RISE_CLASS}`}
       style={{
         width,
         height,

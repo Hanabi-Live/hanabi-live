@@ -45,7 +45,7 @@ import { RANK_GLYPH_BOX, getBrushGlyph } from "./brushGlyphs.ts";
 import type { Card3dArt, Card3dPose } from "./card3d.ts";
 import { CARD_3D_EDGE_PER_WIDTH, resolveColor } from "./card3d.ts";
 import type { Card3dControl } from "./Card3d.tsx";
-import { Card3d } from "./Card3d.tsx";
+import { CARD_RISE_CLASS, CARD_RISE_TIMING_CLASS, Card3d } from "./Card3d.tsx";
 
 import { fadeOutCopy, useFade } from "./motion.ts";
 import { getSuitDisplayOrder } from "./suitOrder.ts";
@@ -3202,15 +3202,13 @@ export function CardFace({
     transform: `var(--card-tilt, ${getLeanTransform(rest)})`,
     translate: `0 ${-raise}px`,
   };
-  const leanClass = "tw:transition-[translate]";
   // A card drawn in 3D shows its edge as a strip under its face (see "card3d.ts"). Its borders go
   // around the face and the strip, so that they do not cover the strip.
   const edgeHeight = width * CARD_3D_EDGE_PER_WIDTH;
 
   const face = (
     <div
-      // A card that a clue newly touches slides up to its raised place, without a bounce.
-      className={`tw:relative tw:shrink-0 ${leanClass} tw:duration-200 tw:ease-out`}
+      className={`tw:relative tw:shrink-0 ${CARD_RISE_CLASS}`}
       data-card-blank={blank ? true : undefined}
       // A played card that its holder did not know turns over on its way to the stack (see
       // "playMotion.ts").
@@ -3343,7 +3341,7 @@ export function CardFace({
       {trash && (
         <div
           aria-hidden="true"
-          className="tw:pointer-events-none tw:absolute tw:inset-0 tw:backdrop-blur-lg tw:transition-transform tw:duration-200 tw:ease-out"
+          className={`tw:pointer-events-none tw:absolute tw:inset-0 tw:backdrop-blur-lg tw:transition-transform ${CARD_RISE_TIMING_CLASS}`}
           style={{
             borderRadius: width * CARD_CORNER_PER_WIDTH,
             transform: `translateY(${-raise}px)`,
@@ -3373,7 +3371,7 @@ export function CardFace({
           so that a token that goes away can fade out in it. */}
       <div
         aria-hidden="true"
-        className={`tw:pointer-events-none tw:absolute tw:inset-0 ${leanClass} tw:duration-200 tw:ease-out`}
+        className={`tw:pointer-events-none tw:absolute tw:inset-0 ${CARD_RISE_CLASS}`}
         style={leanStyle}
       >
         {/* The outline is a layer of its own, so that it can fade in and out while the viewer
