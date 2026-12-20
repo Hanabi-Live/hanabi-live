@@ -19,9 +19,10 @@ pub use seeds::blocked_seeds;
 use settings::set_settings;
 pub use settings::{get_settings, recent_variants};
 
+use crate::errors::{CommandError, CommandResult};
 use crate::routing::{LobbyRequest, route};
 use crate::transport::{Identity, Outgoing};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, anyhow};
 use hanabi_protocol::ClientRequest;
 use hanabi_protocol::UserId;
 use std::sync::Arc;
@@ -101,11 +102,6 @@ pub struct SavedChat {
     pub broadcast: Outgoing,
 }
 
-/// Refuses a lobby command. The player sees the message, which is plain text.
-fn refused<T>(message: impl Into<String>) -> Result<T> {
-    Err(crate::errors::CommandError::rejected(message).into())
-}
-
 fn notice(recipient: &str, message: &str) -> Effect {
     notice_publication(recipient, message).into()
 }
@@ -133,11 +129,13 @@ pub async fn dispatch(
     caller: &Identity,
     online: &[OnlineUser],
     message: ClientRequest,
-) -> Result<Option<Vec<Effect>>> {
+) -> CommandResult<Option<Vec<Effect>>> {
     let request = route(&message)
         .lobby()
         .with_context(|| format!("The lobby does not run: {}", message.name()))?;
-    ensure!(caller.user.get() > 0, "Invalid caller");
+    if caller.user.get() <= 0 {
+        return Err(anyhow!("Invalid caller").into());
+    }
     let effects = match request {
         LobbyRequest::Settings(request) => {
             set_settings(pool, caller.user, &request.settings, &request.cleared).await?;
@@ -190,10 +188,8 @@ pub async fn dispatch(
             relationships::relationship(pool, caller, Change::Unblock, &request.username).await?
         }
         LobbyRequest::TagSearch(request) => {
-            let tag = match crate::model::normalize_tag(request.tag.as_str()) {
-                Ok(tag) => tag,
-                Err(message) => return refused(message),
-            };
+            let tag = crate::model::normalize_tag(request.tag.as_str())
+                .map_err(CommandError::rejected)?;
             let ids: Vec<i32> = sqlx::query_scalar!(
                 "SELECT DISTINCT game_id FROM game_tags WHERE tag=$1 ORDER BY game_id",
                 &tag

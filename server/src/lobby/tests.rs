@@ -1,5 +1,6 @@
 use super::*;
 use crate::accounts::{normalize_username, test_support::TestDb};
+use anyhow::Result;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 
@@ -115,8 +116,8 @@ async fn refusal(
     )
     .await
     .expect_err("The command was not refused");
-    match crate::errors::CommandError::from(error) {
-        crate::errors::CommandError::Rejected { message, .. } => message,
+    match error {
+        CommandError::Rejected { message, .. } => message,
         error => panic!("The command failed instead of being refused: {error}"),
     }
 }

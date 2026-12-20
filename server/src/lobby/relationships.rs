@@ -1,5 +1,6 @@
-use super::{Effect, Publication, notice, refused};
+use super::{Effect, Publication, notice};
 use crate::accounts::normalize_string;
+use crate::errors::CommandResult;
 use crate::transport::{Identity, Outgoing};
 use anyhow::Result;
 use hanabi_protocol::{UserId, Username};
@@ -126,7 +127,7 @@ impl Change {
 }
 
 /// Tells the caller which accounts they have linked.
-pub async fn linked_list(pool: &PgPool, caller: &Identity) -> Result<Vec<Effect>> {
+pub async fn linked_list(pool: &PgPool, caller: &Identity) -> CommandResult<Vec<Effect>> {
     let names: Vec<String> = sqlx::query_scalar!(
         "SELECT u.username FROM user_linkages l JOIN users u ON u.id=l.linked_id
              WHERE l.user_id=$1 ORDER BY LOWER(u.username) COLLATE \"C\"",
@@ -147,17 +148,17 @@ pub async fn relationship(
     caller: &Identity,
     change: Change,
     name: &str,
-) -> Result<Vec<Effect>> {
+) -> CommandResult<Vec<Effect>> {
     let verb = change.verb();
     let normalized = normalize_string(name);
-    if name.is_empty() {
-        return refused(format!(
-            "The format of the /{verb} command is: /{verb} [username]"
-        ));
-    }
-    if normalized == caller.normalized_name {
-        return refused(format!("You cannot {verb} yourself."));
-    }
+    ensure_or_reject!(
+        !name.is_empty(),
+        "The format of the /{verb} command is: /{verb} [username]"
+    );
+    ensure_or_reject!(
+        normalized != caller.normalized_name,
+        "You cannot {verb} yourself."
+    );
     let target: Option<i32> = sqlx::query_scalar!(
         "SELECT id FROM users WHERE normalized_username=$1",
         normalized
@@ -165,9 +166,7 @@ pub async fn relationship(
     .fetch_optional(pool)
     .await?;
     let Some(target) = target.map(UserId::try_from).transpose()? else {
-        return refused(format!(
-            "The username of \"{name}\" does not exist in the database."
-        ));
+        reject!("The username of \"{name}\" does not exist in the database.");
     };
     if matches!(change, Change::Block | Change::Unblock) {
         return block(pool, caller, target, name, change == Change::Block).await;
@@ -197,14 +196,14 @@ pub async fn relationship(
         result.rows_affected() != 0
     };
     if !changed {
-        return refused(match (friend, add) {
-            (true, true) => format!("\"{name}\" is already your friend."),
-            (true, false) => format!("\"{name}\" is not your friend, so you cannot unfriend them."),
-            (false, true) => format!("\"{name}\" is already linked to your account."),
+        match (friend, add) {
+            (true, true) => reject!("\"{name}\" is already your friend."),
+            (true, false) => reject!("\"{name}\" is not your friend, so you cannot unfriend them."),
+            (false, true) => reject!("\"{name}\" is already linked to your account."),
             (false, false) => {
-                format!("\"{name}\" is not linked to your account, so you cannot unlink them.")
+                reject!("\"{name}\" is not linked to your account, so you cannot unlink them.")
             }
-        });
+        }
     }
     let message = format!(
         "Successfully {} \"{name}\" {} your {}.",
@@ -234,7 +233,7 @@ async fn block(
     target: UserId,
     name: &str,
     add: bool,
-) -> Result<Vec<Effect>> {
+) -> CommandResult<Vec<Effect>> {
     let result = if add {
         sqlx::query!(
             "INSERT INTO user_blocks(user_id,blocked_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
@@ -253,11 +252,10 @@ async fn block(
         .await?
     };
     if result.rows_affected() == 0 {
-        return refused(if add {
-            format!("\"{name}\" is already blocked.")
-        } else {
-            format!("\"{name}\" is not blocked, so you cannot unblock them.")
-        });
+        if add {
+            reject!("\"{name}\" is already blocked.");
+        }
+        reject!("\"{name}\" is not blocked, so you cannot unblock them.");
     }
     let message = if add {
         format!(

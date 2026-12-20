@@ -1,5 +1,6 @@
-use super::{Effect, OnlineUser, Publication, SavedChat, notice, refused};
+use super::{Effect, OnlineUser, Publication, SavedChat, notice};
 use crate::accounts::{is_muted, normalize_chat, normalize_string, regenerate_token};
+use crate::errors::{CommandError, CommandResult};
 use crate::transport::{Identity, Outgoing};
 use anyhow::{Context, Result, ensure};
 use hanabi_protocol::{
@@ -41,7 +42,7 @@ impl Default for LobbyChatLimit {
 
 impl LobbyChatLimit {
     /// Charges a user for a message, or refuses it when they send too many.
-    pub fn charge(&self, user: hanabi_protocol::UserId) -> crate::errors::CommandResult<()> {
+    pub fn charge(&self, user: hanabi_protocol::UserId) -> CommandResult<()> {
         if let Err(wait) = self
             .0
             .lock()
@@ -302,34 +303,30 @@ pub async fn private_message(
     online: &[OnlineUser],
     message: &str,
     recipient: &str,
-) -> Result<Vec<Effect>> {
-    if is_muted(pool, &caller.ip).await? {
-        return refused(crate::actors::MUTED);
-    }
-    let message = match normalize_chat(message) {
-        Ok(message) => message,
-        Err(error) => return refused(error),
-    };
-    let recipient = match normalize_chat(recipient) {
-        Ok(recipient) => recipient,
-        Err(error) => return refused(error),
-    };
+) -> CommandResult<Vec<Effect>> {
+    ensure_or_reject!(
+        !is_muted(pool, &caller.ip).await?,
+        "{}",
+        crate::actors::MUTED
+    );
+    let message = normalize_chat(message).map_err(CommandError::rejected)?;
+    let recipient = normalize_chat(recipient).map_err(CommandError::rejected)?;
     let normalized = normalize_string(&recipient);
-    if normalized == caller.normalized_name {
-        return refused("You cannot send a private message to yourself.");
-    }
+    ensure_or_reject!(
+        normalized != caller.normalized_name,
+        "You cannot send a private message to yourself."
+    );
     let Some(target) = online
         .iter()
         .find(|u| u.identity.normalized_name == normalized)
     else {
-        return refused(format!("User \"{recipient}\" is not currently online."));
+        reject!("User \"{recipient}\" is not currently online.");
     };
-    if super::blocked_between(pool, caller.user, &[target.identity.user]).await? {
-        return refused(format!(
-            "You cannot send a private message to \"{}\".",
-            target.identity.name
-        ));
-    }
+    ensure_or_reject!(
+        !super::blocked_between(pool, caller.user, &[target.identity.user]).await?,
+        "You cannot send a private message to \"{}\".",
+        target.identity.name
+    );
     let row = sqlx::query!(
         "INSERT INTO chat_log_pm(user_id,recipient_id,message) VALUES($1,$2,$3)
          RETURNING id, datetime_sent",
@@ -361,7 +358,7 @@ pub async fn private_history(
     pool: &PgPool,
     caller: &Identity,
     data: &ChatPmHistoryRequest,
-) -> Result<Vec<Effect>> {
+) -> CommandResult<Vec<Effect>> {
     let amount = data.limit.get();
     let peer: Option<i32> = if let Some(username) = data.recipient.as_deref() {
         let found = sqlx::query_scalar!(
@@ -370,9 +367,7 @@ pub async fn private_history(
         )
         .fetch_optional(pool)
         .await?;
-        if found.is_none() {
-            return refused(format!("User \"{username}\" does not exist."));
-        }
+        ensure_or_reject!(found.is_some(), "User \"{username}\" does not exist.");
         found
     } else {
         None
@@ -423,14 +418,13 @@ pub async fn lobby_chat(
     caller: &Identity,
     message: &str,
     table: Option<TableId>,
-) -> Result<Option<Vec<Effect>>> {
-    if is_muted(pool, &caller.ip).await? {
-        return refused(crate::actors::MUTED);
-    }
-    let message = match normalize_chat(message) {
-        Ok(message) => message,
-        Err(error) => return refused(error),
-    };
+) -> CommandResult<Option<Vec<Effect>>> {
+    ensure_or_reject!(
+        !is_muted(pool, &caller.ip).await?,
+        "{}",
+        crate::actors::MUTED
+    );
+    let message = normalize_chat(message).map_err(CommandError::rejected)?;
     let command = ChatCommand::parse(&message);
     // It can hold a private message, so it must not continue to a table's public chat.
     if let Some(command) = &command

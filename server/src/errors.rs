@@ -230,6 +230,7 @@ internal_errors!(
     serde_json::Error,
     std::num::TryFromIntError,
     std::num::ParseIntError,
+    time::error::Format,
     tokio::sync::oneshot::error::RecvError,
     tokio::sync::TryAcquireError,
 );
