@@ -2,7 +2,7 @@
 //! only `events_for_recipient` is safe to send to a player.
 //!
 //! `create_game` takes already ordered seats and an optional already ordered
-//! deck. `prepare_game_order` supports lobby deck/seat shuffling on a shared
+//! deck. `prepare_deck_and_players` shuffles the deck, then the seats, with one
 //! RNG stream.
 //! `apply_action` and `terminate_game` change the state in place and append
 //! their events to it. A rejected action or termination leaves the state as it

@@ -42,25 +42,9 @@ pub fn prepare_deck_and_players<T>(
     seed: &str,
     players: &mut [T],
 ) -> Vec<DeckCard> {
-    let mut deck = create_deck(variant);
-    prepare_game_order(&mut deck, players, seed, true, true);
-    deck
-}
-
-/// Apply conditional, forward deck/seat shuffles with one per-game stream.
-/// A custom prepared deck should pass `shuffle_deck = false`.
-pub fn prepare_game_order<T>(
-    deck: &mut [DeckCard],
-    players: &mut [T],
-    seed: &str,
-    shuffle_deck: bool,
-    shuffle_players: bool,
-) {
     let mut rng = GoRandom::new(seed_hash(seed));
-    if shuffle_deck {
-        rng.shuffle(deck);
-    }
-    if shuffle_players {
-        rng.shuffle(players);
-    }
+    let mut deck = create_deck(variant);
+    rng.shuffle(&mut deck);
+    rng.shuffle(players);
+    deck
 }

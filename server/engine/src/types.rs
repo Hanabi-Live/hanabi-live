@@ -82,16 +82,6 @@ pub enum RecordedActionType {
     GameOverByVote = 5,
 }
 
-impl RecordedActionType {
-    pub const fn is_clue(self) -> bool {
-        matches!(self, Self::ColorClue | Self::RankClue)
-    }
-
-    pub const fn is_game_over(self) -> bool {
-        matches!(self, Self::GameOver | Self::GameOverByVote)
-    }
-}
-
 impl TryFrom<i32> for RecordedActionType {
     type Error = String;
 
