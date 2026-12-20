@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { assertDefined, eRange, iRange } from "complete-common";
-import { DEFAULT_PLAYER_NAMES } from "../constants.ts";
 import { CardStatus } from "../enums/CardStatus.ts";
-import { MAX_CLUES } from "../generated/protocol.ts";
+import { DEFAULT_PLAYER_NAMES, MAX_CLUES } from "../generated/protocol.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import { getDefaultMetadata } from "../metadata.ts";

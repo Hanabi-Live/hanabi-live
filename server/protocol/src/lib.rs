@@ -121,6 +121,10 @@ constants! {
     @game pub const MIN_PLAYERS: usize = 2;
     /// The most players a game can have, which also bounds every per-player list.
     @game pub const MAX_PLAYERS: usize = 5;
+    /// The names of the players of a game whose players are unknown or hidden, such as a game from a
+    /// seed. A game of N players uses the first N names.
+    @game pub const DEFAULT_PLAYER_NAMES: [&str; MAX_PLAYERS] =
+        ["Alice", "Bob", "Cathy", "Donald", "Emily"];
     /// The highest seat index.
     pub(crate) const MAX_SEAT: usize = MAX_PLAYERS - 1;
     /// The player limit of a table whose creator did not choose one: the most players a game can

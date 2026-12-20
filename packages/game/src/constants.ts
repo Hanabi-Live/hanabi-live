@@ -47,12 +47,3 @@ export const VALID_SUIT_INDEXES = [...suitIndexSchema.values] as const;
 
 /** The index of each clue color in the variant with the most colors, from first to last. */
 export const VALID_CLUE_COLOR_INDEXES = [...colorIndexSchema.values] as const;
-
-export const DEFAULT_PLAYER_NAMES = [
-  "Alice",
-  "Bob",
-  "Cathy",
-  "Donald",
-  "Emily",
-  "Frank",
-] as const;

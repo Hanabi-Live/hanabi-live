@@ -1,7 +1,9 @@
 import type { Tuple } from "complete-common";
-import { DEFAULT_PLAYER_NAMES } from "./constants.ts";
 import { getVariantByRecipe } from "./gameData.ts";
-import { DEFAULT_VARIANT_RECIPE } from "./generated/protocol.ts";
+import {
+  DEFAULT_PLAYER_NAMES,
+  DEFAULT_VARIANT_RECIPE,
+} from "./generated/protocol.ts";
 import type { GameMetadata } from "./interfaces/GameMetadata.ts";
 import { defaultOptions } from "./interfaces/Options.ts";
 import { getCardCounts } from "./rules/deck.ts";
