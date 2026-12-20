@@ -1,0 +1,804 @@
+// The deck of the variant builder: the cards of the variant's suits, with a menu on each card that
+// changes its suit, and the variant's name.
+
+import {
+  CARD_HEIGHT_PER_WIDTH,
+  getCardCornerRadius,
+} from "@hanabi-live/client-core/cardArt/constants.ts";
+import { SuitFace } from "@hanabi-live/client-core/cardArt/SuitFace.tsx";
+import { CopyVariantNameButton } from "@hanabi-live/client-core/CopyVariantNameButton.tsx";
+import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
+import {
+  tooltipRef,
+  tooltipRefHtml,
+} from "@hanabi-live/client-core/tooltipRef.ts";
+import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
+import {
+  findTypedVariantRecipe,
+  getNoVariantNotice,
+  loadVariantNames,
+} from "@hanabi-live/client-core/variantNames.ts";
+import type { SuitIndex, Variant } from "@hanabi-live/game";
+import {
+  DEFAULT_VARIANT_NAME,
+  SUIT_INVERTED_SUFFIX,
+  SUIT_REVERSED_SUFFIX,
+  VALID_SUIT_INDEXES,
+} from "@hanabi-live/game";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { CheckedInput } from "../CheckedInput.tsx";
+import { ROW_CONTROL_HEIGHT_CLASS } from "../LobbyRows.tsx";
+import {
+  getChangeBlockReason,
+  getReverseBlocker,
+  getSmallDeckBlockReason,
+  getUselessInvertReason,
+  getUselessReverseReason,
+} from "./variantBlockReasons.ts";
+import type { Choice, RecipeFlag } from "./variantBuilder.ts";
+import {
+  getChosenSuitIds,
+  getDeckSuitIds,
+  getInvertedIds,
+  getMissingSuits,
+  getOtherVersion,
+  getReversedIds,
+  getSuitName,
+  isDark,
+  toggleDark,
+  toggleInverted,
+  toggleReversed,
+  toggleSuit,
+} from "./variantBuilder.ts";
+import {
+  getSuitDescriptionById,
+  INVERTED_DESCRIPTION,
+  REVERSED_DESCRIPTION,
+} from "./variantDescriptions.ts";
+
+/**
+ * The icon buttons after the variant's name. The padding makes a target that is easy to tap, and
+ * the negative margin keeps the height of the line. The padding also spaces the icons apart.
+ */
+const NAME_ICON_BUTTON_CLASS =
+  "tw:-my-[0.5em] tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-[0.5em] tw:text-text-label tw:hover:text-green";
+
+/**
+ * The smallest width of each card of the deck, in CSS pixels. Six of them fit at the narrowest
+ * width. The cards grow to fill the width of the deck.
+ */
+const MIN_DECK_CARD_WIDTH = 36;
+
+/** The gap between the cards of the deck, in CSS pixels. */
+const DECK_GAP = 4;
+
+/** The width of the deck's cards, and the elements that it comes from. */
+interface DeckLayout {
+  readonly cardWidth: number;
+  readonly figureRef: React.RefObject<HTMLElement | null>;
+}
+
+/**
+ * The width of the deck's cards. Its cards and the empty slots up to the most suits fill the width
+ * of the deck in one row. A card is never narrower than `MIN_DECK_CARD_WIDTH`, so the row wraps on
+ * a screen too narrow for that.
+ */
+export function useDeckLayout(): DeckLayout {
+  const figureRef = useRef<HTMLElement>(null);
+  const slots = VALID_SUIT_INDEXES.length;
+  const [cardWidth, setCardWidth] = useState(MIN_DECK_CARD_WIDTH);
+  useLayoutEffect(() => {
+    const figure = figureRef.current!;
+    // The width of the deck does not depend on its cards, so a new width of the cards does not
+    // change it again.
+    function fit() {
+      // `clientWidth` and `offsetWidth` round to whole pixels, and the cards wrap when they are a
+      // fraction of a pixel too wide.
+      const room =
+        Math.floor(figure.getBoundingClientRect().width)
+        - DECK_GAP * (slots - 1);
+      setCardWidth(Math.max(MIN_DECK_CARD_WIDTH, Math.floor(room / slots)));
+    }
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(figure);
+    return () => {
+      observer.disconnect();
+    };
+  }, [slots]);
+  return {
+    cardWidth,
+    figureRef,
+  };
+}
+
+/** The variant's suits, drawn as the cards of a game, without ranks. */
+export function Deck({
+  choice,
+  choose,
+  incompleteReason,
+  layout,
+  onApply,
+  onReset,
+  onRecipe,
+  tableVariantName,
+  variant,
+}: {
+  readonly choice: Choice;
+  readonly choose: (changed: Choice) => void;
+  /** Why the deck is not a variant yet, which shows under its name. */
+  readonly incompleteReason: string | undefined;
+  readonly layout: DeckLayout;
+  /** Changes the deck to the variant that a table gets. Absent when there is no other variant. */
+  readonly onApply: (() => void) | undefined;
+  /** Absent when the variant is already No Variant. */
+  readonly onReset: (() => void) | undefined;
+  /** Takes the recipe of a name that the player typed or pasted. */
+  readonly onRecipe: (recipe: string) => void;
+  /** The name of the variant that a table with this deck gets, when it is another variant. */
+  readonly tableVariantName: string | undefined;
+  readonly variant: Variant;
+}): React.JSX.Element {
+  const { cardWidth, figureRef } = layout;
+  // A dark swap changes a suit's ID, and so its card. The new card opens its menu again.
+  const [reopenId, setReopenId] = useState<string | undefined>();
+  /** The ID of each suit of the deck, in order. */
+  const ids = getDeckSuitIds(choice);
+  /** How many suits the deck lacks. Their empty slots are marked. */
+  const missing = getMissingSuits(choice);
+
+  return (
+    <figure
+      className="tw:m-0 tw:flex tw:flex-col tw:items-start tw:gap-[0.6em]"
+      ref={figureRef}
+    >
+      <div
+        className="tw:flex tw:flex-wrap"
+        role="group"
+        style={{ gap: DECK_GAP }}
+      >
+        {VALID_SUIT_INDEXES.slice(0, variant.suits.length).map((suitIndex) => {
+          const id = ids[suitIndex];
+          return (
+            id !== undefined && (
+              <DeckCard
+                cardWidth={cardWidth}
+                choice={choice}
+                choose={choose}
+                id={id}
+                key={id}
+                onDarkSwap={() => {
+                  setReopenId(getOtherVersion(id));
+                }}
+                onReopened={() => {
+                  setReopenId(undefined);
+                }}
+                reopen={reopenId === id}
+                suitIndex={suitIndex}
+                variant={variant}
+              />
+            )
+          );
+        })}
+        {/* Empty slots fill the deck to the most suits. */}
+        {VALID_SUIT_INDEXES.slice(variant.suits.length).map(
+          (suitIndex, index) => (
+            <EmptySlot
+              cardWidth={cardWidth}
+              key={suitIndex}
+              missing={index < missing}
+            />
+          ),
+        )}
+      </div>
+      {/* The name has its own line under the deck, so that it stays in place while the deck
+          grows or shrinks. The reset button is at the right, level with the top of the name, so
+          that the deck has the full width. */}
+      <div className="tw:flex tw:w-full tw:flex-wrap tw:items-start tw:justify-between tw:gap-[0.6em]">
+        <div className="tw:flex tw:min-w-0 tw:flex-col">
+          <figcaption className="tw:flex tw:max-w-full tw:flex-col tw:gap-[0.15em]">
+            <NameField
+              copyName={
+                incompleteReason === undefined
+                  ? (tableVariantName ?? variant.name)
+                  : undefined
+              }
+              name={variant.name}
+              onRecipe={onRecipe}
+              replaced={tableVariantName !== undefined}
+            />
+            {tableVariantName !== undefined && (
+              <span className="tw:flex tw:flex-wrap tw:items-center tw:gap-x-[0.6em] tw:gap-y-[0.3em] tw:text-[0.9em] tw:text-text-label">
+                <span
+                  ref={tooltipRef(
+                    `This deck plays the same game as ${tableVariantName}, with other suits. A table with this deck gets ${tableVariantName}, so that the players of the same game share their scores.`,
+                  )}
+                >
+                  Plays as:{" "}
+                  <span className="tw:font-bold tw:text-text">
+                    {tableVariantName}
+                  </span>
+                </span>
+                <button
+                  className="button small"
+                  onClick={onApply}
+                  ref={tooltipRef(
+                    `Change the deck to ${tableVariantName}, so that you can edit it from there.`,
+                  )}
+                  type="button"
+                >
+                  Apply
+                </button>
+              </span>
+            )}
+            {incompleteReason !== undefined && (
+              <span className="tw:text-[0.9em] tw:text-error">
+                <i
+                  aria-hidden
+                  className="fas fa-exclamation-triangle tw:mr-[0.4em]"
+                />
+                {incompleteReason}
+              </span>
+            )}
+          </figcaption>
+          <p className="tw:m-0 tw:text-[0.9em] tw:text-text-label">
+            Click a card to make it dark, reversed, or inverted.
+          </p>
+        </div>
+        <ResetButton onReset={onReset} />
+      </div>
+    </figure>
+  );
+}
+
+/**
+ * The place of a suit that the deck does not have. A place within the number of suits that no suit
+ * fills is marked, until the player picks a special suit for it. A place past the number of suits
+ * is blank. It only keeps the cards the same size.
+ */
+function EmptySlot({
+  cardWidth,
+  missing,
+}: {
+  readonly cardWidth: number;
+  readonly missing: boolean;
+}) {
+  return (
+    <div
+      aria-hidden
+      className={
+        missing ? "tw:border tw:border-dashed tw:border-error" : undefined
+      }
+      style={{
+        width: cardWidth,
+        height: cardWidth * CARD_HEIGHT_PER_WIDTH,
+        borderRadius: getCardCornerRadius(cardWidth),
+      }}
+    />
+  );
+}
+
+/**
+ * The variant's name, with a pencil that turns it into a text field. A paste, Enter, or the check
+ * looks up the name in the field, such as one that the copy button copied. Escape or the cross puts
+ * back the name. The field stays open when it loses the focus, as when a phone closes its keyboard,
+ * so that the player can then press the check.
+ */
+function NameField({
+  copyName,
+  name,
+  onRecipe,
+  replaced,
+}: {
+  /**
+   * The name that the copy button copies: the name that a table gets, which players type in
+   * /setvariant. The button stays beside the pencil, so that it does not move when this name
+   * changes. Absent when the deck is not a variant yet.
+   */
+  readonly copyName: string | undefined;
+  readonly name: string;
+  readonly onRecipe: (recipe: string) => void;
+  /** Whether a table gets another variant, which strikes through the name. */
+  readonly replaced: boolean;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  /**
+   * The text in the field while the player edits the name, which a change of the buttons does not
+   * replace.
+   */
+  const [draft, setDraft] = useState<string | undefined>();
+  const [error, setError] = useState<string | undefined>();
+  /** Counts the lookups, so that an old one that finishes late does nothing. */
+  const lookups = useRef(0);
+  const editing = draft !== undefined;
+
+  // The field starts with the whole name selected, so that a paste replaces it.
+  useEffect(() => {
+    if (editing) {
+      ref.current?.select();
+    }
+  }, [editing]);
+
+  function stopEditing() {
+    lookups.current++;
+    setDraft(undefined);
+    setError(undefined);
+  }
+
+  function lookUp(text: string) {
+    if (text.trim() === "") {
+      return;
+    }
+    lookups.current++;
+    const lookup = lookups.current;
+    // A failed load still finds a name that parses.
+    loadVariantNames()
+      .catch(() => undefined)
+      .then(() => {
+        if (lookup !== lookups.current) {
+          return;
+        }
+        const recipe = findTypedVariantRecipe(text);
+        if (recipe === undefined) {
+          setError(getNoVariantNotice(text));
+          return;
+        }
+        stopEditing();
+        onRecipe(recipe);
+      })
+      .catch((error_: unknown) => {
+        console.error(error_);
+      });
+  }
+
+  if (!editing) {
+    // The buttons follow the last word of the name when it wraps.
+    return (
+      <span>
+        <span
+          className={`tw:text-[1.35em] tw:leading-tight tw:font-bold ${replaced ? "tw:text-text-label tw:line-through" : ""}`}
+        >
+          {name}
+        </span>
+        <button
+          aria-label="Edit the name of the variant"
+          className={NAME_ICON_BUTTON_CLASS}
+          onClick={() => {
+            setDraft(name);
+          }}
+          ref={tooltipRef("Type or paste a variant name.")}
+          type="button"
+        >
+          <i aria-hidden className="fas fa-pen" />
+        </button>
+        {copyName !== undefined && (
+          <CopyVariantNameButton
+            className={NAME_ICON_BUTTON_CLASS}
+            name={copyName}
+          />
+        )}
+      </span>
+    );
+  }
+
+  // The check and the cross show players how to finish, so that they need not know Enter or Escape.
+  return (
+    <span
+      className="tw:inline-flex tw:max-w-full tw:items-center tw:gap-[0.25em]"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") {
+          return;
+        }
+
+        // Escape must not reach the lobby, which closes the page on it.
+        event.stopPropagation();
+        stopEditing();
+      }}
+    >
+      <CheckedInput
+        aria-label="Variant name"
+        autoComplete="off"
+        // The field takes the focus as it appears, as the pencil that it replaces had it.
+        autoFocus
+        className={`tw:w-[30em] tw:max-w-full tw:min-w-0 ${ROW_CONTROL_HEIGHT_CLASS}`}
+        // A phone's keyboard labels its Enter key "Done", which looks up the name.
+        enterKeyHint="done"
+        error={error}
+        onChange={(value) => {
+          setDraft(value);
+          setError(undefined);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") {
+            return;
+          }
+
+          // Enter looks up the name, and does not submit Create Game.
+          event.preventDefault();
+          lookUp(draft);
+        }}
+        onPaste={(event) => {
+          const pasted = event.clipboardData.getData("text").trim();
+          if (pasted === "") {
+            return;
+          }
+
+          event.preventDefault();
+          setDraft(pasted);
+          setError(undefined);
+          lookUp(pasted);
+        }}
+        placeholder="Type or paste a variant name"
+        ref={ref}
+        spellCheck={false}
+        value={draft}
+      />
+      <button
+        aria-label="Use this name"
+        // The check is green, unlike the other buttons of the name, since it is what the player
+        // presses next.
+        className="tw:-my-[0.5em] tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-[0.5em] tw:text-green tw:hover:brightness-125 tw:disabled:cursor-not-allowed tw:disabled:text-text-label tw:disabled:opacity-35 tw:disabled:hover:brightness-100"
+        disabled={draft.trim() === ""}
+        onClick={() => {
+          lookUp(draft);
+        }}
+        ref={tooltipRef("Use this name.")}
+        type="button"
+      >
+        <i aria-hidden className="fas fa-check" />
+      </button>
+      <button
+        aria-label="Cancel"
+        className={NAME_ICON_BUTTON_CLASS}
+        onClick={stopEditing}
+        ref={tooltipRef("Cancel.")}
+        type="button"
+      >
+        <i aria-hidden className="fas fa-xmark" />
+      </button>
+    </span>
+  );
+}
+
+/**
+ * A card of the deck. Resting the pointer on it shows its suit's name and what the suit does, as
+ * the suit's chip does. A click opens its menu in the site's tooltip, which makes the suit dark,
+ * reversed, or inverted, or removes it.
+ */
+function DeckCard({
+  cardWidth,
+  choice,
+  choose,
+  id,
+  onDarkSwap,
+  onReopened,
+  reopen,
+  suitIndex,
+  variant,
+}: {
+  readonly cardWidth: number;
+  readonly choice: Choice;
+  readonly choose: (changed: Choice) => void;
+  readonly id: string;
+  /** The menu is about to swap the suit with its dark or light version, which is a new card. */
+  readonly onDarkSwap: () => void;
+  readonly onReopened: () => void;
+  /** Whether the card opens its menu as it appears, after a dark swap. */
+  readonly reopen: boolean;
+  readonly suitIndex: SuitIndex;
+  readonly variant: Variant;
+}) {
+  const cardRef = useRef<HTMLButtonElement>(null);
+  const [menu] = useState(() => document.createElement("div"));
+  const menuRef = useRef<Tooltip>(null);
+  const suit = variant.suits[suitIndex];
+  const reversed = getReversedIds(choice).has(id);
+  const inverted = getInvertedIds(choice).has(id);
+  const name = `${getSuitName(id)}${reversed ? SUIT_REVERSED_SUFFIX : ""}${inverted ? SUIT_INVERTED_SUFFIX : ""}`;
+
+  useEffect(() => {
+    const tooltip = new Tooltip(cardRef.current!, {
+      content: menu,
+      interactive: true,
+    });
+    menuRef.current = tooltip;
+    return () => {
+      tooltip.destroy();
+    };
+  }, [menu]);
+
+  function openMenu() {
+    menuRef.current?.openUntilClickElsewhere();
+    menu.querySelector<HTMLElement>("input:not(:disabled), button")?.focus();
+  }
+
+  function closeMenu(returnFocus: boolean) {
+    menuRef.current?.close();
+    if (returnFocus) {
+      cardRef.current?.focus();
+    }
+  }
+
+  // Only a new card reopens its menu, after a dark swap.
+  useEffect(() => {
+    if (!reopen) {
+      return;
+    }
+    openMenu();
+    onReopened();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <>
+      {/*
+       * The description is on a wrapper, so that the menu of the card inside it closes it, as the
+       * innermost tooltip shows. A tap opens the menu, which shows the description too.
+       */}
+      <span
+        className="tw:inline-flex"
+        ref={tooltipRefHtml(
+          `<strong>${escapeHtml(name)}</strong><br>${escapeHtml(getSuitDescriptionById(id))}`,
+          { tapOpens: false },
+        )}
+      >
+        <button
+          aria-haspopup="dialog"
+          aria-label={name}
+          className="tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-0 tw:leading-none tw:hover:-translate-y-[2px]"
+          onClick={() => {
+            if (menuRef.current?.isOpen === true) {
+              closeMenu(false);
+            } else {
+              openMenu();
+            }
+          }}
+          ref={cardRef}
+          type="button"
+        >
+          {suit !== undefined && (
+            <SuitFace cardWidth={cardWidth} suit={suit} variant={variant} />
+          )}
+        </button>
+      </span>
+      {createPortal(
+        <SuitMenu
+          choice={choice}
+          choose={choose}
+          id={id}
+          inverted={inverted}
+          name={name}
+          onClose={closeMenu}
+          onDarkSwap={onDarkSwap}
+          reversed={reversed}
+        />,
+        menu,
+      )}
+    </>
+  );
+}
+
+/**
+ * The menu of a deck card: whether its suit is dark, reversed, or inverted, and whether it stays.
+ */
+function SuitMenu({
+  choice,
+  choose,
+  id,
+  inverted,
+  name,
+  onClose,
+  onDarkSwap,
+  reversed,
+}: {
+  readonly choice: Choice;
+  readonly choose: (changed: Choice) => void;
+  readonly id: string;
+  readonly inverted: boolean;
+  readonly name: string;
+  /** Closes the menu. `returnFocus` moves the focus back to the card. */
+  readonly onClose: (returnFocus: boolean) => void;
+  readonly onDarkSwap: () => void;
+  readonly reversed: boolean;
+}) {
+  const otherVersion = getOtherVersion(id);
+  const dark = isDark(id);
+  const darkId = dark ? id : otherVersion;
+  const lightName = getSuitName(dark ? (otherVersion ?? id) : id);
+
+  return (
+    // Escape closes the menu, and the focus goes back to its card.
+    <div
+      aria-label={name}
+      className="tw:flex tw:max-w-[16em] tw:flex-col tw:gap-[0.5em] tw:text-left"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") {
+          return;
+        }
+
+        event.stopPropagation();
+        onClose(true);
+      }}
+      role="dialog"
+    >
+      <div>
+        <strong>{name}</strong>
+        <p className="tw:m-0 tw:text-[0.85em] tw:leading-snug">
+          {getSuitDescriptionById(id)}
+        </p>
+      </div>
+      <MenuCheckbox
+        checked={dark}
+        disabledReason={
+          darkId === undefined
+            ? `${lightName} has no dark version.`
+            : getSmallDeckBlockReason(choice, toggleDark(choice, id))
+        }
+        label={getDarkLabel(darkId)}
+        note="One card of each rank."
+        onChange={() => {
+          onDarkSwap();
+          choose(toggleDark(choice, id));
+        }}
+      />
+      <MenuCheckbox
+        checked={reversed}
+        disabledReason={
+          getReverseBlockReason(getReverseBlocker(choice))
+          ?? (reversed ? undefined : getUselessReverseReason(choice, id))
+        }
+        label="Reversed"
+        note={REVERSED_DESCRIPTION}
+        onChange={() => {
+          choose(toggleReversed(choice, id));
+        }}
+      />
+      <MenuCheckbox
+        checked={inverted}
+        disabledReason={
+          inverted ? undefined : getUselessInvertReason(choice, id)
+        }
+        label="Inverted"
+        note={INVERTED_DESCRIPTION}
+        onChange={() => {
+          choose(toggleInverted(choice, id));
+        }}
+      />
+      {/* The menu can remove a suit that the player picked. The normal suits fill the rest. */}
+      {getChosenSuitIds(choice).includes(id) && (
+        <RemoveButton
+          blockedReason={getChangeBlockReason(choice, toggleSuit(choice, id))}
+          onRemove={() => {
+            onClose(false);
+            choose(toggleSuit(choice, id));
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The menu's button that takes its suit out of the deck, with the reason when it cannot. */
+function RemoveButton({
+  blockedReason,
+  onRemove,
+}: {
+  readonly blockedReason: string | undefined;
+  readonly onRemove: () => void;
+}) {
+  if (blockedReason === undefined) {
+    return (
+      <button
+        className="tw:cursor-pointer tw:self-start tw:border-none tw:bg-transparent tw:p-0 tw:text-inherit tw:underline"
+        onClick={onRemove}
+        type="button"
+      >
+        Remove from deck
+      </button>
+    );
+  }
+  return (
+    <div className="tw:opacity-60">
+      <button
+        className="tw:cursor-not-allowed tw:self-start tw:border-none tw:bg-transparent tw:p-0 tw:text-inherit tw:underline"
+        disabled
+        type="button"
+      >
+        Remove from deck
+      </button>
+      <span className="tw:block tw:text-[0.85em] tw:leading-snug tw:text-text-label">
+        {blockedReason}
+      </span>
+    </div>
+  );
+}
+
+function MenuCheckbox({
+  checked,
+  disabledReason,
+  label,
+  note,
+  onChange,
+}: {
+  readonly checked: boolean;
+  /** Why the box cannot change, if it cannot. */
+  readonly disabledReason: string | undefined;
+  readonly label: string;
+  /** What the box does, under its label. */
+  readonly note: string;
+  readonly onChange: () => void;
+}) {
+  const disabled = disabledReason !== undefined;
+  const id = useId();
+  // The site's stylesheet draws the box from the label that follows the input.
+  return (
+    <div className={disabled ? "tw:opacity-60" : undefined}>
+      <input
+        checked={checked}
+        disabled={disabled}
+        id={id}
+        onChange={onChange}
+        type="checkbox"
+      />
+      <label
+        className={disabled ? "tw:cursor-not-allowed" : undefined}
+        htmlFor={id}
+      >
+        <span className="tw:block tw:leading-[1.8em]">{label}</span>
+        <span className="tw:block tw:text-[0.85em] tw:leading-snug tw:text-text-label">
+          {disabledReason ?? note}
+        </span>
+      </label>
+    </div>
+  );
+}
+
+/** The label of the dark box, with the dark suit's own name when it has one, such as Gray. */
+function getDarkLabel(darkId: string | undefined): string {
+  if (darkId === undefined) {
+    return "Dark";
+  }
+  const darkName = getSuitName(darkId);
+  return darkName.startsWith("Dark ") ? "Dark" : `Dark (${darkName})`;
+}
+
+function getReverseBlockReason(
+  blocker: RecipeFlag | undefined,
+): string | undefined {
+  if (blocker === "updown") {
+    return "In Up or Down, every suit can go up or down.";
+  }
+  if (blocker === "sudoku") {
+    return "In Sudoku, every stack goes up.";
+  }
+  return undefined;
+}
+
+/**
+ * The button that sets the builder back to No Variant. It is an action on the whole builder, not a
+ * part of the variant, so it is one of the site's buttons and not a chip.
+ */
+function ResetButton({
+  onReset,
+}: {
+  /** Absent when the variant is already No Variant. */
+  readonly onReset: (() => void) | undefined;
+}) {
+  const enabled = onReset !== undefined;
+  return (
+    // A disabled button gets no pointer events, so this one only looks disabled, to keep its
+    // tooltip.
+    <button
+      aria-disabled={enabled ? undefined : true}
+      className={`button small tw:ml-auto tw:shrink-0${enabled ? "" : " disabled"}`}
+      onClick={onReset}
+      ref={tooltipRef(
+        enabled ? undefined : `The variant is already ${DEFAULT_VARIANT_NAME}.`,
+      )}
+      type="button"
+    >
+      Reset to {DEFAULT_VARIANT_NAME}
+    </button>
+  );
+}
