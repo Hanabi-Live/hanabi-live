@@ -32,7 +32,6 @@ import {
   IDLE_WARNING_MS,
   MAX_CHAT_LENGTH,
   SERVER_EVENT_SCHEMAS,
-  VERSION,
 } from "@hanabi-live/data";
 import type {
   CardOrder,
@@ -68,9 +67,15 @@ import type {
 } from "playwright";
 import { chromium, webkit } from "playwright";
 import type * as z from "zod";
+import {
+  buildBundle,
+  BUNDLE_FILENAME,
+  installBrowser,
+} from "./browserSupport.ts";
 import type { evaluationDatabase } from "./database.ts";
 import type { SocketClient } from "./mainProcessSupport.ts";
 import {
+  bounded,
   connectClient,
   entersGame,
   loadGame,
@@ -97,9 +102,6 @@ const OUTPUT_DIRECTORY = path.join(ROOT, "dist/ui-screenshots");
  * browser resolves it to the server's address.
  */
 const DOMAIN = "ui-screenshots.example";
-
-/** The name that production pages load the CSS bundle with. */
-const BUNDLE_FILENAME = `main.${VERSION}.min.css`;
 
 /** The path that serves the stylesheets of the ref given with `--compare`. */
 const COMPARE_BUNDLE_PATH = "/public/css/compare.min.css";
@@ -2523,16 +2525,6 @@ async function joinTable(page: Page) {
   }
 }
 
-/** Bundles the stylesheets of the current checkout into the directory that the server serves. */
-async function buildBundle(directory: string) {
-  const bundlePath = path.join(directory, "public/css", BUNDLE_FILENAME);
-  await mkdir(path.dirname(bundlePath), { recursive: true });
-  await run(process.execPath, [
-    path.join(ROOT, "packages/scripts/src/buildCss.ts"),
-    bundlePath,
-  ]);
-}
-
 /** Bundles the stylesheets of a Git ref, with the bundler of that ref. */
 async function buildRefBundle(ref: string, directory: string): Promise<string> {
   const source = path.join(directory, "compare-source");
@@ -4248,8 +4240,7 @@ async function capture(
       }
     });
     try {
-      await withTimeout(
-        `State ${state.name}`,
+      await bounded(
         captureState(
           page,
           address,
@@ -4259,6 +4250,7 @@ async function capture(
           compareBundle,
           results,
         ),
+        `State ${state.name}`,
         STATE_TIMEOUT_MILLISECONDS,
       );
     } catch (error) {
@@ -4831,32 +4823,6 @@ async function prepareDatabase(
 }
 
 /**
- * Waits for a phase of the run, and fails with its name when it takes too long, so that a stuck run
- * stops and says where it was stuck.
- */
-async function withTimeout<T>(
-  phase: string,
-  promise: Promise<T>,
-  milliseconds = SETUP_TIMEOUT_MILLISECONDS,
-): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => {
-      reject(
-        new Error(
-          `${phase} timed out after ${milliseconds / SECOND_IN_MILLISECONDS} seconds.`,
-        ),
-      );
-    }, milliseconds);
-  });
-  try {
-    return await Promise.race([promise, timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/**
  * Starts an HTTP proxy that sends every connection to the server, whatever host it names. WebKit
  * cannot map a domain to an address, as Chromium does with "--host-resolver-rules", so it reaches
  * `DOMAIN` through this proxy. The browser opens a WebSocket with a CONNECT request, and sends a
@@ -4917,14 +4883,9 @@ async function startProxy(
  * `proxyPort` (see `startProxy`).
  */
 async function launchBrowser(proxyPort: number | undefined): Promise<Browser> {
-  await run(process.execPath, [
-    "x",
-    "--bun",
-    "--no-install",
-    "playwright",
-    "install",
+  await installBrowser(
     ...(proxyPort === undefined ? ["--only-shell", "chromium"] : ["webkit"]),
-  ]);
+  );
   return proxyPort === undefined
     ? await chromium.launch({
         args: ["--mute-audio", `--host-resolver-rules=MAP ${DOMAIN} 127.0.0.1`],
@@ -4959,14 +4920,19 @@ async function main() {
           await using sql = database.connect();
           await addBobsGameVariants(sql);
         }
-        const localAddress = await withTimeout(
-          "Starting the server",
+        const localAddress = await bounded(
           start().ready,
+          "Starting the server",
+          SETUP_TIMEOUT_MILLISECONDS,
         );
         const { port } = new URL(localAddress);
         const address = `http://${DOMAIN}:${port}`;
 
-        const seedResult = await withTimeout("Seeding", seed(localAddress));
+        const seedResult = await bounded(
+          seed(localAddress),
+          "Seeding",
+          SETUP_TIMEOUT_MILLISECONDS,
+        );
         seeded = seedResult;
         const allStates = getStates();
         const states = allStates.filter(
@@ -4985,8 +4951,7 @@ async function main() {
         }
         // One cast for each page that takes the screenshots of the isolated states that are signed
         // in, and one for the page of those that are signed out.
-        const allCasts = await withTimeout(
-          "Signing in the accounts",
+        const allCasts = await bounded(
           Promise.all(
             Array.from(
               { length: NUM_WORKERS + 1 },
@@ -4994,6 +4959,8 @@ async function main() {
                 await createCast(localAddress, index, seedResult),
             ),
           ),
+          "Signing in the accounts",
+          SETUP_TIMEOUT_MILLISECONDS,
         );
         const casts = allCasts.slice(0, NUM_WORKERS);
         const signedOutCast = allCasts.at(-1);
@@ -5001,7 +4968,11 @@ async function main() {
         {
           // The connection closes even when a change fails, so that it does not keep the run alive.
           await using sql = database.connect();
-          await withTimeout("Preparing the database", prepareDatabase(sql));
+          await bounded(
+            prepareDatabase(sql),
+            "Preparing the database",
+            SETUP_TIMEOUT_MILLISECONDS,
+          );
         }
 
         await using proxy = options.webkit

@@ -4,17 +4,16 @@
 // - `bun run build-critical-css` rewrites "public/css/critical.min.css".
 // - `bun run test-critical-css` fails if that file is out of date.
 
-import { VERSION } from "@hanabi-live/data";
 import { transform } from "lightningcss";
-import { execFile } from "node:child_process";
-import { mkdir, symlink } from "node:fs/promises";
+import { symlink } from "node:fs/promises";
 import path from "node:path";
-import { promisify } from "node:util";
 import { chromium } from "playwright";
+import {
+  buildBundle,
+  BUNDLE_FILENAME,
+  installBrowser,
+} from "./browserSupport.ts";
 import { ROOT, withServerRoot } from "./mainProcessSupport.ts";
-
-// eslint-disable-next-line @typescript-eslint/strict-void-return -- promisify ignores the ChildProcess return value.
-const run = promisify(execFile);
 
 const CRITICAL_CSS_PATH = path.join(ROOT, "public/css/critical.min.css");
 
@@ -26,20 +25,6 @@ const VIEWPORT = {
   width: 1200,
   height: 900,
 } as const;
-
-/** The name that production pages load the CSS bundle with. */
-const BUNDLE_FILENAME = `main.${VERSION}.min.css`;
-
-/** Bundles the stylesheets into the directory that the server serves them from. */
-async function buildBundle(directory: string): Promise<string> {
-  const bundlePath = path.join(directory, "public/css", BUNDLE_FILENAME);
-  await mkdir(path.dirname(bundlePath), { recursive: true });
-  await run(process.execPath, [
-    path.join(ROOT, "packages/scripts/src/buildCss.ts"),
-    bundlePath,
-  ]);
-  return await Bun.file(bundlePath).text();
-}
 
 /**
  * Runs in the page. A rule is critical if the first element that one of its selectors matches
@@ -163,15 +148,7 @@ async function getCriticalCss({
 
 /** Renders the page as it first appears, before the client script runs. */
 async function extract(address: string, bundle: string): Promise<string> {
-  await run(process.execPath, [
-    "x",
-    "--bun",
-    "--no-install",
-    "playwright",
-    "install",
-    "--only-shell",
-    "chromium",
-  ]);
+  await installBrowser("--only-shell", "chromium");
   await using browser = await chromium.launch();
   const page = await browser.newPage({
     viewport: VIEWPORT,
