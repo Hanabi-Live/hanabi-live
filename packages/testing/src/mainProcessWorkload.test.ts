@@ -5,15 +5,17 @@ import { assertDefined } from "complete-common";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import type { WebSocket } from "ws";
+import type { SocketClient } from "./mainProcessSupport.ts";
 import {
   bounded,
+  connectClient,
   cookieUserId,
   databaseDescribe,
   entersGame,
+  loadGame,
   login,
   ourPlayerIndex,
   settleLanes,
-  socketClient,
   stopChild,
   withServerRoot,
 } from "./mainProcessSupport.ts";
@@ -50,47 +52,22 @@ databaseDescribe("normal-server protocol workload", () => {
           await page.text();
 
           async function connect(cookie: string) {
-            const peer = socketClient(address, cookie);
+            const peer = await connectClient(address, cookie);
             sockets.add(peer.socket);
-            await peer.receive("welcome", SERVER_EVENT_SCHEMAS.welcome);
             return peer;
           }
 
-          async function close(peer: ReturnType<typeof socketClient>) {
+          async function close(peer: SocketClient) {
             const closed = once(peer.socket, "close");
             peer.socket.close();
             await bounded(closed, "evaluation client close");
             sockets.delete(peer.socket);
           }
 
-          async function unattend(
-            peer: ReturnType<typeof socketClient>,
-            tableId: number,
-          ) {
+          async function unattend(peer: SocketClient, tableId: number) {
             await peer.request("tableUnattend", { tableId });
           }
 
-          async function bootstrap(
-            peer: ReturnType<typeof socketClient>,
-            tableId: number,
-          ) {
-            const init = await peer.request("gameInitLoad", { tableId });
-            peer.send("gameStateLoad", { tableId });
-            const history = await peer.receive(
-              "gameState",
-              SERVER_EVENT_SCHEMAS.gameState,
-            );
-            if (
-              init.mode.type !== "soloReplay"
-              && init.mode.type !== "sharedReplay"
-            ) {
-              peer.send("gameLoaded", { tableId });
-            }
-            return {
-              init,
-              history,
-            };
-          }
           await settleLanes(
             Array.from({ length: 4 }, async (_, lane) => {
               for (let game = 0; game < 2; game++) {
@@ -139,8 +116,8 @@ databaseDescribe("normal-server protocol workload", () => {
                   entersGame,
                 );
                 const [a, b] = await Promise.all([
-                  bootstrap(alice, tableId),
-                  bootstrap(bob, tableId),
+                  loadGame(alice, tableId),
+                  loadGame(bob, tableId),
                 ]);
                 const aliceSeat = ourPlayerIndex(a.init);
                 const bobSeat = ourPlayerIndex(b.init);
@@ -179,7 +156,7 @@ databaseDescribe("normal-server protocol workload", () => {
                     SERVER_EVENT_SCHEMAS.tableJoined,
                     entersGame,
                   );
-                  const restored = await bootstrap(alice, tableId);
+                  const restored = await loadGame(alice, tableId);
                   expect(ourPlayerIndex(restored.init)).toBe(aliceSeat);
                   expect(
                     restored.history.events.filter(
@@ -200,7 +177,7 @@ databaseDescribe("normal-server protocol workload", () => {
                   SERVER_EVENT_SCHEMAS.gameFinished,
                   (event) => event.tableId === tableId,
                 );
-                const finished = await bootstrap(alice, tableId);
+                const finished = await loadGame(alice, tableId);
                 expect(finished.init.mode.type).toBe("sharedReplay");
                 expect(
                   finished.history.events.filter(
@@ -267,10 +244,7 @@ databaseDescribe("normal-server protocol workload", () => {
             "Server cold replay readiness",
           );
           await delay(50);
-          async function readReplay(
-            peer: ReturnType<typeof socketClient>,
-            gameId: number,
-          ) {
+          async function readReplay(peer: SocketClient, gameId: number) {
             peer.send("replayCreate", {
               source: {
                 type: "saved",
@@ -285,7 +259,7 @@ databaseDescribe("normal-server protocol workload", () => {
               SERVER_EVENT_SCHEMAS.tableJoined,
               entersGame,
             );
-            const replay = await bootstrap(peer, tableId);
+            const replay = await loadGame(peer, tableId);
             expect(replay.init.mode).toMatchObject({
               type: "soloReplay",
               gameId,

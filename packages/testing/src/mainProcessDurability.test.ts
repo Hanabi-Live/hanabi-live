@@ -12,6 +12,7 @@ import {
   cookieUserId,
   databaseDescribe,
   entersGame,
+  loadGame,
   login,
   ourPlayerIndex,
   socketClient,
@@ -79,22 +80,9 @@ databaseDescribe("Rust actor durability and ownership", () => {
               SERVER_EVENT_SCHEMAS.tableJoined,
               entersGame,
             );
-            async function bootstrap(peer: ReturnType<typeof socketClient>) {
-              const init = await peer.request("gameInitLoad", { tableId });
-              peer.send("gameStateLoad", { tableId });
-              const history = await peer.receive(
-                "gameState",
-                SERVER_EVENT_SCHEMAS.gameState,
-              );
-              peer.send("gameLoaded", { tableId });
-              return {
-                init,
-                history,
-              };
-            }
             const [a, b] = await Promise.all([
-              bootstrap(alice),
-              bootstrap(bob),
+              loadGame(alice, tableId),
+              loadGame(bob, tableId),
             ]);
             await alice.receive(
               "connections",
@@ -207,7 +195,7 @@ databaseDescribe("Rust actor durability and ownership", () => {
               SERVER_EVENT_SCHEMAS.tableJoined,
               entersGame,
             );
-            await bootstrap(replacement);
+            await loadGame(replacement, tableId);
             // Resending the applied move is rejected: it is no longer this player's turn.
             await replacement.refused("playerAction", action);
             replacement.send("gameStateLoad", { tableId });
@@ -253,7 +241,7 @@ databaseDescribe("Rust actor durability and ownership", () => {
               SERVER_EVENT_SCHEMAS.tableJoined,
               entersGame,
             );
-            const restored = await bootstrap(returning);
+            const restored = await loadGame(returning, tableId);
             expect(ourPlayerIndex(restored.init)).toBe(0);
             expect(
               restored.history.events.filter(

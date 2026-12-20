@@ -13,12 +13,14 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { WebSocket } from "ws";
 import { z } from "zod";
 import { liveTables } from "./database.ts";
-import type { CheckpointProgress } from "./mainProcessSupport.ts";
+import type { CheckpointProgress, SocketClient } from "./mainProcessSupport.ts";
 import {
   bounded,
+  connectClient,
   cookieUserId,
   databaseDescribe,
   entersGame,
+  loadGame,
   login,
   ourPlayerIndex,
   rustProgressTableSchema,
@@ -140,21 +142,14 @@ databaseDescribe("compiled application entry point (rust)", () => {
               LOBBY_READ_CONNECTIONS,
             );
             const aliceCookie = await login(address, "SmokeAlice");
-            const alice = socketClient(address, aliceCookie);
+            const alice = await connectClient(address, aliceCookie);
             sockets.push(alice.socket);
-            const aliceWelcome = await alice.receive(
-              "welcome",
-              SERVER_EVENT_SCHEMAS.welcome,
-            );
-            expect(aliceWelcome.username).toBe("SmokeAlice");
+            expect(alice.welcome.username).toBe("SmokeAlice");
             const bobCookie = await login(address, "SmokeBob");
-            let bob = socketClient(address, bobCookie);
-            sockets.push(bob.socket);
-            const bobWelcome = await bob.receive(
-              "welcome",
-              SERVER_EVENT_SCHEMAS.welcome,
-            );
-            expect(bobWelcome.username).toBe("SmokeBob");
+            const firstBob = await connectClient(address, bobCookie);
+            sockets.push(firstBob.socket);
+            expect(firstBob.welcome.username).toBe("SmokeBob");
+            let bob: SocketClient = firstBob;
             alice.send("tableCreate", {
               password: "synthetic-table-password",
               settings: {
@@ -204,7 +199,10 @@ databaseDescribe("compiled application entry point (rust)", () => {
             await bob.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
             alice.send("tableStart", {
               tableId,
-              intendedPlayerIds: [aliceWelcome.userId, bobWelcome.userId],
+              intendedPlayerIds: [
+                alice.welcome.userId,
+                firstBob.welcome.userId,
+              ],
             });
             await alice.receive(
               "tableJoined",
@@ -217,23 +215,14 @@ databaseDescribe("compiled application entry point (rust)", () => {
               entersGame,
             );
 
-            async function bootstrap(peer: ReturnType<typeof socketClient>) {
-              const init = await peer.request("gameInitLoad", { tableId });
-              peer.send("gameStateLoad", { tableId });
-              const history = await peer.receive(
-                "gameState",
-                SERVER_EVENT_SCHEMAS.gameState,
-              );
-              peer.send("gameLoaded", { tableId });
+            async function bootstrap(peer: SocketClient) {
+              const loaded = await loadGame(peer, tableId);
               await peer.receive(
                 "connections",
                 SERVER_EVENT_SCHEMAS.connections,
                 (data) => data.connections.every(Boolean),
               );
-              return {
-                init,
-                history,
-              };
+              return loaded;
             }
             const [aliceGame, bobGame] = await Promise.all([
               bootstrap(alice),
@@ -576,9 +565,8 @@ databaseDescribe("compiled application entry point (rust)", () => {
           const peers = await Promise.all(
             Array.from({ length: MAX_PLAYERS + 1 }, async (_, index) => {
               const cookie = await login(address, `Parity${index}`);
-              const peer = socketClient(address, cookie);
+              const peer = await connectClient(address, cookie);
               sockets.push(peer.socket);
-              await peer.receive("welcome", SERVER_EVENT_SCHEMAS.welcome);
               return {
                 ...peer,
                 cookie,
@@ -616,22 +604,6 @@ databaseDescribe("compiled application entry point (rust)", () => {
             tableId,
             intendedPlayerIds: players.map((peer) => cookieUserId(peer.cookie)),
           });
-          async function bootstrap(
-            peer: ReturnType<typeof socketClient>,
-            id: number,
-          ) {
-            const init = await peer.request("gameInitLoad", { tableId: id });
-            peer.send("gameStateLoad", { tableId: id });
-            const history = await peer.receive(
-              "gameState",
-              SERVER_EVENT_SCHEMAS.gameState,
-            );
-            peer.send("gameLoaded", { tableId: id });
-            return {
-              init,
-              history,
-            };
-          }
           const games = await Promise.all(
             players.map(async (peer) => {
               await peer.receive(
@@ -639,7 +611,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
                 SERVER_EVENT_SCHEMAS.tableJoined,
                 entersGame,
               );
-              return await bootstrap(peer, tableId);
+              return await loadGame(peer, tableId);
             }),
           );
           for (const game of games) {
@@ -670,7 +642,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
             SERVER_EVENT_SCHEMAS.tableJoined,
             entersGame,
           );
-          const shadow = await bootstrap(observer, tableId);
+          const shadow = await loadGame(observer, tableId);
           expect(shadow.init).toMatchObject({
             mode: {
               type: "shadowing",
@@ -746,7 +718,9 @@ databaseDescribe("compiled application entry point (rust)", () => {
               SERVER_EVENT_SCHEMAS.tableJoined,
               entersGame,
             );
-            const imported = await bootstrap(owner, created.tableId);
+            const imported = await loadGame(owner, created.tableId);
+            // A replay ignores this request.
+            owner.send("gameLoaded", { tableId: created.tableId });
             expect(imported.init.mode.type).toBe(
               source === "id" ? "soloReplay" : "sharedReplay",
             );
@@ -766,7 +740,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
                 .filter((event) => event.type === "draw")
                 .every((event) => event.identity !== undefined),
             ).toBe(true);
-            let replayPeer: ReturnType<typeof socketClient> = owner;
+            let replayPeer: SocketClient = owner;
             if (source === "json") {
               owner.send("tableCreate", {
                 password: "preserved-password",
@@ -790,9 +764,8 @@ databaseDescribe("compiled application entry point (rust)", () => {
                 state.ready,
                 "pregame and replay recovery",
               );
-              const returning = socketClient(address, owner.cookie);
+              const returning = await connectClient(address, owner.cookie);
               sockets.push(returning.socket);
-              await returning.receive("welcome", SERVER_EVENT_SCHEMAS.welcome);
               returning.send("tableReattend", { tableId: pending.tableId });
               const pregame = await returning.receive(
                 "pregame",
@@ -809,12 +782,11 @@ databaseDescribe("compiled application entry point (rust)", () => {
                   },
                 },
               });
-              const returningObserver = socketClient(address, observer.cookie);
-              sockets.push(returningObserver.socket);
-              await returningObserver.receive(
-                "welcome",
-                SERVER_EVENT_SCHEMAS.welcome,
+              const returningObserver = await connectClient(
+                address,
+                observer.cookie,
               );
+              sockets.push(returningObserver.socket);
               returningObserver.send("tableJoin", {
                 tableId: pending.tableId,
                 password: "preserved-password",
@@ -831,7 +803,9 @@ databaseDescribe("compiled application entry point (rust)", () => {
                 (message) =>
                   entersGame(message) && message.tableId === created.tableId,
               );
-              const recovered = await bootstrap(returning, created.tableId);
+              const recovered = await loadGame(returning, created.tableId);
+              // A replay ignores this request.
+              returning.send("gameLoaded", { tableId: created.tableId });
               const importedPhase = imported.history.phase;
               if (
                 importedPhase.type !== "replay"

@@ -5,7 +5,12 @@ import type {
   ServerEventData,
   UserId,
 } from "@hanabi-live/data";
-import { packRequest, unpackServerFrame, VERSION } from "@hanabi-live/data";
+import {
+  packRequest,
+  SERVER_EVENT_SCHEMAS,
+  unpackServerFrame,
+  VERSION,
+} from "@hanabi-live/data";
 
 import { describe, expect } from "bun:test";
 import { assertDefined } from "complete-common";
@@ -58,7 +63,7 @@ interface ProcessState {
   nextReady: () => Promise<string>;
 }
 
-interface SocketClient {
+export interface SocketClient {
   socket: WebSocket;
   receive: <T>(
     command: string,
@@ -619,5 +624,53 @@ export function socketClient(
     },
     request,
     refused,
+  };
+}
+
+/**
+ * Opens a WebSocket for the account of a session cookie from `login`, and waits for the "welcome"
+ * message of the server. Closes the socket if the message does not come.
+ */
+export async function connectClient(
+  address: string,
+  cookie: string,
+  bot = false,
+): Promise<SocketClient & { readonly welcome: ServerEventData["welcome"] }> {
+  const peer = socketClient(address, cookie, bot);
+  try {
+    const welcome = await peer.receive("welcome", SERVER_EVENT_SCHEMAS.welcome);
+    return {
+      ...peer,
+      welcome,
+    };
+  } catch (error) {
+    peer.socket.terminate();
+    throw error;
+  }
+}
+
+/**
+ * Loads a game or a replay as the client does when it enters a table: it asks for the settings of
+ * the game, then for its events, and then says that it is ready, which a replay does not need.
+ */
+export async function loadGame(
+  peer: SocketClient,
+  tableId: number,
+): Promise<{
+  readonly init: ReplyData["gameInitLoad"];
+  readonly history: ServerEventData["gameState"];
+}> {
+  const init = await peer.request("gameInitLoad", { tableId });
+  peer.send("gameStateLoad", { tableId });
+  const history = await peer.receive(
+    "gameState",
+    SERVER_EVENT_SCHEMAS.gameState,
+  );
+  if (init.mode.type !== "soloReplay" && init.mode.type !== "sharedReplay") {
+    peer.send("gameLoaded", { tableId });
+  }
+  return {
+    init,
+    history,
   };
 }

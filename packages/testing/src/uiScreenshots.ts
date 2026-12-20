@@ -69,12 +69,14 @@ import type {
 import { chromium, webkit } from "playwright";
 import type * as z from "zod";
 import type { evaluationDatabase } from "./database.ts";
+import type { SocketClient } from "./mainProcessSupport.ts";
 import {
+  connectClient,
   entersGame,
+  loadGame,
   login,
   ourPlayerIndex,
   ROOT,
-  socketClient,
   withServerRoot,
 } from "./mainProcessSupport.ts";
 import type { Options } from "./uiScreenshotsOptions.ts";
@@ -2789,21 +2791,21 @@ interface Cast {
   readonly closeState: () => Promise<void>;
 }
 
-type Peer = ReturnType<typeof socketClient> & { readonly userId: UserId };
+type Peer = SocketClient & { readonly userId: UserId };
 
 async function connect(
   address: string,
   username: string,
   bot = false,
 ): Promise<Peer> {
-  const peer = socketClient(address, await login(address, username, bot), bot);
-  const { userId } = await peer.receive(
-    "welcome",
-    SERVER_EVENT_SCHEMAS.welcome,
+  const { welcome, ...peer } = await connectClient(
+    address,
+    await login(address, username, bot),
+    bot,
   );
   return {
     ...peer,
-    userId,
+    userId: welcome.userId,
   };
 }
 
@@ -2835,10 +2837,7 @@ async function startTable(
         SERVER_EVENT_SCHEMAS.tableJoined,
         entersGame,
       );
-      const init = await peer.request("gameInitLoad", { tableId });
-      peer.send("gameStateLoad", { tableId });
-      await peer.receive("gameState", SERVER_EVENT_SCHEMAS.gameState);
-      peer.send("gameLoaded", { tableId });
+      const { init } = await loadGame(peer, tableId);
       const index = ourPlayerIndex(init);
       assertDefined(index, "The game has no seat for the account.");
       return [peer, index] as const;
