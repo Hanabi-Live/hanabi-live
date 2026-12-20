@@ -3,7 +3,7 @@ import {
   getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
+import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { OPEN_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import {
@@ -14,7 +14,6 @@ import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { CardOrder, PlayerIndex, Variant } from "@hanabi-live/game";
 import {
   cloneElement,
-  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -41,7 +40,6 @@ import {
   ClueRail,
 } from "./ClueRail.tsx";
 import { getClueTokenSize } from "./ClueToken.tsx";
-import { useCloseOnOutsideClick, useNoteFontSize } from "./hooks.ts";
 import {
   CARD_GAP,
   CLUE_BUTTON_COLUMN_WIDTH,
@@ -51,7 +49,7 @@ import {
   HAND_BOX_BOTTOM_PADDING,
   NAME_GAP,
 } from "./layoutSizes.ts";
-import { Menu, MENU_BUTTON_CLASS } from "./Menu.tsx";
+import { MENU_BUTTON_CLASS } from "./Menu.tsx";
 import {
   getFade,
   getVisibilityTransition,
@@ -59,11 +57,15 @@ import {
   useAppeared,
 } from "./motion.ts";
 import { NameChip } from "./NameColumn.tsx";
-import { newUiNoteRead } from "./newUiSlice.ts";
+import {
+  getFaceNote,
+  hasNotePopup,
+  NotePopup,
+  useNotePopup,
+} from "./NotePopup.tsx";
 import { ClueButtonSlot, PlayerClock, TurnWarningTag } from "./PlayerClock.tsx";
-import { isHandCardBubbleBelow } from "./PossibleCards.tsx";
 import { SendingMark } from "./SendingMark.tsx";
-import { HOVER_CLASS, MENU_ICON_CLASS, MENU_ITEM_CLASS } from "./surfaces.ts";
+import { HOVER_CLASS } from "./surfaces.ts";
 import type { CardView } from "./tableView.ts";
 import { getCardFaceProps } from "./tableView.ts";
 import type {
@@ -79,7 +81,7 @@ import type {
  */
 const CARD_HOVER_LIFT_CLASS =
   "tw:hover:-translate-y-0.5 tw:hover:drop-shadow-[0_4px_5px_color-mix(in_srgb,var(--game-card-shadow)_35%,transparent)]";
-interface HandsProps {
+export interface HandsProps {
   readonly seats: readonly Seat[];
 
   /**
@@ -425,131 +427,6 @@ function OwnCard({
     >
       {sendingMark}
     </MovableCard>
-  );
-}
-
-/**
- * Opens and closes the note popup of a card in a hand. A tap anywhere else closes it. A tap on
- * another card then opens that card's popup. The container holds the card and its popup.
- */
-function useNotePopup(
-  order: CardOrder,
-  props: HandsProps,
-): {
-  readonly popupOpen: boolean;
-  readonly popupSide: "above" | "below" | undefined;
-  readonly containerRef: React.RefObject<HTMLDivElement | null>;
-} {
-  const popupOpen = props.popupCard === order;
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { onClosePopup } = props;
-  const setOpen = useCallback(
-    (open: boolean) => {
-      if (!open) {
-        onClosePopup();
-      }
-    },
-    [onClosePopup],
-  );
-  useCloseOnOutsideClick(popupOpen, containerRef, setOpen);
-
-  // The popup goes on the side of the card where holding the card shows its notes: the other side
-  // from its bubble of possible cards (see `CardNote`). The notes then show in the same place in
-  // both ways. The side is set before the popup shows, so that it does not fade in on one side and
-  // then move to the other.
-  const [popupSide, setPopupSide] = useState<"above" | "below">();
-  useLayoutEffect(() => {
-    const container = containerRef.current;
-    if (!popupOpen || container === null) {
-      setPopupSide(undefined);
-      return;
-    }
-    setPopupSide(isHandCardBubbleBelow(container) ? "above" : "below");
-  }, [popupOpen]);
-
-  return {
-    popupOpen,
-    popupSide,
-    containerRef,
-  };
-}
-
-/**
- * What the face of a card shows of its notes: whether it has any, and the text of the viewer's own
- * note, whose keywords change the face. The HTML of the notes also changes with the turn that a
- * replay shows, which does not change the face.
- */
-function getFaceNote(order: CardOrder, props: HandsProps): string | undefined {
-  return props.notes.notesHtml.has(order)
-    ? (props.ourNotes[order]?.text ?? "")
-    : undefined;
-}
-
-/** Whether a card has a note popup: it has notes, or the viewer can write one. */
-function hasNotePopup(order: CardOrder, props: HandsProps): boolean {
-  return props.notes.notesHtml.has(order) || props.onEditNote !== undefined;
-}
-
-/**
- * The note popup of a card in a hand. It holds what a touch screen cannot do with hover or a
- * right-click: it shows the card's notes, and its button opens the box to type the viewer's note
- * in. The other things that a card does have gestures: a drag plays or discards it, and holding it
- * shows its holder's view of the hand and its bubble of possible cards.
- */
-function NotePopup({
-  order,
-  side,
-  props,
-}: {
-  readonly order: CardOrder;
-  readonly side: "above" | "below";
-  readonly props: HandsProps;
-}): React.JSX.Element {
-  const noteHtml = props.notes.notesHtml.get(order);
-  const { onEditNote } = props;
-  const noteFontSize = useNoteFontSize();
-  // Showing the note reads it.
-  const unread = props.notes.unreadNotes.has(order);
-  useEffect(() => {
-    if (noteHtml !== undefined && unread) {
-      store.dispatch(newUiNoteRead(order));
-    }
-  }, [noteHtml, unread, order]);
-  // It is white, with the notes at the size of the card's tooltip, so that it looks like the
-  // tooltip that hover and holding the card show, with a button added.
-  return (
-    <Menu
-      align="center"
-      className="tw:min-w-40 tw:whitespace-nowrap"
-      color="paper"
-      scrollIntoView
-      side={side}
-    >
-      {noteHtml !== undefined && (
-        <div
-          className="tw:max-w-72 tw:px-2 tw:py-1 tw:text-card-ink tw:whitespace-normal"
-          // The notes are already escaped, as for the card's tooltip (see `getNotesHtml`).
-          dangerouslySetInnerHTML={{ __html: noteHtml }}
-          style={{ fontSize: noteFontSize }}
-        />
-      )}
-      {onEditNote !== undefined && (
-        <button
-          className={`tw:flex tw:items-center tw:gap-2.5 ${MENU_ITEM_CLASS} tw:bg-game-raised tw:text-game-text tw:enabled:hover:brightness-110`}
-          onClick={() => {
-            onEditNote(order);
-          }}
-          role="menuitem"
-          type="button"
-        >
-          <i
-            aria-hidden="true"
-            className={`${MENU_ICON_CLASS} ${noteHtml === undefined ? "fa-note-sticky" : "fa-pencil"}`}
-          />
-          {noteHtml === undefined ? "Add note" : "Edit note"}
-        </button>
-      )}
-    </Menu>
   );
 }
 
