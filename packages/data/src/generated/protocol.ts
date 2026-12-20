@@ -208,6 +208,72 @@ export const activitySchema = z.discriminatedUnion("type", [
 const countSchema = z.number().int().min(0).max(9_007_199_254_740_991);
 
 /**
+ * A saved game's ID.
+ */
+export const gameIdSchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(2_147_483_647)
+  .brand<"GameId">();
+
+/**
+ * A game's score: the cards played, or less in a variant that scores some cards lower.
+ */
+const scoreSchema = z.number().int().min(0).max(40);
+
+/**
+ * A saved game, as the lists of games show it: a player's history, the games on a seed, and the
+ * public lists.
+ */
+export const gameSummarySchema = z
+  .strictObject({
+    endCondition: endConditionSchema,
+    finishedAt: z.iso.datetime({ precision: 3 }),
+    gameId: gameIdSchema,
+    /**
+     * The max score of the variant of `options`.
+     */
+    maxScore: scoreSchema,
+    /**
+     * How many games are on this seed's page, which shows the games of the variant in the seed's
+     * name. A game of another variant is not on it, so it counts only itself.
+     */
+    numGamesOnSeed: countSchema,
+    numTurns: turnSchema,
+    options: gameOptionsSchema,
+    /**
+     * In seat order.
+     */
+    playerNames: z.array(z.string().min(1)).min(2).max(5).readonly(),
+    score: scoreSchema,
+    seed: z.string().min(1),
+    startedAt: z.iso.datetime({ precision: 3 }),
+    /**
+     * The game's tags, in alphabetical order.
+     */
+    tags: z.array(z.string()).readonly(),
+    /**
+     * The name of the variant of `options`.
+     */
+    variantName: z.string().min(1),
+  })
+  .readonly();
+
+/**
+ * Part of the list of every game, in the order of the game IDs. It has no total, because counting
+ * every game is slow.
+ */
+export const allGamesPageSchema = z
+  .strictObject({
+    /**
+     * A page with fewer games than the request's limit is the last one.
+     */
+    games: z.array(gameSummarySchema).readonly(),
+  })
+  .readonly();
+
+/**
  * A player's longest run of max scores in a row, in one variant with one number of players. It
  * counts the same games as the streak achievements.
  */
@@ -572,16 +638,6 @@ const sharedReplayStateSchema = z
   .readonly();
 
 /**
- * A saved game's ID.
- */
-export const gameIdSchema = z
-  .number()
-  .int()
-  .min(1)
-  .max(2_147_483_647)
-  .brand<"GameId">();
-
-/**
  * How the recipient views a shared replay. It does not change while they watch it. What
  * changes is in `SharedReplayState`.
  */
@@ -751,49 +807,6 @@ export const gameInitSchema = z
  * `filter[name]`.
  */
 export const gameListColumnSchema = z.enum(["gameId", "numPlayers", "score"]);
-
-/**
- * A game's score: the cards played, or less in a variant that scores some cards lower.
- */
-const scoreSchema = z.number().int().min(0).max(40);
-
-/**
- * A saved game, as the lists of games show it: a player's history, the games on a seed, and the
- * public lists.
- */
-export const gameSummarySchema = z
-  .strictObject({
-    endCondition: endConditionSchema,
-    finishedAt: z.iso.datetime({ precision: 3 }),
-    gameId: gameIdSchema,
-    /**
-     * The max score of the variant of `options`.
-     */
-    maxScore: scoreSchema,
-    /**
-     * How many games are on this seed's page, which shows the games of the variant in the seed's
-     * name. A game of another variant is not on it, so it counts only itself.
-     */
-    numGamesOnSeed: countSchema,
-    numTurns: turnSchema,
-    options: gameOptionsSchema,
-    /**
-     * In seat order.
-     */
-    playerNames: z.array(z.string().min(1)).min(2).max(5).readonly(),
-    score: scoreSchema,
-    seed: z.string().min(1),
-    startedAt: z.iso.datetime({ precision: 3 }),
-    /**
-     * The game's tags, in alphabetical order.
-     */
-    tags: z.array(z.string()).readonly(),
-    /**
-     * The name of the variant of `options`.
-     */
-    variantName: z.string().min(1),
-  })
-  .readonly();
 
 /**
  * A page of a list of games: a player's own history, the games on a seed, or a public list.

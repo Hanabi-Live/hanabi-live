@@ -253,6 +253,7 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         );
     api = api
         .route(&format!("{API_PREFIX}/variants"), get(api_handler))
+        .route(&format!("{API_PREFIX}/games"), get(api_handler))
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),
             usage::count,
@@ -427,6 +428,7 @@ async fn api_response(
     let list_parameters: Vec<String> = match list {
         Some(list) if !seed_statistics => data::list_parameters(list),
         _ if mode == "best-scores" => vec![pages::SCOPE.to_owned()],
+        _ if mode == "games" => data::ALL_GAMES_PARAMETERS.map(str::to_owned).to_vec(),
         _ => Vec::new(),
     };
     let list_parameters: Vec<&str> = list_parameters.iter().map(String::as_str).collect();
@@ -447,6 +449,7 @@ async fn api_response(
     }
     Ok(match mode {
         "variants" => Json(catalog::list()).into_response(),
+        "games" => Json(data::all_games(state, &q).await?).into_response(),
         "profile" => {
             let users = data::players(state, params, false).await?;
             Json(pages::profile(state, users[0].0, &users[0].1).await?).into_response()

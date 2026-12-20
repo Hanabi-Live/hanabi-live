@@ -121,7 +121,7 @@ macro_rules! exported_types {
     ($apply:ident) => {
         $apply! {
             TableId, GameId, UserId, ChatId, RequestId, Settings, Spectator, GameSummary,
-            GamePage,
+            GamePage, AllGamesPage,
             ReplayGame, ReplayBoardElement, ReplaySoundEffect, SoundMove, Activity, LoginRequest,
             UserRef, NoticeCode, PasswordHashRequest, PasswordHashResponse,
             VariantList, VariantListEntry, ScoreFrequency, GameListColumn, PublicPageTable,

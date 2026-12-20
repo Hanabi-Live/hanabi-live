@@ -354,22 +354,43 @@ pub(super) async fn list(
             .map(contains_pattern)
             .collect();
     }
-    for (name, bound) in [("start", &mut s.start), ("end", &mut s.end)] {
-        *bound = q
-            .get(name)
-            .map(|value| {
-                integer(value).ok_or_else(|| {
-                    HttpError::bad(format!("The {name} game ID must be an integer."))
-                })
-            })
-            .transpose()?;
-    }
+    s.start = game_id_bound(q, "start")?;
+    s.end = game_id_bound(q, "end")?;
     let total = count(state, s.clone()).await?;
     let order = format!("g.{} {direction},g.id DESC", column_field(column));
     Ok(hanabi_protocol::GamePage {
         games: history(state, s, &order, page).await?,
         total,
     })
+}
+
+/// The query parameters of the list of every game. It has no `offset`, because PostgreSQL reads
+/// every game that it skips, which takes seconds near the end of the list. It has no filters or
+/// sort, because without a player to find the games by, some of them would read every game.
+pub(super) const ALL_GAMES_PARAMETERS: [&str; 2] = ["start", "limit"];
+
+/// The games from the `start` game ID, in the order of their IDs.
+pub(super) async fn all_games(
+    state: &PublicState,
+    q: &Query,
+) -> Result<hanabi_protocol::AllGamesPage> {
+    let selection = Selection {
+        start: game_id_bound(q, "start")?,
+        ..Selection::default()
+    };
+    Ok(hanabi_protocol::AllGamesPage {
+        games: history(state, selection, "g.id", pagination(q)?).await?,
+    })
+}
+
+/// The lowest or highest game ID that a request asks for, from its `start` or `end` parameter.
+fn game_id_bound(q: &Query, name: &str) -> Result<Option<i64>> {
+    q.get(name)
+        .map(|value| {
+            integer(value)
+                .ok_or_else(|| HttpError::bad(format!("The {name} game ID must be an integer.")))
+        })
+        .transpose()
 }
 
 /// How many games the selection has.

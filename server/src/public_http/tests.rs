@@ -511,6 +511,29 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         assert_eq!(value["total"], actual.len(), "{path}");
         assert_eq!(actual, ids, "{path}");
     }
+    // The list of every game is in the order of the game IDs.
+    for (path, ids) in [
+        ("/api/v1/games", vec![1, 2, 3]),
+        ("/api/v1/games?limit=2", vec![1, 2]),
+        ("/api/v1/games?start=2&limit=1", vec![2]),
+        ("/api/v1/games?start=4", vec![]),
+        // A page of this size reads in its own transaction.
+        ("/api/v1/games?start=2&limit=10000", vec![2, 3]),
+    ] {
+        let (status, body) = request(app.clone(), path).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {body}");
+        let value: Value = serde_json::from_str(&body).unwrap();
+        hanabi_protocol::validate::<hanabi_protocol::AllGamesPage>(&value).unwrap();
+        let actual: Vec<_> = value["games"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|game| game["gameId"].as_i64().unwrap())
+            .collect();
+        assert_eq!(actual, ids, "{path}");
+    }
+    let (status, body) = request(app.clone(), "/api/v1/games?offset=1").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
     let (status, body) = request(
         app.clone(),
         "/api/v1/history/Alice?sort=score&order=asc&limit=1",

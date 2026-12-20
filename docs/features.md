@@ -730,6 +730,7 @@ forth.
 | URL                                      | Description                                                                                                   |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `/api/v1/variants`                       | Displays a list of every variant, with the name and recipe of each.                                           |
+| `/api/v1/games`                          | Lists every game on the site, in the order of the game IDs.                                                   |
 | `/api/v1/history/[username]`             | Provides a paginated list of the player's past games.                                                         |
 | `/api/v1/history/[username]/[username2]` | Provides a paginated list of past games that the players were in together. (You can specify up to 5 players.) |
 | `/api/v1/tags/[username]`                | Provides a paginated list of the games tagged by the player, with only that player's tags on each game.       |
@@ -743,9 +744,15 @@ The best scores show the curated variants. Add `?scope=all` to show every
 variant that the site has instead (for example,
 `/api/v1/best-scores/Alice?scope=all`).
 
-The paginated lists take the following query parameters, added with a `?` at the
-end of the URL (for example, `/api/v1/history/Alice?limit=50&offset=100`). A
-request with any other parameter, or with a parameter repeated, is rejected.
+The list of every game takes only `start`, the lowest game ID (which is
+included), and `limit`, from 1 to 10000 games (for example,
+`/api/v1/games?start=2906&limit=10000`). To get the next page, set `start` to
+the last game ID plus 1. A page with fewer games than `limit` is the last one.
+
+The other paginated lists take the following query parameters, added with a `?`
+at the end of the URL (for example,
+`/api/v1/history/Alice?limit=50&offset=100`). A request with any other
+parameter, or with a parameter repeated, is rejected.
 
 | Parameter | Type    | Explanation                     | Values          |
 | --------- | ------- | ------------------------------- | --------------- |

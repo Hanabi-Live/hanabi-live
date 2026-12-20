@@ -430,6 +430,15 @@ pub struct GamePage {
     pub total: Count,
 }
 
+/// Part of the list of every game, in the order of the game IDs. It has no total, because counting
+/// every game is slow.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AllGamesPage {
+    /// A page with fewer games than the request's limit is the last one.
+    pub games: Vec<GameSummary>,
+}
+
 /// A player's best score on a variant at one player count.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

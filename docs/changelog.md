@@ -7,6 +7,10 @@ listed here. You can see those from
 [the commit history](https://github.com/Hanabi-Live/hanabi-live/commits/main/)
 of the repository.
 
+## December 20th, 2026
+
+- Added the `/api/v1/games` API endpoint, which lists every game on the site.
+
 ## December 16th, 2026
 
 - The game no longer warns you before you discard while you hold a known
