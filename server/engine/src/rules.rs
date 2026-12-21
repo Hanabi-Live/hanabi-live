@@ -17,6 +17,12 @@ pub fn clue_cost_for(variant: &Variant) -> i32 {
     if variant.clue_starved { 2 } else { 1 }
 }
 
+/// The most clue tokens that a team can hold in a variant, which is also the count that a game
+/// starts with.
+pub(crate) fn max_clue_tokens(variant: &Variant) -> i32 {
+    hanabi_protocol::MAX_CLUES * clue_cost_for(variant)
+}
+
 /// The cards that a clue action touches. Empty for an action that is not a clue.
 pub fn touched_orders(state: &EngineState, action: &PlayerAction) -> Vec<usize> {
     match Move::of(*action) {

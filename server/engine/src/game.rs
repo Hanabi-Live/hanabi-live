@@ -3,8 +3,8 @@ use crate::{
     EngineState, GameSetup, Interpretation, Options, PlayerAction, RecordedAction, StackDirection,
     Termination, create_shuffled_deck, index, int,
     rules::{
-        calculate_max_score, clue_cost, clue_cost_for, draw_card, has_remaining_play, matches_hand,
-        remove_card, touched_by, try_play, variant_for,
+        calculate_max_score, clue_cost, draw_card, has_remaining_play, matches_hand,
+        max_clue_tokens, remove_card, touched_by, try_play, variant_for,
     },
     types::{GameEnd, Move, reject, seat, target_card},
 };
@@ -125,7 +125,7 @@ pub fn create_game(setup: GameSetup) -> Result<EngineState> {
             })
             .collect(),
         turn: 0,
-        clue_tokens: MAX_CLUES * clue_cost_for(variant),
+        clue_tokens: max_clue_tokens(variant),
         score: 0,
         max_score: variant.max_score,
         strikes: 0,
@@ -203,7 +203,7 @@ pub fn validate_action(state: &EngineState, actor: usize, action: &PlayerAction)
                 if !in_hand {
                     return reject("You cannot discard a card that is not in your hand.");
                 }
-                if state.clue_tokens >= MAX_CLUES * clue_cost(state) && !variant.has_inverted {
+                if state.clue_tokens >= max_clue_tokens(variant) && !variant.has_inverted {
                     return reject(format!(
                         "You cannot discard while the team has {MAX_CLUES} clues."
                     ));
@@ -300,7 +300,7 @@ fn play(state: &mut EngineState, player: usize, order: usize) {
         card.rank == MAX_RANK
     };
     if finished && !v.throw_it_in_a_hole {
-        state.clue_tokens = (state.clue_tokens + 1).min(MAX_CLUES * clue_cost(state));
+        state.clue_tokens = (state.clue_tokens + 1).min(max_clue_tokens(v));
     }
     state.max_score = state.max_score.min(calculate_max_score(state));
 }
@@ -458,7 +458,7 @@ pub fn apply_action(
             let inverted = state.interpretation == Interpretation::Live
                 && variant_for(state).is_inverted(card.suit_index, card.rank);
             let is_play = chose_play != inverted;
-            if !is_play && state.clue_tokens < MAX_CLUES * clue_cost(state) {
+            if !is_play && state.clue_tokens < max_clue_tokens(variant_for(state)) {
                 state.clue_tokens += 1;
             }
             if deck_move {
