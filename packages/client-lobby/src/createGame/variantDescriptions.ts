@@ -1,7 +1,7 @@
 // What the suits and rules of the variant builder do, in sentences for its tooltips and for the
 // menu of curated variants.
 
-import { pluralize } from "@hanabi-live/client-core/utils.ts";
+import { joinList, pluralize } from "@hanabi-live/client-core/utils.ts";
 import type { RecipeFlag, Suit } from "@hanabi-live/game";
 import { getSuitsById, MAX_CLUES } from "@hanabi-live/game";
 import { capitalizeFirstLetter } from "complete-common";
@@ -203,8 +203,8 @@ function getSharedColorText(suit: Suit): string | undefined {
     const twinText =
       twins.length === 0
         ? ""
-        : ` ${joinNames(twins)} ${pluralize(twins.length, "takes", "take")} the same clues. With two of these suits in a game, no color clue tells their cards apart.`;
-    return `${joinNames(colors)} clues all touch its cards, and each of them touches other suits too. One color clue does not tell which suit a card is, but two can.${twinText}${ranks}`;
+        : ` ${joinList(twins)} ${pluralize(twins.length, "takes", "take")} the same clues. With two of these suits in a game, no color clue tells their cards apart.`;
+    return `${joinList(colors)} clues all touch its cards, and each of them touches other suits too. One color clue does not tell which suit a card is, but two can.${twinText}${ranks}`;
   }
   const others = [...getSuitsById().values()]
     .filter(
@@ -217,7 +217,7 @@ function getSharedColorText(suit: Suit): string | undefined {
     .slice(0, MAX_NAMED_SUITS)
     .map(({ displayName }) => displayName);
   const shade = color.toLowerCase();
-  return `${color} clues touch its cards, and the cards of other ${shade} suits, such as ${joinNames(others)}. With two ${shade} suits in a game, a ${color} clue cannot tell them apart, so the players must find the suit another way.${ranks}`;
+  return `${color} clues touch its cards, and the cards of other ${shade} suits, such as ${joinList(others)}. With two ${shade} suits in a game, a ${color} clue cannot tell them apart, so the players must find the suit another way.${ranks}`;
 }
 
 /** Which clues touch the cards of a suit, as sentences. */
@@ -236,7 +236,7 @@ function getColorText(suit: Suit, cards: string): string {
   if (suit.prism) {
     return `Each color touches one rank of ${cards}: the first color the 1s, the second color the 2s, and so on.`;
   }
-  return `${joinNames(suit.clueColors.map(({ name }) => name))} clues touch ${cards}.`;
+  return `${joinList(suit.clueColors.map(({ name }) => name))} clues touch ${cards}.`;
 }
 
 /** How rank clues touch the cards of a suit, or nothing when they touch them as usual. */
@@ -248,13 +248,6 @@ function getRankText(suit: Suit, cards: string): string {
     return ` No rank clue touches ${cards}.`;
   }
   return "";
-}
-
-/** Names joined as in a sentence, such as "Red, Yellow, and Blue". */
-export function joinNames(names: readonly string[]): string {
-  return names.length <= 2
-    ? names.join(" and ")
-    : `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
 }
 
 /** Says that a special rank takes away the clue of its own rank. */

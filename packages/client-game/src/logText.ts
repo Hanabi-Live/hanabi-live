@@ -1,5 +1,5 @@
 import { millisecondsToClockString } from "@hanabi-live/client-core/clockString.ts";
-import { pluralize } from "@hanabi-live/client-core/utils.ts";
+import { joinList, pluralize } from "@hanabi-live/client-core/utils.ts";
 import type {
   ActionClue,
   ActionDiscard,
@@ -260,13 +260,7 @@ function getPlayerNames(
 
   const playerNames = playerIndices.map((i) => getPlayerName(i, metadata));
   playerNames.sort();
-
-  if (playerNames.length === 2) {
-    return `${playerNames[0]} and ${playerNames[1]}`;
-  }
-
-  const playerNamesExceptLast = playerNames.slice(0, -1);
-  return `${playerNamesExceptLast.join(", ")}, and ${playerNames.at(-1)}`;
+  return joinList(playerNames);
 }
 
 function getPlayText(

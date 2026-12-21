@@ -2,7 +2,7 @@
 // writes its recipe. Every recipe that the server accepts is a variant: the server gives a recipe
 // that the catalog does not have an ID and a name the first time that a table uses it.
 
-import { pluralize } from "@hanabi-live/client-core/utils.ts";
+import { joinList, pluralize } from "@hanabi-live/client-core/utils.ts";
 import type {
   BasicRank,
   catalogSpecialRankSchema,
@@ -55,7 +55,6 @@ import {
   getColorKey,
   getCriticalDescription,
   getSpecialRankDescription,
-  joinNames,
   SCARCE_ONES_DESCRIPTION,
   touchesSpecially,
 } from "./variantDescriptions.ts";
@@ -1024,7 +1023,7 @@ export function getFlagTooltip(choice: Choice, flag: RecipeFlag): string {
     );
     if (turnedOff.length > 0) {
       sentences.push(
-        `Turns off ${joinNames(turnedOff.map((other) => RECIPE_FLAG_NAMES[other]))}.`,
+        `Turns off ${joinList(turnedOff.map((other) => RECIPE_FLAG_NAMES[other]))}.`,
       );
     }
     if (ONE_WAY_FLAGS.has(flag) && getReversedIds(choice).size > 0) {

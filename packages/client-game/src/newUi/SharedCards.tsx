@@ -8,7 +8,7 @@ import {
   tooltipRef,
   tooltipRefHtml,
 } from "@hanabi-live/client-core/tooltipRef.ts";
-import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
+import { escapeHtml, joinList } from "@hanabi-live/client-core/utils.ts";
 import type { CardOrder, Suit, Variant } from "@hanabi-live/game";
 import { useLayoutEffect, useRef } from "react";
 import { getSuitAbbreviations } from "../abbreviations.ts";
@@ -61,18 +61,13 @@ function hasSuitLabels(variant: Variant): boolean {
   return shouldShowSuitNames(variant) && !variant.upOrDown && !variant.sudoku;
 }
 
-/** Joins color names into a list, such as "Green and Blue". */
-const COLOR_LIST_FORMAT = new Intl.ListFormat("en", { type: "conjunction" });
-
 /** The text of a play stack's suit label: the suit, the colors that touch it, and its note. */
 function getSuitLabelText(suit: Suit, abbreviation: string): string {
   let text = suit.displayName;
   if (suit.allClueColors) {
     text += ": every color clue touches it.";
   } else if (suit.clueColors.length >= 2) {
-    const colors = COLOR_LIST_FORMAT.format(
-      suit.clueColors.map((color) => color.name),
-    );
+    const colors = joinList(suit.clueColors.map((color) => color.name));
     text += `: ${colors} clues touch it.`;
   } else {
     text += ".";

@@ -30,6 +30,15 @@ export function pluralize(
   return count === 1 ? singular : plural;
 }
 
+const CONJUNCTION_LIST_FORMAT = new Intl.ListFormat("en", {
+  type: "conjunction",
+});
+
+/** Joins items as in a sentence, such as "Red and Blue", or "Red, Yellow, and Blue". */
+export function joinList(items: readonly string[]): string {
+  return CONJUNCTION_LIST_FORMAT.format(items);
+}
+
 /** The HTML of plain text from the server, where a newline starts a new line. */
 export function textToHtml(text: string): string {
   return escapeHtml(text).replaceAll("\n", "<br />");
