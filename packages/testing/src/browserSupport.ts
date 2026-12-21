@@ -52,6 +52,9 @@ export async function installBrowser(
   ]);
 }
 
+/** The script that bundles the stylesheets. */
+const BUNDLER = "packages/scripts/src/buildCss.ts";
+
 /**
  * Bundles the stylesheets of a Git ref, with the bundler of that ref, into the directory that the
  * server serves `servedPath` from. Returns the text of the bundle.
@@ -63,20 +66,6 @@ export async function buildRefBundle(
 ): Promise<string> {
   const source = path.join(directory, "compare-source");
   await mkdir(source);
-  // Refs before the switch to ES modules name the bundler "buildCss.mts".
-  const { stdout: bundler } = await run(
-    "git",
-    [
-      "ls-tree",
-      "--name-only",
-      ref,
-      "--",
-      "packages/scripts/src/buildCss.ts",
-      "packages/scripts/src/buildCss.mts",
-    ],
-    { cwd: ROOT },
-  );
-  const bundlerPath = bundler.trim();
   // The bundler reads the stylesheets, and searches these directories for icon names. The bundler
   // can import other scripts from its directory. It hashes the images and fonts that the
   // stylesheets name.
@@ -84,7 +73,7 @@ export async function buildRefBundle(
     "public/css",
     "public/img",
     "public/webfonts",
-    path.dirname(bundlerPath),
+    path.dirname(BUNDLER),
     "packages/client/src",
     "packages/client-core/src",
     "packages/client-game/src",
@@ -131,7 +120,7 @@ export async function buildRefBundle(
   /* eslint-enable no-await-in-loop */
   // The server serves the bundle's font, which the bundler writes next to it.
   const bundlePath = path.join(directory, servedPath.slice(1));
-  await run(process.execPath, [path.join(source, bundlerPath), bundlePath]);
+  await run(process.execPath, [path.join(source, BUNDLER), bundlePath]);
   return await Bun.file(bundlePath).text();
 }
 
