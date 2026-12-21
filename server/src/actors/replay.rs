@@ -207,7 +207,7 @@ impl TableActor {
         // Anyone at a shared replay can take the lead. Elsewhere, only the owner can pass it on.
         let shared_replay = self.table.is_replay() && self.table.visible;
         ensure_or_reject!(
-            shared_replay || session.user == self.table.owner.user_id,
+            shared_replay || self.is_owner(&session),
             "Only the table owner can change the leader."
         );
         let target = if self.table.is_replay() {
@@ -287,9 +287,7 @@ impl TableActor {
         use hanabi_protocol::{HypotheticalControl as H, ReplayLeaderAction as R};
 
         ensure_or_reject!(
-            self.attending(&session)
-                && session.user == self.table.owner.user_id
-                && self.table.visible,
+            self.is_replay_leader(&session),
             "You must lead this shared replay."
         );
         let mut next = self.candidate();
@@ -372,9 +370,7 @@ impl TableActor {
             reject!("Only the shared replay leader can restart.");
         };
         ensure_or_reject!(
-            self.attending(session)
-                && session.user == self.table.owner.user_id
-                && self.table.visible,
+            self.is_replay_leader(session),
             "Only the shared replay leader can restart."
         );
         self.seat(session)?;

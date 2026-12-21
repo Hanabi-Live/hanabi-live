@@ -100,10 +100,7 @@ impl TableActor {
             }
             P::TableUpdate(r) => self.update(session, r).await,
             P::TableTerminate => {
-                ensure_or_reject!(
-                    self.attending(&session) && session.user == self.table.owner.user_id,
-                    "Only the owner can terminate."
-                );
+                self.ensure_attending_owner(&session, "Only the owner can terminate.")?;
                 self.retire().await
             }
             P::TableTerminateVote(_)
@@ -133,7 +130,7 @@ impl TableActor {
         let extra = requested_extra(&settings)?;
         options.variant()?;
         let changes = option_changes(&self.table, &options, &name, max_players, &extra);
-        if session.user != self.table.owner.user_id {
+        if !self.is_owner(&session) {
             ensure_or_reject!(!changes.is_empty(), "There are no new options proposed.");
             let notice = format!("{} proposes the following options:{changes}", session.name);
             return self
@@ -240,10 +237,7 @@ impl TableActor {
         self.publish(e).await
     }
     pub(super) async fn start(&mut self, session: Arc<Session>) -> CommandResult<()> {
-        ensure_or_reject!(
-            self.attending(&session) && session.user == self.table.owner.user_id,
-            "Only the attended owner can start."
-        );
+        self.ensure_attending_owner(&session, "Only the attended owner can start.")?;
         let (next, notice) = self.started(self.candidate(), &session).await?;
         self.persist(next).await?;
         self.read_start_notice(notice.as_ref());
@@ -423,10 +417,7 @@ impl TableActor {
         args: &[&str],
         automatic: bool,
     ) -> CommandResult<()> {
-        ensure_or_reject!(
-            self.attending(&session) && session.user == self.table.owner.user_id,
-            "Only the owner can split."
-        );
+        self.ensure_attending_owner(&session, "Only the owner can split.")?;
         let Phase::Pregame { players, .. } = &self.table.phase else {
             reject!("Split requires a pregame.");
         };

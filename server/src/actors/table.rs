@@ -302,6 +302,19 @@ impl TableActor {
         ensure_or_reject!(self.attending(s), "{}", super::NOT_ATTENDING);
         Ok(())
     }
+    /// Whether the user in `s` owns the table, or leads its replay.
+    pub(super) fn is_owner(&self, s: &Session) -> bool {
+        s.user == self.table.owner.user_id
+    }
+    /// Refuses a command of the table's owner from anyone else, with `message`.
+    pub(super) fn ensure_attending_owner(&self, s: &Session, message: &str) -> CommandResult<()> {
+        ensure_or_reject!(self.attending(s) && self.is_owner(s), "{message}");
+        Ok(())
+    }
+    /// Whether `s` leads the table's shared replay, and is here.
+    pub(super) fn is_replay_leader(&self, s: &Session) -> bool {
+        self.attending(s) && self.is_owner(s) && self.table.visible
+    }
     /// The attendance of this session, if it is the one that attends the table.
     pub(super) fn attendance(&self, s: &Session) -> Option<&Attendance> {
         self.attendees

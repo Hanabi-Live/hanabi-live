@@ -522,11 +522,6 @@ impl TableActor {
         }
         self.publish(e).await
     }
-    /// Whether a pick of `/findvariant` by `session` sets the table's variant, rather than suggests
-    /// it.
-    fn pick_selects(&self, session: &Session) -> bool {
-        session.user == self.table.owner.user_id
-    }
     /// Sends the variants that a search found to the player who asked for them.
     pub(super) async fn finish_discovery(
         &mut self,
@@ -547,7 +542,8 @@ impl TableActor {
             table_id: self.table.id,
             kind: offered.kind,
             num_players: hanabi_protocol::NumPlayers::try_from(offered.num_players)?,
-            selects: self.pick_selects(&requester),
+            // The owner's pick sets the table's variant; anyone else's suggests it.
+            selects: self.is_owner(&requester),
             variants: offered
                 .variants
                 .iter()
@@ -605,7 +601,7 @@ impl TableActor {
             self.table.max_players,
             self.table.extra.clone(),
         );
-        if self.pick_selects(&session) {
+        if self.is_owner(&session) {
             let notice = format!("{} selects {described}: {}", session.name, variant.name);
             return self
                 .apply_settings(&session, options, name, max_players, extra, &notice)
@@ -800,7 +796,7 @@ impl TableActor {
     /// Rejects a command of the owner of a pregame from anyone else.
     fn ensure_pregame_owner(&self, session: &Session) -> CommandResult<()> {
         ensure_or_reject!(
-            session.user == self.table.owner.user_id,
+            self.is_owner(session),
             "Only the table owner can use that command."
         );
         ensure_or_reject!(

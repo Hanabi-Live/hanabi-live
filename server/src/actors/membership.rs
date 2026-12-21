@@ -200,7 +200,7 @@ impl TableActor {
         ensure_or_reject!(
             !replay
                 || self.table.visible
-                || session.user == self.table.owner.user_id
+                || self.is_owner(&session)
                 || self.attendees.contains_key(&session.user),
             "That replay is private."
         );
