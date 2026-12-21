@@ -1,7 +1,7 @@
 use super::{
     AGGREGATE_STATEMENT_TIMEOUT, API_PREFIX, HashMap, HttpError, IntoResponse, Params, Path,
     PublicState, Query, RawQuery, Response, Result, State, Value, catalog, data, encoded, json,
-    refuse_nul, scan, strict_query,
+    refuse_nul, required_seed, required_tag, scan, strict_query,
 };
 use crate::errors::StatementLimit;
 use anyhow::Context as _;
@@ -163,10 +163,7 @@ pub(super) async fn page(
             }
         }
         "seed" => {
-            let seed = params
-                .get("seed")
-                .filter(|s| !s.is_empty())
-                .ok_or_else(|| HttpError::bad("You must specify a seed."))?;
+            let seed = required_seed(&params)?;
             let api = format!("{API_PREFIX}/seed/{}", encoded(seed));
             v["namesTitle"] = json!(format!("seed: {seed}"));
             let rows = score_frequencies(&state, seed).await?;
@@ -183,11 +180,7 @@ pub(super) async fn page(
             )?;
         }
         "tag" => {
-            let raw = params
-                .get("tag")
-                .filter(|s| !s.is_empty())
-                .ok_or_else(|| HttpError::bad("You must specify a tag."))?;
-            let tag = crate::model::normalize_tag(raw).map_err(HttpError::bad)?;
+            let tag = required_tag(&params)?;
             v["namesTitle"] = json!(format!("Games With a Tag of: {tag}"));
             set_table(
                 &mut v,

@@ -62,6 +62,25 @@ use crate::errors::HttpError;
 type Result<T> = std::result::Result<T, HttpError>;
 
 type Params = HashMap<String, String>;
+
+/// A path parameter that the request must give, or the error that says so.
+fn required<'a>(params: &'a Params, name: &str, missing: &'static str) -> Result<&'a str> {
+    params
+        .get(name)
+        .map(String::as_str)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| HttpError::bad(missing))
+}
+
+fn required_seed(params: &Params) -> Result<&str> {
+    required(params, "seed", "You must specify a seed.")
+}
+
+/// The tag that the path names, normalized.
+fn required_tag(params: &Params) -> Result<String> {
+    crate::model::normalize_tag(required(params, "tag", "You must specify a tag.")?)
+        .map_err(HttpError::bad)
+}
 use crate::query::Query;
 
 /// Parses a request's query string, rejecting any parameter that the URL does not take.
@@ -453,10 +472,7 @@ async fn api_response(
     let list_parameters: Vec<&str> = list_parameters.iter().map(String::as_str).collect();
     let q = strict_query(raw.as_deref(), &list_parameters)?;
     if seed_statistics {
-        let seed = params
-            .get("seed")
-            .filter(|s| !s.is_empty())
-            .ok_or_else(|| HttpError::bad("You must specify a seed."))?;
+        let seed = required_seed(params)?;
         let statistics = pages::seed_statistics(state, seed)
             .await?
             .ok_or_else(|| HttpError::not_found("That seed has no games."))?;

@@ -1,6 +1,6 @@
 use super::{
     AGGREGATE_STATEMENT_TIMEOUT, HttpError, PAGE_PARAMETERS, Page, Params, PublicState, Query,
-    Result, integer, large_page, pagination, scan,
+    Result, integer, large_page, pagination, required_seed, required_tag, scan,
 };
 use crate::archive::GameRecord;
 use crate::errors::StatementLimit;
@@ -181,20 +181,9 @@ pub(super) async fn selection(
                 .map(|u| u.0)
                 .collect();
         }
-        PublicGameList::Seed => {
-            s.seed = p.get("seed").filter(|v| !v.is_empty()).cloned();
-            if s.seed.is_none() {
-                return Err(HttpError::bad("You must specify a seed."));
-            }
-        }
+        PublicGameList::Seed => s.seed = Some(required_seed(p)?.to_owned()),
         PublicGameList::Tags => s.tag_user = Some(players(state, p, false).await?[0].0),
-        PublicGameList::Tag => {
-            let tag = p
-                .get("tag")
-                .filter(|v| !v.is_empty())
-                .ok_or_else(|| HttpError::bad("You must specify a tag."))?;
-            s.tag = Some(crate::model::normalize_tag(tag).map_err(HttpError::bad)?);
-        }
+        PublicGameList::Tag => s.tag = Some(required_tag(p)?),
     }
     Ok(s)
 }
