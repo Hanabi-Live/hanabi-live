@@ -412,10 +412,11 @@ function gameReducerFunction(
     }
   }
 
-  // Use a sub-reducer to calculate changes on cards.
+  // Use a sub-reducer to calculate changes on cards. Plain copies are much faster to read than
+  // drafts, and card deduction reads the hands many times.
   const originalDeck = original(gameState.deck);
   gameState.deck = castDraft(
-    cardsReducer(originalDeck, action, gameState, metadata),
+    cardsReducer(originalDeck, action, current(gameState), metadata),
   );
 
   // Resolve the stack start in Sudoku variants and the stack direction. We have to wait until the

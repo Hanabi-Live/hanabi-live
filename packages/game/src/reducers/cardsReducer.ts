@@ -1,11 +1,6 @@
 // Calculates the state of the deck after an action.
 
-import {
-  arrayCopyTwoDimensional,
-  assertDefined,
-  eRange,
-  newArray,
-} from "complete-common";
+import { assertDefined, eRange, newArray } from "complete-common";
 import { getMetadataVariant } from "../gameData.ts";
 import { MAX_PLAYERS } from "../generated/protocol.ts";
 import type { CardState } from "../interfaces/CardState.ts";
@@ -33,9 +28,6 @@ export function cardsReducer(
 ): readonly CardState[] {
   const variant = getMetadataVariant(metadata);
   const newDeck = [...deck];
-  const hands = arrayCopyTwoDimensional(
-    game.hands as unknown as number[][],
-  ) as unknown as typeof game.hands;
 
   switch (action.type) {
     case "clue": {
@@ -233,7 +225,7 @@ export function cardsReducer(
 
   // Deduction runs after every action, because `cardDeductionReducer` only recalculates cards whose
   // inputs changed.
-  return cardDeductionReducer(newDeck, deck, action, hands, metadata);
+  return cardDeductionReducer(newDeck, deck, action, game.hands, metadata);
 }
 
 // -------
