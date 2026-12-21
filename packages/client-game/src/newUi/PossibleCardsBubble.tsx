@@ -90,6 +90,20 @@ const POSSIBLE_CARDS_WINDOW_MARGIN = 8;
  */
 const POSSIBLE_CARDS_MIN_UNIT = 90;
 
+/**
+ * The size and the corners of a small card in the bubble of possible cards, from the width of the
+ * card that the bubble is for. Its corners are rounder than a card's, so that they show at its
+ * size.
+ */
+function getSmallCardBox(unit: number): React.CSSProperties {
+  const width = unit * POSSIBLE_CARDS.cardWidth;
+  return {
+    width,
+    height: unit * POSSIBLE_CARDS.cardHeight,
+    borderRadius: getCardCornerRadius(width) * 2,
+  };
+}
+
 /** A small card in the bubble of possible cards: a card face of the suit's color with the rank. */
 function PossibleCard({
   variant,
@@ -106,18 +120,15 @@ function PossibleCard({
   const colorblindMode = useColorblindMode();
   const suit = variant.suits[suitIndex];
   const faceColors = getFaceColors(variant, suit, rank, colorblindMode);
-  const width = unit * POSSIBLE_CARDS.cardWidth;
   return (
     <span
       className={`tw:flex tw:items-center tw:justify-center tw:font-extrabold tw:leading-none tw:ring-1 tw:ring-black/45 ${faceColors.className}`}
       data-possible-card
       style={{
-        width,
-        height: unit * POSSIBLE_CARDS.cardHeight,
+        ...getSmallCardBox(unit),
         background: faceColors.background,
         color: faceColors.ink,
         fontSize: unit * POSSIBLE_CARDS.font,
-        borderRadius: getCardCornerRadius(width) * 2,
       }}
     >
       {getRankLabel(rank)}
@@ -255,15 +266,10 @@ function ImpossibleCard({
 }: {
   readonly unit: number;
 }): React.JSX.Element {
-  const width = unit * POSSIBLE_CARDS.cardWidth;
   return (
     <span
       className="tw:box-border tw:border tw:border-dashed tw:border-card-ink/25"
-      style={{
-        width,
-        height: unit * POSSIBLE_CARDS.cardHeight,
-        borderRadius: getCardCornerRadius(width) * 2,
-      }}
+      style={getSmallCardBox(unit)}
     />
   );
 }
@@ -495,6 +501,7 @@ function PossibleCardsGrid({
     cardWidth === undefined ? anchorRect.width : cardWidth * getScreenScale(),
     POSSIBLE_CARDS_MIN_UNIT,
   );
+  const radius = getCardCornerRadius(unit) * 2;
 
   // The bubble goes below the card. It goes above the card when only that side has room. When
   // neither side has room, it goes on the side with more room, and it is drawn smaller so that it
@@ -546,7 +553,6 @@ function PossibleCardsGrid({
       Math.max(middle - (width * scale) / 2, POSSIBLE_CARDS_WINDOW_MARGIN),
       window.innerWidth - width * scale - POSSIBLE_CARDS_WINDOW_MARGIN,
     );
-    const radius = getCardCornerRadius(unit) * 2;
     const halfPointer = POSSIBLE_CARDS_POINTER.width / 2 / scale;
     setPosition({
       left,
@@ -565,7 +571,7 @@ function PossibleCardsGrid({
     anchorRect.left,
     anchorRect.top,
     anchorRect.width,
-    unit,
+    radius,
     // A clue can rule out a suit while the bubble is open. The bubble then has fewer rows, so it
     // takes its place again.
     bubble.suits.length,
@@ -668,9 +674,8 @@ function PossibleCardsGrid({
   const pointerScale = position?.scale ?? 1;
   const pointerWidth = POSSIBLE_CARDS_POINTER.width / pointerScale;
   const pointerHeight = POSSIBLE_CARDS_POINTER.height / pointerScale;
-  const pointerBase = pointerHeight;
   const pointerBottom =
-    pointerBase + POSSIBLE_CARDS_OUTLINE + POSSIBLE_CARDS_POINTER_OVERLAP;
+    pointerHeight + POSSIBLE_CARDS_OUTLINE + POSSIBLE_CARDS_POINTER_OVERLAP;
   const pointerTip = POSSIBLE_CARDS_OUTLINE / 2;
 
   return (
@@ -702,7 +707,7 @@ function PossibleCardsGrid({
         style={{
           gap: unit * POSSIBLE_CARDS.padding,
           padding: unit * POSSIBLE_CARDS.padding,
-          borderRadius: getCardCornerRadius(unit) * 2,
+          borderRadius: radius,
           boxShadow: `0 0 0 ${POSSIBLE_CARDS_OUTLINE}px ${POSSIBLE_CARDS_OUTLINE_COLOR}`,
         }}
       >
@@ -762,10 +767,10 @@ function PossibleCardsGrid({
             left: position.pointerX - pointerWidth / 2,
             ...(position.side === "below"
               ? {
-                  top: -pointerBase - POSSIBLE_CARDS_OUTLINE,
+                  top: -pointerHeight - POSSIBLE_CARDS_OUTLINE,
                 }
               : {
-                  bottom: -pointerBase - POSSIBLE_CARDS_OUTLINE,
+                  bottom: -pointerHeight - POSSIBLE_CARDS_OUTLINE,
                   transform: "scaleY(-1)",
                 }),
           }}
@@ -773,10 +778,10 @@ function PossibleCardsGrid({
         >
           <path
             className="tw:fill-card-unknown"
-            d={`M 0 ${pointerBase} L ${pointerWidth / 2} ${pointerTip} L ${pointerWidth} ${pointerBase} V ${pointerBottom} H 0 Z`}
+            d={`M 0 ${pointerHeight} L ${pointerWidth / 2} ${pointerTip} L ${pointerWidth} ${pointerHeight} V ${pointerBottom} H 0 Z`}
           />
           <path
-            d={`M 0 ${pointerBase + POSSIBLE_CARDS_OUTLINE / 2} L ${pointerWidth / 2} ${pointerTip} L ${pointerWidth} ${pointerBase + POSSIBLE_CARDS_OUTLINE / 2}`}
+            d={`M 0 ${pointerHeight + POSSIBLE_CARDS_OUTLINE / 2} L ${pointerWidth / 2} ${pointerTip} L ${pointerWidth} ${pointerHeight + POSSIBLE_CARDS_OUTLINE / 2}`}
             fill="none"
             stroke={POSSIBLE_CARDS_OUTLINE_COLOR}
             strokeLinejoin="round"
