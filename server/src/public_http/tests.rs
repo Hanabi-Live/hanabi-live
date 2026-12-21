@@ -401,11 +401,9 @@ fn formatted_templates_preserve_conditional_links() {
     );
 }
 
-#[tokio::test]
-async fn public_database_routes_filters_privacy_exports_and_html() {
-    let Some(db) = crate::accounts::test_support::TestDb::create().await else {
-        return;
-    };
+/// A database where Alice played three games, and the public routes over it.
+async fn public_games() -> Option<(crate::accounts::test_support::TestDb, Router)> {
+    let db = crate::accounts::test_support::TestDb::create().await?;
     let app = router(db.pool.clone(), &config());
     #[expect(clippy::disallowed_methods, reason = "test SQL that sets up database state or failures directly")]
     sqlx::raw_sql(
@@ -432,6 +430,14 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         .execute(&db.pool)
         .await
         .unwrap();
+    Some((db, app))
+}
+
+#[tokio::test]
+async fn game_lists_filter_sort_and_page() {
+    let Some((db, app)) = public_games().await else {
+        return;
+    };
     for (path, total, len) in [
         ("/api/v1/history/Alice?limit=1", 3, 1),
         ("/api/v1/history/Alice/Bob?filter[score]=25", 1, 1),
@@ -626,6 +632,14 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert_eq!(page["total"], 2);
     let (_, body) = request(app.clone(), "/api/v1/tag/%20MINE%20").await;
     assert_eq!(serde_json::from_str::<Value>(&body).unwrap()["total"], 2);
+    db.close().await;
+}
+
+#[tokio::test]
+async fn profile_and_seed_statistics_match_their_contracts() {
+    let Some((db, app)) = public_games().await else {
+        return;
+    };
     // The remaining public pages have JSON routes with the same data.
     let (status, body) = request(app.clone(), "/api/v1/profile/Alice").await;
     assert_eq!(status, StatusCode::OK, "{body}");
@@ -660,6 +674,14 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     let stats_seed = serde_json::from_str::<Value>(&body).unwrap();
     hanabi_protocol::validate::<hanabi_protocol::GamePage>(&stats_seed).unwrap();
     assert_eq!(stats_seed["total"], 0);
+    db.close().await;
+}
+
+#[tokio::test]
+async fn exports_hold_the_saved_game_and_refuse_inconsistent_seats() {
+    let Some((db, app)) = public_games().await else {
+        return;
+    };
     let (status, body) = request(app.clone(), "/export/3").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let export: Value = serde_json::from_str(&body).unwrap();
@@ -683,6 +705,21 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         serde_json::from_str::<Value>(&body).unwrap()["seed"],
         "same"
     );
+    sqlx::query!("UPDATE game_participants SET seat=3 WHERE game_id=1 AND user_id=2")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let (status, body) = request(app, "/export/1").await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR, "{body}");
+    assert!(body.contains("players do not match its seats: 1"), "{body}");
+    db.close().await;
+}
+
+#[tokio::test]
+async fn pages_show_the_lists_and_escape_names() {
+    let Some((db, app)) = public_games().await else {
+        return;
+    };
     for path in [
         "/profile/Alice",
         "/history/Alice/Bob",
@@ -757,6 +794,14 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
         serde_json::from_str::<Value>(&api).unwrap(),
         page_table(&page)["rows"]
     );
+    db.close().await;
+}
+
+#[tokio::test]
+async fn best_scores_show_every_variant_only_with_scope_all() {
+    let Some((db, app)) = public_games().await else {
+        return;
+    };
     // With "scope=all", the API routes also show the variants that are not curated, such as the
     // 6 Suits variant of game 3.
     #[expect(
@@ -794,6 +839,14 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
             .await
             .is_some()
     );
+    db.close().await;
+}
+
+#[tokio::test]
+async fn routes_refuse_bad_requests_and_banned_addresses() {
+    let Some((db, app)) = public_games().await else {
+        return;
+    };
     for (path, status, text) in [
         ("/profile", 400, "specify a player"),
         ("/history/Missing/Alice/alice", 404, "No player is named"),
@@ -902,6 +955,14 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     assert_eq!(status, StatusCode::FORBIDDEN);
     let error: hanabi_protocol::Notice = serde_json::from_str(&body).unwrap();
     assert!(error.message.contains("banned"));
+    db.close().await;
+}
+
+#[tokio::test]
+async fn history_finds_the_games_of_five_players() {
+    let Some((db, app)) = public_games().await else {
+        return;
+    };
     #[expect(
         clippy::disallowed_methods,
         reason = "test SQL that sets up database state or failures directly"
@@ -930,13 +991,6 @@ async fn public_database_routes_filters_privacy_exports_and_html() {
     let value: Value = serde_json::from_str(&body).unwrap();
     assert_eq!(value["total"], 1);
     assert_eq!(value["games"][0]["gameId"], 4);
-    sqlx::query!("UPDATE game_participants SET seat=3 WHERE game_id=1 AND user_id=2")
-        .execute(&db.pool)
-        .await
-        .unwrap();
-    let (status, body) = request(app, "/export/1").await;
-    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR, "{body}");
-    assert!(body.contains("players do not match its seats: 1"), "{body}");
     db.close().await;
 }
 
