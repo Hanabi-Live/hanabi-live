@@ -298,6 +298,46 @@ function ShownLayer({
 }
 
 /**
+ * A row of the clue log or the action log: a button that shows a turn. The row of the turn on
+ * screen stands out. When `hoverLights` is true, the row lights up under the pointer.
+ */
+function LogRow({
+  shown,
+  hoverLights,
+  alignClass,
+  tooltip,
+  onClick,
+  children,
+}: {
+  readonly shown: boolean;
+  readonly hoverLights: boolean;
+
+  /** How the cells line up in the row, such as `tw:items-center`. */
+  readonly alignClass: string;
+
+  /** The tooltip, as HTML. */
+  readonly tooltip: string;
+  readonly onClick: () => void;
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <li className="tw:col-span-full tw:grid tw:grid-cols-subgrid">
+      <button
+        aria-current={shown ? "step" : undefined}
+        className={`tw:group/row tw:relative tw:isolate tw:col-span-full tw:grid tw:cursor-pointer tw:grid-cols-subgrid ${alignClass} tw:gap-x-2 tw:rounded-game-control tw:border-0 tw:bg-transparent tw:px-2 tw:py-1 tw:text-left tw:text-[14px] tw:text-game-text ${hoverLights ? "tw:hover:bg-white/18" : ""}`}
+        onClick={onClick}
+        ref={tooltipRefHtml(tooltip)}
+        style={{ lineHeight: `${ROW_LINE_HEIGHT}px` }}
+        type="button"
+      >
+        <ShownLayer hoverLights={hoverLights} shown={shown} />
+        {children}
+      </button>
+    </li>
+  );
+}
+
+/**
  * The clues of the game so far, newest at the bottom, like the classic screen's clue log. They are
  * in columns: the turn, the giver, an arrow, the receiver, and the clue (a disc and its name). A
  * name that is too long for its column is cut off. Each one is a button that shows the turn after
@@ -344,61 +384,51 @@ function ClueList({
         // The clue's row stands out on the turn after it.
         const shown =
           shownSegment !== undefined && entry.segment === shownSegment - 1;
-        const hoverLights = !dragging && match === "none";
-        const background = `tw:bg-transparent ${hoverLights ? "tw:hover:bg-white/18" : ""}`;
         return (
-          <li
-            className="tw:col-span-full tw:grid tw:grid-cols-subgrid"
+          <LogRow
+            alignClass="tw:items-center"
+            hoverLights={!dragging && match === "none"}
             key={entry.segment}
+            onClick={() => {
+              onShowClue(entry.segment);
+            }}
+            shown={shown}
+            tooltip={`This clue was given on turn <strong>${entry.turn}</strong>. Click to go to it.`}
           >
-            <button
-              aria-current={shown ? "step" : undefined}
-              className={`tw:group/row tw:relative tw:isolate tw:col-span-full tw:grid tw:cursor-pointer tw:grid-cols-subgrid tw:items-center tw:gap-x-2 tw:rounded-game-control tw:border-0 tw:px-2 tw:py-1 tw:text-left tw:text-[14px] tw:text-game-text ${background}`}
-              onClick={() => {
-                onShowClue(entry.segment);
-              }}
-              ref={tooltipRefHtml(
-                `This clue was given on turn <strong>${entry.turn}</strong>. Click to go to it.`,
-              )}
-              style={{ lineHeight: `${ROW_LINE_HEIGHT}px` }}
-              type="button"
-            >
-              <ShownLayer hoverLights={hoverLights} shown={shown} />
-              {(["positive", "negative"] as const).map((layer) => (
-                <FadeLayer
-                  className={MATCH_BACKGROUND[layer]}
-                  key={layer}
-                  reducedMotion={reducedMotion}
-                  shown={match === layer}
-                />
-              ))}
-              <span className="tw:text-[13px] tw:text-game-muted">
-                #{entry.turn}
-              </span>
-              <Name name={entry.giverName} />
-              <i
-                aria-label="told"
-                className="fas fa-arrow-right tw:text-[11px] tw:text-game-muted"
-                role="img"
+            {(["positive", "negative"] as const).map((layer) => (
+              <FadeLayer
+                className={MATCH_BACKGROUND[layer]}
+                key={layer}
+                reducedMotion={reducedMotion}
+                shown={match === layer}
               />
-              <Name name={entry.targetName} />
-              <span className="tw:flex tw:items-center tw:gap-1.5">
-                <ClueDisc
-                  clueName={entry.clueName}
-                  marker={entry.marker}
-                  match={match}
-                />
-                {/* The disc's label already says this to screen readers. */}
-                <span
-                  aria-hidden
-                  className={`tw:whitespace-nowrap ${match === "negative" ? "tw:line-through tw:decoration-2" : ""}`}
-                  data-missed={match === "negative" ? true : undefined}
-                >
-                  {getClueText(entry)}
-                </span>
+            ))}
+            <span className="tw:text-[13px] tw:text-game-muted">
+              #{entry.turn}
+            </span>
+            <Name name={entry.giverName} />
+            <i
+              aria-label="told"
+              className="fas fa-arrow-right tw:text-[11px] tw:text-game-muted"
+              role="img"
+            />
+            <Name name={entry.targetName} />
+            <span className="tw:flex tw:items-center tw:gap-1.5">
+              <ClueDisc
+                clueName={entry.clueName}
+                marker={entry.marker}
+                match={match}
+              />
+              {/* The disc's label already says this to screen readers. */}
+              <span
+                aria-hidden
+                className={`tw:whitespace-nowrap ${match === "negative" ? "tw:line-through tw:decoration-2" : ""}`}
+                data-missed={match === "negative" ? true : undefined}
+              >
+                {getClueText(entry)}
               </span>
-            </button>
-          </li>
+            </span>
+          </LogRow>
         );
       })}
     </ol>
@@ -434,37 +464,28 @@ function ActionList({
       onScroll={onScroll}
       ref={listRef}
     >
-      {entries.map((entry, i) => {
-        const shown = entry.segment === shownSegment;
-        return (
-          <li
-            className="tw:col-span-full tw:grid tw:grid-cols-subgrid"
-            // The log only grows, so a line keeps its place.
-            key={i}
-          >
-            <button
-              aria-current={shown ? "step" : undefined}
-              className={`tw:group/row tw:relative tw:isolate tw:col-span-full tw:grid tw:cursor-pointer tw:grid-cols-subgrid tw:items-baseline tw:gap-x-2 tw:rounded-game-control tw:border-0 tw:bg-transparent tw:px-2 tw:py-1 tw:text-left tw:text-[14px] tw:text-game-text ${dragging ? "" : "tw:hover:bg-white/18"}`}
-              onClick={() => {
-                onShowSegment(entry.segment);
-              }}
-              ref={tooltipRefHtml(
-                entry.turn === undefined
-                  ? "This happened at the start of the game. Click to go to it."
-                  : `This happened on turn <strong>${entry.turn}</strong>. Click to go to it.`,
-              )}
-              style={{ lineHeight: `${ROW_LINE_HEIGHT}px` }}
-              type="button"
-            >
-              <ShownLayer hoverLights={!dragging} shown={shown} />
-              <span className="tw:text-[13px] tw:text-game-muted">
-                {entry.turn === undefined ? "" : `#${entry.turn}`}
-              </span>
-              <span>{entry.text}</span>
-            </button>
-          </li>
-        );
-      })}
+      {entries.map((entry, i) => (
+        <LogRow
+          alignClass="tw:items-baseline"
+          hoverLights={!dragging}
+          // The log only grows, so a line keeps its place.
+          key={i}
+          onClick={() => {
+            onShowSegment(entry.segment);
+          }}
+          shown={entry.segment === shownSegment}
+          tooltip={
+            entry.turn === undefined
+              ? "This happened at the start of the game. Click to go to it."
+              : `This happened on turn <strong>${entry.turn}</strong>. Click to go to it.`
+          }
+        >
+          <span className="tw:text-[13px] tw:text-game-muted">
+            {entry.turn === undefined ? "" : `#${entry.turn}`}
+          </span>
+          <span>{entry.text}</span>
+        </LogRow>
+      ))}
     </ol>
   );
 }
