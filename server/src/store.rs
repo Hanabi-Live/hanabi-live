@@ -33,8 +33,6 @@ pub struct Store {
     stats_slots: Arc<Semaphore>,
     /// Bounds the statistics refreshes that run at once, so they cannot take every connection.
     stats_running: Arc<Semaphore>,
-    /// Stops the maintenance that `connect` starts, when the store closes.
-    closing: CancellationToken,
 }
 /// How long the primary pool waits for a connection, a statement, or an idle transaction.
 pub const DATABASE_TIMEOUT: Duration = Duration::from_secs(30);
@@ -136,19 +134,33 @@ fn read(stored: &crate::state::StoredState) -> Result<TableSnapshot> {
 }
 
 impl Store {
-    #[cfg(test)]
-    pub(crate) fn fixture(primary: PgPool, state: LiveState) -> Self {
+    fn new(
+        primary: PgPool,
+        lobby_reads: PgPool,
+        primary_name: String,
+        lobby_name: String,
+        state: LiveState,
+    ) -> Self {
         Self {
-            lobby_reads: primary.clone(),
             primary,
-            primary_name: String::new(),
-            lobby_name: String::new(),
+            lobby_reads,
+            primary_name,
+            lobby_name,
             state,
             stats: TaskTracker::new(),
             stats_slots: Arc::new(Semaphore::new(STATS_SLOTS)),
             stats_running: Arc::new(Semaphore::new(STATS_RUNNING)),
-            closing: CancellationToken::new(),
         }
+    }
+    #[cfg(test)]
+    pub(crate) fn fixture(primary: PgPool, state: LiveState) -> Self {
+        Self::new(
+            primary.clone(),
+            primary,
+            String::new(),
+            String::new(),
+            state,
+        )
     }
     pub async fn connect(config: &crate::config::Config) -> Result<Self> {
         let options = config.database_options();
@@ -179,17 +191,7 @@ impl Store {
         crate::variants::record_variants(&primary).await?;
         let state =
             LiveState::connect(primary.clone(), &options.application_name(&ownership_name)).await?;
-        let store = Self {
-            primary,
-            lobby_reads,
-            primary_name,
-            lobby_name,
-            state,
-            stats: TaskTracker::new(),
-            stats_slots: Arc::new(Semaphore::new(STATS_SLOTS)),
-            stats_running: Arc::new(Semaphore::new(STATS_RUNNING)),
-            closing: CancellationToken::new(),
-        };
+        let store = Self::new(primary, lobby_reads, primary_name, lobby_name, state);
         store.delete_unused_variants().await?;
         Ok(store)
     }
@@ -576,7 +578,6 @@ impl Store {
         });
     }
     pub async fn close(&self) -> Result<()> {
-        self.closing.cancel();
         self.stats.close();
         self.stats.wait().await;
         let result = self.state.close().await;
