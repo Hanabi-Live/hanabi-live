@@ -10,13 +10,22 @@ export function formatEfficiency(efficiency: number | undefined): string {
     : efficiency.toFixed(EFFICIENCY_DECIMAL_PLACES);
 }
 
+/** Whether the pace still matters, so that the screens show its number. */
+export function isPaceShown(
+  pace: number | undefined,
+  finalRoundEffectivelyStarted: boolean,
+  allOrNothing: boolean,
+): pace is number {
+  return pace !== undefined && !finalRoundEffectivelyStarted && !allOrNothing;
+}
+
 /** Returns the pace as the classic screen shows it, or "-" when pace no longer matters. */
 export function formatPace(
   pace: number | undefined,
   finalRoundEffectivelyStarted: boolean,
   allOrNothing: boolean,
 ): string {
-  if (pace === undefined || finalRoundEffectivelyStarted || allOrNothing) {
+  if (!isPaceShown(pace, finalRoundEffectivelyStarted, allOrNothing)) {
     return "-";
   }
 

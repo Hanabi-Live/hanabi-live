@@ -3,6 +3,7 @@
 import {
   EFFICIENCY_DECIMAL_PLACES,
   formatPace,
+  isPaceShown,
 } from "@hanabi-live/client-core/statFormat.ts";
 import type { GameState, Variant } from "@hanabi-live/game";
 import { backToLobby } from "../backToLobby.ts";
@@ -145,11 +146,13 @@ export function GameStatusStrip({
       // As on the classic screen, the pace takes a color by how risky it would be to discard,
       // except when it shows no number.
       paceColor={
-        visibleState.stats.pace === undefined
-        || visibleState.stats.finalRoundEffectivelyStarted
-        || variant.allOrNothing
-          ? undefined
-          : getPaceRiskColor(visibleState.stats.paceRisk)
+        isPaceShown(
+          visibleState.stats.pace,
+          visibleState.stats.finalRoundEffectivelyStarted,
+          variant.allOrNothing,
+        )
+          ? getPaceRiskColor(visibleState.stats.paceRisk)
+          : undefined
       }
       panel={panel}
       phoneLayout={phoneLayout}

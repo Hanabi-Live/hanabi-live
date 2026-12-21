@@ -1,6 +1,7 @@
 import {
   formatEfficiency,
   formatPace,
+  isPaceShown,
 } from "@hanabi-live/client-core/statFormat.ts";
 import type { PaceRisk, StatsState } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
@@ -73,18 +74,23 @@ export function onPaceOrPaceRiskChanged(data: {
 
   // Update the pace. (Part of the efficiency statistics on the right-hand side of the screen.) If
   // there are no cards left in the deck, pace is meaningless.
-  const paceText = formatPace(
-    data.pace,
-    data.finalRoundEffectivelyStarted,
-    globals.variant.allOrNothing,
+  label.text(
+    formatPace(
+      data.pace,
+      data.finalRoundEffectivelyStarted,
+      globals.variant.allOrNothing,
+    ),
   );
-  label.text(paceText);
 
   // Color the pace label depending on how "risky" it would be to discard (approximately).
   label.fill(
-    paceText === "-"
-      ? LABEL_COLOR
-      : (getPaceRiskColor(data.paceRisk) ?? LABEL_COLOR),
+    isPaceShown(
+      data.pace,
+      data.finalRoundEffectivelyStarted,
+      globals.variant.allOrNothing,
+    )
+      ? (getPaceRiskColor(data.paceRisk) ?? LABEL_COLOR)
+      : LABEL_COLOR,
   );
 
   globals.layers.UI.batchDraw();
