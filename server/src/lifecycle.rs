@@ -199,20 +199,18 @@ pub struct Runtime {
 pub struct Control {
     pub lifecycle: Arc<Lifecycle>,
     pub hub: mpsc::Sender<HubCommand>,
-    pub pool: PgPool,
     pub root: PathBuf,
     pub version: String,
     pub started: time::OffsetDateTime,
     pub monotonic_started: Instant,
-    runtime: Option<Runtime>,
+    runtime: Runtime,
     stops: mpsc::Sender<StopReason>,
 }
 impl Control {
     pub fn new(
         lifecycle: Arc<Lifecycle>,
         hub: mpsc::Sender<HubCommand>,
-        pool: PgPool,
-        runtime: Option<Runtime>,
+        runtime: Runtime,
         root: PathBuf,
         version: String,
         stops: mpsc::Sender<StopReason>,
@@ -220,7 +218,6 @@ impl Control {
         Arc::new(Self {
             lifecycle,
             hub,
-            pool,
             root,
             version,
             stops,
@@ -232,14 +229,18 @@ impl Control {
     pub fn storage_healthy(&self) -> bool {
         !self.lifecycle.ownership_lost.is_cancelled()
     }
-    pub fn store(&self) -> Option<&Store> {
-        self.runtime.as_ref().map(|runtime| &runtime.store)
+    pub fn store(&self) -> &Store {
+        &self.runtime.store
+    }
+    /// The primary database pool.
+    pub fn pool(&self) -> &PgPool {
+        &self.runtime.store.primary
     }
     /// The Discord bridge's status.
     pub fn discord_status(&self) -> &'static str {
         self.runtime
-            .as_ref()
-            .and_then(|runtime| runtime.integrations.get())
+            .integrations
+            .get()
             .map_or("disabled", |integrations| integrations.discord_status())
     }
     pub async fn operation(&self, command: Operation) -> Result<()> {

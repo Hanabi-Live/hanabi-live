@@ -252,7 +252,7 @@ async fn handle(State(control): State<Arc<Control>>, request: Request) -> Result
                     .filter(|value| !value.is_empty())
                     .ok_or_else(|| bad(&format!("You must specify \"{field}\".")))
             };
-            match crate::accounts::rename(&control.pool, name("username")?, name("newUsername")?)
+            match crate::accounts::rename(control.pool(), name("username")?, name("newUsername")?)
                 .await?
             {
                 Ok(id) => {
@@ -302,13 +302,13 @@ async fn delete_user(control: &Control, body: &Query) -> Result<Response> {
         "SELECT id,username FROM users WHERE normalized_username=$1",
         crate::accounts::normalize_string(name)
     )
-    .fetch_optional(&control.pool)
+    .fetch_optional(control.pool())
     .await
     .map_err(anyhow::Error::from)?;
     let Some(account) = account else {
         return Ok(format!("{}\n", crate::accounts::unknown_user(name)).into_response());
     };
-    let Some(games) = crate::database::delete_user(&control.pool, account.id).await? else {
+    let Some(games) = crate::database::delete_user(control.pool(), account.id).await? else {
         return Ok(format!("{}\n", crate::accounts::unknown_user(name)).into_response());
     };
     control
@@ -332,7 +332,7 @@ async fn restrict(control: &Control, restriction: Restriction, body: &Query) -> 
         "SELECT id,username,host(last_ip) AS \"last_ip!\" FROM users WHERE normalized_username=$1",
         crate::accounts::normalize_string(name)
     )
-    .fetch_optional(&control.pool)
+    .fetch_optional(control.pool())
     .await
     .map_err(anyhow::Error::from)?;
     let Some(account) = account else {
@@ -349,7 +349,7 @@ async fn restrict(control: &Control, restriction: Restriction, body: &Query) -> 
         restriction.name(),
         id
     )
-    .execute(&control.pool)
+    .execute(control.pool())
     .await;
     let inserted = result.map_err(anyhow::Error::from)?.rows_affected() > 0;
     if !inserted {
@@ -409,31 +409,11 @@ async fn metrics_report(control: &Control) -> Result<Response> {
         },
         lobby_database: None,
     };
-    let database = if let Some(store) = control.store() {
-        store
-            .database_reports()
-            .await
-            .map(|(primary, reads)| (primary, Some(reads)))
-    } else {
-        sqlx::query_scalar!("SELECT 1 AS \"value!\"")
-            .fetch_one(&control.pool)
-            .await
-            .map(|_| {
-                let primary = PoolReport {
-                    max: control.pool.options().get_max_connections(),
-                    total: i64::from(control.pool.size()),
-                    active: None,
-                    idle: i64::try_from(control.pool.num_idle()).unwrap_or(i64::MAX),
-                    idle_transaction: None,
-                };
-                (primary, None)
-            })
-            .map_err(anyhow::Error::from)
-    };
+    let database = control.store().database_reports().await;
     let status = match database {
         Ok((primary, reads)) => {
             report.database = DatabaseReport::Pool(primary);
-            report.lobby_database = reads;
+            report.lobby_database = Some(reads);
             if control.storage_healthy() {
                 StatusCode::OK
             } else {

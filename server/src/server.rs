@@ -226,11 +226,10 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
     let control = Control::new(
         lifecycle.clone(),
         app.hub.clone(),
-        app.store.primary.clone(),
-        Some(Runtime {
+        Runtime {
             store: app.store.clone(),
             integrations: app.integrations.clone(),
-        }),
+        },
         config.root.clone(),
         restart::version().into(),
         stops,

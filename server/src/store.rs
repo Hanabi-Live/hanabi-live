@@ -264,9 +264,9 @@ impl Store {
             Ok(PoolReport {
                 max: pool.options().get_max_connections(),
                 total: row.total,
-                active: Some(row.active),
+                active: row.active,
                 idle: row.idle,
-                idle_transaction: Some(row.idle_transaction),
+                idle_transaction: row.idle_transaction,
             })
         }
         Ok(tokio::try_join!(
@@ -593,15 +593,12 @@ pub struct PoolReport {
     pub max: u32,
     #[serde(rename = "totalConnections")]
     pub total: i64,
-    #[serde(rename = "activeConnections", skip_serializing_if = "Option::is_none")]
-    pub active: Option<i64>,
+    #[serde(rename = "activeConnections")]
+    pub active: i64,
     #[serde(rename = "idleConnections")]
     pub idle: i64,
-    #[serde(
-        rename = "idleTransactionConnections",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub idle_transaction: Option<i64>,
+    #[serde(rename = "idleTransactionConnections")]
+    pub idle_transaction: i64,
 }
 /// The bytes that a save writes: the head and the changed parts.
 fn written_bytes(head: &str, changes: &PartChanges) -> usize {

@@ -27,10 +27,12 @@ pub(crate) struct Harness {
     task: tokio::task::JoinHandle<()>,
 }
 impl Harness {
-    pub fn new(pool: PgPool) -> Self {
-        Self::with_runtime(pool, None)
+    /// A harness with a store for the test database.
+    pub async fn new(pool: PgPool) -> Self {
+        let state = crate::state::LiveState::for_test(&pool).await.unwrap();
+        Self::with_store(crate::store::Store::fixture(pool, state))
     }
-    pub fn with_runtime(pool: PgPool, runtime: Option<Runtime>) -> Self {
+    pub fn with_store(store: crate::store::Store) -> Self {
         let (hub, mut commands) = mpsc::channel(16);
         let (stop, stops) = mpsc::channel(1);
         let operations = Arc::new(Mutex::new(Vec::new()));
@@ -52,8 +54,10 @@ impl Harness {
         let control = Control::new(
             Lifecycle::new(tokio_util::sync::CancellationToken::new()),
             hub,
-            pool,
-            runtime,
+            Runtime {
+                store,
+                integrations: crate::integrations::IntegrationSlot::default(),
+            },
             PathBuf::from(env!("CARGO_MANIFEST_DIR")),
             "test-commit".into(),
             stop,
@@ -99,10 +103,10 @@ async fn request(app: Router, path: &str, body: Option<&str>) -> (StatusCode, St
 }
 #[tokio::test]
 async fn graceful_stop_is_loopback_only_and_rejects_repeated_requests() {
-    let pool = sqlx::postgres::PgPoolOptions::new()
-        .connect_lazy("postgres://unused@127.0.0.1/unused")
-        .unwrap();
-    let mut h = Harness::new(pool);
+    let Some(db) = crate::accounts::test_support::TestDb::create().await else {
+        return;
+    };
+    let mut h = Harness::new(db.pool.clone()).await;
     let app = router(h.control.clone());
     for (peer, header) in [
         ("192.0.2.1:1234", None),
@@ -159,10 +163,10 @@ async fn graceful_stop_is_loopback_only_and_rejects_repeated_requests() {
 }
 #[tokio::test]
 async fn loopback_routes_admission() {
-    let pool = sqlx::postgres::PgPoolOptions::new()
-        .connect_lazy("postgres://unused@127.0.0.1/unused")
-        .unwrap();
-    let h = Harness::new(pool);
+    let Some(db) = crate::accounts::test_support::TestDb::create().await else {
+        return;
+    };
+    let h = Harness::new(db.pool.clone()).await;
     let app = router(h.control.clone());
     let (status, body) = request(app.clone(), "/version", None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
@@ -255,7 +259,7 @@ async fn moderation_uses_canonical_accounts_and_persists_ip_actions() {
         return;
     };
     let user = db.user("Alice").await;
-    let h = Harness::new(db.pool.clone());
+    let h = Harness::new(db.pool.clone()).await;
     let app = router(h.control.clone());
     assert_eq!(
         request(app.clone(), "/ban", Some("username=ALICE")).await.1,
@@ -369,13 +373,7 @@ async fn metrics_report_actual_primary_and_archive_connection_budgets() -> anyho
         .collect(),
     )?;
     let store = crate::store::Store::connect(&config).await?;
-    let h = Harness::with_runtime(
-        store.primary.clone(),
-        Some(Runtime {
-            store: store.clone(),
-            integrations: crate::integrations::IntegrationSlot::default(),
-        }),
-    );
+    let h = Harness::with_store(store.clone());
     let (status, body) = request(router(h.control.clone()), "/metrics", None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let report: serde_json::Value = serde_json::from_str(&body)?;
@@ -431,7 +429,7 @@ async fn rename_follows_the_rules_of_new_names_postgres() {
     };
     let alice = db.user("Alice").await;
     db.user("Bob").await;
-    let h = Harness::new(db.pool.clone());
+    let h = Harness::new(db.pool.clone()).await;
     let app = router(h.control.clone());
     let rename = |body: &'static str| request(app.clone(), "/renameUser", Some(body));
     assert_eq!(

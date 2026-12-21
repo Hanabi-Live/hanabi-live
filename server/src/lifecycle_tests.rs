@@ -139,10 +139,10 @@ async fn drains_notify_all_tables_before_waiting_for_acknowledgements() -> Resul
 
 #[tokio::test]
 async fn orderly_drain_waits_for_admitted_operations() {
-    let pool = sqlx::postgres::PgPoolOptions::new()
-        .connect_lazy("postgres://unused@127.0.0.1/unused")
-        .unwrap();
-    let h = crate::operations_tests::Harness::new(pool);
+    let Some(db) = crate::accounts::test_support::TestDb::create().await else {
+        return;
+    };
+    let h = crate::operations_tests::Harness::new(db.pool.clone()).await;
     let admitted = h.control.lifecycle.admit_operation().await.unwrap();
     let control = h.control.clone();
     let mut drain = tokio::spawn(async move { control.lifecycle.drain().await });
@@ -162,10 +162,10 @@ async fn orderly_drain_waits_for_admitted_operations() {
 
 #[tokio::test]
 async fn graceful_stop_does_not_wait_for_or_terminate_games() {
-    let pool = sqlx::postgres::PgPoolOptions::new()
-        .connect_lazy("postgres://unused@127.0.0.1/unused")
-        .unwrap();
-    let mut h = crate::operations_tests::Harness::new(pool);
+    let Some(db) = crate::accounts::test_support::TestDb::create().await else {
+        return;
+    };
+    let mut h = crate::operations_tests::Harness::new(db.pool.clone()).await;
     h.control.graceful_stop("Upgrading".into()).await.unwrap();
     assert!(matches!(
         h.stops.recv().await,
