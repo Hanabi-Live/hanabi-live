@@ -96,21 +96,15 @@ pub fn session(
 ) -> Option<cookie::Session> {
     let account_name = requested.map(cookie::account_name);
     let now = OffsetDateTime::now_utc().unix_timestamp();
-    let mut sessions = headers
-        .get_all(header::COOKIE)
-        .iter()
-        .filter_map(|value| value.to_str().ok())
-        .flat_map(|value| value.split(';'))
-        .filter_map(|pair| {
-            let (name, value) = pair.trim().split_once('=')?;
-            if name != cookie::NAME && Some(name) != account_name.as_deref() {
-                return None;
-            }
-            let session = cookie::decode(value, secret, now).ok()?;
-            requested
-                .is_none_or(|requested| requested == session.id)
-                .then_some(session)
-        });
+    let mut sessions = cookie::sent(headers).filter_map(|(name, value)| {
+        if name != cookie::NAME && Some(name) != account_name.as_deref() {
+            return None;
+        }
+        let session = cookie::decode(value, secret, now).ok()?;
+        requested
+            .is_none_or(|requested| requested == session.id)
+            .then_some(session)
+    });
     if requested.is_some() {
         // Both cookies can name the requested account, and only the newer sign-in may be current.
         sessions.max_by_key(|session| session.version)
@@ -364,12 +358,7 @@ fn known_device(
 ) -> Option<cookie::Device> {
     let name = cookie::device_name(id);
     let now = OffsetDateTime::now_utc().unix_timestamp();
-    headers
-        .get_all(header::COOKIE)
-        .iter()
-        .filter_map(|value| value.to_str().ok())
-        .flat_map(|value| value.split(';'))
-        .filter_map(|pair| pair.trim().split_once('='))
+    cookie::sent(headers)
         .filter(|(cookie_name, _)| *cookie_name == name)
         .filter_map(|(_, value)| cookie::decode_device(value, secret, now, password_version).ok())
         .find(|device| device.id == id)

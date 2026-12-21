@@ -1,4 +1,5 @@
 use anyhow::{Result, bail, ensure};
+use axum::http::{HeaderMap, header};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
@@ -44,22 +45,52 @@ pub struct Device {
     pub nonce: u64,
 }
 
+/// The name and value of each cookie that the request sends.
+pub fn sent(headers: &HeaderMap) -> impl Iterator<Item = (&str, &str)> {
+    headers
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(';'))
+        .filter_map(|pair| pair.trim().split_once('='))
+}
+
 /// `purpose` is the name of the kind of cookie, so that a signature of one kind is not valid for
-/// another.
-fn mac(secret: &str, purpose: &str, message: &str) -> Result<Hmac<Sha256>> {
+/// another. The signature covers `message`, then `unsent`, which is text that the cookie does not
+/// carry.
+fn mac(secret: &str, purpose: &str, message: &str, unsent: &str) -> Result<Hmac<Sha256>> {
     ensure!(!secret.is_empty(), "Missing signing key");
     let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes())?;
     mac.update(format!("{purpose}|").as_bytes());
     mac.update(message.as_bytes());
+    mac.update(unsent.as_bytes());
     Ok(mac)
 }
 
-/// Reads a cookie in the form `{id}.{timestamp}.{version}.{signature}`.
-pub fn decode(encoded: &str, secret: &str, now: i64) -> Result<Session> {
+/// `message` followed by its signature.
+fn sign(secret: &str, purpose: &str, message: &str, unsent: &str) -> Result<String> {
+    let signature = mac(secret, purpose, message, unsent)?
+        .finalize()
+        .into_bytes();
+    Ok(format!(
+        "{message}{SEPARATOR}{}",
+        URL_SAFE_NO_PAD.encode(signature)
+    ))
+}
+
+/// The message of a cookie that `sign` made, if its signature is valid.
+fn verify<'a>(encoded: &'a str, secret: &str, purpose: &str, unsent: &str) -> Result<&'a str> {
     ensure!(encoded.len() <= MAX_ENCODED_LENGTH, "Oversized cookie");
     let Some((message, signature)) = encoded.rsplit_once(SEPARATOR) else {
         bail!("Invalid cookie")
     };
+    mac(secret, purpose, message, unsent)?.verify_slice(&URL_SAFE_NO_PAD.decode(signature)?)?;
+    Ok(message)
+}
+
+/// Reads a cookie in the form `{id}.{timestamp}.{version}.{signature}`.
+pub fn decode(encoded: &str, secret: &str, now: i64) -> Result<Session> {
+    let message = verify(encoded, secret, NAME, "")?;
     let Some((id, rest)) = message.split_once(SEPARATOR) else {
         bail!("Invalid cookie")
     };
@@ -67,7 +98,6 @@ pub fn decode(encoded: &str, secret: &str, now: i64) -> Result<Session> {
         bail!("Invalid cookie")
     };
     // Only the server signs cookies, so the signed numbers are well formed.
-    mac(secret, NAME, message)?.verify_slice(&URL_SAFE_NO_PAD.decode(signature)?)?;
     let id: i32 = id.parse()?;
     ensure!(id > 0, "Invalid user ID");
     ensure!(timestamp.parse::<i64>()? >= now - MAX_AGE, "Expired cookie");
@@ -84,18 +114,14 @@ pub fn encode(session: Session, secret: &str, timestamp: i64) -> Result<String> 
         "Invalid session identity"
     );
     let message = format!("{id}{SEPARATOR}{timestamp}{SEPARATOR}{version}");
-    let signature = mac(secret, NAME, &message)?.finalize().into_bytes();
-    Ok(format!(
-        "{message}{SEPARATOR}{}",
-        URL_SAFE_NO_PAD.encode(signature)
-    ))
+    sign(secret, NAME, &message, "")
 }
 
-/// The text that the signature of a device cookie covers. It includes the account's password
-/// version, which a password change raises, but an automatic upgrade of the password hash and a
-/// logout do not.
-fn device_signed(message: &str, password_version: i32) -> String {
-    format!("{message}{SEPARATOR}{password_version}")
+/// The text that the signature of a device cookie covers but the cookie does not carry: the
+/// account's password version, which a password change raises, but an automatic upgrade of the
+/// password hash and a logout do not.
+fn password_suffix(password_version: i32) -> String {
+    format!("{SEPARATOR}{password_version}")
 }
 
 /// Reads a device cookie in the form `{id}.{timestamp}.{nonce}.{signature}`. It is valid only for
@@ -106,16 +132,12 @@ pub fn decode_device(
     now: i64,
     password_version: i32,
 ) -> Result<Device> {
-    ensure!(encoded.len() <= MAX_ENCODED_LENGTH, "Oversized cookie");
-    let Some((message, signature)) = encoded.rsplit_once(SEPARATOR) else {
-        bail!("Invalid cookie")
-    };
-    mac(
+    let message = verify(
+        encoded,
         secret,
         DEVICE_NAME,
-        &device_signed(message, password_version),
-    )?
-    .verify_slice(&URL_SAFE_NO_PAD.decode(signature)?)?;
+        &password_suffix(password_version),
+    )?;
     let mut parts = message.split(SEPARATOR);
     let (Some(id), Some(timestamp), Some(nonce), None) =
         (parts.next(), parts.next(), parts.next(), parts.next())
@@ -137,17 +159,12 @@ pub fn encode_device(
 ) -> Result<String> {
     let Device { id, nonce } = device;
     let message = format!("{id}{SEPARATOR}{timestamp}{SEPARATOR}{nonce}");
-    let signature = mac(
+    sign(
         secret,
         DEVICE_NAME,
-        &device_signed(&message, password_version),
-    )?
-    .finalize()
-    .into_bytes();
-    Ok(format!(
-        "{message}{SEPARATOR}{}",
-        URL_SAFE_NO_PAD.encode(signature)
-    ))
+        &message,
+        &password_suffix(password_version),
+    )
 }
 
 #[cfg(test)]
@@ -203,8 +220,7 @@ mod tests {
     fn cookies_without_a_version_are_refused() {
         let secret = "synthetic-cookie-signing-key";
         let message = "7.1700000000";
-        let signature = mac(secret, NAME, message).unwrap().finalize().into_bytes();
-        let encoded = format!("{message}{SEPARATOR}{}", URL_SAFE_NO_PAD.encode(signature));
+        let encoded = sign(secret, NAME, message, "").unwrap();
         assert!(decode(&encoded, secret, 1_700_000_000).is_err());
     }
 }
