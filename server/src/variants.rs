@@ -219,7 +219,7 @@ async fn add_variant(primary: &PgPool, recipe: &str) -> Result<&'static hanabi_e
     if let Some(variant) = record_known(primary, recipe).await? {
         return Ok(variant);
     }
-    let (id, name) = record_variant(primary, recipe, None).await?;
+    let (id, name) = record_variant(primary, recipe, &generated, None).await?;
     let id = u32::try_from(id)?;
     hanabi_engine::add_variant(hanabi_engine::Variant {
         id,
@@ -236,7 +236,8 @@ async fn record_known(
     let Some(variant) = hanabi_engine::find_variant_by_recipe(recipe)? else {
         return Ok(None);
     };
-    record_variant(primary, &variant.recipe, Some(variant)).await?;
+    let generated = hanabi_engine::recipe_name(&variant.recipe)?;
+    record_variant(primary, &variant.recipe, &generated, Some(variant)).await?;
     Ok(Some(variant))
 }
 
@@ -292,13 +293,14 @@ pub(crate) async fn requested_settings(
 
 /// Records a variant with this recipe, which must be canonical and valid, in the `variants` table,
 /// unless the table has one. A variant that the engine has keeps its ID. A new one takes the lowest
-/// ID that neither the table nor the engine has. Returns its ID and name.
+/// ID that neither the table nor the engine has. A new one takes the name `generated`, which
+/// `recipe_name` gives the recipe. Returns its ID and name.
 async fn record_variant(
     primary: &PgPool,
     recipe: &str,
+    generated: &str,
     known: Option<&hanabi_engine::Variant>,
 ) -> Result<(i32, String)> {
-    let generated = hanabi_engine::recipe_name(recipe)?;
     let recorded = |row: Option<(i32, Option<String>)>| -> Result<Option<(i32, String)>> {
         let Some((id, name)) = row else {
             return Ok(None);
@@ -310,7 +312,7 @@ async fn record_variant(
                 known.id
             );
         }
-        Ok(Some((id, name.unwrap_or_else(|| generated.clone()))))
+        Ok(Some((id, name.unwrap_or_else(|| generated.to_owned()))))
     };
     let row = sqlx::query!("SELECT id, name FROM variants WHERE recipe = $1", recipe)
         .fetch_optional(primary)
@@ -365,7 +367,7 @@ async fn record_variant(
             )
             .into());
         }
-        let name = generated;
+        let name = generated.to_owned();
         sqlx::query!(
             "INSERT INTO variants (id, recipe, name) VALUES ($1, $2, $3)",
             id,
