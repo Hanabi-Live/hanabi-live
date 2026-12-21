@@ -119,6 +119,7 @@ import { getPlayLandingSeconds } from "./cardMotion.ts";
 import {
   EFFECT_Z_INDEX,
   animateSampled,
+  getAnimationsById,
   getFadeBackColor,
   onEnd,
 } from "./motion.ts";
@@ -299,10 +300,8 @@ function playSignal(fireworks: Fireworks, root: HTMLElement) {
  * that they hold show their values. A new move calls this, since it can change those numbers again.
  */
 export function finishScoreSignals(): void {
-  for (const animation of document.getAnimations()) {
-    if (animation.id === SCORE_SIGNAL_ANIMATION_ID) {
-      animation.finish();
-    }
+  for (const animation of getAnimationsById(SCORE_SIGNAL_ANIMATION_ID)) {
+    animation.finish();
   }
   for (const fireworks of signalFireworks) {
     fireworks.stop();

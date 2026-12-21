@@ -23,8 +23,10 @@ import {
   PLAYED_CARD_Z_INDEX,
   PLAY_EFFECT_ANIMATION_ID,
   copyCanvases,
+  getAnimationsById,
   getArcHeight,
   getSampleSteps,
+  isCardMotion,
   onEnd,
 } from "./motion.ts";
 import type { Misplay } from "./playMotion.ts";
@@ -219,9 +221,7 @@ function cardElements(root: HTMLElement): readonly HTMLElement[] {
 }
 
 function cardMoves(): readonly Animation[] {
-  return document
-    .getAnimations()
-    .filter((animation) => animation.id === CARD_MOVE_ANIMATION_ID);
+  return getAnimationsById(CARD_MOVE_ANIMATION_ID);
 }
 
 export function areCardsMoving(): boolean {
@@ -595,9 +595,7 @@ function getUnfinishedMoves(element: HTMLElement): readonly Animation[] {
   const card = element.closest<HTMLElement>("[data-card-order]");
   return (card?.getAnimations({ subtree: true }) ?? []).filter(
     (animation) =>
-      (animation.id === CARD_MOVE_ANIMATION_ID
-        || animation.id === PLAY_EFFECT_ANIMATION_ID)
-      && animation.playState !== "finished",
+      isCardMotion(animation) && animation.playState !== "finished",
   );
 }
 
@@ -960,10 +958,7 @@ function addFlightShadow(
   });
   // A card that starts a new move ends this one, and its shadow.
   for (const move of element.getAnimations()) {
-    if (
-      move.id === CARD_MOVE_ANIMATION_ID
-      || move.id === PLAY_EFFECT_ANIMATION_ID
-    ) {
+    if (isCardMotion(move)) {
       onEnd(move, () => {
         animation.cancel();
       });

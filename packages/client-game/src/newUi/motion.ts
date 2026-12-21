@@ -370,6 +370,19 @@ export const CARD_MOVE_ANIMATION_ID = "card-move";
  */
 export const PLAY_EFFECT_ANIMATION_ID = "play-effect";
 
+/** The animations on the page that have an ID. */
+export function getAnimationsById(id: string): readonly Animation[] {
+  return document.getAnimations().filter((animation) => animation.id === id);
+}
+
+/** Whether an animation moves a card, in a card move or in a play or misplay. */
+export function isCardMotion(animation: Animation): boolean {
+  return (
+    animation.id === CARD_MOVE_ANIMATION_ID
+    || animation.id === PLAY_EFFECT_ANIMATION_ID
+  );
+}
+
 /** How many keyframes a sampled animation has for each second that it runs. */
 const SAMPLES_PER_SECOND = 60;
 

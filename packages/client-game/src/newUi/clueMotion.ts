@@ -3,7 +3,7 @@
 
 import { measure } from "@hanabi-live/client-core/screenScale.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import { EASE_OUT_BACK } from "./motion.ts";
+import { EASE_OUT_BACK, getAnimationsById } from "./motion.ts";
 
 /**
  * The times of the steps that show a clue, in milliseconds. They all start when the clue is given:
@@ -33,10 +33,8 @@ const CLUE_ANIMATION_ID = "clue";
  * "Card.tsx", and "ClueToken.tsx"). This only moves them, and each part ends where it rests.
  */
 export function animateClue(root: HTMLElement): void {
-  for (const animation of document.getAnimations()) {
-    if (animation.id === CLUE_ANIMATION_ID) {
-      animation.finish();
-    }
+  for (const animation of getAnimationsById(CLUE_ANIMATION_ID)) {
+    animation.finish();
   }
 
   const id = CLUE_ANIMATION_ID;
