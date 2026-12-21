@@ -283,7 +283,9 @@ async fn handle(State(control): State<Arc<Control>>, request: Request) -> Result
         Command::GracefulStop => {
             let message = downtime_message(&query)?
                 .ok_or_else(|| bad("You must specify a \"message\" that explains the downtime."))?;
-            control.graceful_stop(message).await?;
+            control
+                .request_stop(crate::lifecycle::StopReason::GracefulStop(message))
+                .await?;
         }
         Command::Metrics => return metrics_report(&control).await,
         Command::Version => return Ok(format!("{}\n", control.version).into_response()),
@@ -404,12 +406,12 @@ enum DatabaseReport {
 async fn metrics_report(control: &Control) -> Result<Response> {
     control.inspect().await?;
     let mut report = MetricsReport {
-        uptime_seconds: control.monotonic_started.elapsed().as_secs_f64(),
+        uptime_seconds: control.uptime().as_secs_f64(),
         draining: control.lifecycle.draining(),
         discord: control.discord_status(),
         runtime: metrics::memory().await?,
         commands: metrics::COMMAND_METRICS.snapshot(),
-        recovery: metrics::recovery(control.storage_healthy()),
+        recovery: metrics::recovery(control.lifecycle.storage_healthy()),
         database: DatabaseReport::Error {
             error: "Database pool activity is unavailable.",
         },
@@ -420,7 +422,7 @@ async fn metrics_report(control: &Control) -> Result<Response> {
         Ok((primary, reads)) => {
             report.database = DatabaseReport::Pool(primary);
             report.lobby_database = Some(reads);
-            if control.storage_healthy() {
+            if control.lifecycle.storage_healthy() {
                 StatusCode::OK
             } else {
                 StatusCode::SERVICE_UNAVAILABLE

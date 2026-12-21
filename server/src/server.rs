@@ -227,6 +227,7 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
         Runtime {
             store: app.store.clone(),
             integrations: app.integrations.clone(),
+            info: app.info.clone(),
         },
         config.root.clone(),
         restart::version().into(),
@@ -311,7 +312,7 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
         tracing::info!("Localhost operations listening at http://{operations_address}");
         tracing::info!(
             "The server has successfully started at: {} ({})",
-            crate::clock::rfc3339(control.started),
+            crate::clock::rfc3339(OffsetDateTime::now_utc()),
             control.version
         );
         Ok(())

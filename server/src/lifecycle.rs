@@ -13,7 +13,6 @@ use std::{
         Arc,
         atomic::{AtomicU8, Ordering},
     },
-    time::Instant,
 };
 use tokio::sync::{OwnedRwLockReadGuard, RwLock, mpsc, oneshot};
 use tokio_util::{sync::CancellationToken, task::TaskTracker};
@@ -141,7 +140,11 @@ impl Lifecycle {
     }
     /// Whether the server still owns the live tables and is not shutting down.
     pub fn healthy(&self) -> bool {
-        !self.shutdown.is_cancelled() && !self.ownership_lost.is_cancelled()
+        !self.shutdown.is_cancelled() && self.storage_healthy()
+    }
+    /// Whether the server still owns the live tables.
+    pub fn storage_healthy(&self) -> bool {
+        !self.ownership_lost.is_cancelled()
     }
     /// Whether players' work is admitted.
     pub fn accepting(&self) -> bool {
@@ -242,6 +245,7 @@ impl StopReason {
 pub struct Runtime {
     pub store: Store,
     pub integrations: IntegrationSlot,
+    pub info: Arc<crate::server_info::ServerInfo>,
 }
 
 pub struct Control {
@@ -249,8 +253,6 @@ pub struct Control {
     pub hub: mpsc::Sender<HubCommand>,
     pub root: PathBuf,
     pub version: String,
-    pub started: time::OffsetDateTime,
-    pub monotonic_started: Instant,
     runtime: Runtime,
     stops: mpsc::Sender<StopReason>,
 }
@@ -268,14 +270,13 @@ impl Control {
             hub,
             root,
             version,
-            stops,
-            started: time::OffsetDateTime::now_utc(),
-            monotonic_started: Instant::now(),
             runtime,
+            stops,
         })
     }
-    pub fn storage_healthy(&self) -> bool {
-        !self.lifecycle.ownership_lost.is_cancelled()
+    /// How long the server has run.
+    pub fn uptime(&self) -> std::time::Duration {
+        self.runtime.info.uptime()
     }
     pub fn store(&self) -> &Store {
         &self.runtime.store
@@ -297,9 +298,6 @@ impl Control {
     /// Fails if the hub has stopped or the server lost ownership of the live tables.
     pub async fn inspect(&self) -> Result<()> {
         request(&self.hub, HubCommand::Inspect).await?
-    }
-    pub async fn graceful_stop(&self, message: String) -> Result<()> {
-        self.request_stop(StopReason::GracefulStop(message)).await
     }
     pub async fn request_stop(&self, reason: StopReason) -> Result<()> {
         self.lifecycle.request_stop()?;

@@ -57,6 +57,11 @@ impl Harness {
             Runtime {
                 store,
                 integrations: crate::integrations::IntegrationSlot::default(),
+                info: Arc::new(crate::server_info::ServerInfo::new(
+                    false,
+                    "localhost",
+                    None,
+                )),
             },
             PathBuf::from(env!("CARGO_MANIFEST_DIR")),
             "test-commit".into(),

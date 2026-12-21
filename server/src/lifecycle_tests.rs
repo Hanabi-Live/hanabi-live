@@ -166,14 +166,22 @@ async fn graceful_stop_does_not_wait_for_or_terminate_games() {
         return;
     };
     let mut h = crate::operations_tests::Harness::new(db.pool.clone()).await;
-    h.control.graceful_stop("Upgrading".into()).await.unwrap();
+    h.control
+        .request_stop(StopReason::GracefulStop("Upgrading".into()))
+        .await
+        .unwrap();
     assert!(matches!(
         h.stops.recv().await,
         Some(StopReason::GracefulStop(message)) if message == "Upgrading"
     ));
     assert!(h.control.lifecycle.draining());
     assert!(h.operations.lock().unwrap().is_empty());
-    assert!(h.control.graceful_stop("Upgrading".into()).await.is_err());
+    assert!(
+        h.control
+            .request_stop(StopReason::GracefulStop("Upgrading".into()))
+            .await
+            .is_err()
+    );
     h.close().await;
 }
 
