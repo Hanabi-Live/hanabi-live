@@ -482,10 +482,7 @@ export function getMoveForTurn(state: State): ShownMove | undefined {
     return undefined;
   }
 
-  const previousState =
-    state.replay.hypothetical?.states.findLast(
-      (hypotheticalState) => hypotheticalState.turn.segment === lastSegment,
-    ) ?? state.replay.states[lastSegment];
+  const previousState = getLogStates(state)[lastSegment];
   const previousCard = previousState?.deck[card.order];
   const player = previousCard?.location;
   if (
