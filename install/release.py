@@ -27,6 +27,9 @@ COMMIT_STAMP_PREFIX = b"HANABI_BUILD_COMMIT="
 # A full Git commit hash, which names a release, and a SHA-256 checksum, in hexadecimal.
 REVISION_PATTERN = r"[a-f0-9]{40}"
 SHA256_PATTERN = r"[a-f0-9]{64}"
+# The manifest of a release, and the file that names the revision of the client.
+MANIFEST = "release.json"
+VERSION_FILE = "public/js/bundles/version.txt"
 REPOSITORY = "Hanabi-Live/hanabi-live"
 API = f"https://api.github.com/repos/{REPOSITORY}"
 
@@ -98,7 +101,7 @@ def files_in(directory):
     result = {}
     for path in sorted(directory.rglob("*")):
         name = path.relative_to(directory).as_posix()
-        if name == "release.json":
+        if name == MANIFEST:
             continue
         require(not sensitive_path(name), f"Runtime/private file in immutable assets: {name}")
         require(not path.is_symlink(), f"Symlink in immutable assets: {name}")
@@ -132,12 +135,12 @@ def manifest(directory):
             ["rustc", "--version"], cwd="server", text=True
         ).strip(),
     }
-    (directory / "release.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    (directory / MANIFEST).write_text(json.dumps(metadata, indent=2) + "\n")
 
 
 def verify(directory):
     require(not directory.is_symlink(), "Release directory cannot be a symlink.")
-    metadata_path = directory / "release.json"
+    metadata_path = directory / MANIFEST
     require(not metadata_path.is_symlink(), "Manifest cannot be a symlink.")
     metadata = json.loads(metadata_path.read_text())
     require(isinstance(metadata, dict), "Invalid release metadata")
@@ -157,13 +160,13 @@ def verify(directory):
     require(files_in(directory) == expected, "Release file checksums or file set differ.")
     for name in (
         "hanabi-live",
-        "public/js/bundles/version.txt",
+        VERSION_FILE,
         f"public/js/bundles/main.{revision}.min.js",
         f"public/css/main.{revision}.min.css",
     ):
         require(name in expected, f"Missing required file: {name}")
     require(
-        (directory / "public/js/bundles/version.txt").read_text().strip() == revision,
+        (directory / VERSION_FILE).read_text().strip() == revision,
         "Client/server mismatch: version.txt",
     )
     require(

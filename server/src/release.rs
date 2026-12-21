@@ -1,3 +1,4 @@
+use crate::restart::CLIENT_VERSION_FILE;
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -14,6 +15,8 @@ const RELEASE_FORMAT: u32 = 2;
 const RELEASE_PLATFORM: &str = "linux-amd64";
 /// The installation's files that a deployment links into a staged release, so that its server can
 /// check itself: `RUNTIME_LINKS` in `install/release.py`.
+/// The manifest of a release, which lists its files with their checksums.
+const MANIFEST: &str = "release.json";
 const RUNTIME_LINKS: &[&str] = &[".env", "letsencrypt"];
 
 #[derive(Deserialize)]
@@ -67,7 +70,7 @@ fn inventory(root: &Path, directory: &Path, files: &mut BTreeMap<String, String>
             .to_str()
             .context("Invalid release filename")?
             .to_owned();
-        if RUNTIME_LINKS.contains(&relative.as_str()) || relative == "release.json" {
+        if RUNTIME_LINKS.contains(&relative.as_str()) || relative == MANIFEST {
             continue;
         }
         ensure!(
@@ -90,7 +93,7 @@ fn inventory(root: &Path, directory: &Path, files: &mut BTreeMap<String, String>
 }
 
 pub fn verify(root: &Path) -> Result<()> {
-    let path = root.join("release.json");
+    let path = root.join(MANIFEST);
     ensure!(
         std::fs::symlink_metadata(&path)?.is_file(),
         "Release manifest is not a regular file"
@@ -109,7 +112,7 @@ pub fn verify(root: &Path) -> Result<()> {
         manifest.files.keys().all(|name| safe_path(name)),
         "Unsafe release path"
     );
-    for required in ["hanabi-live", "public/js/bundles/version.txt"] {
+    for required in ["hanabi-live", CLIENT_VERSION_FILE] {
         ensure!(
             manifest.files.contains_key(required),
             "Missing release asset: {required}"
@@ -131,8 +134,7 @@ pub fn verify(root: &Path) -> Result<()> {
         "Release assets do not match the verified manifest"
     );
     ensure!(
-        std::fs::read_to_string(root.join("public/js/bundles/version.txt"))?.trim()
-            == manifest.revision,
+        std::fs::read_to_string(root.join(CLIENT_VERSION_FILE))?.trim() == manifest.revision,
         "Client/server version mismatch"
     );
     Ok(())
@@ -145,7 +147,7 @@ pub fn enter() -> Result<()> {
         .parent()
         .context("Missing executable directory")?
         .canonicalize()?;
-    match std::fs::symlink_metadata(root.join("release.json")) {
+    match std::fs::symlink_metadata(root.join(MANIFEST)) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(error) => return Err(error.into()),
         Ok(_) => {}
@@ -166,7 +168,7 @@ mod tests {
         let revision = crate::restart::version();
         for (name, value) in [
             ("hanabi-live".into(), "binary"),
-            ("public/js/bundles/version.txt".into(), revision),
+            (CLIENT_VERSION_FILE.into(), revision),
             (format!("public/js/bundles/main.{revision}.min.js"), "js"),
             (format!("public/css/main.{revision}.min.css"), "css"),
         ] {
@@ -183,13 +185,13 @@ mod tests {
             "files": files,
         });
         let write_manifest = |manifest: &serde_json::Value| {
-            std::fs::write(root.join("release.json"), manifest.to_string()).unwrap();
+            std::fs::write(root.join(MANIFEST), manifest.to_string()).unwrap();
         };
         write_manifest(&manifest);
         assert!(verify(&root).is_ok());
-        std::fs::write(root.join("public/js/bundles/version.txt"), "42").unwrap();
-        manifest["files"]["public/js/bundles/version.txt"] =
-            json!(hash_file(&root.join("public/js/bundles/version.txt")).unwrap());
+        std::fs::write(root.join(CLIENT_VERSION_FILE), "42").unwrap();
+        manifest["files"][CLIENT_VERSION_FILE] =
+            json!(hash_file(&root.join(CLIENT_VERSION_FILE)).unwrap());
         write_manifest(&manifest);
         assert_eq!(
             verify(&root).unwrap_err().to_string(),

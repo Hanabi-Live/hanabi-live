@@ -19,7 +19,8 @@ import urllib.parse
 import urllib.request
 
 import release
-from release import GitHub, REPOSITORY, REVISION_PATTERN, SHA256_PATTERN
+from release import (GitHub, MANIFEST, REPOSITORY, REVISION_PATTERN, SHA256_PATTERN,
+                     VERSION_FILE)
 
 
 RESERVE_BYTES = 256 * 1024 * 1024
@@ -183,9 +184,6 @@ def await_healthy(port):
             return False
         time.sleep(0.5)
     return True
-
-
-VERSION_FILE = "public/js/bundles/version.txt"
 
 
 def runtime_files(metadata):
@@ -487,7 +485,7 @@ def running_server(root):
     A stopped server, such as one that a failed deployment left down, has the revision of its
     installed binary. A deployment or a rollback then starts the server at the end.
     """
-    require(not (root / "release.json").exists(),
+    require(not (root / MANIFEST).exists(),
             "This script is for the running source-layout installation, not a staged release.")
     require((root / ".env").is_file(), "Missing production .env.")
     require(not command(root, "git", "status", "--porcelain"), "Source checkout is dirty; preserve and resolve changes first.")

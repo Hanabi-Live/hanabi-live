@@ -6,9 +6,12 @@ use std::{
 };
 use time::OffsetDateTime;
 
+/// The file that names the revision of the client, which must be the server's.
+pub const CLIENT_VERSION_FILE: &str = "public/js/bundles/version.txt";
+
 pub fn validate_assets(config: &Config) -> Result<String> {
     tls::validate_static_roots(config)?;
-    let client_version = std::fs::read_to_string(config.root.join("public/js/bundles/version.txt"))
+    let client_version = std::fs::read_to_string(config.root.join(CLIENT_VERSION_FILE))
         .context("Missing paired client version file")?;
     let client_version = client_version.trim();
     ensure!(
@@ -169,19 +172,16 @@ mod tests {
                 .collect(),
         )?;
         assert!(validate_assets(&config).is_err());
-        std::fs::write(
-            root.join("public/js/bundles/version.txt"),
-            format!("{}\n", version()),
-        )?;
+        std::fs::write(root.join(CLIENT_VERSION_FILE), format!("{}\n", version()))?;
         assert_eq!(validate_assets(&config)?, version());
         for invalid in ["123", &version()[..12], &"g".repeat(40)] {
-            std::fs::write(root.join("public/js/bundles/version.txt"), invalid)?;
+            std::fs::write(root.join(CLIENT_VERSION_FILE), invalid)?;
             assert_eq!(
                 validate_assets(&config).unwrap_err().to_string(),
                 "Invalid paired client version"
             );
         }
-        std::fs::write(root.join("public/js/bundles/version.txt"), "a".repeat(40))?;
+        std::fs::write(root.join(CLIENT_VERSION_FILE), "a".repeat(40))?;
         assert_eq!(
             validate_assets(&config).unwrap_err().to_string(),
             "Client assets do not match the compiled server revision"
