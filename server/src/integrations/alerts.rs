@@ -125,19 +125,17 @@ impl Alerts {
         }
     }
 
+    /// Logs a failure of `operation`, and posts it.
+    pub fn report_error(&self, operation: &str, error: &anyhow::Error) {
+        let report = Report::from_error(operation, error);
+        report.log();
+        self.report(&report);
+    }
+
     fn send(&self, alert: Alert) {
-        if let Some(queue) = &self.queue
-            && let Err(error) = queue.try_send(alert)
-        {
-            let alert = match error {
-                mpsc::error::TrySendError::Full(alert)
-                | mpsc::error::TrySendError::Closed(alert) => alert,
-            };
-            tracing::warn!(
-                "Error alert queue unavailable; diagnostic {} remains in local logs.",
-                alert.diagnostic_id
-            );
-        }
+        super::enqueue(self.queue.as_ref(), alert, "Error alert", |alert| {
+            &alert.diagnostic_id
+        });
     }
 }
 

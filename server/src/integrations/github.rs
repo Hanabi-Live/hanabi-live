@@ -103,6 +103,10 @@ impl Issues {
             let client = match reqwest::Client::builder()
                 .timeout(REQUEST_TIMEOUT)
                 .user_agent("hanabi-live")
+                .default_headers(reqwest::header::HeaderMap::from_iter([(
+                    reqwest::header::ACCEPT,
+                    reqwest::header::HeaderValue::from_static("application/vnd.github+json"),
+                )]))
                 .build()
             {
                 Ok(client) => client,
@@ -137,18 +141,9 @@ impl Issues {
     }
 
     pub fn client_error(&self, error: ClientError) {
-        if let Some(queue) = &self.queue
-            && let Err(failure) = queue.try_send(error)
-        {
-            let error = match failure {
-                mpsc::error::TrySendError::Full(error)
-                | mpsc::error::TrySendError::Closed(error) => error,
-            };
-            tracing::warn!(
-                "Client error queue unavailable; diagnostic {} remains in local logs.",
-                error.diagnostic_id
-            );
-        }
+        super::enqueue(self.queue.as_ref(), error, "Client error", |error| {
+            &error.diagnostic_id
+        });
     }
 }
 
@@ -280,7 +275,6 @@ impl App {
         let installation: Installation = client
             .get(format!("{API}/repos/{REPOSITORY}/installation"))
             .bearer_auth(&app_token)
-            .header("Accept", "application/vnd.github+json")
             .send()
             .await?
             .error_for_status()
@@ -293,7 +287,6 @@ impl App {
                 installation.id
             ))
             .bearer_auth(&app_token)
-            .header("Accept", "application/vnd.github+json")
             .send()
             .await?
             .error_for_status()
@@ -334,7 +327,6 @@ async fn open_issue(client: &reqwest::Client, app: &App, title: &str, body: &str
     let open: Vec<Issue> = client
         .get(format!("{url}?labels={LABEL}&state=open&per_page=100"))
         .bearer_auth(&token)
-        .header("Accept", "application/vnd.github+json")
         .send()
         .await
         .context("Listing the open client error issues")?
@@ -349,7 +341,6 @@ async fn open_issue(client: &reqwest::Client, app: &App, title: &str, body: &str
     client
         .post(&url)
         .bearer_auth(&token)
-        .header("Accept", "application/vnd.github+json")
         .json(&json!({
             "title": title,
             "body": body,

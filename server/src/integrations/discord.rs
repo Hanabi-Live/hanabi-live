@@ -275,10 +275,7 @@ impl Bridge {
                 };
                 if let Err(error) = inbound.event(event).await {
                     inbound.set_status(Status::Degraded);
-                    let report =
-                        crate::errors::Report::from_error("Processing Discord event", &error);
-                    report.log();
-                    alerts.report(&report);
+                    alerts.report_error("Processing Discord event", &error);
                 }
             }
             inbound.set_status(Status::Closed);

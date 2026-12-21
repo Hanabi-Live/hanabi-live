@@ -7,6 +7,27 @@ pub mod github;
 
 pub use discord::Configuration as DiscordConfiguration;
 
+/// Queues `item` for a background task. When the queue is full or closed, the item is dropped,
+/// and the warning names its diagnostic ID, which finds its details in the local logs.
+fn enqueue<T>(
+    queue: Option<&mpsc::Sender<T>>,
+    item: T,
+    name: &str,
+    diagnostic_id: impl FnOnce(&T) -> &str,
+) {
+    if let Some(queue) = queue
+        && let Err(error) = queue.try_send(item)
+    {
+        let item = match error {
+            mpsc::error::TrySendError::Full(item) | mpsc::error::TrySendError::Closed(item) => item,
+        };
+        tracing::warn!(
+            "{name} queue unavailable; diagnostic {} remains in local logs.",
+            diagnostic_id(&item)
+        );
+    }
+}
+
 /// Why the server goes down, as its announcement says.
 #[derive(Clone, Copy, Debug)]
 pub enum Downtime<'a> {
@@ -127,9 +148,7 @@ impl Integrations {
             && let Err(error) = bridge.mirror(chat_id).await
         {
             bridge.degrade();
-            let report = crate::errors::Report::from_error("Sending Discord message", &error);
-            report.log();
-            self.alerts.report(&report);
+            self.alerts.report_error("Sending Discord message", &error);
         }
     }
 
@@ -148,15 +167,13 @@ impl Integrations {
                         Ok(Err(error)) => error,
                         Ok(Ok(())) => unreachable!(),
                     };
-                    let report = crate::errors::Report::from_error(
+                    self.alerts.report_error(
                         match downtime {
                             Downtime::Restart(_) => "Announcing restart to Discord",
                             Downtime::Stop(_) => "Announcing graceful stop to Discord",
                         },
                         &error,
                     );
-                    report.log();
-                    self.alerts.report(&report);
                 }
             }
         }
