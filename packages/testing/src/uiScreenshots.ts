@@ -39,7 +39,7 @@ import {
   startProxy,
 } from "./browserSupport.ts";
 import { bounded, ROOT, withServerRoot } from "./serverRoot.ts";
-import type { Cast, Seed } from "./uiScreenshotsCast.ts";
+import type { Cast } from "./uiScreenshotsCast.ts";
 import {
   BEST_SCORES_USERNAME,
   BOB,
@@ -533,177 +533,164 @@ async function main() {
   await withServerRoot(
     "ui-screenshots",
     DOMAIN,
-    async ({ directory, database, start }) => {
-      let seeded: Seed | undefined;
-      try {
-        await buildBundle(directory);
-        const compareBundle =
-          options.compare === undefined
-            ? undefined
-            : await buildRefBundle(
-                options.compare,
-                directory,
-                COMPARE_BUNDLE_PATH,
-              );
-        await linkPublicFiles(directory);
-        {
-          await using sql = database.connect();
-          await addBobsGameVariants(sql);
-        }
-        const localAddress = await bounded(
-          start().ready,
-          "Starting the server",
-          SETUP_TIMEOUT_MILLISECONDS,
-        );
-        const { port } = new URL(localAddress);
-        const address = `http://${DOMAIN}:${port}`;
-
-        const seedResult = await bounded(
-          seed(localAddress),
-          "Seeding",
-          SETUP_TIMEOUT_MILLISECONDS,
-        );
-        seeded = seedResult;
-        const allStates = getStates();
-        const states = allStates.filter(
-          (state) =>
-            options.states.length === 0 || options.states.includes(state.name),
-        );
-        const unknown = options.states.filter((name) =>
-          states.every((state) => state.name !== name),
-        );
-        if (unknown.length > 0) {
-          throw new Error(
-            `Unknown states: ${unknown.join(", ")}. The states are: ${allStates
-              .map((state) => state.name)
-              .join(", ")}`,
-          );
-        }
-        // One cast for each page that takes the screenshots of the isolated states that are signed
-        // in, and one for the page of those that are signed out.
-        const allCasts = await bounded(
-          Promise.all(
-            Array.from(
-              { length: NUM_WORKERS + 1 },
-              async (_cast, index) =>
-                await createCast(localAddress, index, seedResult),
-            ),
-          ),
-          "Signing in the accounts",
-          SETUP_TIMEOUT_MILLISECONDS,
-        );
-        const casts = allCasts.slice(0, NUM_WORKERS);
-        const signedOutCast = allCasts.at(-1);
-        assertDefined(signedOutCast, "There is no cast.");
-        {
-          // The connection closes even when a change fails, so that it does not keep the run alive.
-          await using sql = database.connect();
-          await bounded(
-            prepareDatabase(sql),
-            "Preparing the database",
-            SETUP_TIMEOUT_MILLISECONDS,
-          );
-        }
-
-        await using proxy = options.webkit
-          ? await startProxy(Number(port))
-          : undefined;
-        await using browser = await launchBrowser(DOMAIN, proxy?.port);
-        /** A browser context that is signed in with a session cookie, or signed out. */
-        async function newContext(cookie: string | undefined) {
-          // Without the permission, the lobby shows a modal that asks for it.
-          const context = await browser.newContext({
-            colorScheme: "light",
-            permissions: cookie === undefined ? [] : ["notifications"],
-          });
-          // WebKit has no flag like Chromium's `--mute-audio`. The client makes each sound with
-          // `new Audio`, so make that start muted.
-          await context.addInitScript(() => {
-            Object.defineProperty(globalThis, "Audio", {
-              value: class MutedAudio extends Audio {
-                constructor(source?: string) {
-                  super(source);
-                  this.muted = true;
-                }
-              },
-            });
-          });
-          if (cookie !== undefined) {
-            const [name = "", value] = cookie.split("=", 2);
-            assertDefined(value, "The session cookie has no value.");
-            await context.addCookies([
-              {
-                name,
-                value,
-                domain: DOMAIN,
-                path: "/",
-              },
-            ]);
-          }
-          return context;
-        }
-        const results: Results = {
-          comparison: [],
-          errors: [],
-        };
-        const run: Run = {
-          address,
-          options,
-          compareBundle,
-          results,
-        };
-        const [firstCast] = casts;
-        assertDefined(firstCast, "There is no cast.");
-        const shared = states.filter((state) => state.isolated !== true);
-        const isolated = states.filter((state) => state.isolated === true);
-        const signedIn = isolated.filter((state) => state.loggedOut !== true);
-        // The pages that are signed out do not show who is online, so they can run with the
-        // lobby's.
-        const signedOutContext = await newContext(undefined);
-        const lobbyContext = await newContext(seedResult.cookie);
-        await Promise.all([
-          capture(
-            signedOutContext,
-            shared.filter((state) => state.loggedOut === true),
-            firstCast,
-            run,
-          ),
-          capture(
-            lobbyContext,
-            shared.filter((state) => state.loggedOut !== true),
-            firstCast,
-            run,
-          ),
-        ]);
-
-        // The first cast uses the names of the accounts at the open table.
-        await seedResult.closeOpenTable();
-        await Promise.all([
-          ...casts.map(async (cast, index) => {
-            await capture(
-              await newContext(cast.cookie),
-              signedIn.filter((_state, i) => i % casts.length === index),
-              cast,
-              run,
+    async ({ directory, sql, start, onCleanup }) => {
+      await buildBundle(directory);
+      const compareBundle =
+        options.compare === undefined
+          ? undefined
+          : await buildRefBundle(
+              options.compare,
+              directory,
+              COMPARE_BUNDLE_PATH,
             );
-          }),
-          capture(
-            signedOutContext,
-            isolated.filter((state) => state.loggedOut === true),
-            signedOutCast,
-            run,
-          ),
-        ]);
-        await writeReports(options, results);
-        await writeIndex(options.reason);
-        console.info(`Screenshots: ${OUTPUT_DIRECTORY}`);
-      } finally {
-        if (seeded !== undefined) {
-          for (const peer of seeded.peers) {
-            peer.socket.close();
-          }
+      await linkPublicFiles(directory);
+      await addBobsGameVariants(sql);
+      const localAddress = await bounded(
+        start().ready,
+        "Starting the server",
+        SETUP_TIMEOUT_MILLISECONDS,
+      );
+      const { port } = new URL(localAddress);
+      const address = `http://${DOMAIN}:${port}`;
+
+      const seedResult = await bounded(
+        seed(localAddress),
+        "Seeding",
+        SETUP_TIMEOUT_MILLISECONDS,
+      );
+      onCleanup(() => {
+        for (const peer of seedResult.peers) {
+          peer.socket.close();
         }
+      });
+      const allStates = getStates();
+      const states = allStates.filter(
+        (state) =>
+          options.states.length === 0 || options.states.includes(state.name),
+      );
+      const unknown = options.states.filter((name) =>
+        states.every((state) => state.name !== name),
+      );
+      if (unknown.length > 0) {
+        throw new Error(
+          `Unknown states: ${unknown.join(", ")}. The states are: ${allStates
+            .map((state) => state.name)
+            .join(", ")}`,
+        );
       }
+      // One cast for each page that takes the screenshots of the isolated states that are signed
+      // in, and one for the page of those that are signed out.
+      const allCasts = await bounded(
+        Promise.all(
+          Array.from(
+            { length: NUM_WORKERS + 1 },
+            async (_cast, index) =>
+              await createCast(localAddress, index, seedResult),
+          ),
+        ),
+        "Signing in the accounts",
+        SETUP_TIMEOUT_MILLISECONDS,
+      );
+      const casts = allCasts.slice(0, NUM_WORKERS);
+      const signedOutCast = allCasts.at(-1);
+      assertDefined(signedOutCast, "There is no cast.");
+      await bounded(
+        prepareDatabase(sql),
+        "Preparing the database",
+        SETUP_TIMEOUT_MILLISECONDS,
+      );
+
+      await using proxy = options.webkit
+        ? await startProxy(Number(port))
+        : undefined;
+      await using browser = await launchBrowser(DOMAIN, proxy?.port);
+      /** A browser context that is signed in with a session cookie, or signed out. */
+      async function newContext(cookie: string | undefined) {
+        // Without the permission, the lobby shows a modal that asks for it.
+        const context = await browser.newContext({
+          colorScheme: "light",
+          permissions: cookie === undefined ? [] : ["notifications"],
+        });
+        // WebKit has no flag like Chromium's `--mute-audio`. The client makes each sound with
+        // `new Audio`, so make that start muted.
+        await context.addInitScript(() => {
+          Object.defineProperty(globalThis, "Audio", {
+            value: class MutedAudio extends Audio {
+              constructor(source?: string) {
+                super(source);
+                this.muted = true;
+              }
+            },
+          });
+        });
+        if (cookie !== undefined) {
+          const [name = "", value] = cookie.split("=", 2);
+          assertDefined(value, "The session cookie has no value.");
+          await context.addCookies([
+            {
+              name,
+              value,
+              domain: DOMAIN,
+              path: "/",
+            },
+          ]);
+        }
+        return context;
+      }
+      const results: Results = {
+        comparison: [],
+        errors: [],
+      };
+      const run: Run = {
+        address,
+        options,
+        compareBundle,
+        results,
+      };
+      const [firstCast] = casts;
+      assertDefined(firstCast, "There is no cast.");
+      const shared = states.filter((state) => state.isolated !== true);
+      const isolated = states.filter((state) => state.isolated === true);
+      const signedIn = isolated.filter((state) => state.loggedOut !== true);
+      // The pages that are signed out do not show who is online, so they can run with the lobby's.
+      const signedOutContext = await newContext(undefined);
+      const lobbyContext = await newContext(seedResult.cookie);
+      await Promise.all([
+        capture(
+          signedOutContext,
+          shared.filter((state) => state.loggedOut === true),
+          firstCast,
+          run,
+        ),
+        capture(
+          lobbyContext,
+          shared.filter((state) => state.loggedOut !== true),
+          firstCast,
+          run,
+        ),
+      ]);
+
+      // The first cast uses the names of the accounts at the open table.
+      await seedResult.closeOpenTable();
+      await Promise.all([
+        ...casts.map(async (cast, index) => {
+          await capture(
+            await newContext(cast.cookie),
+            signedIn.filter((_state, i) => i % casts.length === index),
+            cast,
+            run,
+          );
+        }),
+        capture(
+          signedOutContext,
+          isolated.filter((state) => state.loggedOut === true),
+          signedOutCast,
+          run,
+        ),
+      ]);
+      await writeReports(options, results);
+      await writeIndex(options.reason);
+      console.info(`Screenshots: ${OUTPUT_DIRECTORY}`);
     },
   );
 }
