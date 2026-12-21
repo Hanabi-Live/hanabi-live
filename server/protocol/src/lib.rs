@@ -198,9 +198,12 @@ constants! {
     )]
     pub const MAX_SCORE: i32 = MAX_SUITS as i32 * MAX_RANK;
     /// The most cards in a hand without the options that change it: the hand of a 2- or 3-player game.
-    pub const MAX_NORMAL_HAND_SIZE: usize = 5;
+    @game pub const MAX_NORMAL_HAND_SIZE: usize = 5;
     /// The most cards in a hand: "One Extra Card" adds one.
-    pub const MAX_HAND_SIZE: usize = MAX_NORMAL_HAND_SIZE + 1;
+    @game pub const MAX_HAND_SIZE: usize = MAX_NORMAL_HAND_SIZE + 1;
+    /// The fewest cards that a game deals: the fewest players, with One Less Card. A deck needs one
+    /// more card, or the deal starts the final round.
+    @game pub const MIN_CARDS_DEALT: usize = MIN_PLAYERS * (MAX_NORMAL_HAND_SIZE - 1);
     /// The rank of a stack's start card, which Up or Down variants add to each suit.
     @game pub const START_CARD_RANK: i32 = 7;
     /// The rank clue that touches the odd ranks in an Odds and Evens variant.

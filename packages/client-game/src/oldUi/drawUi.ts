@@ -10,8 +10,8 @@ import type {
   SuitIndex,
 } from "@hanabi-live/game";
 import {
-  MAX_CARDS_PER_HAND,
   MAX_CLUES,
+  MAX_HAND_SIZE,
   MAX_STRIKES,
   MIN_PLAYERS,
   getRankClueLabel,
@@ -2195,7 +2195,7 @@ function drawDiscardArea() {
 }
 
 function drawArrows() {
-  repeat(MAX_CARDS_PER_HAND, () => {
+  repeat(MAX_HAND_SIZE, () => {
     const arrow = new Arrow(
       winW,
       winH,

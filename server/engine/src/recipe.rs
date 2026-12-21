@@ -6,7 +6,7 @@ use crate::naming::{flag_name, rank_modifier_name, recipe_suit_name, suit_flags_
 use crate::{ClueType, int};
 use anyhow::{Result, anyhow, ensure};
 use hanabi_protocol::{
-    CardRank, CatalogSpecialRank, CatalogVariant, ClueRank, EVEN_RANK_CLUE, MAX_RANK, MIN_PLAYERS,
+    CardRank, CatalogSpecialRank, CatalogVariant, ClueRank, EVEN_RANK_CLUE, MAX_RANK, MIN_CARDS_DEALT, MIN_PLAYERS,
     MIN_RANK, ODD_RANK_CLUE, RECIPE_ABUNDANT_RANK, RECIPE_CRITICAL_RANK, RECIPE_DECEPTIVE_RANK,
     RECIPE_SCARCE_RANK, RankRule, Recipe, RecipeFlag, RecipeSuit, StackSize, SuitFlag,
     UNKNOWN_SUIT_ID, VariantId,
@@ -436,11 +436,8 @@ pub(crate) fn check_rules(
         .special_ranks
         .iter()
         .any(|special| special.all_clue_ranks || special.no_clue_ranks || special.deceptive);
-    // The fewest cards that a game deals: two players, with One Less Card. A deck needs one more
-    // card, or the deal starts the final round.
-    let fewest_dealt = MIN_PLAYERS * (crate::normal_hand_size(MIN_PLAYERS) - 1);
     let cards = crate::deck_size(v);
-    if cards <= fewest_dealt {
+    if cards <= MIN_CARDS_DEALT {
         return Err(invalid_variant(
             name,
             &format!(

@@ -1,7 +1,7 @@
 // Functions related to hand management.
 
 import { getVariantByRecipe } from "../gameData.ts";
-import { MIN_PLAYERS } from "../generated/protocol.ts";
+import { MAX_NORMAL_HAND_SIZE } from "../generated/protocol.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { Options } from "../interfaces/Options.ts";
 import type { CardOrder } from "../types/CardOrder.ts";
@@ -21,22 +21,15 @@ function getCardsPerHandNatural(numPlayers: NumPlayers): number {
   switch (numPlayers) {
     case 2:
     case 3: {
-      return 5;
+      return MAX_NORMAL_HAND_SIZE;
     }
 
     case 4:
     case 5: {
-      return 4;
+      return MAX_NORMAL_HAND_SIZE - 1;
     }
   }
 }
-
-/** The fewest cards that a game deals: the fewest players, with one less card. */
-export const MIN_CARDS_DEALT =
-  MIN_PLAYERS * (getCardsPerHandNatural(MIN_PLAYERS) - 1);
-
-/** The largest hand: the fewest players, with one extra card. */
-export const MAX_CARDS_PER_HAND = getCardsPerHandNatural(MIN_PLAYERS) + 1;
 
 /** For example, slot 1 is the newest (left-most) card, which is at index 4 (in a 3-player game). */
 export function getCardSlot(
