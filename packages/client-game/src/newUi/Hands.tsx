@@ -321,23 +321,17 @@ function OwnCard({
   readonly touched: boolean;
 }): React.JSX.Element {
   const { variant, cardWidth } = props;
-  const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const dragged = props.draggedCard === card.order;
   const queued = props.queuedCard === card.order;
 
   // A queued card moves from where it shows, not from its slot.
   if (queued) {
     return (
-      <div
-        aria-label={`Slot ${slot}: queued`}
-        className="tw:box-border tw:shrink-0 tw:border-2 tw:border-dashed tw:border-clue/70"
-        data-card-place={place}
-        role="img"
-        style={{
-          width: cardWidth,
-          height,
-          borderRadius: getCardCornerRadius(cardWidth),
-        }}
+      <EmptySlot
+        borderClass="tw:border-clue/70"
+        cardWidth={cardWidth}
+        label={`Slot ${slot}: queued`}
+        place={place}
       />
     );
   }
@@ -346,16 +340,12 @@ function OwnCard({
     // The slot of a clued card is raised like the card, so that the card goes back to where it was.
     const raise = card.clued ? cardWidth * CLUED_RAISE_PER_WIDTH : 0;
     return (
-      <div
-        className="tw:box-border tw:shrink-0 tw:border-2 tw:border-dashed tw:border-game-line"
-        data-card-order={card.order}
-        data-card-place={place}
-        style={{
-          width: cardWidth,
-          height,
-          borderRadius: getCardCornerRadius(cardWidth),
-          transform: `translateY(${-raise}px)`,
-        }}
+      <EmptySlot
+        borderClass="tw:border-game-line"
+        cardWidth={cardWidth}
+        order={card.order}
+        place={place}
+        raise={raise}
       />
     );
   }
@@ -545,6 +535,44 @@ function TappableCard({
         <NotePopup order={order} props={props} side={popupSide} />
       )}
     </div>
+  );
+}
+
+/**
+ * The dashed outline that stands in a hand for a card that is elsewhere, such as a queued card or a
+ * card that the player drags. A clued card is raised, so its outline is too.
+ */
+function EmptySlot({
+  cardWidth,
+  borderClass,
+  place,
+  label,
+  order,
+  raise,
+}: {
+  readonly cardWidth: number;
+
+  /** The color of the outline, such as `tw:border-game-line`. */
+  readonly borderClass: string;
+  readonly place: string;
+  readonly label?: string;
+  readonly order?: CardOrder;
+  readonly raise?: number;
+}): React.JSX.Element {
+  return (
+    <div
+      aria-label={label}
+      className={`tw:box-border tw:shrink-0 tw:border-2 tw:border-dashed ${borderClass}`}
+      data-card-order={order}
+      data-card-place={place}
+      role={label === undefined ? undefined : "img"}
+      style={{
+        width: cardWidth,
+        height: cardWidth * CARD_HEIGHT_PER_WIDTH,
+        borderRadius: getCardCornerRadius(cardWidth),
+        transform: raise === undefined ? undefined : `translateY(${-raise}px)`,
+      }}
+    />
   );
 }
 
