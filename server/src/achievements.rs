@@ -1470,17 +1470,14 @@ mod tests {
         };
         let pool = &db.pool;
         // Carol has an unlock that no win supports, as after a rule changes.
+        db.users(&["Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Gina"])
+            .await;
         #[expect(
             clippy::disallowed_methods,
             reason = "test SQL that sets up database state directly"
         )]
         sqlx::raw_sql(
-            "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip) VALUES
-              (1,'Alice','alice','alice','test','127.0.0.1'),(2,'Bob','bob','bob','test','127.0.0.1'),
-              (3,'Carol','carol','carol','test','127.0.0.1'),(4,'Dave','dave','dave','test','127.0.0.1'),
-              (5,'Erin','erin','erin','test','127.0.0.1'),(6,'Frank','frank','frank','test','127.0.0.1'),
-              (7,'Gina','gina','gina','test','127.0.0.1');
-            INSERT INTO user_achievements(user_id,achievement,datetime_unlocked)
+            "INSERT INTO user_achievements(user_id,achievement,datetime_unlocked)
               VALUES(3,'prism10Wins','2026-01-01T00:00:00Z');",
         )
         .execute(pool)
@@ -1565,14 +1562,13 @@ mod tests {
         // players. Game 6 has 4 players, so its loss breaks only the streak with 4 players. Game 7
         // has "One Extra Card", which makes it another variant, so its loss does not count. The
         // fifth win in a row is game 10.
+        db.user("Alice").await;
         #[expect(
             clippy::disallowed_methods,
             reason = "test SQL that sets up database state directly"
         )]
         sqlx::raw_sql(
-            "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
-              VALUES(1,'Alice','alice','alice','test','127.0.0.1');
-            INSERT INTO variants(id,recipe) VALUES(9000,'r-y-g-b-p_extracard');
+            "INSERT INTO variants(id,recipe) VALUES(9000,'r-y-g-b-p_extracard');
             INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,seed,
               score,num_turns,end_condition,datetime_started,datetime_finished)
             SELECT id,'test',CASE WHEN id=6 THEN 4 ELSE 3 END,CASE WHEN id=7 THEN 9000 ELSE 0 END,

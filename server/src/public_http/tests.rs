@@ -393,12 +393,11 @@ fn formatted_templates_preserve_conditional_links() {
 async fn public_games() -> Option<(crate::accounts::test_support::TestDb, Router)> {
     let db = crate::accounts::test_support::TestDb::create().await?;
     let app = router(db.pool.clone(), &config());
+    db.users(&["Alice", "Bob", "<script>alert(1)</script>"])
+        .await;
     #[expect(clippy::disallowed_methods, reason = "test SQL that sets up database state or failures directly")]
     sqlx::raw_sql(
-        "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip) VALUES
-        (1,'Alice','alice','alice','test','127.0.0.1'),(2,'Bob','bob','bob','test','127.0.0.1'),
-        (3,'<script>alert(1)</script>','<script>alert(1)</script>','<script>alert(1)</script>','test','127.0.0.1');
-        INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
+        "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
           seed,score,num_turns,end_condition,datetime_started,datetime_finished)
         SELECT id,'test',2,CASE WHEN id=3 THEN (SELECT id FROM variants WHERE recipe='r-y-g-b-p-t') ELSE 0 END,
           CASE WHEN id=3 THEN 120 END,CASE WHEN id=3 THEN 20 END,
@@ -953,14 +952,14 @@ async fn history_finds_the_games_of_five_players() {
     let Some((db, app)) = public_games().await else {
         return;
     };
+    db.users(&["Player4", "Player5", "Player6", "Player7"])
+        .await;
     #[expect(
         clippy::disallowed_methods,
         reason = "test SQL that sets up database state or failures directly"
     )]
     sqlx::raw_sql(
-        "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
-        SELECT id,'Player'||id,'player'||id,'player'||id,'test','127.0.0.1' FROM generate_series(4,7) id;
-        INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
+        "INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,
         seed,score,num_turns,end_condition,datetime_started,datetime_finished)
         SELECT 4,name,5,variant_id,time_base,time_per_turn,
         'five-player',score,num_turns,end_condition,datetime_started,datetime_finished
@@ -1103,14 +1102,13 @@ async fn profile_counts_wins_toward_achievements() {
     // count toward Color Blind or Number Blind. "Lights Out" leaves out Black. Game 29 is a
     // win in Critical Fours & Rainbow (6 Suits), which does not count toward Critical Fours. The
     // wins with 3 players in curated variants are games 1 to 9, 13, 21, 23, and 25 to 28.
+    db.user("Alice").await;
     #[expect(
         clippy::disallowed_methods,
         reason = "test SQL that sets up database state directly"
     )]
     sqlx::raw_sql(
-        "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
-          VALUES(1,'Alice','alice','alice','test','127.0.0.1');
-        INSERT INTO variants(id,recipe) VALUES(9000,'r-y-g-b-p_extracard'),(9001,'r-y-g-b-p_allornothing');
+        "INSERT INTO variants(id,recipe) VALUES(9000,'r-y-g-b-p_extracard'),(9001,'r-y-g-b-p_allornothing');
         INSERT INTO games(id,name,num_players,variant_id,time_base,time_per_turn,seed,
           score,num_turns,end_condition,datetime_started,datetime_finished)
         SELECT id,'test',CASE id WHEN 20 THEN 2 WHEN 19 THEN 4 WHEN 16 THEN 4 ELSE 3 END,variant,NULL,NULL,
@@ -1287,19 +1285,15 @@ async fn profile_unlocks_the_dark_suits_achievement_with_a_win_in_each() {
         .map(|(index, &variant)| (index + 1, variant))
         .collect();
     first.push((11, dark_variants[0]));
+    db.user("Alice").await;
     #[expect(
         clippy::disallowed_methods,
         reason = "test SQL that sets up database state directly"
     )]
-    sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
-        "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
-          VALUES(1,'Alice','alice','alice','test','127.0.0.1');
-        {}",
-        games(&first)
-    )))
-    .execute(&db.pool)
-    .await
-    .unwrap();
+    sqlx::raw_sql(sqlx::AssertSqlSafe(games(&first)))
+        .execute(&db.pool)
+        .await
+        .unwrap();
     let app = router(db.pool.clone(), &config());
     let dark = |scores: &Value| {
         scores["achievements"]
@@ -1391,14 +1385,13 @@ async fn large_api_pages_leave_lobby_connections_free() {
     let Some(db) = crate::accounts::test_support::TestDb::create().await else {
         return;
     };
+    db.user("Alice").await;
     #[expect(
         clippy::disallowed_methods,
         reason = "test SQL that sets up database state or failures directly"
     )]
     sqlx::raw_sql(
-        "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
-          VALUES(1,'Alice','alice','alice','test','127.0.0.1');
-        INSERT INTO games(id,name,num_players,variant_id,seed,score,num_turns,end_condition,
+        "INSERT INTO games(id,name,num_players,variant_id,seed,score,num_turns,end_condition,
           datetime_started,datetime_finished)
           VALUES(1,'test',2,0,'same',25,10,1,now(),now());
         INSERT INTO game_participants(game_id,user_id,seat) VALUES(1,1,0);",

@@ -97,6 +97,16 @@ impl TestDb {
         .unwrap()
     }
 
+    /// Creates an account for each name, in order, and returns their IDs. In a new database, the
+    /// IDs are 1, 2, and so on.
+    pub async fn users(&self, names: &[&str]) -> Vec<i32> {
+        let mut ids = Vec::with_capacity(names.len());
+        for name in names {
+            ids.push(self.user(name).await);
+        }
+        ids
+    }
+
     pub async fn close(mut self) {
         self.pool.close().await;
         #[expect(

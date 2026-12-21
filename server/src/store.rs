@@ -895,7 +895,7 @@ pub(crate) mod tests {
         let Some(db) = TestDb::create().await else {
             return Ok(None);
         };
-        sqlx::query!("INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip) VALUES(1,'Alice','alice','alice','test','127.0.0.1'),(2,'Bob','bob','bob','test','127.0.0.1'),(3,'Cathy','cathy','cathy','test','127.0.0.1')").execute(&db.pool).await?;
+        db.users(&["Alice", "Bob", "Cathy"]).await;
         let pool = db.pool.clone();
         Ok(Some((db, pool)))
     }
@@ -1199,13 +1199,8 @@ pub(crate) mod tests {
         };
         let state = LiveState::for_test(&pool).await?;
         let store = Store::fixture(pool, state);
+        db.users(&["Player4", "Player5"]).await;
         let result = async {
-            sqlx::query!(
-                "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
-                 SELECT n,'Player'||n,'player'||n,'player'||n,'test','127.0.0.1' FROM generate_series(4,5) n"
-            )
-            .execute(&store.primary)
-            .await?;
             let mut table = pregame(store.allocate_table().await?);
             terminal(&mut table)?;
             let template = table.game().unwrap().clone();
