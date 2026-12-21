@@ -1,11 +1,12 @@
 import { assertDefined } from "complete-common";
 import type { CardState } from "../interfaces/CardState.ts";
 import { canCardPossiblyBe } from "../rules/card.ts";
+import type { CardOrder } from "../types/CardOrder.ts";
 import type { PlayerIndex } from "../types/PlayerIndex.ts";
 
 export function ddaReducer(
   deck: readonly CardState[],
-  dda: number | undefined,
+  dda: CardOrder | undefined,
   currentPlayerIndex: PlayerIndex | undefined,
 ): readonly CardState[] {
   if (dda === undefined || currentPlayerIndex === undefined) {
