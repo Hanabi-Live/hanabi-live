@@ -288,6 +288,16 @@ export function createBobsGame({
     return getVariantByRecipe(variantRecipe);
   }
 
+  /**
+   * The cards of a hand that a player can play or discard. A play of a card of an inverted suit,
+   * such as orange, discards it instead, and a discard plays it. Also, the 1s of such a suit are
+   * critical. So the players keep those cards.
+   */
+  function movable(cards: readonly HandCard[]): readonly HandCard[] {
+    const { suits } = getVariant();
+    return cards.filter((card) => suits[card.suitIndex]?.inverted !== true);
+  }
+
   function seat(player: "account" | "bob") {
     const index = seats.get(player === "bob" ? bob : you);
     assertDefined(
@@ -352,14 +362,8 @@ export function createBobsGame({
         `It is not the turn of ${player === "bob" ? "Bob" : "the account"}.`,
       );
     }
-    const variant = getVariant();
-    // A play of a card of an inverted suit, such as orange, discards it instead.
-    const cards = await hand(player);
-    const card = cards.find(
-      (other) =>
-        other.playable === playable
-        && variant.suits[other.suitIndex]?.inverted !== true,
-    );
+    const cards = movable(await hand(player));
+    const card = cards.find((other) => other.playable === playable);
     assertDefined(
       card,
       `${player === "bob" ? "Bob" : "The account"} has no card to ${playable ? "play" : "misplay"}. Choose another seed for Bob's game.`,
@@ -514,22 +518,19 @@ export function createBobsGame({
     turns: number,
     { mixClueTypes = false }: { readonly mixClueTypes?: boolean } = {},
   ) {
-    const variant = getVariant();
     for (let i = 0; i < turns; i++) {
       const events = await loadEvents(viewer, tableId);
       const { player } = readTurn(events);
       const clues = countClues(events);
 
       // The team keeps a perfect score possible, so that the game goes on as a good team would play
-      // it. So the player keeps 5s and cards that have a copy in the discard pile. They also keep
-      // cards of an inverted suit, such as orange, whose 1s are critical.
+      // it. So the player keeps 5s and cards that have a copy in the discard pile.
       const { discarded } = readBoard(events);
-      const cards = handOf(events, player);
+      const cards = movable(handOf(events, player));
       const card = cards.find(
         (other) =>
           other.rank !== MAX_RANK
-          && !discarded.has(cardKey(other.suitIndex, other.rank))
-          && variant.suits[other.suitIndex]?.inverted !== true,
+          && !discarded.has(cardKey(other.suitIndex, other.rank)),
       );
       if (card !== undefined && clues < MAX_CLUES) {
         await moveAt(player, {
@@ -559,12 +560,7 @@ export function createBobsGame({
 
       const clues = countClues(events);
       const { stacks, discarded } = readBoard(events);
-      // A play of a card of an inverted suit, such as orange, discards it, and a discard plays it.
-      // So the players keep those cards.
-      const fullHand = handOf(events, player);
-      const cards = fullHand.filter(
-        (card) => variant.suits[card.suitIndex]?.inverted !== true,
-      );
+      const cards = movable(handOf(events, player));
       const playable = cards.find((card) => card.playable);
       if (playable !== undefined) {
         await moveAt(player, {
@@ -640,16 +636,10 @@ export function createBobsGame({
       await play("account", false);
     },
     strikeOut: async () => {
-      const variant = getVariant();
       for (let i = 0; i < MAX_STRIKES; i++) {
         const { player } = readTurn(await loadEvents(viewer, tableId));
-        // A play of a card of an inverted suit discards it instead.
-        const cards = await handAt(player);
-        const card = cards.find(
-          (other) =>
-            !other.playable
-            && variant.suits[other.suitIndex]?.inverted !== true,
-        );
+        const cards = movable(await handAt(player));
+        const card = cards.find((other) => !other.playable);
         assertDefined(
           card,
           `Seat ${player} has no card to misplay. Choose another seed for Bob's game.`,
