@@ -10,8 +10,8 @@ use crate::{
 };
 use anyhow::{Result, ensure};
 use hanabi_protocol::{
-    Clue as WireClue, ClueRank, ClueTurn, ColorIndex, GameOverTurn, MAX_CLUES, MAX_PLAYERS,
-    MAX_RANK, MAX_STRIKES, MIN_PLAYERS, MIN_RANK,
+    Clue as WireClue, ClueRank, ClueTurn, ColorIndex, GameOverTurn, MAX_CLUES,
+    MAX_NORMAL_HAND_SIZE, MAX_PLAYERS, MAX_RANK, MAX_STRIKES, MIN_PLAYERS, MIN_RANK,
 };
 
 pub(crate) use hanabi_protocol::MAX_SAFE_INTEGER;
@@ -148,8 +148,8 @@ pub(crate) fn hand_size(num_players: usize, variant: &crate::Variant) -> usize {
 /// Each player's hand size without the rules that change it.
 pub const fn normal_hand_size(num_players: usize) -> usize {
     match num_players {
-        2 | 3 => 5,
-        _ => 4,
+        2 | 3 => MAX_NORMAL_HAND_SIZE,
+        _ => MAX_NORMAL_HAND_SIZE - 1,
     }
 }
 
