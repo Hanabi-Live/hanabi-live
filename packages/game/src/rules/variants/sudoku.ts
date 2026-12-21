@@ -1,5 +1,11 @@
 import type { Tuple } from "complete-common";
-import { assertDefined, eRange, iRange, newArray } from "complete-common";
+import {
+  assertDefined,
+  eRange,
+  iRange,
+  newArray,
+  sumArray,
+} from "complete-common";
 import type { CardState } from "../../interfaces/CardState.ts";
 import type { GameState } from "../../interfaces/GameState.ts";
 import type { Variant } from "../../interfaces/Variant.ts";
@@ -134,23 +140,77 @@ function bestAssignmentScore(
   maxScoresPerStack: ReadonlyArray<readonly number[]>,
   starts: readonly Rank[],
 ): number {
-  const [first, ...rest] = maxScoresPerStack;
-  if (first === undefined) {
-    return 0;
-  }
+  return bestAssignment(maxScoresPerStack, starts)?.score ?? 0;
+}
 
-  let best = 0;
-  for (const start of starts) {
-    const score =
-      (first[start - 1] ?? 0)
-      + bestAssignmentScore(
-        rest,
-        starts.filter((other) => other !== start),
-      );
-    best = Math.max(best, score);
+/**
+ * The assignment of the stacks to different starts with the highest total score. Of the assignments
+ * with that score, it returns the first whose scores, sorted in ascending order, are
+ * lexicographically smallest. It returns the score of each stack, or `undefined` when no assignment
+ * exists.
+ */
+function bestAssignment(
+  maxScoresPerStack: ReadonlyArray<readonly number[]>,
+  starts: readonly Rank[],
+): { score: number; scores: readonly number[] } | undefined {
+  let best:
+    | { score: number; scores: readonly number[]; sorted: readonly number[] }
+    | undefined;
+  for (const scores of getAssignments(maxScoresPerStack, starts)) {
+    const score = sumArray(scores);
+    const sorted = [...scores];
+    sorted.sort((a, b) => a - b);
+    if (
+      best === undefined
+      || score > best.score
+      || (score === best.score
+        && isLexicographicallySmaller(sorted, best.sorted))
+    ) {
+      best = {
+        score,
+        scores,
+        sorted,
+      };
+    }
   }
 
   return best;
+}
+
+/**
+ * Every way to put each stack at a different one of the starts, as the max score of each stack. The
+ * stacks take the starts in lexicographic order: the first stack takes the first start first.
+ */
+function* getAssignments(
+  maxScoresPerStack: ReadonlyArray<readonly number[]>,
+  starts: readonly Rank[],
+): Generator<readonly number[]> {
+  const [first, ...rest] = maxScoresPerStack;
+  if (first === undefined) {
+    yield [];
+    return;
+  }
+
+  for (const start of starts) {
+    const otherStarts = starts.filter((other) => other !== start);
+    for (const scores of getAssignments(rest, otherStarts)) {
+      yield [first[start - 1] ?? 0, ...scores];
+    }
+  }
+}
+
+function isLexicographicallySmaller(
+  array: readonly number[],
+  other: readonly number[],
+): boolean {
+  for (const [i, value] of array.entries()) {
+    const otherValue = other[i];
+    if (otherValue !== undefined && value !== otherValue) {
+      return value < otherValue;
+    }
+  }
+
+  return false;
 }
 
 /**
@@ -221,164 +281,6 @@ function sudokuGetUnusedStackStartRanks(
   return variant.ranks.filter((rank) => !playStackStarts.includes(rank));
 }
 
-type FiveStackIndex = 0 | 1 | 2 | 3 | 4;
-
-function incrementFiveStackIndex(i: FiveStackIndex): FiveStackIndex {
-  const val = i + 1;
-  assertFiveStackIndex(val);
-  return val;
-}
-
-function decrementFiveStackIndex(i: FiveStackIndex): FiveStackIndex {
-  const val = i - 1;
-  assertFiveStackIndex(val);
-  return val;
-}
-
-function assertFiveStackIndex(val: number): asserts val is FiveStackIndex {
-  if (val < 0 || val > 4) {
-    throw new TypeError(
-      `A FiveStackIndex was ${val}, but it must be between 0 and 4.`,
-    );
-  }
-}
-
-/**
- * This is a more specialized version of `eRange` that only works with `FiveStackIndex`. (See the
- * documentation for the `eRange` function.)
- */
-function* eRange5(
-  start: FiveStackIndex,
-  end: number,
-): Generator<FiveStackIndex> {
-  for (let cur: number = start; cur < end; cur++) {
-    assertFiveStackIndex(cur);
-    yield cur;
-  }
-}
-
-function evaluateAssignment(
-  curAssignment: Tuple<FiveStackIndex | undefined, 5>,
-  unassignedSuits: readonly number[],
-  possibleStackStarts: readonly number[],
-  maxPartialScores: ReadonlyArray<readonly number[]>,
-): {
-  assignmentValue: number;
-  assignment: number[];
-} {
-  let assignmentValue = 0;
-  const assignment: number[] = [];
-
-  for (const [
-    assignedLocalSuitIndex,
-    assignedStackStartIndex,
-  ] of curAssignment.entries()) {
-    // The 'curAssignment' always has length 5, but we might deal with fewer suits. Thus, this can
-    // be undefined (because we never assigned the other suits), so we skip the entry instead of
-    // throwing an error.
-    if (assignedStackStartIndex === undefined) {
-      continue;
-    }
-
-    const assignedSuit = unassignedSuits[assignedLocalSuitIndex];
-    assertDefined(
-      assignedSuit,
-      `Unexpected assigned local suit index ${assignedLocalSuitIndex} encountered while evaluating assignment.`,
-    );
-
-    const assignedStackStart = possibleStackStarts[assignedStackStartIndex];
-
-    assertDefined(
-      assignedStackStart,
-      "Failed to retrieve the stack start while solving the assignment problem since the index access was out of range.",
-    );
-
-    const maxPartialScoresForThisSuit = maxPartialScores[assignedSuit];
-    assertDefined(
-      maxPartialScoresForThisSuit,
-      `Failed to retrieve the max partial scores for suit: ${assignedSuit}`,
-    );
-
-    // Note the '-1' here, since the array access starts at 0, while the assigned ranks start at 1.
-    const value = maxPartialScoresForThisSuit[assignedStackStart - 1];
-    assertDefined(
-      value,
-      `Failed to retrieve the max score for starting suit ${assignedSuit} at rank: ${assignedStackStart}`,
-    );
-    assignmentValue += value;
-    assignment[assignedLocalSuitIndex] = value;
-  }
-
-  return {
-    assignmentValue,
-    assignment,
-  };
-}
-
-/**
- * Whether the assignment is better than the previously known best: it has a higher maximum score or
- * has the same score, but is lexicographically smaller.
- *
- * @param assignmentValue Value of new assignment.
- * @param assignmentSorted New assignment, sorted in ascending order.
- * @param bestAssignmentSum Value of the currently best-known assignment.
- * @param bestAssignmentSorted Currently best-known assignment, sorted in ascending order.
- */
-function isAssignmentBetter(
-  assignmentValue: number,
-  assignmentSorted: readonly number[],
-  bestAssignmentSum: number,
-  bestAssignmentSorted: readonly number[],
-): boolean {
-  if (
-    assignmentValue > bestAssignmentSum
-    || bestAssignmentSorted.length === 0
-  ) {
-    return true;
-  }
-
-  if (assignmentValue === bestAssignmentSum) {
-    // If the values are the same, we want to update if the assignment is lexicographically smaller.
-    for (const [i, val] of assignmentSorted.entries()) {
-      const valBestAssignment = bestAssignmentSorted[i];
-      assertDefined(
-        valBestAssignment,
-        "Failed to retrieve the currently best stored assignment entry.",
-      );
-      if (val !== valBestAssignment) {
-        return val < valBestAssignment;
-      }
-    }
-  }
-
-  return false;
-}
-
-function findNextAssignment(
-  curAssignedStackStartIndex: FiveStackIndex | undefined,
-  possibleStackStarts: readonly number[],
-  assignedStackStarts: Tuple<boolean, 5>,
-): FiveStackIndex | undefined {
-  if (curAssignedStackStartIndex !== 4) {
-    // If the assignment was undefined before, we start at 0, otherwise start at the next value.
-    const firstStackStartToTry =
-      curAssignedStackStartIndex === undefined
-        ? 0
-        : incrementFiveStackIndex(curAssignedStackStartIndex);
-
-    for (const nextAssignment of eRange5(
-      firstStackStartToTry,
-      possibleStackStarts.length,
-    )) {
-      if (!assignedStackStarts[nextAssignment]) {
-        return nextAssignment;
-      }
-    }
-  }
-
-  return undefined;
-}
-
 /**
  * Returns the maximum score per stack (this is needed for endgame calculations, since the
  * distribution of playable cards to the stacks matters for how many clues we can get back before
@@ -392,9 +294,9 @@ export function sudokuGetMaxScorePerStack(
   variant: Variant,
   cardCounts: CardCounts,
 ): Tuple<number, NumSuits> {
-  const independentPartOfMaxScore: number[] = [];
-  const maxPartialScores: number[][] = [];
-  const unassignedSuits: number[] = [];
+  const maxScorePerStack: number[] = [];
+  const maxPartialScores: Array<readonly number[]> = [];
+  const unassignedSuits: SuitIndex[] = [];
 
   // Find the suits for which we need to solve the assignment problem.
   for (const [i, stackStart] of playStackStarts.entries()) {
@@ -412,7 +314,7 @@ export function sudokuGetMaxScorePerStack(
     );
 
     if (allMax) {
-      independentPartOfMaxScore[suitIndex] = variant.stackSize;
+      maxScorePerStack[suitIndex] = variant.stackSize;
       continue;
     }
 
@@ -422,135 +324,21 @@ export function sudokuGetMaxScorePerStack(
         score,
         `Failed to find the max score for the starting suit index ${suitIndex} at start: ${stackStart}`,
       );
-      independentPartOfMaxScore[suitIndex] = score;
+      maxScorePerStack[suitIndex] = score;
       continue;
     }
 
-    maxPartialScores[suitIndex] = maxScoresForEachStartingValueOfSuit;
+    maxPartialScores.push(maxScoresForEachStartingValueOfSuit);
     unassignedSuits.push(suitIndex);
   }
 
-  if (unassignedSuits.length === 0) {
-    return independentPartOfMaxScore as Tuple<number, NumSuits>;
-  }
-
-  // Solve the assignment problem.
-  const possibleStackStarts = sudokuGetUnusedStackStartRanks(
-    playStackStarts,
-    variant,
+  // Solve the assignment problem. When no assignment exists, the stacks get 0.
+  const best = bestAssignment(
+    maxPartialScores,
+    sudokuGetUnusedStackStartRanks(playStackStarts, variant),
   );
-
-  // Value of the best assignment found so far.
-  let bestAssignmentSum = 0;
-
-  // This denotes the actual values of the best assignment found.
-  let bestAssignment: number[] = [];
-
-  // Same, but sorted in ascending order.
-  let bestAssignmentSorted: number[] = [];
-
-  // This will denote a 'local' index and refers to the index in the unassignedSuits array. We will
-  // therefore iterate this over 0, ..., unassignedSuits.length - 1.
-  let localSuitIndex: FiveStackIndex = 0;
-
-  // A map (unassignedSuits) -> (index in possibleStackStarts) that denotes the current assignment
-  // of the stacks to their starting values. We use local suit indices to access into this.
-  const curAssignment: Tuple<FiveStackIndex | undefined, 5> = [
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-  ];
-
-  // A map (index of stackStart) -> bool, denoting whether some suit is currently assigned to this
-  // stack start.
-  const assigned: Tuple<boolean, 5> = [false, false, false, false, false];
-
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  while (true) {
-    // The goal of each iteration is to increase the assignment of 'localSuitIndex' to the next free
-    // stack start. (Specifically, the next number available and not yet assigned to some other
-    // suit.)
-
-    // Thus, we will first unassign the current suit.
-    const curAssignedStackStartIndex = curAssignment[localSuitIndex];
-    if (curAssignedStackStartIndex !== undefined) {
-      assigned[curAssignedStackStartIndex] = false;
-    }
-
-    const nextAssignment = findNextAssignment(
-      curAssignedStackStartIndex,
-      possibleStackStarts,
-      assigned,
-    );
-
-    if (nextAssignment !== undefined) {
-      // Update the assignment
-      curAssignment[localSuitIndex] = nextAssignment;
-      assigned[nextAssignment] = true;
-
-      // If this was a full assignment, we need to check whether it was better.
-      if (localSuitIndex === unassignedSuits.length - 1) {
-        const { assignmentValue, assignment } = evaluateAssignment(
-          curAssignment,
-          unassignedSuits,
-          possibleStackStarts,
-          maxPartialScores,
-        );
-
-        const assignmentSorted = [...assignment];
-        assignmentSorted.sort((a, b) => a - b);
-
-        if (
-          isAssignmentBetter(
-            assignmentValue,
-            assignmentSorted,
-            bestAssignmentSum,
-            bestAssignmentSorted,
-          )
-        ) {
-          bestAssignmentSum = assignmentValue;
-          bestAssignment = assignment;
-          bestAssignmentSorted = assignmentSorted;
-        }
-      }
-
-      if (localSuitIndex < unassignedSuits.length - 1) {
-        // Reset all assignments of the higher-indexed suits.
-        for (const higherLocalSuitIndex of eRange5(
-          incrementFiveStackIndex(localSuitIndex),
-          unassignedSuits.length,
-        )) {
-          const assignment = curAssignment[higherLocalSuitIndex];
-          if (assignment !== undefined) {
-            assigned[assignment] = false;
-          }
-          curAssignment[higherLocalSuitIndex] = undefined;
-        }
-        localSuitIndex = incrementFiveStackIndex(localSuitIndex);
-      }
-    } else if (localSuitIndex > 0) {
-      // This suit has no free stack start left. Forget its old start, which is free again, so that
-      // a later reset does not free the start that an earlier suit takes next.
-      curAssignment[localSuitIndex] = undefined;
-      localSuitIndex = decrementFiveStackIndex(localSuitIndex);
-    } else {
-      break;
-    }
-  }
-
-  // Now, we just need to put the found assignment together with the independent parts found
-  // already.
-  const maxScorePerStack = independentPartOfMaxScore;
-  for (const [
-    unassignedLocalSuitIndex,
-    unassignedSuit,
-  ] of unassignedSuits.entries()) {
-    // Note the "??" here, since it can be that there is actually no feasible assignment. In this
-    // case, these values are still undefined at this point, so we replace them with 0.
-    const maxScore = bestAssignment[unassignedLocalSuitIndex] ?? 0;
-    maxScorePerStack[unassignedSuit] = maxScore;
+  for (const [localSuitIndex, suitIndex] of unassignedSuits.entries()) {
+    maxScorePerStack[suitIndex] = best?.scores[localSuitIndex] ?? 0;
   }
 
   return maxScorePerStack as Tuple<number, NumSuits>;
