@@ -7,15 +7,11 @@
 set -o errexit -o nounset -o pipefail
 
 DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
-REPO_ROOT="$DIR/../.."
+# shellcheck source=../lib/check-flag.sh
+source "$DIR/../lib/check-flag.sh"
 OUTPUT="packages/game/test/testVariants.json"
 
 cd "$REPO_ROOT"
-
-if (($# > 1)) || [[ ${1:-} != "" && ${1:-} != --check ]]; then
-  echo "Usage: $0 [--check]" >&2
-  exit 1
-fi
 
 temporary=$(mktemp)
 trap 'rm -f "$temporary"' EXIT
@@ -26,11 +22,7 @@ trap 'rm -f "$temporary"' EXIT
 ) \
   | bunx --bun --no-install prettier --stdin-filepath "$OUTPUT" > "$temporary"
 
-if [[ ${1:-} == --check ]]; then
-  if ! diff -u "$OUTPUT" "$temporary"; then
-    echo "The test variants are stale. Run: bash scripts/dev/generate-test-variants.sh" >&2
-    exit 1
-  fi
-else
-  cp "$temporary" "$OUTPUT"
+if ! update_file "$OUTPUT" "$temporary"; then
+  echo "The test variants are stale. Run: bash scripts/dev/generate-test-variants.sh" >&2
+  exit 1
 fi

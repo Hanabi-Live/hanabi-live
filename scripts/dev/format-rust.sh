@@ -7,20 +7,16 @@
 set -o errexit -o nounset -o pipefail
 
 DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
-REPO_ROOT="$DIR/../.."
+# shellcheck source=../lib/check-flag.sh
+source "$DIR/../lib/check-flag.sh"
 
 cd "$REPO_ROOT/server"
-
-if (($# > 1)) || [[ ${1:-} != "" && ${1:-} != --check ]]; then
-  echo "Usage: $0 [--check]" >&2
-  exit 1
-fi
 
 output=$(mktemp)
 trap 'rm -f "$output"' EXIT
 
 status=0
-cargo fmt --all ${1:+"$1"} -- --config wrap_comments=true,comment_width=100 2>&1 \
+cargo fmt --all ${CHECK:+"$CHECK"} -- --config wrap_comments=true,comment_width=100 2>&1 \
   | tee "$output" || status=$?
 
 if grep --quiet "unstable features" "$output"; then

@@ -3,14 +3,10 @@
 set -o errexit -o nounset -o pipefail
 
 DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
-REPO_ROOT="$DIR/../.."
+# shellcheck source=../lib/check-flag.sh
+source "$DIR/../lib/check-flag.sh"
 
 cd "$REPO_ROOT"
-
-if (($# > 1)) || [[ ${1:-} != "" && ${1:-} != --check ]]; then
-  echo "Usage: $0 [--check]" >&2
-  exit 1
-fi
 
 temporary=$(mktemp)
 trap 'rm -f "$temporary"' EXIT
@@ -24,14 +20,7 @@ for target in "packages/game/src/generated/protocol.ts --game" "packages/data/sr
     cargo run --quiet --locked --bin generate -- ${flag:+"$flag"}
   ) \
     | bunx --bun --no-install prettier --stdin-filepath "$output" > "$temporary"
-  if [[ ${1:-} == --check ]]; then
-    if ! diff -u "$output" "$temporary"; then
-      status=1
-    fi
-  else
-    mkdir -p "$(dirname "$output")"
-    cp "$temporary" "$output"
-  fi
+  update_file "$output" "$temporary" || status=1
 done
 
 if ((status != 0)); then

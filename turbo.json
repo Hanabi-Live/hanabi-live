@@ -154,6 +154,7 @@
         "scripts/dev/format-rust.sh",
         "scripts/dev/generate-protocol.sh",
         "scripts/dev/generate-test-variants.sh",
+        "scripts/lib/check-flag.sh",
         "scripts/lint/check-rust.sh",
         "server/**",
         "!server/**/target/**"
