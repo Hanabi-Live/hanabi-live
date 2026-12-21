@@ -1,4 +1,23 @@
+use crate::accounts::Restriction;
+use crate::store::PoolReport;
+use crate::{
+    errors::HttpError,
+    lifecycle::{Control, Refusal, StopRefusal},
+    metrics,
+    query::Query,
+};
+use axum::{
+    Json, Router,
+    body::to_bytes,
+    extract::{ConnectInfo, Request, State},
+    http::{StatusCode, header},
+    middleware::{self, Next},
+    response::{IntoResponse, Response},
+    routing::{get, post},
+};
 use hanabi_protocol::UserId;
+use serde::Serialize;
+use std::{collections::BTreeMap, net::SocketAddr, sync::Arc};
 
 /// An operation that the hub carries out for an administrator, or for an account that signs out.
 #[derive(Clone, Debug)]
@@ -20,26 +39,6 @@ pub enum Operation {
         user_id: UserId,
     },
 }
-
-use crate::accounts::Restriction;
-use crate::store::PoolReport;
-use crate::{
-    errors::HttpError,
-    lifecycle::{Control, Refusal, StopRefusal},
-    metrics,
-    query::Query,
-};
-use axum::{
-    Json, Router,
-    body::to_bytes,
-    extract::{ConnectInfo, Request, State},
-    http::{StatusCode, header},
-    middleware::{self, Next},
-    response::{IntoResponse, Response},
-    routing::{get, post},
-};
-use serde::Serialize;
-use std::{collections::BTreeMap, net::SocketAddr, sync::Arc};
 
 /// A command of the localhost operations interface.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -291,24 +290,42 @@ async fn handle(State(control): State<Arc<Control>>, request: Request) -> Result
     }
     Ok("success\n".into_response())
 }
-/// Deletes a user and every game that they played, and closes their connections.
-async fn delete_user(control: &Control, body: &Query) -> Result<Response> {
+/// The account that the form's "username" names.
+struct Target {
+    id: i32,
+    username: String,
+    last_ip: String,
+}
+
+/// The account that the form's "username" names, or the reply that no account has that name.
+async fn target(control: &Control, body: &Query) -> Result<std::result::Result<Target, Response>> {
     let name = body
         .get("username")
         .filter(|v| !v.is_empty())
         .ok_or_else(|| bad("You must specify a username."))?;
-    let account = sqlx::query!(
-        "SELECT id,username FROM users WHERE normalized_username=$1",
+    let account = sqlx::query_as!(
+        Target,
+        "SELECT id,username,host(last_ip) AS \"last_ip!\" FROM users WHERE normalized_username=$1",
         crate::accounts::normalize_string(name)
     )
     .fetch_optional(control.pool())
     .await
     .map_err(anyhow::Error::from)?;
-    let Some(account) = account else {
-        return Ok(format!("{}\n", crate::accounts::unknown_user(name)).into_response());
+    Ok(account.ok_or_else(|| unknown_user(name)))
+}
+
+fn unknown_user(name: &str) -> Response {
+    format!("{}\n", crate::accounts::unknown_user(name)).into_response()
+}
+
+/// Deletes a user and every game that they played, and closes their connections.
+async fn delete_user(control: &Control, body: &Query) -> Result<Response> {
+    let account = match target(control, body).await? {
+        Ok(account) => account,
+        Err(response) => return Ok(response),
     };
     let Some(games) = crate::database::delete_user(control.pool(), account.id).await? else {
-        return Ok(format!("{}\n", crate::accounts::unknown_user(name)).into_response());
+        return Ok(unknown_user(&account.username));
     };
     control
         .operation(Operation::SignOut {
@@ -323,19 +340,9 @@ async fn delete_user(control: &Control, body: &Query) -> Result<Response> {
 }
 
 async fn restrict(control: &Control, restriction: Restriction, body: &Query) -> Result<Response> {
-    let name = body
-        .get("username")
-        .filter(|v| !v.is_empty())
-        .ok_or_else(|| bad("You must specify a username."))?;
-    let account = sqlx::query!(
-        "SELECT id,username,host(last_ip) AS \"last_ip!\" FROM users WHERE normalized_username=$1",
-        crate::accounts::normalize_string(name)
-    )
-    .fetch_optional(control.pool())
-    .await
-    .map_err(anyhow::Error::from)?;
-    let Some(account) = account else {
-        return Ok(format!("{}\n", crate::accounts::unknown_user(name)).into_response());
+    let account = match target(control, body).await? {
+        Ok(account) => account,
+        Err(response) => return Ok(response),
     };
     let id = account.id;
     let username = account.username;
