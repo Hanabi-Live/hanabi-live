@@ -37,7 +37,7 @@ REQUIRES_STOP_NOTE = re.compile(r"\(requires a stopped server(?: for (\d+) minut
 START_REQUEST = ".start-request"
 STOPPED_NOTE = f"The server is stopped. Start it with: systemctl start {SERVICE}"
 # The CI jobs that must pass before a revision is deployed. A matrix job is named "lint (rust)".
-GATE_JOBS = ("client-build", "server-build", "lint", "test")
+GATE_JOBS = ("client-build", "sqlx-metadata", "lint", "test")
 # The client files that are named after their revision, by directory. Each deployment adds a set.
 REVISION_FILES = {
     "public/js/bundles": re.compile(rf"main\.({REVISION_PATTERN})\.min\.js(?:\.map|\.br|\.gz)?"),
