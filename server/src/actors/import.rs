@@ -82,11 +82,9 @@ pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
             rank: card.rank.into(),
         })
         .collect();
-    let seeded = if seed.is_empty() {
-        None
-    } else {
-        Some(hanabi_engine::create_shuffled_deck(variant, seed))
-    };
+    // An empty seed means none.
+    let seed = (!seed.is_empty()).then_some(seed);
+    let seeded = seed.map(|seed| hanabi_engine::create_shuffled_deck(variant, seed));
     if deck.is_empty()
         && let Some(seeded) = &seeded
     {
@@ -165,7 +163,7 @@ pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
         GameSetup {
             options,
             player_names: players,
-            seed: (!seed.is_empty()).then(|| seed.into()),
+            seed: seed.map(Into::into),
             deck: Some(deck),
             interpretation: Interpretation::Recorded,
         },
