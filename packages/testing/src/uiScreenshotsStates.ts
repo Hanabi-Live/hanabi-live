@@ -547,10 +547,7 @@ export function getStates(): readonly State[] {
       },
       prepare: async (page, cast) => {
         await openReplay(page, cast.replayId);
-        await hoverCanvasElement(page, ["enterHypoButton"]);
-        await page.mouse.down();
-        await page.mouse.up();
-        await settle(page);
+        await clickCanvasElement(page, ["enterHypoButton"]);
         // An Alt + right-click on a card morphs it.
         await hoverCanvasElement(page, ["playerHands", 0, "children", 0]);
         await page.keyboard.down("Alt");
