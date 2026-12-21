@@ -20,9 +20,8 @@ import {
 import type { SuitIndex, Variant } from "@hanabi-live/game";
 import {
   DEFAULT_VARIANT_NAME,
+  getSuitFlagsSuffix,
   isDarkSuitKey,
-  SUIT_INVERTED_SUFFIX,
-  SUIT_REVERSED_SUFFIX,
   suitFlagSchema,
   VALID_SUIT_INDEXES,
 } from "@hanabi-live/game";
@@ -42,10 +41,9 @@ import type { Choice, RecipeFlag } from "./variantBuilder.ts";
 import {
   getChosenSuitIds,
   getDeckSuitIds,
-  getInvertedIds,
   getMissingSuits,
   getOtherVersion,
-  getReversedIds,
+  getSuitFlags,
   getSuitName,
   toggleDark,
   toggleSuit,
@@ -492,9 +490,10 @@ function DeckCard({
   const cardRef = useRef<HTMLButtonElement>(null);
   const { menu, tooltipRef: menuRef } = useTooltipMenu(cardRef);
   const suit = variant.suits[suitIndex];
-  const reversed = getReversedIds(choice).has(id);
-  const inverted = getInvertedIds(choice).has(id);
-  const name = `${getSuitName(id)}${reversed ? SUIT_REVERSED_SUFFIX : ""}${inverted ? SUIT_INVERTED_SUFFIX : ""}`;
+  const flags = getSuitFlags(choice, id);
+  const reversed = flags.includes(suitFlagSchema.enum.rev);
+  const inverted = flags.includes(suitFlagSchema.enum.inv);
+  const name = `${getSuitName(id)}${getSuitFlagsSuffix(flags)}`;
 
   function openMenu() {
     menuRef.current?.openUntilClickElsewhere();

@@ -443,16 +443,19 @@ export function getIncompleteReason(choice: Choice): string | undefined {
   return `A deck has at most ${MAX_NORMAL_SUITS} normal suits. Pick ${more} to fill this deck.`;
 }
 
+/** The flags of a suit of the deck, which are empty when the deck does not have the suit. */
+export function getSuitFlags(choice: Choice, id: string): readonly SuitFlag[] {
+  return (
+    choice.suits.find((suit) => getRecipeSuitKey(suit) === id)?.flags ?? []
+  );
+}
+
 export function hasSuitFlag(
   choice: Choice,
   id: string,
   flag: SuitFlag,
 ): boolean {
-  return (
-    choice.suits
-      .find((suit) => getRecipeSuitKey(suit) === id)
-      ?.flags.includes(flag) === true
-  );
+  return getSuitFlags(choice, id).includes(flag);
 }
 
 /** The keys of the suits of the deck whose cards are inverted. */
