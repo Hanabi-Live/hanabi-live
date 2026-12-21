@@ -84,6 +84,23 @@ export function getShownIdentities(state: State): readonly CardIdentity[] {
  */
 const handCardsCache = new WeakMap<State, Map<string, readonly CardView[]>>();
 
+/** Returns the value of a key in a map, after it computes and sets it if the map has none. */
+function getOrCompute<K, V>(
+  map: {
+    get: (key: K) => V | undefined;
+    set: (key: K, value: V) => unknown;
+  },
+  key: K,
+  compute: () => V,
+): V {
+  let value = map.get(key);
+  if (value === undefined) {
+    value = compute();
+    map.set(key, value);
+  }
+  return value;
+}
+
 /**
  * Returns the seats in the order that the screen shows them. The hands of the players in
  * `empathyPlayers` show their player's view of them, as the viewer's own hand always does. The
@@ -143,10 +160,10 @@ export function getSeats(
       previewDeck === undefined && you && !empathyPlayers.has(playerIndex);
     function getCards(): readonly CardView[] {
       const hand = visibleState.hands[playerIndex] ?? [];
+      const deck = previewDeck ?? visibleState.deck;
       const cards: CardView[] = [];
       // The game stores the oldest card first, but the newest card (slot 1) goes on the left.
       for (const order of hand.toReversed()) {
-        const deck = previewDeck ?? visibleState.deck;
         const cardState = deck[order];
         if (cardState === undefined) {
           continue;
@@ -181,29 +198,23 @@ export function getSeats(
     }
 
     // A preview's cards are new each time, so they are not kept.
-    let cards: readonly CardView[];
-    if (previewDeck === undefined) {
-      const key = [
-        playerIndex,
-        empathy,
-        includesNotes,
-        settings.hGroupConventions,
-      ].join(",");
-      let stateCache = handCardsCache.get(state);
-      if (stateCache === undefined) {
-        stateCache = new Map();
-        handCardsCache.set(state, stateCache);
-      }
-      const cached = stateCache.get(key);
-      if (cached === undefined) {
-        cards = getCards();
-        stateCache.set(key, cards);
-      } else {
-        cards = cached;
-      }
-    } else {
-      cards = getCards();
-    }
+    const cards =
+      previewDeck === undefined
+        ? getOrCompute(
+            getOrCompute(
+              handCardsCache,
+              state,
+              () => new Map<string, readonly CardView[]>(),
+            ),
+            [
+              playerIndex,
+              empathy,
+              includesNotes,
+              settings.hGroupConventions,
+            ].join(","),
+            getCards,
+          )
+        : getCards();
 
     const active = visibleState.turn.currentPlayerIndex === playerIndex;
     // Every player's name has their clock: the time left in a timed game, or the time taken in an
