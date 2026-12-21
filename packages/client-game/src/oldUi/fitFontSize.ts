@@ -19,11 +19,23 @@ export function fitFontSize(
   measuringContext ??= document.createElement("canvas").getContext("2d");
   const context = measuringContext;
   // Without a canvas to measure with, such as in tests, use the largest size.
-  if (
-    context === null
-    || maxFontSize <= MIN_FONT_SIZE
-    || textWidth(context, text, fontFamily, maxFontSize) <= width
-  ) {
+  return context === null
+    ? maxFontSize
+    : searchFontSize(
+        maxFontSize,
+        (fontSize) => textWidth(context, text, fontFamily, fontSize) <= width,
+      );
+}
+
+/**
+ * Returns the largest font size, up to `maxFontSize`, for which `fits` is true. It does not go
+ * below `MIN_FONT_SIZE`.
+ */
+export function searchFontSize(
+  maxFontSize: number,
+  fits: (fontSize: number) => boolean,
+): number {
+  if (maxFontSize <= MIN_FONT_SIZE || fits(maxFontSize)) {
     return maxFontSize;
   }
 
@@ -32,7 +44,7 @@ export function fitFontSize(
   let high = maxFontSize;
   while (high - low > FONT_SIZE_TOLERANCE) {
     const mid = low + (high - low) / 2;
-    if (textWidth(context, text, fontFamily, mid) <= width) {
+    if (fits(mid)) {
       low = mid;
     } else {
       high = mid;
