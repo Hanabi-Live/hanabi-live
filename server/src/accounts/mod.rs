@@ -21,7 +21,7 @@ pub use normalization::{
     truncate_to_max_chars, validate_username,
 };
 pub use rate_limit::TooMuchPasswordWork;
-pub(crate) use rate_limit::{Counter, network_key};
+pub(crate) use rate_limit::{Counter, SharedCounter, network_key};
 
 use crate::errors::HttpError;
 use crate::{

@@ -24,8 +24,8 @@ const MAX_TRACKED_KEYS: usize = 10_000;
 /// one budget per address. A visit needs one or two.
 const WORK_LIMIT: usize = 30;
 const WORK_WINDOW: Duration = Duration::from_mins(5);
-static WORK: LazyLock<Mutex<Counter<IpAddr>>> =
-    LazyLock::new(|| Mutex::new(Counter::new(WORK_LIMIT, WORK_WINDOW)));
+static WORK: LazyLock<SharedCounter<IpAddr>> =
+    LazyLock::new(|| SharedCounter::new(WORK_LIMIT, WORK_WINDOW));
 /// The IPv6 prefix length, in bits, that one customer usually controls.
 const IPV6_SUBNET_PREFIX_BITS: u32 = 64;
 
@@ -57,16 +57,13 @@ pub(super) fn charge_password_work(ip: IpAddr) -> Result<(), TooMuchPasswordWork
     let Some(ip) = network_key(ip) else {
         return Ok(());
     };
-    WORK.lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .charge(ip, Instant::now())
-        .map_err(|wait| {
-            tracing::warn!(
-                "Refused a password check from {ip} for {} more.",
-                crate::lifecycle::duration(wait.as_secs())
-            );
-            TooMuchPasswordWork(wait)
-        })
+    WORK.charge(ip).map_err(|wait| {
+        tracing::warn!(
+            "Refused a password check from {ip} for {} more.",
+            crate::lifecycle::duration(wait.as_secs())
+        );
+        TooMuchPasswordWork(wait)
+    })
 }
 
 pub(crate) struct Counter<K> {
@@ -143,6 +140,28 @@ impl<K: Copy + Eq + Hash + Ord> Counter<K> {
     }
 }
 
+/// A `Counter` that many tasks share, which counts attempts as they happen.
+pub(crate) struct SharedCounter<K>(Mutex<Counter<K>>);
+
+impl<K: Copy + Eq + Hash + Ord> SharedCounter<K> {
+    pub(crate) fn new(limit: usize, window: Duration) -> Self {
+        Self(Mutex::new(Counter::new(limit, window)))
+    }
+
+    /// Records an attempt now, or returns how long to wait if the limit has been reached.
+    pub(crate) fn charge(&self, key: K) -> Result<(), Duration> {
+        self.counter().charge(key, Instant::now())
+    }
+
+    fn refund(&self, key: K) {
+        self.counter().refund(key);
+    }
+
+    fn counter(&self) -> std::sync::MutexGuard<'_, Counter<K>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
 /// The network that an address belongs to, which limits count as one client: the address itself
 /// for IPv4, or its /64 network for IPv6. One customer can control an entire IPv6 subnet, so
 /// individual addresses are not a useful limit. Loopback addresses have no key and are not limited.
@@ -161,15 +180,15 @@ pub(crate) fn network_key(ip: IpAddr) -> Option<IpAddr> {
 }
 
 pub(super) struct LoginLimits {
-    ips: Mutex<Counter<IpAddr>>,
-    devices: Mutex<Counter<crate::cookie::Device>>,
+    ips: SharedCounter<IpAddr>,
+    devices: SharedCounter<crate::cookie::Device>,
 }
 
 impl Default for LoginLimits {
     fn default() -> Self {
         Self {
-            ips: Mutex::new(Counter::new(IP_LIMIT, IP_WINDOW)),
-            devices: Mutex::new(Counter::new(DEVICE_LIMIT, DEVICE_WINDOW)),
+            ips: SharedCounter::new(IP_LIMIT, IP_WINDOW),
+            devices: SharedCounter::new(DEVICE_LIMIT, DEVICE_WINDOW),
         }
     }
 }
@@ -180,18 +199,12 @@ impl LoginLimits {
     /// parallel requests from slipping past the limit. `refund_device` takes the count back when
     /// the password is correct.
     pub(super) fn charge_device(&self, device: crate::cookie::Device) -> Result<(), Duration> {
-        self.devices
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .charge(device, Instant::now())
+        self.devices.charge(device)
     }
 
     /// Takes back the count of a login from a known browser, whose password was correct.
     pub(super) fn refund_device(&self, device: crate::cookie::Device) {
-        self.devices
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .refund(device);
+        self.devices.refund(device);
     }
 
     /// Charging up front stops parallel requests from slipping past the limit. The charge is
@@ -199,10 +212,7 @@ impl LoginLimits {
     pub(super) fn begin(&self, ip: IpAddr) -> Result<LoginAttempt<'_>, Duration> {
         let ip = network_key(ip);
         if let Some(ip) = ip {
-            self.ips
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .charge(ip, Instant::now())?;
+            self.ips.charge(ip)?;
         }
         Ok(LoginAttempt {
             limits: self,
@@ -233,11 +243,7 @@ impl Drop for LoginAttempt<'_> {
             return;
         }
         if let Some(ip) = self.ip {
-            self.limits
-                .ips
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .refund(ip);
+            self.limits.ips.refund(ip);
         }
     }
 }

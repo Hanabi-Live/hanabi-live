@@ -65,7 +65,7 @@ pub struct App {
     /// Each connected user's lobby task.
     users: user::Users,
     lobby_chat_limit: crate::lobby::LobbyChatLimit,
-    client_error_limit: client_errors::ClientErrorLimit,
+    client_error_limit: accounts::SharedCounter<i32>,
 }
 
 impl App {
@@ -124,7 +124,7 @@ impl App {
             integration_started: AtomicBool::new(false),
             users: user::Users::default(),
             lobby_chat_limit: crate::lobby::LobbyChatLimit::default(),
-            client_error_limit: client_errors::ClientErrorLimit::default(),
+            client_error_limit: client_errors::limit(),
         })
     }
 

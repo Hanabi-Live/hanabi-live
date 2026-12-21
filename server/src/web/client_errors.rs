@@ -1,16 +1,16 @@
 //! Errors that the website did not catch. The server logs them and opens a GitHub issue for them.
 
 use super::App;
-use crate::{accounts::truncate_to_max_chars, transport::Session};
+use crate::{
+    accounts::{SharedCounter, truncate_to_max_chars},
+    transport::Session,
+};
 use hanabi_protocol::{
     ClientErrorRequest, MAX_CLIENT_ERROR_MESSAGE_LENGTH, MAX_CLIENT_ERROR_STACK_LENGTH,
     SCRIPTS_PATH,
 };
 use serde_json::json;
-use std::{
-    sync::{Mutex, PoisonError},
-    time::{Duration, Instant},
-};
+use std::time::Duration;
 
 /// The most client errors that one user can report per `REPORT_WINDOW`. The server drops the rest.
 pub(super) const REPORT_LIMIT: usize = 10;
@@ -33,15 +33,8 @@ const EXTERNAL_MESSAGES: [&str; 5] = [
 ];
 
 /// Counts each user's client error reports.
-pub(super) struct ClientErrorLimit(pub(super) Mutex<crate::accounts::Counter<i32>>);
-
-impl Default for ClientErrorLimit {
-    fn default() -> Self {
-        Self(Mutex::new(crate::accounts::Counter::new(
-            REPORT_LIMIT,
-            REPORT_WINDOW,
-        )))
-    }
+pub(super) fn limit() -> SharedCounter<i32> {
+    SharedCounter::new(REPORT_LIMIT, REPORT_WINDOW)
 }
 
 /// Logs a client error and alerts about it. It drops a report over the user's limit, and one that
@@ -49,14 +42,7 @@ impl Default for ClientErrorLimit {
 /// or a position that the user made up. It opens no issue for an error that something outside the
 /// website caused (see `EXTERNAL_MESSAGES`). The player sees nothing either way.
 pub(super) fn record(app: &App, session: &Session, request: &ClientErrorRequest) {
-    if app
-        .client_error_limit
-        .0
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .charge(session.user.get(), Instant::now())
-        .is_err()
-    {
+    if app.client_error_limit.charge(session.user.get()).is_err() {
         return;
     }
     let message = truncate_to_max_chars(&request.message, MAX_CLIENT_ERROR_MESSAGE_LENGTH);

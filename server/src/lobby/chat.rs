@@ -8,10 +8,7 @@ use hanabi_protocol::{
 };
 use serde::Deserialize;
 use sqlx::PgPool;
-use std::{
-    sync::{LazyLock, Mutex, PoisonError},
-    time::{Duration, Instant},
-};
+use std::{sync::LazyLock, time::Duration};
 
 /// The form of the time when an identity token expires, in UTC, such as "2026-11-18T05:33:33Z".
 const TOKEN_EXPIRY_FORMAT: &[time::format_description::FormatItem<'_>] =
@@ -29,26 +26,21 @@ pub fn too_quickly(wait: Duration) -> String {
 }
 
 /// Counts each user's lobby chat and private messages.
-pub struct LobbyChatLimit(Mutex<crate::accounts::Counter<i32>>);
+pub struct LobbyChatLimit(crate::accounts::SharedCounter<i32>);
 
 impl Default for LobbyChatLimit {
     fn default() -> Self {
-        Self(Mutex::new(crate::accounts::Counter::new(
+        Self(crate::accounts::SharedCounter::new(
             LOBBY_CHAT_LIMIT,
             LOBBY_CHAT_WINDOW,
-        )))
+        ))
     }
 }
 
 impl LobbyChatLimit {
     /// Charges a user for a message, or refuses it when they send too many.
     pub fn charge(&self, user: hanabi_protocol::UserId) -> CommandResult<()> {
-        if let Err(wait) = self
-            .0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .charge(user.get(), Instant::now())
-        {
+        if let Err(wait) = self.0.charge(user.get()) {
             reject!("{}", too_quickly(wait));
         }
         Ok(())

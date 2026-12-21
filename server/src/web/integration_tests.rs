@@ -1037,16 +1037,7 @@ async fn client_errors_are_answered_without_a_warning_even_over_the_limit_postgr
         .fetch_one(&fixture.app.store.primary)
         .await
         .unwrap();
-    assert!(
-        fixture
-            .app
-            .client_error_limit
-            .0
-            .lock()
-            .unwrap()
-            .charge(user, std::time::Instant::now())
-            .is_err()
-    );
+    assert!(fixture.app.client_error_limit.charge(user).is_err());
     fixture.close().await;
 }
 
