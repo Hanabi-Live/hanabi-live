@@ -39,6 +39,13 @@ import { animateMisplay, isShowingPlay } from "./playMotion.ts";
 export const CARD_MOVE_MILLISECONDS =
   CARD_ANIMATION_LENGTH_SECONDS * SECOND_IN_MILLISECONDS;
 
+/** The timing of a card that slides to its new place. */
+const CARD_MOVE_TIMING = {
+  id: CARD_MOVE_ANIMATION_ID,
+  duration: CARD_MOVE_MILLISECONDS,
+  easing: "ease-out",
+} as const satisfies KeyframeAnimationOptions;
+
 /**
  * Where each card is, by card order, and where the deck is. The place names the hand and slot, the
  * stack, or the row of the discard pile (from the "data-card-place" attribute). A card moves only
@@ -511,11 +518,7 @@ export function animateCardMoves(
           transform: "none",
         },
       ],
-      {
-        id: CARD_MOVE_ANIMATION_ID,
-        duration: CARD_MOVE_MILLISECONDS,
-        easing: "ease-out",
-      },
+      CARD_MOVE_TIMING,
     );
     trackCardMove(element, animation);
     if (restore !== undefined) {
@@ -1083,11 +1086,7 @@ function drawKeyframes(step: SlotStep): readonly Keyframe[] {
 
 /** Fades a drawn card in at its slot, as it slides in from the slot on its left. */
 function animateDraw(element: HTMLElement, step: SlotStep) {
-  const animation = element.animate([...drawKeyframes(step)], {
-    id: CARD_MOVE_ANIMATION_ID,
-    duration: CARD_MOVE_MILLISECONDS,
-    easing: "ease-out",
-  });
+  const animation = element.animate([...drawKeyframes(step)], CARD_MOVE_TIMING);
   trackCardMove(element, animation);
 }
 
@@ -1121,9 +1120,7 @@ function animateReturnToDeck(was: CardPosition, step: SlotStep) {
   // The card has the same easing as the other cards of its hand, which slide back at the same time.
   // With another easing, the card next to it would catch up with it.
   const animation = element.animate(drawKeyframes(step).toReversed(), {
-    id: CARD_MOVE_ANIMATION_ID,
-    duration: CARD_MOVE_MILLISECONDS,
-    easing: "ease-out",
+    ...CARD_MOVE_TIMING,
     fill: "forwards",
   });
   trackCardMove(element, animation);
