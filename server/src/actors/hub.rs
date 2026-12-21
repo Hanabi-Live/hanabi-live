@@ -215,12 +215,7 @@ impl Hub {
         if let Some(integrations) = self.integrations.get() {
             integrations.report(&report);
         }
-        if self.tables.remove(&id).is_some_and(|e| e.view.visible()) {
-            self.broadcast(&frame(
-                hanabi_protocol::event::TABLE_REMOVED,
-                TableRef { table_id: id },
-            ));
-        }
+        self.remove_table(id);
         let boot = frame(
             hanabi_protocol::event::TABLE_LEFT,
             TableRef { table_id: id },
@@ -240,6 +235,12 @@ impl Hub {
             .collect::<Vec<_>>();
         for user in users {
             self.broadcast_user(user);
+        }
+    }
+    /// Removes a table, and tells the lobby if it listed the table.
+    fn remove_table(&mut self, id: TableId) {
+        if self.tables.remove(&id).is_some_and(|e| e.view.visible()) {
+            self.broadcast(&table_removed(id));
         }
     }
     /// Whether `s` is the user's newest connection and still open. A session closes when the
@@ -377,10 +378,7 @@ impl Hub {
         let Some(sender) = self.tables.get(&id).map(|e| e.handle.sender.clone()) else {
             // The table ended, perhaps after someone shared a link to it. The client forgets it
             // without a warning.
-            s.emit(&frame(
-                hanabi_protocol::event::TABLE_REMOVED,
-                TableRef { table_id: id },
-            ));
+            s.emit(&table_removed(id));
             let _ = reply.send(Err(CommandError::Rejected {
                 message: "Unknown table".into(),
                 silent: true,
@@ -880,14 +878,7 @@ impl Hub {
                 }
                 HubCommand::Effects(effects) => self.publish_table(effects),
                 HubCommand::TableFailed(id) => self.table_failed(id),
-                HubCommand::Retire(id) => {
-                    if self.tables.remove(&id).is_some_and(|e| e.view.visible()) {
-                        self.broadcast(&frame(
-                            hanabi_protocol::event::TABLE_REMOVED,
-                            TableRef { table_id: id },
-                        ));
-                    }
-                }
+                HubCommand::Retire(id) => self.remove_table(id),
                 HubCommand::Quiesce(reply) => {
                     self.closing = true;
                     let _ = reply.send(self.tables.values().map(|e| e.handle.clone()).collect());
@@ -1174,12 +1165,7 @@ impl Hub {
         entry.attendees = effects.attendees;
         entry.published = true;
         if hidden {
-            self.broadcast(&frame(
-                hanabi_protocol::event::TABLE_REMOVED,
-                TableRef {
-                    table_id: effects.table,
-                },
-            ));
+            self.broadcast(&table_removed(effects.table));
         }
         for (session, status, table) in effects.statuses {
             // Tables publish on their own, so a user who left this table may already be at the
@@ -1210,6 +1196,14 @@ impl Hub {
             }
         }
     }
+}
+
+/// Tells the lobby that it no longer lists table `id`.
+fn table_removed(id: TableId) -> Frame {
+    frame(
+        hanabi_protocol::event::TABLE_REMOVED,
+        TableRef { table_id: id },
+    )
 }
 
 /// Sends a prepared table to the hub to install. If the hub has stopped, answers the request; the
