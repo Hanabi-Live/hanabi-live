@@ -103,11 +103,11 @@ function statsReducerFunction(
           playStack !== undefined
           && playStack.length === variant.stackSize
           && previousGameState.clueTokens === gameState.clueTokens
-          && !variant.throwItInAHole // We do not get an extra clue in some variants.
         ) {
           // If we finished a stack while at max clues, then the extra clue is "wasted", similar to
           // what happens when the team gets a strike.
-          statsState.potentialCluesLost += getDiscardClueTokenValue(variant);
+          statsState.potentialCluesLost +=
+            getSuitCompleteClueTokenValue(variant);
         }
       }
 
