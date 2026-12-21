@@ -416,7 +416,7 @@ async fn metrics_report_actual_primary_and_archive_connection_budgets() -> anyho
     let usable: i32 = sqlx::query_scalar!("SELECT 1 AS \"v!\"").fetch_one(&store.primary).await?;
     assert_eq!(usable, 1, "Read cancellation interfered with the primary pool");
     h.close().await;
-    store.close().await?;
+    store.close().await;
     Ok(())
     }.await;
     db.close().await;

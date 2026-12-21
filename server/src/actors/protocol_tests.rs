@@ -320,7 +320,7 @@ impl Harness {
     }
     async fn close(self) -> Result<()> {
         self.stop_hub().await?;
-        self.store.close().await?;
+        self.store.close().await;
         self.db.close().await;
         Ok(())
     }

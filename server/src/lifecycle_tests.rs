@@ -131,7 +131,7 @@ async fn drains_notify_all_tables_before_waiting_for_acknowledgements() -> Resul
         assert_eq!(notices.load(Ordering::Relaxed), u64::from(successful));
         assert!(tasks.is_empty());
         app.lifecycle.shut_down();
-        store.close().await?;
+        store.close().await;
         db.close().await;
     }
     Ok(())

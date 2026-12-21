@@ -578,13 +578,12 @@ impl Store {
             }
         });
     }
-    pub async fn close(&self) -> Result<()> {
+    pub async fn close(&self) {
         self.stats.close();
         self.stats.wait().await;
-        let result = self.state.close().await;
+        self.state.close().await;
         self.lobby_reads.close().await;
         self.primary.close().await;
-        result
     }
 }
 /// A database pool's connections, as the operations endpoint reports them.
@@ -1205,7 +1204,7 @@ mod tests {
             Ok::<(), anyhow::Error>(())
         }
         .await;
-        store.close().await?;
+        store.close().await;
         db.close().await;
         result
     }
@@ -1260,7 +1259,7 @@ mod tests {
             Ok::<(), anyhow::Error>(())
         }
         .await;
-        store.close().await?;
+        store.close().await;
         db.close().await;
         result
     }
@@ -1325,7 +1324,7 @@ mod tests {
             Ok::<(), anyhow::Error>(())
         }
         .await;
-        store.close().await?;
+        store.close().await;
         db.close().await;
         result
     }
@@ -1387,7 +1386,7 @@ mod tests {
             Ok::<(), anyhow::Error>(())
         }
         .await;
-        store.close().await?;
+        store.close().await;
         db.close().await;
         result
     }
@@ -1640,7 +1639,7 @@ mod tests {
             Ok::<(), anyhow::Error>(())
         }
         .await;
-        store.close().await?;
+        store.close().await;
         db.close().await;
         result
     }
@@ -1716,7 +1715,7 @@ mod tests {
             Ok::<(), anyhow::Error>(())
         }
         .await;
-        store.close().await?;
+        store.close().await;
         db.close().await;
         result
     }
@@ -1772,7 +1771,7 @@ mod tests {
             Ok::<(), anyhow::Error>(())
         }
         .await;
-        store.close().await?;
+        store.close().await;
         db.close().await;
         result
     }

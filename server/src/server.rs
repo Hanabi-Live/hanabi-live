@@ -200,9 +200,7 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
     {
         Ok(started) => started,
         Err(error) => {
-            if let Err(close) = store.close().await {
-                tracing::error!("Startup storage cleanup failed: {close:#}");
-            }
+            store.close().await;
             return Err(error).context("Failed to recover durable game state");
         }
     };
@@ -415,8 +413,6 @@ async fn shut_down(
     if let Err(error) = app.store.check_state() {
         failures.push(format!("Final state ownership check failed: {error:#}"));
     }
-    if let Err(error) = app.store.close().await {
-        failures.push(format!("Storage shutdown failed: {error:#}"));
-    }
+    app.store.close().await;
     failures
 }

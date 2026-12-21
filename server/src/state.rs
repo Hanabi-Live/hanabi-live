@@ -9,7 +9,10 @@ use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
-use tokio_util::{sync::CancellationToken, task::TaskTracker};
+use tokio_util::{
+    sync::{CancellationToken, DropGuard},
+    task::TaskTracker,
+};
 
 /// The largest checkpoint payload, in bytes.
 pub const MAX_CHECKPOINT_BYTES: usize = 4 * crate::MIB;
@@ -172,19 +175,12 @@ impl Ownership {
         Ok(())
     }
 }
-struct OwnershipGuard(CancellationToken);
-impl Drop for OwnershipGuard {
-    fn drop(&mut self) {
-        self.0.cancel();
-    }
-}
-
 #[derive(Clone)]
 pub struct LiveState {
     pool: PgPool,
     owner: Arc<Ownership>,
     tasks: TaskTracker,
-    _ownership_guard: Arc<OwnershipGuard>,
+    _ownership_guard: Arc<DropGuard>,
 }
 
 impl LiveState {
@@ -245,7 +241,7 @@ impl LiveState {
             // Closing the connection releases the advisory lock.
             let _ = lock.close().await;
         });
-        let ownership_guard = Arc::new(OwnershipGuard(owner.lost.clone()));
+        let ownership_guard = Arc::new(owner.lost.clone().drop_guard());
         Ok(Self {
             pool,
             owner,
@@ -353,11 +349,10 @@ impl LiveState {
     }
 
     /// Releases ownership.
-    pub async fn close(&self) -> Result<()> {
+    pub async fn close(&self) {
         self.owner.lost.cancel();
         self.tasks.close();
         self.tasks.wait().await;
-        Ok(())
     }
 }
 
@@ -415,7 +410,7 @@ mod tests {
         );
         ensure!(state.load().await?.is_empty(), "A removed table was loaded");
         ensure!(state.allocate_table().await? > id, "A table ID was reused");
-        state.close().await?;
+        state.close().await;
         db.close().await;
         Ok(())
     }
@@ -435,7 +430,7 @@ mod tests {
         );
         let id = first.allocate_table().await?;
         first.save(id, 0, "first", &PartChanges::default()).await?;
-        first.close().await?;
+        first.close().await;
         ensure!(
             first
                 .save(id, 1, "closed", &PartChanges::default())
@@ -444,7 +439,7 @@ mod tests {
         );
         let second = LiveState::for_test(&db.pool).await?;
         ensure!(second.get(id).await?.context("Missing table")?.payload == "first");
-        second.close().await?;
+        second.close().await;
         db.close().await;
         Ok(())
     }
@@ -478,7 +473,7 @@ mod tests {
         first
             .save(saved, 0, "saved", &PartChanges::default())
             .await?;
-        first.close().await?;
+        first.close().await;
         let second = LiveState::for_test(&db.pool).await?;
         let own = second.allocate_table().await?;
         let loaded = second.load().await?;
@@ -497,7 +492,7 @@ mod tests {
                 .is_some_and(|table| table.revision == 0),
             "The current owner lost its reservation"
         );
-        second.close().await?;
+        second.close().await;
         db.close().await;
         Ok(())
     }

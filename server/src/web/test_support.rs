@@ -97,7 +97,7 @@ impl Fixture {
         self.app.background.close();
         self.app.background.wait().await;
         self.server.await.unwrap().unwrap();
-        self.app.store.close().await.unwrap();
+        self.app.store.close().await;
         self.db.close().await;
     }
 }

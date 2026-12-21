@@ -297,10 +297,9 @@ async fn with_store(test: impl AsyncFnOnce(&Store, &LiveState) -> Result<()>) ->
     let state = LiveState::for_test(&db.pool).await?;
     let store = Store::fixture(db.pool.clone(), state.clone());
     let outcome = Box::pin(test(&store, &state)).await;
-    let closed = store.close().await;
+    store.close().await;
     db.close().await;
-    outcome?;
-    closed
+    outcome
 }
 /// Saves `table`, and makes the actor that runs it. The receiver gets what the actor sends to the
 /// hub.
