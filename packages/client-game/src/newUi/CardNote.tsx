@@ -149,7 +149,7 @@ export function CardNote({
       }
       // Showing the note reads it.
       onPointerEnter={
-        cardNotes.unreadNotes.has(order)
+        unread
           ? () => {
               store.dispatch(newUiNoteRead(order));
             }
