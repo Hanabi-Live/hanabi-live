@@ -74,11 +74,6 @@ function NameChipHoverLayer({
   );
 }
 
-/** The hidden clock that measures the name column has no pause button, so it never pauses. */
-function ignorePause() {
-  // The function is empty on purpose.
-}
-
 /**
  * Measures the width that the name column needs. It draws every player's name, hidden, in both of
  * its styles: bold for the current player, and plain for the others. The column fits the widest, so
@@ -155,10 +150,8 @@ export function NameColumnSizer({
               )}
             </ClueButtonSlot>
             <PlayerClock
-              onPause={ignorePause}
               pauseAction={undefined}
               pauseSent={false}
-              reducedMotion
               seat={firstSeat}
               underName
             />

@@ -32,7 +32,6 @@ export function PlayerClock({
   pauseAction,
   pauseSent,
   onPause,
-  reducedMotion,
 }: {
   readonly seat: Seat;
 
@@ -42,8 +41,7 @@ export function PlayerClock({
   /** What the pause button beside the clock does. Only the viewer's own clock has one. */
   readonly pauseAction: PauseAction | undefined;
   readonly pauseSent: boolean;
-  readonly onPause: () => void;
-  readonly reducedMotion: boolean;
+  readonly onPause?: () => void;
 }): React.JSX.Element | undefined {
   const seatClock = seat.clock;
   const { playerIndex } = seat;
@@ -98,7 +96,7 @@ export function PlayerClock({
         className={`tw:relative tw:text-sm tw:tabular-nums ${clockClass}`}
         ref={tooltipRefHtml(tooltip)}
       >
-        {lowTime && <LowTimeFlash reducedMotion={reducedMotion} />}
+        {lowTime && <LowTimeFlash />}
         <span className="tw:relative">{millisecondsToClockString(time)}</span>
       </span>
       {pauseAction !== undefined && (
@@ -121,11 +119,8 @@ const LOW_TIME_FLASH_MILLISECONDS = 1000;
  * sound, as the classic screen's timer does. With "Reduced motion", it stays lit, so that the
  * player still sees the warning.
  */
-function LowTimeFlash({
-  reducedMotion,
-}: {
-  readonly reducedMotion: boolean;
-}): React.JSX.Element {
+function LowTimeFlash(): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const flash = ref.current;
@@ -172,7 +167,7 @@ function PauseButton({
 }: {
   readonly action: PauseAction;
   readonly disabled: boolean;
-  readonly onPause: () => void;
+  readonly onPause: (() => void) | undefined;
 }): React.JSX.Element {
   const reducedMotion = useReducedMotion();
   const queued = action === "unqueue";

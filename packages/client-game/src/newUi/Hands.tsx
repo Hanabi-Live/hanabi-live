@@ -1095,7 +1095,6 @@ function Hand({
           onPause={props.onPause}
           pauseAction={seat.you ? props.pauseAction : undefined}
           pauseSent={props.pauseSent}
-          reducedMotion={reducedMotion}
           seat={seat}
           underName={props.nameColumnWidth !== undefined}
         />
