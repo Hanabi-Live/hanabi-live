@@ -9,7 +9,7 @@ DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 # shellcheck disable=SC1091
 source "$DIR/get-version.sh"
 
-VERSION_PATH="$REPO_ROOT/packages/data/src/version.js"
+VERSION_PATH="$DIR/../../packages/data/src/version.js"
 # Write a temporary file and rename it, so that two runs at the same time (such as test suites that
 # build the client in parallel) cannot mix their lines.
 TEMP_PATH=$(mktemp "$VERSION_PATH.XXXXXX")
