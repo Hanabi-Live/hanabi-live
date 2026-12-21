@@ -25,6 +25,7 @@ import {
   listLobbyChat,
   removeDeletedLobbyMessage,
 } from "@hanabi-live/client-lobby/chat/lobbyChatBox.ts";
+import type { TableId } from "@hanabi-live/data";
 
 // Define a command handler map.
 export const commands = new ServerHandlers();
@@ -88,7 +89,7 @@ function markTableChatRead() {
 }
 
 function acknowledgeChatRead(
-  tableId: number | undefined,
+  tableId: TableId | undefined,
   recipient: string | undefined,
 ) {
   const isPm = recipient !== undefined;

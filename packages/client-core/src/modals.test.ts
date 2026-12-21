@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { tableIdSchema } from "@hanabi-live/data";
 import { expect, test, vi } from "vitest";
 import { selectMessageModal } from "./modalSlice.ts";
 import * as modals from "./modals.ts";
@@ -138,7 +139,7 @@ test("a message shown after an error does not replace the error modal", () => {
   // The "warning" command opens its modal after a delay, so it can arrive after an error.
   modals.showWarning("A late warning.");
   expect(selectMessageModal(store.getState())?.type).toBe("error");
-  modals.askForPassword(1);
+  modals.askForPassword(tableIdSchema.parse(1));
   expect(selectMessageModal(store.getState())?.type).toBe("error");
   modals.closeModals();
   expect(selectMessageModal(store.getState())?.type).toBe("error");

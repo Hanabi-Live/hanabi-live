@@ -6,6 +6,7 @@ import type { MessageModal as Modal } from "@hanabi-live/client-core/modalSlice.
 import { closeModals, keepPlaying } from "@hanabi-live/client-core/modals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { tableRequestSentChanged } from "@hanabi-live/client-lobby/pregame/pregameSlice.ts";
+import { tableIdSchema } from "@hanabi-live/data";
 import {
   act,
   cleanup,
@@ -24,6 +25,9 @@ vi.mock("@hanabi-live/client-core/modals.ts", () => ({
   keepPlaying: vi.fn(),
 }));
 vi.mock("@hanabi-live/client-lobby/signOut.ts", () => ({ signOut: vi.fn() }));
+
+const TABLE_ID = tableIdSchema.parse(5);
+const OTHER_TABLE_ID = tableIdSchema.parse(3);
 
 const send = vi.fn();
 
@@ -85,7 +89,7 @@ test("the password modal starts with the last password, and Enter joins the tabl
   localStorage.setItem("joinTablePassword", "old");
   show({
     type: "password",
-    tableId: 5,
+    tableId: TABLE_ID,
   });
   const input = document.querySelector<HTMLInputElement>(
     "#password-modal-password",
@@ -113,8 +117,8 @@ test("the password modal starts with the last password, and Enter joins the tabl
 test("the password modal leaves our other table only when it sends the join", () => {
   show({
     type: "password",
-    tableId: 5,
-    leaveTableId: 3,
+    tableId: TABLE_ID,
+    leaveTableId: OTHER_TABLE_ID,
   });
   expect(send).not.toHaveBeenCalled();
 
@@ -128,7 +132,7 @@ test("the password modal leaves our other table only when it sends the join", ()
 test("the password modal sends one join until the server answers", () => {
   const modal = {
     type: "password",
-    tableId: 5,
+    tableId: TABLE_ID,
   } as const;
   show(modal);
   screen.getByText("Join").click();

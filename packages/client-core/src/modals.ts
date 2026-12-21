@@ -1,6 +1,6 @@
 // Modals (boxes that hover on top of the UI). "ModalHost.tsx" draws the one that is open.
 
-import type { ServerEventData } from "@hanabi-live/data";
+import type { ServerEventData, TableId } from "@hanabi-live/data";
 import type { ChatRoom } from "./chatDraftsSlice.ts";
 import type {
   Confirmation,
@@ -71,7 +71,7 @@ export function init(): void {
 }
 
 /** `leaveTableId` is the table that we leave when the modal sends the join. */
-export function askForPassword(tableId: number, leaveTableId?: number): void {
+export function askForPassword(tableId: TableId, leaveTableId?: TableId): void {
   showMessageModal(
     {
       type: "password",

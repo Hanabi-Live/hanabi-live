@@ -1,6 +1,6 @@
 // The tables in the lobby, from the "welcome", "table", and "tableRemoved" server messages.
 
-import type { ServerEventData } from "@hanabi-live/data";
+import type { GameId, ServerEventData, TableId } from "@hanabi-live/data";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import {
   createEntityAdapter,
@@ -155,8 +155,8 @@ export const selectIsPlayingAtTable = createSelector(
  */
 export function sharedReplayPath(
   tables: readonly Table[],
-  tableId: number,
-  gameId: number,
+  tableId: TableId,
+  gameId: GameId,
 ): string {
   const isOldest = tables.every(
     (other) =>

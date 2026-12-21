@@ -1,7 +1,7 @@
 // The modal that is open, if any. "modals.ts" opens and closes it, and keeps the functions that its
 // buttons run, since functions cannot go in the store. "ModalHost.tsx" draws it.
 
-import type { ServerEventData } from "@hanabi-live/data";
+import type { ServerEventData, TableId } from "@hanabi-live/data";
 import type { Rank, SuitRankTuple } from "@hanabi-live/game";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
@@ -48,9 +48,9 @@ export type MessageModal =
     } & Confirmation)
   | {
       readonly type: "password";
-      readonly tableId: number;
+      readonly tableId: TableId;
       /** Our other unstarted table, which we leave when we send the join. */
-      readonly leaveTableId?: number;
+      readonly leaveTableId?: TableId;
     };
 
 /** A modal that asks for a choice, a number, or a card. */

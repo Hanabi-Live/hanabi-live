@@ -12,7 +12,7 @@ import {
   tableChanged,
   tablesListed,
 } from "@hanabi-live/client-core/tablesSlice.ts";
-import { tableIdSchema } from "@hanabi-live/data";
+import { gameIdSchema, tableIdSchema } from "@hanabi-live/data";
 import {
   act,
   cleanup,
@@ -272,8 +272,15 @@ describe("TablesList", () => {
 describe("sharedReplayPath", () => {
   test("links the oldest shared replay of a game by the game, and newer ones by their table", () => {
     const tables = [sharedReplay(3, 7), sharedReplay(5, 7), sharedReplay(4, 8)];
-    expect(sharedReplayPath(tables, 3, 7)).toBe("/shared-replay/7");
-    expect(sharedReplayPath(tables, 5, 7)).toBe("/game/5");
-    expect(sharedReplayPath(tables, 4, 8)).toBe("/shared-replay/8");
+    function path(tableId: number, gameId: number) {
+      return sharedReplayPath(
+        tables,
+        tableIdSchema.parse(tableId),
+        gameIdSchema.parse(gameId),
+      );
+    }
+    expect(path(3, 7)).toBe("/shared-replay/7");
+    expect(path(5, 7)).toBe("/game/5");
+    expect(path(4, 8)).toBe("/shared-replay/8");
   });
 });

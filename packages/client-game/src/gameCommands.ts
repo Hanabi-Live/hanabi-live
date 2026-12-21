@@ -19,7 +19,7 @@ import {
 } from "@hanabi-live/client-core/tablesSlice.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { setBrowserAddressBarPath } from "@hanabi-live/client-core/utils.ts";
-import type { ReplyData, ServerEventData } from "@hanabi-live/data";
+import type { ReplyData, ServerEventData, TableId } from "@hanabi-live/data";
 import type { GameMetadata, Options } from "@hanabi-live/game";
 import {
   addVariant,
@@ -267,7 +267,7 @@ function onHypotheticalControl(control: HypotheticalControl) {
 }
 
 /** Whether a reply about a table still applies: the connection is current and shows its game. */
-function showsTable(conn: Connection, tableId: number): boolean {
+function showsTable(conn: Connection, tableId: TableId): boolean {
   return (
     lobbyGlobals.conn === conn
     && store.getState().session.screen === Screen.Game
@@ -283,7 +283,7 @@ function showsTable(conn: Connection, tableId: number): boolean {
  */
 export function loadGameInit(
   conn: Connection,
-  tableId: number,
+  tableId: TableId,
   showNewUiInstead: () => void,
 ): void {
   // The New UI can show the state as soon as it knows the game, so it asks for both at once. The
@@ -573,7 +573,7 @@ gameCommands.set("spectators", (data) => {
 // Subroutines
 // -----------
 
-function setUrl(tableId: number, data: GameInit) {
+function setUrl(tableId: TableId, data: GameInit) {
   const { mode } = data;
   let path: string;
   if (mode.type === "soloReplay" || mode.type === "sharedReplay") {

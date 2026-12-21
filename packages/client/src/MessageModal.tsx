@@ -27,6 +27,7 @@ import type {
 import { breathe } from "@hanabi-live/client-core/reconnecting.ts";
 import { signOut } from "@hanabi-live/client-lobby/signOut.ts";
 import { sendTableRequest } from "@hanabi-live/client-lobby/tables/tableActions.ts";
+import type { TableId } from "@hanabi-live/data";
 import { IDLE_WARNING_MS, SECONDS_PER_MINUTE } from "@hanabi-live/data";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { use, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -302,8 +303,8 @@ function PasswordModal({
   tableId,
   leaveTableId,
 }: {
-  readonly tableId: number;
-  readonly leaveTableId: number | undefined;
+  readonly tableId: TableId;
+  readonly leaveTableId: TableId | undefined;
 }) {
   // It starts with the password that we typed last.
   const [password, setPassword] = useState(
