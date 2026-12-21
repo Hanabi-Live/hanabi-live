@@ -362,3 +362,130 @@ pub struct PartChanges {
     pub written: Vec<(String, String)>,
     pub removed: Vec<String>,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::tests::{pregame, terminal};
+    use hanabi_protocol::TableId;
+    use serde_json::json;
+    use time::OffsetDateTime;
+
+    #[test]
+    fn checkpoints_round_trip_as_a_head_and_parts() -> Result<()> {
+        let mut table = pregame(TableId::new(1).unwrap());
+        terminal(&mut table)?;
+        table.convert_to_replay()?;
+        let owner = NoteOwner {
+            name: "Spectator".into(),
+            notes: vec![String::new(); 55],
+        };
+        table
+            .game_mut()
+            .unwrap()
+            .spectator_notes
+            .insert(UserId::new(3).unwrap(), owner.clone());
+        table.game_mut().unwrap().notes[1][2] = "note".into();
+        table.chat.push(TableChat {
+            id: Some(7),
+            user: Some(UserId::new(1).unwrap()),
+            message: hanabi_protocol::ChatMessage::public(
+                "hello",
+                hanabi_protocol::ChatAuthor::User {
+                    username: "Alice".into(),
+                },
+                hanabi_protocol::Timestamp::from(OffsetDateTime::now_utc()),
+            )
+            .into(),
+        });
+        let expected = serde_json::to_value(&table)?;
+        let (encoded, _) = encode(&mut table, &SavedParts::default())?;
+        ensure!(
+            serde_json::to_value(&table)? == expected,
+            "Encoding did not put the table's lists back"
+        );
+        let parts = encoded.changes.written.clone();
+        for key in [
+            "chat/0",
+            "step/0",
+            "notes/1",
+            "spectatorNotes/3",
+            "game/start",
+        ] {
+            ensure!(
+                parts.iter().any(|(part, _)| part == key),
+                "Missing part {key}"
+            );
+        }
+        ensure!(!encoded.head.contains("hello"), "The head kept the chat");
+        let head: Value = serde_json::from_str(&encoded.head)?;
+        ensure!(
+            head["phase"]["snapshot"].get("players").is_none()
+                && head["phase"]["snapshot"]["game"].get("setup").is_none(),
+            "The head kept the game's start"
+        );
+        let decoded = decode(&encoded.head, &parts)?;
+        ensure!(serde_json::to_value(&decoded)? == expected);
+        // The head cannot hold a list, and parts cannot have gaps.
+        let inline = serde_json::to_string(&table)?;
+        ensure!(decode(&inline, &[]).is_err());
+        let gap = parts
+            .iter()
+            .filter(|(key, _)| key != "step/0")
+            .cloned()
+            .collect::<Vec<_>>();
+        ensure!(decode(&encoded.head, &gap).is_err());
+        let mut invalid = parts.clone();
+        invalid.push(("spectatorNotes/not-a-user".into(), json!(owner).to_string()));
+        ensure!(decode(&encoded.head, &invalid).is_err());
+        Ok(())
+    }
+    #[test]
+    fn saves_write_only_new_entries_and_rewrite_lists_that_do_not_continue() -> Result<()> {
+        let mut table = pregame(TableId::new(1).unwrap());
+        terminal(&mut table)?;
+        table.convert_to_replay()?;
+        let message = |id: i32| TableChat {
+            id: Some(id),
+            user: Some(UserId::new(1).unwrap()),
+            message: hanabi_protocol::ChatMessage::public(
+                format!("message {id}"),
+                hanabi_protocol::ChatAuthor::User {
+                    username: "Alice".into(),
+                },
+                hanabi_protocol::Timestamp::from(OffsetDateTime::now_utc()),
+            )
+            .into(),
+        };
+        let keys = |encoded: &Encoded| {
+            encoded
+                .changes
+                .written
+                .iter()
+                .map(|(key, _)| key.clone())
+                .collect::<Vec<_>>()
+        };
+        table.chat = vec![message(1), message(2)];
+        let (_, saved) = encode(&mut table, &SavedParts::default())?;
+        table.chat.push(message(3));
+        let (grown, saved) = encode(&mut table, &saved)?;
+        ensure!(
+            keys(&grown) == ["chat/2"] && grown.changes.removed.is_empty(),
+            "A new message rewrote other parts: {:?}",
+            keys(&grown)
+        );
+        let (unchanged, _) = encode(&mut table, &saved)?;
+        ensure!(
+            unchanged.changes.written.is_empty(),
+            "An unchanged table rewrote parts"
+        );
+        table.chat.remove(0);
+        let (rewritten, _) = encode(&mut table, &saved)?;
+        ensure!(
+            keys(&rewritten) == ["chat/0", "chat/1"] && rewritten.changes.removed == ["chat/2"],
+            "A chat that does not continue the saved one was not rewritten: {:?}",
+            keys(&rewritten)
+        );
+        Ok(())
+    }
+}
