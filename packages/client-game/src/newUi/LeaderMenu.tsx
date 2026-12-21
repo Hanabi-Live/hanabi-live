@@ -1,5 +1,5 @@
 import { FitText } from "@hanabi-live/client-core/FitText.tsx";
-import { store } from "@hanabi-live/client-core/store.ts";
+import { isReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { Spectator } from "@hanabi-live/data";
@@ -49,11 +49,7 @@ export function LeaderMenu({
     const previousLeader = previousLeaderRef.current;
     previousLeaderRef.current = leader;
     const crown = crownRef.current;
-    if (
-      crown === null
-      || previousLeader === leader
-      || store.getState().session.settings.reducedMotion
-    ) {
+    if (crown === null || previousLeader === leader || isReducedMotion()) {
       return undefined;
     }
 

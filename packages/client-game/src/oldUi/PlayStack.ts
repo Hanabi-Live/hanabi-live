@@ -1,4 +1,4 @@
-import { store } from "@hanabi-live/client-core/store.ts";
+import { isReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import Konva from "konva";
 import { PLAY_ANIMATION_SECONDS } from "../constants.ts";
 import { animate } from "./konvaHelpers.ts";
@@ -34,10 +34,7 @@ export class PlayStack extends Konva.Group {
 
     // Instead of fading out, the card is sucked into the hole; it is hidden once it has vanished.
     // With reduced motion, it fades out.
-    const vortex =
-      hidden
-      && !globals.animateFast
-      && !store.getState().session.settings.reducedMotion;
+    const vortex = hidden && !globals.animateFast && !isReducedMotion();
     if (vortex) {
       layoutChild.card.vortex(PLAY_ANIMATION_SECONDS, () => {
         layoutChild.opacity(0);

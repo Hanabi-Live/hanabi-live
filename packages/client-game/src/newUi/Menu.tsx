@@ -3,10 +3,12 @@
  * class `tw:relative`, which is as wide as the button.
  */
 
-import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
+import {
+  isReducedMotion,
+  useReducedMotion,
+} from "@hanabi-live/client-core/fade.ts";
 import { getFadeTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { getScreenScale } from "@hanabi-live/client-core/screenScale.ts";
-import { store } from "@hanabi-live/client-core/store.ts";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useCloseOnOutsideClick } from "./hooks.ts";
 import { PANEL_RADIUS } from "./layoutSizes.ts";
@@ -299,7 +301,7 @@ export function useMenuFade(
 
   useLayoutEffect(() => {
     const layer = layerRef.current;
-    if (layer === null || store.getState().session.settings.reducedMotion) {
+    if (layer === null || isReducedMotion()) {
       return undefined;
     }
     // A menu above its button moves up as it opens, and a menu below it moves down.

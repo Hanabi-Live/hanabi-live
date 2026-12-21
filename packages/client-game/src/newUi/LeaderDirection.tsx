@@ -1,7 +1,7 @@
 // A large ">>" or "<<" in the middle of the table, which flashes on each move of the shared replay
 // leader, as on the classic screen. A spectator who follows the leader sees which way they went.
 
-import { store } from "@hanabi-live/client-core/store.ts";
+import { isReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { State } from "../types/State.ts";
 import { CLOSE_FADE, fadeOutCopy } from "./motion.ts";
@@ -70,7 +70,7 @@ function LeaderArrows({
     return () => {
       const shown = Number(getComputedStyle(arrows).opacity);
       flash.current?.cancel();
-      if (!(shown > 0) || store.getState().session.settings.reducedMotion) {
+      if (!(shown > 0) || isReducedMotion()) {
         return;
       }
 

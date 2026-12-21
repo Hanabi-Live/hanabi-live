@@ -1,10 +1,12 @@
 // The bubble of the cards that a card can still be, which opens over the card.
 
 import { getCardCornerRadius } from "@hanabi-live/client-core/cardArt/constants.ts";
-import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
+import {
+  isReducedMotion,
+  useReducedMotion,
+} from "@hanabi-live/client-core/fade.ts";
 import { getFadeTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { getScreenScale } from "@hanabi-live/client-core/screenScale.ts";
-import { store } from "@hanabi-live/client-core/store.ts";
 import {
   ARROW_SIZE_IN_PIXELS,
   CLOSE_DURATION_IN_MILLISECONDS,
@@ -579,7 +581,7 @@ function PossibleCardsGrid({
       || side === undefined
       || element === null
       || fadedIn.current
-      || store.getState().session.settings.reducedMotion
+      || isReducedMotion()
     ) {
       return;
     }
@@ -619,7 +621,7 @@ function PossibleCardsGrid({
   useLayoutEffect(() => {
     const element = ref.current;
     return () => {
-      if (element === null || store.getState().session.settings.reducedMotion) {
+      if (element === null || isReducedMotion()) {
         return;
       }
       const style = getComputedStyle(element);

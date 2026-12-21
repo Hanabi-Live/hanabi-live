@@ -8,6 +8,7 @@
 
 import "@hanabi-live/client-core/zodConfig.ts"; // eslint-disable-line import-x/no-unassigned-import
 
+import { isReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { loadCachedReducedMotion } from "@hanabi-live/client-core/reducedMotionCache.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { TAB_TRANSITION_CLASS_NAME } from "@hanabi-live/client-core/tabClassName.ts";
@@ -65,7 +66,7 @@ function renderTable() {
  * "reducedMotionCache.ts").
  */
 function animateProfileTabs() {
-  if (store.getState().session.settings.reducedMotion) {
+  if (isReducedMotion()) {
     return;
   }
   for (const tab of document.querySelectorAll("#profile-buttons a")) {

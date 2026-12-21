@@ -1,7 +1,7 @@
 // A tooltip that opens beside an anchor element. The bubble is a manual popover, so it is drawn in
 // the top layer above every other element, including modals.
 
-import { store } from "./store.ts";
+import { isReducedMotion } from "./fade.ts";
 import { getVisibleEdge, pixels } from "./visibleEdge.ts";
 
 /**
@@ -36,7 +36,7 @@ export const CLOSE_DURATION_IN_MILLISECONDS = 80;
  * they open and close at once.
  */
 function getFadeDurations(): { open: number; close: number } {
-  return store.getState().session.settings.reducedMotion
+  return isReducedMotion()
     ? {
         open: 0,
         close: 0,

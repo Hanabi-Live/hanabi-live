@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { FADE_TIME_MS } from "./constants.ts";
-import { useAppSelector } from "./store.ts";
+import { store, useAppSelector } from "./store.ts";
 
 /**
  * The classes of an element that fades in when it appears, either when React adds it or when it
@@ -20,6 +20,14 @@ export function getFadeStyle(
   milliseconds = FADE_TIME_MS,
 ): React.CSSProperties {
   return { transitionDuration: reducedMotion ? "0s" : `${milliseconds}ms` };
+}
+
+/**
+ * Whether the player turned on the "Reduced motion" setting, for code outside React. React
+ * components use `useReducedMotion`, which renders again when the setting changes.
+ */
+export function isReducedMotion(): boolean {
+  return store.getState().session.settings.reducedMotion;
 }
 
 /** Whether the player turned on the "Reduced motion" setting. */

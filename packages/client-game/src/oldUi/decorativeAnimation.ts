@@ -1,4 +1,4 @@
-import { store } from "@hanabi-live/client-core/store.ts";
+import { isReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { areReplayAnimationsOn } from "../replayAnimations.ts";
 import { globals } from "./UiGlobals.ts";
 
@@ -10,7 +10,7 @@ import { globals } from "./UiGlobals.ts";
 export function skipsDecorativeAnimation(): boolean {
   return (
     globals.animateFast
-    || store.getState().session.settings.reducedMotion
+    || isReducedMotion()
     || (globals.state.replay.segment !== undefined && !areReplayAnimationsOn())
   );
 }

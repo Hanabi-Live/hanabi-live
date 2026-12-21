@@ -1,4 +1,4 @@
-import { store } from "@hanabi-live/client-core/store.ts";
+import { isReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { CARD_ANIMATION_LENGTH_SECONDS } from "../../../constants.ts";
 import {
   startEmptyDeckAnimation,
@@ -25,7 +25,7 @@ export function onCardsRemainingChanged(
     cardsRemainingInTheDeck === 0
     && previousCardsRemaining === 1
     && !globals.animateFast
-    && !store.getState().session.settings.reducedMotion
+    && !isReducedMotion()
     && globals.state.replay.segment === undefined
   ) {
     startEmptyDeckAnimation(CARD_ANIMATION_LENGTH_SECONDS);

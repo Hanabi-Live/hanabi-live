@@ -1,8 +1,8 @@
 // Shows a clue that was just given: a rail runs from the giver's name to the receiver's name, and a
 // token lands on every touched card.
 
+import { isReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { measure } from "@hanabi-live/client-core/screenScale.ts";
-import { store } from "@hanabi-live/client-core/store.ts";
 import { EASE_OUT_BACK, getAnimationsById } from "./motion.ts";
 
 /**
@@ -44,7 +44,7 @@ export function animateClue(root: HTMLElement): void {
   // The rail and the fall of the tokens show what the clue did, so they always play. The pops past
   // full size and the bounce of a token only decorate them, so "Reduced motion" leaves them out:
   // each part fades in instead, and a token falls straight to its place.
-  const decorated = !store.getState().session.settings.reducedMotion;
+  const decorated = !isReducedMotion();
   const small = decorated ? 0.2 : 1;
   const popEasing = decorated ? EASE_OUT_BACK : "ease-out";
 

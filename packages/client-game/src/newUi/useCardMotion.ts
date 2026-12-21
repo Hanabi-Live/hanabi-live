@@ -1,8 +1,8 @@
 // Moves the cards of the redesigned game screen from where they were to where they are, when the
 // game advances or the replay steps through a turn, and shows the changes of the score.
 
+import { isReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { setScreenScale } from "@hanabi-live/client-core/screenScale.ts";
-import { store } from "@hanabi-live/client-core/store.ts";
 import type { CardOrder, GameState, StateClue } from "@hanabi-live/game";
 import { getUnadjustedClueTokens } from "@hanabi-live/game";
 import type { RefObject } from "react";
@@ -323,7 +323,7 @@ export function useCardMotion(
         effects,
       );
 
-      if (!store.getState().session.settings.reducedMotion) {
+      if (!isReducedMotion()) {
         animateScoreChanges(
           root,
           previous.shownState,

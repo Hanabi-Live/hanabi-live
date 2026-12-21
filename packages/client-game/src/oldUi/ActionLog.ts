@@ -1,4 +1,4 @@
-import { store } from "@hanabi-live/client-core/store.ts";
+import { isReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { assertDefined, eRange } from "complete-common";
 import Konva from "konva";
 import type { LogLine } from "../logText.ts";
@@ -79,7 +79,7 @@ export class ActionLog extends Konva.Group {
       Math.abs(shift) === 1
       && globals.state.replay.segment !== undefined
       && !globals.animateFast
-      && !store.getState().session.settings.reducedMotion
+      && !isReducedMotion()
       && this.texts.every((text, i) => {
         // Every visible line that stays on the screen must keep its text. Do not check the hidden
         // lines: the hidden line below is empty before a new log line arrives.

@@ -2,7 +2,7 @@
 // screens and the classic screen's chat window.
 
 import { FADE_TIME_MS } from "./constants.ts";
-import { store } from "./store.ts";
+import { isReducedMotion } from "./fade.ts";
 
 const FADE_ANIMATION_ID = "fade";
 
@@ -45,7 +45,7 @@ export function isElementShown(element: HTMLElement): boolean {
  * setting, it shows and goes at once.
  */
 export function getFadeTimeMs(): number {
-  return store.getState().session.settings.reducedMotion ? 0 : FADE_TIME_MS;
+  return isReducedMotion() ? 0 : FADE_TIME_MS;
 }
 
 export function fadeIn(element: HTMLElement): void {

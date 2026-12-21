@@ -2,11 +2,11 @@
 // through a turn, as the classic game screen does.
 
 import { getCardCornerRadius } from "@hanabi-live/client-core/cardArt/constants.ts";
+import { isReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import {
   getScreenScale,
   measure,
 } from "@hanabi-live/client-core/screenScale.ts";
-import { store } from "@hanabi-live/client-core/store.ts";
 import type { CardOrder } from "@hanabi-live/game";
 import { MAX_STRIKES } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS, clamp } from "complete-common";
@@ -475,10 +475,7 @@ export function animateCardMoves(
       continue;
     }
 
-    if (
-      now.place === HOLE_PLACE
-      && !store.getState().session.settings.reducedMotion
-    ) {
+    if (now.place === HOLE_PLACE && !isReducedMotion()) {
       animateIntoHole(element, from, to);
       continue;
     }
@@ -552,7 +549,7 @@ const markerReveals = new WeakMap<HTMLElement, object>();
 function showMarker(marker: HTMLElement) {
   marker.style.opacity = "";
   // The fade only decorates the outline, so "Reduced motion" leaves it out.
-  if (!store.getState().session.settings.reducedMotion) {
+  if (!isReducedMotion()) {
     marker.animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: MOVED_CARD_MARKER_FADE_MILLISECONDS,
       easing: "ease-out",
@@ -679,7 +676,7 @@ function animateToss(
 ) {
   // The growth, the tilt, and the landing only decorate the move, so "Reduced motion" leaves them
   // out.
-  const decorated = !store.getState().session.settings.reducedMotion;
+  const decorated = !isReducedMotion();
   const id =
     bounce?.live === true ? PLAY_EFFECT_ANIMATION_ID : CARD_MOVE_ANIMATION_ID;
   const rest = rectCenter(to);
@@ -1159,7 +1156,7 @@ function animateSpecialMove(
     if (stackSlot === null) {
       return false;
     }
-    if (effects.live && !store.getState().session.settings.reducedMotion) {
+    if (effects.live && !isReducedMotion()) {
       const strikeBox =
         misplay.strikeIndex === undefined
           ? undefined
