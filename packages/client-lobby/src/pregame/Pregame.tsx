@@ -35,7 +35,12 @@ import {
 } from "@hanabi-live/client-core/usersSlice.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { TableId } from "@hanabi-live/data";
-import type { GameOptions, NumPlayers, PlayerIndex } from "@hanabi-live/game";
+import type {
+  GameOptions,
+  NumPlayers,
+  PlayerIndex,
+  Variant,
+} from "@hanabi-live/game";
 import {
   MIN_PLAYERS,
   getCardsPerHand,
@@ -44,7 +49,6 @@ import {
   getMinEfficiency,
   getStartingDeckSize,
   getStartingPace,
-  getVariantByRecipe,
 } from "@hanabi-live/game";
 import { useEffect, useState } from "react";
 import { ExternalLink } from "../ExternalLink.tsx";
@@ -139,6 +143,7 @@ export function Pregame(): React.JSX.Element | undefined {
           <StartingStats
             numPlayers={numPlayers}
             options={game.settings.options}
+            variant={variant}
           />
           {hasOptions && (
             <ul
@@ -229,11 +234,12 @@ export function Pregame(): React.JSX.Element | undefined {
 function StartingStats({
   numPlayers,
   options,
+  variant,
 }: {
   readonly numPlayers: NumPlayers;
   readonly options: GameOptions;
+  readonly variant: Variant;
 }) {
-  const variant = getVariantByRecipe(options.variantRecipe);
   const fullOptions = {
     ...options,
     numPlayers,
