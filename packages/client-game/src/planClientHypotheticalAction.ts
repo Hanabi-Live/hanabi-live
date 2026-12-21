@@ -1,14 +1,12 @@
 import { getInitialCardState } from "@hanabi-live/game";
-import type {
-  HypotheticalActionIntent,
-  PlanHypotheticalActionContext,
-} from "./hypotheticalPlanning.ts";
+import type { PlanHypotheticalActionContext } from "./hypotheticalPlanning.ts";
 import { planHypotheticalAction } from "./hypotheticalPlanning.ts";
 import type { HypotheticalGameAction } from "./hypotheticalState.ts";
+import type { ClientAction } from "./types/ClientAction.ts";
 
 /** Adapts the client's available card views to the hypothetical planner. */
 export function planClientHypotheticalAction(
-  intent: HypotheticalActionIntent,
+  intent: ClientAction,
   context: PlanHypotheticalActionContext,
 ): readonly HypotheticalGameAction[] | undefined {
   const { gameState, metadata, variant, cardIdentities, cardViews } = context;

@@ -28,15 +28,7 @@ import { assertDefined } from "complete-common";
 import { possibleCardsFromNoteAndClues } from "./cardPresentation.ts";
 import type { HypotheticalGameAction } from "./hypotheticalState.ts";
 import type { CardNote } from "./types/CardNote.ts";
-
-export type HypotheticalActionIntent =
-  | { readonly type: "play"; readonly order: CardOrder }
-  | { readonly type: "discard"; readonly order: CardOrder }
-  | {
-      readonly type: "clue";
-      readonly receiverIndex: PlayerIndex;
-      readonly clue: MsgClue;
-    };
+import type { ClientAction } from "./types/ClientAction.ts";
 
 /** Plain data from a card view needed to reproduce its hypothetical behavior. */
 export interface HypotheticalCardView {
@@ -257,7 +249,7 @@ function getMorphedStackBaseRank(
 
 /** Returns the game actions for a hypothetical intent, or undefined when it cannot be planned. */
 export function planHypotheticalAction(
-  intent: HypotheticalActionIntent,
+  intent: ClientAction,
   context: PlanHypotheticalActionContext,
 ): readonly HypotheticalGameAction[] | undefined {
   const { gameState, metadata, variant } = context;

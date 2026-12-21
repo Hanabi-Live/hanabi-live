@@ -22,7 +22,6 @@ import {
 import { currentState } from "./gameSession.ts";
 import { gameUpdated } from "./gameSlice.ts";
 import type {
-  HypotheticalActionIntent,
   HypotheticalCard,
   HypotheticalCardView,
 } from "./hypotheticalPlanning.ts";
@@ -345,9 +344,7 @@ export function getHypotheticalClueTouches(
  */
 let sentMoveFrom: HypotheticalState | undefined;
 
-function planAndSendHypotheticalAction(
-  intent: HypotheticalActionIntent,
-): boolean {
+function planAndSendHypotheticalAction(intent: ClientAction): boolean {
   const state = withSentMorphs(currentState());
   const { shared, ownHypothetical, hypothetical } = state.replay;
   assertDefined(hypothetical, "There is no hypothetical.");
