@@ -226,33 +226,15 @@ export function loadGameJson(gameJson: JsonGame): State {
   }, state.ongoingGame);
 
   return {
+    ...state,
     visibleState: game,
     ongoingGame: game,
     replay: {
       ...state.replay,
       states,
     },
-    cardIdentities: [],
-
     playing: false,
-    shadowing: false,
     finished: true,
-    notes: {
-      ourNotes: [],
-      allNotes: [],
-      efficiencyModifier: 0,
-    },
-
-    startedAt: undefined,
-    finishedAt: undefined,
-
-    metadata,
-    premove: undefined,
-    pause: {
-      pausingPlayerIndex: undefined,
-      queued: false,
-    },
-    spectators: [],
   };
 }
 
