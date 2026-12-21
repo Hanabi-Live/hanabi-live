@@ -1,10 +1,3 @@
-import { getRankLabel } from "@hanabi-live/client-core/constants.ts";
-import {
-  CORNER_INSET_PER_WIDTH,
-  getFill,
-  getInk,
-  useColorblindMode,
-} from "./cardFace.ts";
 // The label in the corners of a card: its rank, painted with a brush, and the suit's letter in
 // colorblind mode. Some variants put other signs there: the two colors of a dual-color suit, the
 // direction of a reversed suit, and the sign of an inverted suit.
@@ -14,6 +7,7 @@ import {
   CARD_W,
   getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
+import { getRankLabel } from "@hanabi-live/client-core/constants.ts";
 import type { Color, Rank, Suit, Variant } from "@hanabi-live/game";
 import { StackDirection, hasReversedSuits } from "@hanabi-live/game";
 import { useId } from "react";
@@ -25,6 +19,12 @@ import {
 } from "../variantDrawing.ts";
 import type { BrushGlyph } from "./brushGlyphs.ts";
 import { RANK_GLYPH_BOX, getBrushGlyph } from "./brushGlyphs.ts";
+import {
+  CORNER_INSET_PER_WIDTH,
+  getFill,
+  getInk,
+  useColorblindMode,
+} from "./cardFace.ts";
 
 /**
  * The width of the outline around the rank in a card's corner, in the card's own units. Half of it
@@ -33,11 +33,14 @@ import { RANK_GLYPH_BOX, getBrushGlyph } from "./brushGlyphs.ts";
  */
 export const RANK_OUTLINE_WIDTH = 8;
 
+/** How far the signs in a card's corners are from its edges, in the card's own units. */
+const CORNER_INSET = CORNER_INSET_PER_WIDTH * CARD_W;
+
 /**
  * Where the paint of the rank in a card's corner starts, from the card's left and top edges, in the
  * card's own units. Its outline is in the corner's inset.
  */
-const RANK_CORNER = CORNER_INSET_PER_WIDTH * CARD_W + RANK_OUTLINE_WIDTH / 2;
+const RANK_CORNER = CORNER_INSET + RANK_OUTLINE_WIDTH / 2;
 
 /** How far the rank's path moves down to put the top of its paint in the card's corner. */
 const RANK_OFFSET_Y = RANK_CORNER - RANK_GLYPH_BOX.top;
@@ -191,11 +194,11 @@ export function getCornerParts({
   const copies =
     glyph !== undefined && showTurnedOver ? [false, true] : [false];
   for (const turnedOver of copies) {
-    if (letterGlyph !== undefined) {
+    if (suitLetter !== undefined && letterGlyph !== undefined) {
       parts.push(
         place(
           "suitLetter",
-          suitLetter ?? "",
+          suitLetter,
           letterGlyph,
           RANK_CORNER + letterSpaceWidth - letterGlyph.right,
           RANK_OFFSET_Y,
@@ -204,11 +207,11 @@ export function getCornerParts({
         ),
       );
     }
-    if (glyph !== undefined) {
+    if (rankLabel !== undefined && glyph !== undefined) {
       parts.push(
         place(
           "rank",
-          rankLabel ?? "",
+          rankLabel,
           glyph,
           rankLeft - glyph.left,
           RANK_OFFSET_Y,
@@ -411,13 +414,13 @@ export function getDirectionArrow(
  */
 function useSuitFill(
   suit: Suit,
-  colorblindMode: boolean,
   top: number,
   bottom: number,
 ): {
   readonly fill: string;
   readonly gradient: React.JSX.Element | undefined;
 } {
+  const colorblindMode = useColorblindMode();
   const gradientId = useId();
   if (suit.fillColors === undefined) {
     return {
@@ -460,12 +463,10 @@ export function DirectionArrow({
   readonly direction: "up" | "down";
   readonly suit: Suit;
 }): React.JSX.Element {
-  const colorblindMode = useColorblindMode();
   const { width, height, shaftWidth, headLength, outlineWidth } =
     DIRECTION_ARROW;
-  const inset = CORNER_INSET_PER_WIDTH * CARD_W;
-  const left = CARD_W - inset - width;
-  const top = CARD_H - inset - height;
+  const left = CARD_W - CORNER_INSET - width;
+  const top = CARD_H - CORNER_INSET - height;
   const middle = left + width / 2;
   const shaftLeft = middle - shaftWidth / 2;
   const shaftRight = middle + shaftWidth / 2;
@@ -486,12 +487,7 @@ export function DirectionArrow({
     `H ${shaftLeft}`,
     "Z",
   ].join(" ");
-  const { fill, gradient } = useSuitFill(
-    suit,
-    colorblindMode,
-    top,
-    top + height,
-  );
+  const { fill, gradient } = useSuitFill(suit, top, top + height);
 
   return (
     <svg
@@ -529,21 +525,18 @@ export function InvertedSign({
   readonly suit: Suit;
   readonly besideArrow: boolean;
 }): React.JSX.Element {
-  const colorblindMode = useColorblindMode();
   const height =
     DIRECTION_ARROW.height
     * (besideArrow ? INVERTED_SIGN_BESIDE_ARROW_SCALE : 1);
   const scale = height / INVERTED_SIGN.height;
-  const inset = CORNER_INSET_PER_WIDTH * CARD_W;
   const right =
     CARD_W
-    - inset
+    - CORNER_INSET
     - (besideArrow ? DIRECTION_ARROW.width + INVERTED_SIGN_ARROW_GAP : 0);
   const centerX = right - (INVERTED_SIGN.width / 2) * scale;
-  const centerY = CARD_H - inset - height / 2;
+  const centerY = CARD_H - CORNER_INSET - height / 2;
   const { fill, gradient } = useSuitFill(
     suit,
-    colorblindMode,
     -INVERTED_SIGN.height / 2,
     INVERTED_SIGN.height / 2,
   );
