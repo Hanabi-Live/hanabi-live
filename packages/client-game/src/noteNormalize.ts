@@ -4,10 +4,9 @@
 import { countCharacters } from "@hanabi-live/client-core/LengthCounter.tsx";
 import { MAX_NOTE_LENGTH } from "@hanabi-live/data";
 import type { Variant } from "@hanabi-live/game";
+import { BRACKETED_PATTERN } from "./noteParse.ts";
+import { TURN_PATTERN } from "./noteSections.ts";
 import { spaceIdentityKeyword } from "./reducers/noteIdentity.ts";
-
-/** The turn at the start of a part of a note, such as "#3 ". */
-const TURN_PATTERN = /^#\d+\s+/u;
 
 /**
  * Writes card identities with the suit before the rank and a space after each comma, such as
@@ -17,8 +16,8 @@ const TURN_PATTERN = /^#\d+\s+/u;
  */
 export function normalizeNote(variant: Variant, note: string): string {
   const normalized = note
-    .replaceAll(/\[(?<keyword>[^[\]]*)\]/gu, (bracketed, keyword: string) => {
-      const identities = spaceIdentityKeyword(variant, keyword);
+    .replaceAll(BRACKETED_PATTERN, (bracketed) => {
+      const identities = spaceIdentityKeyword(variant, bracketed.slice(1, -1));
       return identities === undefined ? bracketed : `[${identities}]`;
     })
     .split("|")

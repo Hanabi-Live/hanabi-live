@@ -16,6 +16,7 @@ import { currentState, currentVariant } from "./gameSession.ts";
 import { gameUpdated } from "./gameSlice.ts";
 import { checkOurNote } from "./noteCheckImpossibility.ts";
 import { normalizeNote } from "./noteNormalize.ts";
+import { NOTE_SEPARATOR } from "./noteSections.ts";
 
 /** The keys that remove the separator that editing adds, when they are the first key pressed. */
 export const REMOVE_PIPE_KEYS = new ReadonlySet([
@@ -28,8 +29,6 @@ export const REMOVE_PIPE_KEYS = new ReadonlySet([
   "End",
   "Home",
 ]);
-/** The separator that editing adds after a note, so that the player can add to it. */
-export const NOTE_SEPARATOR = " | ";
 
 export const NOTE_LENGTH_LIMIT = {
   max: MAX_NOTE_LENGTH,

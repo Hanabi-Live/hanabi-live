@@ -13,6 +13,9 @@ import {
 import * as noteIdentity from "./reducers/noteIdentity.ts";
 import type { CardNote } from "./types/CardNote.ts";
 
+/** Text in square brackets, such as "[r1]". A bracket that is not closed is not part of it. */
+export const BRACKETED_PATTERN = /\[[^[\]]*\]/gu;
+
 /** The note that each variant gives an empty text, by the recipe of the variant. */
 const emptyNotes: Map<string, CardNote> = new Map<string, CardNote>();
 

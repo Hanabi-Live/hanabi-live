@@ -2,11 +2,18 @@
 // both game screens.
 
 import type { Variant } from "@hanabi-live/game";
-import { noteEqual, noteHasMeaning, parseNote } from "./noteParse.ts";
+import {
+  BRACKETED_PATTERN,
+  noteEqual,
+  noteHasMeaning,
+  parseNote,
+} from "./noteParse.ts";
 import {
   changeTurnSection,
+  NOTE_SEPARATOR,
   parseNoteSections,
   sortSections,
+  TURN_PATTERN,
 } from "./noteSections.ts";
 
 /** What a right-click on a card does to its note. */
@@ -104,7 +111,9 @@ function protectNote(variant: Variant, text: string): string {
 function stripProse(text: string): string {
   // A bracket that is not closed is prose. It must not take the text up to the end of the next
   // bracket with it.
-  return (text.match(/\[[^[\]]*\]/gu) ?? []).join(" ");
+  return Array.from(text.matchAll(BRACKETED_PATTERN), ([token]) => token).join(
+    " ",
+  );
 }
 
 /** Whether a note changes the border of a card: chop moved, finessed, or permission to discard. */
@@ -156,7 +165,7 @@ function removeOtherBorderWords(
 ): string {
   return affectsBorder(variant, kept)
     ? text
-        .replaceAll(/\[[^[\]]*\]/gu, (token) =>
+        .replaceAll(BRACKETED_PATTERN, (token) =>
           token === kept || !affectsBorder(variant, token) ? token : "",
         )
         .replaceAll(/\s+/gu, " ")
@@ -173,7 +182,7 @@ function replaceLastPart(note: string, last: string): string {
 
 /** Joins the parts of a note to a new last part. */
 function joinParts(earlierParts: string, last: string): string {
-  return `${earlierParts}${earlierParts === "" ? "" : " | "}${last}`;
+  return `${earlierParts}${earlierParts === "" ? "" : NOTE_SEPARATOR}${last}`;
 }
 
 /** Adds a word, such as "f", after the last part of a note. */
@@ -256,7 +265,7 @@ export function prependTurnToNote(
     variant,
     existingNote,
     `#${turn}`,
-    (last, word) => `${word} ${last.replace(/^#\d+(?:\s+|$)/u, "")}`,
+    (last, word) => `${word} ${last.replace(TURN_PATTERN, "")}`,
     false,
   );
   return newLast === undefined

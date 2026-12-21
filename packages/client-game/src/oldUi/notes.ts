@@ -14,11 +14,11 @@ import type { CardOrder } from "@hanabi-live/game";
 import { ReadonlySet } from "complete-common";
 import type { Root } from "react-dom/client";
 import { takesNote } from "../cardOrders.ts";
+import { NOTE_SEPARATOR } from "../noteSections.ts";
 import {
   getOurNote,
   getShownNoteHtml,
   NOTE_LENGTH_LIMIT,
-  NOTE_SEPARATOR,
   REMOVE_PIPE_KEYS,
   savedNote,
   set,

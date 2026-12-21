@@ -10,11 +10,11 @@ export interface NoteSection {
   readonly text: string;
 }
 
-/** What joins the sections of a note. */
-const SECTION_SEPARATOR = " | ";
+/** What joins the sections of a note, and the parts of a note on the classic screen. */
+export const NOTE_SEPARATOR = " | ";
 
 /** The turn at the start of a section, such as "#3". */
-const TURN_PATTERN = /^#(?<turn>\d+)(?:\s+|$)/u;
+export const TURN_PATTERN = /^#(?<turn>\d+)(?:\s+|$)/u;
 
 /** Returns the text of a part of a note without the turn at its start, such as "#3". */
 export function removeSectionTurn(part: string): string {
@@ -71,7 +71,7 @@ export function parseNoteSections(note: string): readonly NoteSection[] {
             text:
               last.text === ""
                 ? trimmed
-                : `${last.text}${SECTION_SEPARATOR}${trimmed}`,
+                : `${last.text}${NOTE_SEPARATOR}${trimmed}`,
           },
     );
   }
@@ -115,11 +115,11 @@ export function joinNoteSections(sections: readonly NoteSection[]): string {
   return sortSections(
     [...turnTexts].map(([turn, texts]) => ({
       turn,
-      text: texts.join(SECTION_SEPARATOR),
+      text: texts.join(NOTE_SEPARATOR),
     })),
   )
     .map(({ turn, text }) => (turn === undefined ? text : `#${turn} ${text}`))
-    .join(SECTION_SEPARATOR);
+    .join(NOTE_SEPARATOR);
 }
 
 /** The sections of a note to edit on a turn: those of the note, and an empty one for the turn. */
