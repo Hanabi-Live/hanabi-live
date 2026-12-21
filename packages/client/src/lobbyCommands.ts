@@ -265,11 +265,8 @@ export function welcomeAfterReconnect(data: ServerEventData["welcome"]): void {
   welcome(data, true);
 }
 
-function welcome(data: ServerEventData["welcome"], reconnect: boolean) {
-  // Store some variables (mostly relating to our user account).
-  store.dispatch(userIdChanged(data.userId));
-  setTabAccount(data.userId);
-  store.dispatch(usernameChanged(data.username)); // We might have logged in with a different stylization
+/** Takes our account's settings and lists, and the users and tables, from a "welcome". */
+export function applyWelcome(data: ServerEventData["welcome"]): void {
   globals.muted = data.muted;
   store.dispatch(settingsChanged(data.settings));
   theme.setDarkMode(data.settings.darkMode);
@@ -277,6 +274,14 @@ function welcome(data: ServerEventData["welcome"], reconnect: boolean) {
   store.dispatch(blockedChanged(data.blocked));
   store.dispatch(usersListed(data.users));
   store.dispatch(tablesListed(data.tables));
+}
+
+function welcome(data: ServerEventData["welcome"], reconnect: boolean) {
+  // Store some variables (mostly relating to our user account).
+  store.dispatch(userIdChanged(data.userId));
+  setTabAccount(data.userId);
+  store.dispatch(usernameChanged(data.username)); // We might have logged in with a different stylization
+  applyWelcome(data);
 
   // Download what a game needs while we are in the lobby. The page does not download it before the
   // login, so that it does not slow down the first load. The New UI uses none of the classic

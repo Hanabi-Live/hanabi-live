@@ -11,21 +11,15 @@ import {
 import * as modals from "@hanabi-live/client-core/modals.ts";
 import { reloadOutdatedClient } from "@hanabi-live/client-core/outdatedClient.ts";
 import {
-  blockedChanged,
-  friendsChanged,
   joinedTableChanged,
   reconnectingChanged,
   serverRestartStarted,
-  settingsChanged,
 } from "@hanabi-live/client-core/sessionSlice.ts";
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
 import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import { tablesListed } from "@hanabi-live/client-core/tablesSlice.ts";
-import * as theme from "@hanabi-live/client-core/theme.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { typingCleared } from "@hanabi-live/client-core/typingSlice.ts";
-import { usersListed } from "@hanabi-live/client-core/usersSlice.ts";
 import {
   escapeHtml,
   setBrowserAddressBarPath,
@@ -44,7 +38,11 @@ import { VERSION, errorDetails, withTabAccount } from "@hanabi-live/data";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { commands } from "./commands.ts";
 import { sendErrorReports } from "./errors.ts";
-import { lobbyCommands, welcomeAfterReconnect } from "./lobbyCommands.ts";
+import {
+  applyWelcome,
+  lobbyCommands,
+  welcomeAfterReconnect,
+} from "./lobbyCommands.ts";
 import { ReconnectBackoff } from "./reconnect.ts";
 
 const reconnectBackoff = new ReconnectBackoff();
@@ -320,8 +318,6 @@ function onWelcomeAfterReconnect(
   globals.conn = conn;
   // We may have missed that someone stopped typing. The server tells us again who types now.
   store.dispatch(typingCleared());
-  store.dispatch(usersListed(data.users));
-  store.dispatch(tablesListed(data.tables));
   if (
     store.getState().session.screen === Screen.Game
     && gameSession.isOpen()
@@ -341,15 +337,11 @@ function onWelcomeAfterReconnect(
 }
 
 /**
- * After a reconnect, takes our settings from the server again, and goes back to the game that the
- * game screen shows.
+ * After a reconnect, takes our settings and the lists from the server again, and goes back to the
+ * game that the game screen shows.
  */
 function restoreGame(conn: Connection, data: ServerEventData["welcome"]) {
-  globals.muted = data.muted;
-  store.dispatch(settingsChanged(data.settings));
-  theme.setDarkMode(data.settings.darkMode);
-  store.dispatch(friendsChanged(data.friends));
-  store.dispatch(blockedChanged(data.blocked));
+  applyWelcome(data);
   const retained = getJoinedTableId();
   conn.on("tableJoined", (table) => {
     if (!isCurrentConnection(conn)) {
