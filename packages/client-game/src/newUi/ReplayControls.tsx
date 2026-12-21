@@ -48,7 +48,14 @@ import {
   RAISED_BUTTON_CLASS,
 } from "./surfaces.ts";
 
-const ICON_BUTTON_CLASS = `tw:flex tw:shrink-0 tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-game-control tw:border-0 tw:bg-button-translucent tw:hover:bg-button-translucent-hover tw:disabled:cursor-default tw:disabled:opacity-40 tw:disabled:hover:bg-button-translucent ${RAISED_BUTTON_CLASS}`;
+/** The shape of every button of the controls: a raised box that fades when it is disabled. */
+const BUTTON_SHAPE_CLASS = `tw:flex tw:shrink-0 tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-game-control tw:border-0 tw:disabled:cursor-default tw:disabled:opacity-40 ${RAISED_BUTTON_CLASS}`;
+
+/** The usual color of a button of the controls, which lets the bar show through it. */
+const TRANSLUCENT_BUTTON_CLASS =
+  "tw:bg-button-translucent tw:hover:bg-button-translucent-hover tw:disabled:hover:bg-button-translucent";
+
+const ICON_BUTTON_CLASS = `${BUTTON_SHAPE_CLASS} ${TRANSLUCENT_BUTTON_CLASS}`;
 
 /** The height of a step to the next or the previous turn, which is the height of the controls. */
 const STEP_HEIGHT_CLASS =
@@ -438,10 +445,9 @@ function LeaderMark({
   );
 }
 
-function leaderMarkTooltip(leader: {
-  readonly name: string;
-  readonly turn: number | undefined;
-}): string {
+function leaderMarkTooltip(
+  leader: Pick<TimelineLeader, "name" | "turn">,
+): string {
   const turn =
     leader.turn === undefined
       ? "this turn"
@@ -563,21 +569,50 @@ function StepButtons({
   );
 }
 
-/** The shape and color of the switch to follow the leader, an icon button. */
-const FOLLOW_BUTTON_SHAPE_CLASS = `tw:flex tw:size-11 tw:shrink-0 tw:text-[15px] tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-game-control tw:border-0 tw:bg-button-translucent tw:hover:bg-button-translucent-hover ${FADE_LAYER_PARENT_CLASS} ${RAISED_BUTTON_CLASS}`;
-
-/** The light color of a pressed switch, which fades in over the switch (see `FadeLayer`). */
-function PressedLayer({
+/**
+ * A button that stays pressed while its setting is on. It is lit while pressed: its light color
+ * fades in over it (see `FadeLayer`).
+ */
+function ToggleButton({
+  label,
   pressed,
+  tooltipHtml,
+  idleTextClass = "tw:text-game-text",
+  disabled = false,
+  onClick,
+  children,
 }: {
+  readonly label: string;
   readonly pressed: boolean;
+  readonly tooltipHtml: string;
+
+  /** The color of the content while the button is not pressed. */
+  readonly idleTextClass?: string;
+  readonly disabled?: boolean;
+  readonly onClick: () => void;
+  readonly children: React.ReactNode;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   return (
-    <FadeLayer
-      className="tw:bg-game-text tw:group-hover/layer:bg-white"
-      reducedMotion={useReducedMotion()}
-      shown={pressed}
-    />
+    <button
+      aria-label={label}
+      aria-pressed={pressed}
+      className={`${BUTTON_SHAPE_CLASS} tw:size-11 tw:text-[15px] ${TRANSLUCENT_BUTTON_CLASS} ${FADE_LAYER_PARENT_CLASS} ${
+        pressed ? "tw:text-card-ink" : idleTextClass
+      }`}
+      disabled={disabled}
+      onClick={onClick}
+      ref={tooltipRefHtml(tooltipHtml)}
+      style={getButtonTextColorStyle(pressed, reducedMotion)}
+      type="button"
+    >
+      <FadeLayer
+        className="tw:bg-game-text tw:group-hover/layer:bg-white"
+        reducedMotion={reducedMotion}
+        shown={pressed}
+      />
+      {children}
+    </button>
   );
 }
 
@@ -593,7 +628,6 @@ function FollowToggle({
 }: {
   readonly state: State;
 }): React.JSX.Element | undefined {
-  const reducedMotion = useReducedMotion();
   const { states, shared } = state.replay;
   // The leader always shows the shared turns.
   if (shared === undefined || shared.amLeader) {
@@ -617,20 +651,15 @@ function FollowToggle({
   }
 
   return (
-    <button
-      aria-label={`Follow ${shared.leader}`}
-      aria-pressed={following}
-      className={`${FOLLOW_BUTTON_SHAPE_CLASS} ${
-        following ? "tw:text-card-ink" : "tw:text-game-mode"
-      }`}
+    <ToggleButton
+      idleTextClass="tw:text-game-mode"
+      label={`Follow ${shared.leader}`}
       onClick={replay.toggleSharedSegments}
-      ref={tooltipRefHtml(tooltip)}
-      style={getButtonTextColorStyle(following, reducedMotion)}
-      type="button"
+      pressed={following}
+      tooltipHtml={tooltip}
     >
-      <PressedLayer pressed={following} />
       <ChainIcon linked={following} />
-    </button>
+    </ToggleButton>
   );
 }
 
@@ -756,11 +785,11 @@ function SpectatorHypotheticalControls({
 }
 
 /** A button of the controls of a hypothetical. It is the size of the button that enters one. */
-const HYPOTHETICAL_BUTTON_SHAPE_CLASS = `tw:flex tw:size-11 tw:shrink-0 tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-game-control tw:border-0 tw:text-[15px] tw:*:text-[17px] tw:disabled:cursor-default tw:disabled:opacity-40 ${RAISED_BUTTON_CLASS}`;
+const HYPOTHETICAL_BUTTON_SHAPE_CLASS = `${BUTTON_SHAPE_CLASS} tw:size-11 tw:text-[15px] tw:*:text-[17px]`;
 
-const HYPOTHETICAL_BUTTON_CLASS = `${HYPOTHETICAL_BUTTON_SHAPE_CLASS} tw:bg-button-translucent tw:text-game-text tw:hover:bg-button-translucent-hover tw:disabled:hover:bg-button-translucent`;
+const HYPOTHETICAL_BUTTON_CLASS = `${HYPOTHETICAL_BUTTON_SHAPE_CLASS} ${TRANSLUCENT_BUTTON_CLASS} tw:text-game-text`;
 
-/** A button that stays pressed while its setting is on. It is lit while pressed. */
+/** A `ToggleButton` with an icon. */
 function IconToggle({
   label,
   icon,
@@ -780,23 +809,16 @@ function IconToggle({
   readonly hotkey?: string;
   readonly onClick: () => void;
 }): React.JSX.Element {
-  const reducedMotion = useReducedMotion();
   return (
-    <button
-      aria-label={label}
-      aria-pressed={pressed}
-      className={`${HYPOTHETICAL_BUTTON_SHAPE_CLASS} tw:bg-button-translucent tw:hover:bg-button-translucent-hover tw:disabled:hover:bg-button-translucent ${FADE_LAYER_PARENT_CLASS} ${
-        pressed ? "tw:text-card-ink" : "tw:text-game-text"
-      }`}
+    <ToggleButton
       disabled={disabled}
+      label={label}
       onClick={onClick}
-      ref={tooltipRefHtml(`${escapeHtml(label)}: ${tooltip}${hotkey}`)}
-      style={getButtonTextColorStyle(pressed, reducedMotion)}
-      type="button"
+      pressed={pressed}
+      tooltipHtml={`${escapeHtml(label)}: ${tooltip}${hotkey}`}
     >
-      <PressedLayer pressed={pressed} />
-      <i aria-hidden="true" className={`fas ${icon}`} />
-    </button>
+      <i aria-hidden="true" className={`fas ${icon} tw:text-[17px]`} />
+    </ToggleButton>
   );
 }
 
