@@ -513,11 +513,7 @@ async fn spectators_receive_turns_between_the_game_state_and_loading_it() -> Res
         )
         .await?;
         h.barrier(index).await?;
-        let events = h
-            .frames(2)
-            .into_iter()
-            .filter(|(command, _)| command == "gameEvent")
-            .count();
+        let events = events(&h.frames(2), "gameEvent").len();
         ensure!(events > 0, "The spectator missed the turn");
         Ok(())
     })
@@ -598,11 +594,9 @@ async fn duck_clue_identity_is_private_in_live_history_and_recovery_but_not_comp
             let clue = action["clue"].clone();
             originals.push(clue.clone());
             for index in 0..5 {
-                let events = h
-                    .frames(index)
+                let events = events(&h.frames(index), "gameEvent")
                     .into_iter()
-                    .filter(|(name, _)| name == "gameEvent")
-                    .flat_map(|(_, body)| body["events"].as_array().unwrap().clone())
+                    .flat_map(|body| body["events"].as_array().unwrap().clone())
                     .filter(|event| event["type"] == "clue")
                     .collect::<Vec<_>>();
                 ensure!(events.len() == 1, "Missing live clue event");
@@ -723,7 +717,7 @@ async fn leader_transfers_announce_the_actor_and_target_once_to_the_table() -> R
             );
             h.barrier(0).await?;
             for index in 0..2 {
-                let messages = chat_messages(&h.frames(index));
+                let messages = events(&h.frames(index), "chat");
                 ensure!(
                     messages.len() == 1,
                     "Expected one leader-change announcement"
@@ -732,7 +726,7 @@ async fn leader_transfers_announce_the_actor_and_target_once_to_the_table() -> R
                 ensure!(messages[0]["kind"] == json!({"type":"public","author":{"type":"server"}}));
             }
             ensure!(
-                chat_messages(&h.frames(2)).is_empty(),
+                events(&h.frames(2), "chat").is_empty(),
                 "Leader notice leaked outside the table"
             );
             let table = h.snapshot(id).await?.0;
@@ -766,7 +760,7 @@ async fn leader_transfers_announce_the_actor_and_target_once_to_the_table() -> R
             h.barrier(0).await?;
             for index in 0..3 {
                 ensure!(
-                    chat_messages(&h.frames(index)).is_empty(),
+                    events(&h.frames(index), "chat").is_empty(),
                     "Rejected or duplicate transfer emitted chat"
                 );
             }
@@ -781,7 +775,7 @@ async fn leader_transfers_announce_the_actor_and_target_once_to_the_table() -> R
         h.barrier(0).await?;
         let expected = format!("{} has taken table ownership.", h.users[0].name);
         for index in 0..2 {
-            let messages = chat_messages(&h.frames(index));
+            let messages = events(&h.frames(index), "chat");
             ensure!(messages.len() == 1 && messages[0]["text"] == expected);
         }
         ensure!(h.snapshot(id).await?.0.owner.user_id == h.users[0].user);
@@ -1945,7 +1939,7 @@ async fn lowering_max_players_after_a_restart_keeps_the_owner() -> Result<()> {
         let frames = h.frames(0);
         let left = format!("{removed} left the game.");
         ensure!(
-            chat_messages(&frames)
+            events(&frames, "chat")
                 .iter()
                 .any(|m| m["text"] == left.as_str()),
             "The table was not told that {removed} left"
@@ -2816,7 +2810,7 @@ async fn pregame_announces_spectators() -> Result<()> {
         h.replace(1).await?;
         h.send(1, "tableSpectate", json!({"tableId":id})).await?;
         h.send(1, "tableUnattend", json!({"tableId":id})).await?;
-        let notices = chat_messages(&h.frames(0))
+        let notices = events(&h.frames(0), "chat")
             .into_iter()
             .map(|m| m["text"].clone())
             .collect::<Vec<_>>();
@@ -2933,7 +2927,7 @@ async fn pregame_history_survives_join_return_and_actor_recovery() -> Result<()>
         ensure!(history["messages"][2]["text"] == "Bob joined the game.");
         ensure!(history["messages"][2]["kind"]["author"]["type"] == "server");
         ensure!(
-            chat_messages(&h.frames(0))
+            events(&h.frames(0), "chat")
                 .iter()
                 .any(|m| m["text"] == "Bob joined the game.")
         );
@@ -2985,13 +2979,14 @@ async fn chat_reply(h: &mut Harness, id: TableId, text: &str) -> Result<Vec<Valu
     h.frames(1);
     h.send(1, "chat", json!({"tableId":id,"text":text})).await?;
     h.barrier(0).await?;
-    Ok(chat_messages(&h.frames(1)))
+    Ok(events(&h.frames(1), "chat"))
 }
 
-fn chat_messages(frames: &[(String, Value)]) -> Vec<Value> {
+/// The bodies of the `name` events in `frames`.
+fn events(frames: &[(String, Value)], name: &str) -> Vec<Value> {
     frames
         .iter()
-        .filter(|(name, _)| name == "chat")
+        .filter(|(event, _)| event == name)
         .map(|(_, data)| data.clone())
         .collect()
 }
@@ -3280,26 +3275,12 @@ fn browser_json(value: Value) -> Value {
 }
 
 /// The settings of each `tableSettingsSuggestion` in `frames`.
-fn variant_choices(frames: &[(String, Value)]) -> Vec<Value> {
-    frames
-        .iter()
-        .filter(|(name, _)| name == "variantChoices")
-        .map(|(_, data)| data.clone())
-        .collect()
-}
 fn suggestions(frames: &[(String, Value)]) -> Vec<Value> {
-    frames
-        .iter()
-        .filter(|(name, _)| name == "tableSettingsSuggestion")
-        .map(|(_, data)| data["settings"].clone())
+    events(frames, "tableSettingsSuggestion")
+        .into_iter()
+        .map(|data| data["settings"].clone())
         .collect()
 }
-/// Gives a player the 2-player max score in every variant of the test's database, except `except`
-/// if it is given.
-async fn mark_complete(h: &Harness, user: i32, except: Option<&str>) -> Result<()> {
-    mark_complete_except(h, user, except.as_slice()).await
-}
-
 /// Gives a player the 2-player max score in every variant of the test's database but these.
 async fn mark_complete_except(h: &Harness, user: i32, except: &[&str]) -> Result<()> {
     let variants = hanabi_engine::every_variant()
@@ -3388,10 +3369,10 @@ async fn tables_refuse_unknown_slash_commands_and_bots_read_other_commands() -> 
                 .await?;
             h.barrier(0).await?;
             ensure!(
-                chat_messages(&h.frames(0)).is_empty(),
+                events(&h.frames(0), "chat").is_empty(),
                 "Another player received an unknown command"
             );
-            let messages = chat_messages(&h.frames(1));
+            let messages = events(&h.frames(1), "chat");
             ensure!(
                 messages.len() == 1
                     && messages[0]["kind"]["type"] == "private"
@@ -3406,7 +3387,7 @@ async fn tables_refuse_unknown_slash_commands_and_bots_read_other_commands() -> 
             // Bots read commands that start with another character.
             for text in ["!setall 11", "!custom-bot <level>"] {
                 h.send(1, "chat", json!({"tableId":id,"text":text})).await?;
-                let messages = chat_messages(&h.frames(0));
+                let messages = events(&h.frames(0), "chat");
                 ensure!(
                     messages.len() == 1
                         && messages[0]["text"] == text
@@ -3416,7 +3397,7 @@ async fn tables_refuse_unknown_slash_commands_and_bots_read_other_commands() -> 
                 );
             }
             ensure!(
-                chat_messages(&h.frames(2)).is_empty(),
+                events(&h.frames(2), "chat").is_empty(),
                 "Outsider received chat"
             );
         }
@@ -3443,7 +3424,7 @@ async fn option_proposals_publish_changed_values_but_keep_apply_button_private()
             h.barrier(0).await?;
             for index in 0..3 {
                 let frames = h.frames(index);
-                let messages = chat_messages(&frames);
+                let messages = events(&frames, "chat");
                 let summary = messages
                     .iter()
                     .find(|m| m["kind"]["type"] == "public")
@@ -3476,7 +3457,7 @@ async fn option_proposals_publish_changed_values_but_keep_apply_button_private()
                     ensure!(suggestions.is_empty(), "Apply button leaked to a non-owner");
                 }
             }
-            ensure!(chat_messages(&h.frames(3)).is_empty());
+            ensure!(events(&h.frames(3), "chat").is_empty());
             let table = h.snapshot(id).await?.0;
             ensure!(
                 table.options.variant_id == hanabi_protocol::DEFAULT_VARIANT_ID.get()
@@ -3595,7 +3576,7 @@ async fn table_chat_is_rate_limited_and_drops_its_oldest_messages() -> Result<()
 #[tokio::test]
 async fn findvariant_offers_variants_and_a_pick_suggests_one_to_the_owner() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
-        mark_complete(h, 2, Some("Rainbow")).await?;
+        mark_complete_except(h, 2, &["Rainbow"]).await?;
         let id = h
             .create(
                 0,
@@ -3613,12 +3594,12 @@ async fn findvariant_offers_variants_and_a_pick_suggests_one_to_the_owner() -> R
         h.barrier(0).await?;
         let (alice, bob) = (h.frames(0), h.frames(1));
         ensure!(
-            variant_choices(&alice).is_empty()
-                && chat_messages(&alice).is_empty()
-                && chat_messages(&bob).is_empty(),
+            events(&alice, "variantChoices").is_empty()
+                && events(&alice, "chat").is_empty()
+                && events(&bob, "chat").is_empty(),
             "The search wrote to others: {alice:?}"
         );
-        let choices = variant_choices(&bob)
+        let choices = events(&bob, "variantChoices")
             .into_iter()
             .next()
             .context("No choices")?;
@@ -3641,7 +3622,7 @@ async fn findvariant_offers_variants_and_a_pick_suggests_one_to_the_owner() -> R
             .next()
             .context("Owner did not receive proposal")?;
         ensure!(suggestions(&bob).is_empty(), "Non-owner received proposal");
-        let chats = chat_messages(&bob);
+        let chats = events(&bob, "chat");
         ensure!(
             chats
                 .iter()
@@ -3708,18 +3689,18 @@ async fn findvariant_offers_variants_and_a_pick_suggests_one_to_the_owner() -> R
 async fn a_random_findvariant_pick_by_the_owner_sets_the_variant_and_says_it_was_random()
 -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
-        mark_complete(h, 2, Some("Rainbow")).await?;
+        mark_complete_except(h, 2, &["Rainbow"]).await?;
         let id = h.create(0, "Random pick", json!({})).await?;
         h.join(1, id).await?;
         h.barrier(0).await?;
         h.frames(0);
         h.send(0, "chat", json!({"tableId":id,"text":"/fv"})).await?;
         h.barrier(0).await?;
-        let choices = variant_choices(&h.frames(0));
+        let choices = events(&h.frames(0), "variantChoices");
         ensure!(choices.len() == 1 && choices[0]["selects"] == true, "{choices:?}");
         h.send(0, "tableVariantPick", json!({"tableId":id})).await?;
         h.barrier(0).await?;
-        let chats = chat_messages(&h.frames(1));
+        let chats = events(&h.frames(1), "chat");
         ensure!(
             chats.iter().any(|m| m["text"]
                 == "Alice selects the only curated variant that no one here has the 2-player max score in: Rainbow"),
@@ -3737,7 +3718,7 @@ async fn a_random_findvariant_pick_by_the_owner_sets_the_variant_and_says_it_was
 #[tokio::test]
 async fn findvariant_works_only_before_the_game_starts() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
-        mark_complete(h, 2, Some("Rainbow")).await?;
+        mark_complete_except(h, 2, &["Rainbow"]).await?;
         let id = h.create(0, "Find variant", json!({})).await?;
         h.join(1, id).await?;
         // An offer from the pregame cannot be picked once the game starts.
@@ -3756,16 +3737,16 @@ async fn findvariant_works_only_before_the_game_starts() -> Result<()> {
             .await?;
         h.barrier(0).await?;
         let frames = h.frames(1);
-        let messages = chat_messages(&frames);
+        let messages = events(&frames, "chat");
         ensure!(
-            variant_choices(&frames).is_empty()
+            events(&frames, "variantChoices").is_empty()
                 && messages.len() == 1
                 && messages[0]["text"] == "You can only find a variant before the game starts."
                 && messages[0]["kind"]["recipient"] == "Bob",
             "{messages:?}"
         );
         ensure!(
-            chat_messages(&h.frames(0)).is_empty(),
+            events(&h.frames(0), "chat").is_empty(),
             "Alice saw the reply"
         );
         Ok(())
@@ -3798,7 +3779,7 @@ async fn choices_reply(h: &mut Harness, id: TableId) -> Result<(Value, Vec<Strin
         .await?;
     h.barrier(0).await?;
     let frames = h.frames(1);
-    let choices = variant_choices(&frames)
+    let choices = events(&frames, "variantChoices")
         .into_iter()
         .next()
         .with_context(|| format!("No choices: {frames:?}"))?;
@@ -3942,8 +3923,8 @@ async fn findvariant_offers_the_most_played_needed_variants_once_every_curated_o
 #[tokio::test]
 async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_commands() -> Result<()> {
     Harness::run(&["Alice", "Bob", "Cathy"], async |h| {
-        mark_complete(h, 2, Some("Rainbow")).await?;
-        mark_complete(h, 3, None).await?;
+        mark_complete_except(h, 2, &["Rainbow"]).await?;
+        mark_complete_except(h, 3, &[]).await?;
         let id = h.create(0, "Changing team", json!({})).await?;
         h.join(1, id).await?;
         h.barrier(0).await?;
@@ -3977,7 +3958,7 @@ async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_command
         );
         for index in 0..3 {
             let frames = h.frames(index);
-            let chats = chat_messages(&frames);
+            let chats = events(&frames, "chat");
             ensure!(
                 suggestions(&frames).is_empty()
                     && !chats.iter().any(|v| v["text"]
@@ -3987,7 +3968,7 @@ async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_command
             );
             if index == 1 {
                 ensure!(
-                        variant_choices(&frames)
+                        events(&frames, "variantChoices")
                             .iter()
                             .any(|v| v["variants"]
                                 == json!([{"name":"Rainbow","recipe":"r-y-g-b-ra"}])),
@@ -4003,7 +3984,7 @@ async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_command
 #[tokio::test]
 async fn findvariant_pick_targets_only_the_current_owner_generation() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
-        mark_complete(h, 2, Some("Rainbow")).await?;
+        mark_complete_except(h, 2, &["Rainbow"]).await?;
         let id = h.create(0, "Current owner", json!({})).await?;
         h.join(1, id).await?;
         h.barrier(0).await?;
@@ -4109,7 +4090,7 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
                 .await?;
         }
         h.barrier(0).await?;
-        let private = chat_messages(&h.frames(0));
+        let private = events(&h.frames(0), "chat");
         ensure!(
             private.len() == 2
                 && private.iter().all(|v| v["text"]
@@ -4118,7 +4099,7 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
             "Unexpected live tag acknowledgements"
         );
         ensure!(
-            chat_messages(&h.frames(1)).is_empty(),
+            events(&h.frames(1), "chat").is_empty(),
             "Live tag leaked to another player"
         );
         ensure!(
@@ -4170,7 +4151,7 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
             .await?;
         h.barrier(0).await?;
         for index in 0..2 {
-            let chats = chat_messages(&h.frames(index));
+            let chats = events(&h.frames(index), "chat");
             let lines = chats
                 .iter()
                 .map(|v| v["text"].as_str().unwrap_or(""))
@@ -4194,7 +4175,7 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
             .await?;
         h.barrier(0).await?;
         ensure!(
-            chat_messages(&h.frames(0))
+            events(&h.frames(0), "chat")
                 .iter()
                 .any(|v| v["text"] == "Bob has deleted a game tag of \"zeta\"."),
             "Replay tag action was not published"
@@ -4211,7 +4192,7 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
             .await?;
         h.barrier(0).await?;
         ensure!(
-            chat_messages(&h.frames(0))
+            events(&h.frames(0), "chat")
                 .iter()
                 .map(|v| v["text"].as_str().unwrap_or(""))
                 .collect::<Vec<_>>()
@@ -4244,13 +4225,13 @@ async fn seed_and_id_commands_reply_only_to_the_sender() -> Result<()> {
         let ask = async |h: &mut Harness, text: &str| -> Result<String> {
             h.send(0, "chat", json!({"tableId":id,"text":text})).await?;
             h.barrier(0).await?;
-            let chats = chat_messages(&h.frames(0));
+            let chats = events(&h.frames(0), "chat");
             ensure!(
                 chats.len() == 1 && chats[0]["kind"]["recipient"] == "Alice",
                 "{text} did not reply privately"
             );
             ensure!(
-                chat_messages(&h.frames(1)).is_empty(),
+                events(&h.frames(1), "chat").is_empty(),
                 "{text} leaked to another player"
             );
             Ok(chats[0]["text"].as_str().unwrap_or("").to_owned())
@@ -4573,7 +4554,7 @@ async fn table_chat_commands_link_to_the_server_url() -> Result<()> {
             h.send(0, "chat", json!({"text":command,"tableId":id}))
                 .await?;
             h.barrier(0).await?;
-            let messages = chat_messages(&h.frames(0));
+            let messages = events(&h.frames(0), "chat");
             ensure!(
                 messages
                     .iter()
@@ -4815,13 +4796,7 @@ async fn a_note_goes_only_to_the_spectators_who_may_see_it_and_the_finish_carrie
         for index in 0..4 {
             h.frames(index);
         }
-        let notes = |h: &mut Harness, index: usize| {
-            h.frames(index)
-                .into_iter()
-                .filter(|(name, _)| name == "note")
-                .map(|(_, body)| body)
-                .collect::<Vec<_>>()
-        };
+        let notes = |h: &mut Harness, index: usize| events(&h.frames(index), "note");
 
         h.send(0, "note", json!({"tableId":id,"order":1,"text":"alice"}))
             .await?;
