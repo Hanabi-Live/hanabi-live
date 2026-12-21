@@ -84,13 +84,14 @@ export function drawReplayArea(winW: number, winH: number): void {
   const { keldonMode } = store.getState().session.settings;
   const replayAreaValues = keldonMode ? REPLAY_AREA.keldon : REPLAY_AREA.bga;
 
-  globals.elements.replayArea = new Konva.Group({
+  const replayArea = new Konva.Group({
     x: replayAreaValues.x * winW,
     y: replayAreaValues.y * winH,
     width: replayAreaValues.w * winW,
     height: REPLAY_AREA.h * winH,
     visible: false,
   });
+  globals.elements.replayArea = replayArea;
 
   // The thin black rectangle that the replay slider slides on. In the Keldon layout, it is inset
   // from both sides of the replay area.
@@ -109,7 +110,7 @@ export function drawReplayArea(winW: number, winH: number): void {
     cornerRadius: replayBarValues.cornerRadius * winH,
     listening: false,
   });
-  globals.elements.replayArea.add(globals.elements.replayBar);
+  replayArea.add(globals.elements.replayBar);
 
   // An invisible rectangle over the visible black rectangle above (which is slightly bigger so that
   // it is easier to click on).
@@ -122,158 +123,84 @@ export function drawReplayArea(winW: number, winH: number): void {
   });
   replayBarClickRect.on("click tap", classicReplay.barClick);
   replayBarClickRect.on("wheel", classicReplay.barScroll);
-  globals.elements.replayArea.add(replayBarClickRect);
+  replayArea.add(replayBarClickRect);
 
-  const shuttleValues = {
-    ...REPLAY_SHUTTLE,
+  const shuttleConfig = {
+    width: REPLAY_SHUTTLE.w * winW,
+    height: REPLAY_SHUTTLE.h * winH,
+    offset: {
+      x: (REPLAY_SHUTTLE.w / 2) * winW,
+      y: (REPLAY_SHUTTLE.h / 2) * winH,
+    },
+    cornerRadius: REPLAY_SHUTTLE.cornerRadius * winW,
     stroke: "black",
-    strokeWidth: THIN_STROKE_WIDTH,
+    strokeWidth: THIN_STROKE_WIDTH * winH,
+    listening: true,
   };
 
   // The shared (white) replay shuttle. (We want it to be behind the normal replay shuttle, so we
   // define it first.)
   globals.elements.replayShuttleShared = new Shuttle({
-    width: shuttleValues.w * winW,
-    height: shuttleValues.h * winH,
-    offset: {
-      x: (shuttleValues.w / 2) * winW,
-      y: (shuttleValues.h / 2) * winH,
-    },
-    cornerRadius: shuttleValues.cornerRadius * winW,
+    ...shuttleConfig,
     fill: getCanvasColors().replayShuttle,
-    stroke: shuttleValues.stroke,
-    strokeWidth: shuttleValues.strokeWidth * winH,
     visible: false,
-    listening: true,
   });
   globals.elements.replayShuttleShared.on("click tap", () => {
     if (globals.state.replay.shared !== undefined) {
       replay.goToSegment(globals.state.replay.shared.segment, true);
     }
   });
-  globals.elements.replayArea.add(globals.elements.replayShuttleShared);
+  replayArea.add(globals.elements.replayShuttleShared);
 
   // This is the normal (blue) replay shuttle.
   globals.elements.replayShuttle = new Shuttle({
-    width: shuttleValues.w * winW,
-    height: shuttleValues.h * winH,
-    offset: {
-      x: (shuttleValues.w / 2) * winW,
-      y: (shuttleValues.h / 2) * winH,
-    },
-    cornerRadius: shuttleValues.cornerRadius * winW,
+    ...shuttleConfig,
     fill: REPLAY_SHUTTLE_COLOR,
     draggable: true,
     dragBoundFunc: classicReplay.shuttleDragBound,
-    stroke: shuttleValues.stroke,
-    strokeWidth: shuttleValues.strokeWidth * winH,
-    listening: true,
   });
   globals.elements.replayShuttle.on("dragmove", classicReplay.shuttleDragMove);
   globals.elements.replayShuttle.on("wheel", classicReplay.barScroll);
-  globals.elements.replayArea.add(globals.elements.replayShuttle);
+  replayArea.add(globals.elements.replayShuttle);
 
   const replayButtonValues = {
     ...REPLAY_BUTTON,
     x: keldonMode ? REPLAY_BUTTON.keldonX : REPLAY_BUTTON.bgaX,
   };
 
-  {
-    let { x } = replayButtonValues;
-
-    // Go back to the beginning (the left-most button).
-    globals.elements.replayBackFullButton = new Button(
-      {
-        x: x * winW,
-        y: replayButtonValues.y * winH,
-        width: replayButtonValues.w * winW,
-        height: replayButtonValues.h * winH,
-        listening: true,
-      },
-      [
-        lobbyGlobals.imageLoader.get("replay-back-full"),
-        lobbyGlobals.imageLoader.get("replay-back-full-disabled"),
-      ],
-    );
-    globals.elements.replayBackFullButton.on("click tap", replay.backFull);
-    globals.elements.replayArea.add(globals.elements.replayBackFullButton);
-
-    // Go back one turn (the second left-most button).
-    x += replayButtonValues.w + replayButtonValues.spacing;
-    globals.elements.replayBackButton = new Button(
-      {
-        x: x * winW,
-        y: replayButtonValues.y * winH,
-        width: replayButtonValues.w * winW,
-        height: replayButtonValues.h * winH,
-      },
-      [
-        lobbyGlobals.imageLoader.get("replay-back"),
-        lobbyGlobals.imageLoader.get("replay-back-disabled"),
-      ],
-    );
-    globals.elements.replayBackButton.on("click tap", () => {
-      // Prevent accidental double clicks.
-      if (
-        Date.now() - globals.uiClickTime
-        < ACCIDENTAL_DOUBLE_CLICK_MILLISECONDS
-      ) {
-        return;
-      }
-      globals.uiClickTime = Date.now();
-
-      replay.back();
+  // From left to right: back to the beginning, back one turn, forward one turn, and forward to the
+  // end. Each button has a second image for when it is disabled.
+  const replayButtons = [
+    ["replay-back-full", replay.backFull],
+    ["replay-back", ignoreAccidentalDoubleClicks(replay.back)],
+    ["replay-forward", ignoreAccidentalDoubleClicks(replay.forward)],
+    ["replay-forward-full", replay.forwardFull],
+  ] as const;
+  const [backFullButton, backButton, forwardButton, forwardFullButton] =
+    replayButtons.map(([imageName, onClick], i) => {
+      const button = new Button(
+        {
+          x:
+            (replayButtonValues.x
+              + i * (replayButtonValues.w + replayButtonValues.spacing))
+            * winW,
+          y: replayButtonValues.y * winH,
+          width: replayButtonValues.w * winW,
+          height: replayButtonValues.h * winH,
+        },
+        [
+          lobbyGlobals.imageLoader.get(imageName),
+          lobbyGlobals.imageLoader.get(`${imageName}-disabled`),
+        ],
+      );
+      button.on("click tap", onClick);
+      replayArea.add(button);
+      return button;
     });
-    globals.elements.replayArea.add(globals.elements.replayBackButton);
-
-    // Go forward one turn (the second right-most button).
-    x += replayButtonValues.w + replayButtonValues.spacing;
-    globals.elements.replayForwardButton = new Button(
-      {
-        x: x * winW,
-        y: replayButtonValues.y * winH,
-        width: replayButtonValues.w * winW,
-        height: replayButtonValues.h * winH,
-      },
-      [
-        lobbyGlobals.imageLoader.get("replay-forward"),
-        lobbyGlobals.imageLoader.get("replay-forward-disabled"),
-      ],
-    );
-    globals.elements.replayForwardButton.on("click tap", () => {
-      // Prevent accidental double clicks.
-      if (
-        Date.now() - globals.uiClickTime
-        < ACCIDENTAL_DOUBLE_CLICK_MILLISECONDS
-      ) {
-        return;
-      }
-      globals.uiClickTime = Date.now();
-
-      replay.forward();
-    });
-    globals.elements.replayArea.add(globals.elements.replayForwardButton);
-
-    // Go forward to the end (the right-most button).
-    x += replayButtonValues.w + replayButtonValues.spacing;
-    globals.elements.replayForwardFullButton = new Button(
-      {
-        x: x * winW,
-        y: replayButtonValues.y * winH,
-        width: replayButtonValues.w * winW,
-        height: replayButtonValues.h * winH,
-      },
-      [
-        lobbyGlobals.imageLoader.get("replay-forward-full"),
-        lobbyGlobals.imageLoader.get("replay-forward-full-disabled"),
-      ],
-    );
-    globals.elements.replayForwardFullButton.on(
-      "click tap",
-      replay.forwardFull,
-    );
-    globals.elements.replayArea.add(globals.elements.replayForwardFullButton);
-  }
+  globals.elements.replayBackFullButton = backFullButton;
+  globals.elements.replayBackButton = backButton;
+  globals.elements.replayForwardButton = forwardButton;
+  globals.elements.replayForwardFullButton = forwardFullButton;
 
   const extra = REPLAY_BOTTOM_BUTTON.extraW;
   const totalWidth =
@@ -301,39 +228,28 @@ export function drawReplayArea(winW: number, winH: number): void {
     visible: !globals.state.finished,
   });
   globals.elements.replayExitButton.on("click tap", classicReplay.exitButton);
-  globals.elements.replayArea.add(globals.elements.replayExitButton);
+  replayArea.add(globals.elements.replayExitButton);
 
-  // The "Pause Shared Turns" button. (This will be shown when the client receives the
-  // "replayLeader" command.) The leader always shows the shared turns, so only the others see it.
-  globals.elements.pauseSharedTurnsButton = new Button({
-    x: bottomCenterReplayButtonX * winW,
-    y: bottomButtonValues.y * winH,
-    width: bottomButtonValues.w * winW,
-    height: bottomButtonValues.h * winH,
-    text: "Pause Shared Turns",
-    visible: false,
-  });
-  globals.elements.pauseSharedTurnsButton.on(
-    "click tap",
-    replay.toggleSharedSegments,
-  );
-  globals.elements.replayArea.add(globals.elements.pauseSharedTurnsButton);
-
-  // The "Use Shared Turns" button. (This will be shown when the client receives the "replayLeader"
-  // command.)
-  globals.elements.useSharedTurnsButton = new Button({
-    x: bottomCenterReplayButtonX * winW,
-    y: bottomButtonValues.y * winH,
-    width: bottomButtonValues.w * winW,
-    height: bottomButtonValues.h * winH,
-    text: "Use Shared Turns",
-    visible: false,
-  });
-  globals.elements.useSharedTurnsButton.on(
-    "click tap",
-    replay.toggleSharedSegments,
-  );
-  globals.elements.replayArea.add(globals.elements.useSharedTurnsButton);
+  // The "Pause Shared Turns" and "Use Shared Turns" buttons. (They are shown when the client
+  // receives the "replayLeader" command.) The leader always shows the shared turns, so only the
+  // others see them.
+  function drawSharedTurnsButton(text: string) {
+    const button = new Button({
+      x: bottomCenterReplayButtonX * winW,
+      y: bottomButtonValues.y * winH,
+      width: bottomButtonValues.w * winW,
+      height: bottomButtonValues.h * winH,
+      text,
+      visible: false,
+    });
+    button.on("click tap", replay.toggleSharedSegments);
+    replayArea.add(button);
+    return button;
+  }
+  globals.elements.pauseSharedTurnsButton =
+    drawSharedTurnsButton("Pause Shared Turns");
+  globals.elements.useSharedTurnsButton =
+    drawSharedTurnsButton("Use Shared Turns");
 
   // The "Enter Hypothetical" button. It is on the left during an in-game replay, in the center
   // during a private replay, and on the right during a shared replay.
@@ -354,9 +270,24 @@ export function drawReplayArea(winW: number, winH: number): void {
     "click tap",
     hypothetical.startHypothetical,
   );
-  globals.elements.replayArea.add(globals.elements.enterHypoButton);
+  replayArea.add(globals.elements.enterHypoButton);
 
   // Add the replay area to the UI.
   globals.layers.UI.add(globals.elements.replayArea);
   classicReplay.adjustShuttles(true); // Skip the animation
+}
+
+/** Wraps a click handler so that it ignores a second click that comes too soon after the first. */
+function ignoreAccidentalDoubleClicks(onClick: () => void): () => void {
+  return () => {
+    if (
+      Date.now() - globals.uiClickTime
+      < ACCIDENTAL_DOUBLE_CLICK_MILLISECONDS
+    ) {
+      return;
+    }
+    globals.uiClickTime = Date.now();
+
+    onClick();
+  };
 }
