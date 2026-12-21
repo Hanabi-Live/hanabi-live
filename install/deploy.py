@@ -65,6 +65,11 @@ def matching_runs(runs, revision):
     ]
 
 
+def is_gate_job(job, name):
+    """Whether a CI job is the gate job of a name, or one of its matrix jobs."""
+    return job["name"] == name or job["name"].startswith(f"{name} (")
+
+
 def gate_jobs(github, run):
     """The jobs of the run that the deployment waits for."""
     jobs = []
@@ -74,8 +79,7 @@ def gate_jobs(github, run):
             f"/actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs?per_page=100&page={page}"
         )
         jobs.extend(job for job in response["jobs"]
-                    if any(job["name"] == name or job["name"].startswith(f"{name} (")
-                           for name in GATE_JOBS))
+                    if any(is_gate_job(job, name) for name in GATE_JOBS))
         if page * 100 >= response["total_count"]:
             break
         page += 1
@@ -114,8 +118,7 @@ def await_approved_run(github, revision):
                           if job["status"] == "completed" and job["conclusion"] != "success"]
                 require(not failed, f"CI checks failed; no deployment performed.\n{detail}")
                 missing = [name for name in GATE_JOBS
-                           if not any(job["name"] == name or job["name"].startswith(f"{name} (")
-                                      for job in jobs)]
+                           if not any(is_gate_job(job, name) for job in jobs)]
                 if not missing and all(job["status"] == "completed" for job in jobs):
                     return run
                 require(run["status"] != "completed",
