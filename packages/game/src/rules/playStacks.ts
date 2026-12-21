@@ -5,6 +5,7 @@ import type { GameState } from "../interfaces/GameState.ts";
 import type { Variant } from "../interfaces/Variant.ts";
 import type { Rank } from "../types/Rank.ts";
 import type { SuitIndex } from "../types/SuitIndex.ts";
+import { sudokuGetUnusedStackStartRanks } from "./variants/sudoku.ts";
 
 /**
  * Returns an array since it is possible in some variants to have two or more possible cards that
@@ -70,7 +71,7 @@ export function getNextPlayableRanksAfter(
       const playStackStart = playStackStarts[suitIndex];
       // Otherwise, it can be started with any rank that is not the starting rank of another stack.
       return playStackStart === undefined
-        ? variant.ranks.filter((rank) => !playStackStarts.includes(rank))
+        ? sudokuGetUnusedStackStartRanks(playStackStarts, variant)
         : [playStackStart];
     }
 

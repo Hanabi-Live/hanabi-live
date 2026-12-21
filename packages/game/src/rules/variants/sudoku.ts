@@ -274,7 +274,7 @@ export function sudokuWalkUpAll(
   };
 }
 
-function sudokuGetUnusedStackStartRanks(
+export function sudokuGetUnusedStackStartRanks(
   playStackStarts: GameState["playStackStarts"],
   variant: Variant,
 ): readonly Rank[] {
