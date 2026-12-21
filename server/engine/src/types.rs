@@ -176,9 +176,14 @@ pub(crate) fn seat(index: usize) -> PlayerIndex {
 }
 
 /// A card that the engine names. The engine only names cards that the game has.
+pub(crate) fn card_order(order: usize) -> CardOrder {
+    CardOrder::new(order).expect("engine card orders are below the largest deck")
+}
+
+/// A card that an action names.
 pub(crate) fn target_card(order: usize) -> TargetCard {
     TargetCard {
-        order: CardOrder::new(order).expect("engine card orders are below the largest deck"),
+        order: card_order(order),
     }
 }
 

@@ -1,15 +1,13 @@
 //! The wire form of the engine's events, which the server sends to clients.
 
-use crate::{ClueType, EngineEvent, EventClue, types::seat};
+use crate::{
+    ClueType, EngineEvent, EventClue,
+    types::{card_order, seat},
+};
 use hanabi_protocol::{
-    CardEvent, CardIdentity, CardOrder, CardRank, Clue, ClueEvent, ClueRank, ColorIndex, GameEvent,
+    CardEvent, CardIdentity, CardRank, Clue, ClueEvent, ClueRank, ColorIndex, GameEvent,
     GameOverEvent, GameTiming, SuitIndex, Turn, TurnEvent,
 };
-
-/// A card that the engine names. The engine only names cards that the game has.
-fn card(order: usize) -> CardOrder {
-    CardOrder::new(order).expect("engine card orders are below the largest deck")
-}
 
 /// A suit that the engine names. The engine only names suits that the variant has.
 fn suit(index: usize) -> SuitIndex {
@@ -44,7 +42,7 @@ fn card_event(
 ) -> CardEvent {
     CardEvent {
         player_index: seat(player_index),
-        order: card(order),
+        order: card_order(order),
         identity: identity(suit_index, card_rank),
     }
 }
@@ -104,7 +102,7 @@ pub fn wire_event(event: &EngineEvent) -> GameEvent {
             },
             player_index: seat(giver),
             receiver_index: seat(target),
-            orders: list.iter().copied().map(card).collect(),
+            orders: list.iter().copied().map(card_order).collect(),
             ignore_negative: false,
         }),
         E::Turn {
