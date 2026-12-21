@@ -90,16 +90,23 @@ pub(crate) async fn begin_with_statement_timeout(
     Ok(transaction)
 }
 
+/// Connection options whose statements time out after `timeout`.
+pub(crate) fn with_statement_timeout(
+    options: PgConnectOptions,
+    timeout: Duration,
+) -> PgConnectOptions {
+    options.options([("statement_timeout", timeout.as_millis())])
+}
+
 /// Opens a pool whose connections time out stuck statements and transactions.
 async fn pool(options: PgConnectOptions, max: u32) -> Result<PgPool> {
-    let timeout = DATABASE_TIMEOUT.as_millis();
     Ok(PgPoolOptions::new()
         .max_connections(max)
         .acquire_timeout(DATABASE_TIMEOUT)
-        .connect_with(options.options([
-            ("statement_timeout", timeout),
-            ("idle_in_transaction_session_timeout", timeout),
-        ]))
+        .connect_with(with_statement_timeout(options, DATABASE_TIMEOUT).options([(
+            "idle_in_transaction_session_timeout",
+            DATABASE_TIMEOUT.as_millis(),
+        )]))
         .await?)
 }
 
@@ -179,13 +186,13 @@ impl Store {
             .max_connections(LOBBY_READ_CONNECTIONS)
             .min_connections(LOBBY_READ_CONNECTIONS)
             .acquire_timeout(LOBBY_READ_TIMEOUT)
-            .connect_with(options.clone().application_name(&lobby_name).options([
-                (
-                    "statement_timeout",
-                    LOBBY_READ_TIMEOUT.as_millis().to_string(),
-                ),
-                ("default_transaction_read_only", "on".to_owned()),
-            ]))
+            .connect_with(
+                with_statement_timeout(
+                    options.clone().application_name(&lobby_name),
+                    LOBBY_READ_TIMEOUT,
+                )
+                .options([("default_transaction_read_only", "on")]),
+            )
             .await?;
         crate::migrations::require_current(&mut *primary.acquire().await?).await?;
         crate::variants::record_variants(&primary).await?;
@@ -320,13 +327,8 @@ impl Store {
     /// migrations are applied, the tables may need them, so the check waits for the check that
     /// runs after them.
     pub async fn check_live_tables(config: &crate::config::Config) -> Result<()> {
-        let options = config.database_options().options([
-            (
-                "statement_timeout",
-                DATABASE_TIMEOUT.as_millis().to_string(),
-            ),
-            ("default_transaction_read_only", "on".to_owned()),
-        ]);
+        let options = with_statement_timeout(config.database_options(), DATABASE_TIMEOUT)
+            .options([("default_transaction_read_only", "on")]);
         let mut connection = tokio::time::timeout(
             DATABASE_TIMEOUT,
             <sqlx::PgConnection as sqlx::Connection>::connect_with(&options),

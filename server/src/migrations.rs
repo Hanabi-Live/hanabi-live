@@ -49,7 +49,10 @@ pub const APPLY_COMMAND: &str = if cfg!(debug_assertions) {
 };
 
 fn migrator() -> Migrator {
-    let mut migrator = sqlx::migrate!("../install/migrations");
+    configured(sqlx::migrate!("../install/migrations"))
+}
+
+fn configured(mut migrator: Migrator) -> Migrator {
     // Retired migrations stay in the history after their files are deleted.
     migrator.set_ignore_missing(true);
     // `apply` holds the lock itself, across schema installation too.
@@ -350,13 +353,9 @@ pub(crate) async fn require_current(connection: &mut PgConnection) -> Result<()>
 }
 
 async fn connect(config: &Config) -> Result<PgConnection> {
-    let options = config.database_options().options([
-        (
-            "statement_timeout",
-            STATEMENT_TIMEOUT.as_millis().to_string(),
-        ),
-        ("lock_timeout", LOCK_TIMEOUT.as_millis().to_string()),
-    ]);
+    let options =
+        crate::store::with_statement_timeout(config.database_options(), STATEMENT_TIMEOUT)
+            .options([("lock_timeout", LOCK_TIMEOUT.as_millis())]);
     tokio::time::timeout(CONNECT_TIMEOUT, PgConnection::connect_with(&options))
         .await
         .context("Timed out connecting to PostgreSQL")?
@@ -392,7 +391,7 @@ pub async fn run(config: &Config, apply_pending: bool) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{REQUIRES_STOP, run_pending};
+    use super::{REQUIRES_STOP, configured, run_pending};
     use crate::accounts::test_support::TestDb;
     use sqlx::{
         AssertSqlSafe, SqlSafeStr,
@@ -422,9 +421,7 @@ mod tests {
     }
 
     async fn run(db: &TestDb, migrations: Vec<Migration>) -> anyhow::Result<()> {
-        let mut migrator = Migrator::with_migrations(migrations);
-        migrator.set_ignore_missing(true);
-        migrator.set_locking(false);
+        let migrator = configured(Migrator::with_migrations(migrations));
         let to_apply: Vec<&Migration> = migrator.iter().collect();
         run_pending(&mut db.pool.acquire().await.unwrap(), &migrator, &to_apply).await
     }
