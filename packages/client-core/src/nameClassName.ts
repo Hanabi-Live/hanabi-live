@@ -1,7 +1,7 @@
 // The color of a user's name, which shows whether it is us, a friend, or someone else.
 
-import { useAppSelector } from "@hanabi-live/client-core/store.ts";
-import type { UserRow } from "@hanabi-live/client-core/usersSlice.ts";
+import { useAppSelector } from "./store.ts";
+import type { UserRow } from "./usersSlice.ts";
 
 export const NAME_CLASS_NAMES = {
   self: "tw:text-name-me",

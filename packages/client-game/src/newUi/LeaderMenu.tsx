@@ -1,5 +1,6 @@
-import { FitText } from "@hanabi-live/client-core/FitText.tsx";
 import { isReducedMotion } from "@hanabi-live/client-core/fade.ts";
+import { FitText } from "@hanabi-live/client-core/FitText.tsx";
+import { NAME_CLASS_NAMES } from "@hanabi-live/client-core/nameClassName.ts";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { Spectator } from "@hanabi-live/data";
@@ -158,7 +159,7 @@ function leaderLook(
     return {
       tooltip:
         "You lead the shared replay. Set someone else as the new leader.",
-      nameClass: "tw:text-name-me",
+      nameClass: NAME_CLASS_NAMES.self,
     };
   }
 

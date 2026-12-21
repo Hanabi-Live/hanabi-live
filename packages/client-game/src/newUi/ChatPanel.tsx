@@ -6,6 +6,7 @@ import {
 import { SpectatorsIcon } from "@hanabi-live/client-core/SpectatorsIcon.tsx";
 import { CHAT_WINDOW_ID } from "@hanabi-live/client-core/Tooltip.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
+import { getNameClassName } from "@hanabi-live/client-core/nameClassName.ts";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import {
   tooltipRef,
@@ -168,19 +169,6 @@ interface ChatSpectator {
   readonly shadowing: string | undefined;
 }
 
-/** Our own name and our friends' names have their colors, as in the lobby. */
-function getSpectatorClassName(
-  spectator: string,
-  ourUsername: string,
-  friends: readonly string[],
-): string | undefined {
-  if (spectator === ourUsername) {
-    return "tw:text-name-me";
-  }
-
-  return friends.includes(spectator) ? "tw:text-friend" : undefined;
-}
-
 /**
  * The in-game chat, along the right edge of the screen. It shows the same chat box as the classic
  * screen's chat window, which keeps its emoji, commands, typing indicator, and history. When it is
@@ -334,8 +322,9 @@ export function ChatPanel({
                 {spectators.map(({ username, shadowing }, i) => (
                   <Fragment key={username}>
                     {i > 0 && ", "}
+                    {/* Our own name and our friends' names have their colors, as in the lobby. */}
                     <span
-                      className={getSpectatorClassName(
+                      className={getNameClassName(
                         username,
                         ourUsername,
                         friends,

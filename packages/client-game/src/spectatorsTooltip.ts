@@ -1,3 +1,4 @@
+import { getNameClassName } from "@hanabi-live/client-core/nameClassName.ts";
 import { spectatorsIconHtml } from "@hanabi-live/client-core/SpectatorsIcon.tsx";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
@@ -19,16 +20,17 @@ export function getSpectatorsTooltip(
   const state = currentState();
   let nameEntries = "";
   for (const spectator of spectators) {
-    const us = spectator.username === state.metadata.ourUsername;
     const name = escapeHtml(spectator.username);
+    const nameClass = getNameClassName(
+      spectator.username,
+      state.metadata.ourUsername,
+      store.getState().session.friends,
+    );
     let nameEntry = "<li>";
-    if (us) {
-      nameEntry += `<span class="tw:text-name-me">${name}</span>`;
-    } else if (store.getState().session.friends.includes(spectator.username)) {
-      nameEntry += `<span class="tw:text-friend">${name}</span>`;
-    } else {
-      nameEntry += name;
-    }
+    nameEntry +=
+      nameClass === undefined
+        ? name
+        : `<span class="${nameClass}">${name}</span>`;
 
     if (!finished && spectator.shadowingPlayerIndex !== undefined) {
       const playerName =

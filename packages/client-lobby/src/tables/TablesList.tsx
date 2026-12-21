@@ -1,6 +1,10 @@
 // The lobby area that shows all of the current tables.
 
 import { PATH } from "@hanabi-live/client-core/constants.ts";
+import {
+  getNameClassName,
+  NAME_CLASS_NAMES,
+} from "@hanabi-live/client-core/nameClassName.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import type { Table, TableRow } from "@hanabi-live/client-core/tablesSlice.ts";
 import {
@@ -26,7 +30,6 @@ import {
   SPECTATE_CURSOR,
 } from "../cursorClasses.ts";
 import { getOptionDescriptions } from "../optionDescriptions.ts";
-import { getNameClassName, NAME_CLASS_NAMES } from "../users/nameClassName.ts";
 import { goToTable } from "./goToTable.ts";
 import { tableSpectate } from "./tableActions.ts";
 

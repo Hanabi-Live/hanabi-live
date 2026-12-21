@@ -18,6 +18,7 @@ import {
   useReducedMotion,
 } from "@hanabi-live/client-core/fade.ts";
 import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
+import { useNameClassName } from "@hanabi-live/client-core/nameClassName.ts";
 import {
   formatEfficiency,
   formatPace,
@@ -58,7 +59,6 @@ import { SHADOW_NAME, UN_SHADOW_NAME } from "../cursorClasses.ts";
 import { getOptionDescriptions } from "../optionDescriptions.ts";
 import { tableSpectate } from "../tables/tableActions.ts";
 import { BotIcon } from "../users/BotIcon.tsx";
-import { useNameClassName } from "../users/nameClassName.ts";
 import type { Game } from "./pregameSlice.ts";
 
 const PASSWORD_DESCRIPTION = {

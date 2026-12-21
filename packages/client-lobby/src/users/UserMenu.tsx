@@ -6,6 +6,7 @@ import {
   chatDraftChanged,
 } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import { PATH } from "@hanabi-live/client-core/constants.ts";
+import { NAME_CLASS_NAMES } from "@hanabi-live/client-core/nameClassName.ts";
 import { lobbyPanelChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
@@ -19,7 +20,6 @@ import { createPortal, flushSync } from "react-dom";
 import { ExternalLink } from "../ExternalLink.tsx";
 import { MENU_ITEM_CLASS } from "../menuItemClass.ts";
 import { useTooltipMenu } from "../useTooltipMenu.ts";
-import { NAME_CLASS_NAMES } from "./nameClassName.ts";
 
 /** The link or button of each item in the menu. */
 const ITEM_CLASS_NAME = `${MENU_ITEM_CLASS} tw:gap-[0.6em] tw:bg-transparent tw:px-[0.6em] tw:py-[0.4em] tw:whitespace-nowrap tw:no-underline tw:[line-height:inherit]`;
