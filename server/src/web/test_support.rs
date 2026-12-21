@@ -14,7 +14,6 @@ pub struct Fixture {
 
 impl Fixture {
     pub async fn start() -> Option<Self> {
-        std::env::var_os("HANABI_TEST_DATABASE_URL")?;
         let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         let db = TestDb::create().await?;
         let state = LiveState::for_test(&db.pool).await.unwrap();
