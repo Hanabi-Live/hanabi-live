@@ -348,6 +348,37 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
     Ok(replace)
 }
 
+/// Waits for the requests in progress to end, saves every game, and stops the hub and the tables.
+/// Then nothing waits for the lifecycle's shutdown any more. Returns why the drain failed.
+pub(crate) async fn drain_games(
+    app: &App,
+    tables: &TaskTracker,
+    reason: &StopReason,
+) -> Result<(), String> {
+    app.lifecycle.drain().await;
+    let result =
+        match tokio::time::timeout(GAME_DRAIN_DEADLINE, drain_game_runtime(app, tables, reason))
+            .await
+        {
+            Ok(Ok(())) => Ok(()),
+            Ok(Err(error)) => Err(format!("{error:#}")),
+            Err(_) => Err(
+                "Game runtime drain exceeded its deadline; shutdown cannot be reported as durable"
+                    .into(),
+            ),
+        };
+    app.lifecycle.shut_down();
+    result
+}
+
+/// Waits for the connections and the background tasks to end.
+pub(crate) async fn end_tasks(app: &App) {
+    app.connections.close();
+    app.background.close();
+    app.connections.wait().await;
+    app.background.wait().await;
+}
+
 /// Stops the server for `reason`. Returns the steps that failed.
 async fn shut_down(
     app: &App,
@@ -372,16 +403,9 @@ async fn shut_down(
         Ok(Ok(())) => {}
         result => tracing::warn!("Optional read cancellation did not complete: {result:?}"),
     }
-    lifecycle.drain().await;
-    match tokio::time::timeout(GAME_DRAIN_DEADLINE, drain_game_runtime(app, tables, reason)).await {
-        Ok(Ok(())) => {}
-        Ok(Err(error)) => failures.push(format!("{error:#}")),
-        Err(_) => failures.push(
-            "Game runtime drain exceeded its deadline; shutdown cannot be reported as durable"
-                .into(),
-        ),
+    if let Err(failure) = drain_games(app, tables, reason).await {
+        failures.push(failure);
     }
-    lifecycle.shut_down();
     for handle in handles {
         handle.graceful_shutdown(Some(LISTENER_SHUTDOWN_GRACE));
     }
@@ -406,10 +430,7 @@ async fn shut_down(
             Err(error) => failures.push(format!("HTTP listener task failed: {error}")),
         }
     }
-    app.connections.close();
-    app.background.close();
-    app.connections.wait().await;
-    app.background.wait().await;
+    end_tasks(app).await;
     if let Err(error) = app.store.check_state() {
         failures.push(format!("Final state ownership check failed: {error:#}"));
     }

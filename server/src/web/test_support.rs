@@ -1,10 +1,5 @@
 use super::*;
-use crate::{
-    accounts::test_support::TestDb,
-    actors::{Hub, TableCommand},
-    state::LiveState,
-};
-use tokio::sync::oneshot;
+use crate::{accounts::test_support::TestDb, actors::Hub, state::LiveState};
 use tokio_util::sync::CancellationToken;
 
 pub struct Fixture {
@@ -77,25 +72,15 @@ impl Fixture {
     }
 
     pub async fn close(self) {
-        self.app.lifecycle.drain().await;
-        let (reply, received) = oneshot::channel();
-        self.app.hub.send(HubCommand::Quiesce(reply)).await.unwrap();
-        for table in received.await.unwrap() {
-            let (reply, received) = oneshot::channel();
-            table.sender.send(TableCommand::Drain(reply)).await.unwrap();
-            received.await.unwrap().unwrap();
-        }
-        let (reply, received) = oneshot::channel();
-        self.app.hub.send(HubCommand::Stop(reply)).await.unwrap();
-        received.await.unwrap();
-        self.tasks.close();
-        self.tasks.wait().await;
-        self.app.lifecycle.shut_down();
+        crate::server::drain_games(
+            &self.app,
+            &self.tasks,
+            &crate::lifecycle::StopReason::Shutdown,
+        )
+        .await
+        .unwrap();
         self.server_stop.cancel();
-        self.app.connections.close();
-        self.app.connections.wait().await;
-        self.app.background.close();
-        self.app.background.wait().await;
+        crate::server::end_tasks(&self.app).await;
         self.server.await.unwrap().unwrap();
         self.app.store.close().await;
         self.db.close().await;
