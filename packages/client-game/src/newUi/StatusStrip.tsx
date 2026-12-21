@@ -491,25 +491,25 @@ export function StatusStrip({
   const tabbed = usePanelTabs(footer, panel, statusRef, controlsRef);
   const [logsShown, setLogsShown] = useState(false);
   const tab = logsShown ? logTab : STATUS_TAB;
-  useReplayDrawer(
+  useReplayDrawer({
     footer,
-    controlsRef,
-    inReplay && panel,
-    panel && closingControls !== undefined,
-    closeControls,
-    !tabbed,
+    controls: controlsRef,
+    open: inReplay && panel,
+    closing: panel && closingControls !== undefined,
+    onClosed: closeControls,
+    edgeRises: !tabbed,
     mode,
     reducedMotion,
-  );
-  useBarControlsFade(
-    controlsRef,
-    dividerRef,
-    inReplay && !panel,
-    !panel && closingControls !== undefined,
-    closeControls,
+  });
+  useBarControlsFade({
+    controls: controlsRef,
+    divider: dividerRef,
+    open: inReplay && !panel,
+    closing: !panel && closingControls !== undefined,
+    onClosed: closeControls,
     mode,
     reducedMotion,
-  );
+  });
 
   // The line along the top is a shadow, not a border, so that its width does not move the bar's
   // contents when a replay makes it thicker.

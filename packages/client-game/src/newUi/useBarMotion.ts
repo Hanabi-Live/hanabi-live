@@ -34,16 +34,26 @@ function onAllFinished(
  * size at once, so that nothing else moves, and the game screen measures the panel's real size. The
  * sliding only decorates.
  */
-export function useReplayDrawer(
-  footer: HTMLElement | null,
-  controls: RefObject<HTMLDivElement | null>,
-  open: boolean,
-  closing: boolean,
-  onClosed: () => void,
-  edgeRises: boolean,
-  mode: ScreenMode | undefined,
-  reducedMotion: boolean,
-): void {
+export function useReplayDrawer({
+  footer,
+  controls,
+  open,
+  closing,
+  onClosed,
+  edgeRises,
+  mode,
+  reducedMotion,
+}: {
+  readonly footer: HTMLElement | null;
+  readonly controls: RefObject<HTMLDivElement | null>;
+  readonly open: boolean;
+  readonly closing: boolean;
+  readonly onClosed: () => void;
+  /** Whether the panel's top edge rises with the controls, which it does without tabs. */
+  readonly edgeRises: boolean;
+  readonly mode: ScreenMode | undefined;
+  readonly reducedMotion: boolean;
+}): void {
   const wasOpen = useRef(open);
   const wasClosing = useRef(closing);
   const wasMode = useRef(mode);
@@ -68,24 +78,18 @@ export function useReplayDrawer(
       };
     }
 
+    // Without tabs, the controls slide up from behind the numbers below them. With tabs, they slide
+    // down from behind the variant above them. They move by their height and the gap beside them.
+    const beside = edgeRises
+      ? group?.nextElementSibling
+      : group?.previousElementSibling;
     if (
       reducedMotion
       || footer === null
       || group === null
       || (!opened && !closed)
+      || !(beside instanceof HTMLElement)
     ) {
-      if (closed) {
-        onClosed();
-      }
-      return undefined;
-    }
-
-    // Without tabs, the controls slide up from behind the numbers below them. With tabs, they slide
-    // down from behind the variant above them. They move by their height and the gap beside them.
-    const beside = edgeRises
-      ? group.nextElementSibling
-      : group.previousElementSibling;
-    if (!(beside instanceof HTMLElement)) {
       if (closed) {
         onClosed();
       }
@@ -184,15 +188,23 @@ const BAR_CONTROLS_RISE = 6;
  * "useClosingControls"). When a hypothetical starts or ends, the controls of the other mode fade in
  * where the others were. Only the drawing moves, and the fades only decorate.
  */
-export function useBarControlsFade(
-  controls: RefObject<HTMLDivElement | null>,
-  divider: RefObject<HTMLSpanElement | null>,
-  open: boolean,
-  closing: boolean,
-  onClosed: () => void,
-  mode: ScreenMode | undefined,
-  reducedMotion: boolean,
-): void {
+export function useBarControlsFade({
+  controls,
+  divider,
+  open,
+  closing,
+  onClosed,
+  mode,
+  reducedMotion,
+}: {
+  readonly controls: RefObject<HTMLDivElement | null>;
+  readonly divider: RefObject<HTMLSpanElement | null>;
+  readonly open: boolean;
+  readonly closing: boolean;
+  readonly onClosed: () => void;
+  readonly mode: ScreenMode | undefined;
+  readonly reducedMotion: boolean;
+}): void {
   const last = useRef({
     open,
     mode,
