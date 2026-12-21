@@ -11,6 +11,7 @@ import {
   closeTable,
   connectClient,
   createTable,
+  flush,
   joinTable,
   login,
   ourPlayerIndex,
@@ -159,6 +160,20 @@ async function connect(
   return await connectClient(address, await login(address, username, bot), bot);
 }
 
+/** Connects two accounts, gives them to `run`, and then disconnects them. */
+async function withTwoAccounts<T>(
+  address: string,
+  [aliceName, bobName]: readonly [string, string],
+  run: (alice: Player, bob: Player) => Promise<T>,
+): Promise<T> {
+  const alice = await connect(address, aliceName);
+  const bob = await connect(address, bobName);
+  const result = await run(alice, bob);
+  alice.socket.close();
+  bob.socket.close();
+  return result;
+}
+
 /** Starts a table's game and loads it for each of its players. Returns each player's seat. */
 async function startSeats(
   owner: Player,
@@ -276,11 +291,11 @@ export async function seed(address: string): Promise<Seed> {
   // Each game gets new connections, so that the server's messages about one game cannot affect the
   // next.
   for (let i = 1; i <= NUM_SEEDED_GAMES; i++) {
-    const alice = await connect(address, USERNAME);
-    const bob = await connect(address, BOB);
-    replayId = await playGame(alice, bob, i.toString(), true);
-    alice.socket.close();
-    bob.socket.close();
+    replayId = await withTwoAccounts(
+      address,
+      [USERNAME, BOB],
+      async (alice, bob) => await playGame(alice, bob, i.toString(), true),
+    );
   }
 
   const bob = await connect(address, BOB);
@@ -390,11 +405,12 @@ export async function createCast(
   let { replayId } = seeded;
   // The first cast has the names of the seeded games, so it watches the last one.
   if (castIndex > 0) {
-    const alice = await connect(address, accountName);
-    const bob = await connect(address, name(BOB));
-    replayId = await playGame(alice, bob, NUM_SEEDED_GAMES.toString(), false);
-    alice.socket.close();
-    bob.socket.close();
+    replayId = await withTwoAccounts(
+      address,
+      [accountName, name(BOB)],
+      async (alice, bob) =>
+        await playGame(alice, bob, NUM_SEEDED_GAMES.toString(), false),
+    );
   }
 
   /** The accounts that the last state connected, besides the browser's. */
@@ -433,9 +449,8 @@ export async function createCast(
         colorblindMode,
       },
     });
-    // The server does not answer a change of settings. It runs the requests of the lobby in order,
-    // so a reply to the next one shows that the change is saved.
-    await account.request("chatPmHistory", { limit: 1 });
+    // The server does not answer a change of settings.
+    await flush(account);
     return account;
   }
 
@@ -560,9 +575,7 @@ export async function createCast(
     // One spectator is a friend, so that the game screen shows a friend among the people watching.
     if (!hasFriend) {
       you.send("friendAdd", { username: name(SPECTATOR_NAMES[1]) });
-      // The server runs the requests of the lobby in order, so a reply to the next one shows that
-      // the friend is saved.
-      await you.request("chatPmHistory", { limit: 1 });
+      await flush(you);
       hasFriend = true;
     }
     const [firstSpectator] = spectators;
@@ -617,13 +630,15 @@ export async function createCast(
     },
     disconnectAccount,
     saveGames: async (variantRecipes) => {
-      const alice = await connect(address, accountName);
-      const bob = await connect(address, name(BOB));
-      for (const variantRecipe of variantRecipes) {
-        await playGame(alice, bob, "recent", false, false, variantRecipe);
-      }
-      alice.socket.close();
-      bob.socket.close();
+      await withTwoAccounts(
+        address,
+        [accountName, name(BOB)],
+        async (alice, bob) => {
+          for (const variantRecipe of variantRecipes) {
+            await playGame(alice, bob, "recent", false, false, variantRecipe);
+          }
+        },
+      );
     },
     closeState: async () => {
       await closeLockedTable?.();

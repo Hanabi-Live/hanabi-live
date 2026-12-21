@@ -383,6 +383,15 @@ export async function createTable(
   return tableId;
 }
 
+/**
+ * Waits until the server has run each request that the peer sent before, such as a change of
+ * settings, which the server does not answer. The server runs the requests of a connection in
+ * order, so the reply to a new request shows it.
+ */
+export async function flush(peer: SocketClient): Promise<void> {
+  await peer.request("chatPmHistory", { limit: 1 });
+}
+
 /** Joins a table as a player, and waits until the server says so. */
 export async function joinTable(
   peer: SocketClient,

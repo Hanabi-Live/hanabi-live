@@ -26,6 +26,7 @@ import {
 import { assertDefined } from "complete-common";
 import type * as z from "zod";
 import type { Player } from "./mainProcessSupport.ts";
+import { flush } from "./mainProcessSupport.ts";
 
 /** Bob's game with the browser's account. */
 export interface BobsGame {
@@ -709,9 +710,7 @@ export function createBobsGame({
           text,
         });
       }
-      // The server runs the requests of a connection in order, so a reply to the next one shows
-      // that it saved the notes.
-      await you.request("chatPmHistory", { limit: 1 });
+      await flush(you);
     },
     identityNote: async (order) => {
       const cards = await hand("account");
