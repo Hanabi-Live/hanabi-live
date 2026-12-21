@@ -47,6 +47,7 @@ import {
   getVariantByRecipe,
 } from "@hanabi-live/game";
 import { useEffect, useState } from "react";
+import { ExternalLink } from "../ExternalLink.tsx";
 import { OptionIcon } from "../OptionIcon.tsx";
 import { SHADOW_NAME, UN_SHADOW_NAME } from "../cursorClasses.ts";
 import { getOptionDescriptions } from "../optionDescriptions.ts";
@@ -569,7 +570,7 @@ function HGroupLevelBadge({ name }: { readonly name: string }) {
   }
 
   return (
-    <a
+    <ExternalLink
       className={[
         "tw:col-start-2 tw:justify-self-start tw:rounded-[1em] tw:border tw:border-solid tw:border-current",
         "tw:px-[0.6em] tw:py-[0.1em] tw:text-[0.8em] tw:leading-[1.3] tw:font-normal",
@@ -577,11 +578,9 @@ function HGroupLevelBadge({ name }: { readonly name: string }) {
       ].join(" ")}
       href={`${H_GROUP_LEVEL_URL_PREFIX}${level}`}
       ref={tooltipRefHtml(getHGroupLevelTooltip(level))}
-      rel="noopener noreferrer"
-      target="_blank"
     >
       Level {level}
-    </a>
+    </ExternalLink>
   );
 }
 

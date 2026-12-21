@@ -10,6 +10,7 @@ import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { playerStatisticsSchema } from "@hanabi-live/data";
 import { MIN_ACHIEVEMENT_PLAYERS, SECONDS_PER_MINUTE } from "@hanabi-live/data";
 import type * as z from "zod";
+import { ExternalLink } from "../ExternalLink.tsx";
 
 type PlayerStatistics = z.infer<typeof playerStatisticsSchema>;
 
@@ -121,13 +122,11 @@ export function ProfileStatistics({
           <>
             <br />
             Self-identified member of the H-Group at{" "}
-            <a
+            <ExternalLink
               href={`${H_GROUP_LEVEL_URL_PREFIX}${statistics.hGroupLevel}`}
-              rel="noopener noreferrer"
-              target="_blank"
             >
               level {statistics.hGroupLevel}
-            </a>
+            </ExternalLink>
             .
           </>
         )}

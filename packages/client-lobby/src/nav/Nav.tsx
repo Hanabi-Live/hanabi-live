@@ -9,6 +9,7 @@ import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { Children } from "react";
 import { showCreateGame } from "../createGame.ts";
+import { ExternalLink } from "../ExternalLink.tsx";
 import * as history from "../history.ts";
 import * as lobbyPage from "../lobbyPage.ts";
 import { signOut } from "../signOut.ts";
@@ -170,16 +171,14 @@ function LobbyNav() {
         </LobbyLabel>
       </NavButton>
       <li className={LIST_ITEM_CLASS_NAME}>
-        <a
+        <ExternalLink
           className={`${BUTTON_CLASS_NAME} ${HELP_COLOR_CLASS_NAME}`}
           href={`${DOCS_URL}/features.md`}
           id="nav-buttons-lobby-help"
-          rel="noopener noreferrer"
-          target="_blank"
         >
           <i className={`fas fa-circle-question ${ICON_CLASS_NAME}`} />{" "}
           <LobbyLabel>Help</LobbyLabel>
-        </a>
+        </ExternalLink>
       </li>
       <NavButton
         icon="fa-power-off"
@@ -326,7 +325,7 @@ function OtherScoresNav() {
   return (
     <NavList>
       <li className={LIST_ITEM_CLASS_NAME}>
-        <a
+        <ExternalLink
           className={`${BUTTON_CLASS_NAME} ${ENABLED_COLOR_CLASS_NAME}`}
           href={
             seed === undefined
@@ -334,12 +333,10 @@ function OtherScoresNav() {
               : `${PATH.SEED}/${encodeURIComponent(seed)}`
           }
           id="nav-buttons-history-other-scores-view-all"
-          rel="noopener noreferrer"
-          target="_blank"
         >
           <i className={`fas fa-magnifying-glass-plus ${ICON_CLASS_NAME}`} />{" "}
           View seed data
-        </a>
+        </ExternalLink>
       </li>
       <NavButton
         icon="fa-arrow-left"

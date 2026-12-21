@@ -2,6 +2,7 @@
 
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
+import { ExternalLink } from "./ExternalLink.tsx";
 import type { Help } from "./help.ts";
 
 /** The frame of a row, without the way that it lays out its description and its control. */
@@ -107,18 +108,16 @@ function HelpLink({ help }: { readonly help: Help }) {
     .map((paragraph) => `<p class="tw:m-0">${escapeHtml(paragraph)}</p>`)
     .join("");
   return (
-    <a
+    <ExternalLink
       aria-label={help.label}
       href={help.href}
       ref={tooltipRefHtml(
         `<div class="tw:flex tw:flex-col tw:gap-[0.5em]">${html}</div>`,
         { tapOpens: false },
       )}
-      rel="noopener noreferrer"
-      target="_blank"
     >
       <i className="fas fa-circle-question tw:hover:text-(--link)" />
-    </a>
+    </ExternalLink>
   );
 }
 

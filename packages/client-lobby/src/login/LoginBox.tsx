@@ -18,6 +18,7 @@ import {
 } from "@hanabi-live/client-core/WaitingCard.tsx";
 import { PROJECT_NAME } from "@hanabi-live/data";
 import { useEffect, useRef, useState } from "react";
+import { ExternalLink } from "../ExternalLink.tsx";
 import { retryAutomaticLogin, signIn } from "../login.ts";
 import { confirmingUsernameCleared, loginFailed } from "./loginSlice.ts";
 
@@ -276,13 +277,7 @@ function SignIn() {
           A new username creates a new account.
           <br />
           Use a password that you do not use on any other site.{" "}
-          <a
-            href={`${DOCS_URL}/passwords.md`}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            Why?
-          </a>
+          <ExternalLink href={`${DOCS_URL}/passwords.md`}>Why?</ExternalLink>
         </p>
       </form>
     </section>

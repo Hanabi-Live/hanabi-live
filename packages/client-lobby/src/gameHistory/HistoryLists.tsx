@@ -5,6 +5,7 @@ import { PATH } from "@hanabi-live/client-core/constants.ts";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { API_PREFIX } from "@hanabi-live/data";
+import { ExternalLink } from "../ExternalLink.tsx";
 import type { GameActions } from "../gameList/GameList.tsx";
 import { GameList } from "../gameList/GameList.tsx";
 import { showOtherScoresFromHistory } from "../history.ts";
@@ -32,14 +33,12 @@ export function HistoryList(): React.JSX.Element | null {
     <ScreenFrame>
       <div className="tw:flex tw:flex-wrap tw:items-baseline tw:justify-between tw:gap-x-6 tw:gap-y-2">
         <h2 className={HEADING}>Your games</h2>
-        <a
+        <ExternalLink
           href={`${PATH.HISTORY}/${encodeURIComponent(username)}`}
           id="lobby-history-show-all"
-          rel="noopener noreferrer"
-          target="_blank"
         >
           Open on its own page
-        </a>
+        </ExternalLink>
       </div>
       <GameList
         actions={LOBBY_ACTIONS}

@@ -14,6 +14,7 @@ import type { UserRow } from "@hanabi-live/client-core/usersSlice.ts";
 import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
 import { useEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
+import { ExternalLink } from "../ExternalLink.tsx";
 
 const NAME_CLASSES = {
   self: "tw:text-name-me",
@@ -74,7 +75,7 @@ export function UserLink({
 
   return (
     <>
-      <a
+      <ExternalLink
         className={NAME_CLASSES[kind]}
         href={profileUrl}
         onClick={(event) => {
@@ -95,24 +96,20 @@ export function UserLink({
           }
         }}
         ref={anchorRef}
-        rel="noopener noreferrer"
-        target="_blank"
       >
         {user.username}
-      </a>
+      </ExternalLink>
       {createPortal(
         <ul className="tw:m-0 tw:list-none tw:p-0">
           <li>
-            <a
+            <ExternalLink
               className={ITEM_CLASS_NAME}
               href={profileUrl}
               onClick={closeMenu}
-              rel="noopener noreferrer"
-              target="_blank"
             >
               <i className={`fas fa-user ${ICON_CLASS_NAME}`} />
               Profile
-            </a>
+            </ExternalLink>
           </li>
           {menuKind !== "self" && (
             <>

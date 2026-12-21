@@ -7,7 +7,11 @@ import {
   RULES_VIDEO_URL,
 } from "@hanabi-live/client-core/constants.ts";
 import { DISCORD_INVITE_URL, PROJECT_NAME } from "@hanabi-live/data";
+import { ExternalLink } from "../ExternalLink.tsx";
 import { PageTitle } from "../PageTitle.tsx";
+
+/** The class of a link inside a description, which stays clickable on its own. */
+const DESCRIPTION_LINK_CLASS_NAME = "tw:relative tw:z-1";
 
 interface Resource {
   readonly icon: string;
@@ -102,13 +106,19 @@ const GROUPS = [
             {PROJECT_NAME} is hosted free of charge and does not have any
             advertisements. If you enjoy the website and want to help out,
             consider donating a{" "}
-            <DescriptionLink href="https://www.givingwhatwecan.org/">
+            <ExternalLink
+              className={DESCRIPTION_LINK_CLASS_NAME}
+              href="https://www.givingwhatwecan.org/"
+            >
               portion of your income
-            </DescriptionLink>{" "}
+            </ExternalLink>{" "}
             to the top-rated charities in the world. (
-            <DescriptionLink href="https://en.wikipedia.org/wiki/GiveWell">
+            <ExternalLink
+              className={DESCRIPTION_LINK_CLASS_NAME}
+              href="https://en.wikipedia.org/wiki/GiveWell"
+            >
               GiveWell
-            </DescriptionLink>{" "}
+            </ExternalLink>{" "}
             is widely regarded as a pretty good organization for assessing which
             charities are good.)
           </>
@@ -149,38 +159,16 @@ function ResourceItem({ resource }: { readonly resource: Resource }) {
         <i className={`fas ${resource.icon}`} />
       </span>
       <div className="tw:min-w-0">
-        <a
+        <ExternalLink
           className="tw:border-b-0 tw:font-normal tw:text-text tw:no-underline tw:group-focus-within:text-green-text tw:group-hover:text-green-text tw:after:absolute tw:after:inset-0 tw:after:content-['']"
           href={resource.href}
-          rel="noopener noreferrer"
-          target="_blank"
         >
           {resource.title}
-        </a>
+        </ExternalLink>
         <p className="tw:mx-0 tw:mt-[0.2em] tw:mb-0 tw:text-[0.9em] tw:leading-[1.5em]">
           {resource.description}
         </p>
       </div>
     </li>
-  );
-}
-
-/** A link inside a description, which stays clickable on its own. */
-function DescriptionLink({
-  children,
-  href,
-}: {
-  readonly children: React.ReactNode;
-  readonly href: string;
-}) {
-  return (
-    <a
-      className="tw:relative tw:z-1"
-      href={href}
-      rel="noopener noreferrer"
-      target="_blank"
-    >
-      {children}
-    </a>
   );
 }

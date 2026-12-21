@@ -9,6 +9,7 @@ import {
 } from "@hanabi-live/client-core/constants.ts";
 import { PROJECT_NAME } from "@hanabi-live/data";
 import { useEffect, useState } from "react";
+import { ExternalLink } from "../ExternalLink.tsx";
 import * as login from "../login.ts";
 
 type Step =
@@ -478,19 +479,5 @@ function Single({
         {children}
       </div>
     </div>
-  );
-}
-
-function ExternalLink({
-  children,
-  href,
-}: {
-  readonly children: React.ReactNode;
-  readonly href: string;
-}) {
-  return (
-    <a href={href} rel="noopener noreferrer" target="_blank">
-      {children}
-    </a>
   );
 }

@@ -22,6 +22,7 @@ import {
 } from "@hanabi-live/data";
 import { iRange, parseIntSafe } from "complete-common";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { ExternalLink } from "../ExternalLink.tsx";
 import {
   CheckboxRow,
   FIELD_ROW_CLASS,
@@ -85,13 +86,9 @@ export function SettingsPage(): React.JSX.Element {
       <RowGroup heading="Expert Features">
         <SettingRow icon="fa-heading" setting="hGroupConventions">
           Enable{" "}
-          <a
-            href={`${DOCS_URL}/features.md#h-group-conventions`}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
+          <ExternalLink href={`${DOCS_URL}/features.md#h-group-conventions`}>
             H-Group
-          </a>{" "}
+          </ExternalLink>{" "}
           features
         </SettingRow>
         {/* The level only matters to people who use the H-Group features. */}
@@ -250,13 +247,9 @@ function HGroupLevelRow({ shown }: { readonly shown: boolean }) {
     >
       <RowLabel htmlFor="hGroupLevel" icon="fa-signal">
         My highest{" "}
-        <a
-          href={`${H_GROUP_URL}/learning-path`}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
+        <ExternalLink href={`${H_GROUP_URL}/learning-path`}>
           H-Group level
-        </a>
+        </ExternalLink>
       </RowLabel>
       {status}
       <Select
