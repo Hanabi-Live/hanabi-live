@@ -28,7 +28,7 @@ import {
 import { assertDefined, assertEnumValue, eRange } from "complete-common";
 import type testGame from "../../test_data/up_or_down.json";
 import { initialState } from "../reducers/initialStates/initialState.ts";
-import { shouldStoreSegment } from "../reducers/stateReducerHelpers.ts";
+import { storeSegment } from "../reducers/stateReducerHelpers.ts";
 import type { State } from "../types/State.ts";
 
 type JsonGame = typeof testGame;
@@ -220,12 +220,7 @@ export function loadGameJson(gameJson: JsonGame): State {
     const previousSegment = nextState.turn.segment;
     nextState = gameReducer(nextState, action, "spectator", state.metadata);
 
-    if (
-      shouldStoreSegment(nextState.turn.segment, previousSegment, action)
-      && nextState.turn.segment !== undefined
-    ) {
-      states[nextState.turn.segment] = nextState;
-    }
+    storeSegment(states, nextState, previousSegment, action);
 
     return nextState;
   }, state.ongoingGame);

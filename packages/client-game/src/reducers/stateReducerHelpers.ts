@@ -25,11 +25,11 @@ export function getPerspective(
  * When the game state reducer sets "segment" to a new number, it is a signal to record the current
  * state of the game (for the purposes of replays).
  */
-export function shouldStoreSegment(
+function shouldStoreSegment(
   segment: number | undefined,
   previousSegment: number | undefined,
   action: GameAction,
-): boolean {
+): segment is number {
   if (segment === undefined) {
     // The game is still doing the initial deal.
     return false;
@@ -42,6 +42,22 @@ export function shouldStoreSegment(
 
   // By default, store a new segment whenever the turn reducer changes the segment number.
   return segment !== previousSegment;
+}
+
+/** Records the state of the game after an action at its segment, if the action starts a segment. */
+export function storeSegment<
+  T extends { readonly turn: { readonly segment: number | undefined } },
+>(
+  // eslint-disable-next-line complete/prefer-readonly-parameter-types
+  states: T[],
+  nextState: T,
+  previousSegment: number | undefined,
+  action: GameAction,
+): void {
+  const { segment } = nextState.turn;
+  if (shouldStoreSegment(segment, previousSegment, action)) {
+    states[segment] = nextState;
+  }
 }
 
 /** The names of the players in these seats. The server names players by seat. */

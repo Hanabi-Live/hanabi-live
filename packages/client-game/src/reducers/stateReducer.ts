@@ -28,8 +28,8 @@ import {
   getPerspective,
   newSharedReplayState,
   playerNamesAt,
-  shouldStoreSegment,
   snapshot,
+  storeSegment,
 } from "./stateReducerHelpers.ts";
 
 export const stateReducer = produce(stateReducerFunction, {} as State);
@@ -335,16 +335,12 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
       // We copy the card identities to the global state for convenience.
       updateCardIdentities(state);
 
-      if (
-        shouldStoreSegment(
-          state.ongoingGame.turn.segment,
-          previousSegment,
-          action,
-        )
-        && state.ongoingGame.turn.segment !== undefined
-      ) {
-        state.replay.states[state.ongoingGame.turn.segment] = state.ongoingGame;
-      }
+      storeSegment(
+        state.replay.states,
+        state.ongoingGame,
+        previousSegment,
+        action,
+      );
 
       // Save the action so that we can recompute the state at the end of the game.
       state.replay.actions.push(castDraft(action));
@@ -414,12 +410,7 @@ function reduceGameActions(
   const game = actions.reduce((s: GameState, a: GameAction) => {
     const nextState = gameReducer(s, a, perspective, metadata);
 
-    if (
-      shouldStoreSegment(nextState.turn.segment, s.turn.segment, a)
-      && nextState.turn.segment !== undefined
-    ) {
-      states[nextState.turn.segment] = nextState;
-    }
+    storeSegment(states, nextState, s.turn.segment, a);
 
     return nextState;
   }, initialState);
