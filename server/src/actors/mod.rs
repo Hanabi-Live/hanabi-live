@@ -181,6 +181,10 @@ impl TableView {
     const fn visible(&self) -> bool {
         self.listing.is_some()
     }
+    /// Whether `user` plays at the table. The seats of a replay are not played.
+    fn seats(&self, user: UserId) -> bool {
+        !self.replay && self.players.contains(&user)
+    }
 }
 #[derive(Clone)]
 pub struct TableHandle {

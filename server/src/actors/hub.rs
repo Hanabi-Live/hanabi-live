@@ -288,9 +288,9 @@ impl Hub {
         }
     }
     fn playing_elsewhere(&self, user: UserId, except: Option<TableId>) -> bool {
-        self.tables.iter().any(|(id, entry)| {
-            Some(*id) != except && !entry.view.replay && entry.view.players.contains(&user)
-        })
+        self.tables
+            .iter()
+            .any(|(id, entry)| Some(*id) != except && entry.view.seats(user))
     }
     /// Reserves the seats of `users` for a request to play at a table. Fails if any of them plays
     /// at a table other than `except` or has another such request pending.
@@ -923,7 +923,7 @@ impl Hub {
         // The client shows the lobby after a reconnect, so a pre-game where the user sits keeps
         // their seat for the new connection.
         for entry in self.tables.values() {
-            if !entry.view.replay && entry.view.players.contains(&session.user) {
+            if entry.view.seats(session.user) {
                 let (reply, _) = oneshot::channel();
                 let _ = entry.handle.sender.try_send(TableCommand::Client {
                     blocks: Arc::new(blocks.clone()),
@@ -937,7 +937,7 @@ impl Hub {
         welcome.playing_at_tables = self
             .tables
             .iter()
-            .filter(|(_, e)| !e.view.replay && e.view.players.contains(&session.user))
+            .filter(|(_, e)| e.view.seats(session.user))
             .map(|(id, _)| *id)
             .collect();
         welcome.spectating_at_tables = self
