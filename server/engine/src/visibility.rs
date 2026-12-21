@@ -1,3 +1,4 @@
+use crate::catalog::ClueVisibility;
 use crate::{EngineEvent, EngineState, rules::variant_for};
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
@@ -67,14 +68,13 @@ pub fn events_for_recipient(
                     clue: clue @ Some(_),
                     clue_type,
                     ..
-                } => {
-                    let variant = variant_for(state);
-                    if variant.duck {
-                        *clue = None;
-                    } else if variant.cow_and_pig {
+                } => match variant_for(state).clue_visibility() {
+                    ClueVisibility::Full => {}
+                    ClueVisibility::TypeOnly => {
                         *clue_type = clue.take().map(|clue| clue.clue_type);
                     }
-                }
+                    ClueVisibility::Hidden => *clue = None,
+                },
                 EngineEvent::Draw {
                     player_index,
                     suit_index,

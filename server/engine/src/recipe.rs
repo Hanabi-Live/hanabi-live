@@ -1,7 +1,9 @@
 //! Builds a variant's catalog entry from its recipe. `hanabi_protocol::Recipe` reads the text; this
 //! module looks up its suits and applies its modifiers.
 
-use crate::catalog::{Suit, Variant, does_card_match_clue, is_card_touched, num_copies_of_card};
+use crate::catalog::{
+    ClueVisibility, Suit, Variant, does_card_match_clue, is_card_touched, num_copies_of_card,
+};
 use crate::naming::{flag_name, rank_modifier_name, recipe_suit_name, suit_flags_suffix};
 use crate::{ClueType, int};
 use anyhow::{Result, anyhow, ensure};
@@ -306,8 +308,7 @@ struct Behavior {
     /// `touches`. A clue must match a card in the hand, unless the variant has Empty Clues, which
     /// leaves this empty.
     matches: Vec<bool>,
-    /// How much of a clue the other players see: all of it, its type, or nothing.
-    hidden: u8,
+    clue_visibility: ClueVisibility,
     empty_clues: bool,
     clue_starved: bool,
     alternating_clues: bool,
@@ -360,11 +361,7 @@ impl Behavior {
             clue_ranks: variant.clue_ranks.clone(),
             touches,
             matches,
-            hidden: if variant.duck {
-                2
-            } else {
-                u8::from(variant.cow_and_pig)
-            },
+            clue_visibility: variant.clue_visibility(),
             empty_clues: variant.empty_clues,
             clue_starved: variant.clue_starved,
             alternating_clues: variant.alternating_clues,

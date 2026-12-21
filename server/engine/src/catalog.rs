@@ -83,7 +83,29 @@ pub struct Variant {
     pub one_less_card: bool,
     pub has_inverted: bool,
 }
+
+/// How much of a clue the players other than its giver see.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ClueVisibility {
+    /// The whole clue.
+    Full,
+    /// Only the clue's type, as in Cow and Pig.
+    TypeOnly,
+    /// Nothing of the clue, as in Duck.
+    Hidden,
+}
+
 impl Variant {
+    pub(crate) const fn clue_visibility(&self) -> ClueVisibility {
+        if self.duck {
+            ClueVisibility::Hidden
+        } else if self.cow_and_pig {
+            ClueVisibility::TypeOnly
+        } else {
+            ClueVisibility::Full
+        }
+    }
+
     /// The special rule of `rank`, if it has one.
     pub fn special_rank(&self, rank: i32) -> Option<&SpecialRank> {
         self.special_ranks
