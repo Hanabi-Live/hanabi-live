@@ -285,33 +285,16 @@ function addFaceBorder(
   context: CanvasRenderingContext2D,
   colors: readonly string[],
 ) {
-  const [firstColor] = colors;
-  if (firstColor === undefined) {
+  const stroke = getFill(colors, () =>
+    context.createLinearGradient(0, 0, CARD_W, CARD_H),
+  );
+  if (stroke === undefined) {
     return;
   }
   // The pips draw their outlines with the stroke that the canvas has, which must stay black.
   context.save();
-  if (colors.length > 1) {
-    const gradient = context.createLinearGradient(0, 0, CARD_W, CARD_H);
-    for (const [i, color] of colors.entries()) {
-      gradient.addColorStop(i / (colors.length - 1), color);
-    }
-    context.strokeStyle = gradient;
-  } else {
-    context.strokeStyle = firstColor;
-  }
-  // The stroke is centered on its path, so the path is half of its width in from the edge.
-  const inset = FACE_BORDER_WIDTH / 2;
-  context.lineWidth = FACE_BORDER_WIDTH;
-  context.beginPath();
-  context.roundRect(
-    inset,
-    inset,
-    CARD_W - 2 * inset,
-    CARD_H - 2 * inset,
-    getCardCornerRadius(CARD_W) - inset,
-  );
-  context.stroke();
+  context.strokeStyle = stroke;
+  strokeInsetOutline(context, FACE_BORDER_WIDTH);
   context.restore();
 }
 
@@ -327,9 +310,15 @@ function addFaceBevel(context: CanvasRenderingContext2D) {
   gradient.addColorStop(0.5, "rgb(0 0 0 / 0)");
   gradient.addColorStop(1, `rgb(0 0 0 / ${FACE_BEVEL.dark})`);
   context.strokeStyle = gradient;
+  strokeInsetOutline(context, FACE_BEVEL.width);
+  context.restore();
+}
+
+/** Strokes the outline of a face, inside its edge, with a line of a width. */
+function strokeInsetOutline(context: CanvasRenderingContext2D, width: number) {
   // The stroke is centered on its path, so the path is half of its width in from the edge.
-  const inset = FACE_BEVEL.width / 2;
-  context.lineWidth = FACE_BEVEL.width;
+  const inset = width / 2;
+  context.lineWidth = width;
   context.beginPath();
   context.roundRect(
     inset,
@@ -339,7 +328,24 @@ function addFaceBevel(context: CanvasRenderingContext2D) {
     getCardCornerRadius(CARD_W) - inset,
   );
   context.stroke();
-  context.restore();
+}
+
+/**
+ * The fill of a list of colors: one color, or a gradient of several colors, evenly spaced along the
+ * gradient that `makeGradient` makes. It is `undefined` when there are no colors.
+ */
+function getFill(
+  colors: readonly string[],
+  makeGradient: () => CanvasGradient,
+): string | CanvasGradient | undefined {
+  if (colors.length < 2) {
+    return colors[0];
+  }
+  const gradient = makeGradient();
+  for (const [i, color] of colors.entries()) {
+    gradient.addColorStop(i / (colors.length - 1), color);
+  }
+  return gradient;
 }
 
 const faces = new Map<string, HTMLCanvasElement>();
@@ -398,16 +404,10 @@ function drawFace(
   const { canvas, context } = makeArtCanvas(resolution);
 
   // The face's color. Several colors run from the top-left corner to the bottom-right one.
-  const [firstColor = "white"] = art.background;
-  if (art.background.length > 1) {
-    const gradient = context.createLinearGradient(0, 0, CARD_W, CARD_H);
-    for (const [i, color] of art.background.entries()) {
-      gradient.addColorStop(i / (art.background.length - 1), color);
-    }
-    context.fillStyle = gradient;
-  } else {
-    context.fillStyle = firstColor;
-  }
+  context.fillStyle =
+    getFill(art.background, () =>
+      context.createLinearGradient(0, 0, CARD_W, CARD_H),
+    ) ?? "white";
   context.fillRect(0, 0, CARD_W, CARD_H);
   addFaceBorder(context, art.border);
   addFaceBevel(context);
@@ -453,20 +453,10 @@ function drawFace(
       context.shadowBlur = (CARD_FACE_SHADOW_BLUR / 2) * resolution;
       context.stroke(path);
       context.shadowColor = "transparent";
-      if (label.ink.length > 1) {
-        const gradient = context.createLinearGradient(
-          0,
-          part.inkTop,
-          0,
-          part.inkBottom,
-        );
-        for (const [i, color] of label.ink.entries()) {
-          gradient.addColorStop(i / (label.ink.length - 1), color);
-        }
-        context.fillStyle = gradient;
-      } else {
-        context.fillStyle = label.ink[0] ?? label.outlineColor;
-      }
+      context.fillStyle =
+        getFill(label.ink, () =>
+          context.createLinearGradient(0, part.inkTop, 0, part.inkBottom),
+        ) ?? label.outlineColor;
       context.fill(path);
       context.restore();
     }
