@@ -296,7 +296,8 @@
         "!public/css/main.*.icons.woff2",
         "public/img/**",
         "public/webfonts/**",
-        "server/templates/**"
+        "server/**",
+        "!server/**/target/**"
       ],
       "env": [
         "CARGO_BUILD_TARGET",
