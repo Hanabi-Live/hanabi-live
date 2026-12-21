@@ -10,11 +10,7 @@ import type { SuitRankMap } from "../types/SuitRankMap.ts";
 import type { SuitRankTuple } from "../types/SuitRankTuple.ts";
 import type { CardCounts } from "./deck.ts";
 
-import {
-  getDiscardHelpers,
-  getNumCopiesInDeck,
-  getNumDiscardedCopiesOfCard,
-} from "./deck.ts";
+import { getDiscardHelpers } from "./deck.ts";
 import { getNextPlayableRanks } from "./playStacks.ts";
 import {
   reversibleIsCardCritical,
@@ -205,14 +201,7 @@ export function isCardCritical(
     );
   }
 
-  const suit = variant.suits[suitIndex];
-  if (suit === undefined) {
-    return false;
-  }
-
-  const numTotal = getNumCopiesInDeck(cardCounts, suitIndex, rank);
-  const numDiscarded = getNumDiscardedCopiesOfCard(deck, suitIndex, rank);
-  return numTotal === numDiscarded + 1;
+  return getDiscardHelpers(cardCounts, deck).isLastCopy(suitIndex, rank);
 }
 
 // Whether one of the card's possible identities can be played right now.

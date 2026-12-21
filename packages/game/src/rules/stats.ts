@@ -23,11 +23,7 @@ import {
   getSuitCompleteClueTokenValue,
 } from "./clueTokens.ts";
 import type { CardCounts } from "./deck.ts";
-import {
-  getNumCopiesInDeck,
-  getNumDiscardedCopiesOfCard,
-  getTotalCardsInDeck,
-} from "./deck.ts";
+import { getDiscardHelpers, getTotalCardsInDeck } from "./deck.ts";
 import { isHandLocked } from "./hand.ts";
 import { reversibleGetMaxScorePerStack } from "./variants/reversible.ts";
 import { sudokuGetMaxScorePerStack } from "./variants/sudoku.ts";
@@ -467,20 +463,8 @@ export function getDoubleDiscardCard(
   }
 
   // Otherwise, it is a double discard situation if there is only one copy of the card left.
-  const suit = variant.suits[cardDiscarded.suitIndex];
-  if (suit === undefined) {
-    return undefined;
-  }
-  const numCopiesTotal = getNumCopiesInDeck(
-    cardCounts,
-    cardDiscarded.suitIndex,
-    cardDiscarded.rank,
-  );
-  const numDiscarded = getNumDiscardedCopiesOfCard(
-    gameState.deck,
-    cardDiscarded.suitIndex,
-    cardDiscarded.rank,
-  );
-
-  return numCopiesTotal === numDiscarded + 1 ? orderOfDiscardedCard : undefined;
+  const { isLastCopy } = getDiscardHelpers(cardCounts, gameState.deck);
+  return isLastCopy(cardDiscarded.suitIndex, cardDiscarded.rank)
+    ? orderOfDiscardedCard
+    : undefined;
 }
