@@ -97,8 +97,10 @@ const MAINTENANCE_ERROR =
 
 export interface State {
   readonly name: string;
-  readonly path: string;
-  readonly loggedIn: boolean;
+  /** The page that the state opens. The default is the lobby, "/". */
+  readonly path?: string;
+  /** Whether the browser's account is signed out. */
+  readonly loggedOut?: true;
   /**
    * Whether the state shows only what its own accounts do, so that it can run at the same time as
    * other isolated states. The other states run first, one at a time, with the seeded accounts.
@@ -136,18 +138,17 @@ export function getStates(): readonly State[] {
   return [
     {
       name: "login",
-      path: "/",
-      loggedIn: false,
+      loggedOut: true,
     },
     {
       name: "profile",
       path: `/profile/${USERNAME}`,
-      loggedIn: false,
+      loggedOut: true,
     },
     {
       name: "best-scores",
       path: `/best-scores/${BEST_SCORES_USERNAME}`,
-      loggedIn: false,
+      loggedOut: true,
       // The scores link to their games.
       prepare: async (page) => {
         await page.locator('a[href^="/replay/"]').first().waitFor();
@@ -156,7 +157,7 @@ export function getStates(): readonly State[] {
     {
       name: "history",
       path: `/history/${BEST_SCORES_USERNAME}`,
-      loggedIn: false,
+      loggedOut: true,
       // Filter by a player count, so that the filters show a selected choice, and type a variant
       // name that other names contain, so that the box suggests them and "Exact match" shows.
       prepare: async (page) => {
@@ -178,7 +179,7 @@ export function getStates(): readonly State[] {
     {
       name: "dropdown",
       path: `/history/${USERNAME}`,
-      loggedIn: false,
+      loggedOut: true,
       prepare: async (page) => {
         await page.getByRole("combobox", { name: "Sort" }).click();
         await page.getByRole("option", { name: "Lowest score" }).waitFor();
@@ -187,30 +188,29 @@ export function getStates(): readonly State[] {
     {
       name: "seed",
       path: `/seed/${SEED}`,
-      loggedIn: false,
+      loggedOut: true,
     },
     {
       name: "tags",
       path: `/tags/${USERNAME}`,
-      loggedIn: false,
+      loggedOut: true,
     },
     {
       name: "password-reset",
       path: "/password-reset",
-      loggedIn: false,
+      loggedOut: true,
     },
     {
       name: "pips-reference",
       path: "/public/standalone/pips-reference.html",
-      loggedIn: false,
+      loggedOut: true,
       prepare: async (page) => {
         await page.locator(".pip-count").waitFor();
       },
     },
     {
       name: "login-alert",
-      path: "/",
-      loggedIn: false,
+      loggedOut: true,
       prepare: async (page) => {
         await page.click("#login-button");
         await page.locator("#login-alert").waitFor();
@@ -220,8 +220,7 @@ export function getStates(): readonly State[] {
     // A new account sees the tutorial. These states sign in after the check that skips it.
     {
       name: "tutorial",
-      path: "/",
-      loggedIn: false,
+      loggedOut: true,
       // The new account shows in the lobby's list of the accounts that are online.
       isolated: true,
       prepare: async (page) => {
@@ -229,41 +228,29 @@ export function getStates(): readonly State[] {
       },
       cleanup: signOutOfNewAccount,
     },
-    {
-      name: "lobby",
-      path: "/",
-      loggedIn: true,
-    },
+    { name: "lobby" },
     // The buttons that switch between the halves of the lobby only show on small screens, so they
     // are clicked without the pointer.
     {
       name: "lobby-panel-online",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         await clickPanelButton(page, "online");
       },
     },
     {
       name: "lobby-panel-chat",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         await clickPanelButton(page, "chat");
       },
     },
     {
       name: "user-menu",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         await page.locator("#lobby-users-table-tbody a").first().click();
       },
     },
     {
       name: "emoji-picker",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         await page.click("#lobby-chat-input + button");
         // The emotes load once the picker shows them.
@@ -277,8 +264,6 @@ export function getStates(): readonly State[] {
     // A table with a password asks for it before the account joins.
     {
       name: "password-modal",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.openLockedTable();
@@ -307,8 +292,6 @@ export function getStates(): readonly State[] {
     // A request that the server rejects shows a warning, such as a friend who does not exist.
     {
       name: "warning-modal",
-      path: "/",
-      loggedIn: true,
       expectedConsoleError: MISSING_USERNAME_WARNING,
       prepare: async (page) => {
         await page.fill("#lobby-chat-input", `/friend ${MISSING_USERNAME}`);
@@ -321,8 +304,6 @@ export function getStates(): readonly State[] {
     // server, so the page keeps trying.
     {
       name: "lobby-reconnecting",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       prepare: async (page) => {
         await page.routeWebSocket(/\/ws/u, () => {
@@ -336,8 +317,6 @@ export function getStates(): readonly State[] {
     // An error that the page did not catch shows its stack trace.
     {
       name: "error-modal",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       prepare: async (page) => {
         await page.evaluate(dispatchUncaughtError);
@@ -347,8 +326,6 @@ export function getStates(): readonly State[] {
     },
     {
       name: "chat-length-over-limit",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         await page.fill("#lobby-chat-input", longText(MAX_CHAT_LENGTH + 20));
       },
@@ -358,8 +335,6 @@ export function getStates(): readonly State[] {
     },
     {
       name: "create-game",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         await clickNav(page, "create-game");
       },
@@ -367,8 +342,6 @@ export function getStates(): readonly State[] {
     {
       // A clock and two errors.
       name: "create-game-errors",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         await clickNav(page, "create-game");
         await page.click('label[for="createTableTimed"]');
@@ -386,8 +359,6 @@ export function getStates(): readonly State[] {
     {
       // The open variant dropdown, with the basic variants and those of the account's last games.
       name: "create-game-variant-dropdown",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.saveGames([LONG_VARIANT_RECIPE, "r-y-g-b-wh", "r-y-g-b-pi"]);
@@ -402,8 +373,6 @@ export function getStates(): readonly State[] {
     {
       // The menu of curated variants, which opens from the variant dropdown.
       name: "create-game-curated-variants",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         await clickNav(page, "create-game");
         await page.selectOption(
@@ -420,8 +389,6 @@ export function getStates(): readonly State[] {
       // The variant builder, with two special suits and two special ranks that it combines into one
       // variant.
       name: "create-game-variant-builder",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         await clickNav(page, "create-game");
         await page.click('button[aria-label="Build a variant"]');
@@ -503,24 +470,18 @@ export function getStates(): readonly State[] {
     },
     {
       name: "watch-replay",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         await clickNav(page, "replay");
       },
     },
     {
       name: "resources",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         await clickNav(page, "resources");
       },
     },
     {
       name: "settings",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         await clickNav(page, "settings");
       },
@@ -528,8 +489,6 @@ export function getStates(): readonly State[] {
     // The open list of H-Group levels, which is a grid.
     {
       name: "settings-h-group-level",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         await clickNav(page, "settings");
         await toggleHGroupConventions(page, true);
@@ -559,16 +518,12 @@ export function getStates(): readonly State[] {
     },
     {
       name: "lobby-history",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         await clickNav(page, "history");
       },
     },
     {
       name: "lobby-other-scores",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         // The lobby opens the other scores of a seed when its address changes to their hash.
         await page.evaluate((otherScoresSeed) => {
@@ -580,8 +535,6 @@ export function getStates(): readonly State[] {
     },
     {
       name: "replay",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: useClassicScreen,
       prepare: async (page, cast) => {
@@ -592,8 +545,6 @@ export function getStates(): readonly State[] {
     // The tooltip of the deck in the classic game screen, which lists the game's options.
     {
       name: "replay-tooltip",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: useClassicScreen,
       prepare: async (page, cast) => {
@@ -608,8 +559,6 @@ export function getStates(): readonly State[] {
     // The modal that changes a card into another during a hypothetical.
     {
       name: "morph-modal",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: useClassicScreen,
       prepare: async (page, cast) => {
@@ -635,8 +584,6 @@ export function getStates(): readonly State[] {
     // A hypothetical in the replay, with "Edit cards" checked and the other checkboxes not.
     {
       name: "hypothetical",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: useClassicScreen,
       prepare: async (page, cast) => {
@@ -650,15 +597,11 @@ export function getStates(): readonly State[] {
     // same for the other states.
     {
       name: "pregame",
-      path: "/",
-      loggedIn: true,
       prepare: joinTable,
       cleanup: leaveTable,
     },
     {
       name: "pregame-chat",
-      path: "/",
-      loggedIn: true,
       // The button only shows on narrow or short screens, but the click sets the same classes at
       // every size.
       prepare: async (page) => {
@@ -673,8 +616,6 @@ export function getStates(): readonly State[] {
     // The variants that "/findvariant" offers, which the account can suggest to the leader.
     {
       name: "pregame-find-variant",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         await joinTable(page);
         await page
@@ -698,8 +639,6 @@ export function getStates(): readonly State[] {
     // answers. A page error on one of these steps fails the run.
     {
       name: "pregame-spectator",
-      path: "/",
-      loggedIn: true,
       prepare: async (page) => {
         const pregame = page.locator("#lobby-pregame");
         await joinTable(page);
@@ -716,8 +655,6 @@ export function getStates(): readonly State[] {
     // he clues the account's newest card.
     {
       name: "new-ui-game",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(2);
@@ -728,8 +665,6 @@ export function getStates(): readonly State[] {
     // an earlier clue touched, and a card that no clue touched.
     {
       name: "new-ui-five-players",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5, {
@@ -743,8 +678,6 @@ export function getStates(): readonly State[] {
     // itself, through the connection of the page.
     {
       name: "new-ui-idle-warning",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(5);
@@ -780,8 +713,6 @@ export function getStates(): readonly State[] {
     // is not playable, which asks it to confirm.
     {
       name: "new-ui-confirm-play",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -805,8 +736,6 @@ export function getStates(): readonly State[] {
     // Bob's game with five players, where the account opens the prompt that changes the efficiency.
     {
       name: "new-ui-efficiency-prompt",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(5);
@@ -824,8 +753,6 @@ export function getStates(): readonly State[] {
     // state sends the server's error itself, through the connection of the page.
     {
       name: "new-ui-error-modal",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       expectedConsoleError: MAINTENANCE_ERROR,
       setup: async (cast) => {
@@ -851,8 +778,6 @@ export function getStates(): readonly State[] {
     // online.
     {
       name: "new-ui-reconnecting",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(5);
@@ -870,8 +795,6 @@ export function getStates(): readonly State[] {
     // touched.
     {
       name: "new-ui-colorblind",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5, {
@@ -884,8 +807,6 @@ export function getStates(): readonly State[] {
     // A timed game with five players, which the account paused on its turn.
     {
       name: "new-ui-paused",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5, { timed: true });
@@ -897,8 +818,6 @@ export function getStates(): readonly State[] {
     // from the window.
     {
       name: "new-ui-chat-window",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(5);
@@ -925,8 +844,6 @@ export function getStates(): readonly State[] {
     // their colors. The tooltip of the first label names its suit.
     {
       name: "new-ui-suit-labels",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(5, {
@@ -943,8 +860,6 @@ export function getStates(): readonly State[] {
     // the stack shows that card.
     {
       name: "new-ui-hole",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5, {
@@ -974,8 +889,6 @@ export function getStates(): readonly State[] {
     // suits show the Uno reverse sign of the orange suit, beside the arrow of a reversed suit.
     {
       name: "new-ui-inverted-suits",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(5, { variantRecipe: INVERTED_VARIANT_RECIPE });
@@ -986,8 +899,6 @@ export function getStates(): readonly State[] {
     // stacks.
     {
       name: "new-ui-stack-strip",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -999,8 +910,6 @@ export function getStates(): readonly State[] {
     // clue tokens show the animal of each clue instead of its color or number.
     {
       name: "new-ui-animal-clues",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5, {
@@ -1013,8 +922,6 @@ export function getStates(): readonly State[] {
     // out.
     {
       name: "new-ui-no-clues",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -1026,8 +933,6 @@ export function getStates(): readonly State[] {
     // discard at max clues is allowed.
     {
       name: "new-ui-max-clues",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5, {
@@ -1040,8 +945,6 @@ export function getStates(): readonly State[] {
     // discarded since then, so that their hand is short, with its cards on the side of the chop.
     {
       name: "new-ui-empty-deck",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -1053,8 +956,6 @@ export function getStates(): readonly State[] {
     // actions: clues and discards. The account shows the clocks, so each action shows its time.
     {
       name: "new-ui-player-log",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5, {
@@ -1072,8 +973,6 @@ export function getStates(): readonly State[] {
     // status panel shares a box with the logs, the box's "Actions" tab opens it.
     {
       name: "new-ui-action-log",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -1092,8 +991,6 @@ export function getStates(): readonly State[] {
     // mouse is over the next player's button, which raises it.
     {
       name: "new-ui-clue-buttons",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -1105,8 +1002,6 @@ export function getStates(): readonly State[] {
     // and chooses a clue. The clues that would touch no cards are left out.
     {
       name: "new-ui-clue-menu",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -1118,8 +1013,6 @@ export function getStates(): readonly State[] {
     // popup. In the phone layout, the popup is at the edge of the window.
     {
       name: "new-ui-note-popup",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -1141,8 +1034,6 @@ export function getStates(): readonly State[] {
     // After the account plays a card that it does not know.
     {
       name: "new-ui-play",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(2);
@@ -1153,8 +1044,6 @@ export function getStates(): readonly State[] {
     // the card on them.
     {
       name: "new-ui-drag",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -1181,8 +1070,6 @@ export function getStates(): readonly State[] {
     // After the account plays a card, Bob plays one, and the account misplays one.
     {
       name: "new-ui-misplay",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(2);
@@ -1193,8 +1080,6 @@ export function getStates(): readonly State[] {
     // the drawn card goes back to the deck. The bar says whose turn it is in the game.
     {
       name: "new-ui-replay",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -1211,8 +1096,6 @@ export function getStates(): readonly State[] {
     // discard on the hypothetical's timeline. The hypothetical keeps its move.
     {
       name: "new-ui-own-hypothetical",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -1250,8 +1133,6 @@ export function getStates(): readonly State[] {
     // clue log shows only those two clues.
     {
       name: "new-ui-clue-log-press",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(2);
@@ -1271,8 +1152,6 @@ export function getStates(): readonly State[] {
     // H-Group conventions, so the card shows the badge of an inverted card on chop.
     {
       name: "new-ui-inverted-chop",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5, { hGroupLevels: true });
@@ -1284,8 +1163,6 @@ export function getStates(): readonly State[] {
     // discard pile warn of a Double Discard, and the pile's tooltip names the card.
     {
       name: "new-ui-double-discard",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5, { hGroupLevels: true });
@@ -1302,8 +1179,6 @@ export function getStates(): readonly State[] {
     // lowest.
     {
       name: "new-ui-game-info-tooltip",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(5, { hGroupLevels: true });
@@ -1325,8 +1200,6 @@ export function getStates(): readonly State[] {
     // then rests on the turn of the first row, which shows how a turn looks on a hover.
     {
       name: "new-ui-note-editor",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -1364,8 +1237,6 @@ export function getStates(): readonly State[] {
     // card.
     {
       name: "new-ui-note-tooltip",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -1413,8 +1284,6 @@ export function getStates(): readonly State[] {
     // that the note or the seen cards rule out.
     {
       name: "new-ui-possible-cards",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -1435,8 +1304,6 @@ export function getStates(): readonly State[] {
     // The menu of the "End game" button.
     {
       name: "new-ui-end-game-menu",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(2);
@@ -1454,8 +1321,6 @@ export function getStates(): readonly State[] {
     // the players on the card, and then the description of its suit.
     {
       name: "classic-stack-tooltip",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5, {
@@ -1477,8 +1342,6 @@ export function getStates(): readonly State[] {
     // Bob points the arrow at the name of the second player, on the classic screen.
     {
       name: "classic-name-arrow",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(5);
@@ -1496,8 +1359,6 @@ export function getStates(): readonly State[] {
     // After the account switches to the classic screen.
     {
       name: "new-ui-classic",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(2);
@@ -1507,8 +1368,6 @@ export function getStates(): readonly State[] {
     // The classic screen's chat window, with a message with an emote and a link in it.
     {
       name: "classic-game-chat",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(2);
@@ -1530,8 +1389,6 @@ export function getStates(): readonly State[] {
     // back a turn on its own, so that the timeline also marks the turn that Bob shows.
     {
       name: "new-ui-shared-replay",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(5);
@@ -1546,8 +1403,6 @@ export function getStates(): readonly State[] {
     // asks the engine about the turn on screen. The pointer rests on it, which shows its tooltip.
     {
       name: "new-ui-engine-button",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(4, { variantRecipe: DEFAULT_VARIANT_RECIPE });
@@ -1566,8 +1421,6 @@ export function getStates(): readonly State[] {
     // shows how it ended. The pointer rests on it, which shows its tooltip.
     {
       name: "new-ui-game-over",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -1584,8 +1437,6 @@ export function getStates(): readonly State[] {
     // that the arrow points up at it from below. The account follows him, so it sees the arrow.
     {
       name: "new-ui-arrow",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(5);
@@ -1619,8 +1470,6 @@ export function getStates(): readonly State[] {
     // reads it.
     {
       name: "new-ui-spectator-note-table",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startWatchedGame();
@@ -1653,8 +1502,6 @@ export function getStates(): readonly State[] {
     // are hidden. To change the seat, the page leaves the game and watches it again.
     {
       name: "new-ui-shadowing",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startWatchedGame();
@@ -1672,8 +1519,6 @@ export function getStates(): readonly State[] {
     // him, so a large "<<" flashes over the table. The flash is held at its peak.
     {
       name: "new-ui-leader-direction",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(5);
@@ -1695,8 +1540,6 @@ export function getStates(): readonly State[] {
     // He gives two clues in it, and the account steps back to the first one.
     {
       name: "new-ui-spectator-hypothetical",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(5);
@@ -1724,8 +1567,6 @@ export function getStates(): readonly State[] {
     // first seat.
     {
       name: "new-ui-view-as-menu",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(5);
@@ -1742,8 +1583,6 @@ export function getStates(): readonly State[] {
     // again".
     {
       name: "new-ui-shared-replay-leader",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(2);
@@ -1773,8 +1612,6 @@ export function getStates(): readonly State[] {
     // tooltip.
     {
       name: "new-ui-leader-away",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(5);
@@ -1797,8 +1634,6 @@ export function getStates(): readonly State[] {
     // points at the first person in it.
     {
       name: "new-ui-leader-menu",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         const game = await cast.startBobsGame(2);
@@ -1824,8 +1659,6 @@ export function getStates(): readonly State[] {
     // hides.
     {
       name: "new-ui-hypothetical",
-      path: "/",
-      loggedIn: true,
       isolated: true,
       setup: async (cast) => {
         await cast.startBobsGame(5);

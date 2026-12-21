@@ -241,10 +241,11 @@ async function captureState(
       await state.setup(cast);
       cast.disconnectAccount();
     }
-    const response = await page.goto(`${address}${state.path}`);
+    const statePath = state.path ?? "/";
+    const response = await page.goto(`${address}${statePath}`);
     if (response === null || !response.ok()) {
       throw new Error(
-        `Failed to load "${state.path}" (HTTP ${String(response?.status())}).`,
+        `Failed to load "${statePath}" (HTTP ${String(response?.status())}).`,
       );
     }
     // The critical CSS is a copy of some of the bundle's rules, so leave it out. Otherwise, it
@@ -657,7 +658,7 @@ async function main() {
         assertDefined(firstCast, "There is no cast.");
         const shared = states.filter((state) => state.isolated !== true);
         const isolated = states.filter((state) => state.isolated === true);
-        const signedIn = isolated.filter((state) => state.loggedIn);
+        const signedIn = isolated.filter((state) => state.loggedOut !== true);
         // The pages that are signed out do not show who is online, so they can run with the
         // lobby's.
         const signedOutContext = await newContext(undefined);
@@ -666,7 +667,7 @@ async function main() {
           capture(
             signedOutContext,
             address,
-            shared.filter((state) => !state.loggedIn),
+            shared.filter((state) => state.loggedOut === true),
             firstCast,
             options,
             compareBundle,
@@ -675,7 +676,7 @@ async function main() {
           capture(
             lobbyContext,
             address,
-            shared.filter((state) => state.loggedIn),
+            shared.filter((state) => state.loggedOut !== true),
             firstCast,
             options,
             compareBundle,
@@ -700,7 +701,7 @@ async function main() {
           capture(
             signedOutContext,
             address,
-            isolated.filter((state) => !state.loggedIn),
+            isolated.filter((state) => state.loggedOut === true),
             signedOutCast,
             options,
             compareBundle,
