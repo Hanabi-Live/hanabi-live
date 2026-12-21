@@ -671,24 +671,20 @@ export function GameScreen(): React.JSX.Element {
         }
 
         case "play":
-        case "discard": {
-          if (!canSendMove) {
-            sounds.play(SoundType.Error);
-            break;
-          }
-          sendMove({
-            type: command.type,
-            order,
-          });
-          break;
-        }
-
+        case "discard":
         case "clue": {
           if (!canSendMove) {
             sounds.play(SoundType.Error);
             break;
           }
-          sendMove(getClueAction(command.receiverIndex, command.clue, variant));
+          sendMove(
+            command.type === "clue"
+              ? getClueAction(command.receiverIndex, command.clue, variant)
+              : {
+                  type: command.type,
+                  order,
+                },
+          );
           break;
         }
 
