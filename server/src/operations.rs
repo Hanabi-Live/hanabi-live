@@ -2,7 +2,7 @@ use crate::accounts::Restriction;
 use crate::store::PoolReport;
 use crate::{
     errors::{HttpError, Report},
-    lifecycle::{Control, Refusal, StopRefusal},
+    lifecycle::{Control, StopRefusal},
     metrics,
     query::Query,
 };
@@ -162,19 +162,10 @@ async fn guard(State(control): State<Arc<Control>>, request: Request, next: Next
         } else {
             None
         };
-        if let Some(Err(Refusal::Unavailable)) = admission {
-            Report::known(
+        if let Some(Err(refusal)) = admission {
+            Report::from_error(
                 crate::errors::http_operation("Localhost operation"),
-                hanabi_protocol::NoticeCode::LiveStateUnavailable,
-                "Live-state recovery is unhealthy or ownership was lost. No new operation was admitted; inspect recovery before retrying.",
-                StatusCode::SERVICE_UNAVAILABLE,
-            ).response(true)
-        } else if let Some(Err(Refusal::NotAccepting)) = admission {
-            Report::known(
-                crate::errors::http_operation("Localhost operation"),
-                hanabi_protocol::NoticeCode::ServerDraining,
-                "The server is draining for maintenance. Wait for the restart to complete.",
-                StatusCode::SERVICE_UNAVAILABLE,
+                &crate::errors::Fault::from(refusal).into(),
             )
             .response(true)
         } else {

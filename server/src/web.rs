@@ -326,15 +326,13 @@ async fn check_origin(State(app): State<Arc<App>>, request: Request, next: Next)
         log_rejection(&request, "an invalid origin");
         return HttpError::refused(StatusCode::FORBIDDEN, "Invalid request origin.").json();
     }
-    let Ok(_admission) = app.lifecycle.admit().await else {
-        log_rejection(&request, "the server draining");
-        return HttpError::refused(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "The server is draining for maintenance.",
-        )
-        .json();
-    };
-    next.run(request).await
+    match app.lifecycle.admit().await {
+        Ok(_admission) => next.run(request).await,
+        Err(refusal) => {
+            log_rejection(&request, "the server not accepting work");
+            HttpError::from(crate::errors::Fault::from(refusal)).json()
+        }
+    }
 }
 
 #[cfg(test)]
