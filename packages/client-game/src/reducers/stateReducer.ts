@@ -315,21 +315,9 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
       break;
     }
 
-    case "receiveNote": {
-      state.notes = castDraft(
-        notesReducer(
-          snapshot(state.notes),
-          action,
-          state.metadata,
-          state.playing,
-          state.finished,
-        ),
-      );
-      break;
-    }
-
     case "setEfficiencyModifier":
     case "editNote":
+    case "receiveNote":
     case "noteList":
     case "noteListPlayer": {
       state.notes = castDraft(
