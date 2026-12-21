@@ -79,6 +79,18 @@ export const TABLE_TOP_PADDING = {
 const CLUE_TOKEN_OVERHANG_PER_WIDTH =
   CLUE_TOKEN_REACH_PER_WIDTH - CLUED_RAISE_PER_WIDTH;
 
+/**
+ * The height of a hand's box with names beside the cards, apart from the cards: its padding, and
+ * the room above the cards.
+ */
+const HAND_ROW_OTHER_HEIGHT = HAND_BOX_BOTTOM_PADDING + HAND_BOX_TOP_SPACE;
+
+/**
+ * The height of a hand's box with names beside the cards that grows with the cards, as a fraction
+ * of their width: the cards, and the room above them for a raised clued card.
+ */
+const HAND_ROW_HEIGHT_PER_WIDTH = CARD_HEIGHT_PER_WIDTH + CLUED_RAISE_PER_WIDTH;
+
 /** The least space between a clue token on the top hand and the top of the table. */
 const CLUE_TOKEN_TABLE_MARGIN = 8;
 
@@ -383,15 +395,10 @@ function getHandCardWidthByWidth(
 
 /**
  * Returns the height of a hand's box with names beside the cards: its padding, the cards, and the
- * room above them for a raised clued card. (It reads the imported values when it runs, since they
- * are not yet set when this module loads.)
+ * room above them for a raised clued card.
  */
 function getHandRowHeight(cardWidth: number): number {
-  return (
-    HAND_BOX_BOTTOM_PADDING
-    + HAND_BOX_TOP_SPACE
-    + cardWidth * (CARD_HEIGHT_PER_WIDTH + CLUED_RAISE_PER_WIDTH)
-  );
+  return HAND_ROW_OTHER_HEIGHT + cardWidth * HAND_ROW_HEIGHT_PER_WIDTH;
 }
 
 /**
@@ -448,24 +455,24 @@ export function getHandCardWidth({
   );
   // The padding above the cards grows with them (see "getHandBoxTopPadding"), and so does the space
   // above the hands (see "getHandsTopPadding").
-  const rowOtherHeight = HAND_BOX_BOTTOM_PADDING + HAND_BOX_TOP_SPACE;
-  const rowHeightPerWidth = CARD_HEIGHT_PER_WIDTH + CLUED_RAISE_PER_WIDTH;
   let byHeight: number;
   if (nameColumnWidth === undefined) {
     // The name's row is above the cards, with a gap for the clue tokens (see "Hands.tsx").
     byHeight =
-      (handsHeight / numPlayers - rowOtherHeight - nameRowHeight)
-      / (rowHeightPerWidth + CLUE_TOKEN_REACH_PER_WIDTH);
+      (handsHeight / numPlayers - HAND_ROW_OTHER_HEIGHT - nameRowHeight)
+      / (HAND_ROW_HEIGHT_PER_WIDTH + CLUE_TOKEN_REACH_PER_WIDTH);
   } else {
     const byRowHeight =
-      (handsHeight / numPlayers - rowOtherHeight) / rowHeightPerWidth;
+      (handsHeight / numPlayers - HAND_ROW_OTHER_HEIGHT)
+      / HAND_ROW_HEIGHT_PER_WIDTH;
     const byTopPadding =
       (handsHeight
-        - numPlayers * rowOtherHeight
+        - numPlayers * HAND_ROW_OTHER_HEIGHT
         + HAND_BOX_TOP_SPACE
         + (stacked ? TABLE_TOP_PADDING.STACKED : TABLE_TOP_PADDING.WIDE)
         - CLUE_TOKEN_TABLE_MARGIN)
-      / (numPlayers * rowHeightPerWidth + CLUE_TOKEN_OVERHANG_PER_WIDTH);
+      / (numPlayers * HAND_ROW_HEIGHT_PER_WIDTH
+        + CLUE_TOKEN_OVERHANG_PER_WIDTH);
     byHeight = Math.min(byRowHeight, byTopPadding);
   }
   return clamp(
