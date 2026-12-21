@@ -385,10 +385,12 @@ const replayObservers: Subscriptions = [
         s.replay.shared === undefined
         || s.replay.shared.amLeader
         || s.replay.ownHypothetical !== undefined,
-      sharedReplay: s.replay.shared !== undefined,
-      canPlayAgain: s.replay.shared?.canPlayAgain === true,
     }),
     hypotheticalView.onActiveOrAmLeaderChanged,
+  ),
+  subAfterInit(
+    replayView.shouldShowRestartButton,
+    replayView.shouldShowRestartButtonChanged,
   ),
   subAfterInit(
     (s) => s.replay.hypothetical?.states.length ?? SKIP,

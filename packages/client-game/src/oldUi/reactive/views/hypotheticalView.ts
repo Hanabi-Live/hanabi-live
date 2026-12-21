@@ -93,8 +93,6 @@ export function shouldShowToggleDrawnCardsChanged(shouldShow: boolean): void {
 export function onActiveOrAmLeaderChanged(data: {
   active: boolean;
   amLeader: boolean;
-  sharedReplay: boolean;
-  canPlayAgain: boolean;
 }): void {
   const visibleForFollowersInHypo = data.active && !data.amLeader;
   globals.elements.hypoCircle?.visible(visibleForFollowersInHypo);
@@ -105,10 +103,6 @@ export function onActiveOrAmLeaderChanged(data: {
   if (visibleForFollowersInHypo) {
     arrows.hideAll();
   }
-
-  globals.elements.restartButton?.visible(
-    !data.active && data.sharedReplay && data.amLeader && data.canPlayAgain,
-  );
 
   globals.layers.UI.batchDraw();
 }

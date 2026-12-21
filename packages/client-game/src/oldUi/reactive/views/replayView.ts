@@ -301,11 +301,6 @@ export function onRestartChanged(
   const canPlayAgain = shared?.canPlayAgain === true;
   const canRestart =
     shared !== undefined && restart.canRestart(shared, playerNames);
-  // The button stays hidden during a hypothetical (see "hypotheticalView.ts").
-  globals.elements.restartButton?.visible(
-    amLeader && canPlayAgain && globals.state.replay.hypothetical === undefined,
-  );
-
   const { readyCheckbox } = globals.elements;
   readyCheckbox?.visible(!amLeader && canPlayAgain);
   readyCheckbox?.setChecked(
@@ -321,6 +316,20 @@ export function onRestartChanged(
 
   globals.layers.UI.batchDraw();
   globals.layers.UI2.batchDraw();
+}
+
+/** The leader of a shared replay can start a new game from it, but not during a hypothetical. */
+export function shouldShowRestartButton(state: State): boolean {
+  return (
+    state.replay.hypothetical === undefined
+    && state.replay.shared?.amLeader === true
+    && state.replay.shared.canPlayAgain
+  );
+}
+
+export function shouldShowRestartButtonChanged(visible: boolean): void {
+  globals.elements.restartButton?.visible(visible);
+  globals.layers.UI.batchDraw();
 }
 
 export function onSharedAmLeaderChanged(amLeader: boolean): void {
