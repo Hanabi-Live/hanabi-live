@@ -66,39 +66,13 @@ export async function buildRefBundle(
 ): Promise<string> {
   const source = path.join(directory, "compare-source");
   await mkdir(source);
-  // The bundler reads the stylesheets, and searches these directories for icon names. The bundler
-  // can import other scripts from its directory. It hashes the images and fonts that the
-  // stylesheets name.
-  const paths = [
-    "public/css",
-    "public/img",
-    "public/webfonts",
-    path.dirname(BUNDLER),
-    "packages/client/src",
-    "packages/client-core/src",
-    "packages/client-game/src",
-    "packages/client-lobby/src",
-    "public/standalone",
-    "server/src",
-    "server/templates",
-  ];
-  // An older ref lacks some of the directories, such as the client's packages before the split.
-  const { stdout: pathsAtRef } = await run(
-    "git",
-    ["ls-tree", "--name-only", ref, "--", ...paths],
-    { cwd: ROOT },
-  );
+  // The bundler reads the stylesheets, and searches the code for icon names. It can import other
+  // scripts of its package, and it hashes the images and fonts that the stylesheets name. These
+  // directories hold all of these, and they are small.
   const archive = path.join(directory, "compare.tar");
   await run(
     "git",
-    [
-      "archive",
-      "--output",
-      archive,
-      ref,
-      "--",
-      ...pathsAtRef.split("\n").filter((line) => line !== ""),
-    ],
+    ["archive", "--output", archive, ref, "--", "packages", "public", "server"],
     { cwd: ROOT },
   );
   await run("tar", ["-xf", archive, "-C", source]);

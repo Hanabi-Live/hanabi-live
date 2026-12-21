@@ -10,6 +10,7 @@ import { bundle, composeVisitors } from "lightningcss";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import subsetFont from "subset-font";
+import { CODE_FILES, ICON_DIRECTORIES } from "./cssSources.ts";
 import {
   FONT_AWESOME_FONT_PATH,
   FONT_AWESOME_FONT_URL,
@@ -22,19 +23,10 @@ const ENTRY = path.resolve(REPO_ROOT, "public", "css", "main.css");
 
 /**
  * Font Awesome defines about 1,300 icons and many helper classes (such as "fa-spin"), and the site
- * uses few of them. The bundle keeps only the Font Awesome classes that these files name in full,
+ * uses few of them. The bundle keeps only the Font Awesome classes that the code names in full,
  * such as "fa-check".
  */
-const ICON_SOURCE_DIRECTORIES = [
-  "packages/client/src",
-  "packages/client-core/src",
-  "packages/client-game/src",
-  "packages/client-lobby/src",
-  "public/standalone",
-  "server/src",
-  "server/templates",
-] as const;
-const ICON_SOURCE_FILES = new Bun.Glob("**/*.{html,rs,ts,tsx}");
+const ICON_SOURCE_FILES = new Bun.Glob(CODE_FILES);
 
 /** A Font Awesome class: "fa", a style such as "fas", or a name such as "fa-check". */
 const FONT_AWESOME_CLASS = String.raw`fa(?:[a-z]|-[\d\-a-z]+)?`;
@@ -86,7 +78,7 @@ function location(error: unknown): string {
 }
 
 async function getUsedIcons(): Promise<ReadonlySet<string>> {
-  const files = ICON_SOURCE_DIRECTORIES.flatMap((directory) =>
+  const files = ICON_DIRECTORIES.flatMap((directory) =>
     [
       ...ICON_SOURCE_FILES.scanSync({ cwd: path.join(REPO_ROOT, directory) }),
     ].map((file) => path.join(directory, file)),
