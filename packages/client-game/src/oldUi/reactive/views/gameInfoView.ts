@@ -105,16 +105,14 @@ export function onScoreOrMaxScoreChanged(data: {
     data.score,
     globals.variant.suits.length,
   );
-  const scoreLabelColor =
-    lowScorePhase && store.getState().session.settings.hGroupConventions
-      ? LOW_SCORE_PHASE_COLOR
-      : LABEL_COLOR;
+  const { colorblindMode, hGroupConventions } =
+    store.getState().session.settings;
+  const lowScorePhaseShown = lowScorePhase && hGroupConventions;
+  const scoreLabelColor = lowScorePhaseShown
+    ? LOW_SCORE_PHASE_COLOR
+    : LABEL_COLOR;
   const scoreLabelStyle =
-    lowScorePhase
-    && store.getState().session.settings.hGroupConventions
-    && store.getState().session.settings.colorblindMode
-      ? "bold"
-      : "normal";
+    lowScorePhaseShown && colorblindMode ? "bold" : "normal";
   scoreLabel.fontStyle(scoreLabelStyle);
   scoreLabel.fill(scoreLabelColor);
 
@@ -228,11 +226,6 @@ export function onOngoingOrVisibleStrikesChanged(data: {
     if (strikeX === undefined) {
       continue;
     }
-    const strikeSquare = globals.elements.strikeSquares[i];
-    if (strikeSquare === undefined) {
-      continue;
-    }
-
     const visibleStrike = data.visibleStrikes[i];
     if (visibleStrike === undefined) {
       // Either this strike has never happened, or we are moving backwards in a replay. If this

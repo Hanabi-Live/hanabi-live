@@ -179,53 +179,33 @@ export class LayoutChild extends Konva.Group {
       }
     };
 
+    if (draggedTo === undefined) {
+      // The card was dragged to an invalid location; tween it back to the hand.
+      returnToHand();
+      return;
+    }
+
     // The in-game replay shows a past turn, but the move is made on the turn that is played now.
     const actionState = getActionState(globals.state);
     const cardState = actionState.deck[this.card.order] ?? this.card.state;
 
-    switch (draggedTo) {
-      case undefined: {
-        // The card was dragged to an invalid location; tween it back to the hand.
-        returnToHand();
-        break;
-      }
-
-      case "playArea": {
-        // Before we play a card, ensure that it is actually playable to prevent silly mistakes from
-        // players. (But this is disabled in hypotheticals and certain variants.)
-        confirmPlay(
-          cardState,
-          () => {
-            sendMove(
-              {
-                type: "play",
-                order: this.card.order,
-              },
-              returnToHand,
-            );
+    // Before we play a card, ensure that it is actually playable to prevent silly mistakes from
+    // players. (But this is disabled in hypotheticals and certain variants.) Before we discard a
+    // card, ensure that it is not known to be critical.
+    const play = draggedTo === "playArea";
+    const confirm = play ? confirmPlay : confirmDiscard;
+    confirm(
+      cardState,
+      () => {
+        sendMove(
+          {
+            type: play ? "play" : "discard",
+            order: this.card.order,
           },
           returnToHand,
         );
-        break;
-      }
-
-      case "discardArea": {
-        // Before we discard a card, ensure that it is not known to be critical.
-        confirmDiscard(
-          cardState,
-          () => {
-            sendMove(
-              {
-                type: "discard",
-                order: this.card.order,
-              },
-              returnToHand,
-            );
-          },
-          returnToHand,
-        );
-        break;
-      }
-    }
+      },
+      returnToHand,
+    );
   }
 }

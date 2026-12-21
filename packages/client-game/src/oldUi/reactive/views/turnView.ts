@@ -67,38 +67,13 @@ export function shouldEnableBottomDeckBlindPlayChanged(
 export function onLastClueTypeChanged(
   lastClueType: ClueType | undefined,
 ): void {
-  function setColorClueButtonsVisible(visible: boolean) {
-    for (const button of globals.elements.colorClueButtons) {
-      button.visible(visible);
-    }
-  }
-
-  function setRankClueButtonsVisible(visible: boolean) {
-    for (const button of globals.elements.rankClueButtons) {
-      button.visible(visible);
-    }
-  }
-
   // Hide some specific clue buttons in certain variants with clue restrictions.
   if (globals.variant.alternatingClues) {
-    switch (lastClueType) {
-      case undefined: {
-        setColorClueButtonsVisible(true);
-        setRankClueButtonsVisible(true);
-        break;
-      }
-
-      case "color": {
-        setColorClueButtonsVisible(false);
-        setRankClueButtonsVisible(true);
-        break;
-      }
-
-      case "rank": {
-        setColorClueButtonsVisible(true);
-        setRankClueButtonsVisible(false);
-        break;
-      }
+    for (const button of globals.elements.colorClueButtons) {
+      button.visible(lastClueType !== "color");
+    }
+    for (const button of globals.elements.rankClueButtons) {
+      button.visible(lastClueType !== "rank");
     }
   }
   globals.layers.UI.batchDraw();

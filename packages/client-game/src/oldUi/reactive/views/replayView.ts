@@ -48,15 +48,15 @@ export function onSegmentChanged(
   }
 
   // If we are on the first segment, disable the rewind replay buttons.
-  const onFirstSegment = data.replaySegment !== 0;
-  globals.elements.replayBackFullButton?.setEnabled(onFirstSegment);
-  globals.elements.replayBackButton?.setEnabled(onFirstSegment);
+  const onFirstSegment = data.replaySegment === 0;
+  globals.elements.replayBackFullButton?.setEnabled(!onFirstSegment);
+  globals.elements.replayBackButton?.setEnabled(!onFirstSegment);
 
   // If we are on the last segment, disable the forward replay buttons.
-  const onFinalSegment = data.replaySegment !== data.ongoingGameSegment;
-  globals.elements.replayForwardButton?.setEnabled(onFinalSegment);
+  const onFinalSegment = data.replaySegment === data.ongoingGameSegment;
+  globals.elements.replayForwardButton?.setEnabled(!onFinalSegment);
   globals.elements.replayForwardFullButton?.setEnabled(
-    onFinalSegment && !replay.isSpoilerFree(),
+    !onFinalSegment && !replay.isSpoilerFree(),
   );
 
   if (
