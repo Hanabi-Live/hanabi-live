@@ -125,7 +125,6 @@
   Breakpoints from "public/css/tokens.css", for screens this wide or narrower. For example,
   "tw:narrow-980:hidden" hides an element on screens that are at most 980px wide.
 */
-@custom-variant narrow-1440 (@media screen and (max-width: 1440px));
 @custom-variant narrow-1080 (@media screen and (max-width: 1080px));
 @custom-variant narrow-980 (@media screen and (max-width: 980px));
 /*
