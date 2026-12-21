@@ -262,14 +262,30 @@ impl Harness {
     async fn snapshot(&self, id: TableId) -> Result<(TableSnapshot, i32)> {
         self.store.get(id).await?.context("Missing durable table")
     }
-    async fn wait_locks(&self, count: i64) -> Result<()> {
-        tokio::time::timeout(Duration::from_secs(3),async{
-            loop{
-                let waiting:i64=sqlx::query_scalar!("SELECT count(*) AS \"v!\" FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND (query LIKE '%user_stats%' OR query LIKE '%user_best_scores%')").fetch_one(&self.store.primary).await?;
-                if waiting>=count{return Ok::<(),anyhow::Error>(());}
+    /// Waits until `count` queries that match the `LIKE` pattern `query` wait for a lock. Other
+    /// tests run at the same time in their own databases, so this looks only at this test's.
+    async fn wait_locks(&self, query: &str, count: i64) -> Result<()> {
+        tokio::time::timeout(Duration::from_secs(10), async {
+            loop {
+                #[expect(
+                    clippy::disallowed_methods,
+                    reason = "test SQL that sets up database state or failures directly"
+                )]
+                let waiting: i64 = sqlx::query_scalar(
+                    "SELECT count(*) FROM pg_stat_activity
+                     WHERE datname = current_database() AND wait_event_type = 'Lock'
+                       AND query LIKE $1",
+                )
+                .bind(query)
+                .fetch_one(&self.db.pool)
+                .await?;
+                if waiting >= count {
+                    return Ok::<(), anyhow::Error>(());
+                }
                 tokio::time::sleep(Duration::from_millis(10)).await;
             }
-        }).await?
+        })
+        .await?
     }
     async fn stop_hub(&self) -> Result<()> {
         for handle in request(&self.hub, HubCommand::Quiesce).await? {
@@ -3942,10 +3958,10 @@ async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_command
         let finding = h
             .begin(1, "chat", json!({"tableId":id,"text":"/fv"}))
             .await?;
-        h.wait_locks(1).await?;
+        h.wait_locks("%user_stats%", 1).await?;
         h.send(0, "tableLeave", json!({"tableId":id})).await?;
         let joining = h.begin(2, "tableJoin", json!({"tableId":id})).await?;
-        h.wait_locks(2).await?;
+        h.wait_locks("%user_stats%", 2).await?;
         lock.commit().await?;
         joining.await??;
         finding.await??;
@@ -4001,7 +4017,7 @@ async fn findvariant_pick_targets_only_the_current_owner_generation() -> Result<
         let finding = h
             .begin(1, "chat", json!({"tableId":id,"text":"/fv"}))
             .await?;
-        h.wait_locks(1).await?;
+        h.wait_locks("%user_stats%", 1).await?;
         let (old, mut old_frames) = h.replace(0).await?;
         h.send(0, "tableReattend", json!({"tableId":id})).await?;
         lock.commit().await?;
@@ -4378,24 +4394,8 @@ async fn pending_join_claim_survives_replacement_until_the_committed_view_is_pub
         .fetch_one(&mut *blocker)
         .await?;
         let joining = h.begin(1, "tableJoin", json!({"tableId":first})).await?;
-        // Other tests save tables at the same time in their own databases, so only a wait in this
-        // test's database is the join's save.
-        tokio::time::timeout(Duration::from_secs(10), async {
-            loop {
-                let waiting = sqlx::query_scalar!(
-                    "SELECT EXISTS(SELECT 1 FROM pg_stat_activity
-                     WHERE datname = current_database() AND wait_event_type = 'Lock'
-                       AND query LIKE 'UPDATE live_tables%') AS \"blocked!\""
-                )
-                .fetch_one(&h.db.pool)
-                .await?;
-                if waiting {
-                    return Ok::<(), anyhow::Error>(());
-                }
-                tokio::time::sleep(Duration::from_millis(10)).await;
-            }
-        })
-        .await??;
+        // The join's save waits.
+        h.wait_locks("UPDATE live_tables%", 1).await?;
         let (old, mut old_frames) = h.replace(1).await?;
         ensure!(!old.active(), "Old joining generation remained active");
         ensure!(
@@ -5062,28 +5062,8 @@ async fn a_table_prepared_while_the_hub_drains_recovers_after_the_restart() -> R
         let creating = h
             .begin(0, "tableCreate", json!({"settings":{"name":"Drained"}}))
             .await?;
-        // Other tests run at the same time in their own databases, so only a wait in this test's
-        // database shows that the table is being prepared.
-        tokio::time::timeout(Duration::from_secs(10), async {
-            loop {
-                #[expect(
-                    clippy::disallowed_methods,
-                    reason = "test SQL that sets up database state or failures directly"
-                )]
-                let waiting: bool = sqlx::query_scalar(
-                    "SELECT EXISTS(SELECT 1 FROM pg_stat_activity
-                     WHERE datname = current_database() AND wait_event_type = 'Lock'
-                       AND query LIKE '%live_tables%')",
-                )
-                .fetch_one(&h.db.pool)
-                .await?;
-                if waiting {
-                    return Ok::<(), anyhow::Error>(());
-                }
-                tokio::time::sleep(Duration::from_millis(10)).await;
-            }
-        })
-        .await??;
+        // A wait for the lock shows that the table is being prepared.
+        h.wait_locks("%live_tables%", 1).await?;
         let (reply, replied) = oneshot::channel();
         h.hub.send(HubCommand::Quiesce(reply)).await?;
         ensure!(replied.await?.is_empty(), "The hub had a table to drain");
