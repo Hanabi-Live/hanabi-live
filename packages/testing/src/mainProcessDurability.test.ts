@@ -7,7 +7,6 @@ import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { liveTables } from "./database.ts";
 import {
-  bounded,
   createTable,
   databaseDescribe,
   entersGame,
@@ -15,14 +14,15 @@ import {
   login,
   ourPlayerIndex,
   startTable,
-  withServerRoot,
+  withTestServer,
 } from "./mainProcessSupport.ts";
+import { bounded } from "./serverRoot.ts";
 
 databaseDescribe("Rust actor durability and ownership", () => {
   test.each(["crash", "lost ownership"] as const)(
     "fences replaced sessions during persistence and recovers after %s",
     async (failure) => {
-      await withServerRoot(
+      await withTestServer(
         "rust-recovery",
         "localhost",
         async ({ sql, start, connect: connectClient }) => {

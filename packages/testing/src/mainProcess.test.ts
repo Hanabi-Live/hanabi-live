@@ -13,7 +13,6 @@ import { z } from "zod";
 import { liveTables } from "./database.ts";
 import type { CheckpointProgress, SocketClient } from "./mainProcessSupport.ts";
 import {
-  bounded,
   createTable,
   databaseDescribe,
   entersGame,
@@ -22,8 +21,9 @@ import {
   ourPlayerIndex,
   rustProgressTableSchema,
   startTable,
-  withServerRoot,
+  withTestServer,
 } from "./mainProcessSupport.ts";
+import { bounded } from "./serverRoot.ts";
 
 /** `LOBBY_READ_CONNECTIONS` in "server/src/store.rs". */
 const LOBBY_READ_CONNECTIONS = 4;
@@ -60,7 +60,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
     async (_title, domain, signal) => {
       const restart = signal !== undefined;
       const crash = signal === "SIGKILL";
-      await withServerRoot(
+      await withTestServer(
         "server-process",
         domain,
         async ({ sql, start, connect }) => {
@@ -467,7 +467,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
   );
 
   test("preserves full-table variants and shadow privacy through replay imports", async () => {
-    await withServerRoot(
+    await withTestServer(
       "native-parity",
       "localhost",
       async ({ sql, start, connect }) => {

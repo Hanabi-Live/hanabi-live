@@ -6,7 +6,6 @@ import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import type { SocketClient } from "./mainProcessSupport.ts";
 import {
-  bounded,
   createTable,
   databaseDescribe,
   entersGame,
@@ -15,9 +14,9 @@ import {
   ourPlayerIndex,
   settleLanes,
   startTable,
-  stopChild,
-  withServerRoot,
+  withTestServer,
 } from "./mainProcessSupport.ts";
+import { bounded, stopChild } from "./serverRoot.ts";
 
 /** The deal of this two-player seed lets the players alternate 25 plays. */
 const SEED_SUFFIX = "77621";
@@ -29,7 +28,7 @@ const PLAYS = [
 
 databaseDescribe("normal-server protocol workload", () => {
   test("executes matched gameplay, live reconnects, and cold historical replays", async () => {
-    await withServerRoot(
+    await withTestServer(
       "normal-workload",
       "localhost",
       async ({ sql, start: startServer, connect: connectClient }) => {

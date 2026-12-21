@@ -10,7 +10,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import type { Browser } from "playwright";
 import { chromium, webkit } from "playwright";
-import { ROOT } from "./mainProcessSupport.ts";
+import { ROOT } from "./serverRoot.ts";
 
 // eslint-disable-next-line @typescript-eslint/strict-void-return -- promisify ignores the ChildProcess return value.
 const run = promisify(execFile);

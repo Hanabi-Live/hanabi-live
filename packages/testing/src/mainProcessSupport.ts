@@ -13,26 +13,14 @@ import {
   unpackServerFrame,
   VERSION,
 } from "@hanabi-live/data";
-
 import { describe, expect } from "bun:test";
 import { assertDefined } from "complete-common";
-import type { ChildProcess } from "node:child_process";
-import { spawn } from "node:child_process";
-import { once } from "node:events";
-import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
-import path from "node:path";
-
-import type postgres from "postgres";
 import { WebSocket } from "ws";
 import { z } from "zod";
 import { decodeSessionCookie, SESSION_COOKIE_NAME } from "./cookie.ts";
-import { evaluationDatabase } from "./database.ts";
 import { serverFrameViolation } from "./serverFrames.ts";
-
-export const ROOT = path.resolve(import.meta.dirname, "../../..");
-
-/** The key that the test server signs session cookies with. */
-const SESSION_SECRET = "synthetic-process-smoke-secret-".repeat(8);
+import type { ServerRoot } from "./serverRoot.ts";
+import { bounded, SESSION_SECRET, withServerRoot } from "./serverRoot.ts";
 
 /** Whether a "tableJoined" message enters a game or a replay, rather than a pregame. */
 export function entersGame(joined: ServerEventData["tableJoined"]): boolean {
@@ -57,13 +45,6 @@ export interface CheckpointProgress {
   readonly turn: number;
   readonly active_player_index: number;
   readonly clocks: readonly number[];
-}
-
-interface ProcessState {
-  child: ChildProcess;
-  ready: Promise<string>;
-  output: () => string;
-  nextReady: () => Promise<string>;
 }
 
 export interface SocketClient {
@@ -119,162 +100,6 @@ export const rustProgressTableSchema = z.object({
   phase: rustProgressPhaseSchema,
 });
 
-export async function bounded<T>(
-  promise: Promise<T>,
-  description: string,
-  milliseconds = 10_000,
-): Promise<T> {
-  const timeout = Promise.withResolvers<never>();
-  const timer = setTimeout(() => {
-    timeout.reject(new Error(`Timed out: ${description}`));
-  }, milliseconds);
-  try {
-    return await Promise.race([promise, timeout.promise]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-export async function stopChild(child: ChildProcess): Promise<void> {
-  if (child.exitCode !== null || child.signalCode !== null) {
-    return;
-  }
-  const closed = once(child, "close");
-  child.kill("SIGTERM");
-  const timer = setTimeout(() => {
-    child.kill("SIGKILL");
-  }, 3000);
-  try {
-    await bounded(closed, "compiled process shutdown", 5000);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function prepareRoot(
-  directory: string,
-  database: Awaited<ReturnType<typeof evaluationDatabase>>,
-  domain: string,
-) {
-  await mkdir(path.join(directory, "public/js/bundles"), { recursive: true });
-  await mkdir(path.join(directory, "public/img"), { recursive: true });
-  await Promise.all([
-    symlink(
-      path.join(ROOT, "public/img/favicon.ico"),
-      path.join(directory, "public/img/favicon.ico"),
-    ),
-    writeFile(
-      path.join(directory, "public/js/bundles/version.txt"),
-      `${VERSION}\n`,
-    ),
-  ]);
-  const { connection } = database;
-  const environment = {
-    DOMAIN: domain,
-    // A domain that is not local makes the server listen on every interface unless told otherwise.
-    LISTEN_HOST: "127.0.0.1",
-    SESSION_SECRET,
-    PORT: "0",
-    LOCALHOST_PORT: "0",
-    DB_HOST: connection.host,
-    DB_PORT: String(connection.port),
-    DB_USER: connection.username,
-    DB_PASSWORD:
-      connection.password === ""
-        ? "unused-local-trust-password"
-        : connection.password,
-    DB_NAME: connection.database,
-  };
-  const contents = Object.entries(environment)
-    .map(([key, value]) => `${key}=${JSON.stringify(value)}`)
-    .join("\n");
-  await writeFile(path.join(directory, ".env"), `${contents}\n`);
-}
-
-export function startProcess(directory: string): ProcessState {
-  const executable = path.join(directory, "hanabi-live");
-  const child = spawn(executable, [], {
-    cwd: directory,
-    env: {
-      PATH: process.env["PATH"],
-      HOME: directory,
-      TMPDIR: directory,
-      NODE_ENV: "test",
-    },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  const ready = Promise.withResolvers<string>();
-  let waiter: typeof ready | undefined = ready;
-  let output = "";
-  let publicAddress: string | undefined;
-  let operationsReady = false;
-  const lineBuffers = {
-    stdout: "",
-    stderr: "",
-  };
-  function getOutput() {
-    return `${output}${lineBuffers.stdout}${lineBuffers.stderr}`.slice(-32_768);
-  }
-
-  function collect(stream: "stdout" | "stderr", chunk: Buffer) {
-    lineBuffers[stream] += chunk.toString();
-    const lines = lineBuffers[stream].split("\n");
-    const unfinished = lines.pop();
-    assertDefined(unfinished, "Missing partial process output.");
-    lineBuffers[stream] = unfinished;
-    for (const line of lines) {
-      output = `${output}${line}\n`.slice(-32_768);
-      const address =
-        /Server listening at (?<address>http:\/\/127\.0\.0\.1:\d+)/u.exec(line)
-          ?.groups?.["address"];
-      if (address !== undefined) {
-        publicAddress = address;
-      }
-      if (
-        /Localhost operations listening at http:\/\/127\.0\.0\.1:\d+/u.test(
-          line,
-        )
-      ) {
-        operationsReady = true;
-      }
-      if (publicAddress === undefined || !operationsReady) {
-        continue;
-      }
-
-      waiter?.resolve(publicAddress);
-      waiter = undefined;
-    }
-  }
-  child.stdout.on("data", (chunk: Buffer) => {
-    collect("stdout", chunk);
-  });
-  child.stderr.on("data", (chunk: Buffer) => {
-    collect("stderr", chunk);
-  });
-  child.once("error", (error) => {
-    waiter?.reject(error);
-  });
-  child.once("exit", (code, signal) => {
-    waiter?.reject(
-      new Error(`Compiled server exited (${code ?? signal}).\n${getOutput()}`),
-    );
-  });
-  return {
-    child,
-    ready: ready.promise,
-    output: getOutput,
-    async nextReady(): Promise<string> {
-      if (waiter !== undefined) {
-        throw new Error("A process readiness waiter is already registered.");
-      }
-      publicAddress = undefined;
-      operationsReady = false;
-      waiter = Promise.withResolvers<string>();
-      return await waiter.promise;
-    },
-  };
-}
-
 export async function settleLanes(
   tasks: ReadonlyArray<Promise<void>>,
 ): Promise<void> {
@@ -285,149 +110,6 @@ export async function settleLanes(
   if (failures.length > 0) {
     throw new AggregateError(failures, "Evaluation lanes failed.");
   }
-}
-
-async function buildRust(directory: string) {
-  await cp(
-    path.join(ROOT, "server/target/debug/hanabi-live"),
-    path.join(directory, "hanabi-live"),
-  );
-}
-
-/** Installs the schema into the empty test database, as a new installation does. */
-async function installSchema(directory: string) {
-  const child = spawn(
-    path.join(directory, "hanabi-live"),
-    ["migrate", "apply"],
-    {
-      cwd: directory,
-      env: {
-        PATH: process.env["PATH"],
-        HOME: directory,
-        TMPDIR: directory,
-      },
-      stdio: ["ignore", "ignore", "inherit"],
-    },
-  );
-  await once(child, "exit");
-  expect(child.exitCode).toBe(0);
-}
-
-/** A directory that the compiled server runs from, with its own database. */
-interface ServerRoot {
-  readonly directory: string;
-
-  /** The database of the server. It has the schema and no other data. */
-  readonly database: Awaited<ReturnType<typeof evaluationDatabase>>;
-
-  /** A pool of connections to the database. `withServerRoot` closes it at the end. */
-  readonly sql: postgres.Sql;
-
-  /**
-   * Starts the server. `withServerRoot` stops it at the end. Call it again to start the server
-   * after it exits.
-   */
-  readonly start: () => ProcessState;
-
-  /** Runs `connectClient`. `withServerRoot` closes the socket at the end. */
-  readonly connect: (
-    address: string,
-    cookie: string,
-  ) => ReturnType<typeof connectClient>;
-}
-
-/**
- * Makes a directory in "dist" and a database for the compiled server, and gives them to `run`.
- * `run` can add files and rows before it starts the server. At the end, it closes the sockets and
- * the pool, stops the server, and deletes the directory and the database, also when a step or `run`
- * fails. A failed cleanup step does not stop the other steps, and does not hide the error of `run`.
- * The error of `run` gets the output of each server that it started.
- */
-export async function withServerRoot<T>(
-  name: string,
-  domain: string,
-  run: (root: ServerRoot) => Promise<T>,
-): Promise<T> {
-  const cleanups: Array<() => Promise<void> | void> = [];
-  const processes: ProcessState[] = [];
-  let outcome: { value: T } | { error: unknown };
-  try {
-    const database = await evaluationDatabase();
-    cleanups.push(async () => {
-      await database.close();
-    });
-    await mkdir(path.join(ROOT, "dist"), { recursive: true });
-    const directory = await mkdtemp(path.join(ROOT, `dist/${name}-`));
-    cleanups.push(async () => {
-      await rm(directory, {
-        recursive: true,
-        force: true,
-      });
-    });
-    await prepareRoot(directory, database, domain);
-    await buildRust(directory);
-    await installSchema(directory);
-    const sql = database.connect();
-    cleanups.push(async () => {
-      await sql.end({ timeout: 3 });
-    });
-    const value = await run({
-      directory,
-      database,
-      sql,
-      start: () => {
-        const state = startProcess(directory);
-        processes.push(state);
-        cleanups.push(async () => {
-          await stopChild(state.child);
-        });
-        return state;
-      },
-      connect: async (address, cookie) => {
-        const peer = await connectClient(address, cookie);
-        cleanups.push(() => {
-          peer.socket.terminate();
-        });
-        return peer;
-      },
-    });
-    outcome = { value };
-  } catch (error) {
-    outcome =
-      processes.length === 0
-        ? { error }
-        : {
-            error: new Error(
-              `The server output:\n${processes.map((state) => state.output()).join("\n")}`,
-              { cause: error },
-            ),
-          };
-  }
-
-  const cleanupErrors: unknown[] = [];
-  for (const cleanup of cleanups.toReversed()) {
-    try {
-      // eslint-disable-next-line no-await-in-loop -- Each step undoes a step that came before it.
-      await cleanup();
-    } catch (error) {
-      cleanupErrors.push(error);
-    }
-  }
-  if ("error" in outcome) {
-    for (const error of cleanupErrors) {
-      console.error("Failed to clean up after the error below:", error);
-    }
-    throw outcome.error instanceof Error
-      ? outcome.error
-      : new Error(String(outcome.error));
-  }
-  if (cleanupErrors.length > 0) {
-    throw new AggregateError(
-      cleanupErrors,
-      "Failed to clean up the root of the server.",
-    );
-  }
-  return outcome.value;
 }
 
 export async function login(
@@ -754,5 +436,38 @@ export async function startTable(
       await peer.receive("tableJoined", entersGame);
       return await loadGame(peer, tableId);
     }),
+  );
+}
+
+/**
+ * Runs `withServerRoot`, and gives `run` a `connect` that runs `connectClient`. The socket closes
+ * at the end.
+ */
+export async function withTestServer<T>(
+  name: string,
+  domain: string,
+  run: (
+    root: ServerRoot & {
+      readonly connect: (
+        address: string,
+        cookie: string,
+      ) => ReturnType<typeof connectClient>;
+    },
+  ) => Promise<T>,
+): Promise<T> {
+  return await withServerRoot(
+    name,
+    domain,
+    async (root) =>
+      await run({
+        ...root,
+        connect: async (address, cookie) => {
+          const peer = await connectClient(address, cookie);
+          root.onCleanup(() => {
+            peer.socket.terminate();
+          });
+          return peer;
+        },
+      }),
   );
 }

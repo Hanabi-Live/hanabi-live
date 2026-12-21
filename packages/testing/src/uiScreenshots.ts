@@ -38,7 +38,7 @@ import {
   startProxy,
 } from "./browserSupport.ts";
 import type { evaluationDatabase } from "./database.ts";
-import { bounded, ROOT, withServerRoot } from "./mainProcessSupport.ts";
+import { bounded, ROOT, withServerRoot } from "./serverRoot.ts";
 import type { Cast, Seed } from "./uiScreenshotsCast.ts";
 import {
   BEST_SCORES_USERNAME,

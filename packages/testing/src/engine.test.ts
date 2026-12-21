@@ -20,7 +20,7 @@ import { test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { z } from "zod";
-import { ROOT } from "./mainProcessSupport.ts";
+import { ROOT } from "./serverRoot.ts";
 
 /** Plays a game of every variant and prints it as JSON. "runTests.ts" builds it. */
 const GAMES = path.join(ROOT, "server/target/debug/examples/games");

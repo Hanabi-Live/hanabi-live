@@ -13,7 +13,7 @@ import {
   BUNDLE_FILENAME,
   installBrowser,
 } from "./browserSupport.ts";
-import { ROOT, withServerRoot } from "./mainProcessSupport.ts";
+import { ROOT, withServerRoot } from "./serverRoot.ts";
 
 const CRITICAL_CSS_PATH = path.join(ROOT, "public/css/critical.min.css");
 
