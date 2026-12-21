@@ -367,22 +367,6 @@ CREATE INDEX lobby_chat_index_datetime_sent_id ON lobby_chat (datetime_sent, id)
 CREATE UNIQUE INDEX lobby_chat_index_discord_message_id ON lobby_chat (discord_message_id)
     WHERE discord_message_id IS NOT NULL;
 
-/**
- * We want at least one entry in the "lobby_chat" table so that we can verify that we have
- * successfully connected to the database.
- */
-INSERT INTO lobby_chat (
-    user_id,
-    source,
-    discord_name,
-    message
-) VALUES (
-    NULL,
-    (SELECT id FROM chat_sources WHERE name = 'discord'),
-    'Hanab Live',
-    'The Hanab Live database has been successfully initialized.'
-);
-
 /*
  * The chat of each table, which the server writes but never reads. Old table IDs can repeat, so a
  * game's chat is its table's rows between the game's start and finish.
