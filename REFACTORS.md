@@ -30,7 +30,7 @@ first, as AGENTS.md says.
       `table.owner.user_id`. Removing it needs a checkpoint migration, the same
       as the rejected `Snapshot` field removals, so keep it unless that decision
       changes. Impact: medium.
-- [ ] **Delete `ExtraOptions.custom_seed`, or make `custom_deal` follow the
+- [x] **Delete `ExtraOptions.custom_seed`, or make `custom_deal` follow the
       requested seed** — Files: `server/src/actors/play.rs` (`info`, lines
       523–546), `server/src/actors/setup.rs` (`replay_table`, line 247),
       `server/src/model.rs` (`ExtraOptions`). Change: Commit a07229952 removed
@@ -47,10 +47,9 @@ first, as AGENTS.md says.
       `info` and `game_detail`. Why: Dead state that is saved in every replay
       checkpoint, and a rule ("a live game hides its seed") written twice with
       different exceptions. Removing the field needs a checkpoint migration
-      (`deny_unknown_fields`). Impact: medium. Partly done: a live game now
-      shows a seed that its players chose, and the server reads `customSeed` but
-      no longer writes it. Next release: delete the field, with a migration that
-      removes the key from the heads that still hold it.
+      (`deny_unknown_fields`). Impact: medium. Done in two releases: a live game
+      now shows a seed that its players chose, `customSeed` is deleted, and
+      migration 282 removes it from older checkpoints.
 - [x] **Fix the misplaced doc comment on `ensure_running`** — Files:
       `server/src/actors/hub.rs` (lines 234–236, 252). Change: Move "Whether `s`
       is the user's newest connection and still open. A session closes when the
