@@ -19,8 +19,8 @@ import {
 import { PROJECT_NAME } from "@hanabi-live/data";
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "../ExternalLink.tsx";
-import { retryAutomaticLogin, signIn } from "../login.ts";
-import { confirmingUsernameCleared, loginFailed } from "./loginSlice.ts";
+import { formError, retryAutomaticLogin, signIn } from "../login.ts";
+import { confirmingUsernameCleared } from "./loginSlice.ts";
 
 /** How long the form to change a password takes to open or close. */
 const CHANGE_PASSWORD_TRANSITION_MS = 500;
@@ -127,17 +127,15 @@ function SignIn() {
       return;
     }
     if (username === "") {
-      store.dispatch(loginFailed({ message: "You must provide a username." }));
+      formError("You must provide a username.");
       return;
     }
     if (password === "") {
-      store.dispatch(loginFailed({ message: "You must provide a password." }));
+      formError("You must provide a password.");
       return;
     }
     if (changingPassword && newPassword === "") {
-      store.dispatch(
-        loginFailed({ message: "You must provide a new password." }),
-      );
+      formError("You must provide a new password.");
       return;
     }
 

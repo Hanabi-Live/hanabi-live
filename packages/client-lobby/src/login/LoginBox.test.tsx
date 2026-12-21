@@ -19,9 +19,10 @@ import {
   noAccountFound,
 } from "./loginSlice.ts";
 
-vi.mock("../login.ts", () => ({
-  retryAutomaticLogin: vi.fn(),
-  signIn: vi.fn(),
+vi.mock(import("../login.ts"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  retryAutomaticLogin: vi.fn<() => void>(),
+  signIn: vi.fn<() => void>(),
 }));
 
 function getInput(id: string) {

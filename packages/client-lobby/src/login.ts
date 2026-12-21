@@ -207,6 +207,7 @@ export function hide(firstTimeUser: boolean): void {
   });
 }
 
-function formError(message: string) {
+/** Shows why the sign-in form cannot be sent, such as an empty field. */
+export function formError(message: string): void {
   store.dispatch(loginFailed({ message }));
 }
