@@ -161,12 +161,14 @@ fn typed_game_frames_preserve_wire_schema_and_projected_identities() -> Result<(
             if event["type"] == "clue" {
                 event.remove("turn");
                 // The engine names a clue's color or rank `value`; the wire names it by its type.
-                if let Some(clue) = event.get_mut("clue").and_then(Value::as_object_mut)
+                let mut clue = event["clue"]["full"].clone();
+                if let Some(clue) = clue.as_object_mut()
                     && let Some(kind) = clue["type"].as_str().map(str::to_owned)
                     && let Some(value) = clue.remove("value")
                 {
                     clue.insert(kind, value);
                 }
+                event.insert("clue".into(), clue);
             }
             if event["type"] == "turn"
                 && let Some(turn) = event.remove("num")

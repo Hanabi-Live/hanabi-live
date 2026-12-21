@@ -201,6 +201,18 @@ pub struct EnginePlayer {
     pub hand: Vec<usize>,
 }
 
+/// What a clue event shows of its clue to its recipient.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum EventClue {
+    /// The whole clue.
+    Full(Clue),
+    /// Only the clue's type, for a recipient who may not see its value.
+    TypeOnly(ClueType),
+    /// Nothing, for a recipient who may not see even the clue's type.
+    Hidden,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Clue {
@@ -250,11 +262,7 @@ pub enum EngineEvent {
         failed: bool,
     },
     Clue {
-        /// `None` in the events of a recipient who may not see the clue's value.
-        clue: Option<Clue>,
-        /// The clue's type in the events of a recipient who may see it but not the clue's value.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        clue_type: Option<ClueType>,
+        clue: EventClue,
         giver: usize,
         target: usize,
         list: Vec<usize>,

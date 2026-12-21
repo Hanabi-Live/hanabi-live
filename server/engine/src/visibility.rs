@@ -1,5 +1,5 @@
 use crate::catalog::ClueVisibility;
-use crate::{EngineEvent, EngineState, rules::variant_for};
+use crate::{EngineEvent, EngineState, EventClue, rules::variant_for};
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
@@ -64,17 +64,15 @@ pub fn events_for_recipient(
                 };
             }
             match &mut event {
-                EngineEvent::Clue {
-                    clue: clue @ Some(_),
-                    clue_type,
-                    ..
-                } => match variant_for(state).clue_visibility() {
-                    ClueVisibility::Full => {}
-                    ClueVisibility::TypeOnly => {
-                        *clue_type = clue.take().map(|clue| clue.clue_type);
+                EngineEvent::Clue { clue, .. } => {
+                    if let EventClue::Full(full) = *clue {
+                        match variant_for(state).clue_visibility() {
+                            ClueVisibility::Full => {}
+                            ClueVisibility::TypeOnly => *clue = EventClue::TypeOnly(full.clue_type),
+                            ClueVisibility::Hidden => *clue = EventClue::Hidden,
+                        }
                     }
-                    ClueVisibility::Hidden => *clue = None,
-                },
+                }
                 EngineEvent::Draw {
                     player_index,
                     suit_index,
@@ -93,8 +91,7 @@ pub fn events_for_recipient(
                     *rank = None;
                 }
                 // Each event is listed, so that a new one needs a decision about what it hides.
-                EngineEvent::Clue { clue: None, .. }
-                | EngineEvent::Play { .. }
+                EngineEvent::Play { .. }
                 | EngineEvent::Discard { .. }
                 | EngineEvent::Turn { .. }
                 | EngineEvent::GameOver { .. } => {}

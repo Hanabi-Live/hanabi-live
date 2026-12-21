@@ -81,16 +81,15 @@ fn projection_hides_what_players_and_shadows_may_not_see_of_a_clue() -> Result<(
                             .iter()
                             .cloned()
                             .map(|mut event| {
-                                if let EngineEvent::Clue {
-                                    clue, clue_type, ..
-                                } = &mut event
+                                if let EngineEvent::Clue { clue, .. } = &mut event
+                                    && let EventClue::Full(full) = *clue
                                 {
                                     match visible {
                                         Visible::All => {}
                                         Visible::Type => {
-                                            *clue_type = clue.take().map(|clue| clue.clue_type);
+                                            *clue = EventClue::TypeOnly(full.clue_type);
                                         }
-                                        Visible::Nothing => *clue = None,
+                                        Visible::Nothing => *clue = EventClue::Hidden,
                                     }
                                 }
                                 event

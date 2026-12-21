@@ -1,6 +1,6 @@
 //! The wire form of the engine's events, which the server sends to clients.
 
-use crate::{ClueType, EngineEvent, types::seat};
+use crate::{ClueType, EngineEvent, EventClue, types::seat};
 use hanabi_protocol::{
     CardEvent, CardIdentity, CardOrder, CardRank, Clue, ClueEvent, ClueRank, ColorIndex, GameEvent,
     GameOverEvent, GameTiming, SuitIndex, Turn, TurnEvent,
@@ -81,14 +81,13 @@ pub fn wire_event(event: &EngineEvent) -> GameEvent {
         }
         E::Clue {
             clue,
-            clue_type,
             giver,
             target,
             ref list,
         } => GameEvent::Clue(ClueEvent {
             // The wire omits a clue, or its value, that the recipient may not see.
-            clue: clue
-                .map(|clue| {
+            clue: match clue {
+                EventClue::Full(clue) => Some(
                     match clue.clue_type {
                         ClueType::Color => Clue::Color {
                             color: ColorIndex::new(clue.value)
@@ -98,9 +97,11 @@ pub fn wire_event(event: &EngineEvent) -> GameEvent {
                             rank: ClueRank::new(clue.value).expect("engine clue ranks are 1 to 5"),
                         },
                     }
-                    .into()
-                })
-                .or_else(|| clue_type.map(Into::into)),
+                    .into(),
+                ),
+                EventClue::TypeOnly(clue_type) => Some(clue_type.into()),
+                EventClue::Hidden => None,
+            },
             player_index: seat(giver),
             receiver_index: seat(target),
             orders: list.iter().copied().map(card).collect(),

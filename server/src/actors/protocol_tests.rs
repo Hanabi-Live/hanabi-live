@@ -674,7 +674,7 @@ async fn duck_clue_identity_is_private_in_live_history_and_recovery_but_not_comp
             .filter(|event| event["type"] == "clue")
             .map(|event| {
                 // The engine names a clue's color or rank `value`; the wire names it by its type.
-                let clue = &event["clue"];
+                let clue = &event["clue"]["full"];
                 let kind = clue["type"].as_str().unwrap_or_default();
                 json!({ "type": kind, (kind): clue["value"] })
             })

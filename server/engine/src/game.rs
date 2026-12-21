@@ -1,7 +1,7 @@
 use crate::{
     Clue, ClueType, CompletionTiming, EndCondition, EngineCard, EngineEvent, EnginePlayer,
-    EngineState, GameSetup, Interpretation, Options, PlayerAction, RecordedAction, StackDirection,
-    Termination, create_shuffled_deck, index, int,
+    EngineState, EventClue, GameSetup, Interpretation, Options, PlayerAction, RecordedAction,
+    StackDirection, Termination, create_shuffled_deck, index, int,
     rules::{
         calculate_max_score, clue_cost, draw_card, has_remaining_play, matches_hand,
         max_clue_tokens, remove_card, touched_by, try_play, variant_for,
@@ -308,8 +308,7 @@ fn give_clue(
     state.clue_tokens -= clue_cost(state);
     state.last_clue_type_given = Some(clue.clue_type);
     state.events.push(EngineEvent::Clue {
-        clue: Some(clue),
-        clue_type: None,
+        clue: EventClue::Full(clue),
         giver: actor,
         target,
         list: touched,
