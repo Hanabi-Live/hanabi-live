@@ -61,7 +61,6 @@ export type * from "./types/ColorIndex.ts";
 export type * from "./types/EndCondition.ts";
 export type * from "./types/gameActions.ts";
 export type * from "./types/HiddenClue.ts";
-export type * from "./types/MsgClue.ts";
 export * from "./types/NumPlayers.ts";
 export type * from "./types/NumSuits.ts";
 export type * from "./types/Perspective.ts";

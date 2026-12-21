@@ -4,9 +4,9 @@ import type { ClueType } from "./ClueType.ts";
 
 /**
  * A clue as the server sends it in game events and hypothetical moves. The server omits a clue that
- * the recipient may not see.
+ * the recipient may not see. On the client, the color is a rich object.
  */
-export type WireClue = z.output<typeof clueSchema>;
+export type MsgClue = Readonly<z.output<typeof clueSchema>>;
 
 /**
  * A clue whose value the server hides from players and shadows, but whose touched-card list it

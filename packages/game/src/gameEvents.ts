@@ -6,8 +6,7 @@ import type {
   visibleClueSchema,
 } from "./generated/protocol.ts";
 import type { GameAction } from "./types/gameActions.ts";
-import type { HiddenClue } from "./types/HiddenClue.ts";
-import type { MsgClue } from "./types/MsgClue.ts";
+import type { HiddenClue, MsgClue } from "./types/HiddenClue.ts";
 
 type GameEvent = z.output<typeof gameEventSchema>;
 

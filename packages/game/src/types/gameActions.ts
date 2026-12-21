@@ -3,8 +3,7 @@ import type {
   gameEventSchema,
   hypotheticalEventSchema,
 } from "../generated/protocol.ts";
-import type { HiddenClue } from "./HiddenClue.ts";
-import type { MsgClue } from "./MsgClue.ts";
+import type { HiddenClue, MsgClue } from "./HiddenClue.ts";
 
 /**
  * An in-game action that can mutate a game state. This includes the 3 in-game actions of cluing,
