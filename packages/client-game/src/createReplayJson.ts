@@ -109,10 +109,12 @@ export function getShownGame(
   segment: number,
   wholeGame = false,
 ): GameJson | string {
+  const { replay, metadata, cardIdentities } = currentState();
+
   // Copy the entire deck.
   const deck: Array<NonNullable<GameJson["deck"]>[number]> = [];
-  for (const [i, cardIdentity] of currentState().cardIdentities.entries()) {
-    const morph = currentState().replay.hypothetical?.morphedIdentities[i];
+  for (const [i, cardIdentity] of cardIdentities.entries()) {
+    const morph = replay.hypothetical?.morphedIdentities[i];
     if (
       morph !== undefined
       && morph.suitIndex !== undefined
@@ -138,7 +140,7 @@ export function getShownGame(
   // A morphed deck no longer necessarily matches its original seed. Preserve seed metadata only
   // when every exported identity is unchanged.
   const unchanged = deck.every((card, i) => {
-    const original = currentState().cardIdentities[i];
+    const original = cardIdentities[i];
     return (
       original !== undefined
       && card.suitIndex === original.suitIndex
@@ -149,7 +151,6 @@ export function getShownGame(
   // Copy the actions of the game up to the segment that the screen shows, then add the moves of the
   // hypothetical from the log. A hypothetical can show a segment before the one where it started,
   // and then its first state is the game at that segment.
-  const { replay } = currentState();
   const shownSegment =
     replay.hypothetical === undefined
       ? segment
@@ -169,23 +170,23 @@ export function getShownGame(
 
   // Anonymize the players
   const game: GameJson = {
-    playerNames: DEFAULT_PLAYER_NAMES.slice(
-      0,
-      currentState().metadata.playerNames.length,
-    ),
+    playerNames: DEFAULT_PLAYER_NAMES.slice(0, metadata.playerNames.length),
     deck,
     actions,
-    options: getReplayOptions(currentState().metadata.options),
+    options: getReplayOptions(metadata.options),
     notes: [],
     ...(unchanged
-      && currentState().metadata.seed !== undefined && {
-        seed: currentState().metadata.seed,
+      && metadata.seed !== undefined && {
+        seed: metadata.seed,
       }),
     ...(hypotheticalStart !== undefined && { hypotheticalStart }),
   };
 
   return game;
 }
+
+const CONCEALED_CLUE_ERROR =
+  "Cannot export a replay with concealed clue identities.";
 
 function getGameActionsFromState(
   source: ReplayState,
@@ -200,27 +201,12 @@ function getGameActionsFromState(
   ) {
     const action = source.actions[i]!;
     switch (action.type) {
-      case "play": {
-        actions.push({
-          type: "play",
-          order: action.order,
-        });
-        currentSegment++;
-        continue;
-      }
-
-      case "discard": {
-        actions.push({
-          type: "discard",
-          order: action.order,
-        });
-        currentSegment++;
-        continue;
-      }
-
+      // A misplay is a play that failed.
+      case "play":
+      case "discard":
       case "misplay": {
         actions.push({
-          type: "play",
+          type: action.type === "discard" ? "discard" : "play",
           order: action.order,
         });
         currentSegment++;
@@ -230,9 +216,7 @@ function getGameActionsFromState(
       case "clue": {
         switch (action.clue.type) {
           case undefined: {
-            throw new Error(
-              "Cannot export a replay with concealed clue identities.",
-            );
+            throw new Error(CONCEALED_CLUE_ERROR);
           }
 
           case "color":
@@ -315,7 +299,7 @@ export function getClueAction(
 
   switch (clue.type) {
     case undefined: {
-      throw new Error("Cannot export a replay with concealed clue identities.");
+      throw new Error(CONCEALED_CLUE_ERROR);
     }
 
     case "color": {
