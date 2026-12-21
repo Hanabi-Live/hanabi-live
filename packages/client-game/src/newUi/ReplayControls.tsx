@@ -495,6 +495,74 @@ function IconButton({
   );
 }
 
+/**
+ * The buttons that step through the turns: to the first turn, the previous one, the next one, and
+ * the last one. The last button can be hidden, such as in a spoiler-free replay.
+ */
+function StepButtons({
+  atStart,
+  atEnd,
+  firstTooltip,
+  lastLabel,
+  lastTooltip,
+  lastShown = true,
+}: {
+  readonly atStart: boolean;
+  readonly atEnd: boolean;
+  readonly firstTooltip?: string;
+  readonly lastLabel: string;
+  readonly lastTooltip?: string;
+  readonly lastShown?: boolean;
+}): React.JSX.Element {
+  return (
+    <>
+      <IconButton
+        className={STEP_BUTTON_CLASS}
+        disabled={atStart}
+        hotkey={namedHotkeyHtml("Home")}
+        icon="fa-backward-step"
+        label="First turn"
+        onClick={replay.backFull}
+        size="jump"
+        tooltip={firstTooltip}
+      />
+      <IconButton
+        className={STEP_BUTTON_CLASS}
+        disabled={atStart}
+        hotkey={namedHotkeyHtml("ArrowLeft")}
+        icon="fa-chevron-left"
+        label="Previous turn"
+        // A click is not a held key, so it steps at once (see `replay.back`).
+        onClick={() => {
+          replay.back();
+        }}
+        size="step"
+      />
+      <IconButton
+        className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
+        disabled={atEnd}
+        hotkey={namedHotkeyHtml("ArrowRight")}
+        icon="fa-chevron-right"
+        label="Next turn"
+        onClick={replay.forward}
+        size="step"
+      />
+      {lastShown && (
+        <IconButton
+          className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
+          disabled={atEnd}
+          hotkey={namedHotkeyHtml("End")}
+          icon="fa-forward-step"
+          label={lastLabel}
+          onClick={replay.forwardFull}
+          size="jump"
+          tooltip={lastTooltip}
+        />
+      )}
+    </>
+  );
+}
+
 /** The shape and color of the switch to follow the leader, an icon button. */
 const FOLLOW_BUTTON_SHAPE_CLASS = `tw:flex tw:size-11 tw:shrink-0 tw:text-[15px] tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-game-control tw:border-0 tw:bg-button-translucent tw:hover:bg-button-translucent-hover ${FADE_LAYER_PARENT_CLASS} ${RAISED_BUTTON_CLASS}`;
 
@@ -651,50 +719,17 @@ function TimelineSteps({
   const atEnd = position >= lastPosition;
   const controls = controlsHypothetical(state);
   return (
-    <>
-      <IconButton
-        className={STEP_BUTTON_CLASS}
-        disabled={atStart}
-        hotkey={namedHotkeyHtml("Home")}
-        icon="fa-backward-step"
-        label="First turn"
-        onClick={replay.backFull}
-        size="jump"
-        tooltip="First turn: go to the start of the game. The hypothetical stays."
-      />
-      <IconButton
-        className={STEP_BUTTON_CLASS}
-        disabled={atStart}
-        hotkey={namedHotkeyHtml("ArrowLeft")}
-        icon="fa-chevron-left"
-        label="Previous turn"
-        onClick={replay.back}
-        size="step"
-      />
-      <IconButton
-        className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
-        disabled={atEnd}
-        hotkey={namedHotkeyHtml("ArrowRight")}
-        icon="fa-chevron-right"
-        label="Next turn"
-        onClick={replay.forward}
-        size="step"
-      />
-      <IconButton
-        className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
-        disabled={atEnd}
-        hotkey={namedHotkeyHtml("End")}
-        icon="fa-forward-step"
-        label="Newest move"
-        onClick={replay.forwardFull}
-        size="jump"
-        tooltip={
-          controls
-            ? "Newest move: go to the newest move of the hypothetical, where you can make moves."
-            : "Newest move: go to the newest move of the hypothetical."
-        }
-      />
-    </>
+    <StepButtons
+      atEnd={atEnd}
+      atStart={atStart}
+      firstTooltip="First turn: go to the start of the game. The hypothetical stays."
+      lastLabel="Newest move"
+      lastTooltip={
+        controls
+          ? "Newest move: go to the newest move of the hypothetical, where you can make moves."
+          : "Newest move: go to the newest move of the hypothetical."
+      }
+    />
   );
 }
 
@@ -997,46 +1032,12 @@ function TurnsControls({
     <Controls>
       <LeaderControls state={state} />
       <div className={TURNS_MIDDLE_CLASS}>
-        <IconButton
-          className={STEP_BUTTON_CLASS}
-          disabled={atStart}
-          hotkey={namedHotkeyHtml("Home")}
-          icon="fa-backward-step"
-          label="First turn"
-          onClick={replay.backFull}
-          size="jump"
+        <StepButtons
+          atEnd={atEnd}
+          atStart={atStart}
+          lastLabel="Last turn"
+          lastShown={!spoilerFree}
         />
-        <IconButton
-          className={STEP_BUTTON_CLASS}
-          disabled={atStart}
-          hotkey={namedHotkeyHtml("ArrowLeft")}
-          icon="fa-chevron-left"
-          label="Previous turn"
-          onClick={() => {
-            replay.back();
-          }}
-          size="step"
-        />
-        <IconButton
-          className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
-          disabled={atEnd}
-          hotkey={namedHotkeyHtml("ArrowRight")}
-          icon="fa-chevron-right"
-          label="Next turn"
-          onClick={replay.forward}
-          size="step"
-        />
-        {!spoilerFree && (
-          <IconButton
-            className={`${AFTER_TIMELINE_CLASS} ${STEP_BUTTON_CLASS}`}
-            disabled={atEnd}
-            hotkey={namedHotkeyHtml("End")}
-            icon="fa-forward-step"
-            label="Last turn"
-            onClick={replay.forwardFull}
-            size="jump"
-          />
-        )}
         {!spoilerFree && (
           <Timeline
             lastSegment={lastSegment}
