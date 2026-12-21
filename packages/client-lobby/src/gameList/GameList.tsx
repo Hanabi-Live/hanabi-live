@@ -37,7 +37,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type * as z from "zod";
 import { selectOpeningReplay } from "../gameHistory/historySlice.ts";
-import { Pages, usePages } from "../publicPages/Pages.tsx";
+import { Pages, SQUARE_BUTTON, usePages } from "../publicPages/Pages.tsx";
 import {
   END_CONDITION_TEXT,
   GameOptionIcons,
@@ -305,7 +305,7 @@ export function GameList({
             {[...iRange(MIN_PLAYERS, MAX_PLAYERS)].map((count) => (
               <button
                 aria-pressed={numPlayers === count}
-                className={`tw:h-8 tw:w-8 tw:cursor-pointer tw:rounded-[var(--radius)] tw:border tw:border-solid tw:p-0 tw:text-inherit tw:[font:inherit] ${numPlayers === count ? "tw:border-green tw:bg-green tw:text-text-on-accent" : "tw:border-border tw:bg-surface-sunken tw:hover:border-text-label"}`}
+                className={`${SQUARE_BUTTON} tw:[font:inherit] ${numPlayers === count ? "tw:border-green tw:bg-green tw:text-text-on-accent" : "tw:border-border tw:bg-surface-sunken tw:hover:border-text-label"}`}
                 key={count}
                 onClick={() => {
                   change(() => {

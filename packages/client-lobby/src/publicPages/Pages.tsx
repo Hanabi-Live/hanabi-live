@@ -10,6 +10,10 @@ import { PAGE_SIZES } from "@hanabi-live/data";
 import { capitalizeFirstLetter } from "complete-common";
 import { useState } from "react";
 
+/** A small square button, such as an arrow of the pager. Each use adds its colors. */
+export const SQUARE_BUTTON =
+  "tw:h-8 tw:w-8 tw:cursor-pointer tw:rounded-[var(--radius)] tw:border tw:border-solid tw:p-0 tw:text-inherit";
+
 /** The page size of "All", which only the tables whose rows are all in the page offer. */
 const ALL_ROWS = Infinity;
 
@@ -99,8 +103,7 @@ export function Pages({
   const pages = pageCount(total, size);
   const start = pageStart(page, size);
   const end = Math.min(total, start + size);
-  const arrow =
-    "tw:h-8 tw:w-8 tw:cursor-pointer tw:rounded-[var(--radius)] tw:border tw:border-solid tw:border-border tw:bg-surface-sunken tw:p-0 tw:text-inherit tw:enabled:hover:border-text-label tw:disabled:cursor-default tw:disabled:opacity-40";
+  const arrow = `${SQUARE_BUTTON} tw:border-border tw:bg-surface-sunken tw:enabled:hover:border-text-label tw:disabled:cursor-default tw:disabled:opacity-40`;
   return (
     <div className="tw:mt-4 tw:flex tw:flex-wrap tw:items-center tw:justify-center tw:gap-3 tw:text-[0.9em]">
       <button
