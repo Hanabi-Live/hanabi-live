@@ -22,11 +22,20 @@ const fn column_field(column: Column) -> &'static str {
     }
 }
 
-/// The columns that a game list filters by. The games on a seed share its player count and variant.
-const fn filterable_columns(list: PublicGameList) -> &'static [Column] {
+/// Whether the games of a list share one variant and player count: the games on a seed.
+const fn one_variant(list: PublicGameList) -> bool {
     match list {
-        PublicGameList::Seed => &[Column::GameId, Column::Score],
-        PublicGameList::History | PublicGameList::Tags | PublicGameList::Tag => Column::ALL,
+        PublicGameList::Seed => true,
+        PublicGameList::History | PublicGameList::Tags | PublicGameList::Tag => false,
+    }
+}
+
+/// The columns that a game list filters by.
+const fn filterable_columns(list: PublicGameList) -> &'static [Column] {
+    if one_variant(list) {
+        &[Column::GameId, Column::Score]
+    } else {
+        Column::ALL
     }
 }
 
@@ -34,13 +43,12 @@ const fn filterable_columns(list: PublicGameList) -> &'static [Column] {
 /// `asc` or `desc`, `filter[name]` with a column's value, `filter[variant]` with part of a
 /// variant's name, `filter[recipe]` with a variant's recipe, `filter[player]` with parts of
 /// players' names (see `PLAYER_FILTER`), and `start` and `end` with the lowest and highest game ID.
-/// The games on a seed share its variant.
+/// A list of one variant has no variant filters.
 pub(super) fn list_parameters(list: PublicGameList) -> Vec<String> {
-    let text_filters: &[&str] = match list {
-        PublicGameList::Seed => &[PLAYER_FILTER],
-        PublicGameList::History | PublicGameList::Tags | PublicGameList::Tag => {
-            &[VARIANT_FILTER, RECIPE_FILTER, PLAYER_FILTER]
-        }
+    let text_filters: &[&str] = if one_variant(list) {
+        &[PLAYER_FILTER]
+    } else {
+        &[VARIANT_FILTER, RECIPE_FILTER, PLAYER_FILTER]
     };
     PAGE_PARAMETERS
         .into_iter()
@@ -278,14 +286,9 @@ pub(super) async fn list(
     q: &Query,
     list: PublicGameList,
 ) -> Result<hanabi_protocol::GamePage> {
-    // The games on a seed share its variant.
-    let one_variant = match list {
-        PublicGameList::Seed => true,
-        PublicGameList::History | PublicGameList::Tags | PublicGameList::Tag => false,
-    };
     let page = pagination(q)?;
     let column = match q.get("sort") {
-        None if one_variant => Column::Score,
+        None if one_variant(list) => Column::Score,
         None => Column::GameId,
         Some(name) => Column::from_name(name)
             .filter(|column| SORTABLE_COLUMNS.contains(column))
@@ -315,7 +318,7 @@ pub(super) async fn list(
         }
     }
     s.filters = filters;
-    if !one_variant {
+    if !one_variant(list) {
         let pattern = text_filter(q, VARIANT_FILTER)?.map(contains_pattern);
         let recipe = text_filter(q, RECIPE_FILTER)?
             .map(|recipe| {
