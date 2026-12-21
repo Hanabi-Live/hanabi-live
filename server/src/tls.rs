@@ -94,7 +94,7 @@ fn https_origin(domain: &str, https_port: u16) -> String {
 }
 
 pub fn canonical_host_router(router: Router, domain: &str, https_port: u16) -> Router {
-    if domain != "hanab.live" {
+    if WWW_HOST.strip_prefix("www.") != Some(domain) {
         return router;
     }
     router.layer(middleware::from_fn_with_state(

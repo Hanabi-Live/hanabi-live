@@ -513,11 +513,8 @@ impl Bridge {
                 self.set_status(Status::Ready);
                 if !self.announced.swap(true, Ordering::AcqRel) {
                     let now = OffsetDateTime::now_utc();
-                    let mut message = format!(
-                        "The server has successfully started at: {} ({})",
-                        crate::clock::in_words(now),
-                        crate::restart::version(),
-                    );
+                    let mut message =
+                        crate::lifecycle::started_message(&crate::clock::in_words(now));
                     // A restart without a reason was not announced in the lobby, so neither is
                     // the startup that follows it.
                     let quiet = self.server.info.quiet_restart();

@@ -33,6 +33,14 @@ pub enum Phase {
     Draining,
 }
 
+/// What the server says when it has started, at the time given in words.
+pub fn started_message(at: &str) -> String {
+    format!(
+        "The server has successfully started at: {at} ({})",
+        crate::restart::version()
+    )
+}
+
 /// Why work was not admitted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {

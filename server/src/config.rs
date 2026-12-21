@@ -36,6 +36,11 @@ pub struct Config {
     pub(crate) database_password: String,
 }
 
+/// The scheme of the server's URLs.
+pub const fn scheme(use_tls: bool) -> &'static str {
+    if use_tls { "https" } else { "http" }
+}
+
 /// The plain HTTP port, which redirects to HTTPS when TLS is configured.
 pub const HTTP_PORT: u16 = 80;
 /// The HTTPS port that the default HTTP port becomes when TLS is configured.

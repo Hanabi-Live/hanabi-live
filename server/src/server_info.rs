@@ -15,7 +15,7 @@ pub struct ServerInfo {
 impl ServerInfo {
     pub fn new(use_tls: bool, domain: &str, quiet_restart: Option<OffsetDateTime>) -> Self {
         Self {
-            base_url: format!("{}://{domain}", if use_tls { "https" } else { "http" }),
+            base_url: format!("{}://{domain}", crate::config::scheme(use_tls)),
             came_online: OffsetDateTime::now_utc(),
             started: Instant::now(),
             quiet_restart,

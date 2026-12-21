@@ -307,13 +307,12 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
         });
         tracing::info!(
             "Server listening at {}://{address}",
-            if config.use_tls() { "https" } else { "http" }
+            crate::config::scheme(config.use_tls())
         );
         tracing::info!("Localhost operations listening at http://{operations_address}");
         tracing::info!(
-            "The server has successfully started at: {} ({})",
-            crate::clock::rfc3339(OffsetDateTime::now_utc()),
-            control.version
+            "{}",
+            crate::lifecycle::started_message(&crate::clock::rfc3339(OffsetDateTime::now_utc()))
         );
         Ok(())
     }

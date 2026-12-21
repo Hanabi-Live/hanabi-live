@@ -253,16 +253,18 @@ fn origin_allowed(headers: &HeaderMap, uri: &Uri, domain: &str, use_tls: bool) -
     let Some(origin) = origin.to_str().ok().and_then(|v| url::Url::parse(v).ok()) else {
         return false;
     };
-    if origin.scheme() != if use_tls { "https" } else { "http" }
-        || origin.path() != "/"
-        || origin.query().is_some()
-        || origin.fragment().is_some()
-        || !origin.username().is_empty()
-        || origin.password().is_some()
-    {
+    // A URL of only a scheme, a host, and a port.
+    let bare = |url: &url::Url| {
+        url.path() == "/"
+            && url.query().is_none()
+            && url.fragment().is_none()
+            && url.username().is_empty()
+            && url.password().is_none()
+    };
+    let scheme = crate::config::scheme(use_tls);
+    if origin.scheme() != scheme || !bare(&origin) {
         return false;
     }
-    let scheme = if use_tls { "https" } else { "http" };
     let Some(configured) = url::Url::parse(&format!("{scheme}://{domain}")).ok() else {
         return false;
     };
@@ -276,13 +278,7 @@ fn origin_allowed(headers: &HeaderMap, uri: &Uri, domain: &str, use_tls: bool) -
     let parse_host = |value: &str| {
         url::Url::parse(&format!("{scheme}://{value}"))
             .ok()
-            .filter(|host| {
-                host.path() == "/"
-                    && host.query().is_none()
-                    && host.fragment().is_none()
-                    && host.username().is_empty()
-                    && host.password().is_none()
-            })
+            .filter(|host| bare(host))
     };
     // HTTP/2 carries :authority in the request URI, not necessarily in a Host header.
     let Some(host) = uri
