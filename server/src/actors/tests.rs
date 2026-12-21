@@ -1126,9 +1126,7 @@ async fn startup_restores_more_saved_tables_than_the_limit() -> Result<()> {
             crate::integrations::IntegrationSlot::default(),
         )
         .await?;
-        let (reply, replied) = oneshot::channel();
-        sender.send(HubCommand::Stop(reply)).await?;
-        replied.await?;
+        request(&sender, HubCommand::Stop).await?;
         tasks.close();
         tasks.wait().await;
         ensure!(
@@ -1209,14 +1207,12 @@ async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_ef
             view.clone(),
         );
         let task = tokio::spawn(hub.run());
-        let (reply, replied) = oneshot::channel();
-        sender
-            .send(HubCommand::Client {
-                session: old.clone(),
-                message: client_message("gameInitLoad", &json!({"tableId":42}))?,
-                reply,
-            })
-            .await?;
+        let message = client_message("gameInitLoad", &json!({"tableId":42}))?;
+        let replied = request(&sender, |reply| HubCommand::Client {
+            session: old.clone(),
+            message,
+            reply,
+        });
         ensure!(
             matches!(
                 tokio::time::timeout(Duration::from_secs(1), replied).await??,
@@ -1224,28 +1220,22 @@ async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_ef
             ),
             "A saturated table queue did not refuse the command as busy"
         );
-        let (reply, replied) = oneshot::channel();
-        sender
-            .send(HubCommand::Reply {
-                session: old.clone(),
-                frame: "reply".into(),
-                reply,
-            })
-            .await?;
+        let replied = request(&sender, |reply| HubCommand::Reply {
+            session: old.clone(),
+            frame: "reply".into(),
+            reply,
+        });
         tokio::time::timeout(Duration::from_secs(1), replied).await???;
         ensure!(old_frames.try_recv().is_ok(), "Hub blocked on table");
         let (new, mut new_frames) = Session::new(UserId::new(1).unwrap(), "Alice", 2);
-        let (reply, replied) = oneshot::channel();
-        sender
-            .send(HubCommand::Register {
-                session: new.clone(),
-                blocks: BTreeSet::new(),
-                welcome: test_welcome(),
-                initial: vec![],
-                reply,
-            })
-            .await?;
-        replied.await??;
+        request(&sender, |reply| HubCommand::Register {
+            session: new.clone(),
+            blocks: BTreeSet::new(),
+            welcome: test_welcome(),
+            initial: vec![],
+            reply,
+        })
+        .await??;
         ensure!(!old.active(), "Replacement did not cancel old session");
         sender
             .send(HubCommand::Effects(Effects {
@@ -1256,15 +1246,12 @@ async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_ef
                 messages: vec![(old.clone(), "secret private frame".into())],
             }))
             .await?;
-        let (reply, replied) = oneshot::channel();
-        sender
-            .send(HubCommand::Reply {
-                session: new.clone(),
-                frame: "reply".into(),
-                reply,
-            })
-            .await?;
-        replied.await??;
+        request(&sender, |reply| HubCommand::Reply {
+            session: new.clone(),
+            frame: "reply".into(),
+            reply,
+        })
+        .await??;
         while let Ok(frame) = new_frames.try_recv() {
             ensure!(
                 !frame.message.to_text()?.contains("secret"),
@@ -1275,9 +1262,7 @@ async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_ef
             old_frames.try_recv().is_err(),
             "Old generation received private output"
         );
-        let (reply, replied) = oneshot::channel();
-        sender.send(HubCommand::Stop(reply)).await?;
-        replied.await?;
+        request(&sender, HubCommand::Stop).await?;
         task.await?;
         Ok(())
     })
@@ -1345,14 +1330,11 @@ async fn a_table_that_panics_is_removed_and_frees_its_players() -> Result<()> {
                 user.contains(r#""activity":{"type":"lobby"}"#),
                 "The player did not return to the lobby: {user}"
             );
-            let (reply, replied) = oneshot::channel();
-            sender
-                .send(HubCommand::ReserveSeats {
-                    users: vec![UserId::new(1).unwrap()],
-                    from: TableId::new(7).unwrap(),
-                    reply,
-                })
-                .await?;
+            let replied = request(&sender, |reply| HubCommand::ReserveSeats {
+                users: vec![UserId::new(1).unwrap()],
+                from: TableId::new(7).unwrap(),
+                reply,
+            });
             ensure!(
                 replied.await?.is_ok(),
                 "The failed table still holds its player's seat"
@@ -1360,9 +1342,7 @@ async fn a_table_that_panics_is_removed_and_frees_its_players() -> Result<()> {
             Ok::<(), anyhow::Error>(())
         }
         .await;
-        let (reply, replied) = oneshot::channel();
-        sender.send(HubCommand::Stop(reply)).await?;
-        replied.await?;
+        request(&sender, HubCommand::Stop).await?;
         task.await?;
         result
     })
@@ -1578,17 +1558,14 @@ async fn a_table_that_adds_a_replaced_connection_is_woken_to_remove_it() -> Resu
         // Alice asked to spectate the table. Her connection is replaced before the hub hears that
         // the table added her, so the hub does not wake the table for the new connection.
         let (new, _new_frames) = Session::new(alice, "Alice", 2);
-        let (reply, replied) = oneshot::channel();
-        sender
-            .send(HubCommand::Register {
-                session: new.clone(),
-                blocks: BTreeSet::new(),
-                welcome: test_welcome(),
-                initial: vec![],
-                reply,
-            })
-            .await?;
-        replied.await??;
+        request(&sender, |reply| HubCommand::Register {
+            session: new.clone(),
+            blocks: BTreeSet::new(),
+            welcome: test_welcome(),
+            initial: vec![],
+            reply,
+        })
+        .await??;
         ensure!(!old.active(), "The replacement did not end the old session");
         // The table checked the old connection while it was still open, and added it.
         sender
@@ -1600,21 +1577,16 @@ async fn a_table_that_adds_a_replaced_connection_is_woken_to_remove_it() -> Resu
                 messages: vec![],
             }))
             .await?;
-        let (reply, replied) = oneshot::channel();
-        sender
-            .send(HubCommand::Reply {
-                session: new.clone(),
-                frame: "reply".into(),
-                reply,
-            })
-            .await?;
-        replied.await??;
+        request(&sender, |reply| HubCommand::Reply {
+            session: new.clone(),
+            frame: "reply".into(),
+            reply,
+        })
+        .await??;
         let woken = tokio::time::timeout(Duration::from_millis(100), cleanup.notified())
             .await
             .is_ok();
-        let (reply, replied) = oneshot::channel();
-        sender.send(HubCommand::Stop(reply)).await?;
-        replied.await?;
+        request(&sender, HubCommand::Stop).await?;
         task.await?;
         ensure!(
             woken,

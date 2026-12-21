@@ -4191,17 +4191,15 @@ async fn playing_membership_is_separate_from_replay_attendance_and_bots_can_play
         ensure!(!old_alice.active(), "Human replacement was not fenced");
         h.reattend(0, pregame).await?;
         h.spectate(0, replay_id).await?;
-        let (reply, replied) = oneshot::channel();
-        h.hub
-            .send(HubCommand::Client {
-                session: old_alice,
-                message: client_message(
-                    "replayAction",
-                    &json!({"tableId":replay_id,"action":{"type":"turn","turn":9}}),
-                )?,
-                reply,
-            })
-            .await?;
+        let message = client_message(
+            "replayAction",
+            &json!({"tableId":replay_id,"action":{"type":"turn","turn":9}}),
+        )?;
+        let replied = request(&h.hub, |reply| HubCommand::Client {
+            session: old_alice,
+            message,
+            reply,
+        });
         ensure!(
             replied.await?.is_err(),
             "Old generation mutated a separately attended replay"
@@ -4318,17 +4316,14 @@ async fn ban_disconnects_every_session_from_the_banned_ip() -> Result<()> {
             sessions.push(session);
             outgoing.push(receiver);
         }
-        let (reply, replied) = oneshot::channel();
-        h.hub
-            .send(HubCommand::Operations {
-                command: Operation::Ban {
-                    user_id: UserId::new(1).unwrap(),
-                    ip: "192.0.2.1".parse().unwrap(),
-                },
-                reply,
-            })
-            .await?;
-        replied.await??;
+        request(&h.hub, |reply| HubCommand::Operations {
+            command: Operation::Ban {
+                user_id: UserId::new(1).unwrap(),
+                ip: "192.0.2.1".parse().unwrap(),
+            },
+            reply,
+        })
+        .await??;
         // Commands are no longer checked against the ban list, so other accounts on the
         // banned address must be disconnected too.
         ensure!(
@@ -4886,9 +4881,10 @@ async fn a_table_prepared_while_the_hub_drains_recovers_after_the_restart() -> R
             .await?;
         // A wait for the lock shows that the table is being prepared.
         h.wait_locks("%live_tables%", 1).await?;
-        let (reply, replied) = oneshot::channel();
-        h.hub.send(HubCommand::Quiesce(reply)).await?;
-        ensure!(replied.await?.is_empty(), "The hub had a table to drain");
+        ensure!(
+            request(&h.hub, HubCommand::Quiesce).await?.is_empty(),
+            "The hub had a table to drain"
+        );
         blocker.commit().await?;
         let error = tokio::time::timeout(Duration::from_secs(10), creating)
             .await??
@@ -4897,9 +4893,7 @@ async fn a_table_prepared_while_the_hub_drains_recovers_after_the_restart() -> R
             error.to_string().contains("will recover"),
             "Unexpected refusal: {error}"
         );
-        let (reply, replied) = oneshot::channel();
-        h.hub.send(HubCommand::Stop(reply)).await?;
-        replied.await?;
+        request(&h.hub, HubCommand::Stop).await?;
         h.tasks.close();
         h.tasks.wait().await;
         #[expect(
