@@ -8,17 +8,17 @@
 
 use anyhow::Context;
 use hanabi_engine::{
-    EngineCard, EngineState, GameSetup, Options, PlayerAction, StackDirection, apply_action,
-    create_game, create_shuffled_deck, validate_action, wire_event,
+    EngineCard, EngineState, GameSetup, Options, PlayerAction, RecordedActionType, StackDirection,
+    apply_action, create_game, create_shuffled_deck, int, validate_action, wire_event,
 };
-use hanabi_protocol::{
-    CardOrder, Clue, ClueRank, ClueTurn, ColorIndex, MAX_PLAYERS, MIN_PLAYERS, PlayerIndex,
-    RecipeFlag, TargetCard,
-};
+use hanabi_protocol::{MAX_PLAYERS, MIN_PLAYERS, RecipeFlag};
+use helpers::{Random, action};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashSet;
 
+#[path = "../tests/support/helpers.rs"]
+mod helpers;
 #[path = "../tests/support/test_variants.rs"]
 #[expect(dead_code, reason = "Each test uses only some of the helpers.")]
 mod test_variants;
@@ -98,30 +98,6 @@ struct Checkpoint {
     discarded_orders: Vec<Vec<usize>>,
 }
 
-/// A small, seeded random number generator, so that every run plays the same games.
-struct Random(u64);
-
-impl Random {
-    fn next(&mut self) -> u64 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 7;
-        self.0 ^= self.0 << 17;
-        self.0
-    }
-
-    fn below(&mut self, n: usize) -> usize {
-        usize::try_from(self.next() % u64::try_from(n).expect("small")).expect("small")
-    }
-
-    fn percent(&mut self, chance: u64) -> bool {
-        self.next() % 100 < chance
-    }
-
-    fn pick<T: Copy>(&mut self, items: &[T]) -> Option<T> {
-        (!items.is_empty()).then(|| items[self.below(items.len())])
-    }
-}
-
 fn checkpoint(state: &EngineState) -> Checkpoint {
     Checkpoint {
         num_events: state.events.len(),
@@ -154,12 +130,6 @@ fn orders_by_suit(state: &EngineState, matches: impl Fn(&EngineCard) -> bool) ->
     orders
 }
 
-fn card(order: usize) -> TargetCard {
-    TargetCard {
-        order: CardOrder::new(order).expect("a card in a hand"),
-    }
-}
-
 /// Picks the active player's next move: usually a play that works, otherwise a clue or a discard.
 fn pick_move(state: &EngineState, random: &mut Random) -> PlayerAction {
     let actor = state.active_player_index;
@@ -168,36 +138,32 @@ fn pick_move(state: &EngineState, random: &mut Random) -> PlayerAction {
     let legal = |action: &PlayerAction| validate_action(state, actor, action).is_ok();
     let plays: Vec<_> = hand
         .iter()
-        .map(|&order| PlayerAction::Play(card(order)))
+        .map(|&order| action(RecordedActionType::Play, int(order), 0))
         .filter(legal)
         .collect();
     let discards: Vec<_> = hand
         .iter()
-        .map(|&order| PlayerAction::Discard(card(order)))
+        .map(|&order| action(RecordedActionType::Discard, int(order), 0))
         .filter(legal)
         .collect();
-    let colors = (0..variant.clue_colors.len()).map(|color| Clue::Color {
-        color: ColorIndex::new(color).expect("a clue color"),
-    });
-    let ranks = variant.clue_ranks.iter().map(|&rank| Clue::Rank {
-        rank: ClueRank::new(rank).expect("a clue rank"),
-    });
+    let colors =
+        (0..variant.clue_colors.len()).map(|color| (RecordedActionType::ColorClue, int(color)));
+    let ranks = variant
+        .clue_ranks
+        .iter()
+        .map(|&rank| (RecordedActionType::RankClue, rank));
     let clue_values: Vec<_> = colors.chain(ranks).collect();
     let clue_moves: Vec<_> = (0..state.players.len())
         .filter(|&target| target != actor)
         .flat_map(|target| {
-            let receiver_index = PlayerIndex::new(target).expect("a seat");
-            clue_values.iter().map(move |&clue| {
-                PlayerAction::Clue(ClueTurn {
-                    receiver_index,
-                    clue,
-                })
-            })
+            clue_values
+                .iter()
+                .map(move |&(kind, value)| action(kind, int(target), value))
         })
         .filter(legal)
         .collect();
 
-    if random.percent(PLAY_CHANCE) {
+    if random.chance(PLAY_CHANCE) {
         let good_plays: Vec<_> = plays
             .iter()
             .copied()
@@ -207,16 +173,16 @@ fn pick_move(state: &EngineState, random: &mut Random) -> PlayerAction {
                     && next.strikes == state.strikes
             })
             .collect();
-        if let Some(action) = random.pick(&good_plays) {
-            return action;
+        if let Some(&play) = random.pick(&good_plays) {
+            return play;
         }
     }
-    if random.percent(BLIND_PLAY_CHANCE)
-        && let Some(action) = random.pick(&plays)
+    if random.chance(BLIND_PLAY_CHANCE)
+        && let Some(&play) = random.pick(&plays)
     {
-        return action;
+        return play;
     }
-    let clue_first = random.percent(CLUE_CHANCE);
+    let clue_first = random.chance(CLUE_CHANCE);
     let (first, second) = if clue_first {
         (&clue_moves, &discards)
     } else {
@@ -226,6 +192,7 @@ fn pick_move(state: &EngineState, random: &mut Random) -> PlayerAction {
         .pick(first)
         .or_else(|| random.pick(second))
         .or_else(|| random.pick(&plays))
+        .copied()
         .expect("a player always has a legal move")
 }
 
@@ -240,13 +207,8 @@ fn play_game(index: usize, base: &hanabi_engine::Variant) -> anyhow::Result<Game
     };
     let seed = format!("p{num_players}v{index}s1");
     let mut state = create_game(GameSetup {
-        player_names: (0..num_players)
-            .map(|seat| format!("Player {seat}"))
-            .collect(),
-        seed: Some(seed.clone()),
         deck: Some(create_shuffled_deck(variant, &seed)),
-        interpretation: hanabi_engine::Interpretation::Live,
-        options: options.clone(),
+        ..helpers::setup(options, &seed)
     })?;
     let mut checkpoints = vec![checkpoint(&state)];
     for _ in 0..MAX_MOVES {

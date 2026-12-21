@@ -5,7 +5,11 @@ use hanabi_engine::*;
 use hanabi_protocol::{
     EndCondition, MAX_CLUES, MAX_RANK, MAX_SUITS, MIN_PLAYERS, MIN_RANK, RecipeFlag,
 };
-use serde_json::json;
+
+#[path = "support/helpers.rs"]
+mod helpers;
+
+use helpers::{Random, action};
 
 /// The recipes that the test tries. Many of them are invalid; the test plays the others.
 const RECIPES: usize = 3000;
@@ -13,28 +17,6 @@ const RECIPES: usize = 3000;
 const FIRST_RANDOM_ID: u32 = 10_000;
 /// More turns than any game can last, since each turn plays, discards, or gives a clue.
 const MAX_TURNS: i32 = 1000;
-
-/// A small, fixed random number generator, so that each run tests the same games.
-struct Random(u64);
-
-impl Random {
-    fn next(&mut self) -> u64 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 7;
-        self.0 ^= self.0 << 17;
-        self.0
-    }
-    fn below(&mut self, n: usize) -> usize {
-        let n = u64::try_from(n).expect("a count fits in 64 bits");
-        usize::try_from(self.next() % n).expect("a value below a count fits in a count")
-    }
-    fn chance(&mut self, percent: u64) -> bool {
-        self.next() % 100 < percent
-    }
-    fn pick<'a, T>(&mut self, items: &'a [T]) -> &'a T {
-        &items[self.below(items.len())]
-    }
-}
 
 /// The parts that recipes use: the suit IDs, and the codes of the special ranks.
 struct Parts {
@@ -75,7 +57,7 @@ fn random_recipe(random: &mut Random, parts: &Parts) -> String {
     }
     tokens.push(suits.join("-"));
     let ranks: Vec<i32> = (MIN_RANK..=MAX_RANK).collect();
-    let rank = |random: &mut Random| *random.pick(&ranks);
+    let rank = |random: &mut Random| *random.pick(&ranks).expect("a rank");
     // Most recipes with a special rank have one, and some have two.
     let mut special_ranks = Vec::new();
     if random.chance(30) {
@@ -89,7 +71,7 @@ fn random_recipe(random: &mut Random, parts: &Parts) -> String {
     for special_rank in special_ranks {
         tokens.push(format!(
             "{special_rank}{}",
-            random.pick(&parts.special_ranks)
+            random.pick(&parts.special_ranks).expect("a special rank")
         ));
     }
     if random.chance(15) {
@@ -107,20 +89,6 @@ fn random_recipe(random: &mut Random, parts: &Parts) -> String {
         }
     }
     tokens.join("_")
-}
-
-fn clue(target: usize, color: Option<usize>, rank: Option<i32>) -> PlayerAction {
-    let clue = match (color, rank) {
-        (Some(color), _) => json!({"type": "color", "color": color}),
-        (_, Some(rank)) => json!({"type": "rank", "rank": rank}),
-        _ => unreachable!(),
-    };
-    serde_json::from_value(json!({"type": "clue", "receiverIndex": target, "clue": clue}))
-        .expect("a valid clue")
-}
-
-fn card_action(kind: &str, order: usize) -> PlayerAction {
-    serde_json::from_value(json!({"type": kind, "order": order})).expect("a valid action")
 }
 
 /// Checks the rules that hold after every turn.
@@ -166,13 +134,7 @@ fn play(random: &mut Random, variant: &'static Variant, num_players: usize, seed
         variant_id: variant.id,
         ..Options::default()
     };
-    let setup = GameSetup {
-        player_names: (0..num_players).map(|i| format!("Player{i}")).collect(),
-        options,
-        seed: Some(seed.to_owned()),
-        deck: None,
-        interpretation: Interpretation::Live,
-    };
+    let setup = helpers::setup(options, seed);
     let hand_size = normal_hand_size(num_players) + usize::from(variant.one_extra_card)
         - usize::from(variant.one_less_card);
     let needed = num_players * hand_size;
@@ -191,21 +153,25 @@ fn play(random: &mut Random, variant: &'static Variant, num_players: usize, seed
         let hand = state.players[actor].hand.clone();
         let mut actions: Vec<PlayerAction> = Vec::new();
         for &order in &hand {
-            actions.push(card_action("play", order));
-            actions.push(card_action("discard", order));
+            actions.push(action(RecordedActionType::Play, int(order), 0));
+            actions.push(action(RecordedActionType::Discard, int(order), 0));
         }
         for target in (0..num_players).filter(|&target| target != actor) {
             for color in 0..variant.clue_colors.len() {
-                actions.push(clue(target, Some(color), None));
+                actions.push(action(
+                    RecordedActionType::ColorClue,
+                    int(target),
+                    int(color),
+                ));
             }
             for &rank in &variant.clue_ranks {
-                actions.push(clue(target, None, Some(rank)));
+                actions.push(action(RecordedActionType::RankClue, int(target), rank));
             }
         }
         let scoring = hand.iter().find_map(|&order| {
             let mut next = state.clone();
-            let action = card_action("play", order);
-            (apply_action(&mut next, actor, &action, None).is_ok() && next.score > state.score)
+            let play = action(RecordedActionType::Play, int(order), 0);
+            (apply_action(&mut next, actor, &play, None).is_ok() && next.score > state.score)
                 .then_some(next)
         });
         state = match scoring {

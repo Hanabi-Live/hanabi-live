@@ -1,20 +1,17 @@
 use hanabi_engine::*;
 use serde_json::json;
 
+#[path = "support/helpers.rs"]
+#[expect(dead_code, reason = "Each test uses only some of the helpers.")]
+mod helpers;
 #[path = "support/test_variants.rs"]
 #[expect(dead_code, reason = "Each test uses only some of the helpers.")]
 mod test_variants;
 
+use helpers::{action, parsed};
+
 fn setup(options: Options) -> GameSetup {
-    GameSetup {
-        player_names: (0..options.num_players)
-            .map(|i| format!("Player{i}"))
-            .collect(),
-        options,
-        seed: Some("p2v0s1".into()),
-        deck: None,
-        interpretation: Interpretation::Live,
-    }
+    helpers::setup(options, "p2v0s1")
 }
 fn standard() -> EngineState {
     create_game(setup(Options::default())).expect("the default options are valid")
@@ -51,24 +48,6 @@ fn terminated(
     })
 }
 
-/// The action that a client sends, or `None` if the protocol does not allow its numbers.
-fn parsed(action_type: RecordedActionType, target: i32, value: i32) -> Option<PlayerAction> {
-    let body = match action_type {
-        RecordedActionType::Play => json!({"type": "play", "order": target}),
-        RecordedActionType::Discard => json!({"type": "discard", "order": target}),
-        RecordedActionType::ColorClue => {
-            json!({"type": "clue", "receiverIndex": target, "clue": {"type": "color", "color": value}})
-        }
-        RecordedActionType::RankClue => {
-            json!({"type": "clue", "receiverIndex": target, "clue": {"type": "rank", "rank": value}})
-        }
-        RecordedActionType::GameOver | RecordedActionType::GameOverByVote => return None,
-    };
-    serde_json::from_value(body).ok()
-}
-fn action(action_type: RecordedActionType, target: i32, value: i32) -> PlayerAction {
-    parsed(action_type, target, value).expect("a valid action")
-}
 #[test]
 fn rejected_actions_are_atomic_and_client_terminations_are_not_actions() {
     // Rejections are checked against one state in place, which they must leave as it was.

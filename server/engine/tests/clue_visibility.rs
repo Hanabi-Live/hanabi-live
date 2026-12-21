@@ -1,6 +1,9 @@
 use hanabi_engine::*;
 use serde_json::json;
 
+#[path = "support/helpers.rs"]
+#[expect(dead_code, reason = "Each test uses only some of the helpers.")]
+mod helpers;
 #[path = "support/test_variants.rs"]
 #[expect(dead_code, reason = "Each test uses only some of the helpers.")]
 mod test_variants;
@@ -28,17 +31,14 @@ fn projection_hides_what_players_and_shadows_may_not_see_of_a_clue() -> Result<(
         ("r-y-g-b-p_duck", Visible::Nothing),
         ("r-y-g-b-p_cowpig", Visible::Type),
     ] {
-        let mut state = create_game(GameSetup {
-            player_names: vec!["Alice".into(), "Bob".into(), "Carol".into()],
-            options: Options {
+        let mut state = create_game(helpers::setup(
+            Options {
                 num_players: 3,
                 variant_id: test_variants::id(recipe),
                 ..Options::default()
             },
-            seed: Some("p3v0s17".into()),
-            deck: None,
-            interpretation: Interpretation::Live,
-        })?;
+            "p3v0s17",
+        ))?;
         for kind in [RecordedActionType::ColorClue, RecordedActionType::RankClue] {
             let actor = state.active_player_index;
             let target = (actor + 1) % state.players.len();
@@ -48,16 +48,7 @@ fn projection_hides_what_players_and_shadows_may_not_see_of_a_clue() -> Result<(
                 1..6
             };
             let action = values
-                .map(|value| {
-                    serde_json::from_value::<PlayerAction>(
-                        if kind == RecordedActionType::ColorClue {
-                            json!({"type": "clue", "receiverIndex": target, "clue": {"type": "color", "color": value}})
-                        } else {
-                            json!({"type": "clue", "receiverIndex": target, "clue": {"type": "rank", "rank": value}})
-                        },
-                    )
-                    .unwrap()
-                })
+                .map(|value| helpers::action(kind, int(target), value))
                 .find(|action| !touched_orders(&state, action).is_empty())
                 .unwrap();
             let from = state.events.len();
