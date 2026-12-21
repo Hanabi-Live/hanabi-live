@@ -289,16 +289,7 @@ async function migrate(env: Env): Promise<boolean> {
 
 async function buildServer(): Promise<string | undefined> {
   log("build", "Building the server...");
-  const build = Bun.spawn(["cargo", "build", "--locked"], {
-    cwd: SERVER_DIR,
-    stdin: "ignore",
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  await Promise.all([
-    forward("build", build.stdout),
-    forward("build", build.stderr),
-  ]);
+  const build = start("build", ["cargo", "build", "--locked"], SERVER_DIR);
   if ((await build.exited) !== 0) {
     log("build", "The build failed; the previous server keeps running.");
     return undefined;
