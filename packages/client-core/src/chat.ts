@@ -24,7 +24,7 @@ const chatTimeFormatter = new Intl.DateTimeFormat("en-US", {
 export type ChatData = ServerEventData["chat"];
 
 /** A chat box that the chat writes its lines to. The lobby and the game add theirs. */
-export interface ChatBoxTarget {
+interface ChatBoxTarget {
   /** The lines that the box shows. */
   readonly getLines: () => readonly ChatLine[];
   /**

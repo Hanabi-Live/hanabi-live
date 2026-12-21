@@ -148,7 +148,7 @@ interface PmHistoryCommandArgs {
   readonly limit: number;
 }
 
-export function parsePmHistoryCommandArgs(
+function parsePmHistoryCommandArgs(
   args: readonly string[],
 ): PmHistoryCommandArgs | undefined {
   if (args.length === 0) {

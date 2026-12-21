@@ -13,7 +13,7 @@ import type { RootState } from "./store.ts";
 export type Table = ServerEventData["table"];
 
 /** What clicking on a table's row does. */
-export type TableAction = "join" | "spectate" | "resume";
+type TableAction = "join" | "spectate" | "resume";
 
 export interface TableRow {
   readonly table: Table;

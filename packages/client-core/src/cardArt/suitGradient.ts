@@ -14,7 +14,7 @@ export interface GradientLine {
 }
 
 /** A color of a gradient, at its offset along the gradient line, from 0 to 1. */
-export interface ColorStop {
+interface ColorStop {
   readonly offset: number;
   readonly color: string;
 }
