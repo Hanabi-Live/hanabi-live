@@ -15,7 +15,7 @@ import { useCloseOnOutsideClick, useNoteFontSize } from "./hooks.ts";
 import { Menu } from "./Menu.tsx";
 import { newUiNoteRead } from "./newUiSlice.ts";
 import { isHandCardBubbleBelow } from "./PossibleCardsBubble.tsx";
-import { MENU_ICON_CLASS, MENU_ITEM_CLASS } from "./surfaces.ts";
+import { MENU_ICON_CLASS, MENU_ICON_ITEM_LAYOUT_CLASS } from "./surfaces.ts";
 
 /**
  * Opens and closes the note popup of a card in a hand. A tap anywhere else closes it. A tap on
@@ -131,7 +131,7 @@ export function NotePopup({
       )}
       {onEditNote !== undefined && (
         <button
-          className={`tw:flex tw:items-center tw:gap-2.5 ${MENU_ITEM_CLASS} tw:bg-game-raised tw:text-game-text tw:enabled:hover:brightness-110`}
+          className={`${MENU_ICON_ITEM_LAYOUT_CLASS} tw:bg-game-raised tw:text-game-text tw:enabled:hover:brightness-110`}
           onClick={() => {
             onEditNote(order);
           }}

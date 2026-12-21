@@ -78,8 +78,11 @@ export const MENU_ITEM_CLASS = `tw:min-h-10 tw:w-full tw:rounded-game-control tw
 export const MENU_ITEM_COLOR_CLASS =
   "tw:bg-button-translucent tw:text-game-text tw:enabled:hover:bg-button-translucent-hover";
 
+/** A choice in a menu that starts with an icon or a check mark. It sets no color. */
+export const MENU_ICON_ITEM_LAYOUT_CLASS = `tw:flex tw:items-center tw:gap-2.5 ${MENU_ITEM_CLASS}`;
+
 /** A choice in a menu that starts with an icon or a check mark, in the usual color. */
-export const MENU_ICON_ITEM_CLASS = `tw:flex tw:items-center tw:gap-2.5 ${MENU_ITEM_CLASS} ${MENU_ITEM_COLOR_CLASS}`;
+export const MENU_ICON_ITEM_CLASS = `${MENU_ICON_ITEM_LAYOUT_CLASS} ${MENU_ITEM_COLOR_CLASS}`;
 
 /**
  * The icon at the start of a choice in a menu, as wide as every other, so that the names line up.

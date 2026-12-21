@@ -9,8 +9,7 @@ import { useCloseOnOutsideClick } from "./hooks.ts";
 import { Menu, MENU_BUTTON_CLASS, MenuCaret } from "./Menu.tsx";
 import { SLIDE } from "./motion.ts";
 import {
-  MENU_ITEM_CLASS,
-  MENU_ITEM_COLOR_CLASS,
+  MENU_ICON_ITEM_CLASS,
   MENU_LABEL_CLASS,
   REPLAY_BAR_BUTTON_CLASS,
 } from "./surfaces.ts";
@@ -24,7 +23,7 @@ const CROWN_PULSE_MILLISECONDS = 1000;
 const LEADER_NAME_MIN_SCALE = 0.75;
 
 /** A person to set as the new leader. */
-const ITEM_CLASS = `tw:group tw:flex tw:items-center tw:gap-2.5 ${MENU_ITEM_CLASS} ${MENU_ITEM_COLOR_CLASS}`;
+const ITEM_CLASS = `tw:group ${MENU_ICON_ITEM_CLASS}`;
 
 /**
  * The shared replay's leader menu, which shows who leads and sets a new leader. Everyone in the
