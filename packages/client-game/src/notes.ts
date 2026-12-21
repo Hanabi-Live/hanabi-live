@@ -42,10 +42,8 @@ export const NOTE_LENGTH_LIMIT = {
  * rank and a space after each comma, such as "1r,y1" to "r1, y1".
  */
 export function savedNote(text: string): string {
-  return normalizeNote(
-    currentVariant(),
-    chat.fillEmojis(trimSuffix(text, NOTE_SEPARATOR)),
-  );
+  const note = trimSuffix(text, NOTE_SEPARATOR);
+  return normalizeNote(currentVariant(), chat.substituteEmoji(note) ?? note);
 }
 
 function prepareContent(rawNote: string): string {

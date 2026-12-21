@@ -201,20 +201,6 @@ function fixCustomEmotePriority(usersAndEmotesList: string[]) {
   }
 }
 
-export function fillEmojis(message: string): string {
-  let filledMessage = message;
-
-  // Search through the text for each emoji.
-  for (const [emojiName, emoji] of Object.entries(emojis)) {
-    const emojiTag = `:${emojiName}:`;
-    if (message.includes(emojiTag)) {
-      filledMessage = filledMessage.replaceAll(emojiTag, emoji);
-    }
-  }
-
-  return filledMessage;
-}
-
 /**
  * Replaces each emoji name between colons with its emoji. A name has no colon in it, so two names
  * that touch, as in ":a::b:", are two names. Returns undefined if the text has no emoji name.

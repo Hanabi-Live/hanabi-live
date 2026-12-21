@@ -20,7 +20,6 @@ import {
 import { chatCommands } from "./chatCommands.ts";
 import {
   completeFinalWord,
-  fillEmojis,
   substituteEmoji,
   tabResetAutoCompleteList,
 } from "./chatCompletion.ts";
@@ -252,7 +251,7 @@ function showNotSent(tableId: TableId | undefined) {
 
 /** The text that a typed message sends: its emojis and a "/shrug" at its start are filled in. */
 function fillShortcuts(text: string): string {
-  return fillEmojis(text).replace(SHRUG_COMMAND_AT_START, SHRUG);
+  return (substituteEmoji(text) ?? text).replace(SHRUG_COMMAND_AT_START, SHRUG);
 }
 
 function sendText(
