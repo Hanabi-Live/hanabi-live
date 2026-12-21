@@ -4,6 +4,7 @@ import type { CardOrder, PlayerIndex, Variant } from "@hanabi-live/game";
 import { getClueCost, isDiscardAllowed } from "@hanabi-live/game";
 import { canPlayLastDeckCard } from "../bottomDeckPlay.ts";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
+import type { SentMove } from "../gameSlice.ts";
 import {
   canMoveOwnCards,
   getActionState,
@@ -49,8 +50,7 @@ export function getViewerActions(
   }: {
     readonly editingCards: boolean;
     readonly reconnecting: boolean;
-    readonly sentMove:
-      { readonly move: ClientAction; readonly turnNum: number } | undefined;
+    readonly sentMove: SentMove | undefined;
   },
 ): ViewerActions {
   const inReplay = state.replay.segment !== undefined;
@@ -105,11 +105,7 @@ export function getViewerActions(
   const canClue = couldClue && clueAvailable;
   // With the "Bottom-Deck Blind Plays" option, the player whose turn it is can play the last card
   // of the deck instead of drawing it.
-  const deckPlayable =
-    ourTurn
-    && !editingCards
-    && canSendMove
-    && canPlayLastDeckCard(state, variant);
+  const deckPlayable = couldClue && canPlayLastDeckCard(state, variant);
 
   return {
     inReplay,
