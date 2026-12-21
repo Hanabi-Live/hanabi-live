@@ -16,15 +16,17 @@ function getTooltipName(element: NodeWithTooltip): GameTooltipName {
   return element.tooltipName;
 }
 
+/**
+ * Gives an element a tooltip. It shows after the usual delay, unless `delayed` is false. Unless its
+ * content is custom, it shows beside an info icon.
+ */
 export function initKonvaTooltips(
   element: NodeWithTooltip,
-  delayed: boolean,
-  customContent: boolean,
+  name: GameTooltipName,
+  content: string,
+  { delayed = true, customContent = false } = {},
 ): void {
-  assertDefined(
-    element.tooltipContent,
-    'An element that is supposed to have a tooltip does not have a "tooltipContent" property.',
-  );
+  element.tooltipName = name;
 
   element.on("mouseover touchstart", function mouseOver(this: Konva.Node) {
     setActiveHover(this);
@@ -39,10 +41,10 @@ export function initKonvaTooltips(
 
   element.on("mouseout touchend", function mouseOut(this: Konva.Node) {
     resetActiveHover(this);
-    tooltips.close(getTooltipName(element));
+    tooltips.close(name);
   });
 
-  setKonvaTooltipContent(element, element.tooltipContent, customContent);
+  setKonvaTooltipContent(element, content, customContent);
 }
 
 /**

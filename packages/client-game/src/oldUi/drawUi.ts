@@ -1205,10 +1205,11 @@ function drawBottomLeftButtons() {
     }
   });
   globals.layers.UI.add(replayButton);
-  replayButton.tooltipName = "replay";
-  replayButton.tooltipContent =
-    "Toggle the in-game replay, where you can rewind the game to see what happened on a specific turn.";
-  initKonvaTooltips(replayButton, true, false);
+  initKonvaTooltips(
+    replayButton,
+    "replay",
+    "Toggle the in-game replay, where you can rewind the game to see what happened on a specific turn.",
+  );
   globals.elements.replayButton = replayButton;
 
   // The restart button (to bring up the restart menu).
@@ -1222,10 +1223,11 @@ function drawBottomLeftButtons() {
     globals.elements.restartArea?.visible(true);
     globals.layers.UI2.batchDraw();
   });
-  restartButton.tooltipName = "restart";
-  restartButton.tooltipContent =
-    "Automatically go into a new game with the current members of the shared replay (using the same game settings as this one).";
-  initKonvaTooltips(restartButton, true, false);
+  initKonvaTooltips(
+    restartButton,
+    "restart",
+    "Automatically go into a new game with the current members of the shared replay (using the same game settings as this one).",
+  );
   globals.elements.restartButton = restartButton;
 
   // The button for other players to tell the leader whether they will play again. (It takes the
@@ -1241,10 +1243,11 @@ function drawBottomLeftButtons() {
   readyCheckbox.on("click tap", () => {
     restart.decline(readyCheckbox.checked);
   });
-  readyCheckbox.tooltipName = "restart-ready";
-  readyCheckbox.tooltipContent =
-    "Tells the shared replay leader whether you will play another game.";
-  initKonvaTooltips(readyCheckbox, true, false);
+  initKonvaTooltips(
+    readyCheckbox,
+    "restart-ready",
+    "Tells the shared replay leader whether you will play another game.",
+  );
   globals.elements.readyCheckbox = readyCheckbox;
 
   // The chat button.
@@ -1263,9 +1266,7 @@ function drawBottomLeftButtons() {
       gameChat.toggle();
     }
   });
-  chatButton.tooltipName = "chat";
-  chatButton.tooltipContent = "Toggle the in-game chat.";
-  initKonvaTooltips(chatButton, true, false);
+  initKonvaTooltips(chatButton, "chat", "Toggle the in-game chat.");
   globals.elements.chatButton = chatButton;
 
   // The lobby button (which takes the user back to the lobby).
@@ -1275,9 +1276,7 @@ function drawBottomLeftButtons() {
   });
   globals.layers.UI.add(lobbyButton);
   lobbyButton.on("click tap", lobbyButtonClick);
-  lobbyButton.tooltipName = "lobby";
-  lobbyButton.tooltipContent = "Return to the lobby.";
-  initKonvaTooltips(lobbyButton, true, false);
+  initKonvaTooltips(lobbyButton, "lobby", "Return to the lobby.");
 }
 
 function drawDeck() {
@@ -1349,14 +1348,14 @@ function drawDeck() {
   });
   globals.layers.card.add(globals.elements.deck);
 
-  // Also apply the card deck tooltip to the faded background rectangle.
-  deckRect.tooltipName = "deck";
-  deckRect.tooltipContent = globals.elements.deck.tooltipContent;
-  // Refresh the content on hover so that elapsed times are current.
+  // Also apply the card deck tooltip to the faded background rectangle. Refresh the content on
+  // hover so that elapsed times are current.
   deckRect.on("mouseover touchstart", () => {
     globals.elements.deck?.updateDeckTooltip();
   });
-  initKonvaTooltips(deckRect, true, true);
+  initKonvaTooltips(deckRect, "deck", globals.elements.deck.tooltipContent, {
+    customContent: true,
+  });
 
   // When there are no cards left in the deck, show a label that indicates how many turns are left
   // before the game ends.
@@ -1464,10 +1463,8 @@ function drawScoreArea(settings: Settings) {
     listening: true,
   }) as TextWithTooltip;
   globals.elements.scoreArea.add(globals.elements.turnNumberLabel);
-  globals.elements.turnNumberLabel.tooltipName = "turn-number";
   // "statsView.ts" fills in the tooltip.
-  globals.elements.turnNumberLabel.tooltipContent = "";
-  initKonvaTooltips(globals.elements.turnNumberLabel, true, false);
+  initKonvaTooltips(globals.elements.turnNumberLabel, "turn-number", "");
   globals.elements.turnNumberLabel.on("click", turnClick);
   globals.elements.turnNumberLabel.on("dbltap", replay.promptTurn);
 
@@ -1647,13 +1644,10 @@ function drawScoreArea(settings: Settings) {
     }
 
     // Handle the tooltips
-    strikeSquare.tooltipName = "strikes";
-    strikeX.tooltipName = strikeSquare.tooltipName;
-    strikeSquare.tooltipContent =
+    const strikesContent =
       "This shows how many strikes (bombs) the team currently has.";
-    strikeX.tooltipContent = strikeSquare.tooltipContent;
-    initKonvaTooltips(strikeSquare, true, false);
-    initKonvaTooltips(strikeX, true, false);
+    initKonvaTooltips(strikeSquare, "strikes", strikesContent);
+    initKonvaTooltips(strikeX, "strikes", strikesContent);
 
     // Click on the strike to go to the turn that the strike happened, if any (and highlight the
     // card that misplayed).
@@ -1681,9 +1675,7 @@ function drawScoreArea(settings: Settings) {
     [lobbyGlobals.preloadImages().get("skull")],
   );
   globals.elements.scoreArea.add(terminateButton);
-  terminateButton.tooltipName = "kill";
-  terminateButton.tooltipContent = "End the game.";
-  initKonvaTooltips(terminateButton, true, false);
+  initKonvaTooltips(terminateButton, "kill", "End the game.");
   globals.elements.terminateButton = terminateButton;
 }
 
@@ -1714,9 +1706,11 @@ function drawSpectators(settings: Settings) {
     listening: true,
   });
   globals.layers.UI.add(spectatorsLabel);
-  spectatorsLabel.tooltipName = "spectators";
-  spectatorsLabel.tooltipContent = ""; // This will be filled in later by the "spectators" command.
-  initKonvaTooltips(spectatorsLabel, false, true);
+  // This will be filled in later by the "spectators" command.
+  initKonvaTooltips(spectatorsLabel, "spectators", "", {
+    delayed: false,
+    customContent: true,
+  });
   globals.elements.spectatorsLabel = spectatorsLabel;
 
   globals.elements.spectatorsNumLabel = new Konva.Text({
@@ -1785,11 +1779,11 @@ function drawSharedReplay(settings: Settings) {
     );
   }
 
-  // Tooltip for the crown.
-  sharedReplayLeaderLabel.tooltipName = "leader";
-  // This will get filled in later by the "replayLeader" command.
-  sharedReplayLeaderLabel.tooltipContent = "";
-  initKonvaTooltips(sharedReplayLeaderLabel, false, true);
+  // Tooltip for the crown. This will get filled in later by the "replayLeader" command.
+  initKonvaTooltips(sharedReplayLeaderLabel, "leader", "", {
+    delayed: false,
+    customContent: true,
+  });
 
   // The user can click on the crown to make another person the replay leader. Require a double tap
   // to prevent accidentally opening the dialog when hovering over the crown.
@@ -1895,13 +1889,15 @@ function drawStatistics(settings: Settings) {
     listening: true,
   }) as TextWithTooltip;
   globals.layers.UI.add(paceTextLabel);
-  paceTextLabel.tooltipName = "pace";
-  paceTextLabel.tooltipContent = `
+  initKonvaTooltips(
+    paceTextLabel,
+    "pace",
+    `
     Pace is a measure of how many discards can happen while<br />
     still having a chance to get the maximum score.<br />
     (For more information, click on the "Help" button in the lobby.)
-  `;
-  initKonvaTooltips(paceTextLabel, true, false);
+  `,
+  );
 
   const paceNumberLabel = basicNumberLabel.clone({
     text: "-",
@@ -1924,7 +1920,6 @@ function drawStatistics(settings: Settings) {
     listening: true,
   }) as TextWithTooltip;
   globals.layers.UI.add(efficiencyTextLabel);
-  efficiencyTextLabel.tooltipName = "efficiency-text";
   const efficiencyTextLabelContent = `
     Efficiency is calculated by:
     <em class="tooltip-indent">
@@ -1938,8 +1933,11 @@ function drawStatistics(settings: Settings) {
     to win with the current number of players and the current variant.<br />
     (For more information, click on the "Help" button in the lobby.)
   `;
-  efficiencyTextLabel.tooltipContent = efficiencyTextLabelContent;
-  initKonvaTooltips(efficiencyTextLabel, true, false);
+  initKonvaTooltips(
+    efficiencyTextLabel,
+    "efficiency-text",
+    efficiencyTextLabelContent,
+  );
   onArrowClick(efficiencyTextLabel, "efficiency");
 
   const efficiencyNumberLabel = basicNumberLabel.clone({
@@ -1953,10 +1951,8 @@ function drawStatistics(settings: Settings) {
   globals.elements.efficiencyNumberLabel = efficiencyNumberLabel;
   efficiencyNumberLabel.on("click", stats.efficiencyLabelClick);
   efficiencyNumberLabel.on("dbltap", askForEfficiency);
-  efficiencyNumberLabel.tooltipName = "efficiency-number";
   // "statsView.ts" fills in the tooltip.
-  efficiencyNumberLabel.tooltipContent = "";
-  initKonvaTooltips(efficiencyNumberLabel, true, false);
+  initKonvaTooltips(efficiencyNumberLabel, "efficiency-number", "");
 
   const efficiencyPipeLabel = basicNumberLabel.clone({
     text: " | ",
@@ -2147,8 +2143,8 @@ function drawTimers(settings: Settings) {
   });
   globals.layers.timer.add(globals.elements.timer2);
 
-  globals.elements.timer2.tooltipName = "time-taken";
-  initKonvaTooltips(globals.elements.timer2, true, false);
+  // "timer.ts" fills in the tooltip.
+  initKonvaTooltips(globals.elements.timer2, "time-taken", "");
 }
 
 function drawClueArea(settings: Settings) {
@@ -2359,10 +2355,11 @@ function drawClueArea(settings: Settings) {
   );
   globals.elements.lowerClueArea.add(postClueEmpathyCheckbox);
   postClueEmpathyCheckbox.on("click tap", cluePreview.toggle);
-  postClueEmpathyCheckbox.tooltipName = "post-clue-empathy";
-  postClueEmpathyCheckbox.tooltipContent =
-    "Show post-clue empathy: show the target's hand as they would see it after the selected clue.";
-  initKonvaTooltips(postClueEmpathyCheckbox, true, false);
+  initKonvaTooltips(
+    postClueEmpathyCheckbox,
+    "post-clue-empathy",
+    "Show post-clue empathy: show the target's hand as they would see it after the selected clue.",
+  );
   globals.elements.postClueEmpathyCheckbox = postClueEmpathyCheckbox;
 
   globals.layers.UI.add(globals.elements.clueArea);
@@ -2635,10 +2632,11 @@ function drawHypotheticalArea() {
     fontSize: hypoButtonFontSize * winH,
   });
 
-  globals.elements.hypoBackButton.tooltipName = "hypo-back";
-  globals.elements.hypoBackButton.tooltipContent =
-    "Go back a turn in this hypothetical.";
-  initKonvaTooltips(globals.elements.hypoBackButton, true, false);
+  initKonvaTooltips(
+    globals.elements.hypoBackButton,
+    "hypo-back",
+    "Go back a turn in this hypothetical.",
+  );
 
   globals.elements.hypoBackButton.on(
     "click tap",
@@ -2681,10 +2679,11 @@ function drawHypotheticalArea() {
     hypoButtonFontSize * winH,
   );
 
-  globals.elements.editCardsCheckbox.tooltipName = "hypo-edit-cards";
-  globals.elements.editCardsCheckbox.tooltipContent =
-    "While this is checked, click on a card to change it into another card.";
-  initKonvaTooltips(globals.elements.editCardsCheckbox, true, false);
+  initKonvaTooltips(
+    globals.elements.editCardsCheckbox,
+    "hypo-edit-cards",
+    "While this is checked, click on a card to change it into another card.",
+  );
 
   globals.elements.editCardsCheckbox.on("click tap", () => {
     globals.elements.editCardsCheckbox?.setChecked(
@@ -2708,10 +2707,11 @@ function drawHypotheticalArea() {
     "Show drawn cards",
     hypoButtonFontSize * winH,
   );
-  globals.elements.showDrawnCardsCheckbox.tooltipName = "hypo-show-drawn";
-  globals.elements.showDrawnCardsCheckbox.tooltipContent =
-    "Show the front faces of cards drawn during the hypothetical.";
-  initKonvaTooltips(globals.elements.showDrawnCardsCheckbox, true, false);
+  initKonvaTooltips(
+    globals.elements.showDrawnCardsCheckbox,
+    "hypo-show-drawn",
+    "Show the front faces of cards drawn during the hypothetical.",
+  );
 
   globals.elements.showDrawnCardsCheckbox.on(
     "click tap",
