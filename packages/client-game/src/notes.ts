@@ -45,29 +45,27 @@ export function savedNote(text: string): string {
   return normalizeNote(currentVariant(), chat.substituteEmoji(note) ?? note);
 }
 
-function prepareContent(rawNote: string): string {
-  return chatTextHtml(rawNote);
+/** The viewer's own note on a card. */
+export function getOurNote(order: CardOrder): string {
+  return currentState().notes.ourNotes[order]?.text ?? "";
 }
 
-/** Get the contents of the note tooltip. */
-function get(order: CardOrder, our: boolean, process = false) {
+/**
+ * The HTML of the notes that the tooltip of a card shows: the viewer's own note when they play in
+ * the game, and otherwise the notes of every player and spectator.
+ */
+export function getShownNoteHtml(order: CardOrder): string {
   const state = currentState();
-  // If the calling function specifically wants our note or we are a player in an ongoing game,
-  // return our note.
-  // eslint-disable-next-line func-style
-  const processFunc = (text: string) => (process ? prepareContent(text) : text);
-  if (our || state.playing) {
-    return processFunc(state.notes.ourNotes[order]?.text ?? "");
+  if (state.playing) {
+    return chatTextHtml(getOurNote(order));
   }
 
   // Build a string that shows the combined notes from the players & spectators.
+  const authorNotes = state.notes.allNotes[order] ?? [];
   let content = "";
-  const noteObjectArray = state.notes.allNotes[order] ?? [];
   let firstSpectator = false;
-  for (const noteObject of noteObjectArray) {
-    const text = processFunc(noteObject.text);
-    const { spectator } = noteObject;
-    if (noteObject.text === "") {
+  for (const { spectator, text, username } of authorNotes) {
+    if (text === "") {
       continue;
     }
 
@@ -78,25 +76,10 @@ function get(order: CardOrder, our: boolean, process = false) {
       }
       content += "<div class='note-title'><span>Spectators</span></div>";
     }
-    content += `<strong>${escapeHtml(noteObject.username)}:</strong> ${text}<br />`;
+    content += `<strong>${escapeHtml(username)}:</strong> ${chatTextHtml(text)}<br />`;
   }
 
-  content = trimSuffix(content, "<br />");
-
-  return content;
-}
-
-/** The viewer's own note on a card. */
-export function getOurNote(order: CardOrder): string {
-  return get(order, true);
-}
-
-/**
- * The HTML of the notes that the tooltip of a card shows: the viewer's own note when they play in
- * the game, and otherwise the notes of every player and spectator.
- */
-export function getShownNoteHtml(order: CardOrder): string {
-  return get(order, false, true);
+  return trimSuffix(content, "<br />");
 }
 
 /**
