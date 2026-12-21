@@ -9,10 +9,8 @@ import {
 } from "@hanabi-live/client-core/fade.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { setReplayHypothetical } from "@hanabi-live/client-core/replayHypothetical.ts";
-import { parseIntSafe } from "complete-common";
 import { useEffect, useRef, useState } from "react";
 import { CheckedInput } from "../CheckedInput.tsx";
-import { getGameIdError } from "../createGameForm.ts";
 import type { GameJson } from "../gameJson.ts";
 import { parseGameJson } from "../gameJson.ts";
 import { HELP } from "../help.ts";
@@ -29,6 +27,7 @@ import {
 } from "../LobbyRows.tsx";
 import { replayVisibility } from "../replayVisibility.ts";
 import { Segmented } from "../Segmented.tsx";
+import { parseGameId } from "../url.ts";
 
 export function show(): void {
   lobbyPage.show("watchReplay");
@@ -65,8 +64,10 @@ export function WatchReplay(): React.JSX.Element {
   const gameIdRef = useRef<HTMLInputElement>(null);
   // An empty ID is not wrong yet, so it gets no error until it is typed.
   const idError =
-    source === "id" && gameId.trim() !== ""
-      ? getGameIdError(gameId.trim())
+    source === "id"
+    && gameId.trim() !== ""
+    && parseGameId(gameId.trim()) === undefined
+      ? "The game ID must be a positive number."
       : undefined;
   const jsonRef = useRef<HTMLTextAreaElement>(null);
 
@@ -87,8 +88,7 @@ export function WatchReplay(): React.JSX.Element {
       { type: "saved"; gameId: number } | { type: "imported"; game: GameJson };
     if (source === "id") {
       // The field explains an invalid ID itself, so only point to it.
-      const id =
-        idError === undefined ? parseIntSafe(gameId.trim()) : undefined;
+      const id = parseGameId(gameId.trim());
       if (id === undefined) {
         gameIdRef.current!.focus();
         return;

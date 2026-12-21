@@ -9,10 +9,15 @@ import * as modals from "@hanabi-live/client-core/modals.ts";
 import { setReplayHypothetical } from "@hanabi-live/client-core/replayHypothetical.ts";
 import { setBrowserAddressBarPath } from "@hanabi-live/client-core/utils.ts";
 import type { ServerEventData, TableId } from "@hanabi-live/data";
-import { DEFAULT_MAX_PLAYERS, tableIdSchema } from "@hanabi-live/data";
+import {
+  DEFAULT_MAX_PLAYERS,
+  gameIdSchema,
+  tableIdSchema,
+} from "@hanabi-live/data";
 import type { PlayerIndex } from "@hanabi-live/game";
 import { DEFAULT_VARIANT_RECIPE, isValidPlayerIndex } from "@hanabi-live/game";
 import { parseIntSafe } from "complete-common";
+import type * as z from "zod";
 import { DEFAULT_TIME_CONTROL, getDefaultTableName } from "./createGameForm.ts";
 import { parseGameJson } from "./gameJson.ts";
 import * as history from "./history.ts";
@@ -233,8 +238,8 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
     "u",
   ).exec(globalThis.location.pathname)?.groups?.["gameId"];
   if (gameIdString !== undefined) {
-    const gameId = parseIntSafe(gameIdString);
-    if (gameId !== undefined && gameId > 0) {
+    const gameId = parseGameId(gameIdString);
+    if (gameId !== undefined) {
       globals.connection.send(
         "replayCreate",
         {
@@ -334,6 +339,17 @@ function reattendIfPlaying(
 
 function warnInvalidReplayLink() {
   modals.showWarning("That replay link is not valid.");
+}
+
+/** The game that a link or a field names, or `undefined` when the text cannot be a game's ID. */
+export function parseGameId(
+  text: string,
+): z.infer<typeof gameIdSchema> | undefined {
+  if (!/^\d+$/u.test(text)) {
+    return undefined;
+  }
+  const result = gameIdSchema.safeParse(parseIntSafe(text));
+  return result.success ? result.data : undefined;
 }
 
 /** The table that a link names, or `undefined` when its number cannot be a table's ID. */

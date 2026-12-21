@@ -9,7 +9,6 @@ import {
   MAX_BASE_SECONDS,
   MAX_PER_TURN_SECONDS,
   SECONDS_PER_MINUTE,
-  gameIdSchema,
 } from "@hanabi-live/data";
 import type { GameOptions, NumPlayers } from "@hanabi-live/game";
 import { parseFloatSafe, parseIntSafe } from "complete-common";
@@ -127,16 +126,6 @@ function getSeedError(seed: string): string | undefined {
     .map((character) => (character === " " ? "(space)" : character))
     .join(" ");
   return `You cannot have these characters in a seed: ${shown}`;
-}
-
-/**
- * Why a game ID is invalid, if it is. The "Watch a Specific Replay" page checks its ID with this.
- */
-export function getGameIdError(text: string): string | undefined {
-  return /^\d+$/u.test(text)
-    && gameIdSchema.safeParse(parseIntSafe(text)).success
-    ? undefined
-    : "The game ID must be a positive number.";
 }
 
 function toSeconds(minutes: number): number {
