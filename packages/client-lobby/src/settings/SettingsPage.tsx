@@ -135,7 +135,7 @@ function SettingRow({
           }
         });
         if (setting === "desktopNotification" && value) {
-          notifications.test();
+          notifications.requestPermission();
         }
       }}
     >

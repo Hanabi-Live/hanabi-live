@@ -17,7 +17,9 @@ import { fakeConnection } from "../test/fakeConnection.ts";
 import { SAVED_STATUS_MILLISECONDS, SettingsPage } from "./SettingsPage.tsx";
 
 vi.mock("@hanabi-live/client-core/theme.ts", () => ({ setDarkMode: vi.fn() }));
-vi.mock("@hanabi-live/client-core/notifications.ts", () => ({ test: vi.fn() }));
+vi.mock("@hanabi-live/client-core/notifications.ts", () => ({
+  requestPermission: vi.fn(),
+}));
 
 /** Whether the server saves the next change. */
 let replyOk = true;

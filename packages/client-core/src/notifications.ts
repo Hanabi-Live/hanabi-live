@@ -3,7 +3,8 @@
 import { PROJECT_NAME } from "@hanabi-live/data";
 import * as modals from "./modals.ts";
 
-export function test(): void {
+/** Asks for the permission to send notifications, and warns when the browser refuses it. */
+export function requestPermission(): void {
   // From: https://stackoverflow.com/questions/38422340/check-if-browser-notification-is-available
   if (
     !("Notification" in globalThis)
