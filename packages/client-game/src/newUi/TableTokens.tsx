@@ -192,7 +192,6 @@ export function TableTokens({
   /** Whether the team has the clue tokens for exactly one clue. */
   readonly oneClueLeft: boolean;
 
-  /** Whether the "Reduced motion" setting is on, which leaves out the pulse of the clue count. */
   readonly strikes: number;
 
   /**
@@ -364,23 +363,22 @@ export function TableTokens({
             } else if (upcoming) {
               mark = <StrikeMark sizeClass={sizes.strikeMarkClass} upcoming />;
             }
+            const box = {
+              "data-strike-box": i,
+              style: {
+                width: sizes.strike,
+                height: sizes.strike,
+              },
+            };
             return segment === undefined ? (
-              <span
-                className={className}
-                data-strike-box={i}
-                key={i}
-                style={{
-                  width: sizes.strike,
-                  height: sizes.strike,
-                }}
-              >
+              <span {...box} className={className} key={i}>
                 {mark}
               </span>
             ) : (
               <button
+                {...box}
                 aria-label={`Show the turn of strike ${i + 1}`}
                 className={`${className} tw:cursor-pointer tw:hover:brightness-125`}
-                data-strike-box={i}
                 key={i}
                 onClick={() => {
                   onShowStrike(segment);
@@ -391,10 +389,6 @@ export function TableTokens({
                     ? `A strike happens later in the game, on turn <strong>${segment + 1}</strong>. Click to go to it.`
                     : `This strike happened on turn <strong>${segment + 1}</strong>. Click to go to it.`,
                 )}
-                style={{
-                  width: sizes.strike,
-                  height: sizes.strike,
-                }}
                 type="button"
               >
                 {mark}
