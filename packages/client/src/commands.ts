@@ -130,7 +130,6 @@ function acknowledgeChatRead(
       // Keep it closed. The chat button shows the number of unread messages (see
       // `getChatButtonText`).
       store.dispatch(gameChatUnreadChanged(chatState.unread + 1));
-      globals.ui?.updateChatLabel();
     }
   }
 }
@@ -187,5 +186,4 @@ commands.set("chatList", (data) => {
   // The server sends the list again after a reconnect. Its count is of the whole list, so it
   // replaces our count.
   store.dispatch(gameChatUnreadChanged(table.numUnread));
-  globals.ui?.updateChatLabel();
 });

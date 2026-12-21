@@ -159,9 +159,6 @@ function markRead() {
   globals.connection.send("chatRead", {
     tableId: getJoinedTableId(),
   });
-
-  // Reset the classic screen's "Chat" button back to normal.
-  globals.ui?.updateChatLabel();
 }
 
 /** Subroutine to move an element (using the "transform" CSS property). */

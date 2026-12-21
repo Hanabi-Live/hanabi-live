@@ -1,13 +1,14 @@
 // Draws on the classic screen what the server's game messages change outside of the game's state.
-// The classic screen observes the connections and the votes in the store. The game's message
-// handlers ("../gameCommands.ts") call the other functions for both screens, so each of those does
-// nothing while the classic screen is not shown.
+// The classic screen observes the connections, the votes, and the game's chat in the store. The
+// game's message handlers ("../gameCommands.ts") call the other functions for both screens, so each
+// of those does nothing while the classic screen is not shown.
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import { observeStoreValue, store } from "@hanabi-live/client-core/store.ts";
 import type { CardOrder } from "@hanabi-live/game";
 import { iRange } from "complete-common";
 import type { ArrowTarget } from "../highlightArrow.ts";
+import { getChatButtonText } from "../zen.ts";
 import { globals } from "./UiGlobals.ts";
 import * as arrows from "./arrows.ts";
 import { updateTerminationVotes } from "./drawUi.ts";
@@ -44,6 +45,26 @@ export function observeConnections(): () => void {
  */
 export function observeVotes(): () => void {
   return observeStoreValue((state) => state.game.votes, updateTerminationVotes);
+}
+
+/**
+ * Shows on the classic screen's chat button the number of unread messages, or the icon of zen mode.
+ */
+export function drawChatLabel(): void {
+  if (globals.elements.chatButton === undefined) {
+    return;
+  }
+
+  globals.elements.chatButton.text(getChatButtonText(globals.state.finished));
+  globals.layers.UI.batchDraw();
+}
+
+/**
+ * Shows on the classic screen each change of the unread messages and of zen mode. Returns the
+ * function that stops. (A newly drawn screen shows them with `drawChatLabel`.)
+ */
+export function observeChatLabel(): () => void {
+  return observeStoreValue((state) => state.gameChat, drawChatLabel);
 }
 
 /** Shows the arrow that the shared replay's leader points with, or hides it. */

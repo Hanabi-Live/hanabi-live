@@ -13,7 +13,11 @@ import { observeStore, SKIP } from "../../observeStore.ts";
 import type { State } from "../../types/State.ts";
 import * as notes from "../notes.ts";
 import * as restart from "../restart.ts";
-import { observeConnections, observeVotes } from "../serverUpdates.ts";
+import {
+  observeChatLabel,
+  observeConnections,
+  observeVotes,
+} from "../serverUpdates.ts";
 import * as turn from "../turn.ts";
 import * as animateFastView from "./views/animateFastView.ts";
 import * as cardLayoutView from "./views/cardLayoutView.ts";
@@ -65,6 +69,7 @@ export class StateObserver {
       restart.observePending(),
       observeConnections(),
       observeVotes(),
+      observeChatLabel(),
     ];
   }
 

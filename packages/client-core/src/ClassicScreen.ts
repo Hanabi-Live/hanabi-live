@@ -8,7 +8,5 @@ export interface ClassicScreen {
    * Turns off what a held key shows, such as the empathy of every card, when the page loses focus.
    */
   focusLost: () => void;
-  /** Shows on the chat button the number of unread messages, or the icon of Zen mode. */
-  updateChatLabel: () => void;
   destroy: () => void;
 }

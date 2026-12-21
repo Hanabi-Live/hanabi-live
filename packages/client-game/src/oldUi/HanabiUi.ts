@@ -5,7 +5,6 @@ import type { ClassicScreen } from "@hanabi-live/client-core/ClassicScreen.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import * as gameSession from "../gameSession.ts";
-import { getChatButtonText } from "../zen.ts";
 import { makeChatWindowDraggable } from "./chatWindow.ts";
 import { unmountClueLog } from "./clueLog/mountClueLog.tsx";
 import * as cluePreview from "./cluePreview.ts";
@@ -15,7 +14,7 @@ import { drawUi } from "./drawUi.ts";
 import { abortEffectTimelines } from "./fireworks.ts";
 import * as cardsView from "./reactive/views/cardsView.ts";
 import * as cluesView from "./reactive/views/cluesView.ts";
-import { drawConnections } from "./serverUpdates.ts";
+import { drawChatLabel, drawConnections } from "./serverUpdates.ts";
 import { setGlobalEmpathy } from "./setGlobalEmpathy.ts";
 import * as timer from "./timer.ts";
 import * as tooltips from "./tooltips.ts";
@@ -207,22 +206,11 @@ export class HanabiUi implements ClassicScreen {
    * Shows on newly drawn elements what the game's state does not hold: the clocks, which players
    * are connected, and the chat button's unread count.
    */
+  // eslint-disable-next-line @typescript-eslint/class-methods-use-this
   drawOutsideGameState(): void {
     timer.draw();
     drawConnections();
-    this.updateChatLabel();
-  }
-
-  // eslint-disable-next-line @typescript-eslint/class-methods-use-this
-  updateChatLabel(): void {
-    if (globals.elements.chatButton === undefined) {
-      return;
-    }
-
-    const text = getChatButtonText(globals.state.finished);
-
-    globals.elements.chatButton.text(text);
-    globals.layers.UI.batchDraw();
+    drawChatLabel();
   }
 
   // eslint-disable-next-line @typescript-eslint/class-methods-use-this
