@@ -6,9 +6,9 @@ import { store } from "./store.ts";
 
 const SOUNDS_PATH = "/public/sounds";
 
-/** The URL of a sound. */
-export function getSoundUrl(soundType: SoundType): string {
-  return `${SOUNDS_PATH}/${soundType}.mp3`;
+/** An audio element that loads a sound. */
+function newSound(soundType: SoundType): HTMLAudioElement {
+  return new Audio(`${SOUNDS_PATH}/${soundType}.mp3`);
 }
 
 const PRELOAD_SOUND_TYPES = [
@@ -35,21 +35,28 @@ export function preload(volume: number): void {
   }
   preloaded = true;
   for (const soundType of PRELOAD_SOUND_TYPES) {
-    const audio = new Audio(getSoundUrl(soundType));
+    const audio = newSound(soundType);
     audio.load();
   }
 }
 
-export function play(file: SoundType, mute = false): void {
+/**
+ * Plays a sound. `mute` stops the sound that plays already. `volume` is from 0 to `MAX_VOLUME`, and
+ * defaults to the volume of the settings.
+ */
+export function play(
+  file: SoundType,
+  mute = false,
+  volume = store.getState().session.settings.volume,
+): void {
   if (mute && soundEffect !== undefined) {
     soundEffect.muted = true;
   }
 
-  soundEffect = new Audio(getSoundUrl(file));
+  soundEffect = newSound(file);
 
   // HTML5 audio volume is a range from 0.0 to 1.0, but volume is stored in the settings as an
   // integer from 0 to MAX_VOLUME.
-  const { volume } = store.getState().session.settings;
   soundEffect.volume = volume / MAX_VOLUME;
 
   soundEffect.play().catch(() => {
