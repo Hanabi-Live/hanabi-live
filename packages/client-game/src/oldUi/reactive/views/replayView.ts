@@ -4,6 +4,8 @@ import * as replay from "../../../replay.ts";
 import * as restart from "../../../restart.ts";
 import type { SharedReplayState } from "../../../types/SharedReplayState.ts";
 import type { State } from "../../../types/State.ts";
+import type { TweenedImage } from "../../Elements.ts";
+import { stopTween } from "../../konvaHelpers.ts";
 import * as classicReplay from "../../replay.ts";
 import * as tooltips from "../../tooltips.ts";
 import { globals } from "../../UiGlobals.ts";
@@ -162,40 +164,24 @@ function playSharedReplayTween(
   sharedSegment: number,
   previousSharedSegment: number,
 ) {
-  const opacity = 0;
+  let indicator: TweenedImage | undefined;
   if (sharedSegment < previousSharedSegment) {
-    const indicator = globals.elements.sharedReplayBackward;
-    if (indicator === undefined) {
-      return;
-    }
-    indicator.show();
-    indicator.opacity(1);
-    if (globals.elements.sharedReplayBackwardTween !== undefined) {
-      globals.elements.sharedReplayBackwardTween.destroy();
-      globals.elements.sharedReplayBackwardTween = undefined;
-    }
-    globals.elements.sharedReplayBackwardTween = new Konva.Tween({
-      node: indicator,
-      duration: SHARED_REPLAY_INDICATOR_FADE_SECONDS,
-      opacity,
-    }).play();
+    indicator = globals.elements.sharedReplayBackward;
   } else if (sharedSegment > previousSharedSegment) {
-    const indicator = globals.elements.sharedReplayForward;
-    if (indicator === undefined) {
-      return;
-    }
-    indicator.show();
-    indicator.opacity(1);
-    if (globals.elements.sharedReplayForwardTween !== undefined) {
-      globals.elements.sharedReplayForwardTween.destroy();
-      globals.elements.sharedReplayForwardTween = undefined;
-    }
-    globals.elements.sharedReplayForwardTween = new Konva.Tween({
-      node: indicator,
-      duration: SHARED_REPLAY_INDICATOR_FADE_SECONDS,
-      opacity,
-    }).play();
+    indicator = globals.elements.sharedReplayForward;
   }
+  if (indicator === undefined) {
+    return;
+  }
+
+  indicator.show();
+  indicator.opacity(1);
+  stopTween(indicator);
+  indicator.tween = new Konva.Tween({
+    node: indicator,
+    duration: SHARED_REPLAY_INDICATOR_FADE_SECONDS,
+    opacity: 0,
+  }).play();
 }
 
 /** The label near the deck: the game's database ID, or nothing while the game is ongoing. */

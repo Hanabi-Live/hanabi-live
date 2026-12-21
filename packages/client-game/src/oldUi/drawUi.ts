@@ -51,6 +51,7 @@ import { ButtonGroup } from "./ButtonGroup.ts";
 import { CardLayout } from "./CardLayout.ts";
 import { ColorButton } from "./ColorButton.ts";
 import { Deck } from "./Deck.ts";
+import type { TweenedImage } from "./Elements.ts";
 import { Elements } from "./Elements.ts";
 import { FullActionLog } from "./FullActionLog.ts";
 import { HanabiCard } from "./HanabiCard.ts";
@@ -3131,27 +3132,21 @@ function drawExtraAnimations() {
   const x = playAreaValues.x + (playAreaValues.w! - size) / 2;
   const y = playAreaValues.y + (playAreaValues.h! - size) / 2;
 
-  globals.elements.sharedReplayForward = new Konva.Image({
-    x: x * winW,
-    y: y * winH,
-    width: size * winW,
-    height: size * winH,
-    image: lobbyGlobals.imageLoader.get("replay-forward-border"),
-    visible: false,
-    listening: false,
-  });
-  globals.layers.UI2.add(globals.elements.sharedReplayForward);
-
-  globals.elements.sharedReplayBackward = new Konva.Image({
-    x: x * winW,
-    y: y * winH,
-    width: size * winW,
-    height: size * winH,
-    image: lobbyGlobals.imageLoader.get("replay-back-border"),
-    visible: false,
-    listening: false,
-  });
-  globals.layers.UI2.add(globals.elements.sharedReplayBackward);
+  function newIndicator(imageName: string): TweenedImage {
+    const image = new Konva.Image({
+      x: x * winW,
+      y: y * winH,
+      width: size * winW,
+      height: size * winH,
+      image: lobbyGlobals.imageLoader.get(imageName),
+      visible: false,
+      listening: false,
+    });
+    globals.layers.UI2.add(image);
+    return Object.assign(image, { tween: undefined });
+  }
+  globals.elements.sharedReplayForward = newIndicator("replay-forward-border");
+  globals.elements.sharedReplayBackward = newIndicator("replay-back-border");
 }
 
 // Subroutines

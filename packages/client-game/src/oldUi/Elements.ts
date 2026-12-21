@@ -23,6 +23,9 @@ import type { StrikeX } from "./controls/StrikeX.ts";
 import type { TextWithTooltip } from "./controls/TextWithTooltip.ts";
 import type { TimerDisplay } from "./controls/TimerDisplay.ts";
 
+/** An image that fades with a tween of its own. */
+export type TweenedImage = Konva.Image & { tween: Konva.Tween | undefined };
+
 export class Elements {
   // The main screen
   stageFade: Konva.Rect | undefined = undefined;
@@ -151,8 +154,6 @@ export class Elements {
   timer1: TimerDisplay | undefined = undefined;
   timer2: TimerDisplay | undefined = undefined;
   premoveCancelButton: Button | undefined = undefined;
-  sharedReplayForward: Konva.Image | undefined = undefined;
-  sharedReplayForwardTween: Konva.Tween | undefined = undefined;
-  sharedReplayBackward: Konva.Image | undefined = undefined;
-  sharedReplayBackwardTween: Konva.Tween | undefined = undefined;
+  sharedReplayForward: TweenedImage | undefined = undefined;
+  sharedReplayBackward: TweenedImage | undefined = undefined;
 }
