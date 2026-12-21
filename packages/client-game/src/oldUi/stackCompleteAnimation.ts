@@ -57,9 +57,6 @@ import {
   SCORE_GLOW_SECONDS,
   SCORE_POP_SCALE,
   SCORE_POP_SECONDS,
-  SPARK_FADE_START,
-  SPARK_FALL,
-  SPARK_RADIUS,
   SPARK_TAIL_WIDTH,
   VOLLEY_BURST,
   VOLLEY_DELAY_SECONDS,
@@ -67,6 +64,8 @@ import {
   VOLLEY_STAGGER_SECONDS,
   WHITE_HOT,
   burstColors,
+  getBurstSpark,
+  randomBurstSpark,
   suitColors,
 } from "../effectConfig.ts";
 import type { Point } from "../motion.ts";
@@ -367,12 +366,9 @@ function addBurst(
   const origin = timeline.toFx(at);
   for (let i = 0; i < config.sparks; i++) {
     const color = colors[i % colors.length]!;
-    const angle =
-      (i / config.sparks) * 2 * Math.PI + randomBetween(-0.12, 0.12);
-    const distance = config.reach * unit * randomBetween(0.75, 1.05);
-    const twinkle = randomBetween(0, 2 * Math.PI);
+    const spark = randomBurstSpark(i, config);
     const head = new Konva.Circle({
-      radius: randomBetween(SPARK_RADIUS.min, SPARK_RADIUS.max) * unit,
+      radius: spark.radius * unit,
       fill: color,
     });
     const tail = new Konva.Line({
@@ -381,27 +377,21 @@ function addBurst(
       lineCap: "round",
     });
     function place(t: number) {
-      const out = 1 - (1 - t) ** 3;
-      const lag = Math.max(0, out - 0.12);
-      const fall = SPARK_FALL * unit * t * t;
-      const x = origin.x + Math.cos(angle) * distance * out;
-      const y = origin.y + Math.sin(angle) * distance * out + fall;
-      const fade =
-        t < SPARK_FADE_START
-          ? 1
-          : 1 - (t - SPARK_FADE_START) / (1 - SPARK_FADE_START);
+      const pose = getBurstSpark(spark, t);
+      const x = origin.x + pose.x * unit;
+      const y = origin.y + pose.y * unit;
       head.position({
         x,
         y,
       });
-      head.opacity(fade * (0.75 + 0.25 * Math.sin(t * 40 + twinkle)));
+      head.opacity(pose.opacity);
       tail.points([
-        origin.x + Math.cos(angle) * distance * lag,
-        origin.y + Math.sin(angle) * distance * lag + fall * 0.8,
+        origin.x + pose.tailX * unit,
+        origin.y + pose.tailY * unit,
         x,
         y,
       ]);
-      tail.opacity(0.7 * fade * (1 - t));
+      tail.opacity(pose.tailOpacity);
     }
     timeline.addShapes(start, config.seconds, [tail, head], place);
   }

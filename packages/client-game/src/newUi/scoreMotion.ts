@@ -91,9 +91,6 @@ import {
   SCORE_POP_SECONDS,
   SHEEN_DEGREES,
   SHEEN_WIDTH,
-  SPARK_FADE_START,
-  SPARK_FALL,
-  SPARK_RADIUS,
   SPARK_TAIL_WIDTH,
   VOLLEY_BURST,
   VOLLEY_DELAY_SECONDS,
@@ -101,6 +98,8 @@ import {
   VOLLEY_STAGGER_SECONDS,
   WHITE_HOT,
   burstColors,
+  getBurstSpark,
+  randomBurstSpark,
   suitColors,
 } from "../effectConfig.ts";
 import type { Point } from "../motion.ts";
@@ -848,37 +847,24 @@ function addBurst(
 
   for (let i = 0; i < config.sparks; i++) {
     const color = colors[i % colors.length]!;
-    const angle =
-      (i / config.sparks) * 2 * Math.PI + randomBetween(-0.12, 0.12);
-    const distance = config.reach * unit * randomBetween(0.75, 1.05);
-    const twinkle = randomBetween(0, 2 * Math.PI);
-    const radius = randomBetween(SPARK_RADIUS.min, SPARK_RADIUS.max) * unit;
+    const spark = randomBurstSpark(i, config);
     fireworks.add(start, config.seconds, (context, t) => {
-      const out = 1 - (1 - t) ** 3;
-      const lag = Math.max(0, out - 0.12);
-      const fall = SPARK_FALL * unit * t * t;
-      const x = at.x + Math.cos(angle) * distance * out;
-      const y = at.y + Math.sin(angle) * distance * out + fall;
-      const fade =
-        t < SPARK_FADE_START
-          ? 1
-          : 1 - (t - SPARK_FADE_START) / (1 - SPARK_FADE_START);
+      const pose = getBurstSpark(spark, t);
+      const x = at.x + pose.x * unit;
+      const y = at.y + pose.y * unit;
 
       context.strokeStyle = color;
       context.fillStyle = color;
-      context.globalAlpha = 0.7 * fade * (1 - t);
+      context.globalAlpha = pose.tailOpacity;
       context.lineWidth = SPARK_TAIL_WIDTH * unit;
       context.beginPath();
-      context.moveTo(
-        at.x + Math.cos(angle) * distance * lag,
-        at.y + Math.sin(angle) * distance * lag + fall * 0.8,
-      );
+      context.moveTo(at.x + pose.tailX * unit, at.y + pose.tailY * unit);
       context.lineTo(x, y);
       context.stroke();
 
-      context.globalAlpha = fade * (0.75 + 0.25 * Math.sin(t * 40 + twinkle));
+      context.globalAlpha = pose.opacity;
       context.beginPath();
-      context.arc(x, y, radius, 0, 2 * Math.PI);
+      context.arc(x, y, spark.radius * unit, 0, 2 * Math.PI);
       context.fill();
     });
   }

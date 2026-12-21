@@ -4,6 +4,7 @@
 // "./newUi/scoreMotion.ts".
 
 import type { Suit } from "@hanabi-live/game";
+import { randomBetween } from "./motion.ts";
 
 export interface BurstConfig {
   readonly sparks: number;
@@ -47,15 +48,15 @@ export const RING_STROKE = {
 } as const;
 export const FLASH_SECONDS = 0.22;
 export const RING_SECONDS = 0.45;
-export const SPARK_RADIUS = {
+const SPARK_RADIUS = {
   min: 0.026,
   max: 0.04,
 } as const;
 export const SPARK_TAIL_WIDTH = 0.022;
 /** How far the sparks fall by the end of the burst. */
-export const SPARK_FALL = 0.5;
+const SPARK_FALL = 0.5;
 /** The part of the burst after which the sparks fade out. */
-export const SPARK_FADE_START = 0.6;
+const SPARK_FADE_START = 0.6;
 
 export const EMBER_SECONDS = 0.4;
 export const EMBER_RADIUS = {
@@ -173,4 +174,57 @@ export function suitColors(suit: Suit): readonly string[] {
 
 export function burstColors(colors: readonly string[]): readonly string[] {
   return [...colors, "#ffffff", GOLD];
+}
+
+/** A spark of a burst. Distances and sizes are fractions of the unit of the burst. */
+export interface BurstSpark {
+  readonly angle: number;
+  readonly distance: number;
+  readonly radius: number;
+  /** The phase of the spark's twinkle, in radians. */
+  readonly twinkle: number;
+}
+
+/** The spark with index `i` of a burst. The sparks fly out evenly around the burst's center. */
+export function randomBurstSpark(i: number, config: BurstConfig): BurstSpark {
+  return {
+    angle: (i / config.sparks) * 2 * Math.PI + randomBetween(-0.12, 0.12),
+    distance: config.reach * randomBetween(0.75, 1.05),
+    radius: randomBetween(SPARK_RADIUS.min, SPARK_RADIUS.max),
+    twinkle: randomBetween(0, 2 * Math.PI),
+  };
+}
+
+/**
+ * Where a spark of a burst and the start of its tail are at progress `t` (0 to 1), relative to the
+ * burst's center, and how opaque they are.
+ */
+export function getBurstSpark(
+  spark: BurstSpark,
+  t: number,
+): {
+  x: number;
+  y: number;
+  tailX: number;
+  tailY: number;
+  opacity: number;
+  tailOpacity: number;
+} {
+  const out = 1 - (1 - t) ** 3;
+  const lag = Math.max(0, out - 0.12);
+  const fall = SPARK_FALL * t * t;
+  const dx = Math.cos(spark.angle) * spark.distance;
+  const dy = Math.sin(spark.angle) * spark.distance;
+  const fade =
+    t < SPARK_FADE_START
+      ? 1
+      : 1 - (t - SPARK_FADE_START) / (1 - SPARK_FADE_START);
+  return {
+    x: dx * out,
+    y: dy * out + fall,
+    tailX: dx * lag,
+    tailY: dy * lag + fall * 0.8,
+    opacity: fade * (0.75 + 0.25 * Math.sin(t * 40 + spark.twinkle)),
+    tailOpacity: 0.7 * fade * (1 - t),
+  };
 }
