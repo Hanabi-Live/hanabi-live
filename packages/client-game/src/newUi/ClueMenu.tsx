@@ -15,7 +15,11 @@ import { getColorSymbol } from "./clueMarkers.ts";
 import { ColorSymbolView } from "./ClueToken.tsx";
 import { ClueTokenIcon } from "./ClueTokenIcon.tsx";
 import { onEscapeKey } from "./escapeKey.ts";
-import { CLUE_BUTTON_HAND_GAP, CLUE_BUTTON_SIZE } from "./layoutSizes.ts";
+import {
+  CLUE_BUTTON_HAND_GAP,
+  CLUE_BUTTON_SIZE,
+  PANEL_RADIUS,
+} from "./layoutSizes.ts";
 import {
   fadeOutCopy,
   SLIDE,
@@ -80,9 +84,6 @@ const ROUND_BUTTON_CLASS =
 
 /** Where the drawer opens, from the hand. */
 type DrawerSide = "right" | "below";
-
-/** The radius of the drawer's corners, in CSS pixels (`tw:rounded-game-panel`). */
-const DRAWER_RADIUS = 8;
 
 function getSpaces(spacing: (typeof SPACING)[keyof typeof SPACING]): number {
   return 2 * spacing.padding + spacing.title + spacing.button;
@@ -376,8 +377,8 @@ export function ClueMenu({
     ...(alignBottom ? { bottom: 0 } : { top: 0 }),
     width: drawerWidth,
     minHeight: measured?.height,
-    borderTopLeftRadius: alignBottom && reachesPast ? DRAWER_RADIUS : 0,
-    borderBottomLeftRadius: !alignBottom && reachesPast ? DRAWER_RADIUS : 0,
+    borderTopLeftRadius: alignBottom && reachesPast ? PANEL_RADIUS : 0,
+    borderBottomLeftRadius: !alignBottom && reachesPast ? PANEL_RADIUS : 0,
   };
 
   return (

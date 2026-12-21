@@ -8,6 +8,7 @@ import { getFadeTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { getScreenScale } from "@hanabi-live/client-core/screenScale.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { useLayoutEffect, useRef, useState } from "react";
+import { PANEL_RADIUS } from "./layoutSizes.ts";
 import { CLOSE_FADE, fadeOutCopy, OPEN_FADE } from "./motion.ts";
 
 /**
@@ -105,7 +106,7 @@ const MENU_WINDOW_MARGIN = 8;
  * radius of the menu's corners (`tw:rounded-game-panel`) and half the width of the pointer
  * (`tw:w-5`). The pointer then joins the straight part of the menu's edge, not a corner.
  */
-const POINTER_SIDE_MARGIN = 8 + 20 / 2;
+const POINTER_SIDE_MARGIN = PANEL_RADIUS + 20 / 2;
 
 /**
  * The top and bottom of the area in which an element shows, in the window's pixels: the window, or

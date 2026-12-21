@@ -48,6 +48,7 @@ import {
   getHandBoxTopPadding,
   HAND_BOX_BOTTOM_PADDING,
   NAME_GAP,
+  PANEL_RADIUS,
 } from "./layoutSizes.ts";
 import { MENU_BUTTON_CLASS } from "./Menu.tsx";
 import {
@@ -254,9 +255,6 @@ export interface HandsProps {
   readonly pauseSent: boolean;
   readonly onPause: () => void;
 }
-
-/** The corner radius of a hand's box, in CSS pixels, as `tw:rounded-game-panel` draws it. */
-const HAND_BOX_RADIUS = 8;
 
 /**
  * The opacity of a part of the clue on the turn that shows, which fades out while the viewer
@@ -1241,7 +1239,7 @@ function Hand({
         <SendingMark
           label="Sending your clue"
           labelEdge="top"
-          radius={HAND_BOX_RADIUS}
+          radius={PANEL_RADIUS}
         />
       )}
       {(buttonPlacement === "right" || buttonPlacement === "belowHand")

@@ -4,6 +4,12 @@
 import { CARD_HEIGHT_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { MAX_STRIKES } from "@hanabi-live/game";
 
+/**
+ * The radius of the corners of a panel, such as a hand's box, the clue drawer, or a menu, in CSS
+ * pixels. It is `--radius-game-panel` in "tailwind.css", which `tw:rounded-game-panel` draws.
+ */
+export const PANEL_RADIUS = 8;
+
 /** How far a clued card in a hand sits above the others, as a fraction of the card's width. */
 export const CLUED_RAISE_PER_WIDTH = 0.12;
 
