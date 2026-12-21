@@ -16,6 +16,7 @@ import {
 } from "../constants.ts";
 import type { Point } from "../motion.ts";
 import { cubicBezier, rectCenter } from "../motion.ts";
+import { getStackSlotSelector } from "./arrowAnchor.ts";
 import { LAMP_DIRECTION, SHADOW_COLOR } from "./card3d.ts";
 import {
   CARD_MOVE_ANIMATION_ID,
@@ -1151,7 +1152,7 @@ function animateSpecialMove(
   const misplay = effects.misplays.get(order);
   if (misplay !== undefined) {
     const stackSlot = root.querySelector<HTMLElement>(
-      `[data-stack-slot="${CSS.escape(misplay.suitIndex.toString())}"]`,
+      getStackSlotSelector(misplay.suitIndex),
     );
     if (stackSlot === null) {
       return false;

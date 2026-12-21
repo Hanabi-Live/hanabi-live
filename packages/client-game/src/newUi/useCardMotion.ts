@@ -11,6 +11,7 @@ import { MAX_ANIMATED_SEGMENT_CHANGE } from "../constants.ts";
 import { currentVariant } from "../gameSession.ts";
 import { areReplayAnimationsOn } from "../replayAnimations.ts";
 import type { State } from "../types/State.ts";
+import { getCardSelector } from "./arrowAnchor.ts";
 import type { CardPositions, MoveEffects } from "./cardMotion.ts";
 import {
   animateCardMoves,
@@ -141,11 +142,7 @@ function getCardElement(
   root: HTMLElement,
   order: CardOrder,
 ): HTMLElement | undefined {
-  return (
-    root.querySelector<HTMLElement>(
-      `[data-card-order="${CSS.escape(order.toString())}"]`,
-    ) ?? undefined
-  );
+  return root.querySelector<HTMLElement>(getCardSelector(order)) ?? undefined;
 }
 
 /** The card that was just played onto a stack, if there is one. */

@@ -13,9 +13,10 @@ import {
   SLIDE_IN_PIXELS,
 } from "@hanabi-live/client-core/Tooltip.ts";
 import { getVisibleEdge } from "@hanabi-live/client-core/visibleEdge.ts";
-import type { Rank, SuitIndex, Variant } from "@hanabi-live/game";
+import type { CardOrder, Rank, SuitIndex, Variant } from "@hanabi-live/game";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { getCardSelector } from "./arrowAnchor.ts";
 import { getFaceColors, getRankLabel, useColorblindMode } from "./cardFace.ts";
 import { fadeOutCopy, OPEN_FADE } from "./motion.ts";
 import {
@@ -377,7 +378,9 @@ function getHandOf(anchor: HTMLElement): Element | undefined {
   return order === undefined
     ? undefined
     : (document
-        .querySelector(`[data-hand] [data-card-order="${CSS.escape(order)}"]`)
+        .querySelector(
+          `[data-hand] ${getCardSelector(Number(order) as CardOrder)}`,
+        )
         ?.closest("[data-hand]") ?? undefined);
 }
 

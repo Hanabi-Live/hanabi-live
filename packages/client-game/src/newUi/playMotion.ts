@@ -12,6 +12,7 @@ import {
   getScreenScale,
   measure,
 } from "@hanabi-live/client-core/screenScale.ts";
+import type { SuitIndex } from "@hanabi-live/game";
 import { MAX_STRIKES } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS, clamp } from "complete-common";
 import { QUARTER_TURN_DEGREES, WARNING_COLOR } from "../constants.ts";
@@ -114,7 +115,7 @@ interface Pose extends Point {
 
 /** A misplayed card: its suit, and the strike box that it explodes on, if the viewer sees it. */
 export interface Misplay {
-  readonly suitIndex: number;
+  readonly suitIndex: SuitIndex;
   readonly strikeIndex: number | undefined;
 }
 

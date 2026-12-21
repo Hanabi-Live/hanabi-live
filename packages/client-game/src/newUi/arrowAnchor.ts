@@ -1,7 +1,12 @@
 // Where the highlight arrow points on the redesigned game screen: which element stands for each
 // target, and which target a right-click lands on.
 
-import type { CardOrder, CardState, PlayerIndex } from "@hanabi-live/game";
+import type {
+  CardOrder,
+  CardState,
+  PlayerIndex,
+  SuitIndex,
+} from "@hanabi-live/game";
 import { isCardPlayed } from "@hanabi-live/game";
 import type { ArrowTarget, ReplayBoardElement } from "../highlightArrow.ts";
 
@@ -42,8 +47,14 @@ const FIRST_NUMBER_ELEMENTS: ReadonlySet<ReplayBoardElement> = new Set([
   "turn",
 ]);
 
-function getCardSelector(order: CardOrder): string {
+/** The selector of the element that shows a card (see "data-card-order"). */
+export function getCardSelector(order: CardOrder): string {
   return `[data-card-order="${order}"]`;
+}
+
+/** The selector of the play stack of a suit (see "data-stack-slot"). */
+export function getStackSlotSelector(suitIndex: SuitIndex): string {
+  return `[data-stack-slot="${suitIndex}"]`;
 }
 
 function getStackBaseSelector(order: CardOrder): string {
@@ -117,15 +128,12 @@ function findTargetElement(
       return card;
     }
     const cardState = deck[target];
-    if (
-      cardState === undefined
+    return cardState === undefined
       || cardState.suitIndex === undefined
       || !isCardPlayed(cardState)
-    ) {
-      return undefined;
-    }
-    const stackSelector = `[data-stack-slot="${CSS.escape(cardState.suitIndex.toString())}"]`;
-    return root.querySelector(stackSelector) ?? undefined;
+      ? undefined
+      : (root.querySelector(getStackSlotSelector(cardState.suitIndex))
+          ?? undefined);
   }
 
   if (typeof target === "object") {

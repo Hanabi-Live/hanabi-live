@@ -63,7 +63,7 @@ import {
   showArrow,
   toggleArrow,
 } from "./arrow.ts";
-import { getArrowTargetAt } from "./arrowAnchor.ts";
+import { getArrowTargetAt, getCardSelector } from "./arrowAnchor.ts";
 import { SHADOW_COLOR } from "./card3d.ts";
 import { isDragPointer } from "./cardPointer.ts";
 import {
@@ -1458,10 +1458,11 @@ export function GameScreen(): React.JSX.Element {
           onReturned={finishReturn}
           pileWidths={pileWidths}
           pointerRef={pointerRef}
-          slotElement={() => {
-            const selector = `[data-card-order="${CSS.escape(held.order.toString())}"]`;
-            return measureFound(rootRef.current?.querySelector(selector));
-          }}
+          slotElement={() =>
+            measureFound(
+              rootRef.current?.querySelector(getCardSelector(held.order)),
+            )
+          }
           width={handCardWidth}
         >
           {held.phase === "drop"
