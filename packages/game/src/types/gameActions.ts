@@ -50,8 +50,6 @@ export type ActionPlay = Event<"play">;
 /** A play that fails, which discards the card and adds a strike. */
 export type ActionMisplay = Event<"misplay">;
 
-/** One time per player, in seat order. */
-
 /** `currentPlayerIndex` is absent once the game has ended. */
 export type ActionTurn = Event<"turn">;
 
