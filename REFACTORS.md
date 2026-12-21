@@ -12,7 +12,7 @@ bug first, as AGENTS.md says.
 
 ### Across packages
 
-- [ ] **One `isReducedMotion()` for code outside React** — Files:
+- [x] **One `isReducedMotion()` for code outside React** — Files:
       `packages/client-core/src/fade.ts`, `packages/client-core/src/Tooltip.ts`,
       `packages/client-core/src/elementVisibility.ts`,
       `packages/client-game/src/newUi/cardMotion.ts`,
@@ -30,7 +30,7 @@ bug first, as AGENTS.md says.
       components use the hook (see the New UI and lobby items). Why: The rule
       "reduced motion only through the setting" then lives in one place, and a
       search finds every reader. Impact: medium.
-- [ ] **One modifier-key check for both screens** — Files:
+- [x] **One modifier-key check for both screens** — Files:
       `packages/client-game/src/newUi/cardClicks.ts`,
       `packages/client-game/src/newUi/useCardInput.ts`,
       `packages/client-game/src/newUi/useHotkeys.ts`,
@@ -47,7 +47,7 @@ bug first, as AGENTS.md says.
       ten inline `ctrlKey || shiftKey || altKey || metaKey` chains. Why: The
       copies have drifted: the New UI deck's check leaves out `ctrlKey`, and the
       hands check all four keys. Impact: medium.
-- [ ] **Keep one CSS pixel parser** — Files:
+- [x] **Keep one CSS pixel parser** — Files:
       `packages/client-core/src/screenScale.ts`,
       `packages/client-core/src/visibleEdge.ts`,
       `packages/client-core/src/Tooltip.ts`,
@@ -56,7 +56,7 @@ bug first, as AGENTS.md says.
       from `screenScale.ts`, which handles NaN. Delete `pixels` from
       `visibleEdge.ts`, and use `getPixels` at its callers. Why: Two helpers
       parse a "px" value, and only one handles a bad value. Impact: low.
-- [ ] **One blank `CardNote` constant** — Files:
+- [x] **One blank `CardNote` constant** — Files:
       `packages/client-game/src/types/CardNote.ts`,
       `packages/client-game/src/newUi/tableView.ts`,
       `packages/client-game/src/reducers/initialStates/initialState.ts`,
@@ -69,7 +69,7 @@ bug first, as AGENTS.md says.
       `[]`, so keep one value for "no note". Why: The 13-field literal is
       written 5 times, and a new note flag must be added to each copy. Impact:
       medium.
-- [ ] **Put the stack-base order helpers in `cardOrders.ts`** — Files:
+- [x] **Put the stack-base order helpers in `cardOrders.ts`** — Files:
       `packages/client-game/src/cardOrders.ts`,
       `packages/client-game/src/newUi/tableView.ts`,
       `packages/client-game/src/newUi/screenActions.ts`,
@@ -86,7 +86,7 @@ bug first, as AGENTS.md says.
       `getStackBaseMorphTarget` instead of calling `currentVariant()` again.
       Why: The stack-base layout is computed by hand in at least 6 places.
       Impact: medium.
-- [ ] **Use the shared ResizeObserver stub in every client test** — Files:
+- [x] **Use the shared ResizeObserver stub in every client test** — Files:
       `packages/client-lobby/src/test/NoResizeObserver.ts`,
       `packages/client-lobby/src/chat/LobbyChat.test.tsx`,
       `packages/client-lobby/src/pregame/PregameChat.test.tsx`,
@@ -103,7 +103,7 @@ bug first, as AGENTS.md says.
       `Element.prototype.getAnimations = () => []`. Delete the ten local stub
       classes. Why: The same stub is copied ten times, although a shared one
       exists. Impact: medium.
-- [ ] **Use `pluralize` for the remaining hand-written plurals** — Files:
+- [x] **Use `pluralize` for the remaining hand-written plurals** — Files:
       `packages/client-game/src/newUi/PlayerLog.tsx`,
       `packages/client-game/src/newUi/Deck.tsx`,
       `packages/client-game/src/newUi/ChatPanel.tsx`,
@@ -114,7 +114,7 @@ bug first, as AGENTS.md says.
       and `getBaseTimeText`) with `pluralize` from client-core `utils.ts`. Why:
       Commit ec6b46b2d added the helper to remove exactly this pattern. Impact:
       low.
-- [ ] **One helper for even gradient stops** — Files:
+- [x] **One helper for even gradient stops** — Files:
       `packages/client-core/src/cardArt/suitGradient.ts`,
       `packages/client-core/src/cardArt/drawPip.ts`,
       `packages/client-core/src/cardArt/drawPipFunctions.ts`,
@@ -124,7 +124,7 @@ bug first, as AGENTS.md says.
       place of the hand-written `addColorStop(i / (len - 1), color)` loops
       (drawPip.ts:171, drawPipFunctions.ts:581, card3d.ts:297/405/464, and
       drawCards.ts:803). Why: Six copies of one loop. Impact: medium.
-- [ ] **One helper for the variant of a game's metadata** — Files:
+- [x] **One helper for the variant of a game's metadata** — Files:
       `packages/game/src/gameData.ts`, and the callers in
       `packages/client-game/src` (`efficiency.ts`, `gameCommands.ts`,
       `gameSession.ts`, `getSoundType.ts`, `hypothetical.ts`,
@@ -140,7 +140,7 @@ bug first, as AGENTS.md says.
 
 #### Table actor core (`table.rs`, `mod.rs`, `wire.rs`, `pending.rs`)
 
-- [ ] **Delete the `wire.rs` module** — Files: `server/src/actors/wire.rs`,
+- [x] **Delete the `wire.rs` module** — Files: `server/src/actors/wire.rs`,
       `server/src/actors/play.rs`, `server/src/actors/table.rs`,
       `server/src/actors/tests.rs`. Change: Inline `player_clock` as
       `hanabi_protocol::PlayerClock::saturating` at its one call
@@ -149,7 +149,7 @@ bug first, as AGENTS.md says.
       `transitions`). Move `game_events` into `play.rs` as a private fn. Why:
       The module holds three one-line wrappers. Each one hides only a
       constructor. Impact: low.
-- [ ] **Merge the two phase matches in `next_timer`** — Files:
+- [x] **Merge the two phase matches in `next_timer`** — Files:
       `server/src/actors/table.rs`. Change: Use one `match &self.table.phase`.
       Bind `runtime` in the `Phase::Live { snapshot: s, runtime }` arm, and drop
       the nested
@@ -157,7 +157,7 @@ bug first, as AGENTS.md says.
       that sits inside the Live arm. Why: Right now the function matches the
       phase twice. It also re-matches the phase inside an arm that already knows
       the phase. Impact: low.
-- [ ] **Drop the separate `expired` scan in `cleanup`** — Files:
+- [x] **Drop the separate `expired` scan in `cleanup`** — Files:
       `server/src/actors/table.rs`. Change: Do not collect `expired` (inactive
       attendees that have `typing_until`). Call
       `self.departed_typing_messages(&mut e, a)` for each entry in `departed`.
@@ -165,7 +165,7 @@ bug first, as AGENTS.md says.
       current collect-ids-then-remove pass. Why: `departed_typing_messages`
       already does this for exactly these attendees. Today `cleanup` walks
       `attendees` three times and copies each name. Impact: low.
-- [ ] **One helper for "remove an attendee and send them to the lobby"** —
+- [x] **One helper for "remove an attendee and send them to the lobby"** —
       Files: `server/src/actors/pregame.rs` (`apply_settings`, `transfer`),
       `server/src/actors/chat.rs` (`kick`), `server/src/actors/membership.rs`
       (`leave`). Change: Add
@@ -175,7 +175,7 @@ bug first, as AGENTS.md says.
       appear four times. Only `kick` and `leave` credit review time.
       `apply_settings` and `transfer` skip it, which is harmless today only
       because the table is a pregame. Impact: medium.
-- [ ] **One constructor for `Attendance`** — Files: `server/src/actors/mod.rs`,
+- [x] **One constructor for `Attendance`** — Files: `server/src/actors/mod.rs`,
       `server/src/actors/table.rs` (`initialize`),
       `server/src/actors/membership.rs` (`reattend`),
       `server/src/actors/tests.rs` (`attendance`). Change: Add
@@ -186,12 +186,12 @@ bug first, as AGENTS.md says.
       `departed_typing_messages` for the replaced attendance. `initialize` and
       `reattend` repeat that whole block. Why: There are three full struct
       literals, plus the same 10-line follow-up in two places. Impact: medium.
-- [ ] **One helper for "credit review time and reset it"** — Files:
+- [x] **One helper for "credit review time and reset it"** — Files:
       `server/src/actors/table.rs` (`install`, `drain`, `retire`). Change: Add a
       helper that calls `credit_review(self.attendees.values(), until)` and then
       sets every `reviewing_since` to a given value (`None`, or `Some(now)`).
       Why: The same two-step loop appears three times. Impact: low.
-- [ ] **Use `add_all` in `pregame_messages`, and remove `add_outgoing`** —
+- [x] **Use `add_all` in `pregame_messages`, and remove `add_outgoing`** —
       Files: `server/src/actors/table.rs`, `server/src/actors/replay.rs`.
       Change: `pregame_messages` builds a frame and loops over `audience()` by
       hand. Call `self.add_all(e, PREGAME, Pregame {..})` instead.
@@ -199,25 +199,25 @@ bug first, as AGENTS.md says.
       pass it to `add_outgoing`. Call `add_all(e, REPLAY_ACTION, r.clone())` and
       delete `add_outgoing` (its only caller). Why: `Outgoing::new` is
       `frame(..)`, so both are exact duplicates of `add_all`. Impact: low.
-- [ ] **One builder for the typing frame** — Files: `server/src/actors/table.rs`
+- [x] **One builder for the typing frame** — Files: `server/src/actors/table.rs`
       (`typing_messages`, `chat_history`). Change: Add
       `fn typing_frame(&self, name: &str, typing: bool) -> Frame` and use it in
       both places. Why: The
       `CHAT_TYPING`/`ChatTyping { table_id, username, typing }` literal is
       written twice. Impact: low.
-- [ ] **Read the variant once in `view`** — Files: `server/src/actors/table.rs`.
+- [x] **Read the variant once in `view`** — Files: `server/src/actors/table.rs`.
       Change: Call `self.table.options.variant().expect(..)` once at the top of
       `view` (it is called twice, with different panic texts), and reuse it for
       the progress and the listing. Why: This removes a duplicated lookup and
       gives one panic message. Impact: low.
-- [ ] **Unify the "retire" tail** — Files: `server/src/actors/table.rs`
+- [x] **Unify the "retire" tail** — Files: `server/src/actors/table.rs`
       (`retire`), `server/src/actors/pregame.rs` (`transfer`). Change: Both end
       with
       `self.hub.send(HubCommand::Retire(self.table.id)).await?; self.retired = true;`.
       Put this in one private helper. Why: There are two copies of the step that
       ends the actor's loop. If one copy changes alone, the two drift apart.
       Impact: low.
-- [ ] **Name the repeated rejection texts once** — Files:
+- [x] **Name the repeated rejection texts once** — Files:
       `server/src/actors/table.rs`, `server/src/actors/hub.rs`. Change: Make
       `"Table closed."` a const (it is in `table.rs` `run` and twice in `hub.rs`
       `route`). Do the same for the actor-stopped text (`"Coordinator stopped"`
@@ -225,7 +225,7 @@ bug first, as AGENTS.md says.
       `"Coordinator stopped; table is recoverable."`). Why: AGENTS.md says to
       name protocol and user-facing values once. The same message is spelled
       three ways today. Impact: low.
-- [ ] **Use `UserId` for the player names of queued achievements** — Files:
+- [x] **Use `UserId` for the player names of queued achievements** — Files:
       `server/src/actors/mod.rs` (`QueuedAchievements`),
       `server/src/actors/pending.rs` (`Completed::Achievements`),
       `server/src/actors/table.rs` (`persist_with`), `server/src/actors/chat.rs`
@@ -234,7 +234,7 @@ bug first, as AGENTS.md says.
       `announce_achievements` turns it back with `UserId::new(u.user)`. Convert
       `Unlocked.user` once at the boundary. Why: This removes a round trip
       through a weaker type. Impact: low.
-- [ ] **Tighten actor-internal visibility** — Files: `server/src/actors/mod.rs`,
+- [x] **Tighten actor-internal visibility** — Files: `server/src/actors/mod.rs`,
       `server/src/actors/hub.rs`, `server/src/actors/chat.rs`. Change:
       `Effects`, `TableView`, `Status`, and `Effects`' fields are `pub`.
       `test_table`/`test_welcome` are `pub(crate)`.
@@ -245,9 +245,9 @@ bug first, as AGENTS.md says.
       visibility lets the `dead_code` lint find unused items, and it shows what
       is internal. Impact: low.
 
-#### Access checks and owner/attendance guards
+#### Access checks and owner/attendance guards `MAX_SHARED_REPLAYS_PER_USER` and `TRIMMED_CHAT_MESSAGES` stay `pub(super)`, because `protocol_tests` uses them.
 
-- [ ] **One attendance guard with one message** — Files:
+- [x] **One attendance guard with one message** — Files:
       `server/src/actors/play.rs`, `server/src/actors/chat.rs`,
       `server/src/actors/replay.rs`, `server/src/actors/pregame.rs`,
       `server/src/actors/table.rs`. Change: The check
@@ -258,7 +258,7 @@ bug first, as AGENTS.md says.
       `fn ensure_attending(&self, s: &Session) -> CommandResult<()>` with one
       named message. Why: Repeated logic, and the same refusal is worded
       inconsistently. Impact: medium.
-- [ ] **One owner/leader guard** — Files: `server/src/actors/pregame.rs`
+- [x] **One owner/leader guard** — Files: `server/src/actors/pregame.rs`
       (TableTerminate, `start`, `split`), `server/src/actors/replay.rs`
       (`replay_action`, `restart_players`), `server/src/actors/chat.rs`
       (`ensure_pregame_owner`, `pick_selects`). Change: Add
@@ -269,7 +269,7 @@ bug first, as AGENTS.md says.
       `session.user == self.table.owner.user_id`. Why: The same compound
       condition appears 5 times, and `== self.table.owner.user_id` appears about
       10 times. Impact: medium.
-- [ ] **Accessors for a pregame's and a replay's mutable state** — Files:
+- [x] **Accessors for a pregame's and a replay's mutable state** — Files:
       `server/src/actors/pregame.rs` (`apply_settings`, `split`),
       `server/src/actors/chat.rs` (`kick`), `server/src/actors/replay.rs`
       (`replay_action`, `decline_restart`). Change: Add
@@ -279,18 +279,18 @@ bug first, as AGENTS.md says.
       blocks, which carry three spellings ("ran outside a pregame." and "ran
       without a pregame"), and the two copies of "A replay command ran outside a
       replay.". Why: Repeated boilerplate with drifting messages. Impact: low.
-- [ ] **Use `game_mut` consistently** — Files: `server/src/actors/play.rs`
+- [x] **Use `game_mut` consistently** — Files: `server/src/actors/play.rs`
       (`idle_reset`), `server/src/actors/replay.rs` (`solo_activity`). Change:
       Both do `next.game_mut().context("Missing game")?`. Use the existing
       `game_mut(&mut next)?` helper. Better: see the next item. Why: The rest of
       the actor already uses `game_mut`. Impact: low.
-- [ ] **One "restart the idle timer without a checkpoint" helper** — Files:
+- [x] **One "restart the idle timer without a checkpoint" helper** — Files:
       `server/src/actors/play.rs` (`idle_reset`), `server/src/actors/replay.rs`
       (`solo_activity`). Change: Both take a candidate, set
       `idle_remaining = idle_timeout_ms()`, and call `apply_without_checkpoint`.
       Put this in `fn reset_idle_timer(&mut self) -> CommandResult<()>`. Why:
       The same three lines, and the same comment, appear twice. Impact: low.
-- [ ] **Consistent hub refusals for a stale session or a draining server** —
+- [x] **Consistent hub refusals for a stale session or a draining server** —
       Files: `server/src/actors/hub.rs`. Change: The same states are refused
       with "Stale session or draining server." (`route`), "The server is
       shutting down." / "Your session is no longer current." (`create`), "The
@@ -303,21 +303,21 @@ bug first, as AGENTS.md says.
 
 #### Chat (`chat.rs`, `membership.rs`)
 
-- [ ] **Make `tags` call `say`** — Files: `server/src/actors/chat.rs`. Change:
+- [x] **Make `tags` call `say`** — Files: `server/src/actors/chat.rs`. Change:
       After `tags` computes its reply lines and re-checks attendance, call
       `self.say(session, text, &messages).await`. This replaces its own copy of
       authored chat + server replies → `push_chat` → `persist` → `add_chat` each
       → `stop_typing` → `publish`. Also take the candidate inside `say`, not
       before the `archive::tags` await as `tags` does now. Why: Lines 788–804
       are a line-for-line copy of `say`. Impact: medium.
-- [ ] **Charged-notice helper** — Files: `server/src/actors/membership.rs`
+- [x] **Charged-notice helper** — Files: `server/src/actors/membership.rs`
       (`join`, `reattend`, `leave`), `server/src/actors/replay.rs` (`leader`),
       `server/src/actors/pregame.rs` (`apply_settings`). Change: Add
       `fn charged_notice(&mut self, next: &mut TableSnapshot, user, text) -> Option<Chat>`
       that runs `charge_notice` and then `table_notice`. Why: The pattern
       `if self.charge_notice(u) { table_notice(&mut next, ..) } else { None }`
       repeats about five times. Impact: low.
-- [ ] **Chat-to-audience-except helper** — Files:
+- [x] **Chat-to-audience-except helper** — Files:
       `server/src/actors/membership.rs` (`join`, `join_full`, `reattend`).
       Change: Two loops send `frame(CHAT, message.clone())` to every attendee
       except the session's user. Add
@@ -325,7 +325,7 @@ bug first, as AGENTS.md says.
       `leader_messages`. `join_full`'s loop has no exception, so it is exactly
       `add_chat`. Why: Three hand-written loops copy a helper that already
       exists. Impact: low.
-- [ ] **Move the `/findvariant` SQL out of the actor** — Files:
+- [x] **Move the `/findvariant` SQL out of the actor** — Files:
       `server/src/actors/chat.rs` (`start_discovery`),
       `server/src/achievements.rs` or `server/src/stats.rs`. Change: Move the
       two `sqlx::query!` calls (the team's completed variants, and the most
@@ -336,7 +336,7 @@ bug first, as AGENTS.md says.
       popular-variants query also aggregates all of `user_stats` on every
       `/findvariant`, and that cost is easier to see and cache next to the other
       statistics queries. Impact: medium.
-- [ ] **Split `chat_presence(typing: bool)`** — Files:
+- [x] **Split `chat_presence(typing: bool)`** — Files:
       `server/src/actors/chat.rs`, `server/src/actors/table.rs`. Change: Replace
       the boolean with `chat_read(session)` and `chat_typing(session)`. The two
       paths share only the attendance lookup. Why: A bool parameter that picks
@@ -344,7 +344,7 @@ bug first, as AGENTS.md says.
 
 #### Pregame, split, and settings (`pregame.rs`, `setup.rs`)
 
-- [ ] **A settings struct in place of four loose parameters** — Files:
+- [x] **A settings struct in place of four loose parameters** — Files:
       `server/src/actors/setup.rs`, `server/src/actors/pregame.rs`,
       `server/src/actors/chat.rs`. Change: `(options, name, max_players, extra)`
       travels as four parameters through `option_changes`, `options_suggestion`,
@@ -357,21 +357,21 @@ bug first, as AGENTS.md says.
       `options_suggestion` (one caller; it only wraps `table_settings`). Why:
       This removes duplicated parsing and four 5–6-argument signatures. Impact:
       high.
-- [ ] **Make `split` reuse `remove_pregame_players`** — Files:
+- [x] **Make `split` reuse `remove_pregame_players`** — Files:
       `server/src/actors/pregame.rs`. Change: `split` repeats the work of
       `remove_pregame_players`: retain the players, pick a new owner if the
       owner left, set `owner`, remove the shadows, and post `new_owner_notice`.
       Make `remove_pregame_players` return the removed names and the new owner,
       or take the notice text as a parameter, so `split` can call it. Why: Two
       copies of the owner-handover rules. Impact: medium.
-- [ ] **One seat-reservation helper** — Files: `server/src/actors/pregame.rs`
+- [x] **One seat-reservation helper** — Files: `server/src/actors/pregame.rs`
       (`transfer`), `server/src/actors/replay.rs` (`finish_restart`). Change:
       Both collect the non-bot player IDs and call
       `request(&self.hub, |reply| HubCommand::ReserveSeats { users, from: self.table.id, reply }).await??`.
       Add
       `async fn reserve_seats(&self, players: &[Player]) -> CommandResult<SeatReservation>`.
       Why: Duplicated code. Impact: low.
-- [ ] **Remove the unused "move spectators" generality of a split** — Files:
+- [x] **Remove the unused "move spectators" generality of a split** — Files:
       `server/src/actors/pregame.rs` (`split`, `transfer`),
       `server/src/actors/mod.rs` (`HubCommand::Spawn`, `Command::Reattend`),
       `server/src/actors/hub.rs` (`spawn_split`), `server/src/actors/table.rs`
@@ -382,13 +382,13 @@ bug first, as AGENTS.md says.
       `spectate`/`shadow` fields. Why: The
       `(Arc<Session>, bool, Option<PlayerIndex>)` tuple and the fields of
       `Command::Reattend` carry values that are always the same. Impact: medium.
-- [ ] **One helper for a table name with a suffix** — Files:
+- [x] **One helper for a table name with a suffix** — Files:
       `server/src/actors/pregame.rs` (`split`), `server/src/actors/replay.rs`
       (`finish_restart`). Change: Both do
       `format!("{}{suffix}", truncate_to_max_chars(base, MAX_TABLE_NAME_LENGTH - suffix.len()))`.
       Put this in a `setup.rs` fn `name_with_suffix(base, suffix)`. Why: Two
       copies of one length rule. Impact: low.
-- [ ] **Remove `read_start_notice`** — Files: `server/src/actors/pregame.rs`,
+- [x] **Remove `read_start_notice`** — Files: `server/src/actors/pregame.rs`,
       `server/src/actors/replay.rs`. Change: Its two callers can write
       `if let Some(n) = &notice { self.read_shown_notice(n); }`. Or give the
       start path an `Option`-taking variant of `read_shown_notice`, as
@@ -397,7 +397,7 @@ bug first, as AGENTS.md says.
 
 #### Table creation and replay import (`setup.rs`, `replay_helpers.rs`)
 
-- [ ] **Remove `Imported.custom_seed` and the override in `prepare_table`** —
+- [x] **Remove `Imported.custom_seed` and the override in `prepare_table`** —
       Files: `server/src/actors/replay_helpers.rs`,
       `server/src/actors/setup.rs`. Change: `Imported.custom_seed` is
       `(!seed.is_empty()).then(|| seed.into())`. That is the same value `parse`
@@ -409,7 +409,7 @@ bug first, as AGENTS.md says.
       override. Compute the seed `Option` once in `parse`. Why: Dead
       duplication. Every value written is the same as the value already there.
       Impact: medium.
-- [ ] **Split `prepare_table` into two functions** — Files:
+- [x] **Split `prepare_table` into two functions** — Files:
       `server/src/actors/setup.rs`. Change: Split the 100-line `prepare_table`,
       which returns early from inside
       `let r = match creation { … Creation::Replay(r) => { … return Ok(..) } }`,
@@ -417,20 +417,20 @@ bug first, as AGENTS.md says.
       `allocate_table` and the remove-on-error wrapper in `prepare_table`. Why:
       An early return from a `match` that is used as a `let` hides the control
       flow, and the two branches share nothing else. Impact: medium.
-- [ ] **One constructor for `ReplayState`** — Files:
+- [x] **One constructor for `ReplayState`** — Files:
       `server/src/actors/setup.rs` (`replay_table`), `server/src/model.rs`
       (`convert_to_replay`), `server/src/actors/tests.rs` (`review`),
       `server/src/store.rs` (test). Change: Add
       `ReplayState::new(leader, segment, spoiler_free)` with the other fields at
       their defaults. Why: The same 9-field literal is written four times.
       Impact: low.
-- [ ] **Rename `replay_helpers`** — Files:
+- [x] **Rename `replay_helpers`** — Files:
       `server/src/actors/replay_helpers.rs`. Change: The module only parses an
       imported replay (`parse`, `snapshot`, `Imported`). Name it `import`, or
       move it next to `archive::replay`, which builds the other kind of replay
       snapshot. Why: "helpers" says nothing, and the code is not about actors.
       Impact: low.
-- [ ] **One count of note slots** — Files: `server/src/actors/play.rs` (`note`,
+- [x] **One count of note slots** — Files: `server/src/actors/play.rs` (`note`,
       `observer_notes`), `server/src/actors/replay_helpers.rs`,
       `server/src/model.rs` (`Snapshot::new`, `validate`),
       `server/src/archive.rs`. Change: Add `Game::note_slots()` (deck + stacks)
@@ -440,23 +440,23 @@ bug first, as AGENTS.md says.
 
 #### Game play (`play.rs`)
 
-- [ ] **One helper for the recipient of an attendee** — Files:
+- [x] **One helper for the recipient of an attendee** — Files:
       `server/src/actors/play.rs` (`transitions`, `info`). Change: Both build
       `Recipient::Player { player_index }` from the seat, or else
       `Recipient::Spectator { shadowing_player_index: a.shadow.map(i32::from) }`.
       Add `fn recipient(&self, a: &Attendance) -> CommandResult<Recipient>`.
       Why: Duplicated rule about who sees which cards. Impact: medium.
-- [ ] **A `CompletionTiming` helper on `Snapshot`** — Files:
+- [x] **A `CompletionTiming` helper on `Snapshot`** — Files:
       `server/src/actors/play.rs` (`action`, `terminate`),
       `server/src/actors/table.rs` (`tick`). Change: Add
       `Snapshot::completion_timing()` that returns
       `CompletionTiming { player_times: self.clocks.clone(), duration: self.duration }`.
       Why: The same literal is in three places. Impact: low.
-- [ ] **Use `persist` in `terminate`** — Files: `server/src/actors/play.rs`.
+- [x] **Use `persist` in `terminate`** — Files: `server/src/actors/play.rs`.
       Change: Replace `self.persist_with(next, Commit::default()).await?` with
       `self.persist(next).await?`, then drop the `Commit` import. Why: `persist`
       is exactly that call. Impact: low.
-- [ ] **Use `table.seat_of` in place of
+- [x] **Use `table.seat_of` in place of
       `players.iter().position(|p| p.is(user))`** — Files:
       `server/src/actors/play.rs` (`transitions`, `info`, `pause_state`,
       `our_player_index`), `server/src/actors/replay.rs` (`leader`,
@@ -466,7 +466,7 @@ bug first, as AGENTS.md says.
 
 #### Hub (`hub.rs`)
 
-- [ ] **One `Hub::new` for production and tests** — Files:
+- [x] **One `Hub::new` for production and tests** — Files:
       `server/src/actors/hub.rs` (`recover`), `server/src/actors/tests.rs`.
       Change: Add
       `Hub::new(store, tasks, info, integrations, capacity) -> (Self, Sender)`
@@ -475,34 +475,34 @@ bug first, as AGENTS.md says.
       `Entry` with a dummy `TableHandle`, which is copied 3 times. Why: Four
       copies of the hub's fields. Each new field must be added in four places.
       Impact: medium.
-- [ ] **One "remove a table and tell the lobby" helper** — Files:
+- [x] **One "remove a table and tell the lobby" helper** — Files:
       `server/src/actors/hub.rs` (`table_failed`, the Retire arm,
       `publish_table`, `route`). Change: Add `fn remove_table(&mut self, id)`
       that removes the entry and broadcasts `TABLE_REMOVED` if it was visible,
       plus a `table_removed(id) -> Frame` builder for the two other sends. Why:
       The `TABLE_REMOVED`/`TableRef` frame is built four times, and the
       remove-and-broadcast sequence is copied twice. Impact: low.
-- [ ] **One "user removed" broadcast** — Files: `server/src/actors/hub.rs`
+- [x] **One "user removed" broadcast** — Files: `server/src/actors/hub.rs`
       (`disconnect`, `logout`). Change: Both remove the presence and broadcast
       `USER_REMOVED`. Put this in one helper. Why: Duplicate. Impact: low.
-- [ ] **A predicate for "plays at this table"** — Files:
+- [x] **A predicate for "plays at this table"** — Files:
       `server/src/actors/hub.rs` (`playing_elsewhere`, `register` ×2),
       `server/src/actors/mod.rs`. Change: Add
       `TableView::seats(&self, user) -> bool`
       (`!self.replay && self.players.contains(&user)`). Why: The same condition
       appears three times. Impact: low.
-- [ ] **Fold `install` into its caller, and use `add_table` in `recover`** —
+- [x] **Fold `install` into its caller, and use `add_table` in `recover`** —
       Files: `server/src/actors/hub.rs`. Change: `install` has one caller and
       only sets `chat_read` between `new_actor` and `add_table`. `recover`
       copies `add_table`'s `Entry` insert by hand, with `published: true`. Let
       `add_table` take `published`, and remove `install`. Why: Less indirection,
       and the table-listing code is in one place. Impact: low.
-- [ ] **Shared check for a pending reservation** — Files:
+- [x] **Shared check for a pending reservation** — Files:
       `server/src/actors/hub.rs` (`reserve`, `reserve_bot_table`). Change: Both
       start with the same "Another playing-table request is already pending."
       check. Move it into `insert_reservation`, or into a shared guard. Why:
       Duplicated rule and message. Impact: low.
-- [ ] **Make a status without a table unrepresentable** — Files:
+- [x] **Make a status without a table unrepresentable** — Files:
       `server/src/actors/mod.rs` (`Status`, `Presence`, `Effects.statuses`),
       `server/src/actors/hub.rs` (`activity`, `publish_table`, `table_failed`),
       `server/src/actors/table.rs`. Change: `Presence` keeps `status: Status`
@@ -515,18 +515,18 @@ bug first, as AGENTS.md says.
 
 #### Replays (`replay.rs`)
 
-- [ ] **Remove the second `game_id` check in `tag`** — Files:
+- [x] **Remove the second `game_id` check in `tag`** — Files:
       `server/src/actors/replay.rs`. Change: In a replay, `tag` already unwraps
       `s.game_id` with "JSON replays do not have a database game to tag.". Later
       it unwraps it again with "JSON replays cannot be tagged in the database.".
       Keep the first value and use it for `PendingTag`. Also normalize the tag
       once in `tag_message`: both `TagChange` arms call `normalize_tag` the same
       way. Why: The second check can never fail. Impact: low.
-- [ ] **Merge `start_restart` and `prepare_restart`** — Files:
+- [x] **Merge `start_restart` and `prepare_restart`** — Files:
       `server/src/actors/replay.rs`. Change: `start_restart` only wraps
       `prepare_restart` in `Option` behind an `is_replay` check. Make it one fn.
       Why: Needless indirection. Impact: low.
-- [ ] **Simplify the leader target in `leader`** — Files:
+- [x] **Simplify the leader target in `leader`** — Files:
       `server/src/actors/replay.rs`. Change: Build the `UserRef` directly in
       both lookup branches, not a `(UserId, String)` tuple read later as
       `target.0`/`target.1`. Why: Easier to read, and one allocation and
@@ -534,18 +534,18 @@ bug first, as AGENTS.md says.
 
 #### Tests (`tests.rs`, `protocol_tests.rs`)
 
-- [ ] **A `Harness` runner for the setup and close boilerplate** — Files:
+- [x] **A `Harness` runner for the setup and close boilerplate** — Files:
       `server/src/actors/protocol_tests.rs`. Change: 72 tests repeat
       `let Some(mut h) = Harness::new(..).await? else { return Ok(()) }; let outcome = async { … }.await; h.close().await?; outcome`.
       Add `Harness::run(names, async |h| { … })` (async closures are stable).
       Why: This removes about 350 lines of copied scaffolding. Impact: medium.
-- [ ] **Harness shortcuts for common requests** — Files:
+- [x] **Harness shortcuts for common requests** — Files:
       `server/src/actors/protocol_tests.rs`. Change: Add `h.join(index, id)`
       (about 50 copies of `h.send(i, "tableJoin", json!({"tableId":id}))`). Use
       `super::request` in `register`, `barrier`, `change_block`, and `stop_hub`
       in place of their hand-written `oneshot` + `send` + `await`. Why: Shorter
       tests that use the helper the production code already has. Impact: low.
-- [ ] **One frame-filter helper, and fix a misplaced doc comment** — Files:
+- [x] **One frame-filter helper, and fix a misplaced doc comment** — Files:
       `server/src/actors/protocol_tests.rs`. Change: Replace `chat_messages`,
       `variant_choices`, `suggestions`, and the inline
       `.filter(|(name, _)| name == "…")` loops with one
@@ -554,18 +554,18 @@ bug first, as AGENTS.md says.
       `suggestions`. Also merge `mark_complete` into `mark_complete_except`,
       because callers can pass `&["Rainbow"]` or `&[]`. Why: Duplicate helpers
       and a wrong comment. Impact: low.
-- [ ] **One lock-wait helper** — Files: `server/src/actors/protocol_tests.rs`
+- [x] **One lock-wait helper** — Files: `server/src/actors/protocol_tests.rs`
       (`wait_locks`, plus two inline `pg_stat_activity` polls in
       `pending_join_claim_survives_…` and `games_archive_chat_and_…`). Change:
       Make `wait_locks` take the query pattern, and use it for all three. Why:
       Three copies of the same timeout-and-poll loop. Impact: low.
-- [ ] **Consistent test session construction** — Files:
+- [x] **Consistent test session construction** — Files:
       `server/src/actors/protocol_tests.rs` (`start_hub`). Change: `start_hub`
       makes sessions with `Session::new`. `replace` and `Harness::new` use
       `test_session`, which sets bot flags by name. Use `test_session`
       everywhere. Why: Today a bot account loses its bot flag after a hub
       restart in tests. Impact: low.
-- [ ] **A `fixture_store` closer** — Files: `server/src/actors/tests.rs`.
+- [x] **A `fixture_store` closer** — Files: `server/src/actors/tests.rs`.
       Change: 21 tests end with `store.close().await?; db.close().await;`.
       Return a guard, or a `run` helper like the harness one. Why: Repeated
       teardown that is easy to forget. Impact: low.
@@ -574,7 +574,7 @@ bug first, as AGENTS.md says.
 
 #### Release and deployment (install/, release.rs, restart.rs)
 
-- [ ] **Remove the unused "release store" run mode** — Files:
+- [x] **Remove the unused "release store" run mode** — Files:
       `install/release.py`, `install/deploy.py`,
       `install/initial-production-setup.sh`, `server/src/release.rs`,
       `server/src/server.rs`. Change: Production runs from the source layout,
@@ -588,8 +588,9 @@ bug first, as AGENTS.md says.
       `verify`". Make `deploy.py stage_upload`, `prepare` (the
       `.env`/letsencrypt relinking) and the setup script call that one function.
       Why: There is a whole activation layout with locks and symlinks, and no
-      production path uses it. Impact: high.
-- [ ] **Stop shipping and publishing data files that are compiled into the
+      production path uses it. Impact: high. `RUNTIME_LINKS` keeps `.env` and
+      `letsencrypt`, which the deployment links.
+- [x] **Stop shipping and publishing data files that are compiled into the
       binary** — Files: `install/build-release.sh`, `install/release.py`,
       `install/deploy.py`. Change: `chatReplyCommands.json`, `colors.json` and
       `suits.json` are compiled in with `include_str!` (`lobby/chat.rs`,
@@ -600,7 +601,7 @@ bug first, as AGENTS.md says.
       `"packages/game/src/json/"` and `"packages/data/src/json/"` from
       `deploy.py runtime_files`. Why: These are dead files and stale paths in
       every release and deployment. Impact: medium.
-- [ ] **Share the deploy and rollback flow in deploy.py** — Files:
+- [x] **Share the deploy and rollback flow in deploy.py** — Files:
       `install/deploy.py`. Change: `deploy` and `rollback` repeat the same
       steps: the lock plus `mkdtemp`, the journal `phase()`/`save()` closures,
       the "request_start or `/gracefulRestart`, then `await_restart`" block, the
@@ -608,7 +609,7 @@ bug first, as AGENTS.md says.
       `--check-startup` (also in `prepare`). Move each into a helper. Why: The
       two paths have already drifted. For example, `rollback` has no `save()`
       before staging. Impact: medium.
-- [ ] **Name the revision and checksum patterns once** — Files:
+- [x] **Name the revision and checksum patterns once** — Files:
       `install/release.py`, `install/deploy.py`, `server/src/release.rs`,
       `server/src/restart.rs`, `server/src/git.rs`. Change: In Python,
       `[a-f0-9]{40}`/`{64}` is written about 9 times. Define
@@ -617,20 +618,20 @@ bug first, as AGENTS.md says.
       `validate_assets`, `stamped_commit`, `checkout_commit` and release
       `verify`. Add `git::is_revision`. Why: These are constants named once.
       Impact: medium.
-- [ ] **Name the release path literals** — Files: `server/src/release.rs`,
+- [x] **Name the release path literals** — Files: `server/src/release.rs`,
       `server/src/restart.rs`, `install/deploy.py`. Change: Add constants for
       `"public/js/bundles/version.txt"` (3 times in release.rs, plus restart.rs,
       plus `release.py verify`, which does not use `deploy.py`'s `VERSION_FILE`)
       and `"release.json"` (3 times). Why: These are constants named once.
       Impact: low.
-- [ ] **Small cleanups in release.rs** — Files: `server/src/release.rs`. Change:
+- [x] **Small cleanups in release.rs** — Files: `server/src/release.rs`. Change:
       Replace the manual read loop in `hash_file` with `io::copy` into `Sha256`.
       Drop the `matches!(mode, Mode::Run)` check after the early return for
       `Inspect`, because it is always true there. Why: Less code. Impact: low.
 
 #### Core storage and SQL (store.rs, archive.rs, database.rs, stats.rs, achievements.rs, migrations.rs)
 
-- [ ] **Batch the per-user statements in count_game, delete_games and stats
+- [x] **Batch the per-user statements in count_game, delete_games and stats
       refresh** — Files: `server/src/archive.rs`, `server/src/database.rs`,
       `server/src/stats.rs`. Change: `archive::count_game` runs one UPDATE per
       player. Use one `UPDATE ... WHERE id = ANY($1)`, in id order.
@@ -640,12 +641,12 @@ bug first, as AGENTS.md says.
       by user_id. Also, `count_game` computes its value before its early return.
       Why: These are N+1 round trips inside transactions that hold locks.
       Impact: medium.
-- [ ] **Remove the dead `closing` token in Store** — Files:
+- [x] **Remove the dead `closing` token in Store** — Files:
       `server/src/store.rs`. Change: Code only ever cancels `closing`. Nothing
       awaits it or checks it. Delete the field. Also merge the duplicate field
       setup in `Store::fixture` and `Store::connect`. Why: Dead state. Impact:
       low.
-- [ ] **Let Control hold a Store** — Files: `server/src/operations.rs`,
+- [x] **Let Control hold a Store** — Files: `server/src/operations.rs`,
       `server/src/server.rs`, `server/src/operations_tests.rs`,
       `server/src/store.rs`. Change: `Control.runtime: Option<Runtime>` and the
       separate `pool` exist only so that tests can skip the Store. Production
@@ -653,24 +654,24 @@ bug first, as AGENTS.md says.
       `pool`, the test-only metrics branch, and the `Option` on
       `PoolReport.active`/`idle_transaction`. Why: This removes a test-only
       branch from production code. Impact: medium.
-- [ ] **One helper for statement-timeout connection options** — Files:
+- [x] **One helper for statement-timeout connection options** — Files:
       `server/src/store.rs`, `server/src/migrations.rs`. Change: The
       `PgConnectOptions` with `statement_timeout` are built in 4 places
       (`store::pool`, `lobby_reads`, `check_live_tables`,
       `migrations::connect`). Add one helper. Also, the tests in migrations.rs
       copy the settings of `migrator()`. Make them call it. Why: Duplication.
       Impact: low.
-- [ ] **Read game tags in one place** — Files: `server/src/archive.rs`,
+- [x] **Read game tags in one place** — Files: `server/src/archive.rs`,
       `server/src/store.rs`. Change: The game_tags read query is repeated in
       `archive::tags`, `store::apply_tag` and `archive::load`. Call
       `archive::tags` from the others. Why: Duplication. Impact: low.
-- [ ] **One table for end conditions** — Files: `server/src/archive.rs`. Change:
+- [x] **One table for end conditions** — Files: `server/src/archive.rs`. Change:
       `end_condition_to_db` (returns i16) and `end_condition_from_db` (takes
       i32) are two hand-written tables. Use one const array and one integer
       type. Merge the two `impl GameRecord` blocks, and make the free fn
       `options(row)` a method. Why: Two tables that must stay in sync. Impact:
       low.
-- [ ] **Bind chat source and restriction names instead of literals** — Files:
+- [x] **Bind chat source and restriction names instead of literals** — Files:
       `server/src/lobby/chat.rs`, `server/src/integrations/discord.rs`,
       `server/src/operations.rs`, `server/src/accounts/mod.rs`. Change: Queries
       look up `chat_sources`/`ip_restriction_types` by literals such as
@@ -683,43 +684,45 @@ bug first, as AGENTS.md says.
       sync, and in Rust (`records_of`) for profiles. A test checks that the two
       agree. Time a sync that uses `counted_games` plus `records_of` for all
       users. If it is fast enough, delete the SQL version and that test. Why:
-      Two implementations of one rule. Impact: medium.
-- [ ] **One plural helper** — Files: `server/src/achievements.rs`,
+      Two implementations of one rule. Impact: medium. Not done: there is no
+      realistic local data to measure with.
+- [x] **One plural helper** — Files: `server/src/achievements.rs`,
       `server/src/store.rs`, `server/src/migrations.rs`,
       `server/src/accounts/rate_limit.rs`, `server/src/lifecycle.rs`. Change:
       `if n == 1 {"x"} else {"xs"}` appears at achievements.rs:1313,
       store.rs:124/125/341, migrations.rs:176/331, rate_limit.rs:38, and in
       lifecycle.rs's `unit` closure. Add one `plural(n, word)` helper. Why:
       Duplication. Impact: low.
-- [ ] **Consistent error logging and no unreachable tail** — Files:
+- [x] **Consistent error logging and no unreachable tail** — Files:
       `server/src/store.rs`. Change: `refresh_background` logs with `{e}`, but
       `credit_review_background` logs with `{e:#}`. Use
       `Report::from_error(...).log()` in both. Restructure `next_seed` so that
       it does not end with `unreachable!()`. Why: These go through the error
       reporting of errors.rs. Impact: low.
-- [ ] **Derive serde on GameLog** — Files: `server/src/game.rs`. Change:
+- [x] **Derive serde on GameLog** — Files: `server/src/game.rs`. Change:
       `StoredGameRef` and `StoredGame` copy the fields of `GameLog`. Derive
       Serialize/Deserialize on `GameLog` and delete both. `Game` has both
       `Deref<Target = EngineState>` and `state()`. Keep one. Why: Duplicate
       types. Impact: low.
-- [ ] **Narrow checkpoint visibility** — Files: `server/src/checkpoint.rs`.
+- [x] **Narrow checkpoint visibility** — Files: `server/src/checkpoint.rs`.
       Change: `digest` and `PartDigest` are `pub` but only used inside the
       module. Make them private. Why: Unused exports. Impact: low.
-- [ ] **Variant collision handling duplicated** — Files:
+- [x] **Variant collision handling duplicated** — Files:
       `server/src/variants.rs`. Change: `add_variants` and `record_variant`
       repeat the name-collision handling. `add_variant` repeats its
       `record_variant(Some(variant))` block twice. Share one helper. Why:
-      Duplication. Impact: low.
-- [ ] **Share the test-only advisory-lock query** — Files:
+      Duplication. Impact: low. Partly done: startup renames a colliding variant
+      and creation refuses it, on purpose, so that part stays apart.
+- [x] **Share the test-only advisory-lock query** — Files:
       `server/src/state.rs`, `server/src/migrations.rs`. Change: The `pg_locks`
       query in a state.rs test copies `migrations::live_tables_owned`. Call that
       function instead. Also replace `OwnershipGuard` with
       `tokio_util::sync::DropGuard`, and drop the `Result` of
       `Ownership::close`, which is always Ok. Why: Duplication. Impact: low.
 
-#### Schema (install/database_schema.sql)
+#### Schema (install/database_schema.sql) Partly done: `OwnershipGuard` became a `DropGuard`. The queries stay apart, because one ends backends and the other only checks a lock.
 
-- [ ] **Remove the stale lobby_chat seed row** — Files:
+- [x] **Remove the stale lobby_chat seed row** — Files:
       `install/database_schema.sql`. Change: The seed row in `lobby_chat` says
       it is there to "verify that we have successfully connected". No code
       checks for it. Remove it, and add a migration that deletes it. Why: Schema
@@ -727,14 +730,14 @@ bug first, as AGENTS.md says.
 
 #### Configuration, server startup and errors (config.rs, server.rs, errors.rs, lifecycle.rs, operations.rs)
 
-- [ ] **Parse integration settings into typed configs once** — Files:
+- [x] **Parse integration settings into typed configs once** — Files:
       `server/src/config.rs`, `server/src/integrations/discord.rs`,
       `server/src/integrations/github.rs`. Change: `Config.integrations` is a
       `HashMap<String, String>`, and `discord::Configuration::read` and
       `github::App::read` each parse it again. Parse into
       `Option<DiscordConfig>`/`Option<GitHubConfig>` in `Config::from_values`.
       Why: String-typed config that is parsed in many places. Impact: medium.
-- [ ] **Map lifecycle refusals to faults in one place** — Files:
+- [x] **Map lifecycle refusals to faults in one place** — Files:
       `server/src/lifecycle.rs`, `server/src/web/dispatch.rs`,
       `server/src/web/socket.rs`, `server/src/operations.rs`. Change: `dispatch`
       maps `Refusal::{Unavailable, NotAccepting}` to `Fault`s by hand.
@@ -746,23 +749,23 @@ bug first, as AGENTS.md says.
       `impl From<Refusal> for Fault` (and typed refusals from `request_stop`).
       Use it in all of these places. Why: Duplicate messages, and one path skips
       errors.rs. Impact: medium.
-- [ ] **Split Report::from_error** — Files: `server/src/errors.rs`. Change:
+- [x] **Split Report::from_error** — Files: `server/src/errors.rs`. Change:
       Split the one long if-chain into one classifier for each source (sqlx,
       Discord, password hashing, io), each returning `Option<Report>`. Why: The
       function is long and hard to extend. Impact: low.
-- [ ] **Look up the target user once in operations** — Files:
+- [x] **Look up the target user once in operations** — Files:
       `server/src/operations.rs`. Change: `delete_user`, `restrict` and
       `RenameUser` each repeat "require username, look up by
       normalized_username, else unknown_user". Use one helper (or
       `accounts::user_id`). Move the `Operation` enum below the `use` lines.
       Why: Duplication. Impact: low.
-- [ ] **Remove duplicate lifecycle state** — Files: `server/src/operations.rs`,
+- [x] **Remove duplicate lifecycle state** — Files: `server/src/operations.rs`,
       `server/src/lifecycle.rs`, `server/src/server_info.rs`. Change:
       `Control.started`/`monotonic_started` copy
       `ServerInfo.came_online`/`started`. Inline the thin `graceful_stop`
       wrapper. `storage_healthy` repeats part of `Lifecycle::healthy`. Why:
       Duplicate state. Impact: low.
-- [ ] **One scheme helper and one start message** — Files:
+- [x] **One scheme helper and one start message** — Files:
       `server/src/server.rs`, `server/src/server_info.rs`, `server/src/web.rs`,
       `server/src/integrations/discord.rs`, `server/src/tls.rs`. Change: The
       `"https"`/`"http"` choice from `use_tls` is in server.rs, server_info.rs
@@ -773,7 +776,7 @@ bug first, as AGENTS.md says.
 
 #### Accounts (accounts/)
 
-- [ ] **Carry IP addresses as IpAddr, not String** — Files:
+- [x] **Carry IP addresses as IpAddr, not String** — Files:
       `server/src/transport.rs`, `server/src/accounts/mod.rs`,
       `server/src/accounts/crypto.rs`, `server/src/accounts/rate_limit.rs`,
       `server/src/web/socket.rs`, `server/src/public_http/mod.rs`,
@@ -783,30 +786,32 @@ bug first, as AGENTS.md says.
       `$1::text::inet` 5 times. Keep `IpAddr` throughout. Enable sqlx's
       `ipnet`/`ipnetwork` feature, or format only at the SQL bind. Why: A round
       trip through text, and an invalid IP can be represented. Impact: medium.
-- [ ] **Pass PublicConfig to accounts instead of AccountConfig** — Files:
+- [x] **Pass PublicConfig to accounts instead of AccountConfig** — Files:
       `server/src/web.rs`, `server/src/accounts/mod.rs`. Change: `AccountConfig`
       (secret, domain, use_tls, version, is_dev) copies `PublicConfig` and
       converts `Arc<str>` to String. Use `PublicConfig`. Why: A duplicate type.
       Impact: medium.
-- [ ] **Return Result from account handlers** — Files:
+- [x] **Return Result from account handlers** — Files:
       `server/src/accounts/mod.rs`. Change: Handlers return `Response` and use
       many `match ... { return HttpError::refused(...).json() }` blocks. "You
       must be logged in." appears 3 times in `identity_token`. Make inner
       functions return `Result<Response, HttpError>` and use `?`. Share the
       Retry-After insertion (3 copies) and the SEE_OTHER + no-store redirect
-      (logout, test_login). Why: Boilerplate. Impact: medium.
-- [ ] **Share the new-name checks of create_account and rename** — Files:
+      (logout, test_login). Why: Boilerplate. Impact: medium. Partly done: the
+      shared helpers are in, but the handlers still return `Response`, because
+      Retry-After depends on the error type.
+- [x] **Share the new-name checks of create_account and rename** — Files:
       `server/src/accounts/mod.rs`. Change: Both run normalize, the empty check,
       the lookalike key, and `similar_username` under the NewAccount lock. Put
       these in one function. Why: Duplicated validation that can drift. Impact:
       medium.
-- [ ] **Parse the Cookie header once** — Files: `server/src/accounts/mod.rs`,
+- [x] **Parse the Cookie header once** — Files: `server/src/accounts/mod.rs`,
       `server/src/cookie.rs`. Change: `session()` and `known_device()` each
       parse the Cookie header. Session and device cookies repeat the size check,
       the `rsplit`, the MAC check, and sign-and-format. Add `sign`/`verify`
       helpers in cookie.rs and one cookie lookup. Why: Duplicated security code.
       Impact: medium.
-- [ ] **One helper for counters behind a Mutex** — Files:
+- [x] **One helper for counters behind a Mutex** — Files:
       `server/src/accounts/lockout.rs`, `server/src/accounts/rate_limit.rs`,
       `server/src/lobby/chat.rs`, `server/src/web/client_errors.rs`. Change:
       `Mutex<Counter>` with
@@ -817,7 +822,7 @@ bug first, as AGENTS.md says.
 
 #### Lobby (lobby/)
 
-- [ ] **Treat friends like links and blocks** — Files:
+- [x] **Treat friends like links and blocks** — Files:
       `server/src/lobby/relationships.rs`, `server/src/lobby/tests.rs`. Change:
       `change_friend` locks the user row `FOR UPDATE`, checks `EXISTS`, then
       inserts or deletes. Links and blocks use `ON CONFLICT DO NOTHING` and
@@ -826,49 +831,49 @@ bug first, as AGENTS.md says.
       three tables. Also, `friends`, `blocked` and `linked_list` repeat the
       "usernames joined from a relation, ordered by LOWER" query. Why: Three
       copies of one operation, and a lock that is not needed. Impact: medium.
-- [ ] **One insert for lobby chat** — Files: `server/src/lobby/chat.rs`. Change:
+- [x] **One insert for lobby chat** — Files: `server/src/lobby/chat.rs`. Change:
       `lobby_chat` and `server_chat` each insert into `lobby_chat` and build the
       `ChatMessage`/`Outgoing` broadcast. `server_chat` uses the literal
       `'server'`. Make `server_chat` the one insert function, with a source
       parameter, and call it from `lobby_chat`. Why: Duplication. Impact: low.
-- [ ] **Move the TagSearch query out of dispatch** — Files:
+- [x] **Move the TagSearch query out of dispatch** — Files:
       `server/src/lobby/mod.rs`. Change: Move the inline SQL of the TagSearch
       arm in `dispatch` to its own function, like the other commands. Why:
       Consistency with the sibling arms. Impact: low.
 
 #### Public HTTP (public_http/)
 
-- [ ] **One helper for required path parameters** — Files:
+- [x] **One helper for required path parameters** — Files:
       `server/src/public_http/mod.rs`, `server/src/public_http/pages.rs`,
       `server/src/public_http/data.rs`. Change: "You must specify a seed."
       appears 3 times and "You must specify a tag." twice, each with
       `params.get(..).filter(|s| !s.is_empty())`. `pages::page` also normalizes
       the tag again, as `data::selection` does. Add
       `required(params, name, message)`. Why: Duplication. Impact: low.
-- [ ] **Build the game-list page table with one helper** — Files:
+- [x] **Build the game-list page table with one helper** — Files:
       `server/src/public_http/pages.rs`. Change:
       `PublicPageTable::Games { ... }` is written 4 times, mostly with empty
       `frequencies`, `players` and `statistics`. Add
       `games_table(list, api_path)` and set only what differs. Why: Duplication.
       Impact: low.
-- [ ] **Share route building for player paths** — Files:
+- [x] **Share route building for player paths** — Files:
       `server/src/public_http/mod.rs`. Change: The
       `/history/{player1}/.../{playerN}` loop is written twice, once for pages
       and once for the API. Add a helper that returns the paths. Why:
       Duplication. Impact: low.
-- [ ] **Remove the catalog wrapper and a redundant sort** — Files:
+- [x] **Remove the catalog wrapper and a redundant sort** — Files:
       `server/src/public_http/catalog.rs`, `server/src/public_http/pages.rs`,
       `server/src/public_http/replay.rs`. Change: `catalog::variant(i64)`
       converts back to u32, and both callers widen an i32 first. Call
       `hanabi_engine::get_variant_by_id` directly. `catalog::list` sorts
       `every_variant()` again, which is already sorted by id. Why: Needless
       indirection. Impact: low.
-- [ ] **Fix the misplaced doc comment** — Files:
+- [x] **Fix the misplaced doc comment** — Files:
       `server/src/public_http/mod.rs`. Change: "The export of a saved game. It
       is JSON, and so are its errors." is on `engine_page`. Move it to
       `export_handler`, and give `engine_page` its own line. Why: A stale
       comment. Impact: low.
-- [ ] **Split the long public routes test** — Files:
+- [x] **Split the long public routes test** — Files:
       `server/src/public_http/tests.rs`. Change:
       `public_database_routes_filters_privacy_exports_and_html` is about 540
       lines. Split it by concern (filters, sort, privacy, export, HTML), with a
@@ -876,25 +881,25 @@ bug first, as AGENTS.md says.
 
 #### WebSocket and dispatch (web/)
 
-- [ ] **One helper to send an error and close the socket** — Files:
+- [x] **One helper to send an error and close the socket** — Files:
       `server/src/web/socket.rs`. Change: "send an `ERROR` frame within
       `ERROR_SEND_TIMEOUT`, then close" is written 3 times: the version check in
       `websocket`, `refuse_session`, and the bootstrap failure in `connection`.
       The
       `Report::known(OPENING_CONNECTION, ..., SERVICE_UNAVAILABLE).response(true)`
       pattern repeats in `admit`. Add helpers. Why: Duplication. Impact: low.
-- [ ] **Trim Bootstrap and Admission** — Files: `server/src/web/socket.rs`,
+- [x] **Trim Bootstrap and Admission** — Files: `server/src/web/socket.rs`,
       `server/src/web/integration_tests.rs`. Change:
       `Bootstrap.name`/`normalized_name`/`bot` only copy `Account`.
       `Bootstrap.initial` is always one `LobbyStatus::Loading` frame.
       `Admission.id` repeats `account.id`. Keep the `Account`, return only
       `welcome` and `blocks`, and build the Loading frame at registration. Why:
       Pass-through fields. Impact: low.
-- [ ] **Compute the route once per request** — Files:
+- [x] **Compute the route once per request** — Files:
       `server/src/web/dispatch.rs`. Change: `answer` calls
       `routing::route(&message)` twice, and `dispatch` calls it a third time.
       Compute it once and pass it in. Why: Repeated work. Impact: low.
-- [ ] **Simplify protocol::parse** — Files: `server/src/web/protocol.rs`.
+- [x] **Simplify protocol::parse** — Files: `server/src/web/protocol.rs`.
       Change: `parse` makes a placeholder `Err("Unreadable request")`, then
       fills the fields through `&mut` out-parameters. Let `read` build and
       return the `Request`. Why: A clearer data flow. Impact: low.
@@ -903,9 +908,9 @@ bug first, as AGENTS.md says.
       the guard that `OnceLock::set` already gives. Why: Duplicate state.
       Impact: low.
 
-#### Integrations (integrations/)
+#### Integrations (integrations/) Not done: the flag is the only guard against a second start of the Discord bridge.
 
-- [ ] **Use LockSpace for the Discord message locks** — Files:
+- [x] **Use LockSpace for the Discord message locks** — Files:
       `server/src/integrations/discord.rs`. Change: `insert_message`,
       `delete_message` and `link_copy` each repeat begin, a raw
       `pg_advisory_xact_lock($1)` on a bigint, and commit. Use the `LockSpace`
@@ -913,14 +918,14 @@ bug first, as AGENTS.md says.
       which copies `server.pool`. Build the `CHAT_DELETED` broadcast and the
       `Fault::new(DiscordConfiguration, ...)` once each. Why: It bypasses the
       lock-namespace convention, and it repeats code. Impact: medium.
-- [ ] **Replace the graceful_stop bool with the stop reason** — Files:
+- [x] **Replace the graceful_stop bool with the stop reason** — Files:
       `server/src/integrations/mod.rs`, `server/src/integrations/discord.rs`.
       Change: A bool `graceful_stop` passes from
       `announce_restart`/`announce_stop` through `announce_shutdown` to the
       bridge, and the bridge's two format strings repeat each other. Pass one
       enum (or `StopReason`) and format one message. Why: A boolean parameter
       and duplicated text. Impact: low.
-- [ ] **Share the bounded-queue reporting in Alerts and Issues** — Files:
+- [x] **Share the bounded-queue reporting in Alerts and Issues** — Files:
       `server/src/integrations/alerts.rs`, `server/src/integrations/github.rs`.
       Change: Both `try_send` to a bounded queue and warn with the diagnostic ID
       when it is full. Callers repeat
@@ -931,7 +936,7 @@ bug first, as AGENTS.md says.
 
 #### Templates
 
-- [ ] **Name the Vite origin once** — Files: `server/templates/vite-dev.html`,
+- [x] **Name the Vite origin once** — Files: `server/templates/vite-dev.html`,
       `server/templates/main.html`, `server/templates/public-page-scripts.html`,
       `server/src/public_http/security.rs`, `server/src/public_http/pages.rs`.
       Change: `http://localhost:5173` is written 4 times in the templates and
@@ -940,7 +945,7 @@ bug first, as AGENTS.md says.
 
 #### Tests
 
-- [ ] **TestDb helpers for users and games** — Files:
+- [x] **TestDb helpers for users and games** — Files:
       `server/src/accounts/test_support.rs`, `server/src/store.rs`,
       `server/src/achievements.rs`, `server/src/public_http/tests.rs`,
       `server/src/lobby/tests.rs`, `server/src/archive_tests.rs`,
@@ -950,20 +955,21 @@ bug first, as AGENTS.md says.
       inserted by hand about 21 times (`INSERT INTO games(` in 6 test files,
       plus `lobby/tests.rs game()` and `archive_tests accepts_game`). Add
       `TestDb::users(&[..])` and `TestDb::game(...)` builders. Why: Copied test
-      setup. Impact: medium.
-- [ ] **One HTTP request helper for tests** — Files:
+      setup. Impact: medium. Partly done: `TestDb::users` is in. A game builder
+      would not shorten the varied game inserts.
+- [x] **One HTTP request helper for tests** — Files:
       `server/src/accounts/test_support.rs`, `server/src/accounts/tests.rs`,
       `server/src/public_http/tests.rs`, `server/src/operations_tests.rs`.
       Change: Each file has its own `request()`/`response()` (ConnectInfo, then
       the body to a String). Keep one shared helper. Why: Copied helpers.
       Impact: low.
-- [ ] **A test Identity constructor** — Files: `server/src/transport.rs`,
+- [x] **A test Identity constructor** — Files: `server/src/transport.rs`,
       `server/src/lobby/tests.rs`, `server/src/lifecycle_tests.rs`. Change: Test
       `Identity` values with `ip: "127.0.0.1"` are built by hand in
       `Session::new`, `lobby/tests.rs caller()`, `lifecycle_tests.rs` and
       `actors/protocol_tests.rs`. Add a `#[cfg(test)] Identity::test(id, name)`.
       Why: Copied test code. Impact: low.
-- [ ] **Share the Discord test setup** — Files:
+- [x] **Share the Discord test setup** — Files:
       `server/src/integrations/discord_tests.rs`. Change: Four tests repeat
       `Fixture::start`, then `MockDiscord::serve`, then `Bridge::start`, then
       `event(Resumed)`. The channel IDs
@@ -971,14 +977,14 @@ bug first, as AGENTS.md says.
       `configuration()`. The "posted messages of a channel" closure is written
       twice. Add one setup helper, constants, and one closure. Why: Copied test
       code. Impact: low.
-- [ ] **Move checkpoint tests and drop a legacy test** — Files:
+- [x] **Move checkpoint tests and drop a legacy test** — Files:
       `server/src/store.rs`, `server/src/checkpoint.rs`. Change: Move the
       encode/decode tests (`checkpoints_round_trip...`,
       `saves_write_only_new_entries...`) to checkpoint.rs. Delete the test that
       a legacy "head holds game start" is rejected. Under the rule against
       backwards compatibility, no such format exists. Why: Tests should sit next
       to their code, and the format is gone. Impact: low.
-- [ ] **Share the test server shutdown** — Files:
+- [x] **Share the test server shutdown** — Files:
       `server/src/web/test_support.rs`, `server/src/server.rs`. Change:
       `Fixture::close` copies the drain and shutdown sequence of server.rs. Call
       a shared function. Why: The test path can drift from production. Impact:
@@ -988,7 +994,7 @@ bug first, as AGENTS.md says.
 
 #### server/protocol
 
-- [ ] **Export the hand-size limits to TS** — Files:
+- [x] **Export the hand-size limits to TS** — Files:
       `server/protocol/src/lib.rs`, `packages/game/src/rules/hand.ts`. Change:
       Add `@game` to the `MAX_HAND_SIZE` and `MAX_NORMAL_HAND_SIZE` constants so
       that they are generated into `generated/protocol.ts`. Then make `hand.ts`
@@ -997,31 +1003,31 @@ bug first, as AGENTS.md says.
       `fewest_dealt` rule of `check_rules`). Why: The same limits are written in
       both Rust and TS, and AGENTS.md asks for shared values to live in
       `server/protocol`. Impact: medium.
-- [ ] **One source for the default card ranks** — Files:
+- [x] **One source for the default card ranks** — Files:
       `server/protocol/src/lib.rs`, `server/protocol/src/bin/generate.rs`.
       Change: Make the generator's `default_card_ranks` call `ranks()` (or the
       reverse) instead of building the `MIN_RANK..=MAX_RANK` range a second
       time. Why: The range is written twice. Impact: low.
-- [ ] **Derive `MAX_CLUE_COLORS`** — Files: `server/protocol/src/lib.rs`.
+- [x] **Derive `MAX_CLUE_COLORS`** — Files: `server/protocol/src/lib.rs`.
       Change: Compute the value from the colors that the catalog has, or check
       it against them in a test, instead of the literal 10 with the comment
       "every color of colors.json". Why: The value goes out of date when
       `colors.json` changes. Impact: low.
-- [ ] **Share the recipe word check** — Files: `server/protocol/src/recipe.rs`,
+- [x] **Share the recipe word check** — Files: `server/protocol/src/recipe.rs`,
       `server/engine/src/catalog.rs`. Change: Make `is_word` in `recipe.rs`
       `pub`, and use it in `RecipeSuits::new`. Also export the list of reserved
       rank codes once, and stop listing them again in the engine. Why: The same
       validation is written twice. Impact: low.
-- [ ] **Single `is_false` skip helper** — Files: `server/protocol/src/http.rs`.
+- [x] **Single `is_false` skip helper** — Files: `server/protocol/src/http.rs`.
       Change: Use the crate's `is_false` on `TextPart` in place of
       `std::ops::Not::not`. Why: It is the only field that skips a `false` value
       another way. Impact: low.
-- [ ] **Do not emit the game-library schemas twice** — Files:
+- [x] **Do not emit the game-library schemas twice** — Files:
       `server/protocol/src/bin/generate.rs`. Change: In `game_library()`, use
       the output of `game_library_schemas` directly. Remove the second module,
       whose exported set is the same as all the schemas. Why: It is redundant
       generator code. Impact: low.
-- [ ] **Fold the `From<…> for i32` impls into the macro** — Files:
+- [x] **Fold the `From<…> for i32` impls into the macro** — Files:
       `server/protocol/src/integers.rs`. Change: Make the
       `list_indexes`/`wire_integer!` macro produce the `From<CardRank>` and
       `From<ClueRank>` for `i32` conversions, and delete the hand-written impls.
@@ -1030,7 +1036,7 @@ bug first, as AGENTS.md says.
 
 #### server/engine — catalog, recipe, naming
 
-- [ ] **One helper for the default clue colors of a suit** — Files:
+- [x] **One helper for the default clue colors of a suit** — Files:
       `server/engine/src/catalog.rs`, `server/engine/src/naming.rs`. Change:
       Move the rule "a suit is touched by its own color unless it is all-colors,
       no-colors, or prism" into one function. Call it from `suit()`,
@@ -1038,7 +1044,7 @@ bug first, as AGENTS.md says.
       times in Rust, and twice more in TS (`getSuitClueColors` and the
       `takesOwnColor` part of `getDarkSuitJson` in
       `packages/game/src/suitsInit.ts`). Impact: medium.
-- [ ] **Store the variant flags as a set of `RecipeFlag`** — Files:
+- [x] **Store the variant flags as a set of `RecipeFlag`** — Files:
       `server/engine/src/catalog.rs`, `server/engine/src/recipe.rs`,
       `server/engine/src/equivalence.rs`. Change: Replace the boolean fields
       that repeat each `RecipeFlag` with one `RecipeFlags` bitset or
@@ -1049,27 +1055,27 @@ bug first, as AGENTS.md says.
       section of AGENTS.md makes each of them a place to update for every new
       rule. Note that `examples/catalog.rs` serializes `Variant` to compare it.
       Impact: high.
-- [ ] **Handle a poisoned registry lock the same way everywhere** — Files:
+- [x] **Handle a poisoned registry lock the same way everywhere** — Files:
       `server/engine/src/catalog.rs`. Change: Make `every_variant` return the
       `Result` that `read_registry` gives, not an empty list. Make `add_variant`
       use the shared poisoned-lock error, not a second copy of it. Why: A
       poisoned lock fails silently in one place only. Impact: low.
-- [ ] **Remove the dead parameter of `clue_ranks_without`** — Files:
+- [x] **Remove the dead parameter of `clue_ranks_without`** — Files:
       `server/engine/src/recipe.rs`. Change: Every caller passes `&[]`, so
       remove the parameter, or replace the function with the plain clue-rank
       list. Why: The parameter is never used. Impact: low.
-- [ ] **Tidy the Sudoku and dark checks in `check_rules`** — Files:
+- [x] **Tidy the Sudoku and dark checks in `check_rules`** — Files:
       `server/engine/src/recipe.rs`. Change: Remove the second `.min(MAX_RANK)`
       on `top_rank`, which the `> MAX_RANK` check before it already covers.
       Build `dark_suffix` only on the error path, not once per loop. Merge the
       near-identical loops for inverted and reversed suits into one loop over
       the flag. Why: The function does extra work and repeats loops. Impact:
       low.
-- [ ] **Name the values of `Behavior.hidden`** — Files:
+- [x] **Name the values of `Behavior.hidden`** — Files:
       `server/engine/src/recipe.rs`. Change: Replace the `u8` with the magic
       values 0, 1, and 2 with a small enum. Why: Invalid values are possible,
       and the meaning of each number is not clear where it is read. Impact: low.
-- [ ] **Move the naming tables to protocol constants** — Files:
+- [x] **Move the naming tables to protocol constants** — Files:
       `server/engine/src/naming.rs`, `packages/game/src/recipeName.ts`. Change:
       Put the data tables `SUIT_SETS`, `MIX_NAMES`, `RANK_WORDS`,
       `TOTALLY_BLIND`, and the flag display names (`flag_name` and
@@ -1078,11 +1084,11 @@ bug first, as AGENTS.md says.
       written in Rust and TS, and AGENTS.md asks for values shared with clients
       to come from protocol. This also removes one "Variant order" update point.
       Impact: medium.
-- [ ] **Derive `MATRYOSHKA_SUIT_IDS`** — Files:
+- [x] **Derive `MATRYOSHKA_SUIT_IDS`** — Files:
       `server/engine/src/equivalence.rs`, `server/engine/src/naming.rs`. Change:
       Take the list from the largest Matryoshka set in `SUIT_SETS`. Why: The
       same list is written twice. Impact: low.
-- [ ] **Reuse the catalog suit cache in equivalence** — Files:
+- [x] **Reuse the catalog suit cache in equivalence** — Files:
       `server/engine/src/equivalence.rs`, `server/engine/src/catalog.rs`.
       Change: Delete the `recipe_suits()` cache in `equivalence.rs`, and use the
       `RecipeSuits` of the catalog. In `same_colors`, use the `colors` of
@@ -1093,38 +1099,38 @@ bug first, as AGENTS.md says.
 
 #### server/engine — game, rules, types
 
-- [ ] **Reuse `ends_by_termination` in `check_end`** — Files:
+- [x] **Reuse `ends_by_termination` in `check_end`** — Files:
       `server/engine/src/game.rs`. Change: Replace
       `matches!(Timeout | TerminatedByPlayer | TerminatedByVote | IdleTimeout)`
       with `ends_by_termination`. Why: The list is written twice, and the copies
       can drift apart. Impact: low.
-- [ ] **Compute the deck move once** — Files: `server/engine/src/game.rs`.
+- [x] **Compute the deck move once** — Files: `server/engine/src/game.rs`.
       Change: Move the identical `deck_move` computation of `validate_action`
       and `apply_action` into one helper. Why: The same logic is written twice.
       Impact: low.
-- [ ] **Add a `max_clue_tokens` helper** — Files: `server/engine/src/game.rs`.
+- [x] **Add a `max_clue_tokens` helper** — Files: `server/engine/src/game.rs`.
       Change: Replace the four or so copies of `MAX_CLUES * clue_cost(state)`,
       and the `clue_cost_for` copy in `create_game`, with one function. Why: The
       formula is repeated. Impact: low.
-- [ ] **Remove the dead time-control range check** — Files:
+- [x] **Remove the dead time-control range check** — Files:
       `server/engine/src/game.rs`. Change: Delete the range check in
       `validate_options`. `BaseSeconds` and `PerTurnSeconds` are bounded wire
       integers that cannot be out of range. Why: The code cannot run. Impact:
       low.
-- [ ] **Use the hand-size constants in `normal_hand_size`** — Files:
+- [x] **Use the hand-size constants in `normal_hand_size`** — Files:
       `server/engine/src/game.rs`. Change: Use `MAX_NORMAL_HAND_SIZE` and a
       value derived from it, not the literals 5 and 4. Why: The constant exists
       in protocol, and AGENTS.md asks for it to be used. Impact: low.
-- [ ] **Type the completion timing** — Files: `server/engine/src/game.rs`.
+- [x] **Type the completion timing** — Files: `server/engine/src/game.rs`.
       Change: Use the protocol's millisecond or clock types in
       `CompletionTiming` in place of raw `i64`. Then delete the range checks of
       `validate_timing`. Why: The type can then reject invalid values. Impact:
       low.
-- [ ] **Drop the `MAX_SAFE_INTEGER` re-export** — Files:
+- [x] **Drop the `MAX_SAFE_INTEGER` re-export** — Files:
       `server/engine/src/game.rs`. Change: Remove
       `pub(crate) use MAX_SAFE_INTEGER`, and import the constant from protocol
       where it is used. Why: The re-export is not needed. Impact: low.
-- [ ] **Reuse `next_sudoku_rank` and the "free ranks" filter** — Files:
+- [x] **Reuse `next_sudoku_rank` and the "free ranks" filter** — Files:
       `server/engine/src/rules.rs`. Change: In `needed_ranks`, call
       `next_sudoku_rank` in place of `stack % size + 1`. Move the "free ranks"
       filter, which `needed_ranks` and `calculate_max_score` share, into one
@@ -1132,31 +1138,31 @@ bug first, as AGENTS.md says.
       `check_rules` forbids Sudoku with reversed suits. Use `MIN_RANK` in place
       of the literal 1 in `slot(start - 1)`. Why: There is duplicated and dead
       logic. Impact: low.
-- [ ] **Make `EngineEvent::Clue` unable to hold both clue fields** — Files:
+- [x] **Make `EngineEvent::Clue` unable to hold both clue fields** — Files:
       `server/engine/src/types.rs`. Change: Replace `clue: Option<Clue>` plus
       `clue_type: Option<ClueType>` with one enum, like `VisibleClue` (full
       clue, type only, or hidden). Why: Today both fields can be `Some`, which
       is an invalid state. Impact: medium.
-- [ ] **Use `usize` or `PlayerIndex` in `Recipient`** — Files:
+- [x] **Use `usize` or `PlayerIndex` in `Recipient`** — Files:
       `server/engine/src/visibility.rs`. Change: Store player indexes as
       `PlayerIndex` or `usize`, not `i32`, and remove the unused `Serialize` and
       `Deserialize` derives. Why: The callers in `server/src/actors/play.rs`
       convert to `i32`, and the engine converts the value back. Impact: low.
-- [ ] **One `CardOrder` constructor that panics** — Files:
+- [x] **One `CardOrder` constructor that panics** — Files:
       `server/engine/src/types.rs`, `server/engine/src/wire.rs`. Change: Make
       `target_card` and `card()` in `wire.rs` share one helper around
       `CardOrder::new(...).expect(...)`. Why: The code is duplicated. Impact:
       low.
-- [ ] **Make `create_shuffled_deck` reuse its sibling** — Files:
+- [x] **Make `create_shuffled_deck` reuse its sibling** — Files:
       `server/engine/src/setup.rs`. Change: Make `create_shuffled_deck` call
       `prepare_deck_and_players`, or make both share one core, instead of
       copying its body. Why: The code is duplicated. Impact: low.
-- [ ] **Narrow the engine-only exports** — Files: `server/engine/src/lib.rs`,
+- [x] **Narrow the engine-only exports** — Files: `server/engine/src/lib.rs`,
       `server/engine/src/rules.rs`. Change: Make `has_remaining_play`, `index`,
       `num_copies_of_card`, and `does_card_match_clue` `pub(crate)`. A grep
       finds no use outside the engine. Why: This makes the public API smaller.
       Impact: low.
-- [ ] **Move the Go random table into the engine** — Files:
+- [x] **Move the Go random table into the engine** — Files:
       `packages/data/src/json/goRandom.json`,
       `packages/data/src/json/goRandom.LICENSE`, `server/engine/src/random.rs`,
       `turbo.json`. Change: Move both files next to `random.rs`, and update the
@@ -1165,7 +1171,7 @@ bug first, as AGENTS.md says.
 
 #### server/engine — tests and examples
 
-- [ ] **Share the test helpers** — Files: `server/engine/examples/games.rs`,
+- [x] **Share the test helpers** — Files: `server/engine/examples/games.rs`,
       `server/engine/tests/random_recipes.rs`,
       `server/engine/tests/boundaries.rs`,
       `server/engine/tests/clue_visibility.rs`, `server/engine/tests/support/`.
@@ -1173,7 +1179,7 @@ bug first, as AGENTS.md says.
       the `PlayerAction` helpers built from JSON (including `card()`) into
       `tests/support`, and include that module from the example. Why: The same
       helpers are copied in three or four files. Impact: medium.
-- [ ] **Stop recomputing engine values in `random_recipes`** — Files:
+- [x] **Stop recomputing engine values in `random_recipes`** — Files:
       `server/engine/tests/random_recipes.rs`, `server/engine/src/game.rs`.
       Change: Expose `hand_size`, or test through a public API, instead of
       computing the hand size again. Get the suit IDs from the catalog instead
@@ -1182,44 +1188,44 @@ bug first, as AGENTS.md says.
 
 #### packages/game — variants and recipes
 
-- [ ] **Default the flags generically in `createVariant` and the suit setup** —
+- [x] **Default the flags generically in `createVariant` and the suit setup** —
       Files: `packages/game/src/variantsInit.ts`,
       `packages/game/src/suitsInit.ts`. Change: Replace the 18 or so lines of
       `x = desc.x ?? false` (and 7 in `suitsInit.ts`) with one loop over a list
       of flag keys, or a spread over defaults. Why: This removes about 25 lines
       and one "Variant order" update point. Impact: medium.
-- [ ] **Reuse `DARK_SUIT_KEY_SUFFIX`** — Files:
+- [x] **Reuse `DARK_SUIT_KEY_SUFFIX`** — Files:
       `packages/game/src/suitsInit.ts`, `packages/game/src/recipeDeck.ts`.
       Change: Build the ID of a dark suit with the exported constant, not a
       second copy of the string. Why: The value is duplicated. Impact: low.
-- [ ] **Fix the stale `Pip.hanabiAltBlue7` comment** — Files:
+- [x] **Fix the stale `Pip.hanabiAltBlue7` comment** — Files:
       `packages/game/src/enums/Pip.ts`. Change: Remove "// Currently unused".
       `variantsInit.ts` lists the pip in its pip order, and `client-core` draws
       it. Why: The comment is stale. Impact: low.
 
 #### packages/game — rules
 
-- [ ] **Use `MIN_RANK` and `MAX_RANK` in the rank rules** — Files:
+- [x] **Use `MIN_RANK` and `MAX_RANK` in the rank rules** — Files:
       `packages/game/src/rules/playStacks.ts`,
       `packages/game/src/rules/deck.ts`. Change: In `getNextPlayableRanksAfter`,
       replace the literals `[2, 4]`, `[1, 5, START]`, 1, and 5 with derived
       values. In `getUsualNumCopiesOfCard`, merge the separate cases 2, 3, and
       4, and replace the literal ranks 1 and 5. Why: These are magic numbers for
       values that protocol already exports. Impact: low.
-- [ ] **One helper for the clue-starved clue value** — Files:
+- [x] **One helper for the clue-starved clue value** — Files:
       `packages/game/src/rules/clueTokens.ts`. Change: Move
       `clueStarved ? 0.5 : 1`, which two functions repeat, into one function.
       Why: The code is duplicated. Impact: low.
-- [ ] **Share the blind check of the clue matchers** — Files:
+- [x] **Share the blind check of the clue matchers** — Files:
       `packages/game/src/rules/clues.ts`. Change: Make
       `isCardTouchedByClueColor` and `isCardTouchedByClueRank` leave out the
       blind check, and keep it only in `isCardTouchedByClue`, or move it into
       one helper. Why: The same check is written three times. Impact: low.
-- [ ] **Merge `canCardPossiblyBeFromCluesOnly` and `…FromEmpathy`** — Files:
+- [x] **Merge `canCardPossiblyBeFromCluesOnly` and `…FromEmpathy`** — Files:
       `packages/game/src/rules/card.ts`. Change: Make one function that takes
       the list of possibilities. Why: The two bodies are identical apart from
       the field that they read. Impact: low.
-- [ ] **Bundle the play-stack parameters** — Files:
+- [x] **Bundle the play-stack parameters** — Files:
       `packages/game/src/rules/card.ts`, `packages/game/src/rules/stats.ts`,
       `packages/game/src/reducers/knownTrashReducer.ts`,
       `packages/game/src/reducers/gameReducer.ts`. Change: Pass one object, such
@@ -1228,18 +1234,18 @@ bug first, as AGENTS.md says.
       with the variant and card counts, instead of six separate parameters
       through many functions. Why: Long, repeated parameter lists make mistakes
       easy and repeat code. Impact: medium.
-- [ ] **Remove the dead `suit` lookups and reuse `isLastCopy`** — Files:
+- [x] **Remove the dead `suit` lookups and reuse `isLastCopy`** — Files:
       `packages/game/src/rules/card.ts`, `packages/game/src/rules/stats.ts`.
       Change: Delete the `suit === undefined` lookups in `isCardCritical` and
       `getDoubleDiscardCard`, whose values are never used. Make the last-copy
       check in `getDoubleDiscardCard` use `getDiscardHelpers().isLastCopy`. Why:
       There is dead and duplicated logic. Impact: low.
-- [ ] **Merge the Up and Down walks of the reversible rules** — Files:
+- [x] **Merge the Up and Down walks of the reversible rules** — Files:
       `packages/game/src/rules/variants/reversible.ts`. Change: Replace
       `walkUp`/`walkDown` and the copied Up/Down blocks of
       `reversibleGetRanksUsefulForMaxScore` with one function that takes the
       direction. Why: The logic is mirrored by copying. Impact: low.
-- [ ] **One Sudoku assignment solver** — Files:
+- [x] **One Sudoku assignment solver** — Files:
       `packages/game/src/rules/variants/sudoku.ts`. Change: The recursive
       `bestAssignmentScore` and the iterative solver in
       `sudokuGetMaxScorePerStack` both solve the same problem: they assign
@@ -1252,11 +1258,11 @@ bug first, as AGENTS.md says.
 
 #### packages/game — reducers and types
 
-- [ ] **Merge the identical turn cases** — Files:
+- [x] **Merge the identical turn cases** — Files:
       `packages/game/src/reducers/turnReducer.ts`. Change: Put `"play"`,
       `"discard"`, and `"misplay"` in one case, because their bodies are the
       same. Why: The code is duplicated. Impact: low.
-- [ ] **Share the hand removal of play and discard** — Files:
+- [x] **Share the hand removal of play and discard** — Files:
       `packages/game/src/reducers/gameReducer.ts`. Change: Move the code that
       removes the card from the hand, computes `slot` with `isDeckMove`, finds
       the card state, and computes `touched` into one helper. The `"play"` and
@@ -1264,33 +1270,34 @@ bug first, as AGENTS.md says.
       shared fields (giver, target, segment, list, negativeList) once and spread
       them into each kind of clue. Why: About 40 lines are duplicated. Impact:
       medium.
-- [ ] **Remove the dead branch of `revealCard`** — Files:
+- [x] **Remove the dead branch of `revealCard`** — Files:
       `packages/game/src/reducers/cardsReducer.ts`. Change: `revealCard` returns
       `true` whenever both values are defined, because its second `if` also
       returns `true`. Replace it with
       `suitIndex !== undefined && rank !== undefined`. Why: The code and its
       comment are misleading. Impact: low.
-- [ ] **One filter for the possibility lists** — Files:
+- [x] **One filter for the possibility lists** — Files:
       `packages/game/src/reducers/cardPossibilitiesReducer.ts`. Change: Apply
       the three identical
       `filter(([suitIndex, rank]) => isCardTouchedByClue(...) === positive)`
       calls through one local function. Why: The code is duplicated. Impact:
       low.
-- [ ] **Move the test-only helpers out of src** — Files:
+- [x] **Move the test-only helpers out of src** — Files:
       `packages/game/src/reducers/reducerHelpers.ts`,
       `packages/game/src/reducers/initialStates/initialGameStateTest.ts`,
       `packages/game/src/reducers/gameReducer.test.ts`. Change: Only
       `gameReducer.test.ts` uses `getEfficiencyFromGameState` and
       `getInitialGameStateTest`. Inline them there, or move them into the test
       file, and delete both modules. Why: The library has dead modules. Impact:
-      low.
-- [ ] **Drop the `MsgClue` alias module** — Files:
+      low. Partly done: client-game tests use both helpers, so they moved to the
+      `testing` entry.
+- [x] **Drop the `MsgClue` alias module** — Files:
       `packages/game/src/types/MsgClue.ts`,
       `packages/game/src/types/HiddenClue.ts`,
       `packages/game/src/gameEvents.ts`. Change: `MsgClue` is a one-line alias
       of `WireClue`. Import the generated type directly and delete the file.
       Why: This is needless indirection. Impact: low.
-- [ ] **Remove the orphan comment** — Files:
+- [x] **Remove the orphan comment** — Files:
       `packages/game/src/types/gameActions.ts`. Change: Delete "/** One time per
       player, in seat order. */", which no longer documents a field. Why: The
       comment is stale. Impact: low.
@@ -1299,7 +1306,7 @@ bug first, as AGENTS.md says.
 
 #### Reduced motion
 
-- [ ] **Bug: CardFace ignores "Reduced motion" outside the hands** — Files:
+- [x] **Bug: CardFace ignores "Reduced motion" outside the hands** — Files:
       `packages/client-game/src/newUi/Card.tsx`,
       `packages/client-game/src/newUi/Hands.tsx`,
       `packages/client-game/src/newUi/ClueToken.tsx`,
@@ -1313,7 +1320,7 @@ bug first, as AGENTS.md says.
       their unread-note dot fade and highlight outline still play when "Reduced
       motion" is on. This breaks the AGENTS.md rule, and it also removes a prop
       that is passed through several layers. Impact: high.
-- [ ] **Read the setting with the hook, not store.getState()** — Files:
+- [x] **Read the setting with the hook, not store.getState()** — Files:
       `packages/client-game/src/newUi/LeaderDirection.tsx`,
       `packages/client-game/src/newUi/LeaderMenu.tsx`,
       `packages/client-game/src/newUi/Menu.tsx`,
@@ -1325,8 +1332,10 @@ bug first, as AGENTS.md says.
       pass the value down. Why: Every other component reads the setting with the
       hook and re-renders when it changes. These four read it without a
       subscription, so a change to the setting is not seen until something else
-      re-renders. Impact: medium.
-- [ ] **PlayerClock uses the hook, not a prop** — Files:
+      re-renders. Impact: medium. Done with `isReducedMotion()` instead of the
+      hook: these reads run in effects and cleanups, where a hook would restart
+      the animations.
+- [x] **PlayerClock uses the hook, not a prop** — Files:
       `packages/client-game/src/newUi/PlayerClock.tsx`,
       `packages/client-game/src/newUi/NameColumn.tsx`. Change: Have
       `LowTimeFlash` call `useReducedMotion()` (as `PauseButton` in the same
@@ -1335,7 +1344,7 @@ bug first, as AGENTS.md says.
       pause action, so that the `ignorePause` no-op callback can go. Why: The
       file has two ways to read one setting, and one of them is a prop that
       exists only to be threaded through. Impact: low.
-- [ ] **One helper for the opacity fade style** — Files:
+- [x] **One helper for the opacity fade style** — Files:
       `packages/client-game/src/newUi/CardBadges.tsx`,
       `packages/client-game/src/newUi/ClueLog.tsx`,
       `packages/client-game/src/newUi/ClueMenu.tsx`,
@@ -1352,7 +1361,7 @@ bug first, as AGENTS.md says.
       next to `getOpacityTransition` in client-core `FadeLayer.tsx` (`FadeLayer`
       repeats it at lines 55–56). Use it at the 14 copies. Why: The same two
       lines are copied 14 times. Impact: medium.
-- [ ] **ReplayToggle's getFadeStyle duplicates getTabPanelStyle** — Files:
+- [x] **ReplayToggle's getFadeStyle duplicates getTabPanelStyle** — Files:
       `packages/client-game/src/newUi/ReplayToggle.tsx`,
       `packages/client-game/src/newUi/Tabs.tsx`. Change: Delete the local
       `getFadeStyle` in `ReplayToggle` and call
@@ -1360,7 +1369,7 @@ bug first, as AGENTS.md says.
       motion.ts with a general name (for example `getVisibilityFadeStyle`). Why:
       The two functions have the same body (opacity plus
       `getVisibilityTransition`). Impact: low.
-- [ ] **PlayerLog and ReconnectingPanel reimplement useFade** — Files:
+- [x] **PlayerLog and ReconnectingPanel reimplement useFade** — Files:
       `packages/client-game/src/newUi/PlayerLog.tsx`,
       `packages/client-game/src/newUi/ReconnectingPanel.tsx`. Change: In
       PlayerLog, use `useFade(backdropRef, { reducedMotion, fadesIn: true })`
@@ -1370,16 +1379,16 @@ bug first, as AGENTS.md says.
       effect. Why: Both copy the fade-in and the `fadeOutCopy` cleanup of
       `useFade` line for line, including the read of the computed opacity.
       Impact: low.
-- [ ] **ChainIcon names its overshoot ease** — Files:
+- [x] **ChainIcon names its overshoot ease** — Files:
       `packages/client-game/src/newUi/ChainIcon.tsx`. Change: Replace the inline
       `tw:ease-[cubic-bezier(0.34,1.8,0.64,1)]` with `EASE_OUT_BACK` from
       motion.ts, or with a named constant beside it if the stronger overshoot is
       intended. Why: Every other overshoot uses the named constant. Impact: low.
-- [ ] **SendingMark names its ripple easing** — Files:
+- [x] **SendingMark names its ripple easing** — Files:
       `packages/client-game/src/newUi/SendingMark.tsx`. Change: Move
       `"cubic-bezier(0.22, 1, 0.36, 1)"` to a named constant (in motion.ts if it
       is shared). Why: Easings are named once in motion.ts. Impact: low.
-- [ ] **MenuCaret uses the shared transition helper** — Files:
+- [x] **MenuCaret uses the shared transition helper** — Files:
       `packages/client-game/src/newUi/Menu.tsx`. Change: Build the caret's
       transition from the same open/close duration helper that the menu fade
       uses, instead of a hand-written string with both durations. Why: The open
@@ -1387,7 +1396,7 @@ bug first, as AGENTS.md says.
 
 #### Cards
 
-- [ ] **Card3d drops the perspective prop and shares the lean transform** —
+- [x] **Card3d drops the perspective prop and shares the lean transform** —
       Files: `packages/client-game/src/newUi/Card3d.tsx`,
       `packages/client-game/src/newUi/Card.tsx`,
       `packages/client-game/src/newUi/Card3d.test.tsx`. Change: Card3d reads
@@ -1396,21 +1405,21 @@ bug first, as AGENTS.md says.
       transform string from `getLeanTransform` (Card.tsx) and the `lean` of
       `poseCard` (Card3d.tsx) into one function. Why: The prop is always the
       same value, and the transform is written twice. Impact: medium.
-- [ ] **Move Card3d's pure geometry to card3d.ts** — Files:
+- [x] **Move Card3d's pure geometry to card3d.ts** — Files:
       `packages/client-game/src/newUi/Card3d.tsx`. Change: Move the roughly 330
       lines of pure pose and shading math, which use no React, into the existing
       `card3d.ts`. Why: The component file would then hold only the component,
       and the math can be tested without a DOM. Impact: low.
-- [ ] **One suit fill for DirectionArrow and InvertedSign** — Files:
+- [x] **One suit fill for DirectionArrow and InvertedSign** — Files:
       `packages/client-game/src/newUi/CardCorner.tsx`. Change: Make one small
       `SuitFill` helper or component for the gradient-or-solid fill that both
       `DirectionArrow` and `InvertedSign` build. Why: The same gradient and
       solid-fill code is copied. Impact: medium.
-- [ ] **Remove the unused "topLeft" badge corner** — Files:
+- [x] **Remove the unused "topLeft" badge corner** — Files:
       `packages/client-game/src/newUi/CardBadges.tsx`. Change: Delete the
       `"topLeft"` case of `getBadgeStyle`. No caller passes it. Why: Dead code.
       Impact: low.
-- [ ] **One helper for a fill in colorblind mode** — Files:
+- [x] **One helper for a fill in colorblind mode** — Files:
       `packages/client-game/src/newUi/Card.tsx`,
       `packages/client-game/src/newUi/CardCorner.tsx`,
       `packages/client-game/src/newUi/ClueMenu.tsx`,
@@ -1421,7 +1430,7 @@ bug first, as AGENTS.md says.
       (`getEmptyStackStyle`). The sibling `.ts` modules cardFace.ts,
       clueMarkers.ts, and drawCards.ts have the same copy. Why: The choice is
       written 10 times. Impact: low.
-- [ ] **Split PossibleCards.tsx on its seam** — Files:
+- [x] **Split PossibleCards.tsx on its seam** — Files:
       `packages/client-game/src/newUi/PossibleCards.tsx`. Change: Keep
       `Possibilities` and its chips (the pips on a card's face) in
       PossibleCards.tsx. Move `PossibleCardsBubble`, `PossibleCardsGrid`,
@@ -1430,28 +1439,28 @@ bug first, as AGENTS.md says.
       `getHandsRoom`) to `PossibleCardsBubble.tsx`. Why: At 1218 lines, the file
       holds two unrelated components, with a portal, positioning, and module
       state. Impact: low.
-- [ ] **The bubble uses getOpacityTransition** — Files:
+- [x] **The bubble uses getOpacityTransition** — Files:
       `packages/client-game/src/newUi/PossibleCards.tsx`. Change: Build the
       `opacity … , translate …` transition at lines 1107–1109 from one helper
       that takes the property list, instead of writing out both open and close
       durations. Why: It is a hand-written copy of the open/close timing.
       Impact: low.
-- [ ] **CardNote looks up the unread note once** — Files:
+- [x] **CardNote looks up the unread note once** — Files:
       `packages/client-game/src/newUi/CardNote.tsx`. Change: Compute
       `unreadNotes.has(order)` once per render. Why: It is computed twice.
       Impact: low.
 
 #### Hands, clues, and logs
 
-- [ ] **ClueLog uses FadeLayer for its match layers** — Files:
+- [x] **ClueLog uses FadeLayer for its match layers** — Files:
       `packages/client-game/src/newUi/ClueLog.tsx`. Change: Replace the
       hand-written match-color layers (opacity plus `getOpacityTransition`) with
       `FadeLayer`. Why: They reimplement FadeLayer exactly. Impact: low.
-- [ ] **One row component for ClueList and ActionList** — Files:
+- [x] **One row component for ClueList and ActionList** — Files:
       `packages/client-game/src/newUi/ClueLog.tsx`. Change: Extract the shared
       `li` > `button` row markup and classes of `ClueList` and `ActionList` into
       one `LogRow` component. Why: The two lists copy the row. Impact: medium.
-- [ ] **PlayerLog uses token colors and ClueLog's tint colors** — Files:
+- [x] **PlayerLog uses token colors and ClueLog's tint colors** — Files:
       `packages/client-game/src/newUi/PlayerLog.tsx`,
       `packages/client-game/src/newUi/ClueLog.tsx`. Change: Replace the raw
       `rgb(134_239_172)`, `rgb(252_165_165)`, `rgb(248_113_113/22%)`, and
@@ -1460,18 +1469,18 @@ bug first, as AGENTS.md says.
       tokens). Share the green and red with ClueLog's `rgb(74_222_128/…)` and
       `rgb(248_113_113/…)` through named tokens. Why: AGENTS.md asks for token
       colors. The same reds and greens are written in two files. Impact: low.
-- [ ] **One component for empty hand slots** — Files:
+- [x] **One component for empty hand slots** — Files:
       `packages/client-game/src/newUi/Hands.tsx`. Change: Make one `EmptySlot`
       component for the dashed placeholder that the queued slot and the dragged
       slot both draw. Why: The markup is copied. Impact: low.
-- [ ] **NotePopup helpers take values, not all HandsProps** — Files:
+- [x] **NotePopup helpers take values, not all HandsProps** — Files:
       `packages/client-game/src/newUi/NotePopup.tsx`,
       `packages/client-game/src/newUi/Hands.tsx`. Change: `useNotePopup`,
       `getFaceNote`, and `hasNotePopup` take the few values that they read
       (`popupCard`, `onClosePopup`, `notes`, `ourNotes`, `onEditNote`), not the
       whole `props: HandsProps`. Why: Each helper is coupled to the whole Hands
       prop bag. That makes them hard to reuse and to test. Impact: low.
-- [ ] **NotePopup's button reuses the menu item layout** — Files:
+- [x] **NotePopup's button reuses the menu item layout** — Files:
       `packages/client-game/src/newUi/NotePopup.tsx`,
       `packages/client-game/src/newUi/LeaderMenu.tsx`. Change: Build NotePopup's
       button from the shared layout part of `MENU_ICON_ITEM_CLASS` (split layout
@@ -1479,18 +1488,18 @@ bug first, as AGENTS.md says.
       `tw:flex tw:items-center tw:gap-2.5 ${MENU_ITEM_CLASS}`. Write
       LeaderMenu's `ITEM_CLASS` as `tw:group ${MENU_ICON_ITEM_CLASS}`. Why: Both
       rewrite the class string that already exists. Impact: low.
-- [ ] **ClueMenu shares its button class** — Files:
+- [x] **ClueMenu shares its button class** — Files:
       `packages/client-game/src/newUi/ClueMenu.tsx`. Change: Put the long class
       string that the flashlight button and the actions button share in one
       constant. Why: The string is copied. Impact: low.
-- [ ] **ClueRail and ClueToken tidy-ups** — Files:
+- [x] **ClueRail and ClueToken tidy-ups** — Files:
       `packages/client-game/src/newUi/ClueRail.tsx`,
       `packages/client-game/src/newUi/ClueToken.tsx`. Change: In ClueRail,
       derive `CLUE_EDGE_CLASS` from `CLUE_EDGE_COLOR`, or use one of them, and
       remove the extra null checks inside `place()`. In ClueToken, name the
       ratios of `ClueBadge` (0.3, 0.15, 0.75) and `size * 0.66`. Why: One color
       is named twice, and the sizes are unnamed numbers. Impact: low.
-- [ ] **NameColumn uses HOVER_CLASS** — Files:
+- [x] **NameColumn uses HOVER_CLASS** — Files:
       `packages/client-game/src/newUi/NameColumn.tsx`. Change: Replace
       `tw:duration-150` in `NameChipHoverLayer` with `HOVER_CLASS` (120 ms).
       Merge the two near-identical spans of `NameChip`. Why: Hover timing is
@@ -1499,7 +1508,7 @@ bug first, as AGENTS.md says.
 
 #### Deck, discard pile, and table
 
-- [ ] **Move ZoneState and ZoneLabel to DropZones.tsx** — Files:
+- [x] **Move ZoneState and ZoneLabel to DropZones.tsx** — Files:
       `packages/client-game/src/newUi/SharedCards.tsx`,
       `packages/client-game/src/newUi/DropZones.tsx`,
       `packages/client-game/src/newUi/DiscardPile.tsx`,
@@ -1509,14 +1518,14 @@ bug first, as AGENTS.md says.
       SharedCards.tsx, and SharedCards.tsx imports `DROP_ZONE_FADE_MILLISECONDS`
       from DropZones.tsx. That is an import cycle, and the drop-zone code lives
       in the play-area file. Impact: medium.
-- [ ] **Extract PlayStack from PlayArea** — Files:
+- [x] **Extract PlayStack from PlayArea** — Files:
       `packages/client-game/src/newUi/SharedCards.tsx`. Change: Move the about
       180-line body of `stacks.map(...)` in `PlayArea` into a `PlayStack`
       component. Also move the empty stack (`below`) into an `EmptyStack`
       component, and name its `cardWidth * 0.6` pip and the `-6` tab offset in
       `SlotTab`. Why: The map body is the largest JSX block in the file, and its
       numbers are unnamed. Impact: low.
-- [ ] **Deck's card-back class is one constant** — Files:
+- [x] **Deck's card-back class is one constant** — Files:
       `packages/client-game/src/newUi/Deck.tsx`. Change: Put
       `tw:shadow-[inset_0_0_0_3px_var(--card-ink),inset_0_0_0_4px_rgb(255_255_255/18%)] tw:ring-1 tw:ring-game-text/80`
       in one constant, and use it in `CardBack`, `topClass`, and `DeckResult`.
@@ -1528,8 +1537,10 @@ bug first, as AGENTS.md says.
       separate patterns with one presence hook: Deck's glow (`setTimeout` of
       `CLOSE_DURATION`), Deck's `empathyFace` (`onTransitionEnd`),
       `ClueHandLayer`, and the boxes in DropZones. Why: Four components solve
-      the same problem in three ways. Impact: low.
-- [ ] **DiscardPile fade class and magic numbers** — Files:
+      the same problem in three ways. Impact: low. Not done: the four cases keep
+      different data and end on different signals, so one hook would save no
+      code.
+- [x] **DiscardPile fade class and magic numbers** — Files:
       `packages/client-game/src/newUi/DiscardPile.tsx`,
       `packages/client-game/src/newUi/DropZones.tsx`. Change: Put the class
       `${reducedMotion ? "" : "tw:transition-opacity tw:ease-out"}` plus
@@ -1537,21 +1548,21 @@ bug first, as AGENTS.md says.
       it at its three places in DiscardPile.tsx and in DropZones.tsx. Name
       `cardWidth * 1.5` and `* 1.125`. Why: The code is copied, and the numbers
       are unnamed. Impact: low.
-- [ ] **Move DiscardPile's geometry to a .ts module** — Files:
+- [x] **Move DiscardPile's geometry to a .ts module** — Files:
       `packages/client-game/src/newUi/DiscardPile.tsx`. Change: Move `getCuts`,
       `getVisibleRuns`, `getVisibleDiscardRects`, and `getDiscardColumns` (about
       250 lines of pure math) to a `.ts` module. Render the two near-identical
       `CardFace` calls once, with the props that differ. Why: The component file
       would hold only components, and the math can be tested without a DOM.
       Impact: low.
-- [ ] **TableTokens: fix a misplaced doc comment and share the strike box** —
+- [x] **TableTokens: fix a misplaced doc comment and share the strike box** —
       Files: `packages/client-game/src/newUi/TableTokens.tsx`. Change: Delete
       the comment "Whether the "Reduced motion" setting is on…" above the
       `strikes` prop (line 195). It describes a prop that no longer exists.
       Render the strike box's `span` and `button` from one element type with
       shared `className`, `data-strike-box`, and `style`. Why: The comment is
       wrong, and the box's attributes are copied. Impact: low.
-- [ ] **HighlightArrow and HeldCardGhost tidy-ups** — Files:
+- [x] **HighlightArrow and HeldCardGhost tidy-ups** — Files:
       `packages/client-game/src/newUi/HighlightArrow.tsx`,
       `packages/client-game/src/newUi/HeldCardGhost.tsx`. Change: Move the
       `useReducedMotion` import below the file's header comment in both files.
@@ -1561,7 +1572,7 @@ bug first, as AGENTS.md says.
       0.55, 0.15, 6, 1.2), and replace the repeated `{x: 0, v: 0}` with a small
       factory. Why: Unnamed constants, a duplicated value, and an import above
       the header. Impact: low.
-- [ ] **One panel radius constant** — Files:
+- [x] **One panel radius constant** — Files:
       `packages/client-game/src/newUi/Hands.tsx`,
       `packages/client-game/src/newUi/ClueMenu.tsx`,
       `packages/client-game/src/newUi/Menu.tsx`. Change: Replace
@@ -1572,14 +1583,14 @@ bug first, as AGENTS.md says.
 
 #### Menus, bars, and panels
 
-- [ ] **EndGame and PlayAgain share their menu parts** — Files:
+- [x] **EndGame and PlayAgain share their menu parts** — Files:
       `packages/client-game/src/newUi/EndGame.tsx`,
       `packages/client-game/src/newUi/PlayAgain.tsx`. Change: Move the shared
       `ITEM_CLASS`, `ITEM_DETAIL_CLASS`, the menu heading block (15px title plus
       12px muted line), and the 14px bold item title into shared constants or
       small components (in surfaces.ts or Menu.tsx). Why: Both files copy them.
       Impact: medium.
-- [ ] **A useMenu hook for the toggle boilerplate** — Files:
+- [x] **A useMenu hook for the toggle boilerplate** — Files:
       `packages/client-game/src/newUi/EndGame.tsx`,
       `packages/client-game/src/newUi/PlayAgain.tsx`,
       `packages/client-game/src/newUi/ViewAsMenu.tsx`,
@@ -1587,7 +1598,7 @@ bug first, as AGENTS.md says.
       `useState(open)`, `containerRef`, `useCloseOnOutsideClick`, toggle
       handler, and `MenuCaret` wiring into one `useMenu()` hook. Why: Four menus
       copy the same setup. Impact: low.
-- [ ] **ViewAsMenu shares its radio item** — Files:
+- [x] **ViewAsMenu shares its radio item** — Files:
       `packages/client-game/src/newUi/ViewAsMenu.tsx`. Change: Render the two
       radio items from one small component. Why: The items are copied. Impact:
       low.
@@ -1597,13 +1608,14 @@ bug first, as AGENTS.md says.
       hand-written `tw:starting:opacity-0` plus `getOpacityTransition(true)`
       spans (the give button's label in ClueMenu, and the pending and `waited`
       spans in PlayAgain) with `FadeInLabel` from client-core. Why: That
-      component does exactly this. Impact: low.
-- [ ] **Move Checkbox to PlayAgain.tsx** — Files:
+      component does exactly this. Impact: low. Not done: these labels hold
+      icons and fade on first mount, which `FadeInLabel` does not do.
+- [x] **Move Checkbox to PlayAgain.tsx** — Files:
       `packages/client-game/src/newUi/ReplayControls.tsx`,
       `packages/client-game/src/newUi/PlayAgain.tsx`. Change: Move `Checkbox`
       from ReplayControls.tsx to its only user, PlayAgain.tsx, and stop
       exporting it. Why: ReplayControls never renders it. Impact: low.
-- [ ] **One component for the four step buttons** — Files:
+- [x] **One component for the four step buttons** — Files:
       `packages/client-game/src/newUi/ReplayControls.tsx`. Change: Render First,
       Previous, Next, and Last from one `StepButtons` component that takes
       `atStart`, `atEnd`, the label and tooltip of the last button, and whether
@@ -1611,7 +1623,7 @@ bug first, as AGENTS.md says.
       Pass `replay.back` directly, not in an arrow function. Why: The four
       `IconButton`s are written twice with the same classes and hotkeys. Impact:
       medium.
-- [ ] **ReplayControls shares its button classes and toggles** — Files:
+- [x] **ReplayControls shares its button classes and toggles** — Files:
       `packages/client-game/src/newUi/ReplayControls.tsx`. Change: Build
       `ICON_BUTTON_CLASS`, `FOLLOW_BUTTON_SHAPE_CLASS`, and
       `HYPOTHETICAL_BUTTON_SHAPE_CLASS`/`HYPOTHETICAL_BUTTON_CLASS` from one
@@ -1622,21 +1634,21 @@ bug first, as AGENTS.md says.
       `Pick<TimelineLeader, "name" | "turn">`. Why: The three class strings
       repeat most of their classes. FollowToggle and IconToggle copy one toggle.
       Impact: low.
-- [ ] **PausePanel and ReconnectingPanel share their message card** — Files:
+- [x] **PausePanel and ReconnectingPanel share their message card** — Files:
       `packages/client-game/src/newUi/PausePanel.tsx`,
       `packages/client-game/src/newUi/ReconnectingPanel.tsx`. Change: Extract
       one component for the shared card: icon
       (`tw:mb-2 tw:text-4xl tw:text-game-turn`), title
       (`tw:text-2xl tw:font-bold`), muted paragraph, and the `0_12px_32px`
       shadow with a ring. Why: The markup is copied. Impact: low.
-- [ ] **StatusStrip drops props it can derive** — Files:
+- [x] **StatusStrip drops props it can derive** — Files:
       `packages/client-game/src/newUi/StatusStrip.tsx`,
       `packages/client-game/src/newUi/GameStatusStrip.tsx`,
       `packages/client-game/src/newUi/StatusStrip.test.tsx`. Change: Remove
       `efficiencyModified` and `futureEfficiency`. StatusStrip derives them from
       `efficiencyStats` (`.modified` and `formatEfficiency(.futureEfficiency)`).
       Why: These props carry the same value twice. Impact: low.
-- [ ] **GameProgress and StatusStrip share classes** — Files:
+- [x] **GameProgress and StatusStrip share classes** — Files:
       `packages/client-game/src/newUi/GameProgress.tsx`,
       `packages/client-game/src/newUi/StatusStrip.tsx`. Change: Make one
       constant for
@@ -1644,14 +1656,14 @@ bug first, as AGENTS.md says.
       and one for the help paragraph
       `tw:m-0 tw:max-w-[19em] tw:phone:max-w-[15em]` (`PACE_HELP` and
       `getLowScorePhaseHelp`). Why: The class strings are copied. Impact: low.
-- [ ] **NoteEditor shares its button class and side margin** — Files:
+- [x] **NoteEditor shares its button class and side margin** — Files:
       `packages/client-game/src/newUi/NoteEditor.tsx`,
       `packages/client-game/src/newUi/Menu.tsx`. Change: Put the class string
       that the "Add turn" and "Set to" buttons share in one constant. Reuse
       `MENU_SIDE_CLASS` instead of `NOTE_EDITOR_SIDE_CLASS`. Call `getTurnTab`
       once per render. Why: The strings are copied, and the same work runs
       twice. Impact: low.
-- [ ] **ChatPanel reads friends from the store** — Files:
+- [x] **ChatPanel reads friends from the store** — Files:
       `packages/client-game/src/newUi/ChatPanel.tsx`,
       `packages/client-game/src/newUi/GameScreen.tsx`. Change: ChatPanel reads
       `friends` with `useAppSelector`, as `ChatButton` already does. Remove the
@@ -1660,7 +1672,7 @@ bug first, as AGENTS.md says.
 
 #### Game screen
 
-- [ ] **GameScreen removes repeated work** — Files:
+- [x] **GameScreen removes repeated work** — Files:
       `packages/client-game/src/newUi/GameScreen.tsx`. Change: Compute
       `getClueLogEntries` and `!isDiscardAllowed(...)` once each. Add one helper
       for the order of a card move
@@ -1675,8 +1687,10 @@ bug first, as AGENTS.md says.
       card-notes block, the `cardInput.run` command block, and the clue-hotkeys
       block into their own hooks (for example `useCardNotes`) beside the other
       `use*.ts` hooks. Why: These are self-contained state and handler groups.
-      They make the main component hard to read. Impact: medium.
-- [ ] **colorblindMode from a selector, not props** — Files:
+      They make the main component hard to read. Impact: medium. Not done: these
+      blocks run after an early return, so they cannot be hooks, and as
+      functions they would need about 15 arguments.
+- [x] **colorblindMode from a selector, not props** — Files:
       `packages/client-game/src/newUi/GameScreen.tsx`,
       `packages/client-game/src/newUi/Card.tsx`,
       `packages/client-game/src/newUi/DiscardPile.tsx`,
@@ -1693,7 +1707,7 @@ bug first, as AGENTS.md says.
 
 #### Tests
 
-- [ ] **Use StoreProvider everywhere** — Files:
+- [x] **Use StoreProvider everywhere** — Files:
       `packages/client-game/src/newUi/DiscardPile.test.tsx`,
       `packages/client-game/src/newUi/GameScreen.test.tsx`,
       `packages/client-game/src/newUi/NoteEditor.test.tsx`,
@@ -1702,20 +1716,20 @@ bug first, as AGENTS.md says.
       `wrapper: StoreProvider` to `render` instead of wrapping in
       `<Provider store={store}>` by hand. Why: The other tests use the shared
       wrapper. Impact: low.
-- [ ] **Hook tests use renderHook** — Files:
+- [x] **Hook tests use renderHook** — Files:
       `packages/client-game/src/newUi/useNoteCard.test.tsx`,
       `packages/client-game/src/newUi/useQueuedMove.test.tsx`. Change: Replace
       the `Probe` components and their module-level `let` results with
       `renderHook` from `@testing-library/react`, and use `rerender({ state })`.
       Why: The library does this with less code and no shared mutable variables.
       Impact: low.
-- [ ] **One sendPointer helper** — Files:
+- [x] **One sendPointer helper** — Files:
       `packages/client-game/src/newUi/useCardDrag.test.tsx`,
       `packages/client-game/src/newUi/useCardInput.test.tsx`. Change: Move the
       `MouseEvent` plus `pointerType` helper into one helper in `src/test/`,
       with an optional time. Why: Both files define `sendPointer` with almost
       the same body. Impact: low.
-- [ ] **Drop the extra module-level stubAnimate()** — Files:
+- [x] **Drop the extra module-level stubAnimate()** — Files:
       `packages/client-game/src/newUi/Menu.test.tsx`,
       `packages/client-game/src/newUi/Card.test.tsx`. Change: Declare
       `let animations: ReturnType<typeof stubAnimate>;` and assign it only in
@@ -1726,7 +1740,7 @@ bug first, as AGENTS.md says.
 
 #### Shared helpers and duplication with root modules
 
-- [ ] **Replace `sendAction` with `sendMove`** — Files:
+- [x] **Replace `sendAction` with `sendMove`** — Files:
       `packages/client-game/src/newUi/screenActions.ts`,
       `packages/client-game/src/newUi/GameScreen.tsx`. Change: Delete
       `sendAction`. Call `sendMove(action)` from `../sendMove.ts` at its 6 call
@@ -1734,7 +1748,7 @@ bug first, as AGENTS.md says.
       the move to `hypothetical.sendHypotheticalAction` when
       `state.replay.hypothetical !== undefined`. So `sendAction` repeats that
       branch and adds nothing. Impact: medium.
-- [ ] **Use `getClueAction` for the clue preview, and move the clue helpers
+- [x] **Use `getClueAction` for the clue preview, and move the clue helpers
       together** — Files: `packages/client-game/src/newUi/tableView.ts`,
       `packages/client-game/src/newUi/clueTouches.ts`. Change: Move
       `getCluePreviewDeck` and `getTouchedCards` from tableView.ts to
@@ -1744,7 +1758,7 @@ bug first, as AGENTS.md says.
       wire clue a second time, and differently from `clueToMsgClue`. The move
       also removes the import from clueTouches.ts back to tableView.ts. Impact:
       medium.
-- [ ] **Pass the state to the note tooltips** — Files:
+- [x] **Pass the state to the note tooltips** — Files:
       `packages/client-game/src/newUi/noteSectionsHtml.ts`,
       `packages/client-game/src/newUi/screenView.ts`,
       `packages/client-game/src/newUi/GameScreen.tsx`. Change: Give
@@ -1753,7 +1767,7 @@ bug first, as AGENTS.md says.
       Why: It is the only function in screenView.ts that reads the store during
       render rather than the state that it renders. A pure function matches the
       rest of the module and can be tested without mocks. Impact: medium.
-- [ ] **Use one text-box check** — Files:
+- [x] **Use one text-box check** — Files:
       `packages/client-game/src/newUi/escapeKey.ts`,
       `packages/client-game/src/newUi/useHotkeys.ts`. Change: Delete `isTextBox`
       in escapeKey.ts or `isTyping` in useHotkeys.ts. Export the other one and
@@ -1765,8 +1779,9 @@ bug first, as AGENTS.md says.
       `getCardName(suitIndex, rank, variant).toLowerCase()` from
       `@hanabi-live/game` (game/src/rules/card.ts). Keep only the article logic.
       Why: The local copy writes the suit display name and
-      `rank === START_CARD_RANK ? "START" : rank` out again. Impact: low.
-- [ ] **Share the possessive helper with the log text** — Files:
+      `rank === START_CARD_RANK ? "START" : rank` out again. Impact: low. Not
+      done: the game's name would lowercase "START" in the double-discard text.
+- [x] **Share the possessive helper with the log text** — Files:
       `packages/client-game/src/newUi/tableView.ts`,
       `packages/client-game/src/logText.ts`. Change: Export `getPossessive` from
       logText.ts, or move it to a shared module. Use it in both files in place
@@ -1775,13 +1790,13 @@ bug first, as AGENTS.md says.
 
 #### Motion modules (cardMotion, playMotion, scoreMotion, motion)
 
-- [ ] **Move the clue animation out of `cardMotion.ts`** — Files:
+- [x] **Move the clue animation out of `cardMotion.ts`** — Files:
       `packages/client-game/src/newUi/cardMotion.ts`,
       `packages/client-game/src/newUi/useCardMotion.ts`. Change: Move
       `CLUE_TIMING`, `CLUE_ANIMATION_ID`, and `animateClue` (lines 1063–1221) to
       a new `clueMotion.ts`. Why: The clue rail and token drop share no code
       with card moves. cardMotion.ts is 1221 lines. Impact: medium.
-- [ ] **Separate the shared toss and effect primitives from the misplay
+- [x] **Separate the shared toss and effect primitives from the misplay
       animation** — Files: `packages/client-game/src/newUi/playMotion.ts`,
       `packages/client-game/src/newUi/cardMotion.ts`,
       `packages/client-game/src/newUi/scoreMotion.ts`. Change: playMotion.ts
@@ -1794,7 +1809,7 @@ bug first, as AGENTS.md says.
       refers to `PLAY_LOOK`). Move `animateSampled`, `getFadeBackColor`, and the
       z-indexes to newUi/motion.ts. Why: Then `PLAY_LOOK` and `DISCARD_LOOK` sit
       together, and each module holds what its header says. Impact: medium.
-- [ ] **Sample paths with one constant and one formula** — Files:
+- [x] **Sample paths with one constant and one formula** — Files:
       `packages/client-game/src/newUi/cardMotion.ts`,
       `packages/client-game/src/newUi/playMotion.ts`. Change: Delete
       `TOSS_ARC.pointsPerSecond`, which equals `SAMPLES_PER_SECOND` (both 60).
@@ -1804,14 +1819,14 @@ bug first, as AGENTS.md says.
       share the arc height `4 * p * (1 - p)` between `addArc` and the shadow's
       `height`. Why: The same sampling rate and formula appear three times.
       Impact: low.
-- [ ] **Give `animateSampled` an options object** — Files:
+- [x] **Give `animateSampled` an options object** — Files:
       `packages/client-game/src/newUi/playMotion.ts`,
       `packages/client-game/src/newUi/scoreMotion.ts`. Change: Replace the
       positional `(element, duration, frame, delay, id, fill)` with
       `(element, duration, frame, { delay, id, fill })`. Why: Three calls in
       `glowCard` and `glowScore` pass `undefined` for `id` only to reach `fill`.
       Impact: low.
-- [ ] **Add one helper that ends animations by ID** — Files:
+- [x] **Add one helper that ends animations by ID** — Files:
       `packages/client-game/src/newUi/cardMotion.ts`,
       `packages/client-game/src/newUi/playMotion.ts`,
       `packages/client-game/src/newUi/scoreMotion.ts`. Change: Add
@@ -1821,7 +1836,7 @@ bug first, as AGENTS.md says.
       `cardMoves`, `animateClue`, `stopPlayEffects`, `finishScoreSignals`,
       `getUnfinishedMoves`, and `addFlightShadow`. Why: The same filter by ID is
       written out 6 times. Impact: low.
-- [ ] **Add one overlay helper for effect layers** — Files:
+- [x] **Add one overlay helper for effect layers** — Files:
       `packages/client-game/src/newUi/cardMotion.ts`,
       `packages/client-game/src/newUi/playMotion.ts`,
       `packages/client-game/src/newUi/scoreMotion.ts`,
@@ -1832,14 +1847,14 @@ bug first, as AGENTS.md says.
       scorch, `glowBox`, the glow and sheen of `glowCard`, and the mode-fade
       layer. Why: Six places repeat the same `Object.assign(el.style, …)` setup.
       Impact: low.
-- [ ] **Merge the two loops of `revealMovedCardMarkers`** — Files:
+- [x] **Merge the two loops of `revealMovedCardMarkers`** — Files:
       `packages/client-game/src/newUi/cardMotion.ts`. Change: Write one helper
       that takes a selector, the opacity while moving, and the action on
       landing. Call it for `[data-moved-card-marker]` and for
       `[data-moving-card-face]`. Why: The two loops are the same except for the
       start opacity and the landing action (`showMarker` or clearing the
       opacity). Impact: low.
-- [ ] **Name the duration of a card move once** — Files:
+- [x] **Name the duration of a card move once** — Files:
       `packages/client-game/src/newUi/cardMotion.ts`,
       `packages/client-game/src/newUi/scoreMotion.ts`. Change: Add
       `CARD_MOVE_MILLISECONDS = CARD_ANIMATION_LENGTH_SECONDS * SECOND_IN_MILLISECONDS`.
@@ -1847,25 +1862,25 @@ bug first, as AGENTS.md says.
       `landingSeconds`. Also add a `popIn(element, small, delay)` helper for the
       scale and opacity pop that `animateClue` writes 3 times. Why: The same
       product and the same keyframes repeat. Impact: low.
-- [ ] **Key card positions by `CardOrder`, not by string** — Files:
+- [x] **Key card positions by `CardOrder`, not by string** — Files:
       `packages/client-game/src/newUi/cardMotion.ts`,
       `packages/client-game/src/newUi/useCardMotion.ts`. Change: Make
       `CardPositions` and `MoveEffects.misplays` maps keyed by `CardOrder`, with
       a separate deck entry or key. Parse `data-card-order` once when measuring.
       Why: The callers convert with `.toString()` (`strike.order`, `dropOrder`
       twice) and compare strings to orders. Impact: low.
-- [ ] **Round curve points with one helper** — Files:
+- [x] **Round curve points with one helper** — Files:
       `packages/client-game/src/newUi/motion.ts`. Change: Add one
       `round3(value)` and use it in `getCubicBezier` and
       `getSlideBackFadeEasing`. Do not change `SLIDE_BACK`. Why:
       `Math.round(x * 1000) / 1000` is written twice. Impact: low.
-- [ ] **Share the cancel-all cleanup** — Files:
+- [x] **Share the cancel-all cleanup** — Files:
       `packages/client-game/src/newUi/useBarMotion.ts`,
       `packages/client-game/src/newUi/motion.ts`. Change: Add
       `cancelAll(animations)`. Use it in the cleanups of `useReplayDrawer`,
       `useBarControlsFade`, and `useEntrance`. Why: The same loop over
       `animation.cancel()` is in three cleanups. Impact: low.
-- [ ] **Delete the orphan comment at the end of `useBarMotion.ts`** — Files:
+- [x] **Delete the orphan comment at the end of `useBarMotion.ts`** — Files:
       `packages/client-game/src/newUi/useBarMotion.ts`. Change: Delete line 381,
       `/** Trims a box's text to the top of its capital letters and the baseline. */`.
       It is followed by nothing. Why: It is dead text left over from a removed
@@ -1873,7 +1888,7 @@ bug first, as AGENTS.md says.
 
 #### Card art (card3d, brushGlyphs, cardFace)
 
-- [ ] **Share the gradient and the inset-outline drawing** — Files:
+- [x] **Share the gradient and the inset-outline drawing** — Files:
       `packages/client-game/src/newUi/card3d.ts`. Change: Add
       `getFill(context, colors, x0, y0, x1, y1)`, which returns a single color
       or a linear gradient with even stops. Use it for the face background, the
@@ -1882,7 +1897,7 @@ bug first, as AGENTS.md says.
       half a stroke, written in both `addFaceBorder` and `addFaceBevel`. Why:
       The gradient loop is written 3 times and the inset outline twice. Impact:
       low.
-- [ ] **Move the stroke data out of `brushGlyphs.ts`** — Files:
+- [x] **Move the stroke data out of `brushGlyphs.ts`** — Files:
       `packages/client-game/src/newUi/brushGlyphs.ts`. Change: Move the
       `STROKES` table (lines 59–795) to `brushStrokes.ts`. Keep the geometry and
       `getBrushGlyph` in brushGlyphs.ts. Why: About 730 of the module's 1100
@@ -1891,7 +1906,7 @@ bug first, as AGENTS.md says.
 
 #### Layout sizes (cardSizes, layoutSizes, useTableLayout, surfaces)
 
-- [ ] **Give the hand-card width an options object, and add a height-only
+- [x] **Give the hand-card width an options object, and add a height-only
       variant** — Files: `packages/client-game/src/newUi/cardSizes.ts`,
       `packages/client-game/src/newUi/useTableLayout.ts`,
       `packages/client-game/src/newUi/cardSizes.test.ts`. Change: Make
@@ -1903,7 +1918,7 @@ bug first, as AGENTS.md says.
       times. Why: The 7 positional numbers and booleans are hard to read at the
       call sites, and the same placeholder call is copied 3 times. Impact:
       medium.
-- [ ] **Hoist the hand-row constants, and fix the stale comment** — Files:
+- [x] **Hoist the hand-row constants, and fix the stale comment** — Files:
       `packages/client-game/src/newUi/cardSizes.ts`. Change: Make
       `rowOtherHeight` and `rowHeightPerWidth` module constants. Use them in
       `getHandRowHeight` and `getHandCardWidth`. Delete the comment that says
@@ -1911,7 +1926,7 @@ bug first, as AGENTS.md says.
       module computes `WIDE_DECK_CARD_WIDTH`, `CLUE_TOKEN_OVERHANG_PER_WIDTH`,
       and `STACKED_PLAY_AREA_OTHER_WIDTH` from the same imports when it loads,
       so the comment is wrong. The two sums are written twice. Impact: low.
-- [ ] **Build the status-bar button class from the bottom-bar classes** — Files:
+- [x] **Build the status-bar button class from the bottom-bar classes** — Files:
       `packages/client-game/src/newUi/surfaces.ts`. Change:
       `STATUS_BAR_BUTTON_SHAPE_CLASS` repeats `BOTTOM_BAR_BUTTON_CLASS` without
       `tw:whitespace-nowrap` and `tw:text-game-text`, and adds the disabled
@@ -1924,7 +1939,7 @@ bug first, as AGENTS.md says.
 
 #### View functions (screenView, tableView, viewTypes, playerLog)
 
-- [ ] **Put the view types in `viewTypes.ts`** — Files:
+- [x] **Put the view types in `viewTypes.ts`** — Files:
       `packages/client-game/src/newUi/tableView.ts`,
       `packages/client-game/src/newUi/viewTypes.ts`,
       `packages/client-game/src/newUi/screenView.ts`. Change: Move `CardView`,
@@ -1933,25 +1948,25 @@ bug first, as AGENTS.md says.
       and `ShownMove` and `CluePreview` from screenView.ts, to viewTypes.ts.
       Why: viewTypes.ts says it holds the types of what the screen shows. It now
       imports half of them back from tableView.ts. Impact: low.
-- [ ] **Simplify the cache and the loop of `getSeats`** — Files:
+- [x] **Simplify the cache and the loop of `getSeats`** — Files:
       `packages/client-game/src/newUi/screenView.ts`. Change: Hoist
       `previewDeck ?? visibleState.deck` out of the loop over cards. Replace the
       20-line get-or-compute of `handCardsCache` with a small
       `getOrCompute(map, key, compute)` helper. Why: `getSeats` is 150 lines,
       and the cache bookkeeping hides the logic. Impact: low.
-- [ ] **Derive the deck empathy lists from one pass** — Files:
+- [x] **Derive the deck empathy lists from one pass** — Files:
       `packages/client-game/src/newUi/screenView.ts`. Change: In
       `getDeckEmpathy`, build `possibleCards.suits` once. Derive
       `possibleSuitIndexes` from it, and call `getSuitDisplayOrder` once. Why:
       The same `possibilities.some(...)` scans run twice, and the display order
       is computed twice. Impact: low.
-- [ ] **Share the per-pip "ruled out" mapping** — Files:
+- [x] **Share the per-pip "ruled out" mapping** — Files:
       `packages/client-game/src/newUi/tableView.ts`. Change: In `getPipsView`,
       add a helper `ruledOutWhere(predicate)` for
       `getPipRuledOutBy(cardState.possibleCardsFromClues.filter(predicate).map(([s, r]) => ruledOut(s, r)))`.
       The suits branch and the ranks branch both use it. Why: The two branches
       copy the same 6 lines. Impact: low.
-- [ ] **Look up the state of a segment in one place** — Files:
+- [x] **Look up the state of a segment in one place** — Files:
       `packages/client-game/src/newUi/screenView.ts`,
       `packages/client-game/src/newUi/playerLog.ts`. Change: In
       `getMoveForTurn`, take the previous state from
@@ -1963,17 +1978,17 @@ bug first, as AGENTS.md says.
 
 #### Hooks (hooks.ts, use*.ts)
 
-- [ ] **Make `useNoteFontSize` call `useScreenScale`** — Files:
+- [x] **Make `useNoteFontSize` call `useScreenScale`** — Files:
       `packages/client-game/src/newUi/hooks.ts`. Change: Replace the copied
       `useWindowSize` plus `getScreenScaleForWindow` lines with
       `useScreenScale()`. Why: The two hooks compute the same value. Impact:
       low.
-- [ ] **Clamp the pointer with `clamp`** — Files:
+- [x] **Clamp the pointer with `clamp`** — Files:
       `packages/client-game/src/newUi/useCardDrag.ts`. Change: In `zoneAt`, use
       `clamp` from complete-common in place of `Math.min(Math.max(...))`.
       Sibling modules (cardSizes.ts, playMotion.ts) already use `clamp`. Why: It
       matches the rest of the folder and reads more clearly. Impact: low.
-- [ ] **Find the row of a turn with one helper** — Files:
+- [x] **Find the row of a turn with one helper** — Files:
       `packages/client-game/src/newUi/useNoteRows.ts`,
       `packages/client-game/src/newUi/noteRows.ts`. Change: Add
       `getTurnRowIndex(rows, turn)` to noteRows.ts for
@@ -1983,14 +1998,14 @@ bug first, as AGENTS.md says.
 
 #### Tests
 
-- [ ] **Name the test files after their modules** — Files:
+- [x] **Name the test files after their modules** — Files:
       `packages/client-game/src/newUi/PlayerLog.test.ts`,
       `packages/client-game/src/newUi/cardPictures.test.ts`. Change: Rename
       PlayerLog.test.ts to `playerLog.test.ts`; it imports only
       `./playerLog.ts`, not `PlayerLog.tsx`. Rename cardPictures.test.ts to
       `card3d.test.ts`; it tests `getArtCanvas` from card3d.ts. Why: Each test
       file then matches the module that it tests. Impact: low.
-- [ ] **Use the mouse-button constants in the click tests** — Files:
+- [x] **Use the mouse-button constants in the click tests** — Files:
       `packages/client-game/src/newUi/cardClicks.test.ts`. Change: Replace the
       local `LEFT = 0`, `MIDDLE = 1`, and `RIGHT = 2` with `LEFT_MOUSE_BUTTON`,
       `MIDDLE_MOUSE_BUTTON`, and `RIGHT_MOUSE_BUTTON` from `../constants.ts`.
@@ -2001,7 +2016,7 @@ bug first, as AGENTS.md says.
 
 #### Card click and touch logic (classic copies of New UI decisions)
 
-- [ ] **Share the card click decisions with the New UI** — Files:
+- [x] **Share the card click decisions with the New UI** — Files:
       `packages/client-game/src/oldUi/HanabiCardClick.ts`,
       `packages/client-game/src/oldUi/HanabiCardClickSpeedrun.ts`,
       `packages/client-game/src/oldUi/HanabiCardTouchActions.ts`,
@@ -2015,13 +2030,13 @@ bug first, as AGENTS.md says.
       classic also has checks for stack bases. Why: the two screens decide the
       same clicks with two copies of the rules, and a fix to one copy does not
       reach the other. Impact: high.
-- [ ] **One "no clue token" rejection** — Files:
+- [x] **One "no clue token" rejection** — Files:
       `packages/client-game/src/oldUi/HanabiCardClickSpeedrun.ts`,
       `packages/client-game/src/oldUi/LayoutChild.ts`. Change: call
       `rejectClueTokenAction` from `LayoutChild.dragEnd` instead of repeating
       the error sound and `cluesNumberLabelPulse.play()` inline. Why: there are
       two copies of one feedback. Impact: low.
-- [ ] **Call the mouse handlers directly** — Files:
+- [x] **Call the mouse handlers directly** — Files:
       `packages/client-game/src/oldUi/HanabiCard.ts`,
       `packages/client-game/src/oldUi/HanabiCardMouse.ts`. Change: delete the
       class fields
@@ -2030,7 +2045,7 @@ bug first, as AGENTS.md says.
       (`registerMouseHandlers(card)`) instead of `this:` functions. Why: the
       fields only forward calls, and the `this` binding makes the code and tests
       (`registerMouseHandlers.call(card)`) harder to read. Impact: low.
-- [ ] **Simplify the hand checks in HanabiCardMouse** — Files:
+- [x] **Simplify the hand checks in HanabiCardMouse** — Files:
       `packages/client-game/src/oldUi/HanabiCardMouse.ts`. Change: in
       `checkForHypoEmpathy`, replace the index loop over the starting hand that
       compares `_id` with `card.layout.parent === hand`. Replace the nested
@@ -2039,7 +2054,7 @@ bug first, as AGENTS.md says.
 
 #### Card drawing (HanabiCard, HanabiCardInit, Deck)
 
-- [ ] **One rule for when note marks show** — Files:
+- [x] **One rule for when note marks show** — Files:
       `packages/client-game/src/oldUi/HanabiCard.ts`,
       `packages/client-game/src/newUi/tableView.ts`. Change: `showCardElements`
       and `getBareName` repeat
@@ -2047,7 +2062,7 @@ bug first, as AGENTS.md says.
       six times. Put it in one private `showsNoteMarks()`, or share the New UI's
       `showsNoteMarks` and `NOTE_MARKS` from a root module. Why: six copies of
       one condition, and the New UI has its own copy too. Impact: medium.
-- [ ] **One helper to fill a shape with suit colors** — Files:
+- [x] **One helper to fill a shape with suit colors** — Files:
       `packages/client-game/src/oldUi/HanabiCard.ts`,
       `packages/client-game/src/oldUi/HanabiCardInit.ts`. Change:
       `HanabiCard.setDirectionArrow` and `HanabiCardInit.setInvertedSign` both
@@ -2055,7 +2070,7 @@ bug first, as AGENTS.md says.
       `fillPriority`) for a suit with many colors. Extract
       `fillWithSuitColors(shape, suit, top, bottom)`. Why: duplicated gradient
       code. Impact: medium.
-- [ ] **Factories for the corner and center icons** — Files:
+- [x] **Factories for the corner and center icons** — Files:
       `packages/client-game/src/oldUi/HanabiCardInit.ts`. Change:
       `ddaIndicatorTop` and `trashMiniIndicatorTop` differ only in their image.
       `ddaIndicatorBottom`, `trashMiniIndicatorBottom`, and `criticalIndicator`
@@ -2063,7 +2078,7 @@ bug first, as AGENTS.md says.
       their image. Replace them with `cornerIcon(image, position)` and
       `largeIcon(image)`. Why: removes about five copies of Konva.Image configs.
       Impact: medium.
-- [ ] **Keep the pips in one `Pips` field** — Files:
+- [x] **Keep the pips in one `Pips` field** — Files:
       `packages/client-game/src/oldUi/HanabiCard.ts`,
       `packages/client-game/src/oldUi/HanabiCardInit.ts`,
       `packages/client-game/src/oldUi/Pips.ts`,
@@ -2073,7 +2088,7 @@ bug first, as AGENTS.md says.
       instead of copying the fields. Move the exported `updatePip` (which
       `Deck.ts` uses) from `HanabiCard.ts` to `Pips.ts`. Why: the same shape is
       written in three places. Impact: low.
-- [ ] **One play-stack lookup** — Files:
+- [x] **One play-stack lookup** — Files:
       `packages/client-game/src/oldUi/HanabiCard.ts`,
       `packages/client-game/src/oldUi/reactive/views/cardLayoutView.ts`,
       `packages/client-game/src/oldUi/misplayAnimation.ts`. Change:
@@ -2082,7 +2097,7 @@ bug first, as AGENTS.md says.
       `globals.elements.playStacks.get(globals.variant.suits[i]!)!`. Add
       `getPlayStack(suitIndex)` (and `getCardSuit`). Why: the same lookup and
       assertions are copied many times. Impact: low.
-- [ ] **Small cleanups in HanabiCard** — Files:
+- [x] **Small cleanups in HanabiCard** — Files:
       `packages/client-game/src/oldUi/HanabiCard.ts`,
       `packages/client-game/src/oldUi/convert.ts`. Change: remove the second
       hypothetical check in `isMorphed()` and the `?? undefined` in
@@ -2093,7 +2108,7 @@ bug first, as AGENTS.md says.
 
 #### Store observers
 
-- [ ] **One "watch a store value" helper** — Files:
+- [x] **One "watch a store value" helper** — Files:
       `packages/client-game/src/oldUi/turn.ts`,
       `packages/client-game/src/oldUi/restart.ts`,
       `packages/client-game/src/oldUi/serverUpdates.ts`,
@@ -2103,7 +2118,7 @@ bug first, as AGENTS.md says.
       the previous value, and call a function on change. Replace them with one
       `observeStoreValue(select, onChange)`. Why: four or five copies of the
       same subscribe-and-compare code. Impact: medium.
-- [ ] **Set the restart button's visibility in one place** — Files:
+- [x] **Set the restart button's visibility in one place** — Files:
       `packages/client-game/src/oldUi/reactive/views/replayView.ts`,
       `packages/client-game/src/oldUi/reactive/views/hypotheticalView.ts`,
       `packages/client-game/src/oldUi/reactive/StateObserver.ts`. Change:
@@ -2111,7 +2126,7 @@ bug first, as AGENTS.md says.
       `hypotheticalView.onActiveOrAmLeaderChanged` both set `restartButton`
       visibility with equivalent formulas. Keep one observer. Why: two writers
       of one value can disagree after a future edit. Impact: medium.
-- [ ] **Set the second timer's visibility in one place** — Files:
+- [x] **Set the second timer's visibility in one place** — Files:
       `packages/client-game/src/oldUi/timer.ts`,
       `packages/client-game/src/oldUi/reactive/views/pauseView.ts`,
       `packages/client-game/src/oldUi/reactive/views/replayView.ts`. Change:
@@ -2121,7 +2136,7 @@ bug first, as AGENTS.md says.
       `updateSecondTimerVisibility()` that includes the pause, and call it from
       all three. Why: `timer.draw()` ignores the pause, so the result depends on
       which writer ran last. Impact: medium.
-- [ ] **Clean up StateObserver** — Files:
+- [x] **Clean up StateObserver** — Files:
       `packages/client-game/src/oldUi/reactive/StateObserver.ts`,
       `packages/client-game/src/oldUi/reactive/views/statsView.ts`,
       `packages/client-game/src/oldUi/reactive/views/turnView.ts`. Change: make
@@ -2133,7 +2148,7 @@ bug first, as AGENTS.md says.
       `onMaxTurnsChanged` and `turnView.shouldEnableBottomDeckBlindPlay`. Why:
       duplicated code, and a selector that reads state outside its argument.
       Impact: low.
-- [ ] **Drop the wrapper selectors** — Files:
+- [x] **Drop the wrapper selectors** — Files:
       `packages/client-game/src/oldUi/reactive/views/hypotheticalView.ts`,
       `packages/client-game/src/oldUi/reactive/views/turnView.ts`,
       `packages/client-game/src/oldUi/reactive/StateObserver.ts`. Change:
@@ -2142,7 +2157,7 @@ bug first, as AGENTS.md says.
       `canToggleDrawnCards`, and `isOurTurnInOngoingGame`. Call the root
       functions in StateObserver directly. Why: needless indirection. Impact:
       low.
-- [ ] **Merge the two animateFast resets** — Files:
+- [x] **Merge the two animateFast resets** — Files:
       `packages/client-game/src/oldUi/reactive/views/initView.ts`,
       `packages/client-game/src/oldUi/reactive/views/animateFastView.ts`.
       Change: `onInitializationChanged` and `onObserversFinished` both reset
@@ -2150,7 +2165,7 @@ bug first, as AGENTS.md says.
 
 #### Card subscriptions (cardsView)
 
-- [ ] **One `withCard` helper in cardsView** — Files:
+- [x] **One `withCard` helper in cardsView** — Files:
       `packages/client-game/src/oldUi/reactive/views/cardsView.ts`. Change:
       `updateBorder`, `updatePips`, `updateCardVisuals`, `checkNoteDisproved`,
       and `updateCardStatus` each call `getCardOrStackBase`, call one method,
@@ -2158,7 +2173,7 @@ bug first, as AGENTS.md says.
       reuse `subFullState`. In `onMorphedIdentitiesChanged`, check for
       `undefined` before the `!` assertions, not after them. Why: five
       near-copies, and assertions that come before their check. Impact: medium.
-- [ ] **One function to release card subscriptions** — Files:
+- [x] **One function to release card subscriptions** — Files:
       `packages/client-game/src/oldUi/UiGlobals.ts`,
       `packages/client-game/src/oldUi/HanabiUi.ts`. Change:
       `releaseSubscriptions` and `HanabiUi.rebuildGameUi` both loop over
@@ -2167,7 +2182,7 @@ bug first, as AGENTS.md says.
 
 #### Views that copy root or New UI logic
 
-- [ ] **Share the turn warning with the New UI** — Files:
+- [x] **Share the turn warning with the New UI** — Files:
       `packages/client-game/src/oldUi/reactive/views/currentPlayerAreaView.ts`,
       `packages/client-game/src/newUi/tableView.ts`. Change: the classic chain
       of warnings (cannot clue, cannot discard, locked, double discard) repeats
@@ -2175,7 +2190,7 @@ bug first, as AGENTS.md says.
       result to classic text. First check the difference in H-Group gating.
       Collapse the two branches that set the y of `text1` and `text2` the same
       way. Why: two copies of one game rule. Impact: medium.
-- [ ] **One rule for bottom-deck blind plays** — Files:
+- [x] **One rule for bottom-deck blind plays** — Files:
       `packages/client-game/src/oldUi/Deck.ts`,
       `packages/client-game/src/oldUi/reactive/views/turnView.ts`,
       `packages/client-game/src/newUi/viewerActions.ts`. Change:
@@ -2185,14 +2200,14 @@ bug first, as AGENTS.md says.
       the play and discard branches. Its comment says it was "copy-pasted from
       LayoutChild.dragEnd", so share that code. Why: three copies of one rule.
       Impact: medium.
-- [ ] **Use `formatPace` in statsView** — Files:
+- [x] **Use `formatPace` in statsView** — Files:
       `packages/client-game/src/oldUi/reactive/views/statsView.ts`,
       `packages/client-core/src/statFormat.ts`. Change:
       `onPaceOrPaceRiskChanged` formats the pace by hand. Call `formatPace`. In
       `onEfficiencyChanged`, measure the label width once, not once for `width`
       and again for `effLabelSize`. Why: duplicated formatting and duplicated
       work. Impact: low.
-- [ ] **Small cleanups in the views** — Files:
+- [x] **Small cleanups in the views** — Files:
       `packages/client-game/src/oldUi/reactive/views/turnView.ts`,
       `packages/client-game/src/oldUi/reactive/views/gameInfoView.ts`,
       `packages/client-game/src/oldUi/reactive/views/replayView.ts`,
@@ -2209,7 +2224,7 @@ bug first, as AGENTS.md says.
 
 #### Animations and tweens
 
-- [ ] **One "skip decorative animation" check** — Files:
+- [x] **One "skip decorative animation" check** — Files:
       `packages/client-game/src/oldUi/reactive/views/cardLayoutView.ts`,
       `packages/client-game/src/oldUi/misplayAnimation.ts`,
       `packages/client-game/src/oldUi/reactive/views/deckView.ts`,
@@ -2218,7 +2233,7 @@ bug first, as AGENTS.md says.
       `animateFast || reducedMotion || (replay without areReplayAnimationsOn)`
       is written out six times. Move it to one helper in `konvaHelpers.ts`. Why:
       the reduced-motion rule should come from one place. Impact: medium.
-- [ ] **One `stopTween` helper** — Files:
+- [x] **One `stopTween` helper** — Files:
       `packages/client-game/src/oldUi/LayoutChild.ts`,
       `packages/client-game/src/oldUi/CardLayout.ts`,
       `packages/client-game/src/oldUi/PlayStack.ts`,
@@ -2233,13 +2248,13 @@ bug first, as AGENTS.md says.
       `stopTween(node)` and `LayoutChild.stopTweens()`. In PlayStack, delete the
       `onFinish` that destroys a tween that `animate` already destroyed. Why:
       repeated code and a double destroy. Impact: medium.
-- [ ] **Build the attributes once in `animate`** — Files:
+- [x] **Build the attributes once in `animate`** — Files:
       `packages/client-game/src/oldUi/konvaHelpers.ts`. Change: `animate`
       repeats its block of per-property `if`s for the fast path and for the
       tween config. Build the attributes once, then `setAttrs` them or spread
       them into the tween. Why: two copies that must stay in step. Impact:
       medium.
-- [ ] **One path for the shared replay direction images** — Files:
+- [x] **One path for the shared replay direction images** — Files:
       `packages/client-game/src/oldUi/reactive/views/replayView.ts`,
       `packages/client-game/src/oldUi/Elements.ts`,
       `packages/client-game/src/oldUi/drawUi.ts`. Change:
@@ -2248,7 +2263,7 @@ bug first, as AGENTS.md says.
       keep its tween in one field, and use one code path. In
       `drawExtraAnimations`, make the two images from one config. Why:
       duplicated branches. Impact: low.
-- [ ] **Share the misplay particle numbers with the New UI** — Files:
+- [x] **Share the misplay particle numbers with the New UI** — Files:
       `packages/client-game/src/oldUi/misplayAnimation.ts`,
       `packages/client-game/src/newUi/playMotion.ts`,
       `packages/client-game/src/misplayConfig.ts`. Change: the sparks, smoke,
@@ -2257,7 +2272,7 @@ bug first, as AGENTS.md says.
       to 1.2) appear in both files. Move them to `misplayConfig.ts`. Why:
       AGENTS.md says to name a value once, and the two screens can drift apart.
       Impact: medium.
-- [ ] **Share the stack-complete spark math with the New UI** — Files:
+- [x] **Share the stack-complete spark math with the New UI** — Files:
       `packages/client-game/src/oldUi/stackCompleteAnimation.ts`,
       `packages/client-game/src/newUi/scoreMotion.ts`,
       `packages/client-game/src/effectConfig.ts`. Change: `addBurst` (spread
@@ -2266,14 +2281,14 @@ bug first, as AGENTS.md says.
       `scoreMotion.ts` near lines 852 to 879. Move the numbers to
       `effectConfig.ts` and the math to one pure function. Why: the same effect
       is written twice. Impact: medium.
-- [ ] **Name the firework numbers** — Files:
+- [x] **Name the firework numbers** — Files:
       `packages/client-game/src/oldUi/fireworks.ts`. Change: use
       `SECOND_IN_MILLISECONDS` instead of `frame.time / 1000`. Name the sheen
       numbers (0.8, 1.2, 0.85, `cardW / 4`) and the rocket streak opacity 0.85.
       Make `[globals.layers.card, globals.layers.UI]` the default layers of
       `timeline.play`, which five calls repeat. Why: magic numbers and repeated
       arguments. Impact: low.
-- [ ] **One pulse factory** — Files: `packages/client-game/src/oldUi/drawUi.ts`.
+- [x] **One pulse factory** — Files: `packages/client-game/src/oldUi/drawUi.ts`.
       Change: `cluesNumberLabelPulse` and `sharedReplayLeaderLabelPulse` are
       both a `Konva.Tween` with `CARD_ANIMATION_LENGTH_SECONDS`, `EaseInOut`,
       and an `onFinish` that calls `reverse()`. Add
@@ -2281,7 +2296,7 @@ bug first, as AGENTS.md says.
 
 #### Buttons and controls
 
-- [ ] **One base for the buttons** — Files:
+- [x] **One base for the buttons** — Files:
       `packages/client-game/src/oldUi/controls/Button.ts`,
       `packages/client-game/src/oldUi/ColorButton.ts`,
       `packages/client-game/src/oldUi/RankButton.ts`,
@@ -2291,7 +2306,7 @@ bug first, as AGENTS.md says.
       `pressed`, and `setPressed`. Make ColorButton and RankButton extend
       `Button` (or a shared base), and give Checkbox the same press-highlight
       helper. Why: four copies of the button behavior. Impact: high.
-- [ ] **Inherit the tooltip fields** — Files:
+- [x] **Inherit the tooltip fields** — Files:
       `packages/client-game/src/oldUi/controls/StrikeSquare.ts`,
       `packages/client-game/src/oldUi/controls/StrikeX.ts`,
       `packages/client-game/src/oldUi/controls/Button.ts`,
@@ -2301,7 +2316,7 @@ bug first, as AGENTS.md says.
       `ImageWithTooltip`, instead of declaring `tooltipName` and
       `tooltipContent` again. Share the fields in the other three as well. Why:
       the fields are declared again in each class. Impact: low.
-- [ ] **Pass the slide positions to the constructor** — Files:
+- [x] **Pass the slide positions to the constructor** — Files:
       `packages/client-game/src/oldUi/controls/SlidableGroup.ts`,
       `packages/client-game/src/oldUi/controls/EnterHypoButton.ts`,
       `packages/client-game/src/oldUi/drawUi.ts`,
@@ -2312,13 +2327,13 @@ bug first, as AGENTS.md says.
       and right x positions to the constructor, and implement the methods once.
       Why: there are six closures, and the placeholder methods do nothing until
       something assigns them. Impact: low.
-- [ ] **One font-size search** — Files:
+- [x] **One font-size search** — Files:
       `packages/client-game/src/oldUi/controls/FitText.ts`,
       `packages/client-game/src/oldUi/fitFontSize.ts`. Change: `FitText.resize`
       repeats the binary search of `fitFontSize`, with an inline
       `tolerance = 0.5` instead of `FONT_SIZE_TOLERANCE`. Use one search helper.
       Why: duplicated algorithm and constant. Impact: medium.
-- [ ] **Small cleanups in the controls** — Files:
+- [x] **Small cleanups in the controls** — Files:
       `packages/client-game/src/oldUi/MultiFitText.ts`,
       `packages/client-game/src/oldUi/controls/Arrow.ts`,
       `packages/client-game/src/oldUi/NameFrame.ts`. Change:
@@ -2330,7 +2345,7 @@ bug first, as AGENTS.md says.
 
 #### Action log
 
-- [ ] **Give FullActionLog the whole log at once** — Files:
+- [x] **Give FullActionLog the whole log at once** — Files:
       `packages/client-game/src/oldUi/FullActionLog.ts`,
       `packages/client-game/src/oldUi/MultiFitText.ts`,
       `packages/client-game/src/oldUi/reactive/views/logView.ts`,
@@ -2345,33 +2360,33 @@ bug first, as AGENTS.md says.
 
 #### Layout code (drawUi, drawHands, drawReplayArea)
 
-- [ ] **One helper for arrow clicks on labels** — Files:
+- [x] **One helper for arrow clicks on labels** — Files:
       `packages/client-game/src/oldUi/drawUi.ts`. Change:
       `on("click tap", (event) => { arrows.click(event, X); })` is written about
       14 times (score, max score, plays, clues, pace, efficiency, min
       efficiency, discard area). The turn label and the turn number repeat the
       same left-click and right-click handler. Add `onArrowClick(node, target)`
       and one `turnClick` handler. Why: repeated closures. Impact: medium.
-- [ ] **Name the hidden-score condition once** — Files:
+- [x] **Name the hidden-score condition once** — Files:
       `packages/client-game/src/oldUi/drawUi.ts`. Change:
       `!globals.variant.throwItInAHole || (!globals.state.playing && !globals.state.shadowing)`
       is written three times, and its opposite twice (the plays labels and the
       "?" marks). Compute it once at the top of `drawScoreArea`. Why: five
       copies of one rule. Impact: low.
-- [ ] **Build the clue target buttons in one function** — Files:
+- [x] **Build the clue target buttons in one function** — Files:
       `packages/client-game/src/oldUi/drawUi.ts`. Change: the blocks that fill
       `clueTargetButtonGroup` and `clueTargetButtonGroup2` differ only in the
       button count and the player offset (`+ i + 1` or `+ i`). Use one
       `drawClueTargetButtons(count, offset)`. Use `.find` for the "first suit
       that matches this color" loop. Compute the color row width and rank row
       width with one `rowWidth(n)`. Why: duplicated blocks. Impact: medium.
-- [ ] **One dialog builder** — Files:
+- [x] **One dialog builder** — Files:
       `packages/client-game/src/oldUi/drawUi.ts`. Change: `drawPauseArea` and
       `drawRestartArea` repeat the centered group, the `surfaceArea` Rect, and
       the title Text. Add `drawDialog(size, title)`. In `drawDiscardArea`,
       spread one shared geometry into the three rectangles that copy
       `DISCARD_AREA` x, y, w, and h. Why: duplicated configs. Impact: low.
-- [ ] **Read the settings once in drawUi and narrow its module state** — Files:
+- [x] **Read the settings once in drawUi and narrow its module state** — Files:
       `packages/client-game/src/oldUi/drawUi.ts`. Change:
       `store.getState().session.settings.keldonMode` is read again in many draw
       functions, and `drawPlayStacks` calls `getTotalCardsInDeck` inside its
@@ -2380,8 +2395,9 @@ bug first, as AGENTS.md says.
       `deckValues`, `scoreAreaValues`, `clueAreaValues`, and others) carry
       layout between the draw functions. Return the values or pass them in a
       layout object. Why: mutable module state ties the draw order together.
-      Impact: medium.
-- [ ] **Build only the current Keldon layout in drawHands** — Files:
+      Impact: medium. Partly done: the settings are read once. The other module
+      `let` values stay.
+- [x] **Build only the current Keldon layout in drawHands** — Files:
       `packages/client-game/src/oldUi/drawHands.ts`. Change: `drawHands` builds
       `handPos` for all four player counts, changes 20 entries by index for
       `oneExtraCard`, and then uses only `handPos[numPlayers]`. Build only the
@@ -2389,7 +2405,7 @@ bug first, as AGENTS.md says.
       and `h: keldonHandH` on almost every entry. Replace `isHandReversed` with
       `j === 0 || !keldonMode`, and compute `j` with a modulo. Why: much less
       code in the largest layout function. Impact: medium.
-- [ ] **Build the replay buttons in a loop** — Files:
+- [x] **Build the replay buttons in a loop** — Files:
       `packages/client-game/src/oldUi/drawReplayArea.ts`. Change: the four
       replay buttons repeat their config, and only the image and the handler
       change. Make them in a loop over `[images, handler]`. Wrap the back and
@@ -2397,7 +2413,7 @@ bug first, as AGENTS.md says.
       Shared Turns" and "Use Shared Turns" differ only in their text, and the
       two shuttles share most of their config. Why: duplicated blocks. Impact:
       low.
-- [ ] **One final-segment helper for the replay bar** — Files:
+- [x] **One final-segment helper for the replay bar** — Files:
       `packages/client-game/src/oldUi/replay.ts`. Change:
       `segmentFromBarPosition`, `shuttleDragBound`, and `positionReplayShuttle`
       each read `globals.state.ongoingGame.turn.segment!` with a different guard
@@ -2409,12 +2425,12 @@ bug first, as AGENTS.md says.
 
 #### Clues, timers, tooltips, and chat
 
-- [ ] **One function for the selected clue** — Files:
+- [x] **One function for the selected clue** — Files:
       `packages/client-game/src/oldUi/clues.ts`. Change: `checkLegal` and `give`
       both pick `clueTargetButtonGroup` or `clueTargetButtonGroup2` by
       `hypothetical`, then read the pressed player and clue buttons. Extract
       `getSelectedClue()`. Why: duplicated selection code. Impact: low.
-- [ ] **Add `CardLayout.getCards()`** — Files:
+- [x] **Add `CardLayout.getCards()`** — Files:
       `packages/client-game/src/oldUi/CardLayout.ts`,
       `packages/client-game/src/oldUi/clues.ts`,
       `packages/client-game/src/oldUi/cluePreview.ts`,
@@ -2424,7 +2440,7 @@ bug first, as AGENTS.md says.
       `getCards()` and `getLayoutChildren()`. Inline the single-use
       `animateToLayout` closure. Why: removes repeated unsafe casts. Impact:
       low.
-- [ ] **One check for whether timers show** — Files:
+- [x] **One check for whether timers show** — Files:
       `packages/client-game/src/oldUi/timer.ts`,
       `packages/client-game/src/oldUi/drawUi.ts`. Change:
       `timeControl === undefined && !showTimerInUntimed` is in both `drawTimers`
@@ -2432,33 +2448,34 @@ bug first, as AGENTS.md says.
       `showsSecondTimer`.
       `millisecondsToClockString(clock.getPlayerTime(activePlayerIndex)!)` is
       written twice. Share each one. Why: duplicated rules. Impact: low.
-- [ ] **Tidy konvaTooltips** — Files:
+- [x] **Tidy konvaTooltips** — Files:
       `packages/client-game/src/oldUi/konvaTooltips.ts`,
       `packages/client-game/src/oldUi/controls/NodeWithTooltip.ts`. Change: the
       `assertDefined(element.tooltipName, ...)` message is written four times.
       Use one helper, or make `tooltipName` required. `setActiveHover` checks
       `globals.activeHover !== undefined` twice in a row. Why: repeated code.
-      Impact: low.
-- [ ] **One reader for the chat window position** — Files:
+      Impact: low. Partly done: the two checks in `setActiveHover` stay, because
+      a mouseout can run between them.
+- [x] **One reader for the chat window position** — Files:
       `packages/client-game/src/oldUi/chatWindow.ts`. Change: `onmove` and
       `resizemove` both parse `dataset["x"]` and `dataset["y"]` with
       `parseFloatSafe`. Extract `getDataPosition(element)`. Why: duplicated
       parsing. Impact: low.
-- [ ] **Delete empty sections in constants.ts** — Files:
+- [x] **Delete empty sections in constants.ts** — Files:
       `packages/client-game/src/oldUi/constants.ts`. Change: delete the empty
       section headers ("Statistics", "Mouse buttons"). Why: they are dead
       comments. Impact: low.
 
 #### Tests
 
-- [ ] **One fake-card builder in the HanabiCardMouse tests** — Files:
+- [x] **One fake-card builder in the HanabiCardMouse tests** — Files:
       `packages/client-game/src/oldUi/HanabiCardMouse.test.ts`. Change: four
       tests build the same fake card (`_id`, `state.location`, `layout.parent`,
       an `on` that stores handlers in a Map) and the same hand
       (`children: [{ card }]`, `setEmpathy`). Extend `makeCard` to return the
       card, the hand, and the handlers. Why: about 100 lines of copied setup.
       Impact: medium.
-- [ ] **Shorter setup in the speedrun tests** — Files:
+- [x] **Shorter setup in the speedrun tests** — Files:
       `packages/client-game/src/oldUi/HanabiCardClickSpeedrun.test.ts`. Change:
       the `[["color", 0], ["rank", 2]]` table is written four times, and
       `Object.assign(globals, { state: { ongoingGame, replay: { segment, hypothetical } } })`
@@ -2470,13 +2487,13 @@ bug first, as AGENTS.md says.
 
 #### Reducers
 
-- [ ] **Merge the duplicate note cases in `stateReducer`** — Files:
+- [x] **Merge the duplicate note cases in `stateReducer`** — Files:
       `packages/client-game/src/reducers/stateReducer.ts`. Change: Fold
       `case "receiveNote"` into the
       `"setEnergyModifier" | "editNote" | "noteList" | "noteListPlayer"` case
       group. Both bodies call `notesReducer(snapshot(state.notes), action, …)`
       the same way. Why: The two blocks are identical. Impact: low.
-- [ ] **Rebuild the finished game with `loadGameActions`** — Files:
+- [x] **Rebuild the finished game with `loadGameActions`** — Files:
       `packages/client-game/src/reducers/stateReducer.ts`. Change: In
       `case "gameFinished"`, after `playing`/`shadowing` become false, call
       `loadGameActions(state, action.actions)`. Then delete the copy of
@@ -2485,7 +2502,7 @@ bug first, as AGENTS.md says.
       Why: This block is a copy of `loadGameActions`. The only extra step,
       `updateCardIdentities`, does no harm after `cardIdentities` arrived.
       Impact: medium.
-- [ ] **One builder for a new `SharedReplayState`** — Files:
+- [x] **One builder for a new `SharedReplayState`** — Files:
       `packages/client-game/src/reducers/stateReducer.ts`,
       `packages/client-game/src/test/` (new helper), `hypotheticalExit.test.ts`,
       `replaySpectatorHypothetical.test.ts`, `reducers/replayReducer.test.ts`,
@@ -2497,7 +2514,7 @@ bug first, as AGENTS.md says.
       2 places in the reducer and in about 10 places in tests
       (`grep 'replayStartedAt: "'` finds 10). Each new field must be added to
       all of them. Impact: medium.
-- [ ] **Factor the repeated checks in `replayReducer`** — Files:
+- [x] **Factor the repeated checks in `replayReducer`** — Files:
       `packages/client-game/src/reducers/replayReducer.ts`,
       `packages/client-game/src/reducers/stateReducer.ts`. Change: Add
       `assertSegment(action)`, which does the `Number.isSafeInteger` + `< 0`
@@ -2507,21 +2524,21 @@ bug first, as AGENTS.md says.
       `replayReducerFunction`, again in `getHypothetical`/`setHypothetical`, and
       in `stateReducer` `sharedReplayState`. Why: The same validation and error
       text appear about 10 times. Impact: medium.
-- [ ] **Share the "replace or add an author's note" logic** — Files:
+- [x] **Share the "replace or add an author's note" logic** — Files:
       `packages/client-game/src/reducers/notesReducer.ts`. Change: Make one
       `upsertAuthorNote(notes, order, note)` and use it in `editNote` (the
       spectator branch) and in `receiveNote`. Also make one
       `setOurNotes(notes, variant, texts)` for the parse loops in
       `noteListPlayer` and in the spectator copy inside `noteList`. Why: Both
       pairs are copy-pasted find/replace/push loops. Impact: low.
-- [ ] **Tidy small redundancies in `notesReducer`** — Files:
+- [x] **Tidy small redundancies in `notesReducer`** — Files:
       `packages/client-game/src/reducers/notesReducer.ts`. Change:
       `noteHasMeaning` calls `noteEqual(noteWithoutText(note), …)`, but
       `noteEqual` already strips the text, so remove the extra call. In
       `splitCommaLists`, iterate the `segments` array that is already computed
       instead of calling `keyword.split(",")` again. Why: The work is done
       twice. Impact: low.
-- [ ] **Make the 11 note flag checks one table** — Files:
+- [x] **Make the 11 note flag checks one table** — Files:
       `packages/client-game/src/reducers/notesReducer.ts`,
       `packages/client-game/src/abbreviations.ts`. Change: In
       `abbreviations.ts`, export one `NOTE_FLAG_KEYWORDS` record that maps each
@@ -2530,7 +2547,7 @@ bug first, as AGENTS.md says.
       instead of the 11 `checkNoteKeywordsForMatch` lines plus the 12 named
       imports. Why: A new note flag now needs edits in 4 places. A table removes
       about 30 lines. Impact: medium.
-- [ ] **Remove the copied "!" prefix handling in `noteIdentity`** — Files:
+- [x] **Remove the copied "!" prefix handling in `noteIdentity`** — Files:
       `packages/client-game/src/reducers/noteIdentity.ts`. Change: Add one
       `splitNegation(segment)` that returns `{ isNegative, positive }`. Use it
       in `isIdentityKeyword`, `getCardIdentitiesFromKeyword`, and
@@ -2539,7 +2556,7 @@ bug first, as AGENTS.md says.
       `?? undefined`. In `suitFirst`, use the existing
       `extractSuitText`/`extractRankText`. Why: There are three copies of the
       same split-and-trim, and a constant is spelled twice. Impact: low.
-- [ ] **Cache the compiled identity `RegExp` in one place** — Files:
+- [x] **Cache the compiled identity `RegExp` in one place** — Files:
       `packages/client-game/src/identityNotePattern.ts`,
       `packages/client-game/src/reducers/noteIdentity.ts`. Change: Have
       `getIdentityNotePattern` cache and return a `RegExp`, since its pattern is
@@ -2549,7 +2566,7 @@ bug first, as AGENTS.md says.
       `createRankAlternation` and `createSquishPattern` both build. Why: There
       are two caches (string, then RegExp) for one value, and duplicated
       list-building code. Impact: low.
-- [ ] **Move `isChopMovedByTurn` and `noteEqual`/`noteHasMeaning` out of the
+- [x] **Move `isChopMovedByTurn` and `noteEqual`/`noteHasMeaning` out of the
       reducer file** — Files:
       `packages/client-game/src/reducers/notesReducer.ts`,
       `packages/client-game/src/noteShortcuts.ts`,
@@ -2562,7 +2579,7 @@ bug first, as AGENTS.md says.
 
 #### Hypotheticals
 
-- [ ] **Replace the hand-written `HypotheticalActionIntent` with the generated
+- [x] **Replace the hand-written `HypotheticalActionIntent` with the generated
       `ClientAction`** — Files:
       `packages/client-game/src/hypotheticalPlanning.ts`,
       `packages/client-game/src/hypothetical.ts`,
@@ -2573,7 +2590,7 @@ bug first, as AGENTS.md says.
       `ClientAction` into it. Why: The type copies the generated
       `playerActionSchema` union by hand (play/discard/clue), which AGENTS.md
       forbids. Impact: medium.
-- [ ] **Fold `planClientHypotheticalAction.ts` into `planHypotheticalAction`** —
+- [x] **Fold `planClientHypotheticalAction.ts` into `planHypotheticalAction`** —
       Files: `packages/client-game/src/planClientHypotheticalAction.ts`,
       `packages/client-game/src/hypotheticalPlanning.ts`,
       `packages/client-game/src/planClientHypotheticalAction.test.ts`,
@@ -2585,7 +2602,7 @@ bug first, as AGENTS.md says.
       `applyPlan`. Why: This removes a 43-line module whose only job is a
       condition that the planner checks again. It also merges two test files
       that duplicate their fixtures. Impact: medium.
-- [ ] **One helper for "own hypothetical → dispatch, leader → send control"** —
+- [x] **One helper for "own hypothetical → dispatch, leader → send control"** —
       Files: `packages/client-game/src/hypothetical.ts`. Change: Add
       `applyToHypothetical(ownAction, control)`. Use it in `endHypothetical`,
       `sendHypotheticalBack`, `toggleRevealed`, and
@@ -2597,7 +2614,7 @@ bug first, as AGENTS.md says.
       `dispatchHypotheticalStart(shared, actions = [])`. Why: The same
       control-flow shape is written 4 times, and the start action 3 times.
       Impact: medium.
-- [ ] **Name the blank card identity once** — Files:
+- [x] **Name the blank card identity once** — Files:
       `packages/client-game/src/hypotheticalState.ts`,
       `packages/client-game/src/hypothetical.ts`,
       `packages/client-game/src/hypotheticalPlanning.ts`,
@@ -2609,7 +2626,7 @@ bug first, as AGENTS.md says.
       `{ suitIndex: undefined, rank: undefined }` literals with it (about 10 in
       non-test code). Why: The same value is written about 10 times, and a
       constant for it already exists in the classic screen. Impact: low.
-- [ ] **Small cleanups in `hypotheticalState`** — Files:
+- [x] **Small cleanups in `hypotheticalState`** — Files:
       `packages/client-game/src/hypotheticalState.ts`,
       `packages/client-game/src/controlsHypothetical.ts`. Change: Merge the
       `morph`/`unmorph` cases. Both do the same
@@ -2617,14 +2634,14 @@ bug first, as AGENTS.md says.
       Type `drawnCardsInHypothetical` as `readonly CardOrder[]` so that
       `getDrawnCardsLockTurn` can drop `order as CardOrder`. Why: This removes a
       duplicate guard and a cast. Impact: low.
-- [ ] **Express `isSpectatingHypothetical` with `controlsHypothetical`** —
+- [x] **Express `isSpectatingHypothetical` with `controlsHypothetical`** —
       Files: `packages/client-game/src/replay.ts`,
       `packages/client-game/src/controlsHypothetical.ts`. Change: Move
       `isSpectatingHypothetical` to `controlsHypothetical.ts` as
       `hypothetical !== undefined && shared !== undefined && !controlsHypothetical(state)`,
       with a `State` parameter like its neighbors. Why: These are two
       hand-written complements of one rule in two modules. Impact: low.
-- [ ] **Derive the client hypothetical control type once** — Files:
+- [x] **Derive the client hypothetical control type once** — Files:
       `packages/client-game/src/hypothetical.ts`,
       `packages/client-game/src/wire.ts`. Change: Define `HypotheticalControl`
       (the Extract of `ClientRequestData["replayAction"]["action"]`) once in
@@ -2634,7 +2651,7 @@ bug first, as AGENTS.md says.
 
 #### Replay navigation
 
-- [ ] **Remove needless wrappers in `replay.ts`** — Files:
+- [x] **Remove needless wrappers in `replay.ts`** — Files:
       `packages/client-game/src/replay.ts`,
       `packages/client-game/src/newUi/ReplayControls.tsx`. Change: Delete
       `followSharedTurn`, which only calls `toggleSharedSegments`, and call
@@ -2645,7 +2662,7 @@ bug first, as AGENTS.md says.
 
 #### Moves and turns
 
-- [ ] **One function that sends a move and clears it on refusal** — Files:
+- [x] **One function that sends a move and clears it on refusal** — Files:
       `packages/client-game/src/sendMove.ts`,
       `packages/client-game/src/ourTurn.ts`. Change: Extract
       `sendPlayerAction(move, turnNum, queued, onRefused?)`. It dispatches
@@ -2653,7 +2670,7 @@ bug first, as AGENTS.md says.
       `sentMoveCleared` if `sentMove?.turnNum === turnNum`. Use it in `sendMove`
       and in `sendQueuedMove`. Why: The two modules copy the same sent-move
       bookkeeping, which must stay in step. Impact: medium.
-- [ ] **Drop trivial wire wrappers** — Files:
+- [x] **Drop trivial wire wrappers** — Files:
       `packages/client-game/src/wire.ts`, `packages/client-game/src/ourTurn.ts`,
       `packages/client-game/src/sendMove.ts`,
       `packages/client-game/src/gameCommands.ts`. Change: Inline
@@ -2662,20 +2679,20 @@ bug first, as AGENTS.md says.
       (`{ rank, suitIndex }`) already fits `CardIdentity`, so pass `deck`
       directly. Check this with `tsc`. Why: These functions only copy fields.
       Impact: low.
-- [ ] **Reuse `dropQueuedMove` and inline single-use helpers in `gameCommands`**
+- [x] **Reuse `dropQueuedMove` and inline single-use helpers in `gameCommands`**
       — Files: `packages/client-game/src/gameCommands.ts`. Change: In
       `gameFinished`, call `dropQueuedMove()` from `ourTurn.ts` instead of
       dispatching `premove: undefined` itself. Inline `setSpectators` and
       `setCardIdentities`, which each have one caller. Why: This removes
       repeated dispatch code. Impact: low.
-- [ ] **Build `GameMetadata` with one helper from `packages/game`** — Files:
+- [x] **Build `GameMetadata` with one helper from `packages/game`** — Files:
       `packages/client-game/src/gameCommands.ts`,
       `packages/game/src/metadata.ts`. Change: Extract the `getEndGameLength` →
       `getCardsPerHand` → `getMinEfficiency` → `isHardVariant` sequence into one
       exported function in `metadata.ts`. Use it in `getDefaultMetadata` and in
       `initStateStore`. Why: The client copies the derivation in the game
       library, so a rule change must be made twice. Impact: medium.
-- [ ] **Use the generated sound type in `keyboard.ts`** — Files:
+- [x] **Use the generated sound type in `keyboard.ts`** — Files:
       `packages/client-game/src/keyboard.ts`,
       `packages/client-game/src/wire.ts`. Change: Export `WireSound` from
       `wire.ts` and type `sharedReplaySendSound(sound: WireSound)` with it. It
@@ -2687,7 +2704,7 @@ bug first, as AGENTS.md says.
 
 #### Notes
 
-- [ ] **Name the note separator and the turn pattern once** — Files:
+- [x] **Name the note separator and the turn pattern once** — Files:
       `packages/client-game/src/noteSections.ts`,
       `packages/client-game/src/noteNormalize.ts`,
       `packages/client-game/src/noteShortcuts.ts`,
@@ -2701,13 +2718,13 @@ bug first, as AGENTS.md says.
       `removeOtherBorderWords`, and `noteNormalize` all use. Why: AGENTS.md says
       to name a value once. There are now 3 separators and 4 turn regexes.
       Impact: medium.
-- [ ] **Simplify `notes.get`** — Files: `packages/client-game/src/notes.ts`.
+- [x] **Simplify `notes.get`** — Files: `packages/client-game/src/notes.ts`.
       Change: Replace `get(order, our, process)` and its boolean flags with two
       functions. `getOurNote` returns `ourNotes[order]?.text ?? ""`.
       `getShownNoteHtml` builds the combined HTML. Inline `prepareContent`,
       which only calls `chatTextHtml`. Why: The boolean-flag function and the
       pass-through wrapper hide simple code. Impact: low.
-- [ ] **Use one rank name for the START card** — Files:
+- [x] **Use one rank name for the START card** — Files:
       `packages/client-game/src/noteCheckImpossibility.ts`,
       `packages/client-game/src/suitDescription.ts`,
       `packages/client-game/src/newUi/tableView.ts`,
@@ -2720,7 +2737,7 @@ bug first, as AGENTS.md says.
 
 #### Card presentation and drawing
 
-- [ ] **One helper for intersecting card possibilities** — Files:
+- [x] **One helper for intersecting card possibilities** — Files:
       `packages/client-game/src/cardPresentation.ts`,
       `packages/client-game/src/hypotheticalPlanning.ts`,
       `packages/client-game/src/confirmMove.ts`,
@@ -2734,7 +2751,7 @@ bug first, as AGENTS.md says.
       `filter(([s,r]) => other.some(([s2,r2]) => s===s2 && r===r2))` idiom is
       written 6 times (another copy is in `oldUi/HanabiCardMouse.ts`). Impact:
       medium.
-- [ ] **Remove repeated transform blocks in `drawSuitPips`** — Files:
+- [x] **Remove repeated transform blocks in `drawSuitPips`** — Files:
       `packages/client-game/src/drawCards.ts`. Change: Add
       `drawPipAt(ctx, suit, variant, dx, dy, scaleMultiplier, flipped)`. It does
       the save / translate(`CARD_CENTER`) / translate / scale / rotate /
@@ -2744,7 +2761,7 @@ bug first, as AGENTS.md says.
       `drawCardBase`, compute `getSuitStyle(…Background…)` once instead of
       twice. Why: This removes about 100 lines of copied canvas code. Impact:
       medium.
-- [ ] **Mix the prism colors with CSS `color-mix()`** — Files:
+- [x] **Mix the prism colors with CSS `color-mix()`** — Files:
       `packages/client-game/src/drawCards.ts`,
       `packages/client-game/src/newUi/cardFace.ts`. Change: In `getSuitStyle`,
       return
@@ -2755,7 +2772,7 @@ bug first, as AGENTS.md says.
       matches. Check the result with `ui-screenshots` on a prism variant. Why:
       This removes about 70 lines that do in JavaScript what the other screen
       does with one CSS function. Impact: medium.
-- [ ] **One mapping from a clue to its animal sound** — Files:
+- [x] **One mapping from a clue to its animal sound** — Files:
       `packages/client-game/src/logText.ts`,
       `packages/client-game/src/getSoundType.ts`. Change: Share the
       Duck/Cow-and-Pig mapping (no visible type → quack, color → moo, rank →
@@ -2764,7 +2781,7 @@ bug first, as AGENTS.md says.
       check (`maxScore` dropped && !`throwItInAHole`) in the `discard` and
       `play` cases. Why: The same variant rule is in two places, so they can
       drift apart. Impact: low.
-- [ ] **Small cleanups in `rankLabelColors`/`variantDrawing`/`effectConfig`** —
+- [x] **Small cleanups in `rankLabelColors`/`variantDrawing`/`effectConfig`** —
       Files: `packages/client-game/src/rankLabelColors.ts`,
       `packages/client-game/src/effectConfig.ts`,
       `packages/client-game/src/misplayConfig.ts`,
@@ -2778,7 +2795,7 @@ bug first, as AGENTS.md says.
 
 #### Game end and log text
 
-- [ ] **Build a `GameEnd` once and share the end sentences** — Files:
+- [x] **Build a `GameEnd` once and share the end sentences** — Files:
       `packages/client-game/src/gameEnd.ts`,
       `packages/client-game/src/logText.ts`. Change: Add
       `toGameEnd(gameOver, metadata, voters, timing)` for the two identical
@@ -2788,14 +2805,14 @@ bug first, as AGENTS.md says.
       sentences are the same: terminatedByPlayer, terminatedByVote, idleTimeout,
       and allOrNothingSoftlock. Why: Four sentences are copied in two modules.
       Impact: low.
-- [ ] **Use `getPlayerName` everywhere in `logText`** — Files:
+- [x] **Use `getPlayerName` everywhere in `logText`** — Files:
       `packages/client-game/src/logText.ts`. Change: `getGoesFirstText` does the
       `"[unknown]"` lookup again, and `getClueText` uses `?? "unknown"`, which
       gives different text. Use `getPlayerName` for both, and name `"[unknown]"`
       once. Merge the copied `location`/`hypoPrefix` lines of `getPlayText` and
       `getDiscardText`. Why: The lookup is repeated, and the fallback text is
       not the same everywhere. Impact: low.
-- [ ] **Merge the play/discard/misplay cases in `getGameActionsFromState`** —
+- [x] **Merge the play/discard/misplay cases in `getGameActionsFromState`** —
       Files: `packages/client-game/src/createReplayJson.ts`. Change: Use one
       case for `play | misplay | discard` that pushes
       `{ type: action.type === "discard" ? "discard" : "play", order }`. Name
@@ -2806,7 +2823,7 @@ bug first, as AGENTS.md says.
 
 #### Store observers
 
-- [ ] **Compute each selector once per change in `observeStore`** — Files:
+- [x] **Compute each selector once per change in `observeStore`** — Files:
       `packages/client-game/src/observeStore.ts`. Change: In `handleChange`,
       compute `nextValue` and `previousValue` once for each subscription, in one
       loop, and reuse them for the `equal` check and the `onChange` call. Now
@@ -2816,7 +2833,7 @@ bug first, as AGENTS.md says.
 
 #### Tests and fixtures
 
-- [ ] **Share the replay store setup of the replay and hypothetical tests** —
+- [x] **Share the replay store setup of the replay and hypothetical tests** —
       Files: `packages/client-game/src/replayExitHypothetical.test.ts`,
       `packages/client-game/src/replaySpectatorHypothetical.test.ts`,
       `packages/client-game/src/hypotheticalExit.test.ts`,
@@ -2828,11 +2845,11 @@ bug first, as AGENTS.md says.
       `ongoingGame` with a set segment → `replay.states` block. Keep the
       `vi.mock` calls in each file. Why: Four files repeat about 40 lines of
       setup. Impact: medium.
-- [ ] **Delete the unused test game `no_variant.json`** — Files:
+- [x] **Delete the unused test game `no_variant.json`** — Files:
       `packages/client-game/test_data/no_variant.json`. Change: Delete the file.
       No test or module imports it (`git grep no_variant` finds nothing in
       `packages/`). Why: It is 626 lines of dead fixture data. Impact: low.
-- [ ] **Remove the unused helpers in `test/testActions.ts`** — Files:
+- [x] **Remove the unused helpers in `test/testActions.ts`** — Files:
       `packages/client-game/src/test/testActions.ts`,
       `packages/client-game/src/reducers/replayReducer.test.ts`. Change:
       `hypoStart`, `hypoEnd`, and `hypoBack` each have one caller. Inline them
@@ -2846,7 +2863,7 @@ bug first, as AGENTS.md says.
 
 #### Shared constants and links
 
-- [ ] **Name the docs and repository URLs once** — Files:
+- [x] **Name the docs and repository URLs once** — Files:
       `packages/client-lobby/src/help.ts`,
       `packages/client-lobby/src/resources/Resources.tsx`,
       `packages/client-lobby/src/nav/Nav.tsx`,
@@ -2861,7 +2878,7 @@ bug first, as AGENTS.md says.
       Why: The same repository URL is written six times in the lobby and once
       more in `client/src/errors.ts`. AGENTS.md says to name a value once.
       Impact: medium.
-- [ ] **Share the rules video URL and the H-Group site URL** — Files:
+- [x] **Share the rules video URL and the H-Group site URL** — Files:
       `packages/client-lobby/src/login/Tutorial.tsx`,
       `packages/client-lobby/src/resources/Resources.tsx`,
       `packages/client-lobby/src/settings/SettingsPage.tsx`,
@@ -2871,7 +2888,7 @@ bug first, as AGENTS.md says.
       `learning-path` link (SettingsPage), the `beginner` link (Tutorial), the
       home page link (Resources), and `H_GROUP_LEVEL_URL_PREFIX` from it. Why:
       The same external URLs are written more than once. Impact: low.
-- [ ] **Add the profile and password-reset paths to PATH** — Files:
+- [x] **Add the profile and password-reset paths to PATH** — Files:
       `packages/client-core/src/constants.ts`,
       `packages/client-lobby/src/users/UserMenu.tsx`,
       `packages/client-lobby/src/login/LoginBox.tsx`,
@@ -2882,13 +2899,13 @@ bug first, as AGENTS.md says.
       `fetch("/password-reset")` call in PasswordReset. Why: `PATH` already
       lists the site's paths, but these are string literals in four places.
       Impact: low.
-- [ ] **Use PATH in the URL regexes of url.ts** — Files:
+- [x] **Use PATH in the URL regexes of url.ts** — Files:
       `packages/client-lobby/src/url.ts`. Change: Build the `/pre-game/`,
       `/game/`, `/(shared-)?replay/`, and `/(shared-)?replay-json/` regexes from
       `PATH.PRE_GAME`, `PATH.GAME`, `PATH.REPLAY`, and `PATH.SHARED_REPLAY`,
       instead of literal path text. Why: The address-bar paths are named in
       `PATH` but are copied here, so a rename would miss these. Impact: low.
-- [ ] **One dash constant for an empty value** — Files:
+- [x] **One dash constant for an empty value** — Files:
       `packages/client-lobby/src/publicPages/ProfileStatistics.tsx`,
       `packages/client-lobby/src/publicPages/BestScoresTable.tsx`,
       `packages/client-lobby/src/pregame/Pregame.tsx`. Change: Export one
@@ -2896,12 +2913,12 @@ bug first, as AGENTS.md says.
       client-core. Delete `NONE` in ProfileStatistics and BestScoresTable, and
       `NO_SCORE` in Pregame. Why: Three files each define the same placeholder.
       Impact: low.
-- [ ] **Import SECONDS_PER_HOUR instead of redefining it** — Files:
+- [x] **Import SECONDS_PER_HOUR instead of redefining it** — Files:
       `packages/client-lobby/src/publicPages/ProfileStatistics.tsx`. Change:
       Import `SECONDS_PER_HOUR` from `client-core/clockString.ts`, as
       `optionDescriptions.ts` does. Delete the local copy. Why: The same derived
       constant is defined twice. Impact: low.
-- [ ] **Read the largest database ID from the protocol** — Files:
+- [x] **Read the largest database ID from the protocol** — Files:
       `packages/client-lobby/src/createGameForm.ts`,
       `packages/client-lobby/src/users/fakeBot.ts`. Change: Replace
       `MAX_INTEGER_FIELD = 2_147_483_647` and `BOT_USER_ID = 2_147_483_647` with
@@ -2912,7 +2929,7 @@ bug first, as AGENTS.md says.
 
 #### Shared components and hooks
 
-- [ ] **One ExternalLink component** — Files:
+- [x] **One ExternalLink component** — Files:
       `packages/client-lobby/src/login/Tutorial.tsx`,
       `packages/client-lobby/src/resources/Resources.tsx`,
       `packages/client-lobby/src/nav/Nav.tsx`,
@@ -2924,7 +2941,7 @@ bug first, as AGENTS.md says.
       There are 14 in the lobby. Why: Tutorial's `ExternalLink` and Resources'
       `DescriptionLink` differ only by a class. The same attributes are copied
       in many other places. Impact: medium.
-- [ ] **One helper for the color of a user's name** — Files:
+- [x] **One helper for the color of a user's name** — Files:
       `packages/client-lobby/src/pregame/Pregame.tsx`,
       `packages/client-lobby/src/tables/TablesList.tsx`,
       `packages/client-lobby/src/users/UserMenu.tsx`. Change: Put one mapping
@@ -2935,7 +2952,7 @@ bug first, as AGENTS.md says.
       `if (player === username) … else if (friends.includes(player))` block) and
       in its spectator cell. Why: Three components each decide the name color
       with the same class strings. Impact: medium.
-- [ ] **One hook for an interactive tooltip menu in a portal** — Files:
+- [x] **One hook for an interactive tooltip menu in a portal** — Files:
       `packages/client-lobby/src/users/UserMenu.tsx`,
       `packages/client-lobby/src/createGame/DeckEditor.tsx`. Change: Extract
       `useState(() => document.createElement("div"))`,
@@ -2944,7 +2961,7 @@ bug first, as AGENTS.md says.
       `useTooltipMenu(anchorRef)`, that returns the tooltip and the portal
       target. Why: UserLink and DeckCard repeat the same setup and teardown.
       Impact: medium.
-- [ ] **Share the form shell of Create Game and Watch Replay** — Files:
+- [x] **Share the form shell of Create Game and Watch Replay** — Files:
       `packages/client-lobby/src/createGame/CreateGame.tsx`,
       `packages/client-lobby/src/watchReplay/WatchReplay.tsx`. Change: Extract a
       component that renders the `<form>` with `onSubmit` calling
@@ -2953,7 +2970,7 @@ bug first, as AGENTS.md says.
       around `WaitingLabel`. Pass the title, the waiting state, the label, and
       the fields as children. Why: Both pages copy this shell and the button's
       class string. Impact: medium.
-- [ ] **One class for the 20em field column** — Files:
+- [x] **One class for the 20em field column** — Files:
       `packages/client-lobby/src/createGame/CreateGame.tsx`,
       `packages/client-lobby/src/LobbyRows.tsx`,
       `packages/client-lobby/src/Segmented.tsx`. Change: Use
@@ -2963,7 +2980,7 @@ bug first, as AGENTS.md says.
       `tw:w-[20em]` segmented control. Why: The field width is written in five
       places, so a change to the column would have to edit each one. Impact:
       medium.
-- [ ] **One chat-line reducer factory for the lobby and pre-game chats** —
+- [x] **One chat-line reducer factory for the lobby and pre-game chats** —
       Files: `packages/client-lobby/src/chat/lobbyChatSlice.ts`,
       `packages/client-lobby/src/pregame/pregameSlice.ts`,
       `packages/client-core/src/chatHistory.ts`. Change: Next to `withChatLine`
@@ -2971,7 +2988,7 @@ bug first, as AGENTS.md says.
       `{ reducer, prepare: (line: ChatLine, beforeKey?: number) => ... }` case.
       Use it in both slices. Why: The two slices copy the same `prepare` and the
       same `withChatLine(..., action.payload, action.meta)` call. Impact: low.
-- [ ] **One date format for "Unlocked on" and "Joined"** — Files:
+- [x] **One date format for "Unlocked on" and "Joined"** — Files:
       `packages/client-lobby/src/publicPages/Achievements.tsx`,
       `packages/client-lobby/src/publicPages/ProfileStatistics.tsx`. Change:
       Share one `formatLongDate(date)` that calls
@@ -2981,7 +2998,7 @@ bug first, as AGENTS.md says.
 
 #### Lobby, tables, and URLs
 
-- [ ] **Merge the reattend-or-join branches of url.ts** — Files:
+- [x] **Merge the reattend-or-join branches of url.ts** — Files:
       `packages/client-lobby/src/url.ts`. Change: In `parseAndGoto`, the
       `/pre-game/<id>` and `/game/<id>` branches both start with
       `if (data.playingAtTables.includes(tableId)) { sendReattend(tableId, onReply); ... }`.
@@ -2990,17 +3007,17 @@ bug first, as AGENTS.md says.
       branches, instead of building `visibility = ... ? "shared" : "solo"` and
       then comparing it with `"shared"`. Why: This removes duplicated control
       flow and a string round trip. Impact: low.
-- [ ] **One check that a table can be entered from this screen** — Files:
+- [x] **One check that a table can be entered from this screen** — Files:
       `packages/client-lobby/src/tables/tableActions.ts`. Change:
       `tableSpectate` and `tableJoin` both test
       `store.getState().session.screen !== Screen.Lobby && ... !== Screen.PreGame`.
       Move the test into one small function. Why: The guard is copied, so a
       third screen would have to be added in two places. Impact: low.
-- [ ] **Delete the unused className prop of NavButton** — Files:
+- [x] **Delete the unused className prop of NavButton** — Files:
       `packages/client-lobby/src/nav/Nav.tsx`. Change: Remove the `className`
       prop from `NavButton` and its use in the button's classes. No
       `<NavButton>` call passes it. Why: The prop is dead. Impact: low.
-- [ ] **Move the last lobby.css rule of the users list into the component** —
+- [x] **Move the last lobby.css rule of the users list into the component** —
       Files: `public/css/app/lobby.css`,
       `packages/client-lobby/src/users/UsersList.tsx`. Change: Replace
       `#lobby-users-table-tbody a { text-decoration-skip-ink: none; }` with a
@@ -3012,7 +3029,7 @@ bug first, as AGENTS.md says.
 
 #### Create Game and variant builder
 
-- [ ] **Use the protocol's reply type in useTableVariant** — Files:
+- [x] **Use the protocol's reply type in useTableVariant** — Files:
       `packages/client-lobby/src/createGame/VariantBuilder.tsx`. Change: Replace
       the hand-written `{ readonly name: string; readonly recipe: string }`
       return and state types with `z.infer<typeof variantListEntrySchema>`, or
@@ -3020,7 +3037,7 @@ bug first, as AGENTS.md says.
       AGENTS.md forbids hand-written TypeScript types for wire payloads. This
       one copies the `tableVariant` reply (`variantListEntrySchema`). Impact:
       medium.
-- [ ] **One lookup of a special rank rule by code** — Files:
+- [x] **One lookup of a special rank rule by code** — Files:
       `packages/client-lobby/src/createGame/variantBlockReasons.ts`,
       `packages/client-lobby/src/createGame/variantBuilder.ts`. Change: Export
       one `getSpecialRankRule(code)` that returns
@@ -3028,7 +3045,7 @@ bug first, as AGENTS.md says.
       `variantBlockReasons.ts` lines 541, 606, and 633, and in `getSpecialRule`
       in `variantBuilder.ts`. Why: The same search is written four times.
       Impact: low.
-- [ ] **Share the toggle of a rank in a sorted rank list** — Files:
+- [x] **Share the toggle of a rank in a sorted rank list** — Files:
       `packages/client-lobby/src/createGame/variantBuilder.ts`. Change:
       `toggleAbundantRank` and `toggleCriticalRank` differ only in the field.
       Make them call one `toggleRank(list, rank)` helper. Also, `toggleInverted`
@@ -3038,26 +3055,26 @@ bug first, as AGENTS.md says.
 
 #### Pre-game, settings, and public pages
 
-- [ ] **Use useReducedMotion in useSavedStatus** — Files:
+- [x] **Use useReducedMotion in useSavedStatus** — Files:
       `packages/client-lobby/src/settings/SettingsPage.tsx`. Change: Replace
       `useAppSelector((state) => state.session.settings.reducedMotion)` in
       `useSavedStatus` with `useReducedMotion()`, which the same file already
       uses at line 242. Why: There are two ways to read one setting in one file.
       Impact: low.
-- [ ] **Use capitalizeFirstLetter from complete-common** — Files:
+- [x] **Use capitalizeFirstLetter from complete-common** — Files:
       `packages/client-lobby/src/publicPages/Pages.tsx`,
       `packages/client-lobby/src/createGame/variantDescriptions.ts`. Change:
       Replace `${x.charAt(0).toUpperCase()}${x.slice(1)}` (the Pages.tsx
       aria-label and `getSpecialRankDescription`) with
       `capitalizeFirstLetter(x)`. Why: The dependency already provides this.
       Impact: low.
-- [ ] **Render the achievement art wrapper once** — Files:
+- [x] **Render the achievement art wrapper once** — Files:
       `packages/client-lobby/src/publicPages/Achievements.tsx`. Change: In
       `AchievementArt`, the four branches each return
       `<div aria-hidden="true" className={artClassName} style={artStyle}>…</div>`.
       Choose the inner content in the branches, and wrap it once. Why: The
       wrapper is copied four times. Impact: low.
-- [ ] **Use Array.from's map callback in Pregame** — Files:
+- [x] **Use Array.from's map callback in Pregame** — Files:
       `packages/client-lobby/src/pregame/Pregame.tsx`. Change: Replace
       `Array.from({ length: n }, (_, i) => i).map((i) => …)` at lines 213 and
       426 with `Array.from({ length: n }, (_, i) => …)`. Why: This removes a
@@ -3065,7 +3082,7 @@ bug first, as AGENTS.md says.
 
 #### Tests
 
-- [ ] **One helper for a fake connection and its reply** — Files:
+- [x] **One helper for a fake connection and its reply** — Files:
       `packages/client-lobby/src/gameHistory/watchReplay.test.ts`,
       `packages/client-lobby/src/tables/tableActions.test.ts`,
       `packages/client-lobby/src/createGame/CreateGame.test.tsx`,
@@ -3080,7 +3097,7 @@ bug first, as AGENTS.md says.
       watchReplay.test.ts and tableActions.test.ts each define that `answer()`
       with the same body. Why: Eight test files copy the same connection setup,
       and two copy the reply helper. Impact: low.
-- [ ] **One fake Tooltip class for the tests** — Files:
+- [x] **One fake Tooltip class for the tests** — Files:
       `packages/client-lobby/src/users/UsersList.test.tsx`,
       `packages/client-lobby/src/watchReplay/WatchReplay.test.tsx`,
       `packages/client-lobby/src/createGame/CreateGame.test.tsx`. Change: Move
@@ -3094,13 +3111,13 @@ bug first, as AGENTS.md says.
 
 #### client-core: store, globals, connection
 
-- [ ] **Keep one accessor for the image loader** — Files:
+- [x] **Keep one accessor for the image loader** — Files:
       `packages/client-core/src/Globals.ts`,
       `packages/client/src/lobbyCommands.ts`. Change: Remove the `imageLoader`
       getter, which only calls `preloadImages()`, and call `preloadImages()` in
       HanabiCardInit, drawUi, and uiInit (lobbyCommands.ts:286 already does).
       Why: Two names for one action. Impact: low.
-- [ ] **Make the logging of Connection consistent** — Files:
+- [x] **Make the logging of Connection consistent** — Files:
       `packages/client-core/src/Connection.ts`,
       `packages/client/src/websocketInit.ts`. Change: `send` logs every message,
       but replies and events are logged only when `debug` is set. The app always
@@ -3108,7 +3125,7 @@ bug first, as AGENTS.md says.
       passes `false`. Log every direction behind the same flag, or remove the
       flag and keep one fixed behavior. Why: The flag does not control what its
       name says. Impact: low.
-- [ ] **Drop exports that no module imports** — Files:
+- [x] **Drop exports that no module imports** — Files:
       `packages/client-core/src/cardArt/suitGradient.ts`,
       `packages/client-core/src/chat.ts`,
       `packages/client-core/src/chatCommands.ts`,
@@ -3119,14 +3136,15 @@ bug first, as AGENTS.md says.
 
 #### client-core: chat
 
-- [ ] **Share the "not at a table" check of chat commands** — Files:
+- [x] **Share the "not at a table" check of chat commands** — Files:
       `packages/client-core/src/chatCommands.ts`. Change: "/tag", "/untag", and
       "/setleader" repeat the block that writes "You are not currently at a
       table, so you cannot use the /x command". Extract
       `getTableOrComplain(command)`. Make "/friends" and "/blocked" one handler
       with a parameter for the list. Why: Copied blocks, and their texts can
-      drift apart. Impact: medium.
-- [ ] **Replace fillEmojis with substituteEmoji** — Files:
+      drift apart. Impact: medium. Partly done: "/friends" and "/blocked" stay
+      apart, because one handler added lines.
+- [x] **Replace fillEmojis with substituteEmoji** — Files:
       `packages/client-core/src/chatCompletion.ts`,
       `packages/client-core/src/chatInput.ts`,
       `packages/client-game/src/notes.ts`. Change: `fillEmojis` runs a
@@ -3135,14 +3153,14 @@ bug first, as AGENTS.md says.
       `substituteEmoji(text) ?? text` in chatInput.fillShortcuts and
       notes.ts:47, and delete `fillEmojis`. Why: Two implementations of one
       substitution, with different results. Impact: medium.
-- [ ] **Remove dead checks from chatCompletion.init** — Files:
+- [x] **Remove dead checks from chatCompletion.init** — Files:
       `packages/client-core/src/chatCompletion.ts`. Change: Delete the
       duplicate-emoji check, which can never fire because object keys are
       unique. Make `emojiList` and `emoteList` module constants. Replace
       `fixCustomEmotePriority`, which swaps fixed indexes (an `indexOf` of -1
       writes index -1), with a priority list in the sort comparator. Why: Dead
       code and a fragile swap. Impact: medium.
-- [ ] **Build the server's private chat message once** — Files:
+- [x] **Build the server's private chat message once** — Files:
       `packages/client-core/src/chat.ts`,
       `packages/client-core/src/chatKind.ts`,
       `packages/client-core/src/chatHistory.ts`. Change: `addSettingsSuggestion`
@@ -3150,12 +3168,12 @@ bug first, as AGENTS.md says.
       extract one helper. Use the `ChatData` that chat.ts exports in place of
       the `type Chat = ServerEventData["chat"]` aliases in chatKind.ts and
       chatHistory.ts. Why: Duplicated literal and repeated alias. Impact: low.
-- [ ] **Let splitText slice the links** — Files:
+- [x] **Let splitText slice the links** — Files:
       `packages/client-core/src/chatText.ts`. Change: `linkSegments`
       reimplements the slicing loop of `splitText`. Make `splitText` take
       ranges, and use it for links. Why: Two copies of the same loop. Impact:
       low.
-- [ ] **Share the emote image path** — Files:
+- [x] **Share the emote image path** — Files:
       `packages/client-core/src/EmojiPicker.tsx`,
       `packages/client-core/src/chatText.ts`,
       `packages/client-core/src/modals.ts`. Change: EmojiPicker writes
@@ -3163,19 +3181,19 @@ bug first, as AGENTS.md says.
       `emoteSrc` in chatText.ts. Export `emoteSrc` and use it. Inline
       `openEmojiPicker`, a one-line wrapper of `modals.showEmojiModal`. Why: The
       path is named once. Impact: low.
-- [ ] **Move the legacy chat colors of ChatBox to Tailwind** — Files:
+- [x] **Move the legacy chat colors of ChatBox to Tailwind** — Files:
       `packages/client-core/src/ChatBox.tsx`, `public/css/app/common.css`.
       Change: Replace the classes `red` and `green` with `tw:text-error` and
       `tw:text-green-text`, and drop `cp` and `suggestion`, which have no CSS
       rule. Then delete `.red` and `.green` from common.css, since ChatBox is
       their only user. Why: AGENTS.md: React components use `tw:` token classes,
       and rules that only a React screen uses are deleted. Impact: medium.
-- [ ] **Parse the saved chat history with zod** — Files:
+- [x] **Parse the saved chat history with zod** — Files:
       `packages/client-core/src/chatInput.ts`. Change: Replace the null, `""`,
       and `"[]"` early returns, the `isArray` check, and the `as string[]` cast
       in `init` with one `z.array(z.string()).safeParse(JSON.parse(...))`. Why:
       Less code, and no unchecked cast. Impact: low.
-- [ ] **Copy to the clipboard one way** — Files:
+- [x] **Copy to the clipboard one way** — Files:
       `packages/client-core/src/utils.ts`,
       `packages/client-core/src/ChatBox.tsx`,
       `packages/client-game/src/createReplayJson.ts`. Change:
@@ -3186,16 +3204,16 @@ bug first, as AGENTS.md says.
 
 #### client-core: tooltips, fades, small components
 
-- [ ] **Name the tooltip's window once** — Files:
+- [x] **Name the tooltip's window once** — Files:
       `packages/client-core/src/Tooltip.ts`. Change:
       `this.anchor.ownerDocument.defaultView ?? globalThis` appears 5 times. Add
       a private getter. Why: Repeated expression. Impact: low.
-- [ ] **Share the open and close transition of FadeLayer** — Files:
+- [x] **Share the open and close transition of FadeLayer** — Files:
       `packages/client-core/src/FadeLayer.tsx`. Change: `getOpacityTransition`,
       `getColorTransition`, and `getButtonTextColorStyle` each build
       `shown ? OPEN ms ease-out : CLOSE ms ease-in`. Make one helper that takes
       the property name. Why: Three copies of the timing rule. Impact: low.
-- [ ] **Share the fade options of elementVisibility** — Files:
+- [x] **Share the fade options of elementVisibility** — Files:
       `packages/client-core/src/elementVisibility.ts`. Change: `playFadeIn` and
       `fadeOut` build the same `animate` options; use one helper. Why:
       Duplication. Impact: low.
@@ -3203,13 +3221,14 @@ bug first, as AGENTS.md says.
       `packages/client-core/src/CopyVariantNameButton.tsx`,
       `packages/client-core/src/tooltips.ts`. Change: CopyVariantNameButton runs
       its own timed result tooltip; use `showBriefly` from tooltips.ts. Why: Two
-      ways to show a short tooltip. Impact: low.
-- [ ] **Tidy LengthCounter** — Files:
+      ways to show a short tooltip. Impact: low. Not done: `showBriefly` adds a
+      second tooltip next to the button's hover tooltip.
+- [x] **Tidy LengthCounter** — Files:
       `packages/client-core/src/LengthCounter.tsx`. Change: Compute
       `besideButton ? INPUT_PADDING_BESIDE_BUTTON : INPUT_PADDING` once. Replace
       `tw:text-(--error)` with the mapped `tw:text-error`. Why: Repeated
       expression, and a raw variable where a mapped token exists. Impact: low.
-- [ ] **Write the spectators icon once** — Files:
+- [x] **Write the spectators icon once** — Files:
       `packages/client-core/src/SpectatorsIcon.tsx`. Change: The SVG markup is
       written twice, as JSX and as an HTML string. Make the string with
       `renderToStaticMarkup` from the component, or the component from the
@@ -3217,20 +3236,20 @@ bug first, as AGENTS.md says.
 
 #### client-core: utilities, sounds, card art
 
-- [ ] **Use the browser's URL parts** — Files:
+- [x] **Use the browser's URL parts** — Files:
       `packages/client-core/src/utils.ts`,
       `packages/client/src/websocketInit.ts`. Change: `getUrlFromPath` rebuilds
       `location.origin`, and websocketInit rebuilds `location.host` by hand. Use
       the `location` properties directly. Why: Less code. Impact: low.
-- [ ] **Merge getHtmlElement and getHtmlInputElement** — Files:
+- [x] **Merge getHtmlElement and getHtmlInputElement** — Files:
       `packages/client-core/src/utils.ts`. Change: Make one generic
       `getHtmlElement<T extends HTMLElement>`. Why: Duplicated function. Impact:
       low.
-- [ ] **Use PROJECT_NAME in notifications** — Files:
+- [x] **Use PROJECT_NAME in notifications** — Files:
       `packages/client-core/src/notifications.ts`. Change: Replace the literal
       "Hanab Live:" with `PROJECT_NAME`. Why: AGENTS.md: name a value once.
       Impact: low.
-- [ ] **Build sound URLs in one place** — Files:
+- [x] **Build sound URLs in one place** — Files:
       `packages/client-core/src/sounds.ts`,
       `packages/client-lobby/src/settings/SettingsPage.tsx`. Change:
       `${SOUNDS_PATH}/${x}.mp3` is built in sounds.ts (×2) and
@@ -3238,21 +3257,21 @@ bug first, as AGENTS.md says.
       `typeof volume === "number"` fallback, which is dead because the schema
       defaults the volume with `prefault(50)`. Why: Path named once, and dead
       code removed. Impact: low.
-- [ ] **Share the range header of hypo compression** — Files:
+- [x] **Share the range header of hypo compression** — Files:
       `packages/client-core/src/hypoCompress.ts`. Change: `decompressDeck` and
       `decompressActions` parse the same 2-digit min/max header; extract
       `parseRangeHeader`. The seed regex `/^[\d\-A-Za-z]*$/u` is written twice;
       name it `SEED_PATTERN`. Why: Duplicated parsing and pattern. Impact:
       medium.
-- [ ] **Guard modals once** — Files: `packages/client-core/src/modals.ts`.
+- [x] **Guard modals once** — Files: `packages/client-core/src/modals.ts`.
       Change: The `errorOccurred` guard repeats in 4 functions. Move it into
       `showModal`, and give `showModal` an options object in place of its
       positional booleans. Why: Repetition and unclear call sites. Impact: low.
-- [ ] **Make path-only pips from a factory** — Files:
+- [x] **Make path-only pips from a factory** — Files:
       `packages/client-core/src/cardArt/drawPipFunctions.ts`. Change: 9 entries
       of `DRAW_PIP_FUNCTIONS` are only `ctx.beginPath(); tracePath(ctx, X)`.
       Replace them with `pathPip(X)`. Why: Repetitive code. Impact: low.
-- [ ] **Give drawPip an options object** — Files:
+- [x] **Give drawPip an options object** — Files:
       `packages/client-core/src/cardArt/drawPip.ts`. Change: Replace the 4
       optional positional parameters (shadow, customFill, lineWidth, highlight)
       with an options object. Callers now pass `undefined, undefined`. Why:
@@ -3260,7 +3279,7 @@ bug first, as AGENTS.md says.
 
 #### client app
 
-- [ ] **Share the account part of welcome** — Files:
+- [x] **Share the account part of welcome** — Files:
       `packages/client/src/websocketInit.ts`,
       `packages/client/src/lobbyCommands.ts`. Change: `restoreGame` repeats the
       account part of `welcome`: `globals.muted`, `settingsChanged`,
@@ -3269,7 +3288,7 @@ bug first, as AGENTS.md says.
       `usersListed` and `tablesListed`, and then `welcome()` dispatches them
       again; remove the first dispatch. Why: Duplicated state setup, and the
       same lists are applied twice. Impact: medium.
-- [ ] **Merge the repeated reconnect steps** — Files:
+- [x] **Merge the repeated reconnect steps** — Files:
       `packages/client/src/websocketInit.ts`. Change:
       `finishReconnecting(conn); initCommands(conn);` repeats about 6 times;
       merge them into one helper. `openConnection` calls `initCommands` in both
@@ -3277,16 +3296,16 @@ bug first, as AGENTS.md says.
       helpers (`clearTimeout(undefined)` is safe), and use the helper for the 3
       copies that clear `reconnectTimer`. Why: Less code in a fragile path.
       Impact: low.
-- [ ] **Use leaveStalePregame in tableRemoved** — Files:
+- [x] **Use leaveStalePregame in tableRemoved** — Files:
       `packages/client/src/lobbyCommands.ts`. Change: The pre-game leave block
       of the "tableRemoved" handler duplicates `leaveStalePregame`; call it. The
       "friends" handler copies `[...data.friends]` for no reason. Why:
       Duplication. Impact: low.
-- [ ] **Send chatRead from one helper** — Files:
+- [x] **Send chatRead from one helper** — Files:
       `packages/client/src/commands.ts`. Change:
       `send("chatRead", { tableId: getJoinedTableId() })` appears 3 times;
       extract `markTableChatRead()`. Why: Repetition. Impact: low.
-- [ ] **Move the shared reconnect pieces to client-core** — Files:
+- [x] **Move the shared reconnect pieces to client-core** — Files:
       `packages/client/src/ReconnectingBanner.tsx`,
       `packages/client/src/MessageModal.tsx`,
       `packages/client-game/src/newUi/ReconnectingPanel.tsx`. Change: The app
@@ -3297,7 +3316,7 @@ bug first, as AGENTS.md says.
       `breathe(icon)` helper to client-core, and use them in all three. Why:
       Three copies of the same effects, and the app depends on a game screen
       file for shared code. Impact: medium.
-- [ ] **Share the Enter-to-submit input and action row of modals** — Files:
+- [x] **Share the Enter-to-submit input and action row of modals** — Files:
       `packages/client/src/MessageModal.tsx`,
       `packages/client/src/PromptModal.tsx`,
       `packages/client-core/src/ModalParts.tsx`. Change: PasswordModal,
@@ -3306,13 +3325,13 @@ bug first, as AGENTS.md says.
       `ModalInput` with `onSubmit` to ModalParts.tsx. Add a `ModalActions`
       wrapper for the repeated `<ul className={MODAL_ACTIONS_CLASS_NAME}><li>`
       rows (about 8 times). Why: Repeated markup and handlers. Impact: low.
-- [ ] **Remove stale test mocks** — Files:
+- [x] **Remove stale test mocks** — Files:
       `packages/client/src/lobbyCommands.test.ts`,
       `packages/client/src/websocketInit.test.ts`. Change: lobbyCommands.test.ts
       mocks `./lobby/playerSettings.ts`, which does not exist. Both tests set
       `globals.currentScreen`, which `Globals` no longer has. Delete these
       mocks. Why: Dead test setup. Impact: low.
-- [ ] **Merge the copied setup of the commands tests** — Files:
+- [x] **Merge the copied setup of the commands tests** — Files:
       `packages/client/src/commands.test.ts`,
       `packages/client/src/chatListRead.test.ts`. Change: Both build the same
       `state` object and the same mocks of joinedTable.ts, Globals.ts, store.ts,
@@ -3322,7 +3341,7 @@ bug first, as AGENTS.md says.
 
 #### public/css
 
-- [ ] **Move `ul.actions` to Tailwind** — Files: `public/css/defaults.css`,
+- [x] **Move `ul.actions` to Tailwind** — Files: `public/css/defaults.css`,
       `packages/client-core/src/ModalParts.tsx`. Change: Only the React modals
       use the `ul.actions` rules, through
       `MODAL_ACTIONS_CLASS_NAME = "actions tw:justify-center"` (MessageModal,
@@ -3330,7 +3349,7 @@ bug first, as AGENTS.md says.
       the layout in `MODAL_ACTIONS_CLASS_NAME` as `tw:` classes, and delete
       every `ul.actions` rule. Why: AGENTS.md: delete stylesheet rules that only
       React screens use. Impact: medium.
-- [ ] **Delete the unused narrow-1440 variant** — Files:
+- [x] **Delete the unused narrow-1440 variant** — Files:
       `packages/client-core/src/tailwind.css`. Change: Remove
       `@custom-variant narrow-1440` (line 128); no class uses it. Why: Dead
       code. Impact: low.
@@ -3339,7 +3358,7 @@ bug first, as AGENTS.md says.
 
 #### Test harness (`packages/testing`)
 
-- [ ] **Move socket, pool, and error-output cleanup into `withServerRoot`** —
+- [x] **Move socket, pool, and error-output cleanup into `withServerRoot`** —
       Files: `packages/testing/src/mainProcessSupport.ts`,
       `packages/testing/src/mainProcess.test.ts`,
       `packages/testing/src/mainProcessDurability.test.ts`,
@@ -3351,7 +3370,7 @@ bug first, as AGENTS.md says.
       `finally { for (const socket of sockets) socket.terminate(); await sql.end({ timeout: 3 }) }`
       blocks in the 4 tests that repeat them. Why: Each test copies the same
       try/finally setup and teardown. Impact: high.
-- [ ] **Infer the schema in `SocketClient.receive` from the event name** —
+- [x] **Infer the schema in `SocketClient.receive` from the event name** —
       Files: `packages/testing/src/mainProcessSupport.ts`,
       `packages/testing/src/uiScreenshotsCast.ts`,
       `packages/testing/src/mainProcess*.test.ts`. Change: Type `receive` as
@@ -3361,7 +3380,7 @@ bug first, as AGENTS.md says.
       already passes the schema of the same name, and `serverFrameViolation`
       already checks each frame. Why: The second argument repeats the first at
       every call. Impact: medium.
-- [ ] **Split the server-root harness from the bun:test helpers** — Files:
+- [x] **Split the server-root harness from the bun:test helpers** — Files:
       `packages/testing/src/mainProcessSupport.ts`,
       `packages/testing/src/criticalCss.ts`,
       `packages/testing/src/browserSupport.ts`,
@@ -3374,7 +3393,7 @@ bug first, as AGENTS.md says.
       `bun:test` through this module. Also, `test-critical-css` lists
       `mainProcessSupport.ts` and its imports as inputs, so a change to the
       socket client reruns it. Impact: medium.
-- [ ] **Delete the tests of the test harness** — Files:
+- [x] **Delete the tests of the test harness** — Files:
       `packages/testing/src/database.test.ts`,
       `packages/testing/src/mainProcessSupport.test.ts`. Change: Delete both
       files. They test `evaluationDatabase` cleanup, the timeouts of the helper
@@ -3382,7 +3401,7 @@ bug first, as AGENTS.md says.
       to add tests for tooling or build helpers, and these test only test
       infrastructure. `database.test.ts` also defines its own copy of
       `databaseDescribe`. Impact: medium.
-- [ ] **Share the repeated game-protocol steps** — Files:
+- [x] **Share the repeated game-protocol steps** — Files:
       `packages/testing/src/mainProcessSupport.ts`,
       `packages/testing/src/uiScreenshotsCast.ts`,
       `packages/testing/src/mainProcess.test.ts`,
@@ -3395,19 +3414,19 @@ bug first, as AGENTS.md says.
       `joinTable(peer, tableId)` for the `tableJoin` + `tableJoined` pair, which
       is in about 6 places. Why: The same request/wait sequences are copied
       between tests and the screenshot cast. Impact: medium.
-- [ ] **Remove the libpq key=value parser from `evaluationDatabase`** — Files:
+- [x] **Remove the libpq key=value parser from `evaluationDatabase`** — Files:
       `packages/testing/src/database.ts`. Change: Accept only a `postgres://`
       URL. Delete the `selector.split(/\s+/u)` branch, and the second local-host
       check, which repeats the `refine` in `evaluationConnectionSchema`. Why:
       `runTests.ts`, `ci.yml`, and `claude.yml` all pass URLs, so the branch
       adds flexibility that nothing uses. Impact: low.
-- [ ] **Move the checkpoint schema into its only test** — Files:
+- [x] **Move the checkpoint schema into its only test** — Files:
       `packages/testing/src/mainProcessSupport.ts`,
       `packages/testing/src/mainProcess.test.ts`. Change: Move
       `rustProgressTableSchema`, its sub-schemas, and `CheckpointProgress` into
       `mainProcess.test.ts`, the only file that uses them. Why: Shared support
       code should hold only what is shared. Impact: low.
-- [ ] **Name the output limit of `startProcess`** — Files:
+- [x] **Name the output limit of `startProcess`** — Files:
       `packages/testing/src/mainProcessSupport.ts`. Change: Name the `32_768`
       output-tail limit once (it appears twice). Also rename `buildRust`, which
       only copies the binary, to `copyServerBinary`. Why: AGENTS.md says to name
@@ -3415,7 +3434,7 @@ bug first, as AGENTS.md says.
 
 #### Screenshot harness (`uiScreenshots*`)
 
-- [ ] **Move Bob's game out of `createCast`** — Files:
+- [x] **Move Bob's game out of `createCast`** — Files:
       `packages/testing/src/uiScreenshotsCast.ts`. Change: Move the
       `startBobsGame` closure (about 680 lines) into its own module as
       `createBobsGame(...)`. Make the parts that only read events pure
@@ -3424,27 +3443,27 @@ bug first, as AGENTS.md says.
       `handAt`, `discardTurns`, and `emptyDeck` each rebuild these maps. Why:
       `createCast` is about 880 lines of nested closures, and the board logic is
       written three times. Impact: high.
-- [ ] **Filter out inverted-suit cards in one place** — Files:
+- [x] **Filter out inverted-suit cards in one place** — Files:
       `packages/testing/src/uiScreenshotsCast.ts`. Change: Have `handAt` mark
       `inverted`, or add `movableCards(index)`. Delete the 4 copies of
       `variant.suits[x.suitIndex]?.inverted !== true` (in `play`, `strikeOut`,
       `discardTurns`, and `emptyDeck`). Why: The same rule is copied, and its
       comment is copied with it. Impact: low.
-- [ ] **Add a helper for the "settings saved" barrier and for account sessions**
+- [x] **Add a helper for the "settings saved" barrier and for account sessions**
       — Files: `packages/testing/src/uiScreenshotsCast.ts`. Change: Add
       `flush(peer)` for `await peer.request("chatPmHistory", { limit: 1 })`,
       which appears 3 times, each with the same comment. Also add one helper for
       "connect Alice and Bob, play games, close both", which `seed`,
       `createCast`, and `saveGames` each repeat. Why: The same blocks are
       copied. Impact: low.
-- [ ] **Make `path: "/"` and `loggedIn: true` defaults of `State`** — Files:
+- [x] **Make `path: "/"` and `loggedIn: true` defaults of `State`** — Files:
       `packages/testing/src/uiScreenshotsStates.ts`,
       `packages/testing/src/uiScreenshots.ts`. Change: Make `path` optional with
       the default `"/"`, and make `loggedIn` default to true (or replace it with
       `loggedOut?: true`). About 80 states repeat `path: "/"` and
       `loggedIn: true`. Why: This removes about 160 lines of boilerplate from an
       1844-line file. Impact: medium.
-- [ ] **Merge screenshot states that show the same screen** — Files:
+- [x] **Merge screenshot states that show the same screen** — Files:
       `packages/testing/src/uiScreenshotsStates.ts`. Change: AGENTS.md wants one
       state per screen or main element. These pairs show the same screen:
   - Delete `new-ui-play`. `new-ui-misplay` makes the same play first.
@@ -3460,7 +3479,7 @@ bug first, as AGENTS.md says.
   Why: Each kept state adds setup time to every run and duplicates the
   screenshots. Impact: medium.
 
-- [ ] **Reuse page helpers in the states** — Files:
+- [x] **Reuse page helpers in the states** — Files:
       `packages/testing/src/uiScreenshotsStates.ts`,
       `packages/testing/src/uiScreenshotsPage.ts`. Change:
   - In `new-ui-idle-warning`, use `openGameWithRoutedSocket`. Today it copies
@@ -3477,7 +3496,7 @@ bug first, as AGENTS.md says.
 
   Why: The same logic is copied, with different retry counts. Impact: medium.
 
-- [ ] **Name the bundle href and the shared locators once** — Files:
+- [x] **Name the bundle href and the shared locators once** — Files:
       `packages/testing/src/uiScreenshots.ts`,
       `packages/testing/src/uiScreenshotsPage.ts`,
       `packages/testing/src/uiScreenshotsStates.ts`,
@@ -3487,7 +3506,7 @@ bug first, as AGENTS.md says.
       `pointAtNextPlayersClueButton` and `chooseClueForNextPlayer` both build.
       Name `"#game-new-ui [data-hand]"` once. Why: Constants and locators are
       written several times. Impact: low.
-- [ ] **Tidy small things in `uiScreenshots.ts`** — Files:
+- [x] **Tidy small things in `uiScreenshots.ts`** — Files:
       `packages/testing/src/uiScreenshots.ts`. Change: In `linkPublicFiles`, use
       one path list instead of `[from, to]` pairs, which are always equal.
       Replace the two copies of
@@ -3495,7 +3514,7 @@ bug first, as AGENTS.md says.
       with `postgres.Sql`. Pass `options`, `compareBundle`, and `results` to
       `capture` and `captureState` as one run object, instead of 7 positional
       parameters. Why: These remove noise. Impact: low.
-- [ ] **Replace the fixed sleeps in the page helpers** — Files:
+- [x] **Replace the fixed sleeps in the page helpers** — Files:
       `packages/testing/src/uiScreenshotsPage.ts`. Change: `settle` waits a
       fixed `CANVAS_SETTLE_MILLISECONDS` (400 ms) after `isGameScreenResized`,
       and `clickRow` waits a fixed `ROW_CLICK_DELAY_MILLISECONDS` (700 ms)
@@ -3503,8 +3522,9 @@ bug first, as AGENTS.md says.
       flag, or a data attribute that the lobby clears when a row accepts clicks.
       Why: AGENTS.md says "Wait for what the page does, not for a fixed time.",
       and these sleeps run at every size of every classic-screen state. Impact:
-      low.
-- [ ] **Remove the support for old `buildCss.mts` refs** — Files:
+      low. Partly done: `settle` waits for Konva. The row-click delay stays,
+      because the lobby's own rule is a time.
+- [x] **Remove the support for old `buildCss.mts` refs** — Files:
       `packages/testing/src/browserSupport.ts`. Change: In `buildRefBundle`,
       stop looking up `packages/scripts/src/buildCss.mts`, which was deleted on
       2026-12-02 (3d2fcc8a7). Why: It is compatibility code for old refs, and
@@ -3512,21 +3532,22 @@ bug first, as AGENTS.md says.
 
 #### Turborepo and lint entry point
 
-- [ ] **Add `server/**` to the inputs of `test-critical-css`** — Files:
+- [x] **Add `server/**` to the inputs of `test-critical-css`** — Files:
       `turbo.json`. Change: Add `server/**` (except `server/**/target/**`) to
       the inputs of `//#test-critical-css`. Today it lists only
       `server/templates/**`. Why: The test builds and runs the server, and the
       login page that it measures comes from minijinja with data from
       `server/src`. A Rust change to that page gets a stale cached pass. Impact:
       medium.
-- [ ] **Move the repeated `env` lists to `globalEnv` and
+- [x] **Move the repeated `env` lists to `globalEnv` and
       `globalPassThroughEnv`** — Files: `turbo.json`. Change: Put `CI`,
       `ImageOS`, `ImageVersion`, `RUNNER_ARCH`, and `RUNNER_OS` in `globalEnv`.
       Put `CARGO_HOME`, `CARGO_INCREMENTAL`, `CARGO_PROFILE_DEV_DEBUG`, and
       `RUSTUP_HOME` in `globalPassThroughEnv`. Remove them from the 12 tasks
       that repeat them. Why: About 60 lines are copied, and a new task can miss
-      one. Impact: medium.
-- [ ] **Exclude every screenshot file from `test-bun` with one glob** — Files:
+      one. Impact: medium. Partly done: only `globalPassThroughEnv`. Hashing the
+      runner variables would empty the CI cache at each runner update.
+- [x] **Exclude every screenshot file from `test-bun` with one glob** — Files:
       `turbo.json`. Change: Replace the 4 entries
       `!packages/testing/src/uiScreenshots.ts`, `…Cast.ts`, `…Page.ts`, and
       `…States.ts` in `//#test-bun` with the one glob
@@ -3534,7 +3555,7 @@ bug first, as AGENTS.md says.
       `uiScreenshotsChecks.ts` and `uiScreenshotsOptions.ts` are missing from
       the list, so a change to them reruns the Bun suite, and no test imports
       them. Impact: low.
-- [ ] **Use `run_repository_check` for Rust in `lint.sh`** — Files: `lint.sh`.
+- [x] **Use `run_repository_check` for Rust in `lint.sh`** — Files: `lint.sh`.
       Change: Delete `lint_rust`, and call
       `run_parallel rust run_repository_check lint-rust`. The root script
       `lint-rust` already runs `scripts/lint/check-rust.sh`. Why: The function
@@ -3543,23 +3564,23 @@ bug first, as AGENTS.md says.
       Files: `scripts/lint/check-templates.sh`. Change: Remove `build.ts` and
       `lint.ts`. No such files exist. Why: Dead configuration. Impact: low.
 
-#### Shared config across packages
+#### Shared config across packages Not done: `complete-cli` fails without these template names.
 
-- [ ] **Read the Vite aliases from `tsconfig.monorepo.json`** — Files:
+- [x] **Read the Vite aliases from `tsconfig.monorepo.json`** — Files:
       `packages/client/vite.config.ts`, `tsconfig.monorepo.json`. Change:
       Replace the hand-written `resolve.alias` map with Vite 8's
       `resolve.tsconfigPaths: true`, so that the `paths` in
       `tsconfig.monorepo.json` are the only list. Check the
       `@hanabi-live/game/testing` ordering after the change. Why: The two lists
       of package aliases must stay the same. Impact: medium.
-- [ ] **Take the Node lib list from `complete-tsconfig`** — Files:
+- [x] **Take the Node lib list from `complete-tsconfig`** — Files:
       `packages/scripts/tsconfig.json`. Change: Extend
       `complete-tsconfig/tsconfig.node.json` (before
       `../../tsconfig.monorepo.json`, which keeps `module`, `target`, and
       `types`). Delete the hand-copied `lib` list, which equals that of
       `@tsconfig/node-lts`. Why: It is a copy of the upstream config. Impact:
       low.
-- [ ] **Keep one list of the CSS stylesheets and the client source directories**
+- [x] **Keep one list of the CSS stylesheets and the client source directories**
       — Files: `scripts/lint/check-css.sh`,
       `packages/scripts/src/checkUnusedCss.ts`,
       `packages/scripts/src/buildCss.ts`,
@@ -3570,7 +3591,7 @@ bug first, as AGENTS.md says.
       `buildRefBundle`. Move the shell greps of `check-css.sh` into
       `checkUnusedCss.ts`, and export the shared lists from one module. Why: A
       moved directory must be changed in 3 or 4 places. Impact: medium.
-- [ ] **Define `REPO_ROOT` once in `packages/scripts`** — Files:
+- [x] **Define `REPO_ROOT` once in `packages/scripts`** — Files:
       `packages/scripts/src/*.ts`. Change: Export `REPO_ROOT` from one module,
       such as `fontAwesome.ts`, which already defines it. Delete the 8 local
       copies, which mix `import.meta.dir` and `import.meta.dirname`, and the
@@ -3585,14 +3606,15 @@ bug first, as AGENTS.md says.
       `writeVersion`, run `scripts/dev/set-version.sh` instead of writing the
       `// @ts-nocheck\n\nexport const VERSION = ...` text again. Why: The file
       format is defined twice, and only the shell copy writes the file
-      atomically. Impact: low.
-- [ ] **Read the database defaults once in `dev.ts`** — Files:
+      atomically. Impact: low. Not done: `dev.ts` writes the revision that the
+      running server was built from, which can differ from `HEAD`.
+- [x] **Read the database defaults once in `dev.ts`** — Files:
       `packages/scripts/src/dev.ts`. Change: Read `DB_USER` and `DB_NAME` once
       in `ensureEnv`. Today `psqlCommand` and `explainReset` each call
       `setting(env, ...)` with the same defaults. Also, the error message "Is
       something else using port 5432?" should use `DB_PORT`, which `compose.yml`
       honors. Why: Repeated defaults, and the message can be wrong. Impact: low.
-- [ ] **Validate payloads in `checkDeployment.ts` with `serverFrameViolation`**
+- [x] **Validate payloads in `checkDeployment.ts` with `serverFrameViolation`**
       — Files: `packages/scripts/src/checkDeployment.ts`,
       `packages/testing/src/serverFrames.ts`. Change: Move `checkDeployment.ts`
       into `packages/testing`, or move `serverFrames.ts` to a place both can
@@ -3600,7 +3622,7 @@ bug first, as AGENTS.md says.
       `serverFrameViolation`. Also replace the one-item `REQUIRED` array and its
       set logic with a plain wait for `welcome`. Why: The same frame check is
       written twice. Impact: low.
-- [ ] **Export the libpq variables in `env.sh`, and drop the copied psql
+- [x] **Export the libpq variables in `env.sh`, and drop the copied psql
       connection flags** — Files: `scripts/lib/env.sh`,
       `scripts/lib/database.sh`, `scripts/dev/import-db.sh`,
       `scripts/dev/sanitize-local-db.sh`, `scripts/admin/database-shell.sh`,
@@ -3610,19 +3632,20 @@ bug first, as AGENTS.md says.
       `PGPASSWORD=... --host --port --username --dbname`, which is repeated in 5
       places. `sanitize-local-db.sh` can call `sql --single-transaction`. Why:
       The same connection line is copied in 5 scripts. Impact: medium.
-- [ ] **Share the user lookup of `unban.sh` and `change-password.sh`** — Files:
+      `install/deploy.py` keeps its own psql flags.
+- [x] **Share the user lookup of `unban.sh` and `change-password.sh`** — Files:
       `scripts/admin/unban.sh`, `scripts/admin/change-password.sh`,
       `scripts/lib/database.sh`. Change: Move the identical "username exists"
       check and the "Their last IP address is" lookup into a `require_user`
       function in `database.sh`. Why: The two scripts copy the same 8 lines.
       Impact: low.
-- [ ] **Share the generator scaffold of the two `generate-*.sh` scripts** —
+- [x] **Share the generator scaffold of the two `generate-*.sh` scripts** —
       Files: `scripts/dev/generate-protocol.sh`,
       `scripts/dev/generate-test-variants.sh`, `scripts/dev/format-rust.sh`.
       Change: Move the `[--check]` usage check, the temporary file, the pipe
       through Prettier, and the diff-or-copy step into one function in
       `scripts/lib`. Why: The `--check` handling is copied 3 times. Impact: low.
-- [ ] **Merge the admin request helpers, and stop `common.sh` overwriting
+- [x] **Merge the admin request helpers, and stop `common.sh` overwriting
       `DIR`** — Files: `scripts/localhost/common.sh`, `scripts/localhost/*.sh`,
       `scripts/admin/system-upgrade.sh`. Change: Replace `admin_command` and
       `admin_command_post` with `admin_request <path> [curl args]`, which
@@ -3634,23 +3657,23 @@ bug first, as AGENTS.md says.
 
 #### Deployment and CI
 
-- [ ] **Remove the `GITHUB_TOKEN_PERSONAL_CLASSIC` fallback** — Files:
+- [x] **Remove the `GITHUB_TOKEN_PERSONAL_CLASSIC` fallback** — Files:
       `deploy.sh`, `install/release.py`. Change: Read only `GH_TOKEN` or
       `GITHUB_TOKEN`, which AGENTS.md documents. Why: A third token name is
       configuration that nothing needs. Impact: low.
-- [ ] **Name the production host and directory once in `deploy.sh`** — Files:
+- [x] **Name the production host and directory once in `deploy.sh`** — Files:
       `deploy.sh`. Change: Add `HOST=root@hanab.live` and
       `INSTALL_DIR=/home/hanabi/hanabi-live`, and use them in the 6 SSH calls,
       the usage text, and the error messages. Why: AGENTS.md says to name a
       value once. Impact: low.
-- [ ] **Remove the paths that do not exist from the TypeDoc inputs** — Files:
+- [x] **Remove the paths that do not exist from the TypeDoc inputs** — Files:
       `scripts/ci/typedoc_deployment.py`,
       `.github/actions/setup-bun/action.yml`. Change: Remove `.npmrc`,
       `patches`, `:(top,glob)typedoc*`, `:(top,glob).typedoc*`, `tsdoc.json`,
       and `.config` from `INPUTS`, and `.npmrc` from the cache key of
       `setup-bun`. None of these exist. Why: These are dead template leftovers.
       Impact: low.
-- [ ] **Compute each repeated `hashFiles` key once in `ci.yml`** — Files:
+- [x] **Compute each repeated `hashFiles` key once in `ci.yml`** — Files:
       `.github/workflows/ci.yml`. Change: The cspell and Prettier caches each
       write their long `hashFiles(...)` list twice (in `key` and in
       `restore-keys`). Compute each hash once in a step output, and use it in
@@ -3659,10 +3682,10 @@ bug first, as AGENTS.md says.
 
 #### Editor and misc config
 
-- [ ] **Delete the empty VS Code launch file** — Files: `.vscode/launch.json`.
+- [x] **Delete the empty VS Code launch file** — Files: `.vscode/launch.json`.
       Change: Delete it. It has `"configurations": []`. Why: Dead file. Impact:
       low.
-- [ ] **Remove dead CSpell ignores** — Files: `cspell.config.jsonc`. Change: In
+- [x] **Remove dead CSpell ignores** — Files: `cspell.config.jsonc`. Change: In
       the customization block, remove the second `"*.min.js"` (the template part
       already lists it) and `"go.sum"` (the repository has no Go code). Why:
       Dead entries. Impact: low.
