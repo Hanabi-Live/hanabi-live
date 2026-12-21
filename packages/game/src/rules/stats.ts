@@ -27,6 +27,7 @@ import { getDiscardHelpers, getTotalCardsInDeck } from "./deck.ts";
 import { isHandLocked } from "./hand.ts";
 import { reversibleGetMaxScorePerStack } from "./variants/reversible.ts";
 import { sudokuGetMaxScorePerStack } from "./variants/sudoku.ts";
+import { hidesPlayResults } from "./variants/variantIdentity.ts";
 
 export function getMaxScorePerStack(
   deck: readonly CardState[],
@@ -177,10 +178,9 @@ export function getCardsGotten(
       // A card is considered to be gotten if it is already played (and misplays count as played for
       // the purposes of "Throw It in a Hole" variants).
       cardState.location === "playStack"
-      || (perspective === "seat"
+      || (hidesPlayResults(variant, perspective)
         && cardState.location === "discard"
-        && cardState.isMisplayed
-        && variant.throwItInAHole)
+        && cardState.isMisplayed)
       // Clued cards in players' hands are considered to be gotten, since they will eventually be
       // played from Good Touch Principle (unless the card is globally known to be trash).
       || (isCardInPlayerHand(cardState)

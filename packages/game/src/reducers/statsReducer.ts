@@ -27,6 +27,7 @@ import {
   roundCluesStillUsable,
 } from "../rules/stats.ts";
 import { getEndGameLength } from "../rules/turn.ts";
+import { hidesPlayResults } from "../rules/variants/variantIdentity.ts";
 import type { GameAction } from "../types/gameActions.ts";
 import type { Perspective } from "../types/Perspective.ts";
 
@@ -63,9 +64,7 @@ function statsReducerFunction(
 
   // The players of an ongoing "Throw It in a Hole" game do not see whether a play succeeded.
   const misplayHidden =
-    action.type === "misplay"
-    && perspective === "seat"
-    && variant.throwItInAHole;
+    action.type === "misplay" && hidesPlayResults(variant, perspective);
 
   switch (action.type) {
     case "clue": {
@@ -207,10 +206,9 @@ function setScoreStats(
   const numEndGameTurns = getEndGameLength(metadata.options);
 
   // Handle pace calculation.
-  const score =
-    perspective === "seat" && variant.throwItInAHole
-      ? statsState.numAttemptedCardsPlayed
-      : gameState.score;
+  const score = hidesPlayResults(variant, perspective)
+    ? statsState.numAttemptedCardsPlayed
+    : gameState.score;
   statsState.pace = getPace(
     score,
     gameState.cardsRemainingInTheDeck,

@@ -1,6 +1,7 @@
 // Rules related to properties of variants.
 
 import type { SpecialRank, Variant } from "../../interfaces/Variant.ts";
+import type { Perspective } from "../../types/Perspective.ts";
 import type { Rank } from "../../types/Rank.ts";
 import type { SuitIndex } from "../../types/SuitIndex.ts";
 
@@ -41,4 +42,15 @@ export function isNumberMute(variant: Variant): boolean {
 
 export function hasReversedSuits(variant: Variant): boolean {
   return variant.upOrDown || variant.suits.some((suit) => suit.reversed);
+}
+
+/**
+ * Whether the plays and misplays of the game are hidden, which they are for a seat in an ongoing
+ * "Throw It in a Hole" game.
+ */
+export function hidesPlayResults(
+  variant: Variant,
+  perspective: Perspective,
+): boolean {
+  return perspective === "seat" && variant.throwItInAHole;
 }

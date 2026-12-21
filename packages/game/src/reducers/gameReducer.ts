@@ -27,7 +27,10 @@ import {
   getStackDirectionAfterPlay,
   getStackStartRank,
 } from "../rules/playStacks.ts";
-import { hasReversedSuits } from "../rules/variants/variantIdentity.ts";
+import {
+  hasReversedSuits,
+  hidesPlayResults,
+} from "../rules/variants/variantIdentity.ts";
 import type { CardOrder } from "../types/CardOrder.ts";
 import type {
   ActionDiscard,
@@ -569,7 +572,7 @@ function throwItInAHolePlayedOrMisplayed(
   variant: Variant,
   perspective: Perspective,
 ) {
-  if (perspective !== "seat" || !variant.throwItInAHole) {
+  if (!hidesPlayResults(variant, perspective)) {
     return false;
   }
 
