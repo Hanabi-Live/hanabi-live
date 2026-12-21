@@ -1,6 +1,6 @@
 import { filterMap, iRange } from "complete-common";
 import { CardStatus } from "../enums/CardStatus.ts";
-import { START_CARD_RANK } from "../generated/protocol.ts";
+import { MIN_RANK, START_CARD_RANK } from "../generated/protocol.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import type { Variant } from "../interfaces/Variant.ts";
@@ -103,7 +103,7 @@ export function isCardNeededForMaxScore(
   // Second, check to see if it is still possible to play this card. (Every copy of it or of a
   // preceding card in the suit might have already been discarded.)
   const { isAllDiscarded } = getDiscardHelpers(cardCounts, deck);
-  for (const neededRank of iRange(1, rank)) {
+  for (const neededRank of iRange(MIN_RANK, rank)) {
     if (isAllDiscarded(suitIndex, neededRank as Rank)) {
       // The suit is "dead", so this card does not need to be played anymore.
       return false;
