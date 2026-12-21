@@ -18,6 +18,9 @@ const run = promisify(execFile);
 /** The name that production pages load the CSS bundle with. */
 export const BUNDLE_FILENAME = `main.${VERSION}.min.css`;
 
+/** The path that a page loads the stylesheet bundle from. */
+export const BUNDLE_HREF = `/public/css/${BUNDLE_FILENAME}`;
+
 /**
  * Bundles the stylesheets of the current checkout into the directory that the server serves them
  * from. Returns the text of the bundle.

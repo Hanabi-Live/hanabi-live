@@ -32,6 +32,7 @@ import {
   draggableCard,
   endBobsGame,
   getPlayedCardCenter,
+  hands,
   hoverCanvasElement,
   hoverForTooltip,
   hoverIfVisible,
@@ -1131,11 +1132,7 @@ export function getStates(): readonly State[] {
         await game.discardTurns(8);
       },
       prepare: async (page) => {
-        const card = page
-          .locator("#game-new-ui [data-hand]")
-          .last()
-          .locator("[data-card-place]")
-          .nth(2);
+        const card = hands(page).last().locator("[data-card-place]").nth(2);
         for (const text of ["#2 5 save", "#5 chop moved"]) {
           await card.click({ button: "right" });
           await page.keyboard.type(text);
@@ -1367,8 +1364,8 @@ export function getStates(): readonly State[] {
           .locator("#game-new-ui [data-turn]", { hasText: /^3/u })
           .waitFor();
         await settle(page);
-        const order = await page
-          .locator("#game-new-ui [data-hand] [data-card-order]", {
+        const order = await hands(page)
+          .locator("[data-card-order]", {
             has: page.locator("[data-clue-marker]"),
           })
           .first()
@@ -1392,7 +1389,7 @@ export function getStates(): readonly State[] {
         await cast.startWatchedGame();
       },
       prepare: async (page, cast) => {
-        await page.locator("#game-new-ui [data-hand]").first().waitFor();
+        await hands(page).first().waitFor();
         const game = cast.watchedGame();
         game.writeNote(0 as CardOrder, "#1 5 save?");
         game.writeNote(0 as CardOrder, "#1 5 | #4 b5", 1);
@@ -1424,7 +1421,7 @@ export function getStates(): readonly State[] {
         await cast.startWatchedGame();
       },
       prepare: async (page) => {
-        const hand = page.locator("#game-new-ui [data-hand]").first();
+        const hand = hands(page).first();
         await hand.waitFor();
         await openMenu(page.getByRole("button", { name: "View as" }));
         await page.getByRole("menu").locator("button").first().click();

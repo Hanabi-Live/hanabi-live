@@ -3,7 +3,7 @@
 /* eslint-disable no-await-in-loop -- A browser page visits its states one at a time. */
 
 import type { Locator, Page, WebSocketRoute } from "playwright";
-import { BUNDLE_FILENAME } from "./browserSupport.ts";
+import { BUNDLE_HREF } from "./browserSupport.ts";
 import type { Cast } from "./uiScreenshotsCast.ts";
 
 /**
@@ -51,11 +51,17 @@ export function turnFields(page: Page): Locator {
  * the screen, whatever its seat.
  */
 export function ownCard(page: Page, index: number): Locator {
-  return page
-    .locator("#game-new-ui [data-hand]")
-    .first()
-    .locator("[data-card-place]")
-    .nth(index);
+  return hands(page).first().locator("[data-card-place]").nth(index);
+}
+
+/** The hands of the New UI's game screen, from the top. */
+export function hands(page: Page): Locator {
+  return page.locator("#game-new-ui [data-hand]");
+}
+
+/** The button that opens the clue menu on the hand of the next player. */
+function nextPlayersClueButton(page: Page): Locator {
+  return hands(page).nth(1).locator("[data-clue-button] button");
 }
 
 /**
@@ -80,11 +86,7 @@ export async function tap(locator: Locator): Promise<void> {
 
 /** Moves the mouse over the next player's clue button in the New UI, which brightens it. */
 export async function pointAtNextPlayersClueButton(page: Page): Promise<void> {
-  await page
-    .locator("#game-new-ui [data-hand]")
-    .nth(1)
-    .locator("[data-clue-button] button")
-    .hover();
+  await nextPlayersClueButton(page).hover();
 }
 
 /**
@@ -112,11 +114,7 @@ function scrollToBottom() {
  * allow, so that its cards show which ones it would touch.
  */
 export async function chooseClueForNextPlayer(page: Page): Promise<void> {
-  await page
-    .locator("#game-new-ui [data-hand]")
-    .nth(1)
-    .locator("[data-clue-button] button")
-    .click();
+  await nextPlayersClueButton(page).click();
   await page
     .getByRole("dialog", { name: /^Give .* a clue$/u })
     .locator("button[aria-pressed]:enabled:not([data-clue-preview])")
@@ -543,9 +541,9 @@ export async function openGameWithRoutedSocket(
     socket = route;
   });
   await page.reload();
-  await page.evaluate(useStylesheet, `/public/css/${BUNDLE_FILENAME}`);
+  await page.evaluate(useStylesheet, BUNDLE_HREF);
   await page.waitForURL(/\/game\/\d+/u);
-  await page.locator("#game-new-ui [data-hand]").first().waitFor();
+  await hands(page).first().waitFor();
   if (socket === undefined) {
     throw new Error("The game opened without a routed connection.");
   }

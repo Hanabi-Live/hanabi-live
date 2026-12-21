@@ -33,7 +33,7 @@ import type { BrowserContext, Page } from "playwright";
 import {
   buildBundle,
   buildRefBundle,
-  BUNDLE_FILENAME,
+  BUNDLE_HREF,
   launchBrowser,
   startProxy,
 } from "./browserSupport.ts";
@@ -229,7 +229,6 @@ async function captureState(
   compareBundle: string | undefined,
   results: Results,
 ) {
-  const bundleHref = `/public/css/${BUNDLE_FILENAME}`;
   const sizes = SIZES.filter(
     (size) =>
       options.widths.length === 0 || options.widths.includes(size.width),
@@ -250,7 +249,7 @@ async function captureState(
     }
     // The critical CSS is a copy of some of the bundle's rules, so leave it out. Otherwise, it
     // would hide the rules that only it applies.
-    await page.evaluate(useStylesheet, bundleHref);
+    await page.evaluate(useStylesheet, BUNDLE_HREF);
     await settle(page);
     for (const element of await page.evaluate(
       getLoadAnimations,
@@ -349,7 +348,7 @@ async function captureState(
           differences === undefined
             ? found
             : differences.filter((line) => found.includes(line));
-        await page.evaluate(useStylesheet, bundleHref);
+        await page.evaluate(useStylesheet, BUNDLE_HREF);
         await settle(page);
       }
       if (differences === undefined || differences.length === 0) {
