@@ -110,6 +110,11 @@ const TLS_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 const LOBBY_READ_CANCEL_TIMEOUT: Duration = Duration::from_millis(250);
 /// How long shutdown waits for every game to save before it reports a non-durable stop.
 const GAME_DRAIN_DEADLINE: Duration = Duration::from_secs(120);
+/// How long after startup the server waits to write the achievements when their rules changed
+/// (see `achievements::sync`). The writing takes the CPUs for several seconds. Right after a
+/// restart, every open page reconnects and loads the lobby, whose reads wait at most
+/// `store::LOBBY_READ_TIMEOUT` for a connection, so the writing waits until they finish.
+const ACHIEVEMENT_SYNC_DELAY: Duration = Duration::from_mins(1);
 /// How long shutdown waits for the responses in progress to end.
 const LISTENER_SHUTDOWN_GRACE: Duration = Duration::from_secs(30);
 
@@ -276,7 +281,10 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
         app.background.spawn(async move {
             tokio::select! {
                 () = sync_app.lifecycle.shutdown().cancelled() => {},
-                result = crate::achievements::sync(&sync_app.store.primary) => {
+                result = async {
+                    tokio::time::sleep(ACHIEVEMENT_SYNC_DELAY).await;
+                    crate::achievements::sync(&sync_app.store.primary).await
+                } => {
                     if let Err(error) = result {
                         tracing::error!("Writing the achievements failed: {error:#}");
                     }
