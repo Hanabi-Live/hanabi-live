@@ -289,13 +289,19 @@ fn option_summaries_include_only_changes_and_escape_values() {
     assert!(!summary.contains("Timed:"));
 }
 
-async fn fixture_store() -> Result<Option<(TestDb, Store, LiveState)>> {
+/// Runs `test` with a store in a test database, then closes them. Without a test database, it
+/// passes without running.
+async fn with_store(test: impl AsyncFnOnce(&Store, &LiveState) -> Result<()>) -> Result<()> {
     let Some(db) = TestDb::create().await else {
-        return Ok(None);
+        return Ok(());
     };
     let state = LiveState::for_test(&db.pool).await?;
     let store = Store::fixture(db.pool.clone(), state.clone());
-    Ok(Some((db, store, state)))
+    let outcome = Box::pin(test(&store, &state)).await;
+    let closed = store.close().await;
+    db.close().await;
+    outcome?;
+    closed
 }
 /// Saves `table`, and makes the actor that runs it. The receiver gets what the actor sends to the
 /// hub.
@@ -349,83 +355,79 @@ pub(super) fn pregame(id: TableId) -> TableSnapshot {
 
 #[tokio::test]
 async fn joining_or_reattending_a_review_does_not_restart_its_idle_timer() -> Result<()> {
-    let Some((db, store, _)) = fixture_store().await? else {
-        return Ok(());
-    };
-    for shared in [true, false] {
-        let id = store.allocate_table().await?;
-        let mut table = review(id, EndCondition::TerminatedByPlayer)?;
-        table.visible = shared;
-        let idle_remaining = IDLE_TIMEOUT_MS / 2;
-        table.game_mut().unwrap().idle_remaining = idle_remaining;
-        let finished = table.game().unwrap().finished;
-        let duration = table.game().unwrap().duration;
-        let clocks = table.game().unwrap().clocks.clone();
-        let (mut actor, _notifications) = saved_actor(&store, table).await?;
-        actor.anchor = Instant::now()
-            .checked_sub(Duration::from_millis(900))
-            .unwrap();
-        let (viewer, _frames) = Session::new(
-            if shared {
-                UserId::new(3).unwrap()
-            } else {
-                UserId::new(1).unwrap()
-            },
-            "Viewer".into(),
-            1,
-        );
-        actor
-            .reattend(viewer, &BTreeSet::new(), shared, None)
-            .await?;
-        actor.anchor -= Duration::from_secs(2);
-        actor.tick().await?;
-        ensure!(!actor.retired, "Joining a review closed it");
-        // Only activity in the replay, such as the leader moving to another turn, restarts the
-        // idle timer.
-        ensure!(
-            actor.table.game().unwrap().idle_remaining < idle_remaining,
-            "Joining a review restarted its idle timer"
-        );
-        let (restored, _) = store.get(id).await?.context("Review was deleted")?;
-        let snapshot = restored.game().context("Missing review")?;
-        ensure!(
-            snapshot.finished == finished
-                && snapshot.duration == duration
-                && snapshot.clocks == clocks,
-            "Joining rewrote the completed game's timing"
-        );
-        actor.retire().await?;
-    }
-    store.close().await?;
-    db.close().await;
-    Ok(())
+    with_store(async |store, _| {
+        for shared in [true, false] {
+            let id = store.allocate_table().await?;
+            let mut table = review(id, EndCondition::TerminatedByPlayer)?;
+            table.visible = shared;
+            let idle_remaining = IDLE_TIMEOUT_MS / 2;
+            table.game_mut().unwrap().idle_remaining = idle_remaining;
+            let finished = table.game().unwrap().finished;
+            let duration = table.game().unwrap().duration;
+            let clocks = table.game().unwrap().clocks.clone();
+            let (mut actor, _notifications) = saved_actor(store, table).await?;
+            actor.anchor = Instant::now()
+                .checked_sub(Duration::from_millis(900))
+                .unwrap();
+            let (viewer, _frames) = Session::new(
+                if shared {
+                    UserId::new(3).unwrap()
+                } else {
+                    UserId::new(1).unwrap()
+                },
+                "Viewer".into(),
+                1,
+            );
+            actor
+                .reattend(viewer, &BTreeSet::new(), shared, None)
+                .await?;
+            actor.anchor -= Duration::from_secs(2);
+            actor.tick().await?;
+            ensure!(!actor.retired, "Joining a review closed it");
+            // Only activity in the replay, such as the leader moving to another turn, restarts the
+            // idle timer.
+            ensure!(
+                actor.table.game().unwrap().idle_remaining < idle_remaining,
+                "Joining a review restarted its idle timer"
+            );
+            let (restored, _) = store.get(id).await?.context("Review was deleted")?;
+            let snapshot = restored.game().context("Missing review")?;
+            ensure!(
+                snapshot.finished == finished
+                    && snapshot.duration == duration
+                    && snapshot.clocks == clocks,
+                "Joining rewrote the completed game's timing"
+            );
+            actor.retire().await?;
+        }
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn restarting_without_the_original_players_names_who_is_missing() -> Result<()> {
-    let Some((db, store, _)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let id = store.allocate_table().await?;
-    let mut table = review(id, EndCondition::TerminatedByPlayer)?;
-    table.visible = true;
-    let (mut actor, _notifications) = saved_actor(&store, table).await?;
-    let (leader, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
-    actor.attendees.insert(
-        UserId::new(1).unwrap(),
-        Attendance::new(leader.clone(), false, None, None),
-    );
-    let Err(error) = actor.start_restart(&leader, false) else {
-        bail!("Restarted without Bob");
-    };
-    ensure!(
-        error.to_string() == "The original players must attend to restart. Missing: Bob",
-        "Unexpected rejection: {error}"
-    );
-    actor.retire().await?;
-    store.close().await?;
-    db.close().await;
-    Ok(())
+    with_store(async |store, _| {
+        let id = store.allocate_table().await?;
+        let mut table = review(id, EndCondition::TerminatedByPlayer)?;
+        table.visible = true;
+        let (mut actor, _notifications) = saved_actor(store, table).await?;
+        let (leader, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
+        actor.attendees.insert(
+            UserId::new(1).unwrap(),
+            Attendance::new(leader.clone(), false, None, None),
+        );
+        let Err(error) = actor.start_restart(&leader, false) else {
+            bail!("Restarted without Bob");
+        };
+        ensure!(
+            error.to_string() == "The original players must attend to restart. Missing: Bob",
+            "Unexpected rejection: {error}"
+        );
+        actor.retire().await?;
+        Ok(())
+    })
+    .await
 }
 
 /// Waits for the background work to count a user's review time.
@@ -448,18 +450,16 @@ async fn seconds_reviewing(pool: &sqlx::PgPool, user: UserId, expected: i32) -> 
 
 #[tokio::test]
 async fn replay_viewers_get_review_time_without_the_idle_time() -> Result<()> {
-    let Some((db, store, _)) = fixture_store().await? else {
-        return Ok(());
-    };
+    with_store(async |store, _| {
     sqlx::query!(
         "INSERT INTO users(id,username,normalized_username,lookalike_key,password_hash,last_ip)
          VALUES(1,'Alice','alice','alice','test','127.0.0.1'),(3,'Cathy','cathy','cathy','test','127.0.0.1')"
     )
-    .execute(&db.pool)
+    .execute(&store.primary)
     .await?;
     let id = store.allocate_table().await?;
     let table = review(id, EndCondition::TerminatedByPlayer)?;
-    let (mut actor, _notifications) = saved_actor(&store, table).await?;
+    let (mut actor, _notifications) = saved_actor(store, table).await?;
     let ago = |seconds| Instant::now().checked_sub(Duration::from_secs(seconds));
     let (alice, _alice_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
     let (cathy, _cathy_frames) = Session::new(UserId::new(3).unwrap(), "Cathy".into(), 1);
@@ -479,7 +479,7 @@ async fn replay_viewers_get_review_time_without_the_idle_time() -> Result<()> {
         .unwrap()
         .reviewing_since = ago(90);
     actor.leave(cathy, false).await?;
-    let cathy_seconds = seconds_reviewing(&db.pool, UserId::new(3).unwrap(), 90).await?;
+    let cathy_seconds = seconds_reviewing(&store.primary, UserId::new(3).unwrap(), 90).await?;
     ensure!(
         (90..=92).contains(&cathy_seconds),
         "A viewer who left got {cathy_seconds} seconds of review time"
@@ -488,100 +488,96 @@ async fn replay_viewers_get_review_time_without_the_idle_time() -> Result<()> {
     actor.anchor = ago(31 * 60).unwrap();
     actor.tick().await?;
     ensure!(actor.retired, "The idle replay did not close");
-    let alice_seconds = seconds_reviewing(&db.pool, UserId::new(1).unwrap(), 10 * 60).await?;
+    let alice_seconds = seconds_reviewing(&store.primary, UserId::new(1).unwrap(), 10 * 60).await?;
     ensure!(
         (10 * 60..=10 * 60 + 2).contains(&alice_seconds),
         "A viewer of an idle replay got {alice_seconds} seconds of review time"
     );
-    store.close().await?;
-    db.close().await;
     Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn idle_reviews_expire_without_someone_joining() -> Result<()> {
-    let Some((db, store, state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let id = store.allocate_table().await?;
-    let mut table = review(id, EndCondition::TerminatedByPlayer)?;
-    table.game_mut().unwrap().idle_remaining = 1000;
-    let (mut actor, mut notifications) = saved_actor(&store, table).await?;
-    actor.anchor = Instant::now().checked_sub(Duration::from_secs(2)).unwrap();
-    actor.tick().await?;
-    ensure!(
-        actor.retired && state.get(id).await?.is_none(),
-        "Idle review required a visitor before expiring"
-    );
-    let mut removed = false;
-    while let Ok(notification) = notifications.try_recv() {
-        if let HubCommand::Retire(table) = notification {
-            removed |= table == id;
+    with_store(async |store, state| {
+        let id = store.allocate_table().await?;
+        let mut table = review(id, EndCondition::TerminatedByPlayer)?;
+        table.game_mut().unwrap().idle_remaining = 1000;
+        let (mut actor, mut notifications) = saved_actor(store, table).await?;
+        actor.anchor = Instant::now().checked_sub(Duration::from_secs(2)).unwrap();
+        actor.tick().await?;
+        ensure!(
+            actor.retired && state.get(id).await?.is_none(),
+            "Idle review required a visitor before expiring"
+        );
+        let mut removed = false;
+        while let Ok(notification) = notifications.try_recv() {
+            if let HubCommand::Retire(table) = notification {
+                removed |= table == id;
+            }
         }
-    }
-    ensure!(removed, "Idle review remained in the lobby");
-    store.close().await?;
-    db.close().await;
-    Ok(())
+        ensure!(removed, "Idle review remained in the lobby");
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn completion_starts_a_fresh_review_without_reviving_idle_ended_games() -> Result<()> {
-    let Some((db, store, state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    for condition in [EndCondition::TerminatedByPlayer, EndCondition::IdleTimeout] {
-        let id = store.allocate_table().await?;
-        let mut table = review(id, condition)?;
-        let Phase::Replay { snapshot, .. } = table.phase else {
-            unreachable!()
-        };
-        table.phase = Phase::Live {
-            snapshot,
-            runtime: crate::model::LiveRuntime::default(),
-        };
-        table.extra.no_write_to_database = true;
-        table.game_mut().unwrap().idle_remaining = 0;
-        // The game ended in memory; its table still stores the state before.
-        let revision = store.save_at(&pregame(id), 0).await?;
-        let (hub, _notifications) = mpsc::channel(16);
-        let capacity = Arc::new(Semaphore::new(1));
-        let saved = store.saved_at(table.id, revision).await?;
-        let mut actor = TableActor::new(
-            table,
-            saved,
-            store.clone(),
-            hub,
-            capacity.try_acquire_owned()?,
-            crate::server_info::test_info(),
-        );
-        actor.persist(actor.candidate()).await?;
-        let idle_ended = condition == EndCondition::IdleTimeout;
-        let expected = if idle_ended { 0 } else { IDLE_TIMEOUT_MS };
-        ensure!(
-            matches!(actor.table.phase, Phase::Replay { .. }),
-            "Completion did not become a review"
-        );
-        ensure!(
-            actor.table.game().unwrap().idle_remaining == expected,
-            "Review inherited the wrong idle budget"
-        );
-        actor.tick().await?;
-        ensure!(
-            actor.retired == idle_ended,
-            "Completion changed idle-end cleanup semantics"
-        );
-        if !actor.retired {
-            actor.retire().await?;
+    with_store(async |store, state| {
+        for condition in [EndCondition::TerminatedByPlayer, EndCondition::IdleTimeout] {
+            let id = store.allocate_table().await?;
+            let mut table = review(id, condition)?;
+            let Phase::Replay { snapshot, .. } = table.phase else {
+                unreachable!()
+            };
+            table.phase = Phase::Live {
+                snapshot,
+                runtime: crate::model::LiveRuntime::default(),
+            };
+            table.extra.no_write_to_database = true;
+            table.game_mut().unwrap().idle_remaining = 0;
+            // The game ended in memory; its table still stores the state before.
+            let revision = store.save_at(&pregame(id), 0).await?;
+            let (hub, _notifications) = mpsc::channel(16);
+            let capacity = Arc::new(Semaphore::new(1));
+            let saved = store.saved_at(table.id, revision).await?;
+            let mut actor = TableActor::new(
+                table,
+                saved,
+                store.clone(),
+                hub,
+                capacity.try_acquire_owned()?,
+                crate::server_info::test_info(),
+            );
+            actor.persist(actor.candidate()).await?;
+            let idle_ended = condition == EndCondition::IdleTimeout;
+            let expected = if idle_ended { 0 } else { IDLE_TIMEOUT_MS };
+            ensure!(
+                matches!(actor.table.phase, Phase::Replay { .. }),
+                "Completion did not become a review"
+            );
+            ensure!(
+                actor.table.game().unwrap().idle_remaining == expected,
+                "Review inherited the wrong idle budget"
+            );
+            actor.tick().await?;
+            ensure!(
+                actor.retired == idle_ended,
+                "Completion changed idle-end cleanup semantics"
+            );
+            if !actor.retired {
+                actor.retire().await?;
+            }
+            ensure!(
+                state.load().await?.is_empty(),
+                "Test review remained indexed"
+            );
         }
-        ensure!(
-            state.load().await?.is_empty(),
-            "Test review remained indexed"
-        );
-    }
-    store.close().await?;
-    db.close().await;
-    Ok(())
+        Ok(())
+    })
+    .await
 }
 
 /// Counts the published messages of one command, emptying the notifications.
@@ -618,172 +614,166 @@ fn game_state_idle_remaining(notifications: &mut mpsc::Receiver<HubCommand>) -> 
 
 #[tokio::test]
 async fn live_tables_wake_at_their_next_deadline() -> Result<()> {
-    let Some((db, store, _state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let id = store.allocate_table().await?;
-    let imported = import::parse(&hanabi_protocol::decode(
-        &json!({"playerNames":["Alice","Bob"],"seed":"p2v0s1"}),
-    )?)?;
-    let mut snapshot = seated_snapshot(imported, id);
-    let lead = 1000;
-    snapshot.idle_remaining = IDLE_WARNING_MS + lead;
-    let mut table = pregame(id);
-    table.options = snapshot.game.options.clone();
-    table.phase = Phase::Live {
-        snapshot: Box::new(snapshot),
-        runtime: crate::model::LiveRuntime::default(),
-    };
-    let (hub, _notifications) = mpsc::channel(64);
-    let capacity = Arc::new(Semaphore::new(1));
-    let saved = store.saved_at(table.id, 0).await?;
-    let mut actor = TableActor::new(
-        table,
-        saved,
-        store.clone(),
-        hub,
-        capacity.try_acquire_owned()?,
-        crate::server_info::test_info(),
-    );
-    // The idle warning comes first, and a restarted idle timer lets it be sent again.
-    *actor.idle_warned().unwrap() = true;
-    actor.apply_without_checkpoint(actor.candidate())?;
-    ensure!(!*actor.idle_warned().unwrap());
-    let anchor = actor.anchor;
-    let at = |ms: i64| anchor + Duration::from_millis(u64::try_from(ms).unwrap());
-    let lead = actor.table.game().unwrap().idle_remaining - IDLE_WARNING_MS;
-    let warning = at(lead);
-    ensure!(actor.next_timer() == Some(warning));
+    with_store(async |store, _state| {
+        let id = store.allocate_table().await?;
+        let imported = import::parse(&hanabi_protocol::decode(
+            &json!({"playerNames":["Alice","Bob"],"seed":"p2v0s1"}),
+        )?)?;
+        let mut snapshot = seated_snapshot(imported, id);
+        let lead = 1000;
+        snapshot.idle_remaining = IDLE_WARNING_MS + lead;
+        let mut table = pregame(id);
+        table.options = snapshot.game.options.clone();
+        table.phase = Phase::Live {
+            snapshot: Box::new(snapshot),
+            runtime: crate::model::LiveRuntime::default(),
+        };
+        let (hub, _notifications) = mpsc::channel(64);
+        let capacity = Arc::new(Semaphore::new(1));
+        let saved = store.saved_at(table.id, 0).await?;
+        let mut actor = TableActor::new(
+            table,
+            saved,
+            store.clone(),
+            hub,
+            capacity.try_acquire_owned()?,
+            crate::server_info::test_info(),
+        );
+        // The idle warning comes first, and a restarted idle timer lets it be sent again.
+        *actor.idle_warned().unwrap() = true;
+        actor.apply_without_checkpoint(actor.candidate())?;
+        ensure!(!*actor.idle_warned().unwrap());
+        let anchor = actor.anchor;
+        let at = |ms: i64| anchor + Duration::from_millis(u64::try_from(ms).unwrap());
+        let lead = actor.table.game().unwrap().idle_remaining - IDLE_WARNING_MS;
+        let warning = at(lead);
+        ensure!(actor.next_timer() == Some(warning));
 
-    // Once warned, the table wakes when the game would end for inactivity.
-    actor.table.game_mut().unwrap().idle_remaining = IDLE_WARNING_MS - lead;
-    *actor.idle_warned().unwrap() = true;
-    let ending = at(IDLE_WARNING_MS - lead);
-    ensure!(actor.next_timer() == Some(ending));
+        // Once warned, the table wakes when the game would end for inactivity.
+        actor.table.game_mut().unwrap().idle_remaining = IDLE_WARNING_MS - lead;
+        *actor.idle_warned().unwrap() = true;
+        let ending = at(IDLE_WARNING_MS - lead);
+        ensure!(actor.next_timer() == Some(ending));
 
-    // Timed work that failed waits before it is retried.
-    let retry = ending + Duration::from_secs(1);
-    actor.timer_retry = Some(retry);
-    ensure!(actor.next_timer() == Some(retry));
-    store.close().await?;
-    db.close().await;
-    Ok(())
+        // Timed work that failed waits before it is retried.
+        let retry = ending + Duration::from_secs(1);
+        actor.timer_retry = Some(retry);
+        ensure!(actor.next_timer() == Some(retry));
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn idle_live_games_warn_once_and_players_can_keep_them_going() -> Result<()> {
-    let Some((db, store, _state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let id = store.allocate_table().await?;
-    let imported = import::parse(&hanabi_protocol::decode(
-        &json!({"playerNames":["Alice","Bob"],"seed":"p2v0s1"}),
-    )?)?;
-    let mut snapshot = seated_snapshot(imported, id);
-    snapshot.idle_remaining = IDLE_WARNING_MS;
-    let mut table = pregame(id);
-    table.options = snapshot.game.options.clone();
-    table.phase = Phase::Live {
-        snapshot: Box::new(snapshot),
-        runtime: crate::model::LiveRuntime::default(),
-    };
-    let (mut actor, mut notifications) = saved_actor(&store, table).await?;
-    let player = actor.table.players()[0].user()?;
-    let (alice, _alice_frames) = Session::new(player, "Alice".into(), 1);
-    let (viewer, _viewer_frames) = Session::new(UserId::new(99).unwrap(), "Viewer".into(), 1);
-    actor
-        .reattend(alice.clone(), &BTreeSet::new(), false, None)
-        .await?;
-    actor
-        .reattend(viewer.clone(), &BTreeSet::new(), true, None)
-        .await?;
-    published(&mut notifications, "idleWarning");
-
-    // Both attendees are warned once, not on every tick.
-    actor.tick().await?;
-    actor.tick().await?;
-    ensure!(
-        published(&mut notifications, "idleWarning") == 2,
-        "The table was not warned exactly once"
-    );
-
-    // A player who loads the game again, such as after a reload, still sees the warning.
-    actor.info(alice.clone(), GameInfo::State).await?;
-    ensure!(
-        matches!(
-            game_state_idle_remaining(&mut notifications).as_slice(),
-            [Some(remaining)] if (1..=IDLE_WARNING_MS).contains(remaining)
-        ),
-        "The game state did not carry the idle warning"
-    );
-
-    // Only players can keep the game going.
-    let idle_reset = crate::routing::PhaseRequest::IdleReset;
-    ensure!(
+    with_store(async |store, _state| {
+        let id = store.allocate_table().await?;
+        let imported = import::parse(&hanabi_protocol::decode(
+            &json!({"playerNames":["Alice","Bob"],"seed":"p2v0s1"}),
+        )?)?;
+        let mut snapshot = seated_snapshot(imported, id);
+        snapshot.idle_remaining = IDLE_WARNING_MS;
+        let mut table = pregame(id);
+        table.options = snapshot.game.options.clone();
+        table.phase = Phase::Live {
+            snapshot: Box::new(snapshot),
+            runtime: crate::model::LiveRuntime::default(),
+        };
+        let (mut actor, mut notifications) = saved_actor(store, table).await?;
+        let player = actor.table.players()[0].user()?;
+        let (alice, _alice_frames) = Session::new(player, "Alice".into(), 1);
+        let (viewer, _viewer_frames) = Session::new(UserId::new(99).unwrap(), "Viewer".into(), 1);
         actor
-            .live_command(viewer.clone(), idle_reset)
-            .await
-            .is_err(),
-        "A spectator kept an idle game going"
-    );
-    actor.live_command(alice.clone(), idle_reset).await?;
-    ensure!(
-        actor.table.game().unwrap().idle_remaining == IDLE_TIMEOUT_MS,
-        "Keeping the game going did not restart the idle timer"
-    );
-    ensure!(
-        published(&mut notifications, "idleReset") == 2,
-        "The table was not told that the game was kept going"
-    );
-    actor.info(alice.clone(), GameInfo::State).await?;
-    ensure!(
-        game_state_idle_remaining(&mut notifications) == [None],
-        "The game state kept an idle warning after the game was kept going"
-    );
+            .reattend(alice.clone(), &BTreeSet::new(), false, None)
+            .await?;
+        actor
+            .reattend(viewer.clone(), &BTreeSet::new(), true, None)
+            .await?;
+        published(&mut notifications, "idleWarning");
 
-    // The warning is sent again the next time the game is about to end.
-    actor.table.game_mut().unwrap().idle_remaining = IDLE_WARNING_MS;
-    actor.anchor = Instant::now();
-    actor.tick().await?;
-    ensure!(
-        published(&mut notifications, "idleWarning") == 2,
-        "The table was not warned again"
-    );
-    store.close().await?;
-    db.close().await;
-    Ok(())
+        // Both attendees are warned once, not on every tick.
+        actor.tick().await?;
+        actor.tick().await?;
+        ensure!(
+            published(&mut notifications, "idleWarning") == 2,
+            "The table was not warned exactly once"
+        );
+
+        // A player who loads the game again, such as after a reload, still sees the warning.
+        actor.info(alice.clone(), GameInfo::State).await?;
+        ensure!(
+            matches!(
+                game_state_idle_remaining(&mut notifications).as_slice(),
+                [Some(remaining)] if (1..=IDLE_WARNING_MS).contains(remaining)
+            ),
+            "The game state did not carry the idle warning"
+        );
+
+        // Only players can keep the game going.
+        let idle_reset = crate::routing::PhaseRequest::IdleReset;
+        ensure!(
+            actor
+                .live_command(viewer.clone(), idle_reset)
+                .await
+                .is_err(),
+            "A spectator kept an idle game going"
+        );
+        actor.live_command(alice.clone(), idle_reset).await?;
+        ensure!(
+            actor.table.game().unwrap().idle_remaining == IDLE_TIMEOUT_MS,
+            "Keeping the game going did not restart the idle timer"
+        );
+        ensure!(
+            published(&mut notifications, "idleReset") == 2,
+            "The table was not told that the game was kept going"
+        );
+        actor.info(alice.clone(), GameInfo::State).await?;
+        ensure!(
+            game_state_idle_remaining(&mut notifications) == [None],
+            "The game state kept an idle warning after the game was kept going"
+        );
+
+        // The warning is sent again the next time the game is about to end.
+        actor.table.game_mut().unwrap().idle_remaining = IDLE_WARNING_MS;
+        actor.anchor = Instant::now();
+        actor.tick().await?;
+        ensure!(
+            published(&mut notifications, "idleWarning") == 2,
+            "The table was not warned again"
+        );
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn spectating_a_live_game_does_not_refresh_its_idle_deadline() -> Result<()> {
-    let Some((db, store, _state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let id = store.allocate_table().await?;
-    let imported = import::parse(&hanabi_protocol::decode(
-        &json!({"playerNames":["Alice","Bob"],"seed":"p2v0s1"}),
-    )?)?;
-    let mut snapshot = seated_snapshot(imported, id);
-    snapshot.idle_remaining = 1000;
-    let mut table = pregame(id);
-    table.options = snapshot.game.options.clone();
-    table.phase = Phase::Live {
-        snapshot: Box::new(snapshot),
-        runtime: crate::model::LiveRuntime::default(),
-    };
-    let (mut actor, _notifications) = saved_actor(&store, table).await?;
-    actor.anchor = Instant::now()
-        .checked_sub(Duration::from_millis(900))
-        .unwrap();
-    let (viewer, _frames) = Session::new(UserId::new(3).unwrap(), "Viewer".into(), 1);
-    actor.reattend(viewer, &BTreeSet::new(), true, None).await?;
-    ensure!(
-        actor.table.game().unwrap().idle_remaining <= 1000,
-        "A spectator kept an idle live game alive"
-    );
-    store.close().await?;
-    db.close().await;
-    Ok(())
+    with_store(async |store, _state| {
+        let id = store.allocate_table().await?;
+        let imported = import::parse(&hanabi_protocol::decode(
+            &json!({"playerNames":["Alice","Bob"],"seed":"p2v0s1"}),
+        )?)?;
+        let mut snapshot = seated_snapshot(imported, id);
+        snapshot.idle_remaining = 1000;
+        let mut table = pregame(id);
+        table.options = snapshot.game.options.clone();
+        table.phase = Phase::Live {
+            snapshot: Box::new(snapshot),
+            runtime: crate::model::LiveRuntime::default(),
+        };
+        let (mut actor, _notifications) = saved_actor(store, table).await?;
+        actor.anchor = Instant::now()
+            .checked_sub(Duration::from_millis(900))
+            .unwrap();
+        let (viewer, _frames) = Session::new(UserId::new(3).unwrap(), "Viewer".into(), 1);
+        actor.reattend(viewer, &BTreeSet::new(), true, None).await?;
+        ensure!(
+            actor.table.game().unwrap().idle_remaining <= 1000,
+            "A spectator kept an idle live game alive"
+        );
+        Ok(())
+    })
+    .await
 }
 
 #[test]
@@ -863,338 +853,321 @@ pub(super) fn review(id: TableId, condition: EndCondition) -> Result<TableSnapsh
 
 #[tokio::test]
 async fn abandoned_pregames_expire_durably_even_with_a_password_or_spectator() -> Result<()> {
-    let Some((db, store, state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    for protected in [false, true] {
+    with_store(async |store, state| {
+        for protected in [false, true] {
+            let id = store.allocate_table().await?;
+            let mut table = pregame(id);
+            table.password_hash = protected.then(|| "unused-test-password-hash".into());
+            let revision = store.save_at(&table, 0).await?;
+            let capacity = Arc::new(Semaphore::new(1));
+            let (hub, mut notifications) = mpsc::channel(32);
+            let saved = store.saved_at(table.id, revision).await?;
+            let mut actor = TableActor::new(
+                table,
+                saved,
+                store.clone(),
+                hub,
+                capacity.clone().try_acquire_owned()?,
+                crate::server_info::test_info(),
+            );
+            let (owner, _owner_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
+            let (observer, _observer_frames) =
+                Session::new(UserId::new(2).unwrap(), "Observer".into(), 1);
+            actor.attendees.insert(
+                UserId::new(1).unwrap(),
+                Attendance::new(owner.clone(), false, None, None),
+            );
+            actor.attendees.insert(
+                UserId::new(2).unwrap(),
+                Attendance::new(observer, true, None, None),
+            );
+            let now = Instant::now();
+            actor.cleanup(now).await?;
+            owner.cancel.cancel();
+            actor.cleanup(now).await?;
+            actor
+                .cleanup(
+                    (now + PREGAME_RECONNECT_GRACE)
+                        .checked_sub(Duration::from_millis(1))
+                        .unwrap(),
+                )
+                .await?;
+            ensure!(
+                !actor.retired && state.get(id).await?.is_some(),
+                "Disconnected player lost the reconnect grace period"
+            );
+            actor.cleanup(now + PREGAME_RECONNECT_GRACE).await?;
+            ensure!(actor.retired, "Abandoned pregame did not retire");
+            ensure!(
+                state.load().await?.is_empty(),
+                "Abandoned pregame remained in durable storage"
+            );
+            let mut removed = false;
+            let mut observer_booted = false;
+            while let Ok(notification) = notifications.try_recv() {
+                match notification {
+                    HubCommand::Retire(table) => removed |= table == id,
+                    HubCommand::Effects(effects) => {
+                        observer_booted |= effects.messages.iter().any(|(session, message)| {
+                            session.user == UserId::new(2).unwrap()
+                                && crate::transport::is_event(message, "tableLeft")
+                        });
+                    }
+                    _ => {}
+                }
+            }
+            ensure!(
+                removed && observer_booted,
+                "Retirement did not notify the directory and remaining spectator"
+            );
+            drop(actor);
+            ensure!(
+                capacity.available_permits() == 1,
+                "Abandoned table retained capacity"
+            );
+        }
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn restored_pregames_allow_reconnects_and_keep_connected_afk_players() -> Result<()> {
+    with_store(async |store, state| {
         let id = store.allocate_table().await?;
         let mut table = pregame(id);
-        table.password_hash = protected.then(|| "unused-test-password-hash".into());
-        let revision = store.save_at(&table, 0).await?;
-        let capacity = Arc::new(Semaphore::new(1));
-        let (hub, mut notifications) = mpsc::channel(32);
-        let saved = store.saved_at(table.id, revision).await?;
-        let mut actor = TableActor::new(
-            table,
-            saved,
-            store.clone(),
-            hub,
-            capacity.clone().try_acquire_owned()?,
-            crate::server_info::test_info(),
-        );
-        let (owner, _owner_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
-        let (observer, _observer_frames) =
-            Session::new(UserId::new(2).unwrap(), "Observer".into(), 1);
-        actor.attendees.insert(
-            UserId::new(1).unwrap(),
-            Attendance::new(owner.clone(), false, None, None),
-        );
-        actor.attendees.insert(
-            UserId::new(2).unwrap(),
-            Attendance::new(observer, true, None, None),
-        );
+        table.created = OffsetDateTime::now_utc() - TimeDuration::days(1);
+        let (mut actor, _notifications) = saved_actor(store, table).await?;
         let now = Instant::now();
         actor.cleanup(now).await?;
+        ensure!(
+            !actor.retired,
+            "Recovery immediately deleted an old pregame"
+        );
+        let (owner, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 2);
+        actor
+            .reattend(owner.clone(), &BTreeSet::new(), false, None)
+            .await?;
+        let later = now + PREGAME_RECONNECT_GRACE;
+        actor.cleanup(later).await?;
+        ensure!(
+            !actor.retired && state.get(id).await?.is_some(),
+            "Connected AFK player lost the table"
+        );
         owner.cancel.cancel();
-        actor.cleanup(now).await?;
+        actor.cleanup(later).await?;
         actor
             .cleanup(
-                (now + PREGAME_RECONNECT_GRACE)
+                (later + PREGAME_RECONNECT_GRACE)
                     .checked_sub(Duration::from_millis(1))
                     .unwrap(),
             )
             .await?;
         ensure!(
-            !actor.retired && state.get(id).await?.is_some(),
-            "Disconnected player lost the reconnect grace period"
+            !actor.retired,
+            "Reconnecting did not reset the disconnect grace period"
         );
-        actor.cleanup(now + PREGAME_RECONNECT_GRACE).await?;
-        ensure!(actor.retired, "Abandoned pregame did not retire");
+        actor.cleanup(later + PREGAME_RECONNECT_GRACE).await?;
         ensure!(
-            state.load().await?.is_empty(),
-            "Abandoned pregame remained in durable storage"
+            actor.retired && state.load().await?.is_empty(),
+            "Recovered table survived permanent abandonment"
         );
-        let mut removed = false;
-        let mut observer_booted = false;
-        while let Ok(notification) = notifications.try_recv() {
-            match notification {
-                HubCommand::Retire(table) => removed |= table == id,
-                HubCommand::Effects(effects) => {
-                    observer_booted |= effects.messages.iter().any(|(session, message)| {
-                        session.user == UserId::new(2).unwrap()
-                            && crate::transport::is_event(message, "tableLeft")
-                    });
-                }
-                _ => {}
-            }
-        }
-        ensure!(
-            removed && observer_booted,
-            "Retirement did not notify the directory and remaining spectator"
-        );
-        drop(actor);
-        ensure!(
-            capacity.available_permits() == 1,
-            "Abandoned table retained capacity"
-        );
-    }
-    store.close().await?;
-    db.close().await;
-    Ok(())
-}
-
-#[tokio::test]
-async fn restored_pregames_allow_reconnects_and_keep_connected_afk_players() -> Result<()> {
-    let Some((db, store, state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let id = store.allocate_table().await?;
-    let mut table = pregame(id);
-    table.created = OffsetDateTime::now_utc() - TimeDuration::days(1);
-    let (mut actor, _notifications) = saved_actor(&store, table).await?;
-    let now = Instant::now();
-    actor.cleanup(now).await?;
-    ensure!(
-        !actor.retired,
-        "Recovery immediately deleted an old pregame"
-    );
-    let (owner, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 2);
-    actor
-        .reattend(owner.clone(), &BTreeSet::new(), false, None)
-        .await?;
-    let later = now + PREGAME_RECONNECT_GRACE;
-    actor.cleanup(later).await?;
-    ensure!(
-        !actor.retired && state.get(id).await?.is_some(),
-        "Connected AFK player lost the table"
-    );
-    owner.cancel.cancel();
-    actor.cleanup(later).await?;
-    actor
-        .cleanup(
-            (later + PREGAME_RECONNECT_GRACE)
-                .checked_sub(Duration::from_millis(1))
-                .unwrap(),
-        )
-        .await?;
-    ensure!(
-        !actor.retired,
-        "Reconnecting did not reset the disconnect grace period"
-    );
-    actor.cleanup(later + PREGAME_RECONNECT_GRACE).await?;
-    ensure!(
-        actor.retired && state.load().await?.is_empty(),
-        "Recovered table survived permanent abandonment"
-    );
-    store.close().await?;
-    db.close().await;
-    Ok(())
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_join_whose_session_was_replaced_during_the_save_wakes_the_cleanup() -> Result<()> {
-    let Some((db, store, _state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let id = store.allocate_table().await?;
-    let table = pregame(id);
-    let (mut actor, _notifications) = saved_actor(&store, table).await?;
-    // The player connected again while the table saved the join. The hub did not tell the table,
-    // because the table did not list the player yet.
-    let (replaced, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
-    replaced.cancel.cancel();
-    actor.initialize(replaced, vec![]).await?;
-    ensure!(
-        tokio::time::timeout(Duration::from_secs(1), actor.cleanup.notified())
-            .await
-            .is_ok(),
-        "The table kept an attendance with a replaced session and did not wake its cleanup"
-    );
-    let now = Instant::now();
-    actor.cleanup(now).await?;
-    ensure!(!actor.retired, "The player lost the reconnect grace period");
-    actor.cleanup(now + PREGAME_RECONNECT_GRACE).await?;
-    ensure!(actor.retired, "The player kept the seat with no timer");
-    store.close().await?;
-    db.close().await;
-    Ok(())
+    with_store(async |store, _state| {
+        let id = store.allocate_table().await?;
+        let table = pregame(id);
+        let (mut actor, _notifications) = saved_actor(store, table).await?;
+        // The player connected again while the table saved the join. The hub did not tell the
+        // table, because the table did not list the player yet.
+        let (replaced, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
+        replaced.cancel.cancel();
+        actor.initialize(replaced, vec![]).await?;
+        ensure!(
+            tokio::time::timeout(Duration::from_secs(1), actor.cleanup.notified())
+                .await
+                .is_ok(),
+            "The table kept an attendance with a replaced session and did not wake its cleanup"
+        );
+        let now = Instant::now();
+        actor.cleanup(now).await?;
+        ensure!(!actor.retired, "The player lost the reconnect grace period");
+        actor.cleanup(now + PREGAME_RECONNECT_GRACE).await?;
+        ensure!(actor.retired, "The player kept the seat with no timer");
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn abandoned_pregame_cleanup_does_not_override_newer_state() -> Result<()> {
-    let Some((db, store, state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let id = store.allocate_table().await?;
-    let table = pregame(id);
-    let revision = store.save_at(&table, 0).await?;
-    let (hub, mut notifications) = mpsc::channel(32);
-    let capacity = Arc::new(Semaphore::new(1));
-    let saved = store.saved_at(table.id, revision).await?;
-    let mut actor = TableActor::new(
-        table.clone(),
-        saved,
-        store.clone(),
-        hub,
-        capacity.try_acquire_owned()?,
-        crate::server_info::test_info(),
-    );
-    let now = Instant::now();
-    actor.cleanup(now).await?;
-    let newer = store.save_at(&table, revision).await?;
-    ensure!(
-        actor.cleanup(now + PREGAME_RECONNECT_GRACE).await.is_err(),
-        "Cleanup overwrote a newer checkpoint"
-    );
-    ensure!(!actor.retired, "Failed cleanup did not preserve the table");
-    ensure!(
-        state.get(id).await?.context("Checkpoint deleted")?.revision == newer,
-        "Cleanup removed newer authoritative state"
-    );
-    ensure!(
-        notifications.try_recv().is_err(),
-        "Failed cleanup announced retirement"
-    );
-    store.close().await?;
-    db.close().await;
-    Ok(())
+    with_store(async |store, state| {
+        let id = store.allocate_table().await?;
+        let table = pregame(id);
+        let revision = store.save_at(&table, 0).await?;
+        let (hub, mut notifications) = mpsc::channel(32);
+        let capacity = Arc::new(Semaphore::new(1));
+        let saved = store.saved_at(table.id, revision).await?;
+        let mut actor = TableActor::new(
+            table.clone(),
+            saved,
+            store.clone(),
+            hub,
+            capacity.try_acquire_owned()?,
+            crate::server_info::test_info(),
+        );
+        let now = Instant::now();
+        actor.cleanup(now).await?;
+        let newer = store.save_at(&table, revision).await?;
+        ensure!(
+            actor.cleanup(now + PREGAME_RECONNECT_GRACE).await.is_err(),
+            "Cleanup overwrote a newer checkpoint"
+        );
+        ensure!(!actor.retired, "Failed cleanup did not preserve the table");
+        ensure!(
+            state.get(id).await?.context("Checkpoint deleted")?.revision == newer,
+            "Cleanup removed newer authoritative state"
+        );
+        ensure!(
+            notifications.try_recv().is_err(),
+            "Failed cleanup announced retirement"
+        );
+        Ok(())
+    })
+    .await
 }
 #[tokio::test]
 async fn a_failed_cleanup_save_still_replaces_a_departed_leader_on_retry() -> Result<()> {
-    let Some((db, store, _state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let id = store.allocate_table().await?;
-    let mut table = review(id, EndCondition::TerminatedByPlayer)?;
-    table.visible = true;
-    let revision = store.save_at(&table, 0).await?;
-    let (hub, mut notifications) = mpsc::channel(32);
-    let capacity = Arc::new(Semaphore::new(1));
-    let saved = store.saved_at(table.id, revision).await?;
-    let mut actor = TableActor::new(
-        table.clone(),
-        saved,
-        store.clone(),
-        hub,
-        capacity.try_acquire_owned()?,
-        crate::server_info::test_info(),
-    );
-    let (leader, _leader_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
-    let (viewer, _viewer_frames) = Session::new(UserId::new(3).unwrap(), "Carol".into(), 1);
-    for session in [&leader, &viewer] {
-        actor
-            .reattend(session.clone(), &BTreeSet::new(), true, None)
-            .await?;
-    }
-    published(&mut notifications, "");
-    leader.cancel.cancel();
-    let now = Instant::now();
-    actor.cleanup(now).await?;
-    // Another save makes the save of the new leader fail.
-    let newer = store.save_at(&actor.table, actor.saved.revision).await?;
-    let due = now + LEADER_RECONNECT_GRACE;
-    ensure!(
-        actor.cleanup(due).await.is_err(),
-        "The cleanup saved over a newer table"
-    );
-    actor.saved = store.saved_at(id, newer).await?;
-    actor.cleanup(due).await?;
-    ensure!(
-        actor.table.owner.user_id == viewer.user,
-        "The departed leader still leads the replay"
-    );
-    ensure!(
-        published(
-            &mut notifications,
-            hanabi_protocol::event::TABLE_OWNER.name()
-        ) == 1,
-        "The viewer was not told of the new leader"
-    );
-    actor.retire().await?;
-    store.close().await?;
-    db.close().await;
-    Ok(())
+    with_store(async |store, _state| {
+        let id = store.allocate_table().await?;
+        let mut table = review(id, EndCondition::TerminatedByPlayer)?;
+        table.visible = true;
+        let revision = store.save_at(&table, 0).await?;
+        let (hub, mut notifications) = mpsc::channel(32);
+        let capacity = Arc::new(Semaphore::new(1));
+        let saved = store.saved_at(table.id, revision).await?;
+        let mut actor = TableActor::new(
+            table.clone(),
+            saved,
+            store.clone(),
+            hub,
+            capacity.try_acquire_owned()?,
+            crate::server_info::test_info(),
+        );
+        let (leader, _leader_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
+        let (viewer, _viewer_frames) = Session::new(UserId::new(3).unwrap(), "Carol".into(), 1);
+        for session in [&leader, &viewer] {
+            actor
+                .reattend(session.clone(), &BTreeSet::new(), true, None)
+                .await?;
+        }
+        published(&mut notifications, "");
+        leader.cancel.cancel();
+        let now = Instant::now();
+        actor.cleanup(now).await?;
+        // Another save makes the save of the new leader fail.
+        let newer = store.save_at(&actor.table, actor.saved.revision).await?;
+        let due = now + LEADER_RECONNECT_GRACE;
+        ensure!(
+            actor.cleanup(due).await.is_err(),
+            "The cleanup saved over a newer table"
+        );
+        actor.saved = store.saved_at(id, newer).await?;
+        actor.cleanup(due).await?;
+        ensure!(
+            actor.table.owner.user_id == viewer.user,
+            "The departed leader still leads the replay"
+        );
+        ensure!(
+            published(
+                &mut notifications,
+                hanabi_protocol::event::TABLE_OWNER.name()
+            ) == 1,
+            "The viewer was not told of the new leader"
+        );
+        actor.retire().await?;
+        Ok(())
+    })
+    .await
 }
 #[tokio::test]
 async fn a_failed_save_does_not_use_up_the_full_table_notice() -> Result<()> {
-    let Some((db, store, _state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let id = store.allocate_table().await?;
-    let table = pregame(id);
-    let (mut actor, _notifications) = saved_actor(&store, table).await?;
-    let (bob, _frames) = Session::new(UserId::new(2).unwrap(), "Bob".into(), 1);
-    // Another save makes the first notice's save fail.
-    let newer = store.save_at(&actor.table, actor.saved.revision).await?;
-    let error = actor
-        .join_full(&bob)
-        .await
-        .err()
-        .context("The join succeeded")?;
-    ensure!(
-        matches!(error, CommandError::Internal(_)),
-        "The save did not fail"
-    );
-    actor.saved = store.saved_at(id, newer).await?;
-    let told = "This table is full. The players were told that you want to join.";
-    for expected in [told, "This table is full."] {
+    with_store(async |store, _state| {
+        let id = store.allocate_table().await?;
+        let table = pregame(id);
+        let (mut actor, _notifications) = saved_actor(store, table).await?;
+        let (bob, _frames) = Session::new(UserId::new(2).unwrap(), "Bob".into(), 1);
+        // Another save makes the first notice's save fail.
+        let newer = store.save_at(&actor.table, actor.saved.revision).await?;
         let error = actor
             .join_full(&bob)
             .await
             .err()
             .context("The join succeeded")?;
-        ensure!(error.to_string() == expected, "{error}");
-    }
-    store.close().await?;
-    db.close().await;
-    Ok(())
+        ensure!(
+            matches!(error, CommandError::Internal(_)),
+            "The save did not fail"
+        );
+        actor.saved = store.saved_at(id, newer).await?;
+        let told = "This table is full. The players were told that you want to join.";
+        for expected in [told, "This table is full."] {
+            let error = actor
+                .join_full(&bob)
+                .await
+                .err()
+                .context("The join succeeded")?;
+            ensure!(error.to_string() == expected, "{error}");
+        }
+        Ok(())
+    })
+    .await
 }
 #[tokio::test]
 async fn canceled_reservations_and_uninstalled_tables_release_capacity_after_durable_cleanup()
 -> Result<()> {
-    let Some((db, store, state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let capacity = Arc::new(Semaphore::new(1));
-    for persist in [false, true] {
-        let tasks = TaskTracker::new();
-        let id = store.allocate_table().await?;
-        let mut allocation = Allocation::new(
-            id,
-            capacity.clone().try_acquire_owned()?,
-            store.clone(),
-            tasks.clone(),
-            0,
-        );
-        if persist {
-            allocation.revision = store.save_at(&pregame(id), 0).await?;
+    with_store(async |store, state| {
+        let capacity = Arc::new(Semaphore::new(1));
+        for persist in [false, true] {
+            let tasks = TaskTracker::new();
+            let id = store.allocate_table().await?;
+            let mut allocation = Allocation::new(
+                id,
+                capacity.clone().try_acquire_owned()?,
+                store.clone(),
+                tasks.clone(),
+                0,
+            );
+            if persist {
+                allocation.revision = store.save_at(&pregame(id), 0).await?;
+            }
+            ensure!(
+                capacity.available_permits() == 0,
+                "Allocation did not retain capacity"
+            );
+            drop(allocation);
+            tasks.close();
+            tokio::time::timeout(Duration::from_secs(3), tasks.wait()).await?;
+            ensure!(
+                state.get(id).await?.is_none(),
+                "Canceled creation leaked same-owner state"
+            );
+            ensure!(
+                capacity.available_permits() == 1,
+                "Cleanup did not release capacity"
+            );
         }
-        ensure!(
-            capacity.available_permits() == 0,
-            "Allocation did not retain capacity"
-        );
-        drop(allocation);
-        tasks.close();
-        tokio::time::timeout(Duration::from_secs(3), tasks.wait()).await?;
-        ensure!(
-            state.get(id).await?.is_none(),
-            "Canceled creation leaked same-owner state"
-        );
-        ensure!(
-            capacity.available_permits() == 1,
-            "Cleanup did not release capacity"
-        );
-    }
-    store.close().await?;
-    db.close().await;
-    Ok(())
+        Ok(())
+    })
+    .await
 }
 #[tokio::test]
 async fn startup_restores_more_saved_tables_than_the_limit() -> Result<()> {
-    let Some((db, store, _state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let result = async {
+    with_store(async |store, _state| {
         for _ in 0..=hub::MAX_TABLES {
             store
                 .save_at(&pregame(store.allocate_table().await?), 0)
@@ -1217,12 +1190,9 @@ async fn startup_restores_more_saved_tables_than_the_limit() -> Result<()> {
             store.recover().await?.tables.len() == hub::MAX_TABLES + 1,
             "A saved table was lost"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    store.close().await?;
-    db.close().await;
-    result
+        Ok(())
+    })
+    .await
 }
 /// A hub for tests, which can hold one table.
 fn test_hub(store: &Store) -> (Hub, mpsc::Sender<HubCommand>) {
@@ -1259,203 +1229,199 @@ fn list_table(
 #[tokio::test]
 async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_effects() -> Result<()>
 {
-    let Some((db, store, _state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let (old, mut old_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
-    let (table_sender, _table_receiver) = mpsc::channel(1);
-    let (drain, _drained) = oneshot::channel();
-    table_sender
-        .try_send(TableCommand::Drain(drain))
-        .map_err(|_| anyhow::anyhow!("fixture mailbox"))?;
-    let view = TableView {
-        players: vec![UserId::new(1).unwrap()],
-        owner: UserId::new(1).unwrap(),
-        replay: false,
-        replay_game: None,
-        listing: None,
-        reconnects: BTreeMap::new(),
-    };
-    let (mut hub, sender) = test_hub(&store);
-    hub.sessions.insert(
-        UserId::new(1).unwrap(),
-        Presence {
-            status: Status::Playing(TableId::new(42).unwrap()),
-            ..Presence::new(
-                old.clone(),
-                &hanabi_protocol::Settings::default(),
-                Blocks::default(),
-            )
-        },
-    );
-    list_table(
-        &mut hub,
-        TableId::new(42).unwrap(),
-        table_sender,
-        Arc::new(Notify::new()),
-        view.clone(),
-    );
-    let task = tokio::spawn(hub.run());
-    let (reply, replied) = oneshot::channel();
-    sender
-        .send(HubCommand::Client {
-            session: old.clone(),
-            message: client_message("gameInitLoad", &json!({"tableId":42}))?,
-            reply,
-        })
-        .await?;
-    ensure!(
-        matches!(
-            tokio::time::timeout(Duration::from_secs(1), replied).await??,
-            Err(CommandError::Rejected { message, .. }) if message.contains("busy")
-        ),
-        "A saturated table queue did not refuse the command as busy"
-    );
-    let (reply, replied) = oneshot::channel();
-    sender
-        .send(HubCommand::Reply {
-            session: old.clone(),
-            frame: "reply".into(),
-            reply,
-        })
-        .await?;
-    tokio::time::timeout(Duration::from_secs(1), replied).await???;
-    ensure!(old_frames.try_recv().is_ok(), "Hub blocked on table");
-    let (new, mut new_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 2);
-    let (reply, replied) = oneshot::channel();
-    sender
-        .send(HubCommand::Register {
-            session: new.clone(),
-            blocks: BTreeSet::new(),
-            welcome: test_welcome(),
-            initial: vec![],
-            reply,
-        })
-        .await?;
-    replied.await??;
-    ensure!(!old.active(), "Replacement did not cancel old session");
-    sender
-        .send(HubCommand::Effects(Effects {
-            table: TableId::new(42).unwrap(),
-            view,
-            attendees: BTreeSet::new(),
-            statuses: vec![(old.clone(), Status::Playing(TableId::new(42).unwrap()))],
-            messages: vec![(old.clone(), "secret private frame".into())],
-        }))
-        .await?;
-    let (reply, replied) = oneshot::channel();
-    sender
-        .send(HubCommand::Reply {
-            session: new.clone(),
-            frame: "reply".into(),
-            reply,
-        })
-        .await?;
-    replied.await??;
-    while let Ok(frame) = new_frames.try_recv() {
-        ensure!(
-            !frame.message.to_text()?.contains("secret"),
-            "Old-generation secret reached new socket"
-        );
-    }
-    ensure!(
-        old_frames.try_recv().is_err(),
-        "Old generation received private output"
-    );
-    let (reply, replied) = oneshot::channel();
-    sender.send(HubCommand::Stop(reply)).await?;
-    replied.await?;
-    task.await?;
-    store.close().await?;
-    db.close().await;
-    Ok(())
-}
-
-#[tokio::test]
-async fn a_table_that_panics_is_removed_and_frees_its_players() -> Result<()> {
-    let Some((db, store, _state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let (alice, mut frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
-    let (table_sender, _table_receiver) = mpsc::channel(1);
-    let (mut hub, sender) = test_hub(&store);
-    hub.sessions.insert(
-        UserId::new(1).unwrap(),
-        Presence {
-            status: Status::Playing(TableId::new(42).unwrap()),
-            ..Presence::new(
-                alice.clone(),
-                &hanabi_protocol::Settings::default(),
-                Blocks::default(),
-            )
-        },
-    );
-    list_table(
-        &mut hub,
-        TableId::new(42).unwrap(),
-        table_sender,
-        Arc::new(Notify::new()),
-        TableView {
+    with_store(async |store, _state| {
+        let (old, mut old_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
+        let (table_sender, _table_receiver) = mpsc::channel(1);
+        let (drain, _drained) = oneshot::channel();
+        table_sender
+            .try_send(TableCommand::Drain(drain))
+            .map_err(|_| anyhow::anyhow!("fixture mailbox"))?;
+        let view = TableView {
             players: vec![UserId::new(1).unwrap()],
             owner: UserId::new(1).unwrap(),
             replay: false,
             replay_game: None,
-            listing: Some(test_table()),
+            listing: None,
             reconnects: BTreeMap::new(),
-        },
-    );
-    hub.supervise(TableId::new(42).unwrap(), async { panic!("A table bug") });
-    let task = tokio::spawn(hub.run());
-    let result = async {
-        let mut seen = Vec::new();
-        tokio::time::timeout(Duration::from_secs(3), async {
-            while !(seen
-                .iter()
-                .any(|f: &String| crate::transport::is_event(f, "tableRemoved"))
-                && seen
-                    .iter()
-                    .any(|f| crate::transport::is_event(f, "tableLeft"))
-                && seen
-                    .iter()
-                    .any(|f| crate::transport::is_event(f, "warning"))
-                && seen.iter().any(|f| crate::transport::is_event(f, "user")))
-            {
-                let frame = frames.recv().await.context("Socket closed")?;
-                seen.push(frame.message.to_text()?.to_owned());
-            }
-            Ok::<(), anyhow::Error>(())
-        })
-        .await??;
-        let user = seen
-            .iter()
-            .rfind(|f| crate::transport::is_event(f, "user"))
-            .context("Missing user update")?;
-        ensure!(
-            user.contains(r#""activity":{"type":"lobby"}"#),
-            "The player did not return to the lobby: {user}"
+        };
+        let (mut hub, sender) = test_hub(store);
+        hub.sessions.insert(
+            UserId::new(1).unwrap(),
+            Presence {
+                status: Status::Playing(TableId::new(42).unwrap()),
+                ..Presence::new(
+                    old.clone(),
+                    &hanabi_protocol::Settings::default(),
+                    Blocks::default(),
+                )
+            },
         );
+        list_table(
+            &mut hub,
+            TableId::new(42).unwrap(),
+            table_sender,
+            Arc::new(Notify::new()),
+            view.clone(),
+        );
+        let task = tokio::spawn(hub.run());
         let (reply, replied) = oneshot::channel();
         sender
-            .send(HubCommand::ReserveSeats {
-                users: vec![UserId::new(1).unwrap()],
-                from: TableId::new(7).unwrap(),
+            .send(HubCommand::Client {
+                session: old.clone(),
+                message: client_message("gameInitLoad", &json!({"tableId":42}))?,
                 reply,
             })
             .await?;
         ensure!(
-            replied.await?.is_ok(),
-            "The failed table still holds its player's seat"
+            matches!(
+                tokio::time::timeout(Duration::from_secs(1), replied).await??,
+                Err(CommandError::Rejected { message, .. }) if message.contains("busy")
+            ),
+            "A saturated table queue did not refuse the command as busy"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let (reply, replied) = oneshot::channel();
-    sender.send(HubCommand::Stop(reply)).await?;
-    replied.await?;
-    task.await?;
-    store.close().await?;
-    db.close().await;
-    result
+        let (reply, replied) = oneshot::channel();
+        sender
+            .send(HubCommand::Reply {
+                session: old.clone(),
+                frame: "reply".into(),
+                reply,
+            })
+            .await?;
+        tokio::time::timeout(Duration::from_secs(1), replied).await???;
+        ensure!(old_frames.try_recv().is_ok(), "Hub blocked on table");
+        let (new, mut new_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 2);
+        let (reply, replied) = oneshot::channel();
+        sender
+            .send(HubCommand::Register {
+                session: new.clone(),
+                blocks: BTreeSet::new(),
+                welcome: test_welcome(),
+                initial: vec![],
+                reply,
+            })
+            .await?;
+        replied.await??;
+        ensure!(!old.active(), "Replacement did not cancel old session");
+        sender
+            .send(HubCommand::Effects(Effects {
+                table: TableId::new(42).unwrap(),
+                view,
+                attendees: BTreeSet::new(),
+                statuses: vec![(old.clone(), Status::Playing(TableId::new(42).unwrap()))],
+                messages: vec![(old.clone(), "secret private frame".into())],
+            }))
+            .await?;
+        let (reply, replied) = oneshot::channel();
+        sender
+            .send(HubCommand::Reply {
+                session: new.clone(),
+                frame: "reply".into(),
+                reply,
+            })
+            .await?;
+        replied.await??;
+        while let Ok(frame) = new_frames.try_recv() {
+            ensure!(
+                !frame.message.to_text()?.contains("secret"),
+                "Old-generation secret reached new socket"
+            );
+        }
+        ensure!(
+            old_frames.try_recv().is_err(),
+            "Old generation received private output"
+        );
+        let (reply, replied) = oneshot::channel();
+        sender.send(HubCommand::Stop(reply)).await?;
+        replied.await?;
+        task.await?;
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn a_table_that_panics_is_removed_and_frees_its_players() -> Result<()> {
+    with_store(async |store, _state| {
+        let (alice, mut frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
+        let (table_sender, _table_receiver) = mpsc::channel(1);
+        let (mut hub, sender) = test_hub(store);
+        hub.sessions.insert(
+            UserId::new(1).unwrap(),
+            Presence {
+                status: Status::Playing(TableId::new(42).unwrap()),
+                ..Presence::new(
+                    alice.clone(),
+                    &hanabi_protocol::Settings::default(),
+                    Blocks::default(),
+                )
+            },
+        );
+        list_table(
+            &mut hub,
+            TableId::new(42).unwrap(),
+            table_sender,
+            Arc::new(Notify::new()),
+            TableView {
+                players: vec![UserId::new(1).unwrap()],
+                owner: UserId::new(1).unwrap(),
+                replay: false,
+                replay_game: None,
+                listing: Some(test_table()),
+                reconnects: BTreeMap::new(),
+            },
+        );
+        hub.supervise(TableId::new(42).unwrap(), async { panic!("A table bug") });
+        let task = tokio::spawn(hub.run());
+        let result = async {
+            let mut seen = Vec::new();
+            tokio::time::timeout(Duration::from_secs(3), async {
+                while !(seen
+                    .iter()
+                    .any(|f: &String| crate::transport::is_event(f, "tableRemoved"))
+                    && seen
+                        .iter()
+                        .any(|f| crate::transport::is_event(f, "tableLeft"))
+                    && seen
+                        .iter()
+                        .any(|f| crate::transport::is_event(f, "warning"))
+                    && seen.iter().any(|f| crate::transport::is_event(f, "user")))
+                {
+                    let frame = frames.recv().await.context("Socket closed")?;
+                    seen.push(frame.message.to_text()?.to_owned());
+                }
+                Ok::<(), anyhow::Error>(())
+            })
+            .await??;
+            let user = seen
+                .iter()
+                .rfind(|f| crate::transport::is_event(f, "user"))
+                .context("Missing user update")?;
+            ensure!(
+                user.contains(r#""activity":{"type":"lobby"}"#),
+                "The player did not return to the lobby: {user}"
+            );
+            let (reply, replied) = oneshot::channel();
+            sender
+                .send(HubCommand::ReserveSeats {
+                    users: vec![UserId::new(1).unwrap()],
+                    from: TableId::new(7).unwrap(),
+                    reply,
+                })
+                .await?;
+            ensure!(
+                replied.await?.is_ok(),
+                "The failed table still holds its player's seat"
+            );
+            Ok::<(), anyhow::Error>(())
+        }
+        .await;
+        let (reply, replied) = oneshot::channel();
+        sender.send(HubCommand::Stop(reply)).await?;
+        replied.await?;
+        task.await?;
+        result
+    })
+    .await
 }
 
 #[test]
@@ -1574,191 +1540,185 @@ fn hypothetical_back_keeps_morphs() {
 
 #[tokio::test]
 async fn unlocked_achievements_reach_the_table_chat_and_the_player() -> Result<()> {
-    let Some((db, store, _)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let id = store.allocate_table().await?;
-    let table = review(id, EndCondition::TerminatedByPlayer)?;
-    let (mut actor, mut notifications) = saved_actor(&store, table).await?;
-    let (alice, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
-    actor.reattend(alice, &BTreeSet::new(), false, None).await?;
-    while notifications.try_recv().is_ok() {}
-    // Alice and Bob unlock the first achievement. Only Alice is still at the table.
-    let achievement = &crate::achievements::ACHIEVEMENTS[0];
-    actor
-        .announce_achievements(
-            &[
-                crate::achievements::Unlocked {
-                    user: 1,
-                    achievement,
-                },
-                crate::achievements::Unlocked {
-                    user: 2,
-                    achievement,
-                },
-            ],
-            &HashMap::from([
-                (UserId::new(1).unwrap(), "Alice".to_owned()),
-                (UserId::new(2).unwrap(), "Bob".to_owned()),
-            ]),
-        )
-        .await?;
-    let (mut chat, mut toasts) = (Vec::new(), Vec::new());
-    while let Ok(notification) = notifications.try_recv() {
-        if let HubCommand::Effects(effects) = notification {
-            for (session, message) in &effects.messages {
-                match crate::transport::event(message) {
-                    Some((name, data)) if name == "chat" => {
-                        chat.push(data["text"].as_str().unwrap_or("").to_owned());
+    with_store(async |store, _| {
+        let id = store.allocate_table().await?;
+        let table = review(id, EndCondition::TerminatedByPlayer)?;
+        let (mut actor, mut notifications) = saved_actor(store, table).await?;
+        let (alice, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
+        actor.reattend(alice, &BTreeSet::new(), false, None).await?;
+        while notifications.try_recv().is_ok() {}
+        // Alice and Bob unlock the first achievement. Only Alice is still at the table.
+        let achievement = &crate::achievements::ACHIEVEMENTS[0];
+        actor
+            .announce_achievements(
+                &[
+                    crate::achievements::Unlocked {
+                        user: 1,
+                        achievement,
+                    },
+                    crate::achievements::Unlocked {
+                        user: 2,
+                        achievement,
+                    },
+                ],
+                &HashMap::from([
+                    (UserId::new(1).unwrap(), "Alice".to_owned()),
+                    (UserId::new(2).unwrap(), "Bob".to_owned()),
+                ]),
+            )
+            .await?;
+        let (mut chat, mut toasts) = (Vec::new(), Vec::new());
+        while let Ok(notification) = notifications.try_recv() {
+            if let HubCommand::Effects(effects) = notification {
+                for (session, message) in &effects.messages {
+                    match crate::transport::event(message) {
+                        Some((name, data)) if name == "chat" => {
+                            chat.push(data["text"].as_str().unwrap_or("").to_owned());
+                        }
+                        Some((name, data)) if name == "achievementUnlocked" => {
+                            toasts.push((session.user, data["name"].clone()));
+                        }
+                        _ => {}
                     }
-                    Some((name, data)) if name == "achievementUnlocked" => {
-                        toasts.push((session.user, data["name"].clone()));
-                    }
-                    _ => {}
                 }
             }
         }
-    }
-    ensure!(
-        chat.contains(&format!(
-            "Alice unlocked an achievement: {}",
-            achievement.name
-        )) && chat.contains(&format!(
-            "Bob unlocked an achievement: {}",
-            achievement.name
-        )),
-        "The table chat did not announce both unlocks: {chat:?}"
-    );
-    ensure!(
-        toasts == [(UserId::new(1).unwrap(), json!(achievement.name))],
-        "Only Alice should get the achievement event: {toasts:?}"
-    );
-    actor.retire().await?;
-    store.close().await?;
-    db.close().await;
-    Ok(())
+        ensure!(
+            chat.contains(&format!(
+                "Alice unlocked an achievement: {}",
+                achievement.name
+            )) && chat.contains(&format!(
+                "Bob unlocked an achievement: {}",
+                achievement.name
+            )),
+            "The table chat did not announce both unlocks: {chat:?}"
+        );
+        ensure!(
+            toasts == [(UserId::new(1).unwrap(), json!(achievement.name))],
+            "Only Alice should get the achievement event: {toasts:?}"
+        );
+        actor.retire().await?;
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_table_that_adds_a_replaced_connection_is_woken_to_remove_it() -> Result<()> {
-    let Some((db, store, _state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let alice = UserId::new(1).unwrap();
-    let table = TableId::new(42).unwrap();
-    let (old, _old_frames) = Session::new(alice, "Alice".into(), 1);
-    let (table_sender, _table_receiver) = mpsc::channel(1);
-    let cleanup = Arc::new(Notify::new());
-    let view = TableView {
-        players: vec![UserId::new(2).unwrap()],
-        owner: UserId::new(2).unwrap(),
-        replay: false,
-        replay_game: None,
-        listing: None,
-        reconnects: BTreeMap::new(),
-    };
-    let (mut hub, sender) = test_hub(&store);
-    hub.sessions.insert(
-        alice,
-        Presence::new(
-            old.clone(),
-            &hanabi_protocol::Settings::default(),
-            Blocks::default(),
-        ),
-    );
-    list_table(&mut hub, table, table_sender, cleanup.clone(), view.clone());
-    let task = tokio::spawn(hub.run());
-    // Alice asked to spectate the table. Her connection is replaced before the hub hears that
-    // the table added her, so the hub does not wake the table for the new connection.
-    let (new, _new_frames) = Session::new(alice, "Alice".into(), 2);
-    let (reply, replied) = oneshot::channel();
-    sender
-        .send(HubCommand::Register {
-            session: new.clone(),
-            blocks: BTreeSet::new(),
-            welcome: test_welcome(),
-            initial: vec![],
-            reply,
-        })
-        .await?;
-    replied.await??;
-    ensure!(!old.active(), "The replacement did not end the old session");
-    // The table checked the old connection while it was still open, and added it.
-    sender
-        .send(HubCommand::Effects(Effects {
-            table,
-            view,
-            attendees: BTreeSet::from([alice]),
-            statuses: vec![(old.clone(), Status::Spectating(table))],
-            messages: vec![],
-        }))
-        .await?;
-    let (reply, replied) = oneshot::channel();
-    sender
-        .send(HubCommand::Reply {
-            session: new.clone(),
-            frame: "reply".into(),
-            reply,
-        })
-        .await?;
-    replied.await??;
-    let woken = tokio::time::timeout(Duration::from_millis(100), cleanup.notified())
-        .await
-        .is_ok();
-    let (reply, replied) = oneshot::channel();
-    sender.send(HubCommand::Stop(reply)).await?;
-    replied.await?;
-    task.await?;
-    store.close().await?;
-    db.close().await;
-    ensure!(
-        woken,
-        "The table keeps a connection that was replaced, and nothing wakes its cleanup"
-    );
-    Ok(())
+    with_store(async |store, _state| {
+        let alice = UserId::new(1).unwrap();
+        let table = TableId::new(42).unwrap();
+        let (old, _old_frames) = Session::new(alice, "Alice".into(), 1);
+        let (table_sender, _table_receiver) = mpsc::channel(1);
+        let cleanup = Arc::new(Notify::new());
+        let view = TableView {
+            players: vec![UserId::new(2).unwrap()],
+            owner: UserId::new(2).unwrap(),
+            replay: false,
+            replay_game: None,
+            listing: None,
+            reconnects: BTreeMap::new(),
+        };
+        let (mut hub, sender) = test_hub(store);
+        hub.sessions.insert(
+            alice,
+            Presence::new(
+                old.clone(),
+                &hanabi_protocol::Settings::default(),
+                Blocks::default(),
+            ),
+        );
+        list_table(&mut hub, table, table_sender, cleanup.clone(), view.clone());
+        let task = tokio::spawn(hub.run());
+        // Alice asked to spectate the table. Her connection is replaced before the hub hears that
+        // the table added her, so the hub does not wake the table for the new connection.
+        let (new, _new_frames) = Session::new(alice, "Alice".into(), 2);
+        let (reply, replied) = oneshot::channel();
+        sender
+            .send(HubCommand::Register {
+                session: new.clone(),
+                blocks: BTreeSet::new(),
+                welcome: test_welcome(),
+                initial: vec![],
+                reply,
+            })
+            .await?;
+        replied.await??;
+        ensure!(!old.active(), "The replacement did not end the old session");
+        // The table checked the old connection while it was still open, and added it.
+        sender
+            .send(HubCommand::Effects(Effects {
+                table,
+                view,
+                attendees: BTreeSet::from([alice]),
+                statuses: vec![(old.clone(), Status::Spectating(table))],
+                messages: vec![],
+            }))
+            .await?;
+        let (reply, replied) = oneshot::channel();
+        sender
+            .send(HubCommand::Reply {
+                session: new.clone(),
+                frame: "reply".into(),
+                reply,
+            })
+            .await?;
+        replied.await??;
+        let woken = tokio::time::timeout(Duration::from_millis(100), cleanup.notified())
+            .await
+            .is_ok();
+        let (reply, replied) = oneshot::channel();
+        sender.send(HubCommand::Stop(reply)).await?;
+        replied.await?;
+        task.await?;
+        ensure!(
+            woken,
+            "The table keeps a connection that was replaced, and nothing wakes its cleanup"
+        );
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_failed_leave_keeps_the_seat_of_a_player_in_the_lobby() -> Result<()> {
-    let Some((db, store, _state)) = fixture_store().await? else {
-        return Ok(());
-    };
-    let id = store.allocate_table().await?;
-    let mut table = pregame(id);
-    let bob_id = UserId::new(2).unwrap();
-    if let Phase::Pregame { players, .. } = &mut table.phase {
-        players.push(Player {
-            id: Some(bob_id),
-            name: "Bob".into(),
-            bot: false,
-            stats: crate::stats::zero_stats(),
-        });
-    }
-    let (mut actor, _notifications) = saved_actor(&store, table).await?;
-    // Bob returned to the lobby and kept his seat.
-    let (bob, _frames) = Session::new(bob_id, "Bob".into(), 1);
-    actor.keep_lobby_seat(bob.clone());
-    // Another save makes the save of his leave fail.
-    store.save_at(&actor.table, actor.saved.revision).await?;
-    let error = actor
-        .leave(bob, true)
-        .await
-        .err()
-        .context("The leave succeeded")?;
-    ensure!(
-        matches!(error, CommandError::Internal(_)),
-        "The save did not fail"
-    );
-    ensure!(
-        actor.table.players().iter().any(|p| p.is(bob_id)),
-        "Bob is not a player any more"
-    );
-    let kept = actor.seated_in_lobby.contains_key(&bob_id);
-    store.close().await?;
-    db.close().await;
-    ensure!(
-        kept,
-        "Bob is still a player, but the failed leave took the seat that he kept in the lobby"
-    );
-    Ok(())
+    with_store(async |store, _state| {
+        let id = store.allocate_table().await?;
+        let mut table = pregame(id);
+        let bob_id = UserId::new(2).unwrap();
+        if let Phase::Pregame { players, .. } = &mut table.phase {
+            players.push(Player {
+                id: Some(bob_id),
+                name: "Bob".into(),
+                bot: false,
+                stats: crate::stats::zero_stats(),
+            });
+        }
+        let (mut actor, _notifications) = saved_actor(store, table).await?;
+        // Bob returned to the lobby and kept his seat.
+        let (bob, _frames) = Session::new(bob_id, "Bob".into(), 1);
+        actor.keep_lobby_seat(bob.clone());
+        // Another save makes the save of his leave fail.
+        store.save_at(&actor.table, actor.saved.revision).await?;
+        let error = actor
+            .leave(bob, true)
+            .await
+            .err()
+            .context("The leave succeeded")?;
+        ensure!(
+            matches!(error, CommandError::Internal(_)),
+            "The save did not fail"
+        );
+        ensure!(
+            actor.table.players().iter().any(|p| p.is(bob_id)),
+            "Bob is not a player any more"
+        );
+        let kept = actor.seated_in_lobby.contains_key(&bob_id);
+        ensure!(
+            kept,
+            "Bob is still a player, but the failed leave took the seat that he kept in the lobby"
+        );
+        Ok(())
+    })
+    .await
 }
