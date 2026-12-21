@@ -970,6 +970,11 @@ export function getSpecialRule(
   const code = choice.specialRanks.find(
     (special) => special.rank === rank,
   )?.code;
+  return code === undefined ? undefined : getSpecialRankRule(code);
+}
+
+/** The special rank rule that has this code. */
+export function getSpecialRankRule(code: string): SpecialRankRule | undefined {
   return getParts().specialRanks.find((rule) => rule.code === code);
 }
 

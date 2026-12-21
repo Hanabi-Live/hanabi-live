@@ -37,10 +37,10 @@ import {
   getMaxSuits,
   getNoRoomReason,
   getNumSuits,
-  getParts,
   getRecipe,
   getReversedIds,
   getRulesVariant,
+  getSpecialRankRule,
   getSpecialRule,
   getStackRanks,
   hasSuitFlag,
@@ -538,7 +538,7 @@ function getRulesProblem(choice: Choice): string | undefined {
   // The server refuses a part of a recipe that changes nothing.
   const topRank = stackRanks.at(-1);
   for (const { rank, code } of choice.specialRanks) {
-    const rule = getParts().specialRanks.find((part) => part.code === code);
+    const rule = getSpecialRankRule(code);
     if (rule !== undefined && !stackRanks.includes(rank)) {
       return `A Sudoku deck with ${countSuits(getNumSuits(choice))} has the ranks 1 to ${topRank}, so the ${rule.name} rule on the ${rank}s would change nothing.`;
     }
@@ -603,7 +603,7 @@ export function getFlagBlockReason(
     return changeReason;
   }
   for (const { code } of choice.specialRanks) {
-    const rule = getParts().specialRanks.find((other) => other.code === code);
+    const rule = getSpecialRankRule(code);
     const blocker =
       rule === undefined ? undefined : getRankRuleBlocker(next, rule);
     if (
@@ -628,10 +628,7 @@ export function getFlagBlockReason(
   const blockers = [
     ...getChosenSuitIds(choice).map((id) => getSuitsById().get(id)),
     ...(kind === "color"
-      ? choice.specialRanks.map(
-          ({ code }) =>
-            getParts().specialRanks.find((rule) => rule.code === code)?.suit,
-        )
+      ? choice.specialRanks.map(({ code }) => getSpecialRankRule(code)?.suit)
       : []),
   ];
   const blocker = blockers.find(
