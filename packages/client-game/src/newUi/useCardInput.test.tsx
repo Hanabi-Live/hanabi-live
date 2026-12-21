@@ -59,26 +59,15 @@ function sendTouch(element: Element, type: string, time: number) {
   sendPointer(element, type, "touch", time);
 }
 
-/** Sends the menu event that a right-click or a long touch makes, and says if it went through. */
-function openMenu(element: Element, pointerType: string) {
-  const event = new MouseEvent("contextmenu", {
-    bubbles: true,
-    cancelable: true,
-  });
-  Object.defineProperty(event, "pointerType", { value: pointerType });
-  element.dispatchEvent(event);
-  return !event.defaultPrevented;
-}
-
 test("a long touch on a card does not do what a right-click does", () => {
   const onCardMenu = vi.fn<() => void>();
   const { getByText } = render(<Screen onCardMenu={onCardMenu} />);
   const card = getByText("card");
 
-  expect(openMenu(card, "touch")).toBe(false);
+  expect(sendPointer(card, "contextmenu", "touch")).toBe(false);
   expect(onCardMenu).not.toHaveBeenCalled();
 
-  openMenu(card, "mouse");
+  sendPointer(card, "contextmenu", "mouse");
   expect(onCardMenu).toHaveBeenCalledOnce();
 });
 
