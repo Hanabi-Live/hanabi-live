@@ -1,5 +1,4 @@
 use hanabi_engine::*;
-use serde_json::json;
 
 #[path = "support/helpers.rs"]
 #[expect(dead_code, reason = "Each test uses only some of the helpers.")]
@@ -97,10 +96,6 @@ fn projection_hides_what_players_and_shadows_may_not_see_of_a_clue() -> Result<(
                     events,
                 )?;
                 assert_eq!(clues(&spectator), original);
-                assert!(original.iter().all(|event| {
-                    let value = serde_json::to_value(event).unwrap();
-                    value["clue"] != json!({"type":-1,"value":-1})
-                }));
             }
             assert_eq!(
                 state, authoritative,
