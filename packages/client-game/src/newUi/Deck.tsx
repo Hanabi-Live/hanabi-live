@@ -217,7 +217,6 @@ function Deck({
     pulseWarning(faceRef.current);
   }, [cardsInDeck, reducedMotion]);
   const finalRound = empty && turnsLeft !== undefined;
-  const turns = turnsLeft === 1 ? "turn" : "turns";
   const showEmpathy = empathy !== undefined && !empty;
   // The cards that the deck showed last, so that they can fade out over its back when the viewer
   // lets go, as the hands fade (see "Hands.tsx").
@@ -367,7 +366,7 @@ function Deck({
           className="tw:mt-[0.3em] tw:text-center tw:font-bold tw:text-white tw:uppercase"
           style={{ fontSize: cardWidth * TURNS_LEFT_CAPTION_SIZE }}
         >
-          {turns}
+          {pluralize(turnsLeft, "turn")}
           <br />
           left
         </span>
@@ -432,7 +431,7 @@ function Deck({
     <div
       aria-label={
         finalRound
-          ? `0 cards in the deck. ${turnsLeft} ${turns} left. Then the game ends.`
+          ? `0 cards in the deck. ${turnsLeft} ${pluralize(turnsLeft, "turn")} left. Then the game ends.`
           : `${cardsInDeck} ${pluralize(cardsInDeck, "card")} in the deck`
       }
       className="tw:flex tw:flex-col tw:items-center tw:gap-1.5"
