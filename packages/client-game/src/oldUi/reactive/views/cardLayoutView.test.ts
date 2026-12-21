@@ -31,9 +31,12 @@ const { onScoreChanged, onHoleChanged } = await import("./cardLayoutView.ts");
 describe("onHoleChanged", () => {
   test("moves only the new card when the screen is drawn again with cards in the hole", () => {
     // A stand-in for the hole, which holds the layout of each card in it.
-    const hole = { children: [] as unknown[] };
+    const children: unknown[] = [];
+    const hole = {
+      getLayoutChildren: (): readonly unknown[] => children,
+    };
     const animateToHole = vi.fn((order: number) => {
-      hole.children.push({ card: globals.deck[order] });
+      children.push({ card: globals.deck[order] });
     });
     Object.assign(globals, {
       deck: [0, 1, 2].map((order) => ({

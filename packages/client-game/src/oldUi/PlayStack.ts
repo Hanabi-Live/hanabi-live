@@ -11,6 +11,11 @@ import { globals } from "./UiGlobals.ts";
  * objects.
  */
 export class PlayStack extends Konva.Group {
+  /** The children of the stack, which are all cards. */
+  getLayoutChildren(): readonly LayoutChild[] {
+    return this.children as unknown as readonly LayoutChild[];
+  }
+
   addChild(layoutChild: LayoutChild): void {
     const pos = layoutChild.getAbsolutePosition();
     this.add(layoutChild);
@@ -21,8 +26,7 @@ export class PlayStack extends Konva.Group {
   doLayout(): void {
     const lh = this.height();
 
-    const layoutChildren = [...this.children] as LayoutChild[];
-    const layoutChild = layoutChildren.at(-1)!;
+    const layoutChild = this.getLayoutChildren().at(-1)!;
     const scale = lh / layoutChild.height();
     const stackBase = layoutChild.card.isStackBase;
 
@@ -67,7 +71,7 @@ export class PlayStack extends Konva.Group {
   }
 
   hideCardsUnderneathTheTopCard(): void {
-    const layoutChildren = this.children as unknown as readonly LayoutChild[];
+    const layoutChildren = this.getLayoutChildren();
 
     // Do not hide anything if one of the cards on the stack is still tweening.
     if (layoutChildren.some((layoutChild) => layoutChild.tween !== undefined)) {
@@ -80,10 +84,7 @@ export class PlayStack extends Konva.Group {
     }
 
     // Show the top card.
-    const lastLayoutChild = this.children[this.children.length - 1];
-    if (lastLayoutChild !== undefined) {
-      lastLayoutChild.show();
-    }
+    layoutChildren.at(-1)?.show();
 
     globals.layers.card.batchDraw();
   }

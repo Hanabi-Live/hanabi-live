@@ -1,4 +1,3 @@
-import { store } from "@hanabi-live/client-core/store.ts";
 import type {
   CardOrder,
   GameState,
@@ -6,8 +5,8 @@ import type {
   SuitIndex,
 } from "@hanabi-live/game";
 import { hasReversedSuits } from "@hanabi-live/game";
+import { assertDefined } from "complete-common";
 import equal from "fast-deep-equal";
-import type Konva from "konva";
 import { getStackBase } from "../../../cardOrders.ts";
 import { CARD_ANIMATION_LENGTH_SECONDS } from "../../../constants.ts";
 import type { ScoreState } from "../../../scoreEvents.ts";
@@ -16,10 +15,11 @@ import {
   getStackDirectionLabel,
   getSudokuStackLabels,
 } from "../../../stackLabels.ts";
+import type { CardLayout } from "../../CardLayout.ts";
 import { skipsDecorativeAnimation } from "../../decorativeAnimation.ts";
 import { getPlayStack } from "../../getPlayStack.ts";
 import type { HanabiCard } from "../../HanabiCard.ts";
-import type { LayoutChild } from "../../LayoutChild.ts";
+import type { PlayStack } from "../../PlayStack.ts";
 import {
   startEmptyDeckAnimation,
   startMaxScoreDropAnimation,
@@ -67,7 +67,7 @@ export function onPlayStackDirectionsChanged(
 export function onHandsChanged(hands: GameState["hands"]): void {
   syncChildren(
     hands,
-    (i) => globals.elements.playerHands[i] as unknown as Konva.Container,
+    (i) => globals.elements.playerHands[i]!,
     (card, i) => {
       card.animateToPlayerHand(i);
     },
@@ -215,13 +215,14 @@ export function updatePlayStackVisuals(): void {
 
 function syncChildren(
   collections: ReadonlyArray<readonly CardOrder[]>,
-  getCollectionUi: (i: number) => Konva.Container,
+  getCollectionUi: (i: number) => CardLayout | PlayStack,
   addToCollectionUi: (card: HanabiCard, i: number) => void,
 ) {
   for (const [i, collection] of collections.entries()) {
     // eslint-disable-next-line func-style
     const getCurrentSorting = () =>
-      ([...getCollectionUi(i).children] as LayoutChild[])
+      getCollectionUi(i)
+        .getLayoutChildren()
         .map((layoutChild) => layoutChild.card)
         .filter((card) => !card.isStackBase)
         .map((card) => card.order);
@@ -230,22 +231,20 @@ function syncChildren(
 
     // Remove the elements that were removed.
     const removedCardOrders = current.filter((n) => !collection.includes(n));
-    const removedCards = removedCardOrders.map(getCard);
-    for (const card of removedCards) {
-      const realState =
-        store.getState().game.current?.visibleState?.deck[card!.order];
+    for (const order of removedCardOrders) {
+      const card = getCard(order);
+      const realState = globals.state.visibleState?.deck[card.order];
       if (realState === undefined || realState.location === "deck") {
-        card!.animateToDeck();
+        card.animateToDeck();
       } else {
-        card!.removeLayoutChildFromParent();
+        card.removeLayoutChildFromParent();
       }
     }
 
     // Add the elements that were added.
     const addedCardOrders = collection.filter((n) => !current.includes(n));
-    const addedCards = addedCardOrders.map(getCard);
-    for (const card of addedCards) {
-      addToCollectionUi(card!, i);
+    for (const order of addedCardOrders) {
+      addToCollectionUi(getCard(order), i);
     }
 
     // Reorder the elements to match the collection.
@@ -255,8 +254,7 @@ function syncChildren(
         throw new Error("The UI collection is out of sync with the state.");
       }
 
-      const card = getCard(order)!;
-      const layoutChild = card.parent as unknown as LayoutChild;
+      const layoutChild = getCard(order).layout;
       let sourcePosition = current.indexOf(order);
       while (sourcePosition < pos) {
         layoutChild.moveUp();
@@ -276,6 +274,8 @@ function syncChildren(
   }
 }
 
-function getCard(order: CardOrder): HanabiCard | undefined {
-  return globals.deck[order];
+function getCard(order: CardOrder): HanabiCard {
+  const card = globals.deck[order];
+  assertDefined(card, `Failed to get the card with order: ${order}`);
+  return card;
 }
