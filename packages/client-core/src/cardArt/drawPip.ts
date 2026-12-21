@@ -111,14 +111,25 @@ export function getSuitPip(
   };
 }
 
+interface DrawPipOptions {
+  /** Whether the pip has a shadow and a thicker border. */
+  readonly shadow?: boolean;
+
+  /** A color that fills the pip in place of the suit's colors. */
+  readonly customFill?: string;
+
+  /** The width of the border of a pip with a shadow. */
+  readonly lineWidth?: number;
+
+  /** Whether a circle behind the pip shows that a color clue touched the card. */
+  readonly highlight?: boolean;
+}
+
 export function drawPip(
   ctx: CanvasRenderingContext2D,
   suit: Suit,
   variant: Variant,
-  shadow?: boolean,
-  customFill?: string,
-  lineWidth?: number,
-  highlight?: boolean,
+  { shadow, customFill, lineWidth, highlight }: DrawPipOptions = {},
 ): void {
   // Positive indication for color pips.
   if (highlight === true) {

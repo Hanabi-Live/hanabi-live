@@ -416,7 +416,10 @@ function drawSuitPips(
     scale * FACE_PIP_SCALE_MULTIPLIER.large,
     scale * FACE_PIP_SCALE_MULTIPLIER.large,
   );
-  drawPip(ctx, suit, variant, true, undefined, lineWidth);
+  drawPip(ctx, suit, variant, {
+    shadow: true,
+    lineWidth,
+  });
   ctx.restore();
 }
 
@@ -441,7 +444,7 @@ function drawPipAt(
   if (flipped) {
     ctx.rotate(HALF_TURN_RADIANS);
   }
-  drawPip(ctx, suit, variant, true);
+  drawPip(ctx, suit, variant, { shadow: true });
   ctx.restore();
 }
 
@@ -505,7 +508,10 @@ function makeDeckBack(variant: Variant): HTMLCanvasElement {
       DECK_SUIT_PIP_RING_SPREAD * position.x,
       DECK_SUIT_PIP_RING_SPREAD * position.y,
     );
-    drawPip(ctx, suit, variant, true, UNKNOWN_CARD_PIP_COLOR);
+    drawPip(ctx, suit, variant, {
+      shadow: true,
+      customFill: UNKNOWN_CARD_PIP_COLOR,
+    });
     ctx.restore();
   }
 

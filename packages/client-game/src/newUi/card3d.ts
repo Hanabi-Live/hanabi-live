@@ -440,7 +440,7 @@ function drawFace(
       const scale = pip.size / PIP_BOX;
       context.scale(scale, scale);
       context.shadowBlur = (CARD_FACE_SHADOW_BLUR / 2) * resolution;
-      drawPip(context, suit, art.variant, true);
+      drawPip(context, suit, art.variant, { shadow: true });
       context.restore();
     }
   }

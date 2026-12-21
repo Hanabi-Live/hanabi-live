@@ -890,15 +890,9 @@ function getNewColorPip(
     ...SUIT_PIP_SHADOW,
     sceneFunc: (ctx: KonvaContext.Context, shape: Konva.Shape) => {
       drawWithKonva3Shadow(shape, ctx, () => {
-        drawPip(
-          ctx as unknown as CanvasRenderingContext2D,
-          suit,
-          variant,
-          false,
-          undefined,
-          undefined,
-          isPositive,
-        );
+        drawPip(ctx as unknown as CanvasRenderingContext2D, suit, variant, {
+          highlight: isPositive,
+        });
       });
     },
     listening: false,

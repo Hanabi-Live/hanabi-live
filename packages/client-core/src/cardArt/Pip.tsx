@@ -195,6 +195,9 @@ function drawOnCanvas(
     // The canvas does not scale a shadow's blur with the drawing.
     ctx.shadowBlur = PIP_SHADOW_BLUR * scale;
   }
-  drawPip(ctx, suit, variant, shadow, fill);
+  drawPip(ctx, suit, variant, {
+    shadow,
+    customFill: fill,
+  });
   return true;
 }
