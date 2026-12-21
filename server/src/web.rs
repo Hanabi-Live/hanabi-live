@@ -130,7 +130,7 @@ impl App {
                 .is_ok(),
             "Integrations already initialized"
         );
-        let integrations = Integrations::start(self.integration_server(), config).await?;
+        let integrations = Integrations::start(self.integration_server(), config).await;
         self.integrations
             .set(integrations)
             .map_err(|_| anyhow::anyhow!("Integrations already initialized"))?;

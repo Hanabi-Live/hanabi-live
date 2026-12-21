@@ -41,7 +41,6 @@ pub enum Downtime<'a> {
 use crate::{
     actors::HubCommand, config::IntegrationConfigs, lifecycle::Lifecycle, server_info::ServerInfo,
 };
-use anyhow::Result;
 use sqlx::PgPool;
 use std::{sync::Arc, time::Duration};
 use tokio::sync::mpsc;
@@ -76,7 +75,7 @@ pub struct Integrations {
 }
 
 impl Integrations {
-    pub async fn start(server: Server, config: &IntegrationConfigs) -> Result<Arc<Self>> {
+    pub async fn start(server: Server, config: &IntegrationConfigs) -> Arc<Self> {
         let discord = match &config.discord {
             Ok(Some(discord)) => match discord::Bridge::start(
                 server.clone(),
@@ -115,12 +114,12 @@ impl Integrations {
             &server.background,
             server.lifecycle.shutdown().clone(),
         );
-        Ok(Arc::new(Self {
+        Arc::new(Self {
             discord,
             discord_failed,
             alerts,
             issues,
-        }))
+        })
     }
 
     pub fn report(&self, report: &crate::errors::Report) {
