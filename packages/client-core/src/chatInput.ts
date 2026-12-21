@@ -26,7 +26,7 @@ import {
 } from "./chatCompletion.ts";
 import type { ChatRoom } from "./chatDraftsSlice.ts";
 import { chatDraftChanged } from "./chatDraftsSlice.ts";
-import { LOCAL_STORAGE_KEY, TYPED_HISTORY_MAX_LENGTH } from "./constants.ts";
+import { LOCAL_STORAGE_KEY } from "./constants.ts";
 import { getJoinedTableId, getTableId } from "./joinedTable.ts";
 import * as modals from "./modals.ts";
 import { store } from "./store.ts";
@@ -36,6 +36,9 @@ import { store } from "./store.ts";
  * server's typing timeout so that the indicator does not flicker while we keep typing.
  */
 const TYPING_REPORT_INTERVAL_MS = TYPING_TIMEOUT_MS / 2;
+
+/** The most messages that the typed history keeps, for the up arrow. */
+const TYPED_HISTORY_MAX_LENGTH = 250;
 
 const SHRUG_COMMAND = "/shrug";
 

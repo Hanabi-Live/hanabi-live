@@ -6,8 +6,6 @@ export const FADE_TIME_MS = 350;
 /** The opacity of a lobby element that is disabled or inactive. */
 export const DIMMED_OPACITY = 0.3;
 
-export const TYPED_HISTORY_MAX_LENGTH = 250;
-
 /** What follows our name to name a table when we do not choose a name. */
 export const DEFAULT_TABLE_NAME_SUFFIX = "'s table";
 
