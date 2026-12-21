@@ -1,5 +1,5 @@
 use crate::{
-    checkpoint::{PartChanges, SavedParts},
+    checkpoint::{Encoded, SavedParts},
     errors::Report,
     model::{PendingTag, Player, Snapshot, TableChat, TableSnapshot, Tag, TagEdit},
     state::LiveState,
@@ -405,17 +405,15 @@ impl Store {
                 .await?;
             }
             let mut written = 0;
-            let after = if let Some((encoded, parts)) = encoded {
-                written += written_bytes(&encoded.head, &encoded.changes);
-                let revision = crate::state::save_in(
+            let after = if let Some(encoded) = encoded {
+                save(
                     &mut transaction,
                     table.id,
                     saved.revision,
-                    &encoded.head,
-                    &encoded.changes,
+                    encoded,
+                    &mut written,
                 )
-                .await?;
-                Saved { revision, parts }
+                .await?
             } else {
                 crate::state::remove_in(&mut transaction, table.id, saved.revision).await?;
                 Saved {
@@ -426,18 +424,9 @@ impl Store {
             let spawn = match work.spawn {
                 Some(spawn) => {
                     // The new table was only reserved, so it has no parts yet.
-                    let (encoded, parts) =
+                    let encoded =
                         crate::checkpoint::encode(&mut spawn.clone(), &SavedParts::default())?;
-                    written += written_bytes(&encoded.head, &encoded.changes);
-                    let revision = crate::state::save_in(
-                        &mut transaction,
-                        spawn.id,
-                        0,
-                        &encoded.head,
-                        &encoded.changes,
-                    )
-                    .await?;
-                    Some(Saved { revision, parts })
+                    Some(save(&mut transaction, spawn.id, 0, encoded, &mut written).await?)
                 }
                 None => None,
             };
@@ -603,14 +592,25 @@ pub struct PoolReport {
     #[serde(rename = "idleTransactionConnections")]
     pub idle_transaction: i64,
 }
-/// The bytes that a save writes: the head and the changed parts.
-fn written_bytes(head: &str, changes: &PartChanges) -> usize {
-    head.len()
-        + changes
+/// Saves an encoded table over `revision`, and adds the bytes that it writes, the head and the
+/// changed parts, to `written`.
+async fn save(
+    transaction: &mut Transaction<'static, Postgres>,
+    id: TableId,
+    revision: i32,
+    (encoded, parts): (Encoded, SavedParts),
+    written: &mut usize,
+) -> Result<Saved> {
+    *written += encoded.head.len()
+        + encoded
+            .changes
             .written
             .iter()
             .map(|(key, value)| key.len() + value.len())
-            .sum::<usize>()
+            .sum::<usize>();
+    let revision =
+        crate::state::save_in(transaction, id, revision, &encoded.head, &encoded.changes).await?;
+    Ok(Saved { revision, parts })
 }
 /// The live tables that `Store::recover` read, and the tables whose checkpoints it could not read.
 #[derive(Default)]
