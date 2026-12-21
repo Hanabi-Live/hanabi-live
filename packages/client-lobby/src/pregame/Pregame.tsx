@@ -53,6 +53,7 @@ import {
 import { useEffect, useState } from "react";
 import { ExternalLink } from "../ExternalLink.tsx";
 import { OptionIcon } from "../OptionIcon.tsx";
+import { classes } from "../classes.ts";
 import { SHADOW_NAME, UN_SHADOW_NAME } from "../cursorClasses.ts";
 import { getOptionDescriptions } from "../optionDescriptions.ts";
 import { tableSpectate } from "../tables/tableActions.ts";
@@ -456,14 +457,16 @@ function OpenSeat({
 function StatRow({
   label,
   value,
+  valueClassName,
 }: {
   readonly label: string;
   readonly value: React.ReactNode;
+  readonly valueClassName?: string;
 }) {
   return (
     <div className="tw:flex tw:gap-2">
       <div className="tw:flex-1 tw:text-text-label">{label}</div>
-      <div className="tw:text-right">{value}</div>
+      <div className={classes("tw:text-right", valueClassName)}>{value}</div>
     </div>
   );
 }
@@ -478,31 +481,18 @@ function BestScoreRow({
   readonly maxScore: number;
   readonly numPlayers: number;
 }) {
-  const best = bestScoreAt(bestScores, numPlayers);
+  const best = bestScores.find(
+    (bestScore) => bestScore.numPlayers === numPlayers,
+  );
   const perfect = best !== undefined && best.score === maxScore;
 
   return (
-    <div className="tw:flex tw:gap-2">
-      <div className="tw:flex-1 tw:text-text-label">
-        Best score ({numPlayers}p)
-      </div>
-      <div
-        className={[
-          "tw:text-right",
-          perfect ? "tw:font-bold tw:text-green-text" : "",
-        ].join(" ")}
-      >
-        {best === undefined ? NONE_TEXT : best.score}
-      </div>
-    </div>
+    <StatRow
+      label={`Best score (${numPlayers}p)`}
+      value={best === undefined ? NONE_TEXT : best.score}
+      valueClassName={perfect ? "tw:font-bold tw:text-green-text" : undefined}
+    />
   );
-}
-
-function bestScoreAt(
-  bestScores: BestScores,
-  numPlayers: number,
-): BestScores[number] | undefined {
-  return bestScores.find((bestScore) => bestScore.numPlayers === numPlayers);
 }
 
 /** A user's name, in the color that shows whether they are us or our friend. */
@@ -552,7 +542,7 @@ function ShadowName({
   );
 }
 
-/** A link to the highest H-Group level that an online player chose, if they chose one. */
+/** A robot icon beside a player who is a bot. */
 function PlayerBotIcon({ name }: { readonly name: string }) {
   const isBot = useAppSelector((state) => selectIsBot(state, name));
   return isBot ? (
@@ -560,6 +550,7 @@ function PlayerBotIcon({ name }: { readonly name: string }) {
   ) : undefined;
 }
 
+/** A link to the highest H-Group level that an online player chose, if they chose one. */
 function HGroupLevelBadge({ name }: { readonly name: string }) {
   const level = useAppSelector((state) => selectHGroupLevel(state, name));
 
