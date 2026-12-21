@@ -40,7 +40,6 @@ import {
   getDeckVariant,
   getFlagTooltip,
   getIncompleteReason,
-  getNumSuits,
   getParts,
   getRecipe,
   getSpecialRule,
@@ -208,7 +207,7 @@ export function VariantBuilder({
               onClick={() => {
                 choose(setNumSuits(choice, numSuits));
               }}
-              pressed={numSuits === getNumSuits(choice)}
+              pressed={numSuits === choice.numSuits}
             />
           ))}
         </PartRow>

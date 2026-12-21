@@ -33,7 +33,6 @@ import {
   getMaxSuits,
   getMissingSuits,
   getNoRoomReason,
-  getNumSuits,
   getOtherVersion,
   getParts,
   getRecipe,
@@ -652,7 +651,7 @@ describe("variant builder", () => {
       (c) => toggleSuit(c, "br"),
       (c) => toggleSuit(c, "om"),
     );
-    expect(getNumSuits(special)).toBe(5);
+    expect(special.numSuits).toBe(5);
     // A sixth special suit has no room, and more suits would break Sudoku.
     expect(getNoRoomReason(special, "nu")).toBe(
       "All 5 suits of this deck are special. Remove one, or pick more suits.",
@@ -686,7 +685,7 @@ describe("variant builder", () => {
       (c) => toggleSuit(c, "ra"),
     );
     // A deck whose suits are all special has no room for another.
-    expect(getNumSuits(full)).toBe(1);
+    expect(full.numSuits).toBe(1);
     expect(getRecipe(full)).toBe("bk");
     expect(getNumSuitsBlockReason(full, 2)).toBeUndefined();
     // With room, Rainbow takes the place of Red.
@@ -696,7 +695,7 @@ describe("variant builder", () => {
     expect(getNumSuitsBlockReason(twoSpecial, 1)).toBe(
       "This deck has 2 special suits. Remove one of them first.",
     );
-    expect(getNumSuits(setNumSuits(twoSpecial, 1))).toBe(2);
+    expect(setNumSuits(twoSpecial, 1).numSuits).toBe(2);
     // A deck of one special suit has no room for another.
     const oneSpecial = toggleSuit(setNumSuits(FIVE_SUITS, 1), "ra");
     expect(getRecipe(oneSpecial)).toBe("ra");
@@ -711,7 +710,7 @@ describe("variant builder", () => {
       (c) => toggleSuitFlag(c, "b", suitFlagSchema.enum.rev),
       (c) => toggleDark(c, "b"),
     );
-    expect(getNumSuits(dark)).toBe(5);
+    expect(dark.numSuits).toBe(5);
     expect(getChosenSuitIds(dark)).toEqual(["b.dark"]);
     expect(getRecipe(dark)).toBe("r-y-g-p-b.dark.rev");
     expect(getRecipe(getChoice("r-y-g-p-b.dark.rev"))).toBe(
@@ -760,7 +759,7 @@ describe("variant builder", () => {
   test("puts back the normal suit that a special suit took the place of", () => {
     // Taupe takes the place of Purple, which comes back when Taupe goes.
     const taupe = toggleSuit(FIVE_SUITS, "taupe");
-    expect(getNumSuits(taupe)).toBe(5);
+    expect(taupe.numSuits).toBe(5);
     expect(getRecipe(toggleSuit(taupe, "taupe"))).toBe("r-y-g-b-p");
   });
 

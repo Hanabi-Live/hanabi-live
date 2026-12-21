@@ -422,11 +422,6 @@ export function getChosenSuitIds(choice: Choice): readonly string[] {
   return choice.suits.filter((suit) => !isNormal(suit)).map(getRecipeSuitKey);
 }
 
-/** The number of suits that the player wants. See `Choice.numSuits`. */
-export function getNumSuits(choice: Choice): number {
-  return choice.numSuits;
-}
-
 /** How many suits the deck lacks, since there are not enough normal suits to fill it. */
 export function getMissingSuits(choice: Choice): number {
   return choice.numSuits - choice.suits.length;
@@ -782,7 +777,7 @@ export function setRankRule(
  */
 export function getStackRanks(choice: Choice): readonly BasicRank[] {
   return choice.flags.has("sudoku")
-    ? DEFAULT_CARD_RANKS.filter((rank) => rank <= getNumSuits(choice))
+    ? DEFAULT_CARD_RANKS.filter((rank) => rank <= choice.numSuits)
     : DEFAULT_CARD_RANKS;
 }
 

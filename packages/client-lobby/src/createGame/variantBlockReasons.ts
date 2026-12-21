@@ -36,7 +36,6 @@ import {
   getFlaggedSuitIds,
   getMaxSuits,
   getNoRoomReason,
-  getNumSuits,
   getRecipe,
   getRulesVariant,
   getSpecialRankRule,
@@ -542,7 +541,7 @@ function getRulesProblem(choice: Choice): string | undefined {
   for (const { rank, code } of choice.specialRanks) {
     const rule = getSpecialRankRule(code);
     if (rule !== undefined && !stackRanks.includes(rank)) {
-      return `A Sudoku deck with ${countSuits(getNumSuits(choice))} has the ranks 1 to ${topRank}, so the ${rule.name} rule on the ${rank}s would change nothing.`;
+      return `A Sudoku deck with ${countSuits(choice.numSuits)} has the ranks 1 to ${topRank}, so the ${rule.name} rule on the ${rank}s would change nothing.`;
     }
   }
 
@@ -596,7 +595,7 @@ export function getFlagBlockReason(
   if (choice.flags.has(flag)) {
     return getChangeBlockReason(choice, toggleFlag(choice, flag));
   }
-  if (flag === "sudoku" && getNumSuits(choice) > MAX_RANK) {
+  if (flag === "sudoku" && choice.numSuits > MAX_RANK) {
     return SUDOKU_SUITS_REASON;
   }
   const next = toggleFlag(choice, flag);
