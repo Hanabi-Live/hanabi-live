@@ -389,17 +389,10 @@ impl TableActor {
         &self,
         session: &Arc<Session>,
         hide: bool,
-    ) -> Option<CommandResult<impl Future<Output = Completed> + Send + 'static>> {
+    ) -> CommandResult<Option<impl Future<Output = Completed> + Send + 'static>> {
         if !self.table.is_replay() {
-            return None;
+            return Ok(None);
         }
-        Some(self.prepare_restart(session, hide))
-    }
-    fn prepare_restart(
-        &self,
-        session: &Arc<Session>,
-        hide: bool,
-    ) -> CommandResult<impl Future<Output = Completed> + Send + 'static> {
         self.restart_players(session, hide)?;
         let snapshot = self.table.game().context("Missing completed game")?;
         // The replay may be visible before its background statistics finish.
@@ -409,7 +402,7 @@ impl TableActor {
         let users = self.table.seated_users().collect::<Vec<_>>();
         let pool = self.store.primary.clone();
         let session = session.clone();
-        Ok(async move {
+        Ok(Some(async move {
             let stats = async {
                 if let Some(finished) = finished {
                     crate::stats::refresh(&pool, &finished).await?;
@@ -422,7 +415,7 @@ impl TableActor {
                 hide,
                 stats,
             }
-        })
+        }))
     }
     /// Finishes a restart once its statistics are saved and read. `stats` holds each original
     /// player's statistics on the variant.

@@ -1293,6 +1293,7 @@ impl TableActor {
                     .map(|work| Ok(work.boxed())),
                 ClientRequest::TableRestart(r) => self
                     .start_restart(&session, r.start_now)
+                    .transpose()
                     .map(|work| work.map(FutureExt::boxed)),
                 _ => None,
             };

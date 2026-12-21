@@ -415,7 +415,7 @@ async fn restarting_without_the_original_players_names_who_is_missing() -> Resul
         UserId::new(1).unwrap(),
         Attendance::new(leader.clone(), false, None, None),
     );
-    let Some(Err(error)) = actor.start_restart(&leader, false) else {
+    let Err(error) = actor.start_restart(&leader, false) else {
         bail!("Restarted without Bob");
     };
     ensure!(
