@@ -4,14 +4,16 @@ use axum::{
     http::Request,
 };
 use serde_json::{Value, json};
+use std::path::PathBuf;
 use tower::ServiceExt;
 
-pub(super) fn config() -> AccountConfig {
-    AccountConfig {
-        secret: "synthetic-account-test-signing-key".into(),
+pub(super) fn config() -> PublicConfig {
+    PublicConfig {
+        root: PathBuf::from(env!("CARGO_MANIFEST_DIR")),
+        session_secret: "synthetic-account-test-signing-key".into(),
         domain: "example.invalid".into(),
         use_tls: true,
-        version: "42".into(),
+        client_version: "42".into(),
         is_dev: false,
     }
 }
@@ -151,7 +153,7 @@ async fn failed_logins_make_unknown_clients_wait_but_not_the_owner_postgres() {
         let request = LoginRequest {
             username: "Alice".into(),
             password: password.into(),
-            version: Some(config().version),
+            version: Some(config().client_version.to_string()),
             create_account: true,
             ..LoginRequest::default()
         };
@@ -172,7 +174,7 @@ async fn failed_logins_make_unknown_clients_wait_but_not_the_owner_postgres() {
         LoginRequest {
             username: "Alice".into(),
             password: "correct".into(),
-            version: Some(config().version),
+            version: Some(config().client_version.to_string()),
             create_account: true,
             ..LoginRequest::default()
         },
@@ -264,7 +266,7 @@ async fn login_refused_for_password_work_does_not_count_against_the_account_post
         let request = LoginRequest {
             username: "Alice".into(),
             password: password.into(),
-            version: Some(config().version),
+            version: Some(config().client_version.to_string()),
             create_account: true,
             ..LoginRequest::default()
         };
@@ -306,8 +308,8 @@ async fn login_requires_matching_release_sha_or_bot_postgres() {
     let version = "a".repeat(40);
     let app = router(
         db.pool.clone(),
-        AccountConfig {
-            version: version.clone(),
+        PublicConfig {
+            client_version: version.as_str().into(),
             ..config()
         },
         hub(),
@@ -537,7 +539,7 @@ async fn native_accounts_http_and_identity_postgres() {
     assert_eq!(
         cookie::decode(
             cookie.split_once('=').unwrap().1,
-            &config().secret,
+            &config().session_secret,
             OffsetDateTime::now_utc().unix_timestamp()
         )
         .unwrap(),
@@ -768,7 +770,7 @@ fn set_cookies(headers: &HeaderMap) -> Vec<String> {
 
 #[test]
 fn tabs_choose_among_signed_in_accounts() {
-    let secret = &config().secret;
+    let secret = &config().session_secret;
     let now = OffsetDateTime::now_utc().unix_timestamp();
     let alice = cookie::Session { id: 1, version: 0 };
     let bob = cookie::Session { id: 2, version: 1 };
@@ -808,7 +810,7 @@ async fn cookie_for_a_missing_account_is_not_a_session_postgres() {
     };
     let value = cookie::encode(
         session,
-        &config().secret,
+        &config().session_secret,
         OffsetDateTime::now_utc().unix_timestamp(),
     )
     .unwrap();
@@ -989,7 +991,7 @@ async fn an_ended_session_gets_no_identity_token_postgres() {
         return;
     };
     let id = db.user("Alice").await;
-    let secret = config().secret;
+    let secret = config().session_secret;
     // The sessions end before the token of a session with version 0 is stored.
     sqlx::query!("UPDATE users SET session_version=1 WHERE id=$1", id)
         .execute(&db.pool)
@@ -1061,7 +1063,7 @@ async fn seven_concurrent_account_registrations_and_logins_postgres() {
                             .parse()
                             .unwrap(),
                     )]),
-                    &config().secret,
+                    &config().session_secret,
                     None,
                 )
                 .unwrap()

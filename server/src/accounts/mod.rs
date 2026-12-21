@@ -25,7 +25,11 @@ pub(crate) use rate_limit::{Counter, network_key};
 
 use crate::errors::HttpError;
 use crate::{
-    actors::HubCommand, cookie, operations::Operation, public_http::API_PREFIX, query::Query,
+    actors::HubCommand,
+    cookie,
+    operations::Operation,
+    public_http::{API_PREFIX, PublicConfig},
+    query::Query,
 };
 use anyhow::Result;
 use axum::{
@@ -47,23 +51,14 @@ use std::{
 use time::OffsetDateTime;
 use tokio::sync::mpsc;
 
-#[derive(Clone)]
-pub struct AccountConfig {
-    pub secret: String,
-    pub domain: String,
-    pub use_tls: bool,
-    pub version: String,
-    pub is_dev: bool,
-}
-
 struct Accounts {
     pool: PgPool,
-    config: AccountConfig,
+    config: PublicConfig,
     limits: rate_limit::LoginLimits,
     hub: mpsc::Sender<HubCommand>,
 }
 
-pub fn router(pool: PgPool, config: AccountConfig, hub: mpsc::Sender<HubCommand>) -> Router {
+pub fn router(pool: PgPool, config: PublicConfig, hub: mpsc::Sender<HubCommand>) -> Router {
     TEST_ACCOUNTS
         .iter()
         .fold(Router::new(), |router, &account| {
@@ -218,7 +213,7 @@ pub async fn is_muted(pool: &PgPool, ip: IpAddr) -> Result<bool> {
     is_restricted(pool, ip, Restriction::Mute).await
 }
 
-fn cookie_header(config: &AccountConfig, name: &str, value: &str, clear: bool) -> String {
+fn cookie_header(config: &PublicConfig, name: &str, value: &str, clear: bool) -> String {
     let mut result = format!(
         "{name}={value}; Path=/; Max-Age={}",
         if clear { 0 } else { cookie::MAX_AGE }
@@ -431,7 +426,7 @@ async fn sign_in(
     // An account with too many failed logins checks no more passwords for a while, not even
     // the correct one. A browser that signed in to the account before has its own limit, so
     // that the guesses of others cannot lock the owner out (see `lockout`).
-    let mut device = known_device(headers, &state.config.secret, id, password_version);
+    let mut device = known_device(headers, &state.config.session_secret, id, password_version);
     // An address with no password checks left is refused here, before the login counts
     // against the account or the device. Otherwise, such an address could make an account
     // wait without one password check.
@@ -596,10 +591,10 @@ async fn login_inner(
     };
     if let Err(message) = validate_client_version(
         input.version.as_deref().unwrap_or_default(),
-        &state.config.version,
+        &state.config.client_version,
     ) && input.client == ClientKind::Web
     {
-        let error = Notice::outdated_client(message, &state.config.version);
+        let error = Notice::outdated_client(message, &*state.config.client_version);
         return Ok((StatusCode::UNAUTHORIZED, Json(error)).into_response());
     }
     let client = input.client;
@@ -649,7 +644,7 @@ async fn login_inner(
             id,
             version: session_version,
         },
-        &state.config.secret,
+        &state.config.session_secret,
         now,
     )?;
     // From now on, this browser is one that signed in to the account before.
@@ -658,7 +653,7 @@ async fn login_inner(
             id,
             nonce: rand::random(),
         }),
-        &state.config.secret,
+        &state.config.session_secret,
         now,
         password_version,
     )?;
@@ -769,7 +764,7 @@ async fn test_login(
     let input = LoginRequest {
         username: account.into(),
         password: account.into(),
-        version: Some(state.config.version.clone()),
+        version: Some(state.config.client_version.to_string()),
         create_account: true,
         ..LoginRequest::default()
     };
@@ -810,11 +805,11 @@ async fn logout(State(state): State<Arc<Accounts>>, uri: Uri, headers: HeaderMap
             return HttpError::refused(StatusCode::BAD_REQUEST, message).json();
         }
     };
-    let latest = session(&headers, &state.config.secret, None).map(|session| session.id);
+    let latest = session(&headers, &state.config.session_secret, None).map(|session| session.id);
     let requested = requested_account(&query);
     if let Some(signed_in) = requested
         .or(latest)
-        .and_then(|id| session(&headers, &state.config.secret, Some(id)))
+        .and_then(|id| session(&headers, &state.config.session_secret, Some(id)))
         && let Err(error) = end_sessions(&state, signed_in).await
     {
         return account_failure("logout", &error);
@@ -916,8 +911,11 @@ async fn identity_token(
         if is_banned(&state.pool, address.ip()).await? {
             return Ok(banned());
         }
-        let Some(session) = session(&headers, &state.config.secret, requested_account(&query))
-        else {
+        let Some(session) = session(
+            &headers,
+            &state.config.session_secret,
+            requested_account(&query),
+        ) else {
             return Ok(
                 HttpError::refused(StatusCode::UNAUTHORIZED, "You must be logged in.").json(),
             );
@@ -929,7 +927,7 @@ async fn identity_token(
             );
         };
         let ip = address.ip();
-        let secret = &state.config.secret;
+        let secret = &state.config.session_secret;
         let Some(result) =
             crypto::regenerate_session_token(&state.pool, secret, id, session.version).await?
         else {
@@ -980,7 +978,7 @@ async fn identity(
             )
             .json());
         };
-        let lookup = token_lookup_hash(&state.config.secret, &token)?;
+        let lookup = token_lookup_hash(&state.config.session_secret, &token)?;
         let row = sqlx::query!(
             "SELECT u.id, u.username, t.datetime_expires FROM user_identity_tokens t
              JOIN users u ON u.id=t.user_id WHERE t.token_lookup_hash=$1",

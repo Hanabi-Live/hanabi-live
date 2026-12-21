@@ -13,7 +13,7 @@ mod user;
 
 use crate::errors::HttpError;
 use crate::{
-    accounts::{self, AccountConfig},
+    accounts,
     actors::HubCommand,
     integrations::{self, IntegrationSlot, Integrations},
     lifecycle::Lifecycle,
@@ -161,13 +161,7 @@ pub fn router(app: Arc<App>) -> Router {
 fn routes(app: Arc<App>) -> Router {
     let accounts = accounts::router(
         app.store.primary.clone(),
-        AccountConfig {
-            secret: app.public.session_secret.to_string(),
-            domain: app.public.domain.to_string(),
-            use_tls: app.public.use_tls,
-            version: app.public.client_version.to_string(),
-            is_dev: app.public.is_dev,
-        },
+        app.public.clone(),
         app.hub.clone(),
     );
     let authenticated = Router::new()
