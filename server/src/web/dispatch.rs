@@ -175,14 +175,15 @@ pub(super) async fn lobby_command(
     Ok(LobbyOutcome::Done(publish(app, session, effects).await?))
 }
 
-/// Runs a request's command. Returns the data of its reply, if it has any.
+/// Runs a request's command. Returns the data of its reply, if it has any. `to_lobby` says whether
+/// the lobby runs the command first (see `routing::route`).
 pub(super) async fn dispatch(
     app: &Arc<App>,
     user: &mpsc::Sender<user::UserCommand>,
     session: Arc<Session>,
     message: ClientRequest,
+    to_lobby: bool,
 ) -> CommandResult<Option<ReplyData>> {
-    let route = crate::routing::route(&message);
     // A client error is reported even while the server drains, and the player never sees a reply.
     if let ClientRequest::ClientError(request) = &message {
         client_errors::record(app, &session, request);
@@ -208,7 +209,7 @@ pub(super) async fn dispatch(
             crate::actors::MUTED
         );
     }
-    let message = if route.lobby().is_some() {
+    let message = if to_lobby {
         let outcome = request(user, |reply| user::UserCommand::Lobby {
             session: session.clone(),
             message: Box::new(message),
@@ -260,7 +261,13 @@ pub(super) async fn answer(
             return;
         }
     };
-    if let Route::VariantSearch(search) = crate::routing::route(&message) {
+    let route = crate::routing::route(&message);
+    let table = match route {
+        Route::Table(table, _) => Some(table),
+        _ => None,
+    };
+    let to_lobby = route.lobby().is_some();
+    if let Route::VariantSearch(search) = route {
         // The search can take seconds, so the connection answers its next commands meanwhile.
         let cancel = session.start_variant_search();
         let recipe = search.recipe.clone();
@@ -277,11 +284,7 @@ pub(super) async fn answer(
         });
         return;
     }
-    let table = match crate::routing::route(&message) {
-        Route::Table(table, _) => Some(table),
-        _ => None,
-    };
-    let outcome = dispatch(app, user, session.clone(), message).await;
+    let outcome = dispatch(app, user, session.clone(), message, to_lobby).await;
     // A refusal of a table command, such as a return to a table, explains what a player reports.
     // Silent refusals, such as a move out of turn, are not worth a line.
     if let (
