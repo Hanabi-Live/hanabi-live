@@ -36,6 +36,7 @@ pub fn events_for_recipient(
     let Some(index) = index else {
         return Ok(events.to_vec());
     };
+    let variant = variant_for(state);
     Ok(events
         .iter()
         .cloned()
@@ -48,7 +49,7 @@ pub fn events_for_recipient(
                 failed: true,
                 ..
             } = event
-                && variant_for(state).has(RecipeFlag::ThrowItInAHole)
+                && variant.has(RecipeFlag::ThrowItInAHole)
             {
                 event = EngineEvent::Play {
                     player_index,
@@ -60,7 +61,7 @@ pub fn events_for_recipient(
             match &mut event {
                 EngineEvent::Clue { clue, .. } => {
                     if let EventClue::Full(full) = *clue {
-                        match variant_for(state).clue_visibility() {
+                        match variant.clue_visibility() {
                             ClueVisibility::Full => {}
                             ClueVisibility::TypeOnly => {
                                 *clue = EventClue::TypeOnly(full.clue_type());
@@ -82,7 +83,7 @@ pub fn events_for_recipient(
                 }
                 EngineEvent::Play {
                     suit_index, rank, ..
-                } if variant_for(state).has(RecipeFlag::ThrowItInAHole) => {
+                } if variant.has(RecipeFlag::ThrowItInAHole) => {
                     *suit_index = None;
                     *rank = None;
                 }
