@@ -156,6 +156,7 @@ describe("GameList", () => {
           type: "games",
           list: "seed",
           apiPath: "/api/v1/seed/p2v0s1",
+          seed: "p2v0s1",
           frequencies: [
             {
               score: 25,

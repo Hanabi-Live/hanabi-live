@@ -1457,6 +1457,10 @@ export const publicPageTableSchema = z.discriminatedUnion("type", [
        */
       players: z.array(z.string().min(1)).readonly().optional(),
       /**
+       * The seed whose games the page lists. Only a seed's page has it.
+       */
+      seed: z.string().min(1).optional(),
+      /**
        * The statistics of the games on the seed. Only a seed's page has them, when it has
        * games.
        */

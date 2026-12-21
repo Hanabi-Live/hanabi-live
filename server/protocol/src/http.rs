@@ -400,6 +400,9 @@ pub enum PublicPageTable {
     Games {
         list: PublicGameList,
         api_path: String,
+        /// The seed whose games the page lists. Only a seed's page has it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        seed: Option<Seed>,
         /// How many games reached each score. Only a seed's page has them.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         frequencies: Vec<ScoreFrequency>,

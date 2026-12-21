@@ -250,7 +250,7 @@ export function GameList({
     <>
       {/* The lobby shows the other games on a seed without the seed's summary, which a link in
           its navigation opens on the seed's page. */}
-      {seed && actions === undefined && (
+      {table.seed !== undefined && actions === undefined && (
         <SeedSummary
           frequencies={table.frequencies ?? []}
           onSelectScore={(selected) => {
@@ -258,7 +258,7 @@ export function GameList({
               setScore(selected === undefined ? undefined : String(selected));
             });
           }}
-          seed={decodeURIComponent(table.apiPath.split("/").at(-1) ?? "")}
+          seed={table.seed}
           selectedScore={score === undefined ? undefined : Number(score)}
           statistics={table.statistics}
         />

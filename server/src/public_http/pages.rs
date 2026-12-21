@@ -27,6 +27,7 @@ fn games_table(
     PublicPageTable::Games {
         list,
         api_path,
+        seed: None,
         frequencies: Vec::new(),
         players,
         statistics: None,
@@ -180,6 +181,7 @@ pub(super) async fn page(
                 &PublicPageTable::Games {
                     list: PublicGameList::Seed,
                     api_path: api,
+                    seed: Some(seed.into()),
                     frequencies: rows,
                     players: Vec::new(),
                     statistics,
