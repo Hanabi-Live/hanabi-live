@@ -18,6 +18,7 @@ import {
   closeTable,
   createTable,
   entersGame,
+  isTurnAction,
   joinTable,
   loadGame,
   login,
@@ -332,14 +333,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
           );
           assertDefined(resumed, "Missing reconnected player bootstrap.");
           expect(resumed.init.mode.type).toBe("playing");
-          expect(
-            resumed.history.events.some(
-              (event) =>
-                event.type === "play"
-                || event.type === "discard"
-                || event.type === "misplay",
-            ),
-          ).toBe(true);
+          expect(resumed.history.events.some(isTurnAction)).toBe(true);
           if (restart) {
             assertDefined(recoveredBob, "Missing recovered second player.");
             expect(ourPlayerIndex(resumed.init)).toBe(

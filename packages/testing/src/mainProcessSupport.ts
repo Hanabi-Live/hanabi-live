@@ -26,6 +26,17 @@ export function entersGame(joined: ServerEventData["tableJoined"]): boolean {
   return joined.stage !== "pregame";
 }
 
+/** Whether a game event moves a card out of a hand: a play, a discard, or a misplay. */
+export function isTurnAction(
+  event: ServerEventData["gameState"]["events"][number],
+): boolean {
+  return (
+    event.type === "play"
+    || event.type === "discard"
+    || event.type === "misplay"
+  );
+}
+
 /** The seat that the recipient of a "gameInitLoad" reply sees the game from, if any. */
 export function ourPlayerIndex(
   init: ReplyData["gameInitLoad"],

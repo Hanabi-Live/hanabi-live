@@ -11,6 +11,7 @@ import {
   allConnected,
   createTable,
   entersGame,
+  isTurnAction,
   loadGame,
   login,
   ourPlayerIndex,
@@ -129,12 +130,7 @@ databaseDescribe("Rust actor durability and ownership", () => {
             );
             await blocker`ROLLBACK`;
             await other.receive("gameEvent", (data) =>
-              data.events.some(
-                (event) =>
-                  event.type === "play"
-                  || event.type === "discard"
-                  || event.type === "misplay",
-              ),
+              data.events.some(isTurnAction),
             );
             // The check below would pass for any frames if it could not see this message.
             expect(hasGameEvent(other.frames)).toBe(true);
@@ -151,14 +147,7 @@ databaseDescribe("Rust actor durability and ownership", () => {
           await replacement.refused("playerAction", action);
           replacement.send("gameStateLoad", { tableId });
           const onceOnly = await replacement.receive("gameState");
-          expect(
-            onceOnly.events.filter(
-              (event) =>
-                event.type === "play"
-                || event.type === "discard"
-                || event.type === "misplay",
-            ),
-          ).toHaveLength(1);
+          expect(onceOnly.events.filter(isTurnAction)).toHaveLength(1);
           const acknowledged = await liveTables(sql);
           if (failure === "lost ownership") {
             const stopped = once(state.child, "close");
@@ -184,14 +173,7 @@ databaseDescribe("Rust actor durability and ownership", () => {
           await returning.receive("tableJoined", entersGame);
           const restored = await loadGame(returning, tableId);
           expect(ourPlayerIndex(restored.init)).toBe(0);
-          expect(
-            restored.history.events.filter(
-              (event) =>
-                event.type === "play"
-                || event.type === "discard"
-                || event.type === "misplay",
-            ),
-          ).toHaveLength(1);
+          expect(restored.history.events.filter(isTurnAction)).toHaveLength(1);
           expect(
             restored.history.events.some(
               (event) =>
@@ -203,14 +185,7 @@ databaseDescribe("Rust actor durability and ownership", () => {
           await returning.refused("playerAction", action);
           returning.send("gameStateLoad", { tableId });
           const duplicate = await returning.receive("gameState");
-          expect(
-            duplicate.events.filter(
-              (event) =>
-                event.type === "play"
-                || event.type === "discard"
-                || event.type === "misplay",
-            ),
-          ).toHaveLength(1);
+          expect(duplicate.events.filter(isTurnAction)).toHaveLength(1);
         },
       );
     },
