@@ -1,4 +1,4 @@
-import type { GameMetadata, Variant } from "@hanabi-live/game";
+import type { CardOrder, GameMetadata, Variant } from "@hanabi-live/game";
 import { getVariantByRecipe } from "@hanabi-live/game";
 import { assertDefined, ReadonlySet } from "complete-common";
 import equal from "fast-deep-equal";
@@ -24,6 +24,7 @@ import {
   removeSectionTurn,
 } from "../noteSections.ts";
 import type { NoteAction } from "../types/actions.ts";
+import type { AuthorNote } from "../types/AuthorNote.ts";
 import type { CardNote } from "../types/CardNote.ts";
 import type { NotesState } from "../types/NotesState.ts";
 import * as noteIdentity from "./noteIdentity.ts";
@@ -54,48 +55,23 @@ function notesReducerFunction(
       // A spectator sees the notes of everyone, which include their own. The server does not send
       // our own note back to us, so replace it here, or add it if we had none.
       if (!playing) {
-        const cardNotes = notes.allNotes[action.order];
-        const existing = cardNotes?.find(
-          (note) => note.username === metadata.ourUsername,
-        );
-        const note = {
+        upsertAuthorNote(notes, action.order, {
           username: metadata.ourUsername,
           text: action.text,
           spectator: true,
-        };
-        if (existing !== undefined) {
-          existing.text = action.text;
-        } else if (cardNotes === undefined) {
-          notes.allNotes[action.order] = [note];
-        } else {
-          cardNotes.push(note);
-        }
+        });
       }
 
       break;
     }
 
     case "noteListPlayer": {
-      for (const [i, text] of action.texts.entries()) {
-        const newNote = parseNote(variant, text);
-        notes.ourNotes[i] = castDraft(newNote);
-      }
+      setOurNotes(notes, variant, action.texts);
       break;
     }
 
     case "receiveNote": {
-      // Replace the author's note on the card, or add it if they had none.
-      const cardNotes = notes.allNotes[action.order];
-      const existing = cardNotes?.find(
-        (note) => note.username === action.note.username,
-      );
-      if (existing !== undefined) {
-        existing.text = action.note.text;
-      } else if (cardNotes === undefined) {
-        notes.allNotes[action.order] = [castDraft(action.note)];
-      } else {
-        cardNotes.push(castDraft(action.note));
-      }
+      upsertAuthorNote(notes, action.order, action.note);
       break;
     }
 
@@ -109,10 +85,7 @@ function notesReducerFunction(
       for (const { notes: noteTextList, spectator, username } of action.notes) {
         // If we are a spectator, copy our notes from the combined list.
         if (!playing && !finished && username === metadata.ourUsername) {
-          for (const [order, text] of noteTextList.entries()) {
-            const newNote = parseNote(variant, text);
-            notes.ourNotes[order] = castDraft(newNote);
-          }
+          setOurNotes(notes, variant, noteTextList);
         }
 
         for (const [order, text] of noteTextList.entries()) {
@@ -129,6 +102,36 @@ function notesReducerFunction(
 
       break;
     }
+  }
+}
+
+/** Replaces the author's note on a card, or adds it if they had none. */
+function upsertAuthorNote(
+  notes: Draft<NotesState>,
+  order: CardOrder,
+  note: AuthorNote,
+) {
+  const cardNotes = notes.allNotes[order];
+  const existing = cardNotes?.find(
+    (cardNote) => cardNote.username === note.username,
+  );
+  if (existing !== undefined) {
+    existing.text = note.text;
+  } else if (cardNotes === undefined) {
+    notes.allNotes[order] = [castDraft(note)];
+  } else {
+    cardNotes.push(castDraft(note));
+  }
+}
+
+/** Sets our notes from their texts, by card order. */
+function setOurNotes(
+  notes: Draft<NotesState>,
+  variant: Variant,
+  texts: readonly string[],
+) {
+  for (const [order, text] of texts.entries()) {
+    notes.ourNotes[order] = castDraft(parseNote(variant, text));
   }
 }
 
