@@ -9,7 +9,6 @@ import type {
   HiddenClue,
   LogEntry,
   MsgClue,
-  NumPlayers,
   Perspective,
   PlayerIndex,
   Variant,
@@ -21,7 +20,6 @@ import {
   getVariantByRecipe,
   MAX_STRIKES,
 } from "@hanabi-live/game";
-import type { Tuple } from "complete-common";
 import { assertDefined } from "complete-common";
 import type { ClueAnimal } from "./clueAnimal.ts";
 import { getClueAnimal } from "./clueAnimal.ts";
@@ -45,29 +43,17 @@ function getNumberWord(number: number): string {
   return NUMBER_WORDS[number] ?? "unknown";
 }
 
-function getGoesFirstText(
-  playerIndex: PlayerIndex | undefined,
-  playerNames: Readonly<Tuple<string, NumPlayers>>,
-): string {
-  const playerName =
-    playerIndex === undefined
-      ? "[unknown]"
-      : (playerNames[playerIndex] ?? "[unknown]");
-
-  return `${playerName} goes first`;
-}
-
 function getClueText(
   action: ActionClue,
   targetHand: readonly number[],
   perspective: Perspective,
   metadata: GameMetadata,
 ): string {
-  const giver = metadata.playerNames[action.playerIndex] ?? "unknown";
-  const target = metadata.playerNames[action.receiverIndex] ?? "unknown";
+  const giver = getPlayerName(action.playerIndex, metadata);
+  const target = getPlayerName(action.receiverIndex, metadata);
   const word = getNumberWord(action.orders.length);
   const variant = getVariantByRecipe(metadata.options.variantRecipe);
-  const hypoPrefix = perspective === "hypothetical" ? HYPO_PREFIX : "";
+  const hypoPrefix = getHypoPrefix(perspective);
 
   // First, handle the case of clue text in some special variants.
   if (action.clue.type === undefined || variant.cowAndPig || variant.duck) {
@@ -300,13 +286,17 @@ function getPlayText(
     ? "a card"
     : getCardName(action.identity.suitIndex, action.identity.rank, variant);
 
-  const location = slot === undefined ? "the deck" : `slot #${slot}`;
-  const suffix = touched ? "" : " (blind)";
-  const hypoPrefix = perspective === "hypothetical" ? HYPO_PREFIX : "";
   const playText =
     !cardIsHidden && action.type === "misplay" ? "fails to play" : "plays";
 
-  return `${hypoPrefix}${playerName} ${playText} ${cardName} from ${location}${suffix}`;
+  return getCardMoveText(
+    perspective,
+    playerName,
+    playText,
+    cardName,
+    slot,
+    touched ? "" : " (blind)",
+  );
 }
 
 function getDiscardText(
@@ -327,11 +317,32 @@ function getDiscardText(
       ? "a card"
       : getCardName(action.identity.suitIndex, action.identity.rank, variant);
 
-  const location = slot === undefined ? "the deck" : `slot #${slot}`;
-  const suffix = getDiscardTextSuffix(touched, critical);
-  const hypoPrefix = perspective === "hypothetical" ? HYPO_PREFIX : "";
+  return getCardMoveText(
+    perspective,
+    playerName,
+    "discards",
+    cardName,
+    slot,
+    getDiscardTextSuffix(touched, critical),
+  );
+}
 
-  return `${hypoPrefix}${playerName} discards ${cardName} from ${location}${suffix}`;
+/** A line about a card that a player plays or discards from a slot of their hand or the deck. */
+function getCardMoveText(
+  perspective: Perspective,
+  playerName: string,
+  verb: string,
+  cardName: string,
+  slot: number | undefined,
+  suffix: string,
+): string {
+  const location = slot === undefined ? "the deck" : `slot #${slot}`;
+  return `${getHypoPrefix(perspective)}${playerName} ${verb} ${cardName} from ${location}${suffix}`;
+}
+
+/** The start of a line about a move in a hypothetical. */
+function getHypoPrefix(perspective: Perspective): string {
+  return perspective === "hypothetical" ? HYPO_PREFIX : "";
 }
 
 function getDiscardTextSuffix(touched: boolean, critical: boolean): string {
@@ -347,13 +358,16 @@ function getDiscardTextSuffix(touched: boolean, critical: boolean): string {
   return "";
 }
 
+/** The name of a player whom the game does not know. */
+const UNKNOWN_PLAYER_NAME = "[unknown]";
+
 export function getPlayerName(
   playerIndex: PlayerIndex | undefined,
   metadata: GameMetadata,
 ): string {
   return playerIndex === undefined
-    ? "[unknown]"
-    : (metadata.playerNames[playerIndex] ?? "[unknown]");
+    ? UNKNOWN_PLAYER_NAME
+    : (metadata.playerNames[playerIndex] ?? UNKNOWN_PLAYER_NAME);
 }
 
 /** A line of the action log, as the screens show it. */
@@ -419,7 +433,7 @@ function getLogText(entry: LogEntry, metadata: GameMetadata): string {
     }
 
     case "goesFirst": {
-      return getGoesFirstText(entry.playerIndex, metadata.playerNames);
+      return `${getPlayerName(entry.playerIndex, metadata)} goes first`;
     }
 
     case "gameOver": {
