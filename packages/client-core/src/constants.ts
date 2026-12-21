@@ -11,6 +11,12 @@ export const TYPED_HISTORY_MAX_LENGTH = 250;
 /** What follows our name to name a table when we do not choose a name. */
 export const DEFAULT_TABLE_NAME_SUFFIX = "'s table";
 
+/** The repository of the site's code. */
+export const GITHUB_URL = "https://github.com/Hanabi-Live/hanabi-live";
+
+/** The folder of the site's manual, followed by a page such as "/features.md". */
+export const DOCS_URL = `${GITHUB_URL}/blob/main/docs`;
+
 /** Where each level of the H-Group convention guide is, followed by the level number. */
 export const H_GROUP_LEVEL_URL_PREFIX = "https://hanabi.github.io/level-";
 

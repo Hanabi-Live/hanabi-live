@@ -1,5 +1,6 @@
 // The "Resources" page: links to documentation, the community, and the project.
 
+import { DOCS_URL, GITHUB_URL } from "@hanabi-live/client-core/constants.ts";
 import { DISCORD_INVITE_URL, PROJECT_NAME } from "@hanabi-live/data";
 import { PageTitle } from "../PageTitle.tsx";
 
@@ -9,8 +10,6 @@ interface Resource {
   readonly href: string;
   readonly description: React.ReactNode;
 }
-
-const GITHUB_URL = "https://github.com/Hanabi-Live/hanabi-live";
 
 const GROUPS = [
   {
@@ -26,7 +25,7 @@ const GROUPS = [
       {
         icon: "fa-book",
         title: "The Hanab Live Manual & List of Features",
-        href: `${GITHUB_URL}/blob/main/docs/features.md`,
+        href: `${DOCS_URL}/features.md`,
         description: "Get answers to the most common questions.",
       },
       {
@@ -67,7 +66,7 @@ const GROUPS = [
       {
         icon: "fa-clipboard-list",
         title: "Changelog",
-        href: `${GITHUB_URL}/blob/main/docs/changelog.md`,
+        href: `${DOCS_URL}/changelog.md`,
         description: "See what has changed on the website over time.",
       },
       {

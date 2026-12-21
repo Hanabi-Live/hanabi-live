@@ -1,4 +1,5 @@
 import type { Connection } from "@hanabi-live/client-core/Connection.ts";
+import { GITHUB_URL } from "@hanabi-live/client-core/constants.ts";
 import { showError } from "@hanabi-live/client-core/modals.ts";
 import { isTranslated } from "@hanabi-live/client-core/translators.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
@@ -149,7 +150,7 @@ export function initErrorListener(): void {
       please tell us in
       <a href="${DISCORD_INVITE_URL}" target="_blank" rel="noopener noreferrer">the Hanab Discord server</a>
       or on
-      <a href="https://github.com/Hanabi-Live/hanabi-live" target="_blank" rel="noopener noreferrer">the GitHub repository</a>.
+      <a href="${GITHUB_URL}" target="_blank" rel="noopener noreferrer">the GitHub repository</a>.
     `;
 
     const iosText = `You appear to be using an iPhone/iPad/iPod device (iOS). ${PROJECT_NAME} does not support Apple devices, so the above error might be an iOS-specific error. Please use a desktop PC to access the site, or refresh the page to try again.`;

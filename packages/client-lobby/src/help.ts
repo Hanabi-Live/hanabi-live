@@ -2,7 +2,7 @@
 // option, and a click opens the manual. Keep each tooltip in step with its section of the manual,
 // but describe the New UI, where the manual describes the classic game screen.
 
-const DOCS_URL = "https://github.com/Hanabi-Live/hanabi-live/blob/main/docs";
+import { DOCS_URL } from "@hanabi-live/client-core/constants.ts";
 
 export interface Help {
   /** The page of the manual. */

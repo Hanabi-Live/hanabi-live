@@ -1,16 +1,17 @@
 // The "Settings" page. Each change goes to the server at once, and "Saved" shows beside it.
 
-import { globals } from "@hanabi-live/client-core/Globals.ts";
-import { Select } from "@hanabi-live/client-core/Select.tsx";
-import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
+import { DOCS_URL } from "@hanabi-live/client-core/constants.ts";
 import {
   getFadeStyle,
   useReducedMotion,
   useRevealClassName,
 } from "@hanabi-live/client-core/fade.ts";
+import { globals } from "@hanabi-live/client-core/Globals.ts";
 import * as notifications from "@hanabi-live/client-core/notifications.ts";
+import { Select } from "@hanabi-live/client-core/Select.tsx";
 import { settingsChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { SOUNDS_PATH } from "@hanabi-live/client-core/sounds.ts";
+import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import * as theme from "@hanabi-live/client-core/theme.ts";
 import type { Settings } from "@hanabi-live/data";
@@ -85,7 +86,7 @@ export function SettingsPage(): React.JSX.Element {
         <SettingRow icon="fa-heading" setting="hGroupConventions">
           Enable{" "}
           <a
-            href="https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/features.md#h-group-conventions"
+            href={`${DOCS_URL}/features.md#h-group-conventions`}
             rel="noopener noreferrer"
             target="_blank"
           >

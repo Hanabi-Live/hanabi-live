@@ -1,6 +1,7 @@
 // The box in the middle of the login screen: a wait while "login.ts" checks our saved session, or
 // the form to sign in. The template shows the same wait until this renders.
 
+import { DOCS_URL } from "@hanabi-live/client-core/constants.ts";
 import {
   FADE_IN_CLASS,
   getFadeStyle,
@@ -276,7 +277,7 @@ function SignIn() {
           <br />
           Use a password that you do not use on any other site.{" "}
           <a
-            href="https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/passwords.md"
+            href={`${DOCS_URL}/passwords.md`}
             rel="noopener noreferrer"
             target="_blank"
           >

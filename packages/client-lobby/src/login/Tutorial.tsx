@@ -1,7 +1,7 @@
 // A short tutorial that brand-new users see before the lobby. Each answer fades the step out and
 // the next one in.
 
-import { FADE_TIME_MS } from "@hanabi-live/client-core/constants.ts";
+import { DOCS_URL, FADE_TIME_MS } from "@hanabi-live/client-core/constants.ts";
 import { PROJECT_NAME } from "@hanabi-live/data";
 import { useEffect, useState } from "react";
 import * as login from "../login.ts";
@@ -163,9 +163,7 @@ function StepContent({
           <p>
             Well, unfortunately the website does not have a tutorial mode or
             anything like that. You will have to learn{" "}
-            <ExternalLink href="https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/rules.md">
-              the rules
-            </ExternalLink>{" "}
+            <ExternalLink href={`${DOCS_URL}/rules.md`}>the rules</ExternalLink>{" "}
             on your own. So read those, or try watching{" "}
             <ExternalLink href="https://www.youtube.com/watch?v=VrFCekQb4nY">
               this video explanation

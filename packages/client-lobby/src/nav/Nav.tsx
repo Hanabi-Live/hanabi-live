@@ -1,6 +1,6 @@
 // The navigation bar at the top of the lobby. Its buttons depend on the screen.
 
-import { PATH } from "@hanabi-live/client-core/constants.ts";
+import { DOCS_URL, PATH } from "@hanabi-live/client-core/constants.ts";
 import { SpectatorsIcon } from "@hanabi-live/client-core/SpectatorsIcon.tsx";
 import type { RootState } from "@hanabi-live/client-core/store.ts";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
@@ -172,7 +172,7 @@ function LobbyNav() {
       <li className={LIST_ITEM_CLASS_NAME}>
         <a
           className={`${BUTTON_CLASS_NAME} ${HELP_COLOR_CLASS_NAME}`}
-          href="https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/features.md"
+          href={`${DOCS_URL}/features.md`}
           id="nav-buttons-lobby-help"
           rel="noopener noreferrer"
           target="_blank"
