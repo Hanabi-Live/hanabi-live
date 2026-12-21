@@ -109,6 +109,16 @@ interface WatchedGame {
   readonly writeNote: (order: CardOrder, text: string, seat?: number) => void;
 }
 
+/** The options of Bob's game. */
+export interface BobsGameOptions {
+  readonly variantRecipe?: string;
+  readonly showClocks?: boolean;
+  readonly colorblindMode?: boolean;
+  readonly timed?: boolean;
+  /** Whether every player chooses an H-Group level, and Bob's is the lowest. */
+  readonly hGroupLevels?: boolean;
+}
+
 /**
  * The accounts of one browser page, which it uses for the isolated states, and the games that they
  * set up. Each cast has names of its own, so that casts can run at the same time.
@@ -131,14 +141,7 @@ export interface Cast {
    */
   readonly startBobsGame: (
     numPlayers: number,
-    options?: {
-      readonly variantRecipe?: string;
-      readonly showClocks?: boolean;
-      readonly colorblindMode?: boolean;
-      readonly timed?: boolean;
-      /** Whether every player chooses an H-Group level, and Bob's is the lowest. */
-      readonly hGroupLevels?: boolean;
-    },
+    options?: BobsGameOptions,
   ) => Promise<BobsGame>;
   readonly bobsGame: () => BobsGame;
   /** Bob opens a table with a password, which the browser's account does not join. */
@@ -227,9 +230,15 @@ async function playGame(
   alice: Player,
   bob: Player,
   suffix: string,
-  tag: boolean,
-  stay = false,
-  variantRecipe?: string,
+  {
+    tag = false,
+    stay = false,
+    variantRecipe,
+  }: {
+    readonly tag?: boolean;
+    readonly stay?: boolean;
+    readonly variantRecipe?: string;
+  } = {},
 ): Promise<number> {
   const { tableId, seats } = await startGame(
     alice,
@@ -291,7 +300,8 @@ export async function seed(address: string): Promise<Seed> {
     replayId = await withTwoAccounts(
       address,
       [USERNAME, BOB],
-      async (alice, bob) => await playGame(alice, bob, i.toString(), true),
+      async (alice, bob) =>
+        await playGame(alice, bob, i.toString(), { tag: true }),
     );
   }
 
@@ -332,7 +342,7 @@ async function seedLobbyGames(address: string): Promise<readonly Player[]> {
   const oscar = await connect(address, oscarName);
   const peggy = await connect(address, peggyName);
   await startGame(mallory, nora, `${malloryName}'s table`, "lobby-game");
-  await playGame(oscar, peggy, "lobby-replay", false, true);
+  await playGame(oscar, peggy, "lobby-replay", { stay: true });
   return [mallory, nora, oscar, peggy];
 }
 
@@ -406,7 +416,7 @@ export async function createCast(
       address,
       [accountName, name(BOB)],
       async (alice, bob) =>
-        await playGame(alice, bob, NUM_SEEDED_GAMES.toString(), false),
+        await playGame(alice, bob, NUM_SEEDED_GAMES.toString()),
     );
   }
 
@@ -534,13 +544,7 @@ export async function createCast(
       colorblindMode = false,
       timed = false,
       hGroupLevels = false,
-    }: {
-      readonly variantRecipe?: string;
-      readonly showClocks?: boolean;
-      readonly colorblindMode?: boolean;
-      readonly timed?: boolean;
-      readonly hGroupLevels?: boolean;
-    } = {},
+    }: BobsGameOptions = {},
   ): Promise<BobsGame> {
     const you = await connectAccount(true, showClocks, colorblindMode);
     // Bob always chooses H_GROUP_LEVEL, so the other players choose higher levels.
@@ -632,7 +636,7 @@ export async function createCast(
         [accountName, name(BOB)],
         async (alice, bob) => {
           for (const variantRecipe of variantRecipes) {
-            await playGame(alice, bob, "recent", false, false, variantRecipe);
+            await playGame(alice, bob, "recent", { variantRecipe });
           }
         },
       );
