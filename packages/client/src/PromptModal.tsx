@@ -2,7 +2,7 @@
 // card slot), and a card (the morph prompt of a hypothetical). "modals.ts" opens and closes them,
 // and runs the function that takes the answer. "ModalHost.tsx" draws them in its dialog.
 
-import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
+import { getRankLabel } from "@hanabi-live/client-core/constants.ts";
 import {
   MODAL_COLUMN_CLASS_NAME,
   MODAL_DESCRIPTION_CLASS_NAME,
@@ -14,7 +14,7 @@ import { cancelPrompt, submitPrompt } from "@hanabi-live/client-core/modals.ts";
 import type { PromptModal as Prompt } from "@hanabi-live/client-core/modalSlice.ts";
 import { getCardImages } from "@hanabi-live/client-game/cardImages.ts";
 import type { Rank } from "@hanabi-live/game";
-import { getVariantByRecipe, START_CARD_RANK } from "@hanabi-live/game";
+import { getVariantByRecipe } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { useState } from "react";
 
@@ -291,7 +291,5 @@ function MorphPrompt({
 
 /** The text of a card, as the player would type it, such as "red 1" or "red S". */
 function getCardText(suitName: string | undefined, rank: Rank): string {
-  const rankLabel =
-    rank === START_CARD_RANK ? START_CARD_RANK_LABEL : rank.toString();
-  return `${(suitName ?? "").toLowerCase()} ${rankLabel}`;
+  return `${(suitName ?? "").toLowerCase()} ${getRankLabel(rank)}`;
 }

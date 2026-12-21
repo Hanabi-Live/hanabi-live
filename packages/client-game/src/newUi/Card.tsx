@@ -4,6 +4,7 @@ import {
   FACE_BORDER_PERCENT,
   getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
+import { getRankLabel } from "@hanabi-live/client-core/constants.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { getOpacityFadeStyle } from "@hanabi-live/client-core/FadeLayer.tsx";
 import type {
@@ -51,7 +52,6 @@ import {
   CORNER_INSET_PER_WIDTH,
   getFaceColors,
   getFaceTint,
-  getRankLabel,
   getSuitColors,
   useColorblindMode,
 } from "./cardFace.ts";

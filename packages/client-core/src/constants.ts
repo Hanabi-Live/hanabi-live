@@ -1,3 +1,6 @@
+import type { Rank } from "@hanabi-live/game";
+import { START_CARD_RANK } from "@hanabi-live/game";
+
 // Time constants
 
 /** How long an element takes to fade, grow, or shrink in or out, in milliseconds. */
@@ -29,6 +32,11 @@ export const NONE_TEXT = "\u{2013}";
 
 /** How the start card's rank is written on cards, in notes, and in the morph dialog. */
 export const START_CARD_RANK_LABEL = "S";
+
+/** How a rank is written on cards, such as "1" or "S". */
+export function getRankLabel(rank: Rank): string {
+  return rank === START_CARD_RANK ? START_CARD_RANK_LABEL : rank.toString();
+}
 
 /**
  * The `localStorage` keys that remember lobby and chat inputs, the `animations()` console command,

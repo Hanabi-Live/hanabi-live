@@ -2,13 +2,10 @@
 
 import { CARD_HEIGHT_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
+import { getRankLabel } from "@hanabi-live/client-core/constants.ts";
 import type { Rank, Variant } from "@hanabi-live/game";
 import { START_CARD_RANK } from "@hanabi-live/game";
-import {
-  BADGE_SIZE_PER_WIDTH,
-  CORNER_INSET_PER_WIDTH,
-  getRankLabel,
-} from "./cardFace.ts";
+import { BADGE_SIZE_PER_WIDTH, CORNER_INSET_PER_WIDTH } from "./cardFace.ts";
 import { getSuitDisplayOrder } from "./suitOrder.ts";
 import type {
   CardPipsView,

@@ -1,6 +1,7 @@
 // The bubble of the cards that a card can still be, which opens over the card.
 
 import { getCardCornerRadius } from "@hanabi-live/client-core/cardArt/constants.ts";
+import { getRankLabel } from "@hanabi-live/client-core/constants.ts";
 import {
   isReducedMotion,
   useReducedMotion,
@@ -17,7 +18,7 @@ import type { CardOrder, Rank, SuitIndex, Variant } from "@hanabi-live/game";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getCardSelector } from "./arrowAnchor.ts";
-import { getFaceColors, getRankLabel, useColorblindMode } from "./cardFace.ts";
+import { getFaceColors, useColorblindMode } from "./cardFace.ts";
 import { fadeOutCopy, OPEN_FADE } from "./motion.ts";
 import {
   rankColumns,

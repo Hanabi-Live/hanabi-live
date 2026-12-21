@@ -1,8 +1,8 @@
+import { getRankLabel } from "@hanabi-live/client-core/constants.ts";
 import {
   CORNER_INSET_PER_WIDTH,
   getFill,
   getInk,
-  getRankLabel,
   useColorblindMode,
 } from "./cardFace.ts";
 // The label in the corners of a card: its rank, painted with a brush, and the suit's letter in

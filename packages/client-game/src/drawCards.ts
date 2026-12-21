@@ -19,7 +19,7 @@ import {
   addEvenColorStops,
   getCardBackgroundGradientLine,
 } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
-import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
+import { getRankLabel } from "@hanabi-live/client-core/constants.ts";
 import type { Color, Rank, Suit, Variant } from "@hanabi-live/game";
 import {
   DEFAULT_CARD_RANKS,
@@ -268,10 +268,7 @@ export function drawCards(
         rank !== CARD_IMAGE_STACK_BASE_RANK_NAME
         && rank !== CARD_IMAGE_UNKNOWN_CARD_RANK_NAME
       ) {
-        let rankLabel = rank.toString();
-        if (rank === START_CARD_RANK) {
-          rankLabel = START_CARD_RANK_LABEL;
-        }
+        let rankLabel = getRankLabel(rank);
         if (colorblindMode) {
           rankLabel += getSuitAbbreviationForVariant(suit, variant);
         }

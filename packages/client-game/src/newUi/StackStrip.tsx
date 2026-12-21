@@ -1,10 +1,11 @@
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
+import { getRankLabel } from "@hanabi-live/client-core/constants.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { getOpacityFadeStyle } from "@hanabi-live/client-core/FadeLayer.tsx";
 import type { Variant } from "@hanabi-live/game";
 import { useEffect, useRef, useState } from "react";
 import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
-import { getFaceColors, getRankLabel, useColorblindMode } from "./cardFace.ts";
+import { getFaceColors, useColorblindMode } from "./cardFace.ts";
 import type { StackView } from "./viewTypes.ts";
 
 /** The height of the strip, in CSS pixels. */
