@@ -549,69 +549,6 @@ ul li {
   padding-left: 0.5em;
 }
 
-/* Actions */
-
-ul.actions {
-  display: flex;
-  cursor: default;
-  list-style: none;
-  margin-left: -1em;
-  padding-left: 0;
-}
-
-ul.actions li {
-  padding: 0 0 0 1em;
-  vertical-align: middle;
-}
-
-ul.actions.fit {
-  width: calc(100% + 1em);
-}
-
-ul.actions.fit li {
-  flex-grow: 1;
-  flex-shrink: 1;
-  width: 100%;
-}
-
-ul.actions.fit li > * {
-  width: 100%;
-}
-
-@media screen and (max-width: 530px) {
-  ul.actions,
-  ul.actions.fit {
-    margin: 0 0 2em 0;
-    flex-direction: column;
-    width: 100%;
-  }
-
-  ul.actions li {
-    flex-grow: 1;
-    flex-shrink: 1;
-    display: block;
-    padding: 1em 0 0 0;
-    text-align: center;
-    width: 100%;
-  }
-
-  ul.actions li > * {
-    margin: 0;
-    width: 100%;
-  }
-
-  ul.actions li:first-child {
-    padding-top: 0;
-  }
-
-  ul.actions li input[type="submit"],
-  ul.actions li input[type="button"],
-  ul.actions li button,
-  ul.actions li .button {
-    width: 100%;
-  }
-}
-
 /* Table */
 
 table {

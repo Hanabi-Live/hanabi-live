@@ -22,8 +22,16 @@ export const MODAL_TITLE_CLASS_NAME =
 export const MODAL_DESCRIPTION_CLASS_NAME =
   "tw:w-full tw:text-balance tw:text-game-muted";
 
-/** The row of buttons at the bottom of a modal. */
-export const MODAL_ACTIONS_CLASS_NAME = "actions tw:justify-center";
+/**
+ * The row of buttons at the bottom of a modal. On a narrow screen, the buttons go in a column, as
+ * wide as the modal.
+ */
+const MODAL_ACTIONS_CLASS_NAME =
+  "tw:flex tw:cursor-default tw:list-none tw:justify-center tw:-ml-4 tw:pl-0 tw:narrow-530:ml-0 tw:narrow-530:w-full tw:narrow-530:flex-col";
+
+/** An item of the row of buttons, with one button. */
+const MODAL_ACTION_CLASS_NAME =
+  "tw:pl-4 tw:align-middle tw:narrow-530:block tw:narrow-530:w-full tw:narrow-530:grow tw:narrow-530:pt-4 tw:narrow-530:pl-0 tw:narrow-530:text-center tw:narrow-530:first:pt-0 tw:narrow-530:*:m-0 tw:narrow-530:*:w-full";
 
 /** The row of buttons at the bottom of a modal. Each child goes in its own item of the row. */
 export function ModalActions({
@@ -37,7 +45,12 @@ export function ModalActions({
     <ul className={`${MODAL_ACTIONS_CLASS_NAME} ${className}`}>
       {Children.toArray(children).map((child) => (
         // `toArray` gives each element a key.
-        <li key={isValidElement(child) ? child.key : undefined}>{child}</li>
+        <li
+          className={MODAL_ACTION_CLASS_NAME}
+          key={isValidElement(child) ? child.key : undefined}
+        >
+          {child}
+        </li>
       ))}
     </ul>
   );
