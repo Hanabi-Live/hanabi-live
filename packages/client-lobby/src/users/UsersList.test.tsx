@@ -32,36 +32,10 @@ import { fakeConnection } from "../test/fakeConnection.ts";
 import { UsersList, UsersTitle } from "./UsersList.tsx";
 
 // The menu tooltip shows its content in the body, since jsdom does not support popovers.
-vi.mock("@hanabi-live/client-core/Tooltip.ts", () => ({
-  Tooltip: class {
-    private readonly content: Node | string;
-
-    isOpen = false;
-
-    openOnHover = vi.fn();
-    setContent = vi.fn();
-
-    constructor(_anchor: HTMLElement, options: { content: Node | string }) {
-      this.content = options.content;
-    }
-
-    openUntilClickElsewhere() {
-      document.body.append(this.content);
-      this.isOpen = true;
-    }
-
-    close() {
-      if (this.content instanceof Element) {
-        this.content.remove();
-      }
-      this.isOpen = false;
-    }
-
-    destroy() {
-      this.close();
-    }
-  },
-}));
+vi.mock("@hanabi-live/client-core/Tooltip.ts", async () => {
+  const { FakeTooltip } = await import("../test/FakeTooltip.ts");
+  return { Tooltip: FakeTooltip };
+});
 vi.mock("../tables/tableActions.ts", () => ({
   tableJoin: vi.fn(),
   tableReattend: vi.fn(),

@@ -6,6 +6,7 @@ import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { parseGameJson } from "../gameJson.ts";
 import { fakeConnection } from "../test/fakeConnection.ts";
+import { openTooltipTexts } from "../test/FakeTooltip.ts";
 import { WatchReplay } from "./WatchReplay.tsx";
 
 // Create Game, which this page shares parts of, opens modals.
@@ -18,37 +19,14 @@ vi.mock("../lobbyPage.ts", () => ({
   },
 }));
 
-/** The error tooltips that are open, by the ID of their text box. */
-const openErrors = new Map<string, string>();
-vi.mock("@hanabi-live/client-core/Tooltip.ts", async (importOriginal) => ({
-  // The New UI's cards read its sizes.
-  ...(await importOriginal<object>()),
-  Tooltip: class {
-    private readonly id: string;
-    private content = "";
-    // The help links open their tooltips on hover, which these tests do not check.
-    readonly openOnHover = vi.fn();
-    constructor(anchor: HTMLElement) {
-      this.id = anchor.id;
-    }
-
-    setContent(content: string) {
-      this.content = content;
-    }
-
-    open() {
-      openErrors.set(this.id, this.content);
-    }
-
-    close() {
-      openErrors.delete(this.id);
-    }
-
-    destroy() {
-      this.close();
-    }
-  },
-}));
+vi.mock("@hanabi-live/client-core/Tooltip.ts", async (importOriginal) => {
+  const { FakeTooltip } = await import("../test/FakeTooltip.ts");
+  return {
+    // The New UI's cards read its sizes.
+    ...(await importOriginal<object>()),
+    Tooltip: FakeTooltip,
+  };
+});
 
 const send = vi.fn();
 
@@ -60,7 +38,7 @@ beforeEach(() => {
   fakeConnection(send);
   send.mockClear();
   hide.mockClear();
-  openErrors.clear();
+  openTooltipTexts.clear();
   localStorage.clear();
 });
 
@@ -99,7 +77,7 @@ describe("WatchReplay", () => {
         value: "99999999999",
       },
     });
-    expect(openErrors.get("replay-id")).toBe(
+    expect(openTooltipTexts.get("replay-id")).toBe(
       "The game ID must be a positive number.",
     );
 
@@ -114,7 +92,7 @@ describe("WatchReplay", () => {
         value: "42",
       },
     });
-    expect(openErrors.has("replay-id")).toBe(false);
+    expect(openTooltipTexts.has("replay-id")).toBe(false);
   });
 
   test("watches a replay and remembers it", () => {

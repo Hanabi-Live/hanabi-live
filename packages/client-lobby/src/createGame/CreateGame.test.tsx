@@ -31,6 +31,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Game } from "../pregame/pregameSlice.ts";
 import { gameChanged } from "../pregame/pregameSlice.ts";
 import { fakeConnection } from "../test/fakeConnection.ts";
+import { openTooltipTexts } from "../test/FakeTooltip.ts";
 import { NoResizeObserver } from "../test/NoResizeObserver.ts";
 import { setTestVariantNames } from "../test/variantNames.ts";
 import { getVariantRules } from "../test/variantRules.ts";
@@ -62,57 +63,14 @@ vi.mock("../lobbyPage.ts", () => ({
   },
 }));
 
-/** The error tooltips that are open, by the ID of their text box. */
-const openErrors = new Map<string, string>();
-vi.mock("@hanabi-live/client-core/Tooltip.ts", async (importOriginal) => ({
-  // The New UI's cards read its sizes.
-  ...(await importOriginal<object>()),
-  Tooltip: class {
-    private readonly id: string;
-    private content: Node | string = "";
-    isOpen = false;
-    readonly openOnHover = vi.fn();
-    constructor(anchor: HTMLElement, options: { content: Node | string }) {
-      this.id = anchor.id;
-      this.content = options.content;
-    }
-
-    setContent(content: string) {
-      this.content = content;
-    }
-
-    open() {
-      this.isOpen = true;
-      if (typeof this.content === "string") {
-        openErrors.set(this.id, this.content);
-      } else {
-        // A menu, such as that of a card of the variant builder, shows its element.
-        document.body.append(this.content);
-      }
-    }
-
-    openUntilClickElsewhere() {
-      this.open();
-    }
-
-    openOnSide() {
-      this.open();
-    }
-
-    close() {
-      this.isOpen = false;
-      if (typeof this.content === "string") {
-        openErrors.delete(this.id);
-      } else {
-        (this.content as ChildNode).remove();
-      }
-    }
-
-    destroy() {
-      this.close();
-    }
-  },
-}));
+vi.mock("@hanabi-live/client-core/Tooltip.ts", async (importOriginal) => {
+  const { FakeTooltip } = await import("../test/FakeTooltip.ts");
+  return {
+    // The New UI's cards read its sizes.
+    ...(await importOriginal<object>()),
+    Tooltip: FakeTooltip,
+  };
+});
 
 // The server replies only when a test calls the callback that was sent.
 const send = vi.fn();
@@ -149,7 +107,7 @@ beforeEach(() => {
   store.dispatch(screenChanged(Screen.Lobby));
   send.mockClear();
   hide.mockClear();
-  openErrors.clear();
+  openTooltipTexts.clear();
   localStorage.clear();
 });
 
@@ -257,7 +215,7 @@ describe("CreateGame", () => {
     });
     click("create-game-submit");
 
-    expect(openErrors.get("create-game-seed")).toBe(
+    expect(openTooltipTexts.get("create-game-seed")).toBe(
       "You cannot have these characters in a seed: (space)",
     );
     expect(send).not.toHaveBeenCalled();
@@ -508,9 +466,9 @@ describe("CreateGame", () => {
       fireEvent.keyDown(field, { key: "Enter" });
       await Promise.resolve();
     });
-    expect(openErrors.size).toBe(1);
+    expect(openTooltipTexts.size).toBe(1);
     // The tooltip's HTML escapes the quotes.
-    expect([...openErrors.values()]).toEqual([
+    expect([...openTooltipTexts.values()]).toEqual([
       "There is no variant named &quot;Nothing&quot;.",
     ]);
     expect(send).not.toHaveBeenCalledWith(
@@ -530,7 +488,7 @@ describe("CreateGame", () => {
     });
     // The field turns back into the variant's name.
     expect(screen.queryByRole("textbox", { name: "Variant name" })).toBeNull();
-    expect(openErrors.size).toBe(0);
+    expect(openTooltipTexts.size).toBe(0);
     click("create-game-submit");
 
     expect(send).toHaveBeenCalledWith(
