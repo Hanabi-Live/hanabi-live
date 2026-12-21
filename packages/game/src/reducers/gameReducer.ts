@@ -62,6 +62,9 @@ function gameReducerFunction(
   const variant = getMetadataVariant(metadata);
   const { cardCounts } = metadata;
 
+  // The log counts turns from 1.
+  const logTurn = gameState.turn.turnNum + 1;
+
   switch (action.type) {
     /**
      * A player just gave a clue:
@@ -138,7 +141,7 @@ function gameReducerFunction(
       gameState.log.push(
         castDraft({
           type: "clue",
-          turn: gameState.turn.turnNum + 1,
+          turn: logTurn,
           action,
           targetHand: [...targetHand],
           perspective,
@@ -224,7 +227,7 @@ function gameReducerFunction(
           action.type === "misplay"
             ? {
                 type: "play",
-                turn: gameState.turn.turnNum + 1,
+                turn: logTurn,
                 action,
                 slot,
                 touched,
@@ -232,7 +235,7 @@ function gameReducerFunction(
               }
             : {
                 type: "discard",
-                turn: gameState.turn.turnNum + 1,
+                turn: logTurn,
                 action,
                 slot,
                 touched,
@@ -275,7 +278,7 @@ function gameReducerFunction(
         gameState.log.push(
           castDraft({
             type: "goesFirst",
-            turn: gameState.turn.turnNum + 1,
+            turn: logTurn,
             playerIndex: gameState.turn.currentPlayerIndex,
           }),
         );
@@ -304,7 +307,7 @@ function gameReducerFunction(
       gameState.log.push(
         castDraft({
           type: "gameOver",
-          turn: gameState.turn.turnNum + 1,
+          turn: logTurn,
           endCondition: action.endCondition,
           playerIndex: action.playerIndex,
           score: gameState.score,
@@ -322,7 +325,7 @@ function gameReducerFunction(
           gameState.log.push(
             castDraft({
               type: "playerTime",
-              turn: gameState.turn.turnNum + 1,
+              turn: logTurn,
               playerIndex,
               milliseconds: playerTime,
             }),
@@ -332,7 +335,7 @@ function gameReducerFunction(
         gameState.log.push(
           castDraft({
             type: "gameDuration",
-            turn: gameState.turn.turnNum + 1,
+            turn: logTurn,
             milliseconds: action.timing.durationMs,
           }),
         );
@@ -392,7 +395,7 @@ function gameReducerFunction(
       gameState.log.push(
         castDraft({
           type: "play",
-          turn: gameState.turn.turnNum + 1,
+          turn: logTurn,
           action,
           slot,
           touched,
@@ -506,7 +509,7 @@ function gameReducerFunction(
         playStackStarts: current(gameState.playStackStarts),
       },
       variant,
-      metadata.cardCounts,
+      cardCounts,
     ),
   );
 }
