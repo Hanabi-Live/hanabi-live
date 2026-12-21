@@ -35,35 +35,39 @@ pub(super) fn new_owner_notice(table: &mut TableSnapshot, name: &str) -> Option<
     table_notice(table, &format!("{name} is the new table owner."))
 }
 
+/// Removes players from a pregame, with their users' shadows. When the owner leaves, the first
+/// player who stays owns the table. Returns the new owner's name.
+fn take_pregame_players(table: &mut TableSnapshot, removed: &HashSet<UserId>) -> Option<String> {
+    for id in removed {
+        table.shadows.remove(id);
+    }
+    let Phase::Pregame { players, .. } = &mut table.phase else {
+        return None;
+    };
+    players.retain(|p| !p.id.is_some_and(|id| removed.contains(&id)));
+    let owner = players
+        .first()
+        .filter(|_| !players.iter().any(|p| p.is(table.owner.user_id)))?;
+    if let Ok(user) = owner.user_ref() {
+        table.owner = user;
+    }
+    Some(owner.name.clone())
+}
+
 /// Removes players from a pregame. With `announce`, posts that they left, and who the new owner is.
 pub(super) fn remove_pregame_players(
     table: &mut TableSnapshot,
     removed: &HashSet<UserId>,
     announce: bool,
 ) -> Vec<Chat> {
-    let Phase::Pregame { players, .. } = &mut table.phase else {
-        return vec![];
-    };
-    let names = players
+    let names = table
+        .players()
         .iter()
         .filter(|p| p.id.is_some_and(|id| removed.contains(&id)))
         .map(|p| p.name.clone())
         .collect::<Vec<_>>();
-    if names.is_empty() {
-        return vec![];
-    }
-    players.retain(|p| !p.id.is_some_and(|id| removed.contains(&id)));
-    let Some(first) = players.first() else {
-        return vec![];
-    };
-    let new_owner = (!players.iter().any(|p| p.is(table.owner.user_id))).then(|| first.clone());
-    if let Some(owner) = new_owner.as_ref().and_then(|owner| owner.user_ref().ok()) {
-        table.owner = owner;
-    }
-    for id in removed {
-        table.shadows.remove(id);
-    }
-    if !announce {
+    let new_owner = take_pregame_players(table, removed);
+    if !announce || table.players().is_empty() {
         return vec![];
     }
     let mut notices = names
@@ -71,7 +75,7 @@ pub(super) fn remove_pregame_players(
         .filter_map(|name| table_notice(table, &format!("{name} left the game.")))
         .collect::<Vec<_>>();
     if let Some(owner) = new_owner {
-        notices.extend(new_owner_notice(table, &owner.name));
+        notices.extend(new_owner_notice(table, &owner));
     }
     notices
 }
@@ -444,17 +448,8 @@ impl TableActor {
         let allocation = self.allocation().await?;
         ensure_or_reject!(session.active(), "Owner changed while splitting.");
         let mut source = self.candidate();
-        let owner_moves = selected_ids.contains(&source.owner.user_id);
-        let (players, _) = pregame_mut(&mut source)?;
-        players.retain(|p| !p.id.is_some_and(|id| selected_ids.contains(&id)));
-        let new_owner = players.first().filter(|_| owner_moves).cloned();
-        let retire = players.is_empty();
-        if let Some(owner) = &new_owner {
-            source.owner = owner.user_ref()?;
-        }
-        for id in &selected_ids {
-            source.shadows.remove(id);
-        }
+        let new_owner = take_pregame_players(&mut source, &selected_ids);
+        let retire = source.players().is_empty();
         let names = join_names(&selected.iter().map(|p| p.name.as_str()).collect::<Vec<_>>());
         let mut notices = vec![];
         if !retire {
@@ -463,7 +458,7 @@ impl TableActor {
                 &format!("{} split {names} into a new lobby.", session.name),
             ));
             if let Some(owner) = new_owner {
-                notices.extend(new_owner_notice(&mut source, &owner.name));
+                notices.extend(new_owner_notice(&mut source, &owner));
             }
         }
         let mut destination = self.table.clone();
