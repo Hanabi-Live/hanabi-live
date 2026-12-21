@@ -62,6 +62,11 @@ pub struct Hub {
     /// Where the hub sends alerts, once the integrations start.
     pub(super) integrations: IntegrationSlot,
 }
+/// The refusal of a request while the server drains its tables to stop.
+const SHUTTING_DOWN: &str = "The server is shutting down.";
+/// The refusal of a request from a connection that a newer one replaced, or that closed.
+const STALE_SESSION: &str = "Your session is no longer current.";
+
 /// The refusal of a request for a new table when every table is in use.
 fn table_limit_reached() -> CommandError {
     rejection!(
@@ -228,6 +233,22 @@ impl Hub {
     }
     /// Whether `s` is the user's newest connection and still open. A session closes when the
     /// server loses ownership of the live tables, so this also checks ownership.
+    /// Refuses a request while the server drains its tables.
+    fn ensure_running(&self) -> CommandResult<()> {
+        ensure_or_reject!(!self.closing, "{SHUTTING_DOWN}");
+        Ok(())
+    }
+    /// Refuses a request from a session that is not current (see `current`).
+    fn ensure_current(&self, s: &Session) -> CommandResult<()> {
+        ensure_or_reject!(self.current(s), "{STALE_SESSION}");
+        Ok(())
+    }
+    /// Refuses a request while the server drains its tables, or from a session that is not
+    /// current.
+    fn ensure_open(&self, s: &Session) -> CommandResult<()> {
+        self.ensure_running()?;
+        self.ensure_current(s)
+    }
     fn current(&self, s: &Session) -> bool {
         s.active()
             && self
@@ -338,8 +359,8 @@ impl Hub {
             .map_or_default(|p| p.blocks.clone())
     }
     fn route(&mut self, s: Arc<Session>, id: TableId, command: Command, reply: RequestReply) {
-        if self.closing || !self.current(&s) {
-            let _ = reply.send(Err(rejection!("Stale session or draining server.")));
+        if let Err(error) = self.ensure_open(&s) {
+            let _ = reply.send(Err(error));
             return;
         }
         let Some(sender) = self.tables.get(&id).map(|e| e.handle.sender.clone()) else {
@@ -516,13 +537,8 @@ impl Hub {
         }
     }
     fn create(&mut self, s: Arc<Session>, creation: Creation, reply: RequestReply) {
-        if self.closing || !self.current(&s) {
-            let message = if self.closing {
-                "The server is shutting down."
-            } else {
-                "Your session is no longer current."
-            };
-            let _ = reply.send(Err(rejection!("{message}")));
+        if let Err(error) = self.ensure_open(&s) {
+            let _ = reply.send(Err(error));
             return;
         }
         if let Creation::Replay(r) = &creation
@@ -592,7 +608,7 @@ impl Hub {
         effects: Vec<Publication>,
     ) -> CommandResult<()> {
         self.store.check_state()?;
-        ensure_or_reject!(self.current(session), "Stale session.");
+        self.ensure_current(session)?;
         for effect in effects {
             match effect {
                 Publication::Broadcast(message) => self.broadcast(message.frame()),
@@ -775,15 +791,13 @@ impl Hub {
                     let _ = reply.send(result);
                 }
                 HubCommand::ReserveSeats { users, from, reply } => {
-                    let result = if self.closing {
-                        Err(rejection!("The server is shutting down."))
-                    } else {
+                    let result = self.ensure_running().and_then(|()| {
                         self.reserve(
                             users,
                             Some(from),
                             "An original player is already playing at another table.",
                         )
-                    };
+                    });
                     let _ = reply.send(result);
                 }
                 HubCommand::EndReservation { id, users } => self.end_reservation_of(id, &users),
@@ -847,12 +861,10 @@ impl Hub {
                     frame,
                     reply,
                 } => {
-                    let result = if self.current(&session) {
+                    let result = self.ensure_current(&session);
+                    if result.is_ok() {
                         session.emit(&frame);
-                        Ok(())
-                    } else {
-                        Err(rejection!("Session unavailable."))
-                    };
+                    }
                     let _ = reply.send(result);
                 }
                 HubCommand::Effects(effects) => self.publish_table(effects),
@@ -895,7 +907,8 @@ impl Hub {
                 .is_some_and(|p| p.session.generation > session.generation)
         {
             session.cancel.cancel();
-            reject!("Stale or draining session.");
+            self.ensure_running()?;
+            reject!("{STALE_SESSION}");
         }
         if let Some(old) = self.sessions.remove(&session.user) {
             old.session.supersede();
@@ -973,7 +986,7 @@ impl Hub {
     }
     /// Lists the online users, for a session that is current.
     fn directory(&self, session: &Session) -> CommandResult<Vec<OnlineUser>> {
-        ensure_or_reject!(self.current(session), "Stale session.");
+        self.ensure_current(session)?;
         Ok(self
             .sessions
             .values()
@@ -1018,10 +1031,10 @@ impl Hub {
         let permit = self.capacity.clone().try_acquire_owned();
         let store = self.store.clone();
         let tasks = self.tasks.clone();
-        let closing = self.closing;
+        let running = self.ensure_running();
         self.tasks.spawn(async move {
             let result = async {
-                ensure_or_reject!(!closing, "Draining.");
+                running?;
                 let permit = permit.map_err(|_| table_limit_reached())?;
                 let id = store.allocate_table().await?;
                 Ok(Allocation::new(id, permit, store, tasks, 0))
