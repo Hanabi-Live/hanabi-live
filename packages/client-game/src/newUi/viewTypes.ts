@@ -208,8 +208,8 @@ export interface HoleView {
 
 /** The suits and ranks that the cards left in the deck can still be. */
 export interface DeckEmpathy {
-  readonly possibleSuitIndexes: readonly SuitIndex[];
-  readonly possibleRanks: readonly Rank[];
+  /** The pips on the deck's face. They have no bubble: the deck has its own (`possibleCards`). */
+  readonly pips: CardPipsView;
 
   /** The exact cards that the deck can still hold, for the bubble of possible cards. */
   readonly possibleCards: PossibleCardsView;

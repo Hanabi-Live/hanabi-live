@@ -330,19 +330,7 @@ function Deck({
         }}
       >
         <CardFace
-          pips={{
-            suits: shownEmpathy.possibleSuitIndexes.map((suitIndex) => ({
-              suitIndex,
-              ruledOutBy: undefined,
-              positive: false,
-            })),
-            ranks: shownEmpathy.possibleRanks.map((rank) => ({
-              rank,
-              ruledOutBy: undefined,
-              positive: false,
-            })),
-            bubble: undefined,
-          }}
+          pips={shownEmpathy.pips}
           rank={undefined}
           suitIndex={undefined}
           variant={variant}

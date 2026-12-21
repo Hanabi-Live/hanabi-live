@@ -361,10 +361,19 @@ export function getDeckEmpathy(state: State, variant: Variant): DeckEmpathy {
     }))
     .filter((suit) => suit.ranks.length > 0);
   return {
-    possibleSuitIndexes: suits.map((suit) => suit.suitIndex),
-    possibleRanks: variant.ranks.filter((rank) =>
-      possibilities.some(([, possibleRank]) => possibleRank === rank),
-    ),
+    pips: {
+      suits,
+      ranks: variant.ranks
+        .filter((rank) =>
+          possibilities.some(([, possibleRank]) => possibleRank === rank),
+        )
+        .map((rank) => ({
+          rank,
+          ruledOutBy: undefined,
+          positive: false,
+        })),
+      bubble: undefined,
+    },
     possibleCards: {
       suits,
     },
