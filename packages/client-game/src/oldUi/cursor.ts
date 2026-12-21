@@ -1,6 +1,7 @@
 import { store } from "@hanabi-live/client-core/store.ts";
 import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
 import type Konva from "konva";
+import { usesSpeedrunClicks } from "../cardClicks.ts";
 import type { Deck } from "./Deck.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
 import { globals } from "./UiGlobals.ts";
@@ -29,18 +30,15 @@ export function reset(): void {
 }
 
 export function set(cursorType: CursorType): void {
-  // It is possible to receive cursor events before the UI has initialized.
+  // It is possible to receive cursor events before the UI has initialized. No custom cursor shows
+  // when the speedrun clicks apply.
   if (
     cursorType === currentCursorType
     || store.getState().game.current === undefined
-  ) {
-    return;
-  }
-
-  // Do not show any custom cursors if we are an active player with the speedrun controls.
-  if (
-    store.getState().session.settings.speedrunFeatures
-    && globals.state.playing
+    || usesSpeedrunClicks(
+      globals.state,
+      store.getState().session.settings.speedrunFeatures,
+    )
   ) {
     return;
   }

@@ -5,6 +5,7 @@ import {
   isCardPlayed,
 } from "@hanabi-live/game";
 import type Konva from "konva";
+import { usesSpeedrunClicks } from "../cardClicks.ts";
 import {
   DOUBLE_TAP_DELAY_MILLISECONDS,
   LEFT_MOUSE_BUTTON_HELD,
@@ -263,15 +264,10 @@ function checkHideNoteTooltip(card: HanabiCard) {
   tooltips.close(tooltip);
 }
 
-/**
- * A speedrun click makes a move for us. In a hypothetical, we make the moves of every player, so
- * the normal clicks apply there, as on the New UI.
- */
 function shouldUseSpeedrunClickHandlers() {
-  return (
-    store.getState().session.settings.speedrunFeatures
-    && globals.state.playing
-    && globals.state.replay.hypothetical === undefined
+  return usesSpeedrunClicks(
+    globals.state,
+    store.getState().session.settings.speedrunFeatures,
   );
 }
 

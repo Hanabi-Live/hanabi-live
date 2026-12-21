@@ -80,13 +80,16 @@ export interface CardClickContext {
 /**
  * Whether clicks on cards make moves at once, as the speedrun controls do: a left-click plays our
  * card or gives a teammate a color clue, and a right-click discards our card or gives a teammate a
- * rank clue. It applies only to the players of a game.
+ * rank clue. It applies only to the players of a game. In a hypothetical, we make the moves of
+ * every player, so the normal clicks apply there.
  */
 export function usesSpeedrunClicks(
   state: State,
   speedrunFeatures: boolean,
 ): boolean {
-  return speedrunFeatures && state.playing;
+  return (
+    speedrunFeatures && state.playing && state.replay.hypothetical === undefined
+  );
 }
 
 /** A speedrun click on a teammate's card that no clue of its type touches, such as a brown card. */

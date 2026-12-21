@@ -8,7 +8,11 @@ import {
 } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import type { CardClick, CardClickContext } from "./cardClicks.ts";
-import { getCardClickCommand, getSpeedrunCommand } from "./cardClicks.ts";
+import {
+  getCardClickCommand,
+  getSpeedrunCommand,
+  usesSpeedrunClicks,
+} from "./cardClicks.ts";
 import {
   LEFT_MOUSE_BUTTON,
   MIDDLE_MOUSE_BUTTON,
@@ -232,6 +236,18 @@ describe("getCardClickCommand", () => {
         false,
       ),
     ).toBeUndefined();
+  });
+
+  test("the speedrun controls leave the normal clicks in a hypothetical", () => {
+    const { state } = context({ hypothetical: true });
+    expect(
+      getCardClickCommand(
+        click(RIGHT_MOUSE_BUTTON, { altKey: true }),
+        TEAMMATE_CARD,
+        context({ hypothetical: true }),
+        usesSpeedrunClicks(state, true),
+      ),
+    ).toStrictEqual({ type: "morph" });
   });
 
   test("Alt + right-click changes a stack base in our hypothetical", () => {
