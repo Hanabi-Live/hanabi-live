@@ -62,7 +62,9 @@ pub fn events_for_recipient(
                     if let EventClue::Full(full) = *clue {
                         match variant_for(state).clue_visibility() {
                             ClueVisibility::Full => {}
-                            ClueVisibility::TypeOnly => *clue = EventClue::TypeOnly(full.clue_type),
+                            ClueVisibility::TypeOnly => {
+                                *clue = EventClue::TypeOnly(full.clue_type());
+                            }
                             ClueVisibility::Hidden => *clue = EventClue::Hidden,
                         }
                     }

@@ -194,6 +194,23 @@ pub enum Clue {
     Rank { rank: ClueRank },
 }
 
+impl Clue {
+    pub const fn clue_type(self) -> ClueType {
+        match self {
+            Self::Color { .. } => ClueType::Color,
+            Self::Rank { .. } => ClueType::Rank,
+        }
+    }
+
+    /// The clue's color index or rank.
+    pub fn value(self) -> i32 {
+        match self {
+            Self::Color { color } => color.into(),
+            Self::Rank { rank } => rank.into(),
+        }
+    }
+}
+
 /// A clue as the recipient of an event sees it: its type, and its value unless the variant hides
 /// the value from them, as "Cow and Pig" does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

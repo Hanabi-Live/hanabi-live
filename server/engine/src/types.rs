@@ -1,8 +1,8 @@
 use hanabi_protocol::{
-    CardOrder, Clue as WireClue, ClueTurn, DEFAULT_VARIANT_ID, GameOverTurn, MIN_PLAYERS,
-    Milliseconds, PlayerClock, PlayerIndex, TargetCard,
+    CardOrder, ClueTurn, DEFAULT_VARIANT_ID, GameOverTurn, MIN_PLAYERS, Milliseconds, PlayerClock,
+    PlayerIndex, TargetCard,
 };
-pub use hanabi_protocol::{ClueType, EndCondition, TimeControl};
+pub use hanabi_protocol::{Clue, ClueType, EndCondition, TimeControl};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -115,11 +115,11 @@ pub const fn recorded_action_type(action: &RecordedAction) -> RecordedActionType
         RecordedAction::Play(_) => RecordedActionType::Play,
         RecordedAction::Discard(_) => RecordedActionType::Discard,
         RecordedAction::Clue(ClueTurn {
-            clue: WireClue::Color { .. },
+            clue: Clue::Color { .. },
             ..
         }) => RecordedActionType::ColorClue,
         RecordedAction::Clue(ClueTurn {
-            clue: WireClue::Rank { .. },
+            clue: Clue::Rank { .. },
             ..
         }) => RecordedActionType::RankClue,
         RecordedAction::GameOver(GameOverTurn {
@@ -155,16 +155,7 @@ impl Move {
                 clue,
             }) => Self::Clue {
                 target: target.index(),
-                clue: match clue {
-                    WireClue::Color { color } => Clue {
-                        clue_type: ClueType::Color,
-                        value: color.into(),
-                    },
-                    WireClue::Rank { rank } => Clue {
-                        clue_type: ClueType::Rank,
-                        value: rank.into(),
-                    },
-                },
+                clue,
             },
         }
     }
@@ -218,22 +209,9 @@ pub enum EventClue {
     Hidden,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Clue {
-    #[serde(rename = "type")]
-    pub clue_type: ClueType,
-    pub value: i32,
-}
-
 /// Converts a count or index, which a game bounds to a few hundred, to a wire integer.
 pub fn int(value: usize) -> i32 {
     i32::try_from(value).expect("game counts and indexes are a few hundred at most")
-}
-
-/// The index that a wire integer refers to, or `None` if it is negative.
-pub(crate) fn index(value: i32) -> Option<usize> {
-    usize::try_from(value).ok()
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

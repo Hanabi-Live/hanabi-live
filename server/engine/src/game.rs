@@ -1,7 +1,7 @@
 use crate::{
     Clue, ClueType, CompletionTiming, EndCondition, EngineCard, EngineEvent, EnginePlayer,
     EngineState, EventClue, GameSetup, Interpretation, Options, PlayerAction, RecordedAction,
-    StackDirection, Termination, create_shuffled_deck, index, int,
+    StackDirection, Termination, create_shuffled_deck, int,
     rules::{
         calculate_max_score, clue_cost, draw_card, has_remaining_play, matches_hand,
         max_clue_tokens, remove_card, touched_by, try_play, variant_for,
@@ -10,8 +10,8 @@ use crate::{
 };
 use anyhow::{Result, ensure};
 use hanabi_protocol::{
-    Clue as WireClue, ClueRank, ClueTurn, ColorIndex, GameOverTurn, MAX_CLUES,
-    MAX_NORMAL_HAND_SIZE, MAX_PLAYERS, MAX_RANK, MAX_STRIKES, MIN_PLAYERS, MIN_RANK, RecipeFlag,
+    ClueRank, ClueTurn, ColorIndex, GameOverTurn, MAX_CLUES, MAX_NORMAL_HAND_SIZE, MAX_PLAYERS,
+    MAX_RANK, MAX_STRIKES, MIN_PLAYERS, MIN_RANK, RecipeFlag,
 };
 
 /// The longest seed, and the longest player, variant, or table name, that the engine accepts, in
@@ -213,29 +213,28 @@ pub fn validate_action(state: &EngineState, actor: usize, action: &PlayerAction)
             if state.clue_tokens < clue_cost(state) {
                 return reject("You need at least 1 clue token available in order to give a clue.");
             }
-            if clue.clue_type == ClueType::Color
-                && index(clue.value).is_none_or(|value| value >= variant.clue_colors.len())
-            {
-                return reject(format!(
-                    "You cannot give a color clue with a value of \"{}\".",
-                    clue.value
-                ));
-            }
-            if clue.clue_type == ClueType::Rank && !variant.clue_ranks.contains(&clue.value) {
-                return reject(format!(
-                    "You cannot give a rank clue with a value of \"{}\".",
-                    clue.value
-                ));
+            match clue {
+                Clue::Color { color } if color.index() >= variant.clue_colors.len() => {
+                    return reject(format!(
+                        "You cannot give a color clue with a value of \"{color}\"."
+                    ));
+                }
+                Clue::Rank { rank } if !variant.clue_ranks.contains(&rank.into()) => {
+                    return reject(format!(
+                        "You cannot give a rank clue with a value of \"{rank}\"."
+                    ));
+                }
+                Clue::Color { .. } | Clue::Rank { .. } => {}
             }
             if variant.has(RecipeFlag::AlternatingClues)
-                && Some(clue.clue_type) == state.last_clue_type_given
+                && Some(clue.clue_type()) == state.last_clue_type_given
             {
                 return reject(
                     "You cannot give two clues of the same type in a row in this variant.",
                 );
             }
             if !variant.has(RecipeFlag::EmptyClues) && !matches_hand(state, target, clue) {
-                let blind = match clue.clue_type {
+                let blind = match clue.clue_type() {
                     ClueType::Color => variant.has(RecipeFlag::ColorBlind),
                     ClueType::Rank => variant.has(RecipeFlag::NumberBlind),
                 };
@@ -309,7 +308,7 @@ fn give_clue(
     let touched = touched_by(state, target, clue);
     state.actions.push(RecordedAction::from(action));
     state.clue_tokens -= clue_cost(state);
-    state.last_clue_type_given = Some(clue.clue_type);
+    state.last_clue_type_given = Some(clue.clue_type());
     state.events.push(EngineEvent::Clue {
         clue: EventClue::Full(clue),
         giver: actor,
@@ -333,12 +332,12 @@ fn has_legal_action(state: &EngineState) -> bool {
         .flat_map(|card| [PlayerAction::Play(card), PlayerAction::Discard(card)]);
     let colors = (0..variant.clue_colors.len())
         .filter_map(|color| ColorIndex::new(int(color)))
-        .map(|color| WireClue::Color { color });
+        .map(|color| Clue::Color { color });
     let ranks = variant
         .clue_ranks
         .iter()
         .filter_map(|&rank| ClueRank::new(rank))
-        .map(|rank| WireClue::Rank { rank });
+        .map(|rank| Clue::Rank { rank });
     let clue_actions = colors.chain(ranks).flat_map(|clue| {
         (0..state.players.len()).map(move |target| {
             PlayerAction::Clue(ClueTurn {

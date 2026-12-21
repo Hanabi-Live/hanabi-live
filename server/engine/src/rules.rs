@@ -48,8 +48,8 @@ pub(crate) fn touched_by(state: &EngineState, target: usize, clue: Clue) -> Vec<
             let card = &state.deck[order];
             is_card_touched(
                 variant_for(state),
-                clue.clue_type,
-                clue.value,
+                clue.clue_type(),
+                clue.value(),
                 card.suit_index,
                 card.rank,
             )
@@ -64,8 +64,8 @@ pub(crate) fn matches_hand(state: &EngineState, target: usize, clue: Clue) -> bo
             let card = &state.deck[order];
             does_card_match_clue(
                 variant_for(state),
-                clue.clue_type,
-                clue.value,
+                clue.clue_type(),
+                clue.value(),
                 card.suit_index,
                 card.rank,
             )

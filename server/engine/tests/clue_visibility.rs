@@ -78,7 +78,7 @@ fn projection_hides_what_players_and_shadows_may_not_see_of_a_clue() -> Result<(
                                     match visible {
                                         Visible::All => {}
                                         Visible::Type => {
-                                            *clue = EventClue::TypeOnly(full.clue_type);
+                                            *clue = EventClue::TypeOnly(full.clue_type());
                                         }
                                         Visible::Nothing => *clue = EventClue::Hidden,
                                     }
