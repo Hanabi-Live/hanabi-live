@@ -231,6 +231,7 @@ export function useCardMotion(
       return;
     }
     const shownState = state.visibleState;
+    const inReplay = state.replay.segment !== undefined;
 
     const previous = shown.current;
     if (previous.shownState === undefined) {
@@ -239,7 +240,7 @@ export function useCardMotion(
         shownState,
         shownClue: getClueForTurn(shownState),
         finished: state.finished,
-        inReplay: state.replay.segment !== undefined,
+        inReplay,
       };
       return;
     }
@@ -267,7 +268,7 @@ export function useCardMotion(
       // A play or a misplay goes on through the next update of a game in progress, since the server
       // sends the turn a moment after the play. A step in a replay shows another turn, so it stops
       // them.
-      if (state.replay.segment !== undefined) {
+      if (inReplay) {
         stopPlayEffects();
         stopFinale();
       }
@@ -336,9 +337,9 @@ export function useCardMotion(
     const newClue = getClueForTurn(shownState);
     if (
       newClue !== undefined
-      && newClue !== previous.shownClue
+      && animated
       && segmentChange > 0
-      && segmentChange <= MAX_ANIMATED_SEGMENT_CHANGE
+      && newClue !== previous.shownClue
     ) {
       animateClue(root);
     }
@@ -347,7 +348,7 @@ export function useCardMotion(
       shownState,
       shownClue: newClue,
       finished: state.finished,
-      inReplay: state.replay.segment !== undefined,
+      inReplay,
     };
   });
 
