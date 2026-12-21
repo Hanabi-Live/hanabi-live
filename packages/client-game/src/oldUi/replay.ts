@@ -216,9 +216,8 @@ export function adjustShuttles(fast: boolean): void {
 
   const draggingShuttle = globals.elements.replayShuttle!.isDragging();
 
-  // Adjust the replay shuttle along the bar based on the current segment. If it is smaller, we need
-  // to nudge it to the right a bit in order to center it. Outside of a replay, it has no segment
-  // and stays where it is.
+  // Adjust the replay shuttle along the bar based on the current segment. Outside of a replay, it
+  // has no segment and stays where it is.
   if (globals.state.replay.segment !== undefined) {
     positionReplayShuttle(
       globals.elements.replayShuttle!,

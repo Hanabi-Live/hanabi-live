@@ -38,8 +38,6 @@ export class Button extends PressableButton {
       this.assignedTextSize = true;
     }
 
-    this.textElement = undefined;
-    this.imageElement = undefined;
     if (config.text !== undefined) {
       this.textElement = new FitText({
         x: 0,

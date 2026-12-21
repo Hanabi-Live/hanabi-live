@@ -102,7 +102,6 @@ import { PlayStack } from "./PlayStack.ts";
 import { RankButton } from "./RankButton.ts";
 import { getGameIdLabel } from "./reactive/views/replayView.ts";
 import * as classicRestart from "./restart.ts";
-import * as stats from "./stats.ts";
 import { TerminateMenu } from "./TerminateMenu.ts";
 import { areTimersShown } from "./timer.ts";
 import { globals } from "./UiGlobals.ts";
@@ -172,7 +171,10 @@ const HOLE_COUNTER = {
 const HOLE_COUNTER_FILL = "rgba(8, 32, 16, 0.88)";
 
 /** A faint outline of the counter of the cards in the hole, in the label color. */
-const HOLE_COUNTER_OUTLINE = "rgba(216, 213, 239, 0.3)";
+const HOLE_COUNTER_OUTLINE = (() => {
+  const { r, g, b } = Konva.Util.getRGB(LABEL_COLOR);
+  return `rgba(${r}, ${g}, ${b}, 0.3)`;
+})();
 
 /** The widest count the counter of the cards in the hole is sized for. */
 const HOLE_COUNTER_WIDEST_COUNT = "99";
@@ -1941,7 +1943,17 @@ function drawStatistics(settings: Settings) {
   }) as TextWithTooltip;
   globals.layers.UI.add(efficiencyNumberLabel);
   globals.elements.efficiencyNumberLabel = efficiencyNumberLabel;
-  efficiencyNumberLabel.on("click", stats.efficiencyLabelClick);
+  efficiencyNumberLabel.on(
+    "click",
+    (event: Konva.KonvaEventObject<MouseEvent>) => {
+      // "event.evt.buttons" is always 0 here.
+      if (event.evt.button === RIGHT_MOUSE_BUTTON) {
+        arrows.click(event, "efficiency");
+      } else {
+        askForEfficiency();
+      }
+    },
+  );
   efficiencyNumberLabel.on("dbltap", askForEfficiency);
   // "statsView.ts" fills in the tooltip.
   initKonvaTooltips(efficiencyNumberLabel, "efficiency-number", "");

@@ -250,20 +250,17 @@ const visibleStateObservers: Subscriptions = [
 
 const ongoingGameObservers: Subscriptions = [
   // Clue area
-  subAfterInit(
-    (s) => turnView.shouldShowTurnUi(s),
-    turnView.shouldShowTurnUiChanged,
-  ),
+  subAfterInit(turnView.shouldShowTurnUi, turnView.shouldShowTurnUiChanged),
 
   // "No Clues" indicator and fade.
   subAfterInit(
-    (s) => turnView.shouldIndicateNoClues(s),
+    turnView.shouldIndicateNoClues,
     turnView.shouldIndicateNoCluesChanged,
   ),
 
   // The UI for the "Bottom-Deck Blind Plays" option.
   subAfterInit(
-    (s) => turnView.shouldEnableBottomDeckBlindPlay(s),
+    turnView.shouldEnableBottomDeckBlindPlay,
     turnView.shouldEnableBottomDeckBlindPlayChanged,
   ),
 
@@ -352,11 +349,11 @@ const replayObservers: Subscriptions = [
 
   // Hypothetical
   subAfterInit(
-    (s) => hypotheticalView.shouldShowReplayArea(s),
+    hypotheticalView.shouldShowReplayArea,
     hypotheticalView.shouldShowReplayAreaChanged,
   ),
   subAfterInit(
-    (s) => hypotheticalView.shouldEnableEnterHypoButton(s),
+    hypotheticalView.shouldEnableEnterHypoButton,
     hypotheticalView.shouldEnableEnterHypoButtonChanged,
   ),
   subAfterInit(
@@ -395,7 +392,7 @@ const replayObservers: Subscriptions = [
     hypotheticalView.onStatesLengthChanged,
   ),
   subAfterInit(
-    (s) => hypotheticalView.shouldShowHypoBackButton(s),
+    hypotheticalView.shouldShowHypoBackButton,
     hypotheticalView.shouldShowHypoBackButtonChanged,
   ),
   subAfterInit(
@@ -469,7 +466,7 @@ const replayObservers: Subscriptions = [
 const otherObservers = [
   // Premoves (queued actions)
   subAfterInit(
-    (s) => premoveView.shouldShowCancelButton(s),
+    premoveView.shouldShowCancelButton,
     premoveView.shouldShowCancelButtonChanged,
   ),
   subAfterInit((s) => s.premove, premoveView.onChanged),
@@ -479,7 +476,7 @@ const otherObservers = [
 
   // Card dragging
   subAfterInit(
-    (s) => draggableView.draggablePlayerIndex(s),
+    draggableView.draggablePlayerIndex,
     draggableView.onDraggablePlayerIndexChanged,
   ),
 

@@ -153,7 +153,7 @@ function subscribeToCardChanges(order: CardOrder) {
     },
   );
 
-  // Card fade and critical indicator.
+  // Card fade, critical indicator, and status.
   subFullState(
     (s) => {
       const card = s.visibleState!.deck[order]!;
@@ -162,6 +162,7 @@ function subscribeToCardChanges(order: CardOrder) {
         clued: card.numPositiveClues >= 1,
         location: card.location,
         doubleDiscard: card.inDoubleDiscard,
+        isKnownTrashFromEmpathy: card.isKnownTrashFromEmpathy,
       };
     },
     () => {
@@ -188,16 +189,6 @@ function subscribeToCardChanges(order: CardOrder) {
     }),
     () => {
       updatePips(order);
-    },
-  );
-
-  // Status
-  sub(
-    (c) => ({
-      isKnownTrashFromEmpathy: c.isKnownTrashFromEmpathy,
-    }),
-    () => {
-      updateCardStatus(order);
     },
   );
 

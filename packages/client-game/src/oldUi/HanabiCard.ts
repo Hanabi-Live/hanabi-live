@@ -66,7 +66,11 @@ import {
 import {
   CARD_FADE,
   CARD_SHADOW_OFFSET,
+  CHOP_MOVE_COLOR,
+  CLUED_COLOR,
+  DISCARD_PERMISSION_COLOR,
   DRAGGED_CARD_SHADOW_OFFSET,
+  FINESSE_COLOR,
 } from "./constants.ts";
 import type { NodeWithTooltip } from "./controls/NodeWithTooltip.ts";
 import type { NoteIndicator } from "./controls/NoteIndicator.ts";
@@ -225,13 +229,15 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     this.bare = HanabiCardInit.image(() => this.bareName);
     this.add(this.bare);
 
-    this.cluedBorder = HanabiCardInit.cluedBorder();
+    this.cluedBorder = HanabiCardInit.makeBorder(CLUED_COLOR);
     this.add(this.cluedBorder);
-    this.finesseBorder = HanabiCardInit.finesseBorder();
+    this.finesseBorder = HanabiCardInit.makeBorder(FINESSE_COLOR);
     this.add(this.finesseBorder);
-    this.chopMoveBorder = HanabiCardInit.chopMoveBorder();
+    this.chopMoveBorder = HanabiCardInit.makeBorder(CHOP_MOVE_COLOR);
     this.add(this.chopMoveBorder);
-    this.discardPermissionBorder = HanabiCardInit.discardPermissionBorder();
+    this.discardPermissionBorder = HanabiCardInit.makeBorder(
+      DISCARD_PERMISSION_COLOR,
+    );
     this.add(this.discardPermissionBorder);
 
     this.pips = HanabiCardInit.pips(this.variant);

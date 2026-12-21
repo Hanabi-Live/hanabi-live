@@ -81,13 +81,13 @@ export function onPaceOrPaceRiskChanged(data: {
   label.text(paceText);
 
   // Color the pace label depending on how "risky" it would be to discard (approximately).
-  label.fill(paceText === "-" ? LABEL_COLOR : getPaceLabelColor(data.paceRisk));
+  label.fill(
+    paceText === "-"
+      ? LABEL_COLOR
+      : (getPaceRiskColor(data.paceRisk) ?? LABEL_COLOR),
+  );
 
   globals.layers.UI.batchDraw();
-}
-
-function getPaceLabelColor(paceRisk: PaceRisk): string {
-  return getPaceRiskColor(paceRisk) ?? LABEL_COLOR;
 }
 
 export function onMaxTurnsChanged(data: {

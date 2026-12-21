@@ -37,11 +37,7 @@ import {
   BOTTOM_LEFT_X,
   BOTTOM_LEFT_Y,
   CARD_SHADOW_OFFSET,
-  CHOP_MOVE_COLOR,
-  CLUED_COLOR,
   CORNER_ELEMENT_OFFSET,
-  DISCARD_PERMISSION_COLOR,
-  FINESSE_COLOR,
   OFF_BLACK,
   SMALL_ICON_SIZE,
   TEXT_SHADOW,
@@ -221,7 +217,8 @@ const RANK_PIP_X = {
   },
 } as const;
 
-function makeBorder(color: string) {
+/** A border of a card, in a color, such as the orange of a clued card. It starts hidden. */
+export function makeBorder(color: string): Konva.Group {
   const border = new Konva.Group({
     visible: false,
     listening: false,
@@ -249,22 +246,6 @@ function getBorderConfig(strokeWidth: number, stroke: string): RectConfig {
     stroke,
     listening: false,
   };
-}
-
-export function cluedBorder(): Konva.Group {
-  return makeBorder(CLUED_COLOR);
-}
-
-export function chopMoveBorder(): Konva.Group {
-  return makeBorder(CHOP_MOVE_COLOR);
-}
-
-export function finesseBorder(): Konva.Group {
-  return makeBorder(FINESSE_COLOR);
-}
-
-export function discardPermissionBorder(): Konva.Group {
-  return makeBorder(DISCARD_PERMISSION_COLOR);
 }
 
 export function directionArrow(
