@@ -154,7 +154,12 @@ macro_rules! list_indexes {
                 value.index()
             }
         }
+    )+};
+}
 
+/// Adds the conversion to `i32`, for a small integer that the rules count with.
+macro_rules! into_i32 {
+    ($($name:ident),+ $(,)?) => {$(
         impl From<$name> for i32 {
             fn from(value: $name) -> Self {
                 value.0.into()
@@ -255,17 +260,15 @@ wire_integer! {
     ClueRank(pub(crate) u8), MIN_RANK, MAX_RANK, values = ranks()
 }
 
-impl From<CardRank> for i32 {
-    fn from(value: CardRank) -> Self {
-        value.0.into()
-    }
-}
-
-impl From<ClueRank> for i32 {
-    fn from(value: ClueRank) -> Self {
-        value.0.into()
-    }
-}
+into_i32!(
+    Turn,
+    PlayerIndex,
+    CardOrder,
+    SuitIndex,
+    ColorIndex,
+    CardRank,
+    ClueRank
+);
 
 wire_integer! {
     /// A number of votes: at most one for each player.
