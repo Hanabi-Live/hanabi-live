@@ -21,14 +21,11 @@ pub(super) async fn export(
         .filter(|v| !v.is_empty())
         .ok_or_else(|| HttpError::bad("You must specify a database game ID."))?;
     let id = integer(raw).ok_or_else(|| HttpError::bad("That is not a valid database game ID."))?;
-    let Some(game_id) = i32::try_from(id).ok().filter(|id| *id >= 1) else {
-        return Err(HttpError::not_found(
-            "That game does not exist in the database.",
-        ));
-    };
-    let archive = crate::archive::load(&state.pool, GameId::try_from(game_id)?)
+    let not_found = || HttpError::not_found("That game does not exist in the database.");
+    let game_id = GameId::try_from(id).map_err(|_| not_found())?;
+    let archive = crate::archive::load(&state.pool, game_id)
         .await?
-        .ok_or_else(|| HttpError::not_found("That game does not exist in the database."))?;
+        .ok_or_else(not_found)?;
     let row = archive.game;
     let players = archive.players;
     if players.len() != usize::try_from(row.num_players)?
