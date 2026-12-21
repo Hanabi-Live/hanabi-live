@@ -4,7 +4,7 @@ use super::*;
 use crate::errors::{CommandError, CommandResult};
 use crate::{accounts::test_support::TestDb, state::LiveState, transport::Outbound};
 use crate::{
-    model::{IDLE_TIMEOUT_MS, Phase, Player, TableSnapshot},
+    model::{IDLE_TIMEOUT_MS, Phase, TableSnapshot},
     operations::Operation,
     store::Store,
     transport::Session,
@@ -1957,15 +1957,7 @@ async fn lowering_max_players_after_a_restart_keeps_the_owner() -> Result<()> {
 async fn players_who_return_to_the_lobby_keep_their_seat_while_connected() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.store.allocate_table().await?;
-        let mut table = tests::pregame(id);
-        if let Phase::Pregame { players, .. } = &mut table.phase {
-            players.push(Player {
-                id: Some(h.users[1].user),
-                name: h.users[1].name.clone(),
-                bot: false,
-                stats: crate::stats::zero_stats(),
-            });
-        }
+        let table = tests::pregame_with(id, &[(h.users[1].user, &h.users[1].name)]);
         let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
         for user in &h.users[..2] {
             actor.initialize(user.clone(), vec![]).await?;
@@ -1995,15 +1987,7 @@ async fn players_who_return_to_the_lobby_keep_their_seat_while_connected() -> Re
 async fn players_in_the_lobby_keep_their_seat_after_a_reconnect() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.store.allocate_table().await?;
-        let mut table = tests::pregame(id);
-        if let Phase::Pregame { players, .. } = &mut table.phase {
-            players.push(Player {
-                id: Some(h.users[1].user),
-                name: h.users[1].name.clone(),
-                bot: false,
-                stats: crate::stats::zero_stats(),
-            });
-        }
+        let table = tests::pregame_with(id, &[(h.users[1].user, &h.users[1].name)]);
         let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
         for user in &h.users[..2] {
             actor.initialize(user.clone(), vec![]).await?;
@@ -2386,17 +2370,11 @@ async fn expired_pregame_owner_is_removed_but_remaining_players_and_live_games_s
 -> Result<()> {
     Harness::run(&["Alice", "Bob", "Carol", "Observer"], async |h| {
         let id = h.store.allocate_table().await?;
-        let mut table = tests::pregame(id);
-        if let Phase::Pregame { players, .. } = &mut table.phase {
-            for user in &h.users[1..3] {
-                players.push(Player {
-                    id: Some(user.user),
-                    name: user.name.clone(),
-                    bot: false,
-                    stats: crate::stats::zero_stats(),
-                });
-            }
-        }
+        let others: Vec<_> = h.users[1..3]
+            .iter()
+            .map(|user| (user.user, user.name.as_str()))
+            .collect();
+        let table = tests::pregame_with(id, &others);
         let (mut actor, mut notifications) = tests::saved_actor(&h.store, table).await?;
         for user in &h.users[..3] {
             actor.initialize(user.clone(), vec![]).await?;

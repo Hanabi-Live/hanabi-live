@@ -326,6 +326,11 @@ async fn actor_over(
     Ok((actor, notifications, capacity))
 }
 pub(super) fn pregame(id: TableId) -> TableSnapshot {
+    pregame_with(id, &[])
+}
+/// A pregame of Alice (user 1), who owns it, and of the `others`.
+pub(super) fn pregame_with(id: TableId, others: &[(UserId, &str)]) -> TableSnapshot {
+    let alice = (UserId::new(1).unwrap(), "Alice");
     TableSnapshot {
         format: FORMAT.into(),
         id,
@@ -341,12 +346,15 @@ pub(super) fn pregame(id: TableId) -> TableSnapshot {
         extra: ExtraOptions::default(),
         created: OffsetDateTime::now_utc(),
         phase: Phase::Pregame {
-            players: vec![Player {
-                id: Some(UserId::new(1).unwrap()),
-                name: "Alice".into(),
-                bot: false,
-                stats: crate::stats::zero_stats(),
-            }],
+            players: std::iter::once(&alice)
+                .chain(others)
+                .map(|&(id, name)| Player {
+                    id: Some(id),
+                    name: name.into(),
+                    bot: false,
+                    stats: crate::stats::zero_stats(),
+                })
+                .collect(),
             kicked: vec![],
             runtime: crate::model::PregameRuntime::default(),
         },
@@ -1621,16 +1629,8 @@ async fn a_table_that_adds_a_replaced_connection_is_woken_to_remove_it() -> Resu
 async fn a_failed_leave_keeps_the_seat_of_a_player_in_the_lobby() -> Result<()> {
     with_store(async |store, _state| {
         let id = store.allocate_table().await?;
-        let mut table = pregame(id);
         let bob_id = UserId::new(2).unwrap();
-        if let Phase::Pregame { players, .. } = &mut table.phase {
-            players.push(Player {
-                id: Some(bob_id),
-                name: "Bob".into(),
-                bot: false,
-                stats: crate::stats::zero_stats(),
-            });
-        }
+        let table = pregame_with(id, &[(bob_id, "Bob")]);
         let (mut actor, _notifications) = saved_actor(store, table).await?;
         // Bob returned to the lobby and kept his seat.
         let (bob, _frames) = Session::new(bob_id, "Bob", 1);
