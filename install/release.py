@@ -16,9 +16,9 @@ import urllib.request
 
 
 # The installation's files that a deployment links into a staged release, so that its server can
-# check itself: `RUNTIME_LINKS` in server/src/release.rs.
+# check itself.
 RUNTIME_LINKS = (".env", "letsencrypt")
-# The manifest format and platform that the server's release verification accepts.
+# The manifest format and platform that release verification accepts.
 RELEASE_FORMAT = 2
 RELEASE_PLATFORM = "linux-amd64"
 # The text in front of the server's commit in its binary: `COMMIT_STAMP_PREFIX` in

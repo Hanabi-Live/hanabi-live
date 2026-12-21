@@ -90,7 +90,6 @@ mod operations;
 mod operations_tests;
 mod public_http;
 mod query;
-mod release;
 mod restart;
 mod routing;
 mod server;

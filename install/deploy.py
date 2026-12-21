@@ -353,7 +353,7 @@ def prepare(root, staged):
     link_runtime(root, staged)
     subprocess.run([str(staged / "hanabi-live"), "--check-startup"], cwd=staged, check=True)
     # The status command refuses a database newer than the release.
-    status = subprocess.run([str(staged / "hanabi-live"), "migrate", "status"],
+    status = subprocess.run([str(staged / "hanabi-live"), "migrate", "status"], cwd=staged,
                             check=True, capture_output=True, text=True).stdout
     print(status, end="", flush=True)
     pending = [line for line in status.splitlines() if line.startswith("Pending: ")]
@@ -574,7 +574,7 @@ def deploy(root, archive, check, apply_migrations):
                 await_stop()
             if pending:
                 phase("migrating")
-                subprocess.run([str(staged / "hanabi-live"), "migrate", "apply"], check=True)
+                subprocess.run([str(staged / "hanabi-live"), "migrate", "apply"], cwd=staged, check=True)
                 # The startup check reads the live tables only once no migration is pending.
                 subprocess.run([str(staged / "hanabi-live"), "--check-startup"], cwd=staged, check=True)
             phase("publishing")
