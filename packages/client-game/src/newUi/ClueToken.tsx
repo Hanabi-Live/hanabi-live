@@ -79,6 +79,9 @@ export function getClueMarkerColor(marker: ClueMarkerView): string {
  */
 const CLUE_EMOJI_FONT_PER_SIZE = 0.55;
 
+/** The font size of the label of a clue on a token, such as its rank, per the token's width. */
+const CLUE_LABEL_FONT_PER_SIZE = 0.66;
+
 /**
  * The text on a clue token: the clue's number, the animal of a hidden clue, and none for a color.
  */
@@ -101,6 +104,16 @@ export function getClueMarkerLabel(marker: ClueMarkerView): string {
 /** The size of the badge on the edge of a clue token, per the token's width. */
 const CLUE_BADGE_SIZE_PER_SIZE = 0.5;
 
+/**
+ * How far the badge sticks out past the right and the bottom of the token, and its font size, per
+ * the badge's width.
+ */
+const CLUE_BADGE = {
+  outRight: 0.3,
+  outBottom: 0.15,
+  font: 0.75,
+} as const;
+
 /** A badge on the lower-right edge of a clue token: a light mark on dark ink, or a fill. */
 function ClueBadge({
   badge,
@@ -114,11 +127,11 @@ function ClueBadge({
     <span
       className="tw:absolute tw:box-border tw:flex tw:items-center tw:justify-center tw:rounded-full tw:border-2 tw:border-solid tw:border-white tw:bg-card-ink tw:font-black tw:leading-none tw:text-white"
       style={{
-        right: -badgeSize * 0.3,
-        bottom: -badgeSize * 0.15,
+        right: -badgeSize * CLUE_BADGE.outRight,
+        bottom: -badgeSize * CLUE_BADGE.outBottom,
         width: badgeSize,
         height: badgeSize,
-        fontSize: badgeSize * 0.75,
+        fontSize: badgeSize * CLUE_BADGE.font,
         ...(badge.type === "fill" && { background: badge.fill }),
       }}
     >
@@ -284,7 +297,7 @@ export function ClueToken({
       </svg>
       <span
         className="tw:absolute tw:inset-0 tw:flex tw:items-center tw:justify-center tw:font-extrabold tw:leading-none tw:text-card-ink"
-        style={{ fontSize: size * 0.66 }}
+        style={{ fontSize: size * CLUE_LABEL_FONT_PER_SIZE }}
       >
         {marker.type === "sound" ? (
           <AnimalEmoji

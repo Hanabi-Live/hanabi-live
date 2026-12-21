@@ -53,7 +53,6 @@ export const CLUE_EDGE_WIDTH = 2;
 /** The color of the rail and of the ring around the giver's name, and of the edge around them. */
 export const CLUE_RAIL_COLOR = "white";
 export const CLUE_EDGE_COLOR = "black";
-const CLUE_EDGE_CLASS = "tw:stroke-[black]";
 
 /**
  * The rail's arrowhead, in CSS pixels: a broad head with a notch in its back, so that it reads as
@@ -225,11 +224,11 @@ export function ClueRail({
       {/* The rail is white for every clue, since its token shows the clue. The dark edge keeps it
           visible on the table. */}
       <path
-        className={CLUE_EDGE_CLASS}
         data-clue-rail-edge
         data-clue-rail-line
         fill="none"
         pathLength={1}
+        stroke={CLUE_EDGE_COLOR}
         strokeDasharray={1}
         strokeWidth={CLUE_RAIL_WIDTH + 2 * CLUE_EDGE_WIDTH}
       />
@@ -244,9 +243,10 @@ export function ClueRail({
       />
       {/* The arrowhead grows from its own center when it pops in. */}
       <polygon
-        className={`${CLUE_EDGE_CLASS} tw:origin-center tw:[transform-box:fill-box]`}
+        className="tw:origin-center tw:[transform-box:fill-box]"
         data-clue-rail-head
         fill={CLUE_RAIL_COLOR}
+        stroke={CLUE_EDGE_COLOR}
         strokeLinejoin="round"
         strokeWidth={CLUE_EDGE_WIDTH}
       />
