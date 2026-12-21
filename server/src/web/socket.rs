@@ -124,13 +124,10 @@ impl Account {
     }
 }
 
+/// What a new connection learns about its account before it registers.
 pub(super) struct Bootstrap {
-    pub(super) name: String,
-    pub(super) normalized_name: String,
-    pub(super) bot: bool,
     pub(super) blocks: Vec<UserId>,
     pub(super) welcome: hanabi_protocol::Welcome,
-    pub(super) initial: Vec<Frame>,
 }
 
 /// The User-Agent header of a request, cut to `MAX_USER_AGENT_CHARS`, if it has one that is text.
@@ -141,19 +138,12 @@ fn user_agent(headers: &HeaderMap) -> Option<String> {
 
 pub(super) async fn bootstrap(
     app: &App,
-    account: Account,
+    account: &Account,
     ip: IpAddr,
     user_agent: Option<&str>,
 ) -> Result<Bootstrap> {
     let pool = &app.store.primary;
-    let Account {
-        id,
-        name,
-        normalized_name,
-        created,
-        bot,
-        session_version: _,
-    } = account;
+    let id = account.id;
     let (settings, friends, blocked, blocks, muted) = tokio::try_join!(
         lobby::get_settings(pool, id),
         lobby::friends(pool, id),
@@ -164,12 +154,12 @@ pub(super) async fn bootstrap(
     let welcome = hanabi_protocol::Welcome {
         user: hanabi_protocol::UserRef {
             user_id: id,
-            username: name.clone().into(),
+            username: account.name.as_str().into(),
         },
         muted,
         // A developer makes new accounts all the time, so a development server skips the tutorial.
         first_time_user: !app.public.is_dev
-            && OffsetDateTime::now_utc() - created < FIRST_TIME_USER_WINDOW,
+            && OffsetDateTime::now_utc() - account.created < FIRST_TIME_USER_WINDOW,
         settings,
         friends,
         blocked,
@@ -186,17 +176,7 @@ pub(super) async fn bootstrap(
     )
     .execute(pool)
     .await?;
-    Ok(Bootstrap {
-        name,
-        normalized_name,
-        bot,
-        blocks,
-        welcome,
-        initial: vec![frame(
-            hanabi_protocol::event::LOBBY_STATUS,
-            hanabi_protocol::LobbyStatus::Loading {},
-        )],
-    })
+    Ok(Bootstrap { blocks, welcome })
 }
 
 /// The lobby's past chat and the user's recent variants, which read the archive, so that the
@@ -299,7 +279,6 @@ struct Admission {
     upgrade: WebSocketUpgrade,
     client: ClientKind,
     version: String,
-    id: UserId,
     account: Account,
     generation: u64,
     slots: (
@@ -471,7 +450,6 @@ async fn admit(
         upgrade,
         client,
         version: query.version.unwrap_or_default(),
-        id,
         account,
         generation,
         slots: (slot, network_slot),
@@ -489,7 +467,6 @@ pub(super) async fn websocket(
         upgrade,
         client,
         version,
-        id,
         account,
         generation,
         slots,
@@ -497,6 +474,7 @@ pub(super) async fn websocket(
         Ok(admission) => admission,
         Err(response) => return response,
     };
+    let id = account.id;
     let ip = address.ip();
     let user_agent = user_agent(&headers);
     // Only the website sends a version.
@@ -723,13 +701,12 @@ async fn connection(
     user_agent: Option<String>,
 ) -> Result<()> {
     let id = account.id;
-    let session_version = account.session_version;
     let admission = app
         .lifecycle
         .admit()
         .await
         .map_err(crate::errors::Fault::from)?;
-    let data = match bootstrap(&app, account, ip, user_agent.as_deref()).await {
+    let data = match bootstrap(&app, &account, ip, user_agent.as_deref()).await {
         Ok(data) => data,
         Err(error) => {
             let _ = send_error_and_close(
@@ -743,10 +720,10 @@ async fn connection(
     let (session, outgoing) = Session::with_token(
         Identity {
             user: id,
-            name: data.name,
-            normalized_name: data.normalized_name,
+            name: account.name,
+            normalized_name: account.normalized_name,
             ip,
-            bot: data.bot,
+            bot: account.bot,
         },
         generation,
         app.lifecycle.connection_token(),
@@ -775,7 +752,10 @@ async fn connection(
             session: session.clone(),
             blocks: data.blocks.into_iter().collect(),
             welcome: data.welcome,
-            initial: data.initial,
+            initial: vec![frame(
+                hanabi_protocol::event::LOBBY_STATUS,
+                hanabi_protocol::LobbyStatus::Loading {},
+            )],
             reply,
         })
         .await?;
@@ -791,7 +771,7 @@ async fn connection(
         }
         // A sign-out or a ban closes only the connections that the hub has registered. One of
         // them could have come while this connection started, so it checks again now.
-        if !still_allowed(&app.store.primary, id, session_version, session.ip).await? {
+        if !still_allowed(&app.store.primary, id, account.session_version, session.ip).await? {
             tracing::warn!(
                 "Ending a connection for account {id}: its session ended or its IP was banned \
                  while it started."

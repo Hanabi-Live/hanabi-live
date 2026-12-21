@@ -1,6 +1,5 @@
 use super::socket::{Account, MAX_USER_AGENT_CHARS, bootstrap, load_lobby};
 use super::*;
-use crate::transport::test_frame;
 use crate::{
     errors::CommandError,
     lobby::{self, Publication},
@@ -869,11 +868,11 @@ async fn game_archive_locks_do_not_block_authentication_and_deferred_errors_are_
         .execute(&mut *lock)
         .await
         .unwrap();
-    let prepared = tokio::time::timeout(
+    tokio::time::timeout(
         Duration::from_secs(1),
         bootstrap(
             &fixture.app,
-            test_account(&fixture, user).await,
+            &test_account(&fixture, user).await,
             std::net::Ipv4Addr::LOCALHOST.into(),
             None,
         ),
@@ -881,10 +880,6 @@ async fn game_archive_locks_do_not_block_authentication_and_deferred_errors_are_
     .await
     .expect("Archive reads blocked the welcome")
     .unwrap();
-    assert_eq!(
-        prepared.initial,
-        vec![test_frame("lobbyStatus", json!({"type":"loading"}))]
-    );
     let slots = fixture
         .app
         .lobby_slots
