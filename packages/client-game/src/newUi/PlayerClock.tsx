@@ -29,19 +29,21 @@ import type { Seat, TurnWarning } from "./viewTypes.ts";
 export function PlayerClock({
   seat,
   underName,
-  pauseAction,
-  pauseSent,
-  onPause,
+  pause,
 }: {
   readonly seat: Seat;
 
   /** Whether the clock is under the name, where it lines up with the name's text. */
   readonly underName: boolean;
 
-  /** What the pause button beside the clock does. Only the viewer's own clock has one. */
-  readonly pauseAction: PauseAction | undefined;
-  readonly pauseSent: boolean;
-  readonly onPause?: () => void;
+  /** The pause button beside the clock. Only the viewer's own clock has one. */
+  readonly pause?: {
+    /** What the button does. */
+    readonly action: PauseAction;
+    /** Whether the server has not yet answered our pause. */
+    readonly sent: boolean;
+    readonly onPause: () => void;
+  };
 }): React.JSX.Element | undefined {
   const seatClock = seat.clock;
   const { playerIndex } = seat;
@@ -99,12 +101,12 @@ export function PlayerClock({
         {lowTime && <LowTimeFlash />}
         <span className="tw:relative">{millisecondsToClockString(time)}</span>
       </span>
-      {pauseAction !== undefined && (
+      {pause !== undefined && (
         <PauseButton
-          action={pauseAction}
+          action={pause.action}
           // Only a pause waits for the server. A queued pause shows at once.
-          disabled={pauseSent && pauseAction === "pause"}
-          onPause={onPause}
+          disabled={pause.sent && pause.action === "pause"}
+          onPause={pause.onPause}
         />
       )}
     </span>
@@ -167,7 +169,7 @@ function PauseButton({
 }: {
   readonly action: PauseAction;
   readonly disabled: boolean;
-  readonly onPause: (() => void) | undefined;
+  readonly onPause: () => void;
 }): React.JSX.Element {
   const reducedMotion = useReducedMotion();
   const queued = action === "unqueue";

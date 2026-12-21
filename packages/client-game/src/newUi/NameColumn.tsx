@@ -144,12 +144,7 @@ export function NameColumnSizer({
                 />
               )}
             </ClueButtonSlot>
-            <PlayerClock
-              pauseAction={undefined}
-              pauseSent={false}
-              seat={firstSeat}
-              underName
-            />
+            <PlayerClock seat={firstSeat} underName />
           </>
         )}
       </div>

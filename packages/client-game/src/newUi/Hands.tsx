@@ -1149,9 +1149,15 @@ function Hand({
           <ClueButtonSlot>{clueButton}</ClueButtonSlot>
         )}
         <PlayerClock
-          onPause={props.onPause}
-          pauseAction={seat.you ? props.pauseAction : undefined}
-          pauseSent={props.pauseSent}
+          pause={
+            seat.you && props.pauseAction !== undefined
+              ? {
+                  action: props.pauseAction,
+                  sent: props.pauseSent,
+                  onPause: props.onPause,
+                }
+              : undefined
+          }
           seat={seat}
           underName={props.nameColumnWidth !== undefined}
         />
