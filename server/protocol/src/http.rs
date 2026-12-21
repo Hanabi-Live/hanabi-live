@@ -277,9 +277,9 @@ pub struct AchievementUnlocked {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TextPart {
     pub text: String,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "is_false")]
     pub highlighted: bool,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "is_false")]
     pub done: bool,
 }
 
