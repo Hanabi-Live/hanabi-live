@@ -74,6 +74,10 @@ function isSameClue(a: Clue | undefined, b: Clue): boolean {
     : a?.type === "rank" && b.type === "rank" && a.value === b.value;
 }
 
+/** The small round buttons at the top of the drawer: the flashlight and the actions. */
+const ROUND_BUTTON_CLASS =
+  "tw:flex tw:size-[28px] tw:shrink-0 tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-full tw:border-0 tw:bg-transparent tw:text-[13px]";
+
 /** Where the drawer opens, from the hand. */
 type DrawerSide = "right" | "below";
 
@@ -412,7 +416,7 @@ export function ClueMenu({
           <button
             aria-label={`Show ${name}'s view of their hand after the clue`}
             aria-pressed={cluePreview}
-            className={`tw:flex tw:size-[28px] tw:shrink-0 tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-full tw:border-0 tw:bg-transparent tw:text-[13px] ${FADE_LAYER_PARENT_CLASS} ${
+            className={`${ROUND_BUTTON_CLASS} ${FADE_LAYER_PARENT_CLASS} ${
               cluePreview
                 ? "tw:text-card-ink"
                 : "tw:text-game-muted tw:hover:bg-white/10 tw:hover:text-game-text"
@@ -440,7 +444,7 @@ export function ClueMenu({
           </button>
           <button
             aria-label={`Show ${name}'s actions`}
-            className="tw:flex tw:size-[28px] tw:shrink-0 tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-full tw:border-0 tw:bg-transparent tw:text-[13px] tw:text-game-muted tw:hover:bg-white/10 tw:hover:text-game-text"
+            className={`${ROUND_BUTTON_CLASS} tw:text-game-muted tw:hover:bg-white/10 tw:hover:text-game-text`}
             onClick={onShowActions}
             ref={tooltipRef(`Show ${name}'s actions`)}
             type="button"
