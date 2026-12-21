@@ -20,6 +20,9 @@ import { getOtherScoresSeed } from "./historyHash.ts";
 import { replayVisibility } from "./replayVisibility.ts";
 import { sendReattend } from "./tables/tableActions.ts";
 
+/** A "/replay" or "/shared-replay" path, as a regular expression. */
+const REPLAY_PATH_PATTERN = `(?:${PATH.REPLAY}|${PATH.SHARED_REPLAY})`;
+
 /** The server's answer to a request to go to a table. */
 type GotoReply =
   { readonly ok: true } | { readonly ok: false; readonly refused: boolean };
@@ -143,9 +146,10 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
 
   // Automatically join a pre-game if we are using a "/pre-game/123" URL. If we already joined it or
   // were spectating it (such as before a page refresh), go back to it instead.
-  const preGameTableId = /\/pre-game\/(?<tableId>\d+)/u.exec(
-    globalThis.location.pathname,
-  )?.groups?.["tableId"];
+  const preGameTableId = new RegExp(
+    String.raw`${PATH.PRE_GAME}/(?<tableId>\d+)`,
+    "u",
+  ).exec(globalThis.location.pathname)?.groups?.["tableId"];
   if (preGameTableId !== undefined) {
     const tableId = parseTableId(preGameTableId);
     if (tableId !== undefined) {
@@ -189,9 +193,10 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
 
   // Automatically spectate a game if we are using a "/game/123" URL (or reattend it if we are one
   // of its players). We can also shadow a player in a seat with "/game/123/shadow/0".
-  const gameTableId = /\/game\/(?<tableId>\d+)/u.exec(
-    globalThis.location.pathname,
-  )?.groups?.["tableId"];
+  const gameTableId = new RegExp(
+    String.raw`${PATH.GAME}/(?<tableId>\d+)`,
+    "u",
+  ).exec(globalThis.location.pathname)?.groups?.["tableId"];
   if (gameTableId !== undefined) {
     const tableId = parseTableId(gameTableId);
     if (tableId !== undefined) {
@@ -225,9 +230,10 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
   }
 
   // Automatically go into a replay if we are using a "/(shared-)?replay/123" URL.
-  const gameIdString = /\/(?:shared-)?replay\/(?<gameId>\d+)/u.exec(
-    globalThis.location.pathname,
-  )?.groups?.["gameId"];
+  const gameIdString = new RegExp(
+    String.raw`${REPLAY_PATH_PATTERN}/(?<gameId>\d+)`,
+    "u",
+  ).exec(globalThis.location.pathname)?.groups?.["gameId"];
   if (gameIdString !== undefined) {
     const gameId = parseIntSafe(gameIdString);
     if (gameId !== undefined && gameId > 0) {
@@ -256,9 +262,10 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
   // "/shared-replay-json/string" URL.
   const gameJsonStringCompressed =
     // The text has the game's recipe, such as "r-y-g-b-p.rev_2crit".
-    /\/(?:shared-)?replay-json\/(?<gameJson>[\w,\-.]+)$/u.exec(
-      globalThis.location.pathname,
-    )?.groups?.["gameJson"];
+    new RegExp(
+      String.raw`${REPLAY_PATH_PATTERN}-json/(?<gameJson>[\w,\-.]+)$`,
+      "u",
+    ).exec(globalThis.location.pathname)?.groups?.["gameJson"];
   if (gameJsonStringCompressed !== undefined) {
     // The server expects the uncompressed JSON.
     const gameJsonString = expand(gameJsonStringCompressed);
@@ -305,7 +312,7 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
   // Without a warning, a replay link that we cannot read would leave us in the lobby with no
   // reason.
   if (
-    /^\/(?:shared-)?replay(?:-json)?(?:\/|$)/u.test(
+    new RegExp(`^${REPLAY_PATH_PATTERN}(?:-json)?(?:/|$)`, "u").test(
       globalThis.location.pathname,
     )
   ) {
@@ -327,9 +334,10 @@ function parseTableId(text: string): TableId | undefined {
 
 /** Replaces a "/game/123" or "/pre-game/123" path for the given table with the lobby path. */
 export function leaveTableLink(tableId: number): void {
-  const tableIdString = /^(?:\/game|\/pre-game)\/(?<tableId>\d+)(?:\/|$)/u.exec(
-    globalThis.location.pathname,
-  )?.groups?.["tableId"];
+  const tableIdString = new RegExp(
+    String.raw`^(?:${PATH.GAME}|${PATH.PRE_GAME})/(?<tableId>\d+)(?:/|$)`,
+    "u",
+  ).exec(globalThis.location.pathname)?.groups?.["tableId"];
   if (tableIdString !== undefined && parseIntSafe(tableIdString) === tableId) {
     setBrowserAddressBarPath(PATH.LOBBY);
   }
