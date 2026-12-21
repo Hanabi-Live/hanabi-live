@@ -73,13 +73,13 @@ impl RecipeSuits {
             if id == UNKNOWN_SUIT_ID {
                 continue;
             }
-            let dark_suffix = hanabi_protocol::dark_suit_suffix();
             // The catalog makes each dark suit from its light suit, so only a light ID needs a
             // check.
             if !hanabi_protocol::split_dark_suit_id(id).1 {
                 ensure!(
                     hanabi_protocol::is_word(id),
-                    "Suit ID {id} is not lowercase letters with an optional suffix: {dark_suffix}"
+                    "Suit ID {id} is not lowercase letters with an optional suffix: {}",
+                    hanabi_protocol::dark_suit_suffix()
                 );
                 ensure!(
                     !RankRule::is_reserved_code(id),
@@ -203,6 +203,7 @@ pub(crate) fn catalog_entry(
 
     let has = |flag| parsed.flags.contains(&flag);
     let mut stack_size = None;
+    let mut top_rank = MAX_RANK;
     if has(RecipeFlag::Sudoku) {
         if num_suits > usize::try_from(MAX_RANK)? {
             return Err(invalid_variant(
@@ -213,17 +214,12 @@ pub(crate) fn catalog_entry(
             ));
         }
         // A Sudoku stack has one card of each rank for each suit.
-        let size = i32::try_from(num_suits)?;
-        if size != MAX_RANK {
-            stack_size = Some(StackSize::try_from(size)?);
+        top_rank = i32::try_from(num_suits)?;
+        if top_rank != MAX_RANK {
+            stack_size = Some(StackSize::try_from(top_rank)?);
         }
     }
 
-    let top_rank = if has(RecipeFlag::Sudoku) {
-        i32::try_from(num_suits)?.min(MAX_RANK)
-    } else {
-        MAX_RANK
-    };
     // Number Mute, Synesthesia, Odds and Evens, and Sudoku change the rank clues.
     let clue_ranks: Vec<i32> = if has(RecipeFlag::NumberMute) || has(RecipeFlag::Synesthesia) {
         Vec::new()
@@ -515,34 +511,28 @@ pub(crate) fn check_rules(
             return Err(invalid_variant(name, &format!("{flag} changes nothing.")));
         }
     }
-    for (index, suit) in recipe.suits.iter().enumerate() {
-        if !suit.flags.contains(&SuitFlag::Inverted) {
-            continue;
-        }
-        // Orange is inverted already, and so is a suit whose every rank is an inverted special
-        // rank.
-        let mut without = recipe.clone();
-        without.suits[index]
-            .flags
-            .retain(|flag| *flag != SuitFlag::Inverted);
-        if changes_nothing(without) {
-            let suit = recipe_suit_name(suit)?;
-            return Err(invalid_variant(name, &format!("{suit} changes nothing.")));
-        }
-    }
-    for (index, suit) in recipe.suits.iter().enumerate() {
-        if !suit.flags.contains(&SuitFlag::Reversed) {
-            continue;
-        }
-        let mut without = recipe.clone();
-        without.suits[index]
-            .flags
-            .retain(|flag| *flag != SuitFlag::Reversed);
-        let plays_the_same = build(&without.to_string())
-            .is_ok_and(|other| Behavior::of(&other).mirrored(index) == behavior);
-        if plays_the_same {
-            let suit = recipe_suit_name(suit)?;
-            return Err(invalid_variant(name, &format!("{suit} changes nothing.")));
+    // Orange is inverted already, and so is a suit whose every rank is an inverted special rank. A
+    // reversed suit plays the same as a normal one when its mirror image does.
+    for suit_flag in [SuitFlag::Inverted, SuitFlag::Reversed] {
+        for (index, suit) in recipe.suits.iter().enumerate() {
+            if !suit.flags.contains(&suit_flag) {
+                continue;
+            }
+            let mut without = recipe.clone();
+            without.suits[index].flags.retain(|flag| *flag != suit_flag);
+            let plays_the_same = build(&without.to_string()).is_ok_and(|other| {
+                let other = Behavior::of(&other);
+                let other = if suit_flag == SuitFlag::Reversed {
+                    other.mirrored(index)
+                } else {
+                    other
+                };
+                other == behavior
+            });
+            if plays_the_same {
+                let suit = recipe_suit_name(suit)?;
+                return Err(invalid_variant(name, &format!("{suit} changes nothing.")));
+            }
         }
     }
     Ok(())
