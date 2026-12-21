@@ -10,6 +10,7 @@ import {
   getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { drawPip } from "@hanabi-live/client-core/cardArt/drawPip.ts";
+import { addEvenColorStops } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
 import { HAND_CARD_BACK_STYLE } from "@hanabi-live/client-core/cardBack.ts";
 import type { Suit, Variant } from "@hanabi-live/game";
 
@@ -354,9 +355,7 @@ function getFill(
     return colors[0];
   }
   const gradient = makeGradient();
-  for (const [i, color] of colors.entries()) {
-    gradient.addColorStop(i / (colors.length - 1), color);
-  }
+  addEvenColorStops(gradient, colors);
   return gradient;
 }
 

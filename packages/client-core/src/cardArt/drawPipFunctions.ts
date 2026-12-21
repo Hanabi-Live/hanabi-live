@@ -1,4 +1,5 @@
 import type { Pip } from "@hanabi-live/game";
+import { addEvenColorStops } from "./suitGradient.ts";
 import { tracePath } from "./tracePath.ts";
 
 type DrawFunction = (
@@ -564,9 +565,7 @@ export const DRAW_PIP_FUNCTIONS = {
     // When multiple colors are passed, create a gradient.
     const { start, end } = INFINITY_GRADIENT;
     const gradient = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
-    for (const [i, color] of colors.entries()) {
-      gradient.addColorStop(i / (colors.length - 1), color);
-    }
+    addEvenColorStops(gradient, colors);
     ctx.fillStyle = gradient;
     ctx.fill();
   },

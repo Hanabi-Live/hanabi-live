@@ -16,8 +16,8 @@ import {
 } from "@hanabi-live/client-core/cardArt/drawPip.ts";
 import type { GradientLine } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
 import {
+  addEvenColorStops,
   getCardBackgroundGradientLine,
-  getEvenColorStops,
 } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
 import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
 import type { Color, Rank, Suit, Variant } from "@hanabi-live/game";
@@ -754,9 +754,7 @@ function evenLinearGradient(
 ) {
   const grad = ctx.createLinearGradient(line.x0, line.y0, line.x1, line.y1);
 
-  for (const { offset, color } of getEvenColorStops(colors)) {
-    grad.addColorStop(offset, color);
-  }
+  addEvenColorStops(grad, colors);
 
   return grad;
 }

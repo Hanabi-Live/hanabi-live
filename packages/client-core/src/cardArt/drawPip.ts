@@ -8,6 +8,7 @@ import {
   NO_SHADOW_COLOR,
 } from "./constants.ts";
 import { DRAW_PIP_FUNCTIONS } from "./drawPipFunctions.ts";
+import { addEvenColorStops } from "./suitGradient.ts";
 
 /** The scale of the suit pips arranged in a ring on an unknown card and on the deck. */
 export const SUIT_PIP_SCALE = 0.4;
@@ -167,9 +168,7 @@ export function drawPip(
         DUPLICATE_PIP_RING_GRADIENT_SLANT,
         PIP_RADIUS,
       );
-      for (const [i, color] of colors.entries()) {
-        grad.addColorStop(i / (colors.length - 1), color);
-      }
+      addEvenColorStops(grad, colors);
       ctx.fillStyle = grad;
     }
 

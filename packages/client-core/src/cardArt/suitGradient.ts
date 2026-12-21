@@ -38,6 +38,16 @@ export function getEvenColorStops(
   }));
 }
 
+/** Adds colors to a canvas gradient, evenly spread as `getEvenColorStops` spreads them. */
+export function addEvenColorStops(
+  gradient: CanvasGradient,
+  colors: readonly string[],
+): void {
+  for (const { offset, color } of getEvenColorStops(colors)) {
+    gradient.addColorStop(offset, color);
+  }
+}
+
 /**
  * The line of the gradient on the background of a card of a suit with several colors, in the card's
  * units (`CARD_W` by `CARD_H`). It runs from the top-left corner to the bottom-right corner, except
