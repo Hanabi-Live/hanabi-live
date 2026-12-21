@@ -397,9 +397,7 @@ function applySettings(changed: Partial<Settings>, clearHGroupLevel: boolean) {
  * save.
  */
 function useSavedStatus(): [React.ReactNode, (saved: boolean) => void] {
-  const reducedMotion = useAppSelector(
-    (state) => state.session.settings.reducedMotion,
-  );
+  const reducedMotion = useReducedMotion();
   const [saves, setSaves] = useState(0);
   const [visible, setVisible] = useState(false);
   const [saved, setSaved] = useState(true);
