@@ -539,27 +539,30 @@ impl TableActor {
             .values()
             .filter_map(|a| a.typing_until)
             .collect::<Vec<_>>();
+        deadlines.extend(self.timer_retry);
         match &self.table.phase {
             Phase::Pregame { runtime, .. } => {
                 deadlines.extend(runtime.absent_until.values().copied());
             }
-            Phase::Replay { runtime, .. } => {
+            Phase::Replay {
+                snapshot: s,
+                runtime,
+                ..
+            } => {
                 deadlines.extend(runtime.absent_until);
                 // A leader who is away passes the lead only to someone who is present.
                 if self.audience().next().is_some() {
                     deadlines.extend(self.leader_away_until);
                 }
+                deadlines.push(after(s.idle_remaining));
             }
-            Phase::Live { .. } => {}
-        }
-        deadlines.extend(self.timer_retry);
-        match &self.table.phase {
-            Phase::Pregame { .. } => {}
-            Phase::Live { snapshot: s, .. } => {
+            Phase::Live {
+                snapshot: s,
+                runtime,
+            } => {
                 if s.game.end.is_none() {
                     deadlines.push(after(s.idle_remaining));
-                    if !matches!(&self.table.phase, Phase::Live { runtime, .. } if runtime.idle_warned)
-                    {
+                    if !runtime.idle_warned {
                         deadlines.push(after(s.idle_remaining - IDLE_WARNING_MS));
                     }
                     if s.game.options.time_control.is_some() && s.timer_started && !s.paused() {
@@ -567,7 +570,6 @@ impl TableActor {
                     }
                 }
             }
-            Phase::Replay { snapshot: s, .. } => deadlines.push(after(s.idle_remaining)),
         }
         let earliest = deadlines.iter().min().copied()?;
         Some(
