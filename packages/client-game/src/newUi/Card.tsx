@@ -329,6 +329,7 @@ function getCard3dArt({
   pipsCenterY,
   cornerParts,
   ink,
+  faceBackground = "white",
 }: {
   readonly variant: Variant;
   readonly suit: Suit | undefined;
@@ -340,17 +341,14 @@ function getCard3dArt({
   readonly pipsCenterY: number;
   readonly cornerParts: readonly CornerPart[];
   readonly ink: string | undefined;
+  /** The color of the face of a suit with one color (see `getFaceColors`). */
+  readonly faceBackground: string | undefined;
 }): Card3dArt {
   let background: readonly string[];
   if (suit === undefined) {
     background = [resolveColor("var(--card-face-unknown)")];
   } else if (suit.fillColors === undefined) {
-    background = [
-      resolveColor(
-        getFaceColors(variant, suit, rank, colorblindMode).background
-          ?? "white",
-      ),
-    ];
+    background = [resolveColor(faceBackground)];
   } else {
     background = suit.fillColors.map((color) =>
       resolveColor(getFaceTint(color)),
@@ -650,6 +648,7 @@ export function CardFace({
     pipsCenterY,
     cornerParts,
     ink: faceColors.ink,
+    faceBackground: faceColors.background,
   });
   // The 3D card paints the face, so the face's element has no paint.
   const flatStyle: React.CSSProperties = { color: faceColors.ink };
@@ -664,6 +663,7 @@ export function CardFace({
   // A card drawn in 3D shows its edge as a strip under its face (see "card3d.ts"). Its borders go
   // around the face and the strip, so that they do not cover the strip.
   const edgeHeight = width * CARD_3D_EDGE_PER_WIDTH;
+  const cornerRadius = getCardCornerRadius(width);
 
   const face = (
     <div
@@ -711,7 +711,7 @@ export function CardFace({
       style={{
         width,
         height,
-        borderRadius: getCardCornerRadius(width),
+        borderRadius: cornerRadius,
         ...flatStyle,
         ...leanStyle,
         opacity: trash ? TRASH_CARD_OPACITY : 1,
@@ -723,7 +723,7 @@ export function CardFace({
         className={`tw:pointer-events-none tw:absolute tw:inset-x-0 tw:top-0 ${border}`}
         style={{
           bottom: -edgeHeight,
-          borderRadius: getCardCornerRadius(width),
+          borderRadius: cornerRadius,
         }}
       />
       {suit !== undefined && suit.clueColors.length > 1 && (
@@ -788,7 +788,7 @@ export function CardFace({
           aria-hidden="true"
           className={`tw:pointer-events-none tw:absolute tw:inset-0 tw:backdrop-blur-lg tw:transition-transform ${CARD_RISE_TIMING_CLASS}`}
           style={{
-            borderRadius: getCardCornerRadius(width),
+            borderRadius: cornerRadius,
             transform: `translateY(${-raise}px)`,
           }}
         />
@@ -825,7 +825,7 @@ export function CardFace({
           className="tw:absolute tw:inset-x-0 tw:top-0 tw:outline-4 tw:outline-offset-4 tw:outline-white"
           style={{
             bottom: -edgeHeight,
-            borderRadius: getCardCornerRadius(width),
+            borderRadius: cornerRadius,
             ...getOpacityFadeStyle(highlighted, reducedMotion),
           }}
         />
