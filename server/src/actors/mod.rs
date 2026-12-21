@@ -162,7 +162,7 @@ impl Drop for Allocation {
     }
 }
 #[derive(Clone, PartialEq)]
-pub struct TableView {
+struct TableView {
     players: Vec<UserId>,
     /// The table's owner, or a replay's leader.
     owner: UserId,
@@ -197,7 +197,7 @@ struct Entry {
 }
 /// What a connected user is doing. The hub keeps it with the user's table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Status {
+enum Status {
     Lobby,
     Pregame,
     Playing,
@@ -232,22 +232,17 @@ impl Presence {
 /// and sends it with the user's table commands.
 pub type Blocks = Arc<BTreeSet<UserId>>;
 pub struct Effects {
-    pub table: TableId,
-    pub view: TableView,
+    table: TableId,
+    view: TableView,
     /// The users whom the table keeps as attendees, connected or not. The table publishes them so
     /// that the hub wakes only the tables of a user who connects or leaves.
-    pub attendees: BTreeSet<UserId>,
-    pub statuses: Vec<(Arc<Session>, Status, Option<TableId>)>,
-    pub messages: Vec<(Arc<Session>, Frame)>,
+    attendees: BTreeSet<UserId>,
+    statuses: Vec<(Arc<Session>, Status, Option<TableId>)>,
+    messages: Vec<(Arc<Session>, Frame)>,
 }
 impl Effects {
     /// Shows the table to a user who enters it, at the given stage.
-    pub fn enter(
-        &mut self,
-        session: Arc<Session>,
-        status: Status,
-        stage: hanabi_protocol::TableStage,
-    ) {
+    fn enter(&mut self, session: Arc<Session>, status: Status, stage: hanabi_protocol::TableStage) {
         self.statuses
             .push((session.clone(), status, Some(self.table)));
         self.messages.push((
@@ -262,7 +257,7 @@ impl Effects {
         ));
     }
     /// Sends a user who leaves the table back to the lobby.
-    pub fn leave(&mut self, session: Arc<Session>) {
+    fn leave(&mut self, session: Arc<Session>) {
         self.statuses.push((session.clone(), Status::Lobby, None));
         self.messages.push((
             session,
@@ -405,40 +400,6 @@ pub(crate) fn client_message(name: &str, data: &Value) -> Result<ClientRequest> 
     ClientRequest::decode(name, &data)?.with_context(|| format!("Unregistered command {name}"))
 }
 
-#[cfg(test)]
-pub(crate) fn test_table() -> hanabi_protocol::Table {
-    hanabi_protocol::Table {
-        table_id: TableId::new(1).unwrap(),
-        settings: hanabi_protocol::TableSettings::named("test"),
-        variant_name: hanabi_protocol::DEFAULT_VARIANT_NAME.into(),
-        owner: hanabi_protocol::UserRef {
-            user_id: UserId::new(1).unwrap(),
-            username: "test".into(),
-        },
-        password_protected: false,
-        player_names: vec!["test".into()],
-        phase: hanabi_protocol::TablePhase::Pregame {},
-        spectators: vec![],
-    }
-}
-#[cfg(test)]
-pub(crate) fn test_welcome() -> hanabi_protocol::Welcome {
-    hanabi_protocol::Welcome {
-        user: hanabi_protocol::UserRef {
-            user_id: UserId::new(1).unwrap(),
-            username: "test".into(),
-        },
-        muted: false,
-        first_time_user: false,
-        settings: hanabi_protocol::Settings::default(),
-        friends: vec![],
-        blocked: vec![],
-        playing_at_tables: vec![],
-        spectating_at_tables: vec![],
-        users: vec![],
-        tables: vec![],
-    }
-}
 /// The part of a game that a client requests as it loads one: first the setup, then the state.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum GameInfo {

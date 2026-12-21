@@ -1,4 +1,5 @@
 use super::chat::TABLE_CHAT_LIMIT;
+use super::tests::test_welcome;
 use super::*;
 use crate::errors::{CommandError, CommandResult};
 use crate::{accounts::test_support::TestDb, state::LiveState, transport::Outbound};

@@ -32,6 +32,39 @@ use time::{Duration as TimeDuration, OffsetDateTime};
 use tokio::sync::{Notify, Semaphore, mpsc, oneshot};
 use tokio_util::task::TaskTracker;
 
+fn test_table() -> hanabi_protocol::Table {
+    hanabi_protocol::Table {
+        table_id: TableId::new(1).unwrap(),
+        settings: hanabi_protocol::TableSettings::named("test"),
+        variant_name: hanabi_protocol::DEFAULT_VARIANT_NAME.into(),
+        owner: hanabi_protocol::UserRef {
+            user_id: UserId::new(1).unwrap(),
+            username: "test".into(),
+        },
+        password_protected: false,
+        player_names: vec!["test".into()],
+        phase: hanabi_protocol::TablePhase::Pregame {},
+        spectators: vec![],
+    }
+}
+pub(super) fn test_welcome() -> hanabi_protocol::Welcome {
+    hanabi_protocol::Welcome {
+        user: hanabi_protocol::UserRef {
+            user_id: UserId::new(1).unwrap(),
+            username: "test".into(),
+        },
+        muted: false,
+        first_time_user: false,
+        settings: hanabi_protocol::Settings::default(),
+        friends: vec![],
+        blocked: vec![],
+        playing_at_tables: vec![],
+        spectating_at_tables: vec![],
+        users: vec![],
+        tables: vec![],
+    }
+}
+
 #[test]
 fn table_names_allow_owner_defaults_but_reject_markup_and_blanks() {
     for name in ["Alice's table", "Ren\u{e9}'s table", "Rene\u{301}'s table"] {
