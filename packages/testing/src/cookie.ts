@@ -10,7 +10,6 @@ const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 export function decodeSessionCookie(
   encoded: string,
   secret: string,
-  now = Math.floor(Date.now() / 1000),
 ): UserId | undefined {
   const match =
     /^(?<message>(?<id>\d+)\.(?<timestamp>\d+)\.\d+)\.(?<signature>[\w-]+)$/u.exec(
@@ -45,6 +44,7 @@ export function decodeSessionCookie(
   }
   const id = Number(idText);
   const timestamp = Number(timestampText);
+  const now = Math.floor(Date.now() / 1000);
   return id < 1
     || id > 2_147_483_647
     || timestamp < now - SESSION_MAX_AGE_SECONDS
