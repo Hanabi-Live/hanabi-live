@@ -222,15 +222,12 @@ impl TableActor {
             "A solo replay cannot change its leader."
         );
         let mut next = self.candidate();
-        next.owner = owner.clone();
+        next.set_owner(owner.clone());
         if next.is_pregame() {
             let seat = next
                 .seat_of(owner.user_id)
                 .context("New leader is missing from pregame players")?;
             pregame_mut(&mut next)?.0.swap(0, seat);
-        }
-        if let Phase::Replay { replay, .. } = &mut next.phase {
-            replay.set_leader(owner.user_id);
         }
         let notice = if owner.user_id == session.user {
             format!("{} has taken table ownership.", session.name)

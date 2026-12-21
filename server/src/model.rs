@@ -329,6 +329,13 @@ pub fn hypothetical_bytes(actions: &[HypotheticalEvent]) -> Result<usize> {
     })
 }
 impl TableSnapshot {
+    /// Makes `owner` the table's owner. In a replay, they also lead it.
+    pub fn set_owner(&mut self, owner: UserRef) {
+        if let Phase::Replay { replay, .. } = &mut self.phase {
+            replay.set_leader(owner.user_id);
+        }
+        self.owner = owner;
+    }
     /// Updates the cached game totals of the pregame players in `users`, whose totals `counts`
     /// holds (a missing user has none). Returns whether any total changed.
     pub fn set_game_counts(

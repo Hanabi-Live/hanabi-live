@@ -382,9 +382,9 @@ impl TableActor {
             self.leader_away_until = None;
             return None;
         }
-        let Phase::Replay { replay, .. } = &mut next.phase else {
+        if !next.is_replay() {
             return None;
-        };
+        }
         // The deadline stays until the leader is present, so that a failed save does not restart
         // it.
         if now
@@ -400,8 +400,7 @@ impl TableActor {
             .chain(joining)
             .map(|session| session.user_ref())
             .next()?;
-        replay.set_leader(successor.user_id);
-        next.owner = successor.clone();
+        next.set_owner(successor.clone());
         Some(successor)
     }
     /// Tells the audience, apart from `except`, who leads the replay now.

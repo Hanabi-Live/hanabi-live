@@ -339,10 +339,7 @@ impl TableActor {
             && next.owner.user_id == session.user
             && let Some(a) = self.audience().find(|a| a.session.user != session.user)
         {
-            next.owner = a.session.user_ref();
-            if let Phase::Replay { replay, .. } = &mut next.phase {
-                replay.set_leader(next.owner.user_id);
-            }
+            next.set_owner(a.session.user_ref());
             successor = Some(next.owner.clone());
         }
         self.persist(next).await?;
