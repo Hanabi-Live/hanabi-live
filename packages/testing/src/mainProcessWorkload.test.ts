@@ -4,10 +4,10 @@ import { expect, test } from "bun:test";
 import { assertDefined } from "complete-common";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
+import { databaseDescribe } from "./databaseDescribe.ts";
 import type { SocketClient } from "./mainProcessSupport.ts";
 import {
   createTable,
-  databaseDescribe,
   entersGame,
   loadGame,
   login,

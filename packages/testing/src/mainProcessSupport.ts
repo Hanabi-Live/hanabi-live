@@ -13,10 +13,9 @@ import {
   unpackServerFrame,
   VERSION,
 } from "@hanabi-live/data";
-import { describe, expect } from "bun:test";
 import { assertDefined } from "complete-common";
 import { WebSocket } from "ws";
-import type { z } from "zod";
+import { z } from "zod";
 import { decodeSessionCookie, SESSION_COOKIE_NAME } from "./cookie.ts";
 import { serverFrameViolation } from "./serverFrames.ts";
 import type { ServerRoot } from "./serverRoot.ts";
@@ -33,11 +32,6 @@ export function ourPlayerIndex(
 ): number | undefined {
   return "ourPlayerIndex" in init.mode ? init.mode.ourPlayerIndex : undefined;
 }
-
-export const databaseDescribe =
-  process.env["HANABI_TEST_DATABASE_URL"] === undefined
-    ? describe.skip
-    : describe;
 
 export interface SocketClient {
   socket: WebSocket;
@@ -96,17 +90,23 @@ export async function login(
     }),
     signal: AbortSignal.timeout(10_000),
   });
-  expect(response.status).toBe(200);
-  const body: unknown = await response.json();
+  if (response.status !== 200) {
+    throw new Error(`Login of ${username} failed: ${response.status}`);
+  }
+  const body = z
+    .strictObject({
+      userId: z.number(),
+      username: z.string(),
+    })
+    .parse(await response.json());
   const cookie = response.headers
     .getSetCookie()
     .find((value) => value.startsWith(`${SESSION_COOKIE_NAME}=`))
     ?.split(";", 1)[0];
   assertDefined(cookie, "Login did not return a session cookie.");
-  expect(body).toEqual({
-    userId: cookieUserId(cookie),
-    username,
-  });
+  if (body.userId !== cookieUserId(cookie) || body.username !== username) {
+    throw new Error(`Login of ${username} returned: ${JSON.stringify(body)}`);
+  }
   return cookie;
 }
 

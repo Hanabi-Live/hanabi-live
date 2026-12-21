@@ -11,12 +11,12 @@ import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { liveTables } from "./database.ts";
+import { databaseDescribe } from "./databaseDescribe.ts";
 import type { SocketClient } from "./mainProcessSupport.ts";
 import {
   allConnected,
   closeTable,
   createTable,
-  databaseDescribe,
   entersGame,
   joinTable,
   loadGame,
