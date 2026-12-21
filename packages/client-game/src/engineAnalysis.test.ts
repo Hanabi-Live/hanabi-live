@@ -1,18 +1,9 @@
-import type { GameState } from "@hanabi-live/game";
 import { DEFAULT_VARIANT_RECIPE, defaultOptions } from "@hanabi-live/game";
 import { beforeEach, expect, test, vi } from "vitest";
+import { stateAt } from "./test/segmentState.ts";
 
 const NUM_GAME_ACTIONS = 5;
 const SHOWN_SEGMENT = 3;
-
-function stateAt(segment: number): GameState {
-  return {
-    turn: {
-      segment,
-    },
-    log: [],
-  } as unknown as GameState;
-}
 
 const state = {
   finished: true,
