@@ -14,6 +14,7 @@ import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { MAX_CLUES, MAX_STRIKES } from "@hanabi-live/game";
 import { eRange } from "complete-common";
 import { useEffect, useRef } from "react";
+import type { ClueLimit } from "../clueLimit.ts";
 import { ClueTokenIcon } from "./ClueTokenIcon.tsx";
 import { PHONE_TOKENS_WIDTH, STRIKE_GAP, TOKEN_SIZES } from "./layoutSizes.ts";
 import { pulseWarning } from "./motion.ts";
@@ -26,26 +27,6 @@ import { getNoDiscardText } from "./tableView.ts";
  * strikes, so that the box is no taller than the deck. In the phone layout, they are side by side.
  */
 export const TABLE_BOX_CLASS = `tw:relative tw:box-border tw:flex tw:flex-col tw:items-center tw:justify-center tw:rounded-game-panel ${WELL_CLASS}`;
-
-/** The states of the clue count that change what the team can do, or warn before they do. */
-type ClueLimit = "max" | "one" | "none";
-
-function getClueLimit(
-  atMaxClues: boolean,
-  outOfClues: boolean,
-  oneClueLeft: boolean,
-): ClueLimit | undefined {
-  if (atMaxClues) {
-    return "max";
-  }
-  if (outOfClues) {
-    return "none";
-  }
-  if (oneClueLeft) {
-    return "one";
-  }
-  return undefined;
-}
 
 /**
  * The badge behind the clue count. It is filled only at a limit, so that a limit shows as a solid
@@ -84,19 +65,30 @@ const CLUE_LIMITS = [
  */
 function getClueTokensTooltipHtml(
   clues: number,
-  atMaxClues: boolean,
-  outOfClues: boolean,
-  oneClueLeft: boolean,
+  limit: ClueLimit | undefined,
   // When the game is over, it is no one's turn.
   turnPlayerName = "no one",
 ): string {
   const lines = [`Clue tokens: <strong>${clues}</strong> / ${MAX_CLUES}`];
-  if (outOfClues) {
+  switch (limit) {
+  case "none": {
     lines.push("No one can give a clue.");
-  } else if (oneClueLeft) {
+  
+  break;
+  }
+
+  case "one": {
     lines.push("The team has one clue left.");
-  } else if (atMaxClues) {
+  
+  break;
+  }
+
+  case "max": {
     lines.push(getNoDiscardText(turnPlayerName));
+  
+  break;
+  }
+  // No default
   }
   return lines.join("<br>");
 }
@@ -164,9 +156,7 @@ function StrikeMark({
 export function TableTokens({
   clues,
   clueStarved,
-  atMaxClues,
-  outOfClues,
-  oneClueLeft,
+  limit,
   strikes,
   strikesHidden,
   strikeSegments,
@@ -183,14 +173,8 @@ export function TableTokens({
    */
   readonly clueStarved: boolean;
 
-  /** Whether the team has every clue token, so that no one can discard. */
-  readonly atMaxClues: boolean;
-
-  /** Whether the team has too few clue tokens to give a clue. */
-  readonly outOfClues: boolean;
-
-  /** Whether the team has the clue tokens for exactly one clue. */
-  readonly oneClueLeft: boolean;
+  /** The limit that the clue count is at, if any. */
+  readonly limit: ClueLimit | undefined;
 
   readonly strikes: number;
 
@@ -218,7 +202,6 @@ export function TableTokens({
 }): React.JSX.Element {
   const reducedMotion = useReducedMotion();
   const sizes = phoneLayout ? TOKEN_SIZES.PHONE : TOKEN_SIZES.WIDE;
-  const limit = getClueLimit(atMaxClues, outOfClues, oneClueLeft);
 
   // The badge pulses as a warning when the count reaches a limit, as the deck does at its last
   // card. It does not move when the screen opens.
@@ -241,13 +224,7 @@ export function TableTokens({
         aria-label="Clue tokens"
         className="tw:flex tw:items-center tw:gap-1"
         ref={tooltipRefHtml(
-          getClueTokensTooltipHtml(
-            clues,
-            atMaxClues,
-            outOfClues,
-            oneClueLeft,
-            turnPlayerName,
-          ),
+          getClueTokensTooltipHtml(clues, limit, turnPlayerName),
           // The arrow points at the count, even when the pointer is over the icon.
           { target: "[data-clue-badge]" },
         )}

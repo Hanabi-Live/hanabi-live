@@ -8,18 +8,14 @@ import { measure } from "@hanabi-live/client-core/screenScale.ts";
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import type { CardOrder, Clue, PlayerIndex } from "@hanabi-live/game";
-import {
-  getCardsPerHand,
-  getClueCost,
-  getUnadjustedClueTokens,
-  isDiscardAllowed,
-} from "@hanabi-live/game";
+import { getCardsPerHand, getUnadjustedClueTokens } from "@hanabi-live/game";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCardClickCommand, usesSpeedrunClicks } from "../cardClicks.ts";
 import { getLastDeckOrder, getNotedStackBase } from "../cardOrders.ts";
 import * as gameChat from "../chat.ts";
 import * as clock from "../clock.ts";
 import { isClueChopMoved } from "../clueChopMove.ts";
+import { getClueLimit } from "../clueLimit.ts";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { getShownGameEnd } from "../gameEnd.ts";
 import { getArrowTargetKey } from "../highlightArrow.ts";
@@ -855,13 +851,14 @@ export function GameScreen(): React.JSX.Element {
       ? undefined
       : Math.max(endTurnNum - visibleState.turn.turnNum, 0);
 
-  const outOfClues = visibleState.clueTokens < getClueCost(variant);
+  const clueLimit = getClueLimit(visibleState.clueTokens, variant);
+  const outOfClues = clueLimit === "none";
   // The player who cannot discard at the maximum clues. It is no one's turn when the game is over.
   const turnPlayerName =
     visibleState.turn.currentPlayerIndex === undefined
       ? undefined
       : metadata.playerNames[visibleState.turn.currentPlayerIndex];
-  const atMaxClues = !isDiscardAllowed(visibleState.clueTokens, variant);
+  const atMaxClues = clueLimit === "max";
   const clueLogEntries = getClueLogEntries(
     state,
     variant,
@@ -871,9 +868,8 @@ export function GameScreen(): React.JSX.Element {
     atMaxClues,
     clues: getUnadjustedClueTokens(visibleState.clueTokens, variant),
     clueStarved: variant.clueStarved,
-    oneClueLeft: visibleState.clueTokens === getClueCost(variant),
+    limit: clueLimit,
     onShowStrike: showStrike,
-    outOfClues,
     strikes: visibleState.strikes.length,
     strikeSegments: getStrikeSegments(state, variant),
     strikesHidden: scoreHidden,

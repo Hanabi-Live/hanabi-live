@@ -20,8 +20,12 @@ vi.mock("../../arrows.ts", () => ({ hideAll: vi.fn() }));
 vi.mock("../../konvaHelpers.ts", () => ({}));
 vi.mock("../../../replay.ts", () => ({}));
 const { globals } = await import("../../UiGlobals.ts");
-const { onCurrentPlayerIndexChanged, onClueTokensOrDoubleDiscardChanged } =
-  await import("./gameInfoView.ts");
+const { LABEL_COLOR } = await import("../../constants.ts");
+const {
+  onCurrentPlayerIndexChanged,
+  onClueTokensChanged,
+  onClueTokensOrDoubleDiscardChanged,
+} = await import("./gameInfoView.ts");
 
 describe("onCurrentPlayerIndexChanged", () => {
   test("hides the turn box of the last player when the game ends", () => {
@@ -87,5 +91,37 @@ describe("onClueTokensOrDoubleDiscardChanged", () => {
 
     expect(noDiscardBorderVisible).toHaveBeenCalledWith(false);
     expect(noDoubleDiscardBorderVisible).toHaveBeenCalledWith(true);
+  });
+});
+
+describe("onClueTokensChanged", () => {
+  test("does not show the maximum clues in a variant with an inverted suit", () => {
+    // The rules allow a discard at 8 clues there, because a discard can play an orange card.
+    const label = {
+      text: vi.fn(),
+      fill: vi.fn(),
+    };
+    const border = {
+      stroke: vi.fn(),
+      show: vi.fn(),
+      hide: vi.fn(),
+    };
+    Object.assign(globals, {
+      variant: getVariantByRecipe("r-y-g-b-p-or"),
+      elements: {
+        cluesNumberLabel: label,
+        scoreAreaBorder: border,
+      },
+      layers: {
+        UI: {
+          batchDraw: vi.fn(),
+        },
+      },
+    });
+
+    onClueTokensChanged(8);
+
+    expect(label.fill).toHaveBeenCalledWith(LABEL_COLOR);
+    expect(border.show).not.toHaveBeenCalled();
   });
 });

@@ -2,12 +2,12 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import type { PlayerIndex, StateStrike } from "@hanabi-live/game";
 import {
   MAX_STRIKES,
-  getClueCost,
   getUnadjustedClueTokens,
-  isAtMaxClueTokens,
   isDiscardAllowed,
 } from "@hanabi-live/game";
 import { eRange } from "complete-common";
+import type { ClueLimit } from "../../../clueLimit.ts";
+import { getClueLimit } from "../../../clueLimit.ts";
 import { LOW_SCORE_PHASE_COLOR } from "../../../constants.ts";
 import { isLowScorePhase } from "../../../efficiency.ts";
 import { isScoreHidden } from "../../../ourSeat.ts";
@@ -24,6 +24,12 @@ import {
   STRIKE_FADE,
 } from "../../constants.ts";
 import { animate, stopTween } from "../../konvaHelpers.ts";
+
+const CLUE_LIMIT_COLORS = {
+  max: MAX_CLUES_COLOR,
+  one: ONE_CLUE_COLOR,
+  none: NO_CLUES_COLOR,
+} as const satisfies Record<ClueLimit, string>;
 
 /** How long a strike takes to fade in or out. */
 const STRIKE_ANIMATION_SECONDS = 0.5;
@@ -156,27 +162,13 @@ export function onClueTokensChanged(clueTokens: number): void {
   ).toString();
   globals.elements.cluesNumberLabel?.text(cluesTokensText);
 
-  const noCluesAvailable = clueTokens < getClueCost(globals.variant);
-  const oneClueAvailable = clueTokens === getClueCost(globals.variant);
-  const maxCluesAvailable = isAtMaxClueTokens(clueTokens, globals.variant);
-
-  let fill: string;
-  if (noCluesAvailable) {
-    fill = NO_CLUES_COLOR;
-  } else if (oneClueAvailable) {
-    fill = ONE_CLUE_COLOR;
-  } else if (maxCluesAvailable) {
-    fill = MAX_CLUES_COLOR;
-  } else {
-    fill = LABEL_COLOR;
-  }
+  const limit = getClueLimit(clueTokens, globals.variant);
+  const fill = limit === undefined ? LABEL_COLOR : CLUE_LIMIT_COLORS[limit];
   globals.elements.cluesNumberLabel?.fill(fill);
 
-  if (noCluesAvailable) {
-    globals.elements.scoreAreaBorder?.stroke(NO_CLUES_COLOR);
-    globals.elements.scoreAreaBorder?.show();
-  } else if (maxCluesAvailable) {
-    globals.elements.scoreAreaBorder?.stroke(MAX_CLUES_COLOR);
+  // The border shows only at the limits, where the rules change what the team can do.
+  if (limit === "none" || limit === "max") {
+    globals.elements.scoreAreaBorder?.stroke(fill);
     globals.elements.scoreAreaBorder?.show();
   } else {
     globals.elements.scoreAreaBorder?.hide();
