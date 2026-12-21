@@ -160,6 +160,13 @@ pub const fn normal_hand_size(num_players: usize) -> usize {
     }
 }
 
+/// Whether a card action takes the last card of the deck, which "Bottom-Deck Blind Plays" allows.
+fn is_deck_move(state: &EngineState, order: usize) -> bool {
+    variant_for(state).deck_plays
+        && state.deck_index + 1 == state.deck.len()
+        && order == state.deck_index
+}
+
 fn check_ongoing(state: &EngineState) -> Result<()> {
     if state.end.is_some() {
         return reject("The game is already ending.");
@@ -178,9 +185,7 @@ pub fn validate_action(state: &EngineState, actor: usize, action: &PlayerAction)
     let variant = variant_for(state);
     match Move::of(*action) {
         Move::Card { order, play } => {
-            let deck_move = variant_for(state).deck_plays
-                && state.deck_index + 1 == state.deck.len()
-                && order == state.deck_index;
+            let deck_move = is_deck_move(state, order);
             let in_hand = state.players[actor].hand.contains(&order);
             if play {
                 if !deck_move && !in_hand {
@@ -448,9 +453,7 @@ pub fn apply_action(
             order,
             play: chose_play,
         } => {
-            let deck_move = variant_for(state).deck_plays
-                && state.deck_index + 1 == state.deck.len()
-                && order == state.deck_index;
+            let deck_move = is_deck_move(state, order);
             let card = &state.deck[order];
             let inverted = state.interpretation == Interpretation::Live
                 && variant_for(state).is_inverted(card.suit_index, card.rank);
