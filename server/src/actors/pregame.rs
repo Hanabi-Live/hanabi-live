@@ -14,7 +14,6 @@ use crate::{
 };
 use anyhow::Context;
 use hanabi_engine::{GameSetup, Interpretation};
-use hanabi_protocol::PlayerIndex;
 use hanabi_protocol::UserId;
 use hanabi_protocol::{Chat, MAX_TABLE_NAME_LENGTH, MIN_PLAYERS, TableStage};
 use std::{
@@ -329,7 +328,7 @@ impl TableActor {
         source: TableSnapshot,
         destination: TableSnapshot,
         mut allocation: Allocation,
-        moving: Vec<(Arc<Session>, bool, Option<PlayerIndex>)>,
+        moving: Vec<Arc<Session>>,
         retire: bool,
         notices: Vec<Chat>,
     ) -> CommandResult<()> {
@@ -350,7 +349,7 @@ impl TableActor {
         allocation.revision = destination_saved.revision;
         allocation.preserve();
         let mut effects = self.effects();
-        for (session, _, _) in &moving {
+        for session in &moving {
             self.remove_attendee(&mut effects, session.user);
         }
         // The players who returned to the lobby keep their seats at the new table.
@@ -473,7 +472,7 @@ impl TableActor {
         let moving = self
             .audience()
             .filter(|a| selected_ids.contains(&a.session.user))
-            .map(|a| (a.session.clone(), false, None))
+            .map(|a| a.session.clone())
             .collect();
         self.transfer(source, destination, allocation, moving, retire, notices)
             .await

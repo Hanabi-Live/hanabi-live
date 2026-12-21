@@ -1312,12 +1312,6 @@ impl TableActor {
     ) -> CommandResult<Option<ReplyData>> {
         let message = match command {
             Command::Client(message) => *message,
-            Command::Reattend { spectate, shadow } => {
-                return self
-                    .reattend(session, blocks, spectate, shadow)
-                    .await
-                    .map(|()| None);
-            }
             Command::Reconnected => {
                 self.keep_lobby_seat(session);
                 return Ok(None);

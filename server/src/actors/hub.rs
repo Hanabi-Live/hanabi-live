@@ -17,7 +17,6 @@ use crate::{
 use anyhow::Result;
 use axum::http::StatusCode;
 use futures_util::FutureExt;
-use hanabi_protocol::PlayerIndex;
 use hanabi_protocol::{ClientRequest, TableId, TableRef, User, UserId, UserRemoved};
 use std::{
     collections::{BTreeSet, HashMap},
@@ -1102,7 +1101,7 @@ impl Hub {
         table: TableSnapshot,
         saved: Saved,
         allocation: Allocation,
-        attendees: Vec<(Arc<Session>, bool, Option<PlayerIndex>)>,
+        attendees: Vec<Arc<Session>>,
         seated_in_lobby: HashMap<UserId, Arc<Session>>,
     ) {
         if self.closing {
@@ -1121,13 +1120,14 @@ impl Hub {
         if let Some(listing) = listing {
             self.broadcast(&frame(hanabi_protocol::event::TABLE, listing));
         }
-        for (session, spectate, shadow) in attendees {
+        for session in attendees {
             if self.current(&session) {
                 let (reply, _) = oneshot::channel();
+                let reattend = ClientRequest::TableReattend(TableRef { table_id: id });
                 let _ = handle.sender.try_send(TableCommand::Client {
                     blocks: self.blocks(session.user),
                     session,
-                    command: Command::Reattend { spectate, shadow },
+                    command: Command::Client(Box::new(reattend)),
                     reply,
                 });
             }

@@ -356,7 +356,8 @@ pub enum HubCommand {
         table: Box<TableSnapshot>,
         saved: Saved,
         allocation: Allocation,
-        attendees: Vec<(Arc<Session>, bool, Option<PlayerIndex>)>,
+        /// The players who move to the new table, who attend it.
+        attendees: Vec<Arc<Session>>,
         seated_in_lobby: HashMap<UserId, Arc<Session>>,
     },
     Quiesce(oneshot::Sender<Vec<TableHandle>>),
@@ -365,11 +366,6 @@ pub enum HubCommand {
 pub enum Command {
     /// A client command, decoded once into its payload type.
     Client(Box<ClientRequest>),
-    /// Restores a reconnecting user's attendance and view.
-    Reattend {
-        spectate: bool,
-        shadow: Option<PlayerIndex>,
-    },
     /// Tells a pre-game that one of its players connected again. The player keeps their seat
     /// while they stay in the lobby.
     Reconnected,
