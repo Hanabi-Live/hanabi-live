@@ -6,7 +6,7 @@ import { MAX_NOTE_LENGTH } from "@hanabi-live/data";
 import type { Variant } from "@hanabi-live/game";
 import { spaceIdentityKeyword } from "./noteIdentity.ts";
 import { BRACKETED_PATTERN } from "./noteParse.ts";
-import { TURN_PATTERN } from "./noteSections.ts";
+import { NOTE_PART_DELIMITER, splitSectionTurn } from "./noteSections.ts";
 
 /**
  * Writes card identities with the suit before the rank and a space after each comma, such as
@@ -20,11 +20,11 @@ export function normalizeNote(variant: Variant, note: string): string {
       const identities = spaceIdentityKeyword(variant, bracketed.slice(1, -1));
       return identities === undefined ? bracketed : `[${identities}]`;
     })
-    .split("|")
+    .split(NOTE_PART_DELIMITER)
     .map((part) => {
       const trimmed = part.trim();
-      const turn = TURN_PATTERN.exec(trimmed)?.[0] ?? "";
-      const text = trimmed.slice(turn.length);
+      const { text } = splitSectionTurn(trimmed);
+      const turn = trimmed.slice(0, trimmed.length - text.length);
       const identities = text.includes("[")
         ? undefined
         : spaceIdentityKeyword(variant, text);
@@ -35,7 +35,7 @@ export function normalizeNote(variant: Variant, note: string): string {
       const end = part.slice(part.trimEnd().length);
       return `${start}${turn}${identities}${end}`;
     })
-    .join("|");
+    .join(NOTE_PART_DELIMITER);
 
   return countCharacters(normalized) > MAX_NOTE_LENGTH ? note : normalized;
 }

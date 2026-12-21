@@ -10,17 +10,41 @@ export interface NoteSection {
   readonly text: string;
 }
 
+/** What splits a note into its parts. */
+export const NOTE_PART_DELIMITER = "|";
+
 /** What joins the sections of a note, and the parts of a note on the classic screen. */
-export const NOTE_SEPARATOR = " | ";
+export const NOTE_SEPARATOR = ` ${NOTE_PART_DELIMITER} `;
 
 /** The turn at the start of a section, such as "#3". */
 export const TURN_PATTERN = /^#(?<turn>\d+)(?:\s+|$)/u;
 
-/** Returns the text of a part of a note without the turn at its start, such as "#3". */
-export function removeSectionTurn(part: string): string {
+/** Returns the last part of a note, which is the whole note when it has one part. */
+export function getLastNotePart(note: string): string {
+  return note.slice(note.lastIndexOf(NOTE_PART_DELIMITER) + 1);
+}
+
+/** Returns the text of a note without its last part. */
+export function removeLastNotePart(note: string): string {
+  return note.slice(0, Math.max(note.lastIndexOf(NOTE_PART_DELIMITER), 0));
+}
+
+/**
+ * Splits a part of a note into the turn at its start, such as "#3", and the text after it. The text
+ * has no spaces at its ends. The turn is `undefined` when the part does not start with one.
+ */
+export function splitSectionTurn(part: string): NoteSection {
   const trimmed = part.trim();
   const turnMatch = TURN_PATTERN.exec(trimmed);
-  return turnMatch === null ? trimmed : trimmed.slice(turnMatch[0].length);
+  return turnMatch === null
+    ? {
+        turn: undefined,
+        text: trimmed,
+      }
+    : {
+        turn: Number(turnMatch.groups!["turn"]),
+        text: trimmed.slice(turnMatch[0].length),
+      };
 }
 
 /**
@@ -44,18 +68,15 @@ export function splitTypedTurn(
 /** Splits a note into its sections. A part with no turn belongs to the section before it. */
 export function parseNoteSections(note: string): readonly NoteSection[] {
   const sections: NoteSection[] = [];
-  for (const part of note.split("|")) {
-    const trimmed = part.trim();
-    if (trimmed === "") {
+  for (const part of note.split(NOTE_PART_DELIMITER)) {
+    const section = splitSectionTurn(part);
+    if (section.turn !== undefined) {
+      sections.push(section);
       continue;
     }
 
-    const turnMatch = TURN_PATTERN.exec(trimmed);
-    if (turnMatch !== null) {
-      sections.push({
-        turn: Number(turnMatch.groups!["turn"]),
-        text: trimmed.slice(turnMatch[0].length),
-      });
+    const trimmed = section.text;
+    if (trimmed === "") {
       continue;
     }
 
@@ -83,17 +104,13 @@ export function parseNoteSections(note: string): readonly NoteSection[] {
  * section to that turn.
  */
 export function readTypedSection(section: NoteSection): NoteSection {
-  const text = section.text.trim();
-  const turnMatch = TURN_PATTERN.exec(text);
-  return turnMatch === null
+  const typed = splitSectionTurn(section.text);
+  return typed.turn === undefined
     ? {
         turn: section.turn,
-        text,
+        text: typed.text,
       }
-    : {
-        turn: Number(turnMatch.groups!["turn"]),
-        text: text.slice(turnMatch[0].length).trim(),
-      };
+    : typed;
 }
 
 /**

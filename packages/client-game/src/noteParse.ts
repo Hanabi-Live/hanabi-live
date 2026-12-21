@@ -7,9 +7,10 @@ import type { NoteFlag } from "./abbreviations.ts";
 import { ALL_RESERVED_NOTES, NOTE_FLAG_KEYWORDS } from "./abbreviations.ts";
 import * as noteIdentity from "./noteIdentity.ts";
 import {
+  getLastNotePart,
   joinNoteSections,
   parseNoteSections,
-  removeSectionTurn,
+  splitSectionTurn,
 } from "./noteSections.ts";
 import type { CardNote } from "./types/CardNote.ts";
 
@@ -188,11 +189,8 @@ export function isChopMovedByTurn(
 }
 
 export function parseNote(variant: Variant, text: string): CardNote {
-  const lastPipeIndex = text.lastIndexOf("|");
-
-  // No special handling is needed for the -1 case. The turn of a section, such as "#3", is not a
-  // keyword.
-  const textAfterLastPipe = removeSectionTurn(text.slice(lastPipeIndex + 1));
+  // The turn of a section, such as "#3", is not a keyword.
+  const textAfterLastPipe = splitSectionTurn(getLastNotePart(text)).text;
 
   // We make all letters lowercase to simplify the matching logic below.
   const fullNote = textAfterLastPipe.toLowerCase().trim();

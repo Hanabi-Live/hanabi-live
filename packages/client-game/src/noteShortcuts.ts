@@ -11,8 +11,10 @@ import {
 } from "./noteParse.ts";
 import {
   changeTurnSection,
+  getLastNotePart,
   NOTE_SEPARATOR,
   parseNoteSections,
+  removeLastNotePart,
   sortSections,
   TURN_PATTERN,
 } from "./noteSections.ts";
@@ -131,10 +133,7 @@ function updateLastPart(
 ): string | undefined {
   const noteText = existingNote.trim();
   const note = protectNote(variant, added);
-  const last = protectNote(
-    variant,
-    noteText.slice(noteText.lastIndexOf("|") + 1).trim(),
-  );
+  const last = protectNote(variant, getLastNotePart(noteText).trim());
   const combined = combine(last, note);
   const newLast = removeOtherBorderWords(
     variant,
@@ -169,9 +168,7 @@ function removeOtherBorderWords(
 
 /** Returns the note with a new last part in place of its last part. */
 function replaceLastPart(note: string, last: string): string {
-  const noteText = note.trim();
-  const lastPipe = Math.max(noteText.lastIndexOf("|"), 0);
-  return joinParts(noteText.slice(0, lastPipe).trim(), last);
+  return joinParts(removeLastNotePart(note.trim()).trim(), last);
 }
 
 /** Joins the parts of a note to a new last part. */
