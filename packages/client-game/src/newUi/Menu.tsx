@@ -4,12 +4,9 @@
  */
 
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
+import { getFadeTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { getScreenScale } from "@hanabi-live/client-core/screenScale.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import {
-  CLOSE_DURATION_IN_MILLISECONDS,
-  OPEN_DURATION_IN_MILLISECONDS,
-} from "@hanabi-live/client-core/Tooltip.ts";
 import { useLayoutEffect, useRef, useState } from "react";
 import { CLOSE_FADE, fadeOutCopy, OPEN_FADE } from "./motion.ts";
 
@@ -379,19 +376,15 @@ export function MenuCaret({
 }): React.JSX.Element {
   // It turns over as fast as the menu opens and closes.
   const reducedMotion = useReducedMotion();
-  let transition: string | undefined;
-  if (!reducedMotion) {
-    transition = open
-      ? `rotate ${OPEN_DURATION_IN_MILLISECONDS}ms ease-out`
-      : `rotate ${CLOSE_DURATION_IN_MILLISECONDS}ms ease-in`;
-  }
   return (
     <i
       aria-hidden="true"
       className="fas fa-caret-up tw:text-[12px]"
       style={{
         rotate: open ? "180deg" : "none",
-        transition,
+        transition: reducedMotion
+          ? undefined
+          : getFadeTransition(open, "rotate"),
       }}
     />
   );

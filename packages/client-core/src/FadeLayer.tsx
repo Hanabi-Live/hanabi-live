@@ -4,11 +4,15 @@ import {
   OPEN_DURATION_IN_MILLISECONDS,
 } from "./Tooltip.ts";
 
-/** The CSS transition of a property that changes as fast as a tooltip opens or closes. */
-function getFadeTransition(property: string, shown: boolean): string {
-  return shown
-    ? `${property} ${OPEN_DURATION_IN_MILLISECONDS}ms ease-out`
-    : `${property} ${CLOSE_DURATION_IN_MILLISECONDS}ms ease-in`;
+/** The CSS transition of properties that change as fast as a tooltip opens or closes. */
+export function getFadeTransition(
+  shown: boolean,
+  ...properties: readonly string[]
+): string {
+  const timing = shown
+    ? `${OPEN_DURATION_IN_MILLISECONDS}ms ease-out`
+    : `${CLOSE_DURATION_IN_MILLISECONDS}ms ease-in`;
+  return properties.map((property) => `${property} ${timing}`).join(", ");
 }
 
 /**
@@ -16,7 +20,7 @@ function getFadeTransition(property: string, shown: boolean): string {
  * or closes. Only the opacity changes, never a color (see `useModeFade` in "useBarMotion.ts").
  */
 export function getOpacityTransition(shown: boolean): string {
-  return getFadeTransition("opacity", shown);
+  return getFadeTransition(shown, "opacity");
 }
 
 /**
@@ -24,7 +28,7 @@ export function getOpacityTransition(shown: boolean): string {
  * out (see `FadeLayer`), as fast. A text color is not a background color, so it may animate.
  */
 export function getColorTransition(shown: boolean): string {
-  return getFadeTransition("color", shown);
+  return getFadeTransition(shown, "color");
 }
 
 /**
