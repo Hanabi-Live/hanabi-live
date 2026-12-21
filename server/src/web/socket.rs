@@ -308,6 +308,33 @@ struct Admission {
     ),
 }
 
+/// The response that refuses a live connection.
+fn refuse_opening(fault: crate::errors::Fault) -> Response {
+    crate::errors::Report::known(
+        OPENING_CONNECTION,
+        fault.code,
+        fault.description,
+        fault.status,
+    )
+    .response(true)
+}
+
+/// Sends an `ERROR` frame, then closes the socket, within `ERROR_SEND_TIMEOUT`.
+async fn send_error_and_close(
+    socket: &mut WebSocket,
+    notice: hanabi_protocol::Notice,
+) -> Result<()> {
+    tokio::time::timeout(ERROR_SEND_TIMEOUT, async {
+        socket
+            .send(Message::Text(frame(hanabi_protocol::event::ERROR, notice)))
+            .await?;
+        socket.close().await
+    })
+    .await
+    .context("Timed out sending an error")?
+    .context("Sending an error")
+}
+
 /// Checks whether a live connection may open. On a refusal, returns the response that says why.
 async fn admit(
     app: &Arc<App>,
@@ -317,14 +344,7 @@ async fn admit(
     upgrade: WebSocketUpgrade,
 ) -> Result<Admission, Response> {
     if let Err(refusal) = app.lifecycle.check_admission() {
-        let fault = crate::errors::Fault::from(refusal);
-        return Err(crate::errors::Report::known(
-            OPENING_CONNECTION,
-            fault.code,
-            fault.description,
-            fault.status,
-        )
-        .response(true));
+        return Err(refuse_opening(refusal.into()));
     }
     let query = accounts::account_query(uri.query(), &WebSocketQuery::PARAMETERS)
         .and_then(|query| {
@@ -410,8 +430,7 @@ async fn admit(
     }
     let Some(network_slot) = app.network_sockets.acquire(ip) else {
         tracing::warn!("Rejected websocket for account {id} from {ip} over the network limit.");
-        return Err(crate::errors::Report::known(
-            OPENING_CONNECTION,
+        return Err(refuse_opening(crate::errors::Fault::new(
             hanabi_protocol::NoticeCode::ConnectionLimit,
             format!(
                 "Your network has reached its limit of {} live connections. Close another tab or \
@@ -419,30 +438,25 @@ async fn admit(
                 super::network_sockets::MAX_SOCKETS_PER_NETWORK
             ),
             StatusCode::TOO_MANY_REQUESTS,
-        )
-        .response(true));
+        )));
     };
     let Ok(slot) = app.sockets.clone().try_acquire_owned() else {
-        return Err(crate::errors::Report::known(
-            OPENING_CONNECTION,
+        return Err(refuse_opening(crate::errors::Fault::new(
             hanabi_protocol::NoticeCode::ConnectionLimit,
             "The server has reached its live-connection limit. Please retry shortly.",
             StatusCode::SERVICE_UNAVAILABLE,
-        )
-        .response(true));
+        )));
     };
     let Ok(generation) = app
         .generation
         .try_update(Ordering::Relaxed, Ordering::Relaxed, |id| id.checked_add(1))
     else {
-        return Err(crate::errors::Report::known(
-            OPENING_CONNECTION,
+        return Err(refuse_opening(crate::errors::Fault::new(
             hanabi_protocol::NoticeCode::SessionGenerationExhausted,
             "The server's session identifier space is exhausted. An administrator must restart the \
              server.",
             StatusCode::SERVICE_UNAVAILABLE,
-        )
-        .response(true));
+        )));
     };
     if bot {
         tracing::info!("Accepted bot websocket for account {id} from IP: {ip}");
@@ -530,20 +544,9 @@ pub(super) async fn websocket(
                                 message,
                                 &*app.public.client_version,
                             );
-                            tokio::time::timeout(ERROR_SEND_TIMEOUT, async {
-                                socket
-                                    .send(Message::Text(frame(
-                                        hanabi_protocol::event::ERROR,
-                                        notice,
-                                    )))
-                                    .await?;
-                                socket.close().await
-                            })
-                            .await
-                            .context("Timed out reporting an incompatible client version")
-                            .and_then(|result| {
-                                result.context("Reporting an incompatible client version")
-                            })
+                            send_error_and_close(&mut socket, notice)
+                                .await
+                                .context("Reporting an incompatible client version")
                         }
                     };
                     if let Err(error) = result {
@@ -577,14 +580,7 @@ fn refuse_session(
                 code: Some(hanabi_protocol::NoticeCode::SignInRequired),
                 ..hanabi_protocol::Notice::new(message)
             };
-            let result = tokio::time::timeout(ERROR_SEND_TIMEOUT, async {
-                socket
-                    .send(Message::Text(frame(hanabi_protocol::event::ERROR, notice)))
-                    .await?;
-                socket.close().await
-            })
-            .await;
-            if !matches!(result, Ok(Ok(()))) {
+            if send_error_and_close(&mut socket, notice).await.is_err() {
                 tracing::debug!("A connection without a session closed before it was refused.");
             }
         })
@@ -736,12 +732,9 @@ async fn connection(
     let data = match bootstrap(&app, account, ip, user_agent.as_deref()).await {
         Ok(data) => data,
         Err(error) => {
-            let _ = tokio::time::timeout(
-                ERROR_SEND_TIMEOUT,
-                socket.send(Message::Text(frame(
-                    hanabi_protocol::event::ERROR,
-                    hanabi_protocol::Notice::new("Account initialization failed."),
-                ))),
+            let _ = send_error_and_close(
+                &mut socket,
+                hanabi_protocol::Notice::new("Account initialization failed."),
             )
             .await;
             return Err(error);
