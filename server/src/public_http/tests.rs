@@ -102,6 +102,11 @@ async fn rendered_shell_preserves_modal_and_game_container_nesting() {
         } else {
             "/public/js/bundles/main.test-version.min.js"
         }));
+        // A script does not decode character references, so the origin must not be escaped.
+        assert_eq!(
+            body.contains(r#"from "http://localhost:5173/@react-refresh""#),
+            development
+        );
     }
 }
 

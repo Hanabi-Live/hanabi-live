@@ -1,8 +1,8 @@
 <!-- "bun run dev" serves the client with Vite, which reloads the page when the client changes. -->
-<script type="module" src="http://localhost:5173/@vite/client"></script>
+<script type="module" src="{{ viteDevOrigin|safe }}/@vite/client"></script>
 <!-- React Fast Refresh, which updates edited components without reloading the page. -->
 <script type="module">
-  import { injectIntoGlobalHook } from "http://localhost:5173/@react-refresh";
+  import { injectIntoGlobalHook } from "{{ viteDevOrigin|safe }}/@react-refresh";
   injectIntoGlobalHook(window);
   window.$RefreshReg$ = () => {};
   window.$RefreshSig$ = () => (type) => type;
