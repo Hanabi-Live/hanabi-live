@@ -5,9 +5,10 @@ import type {
   StackDirection,
   SuitIndex,
 } from "@hanabi-live/game";
-import { getTotalCardsInDeck, hasReversedSuits } from "@hanabi-live/game";
+import { hasReversedSuits } from "@hanabi-live/game";
 import equal from "fast-deep-equal";
 import type Konva from "konva";
+import { getStackBase } from "../../../cardOrders.ts";
 import { CARD_ANIMATION_LENGTH_SECONDS } from "../../../constants.ts";
 import {
   getStackDirectionLabel,
@@ -222,10 +223,8 @@ export function onHoleChanged(hole: readonly CardOrder[]): void {
 }
 
 export function updatePlayStackVisuals(): void {
-  const totalCardsInDeck = getTotalCardsInDeck(globals.variant);
   for (const suitIndex of globals.variant.suits.keys()) {
-    const playStackOrder = (totalCardsInDeck + suitIndex) as CardOrder;
-    updateCardVisuals(playStackOrder);
+    updateCardVisuals(getStackBase(globals.variant, suitIndex as SuitIndex));
   }
 }
 

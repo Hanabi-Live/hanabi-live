@@ -4,11 +4,12 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import type {
   CardOrder,
   GameState,
-  SuitIndex,
   SuitRankTuple,
+  Variant,
 } from "@hanabi-live/game";
-import { getTotalCardsInDeck, isDiscardAllowed } from "@hanabi-live/game";
+import { isDiscardAllowed } from "@hanabi-live/game";
 import { flushSync } from "react-dom";
+import { getStackBaseSuitIndex, isStackBase } from "../cardOrders.ts";
 import { confirmDiscard, confirmPlay } from "../confirmMove.ts";
 import { currentState, currentVariant } from "../gameSession.ts";
 import * as hypothetical from "../hypothetical.ts";
@@ -91,26 +92,25 @@ export function editCard(order: CardOrder): void {
   }
 
   const variant = currentVariant();
-  const target =
-    order >= getTotalCardsInDeck(variant)
-      ? getStackBaseMorphTarget(state, order)
-      : hypothetical.getMorphTarget(state, order);
+  const target = isStackBase(order, variant)
+    ? getStackBaseMorphTarget(state, order, variant)
+    : hypothetical.getMorphTarget(state, order);
   if (target !== undefined) {
     morph.askForMorph(target, variant);
   }
 }
 
 /**
- * A stack base, as the morph dialog starts with it. Stack bases use the orders after the final card
- * in the deck. A stack base can show any rank of its own suit, as on the classic screen.
+ * A stack base, as the morph dialog starts with it. A stack base can show any rank of its own suit,
+ * as on the classic screen.
  */
 function getStackBaseMorphTarget(
   state: State,
   order: CardOrder,
+  variant: Variant,
 ): morph.MorphTarget | undefined {
-  const variant = currentVariant();
-  const suitIndex = (order - getTotalCardsInDeck(variant)) as SuitIndex;
-  if (variant.suits[suitIndex] === undefined) {
+  const suitIndex = getStackBaseSuitIndex(order, variant);
+  if (suitIndex === undefined) {
     return undefined;
   }
 

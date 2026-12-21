@@ -12,13 +12,10 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
 import type { CardOrder } from "@hanabi-live/game";
-import {
-  getClueCost,
-  getTotalCardsInDeck,
-  isDiscardAllowed,
-} from "@hanabi-live/game";
+import { getClueCost, isDiscardAllowed } from "@hanabi-live/game";
 import { parseIntSafe } from "complete-common";
 import { backToLobby } from "./backToLobby.ts";
+import { getLastDeckOrder } from "./cardOrders.ts";
 import * as gameChat from "./chat.ts";
 import { getClassicScreen } from "./classicScreen.ts";
 import { confirmDiscard, confirmPlay } from "./confirmMove.ts";
@@ -459,10 +456,7 @@ function promptCardOrder(actionType: PlayOrDiscard) {
         return;
       }
       if (/^deck$/iu.test(response)) {
-        // Card orders start at 0, so the final card order is the length of the deck - 1.
-        const totalCardsInDeck = getTotalCardsInDeck(currentVariant());
-        const cardOrder = (totalCardsInDeck - 1) as CardOrder;
-        performAction(actionType, cardOrder);
+        performAction(actionType, getLastDeckOrder(currentVariant()));
         return;
       }
 

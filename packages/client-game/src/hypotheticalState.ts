@@ -13,6 +13,7 @@ import type {
   hypotheticalEventSchema,
   HypotheticalWireEvent,
   PlayerIndex,
+  SuitIndex,
 } from "@hanabi-live/game";
 import {
   BLANK_IDENTITY,
@@ -20,7 +21,6 @@ import {
   eventClueToClue,
   gameReducer,
   getGameOver,
-  getTotalCardsInDeck,
   getVariantByRecipe,
   isCardPotentiallyNextOnPlayStack,
   recalculateDeductions,
@@ -29,7 +29,7 @@ import { newArray } from "complete-common";
 import type { Draft } from "immer";
 import { castDraft, produce } from "immer";
 import type { z } from "zod";
-import { getNumCardOrders } from "./cardOrders.ts";
+import { getNumCardOrders, getStackBase, isStackBase } from "./cardOrders.ts";
 import type { State } from "./types/State.ts";
 
 export interface HypotheticalState {
@@ -223,11 +223,10 @@ function getHypotheticalMetadata(
   metadata: GameMetadata,
 ): GameMetadata {
   const variant = getVariantByRecipe(metadata.options.variantRecipe);
-  const numDeckCards = getTotalCardsInDeck(variant);
   let cardCounts: number[][] | undefined;
   for (const [order, morph] of state.morphedIdentities.entries()) {
     if (
-      order >= numDeckCards
+      isStackBase(order as CardOrder, variant)
       || morph?.suitIndex === undefined
       || morph.rank === undefined
     ) {
@@ -440,10 +439,10 @@ function getHypotheticalGameOver(
   metadata: GameMetadata,
 ): GameOver | undefined {
   const variant = getVariantByRecipe(metadata.options.variantRecipe);
-  const stackBaseOrder = getTotalCardsInDeck(variant);
   const isStackBaseMorphed = variant.suits.some(
     (_suit, suitIndex) =>
-      state.morphedIdentities[stackBaseOrder + suitIndex] !== undefined,
+      state.morphedIdentities[getStackBase(variant, suitIndex as SuitIndex)]
+      !== undefined,
   );
 
   if (isStackBaseMorphed) {

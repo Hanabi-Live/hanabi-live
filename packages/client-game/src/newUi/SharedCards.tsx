@@ -12,6 +12,7 @@ import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { CardOrder, Suit, Variant } from "@hanabi-live/game";
 import { useLayoutEffect, useRef } from "react";
 import { getSuitAbbreviations } from "../abbreviations.ts";
+import { getNotedStackBase, getStackBase } from "../cardOrders.ts";
 import { getSuitDescriptionHtml } from "../suitDescription.ts";
 import { shouldShowSuitNames } from "../variantDrawing.ts";
 import { CardFace, describeCard } from "./Card.tsx";
@@ -28,7 +29,6 @@ import {
   PLAY_STACK_PILE_GAP,
   PLAY_STACKS_PADDING,
 } from "./layoutSizes.ts";
-import { getNotedStackBase, getStackBase } from "./tableView.ts";
 import type { HoleView, MovedCardLabel, StackView } from "./viewTypes.ts";
 
 /**

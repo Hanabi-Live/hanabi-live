@@ -21,6 +21,7 @@ import {
   isCardClued,
   isCardOnChop,
 } from "@hanabi-live/game";
+import { getNotedStackBase, getStackBase } from "../cardOrders.ts";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import { getShownGameEnd } from "../gameEnd.ts";
 import { getVisibleMetadata } from "../hypotheticalState.ts";
@@ -38,12 +39,7 @@ import { getClueMarker } from "./clueMarkers.ts";
 import { getNoteSectionsHtml } from "./noteSectionsHtml.ts";
 import { getLogSegments, getLogStates } from "./playerLog.ts";
 import { getSuitDisplayOrder, sortBySuitDisplayOrder } from "./suitOrder.ts";
-import {
-  getCardView,
-  getDoubleDiscardText,
-  getNotedStackBase,
-  getStackBase,
-} from "./tableView.ts";
+import { getCardView, getDoubleDiscardText } from "./tableView.ts";
 import type {
   ActionLogEntry,
   CardView,

@@ -20,13 +20,13 @@ import {
   getInitialCardState,
   getNextPlayableRanks,
   getNextPlayableRanksAfter,
-  getTotalCardsInDeck,
   identityField,
   isCardInverted,
   isCardTouchedByClue,
   msgClueToClue,
 } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
+import { getStackBase } from "./cardOrders.ts";
 import {
   intersectPossibilities,
   possibleCardsFromNoteAndClues,
@@ -238,9 +238,7 @@ function getMorphedStackBaseRank(
     return undefined;
   }
 
-  // Stack bases use the card orders after the final card in the deck.
-  const stackBaseOrder = (getTotalCardsInDeck(context.variant)
-    + suitIndex) as CardOrder;
+  const stackBaseOrder = getStackBase(context.variant, suitIndex);
   const morphedIdentity = context.morphedIdentities[stackBaseOrder];
   return morphedIdentity?.suitIndex !== suitIndex
     || morphedIdentity.rank === undefined

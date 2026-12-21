@@ -4,14 +4,13 @@ import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import { EFFICIENCY_DECIMAL_PLACES } from "@hanabi-live/client-core/statFormat.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { Settings } from "@hanabi-live/data";
-import type { CardOrder, PlayerIndex, SuitIndex } from "@hanabi-live/game";
+import type { PlayerIndex, SuitIndex } from "@hanabi-live/game";
 import {
   MAX_CLUES,
   MAX_HAND_SIZE,
   MAX_STRIKES,
   MIN_PLAYERS,
   getRankClueLabel,
-  getTotalCardsInDeck,
   newColorClue,
   newRankClue,
 } from "@hanabi-live/game";
@@ -24,6 +23,7 @@ import {
 } from "complete-common";
 import Konva from "konva";
 import { backToLobby } from "../backToLobby.ts";
+import { getStackBase } from "../cardOrders.ts";
 import * as gameChat from "../chat.ts";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
@@ -1058,8 +1058,6 @@ function drawPlayStacks(settings: Settings) {
     }
   }
 
-  // Stack bases use card orders after the final card in the deck.
-  const totalCardsInDeck = getTotalCardsInDeck(globals.variant);
   for (const [i, suit] of globals.variant.suits.entries()) {
     const suitIndex = i as SuitIndex;
 
@@ -1076,7 +1074,7 @@ function drawPlayStacks(settings: Settings) {
     globals.layers.card.add(playStack);
 
     // Add the stack base to the play stack.
-    const order = (totalCardsInDeck + i) as CardOrder;
+    const order = getStackBase(globals.variant, suitIndex);
     const stackBase = new HanabiCard(
       order,
       suitIndex,

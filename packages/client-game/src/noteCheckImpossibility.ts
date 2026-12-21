@@ -8,11 +8,8 @@ import type {
   SuitIndex,
   Variant,
 } from "@hanabi-live/game";
-import {
-  canCardPossiblyBe,
-  getRankName,
-  getTotalCardsInDeck,
-} from "@hanabi-live/game";
+import { canCardPossiblyBe, getRankName } from "@hanabi-live/game";
+import { getStackBaseSuitIndex, isStackBase } from "./cardOrders.ts";
 import { currentState, currentVariant } from "./gameSession.ts";
 import type { CardNote } from "./types/CardNote.ts";
 
@@ -88,10 +85,11 @@ export function checkOurNote(order: CardOrder): void {
     return;
   }
 
-  // Stack bases use the orders after the final card in the deck.
-  const totalCardsInDeck = getTotalCardsInDeck(variant);
-  if (order >= totalCardsInDeck) {
-    checkStackBaseNote(note, (order - totalCardsInDeck) as SuitIndex);
+  if (isStackBase(order, variant)) {
+    const suitIndex = getStackBaseSuitIndex(order, variant);
+    if (suitIndex !== undefined) {
+      checkStackBaseNote(note, suitIndex);
+    }
     return;
   }
 

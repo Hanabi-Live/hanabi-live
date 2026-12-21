@@ -1,6 +1,5 @@
 import { CARD_W } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { TOOLTIP_DELAY_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
-import type { CardOrder } from "@hanabi-live/game";
 import {
   getDeckPossibilities,
   getTotalCardsInDeck,
@@ -8,6 +7,7 @@ import {
 } from "@hanabi-live/game";
 import Konva from "konva";
 import { canPlayLastDeckCard } from "../bottomDeckPlay.ts";
+import { getLastDeckOrder } from "../cardOrders.ts";
 import { PipState } from "../cardPresentation.ts";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
@@ -162,11 +162,10 @@ export class Deck extends Konva.Group {
       return;
     }
 
-    // Card orders start at 0, so the final card order is the length of the deck - 1.
     sendMove(
       {
         type,
-        order: (getTotalCardsInDeck(globals.variant) - 1) as CardOrder,
+        order: getLastDeckOrder(globals.variant),
       },
       returnToDeck,
     );

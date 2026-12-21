@@ -3,7 +3,6 @@
 
 import type {
   CardIdentity,
-  CardOrder,
   CardState,
   GameState,
   Rank,
@@ -15,7 +14,6 @@ import {
   CardStatus,
   MAX_CLUES,
   getRankName,
-  getTotalCardsInDeck,
   isCardClued,
   isCardInverted,
 } from "@hanabi-live/game";
@@ -467,26 +465,4 @@ function getCardName(card: CardState | undefined, variant: Variant): string {
   const cardName = `${suit.displayName.toLowerCase()} ${getRankName(card.rank)}`;
   const article = VOWELS.has(cardName.charAt(0)) ? "an" : "a";
   return `${article} ${cardName}`;
-}
-
-/**
- * The order of the stack base of a suit. Stack bases use the orders after the final card in the
- * deck.
- */
-export function getStackBase(
-  variant: Variant,
-  suitIndex: SuitIndex,
-): CardOrder {
-  return (getTotalCardsInDeck(variant) + suitIndex) as CardOrder;
-}
-
-/**
- * The order of the stack base of a suit, when it takes notes: only in "Throw It in a Hole"
- * variants, as on the classic screen.
- */
-export function getNotedStackBase(
-  variant: Variant,
-  suitIndex: SuitIndex,
-): CardOrder | undefined {
-  return variant.throwItInAHole ? getStackBase(variant, suitIndex) : undefined;
 }

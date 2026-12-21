@@ -11,12 +11,12 @@ import type { CardOrder, Clue, PlayerIndex } from "@hanabi-live/game";
 import {
   getCardsPerHand,
   getClueCost,
-  getTotalCardsInDeck,
   getUnadjustedClueTokens,
   isDiscardAllowed,
 } from "@hanabi-live/game";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCardClickCommand, usesSpeedrunClicks } from "../cardClicks.ts";
+import { getLastDeckOrder, getNotedStackBase } from "../cardOrders.ts";
 import * as gameChat from "../chat.ts";
 import * as clock from "../clock.ts";
 import { isClueChopMoved } from "../clueChopMove.ts";
@@ -134,11 +134,7 @@ import {
   BOTTOM_BAR_BUTTON_COLOR_CLASS,
   RAISED_BUTTON_CLASS,
 } from "./surfaces.ts";
-import {
-  getCardFaceProps,
-  getDoubleDiscardText,
-  getNotedStackBase,
-} from "./tableView.ts";
+import { getCardFaceProps, getDoubleDiscardText } from "./tableView.ts";
 import { useCardDrag } from "./useCardDrag.ts";
 import type { CardInput } from "./useCardInput.ts";
 import { useCardInput } from "./useCardInput.ts";
@@ -828,7 +824,7 @@ export function GameScreen(): React.JSX.Element {
 
   // The cards are numbered in the order that they are drawn, so the last card of the deck has the
   // last number.
-  const deckOrder = (getTotalCardsInDeck(variant) - 1) as CardOrder;
+  const deckOrder = getLastDeckOrder(variant);
   const scoreHidden = isScoreHidden(state, variant);
   // The move that the viewer queued shows only in the game as it stands, not in a replay of it.
   const queuedMove = inReplay || hypo !== undefined ? undefined : queued.move;
