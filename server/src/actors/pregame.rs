@@ -3,14 +3,14 @@ use super::table::{pregame_mut, wrong_phase};
 use super::{
     Allocation, Effects, HubCommand, Status, TableActor,
     chat::{ShownNotice, push_chat, server_chat, shown_notice, table_notice},
-    setup::{option_changes, options_suggestion, requested_extra, table_name, table_options},
+    setup::{RequestedSettings, option_changes},
 };
 use crate::errors::CommandResult;
 use crate::errors::OrReject;
 use crate::routing::PhaseRequest;
 use crate::{
-    game::{Game, Options},
-    model::{ExtraOptions, MS_PER_SECOND, Phase, Player, Snapshot, TableSnapshot},
+    game::Game,
+    model::{MS_PER_SECOND, Phase, Player, Snapshot, TableSnapshot},
     transport::{Session, frame},
 };
 use anyhow::Context;
@@ -122,28 +122,19 @@ impl TableActor {
     ) -> CommandResult<()> {
         self.ensure_attending(&session)?;
         self.seat(&session)?;
-        let settings =
-            crate::variants::requested_settings(&self.store.primary, &request.settings).await?;
-        let options = table_options(&settings.options)?;
-        let name = table_name(&settings.name)?;
-        let max_players = usize::from(settings.max_players);
-        let extra = requested_extra(&settings)?;
-        options.variant()?;
-        let changes = option_changes(&self.table, &options, &name, max_players, &extra);
+        let settings = RequestedSettings::read(&self.store, &request.settings).await?;
+        let changes = option_changes(&self.table, &settings);
         if !self.is_owner(&session) {
             ensure_or_reject!(!changes.is_empty(), "There are no new options proposed.");
             let notice = format!("{} proposes the following options:{changes}", session.name);
-            return self
-                .suggest_settings(&session, &notice, &options, &name, max_players, &extra)
-                .await;
+            return self.suggest_settings(&session, &notice, &settings).await;
         }
         // The owner submitted the dialog without changing anything.
         if changes.is_empty() {
             return Ok(());
         }
         let notice = format!("{} has changed game options.", session.name);
-        self.apply_settings(&session, options, name, max_players, extra, &notice)
-            .await
+        self.apply_settings(&session, settings, &notice).await
     }
     /// Posts `notice` in the chat for `session`, which is not the table's owner and wants these
     /// settings. The owner gets the settings, so that the client can offer to apply them.
@@ -151,10 +142,7 @@ impl TableActor {
         &mut self,
         session: &Session,
         notice: &str,
-        options: &Options,
-        name: &str,
-        max_players: usize,
-        extra: &ExtraOptions,
+        settings: &RequestedSettings,
     ) -> CommandResult<()> {
         // A suggestion is a message in the table's chat, which a muted user cannot write to.
         ensure_or_reject!(
@@ -175,12 +163,14 @@ impl TableActor {
             .get(&self.table.owner.user_id)
             .filter(|a| self.attending(&a.session))
         {
-            let suggestion = options_suggestion(self.table.id, options, name, max_players, extra);
             e.messages.push((
                 owner.session.clone(),
                 frame(
                     hanabi_protocol::event::TABLE_SETTINGS_SUGGESTION,
-                    suggestion,
+                    hanabi_protocol::TableSettingsSuggestion {
+                        table_id: self.table.id,
+                        settings: settings.wire(),
+                    },
                 ),
             ));
         }
@@ -191,19 +181,17 @@ impl TableActor {
     pub(super) async fn apply_settings(
         &mut self,
         session: &Session,
-        options: Options,
-        name: String,
-        max_players: usize,
-        extra: ExtraOptions,
+        settings: RequestedSettings,
         notice: &str,
     ) -> CommandResult<()> {
-        let variant = options.variant()?;
+        let variant = settings.options.variant()?;
+        let max_players = settings.max_players;
         let announce = self.charge_notice(session.user);
         let mut next = self.candidate();
-        next.name = name;
-        next.options = options;
+        next.name = settings.name;
+        next.options = settings.options;
         next.max_players = max_players;
-        next.extra = extra;
+        next.extra = settings.extra;
         let message = if announce {
             table_notice(&mut next, notice)
         } else {

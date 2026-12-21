@@ -9,13 +9,52 @@ use crate::{
     store::{Saved, Store},
     transport::Session,
 };
-use hanabi_protocol::TableId;
-use hanabi_protocol::{MAX_SEED_LENGTH, MAX_TABLE_NAME_LENGTH, TableSettingsSuggestion, Turn};
+use hanabi_protocol::{MAX_SEED_LENGTH, MAX_TABLE_NAME_LENGTH, Turn};
 use std::{collections::BTreeMap, fmt::Write as _};
 use time::OffsetDateTime;
 
 /// The longest table password, in bytes.
 const MAX_TABLE_PASSWORD_BYTES: usize = 1024;
+
+/// The settings of a table that a player requests: its name, options, player limit, and custom
+/// seed.
+pub(super) struct RequestedSettings {
+    pub(super) name: String,
+    pub(super) options: Options,
+    pub(super) max_players: usize,
+    pub(super) extra: ExtraOptions,
+}
+
+impl RequestedSettings {
+    /// Reads and checks the settings of a request.
+    pub(super) async fn read(
+        store: &Store,
+        requested: &hanabi_protocol::TableSettings,
+    ) -> CommandResult<Self> {
+        let settings = crate::variants::requested_settings(&store.primary, requested).await?;
+        let settings = Self {
+            name: table_name(&settings.name)?,
+            options: table_options(&settings.options)?,
+            max_players: usize::from(settings.max_players),
+            extra: requested_extra(&settings)?,
+        };
+        settings.options.variant()?;
+        Ok(settings)
+    }
+    /// The settings that `table` has now.
+    pub(super) fn of(table: &TableSnapshot) -> Self {
+        Self {
+            name: table.name.clone(),
+            options: table.options.clone(),
+            max_players: table.max_players,
+            extra: table.extra.clone(),
+        }
+    }
+    /// The settings as the lobby and the table's players see them.
+    pub(super) fn wire(&self) -> hanabi_protocol::TableSettings {
+        table_settings(&self.name, self.max_players, &self.options, &self.extra)
+    }
+}
 
 /// Reads the options that a table requests. It rejects a deck that cannot deal to the fewest
 /// players, because such a table can never start.
@@ -93,9 +132,7 @@ pub(super) fn next_requested_seed(seed: Option<&str>) -> Option<String> {
 }
 
 /// Reads the custom seed that a table requests.
-pub(super) fn requested_extra(
-    request: &hanabi_protocol::TableSettings,
-) -> CommandResult<ExtraOptions> {
+fn requested_extra(request: &hanabi_protocol::TableSettings) -> CommandResult<ExtraOptions> {
     Ok(ExtraOptions {
         set_seed_suffix: requested_seed(request.seed_suffix.as_deref())?,
         ..ExtraOptions::default()
@@ -115,33 +152,22 @@ pub(super) fn table_settings(
         seed_suffix: extra.set_seed_suffix.clone(),
     }
 }
-/// Settings that the client offers a table's owner to apply.
-pub(super) fn options_suggestion(
-    id: TableId,
-    options: &Options,
-    name: &str,
-    max_players: usize,
-    extra: &ExtraOptions,
-) -> TableSettingsSuggestion {
-    TableSettingsSuggestion {
-        table_id: id,
-        settings: table_settings(name, max_players, options, extra),
-    }
-}
-pub(super) fn option_changes(
-    table: &TableSnapshot,
-    options: &Options,
-    name: &str,
-    max_players: usize,
-    extra: &ExtraOptions,
-) -> String {
+/// The lines of a chat message that list how `settings` differ from the settings of `table`.
+pub(super) fn option_changes(table: &TableSnapshot, settings: &RequestedSettings) -> String {
+    let RequestedSettings {
+        name,
+        options,
+        max_players,
+        extra,
+    } = settings;
+    let max_players = *max_players;
     let current = &table.options;
     let mut changes = String::new();
     // Each change is on its own line.
     let mut add = |label: &str, value: &str| {
         write!(changes, "\n{label}: {value}").expect("writing to a string cannot fail");
     };
-    if name != table.name {
+    if *name != table.name {
         add("Table Name", name);
     }
     if options.variant_id != current.variant_id {
@@ -293,13 +319,14 @@ pub(super) async fn prepare_table(
                 return Ok((table, saved, warnings));
             }
         };
-        let settings = crate::variants::requested_settings(&store.primary, &r.settings).await?;
-        let name = table_name(&settings.name)?;
-        let options = table_options(&settings.options)?;
-        let extra = requested_extra(&settings)?;
+        let RequestedSettings {
+            name,
+            options,
+            max_players,
+            extra,
+        } = RequestedSettings::read(store, &r.settings).await?;
         let variant = options.variant()?;
         let player = crate::stats::player(&store.primary, &session.identity, variant.id).await?;
-        let max_players = usize::from(settings.max_players);
         let password_hash = match r.password {
             Some(password) => {
                 ensure_or_reject!(

@@ -580,23 +580,15 @@ impl TableActor {
                 offered.random_description(),
             ),
         };
-        let mut options = self.table.options.clone();
-        options.variant_id = variant.id;
-        hanabi_engine::ensure_deck_deals(&options)?;
-        let (name, max_players, extra) = (
-            self.table.name.clone(),
-            self.table.max_players,
-            self.table.extra.clone(),
-        );
+        let mut settings = super::setup::RequestedSettings::of(&self.table);
+        settings.options.variant_id = variant.id;
+        hanabi_engine::ensure_deck_deals(&settings.options)?;
         if self.is_owner(&session) {
             let notice = format!("{} selects {described}: {}", session.name, variant.name);
-            return self
-                .apply_settings(&session, options, name, max_players, extra, &notice)
-                .await;
+            return self.apply_settings(&session, settings, &notice).await;
         }
         let notice = format!("{} suggests {described}: {}", session.name, variant.name);
-        self.suggest_settings(&session, &notice, &options, &name, max_players, &extra)
-            .await
+        self.suggest_settings(&session, &notice, &settings).await
     }
     /// Counts all of the table's chat as read by `session`.
     pub(super) fn chat_read(&mut self, session: &Session) -> CommandResult<()> {

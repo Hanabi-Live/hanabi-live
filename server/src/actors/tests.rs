@@ -4,7 +4,7 @@ use super::{
     chat::{MAX_KEPT_CHAT_BYTES, MAX_KEPT_CHAT_MESSAGES, authored_chat, server_chat},
     play::game_events,
     replay::undo_hypothetical_turn,
-    setup::{next_requested_seed, option_changes, requested_seed, table_name},
+    setup::{RequestedSettings, next_requested_seed, option_changes, requested_seed, table_name},
 };
 use crate::errors::CommandError;
 use crate::transport::test_frame;
@@ -259,68 +259,30 @@ fn option_summaries_include_only_changes_and_escape_values() {
         })
     };
     table.options.time_control = time(120, 20);
-    let mut options = table.options.clone();
-    assert_eq!(
-        option_changes(
-            &table,
-            &options,
-            &table.name,
-            table.max_players,
-            &ExtraOptions::default()
-        ),
-        ""
-    );
-    options.time_control = time(150, 20);
-    assert_eq!(
-        option_changes(
-            &table,
-            &options,
-            &table.name,
-            table.max_players,
-            &ExtraOptions::default()
-        ),
-        "\nTimed: 150 / 20"
-    );
-    options.time_control = time(120, 30);
-    assert!(
-        option_changes(
-            &table,
-            &options,
-            &table.name,
-            table.max_players,
-            &ExtraOptions::default()
-        )
-        .contains("120 / 30")
-    );
-    options.time_control = None;
-    assert_eq!(
-        option_changes(
-            &table,
-            &options,
-            &table.name,
-            table.max_players,
-            &ExtraOptions::default()
-        ),
-        "\nTimed: No"
-    );
+    let mut settings = RequestedSettings::of(&table);
+    assert_eq!(option_changes(&table, &settings), "");
+    settings.options.time_control = time(150, 20);
+    assert_eq!(option_changes(&table, &settings), "\nTimed: 150 / 20");
+    settings.options.time_control = time(120, 30);
+    assert!(option_changes(&table, &settings).contains("120 / 30"));
+    settings.options.time_control = None;
+    assert_eq!(option_changes(&table, &settings), "\nTimed: No");
     table.options.time_control = None;
-    options.time_control = time(120, 30);
-    assert!(
-        option_changes(
-            &table,
-            &options,
-            &table.name,
-            table.max_players,
-            &ExtraOptions::default()
-        )
-        .contains("120 / 30")
+    settings.options.time_control = time(120, 30);
+    assert!(option_changes(&table, &settings).contains("120 / 30"));
+    settings.options.time_control = None;
+    let summary = option_changes(
+        &table,
+        &RequestedSettings {
+            name: "<new>".into(),
+            max_players: 2,
+            extra: ExtraOptions {
+                set_seed_suffix: Some("match-1".into()),
+                ..ExtraOptions::default()
+            },
+            ..settings
+        },
     );
-    options.time_control = None;
-    let extra = ExtraOptions {
-        set_seed_suffix: Some("match-1".into()),
-        ..ExtraOptions::default()
-    };
-    let summary = option_changes(&table, &options, "<new>", 2, &extra);
     assert!(summary.contains("\nTable Name: <new>"));
     assert!(summary.contains("\nSeed: match-1"));
     assert!(summary.contains("\nMax Players: 2"));
