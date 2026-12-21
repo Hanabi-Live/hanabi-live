@@ -1,5 +1,4 @@
 import type { GameState } from "@hanabi-live/game";
-import { getVariantByRecipe } from "@hanabi-live/game";
 import { getCardsGottenByNotes } from "../../efficiency.ts";
 import { gameStateSource } from "../../gameStateSource.ts";
 import { getLastClueType } from "../../isClueAllowed.ts";
@@ -7,7 +6,6 @@ import { isLeaderAway } from "../../leader.ts";
 import type { Listener, Selector, Subscription } from "../../observeStore.ts";
 import { observeStore, SKIP } from "../../observeStore.ts";
 import type { State } from "../../types/State.ts";
-import { globals } from "../UiGlobals.ts";
 import * as notes from "../notes.ts";
 import * as restart from "../restart.ts";
 import { observeConnections, observeVotes } from "../serverUpdates.ts";
@@ -108,13 +106,10 @@ function subVs<T>(s: Selector<GameState, T>, l: Listener<T>) {
  * has already been initialized.
  */
 function subAfterInit<T>(s: Selector<State, T>, l: Listener<T>) {
-  // eslint-disable-next-line func-style
-  const selector = (state: State) =>
-    state.visibleState === undefined ? SKIP : s(state);
-  return {
-    select: selector,
-    onChange: l,
-  };
+  return sub(
+    (state) => (state.visibleState === undefined ? SKIP : s(state)),
+    l,
+  );
 }
 
 // ------------------------------
@@ -180,21 +175,16 @@ const visibleStateObservers: Subscriptions = [
     }),
     statsView.onEfficiencyChanged,
   ),
-  sub((s) => {
-    if (s.visibleState !== undefined) {
-      return {
-        stats: s.visibleState.stats,
-        score: s.visibleState.score,
-        turnNum: s.visibleState.turn.turnNum,
-        endTurnNum: s.visibleState.turn.endTurnNum,
-        numPlayers: s.metadata.options.numPlayers,
-        allOrNothing: getVariantByRecipe(s.metadata.options.variantRecipe)
-          .allOrNothing,
-        gameOver: s.visibleState.turn.currentPlayerIndex === undefined,
-      };
-    }
-    return SKIP;
-  }, statsView.onMaxTurnsChanged),
+  subVs(
+    (vs) => ({
+      stats: vs.stats,
+      score: vs.score,
+      turnNum: vs.turn.turnNum,
+      endTurnNum: vs.turn.endTurnNum,
+      gameOver: vs.turn.currentPlayerIndex === undefined,
+    }),
+    statsView.onMaxTurnsChanged,
+  ),
 
   // Logs
   subVs((s) => s.log, logView.onLogChanged),
@@ -439,7 +429,7 @@ const replayObservers: Subscriptions = [
 
   // Replay button
   subAfterInit(
-    (s) => s.replay.hypothetical === undefined && !globals.state.finished,
+    (s) => s.replay.hypothetical === undefined && !s.finished,
     replayView.onShouldShowReplayButtonChanged,
   ),
 

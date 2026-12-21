@@ -1,5 +1,5 @@
 import { formatEfficiency } from "@hanabi-live/client-core/statFormat.ts";
-import type { NumPlayers, PaceRisk, StatsState } from "@hanabi-live/game";
+import type { PaceRisk, StatsState } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { MODIFIED_EFFICIENCY_COLOR } from "../../../constants.ts";
 import {
@@ -103,8 +103,6 @@ export function onMaxTurnsChanged(data: {
   score: number;
   turnNum: number;
   endTurnNum: number | undefined;
-  numPlayers: NumPlayers;
-  allOrNothing: boolean;
   gameOver: boolean;
 }): void {
   const label = globals.elements.turnNumberLabel;
@@ -115,8 +113,8 @@ export function onMaxTurnsChanged(data: {
     data.score,
     data.turnNum,
     data.endTurnNum,
-    data.numPlayers,
-    data.allOrNothing,
+    globals.options.numPlayers,
+    globals.variant.allOrNothing,
     data.gameOver,
   );
   setKonvaTooltipContent(
