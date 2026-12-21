@@ -146,8 +146,7 @@ function compress_dump {
 }
 
 echo "Streaming a compressed database backup..."
-if ! PGPASSWORD="$DB_PASSWORD" pg_dump --host="$DB_HOST" --port="$DB_PORT" --username="$DB_USER" --dbname="$DB_NAME" \
-  | compress_dump > "$PARTIAL_PATH"; then
+if ! pg_dump | compress_dump > "$PARTIAL_PATH"; then
   fail "pg_dump or compression failed; the incomplete file was removed."
 fi
 zstd --test --quiet "$PARTIAL_PATH"

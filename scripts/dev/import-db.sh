@@ -17,4 +17,4 @@ source "$DIR/../lib/database.sh"
 # Empty the database. The database user owns the database, so it can replace the "public" schema.
 # It then owns the new schema, so it needs no grants.
 sql --command="DROP SCHEMA public CASCADE" --command="CREATE SCHEMA public"
-PGPASSWORD="$DB_PASSWORD" psql --host="$DB_HOST" --port="$DB_PORT" --username="$DB_USER" --dbname="$DB_NAME" < "$1"
+psql < "$1"

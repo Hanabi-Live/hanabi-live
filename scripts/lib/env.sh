@@ -1,5 +1,6 @@
-# Source this file to load the repository's ".env" file. It sets "REPO_ROOT" and applies the
-# server's database defaults (see ".env.example").
+# Source this file to load the repository's ".env" file. It sets "REPO_ROOT", applies the server's
+# database defaults (see ".env.example"), and exports them as the variables that psql and pg_dump
+# read.
 
 # This file is sourced, so it must not overwrite the caller's "DIR".
 LIB_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
@@ -18,3 +19,5 @@ DB_PORT=${DB_PORT:-5432}
 DB_USER=${DB_USER:-hanabiuser}
 DB_PASSWORD=${DB_PASSWORD:-1234567890}
 DB_NAME=${DB_NAME:-hanabi}
+
+export PGHOST="$DB_HOST" PGPORT="$DB_PORT" PGUSER="$DB_USER" PGPASSWORD="$DB_PASSWORD" PGDATABASE="$DB_NAME"

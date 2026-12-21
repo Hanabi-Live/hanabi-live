@@ -6,8 +6,8 @@ set -o errexit -o nounset -o pipefail
 # https://stackoverflow.com/questions/59895/getting-the-source-directory-of-a-bash-script-from-within
 DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 
-# shellcheck source=../lib/env.sh
-source "$DIR/../lib/env.sh"
+# shellcheck source=../lib/database.sh
+source "$DIR/../lib/database.sh"
 
 # Tables not cleared (users and games are anonymized instead):
 # - users
@@ -18,7 +18,7 @@ source "$DIR/../lib/env.sh"
 # - user_achievements
 # - login_failures
 
-PGPASSWORD="$DB_PASSWORD" psql --host="$DB_HOST" --port="$DB_PORT" --username="$DB_USER" --dbname="$DB_NAME" --set=ON_ERROR_STOP=1 --single-transaction << EOF
+sql --single-transaction << EOF
 TRUNCATE
   user_stats,
   user_friends,
