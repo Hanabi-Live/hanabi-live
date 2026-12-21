@@ -22,6 +22,7 @@ import {
   getNewClueTokensAfterAction,
 } from "../rules/clueTokens.ts";
 import { isInitialDealFinished } from "../rules/deck.ts";
+import { getCardSlot } from "../rules/hand.ts";
 import {
   getStackDirectionAfterPlay,
   getStackStartRank,
@@ -528,12 +529,11 @@ function removeFromHand(
     `Failed to find the hand at index: ${action.playerIndex}`,
   );
 
+  const slot = isDeckMove(gameState, action.order)
+    ? undefined
+    : getCardSlot(action.order, hand);
   const handIndex = hand.indexOf(action.order);
-  let slot: number | undefined;
   if (handIndex !== -1) {
-    if (!isDeckMove(gameState, action.order)) {
-      slot = hand.length - handIndex;
-    }
     hand.splice(handIndex, 1);
   }
 
