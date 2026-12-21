@@ -1,4 +1,5 @@
 import { assertDefined, assertEnumValue } from "complete-common";
+import { withFalseDefaults } from "./defaultFalse.ts";
 import { Pip } from "./enums/Pip.ts";
 import {
   RECIPE_SUIT_FLAG_SEPARATOR,
@@ -9,6 +10,17 @@ import type { Color } from "./interfaces/Color.ts";
 import type { Suit, SuitFill } from "./interfaces/Suit.ts";
 import type { SuitJson } from "./interfaces/SuitJson.ts";
 import suitsJson from "./json/suits.json" with { type: "json" };
+
+/** The rules of a suit that are on or off. */
+const SUIT_RULE_KEYS = [
+  "oneOfEach",
+  "allClueColors",
+  "noClueColors",
+  "allClueRanks",
+  "noClueRanks",
+  "prism",
+  "inverted",
+] as const satisfies ReadonlyArray<keyof Suit>;
 
 /**
  * The suits of `suits.json`, or of the entries given, such as the suits of a variant's rules from
@@ -60,13 +72,7 @@ export function suitsInit(
 
     // Optional gameplay modification properties. If these are not specified, the suit functions
     // normally.
-    const oneOfEach = suitJson.oneOfEach ?? false;
-    const allClueColors = suitJson.allClueColors ?? false;
-    const noClueColors = suitJson.noClueColors ?? false;
-    const allClueRanks = suitJson.allClueRanks ?? false;
-    const noClueRanks = suitJson.noClueRanks ?? false;
-    const prism = suitJson.prism ?? false;
-    const inverted = suitJson.inverted ?? false;
+    const rules = withFalseDefaults(suitJson, SUIT_RULE_KEYS);
 
     // Construct the suit object and add it to the map.
     const suit: Suit = {
@@ -81,14 +87,8 @@ export function suitsInit(
       ...fill,
 
       // Optional gameplay modification properties.
-      oneOfEach,
       clueColors,
-      allClueColors,
-      noClueColors,
-      allClueRanks,
-      noClueRanks,
-      prism,
-      inverted,
+      ...rules,
 
       reversed: false,
     };

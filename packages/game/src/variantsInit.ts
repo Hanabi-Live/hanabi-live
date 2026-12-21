@@ -3,6 +3,7 @@ import {
   DEFAULT_CLUE_RANKS,
   DEFAULT_FINISHED_STACK_LENGTH,
 } from "./constants.ts";
+import { withFalseDefaults } from "./defaultFalse.ts";
 import { Pip } from "./enums/Pip.ts";
 import {
   DEFAULT_CARD_RANKS,
@@ -27,6 +28,28 @@ const AUTO_PIP_PRIORITY = [
   // A deck can have more suits than there are Hanabi pips, so the other pips come after them.
   ...Object.values(Pip),
 ] as const;
+
+/** The rules of a variant that are on or off, in the variant order (see `AGENTS.md`). */
+const RULE_KEYS = [
+  "emptyClues",
+  "clueStarved",
+  "alternatingClues",
+  "cowAndPig",
+  "duck",
+  "colorCluesTouchNothing",
+  "rankCluesTouchNothing",
+  "oddsAndEvens",
+  "synesthesia",
+  "funnels",
+  "chimneys",
+  "allOrNothing",
+  "deckPlays",
+  "upOrDown",
+  "throwItInAHole",
+  "sudoku",
+  "oneExtraCard",
+  "oneLessCard",
+] as const satisfies ReadonlyArray<keyof Variant>;
 
 /**
  * The suit that a variant lists by this name. The suits map has each suit and its reversed version.
@@ -192,66 +215,8 @@ export function createVariant(
   // Rule properties (from `VariantJson`)
   // -------------------------------------
 
-  // If "emptyClues" is not specified, assume false.
-  const emptyClues = variantDescription.emptyClues ?? false;
-
-  // If "clueStarved" is not specified, assume false.
-  const clueStarved = variantDescription.clueStarved ?? false;
-
-  // If "alternatingClues" is not specified, assume false.
-  const alternatingClues = variantDescription.alternatingClues ?? false;
-
-  // If "cowAndPig" is not specified, assume false.
-  const cowAndPig = variantDescription.cowAndPig ?? false;
-
-  // If "duck" is not specified, assume false.
-  const duck = variantDescription.duck ?? false;
-
-  // If "colorCluesTouchNothing" is not specified, assume false (that is, cluing colors in this
-  // variant works normally).
-  const colorCluesTouchNothing =
-    variantDescription.colorCluesTouchNothing ?? false;
-
-  // If "rankCluesTouchNothing" is not specified, assume false (that is, cluing ranks in this
-  // variant works normally).
-  const rankCluesTouchNothing =
-    variantDescription.rankCluesTouchNothing ?? false;
-
-  // If "oddsAndEvens" is not specified, assume false (that is, cluing ranks in this variant works
-  // normally).
-  const oddsAndEvens = variantDescription.oddsAndEvens ?? false;
-
-  // If "synesthesia" is not specified, assume false.
-  const synesthesia = variantDescription.synesthesia ?? false;
-
-  // If "funnels" is not specified, assume false (that is, cluing ranks in this variant works
-  // normally).
-  const funnels = variantDescription.funnels ?? false;
-
-  // If "chimneys" is not specified, assume false (that is, cluing ranks in this variant works
-  // normally).
-  const chimneys = variantDescription.chimneys ?? false;
-
-  // If "allOrNothing" is not specified, assume false.
-  const allOrNothing = variantDescription.allOrNothing ?? false;
-
-  // If "deckPlays" is not specified, assume false.
-  const deckPlays = variantDescription.deckPlays ?? false;
-
-  // If "upOrDown" is not specified, assume false.
-  const upOrDown = variantDescription.upOrDown ?? false;
-
-  // If "throwItInAHole" is not specified, assume false.
-  const throwItInAHole = variantDescription.throwItInAHole ?? false;
-
-  // If "sudoku" is not specified, assume false (that is, the play stacks work normally).
-  const sudoku = variantDescription.sudoku ?? false;
-
-  // If "oneExtraCard" is not specified, assume false.
-  const oneExtraCard = variantDescription.oneExtraCard ?? false;
-
-  // If "oneLessCard" is not specified, assume false.
-  const oneLessCard = variantDescription.oneLessCard ?? false;
+  // A rule that the description leaves out is off.
+  const rules = withFalseDefaults(variantDescription, RULE_KEYS);
 
   // --------------------------------------
   // Computed `Variant` properties (part 2)
@@ -279,24 +244,7 @@ export function createVariant(
     criticalRanks,
     scarceOnes,
     abundantRanks,
-    emptyClues,
-    clueStarved,
-    alternatingClues,
-    cowAndPig,
-    duck,
-    colorCluesTouchNothing,
-    rankCluesTouchNothing,
-    oddsAndEvens,
-    synesthesia,
-    funnels,
-    chimneys,
-    allOrNothing,
-    deckPlays,
-    upOrDown,
-    throwItInAHole,
-    sudoku,
-    oneExtraCard,
-    oneLessCard,
+    ...rules,
     hasInverted,
 
     id,
