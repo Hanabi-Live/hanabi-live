@@ -109,6 +109,20 @@ export function CardNote({
       closeTooltip(anchor);
     };
   }, [touchNoteShown]);
+  // A right-click with Shift can come as both the right-click event and the release of the button
+  // (see `onMouseUp`). The first of them acts, in whichever order they come.
+  const shiftRightClickHandledRef = useRef(false);
+  function handleRightClick(event: React.MouseEvent) {
+    if (event.shiftKey) {
+      if (shiftRightClickHandledRef.current) {
+        shiftRightClickHandledRef.current = false;
+        return;
+      }
+      shiftRightClickHandledRef.current = true;
+    }
+    onRightClickCard?.(event, order);
+  }
+
   // Showing the note reads it.
   const unread = cardNotes.unreadNotes.has(order);
   useEffect(() => {
@@ -132,7 +146,7 @@ export function CardNote({
                 return;
               }
               event.preventDefault();
-              onRightClickCard(event, order);
+              handleRightClick(event);
             }
       }
       // On some systems, the right-click event comes when the button goes down, before the press
@@ -142,8 +156,24 @@ export function CardNote({
         onRightClickCard === undefined
           ? undefined
           : (event) => {
+              shiftRightClickHandledRef.current = false;
               if (event.button === RIGHT_MOUSE_BUTTON) {
                 event.preventDefault();
+              }
+            }
+      }
+      // Firefox sends no right-click event to the page while Shift is held, and opens its own menu
+      // instead. The shortcuts with Shift, such as "f", then act when the button comes up.
+      onMouseUp={
+        onRightClickCard === undefined
+          ? undefined
+          : (event) => {
+              if (
+                event.button === RIGHT_MOUSE_BUTTON
+                && event.shiftKey
+                && !(editing && event.target instanceof HTMLInputElement)
+              ) {
+                handleRightClick(event);
               }
             }
       }
