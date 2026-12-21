@@ -349,7 +349,6 @@ function drawSuitPips(
   variant: Variant,
   colorblindMode: boolean,
 ) {
-  const scale = FACE_PIP_SCALE;
   const pipOffsetY = colorblindMode
     ? SUIT_PIP_OFFSET_Y.colorblind
     : SUIT_PIP_OFFSET_Y.normal;
@@ -405,21 +404,22 @@ function drawSuitPips(
       ? UNKNOWN_CARD_LARGE_PIP_ALPHA.colorblind
       : UNKNOWN_CARD_LARGE_PIP_ALPHA.normal;
   }
-  ctx.translate(CARD_CENTER.x, CARD_CENTER.y);
-  ctx.scale(
-    scale * FACE_PIP_SCALE_MULTIPLIER.large,
-    scale * FACE_PIP_SCALE_MULTIPLIER.large,
-  );
-  drawPip(ctx, suit, variant, {
-    shadow: true,
+  drawPipAt(
+    ctx,
+    suit,
+    variant,
+    0,
+    0,
+    FACE_PIP_SCALE_MULTIPLIER.large,
+    false,
     lineWidth,
-  });
+  );
   ctx.restore();
 }
 
 /**
  * Draws a pip of the card face at an offset from the center of the card, at a multiple of the size
- * of a pip. A flipped pip is upside down.
+ * of a pip. A flipped pip is upside down. A line width gives the pip an outline of that width.
  */
 function drawPipAt(
   ctx: CanvasRenderingContext2D,
@@ -429,6 +429,7 @@ function drawPipAt(
   dy: number,
   scaleMultiplier: number,
   flipped = false,
+  lineWidth?: number,
 ) {
   const scale = FACE_PIP_SCALE * scaleMultiplier;
   ctx.save();
@@ -438,7 +439,10 @@ function drawPipAt(
   if (flipped) {
     ctx.rotate(HALF_TURN_RADIANS);
   }
-  drawPip(ctx, suit, variant, { shadow: true });
+  drawPip(ctx, suit, variant, {
+    shadow: true,
+    lineWidth,
+  });
   ctx.restore();
 }
 
@@ -548,25 +552,22 @@ function drawCardBase(
 
 function cardBorderPath(ctx: CanvasRenderingContext2D) {
   const padding = CARD_BORDER_PADDING;
-  const roundedCornerSeverity = CARD_CORNER_ROUNDNESS.withShadow;
-  const xRadians = CARD_W * roundedCornerSeverity;
-  const yRadians = CARD_W * roundedCornerSeverity;
-  // (We want them to both have the same value so that the curve has a 45-degree angle.)
+  const cornerRadius = CARD_W * CARD_CORNER_ROUNDNESS.withShadow;
   ctx.beginPath();
-  ctx.moveTo(padding, yRadians + padding); // Top-left corner
-  ctx.lineTo(padding, CARD_H - yRadians - padding); // Bottom-left corner
-  ctx.quadraticCurveTo(0, CARD_H, xRadians + padding, CARD_H - padding);
-  ctx.lineTo(CARD_W - xRadians - padding, CARD_H - padding); // Bottom-right corner
+  ctx.moveTo(padding, cornerRadius + padding); // Top-left corner
+  ctx.lineTo(padding, CARD_H - cornerRadius - padding); // Bottom-left corner
+  ctx.quadraticCurveTo(0, CARD_H, cornerRadius + padding, CARD_H - padding);
+  ctx.lineTo(CARD_W - cornerRadius - padding, CARD_H - padding); // Bottom-right corner
   ctx.quadraticCurveTo(
     CARD_W,
     CARD_H,
     CARD_W - padding,
-    CARD_H - yRadians - padding,
+    CARD_H - cornerRadius - padding,
   );
-  ctx.lineTo(CARD_W - padding, yRadians + padding); // Top-right corner
-  ctx.quadraticCurveTo(CARD_W, 0, CARD_W - xRadians - padding, padding);
-  ctx.lineTo(xRadians + padding, padding); // Top-left corner
-  ctx.quadraticCurveTo(0, 0, padding, yRadians + padding);
+  ctx.lineTo(CARD_W - padding, cornerRadius + padding); // Top-right corner
+  ctx.quadraticCurveTo(CARD_W, 0, CARD_W - cornerRadius - padding, padding);
+  ctx.lineTo(cornerRadius + padding, padding); // Top-left corner
+  ctx.quadraticCurveTo(0, 0, padding, cornerRadius + padding);
 }
 
 function drawShape(ctx: CanvasRenderingContext2D) {
