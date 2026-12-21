@@ -1,11 +1,15 @@
 // The classic screen's chat window, which the player can move and resize.
 
+import { CHAT_INPUT_ID } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import { LOCAL_STORAGE_KEY } from "@hanabi-live/client-core/constants.ts";
-import { isElementShown } from "@hanabi-live/client-core/elementVisibility.ts";
+import {
+  fadeIn,
+  isElementShown,
+} from "@hanabi-live/client-core/elementVisibility.ts";
 import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
 import { parseFloatSafe } from "complete-common";
 import interact from "interactjs";
-import { moveElement } from "../chat.ts";
+import { GAME_CHAT_TEXT_ID } from "../GameChatBox.tsx";
 
 let draggable = false;
 
@@ -14,6 +18,103 @@ const MIN_CHAT_MODAL_SIZE = {
   width: 200,
   height: 200,
 } as const;
+
+/** The size of the chat modal before the player has moved or resized it, in percent of the page. */
+const DEFAULT_CHAT_MODAL_WIDTH_PERCENT = 20;
+const DEFAULT_CHAT_MODAL_HEIGHT_PERCENT = 50;
+
+/** The narrowest that the default chat modal gets, in pixels, so that it is usable on a phone. */
+const DEFAULT_CHAT_MODAL_MIN_WIDTH_PIXELS = 300;
+
+/** The gap between the default chat modal and the top and right edges, in percent of the page. */
+const DEFAULT_CHAT_MODAL_MARGIN_PERCENT = 1;
+
+const DEFAULT_CHAT_MODAL_WIDTH = `max(${DEFAULT_CHAT_MODAL_WIDTH_PERCENT}%, ${DEFAULT_CHAT_MODAL_MIN_WIDTH_PIXELS}px)`;
+
+const DEFAULT_CHAT_MODAL_LAYOUT = {
+  width: DEFAULT_CHAT_MODAL_WIDTH,
+  height: `${DEFAULT_CHAT_MODAL_HEIGHT_PERCENT}%`,
+  top: `${DEFAULT_CHAT_MODAL_MARGIN_PERCENT}%`,
+  left: `calc(${100 - DEFAULT_CHAT_MODAL_MARGIN_PERCENT}% - ${DEFAULT_CHAT_MODAL_WIDTH})`,
+} as const;
+
+/**
+ * Shows the chat modal where the player last left it, or at its default size and position. Then it
+ * scrolls to the newest message.
+ */
+export function showChatModal(focusInput: boolean): void {
+  const modal = getHtmlElement("#game-chat-modal");
+  fadeIn(modal);
+
+  resetChatModalLayout(modal);
+  moveElement(modal, 0, 0);
+
+  // If there is a stored size + position for the chat box, set that.
+  const width = localStorage.getItem(LOCAL_STORAGE_KEY.CHAT_WINDOW_WIDTH) ?? "";
+  const height =
+    localStorage.getItem(LOCAL_STORAGE_KEY.CHAT_WINDOW_HEIGHT) ?? "";
+  const right = parseFloatSafe(
+    localStorage.getItem(LOCAL_STORAGE_KEY.CHAT_WINDOW_RIGHT) ?? "",
+  );
+  const top = parseFloatSafe(
+    localStorage.getItem(LOCAL_STORAGE_KEY.CHAT_WINDOW_TOP) ?? "",
+  );
+
+  if (
+    width !== ""
+    && height !== ""
+    && right !== undefined
+    && top !== undefined
+  ) {
+    modal.style.width = width;
+    modal.style.height = height;
+
+    // The stored width may be a percentage, so measure the modal after applying it.
+    const modalWidth = modal.getBoundingClientRect().width;
+    modal.style.left = `${window.innerWidth - right - modalWidth}px`;
+    modal.style.top = `${top}px`;
+
+    // Just in case, reset the size and position if the stored location puts the chat box offscreen.
+    // (This is possible if the window size has changed since the last time.)
+    if (isOffscreen(modal)) {
+      resetChatModalLayout(modal);
+    }
+  }
+
+  // Scroll to the bottom of the chat.
+  const text = getHtmlElement(`#${GAME_CHAT_TEXT_ID}`);
+  text.scrollTop = text.scrollHeight;
+
+  if (focusInput) {
+    getHtmlElement(`#${CHAT_INPUT_ID.game}`).focus();
+  }
+}
+
+/** Gives the chat modal its default size and position. */
+function resetChatModalLayout(modal: HTMLElement) {
+  Object.assign(modal.style, DEFAULT_CHAT_MODAL_LAYOUT);
+}
+
+/** From: https://stackoverflow.com/questions/8897289/how-to-check-if-an-element-is-off-screen */
+function isOffscreen(element: HTMLElement) {
+  const rect = element.getBoundingClientRect();
+  return (
+    rect.top < 0 // Above the top
+    || rect.bottom > window.innerHeight // Below the bottom
+    || rect.left < 0 // Left of the left edge
+    || rect.right > window.innerWidth // Right of the right edge
+  );
+}
+
+/** Subroutine to move an element (using the "transform" CSS property). */
+function moveElement(element: HTMLElement | SVGElement, x: number, y: number) {
+  // Update the element's style.
+  element.style.transform = `translate(${x}px, ${y}px)`;
+
+  // Keep the dragged position in the "data-x" & "data-y" attributes.
+  element.dataset["x"] = x.toString();
+  element.dataset["y"] = y.toString();
+}
 
 /** Lets the player move and resize the chat window. */
 export function makeChatWindowDraggable(): void {

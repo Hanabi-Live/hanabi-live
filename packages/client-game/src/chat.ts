@@ -3,43 +3,18 @@
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { addChatBox } from "@hanabi-live/client-core/chat.ts";
 import { CHAT_INPUT_ID } from "@hanabi-live/client-core/chatDraftsSlice.ts";
-import { LOCAL_STORAGE_KEY } from "@hanabi-live/client-core/constants.ts";
 import {
-  fadeIn,
   fadeOut,
   isElementShown,
 } from "@hanabi-live/client-core/elementVisibility.ts";
 import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
-import { parseFloatSafe } from "complete-common";
 import { flushSync } from "react-dom";
-import { GAME_CHAT_TEXT_ID } from "./GameChatBox.tsx";
+import { withClassicScreen } from "./classicScreen.ts";
 import { gameChatLineAdded, gameChatUnreadChanged } from "./gameChatSlice.ts";
 import { focusChatWindow } from "./newUi/chatWindow.ts";
 import { newUiChatOpenChanged } from "./newUi/newUiSlice.ts";
-
-/** The size of the chat modal before the player has moved or resized it, in percent of the page. */
-const DEFAULT_CHAT_MODAL_WIDTH_PERCENT = 20;
-const DEFAULT_CHAT_MODAL_HEIGHT_PERCENT = 50;
-
-/** The narrowest that the default chat modal gets, in pixels, so that it is usable on a phone. */
-const DEFAULT_CHAT_MODAL_MIN_WIDTH_PIXELS = 300;
-
-/** The gap between the default chat modal and the top and right edges, in percent of the page. */
-const DEFAULT_CHAT_MODAL_MARGIN_PERCENT = 1;
-
-const DEFAULT_CHAT_MODAL_WIDTH = `max(${DEFAULT_CHAT_MODAL_WIDTH_PERCENT}%, ${DEFAULT_CHAT_MODAL_MIN_WIDTH_PIXELS}px)`;
-
-const DEFAULT_CHAT_MODAL_SIZE = {
-  width: DEFAULT_CHAT_MODAL_WIDTH,
-  height: `${DEFAULT_CHAT_MODAL_HEIGHT_PERCENT}%`,
-} as const;
-
-const DEFAULT_CHAT_MODAL_POSITION = {
-  top: `${DEFAULT_CHAT_MODAL_MARGIN_PERCENT}%`,
-  left: `calc(${100 - DEFAULT_CHAT_MODAL_MARGIN_PERCENT}% - ${DEFAULT_CHAT_MODAL_WIDTH})`,
-} as const;
 
 export function init(): void {
   getHtmlElement("#game-chat-modal-header-close").addEventListener(
@@ -88,54 +63,9 @@ export function show(focusInput = true): void {
     return;
   }
 
-  const modal = getHtmlElement("#game-chat-modal");
-  fadeIn(modal);
-
-  // Set the modal to the default size and position.
-  Object.assign(modal.style, DEFAULT_CHAT_MODAL_SIZE);
-  Object.assign(modal.style, DEFAULT_CHAT_MODAL_POSITION);
-  moveElement(modal, 0, 0);
-
-  // If there is a stored size + position for the chat box, set that.
-  const width = localStorage.getItem(LOCAL_STORAGE_KEY.CHAT_WINDOW_WIDTH) ?? "";
-  const height =
-    localStorage.getItem(LOCAL_STORAGE_KEY.CHAT_WINDOW_HEIGHT) ?? "";
-  const right = parseFloatSafe(
-    localStorage.getItem(LOCAL_STORAGE_KEY.CHAT_WINDOW_RIGHT) ?? "",
-  );
-  const top = parseFloatSafe(
-    localStorage.getItem(LOCAL_STORAGE_KEY.CHAT_WINDOW_TOP) ?? "",
-  );
-
-  if (
-    width !== ""
-    && height !== ""
-    && right !== undefined
-    && top !== undefined
-  ) {
-    modal.style.width = width;
-    modal.style.height = height;
-
-    // The stored width may be a percentage, so measure the modal after applying it.
-    const modalWidth = modal.getBoundingClientRect().width;
-    modal.style.left = `${window.innerWidth - right - modalWidth}px`;
-    modal.style.top = `${top}px`;
-
-    // Just in case, reset the size and position if the stored location puts the chat box offscreen.
-    // (This is possible if the window size has changed since the last time.)
-    if (isOffscreen(modal)) {
-      Object.assign(modal.style, DEFAULT_CHAT_MODAL_SIZE);
-      Object.assign(modal.style, DEFAULT_CHAT_MODAL_POSITION);
-    }
-  }
-
-  // Scroll to the bottom of the chat.
-  const text = getHtmlElement(`#${GAME_CHAT_TEXT_ID}`);
-  text.scrollTop = text.scrollHeight;
-
-  if (focusInput) {
-    getHtmlElement(`#${CHAT_INPUT_ID.game}`).focus();
-  }
+  withClassicScreen((classic) => {
+    classic.showChatModal(focusInput);
+  });
 }
 
 export function hide(): void {
@@ -159,31 +89,6 @@ function markRead() {
   globals.connection.send("chatRead", {
     tableId: getJoinedTableId(),
   });
-}
-
-/** Subroutine to move an element (using the "transform" CSS property). */
-export function moveElement(
-  element: HTMLElement | SVGElement,
-  x: number,
-  y: number,
-): void {
-  // Update the element's style.
-  element.style.transform = `translate(${x}px, ${y}px)`;
-
-  // Keep the dragged position in the "data-x" & "data-y" attributes.
-  element.dataset["x"] = x.toString();
-  element.dataset["y"] = y.toString();
-}
-
-/** From: https://stackoverflow.com/questions/8897289/how-to-check-if-an-element-is-off-screen */
-function isOffscreen(element: HTMLElement) {
-  const rect = element.getBoundingClientRect();
-  return (
-    rect.top < 0 // Above the top
-    || rect.bottom > window.innerHeight // Below the bottom
-    || rect.left < 0 // Left of the left edge
-    || rect.right > window.innerWidth // Right of the right edge
-  );
 }
 
 /** Lets the chat of the page write the lines of the game's chat. */

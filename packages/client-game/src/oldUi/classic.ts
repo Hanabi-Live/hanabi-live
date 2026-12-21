@@ -10,6 +10,7 @@ import { globals, replaceGlobals } from "./UiGlobals.ts";
 import { uiInit } from "./uiInit.ts";
 
 export * as arrows from "./arrows.ts";
+export { showChatModal } from "./chatWindow.ts";
 export { HanabiUi } from "./HanabiUi.ts";
 export * as hotkeys from "./hotkeys.ts";
 export { onSpectatorsChanged } from "./reactive/views/spectatorsView.ts";
