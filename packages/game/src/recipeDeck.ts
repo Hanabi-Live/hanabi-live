@@ -11,7 +11,11 @@ import type { Suit } from "./interfaces/Suit.ts";
 import type { Variant } from "./interfaces/Variant.ts";
 import type { RecipeSuit, SuitFlag } from "./recipe.ts";
 import { parseRecipe } from "./recipe.ts";
-import { DARK_SUIT_KEY_SUFFIX } from "./suitsInit.ts";
+import {
+  DARK_SUIT_KEY_SUFFIX,
+  getLightSuitKey,
+  isDarkSuitKey,
+} from "./suitsInit.ts";
 import type { VariantId } from "./types/VariantId.ts";
 import { createVariant } from "./variantsInit.ts";
 
@@ -45,11 +49,10 @@ export function getKeyRecipeSuit(
   key: string,
   flags: readonly SuitFlag[] = [],
 ): RecipeSuit {
-  const dark = key.endsWith(DARK_SUIT_KEY_SUFFIX);
   return {
-    id: dark ? key.slice(0, -DARK_SUIT_KEY_SUFFIX.length) : key,
+    id: getLightSuitKey(key),
     flags: [
-      ...(dark ? [suitFlagSchema.enum.dark] : []),
+      ...(isDarkSuitKey(key) ? [suitFlagSchema.enum.dark] : []),
       ...flags.filter((flag) => flag !== suitFlagSchema.enum.dark),
     ],
   };
@@ -59,7 +62,7 @@ export function getKeyRecipeSuit(
  * What follows the name of a suit with these flags of a recipe, such as " Reversed Inverted" for
  * `ra.rev.inv`.
  */
-export function getSuitFlagsSuffix(flags: readonly string[]): string {
+export function getSuitFlagsSuffix(flags: readonly SuitFlag[]): string {
   return [
     flags.includes(suitFlagSchema.enum.rev) ? SUIT_REVERSED_SUFFIX : "",
     flags.includes(suitFlagSchema.enum.inv) ? SUIT_INVERTED_SUFFIX : "",

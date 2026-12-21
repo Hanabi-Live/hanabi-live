@@ -24,9 +24,11 @@ import {
   EVEN_RANK_CLUE,
   formatRecipe,
   getKeyRecipeSuit,
+  getLightSuitKey,
   getRecipeSuitKey,
   getRecipeSuitNames,
   getSuitsById,
+  isDarkSuitKey,
   MAX_RANK,
   MAX_SUITS,
   NORMAL_SUIT_IDS,
@@ -328,7 +330,7 @@ export function getRecipeDescription(recipe: string): readonly string[] {
 }
 
 function getSuitGroup(id: string, suit: Suit): SuitGroup {
-  if (id.endsWith(DARK_SUIT_KEY_SUFFIX)) {
+  if (isDarkSuitKey(id)) {
     return "dark";
   }
   if (SPECIAL_SUIT_IDS.has(id)) {
@@ -362,7 +364,7 @@ function hasEarlierTwin(id: string, suit: Suit): boolean {
     }
     if (
       !other.reversed
-      && !other.id.endsWith(DARK_SUIT_KEY_SUFFIX)
+      && !isDarkSuitKey(other.id)
       && !SPECIAL_SUIT_IDS.has(other.id)
       && !MATRYOSHKA_SUIT_IDS.has(other.id)
       && other.clueColors.length > 1
@@ -693,14 +695,10 @@ export function getChosenVersion(
 
 /** The ID of the dark version of a suit, or of the light version of a dark suit, if it has one. */
 export function getOtherVersion(id: string): string | undefined {
-  const other = id.endsWith(DARK_SUIT_KEY_SUFFIX)
-    ? id.slice(0, -DARK_SUIT_KEY_SUFFIX.length)
+  const other = isDarkSuitKey(id)
+    ? getLightSuitKey(id)
     : `${id}${DARK_SUIT_KEY_SUFFIX}`;
   return getSuitsById().has(other) ? other : undefined;
-}
-
-export function isDark(id: string): boolean {
-  return id.endsWith(DARK_SUIT_KEY_SUFFIX);
 }
 
 /**

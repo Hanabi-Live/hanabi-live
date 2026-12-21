@@ -51,7 +51,12 @@ export * from "./rules/variants/hGroup.ts";
 export * from "./rules/variants/reversible.ts";
 export * from "./rules/variants/sudoku.ts";
 export * from "./rules/variants/variantIdentity.ts";
-export { DARK_SUIT_KEY_SUFFIX, withDarkSuits } from "./suitsInit.ts";
+export {
+  DARK_SUIT_KEY_SUFFIX,
+  getLightSuitKey,
+  isDarkSuitKey,
+  withDarkSuits,
+} from "./suitsInit.ts";
 export type * from "./types/CardOrder.ts";
 export * from "./types/Clue.ts";
 export * from "./types/ClueRank.ts";

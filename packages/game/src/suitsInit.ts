@@ -14,6 +14,16 @@ import suitsJson from "./json/suits.json" with { type: "json" };
 /** What follows the ID of a dark suit in `getSuitsById`, such as in "ra.dark" for Dark Rainbow. */
 export const DARK_SUIT_KEY_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`;
 
+/** Whether a key of `getSuitsById` names a dark suit, such as "ra.dark". */
+export function isDarkSuitKey(key: string): boolean {
+  return key.endsWith(DARK_SUIT_KEY_SUFFIX);
+}
+
+/** The key of the light version of a suit, such as "ra" for "ra.dark". */
+export function getLightSuitKey(key: string): string {
+  return isDarkSuitKey(key) ? key.slice(0, -DARK_SUIT_KEY_SUFFIX.length) : key;
+}
+
 /** The rules of a suit that are on or off. */
 const SUIT_RULE_KEYS = [
   "oneOfEach",

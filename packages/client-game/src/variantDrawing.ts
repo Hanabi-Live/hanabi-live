@@ -2,7 +2,7 @@
 
 import { getSuitPip } from "@hanabi-live/client-core/cardArt/drawPip.ts";
 import type { Suit, Variant } from "@hanabi-live/game";
-import { DARK_SUIT_KEY_SUFFIX, Pip } from "@hanabi-live/game";
+import { isDarkSuitKey, Pip } from "@hanabi-live/game";
 
 /**
  * Whether the elements in the corners of a card move inward. A dual-color suit shows its colors in
@@ -52,7 +52,7 @@ export function shouldShowSuitNames(variant: Variant): boolean {
   // show the suit names for the variant.
   const hasHardToIdentifySuit = variant.suits.some(
     (suit) =>
-      suit.id.endsWith(DARK_SUIT_KEY_SUFFIX)
+      isDarkSuitKey(suit.id)
       || (suit.clueColors.length === 1
         && suit.clueColors[0]?.name !== suit.name),
   );

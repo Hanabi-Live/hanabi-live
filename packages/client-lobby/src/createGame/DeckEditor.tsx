@@ -20,6 +20,7 @@ import {
 import type { SuitIndex, Variant } from "@hanabi-live/game";
 import {
   DEFAULT_VARIANT_NAME,
+  isDarkSuitKey,
   SUIT_INVERTED_SUFFIX,
   SUIT_REVERSED_SUFFIX,
   suitFlagSchema,
@@ -46,7 +47,6 @@ import {
   getOtherVersion,
   getReversedIds,
   getSuitName,
-  isDark,
   toggleDark,
   toggleSuit,
   toggleSuitFlag,
@@ -591,7 +591,7 @@ function SuitMenu({
   readonly reversed: boolean;
 }) {
   const otherVersion = getOtherVersion(id);
-  const dark = isDark(id);
+  const dark = isDarkSuitKey(id);
   const darkId = dark ? id : otherVersion;
   const lightName = getSuitName(dark ? (otherVersion ?? id) : id);
 
