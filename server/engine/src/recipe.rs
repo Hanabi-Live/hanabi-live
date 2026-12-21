@@ -118,13 +118,6 @@ impl RecipeSuits {
     }
 }
 
-/// The ranks that players can clue when special ranks remove their own rank clues.
-fn clue_ranks_without(removed: &[i32]) -> Vec<i32> {
-    (MIN_RANK..=MAX_RANK)
-        .filter(|clue| !removed.contains(clue))
-        .collect()
-}
-
 /// The error of a variant whose rules do not work together. Its name goes on the first line and
 /// the problem on the second, so that a long name does not run into the problem.
 fn invalid_variant(name: &str, problem: &str) -> anyhow::Error {
@@ -248,7 +241,8 @@ pub(crate) fn catalog_entry(
         }
         clue_ranks
     };
-    let clue_ranks = if clue_ranks == clue_ranks_without(&[]) {
+    // A variant lists its rank clues only when they are not the usual ones.
+    let clue_ranks = if clue_ranks == hanabi_protocol::ranks() {
         None
     } else {
         Some(
