@@ -67,7 +67,7 @@ class NoResizeObserver {
   readonly disconnect = vi.fn();
 }
 
-let animations = stubAnimate();
+let animations: ReturnType<typeof stubAnimate>;
 
 /** Waits for the bubble of possible cards to fade out. */
 function waitForBubbleToClose() {

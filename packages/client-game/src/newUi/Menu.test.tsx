@@ -6,7 +6,7 @@ import { stubAnimate } from "../test/stubAnimate.ts";
 import { Menu } from "./Menu.tsx";
 
 /** Records the animations that the menu started, last one last. */
-let animations = stubAnimate();
+let animations: ReturnType<typeof stubAnimate>;
 
 beforeEach(() => {
   animations = stubAnimate();
