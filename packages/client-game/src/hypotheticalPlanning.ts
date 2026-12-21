@@ -16,6 +16,7 @@ import type {
 import {
   START_CARD_RANK,
   StackDirection,
+  getInitialCardState,
   getNextPlayableRanks,
   getNextPlayableRanksAfter,
   getTotalCardsInDeck,
@@ -258,10 +259,29 @@ export function planHypotheticalAction(
     return undefined;
   }
 
+  // With the rule of Bottom-Deck Blind Plays, the last card of the deck can be played before it is
+  // drawn. It has no view then, so it is a card that no one knows anything about.
+  const bottomOrder = gameState.deck.length as CardOrder;
+  const canPlayBottomCard =
+    variant.deckPlays
+    && gameState.cardsRemainingInTheDeck === 1
+    && gameState.deck.length === context.cardIdentities.length - 1;
+
   function cardAt(order: CardOrder): HypotheticalCard | undefined {
-    const view = context.cardViews.find(
-      (candidate) => candidate.state.order === order,
-    );
+    const view =
+      context.cardViews.find((candidate) => candidate.state.order === order)
+      ?? (canPlayBottomCard && order === bottomOrder
+        ? {
+            state: getInitialCardState(
+              order,
+              variant,
+              metadata.options.numPlayers,
+            ),
+            isStackBase: false,
+            visibleSuitIndex: undefined,
+            visibleRank: undefined,
+          }
+        : undefined);
     const cardIdentity = context.cardIdentities[order];
     const note = context.notes[order];
     if (

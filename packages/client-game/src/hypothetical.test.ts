@@ -1,12 +1,10 @@
 import type {
   CardOrder,
-  GameAction,
   GameState,
   PlayerIndex,
   Rank,
 } from "@hanabi-live/game";
 import {
-  gameReducer,
   getDefaultMetadata,
   getInitialCardState,
   getVariantByRecipe,
@@ -31,8 +29,6 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
 const { initialState } =
   await import("./reducers/initialStates/initialState.ts");
 const { sendHypotheticalAction } = await import("./hypothetical.ts");
-const { planClientHypotheticalAction } =
-  await import("./planClientHypotheticalAction.ts");
 const { store } = await import("@hanabi-live/client-core/store.ts");
 const { globals } = await import("@hanabi-live/client-core/Globals.ts");
 const { gameStarted, gameUpdated } = await import("./gameSlice.ts");
@@ -114,18 +110,6 @@ function makeContext(rank: Rank = 1): PlanHypotheticalActionContext {
   };
 }
 
-function applyPlan(
-  actions: readonly GameAction[] | undefined,
-  context: PlanHypotheticalActionContext,
-): GameState {
-  expect(actions).not.toBeUndefined();
-  let state = context.gameState;
-  for (const action of actions!) {
-    state = gameReducer(state, action, "hypothetical", context.metadata);
-  }
-  return state;
-}
-
 /** A hypothetical in a solo replay is our own, and we show it. */
 function soloHypothetical(ongoing: GameState) {
   const hypothetical = {
@@ -139,7 +123,7 @@ function soloHypothetical(ongoing: GameState) {
   };
 }
 
-describe("client hypothetical planning", () => {
+describe("hypothetical moves", () => {
   test.each([1, 2] as const)(
     "sends a bottom-deck rank %s play through the real client handoff before the card is drawn",
     (rank) => {
@@ -167,7 +151,7 @@ describe("client hypothetical planning", () => {
         order: bottomOrder,
       });
 
-      const actions = planClientHypotheticalAction(
+      const actions = planHypotheticalAction(
         {
           type: "play",
           order: bottomOrder,
@@ -300,189 +284,5 @@ describe("client hypothetical planning", () => {
     expect(sendHypotheticalAction(clue)).toBe(true);
     expect(send).toHaveBeenCalledTimes(2);
     replies[1]?.({ ok: true });
-  });
-
-  test("plans the exact final order without an existing UI card", () => {
-    const context = makeContext();
-    const intent = {
-      type: "play",
-      order: bottomOrder,
-    } as const;
-    expect(context.gameState.deck[bottomOrder]).toBeUndefined();
-    expect(
-      context.cardViews.find(({ state }) => state.order === bottomOrder),
-    ).toBeUndefined();
-    expect(planHypotheticalAction(intent, context)).toBeUndefined();
-
-    const actions = planClientHypotheticalAction(intent, context);
-    expect(actions).toEqual<unknown>([
-      {
-        type: "draw",
-        order: 2,
-        playerIndex: 0,
-        identity: {
-          suitIndex: 0,
-          rank: 1,
-        },
-      },
-      {
-        type: "play",
-        order: 2,
-        playerIndex: 0,
-        identity: {
-          suitIndex: 0,
-          rank: 1,
-        },
-      },
-      {
-        type: "turn",
-        turn: 7,
-        currentPlayerIndex: 1,
-      },
-    ]);
-    const state = applyPlan(actions, context);
-    expect(state.hands).toEqual(context.gameState.hands);
-    expect(state.deck[bottomOrder]?.location).toBe("playStack");
-    expect(state.cardsRemainingInTheDeck).toBe(0);
-    expect(state.turn.currentPlayerIndex).toBe(1);
-    expect(context.cardViews).toHaveLength(2);
-    expect(context.gameState.deck).toHaveLength(2);
-  });
-
-  test("draws before a misplay without an existing UI card", () => {
-    const context = makeContext(2);
-    const actions = planClientHypotheticalAction(
-      {
-        type: "play",
-        order: bottomOrder,
-      },
-      context,
-    );
-    expect(actions).toEqual<unknown>([
-      {
-        type: "draw",
-        order: 2,
-        playerIndex: 0,
-        identity: {
-          suitIndex: 0,
-          rank: 2,
-        },
-      },
-      {
-        type: "misplay",
-        order: 2,
-        playerIndex: 0,
-        identity: {
-          suitIndex: 0,
-          rank: 2,
-        },
-      },
-      {
-        type: "turn",
-        turn: 7,
-        currentPlayerIndex: 1,
-      },
-    ]);
-    const state = applyPlan(actions, context);
-    expect(state.hands).toEqual(context.gameState.hands);
-    expect(state.deck[bottomOrder]).toMatchObject({
-      location: "discard",
-      isMisplayed: true,
-    });
-    expect(state.cardsRemainingInTheDeck).toBe(0);
-  });
-
-  test.each(["play", "discard"] as const)(
-    "preserves ordinary hand %s before the final draw",
-    (type) => {
-      const context = makeContext();
-      const intent = {
-        type,
-        order: 0 as CardOrder,
-      };
-      const actions = planClientHypotheticalAction(intent, context);
-      expect(actions).toEqual(planHypotheticalAction(intent, context));
-      expect(actions?.map((action) => action.type)).toEqual([
-        type,
-        "draw",
-        "turn",
-      ]);
-    },
-  );
-
-  test("rejects a bottom card without a UI view when deck plays are disabled", () => {
-    const base = makeContext();
-    const context = {
-      ...base,
-      variant: {
-        ...base.variant,
-        deckPlays: false,
-      },
-    };
-    expect(
-      planClientHypotheticalAction(
-        {
-          type: "play",
-          order: bottomOrder,
-        },
-        context,
-      ),
-    ).toBeUndefined();
-  });
-
-  test.each([2, 3])(
-    "rejects missing future order %s with two cards remaining",
-    (order) => {
-      const base = makeContext();
-      const context = {
-        ...base,
-        gameState: {
-          ...base.gameState,
-          cardsRemainingInTheDeck: 2,
-        },
-        cardIdentities: [...base.cardIdentities, base.cardIdentities[0]!],
-      };
-      expect(
-        planClientHypotheticalAction(
-          {
-            type: "play",
-            order: order as CardOrder,
-          },
-          context,
-        ),
-      ).toBeUndefined();
-    },
-  );
-
-  test("rejects a missing order beyond the final card", () => {
-    expect(
-      planClientHypotheticalAction(
-        {
-          type: "play",
-          order: 3 as CardOrder,
-        },
-        makeContext(),
-      ),
-    ).toBeUndefined();
-  });
-
-  test("requires the remaining count to agree with the final order", () => {
-    const base = makeContext();
-    const context = {
-      ...base,
-      gameState: {
-        ...base.gameState,
-        cardsRemainingInTheDeck: 2,
-      },
-    };
-    expect(
-      planClientHypotheticalAction(
-        {
-          type: "play",
-          order: bottomOrder,
-        },
-        context,
-      ),
-    ).toBeUndefined();
   });
 });

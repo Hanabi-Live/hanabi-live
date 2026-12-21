@@ -28,11 +28,11 @@ import type {
 import {
   getHypotheticalCard,
   getHypotheticalTouchedCards,
+  planHypotheticalAction,
 } from "./hypotheticalPlanning.ts";
 import type { HypotheticalState } from "./hypotheticalState.ts";
 import { getLastHypotheticalPosition } from "./hypotheticalTimeline.ts";
 import type { MorphTarget } from "./morph.ts";
-import { planClientHypotheticalAction } from "./planClientHypotheticalAction.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
 import type { ActionIncludingHypothetical } from "./types/actions.ts";
@@ -380,7 +380,7 @@ function planAndSendHypotheticalAction(intent: ClientAction): boolean {
     }
   }
 
-  const actions = planClientHypotheticalAction(intent, {
+  const actions = planHypotheticalAction(intent, {
     gameState,
     metadata: state.metadata,
     variant: getVariantByRecipe(state.metadata.options.variantRecipe),

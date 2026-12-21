@@ -11,6 +11,7 @@ import { currentState } from "./gameSession.ts";
 import { gameUpdated } from "./gameSlice.ts";
 import { isAfterGameEnd, shareOwnHypothetical } from "./hypothetical.ts";
 import type { HypotheticalCardView } from "./hypotheticalPlanning.ts";
+import { planHypotheticalAction } from "./hypotheticalPlanning.ts";
 import type {
   ActionIncludingHypothetical,
   HypotheticalState,
@@ -19,7 +20,6 @@ import {
   hypotheticalStateReducer,
   initializeHypotheticalState,
 } from "./hypotheticalState.ts";
-import { planClientHypotheticalAction } from "./planClientHypotheticalAction.ts";
 import * as replay from "./replay.ts";
 import type { State } from "./types/State.ts";
 
@@ -70,7 +70,7 @@ export function planReplayHypothetical(
     }
 
     // The cards themselves decide what the moves do, not the hidden cards that the screen shows.
-    const moveActions = planClientHypotheticalAction(move, {
+    const moveActions = planHypotheticalAction(move, {
       gameState,
       metadata,
       variant,

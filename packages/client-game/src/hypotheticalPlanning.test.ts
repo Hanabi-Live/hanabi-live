@@ -167,6 +167,16 @@ function makeBottomDeckContext(
   };
 }
 
+/** The screen has no view of the bottom card before it is drawn. */
+function withoutBottomView(
+  context: PlanHypotheticalActionContext,
+): PlanHypotheticalActionContext {
+  return {
+    ...context,
+    cardViews: context.cardViews.filter(({ state }) => state.order !== 2),
+  };
+}
+
 function applyPlan(
   actions: readonly GameAction[] | undefined,
   context: PlanHypotheticalActionContext,
@@ -476,6 +486,125 @@ describe("hypothetical planning", () => {
       });
     },
   );
+
+  test.each([
+    [1, "play"],
+    [2, "misplay"],
+  ] as const)(
+    "draws a rank %s bottom card that has no view yet before its %s",
+    (rank, type) => {
+      const base = withoutBottomView(makeBottomDeckContext());
+      const context = {
+        ...base,
+        cardIdentities: [
+          ...base.cardIdentities.slice(0, 2),
+          {
+            suitIndex: 0 as SuitIndex,
+            rank,
+          },
+        ],
+      };
+      const actions = planHypotheticalAction(
+        {
+          type: "play",
+          order: 2 as CardOrder,
+        },
+        context,
+      );
+      expect(actions?.map((action) => action.type)).toEqual([
+        "draw",
+        type,
+        "turn",
+      ]);
+      expect(actions?.[1]).toMatchObject({
+        order: 2,
+        identity: {
+          suitIndex: 0,
+          rank,
+        },
+      });
+      const state = applyPlan(actions, context);
+      expect(state.hands).toEqual(context.gameState.hands);
+      expect(state.cardsRemainingInTheDeck).toBe(0);
+    },
+  );
+
+  test("rejects a bottom card that has no view when deck plays are disabled", () => {
+    const base = withoutBottomView(makeBottomDeckContext());
+    const context = {
+      ...base,
+      variant: {
+        ...base.variant,
+        deckPlays: false,
+      },
+    };
+    expect(
+      planHypotheticalAction(
+        {
+          type: "play",
+          order: 2 as CardOrder,
+        },
+        context,
+      ),
+    ).toBeUndefined();
+  });
+
+  test.each([2, 3])(
+    "rejects future card order %s that has no view with two cards remaining",
+    (order) => {
+      const base = withoutBottomView(makeBottomDeckContext());
+      const context = {
+        ...base,
+        gameState: {
+          ...base.gameState,
+          cardsRemainingInTheDeck: 2,
+        },
+        cardIdentities: [...base.cardIdentities, base.cardIdentities[0]!],
+      };
+      expect(
+        planHypotheticalAction(
+          {
+            type: "play",
+            order: order as CardOrder,
+          },
+          context,
+        ),
+      ).toBeUndefined();
+    },
+  );
+
+  test("rejects an order after the bottom card", () => {
+    const context = withoutBottomView(makeBottomDeckContext());
+    expect(
+      planHypotheticalAction(
+        {
+          type: "play",
+          order: 3 as CardOrder,
+        },
+        context,
+      ),
+    ).toBeUndefined();
+  });
+
+  test("rejects a bottom card that has no view when the count of cards left disagrees", () => {
+    const base = withoutBottomView(makeBottomDeckContext());
+    const context = {
+      ...base,
+      gameState: {
+        ...base.gameState,
+        cardsRemainingInTheDeck: 2,
+      },
+    };
+    expect(
+      planHypotheticalAction(
+        {
+          type: "play",
+          order: 2 as CardOrder,
+        },
+        context,
+      ),
+    ).toBeUndefined();
+  });
 
   test("plans a successful play", () => {
     const actions = planHypotheticalAction(
