@@ -3,7 +3,7 @@
 
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
+import { getOpacityFadeStyle } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { useRef } from "react";
 import { AnimalEmoji } from "./AnimalEmoji.tsx";
 import {
@@ -207,8 +207,7 @@ export function ClueMarker({
         marginLeft: -size / 2,
         width: size,
         height: size,
-        opacity: hidden ? 0 : 1,
-        transition: reducedMotion ? undefined : getOpacityTransition(!hidden),
+        ...getOpacityFadeStyle(!hidden, reducedMotion),
       }}
     >
       <ClueToken

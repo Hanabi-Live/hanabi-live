@@ -1,5 +1,5 @@
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
+import { getOpacityFadeStyle } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { measure } from "@hanabi-live/client-core/screenScale.ts";
 import type { CardOrder } from "@hanabi-live/game";
 import type { RefObject } from "react";
@@ -43,10 +43,7 @@ function ZoneLayers({
     <>
       <span
         className="tw:absolute tw:inset-0 tw:rounded-[inherit] tw:inset-ring-3 tw:inset-ring-clue"
-        style={{
-          opacity: shown ? 1 : 0,
-          transition: reducedMotion ? undefined : getOpacityTransition(shown),
-        }}
+        style={getOpacityFadeStyle(shown, reducedMotion)}
       />
       <span
         className={`tw:absolute tw:inset-0 tw:rounded-[inherit] ${WELL_SHADOW_CLASS}`}

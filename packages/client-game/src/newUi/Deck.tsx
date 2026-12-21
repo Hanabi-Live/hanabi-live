@@ -6,7 +6,10 @@ import {
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { CARD_BACK_STYLE } from "@hanabi-live/client-core/cardBack.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
+import {
+  getOpacityFadeStyle,
+  getOpacityTransition,
+} from "@hanabi-live/client-core/FadeLayer.tsx";
 import { CLOSE_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { EndCondition, Variant } from "@hanabi-live/game";
@@ -388,10 +391,7 @@ function Deck({
         ref={faceRef}
         style={{
           color: PACE_HIGH_RISK_COLOR,
-          opacity: showEmpathy ? 0 : 1,
-          transition: reducedMotion
-            ? undefined
-            : getOpacityTransition(!showEmpathy),
+          ...getOpacityFadeStyle(!showEmpathy, reducedMotion),
         }}
       >
         <span data-deck-count style={{ fontSize: cardWidth * CARDS_LEFT_SIZE }}>
@@ -415,10 +415,7 @@ function Deck({
         ref={faceRef}
         style={{
           fontSize: cardWidth * CARDS_LEFT_SIZE,
-          opacity: showEmpathy ? 0 : 1,
-          transition: reducedMotion
-            ? undefined
-            : getOpacityTransition(!showEmpathy),
+          ...getOpacityFadeStyle(!showEmpathy, reducedMotion),
         }}
       >
         {cardsInDeck}

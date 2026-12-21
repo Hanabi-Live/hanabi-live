@@ -5,7 +5,7 @@ import {
   getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
+import { getOpacityFadeStyle } from "@hanabi-live/client-core/FadeLayer.tsx";
 import type {
   Rank,
   StackDirection,
@@ -844,10 +844,7 @@ export function CardFace({
           style={{
             bottom: -edgeHeight,
             borderRadius: getCardCornerRadius(width),
-            opacity: highlighted ? 1 : 0,
-            transition: reducedMotion
-              ? undefined
-              : getOpacityTransition(highlighted),
+            ...getOpacityFadeStyle(highlighted, reducedMotion),
           }}
         />
         {clueMarker !== undefined && (

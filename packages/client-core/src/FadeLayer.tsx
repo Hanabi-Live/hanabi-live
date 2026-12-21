@@ -28,6 +28,20 @@ export function getColorTransition(shown: boolean): string {
 }
 
 /**
+ * The style of an element that shows or hides with its opacity, as fast as a tooltip opens or
+ * closes. The "Reduced motion" setting leaves out the fade.
+ */
+export function getOpacityFadeStyle(
+  shown: boolean,
+  reducedMotion: boolean,
+): React.CSSProperties {
+  return {
+    opacity: shown ? 1 : 0,
+    transition: reducedMotion ? undefined : getOpacityTransition(shown),
+  };
+}
+
+/**
  * Lets a button or a box take a color that fades in and out, such as the light color of a pressed
  * button. Give the element this class, and give the layer the color. A hover color on the layer
  * uses the group: `tw:group-hover/layer:`.
@@ -54,10 +68,7 @@ export function FadeLayer({
     <span
       aria-hidden="true"
       className={`tw:pointer-events-none tw:absolute tw:inset-0 tw:-z-10 tw:rounded-[inherit] ${className}`}
-      style={{
-        opacity: shown ? 1 : 0,
-        transition: reducedMotion ? undefined : getOpacityTransition(shown),
-      }}
+      style={getOpacityFadeStyle(shown, reducedMotion)}
     />
   );
 }

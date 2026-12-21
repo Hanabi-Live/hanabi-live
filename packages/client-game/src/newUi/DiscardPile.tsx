@@ -3,7 +3,10 @@ import {
   getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
+import {
+  getOpacityFadeStyle,
+  getOpacityTransition,
+} from "@hanabi-live/client-core/FadeLayer.tsx";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type {
@@ -708,10 +711,7 @@ function DoubleDiscardOutline({
       className="tw:pointer-events-none tw:absolute tw:inset-0 tw:rounded-[inherit] tw:outline-2 tw:-outline-offset-2 tw:outline-game-caution/80 tw:outline-solid"
       data-double-discard
       ref={ref}
-      style={{
-        opacity: hovered ? 0 : 1,
-        transition: reducedMotion ? undefined : getOpacityTransition(!hovered),
-      }}
+      style={getOpacityFadeStyle(!hovered, reducedMotion)}
     />
   );
 }

@@ -4,7 +4,7 @@ import {
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
+import { getOpacityFadeStyle } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { FitText } from "@hanabi-live/client-core/FitText.tsx";
 import {
   tooltipRef,
@@ -216,10 +216,7 @@ function ShownZoneLabel({
       <span
         aria-hidden="true"
         className={`tw:absolute tw:inset-0 tw:-z-10 tw:rounded-[inherit] ${isRefusing(state) ? "tw:bg-critical" : "tw:bg-clue"}`}
-        style={{
-          opacity: lit ? 1 : 0,
-          transition: reducedMotion ? undefined : getOpacityTransition(lit),
-        }}
+        style={getOpacityFadeStyle(lit, reducedMotion)}
       />
       {isRefusing(state) ? unavailableText : text}
     </span>

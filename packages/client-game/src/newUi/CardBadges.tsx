@@ -1,7 +1,7 @@
 // The badges and marks on a card: the badge in its corner that says what the card is, the mark from
 // a note, and the sticky note of a card with a note.
 
-import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
+import { getOpacityFadeStyle } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { BADGE_SIZE_PER_WIDTH, CORNER_INSET_PER_WIDTH } from "./cardFace.ts";
@@ -320,10 +320,7 @@ export function NoteBadge({
         data-note-unread={unread ? true : undefined}
         r={NOTE_UNREAD_DOT_RADIUS}
         strokeWidth={1.5}
-        style={{
-          opacity: unread ? 1 : 0,
-          transition: reducedMotion ? undefined : getOpacityTransition(unread),
-        }}
+        style={getOpacityFadeStyle(unread, reducedMotion)}
         vectorEffect="non-scaling-stroke"
       />
     </svg>

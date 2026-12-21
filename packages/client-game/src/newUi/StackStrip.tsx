@@ -1,6 +1,6 @@
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
+import { getOpacityFadeStyle } from "@hanabi-live/client-core/FadeLayer.tsx";
 import type { Variant } from "@hanabi-live/game";
 import { useEffect, useRef, useState } from "react";
 import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
@@ -79,8 +79,7 @@ export function StackStrip({
       onClick={onShowStacks}
       style={{
         height: STRIP_HEIGHT,
-        opacity: shown ? 1 : 0,
-        transition: reducedMotion ? undefined : getOpacityTransition(shown),
+        ...getOpacityFadeStyle(shown, reducedMotion),
       }}
       tabIndex={shown ? 0 : -1}
       type="button"

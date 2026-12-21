@@ -12,7 +12,7 @@ import {
   FADE_LAYER_PARENT_CLASS,
   FadeLayer,
   getButtonTextColorStyle,
-  getOpacityTransition,
+  getOpacityFadeStyle,
 } from "@hanabi-live/client-core/FadeLayer.tsx";
 import {
   tooltipRef,
@@ -515,10 +515,7 @@ export function Checkbox({
     >
       <span
         className="tw:absolute tw:-inset-[2px] tw:flex tw:items-center tw:justify-center tw:rounded tw:bg-game-text tw:text-card-ink"
-        style={{
-          opacity: checked ? 1 : 0,
-          transition: reducedMotion ? undefined : getOpacityTransition(checked),
-        }}
+        style={getOpacityFadeStyle(checked, reducedMotion)}
       >
         <i className="fas fa-check tw:text-[9px]" />
       </span>
