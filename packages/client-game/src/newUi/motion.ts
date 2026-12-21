@@ -27,6 +27,13 @@ export function getFade(opening: boolean): KeyframeAnimationOptions {
 /** An ease that overshoots its end and settles back, for things that pop. */
 export const EASE_OUT_BACK = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 
+/** Cancels animations, such as in the cleanup of an effect that started them. */
+export function cancelAll(animations: Iterable<Animation | undefined>): void {
+  for (const animation of animations) {
+    animation?.cancel();
+  }
+}
+
 /** Runs a function when an animation ends, whether it finishes or is canceled. */
 export function onEnd(animation: Animation, end: () => void): void {
   animation.addEventListener("finish", end);
@@ -313,9 +320,7 @@ export function useEntrance<T extends Element>(
     }
     const animations = play(element);
     return () => {
-      for (const animation of animations) {
-        animation?.cancel();
-      }
+      cancelAll(animations);
     };
     // It plays when the element gets ready, with the values of that render, and not again when they
     // change.

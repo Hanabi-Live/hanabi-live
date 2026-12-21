@@ -2,6 +2,7 @@ import type { RefObject } from "react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
   addOverlay,
+  cancelAll,
   CLOSE_FADE,
   getFade,
   onEnd,
@@ -158,9 +159,7 @@ export function useReplayDrawer(
       onAllFinished(animations, onClosed);
     }
     return () => {
-      for (const animation of animations) {
-        animation.cancel();
-      }
+      cancelAll(animations);
     };
   }, [
     open,
@@ -244,9 +243,7 @@ export function useBarControlsFade(
       animations = [group.animate([{ opacity: 0 }, { opacity: 1 }], OPEN_FADE)];
     }
     return () => {
-      for (const animation of animations) {
-        animation.cancel();
-      }
+      cancelAll(animations);
     };
   }, [controls, divider, open, closing, onClosed, mode, reducedMotion]);
 }
