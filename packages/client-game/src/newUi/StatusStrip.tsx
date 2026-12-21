@@ -67,12 +67,10 @@ interface StatusStripProps {
 
   /** The color of the pace, by how risky it would be to discard, as on the classic screen. */
   readonly paceColor: string | undefined;
-  readonly futureEfficiency: string;
-
-  /** Whether the player's own modifier changes the future efficiency, so it is in another color. */
-  readonly efficiencyModified: boolean;
-
-  /** The numbers that the efficiency's tooltip breaks the efficiency into. */
+  /**
+   * The numbers that the efficiency's tooltip breaks the efficiency into. When the player's own
+   * modifier changes the future efficiency (`modified`), it is in another color.
+   */
   readonly efficiencyStats: EfficiencyStats;
 
   /** Asks for a modifier of the cards gotten. */
@@ -453,8 +451,6 @@ export function StatusStrip({
   progress: progressValues,
   pace,
   paceColor,
-  futureEfficiency,
-  efficiencyModified,
   efficiencyStats,
   onEfficiencyClick,
   minEfficiency,
@@ -475,6 +471,7 @@ export function StatusStrip({
   logTab,
   onLogTab,
 }: StatusStripProps): React.JSX.Element {
+  const futureEfficiency = formatEfficiency(efficiencyStats.futureEfficiency);
   const reducedMotion = useReducedMotion();
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   const inReplay = replayControls !== undefined;
@@ -578,7 +575,7 @@ export function StatusStrip({
                 onClick={onEfficiencyClick}
                 style={markedStyle(
                   MODIFIED_EFFICIENCY_COLOR,
-                  efficiencyModified,
+                  efficiencyStats.modified,
                   colorblindMode,
                 )}
                 type="button"

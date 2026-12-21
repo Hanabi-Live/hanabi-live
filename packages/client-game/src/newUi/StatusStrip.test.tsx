@@ -38,7 +38,6 @@ function renderStrip(score: number, maxScore: number, hardVariant = false) {
       chatButton={undefined}
       clueLog={undefined}
       colorblindMode={false}
-      efficiencyModified={false}
       efficiencyStats={{
         cardsGotten: 0,
         cardsGottenByNotes: undefined,
@@ -51,7 +50,6 @@ function renderStrip(score: number, maxScore: number, hardVariant = false) {
         futureEfficiency: undefined,
         spareClues: undefined,
       }}
-      futureEfficiency="-"
       getGameInfoTooltip={() => ""}
       hardVariant={hardVariant}
       logTab="clue-log-tab"

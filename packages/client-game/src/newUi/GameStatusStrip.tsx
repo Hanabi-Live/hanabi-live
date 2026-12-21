@@ -2,7 +2,6 @@
 
 import {
   EFFICIENCY_DECIMAL_PLACES,
-  formatEfficiency,
   formatPace,
 } from "@hanabi-live/client-core/statFormat.ts";
 import type { GameState, Variant } from "@hanabi-live/game";
@@ -131,9 +130,7 @@ export function GameStatusStrip({
       chatButton={chatButton}
       clueLog={clueLog}
       colorblindMode={settings.colorblindMode}
-      efficiencyModified={efficiencyStats.modified}
       efficiencyStats={efficiencyStats}
-      futureEfficiency={formatEfficiency(efficiencyStats.futureEfficiency)}
       getGameInfoTooltip={getGameInfoTooltip}
       hardVariant={metadata.hardVariant && settings.hGroupConventions}
       logTab={logTab}
