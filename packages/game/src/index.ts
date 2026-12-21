@@ -36,7 +36,6 @@ export * from "./reducers/initialStates/initialCardState.ts";
 export * from "./reducers/initialStates/initialGameState.ts";
 export * from "./reducers/initialStates/initialTurnState.ts";
 export * from "./reducers/knownTrashReducer.ts";
-export * from "./reducers/reducerHelpers.ts";
 export * from "./reducers/statsReducer.ts";
 export * from "./reducers/turnReducer.ts";
 export * from "./rules/card.ts";

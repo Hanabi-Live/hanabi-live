@@ -1,11 +1,8 @@
 // Integration tests, involving loading a full game and checking state at different points.
 
 import type { CardState, GameState } from "@hanabi-live/game";
-import {
-  StackDirection,
-  getEfficiencyFromGameState,
-  getFutureEfficiency,
-} from "@hanabi-live/game";
+import { StackDirection, getFutureEfficiency } from "@hanabi-live/game";
+import { getEfficiencyFromGameState } from "@hanabi-live/game/testing";
 import { assertDefined, eRange } from "complete-common";
 import { beforeAll, describe, expect, test } from "vitest";
 import rainbowOnesAndPinkGame from "../../test_data/rainbow-ones_and_pink.json";

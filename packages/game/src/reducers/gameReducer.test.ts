@@ -13,6 +13,7 @@ import {
   play,
   rankClue,
 } from "../testActions.ts";
+import { getEfficiencyFromGameState } from "../testing.ts";
 import type { CardOrder } from "../types/CardOrder.ts";
 import type { ActionClue, GameAction } from "../types/gameActions.ts";
 import type { PlayerIndex } from "../types/PlayerIndex.ts";
@@ -24,7 +25,6 @@ import {
 import { gameReducer } from "./gameReducer.ts";
 import { getInitialGameState } from "./initialStates/initialGameState.ts";
 import { getInitialGameStateTest } from "./initialStates/initialGameStateTest.ts";
-import { getEfficiencyFromGameState } from "./reducerHelpers.ts";
 
 const NUM_PLAYERS = 3;
 const DEFAULT_METADATA = getDefaultMetadata(NUM_PLAYERS);
