@@ -23,6 +23,8 @@ interface ProcessState {
   child: ChildProcess;
   ready: Promise<string>;
   output: () => string;
+  /** The address of the server's localhost operations, once it is ready. */
+  operationsAddress: () => string;
   nextReady: () => Promise<string>;
 }
 
@@ -114,7 +116,7 @@ function startProcess(directory: string): ProcessState {
   let waiter: typeof ready | undefined = ready;
   let output = "";
   let publicAddress: string | undefined;
-  let operationsReady = false;
+  let operationsAddress: string | undefined;
   const lineBuffers = {
     stdout: "",
     stderr: "",
@@ -139,14 +141,14 @@ function startProcess(directory: string): ProcessState {
       if (address !== undefined) {
         publicAddress = address;
       }
-      if (
-        /Localhost operations listening at http:\/\/127\.0\.0\.1:\d+/u.test(
+      const operations =
+        /Localhost operations listening at (?<address>http:\/\/127\.0\.0\.1:\d+)/u.exec(
           line,
-        )
-      ) {
-        operationsReady = true;
+        )?.groups?.["address"];
+      if (operations !== undefined) {
+        operationsAddress = operations;
       }
-      if (publicAddress === undefined || !operationsReady) {
+      if (publicAddress === undefined || operationsAddress === undefined) {
         continue;
       }
 
@@ -172,12 +174,19 @@ function startProcess(directory: string): ProcessState {
     child,
     ready: ready.promise,
     output: getOutput,
+    operationsAddress: () => {
+      assertDefined(
+        operationsAddress,
+        "The server's localhost operations are not ready.",
+      );
+      return operationsAddress;
+    },
     async nextReady(): Promise<string> {
       if (waiter !== undefined) {
         throw new Error("A process readiness waiter is already registered.");
       }
       publicAddress = undefined;
-      operationsReady = false;
+      operationsAddress = undefined;
       waiter = Promise.withResolvers<string>();
       return await waiter.promise;
     },

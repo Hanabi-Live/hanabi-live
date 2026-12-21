@@ -138,14 +138,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
           });
           expect(page.status).toBe(200);
           expect(await page.text()).toContain("page-wrapper");
-          const operationsAddress =
-            /Localhost operations listening at (?<address>http:\/\/127\.0\.0\.1:\d+)/u.exec(
-              processState.output(),
-            )?.groups?.["address"];
-          assertDefined(
-            operationsAddress,
-            "Missing loopback operations listener.",
-          );
+          const operationsAddress = processState.operationsAddress();
           const publicMetrics = await fetch(`${address}/metrics`);
           expect(publicMetrics.status).toBe(404);
           await publicMetrics.text();
