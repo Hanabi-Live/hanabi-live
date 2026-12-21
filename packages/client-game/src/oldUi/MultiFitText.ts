@@ -4,7 +4,6 @@ import { FitText } from "./controls/FitText.ts";
 
 export class MultiFitText extends Konva.Group {
   maxLines: number;
-  smallHistory: string[] = [];
 
   constructor(config: Konva.ContainerConfig, maxLines: number) {
     super(config);
@@ -31,26 +30,11 @@ export class MultiFitText extends Konva.Group {
     }
   }
 
-  setMultiText(text: string): void {
-    // Setting the text of the children is slow, so the owner calls "refreshText" when it has added
-    // every line.
-    this.smallHistory = [...this.smallHistory, text].slice(-this.maxLines);
-  }
-
-  refreshText(): void {
-    for (const i of eRange(this.children.length)) {
-      const fitText = this.children[i] as FitText | undefined;
-      if (fitText === undefined) {
-        continue;
-      }
-
-      const msg = this.smallHistory[i] ?? "";
-      fitText.fitText(msg);
+  /** Shows the last lines of `lines`, as many as fit. */
+  setLines(lines: readonly string[]): void {
+    const shownLines = lines.slice(-this.maxLines);
+    for (const [i, child] of this.children.entries()) {
+      (child as FitText).fitText(shownLines[i] ?? "");
     }
-  }
-
-  reset(): void {
-    this.smallHistory = [];
-    this.refreshText();
   }
 }

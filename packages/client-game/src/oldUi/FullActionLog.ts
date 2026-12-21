@@ -3,6 +3,7 @@ import type { Tuple } from "complete-common";
 import { assertDefined, eRange, newArray } from "complete-common";
 import Konva from "konva";
 import type { ContainerConfig } from "konva/lib/Container";
+import type { LogLine } from "../logText.ts";
 import { MultiFitText } from "./MultiFitText.ts";
 import { globals } from "./UiGlobals.ts";
 import { getCanvasColors } from "./canvasColors.ts";
@@ -33,19 +34,21 @@ const FULL_ACTION_LOG_TEXT = {
   numbersW: 0.03,
 } as const;
 
+/** A line of the log. */
+export interface FullActionLogLine extends LogLine {
+  /** The player whose action wrote the line, if any. */
+  readonly playerIndex: PlayerIndex | undefined;
+}
+
 export class FullActionLog extends Konva.Group {
   private playerLogs: Tuple<MultiFitText | undefined, NumPlayers>;
   private playerLogNumbers: Tuple<MultiFitText | undefined, NumPlayers>;
-  private needsRefresh = false;
   private readonly numbersOptions: ContainerConfig;
   private readonly textOptions: ContainerConfig;
 
-  buffer: Array<{
-    turnNum: number;
-    text: string;
-    /** The player whose action wrote the line, if any. */
-    playerIndex: PlayerIndex | undefined;
-  }> = [];
+  private log: readonly FullActionLogLine[] = [];
+  /** The log that the text shows. Setting the text is slow, so it waits until the log is shown. */
+  private shownLog: readonly FullActionLogLine[] | undefined = undefined;
 
   logText: MultiFitText | undefined = undefined;
   logNumbers: MultiFitText | undefined = undefined;
@@ -150,69 +153,65 @@ export class FullActionLog extends Konva.Group {
     this.add(playerLogNumber);
   }
 
-  private refreshText() {
+  private render() {
+    if (this.shownLog === this.log) {
+      return;
+    }
+    this.shownLog = this.log;
+
     if (this.logText === undefined || this.logNumbers === undefined) {
       this.makeLog();
     }
+    setLines(this.logText!, this.logNumbers!, this.log);
 
-    for (const logEntry of this.buffer) {
-      appendLine(
-        this.logText!,
-        this.logNumbers!,
-        logEntry.turnNum,
-        logEntry.text,
+    for (const playerIndex of eRange(globals.options.numPlayers)) {
+      const playerLines = this.log.filter(
+        (line) => line.playerIndex === playerIndex,
       );
-      const { playerIndex } = logEntry;
-      if (playerIndex === undefined) {
-        continue;
-      }
-
-      if (this.playerLogs[playerIndex] === undefined) {
+      if (
+        playerLines.length > 0
+        && this.playerLogs[playerIndex] === undefined
+      ) {
         this.makePlayerLog(playerIndex);
       }
-      appendLine(
-        this.playerLogs[playerIndex]!,
-        this.playerLogNumbers[playerIndex]!,
-        logEntry.turnNum,
-        logEntry.text,
-      );
+      const playerLog = this.playerLogs[playerIndex];
+      const playerLogNumbers = this.playerLogNumbers[playerIndex];
+      if (playerLog !== undefined && playerLogNumbers !== undefined) {
+        setLines(playerLog, playerLogNumbers, playerLines);
+      }
     }
-
-    this.logText!.refreshText();
-    this.logNumbers!.refreshText();
-    for (const playerIndex of eRange(globals.options.numPlayers)) {
-      this.playerLogs[playerIndex]?.refreshText();
-      this.playerLogNumbers[playerIndex]?.refreshText();
-    }
-    this.buffer = [];
-    this.needsRefresh = false;
   }
 
-  addMessage(
-    turn: number,
-    msg: string,
-    playerIndex: PlayerIndex | undefined,
-  ): void {
-    this.buffer.push({
-      turnNum: turn,
-      text: msg,
-      playerIndex,
-    });
-    this.needsRefresh = true;
-
-    // If the log is already open, apply the change immediately.
+  /** Sets every line of the log. A log that is shown changes at once. */
+  setLog(log: readonly FullActionLogLine[]): void {
+    this.log = log;
     if (this.isVisible() === true) {
-      this.refreshText();
+      this.render();
     }
   }
 
-  // Overrides the Konva show() method to refresh the text as well.
+  // Overrides the Konva show() method to show the latest log.
   override show(): this {
-    // We only need to refresh the text when it is shown.
-    if (this.needsRefresh) {
-      this.refreshText();
-    }
+    this.render();
     return super.show();
+  }
+
+  /** Shows the log over the faded stage, until a click on the faded stage closes it. */
+  open(onClose?: () => void): void {
+    this.show();
+
+    const { stageFade } = globals.elements;
+    assertDefined(stageFade, 'The "stageFade" element was not initialized.');
+    stageFade.show();
+    globals.layers.UI2.batchDraw();
+
+    stageFade.on("click tap", () => {
+      stageFade.off("click tap");
+      onClose?.();
+      this.hide();
+      stageFade.hide();
+      globals.layers.UI2.batchDraw();
+    });
   }
 
   showPlayerActions(playerName: string): void {
@@ -223,10 +222,7 @@ export class FullActionLog extends Konva.Group {
       );
     }
 
-    if (this.needsRefresh) {
-      this.refreshText();
-    }
-
+    this.render();
     this.logText!.hide();
     this.logNumbers!.hide();
 
@@ -237,52 +233,21 @@ export class FullActionLog extends Konva.Group {
       this.playerLogNumbers[playerIndex]!.show();
     }
 
-    this.show();
-
-    assertDefined(
-      globals.elements.stageFade,
-      'The "stageFade" element was not initialized.',
-    );
-    globals.elements.stageFade.show();
-    globals.layers.UI2.batchDraw();
-
-    globals.elements.stageFade.on("click tap", () => {
-      assertDefined(
-        globals.elements.stageFade,
-        'The "stageFade" element was not initialized.',
-      );
-      globals.elements.stageFade.off("click tap");
+    this.open(() => {
       this.playerLogEmptyMessage.hide();
       this.playerLogs[playerIndex]?.hide();
       this.playerLogNumbers[playerIndex]?.hide();
-
       this.logText!.show();
       this.logNumbers!.show();
-      this.hide();
-      globals.elements.stageFade.hide();
-
-      globals.layers.UI2.batchDraw();
     });
-  }
-
-  reset(): void {
-    this.buffer = [];
-    this.logText?.reset();
-    this.logNumbers?.reset();
-    for (const playerIndex of eRange(globals.options.numPlayers)) {
-      this.playerLogs[playerIndex]?.reset();
-      this.playerLogNumbers[playerIndex]?.reset();
-    }
-    this.needsRefresh = true;
   }
 }
 
-function appendLine(
+function setLines(
   log: MultiFitText,
   numbers: MultiFitText,
-  turn: number,
-  line: string,
+  lines: readonly FullActionLogLine[],
 ) {
-  log.setMultiText(line);
-  numbers.setMultiText(turn.toString());
+  log.setLines(lines.map((line) => line.text));
+  numbers.setLines(lines.map((line) => line.turn.toString()));
 }

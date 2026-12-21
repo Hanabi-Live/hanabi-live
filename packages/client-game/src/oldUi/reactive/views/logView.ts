@@ -29,15 +29,12 @@ function updateFullActionLog(log: readonly LogEntry[]) {
     return;
   }
 
-  fullActionLog.reset();
-  for (const entry of log) {
-    const line = getLogLine(entry, globals.metadata);
-    fullActionLog.addMessage(
-      line.turn,
-      line.text,
-      getLogEntryPlayerIndex(entry),
-    );
-  }
+  fullActionLog.setLog(
+    log.map((entry) => ({
+      ...getLogLine(entry, globals.metadata),
+      playerIndex: getLogEntryPlayerIndex(entry),
+    })),
+  );
 
   globals.layers.UI2.batchDraw();
 }

@@ -883,16 +883,7 @@ function drawActionLog() {
   });
   actionLogGroup.add(actionLogRect);
   actionLogRect.on("click tap", () => {
-    globals.elements.fullActionLog!.show();
-    globals.elements.stageFade!.show();
-    globals.layers.UI2.batchDraw();
-
-    globals.elements.stageFade!.on("click tap", () => {
-      globals.elements.stageFade!.off("click tap");
-      globals.elements.fullActionLog!.hide();
-      globals.elements.stageFade!.hide();
-      globals.layers.UI2.batchDraw();
-    });
+    globals.elements.fullActionLog!.open();
   });
 
   // The action log
