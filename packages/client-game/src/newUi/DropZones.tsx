@@ -14,6 +14,19 @@ import { DROP_ZONE_CLASS, WELL_SHADOW_CLASS } from "./surfaces.ts";
 export const DROP_ZONE_FADE_MILLISECONDS = 200;
 
 /**
+ * The class of an element whose opacity changes as fast as the boxes fade. Give it
+ * `DROP_ZONE_FADE_STYLE` too. The "Reduced motion" setting leaves out the fade.
+ */
+export function getDropZoneFadeClass(reducedMotion: boolean): string {
+  return reducedMotion ? "" : "tw:transition-opacity tw:ease-out";
+}
+
+/** The style of an element with the class from `getDropZoneFadeClass`. */
+export const DROP_ZONE_FADE_STYLE = {
+  transitionDuration: `${DROP_ZONE_FADE_MILLISECONDS}ms`,
+} as const satisfies React.CSSProperties;
+
+/**
  * The look of a drop target, which changes while the player drags a card. A target that cannot take
  * the card is "unavailable", and "blocked" while the card is over it.
  */
@@ -209,10 +222,8 @@ export function DropZones({
   // While the boxes fade out, neither has a ring.
   const fadeClass = reducedMotion
     ? ""
-    : `tw:transition-opacity tw:ease-out tw:starting:opacity-0 ${dragging ? "" : "tw:opacity-0"}`;
-  const fadeStyle = {
-    transitionDuration: `${DROP_ZONE_FADE_MILLISECONDS}ms`,
-  };
+    : `${getDropZoneFadeClass(reducedMotion)} tw:starting:opacity-0 ${dragging ? "" : "tw:opacity-0"}`;
+  const fadeStyle = DROP_ZONE_FADE_STYLE;
 
   return (
     <div className={ZONE_AREA_CLASS} ref={areaRef}>

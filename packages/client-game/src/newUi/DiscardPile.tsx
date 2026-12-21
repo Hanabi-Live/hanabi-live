@@ -28,7 +28,8 @@ import type { CardNotes } from "./CardNote.tsx";
 import { CardNote } from "./CardNote.tsx";
 import type { ZoneState } from "./DropZones.tsx";
 import {
-  DROP_ZONE_FADE_MILLISECONDS,
+  DROP_ZONE_FADE_STYLE,
+  getDropZoneFadeClass,
   isRefusing,
   ZoneLabel,
 } from "./DropZones.tsx";
@@ -403,10 +404,10 @@ export function DiscardPile({
           the dark box of the discard column behind it (see "DropZones.tsx"). */}
       <div
         aria-hidden="true"
-        className={`tw:pointer-events-none tw:absolute tw:inset-0 tw:rounded-[inherit] ${WELL_CLASS} ${
-          reducedMotion ? "" : "tw:transition-opacity tw:ease-out"
-        } ${zoneState === "idle" ? "" : "tw:opacity-0"}`}
-        style={{ transitionDuration: `${DROP_ZONE_FADE_MILLISECONDS}ms` }}
+        className={`tw:pointer-events-none tw:absolute tw:inset-0 tw:rounded-[inherit] ${WELL_CLASS} ${getDropZoneFadeClass(
+          reducedMotion,
+        )} ${zoneState === "idle" ? "" : "tw:opacity-0"}`}
+        style={DROP_ZONE_FADE_STYLE}
       />
       {/* A faint trash can behind the cards names the pile without a heading. At max clues, a
           red sign takes its place, to show that no one can discard. */}
@@ -414,28 +415,28 @@ export function DiscardPile({
         <NoDiscardSign
           appeared={noDiscardAppeared}
           covered={zoneState === "blocked"}
-          size={cardWidth * 1.5}
+          size={cardWidth * NO_DISCARD_SIGN_SIZE_PER_WIDTH}
         />
       ) : (
         <i
           aria-hidden="true"
           className={`fas fa-trash-can tw:pointer-events-none tw:absolute tw:top-1/2 tw:left-1/2 tw:-translate-1/2 tw:text-game-text ${
             isRefusing(zoneState) ? "tw:opacity-10" : "tw:opacity-20"
-          } ${reducedMotion ? "" : "tw:transition-opacity tw:ease-out"}`}
+          } ${getDropZoneFadeClass(reducedMotion)}`}
           data-discard-pile-icon
           style={{
-            fontSize: cardWidth * 1.125,
-            transitionDuration: `${DROP_ZONE_FADE_MILLISECONDS}ms`,
+            fontSize: cardWidth * TRASH_ICON_SIZE_PER_WIDTH,
+            ...DROP_ZONE_FADE_STYLE,
           }}
         />
       )}
       <div
         className={`tw:relative tw:flex ${
           isRefusing(zoneState) ? "tw:opacity-60" : ""
-        } ${reducedMotion ? "" : "tw:transition-opacity tw:ease-out"}`}
+        } ${getDropZoneFadeClass(reducedMotion)}`}
         style={{
           height: rowsHeight,
-          transitionDuration: `${DROP_ZONE_FADE_MILLISECONDS}ms`,
+          ...DROP_ZONE_FADE_STYLE,
         }}
       >
         {colorblindMode && (
@@ -766,6 +767,12 @@ function NoDiscardOutline({
     />
   );
 }
+
+/** The size of the sign in the discard pile at max clues, per card width. */
+const NO_DISCARD_SIGN_SIZE_PER_WIDTH = 1.5;
+
+/** The size of the faint trash can behind the discarded cards, per card width. */
+const TRASH_ICON_SIZE_PER_WIDTH = 1.125;
 
 /** The opacity of the small sign in the discard pile at max clues, so that it stays faint. */
 const NO_DISCARD_SIGN_OPACITY = 0.6;
