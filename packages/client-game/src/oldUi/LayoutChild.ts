@@ -38,20 +38,6 @@ export class LayoutChild extends Konva.Group {
     this.add(child);
     this.width(child.width());
     this.height(child.height());
-
-    const change = (event: unknown) => {
-      const changeEvent = event as { oldVal: number; newVal: number };
-      if (changeEvent.oldVal === changeEvent.newVal) {
-        return;
-      }
-      this.width(changeEvent.newVal);
-      if (this.parent !== null) {
-        (this.parent as unknown as CardLayout | PlayStack).doLayout();
-      }
-    };
-
-    child.on("widthChange", change);
-    child.on("heightChange", change);
   }
 
   get card(): HanabiCard {
