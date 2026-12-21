@@ -133,10 +133,12 @@ test("only the modal that recorded the focused element gives the focus back", ()
   tableInput.remove();
 });
 
-test("a warning shown after an error does not replace the error modal", () => {
+test("a message shown after an error does not replace the error modal", () => {
   modals.showError("The connection was rejected.");
   // The "warning" command opens its modal after a delay, so it can arrive after an error.
   modals.showWarning("A late warning.");
+  expect(selectMessageModal(store.getState())?.type).toBe("error");
+  modals.askForPassword(1);
   expect(selectMessageModal(store.getState())?.type).toBe("error");
   modals.closeModals();
   expect(selectMessageModal(store.getState())?.type).toBe("error");

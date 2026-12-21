@@ -83,12 +83,6 @@ export function askForPassword(tableId: number, leaveTableId?: number): void {
 }
 
 export function showWarning(msg: string): void {
-  // An error stops the connection and can only be left by reloading, so a later (or delayed)
-  // warning must not replace it.
-  if (store.getState().session.errorOccurred) {
-    return;
-  }
-
   showMessageModal(
     {
       type: "warning",
@@ -106,10 +100,6 @@ export function showIdleWarning(
   remainingMs: number,
   onKeepPlaying: (() => void) | undefined,
 ): void {
-  if (store.getState().session.errorOccurred) {
-    return;
-  }
-
   showMessageModal(
     {
       type: "idle",
@@ -145,12 +135,6 @@ export function askForConfirmation(
   onConfirm: () => void,
   onCancel?: () => void,
 ): void {
-  // An error stops the connection and can only be left by reloading.
-  if (store.getState().session.errorOccurred) {
-    onCancel?.();
-    return;
-  }
-
   showMessageModal(
     {
       type: "confirm",
@@ -185,17 +169,21 @@ export function showError(msg: string, cause: ErrorCause = "failed"): void {
   // This also clears the buttons of the navigation bar.
   store.dispatch(errorOccurredChanged(true));
 
-  showMessageModal(
+  showModal(
     {
-      type: "error",
-      cause,
-      html:
-        downtimeMessage === undefined
-          ? msg
-          : `${downtimeMessage}<br /><br />${msg}`,
+      kind: "message",
+      message: {
+        type: "error",
+        cause,
+        html:
+          downtimeMessage === undefined
+            ? msg
+            : `${downtimeMessage}<br /><br />${msg}`,
+      },
     },
-    {},
     false,
+    false,
+    {},
   );
 }
 
@@ -383,12 +371,18 @@ export function isModalVisible(): boolean {
   return store.getState().modal.open !== undefined;
 }
 
-/** Shows a message modal. Its buttons focus themselves once it renders. */
-function showMessageModal(
-  message: MessageModal,
-  callbacks: ModalCallbacks,
-  allowClose = true,
-) {
+/**
+ * Shows a message modal. Its buttons focus themselves once it renders. After an error, it runs
+ * `onCancel` instead.
+ */
+function showMessageModal(message: MessageModal, callbacks: ModalCallbacks) {
+  // An error stops the connection and can only be left by reloading, so a later (or delayed)
+  // message must not replace it.
+  if (store.getState().session.errorOccurred) {
+    callbacks.onCancel?.();
+    return;
+  }
+
   // A confirmation is about an action on the screen. The other messages, such as a warning, are
   // about the whole site. (The game screen closes its idle warning when it goes away.) A password
   // can be asked for at the start, before the login screen goes away.
@@ -397,7 +391,7 @@ function showMessageModal(
       kind: "message",
       message,
     },
-    allowClose,
+    true,
     message.type === "confirm",
     callbacks,
   );
