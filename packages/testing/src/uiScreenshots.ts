@@ -64,11 +64,10 @@ import { parseOptions, SIZES } from "./uiScreenshotsOptions.ts";
 import { settle, useStylesheet } from "./uiScreenshotsPage.ts";
 import type { State } from "./uiScreenshotsStates.ts";
 import { getStates } from "./uiScreenshotsStates.ts";
-// eslint-disable-next-line import-x/no-relative-packages -- The game library has no catalog.
-import { addTestVariants } from "../../game/test/testVariants.ts";
-
-// The screenshots create tables and draw cards of the test variants, by their names.
-addTestVariants();
+// The screenshots create tables and draw cards of the test variants, by their names. The game
+// library has no catalog, and the import adds them.
+// eslint-disable-next-line import-x/no-relative-packages, import-x/no-unassigned-import
+import "../../game/test/testVariants.ts";
 
 const OUTPUT_DIRECTORY = path.join(ROOT, "dist/ui-screenshots");
 

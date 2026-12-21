@@ -18,9 +18,5 @@ export const TEST_VARIANT_RECIPES: readonly string[] = TEST_VARIANTS.map(
   (variant) => variant.recipe,
 );
 
-/** Adds every test variant, so that `getVariantByRecipe` finds it. */
-export function addTestVariants(): void {
-  addCatalogVariants(TEST_VARIANTS);
-}
-
-addTestVariants();
+// Adds every test variant, so that `getVariantByRecipe` finds it.
+addCatalogVariants(TEST_VARIANTS);
