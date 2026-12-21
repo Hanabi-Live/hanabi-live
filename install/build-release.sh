@@ -15,12 +15,7 @@ release="$output/release"
 mkdir "$release"
 
 bash scripts/dev/build-client.sh
-mkdir -p "$release/packages/game/src" "$release/install"
 cp -a public "$release/"
-cp -a packages/game/src/json "$release/packages/game/src/"
-mkdir -p "$release/packages/data/src/json"
-cp packages/data/src/json/chatReplyCommands.json "$release/packages/data/src/json/"
-cp install/release.py "$release/install/"
 cp LICENSE "$release/"
 
 (

@@ -187,10 +187,8 @@ VERSION_FILE = "public/js/bundles/version.txt"
 
 
 def runtime_files(metadata):
-    prefixes = ("public/", "misc/", "server/src/views/", "packages/game/src/json/",
-                "packages/data/src/json/")
     return publication_order(name for name in metadata["files"]
-                             if name == "hanabi-live" or name.startswith(prefixes))
+                             if name == "hanabi-live" or name.startswith("public/"))
 
 
 def publication_order(names):

@@ -86,7 +86,7 @@ function main {
     echo "Error: The release was not built from a clean checkout." >&2
     exit 1
   fi
-  cp --archive "$STAGE/release/"{hanabi-live,public,packages} .
+  cp --archive "$STAGE/release/"{hanabi-live,public} .
 
   # Obtain the certificate and grant the service access to its private key. Do this before the
   # database, because it fails while the domains do not point to this server.

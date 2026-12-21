@@ -160,10 +160,6 @@ def verify(directory):
     ):
         require(name in expected, f"Missing required file: {name}")
     require(
-        "packages/data/src/json/chatReplyCommands.json" in expected,
-        "Missing required file: packages/data/src/json/chatReplyCommands.json",
-    )
-    require(
         (directory / "public/js/bundles/version.txt").read_text().strip() == revision,
         "Client/server mismatch: version.txt",
     )
