@@ -21,13 +21,10 @@ import {
   MAX_CLUES,
   START_CARD_RANK,
   cardsReducer,
-  getClueCost,
   getTotalCardsInDeck,
   isCardClued,
   isCardInverted,
   isCardTouchedByClue,
-  isDiscardAllowed,
-  isHandLocked,
 } from "@hanabi-live/game";
 import {
   PipState,
@@ -37,6 +34,7 @@ import {
   isCardIdentityFromNote,
 } from "../cardPresentation.ts";
 import { shouldFadeTrash } from "../fadeTrash.ts";
+import type { TurnWarning as GameTurnWarning } from "../turnWarning.ts";
 import type { CardNote } from "../types/CardNote.ts";
 import { sortBySuitDisplayOrder } from "./suitOrder.ts";
 
@@ -657,43 +655,10 @@ export const BLANK_NOTE = {
 } as const satisfies CardNote;
 
 /**
- * A warning for the current player, from the H-Group conventions: the team has the most clues, so
- * they cannot discard; their hand is locked, so they may not be able to discard; or the last player
- * discarded a card that may be the other copy of a card in their hand. The classic screen shows the
- * last two under the current player's name.
+ * A warning for the current player, from the H-Group conventions (see "../turnWarning.ts"). The
+ * clue tokens already show when the team cannot clue.
  */
-export type TurnWarning = "maxClues" | "locked" | "doubleDiscard";
-
-/**
- * Returns the warning for the current player. There is none when the team cannot clue, which the
- * clue tokens already show.
- */
-export function getTurnWarning(
-  gameState: GameState,
-  variant: Variant,
-): TurnWarning | undefined {
-  const { currentPlayerIndex } = gameState.turn;
-  const hand =
-    currentPlayerIndex === undefined
-      ? undefined
-      : gameState.hands[currentPlayerIndex];
-  if (hand === undefined || gameState.clueTokens < getClueCost(variant)) {
-    return undefined;
-  }
-
-  // The player cannot discard, so a warning about a discard does not matter.
-  if (!isDiscardAllowed(gameState.clueTokens, variant)) {
-    return "maxClues";
-  }
-
-  if (isHandLocked(hand, gameState.deck)) {
-    return "locked";
-  }
-
-  return gameState.stats.doubleDiscardCard === undefined
-    ? undefined
-    : "doubleDiscard";
-}
+export type TurnWarning = Exclude<GameTurnWarning, "noClues">;
 
 /**
  * Returns why a player cannot discard at the maximum clues, such as "The team has all 8 clue

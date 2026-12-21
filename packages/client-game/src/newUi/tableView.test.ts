@@ -22,7 +22,6 @@ import {
   getCardView,
   getDoubleDiscardText,
   getTouchedCards,
-  getTurnWarning,
 } from "./tableView.ts";
 
 const VARIANT = getDefaultVariant();
@@ -627,7 +626,7 @@ describe("getCardView", () => {
   });
 });
 
-describe("getTurnWarning", () => {
+describe("getDoubleDiscardText", () => {
   const initial = getInitialGameState(getDefaultMetadata(2));
   const card = getInitialCardState(0 as CardOrder, VARIANT, 2);
 
@@ -648,27 +647,6 @@ describe("getTurnWarning", () => {
       ...changes,
     };
   }
-
-  test("warns when every card in the hand is clued", () => {
-    expect(getTurnWarning(withHand(2), VARIANT)).toBe("locked");
-    expect(getTurnWarning(withHand(1), VARIANT)).toBeUndefined();
-  });
-
-  test("warns of a double discard", () => {
-    const state = withHand(1);
-    expect(
-      getTurnWarning(
-        {
-          ...state,
-          stats: {
-            ...state.stats,
-            doubleDiscardCard: 5 as CardOrder,
-          },
-        },
-        VARIANT,
-      ),
-    ).toBe("doubleDiscard");
-  });
 
   test("names the card of a double discard and the player who discarded it", () => {
     const state = withHand(1);
@@ -699,27 +677,5 @@ describe("getTurnWarning", () => {
     ).toBe(
       'Bob discarded a purple 3, which may be in Alice\'s hand: a "Double Discard" situation.',
     );
-  });
-
-  test("leaves the warning to the clue tokens when the team cannot clue", () => {
-    expect(
-      getTurnWarning(withHand(2, { clueTokens: 0 }), VARIANT),
-    ).toBeUndefined();
-  });
-
-  test("warns at the maximum clues, before the other warnings", () => {
-    expect(
-      getTurnWarning(withHand(2, { clueTokens: initial.clueTokens }), VARIANT),
-    ).toBe("maxClues");
-  });
-
-  test("warns at the maximum clues in a variant with an inverted suit", () => {
-    // The rules allow a discard at 8 clues there, because a discard can play an orange card.
-    expect(
-      getTurnWarning(
-        withHand(2, { clueTokens: initial.clueTokens }),
-        getVariantByRecipe("r-y-g-b-p-or"),
-      ),
-    ).toBe("locked");
   });
 });

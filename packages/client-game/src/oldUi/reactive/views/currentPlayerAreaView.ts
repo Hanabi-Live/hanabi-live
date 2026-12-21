@@ -1,15 +1,12 @@
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { PlayerIndex } from "@hanabi-live/game";
-import {
-  getClueCost,
-  getUnadjustedClueTokens,
-  isDiscardAllowed,
-  isHandLocked,
-} from "@hanabi-live/game";
+import { getUnadjustedClueTokens } from "@hanabi-live/game";
 import { assertDefined, eRange } from "complete-common";
 import Konva from "konva";
 import { FULL_TURN_DEGREES, HALF_TURN_DEGREES } from "../../../constants.ts";
 import { getViewPlayerIndex, isOurSeat } from "../../../ourSeat.ts";
+import type { TurnWarning } from "../../../turnWarning.ts";
+import { getTurnWarning } from "../../../turnWarning.ts";
 import type { State } from "../../../types/State.ts";
 import { globals } from "../../UiGlobals.ts";
 import {
@@ -18,6 +15,7 @@ import {
   NO_CLUES_COLOR,
   TEXT_SHRINK_FACTOR,
 } from "../../constants.ts";
+import type { FitText } from "../../controls/FitText.ts";
 import { degreesToRadians, radiansToDegrees } from "../../konvaHelpers.ts";
 
 /** The most times the player name shrinks before it is drawn as it is. */
@@ -91,39 +89,19 @@ export function onChanged(
   if (currentPlayerIndex === undefined) {
     return;
   }
-  const currentPlayerHand =
-    globals.state.ongoingGame.hands[currentPlayerIndex]!;
   const { numPlayers } = globals.options;
 
   // Update the text
   const { text1, text2, text3 } = currentPlayerArea;
-  let specialText = "";
-  // In "Clue Starved" variants, clues are tracked internally at twice the value shown to the user.
-  const unadjustedClueTokens = getUnadjustedClueTokens(
+  const specialText = getWarningText(
+    getTurnWarning(
+      globals.state.ongoingGame,
+      globals.variant,
+      store.getState().session.settings.hGroupConventions,
+    ),
     clueTokens,
-    globals.variant,
+    text3,
   );
-  const cluesTokensText = unadjustedClueTokens.toString();
-
-  if (clueTokens < getClueCost(globals.variant)) {
-    specialText = `(cannot clue; ${cluesTokensText} clues left)`;
-    text3.fill(NO_CLUES_COLOR);
-  } else if (!isDiscardAllowed(clueTokens, globals.variant)) {
-    specialText = `(cannot discard; at ${cluesTokensText} clues)`;
-    text3.fill(LABEL_COLOR);
-  } else if (
-    store.getState().session.settings.hGroupConventions
-    && isHandLocked(currentPlayerHand, globals.state.ongoingGame.deck)
-  ) {
-    specialText = "(locked; may not be able to discard)";
-    text3.fill(LABEL_COLOR);
-  } else if (
-    globals.state.ongoingGame.stats.doubleDiscardCard !== undefined
-    && store.getState().session.settings.hGroupConventions
-  ) {
-    specialText = '(potentially in a "Double Discard" situation)';
-    text3.fill(DOUBLE_DISCARD_COLOR);
-  }
 
   // eslint-disable-next-line func-style
   const setPlayerText = (numLines: number) => {
@@ -149,25 +127,24 @@ export function onChanged(
     text2.x(rect1.width() / 2 - text2.width() / 2);
   };
 
+  const lineOffsets =
+    specialText === undefined
+      ? LINE_OFFSETS.withoutWarning
+      : LINE_OFFSETS.withWarning;
+  const [text1Offset, text2Offset] = lineOffsets;
+  setPlayerText(lineOffsets.length);
   const totalH = currentPlayerArea.height();
   const text1H = text1.measureSize(text1.text()).height;
-  if (specialText === "") {
-    const [text1Offset, text2Offset] = LINE_OFFSETS.withoutWarning;
-    setPlayerText(LINE_OFFSETS.withoutWarning.length);
-    const text2H = text2.measureSize(text2.text()).height;
-    text1.y(totalH / 2 - text1H / 2 + text1Offset * winH);
-    text2.y(totalH / 2 - text2H / 2 + text2Offset * winH);
+  const text2H = text2.measureSize(text2.text()).height;
+  text1.y(totalH / 2 - text1H / 2 + text1Offset * winH);
+  text2.y(totalH / 2 - text2H / 2 + text2Offset * winH);
+  if (specialText === undefined) {
     text3.hide();
   } else {
-    const [text1Offset, text2Offset, text3Offset] = LINE_OFFSETS.withWarning;
-    setPlayerText(LINE_OFFSETS.withWarning.length);
-    const text2H = text2.measureSize(text2.text()).height;
-    text1.y(totalH / 2 - text1H / 2 + text1Offset * winH);
-    text2.y(totalH / 2 - text2H / 2 + text2Offset * winH);
     text3.fitText(specialText);
     // The offsets were tuned with the warning offset by half the height of the first line rather
     // than its own.
-    text3.y(totalH / 2 - text1H / 2 + text3Offset * winH);
+    text3.y(totalH / 2 - text1H / 2 + LINE_OFFSETS.withWarning[2] * winH);
     text3.show();
   }
 
@@ -222,6 +199,45 @@ export function onChanged(
   }
 
   globals.layers.UI.batchDraw();
+}
+
+/** Returns the text of a warning under the current player's name, and sets its color. */
+function getWarningText(
+  warning: TurnWarning | undefined,
+  clueTokens: number,
+  text: FitText,
+): string | undefined {
+  // In "Clue Starved" variants, clues are tracked internally at twice the value shown to the user.
+  const cluesTokensText = getUnadjustedClueTokens(
+    clueTokens,
+    globals.variant,
+  ).toString();
+
+  switch (warning) {
+    case "noClues": {
+      text.fill(NO_CLUES_COLOR);
+      return `(cannot clue; ${cluesTokensText} clues left)`;
+    }
+
+    case "maxClues": {
+      text.fill(LABEL_COLOR);
+      return `(cannot discard; at ${cluesTokensText} clues)`;
+    }
+
+    case "locked": {
+      text.fill(LABEL_COLOR);
+      return "(locked; may not be able to discard)";
+    }
+
+    case "doubleDiscard": {
+      text.fill(DOUBLE_DISCARD_COLOR);
+      return '(potentially in a "Double Discard" situation)';
+    }
+
+    case undefined: {
+      return undefined;
+    }
+  }
 }
 
 function getArrowRotationCorrespondingToPlayer(playerIndex: PlayerIndex) {

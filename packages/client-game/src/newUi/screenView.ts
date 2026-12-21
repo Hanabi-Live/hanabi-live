@@ -31,6 +31,7 @@ import {
   getStackDirectionLabel,
   getSudokuStackLabels,
 } from "../stackLabels.ts";
+import { getTurnWarning } from "../turnWarning.ts";
 import type { State } from "../types/State.ts";
 import { getClueMarker } from "./clueMarkers.ts";
 import { getNoteSectionsHtml } from "./noteSectionsHtml.ts";
@@ -43,7 +44,6 @@ import {
   getDoubleDiscardText,
   getNotedStackBase,
   getStackBase,
-  getTurnWarning,
 } from "./tableView.ts";
 import type {
   ActionLogEntry,
@@ -117,10 +117,12 @@ export function getSeats(
   const hypo = state.replay.hypothetical;
   const controlsHypo = movesInHypothetical(state);
   const identities = getShownIdentities(state);
-  // As on the classic screen, the H-Group warnings show only to players who follow the conventions.
-  const turnWarning = settings.hGroupConventions
-    ? getTurnWarning(visibleState, variant)
+  // The warnings show only to players who follow the H-Group conventions. The clue tokens already
+  // show when the team cannot clue.
+  const warning = settings.hGroupConventions
+    ? getTurnWarning(visibleState, variant, true)
     : undefined;
+  const turnWarning = warning === "noClues" ? undefined : warning;
   const doubleDiscardText =
     turnWarning === "doubleDiscard"
       ? getDoubleDiscardText(visibleState, variant, metadata.playerNames)
