@@ -178,8 +178,7 @@ pub(crate) fn target_card(order: usize) -> TargetCard {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EngineCard {
     pub suit_index: usize,
     pub rank: i32,
@@ -198,7 +197,7 @@ pub struct EnginePlayer {
 }
 
 /// What a clue event shows of its clue to its recipient.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum EventClue {
     /// The whole clue.
@@ -214,12 +213,11 @@ pub fn int(value: usize) -> i32 {
     i32::try_from(value).expect("game counts and indexes are a few hundred at most")
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(
     tag = "type",
     rename_all = "camelCase",
-    rename_all_fields = "camelCase",
-    deny_unknown_fields
+    rename_all_fields = "camelCase"
 )]
 pub enum EngineEvent {
     Draw {
@@ -262,7 +260,7 @@ pub enum EngineEvent {
         votes: Option<Vec<usize>>,
         /// Every player's time and the game's length. Only a live game that the server timed has
         /// them.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         timing: Option<CompletionTiming>,
     },
 }

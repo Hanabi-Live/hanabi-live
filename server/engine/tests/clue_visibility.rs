@@ -86,10 +86,7 @@ fn projection_hides_what_players_and_shadows_may_not_see_of_a_clue() -> Result<(
                                 event
                             })
                             .collect::<Vec<_>>();
-                        assert_eq!(
-                            serde_json::to_value(projected)?,
-                            serde_json::to_value(expected)?
-                        );
+                        assert_eq!(projected, expected);
                     }
                 }
                 let spectator = events_for_recipient(
