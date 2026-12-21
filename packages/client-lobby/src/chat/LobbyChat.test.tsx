@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { globals } from "@hanabi-live/client-core/Globals.ts";
 import type { ChatData } from "@hanabi-live/client-core/chat.ts";
 import { add, addList } from "@hanabi-live/client-core/chat.ts";
 import {
@@ -21,6 +20,7 @@ import {
 } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { fakeConnection } from "../test/fakeConnection.ts";
 import { LobbyChat } from "./LobbyChat.tsx";
 import {
   addLobbyChatBox,
@@ -212,10 +212,7 @@ describe("LobbyChat", () => {
     const send = vi.fn();
     // The test page cannot animate the line that shows the error.
     Element.prototype.animate = vi.fn();
-    globals.conn = {
-      send,
-      canSend: () => true,
-    } as unknown as NonNullable<typeof globals.conn>;
+    fakeConnection(send, true);
     const input =
       document.querySelector<HTMLTextAreaElement>("#lobby-chat-input")!;
 
@@ -255,10 +252,7 @@ describe("LobbyChat", () => {
       },
     );
     Element.prototype.animate = vi.fn();
-    globals.conn = {
-      send,
-      canSend: () => true,
-    } as unknown as NonNullable<typeof globals.conn>;
+    fakeConnection(send, true);
     const input =
       document.querySelector<HTMLTextAreaElement>("#lobby-chat-input")!;
 
@@ -277,10 +271,7 @@ describe("LobbyChat", () => {
   test("keeps a command that the client runs while it is not connected", () => {
     const send = vi.fn();
     Element.prototype.animate = vi.fn();
-    globals.conn = {
-      send,
-      canSend: () => false,
-    } as unknown as NonNullable<typeof globals.conn>;
+    fakeConnection(send, false);
     const input =
       document.querySelector<HTMLTextAreaElement>("#lobby-chat-input")!;
 
