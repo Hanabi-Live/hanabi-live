@@ -1,14 +1,12 @@
 import Konva from "konva";
 import {
-  BUTTON_CORNER_RADIUS,
   BUTTON_DISABLED_TEXT_COLOR,
-  BUTTON_HOVER_COLOR,
-  BUTTON_OPACITY,
   FONT_FAMILY,
   MIN_FONT_SIZE,
 } from "../constants.ts";
 import { drawLayer } from "../konvaHelpers.ts";
 import type { GameTooltipName } from "../tooltips.ts";
+import { addButtonBackground } from "./PressableButton.ts";
 
 /** The space to the left of the box, as a fraction of the checkbox's height. */
 const PADDING = 0.24;
@@ -94,15 +92,7 @@ export class Checkbox extends Konva.Group {
     const boxY = (h - boxSize) / 2;
     const lineWidth = LINE_WIDTH * boxSize;
 
-    this.background = new Konva.Rect({
-      width: w,
-      height: h,
-      cornerRadius: BUTTON_CORNER_RADIUS * h,
-      fill: "black",
-      opacity: BUTTON_OPACITY,
-      listening: true,
-    });
-    this.add(this.background);
+    this.background = addButtonBackground(this);
 
     this.box = new Konva.Rect({
       x: boxX,
@@ -138,16 +128,6 @@ export class Checkbox extends Konva.Group {
           )
         : this.createImageLabel(label, labelX, imageSize);
     this.add(this.label);
-
-    this.background.on("mousedown", () => {
-      this.background.fill(BUTTON_HOVER_COLOR);
-      drawLayer(this);
-      this.background.on("mouseout mouseup", () => {
-        this.background.fill("black");
-        this.background.off("mouseout mouseup");
-        drawLayer(this);
-      });
-    });
 
     this.updateStyle();
   }

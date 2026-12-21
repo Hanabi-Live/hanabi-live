@@ -1,11 +1,7 @@
 import { assertDefined } from "complete-common";
 import Konva from "konva";
 import {
-  BUTTON_CORNER_RADIUS,
   BUTTON_DISABLED_TEXT_COLOR,
-  BUTTON_HOVER_COLOR,
-  BUTTON_OPACITY,
-  BUTTON_PRESSED_COLOR,
   BUTTON_TEXT_MIDDLE,
   BUTTON_TEXT_SIZE,
   FONT_FAMILY,
@@ -13,16 +9,15 @@ import {
 import { drawLayer } from "../konvaHelpers.ts";
 import type { GameTooltipName } from "../tooltips.ts";
 import { FitText } from "./FitText.ts";
+import { PressableButton } from "./PressableButton.ts";
 
 /** How much of the button's width and height its image fills, centered with an equal margin. */
 const BUTTON_IMAGE_SCALE = 0.6;
 
-export class Button extends Konva.Group {
+export class Button extends PressableButton {
   enabled = true;
-  pressed = false;
   assignedTextSize = false;
 
-  background: Konva.Rect;
   textElement: FitText | undefined = undefined;
   imageElement: Konva.Image | undefined = undefined;
   imageDisabledElement: Konva.Image | undefined = undefined;
@@ -35,7 +30,6 @@ export class Button extends Konva.Group {
     images?: readonly HTMLImageElement[],
   ) {
     super(config);
-    this.listening(true);
 
     const w = this.width();
     const h = this.height();
@@ -44,18 +38,6 @@ export class Button extends Konva.Group {
     if (config["fontSize"] !== undefined) {
       this.assignedTextSize = true;
     }
-
-    this.background = new Konva.Rect({
-      x: 0,
-      y: 0,
-      width: w,
-      height: h,
-      cornerRadius: BUTTON_CORNER_RADIUS * h,
-      fill: "black",
-      opacity: BUTTON_OPACITY,
-      listening: true,
-    });
-    this.add(this.background);
 
     this.textElement = undefined;
     this.imageElement = undefined;
@@ -100,26 +82,6 @@ export class Button extends Konva.Group {
         this.add(this.imageDisabledElement);
       }
     }
-
-    this.background.on("mousedown", () => {
-      this.background.fill(BUTTON_HOVER_COLOR);
-      drawLayer(this);
-
-      this.background.on("mouseout", () => {
-        this.resetButton();
-      });
-      this.background.on("mouseup", () => {
-        this.resetButton();
-      });
-    });
-  }
-
-  resetButton(): void {
-    this.background.fill("black");
-    drawLayer(this);
-
-    this.background.off("mouseup");
-    this.background.off("mouseout");
   }
 
   setEnabled(enabled: boolean): void {
@@ -142,12 +104,6 @@ export class Button extends Konva.Group {
 
     this.background.listening(enabled);
 
-    drawLayer(this);
-  }
-
-  setPressed(pressed: boolean): void {
-    this.pressed = pressed;
-    this.background.fill(pressed ? BUTTON_PRESSED_COLOR : "black");
     drawLayer(this);
   }
 

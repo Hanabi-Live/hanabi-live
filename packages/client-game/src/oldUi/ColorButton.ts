@@ -7,15 +7,12 @@ import type * as KonvaContext from "konva/lib/Context";
 import { globals } from "./UiGlobals.ts";
 import {
   BUTTON_CORNER_RADIUS,
-  BUTTON_HOVER_COLOR,
-  BUTTON_OPACITY,
-  BUTTON_PRESSED_COLOR,
   BUTTON_TEXT_MIDDLE,
   BUTTON_TEXT_SIZE,
   FONT_FAMILY,
   STROKE_WIDTH_UNIT,
 } from "./constants.ts";
-import { drawLayer } from "./konvaHelpers.ts";
+import { PressableButton } from "./controls/PressableButton.ts";
 
 /** The opacity of the color swatch that fills the button. */
 const COLOR_SWATCH_OPACITY = 0.9;
@@ -26,32 +23,16 @@ const COLOR_SWATCH_SCALE = 0.8;
 /** The scale of the suit pip drawn on the button in colorblind mode. */
 const SUIT_PIP_SCALE = 0.25;
 
-export class ColorButton extends Konva.Group {
-  pressed = false;
+export class ColorButton extends PressableButton {
   clue: Clue;
-
-  background: Konva.Rect;
 
   constructor(config: Konva.ContainerConfig, suit: Suit, variant: Variant) {
     super(config);
-    this.listening(true);
 
     this.clue = config["clue"] as Clue;
 
     const w = this.width();
     const h = this.height();
-
-    this.background = new Konva.Rect({
-      x: 0,
-      y: 0,
-      width: w,
-      height: h,
-      cornerRadius: BUTTON_CORNER_RADIUS * h,
-      fill: "black",
-      opacity: BUTTON_OPACITY,
-      listening: true,
-    });
-    this.add(this.background);
 
     // The color fills the middle of the button, with an equal margin on every side.
     const colorScale = COLOR_SWATCH_SCALE;
@@ -107,31 +88,5 @@ export class ColorButton extends Konva.Group {
         this.add(suitPip);
       }
     }
-
-    this.background.on("mousedown", () => {
-      this.background.fill(BUTTON_HOVER_COLOR);
-      drawLayer(this);
-
-      this.background.on("mouseout", () => {
-        this.resetButton();
-      });
-      this.background.on("mouseup", () => {
-        this.resetButton();
-      });
-    });
-  }
-
-  resetButton(): void {
-    this.background.fill("black");
-    drawLayer(this);
-
-    this.background.off("mouseup");
-    this.background.off("mouseout");
-  }
-
-  setPressed(pressed: boolean): void {
-    this.pressed = pressed;
-    this.background.fill(pressed ? BUTTON_PRESSED_COLOR : "black");
-    drawLayer(this);
   }
 }
