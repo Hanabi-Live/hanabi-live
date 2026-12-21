@@ -7,10 +7,6 @@ import { globals } from "../../UiGlobals.ts";
 import { DISABLED_OPACITY } from "../../constants.ts";
 import * as turn from "../../turn.ts";
 
-export function shouldShowYourTurnIndicator(state: State): boolean {
-  return isOurTurnInOngoingGame(state);
-}
-
 export function shouldShowYourTurnIndicatorChanged(shouldShow: boolean): void {
   globals.elements.yourTurn?.visible(shouldShow);
   globals.layers.UI.batchDraw();

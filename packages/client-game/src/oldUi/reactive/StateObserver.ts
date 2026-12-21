@@ -1,7 +1,12 @@
 import type { GameState } from "@hanabi-live/game";
+import {
+  canToggleDrawnCards,
+  controlsHypothetical,
+} from "../../controlsHypothetical.ts";
 import { getCardsGottenByNotes } from "../../efficiency.ts";
 import { gameStateSource } from "../../gameStateSource.ts";
 import { getLastClueType } from "../../isClueAllowed.ts";
+import { isOurTurnInOngoingGame } from "../../isOurTurn.ts";
 import { isLeaderAway } from "../../leader.ts";
 import type { Listener, Selector, Subscription } from "../../observeStore.ts";
 import { observeStore, SKIP } from "../../observeStore.ts";
@@ -276,7 +281,7 @@ const ongoingGameObservers: Subscriptions = [
 
   // "Your Turn" indicator
   subAfterInit(
-    (s) => turnView.shouldShowYourTurnIndicator(s),
+    isOurTurnInOngoingGame,
     turnView.shouldShowYourTurnIndicatorChanged,
   ),
 
@@ -352,11 +357,11 @@ const replayObservers: Subscriptions = [
     hypotheticalView.shouldEnableEnterHypoButtonChanged,
   ),
   subAfterInit(
-    (s) => hypotheticalView.shouldShowHypoControls(s),
+    controlsHypothetical,
     hypotheticalView.shouldShowHypoControlsChanged,
   ),
   subAfterInit(
-    (s) => hypotheticalView.shouldShowToggleDrawnCards(s),
+    canToggleDrawnCards,
     hypotheticalView.shouldShowToggleDrawnCardsChanged,
   ),
   subAfterInit(

@@ -1,9 +1,5 @@
 import { MIN_PLAYERS } from "@hanabi-live/game";
-import {
-  canToggleDrawnCards,
-  controlsHypothetical,
-  movesInHypothetical,
-} from "../../../controlsHypothetical.ts";
+import { movesInHypothetical } from "../../../controlsHypothetical.ts";
 import type { State } from "../../../types/State.ts";
 import { globals } from "../../UiGlobals.ts";
 import * as arrows from "../../arrows.ts";
@@ -61,10 +57,6 @@ export function onActiveChanged(data: {
   globals.layers.UI.batchDraw();
 }
 
-export function shouldShowHypoControls(state: State): boolean {
-  return controlsHypothetical(state);
-}
-
 export function shouldShowHypoControlsChanged(shouldShow: boolean): void {
   globals.elements.hypoButtonsArea?.visible(shouldShow);
 
@@ -79,10 +71,6 @@ export function shouldShowHypoControlsChanged(shouldShow: boolean): void {
   }
 
   globals.layers.UI.batchDraw();
-}
-
-export function shouldShowToggleDrawnCards(state: State): boolean {
-  return canToggleDrawnCards(state);
 }
 
 export function shouldShowToggleDrawnCardsChanged(shouldShow: boolean): void {
