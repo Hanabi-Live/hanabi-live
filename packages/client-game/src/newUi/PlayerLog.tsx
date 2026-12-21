@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { CardFace } from "./Card.tsx";
 import { ClueDisc, getClueText } from "./ClueLog.tsx";
 import { onEscapeKey } from "./escapeKey.ts";
-import { CLOSE_FADE, fadeOutCopy, OPEN_FADE } from "./motion.ts";
+import { OPEN_FADE, useFade } from "./motion.ts";
 import type {
   CardMove,
   CardNote,
@@ -117,28 +117,18 @@ export function PlayerLog({
   // The list fades in over the table and grows a little, as fast as a tooltip opens. When it
   // closes, a copy of it fades out, as fast as a tooltip closes. The "Reduced motion" setting
   // leaves out both. The list takes the focus at once, without waiting for the fade.
+  useFade(backdropRef, {
+    reducedMotion,
+    fadesIn: true,
+  });
   useLayoutEffect(() => {
-    const backdrop = backdropRef.current;
-    const panel = panelRef.current;
-    if (backdrop === null || panel === null || reducedMotion) {
-      return undefined;
+    if (reducedMotion) {
+      return;
     }
-    const opening = OPEN_FADE;
-    backdrop.animate([{ opacity: 0 }, { opacity: 1 }], opening);
-    panel.animate(
+    panelRef.current?.animate(
       [{ transform: `scale(${OPENING_SCALE})` }, { transform: "none" }],
-      opening,
+      OPEN_FADE,
     );
-    return () => {
-      fadeOutCopy(
-        backdrop,
-        [
-          { opacity: Number(getComputedStyle(backdrop).opacity) },
-          { opacity: 0 },
-        ],
-        CLOSE_FADE,
-      );
-    };
   }, [reducedMotion]);
 
   const tally = getTally(entries);
