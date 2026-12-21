@@ -24,7 +24,7 @@ const LOADING_LABEL = {
 export function uiInit(onDrawn: () => void): void {
   // Once the initial page (such as the login screen or the lobby) is finished loading and ready,
   // all of the images relating to the game screen start to get pre-loaded by the "Loader" class.
-  const { imageLoader } = lobbyGlobals;
+  const imageLoader = lobbyGlobals.preloadImages();
 
   if (imageLoader.failed) {
     showImageLoadError([...imageLoader.failedFiles][0]!);

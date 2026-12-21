@@ -642,7 +642,7 @@ export function cornerIcon(
     ...position,
     width: SMALL_ICON_SIZE,
     height: SMALL_ICON_SIZE,
-    image: lobbyGlobals.imageLoader.get(imageName),
+    image: lobbyGlobals.preloadImages().get(imageName),
     visible: false,
     listening: false,
     ...config,
@@ -666,8 +666,8 @@ export function note(
         ? NOTE_INDICATOR_POSITION.y + CORNER_ELEMENT_OFFSET
         : NOTE_INDICATOR_POSITION.y) * CARD_H,
     align: "center",
-    image: lobbyGlobals.imageLoader.get("note"),
-    identitySourceImage: lobbyGlobals.imageLoader.get("note-pencil"),
+    image: lobbyGlobals.preloadImages().get("note"),
+    identitySourceImage: lobbyGlobals.preloadImages().get("note-pencil"),
     width: SMALL_ICON_SIZE,
     height: SMALL_ICON_SIZE,
     rotation: HALF_TURN_DEGREES,
@@ -706,7 +706,7 @@ export function largeIcon(imageName: string): Konva.Image {
     y: LARGE_ICON_Y,
     width: LARGE_ICON_SIZE,
     height: LARGE_ICON_SIZE,
-    image: lobbyGlobals.imageLoader.get(imageName),
+    image: lobbyGlobals.preloadImages().get(imageName),
     visible: false,
   });
 }
@@ -717,7 +717,7 @@ export function ghost(): Konva.Image {
     y: LARGE_ICON_Y,
     width: LARGE_ICON_SIZE,
     height: LARGE_ICON_SIZE,
-    image: lobbyGlobals.imageLoader.get("ghost"),
+    image: lobbyGlobals.preloadImages().get("ghost"),
     opacity: GHOST_OPACITY,
     visible: false,
   });
@@ -729,7 +729,7 @@ export function trashcan(): Konva.Image {
     y: LARGE_ICON_Y,
     width: TRASHCAN_SIZE.w,
     height: TRASHCAN_SIZE.h,
-    image: lobbyGlobals.imageLoader.get("trashcan2"),
+    image: lobbyGlobals.preloadImages().get("trashcan2"),
     visible: false,
   });
 }
@@ -739,7 +739,7 @@ export function wrench(): Konva.Image {
     x: LARGE_ICON_CENTERED_X,
     y: WRENCH_Y,
     width: LARGE_ICON_SIZE,
-    image: lobbyGlobals.imageLoader.get("wrench"),
+    image: lobbyGlobals.preloadImages().get("wrench"),
     visible: false,
     listening: false,
   });

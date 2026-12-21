@@ -189,8 +189,8 @@ export function drawReplayArea(winW: number, winH: number): void {
           height: replayButtonValues.h * winH,
         },
         [
-          lobbyGlobals.imageLoader.get(imageName),
-          lobbyGlobals.imageLoader.get(`${imageName}-disabled`),
+          lobbyGlobals.preloadImages().get(imageName),
+          lobbyGlobals.preloadImages().get(`${imageName}-disabled`),
         ],
       );
       button.on("click tap", onClick);

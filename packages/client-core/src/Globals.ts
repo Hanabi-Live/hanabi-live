@@ -55,12 +55,10 @@ class Globals {
     return this.conn;
   }
 
-  /** The image loader of the classic game screen. */
-  get imageLoader(): Loader {
-    return this.preloadImages();
-  }
-
-  /** Starts to download the classic game screen's images, unless it already has. */
+  /**
+   * The image loader of the classic game screen. It starts to download the images, unless it
+   * already has.
+   */
   preloadImages(): Loader {
     this.loader ??= new Loader();
     return this.loader;
