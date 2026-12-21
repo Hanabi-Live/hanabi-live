@@ -90,10 +90,11 @@ export function getInitialGameState(metadata: GameMetadata): GameState {
   const endGameLength = getEndGameLength(metadata.options);
   const pace = getStartingPace(startingDeckSize, maxScore, endGameLength);
   const paceRisk = getPaceRisk(pace, options.numPlayers);
-  const scorePerStack = playStacks.map((playStack) => playStack.length);
+  // The play stacks start empty.
+  const score = 0;
+  const scorePerStack = newArray(variant.suits.length, 0);
   const discardClueTokenValue = getDiscardClueTokenValue(variant);
   const suitCompleteClueTokenValue = getSuitCompleteClueTokenValue(variant);
-  const score = sumArray(scorePerStack);
   const currentClues = getUnadjustedClueTokens(clueTokens, variant);
   const cluesStillUsableNotRounded = getCluesStillUsableNotRounded({
     score,
@@ -114,7 +115,7 @@ export function getInitialGameState(metadata: GameMetadata): GameState {
     deck: [],
     cardsRemainingInTheDeck,
     cardStatus,
-    score: 0,
+    score,
     clueTokens,
     strikes: [],
     hands,
