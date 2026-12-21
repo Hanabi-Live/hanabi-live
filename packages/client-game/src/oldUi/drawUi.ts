@@ -39,6 +39,7 @@ import {
 } from "../constants.ts";
 import { askForEfficiency } from "../efficiencyModifier.ts";
 import { gameUpdated } from "../gameSlice.ts";
+import type { ArrowTarget } from "../highlightArrow.ts";
 import * as hypothetical from "../hypothetical.ts";
 import { showPassLeaderDialog } from "../leader.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
@@ -47,23 +48,14 @@ import * as replay from "../replay.ts";
 import * as restart from "../restart.ts";
 import { shouldShowSuitNames } from "../variantDrawing.ts";
 import { ActionLog } from "./ActionLog.ts";
-import { ButtonGroup } from "./ButtonGroup.ts";
-import { CardLayout } from "./CardLayout.ts";
-import { ColorButton } from "./ColorButton.ts";
-import { Deck } from "./Deck.ts";
-import type { TweenedImage } from "./Elements.ts";
-import { Elements } from "./Elements.ts";
-import { FullActionLog } from "./FullActionLog.ts";
-import { HanabiCard } from "./HanabiCard.ts";
-import { PlayStack } from "./PlayStack.ts";
-import { RankButton } from "./RankButton.ts";
-import { TerminateMenu } from "./TerminateMenu.ts";
-import { globals } from "./UiGlobals.ts";
 import * as arrows from "./arrows.ts";
+import { ButtonGroup } from "./ButtonGroup.ts";
 import { getCanvasColors } from "./canvasColors.ts";
+import { CardLayout } from "./CardLayout.ts";
 import { drawClueLog } from "./clueLog/mountClueLog.tsx";
 import * as cluePreview from "./cluePreview.ts";
 import * as clues from "./clues.ts";
+import { ColorButton } from "./ColorButton.ts";
 import {
   ACTIVE_INDICATOR_COLOR,
   BGA_ACTION_LOG,
@@ -101,13 +93,22 @@ import { StrikeX } from "./controls/StrikeX.ts";
 import type { TextWithTooltip } from "./controls/TextWithTooltip.ts";
 import { TimerDisplay } from "./controls/TimerDisplay.ts";
 import * as cursor from "./cursor.ts";
+import { Deck } from "./Deck.ts";
 import { drawHands } from "./drawHands.ts";
 import { drawReplayArea } from "./drawReplayArea.ts";
+import type { TweenedImage } from "./Elements.ts";
+import { Elements } from "./Elements.ts";
+import { FullActionLog } from "./FullActionLog.ts";
 import { getCardOrStackBase } from "./getCardOrStackBase.ts";
+import { HanabiCard } from "./HanabiCard.ts";
 import { initKonvaTooltips } from "./konvaTooltips.ts";
+import { PlayStack } from "./PlayStack.ts";
+import { RankButton } from "./RankButton.ts";
 import { getGameIdLabel } from "./reactive/views/replayView.ts";
 import * as classicRestart from "./restart.ts";
 import * as stats from "./stats.ts";
+import { TerminateMenu } from "./TerminateMenu.ts";
+import { globals } from "./UiGlobals.ts";
 import { toggleZen } from "./zen.ts";
 
 interface Values {
@@ -1467,17 +1468,7 @@ function drawScoreArea() {
     listening: true,
   }) as Konva.Text;
   globals.elements.scoreArea.add(turnTextLabel);
-  turnTextLabel.on("click", (event: Konva.KonvaEventObject<MouseEvent>) => {
-    // "event.evt.buttons" is always 0 here.
-    if (event.evt.button === LEFT_MOUSE_BUTTON) {
-      // Left-click. We want to be able to left-click the turn number to go to a specific turn in
-      // the replay.
-      replay.promptTurn();
-    } else if (event.evt.button === RIGHT_MOUSE_BUTTON) {
-      // Right-click
-      arrows.click(event, "turn");
-    }
-  });
+  turnTextLabel.on("click", turnClick);
   turnTextLabel.on("dbltap", replay.promptTurn);
 
   globals.elements.turnNumberLabel = basicNumberLabel.clone({
@@ -1491,20 +1482,7 @@ function drawScoreArea() {
   // "statsView.ts" fills in the tooltip.
   globals.elements.turnNumberLabel.tooltipContent = "";
   initKonvaTooltips(globals.elements.turnNumberLabel, true, false);
-  globals.elements.turnNumberLabel.on(
-    "click",
-    (event: Konva.KonvaEventObject<MouseEvent>) => {
-      // "event.evt.buttons" is always 0 here.
-      if (event.evt.button === LEFT_MOUSE_BUTTON) {
-        // Left-click. We want to be able to left-click the turn number to go to a specific turn in
-        // the replay.
-        replay.promptTurn();
-      } else if (event.evt.button === RIGHT_MOUSE_BUTTON) {
-        // Right-click.
-        arrows.click(event, "turn");
-      }
-    },
-  );
+  globals.elements.turnNumberLabel.on("click", turnClick);
   globals.elements.turnNumberLabel.on("dbltap", replay.promptTurn);
 
   globals.elements.scoreTextLabel = basicTextLabel.clone({
@@ -1517,12 +1495,7 @@ function drawScoreArea() {
       || (!globals.state.playing && !globals.state.shadowing),
   }) as Konva.Text;
   globals.elements.scoreArea.add(globals.elements.scoreTextLabel);
-  globals.elements.scoreTextLabel.on(
-    "click tap",
-    (event: Konva.KonvaEventObject<MouseEvent>) => {
-      arrows.click(event, "score");
-    },
-  );
+  onArrowClick(globals.elements.scoreTextLabel, "score");
 
   globals.elements.scoreNumberLabel = basicNumberLabel.clone({
     text: "0",
@@ -1534,12 +1507,7 @@ function drawScoreArea() {
       || (!globals.state.playing && !globals.state.shadowing),
   }) as Konva.Text;
   globals.elements.scoreArea.add(globals.elements.scoreNumberLabel);
-  globals.elements.scoreNumberLabel.on(
-    "click tap",
-    (event: Konva.KonvaEventObject<MouseEvent>) => {
-      arrows.click(event, "score");
-    },
-  );
+  onArrowClick(globals.elements.scoreNumberLabel, "score");
 
   globals.elements.maxScoreNumberLabel = basicNumberLabel.clone({
     text: "",
@@ -1552,12 +1520,7 @@ function drawScoreArea() {
       || (!globals.state.playing && !globals.state.shadowing),
   }) as Konva.Text;
   globals.elements.scoreArea.add(globals.elements.maxScoreNumberLabel);
-  globals.elements.maxScoreNumberLabel.on(
-    "click tap",
-    (event: Konva.KonvaEventObject<MouseEvent>) => {
-      arrows.click(event, "maxScore");
-    },
-  );
+  onArrowClick(globals.elements.maxScoreNumberLabel, "maxScore");
 
   if (
     globals.variant.throwItInAHole
@@ -1570,12 +1533,7 @@ function drawScoreArea() {
       listening: true,
     }) as Konva.Text;
     globals.elements.scoreArea.add(globals.elements.playsTextLabel);
-    globals.elements.playsTextLabel.on(
-      "click tap",
-      (event: Konva.KonvaEventObject<MouseEvent>) => {
-        arrows.click(event, "clues");
-      },
-    );
+    onArrowClick(globals.elements.playsTextLabel, "clues");
 
     globals.elements.playsNumberLabel = basicNumberLabel.clone({
       text: "0",
@@ -1584,12 +1542,7 @@ function drawScoreArea() {
       listening: true,
     }) as Konva.Text;
     globals.elements.scoreArea.add(globals.elements.playsNumberLabel);
-    globals.elements.playsNumberLabel.on(
-      "click tap",
-      (event: Konva.KonvaEventObject<MouseEvent>) => {
-        arrows.click(event, "clues");
-      },
-    );
+    onArrowClick(globals.elements.playsNumberLabel, "clues");
   }
 
   const cluesTextLabel = basicTextLabel.clone({
@@ -1599,12 +1552,7 @@ function drawScoreArea() {
     listening: true,
   }) as Konva.Text;
   globals.elements.scoreArea.add(cluesTextLabel);
-  cluesTextLabel.on(
-    "click tap",
-    (event: Konva.KonvaEventObject<MouseEvent>) => {
-      arrows.click(event, "clues");
-    },
-  );
+  onArrowClick(cluesTextLabel, "clues");
 
   const cluesNumberLabel = basicNumberLabel.clone({
     text: MAX_CLUES.toString(),
@@ -1614,12 +1562,7 @@ function drawScoreArea() {
   }) as Konva.Text;
   globals.elements.scoreArea.add(cluesNumberLabel);
   globals.elements.cluesNumberLabel = cluesNumberLabel;
-  cluesNumberLabel.on(
-    "click tap",
-    (event: Konva.KonvaEventObject<MouseEvent>) => {
-      arrows.click(event, "clues");
-    },
-  );
+  onArrowClick(cluesNumberLabel, "clues");
 
   // Add an animation to signify that discarding at 8 clues is illegal. With reduced motion, the
   // count only turns red, and does not grow.
@@ -1996,15 +1939,8 @@ function drawStatistics() {
   globals.layers.UI.add(paceNumberLabel);
   globals.elements.paceNumberLabel = paceNumberLabel;
 
-  paceTextLabel.on("click tap", (event: Konva.KonvaEventObject<MouseEvent>) => {
-    arrows.click(event, "pace");
-  });
-  paceNumberLabel.on(
-    "click tap",
-    (event: Konva.KonvaEventObject<MouseEvent>) => {
-      arrows.click(event, "pace");
-    },
-  );
+  onArrowClick(paceTextLabel, "pace");
+  onArrowClick(paceNumberLabel, "pace");
 
   const efficiencyTextLabel = basicTextLabel.clone({
     text: "Efficiency",
@@ -2030,12 +1966,7 @@ function drawStatistics() {
   `;
   efficiencyTextLabel.tooltipContent = efficiencyTextLabelContent;
   initKonvaTooltips(efficiencyTextLabel, true, false);
-  efficiencyTextLabel.on(
-    "click tap",
-    (event: Konva.KonvaEventObject<MouseEvent>) => {
-      arrows.click(event, "efficiency");
-    },
-  );
+  onArrowClick(efficiencyTextLabel, "efficiency");
 
   const efficiencyNumberLabel = basicNumberLabel.clone({
     text: "-",
@@ -2085,12 +2016,7 @@ function drawStatistics() {
     listening: true,
   }) as Konva.Text;
   globals.layers.UI.add(efficiencyMinNeededLabel);
-  efficiencyMinNeededLabel.on(
-    "click tap",
-    (event: Konva.KonvaEventObject<MouseEvent>) => {
-      arrows.click(event, "minEfficiency");
-    },
-  );
+  onArrowClick(efficiencyMinNeededLabel, "minEfficiency");
   globals.elements.efficiencyMinNeededLabel = efficiencyMinNeededLabel;
 }
 
@@ -2135,12 +2061,7 @@ function drawDiscardArea() {
     cornerRadius: PANEL_CORNER_RADIUS * winW,
   });
   // Right-click beside the discarded cards to highlight the pile with an arrow.
-  discardAreaRect.on(
-    "click tap",
-    (event: Konva.KonvaEventObject<MouseEvent>) => {
-      arrows.click(event, "discardPile");
-    },
-  );
+  onArrowClick(discardAreaRect, "discardPile");
   globals.layers.UI.add(discardAreaRect);
 
   // The trash can icon over the discard pile.
@@ -3104,6 +3025,26 @@ function drawExtraAnimations() {
 }
 
 // Subroutines
+
+/** Right-clicking the node shows an arrow that points at `target`. */
+function onArrowClick(node: Konva.Node, target: ArrowTarget) {
+  node.on("click tap", (event: Konva.KonvaEventObject<MouseEvent>) => {
+    arrows.click(event, target);
+  });
+}
+
+/**
+ * Left-clicking the turn label or the turn number asks for a turn to go to in the replay.
+ * Right-clicking it shows an arrow that points at it.
+ */
+function turnClick(event: Konva.KonvaEventObject<MouseEvent>) {
+  // "event.evt.buttons" is always 0 here.
+  if (event.evt.button === LEFT_MOUSE_BUTTON) {
+    replay.promptTurn();
+  } else if (event.evt.button === RIGHT_MOUSE_BUTTON) {
+    arrows.click(event, "turn");
+  }
+}
 
 /**
  * A tween that changes a node to `attrs` and back again, and redraws the UI layer. Play it to pulse
