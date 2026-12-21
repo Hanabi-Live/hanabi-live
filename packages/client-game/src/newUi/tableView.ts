@@ -272,7 +272,7 @@ function getPipsView(
     : {
         suits,
         ranks,
-        bubble: getPossibleCardsView(variant, cardState, note),
+        bubble: getPossibleCardsView(variant, cardState, note, ruledOut),
       };
 }
 
@@ -285,9 +285,9 @@ function getPossibleCardsView(
   variant: Variant,
   cardState: CardState,
   note: CardNote,
+  ruledOut: RuledOutCards,
 ): PossibleCardsView {
   const fromClues = cardState.possibleCardsFromClues;
-  const ruledOut = getRuledOutCards(cardState, note);
 
   // The rows leave out the note, so that a suit that only the note rules out keeps its row.
   const rows =
@@ -347,15 +347,15 @@ function getPipRuledOutBy(
   return cards.every((by) => by === "seen") ? "seen" : "note";
 }
 
+/** What rules out a card that the clues allow (see `getRuledOutCards`). */
+type RuledOutCards = (suitIndex: number, rank: Rank) => RuledOutBy | undefined;
+
 /**
  * Returns what rules out a card that the clues allow: "seen" when the holder sees every copy of it,
  * "note" when the identity in the note on the card leaves it out, or `undefined` when the card can
  * be it. The note applies only when it leaves at least one card and rules out at least one.
  */
-function getRuledOutCards(
-  cardState: CardState,
-  note: CardNote,
-): (suitIndex: number, rank: Rank) => RuledOutBy | undefined {
+function getRuledOutCards(cardState: CardState, note: CardNote): RuledOutCards {
   const holderCards = new Set(
     cardState.possibleCardsForEmpathy.map(([suitIndex, rank]) =>
       cardKey(suitIndex, rank),
