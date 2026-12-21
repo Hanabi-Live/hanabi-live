@@ -846,6 +846,42 @@ async fn websocket_defers_lobby_reads_without_an_opt_in_postgres() {
     fixture.close().await;
 }
 
+#[tokio::test]
+async fn failed_account_initialization_sends_the_diagnostic_id_postgres() {
+    let Some(fixture) = test_support::Fixture::start().await else {
+        return;
+    };
+    let cookie = login(&fixture, "BrokenStart").await;
+    // The welcome reads the friends, so that a missing table fails account initialization.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test SQL that sets up database state or failures directly"
+    )]
+    sqlx::query("ALTER TABLE user_friends RENAME TO user_friends_hidden")
+        .execute(&fixture.db.pool)
+        .await
+        .unwrap();
+    let mut socket = connect(&fixture, &cookie).await;
+    let error = tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            let WireMessage::Text(text) = socket.next().await.unwrap().unwrap() else {
+                continue;
+            };
+            if let Some(Received::Event(name, data)) = parse_frame(&text)
+                && name == "error"
+            {
+                return data;
+            }
+        }
+    })
+    .await
+    .expect("No error before the socket closed");
+    let message = error["message"].as_str().unwrap();
+    assert!(message.contains("[Reference: "), "{error}");
+    assert!(error.get("code").is_some(), "{error}");
+    fixture.close().await;
+}
+
 async fn test_account(fixture: &test_support::Fixture, id: i32) -> Account {
     Account::read(&fixture.app.store.primary, UserId::new(id).unwrap())
         .await

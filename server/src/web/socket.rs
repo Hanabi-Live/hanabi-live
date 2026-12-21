@@ -709,12 +709,12 @@ async fn connection(
     let data = match bootstrap(&app, &account, ip, user_agent.as_deref()).await {
         Ok(data) => data,
         Err(error) => {
-            let _ = send_error_and_close(
-                &mut socket,
-                hanabi_protocol::Notice::new("Account initialization failed."),
-            )
-            .await;
-            return Err(error);
+            // The client shows the diagnostic ID that the log has.
+            let report = crate::errors::Report::from_error("Account initialization", &error);
+            report.log();
+            app.alert(&report);
+            let _ = send_error_and_close(&mut socket, report.notice()).await;
+            return Ok(());
         }
     };
     let (session, outgoing) = Session::with_token(
