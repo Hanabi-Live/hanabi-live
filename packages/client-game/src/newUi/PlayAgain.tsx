@@ -1,5 +1,8 @@
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
+import {
+  getOpacityFadeStyle,
+  getOpacityTransition,
+} from "@hanabi-live/client-core/FadeLayer.tsx";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { useState } from "react";
@@ -13,7 +16,6 @@ import {
   MenuHeading,
   useMenu,
 } from "./Menu.tsx";
-import { Checkbox } from "./ReplayControls.tsx";
 import {
   BOTTOM_BAR_BUTTON_CLASS,
   BOTTOM_BAR_BUTTON_COLOR_CLASS,
@@ -178,5 +180,32 @@ function PlayAgainMenu({
         </Menu>
       )}
     </div>
+  );
+}
+
+/**
+ * A check box for a button that stays pressed while its setting is on. The site only bundles the
+ * solid icons, so the box is drawn instead of using an icon.
+ */
+function Checkbox({
+  checked,
+}: {
+  readonly checked: boolean;
+}): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
+  // The checked box is a layer over the empty one, with the check. It fades in and out. Only its
+  // opacity animates, never a color.
+  return (
+    <span
+      aria-hidden="true"
+      className="tw:relative tw:box-border tw:flex tw:size-4 tw:rounded tw:border-2 tw:border-solid tw:border-game-muted"
+    >
+      <span
+        className="tw:absolute tw:-inset-[2px] tw:flex tw:items-center tw:justify-center tw:rounded tw:bg-game-text tw:text-card-ink"
+        style={getOpacityFadeStyle(checked, reducedMotion)}
+      >
+        <i className="fas fa-check tw:text-[9px]" />
+      </span>
+    </span>
   );
 }
