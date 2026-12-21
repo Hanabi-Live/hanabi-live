@@ -665,12 +665,24 @@ impl TableActor {
         text: &str,
         replies: &[String],
     ) -> CommandResult<()> {
+        let next = self.candidate();
+        self.say_in(next, session, text, replies, |_, _| {}).await
+    }
+    /// Like `say`, but saves the messages in `next`, a candidate that the command changed. Once the
+    /// table saves it, `changed` adds the effects of the change before the messages.
+    async fn say_in(
+        &mut self,
+        mut next: TableSnapshot,
+        session: &Session,
+        text: &str,
+        replies: &[String],
+        changed: impl FnOnce(&mut Self, &mut Effects),
+    ) -> CommandResult<()> {
         let authored = authored_chat(self.table.id, &session.name, text);
         let replies: Vec<Chat> = replies
             .iter()
             .map(|reply| server_chat(self.table.id, reply))
             .collect();
-        let mut next = self.candidate();
         push_chat(
             &mut next,
             std::iter::once((Some(session.user), authored.clone()))
@@ -678,6 +690,7 @@ impl TableActor {
         )?;
         self.persist(next).await?;
         let mut e = self.effects();
+        changed(self, &mut e);
         for message in std::iter::once(&authored).chain(&replies) {
             self.add_chat(&mut e, message);
         }
@@ -790,24 +803,12 @@ impl TableActor {
         // Otherwise, the table would restore them as a spectator when they reconnect.
         next.shadows.remove(&kicked_user);
         let notice = format!("Successfully kicked \"{}\" from the game.", player.name);
-        let authored = authored_chat(self.table.id, &session.name, text);
-        let notice = server_chat(self.table.id, &notice);
-        push_chat(
-            &mut next,
-            [
-                (Some(session.user), authored.clone()),
-                (None, notice.clone()),
-            ],
-        )?;
-        self.persist(next).await?;
-        let mut e = self.effects();
-        tracing::info!("Account {} kicked account {kicked_user}.", session.user);
-        self.remove_attendee(&mut e, kicked_user);
-        self.pregame_messages(&mut e);
-        self.add_chat(&mut e, &authored);
-        self.add_chat(&mut e, &notice);
-        self.stop_typing(&mut e, session);
-        self.publish(e).await
+        self.say_in(next, session, text, &[notice], |actor, e| {
+            tracing::info!("Account {} kicked account {kicked_user}.", session.user);
+            actor.remove_attendee(e, kicked_user);
+            actor.pregame_messages(e);
+        })
+        .await
     }
     /// Tells one random player of the pregame that they are the impostor, and the others that they
     /// are not.
