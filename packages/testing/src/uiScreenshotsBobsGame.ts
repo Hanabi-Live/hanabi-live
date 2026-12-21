@@ -10,18 +10,28 @@ import type {
   CardOrder,
   ClueRank,
   ColorIndex,
+  GameState,
+  NumPlayers,
   PlayerIndex,
   Rank,
+  SuitIndex,
 } from "@hanabi-live/game";
 import {
-  getNumCopiesOfCard,
-  getTotalCardsInDeck,
+  CardStatus,
+  gameReducer,
+  getClueCost,
+  getDefaultMetadata,
+  getInitialGameState,
+  getNextPlayableRanks,
+  getNumDiscardedCopiesOfCard,
   getVariantByRecipe,
+  isAtMaxClueTokens,
   isValidClueRank,
-  MAX_CLUES,
   MAX_RANK,
   MAX_STRIKES,
+  StackDirection,
   START_CARD_RANK,
+  toGameAction,
 } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import type * as z from "zod";
@@ -143,114 +153,23 @@ export interface BobsGame {
 export async function loadEvents(
   peer: Player,
   tableId: number,
-): Promise<GameEvents> {
+): Promise<ServerEventData["gameState"]["events"]> {
   peer.send("gameStateLoad", { tableId });
   const { events } = await peer.receive("gameState");
   return events;
 }
 
-type GameEvents = ServerEventData["gameState"]["events"];
-
-/** The turn of a game, and the seat of the player whose turn it is. */
-function readTurn(events: GameEvents) {
-  const turn = events.findLast((event) => event.type === "turn");
-  return turn?.type === "turn"
-    ? {
-        turn: turn.turn,
-        player: turn.currentPlayerIndex ?? 0,
-      }
-    : {
-        turn: 0,
-        player: 0,
-      };
-}
-
-/**
- * How many clue tokens the team has, as the server counts them in a variant with no rule of its own
- * about them. A clue costs a token. A discard and the play of the last card of a suit each give one
- * back, unless the team has them all.
- */
-function countClues(events: GameEvents): number {
-  let clues = MAX_CLUES;
-  for (const event of events) {
-    if (event.type === "clue") {
-      clues--;
-    } else if (
-      event.type === "discard"
-      || (event.type === "play" && event.identity?.rank === MAX_RANK)
-    ) {
-      clues = Math.min(clues + 1, MAX_CLUES);
-    }
-  }
-  return clues;
-}
-
 /** A card in a hand, with what it is. */
 interface HandCard {
   readonly order: CardOrder;
-  readonly suitIndex: number;
-  readonly rank: number;
+  readonly suitIndex: SuitIndex;
+  readonly rank: Rank;
   readonly playable: boolean;
 }
 
-/** The key of a card's identity in the discard counts of `readBoard`. */
-function cardKey(suitIndex: number, rank: number) {
-  return `${suitIndex}-${rank}`;
-}
-
-/**
- * What the moves of a game did to its cards: the cards that left the hands, the top rank of each
- * play stack, and how many copies of each card are in the discard pile.
- */
-function readBoard(events: GameEvents) {
-  const gone = new Set<CardOrder>();
-  const stacks = new Map<number, number>();
-  const discarded = new Map<string, number>();
-  for (const event of events) {
-    if (
-      event.type === "play"
-      || event.type === "discard"
-      || event.type === "misplay"
-    ) {
-      gone.add(event.order);
-    }
-    if (event.type === "discard" && event.identity !== undefined) {
-      const key = cardKey(event.identity.suitIndex, event.identity.rank);
-      discarded.set(key, (discarded.get(key) ?? 0) + 1);
-    } else if (event.type === "play" && event.identity !== undefined) {
-      stacks.set(event.identity.suitIndex, event.identity.rank);
-    }
-  }
-  return {
-    gone,
-    stacks,
-    discarded,
-  };
-}
-
-/** The cards in the hand of the player in a seat, oldest first, with what they are. */
-function handOf(events: GameEvents, index: number): readonly HandCard[] {
-  const { gone, stacks } = readBoard(events);
-  const cards: HandCard[] = [];
-  for (const event of events) {
-    if (
-      event.type !== "draw"
-      || event.playerIndex !== index
-      || gone.has(event.order)
-      || event.identity === undefined
-    ) {
-      continue;
-    }
-
-    const { rank, suitIndex } = event.identity;
-    cards.push({
-      order: event.order,
-      suitIndex,
-      rank,
-      playable: rank === (stacks.get(suitIndex) ?? 0) + 1,
-    });
-  }
-  return cards;
+/** The seat of the player whose turn it is. */
+function currentPlayer(state: GameState): number {
+  return state.turn.currentPlayerIndex ?? 0;
 }
 
 /**
@@ -280,13 +199,50 @@ export function createBobsGame({
 }): { readonly game: BobsGame; readonly begin: () => Promise<void> } {
   let over = false;
 
-  /**
-   * The variant of the game. It must be a test variant (see "packages/game/test/testRecipes.txt").
-   * A state whose variant is not one can start the game, but it cannot use the moves that read the
-   * variant.
-   */
-  function getVariant() {
-    return getVariantByRecipe(variantRecipe);
+  /** It must be a test variant (see "packages/game/test/testRecipes.txt"). */
+  const variant = getVariantByRecipe(variantRecipe);
+  const metadata = getDefaultMetadata(seats.size as NumPlayers, variantRecipe);
+  let cached = getInitialGameState(metadata);
+  let numEvents = 0;
+
+  /** The game after its moves, as the spectator sees it, who sees every card. */
+  async function readGame(): Promise<GameState> {
+    const events = await loadEvents(viewer, tableId);
+    for (const event of events.slice(numEvents)) {
+      cached = gameReducer(cached, toGameAction(event), "spectator", metadata);
+    }
+    numEvents = events.length;
+    return cached;
+  }
+
+  /** Whether the team has no clue token to give a clue with. */
+  function noClues(state: GameState): boolean {
+    return state.clueTokens < getClueCost(variant);
+  }
+
+  /** The cards in the hand of the player in a seat, oldest first, with what they are. */
+  function handOf(state: GameState, index: number): readonly HandCard[] {
+    return (state.hands[index] ?? []).flatMap((order) => {
+      const card = state.deck[order];
+      if (card?.suitIndex === undefined || card.rank === undefined) {
+        return [];
+      }
+      const { suitIndex, rank } = card;
+      const nextRanks = getNextPlayableRanks(
+        suitIndex,
+        state.playStacks[suitIndex] ?? [],
+        state.playStackDirections[suitIndex] ?? StackDirection.Up,
+        state.playStackStarts,
+        variant,
+        state.deck,
+      );
+      return {
+        order,
+        suitIndex,
+        rank,
+        playable: nextRanks.includes(rank),
+      };
+    });
   }
 
   /**
@@ -295,8 +251,9 @@ export function createBobsGame({
    * critical. So the players keep those cards.
    */
   function movable(cards: readonly HandCard[]): readonly HandCard[] {
-    const { suits } = getVariant();
-    return cards.filter((card) => suits[card.suitIndex]?.inverted !== true);
+    return cards.filter(
+      (card) => variant.suits[card.suitIndex]?.inverted !== true,
+    );
   }
 
   function seat(player: "account" | "bob") {
@@ -310,8 +267,7 @@ export function createBobsGame({
 
   /** Whose turn it is. */
   async function turnOf(): Promise<"account" | "bob"> {
-    const { player } = readTurn(await loadEvents(viewer, tableId));
-    return player === seat("bob") ? "bob" : "account";
+    return currentPlayer(await readGame()) === seat("bob") ? "bob" : "account";
   }
 
   /** Makes a move for a player, and waits until the server has made it. */
@@ -327,7 +283,8 @@ export function createBobsGame({
     index: number,
     action: z.input<typeof playerActionRequestSchema>["action"],
   ) {
-    const { turn } = readTurn(await loadEvents(viewer, tableId));
+    const state = await readGame();
+    const { turnNum } = state.turn;
     if (index === seat("account")) {
       assertDefined(
         account(),
@@ -342,7 +299,7 @@ export function createBobsGame({
     });
     await viewer.receive("gameEvent", (data) =>
       data.events.some(
-        (event) => event.type === "turn" && event.turn === turn + 1,
+        (event) => event.type === "turn" && event.turn === turnNum + 1,
       ),
     );
   }
@@ -354,7 +311,7 @@ export function createBobsGame({
 
   /** The cards in the hand of the player in a seat, oldest first, with what they are. */
   async function handAt(index: number): Promise<readonly HandCard[]> {
-    return handOf(await loadEvents(viewer, tableId), index);
+    return handOf(await readGame(), index);
   }
 
   async function play(player: "account" | "bob", playable: boolean) {
@@ -401,8 +358,7 @@ export function createBobsGame({
   }
 
   async function clueAgain() {
-    const variant = getVariant();
-    const { player } = readTurn(await loadEvents(viewer, tableId));
+    const player = currentPlayer(await readGame());
     // The receiver is neither of the two players who give the clues. It is not the account either,
     // whose cards do not show.
     for (let offset = 2; offset < seats.size; offset++) {
@@ -476,22 +432,19 @@ export function createBobsGame({
   }
 
   async function discardUntilAccountsTurn() {
-    while (
-      readTurn(await loadEvents(viewer, tableId)).player !== seat("account")
-    ) {
+    while (currentPlayer(await readGame()) !== seat("account")) {
       await discardTurns(1);
     }
   }
 
   async function returnToMaxClues() {
     for (;;) {
-      const events = await loadEvents(viewer, tableId);
-      const { player } = readTurn(events);
-      const clues = countClues(events);
-      const discards = events.filter(
-        (event) => event.type === "discard",
-      ).length;
-      if (clues === MAX_CLUES && discards > 0 && player === seat("account")) {
+      const state = await readGame();
+      if (
+        isAtMaxClueTokens(state.clueTokens, variant)
+        && state.discardStacks.some((stack) => stack.length > 0)
+        && currentPlayer(state) === seat("account")
+      ) {
         return;
       }
       await discardTurns(1);
@@ -500,10 +453,9 @@ export function createBobsGame({
 
   async function spendClues() {
     for (;;) {
-      const events = await loadEvents(viewer, tableId);
-      const { player } = readTurn(events);
-      const clues = countClues(events);
-      if (clues === 0) {
+      const state = await readGame();
+      const player = currentPlayer(state);
+      if (noClues(state)) {
         if (player === seat("account")) {
           return;
         }
@@ -520,20 +472,22 @@ export function createBobsGame({
     { mixClueTypes = false }: { readonly mixClueTypes?: boolean } = {},
   ) {
     for (let i = 0; i < turns; i++) {
-      const events = await loadEvents(viewer, tableId);
-      const { player } = readTurn(events);
-      const clues = countClues(events);
+      const state = await readGame();
+      const player = currentPlayer(state);
 
       // The team keeps a perfect score possible, so that the game goes on as a good team would play
       // it. So the player keeps 5s and cards that have a copy in the discard pile.
-      const { discarded } = readBoard(events);
-      const cards = movable(handOf(events, player));
+      const cards = movable(handOf(state, player));
       const card = cards.find(
         (other) =>
           other.rank !== MAX_RANK
-          && !discarded.has(cardKey(other.suitIndex, other.rank)),
+          && getNumDiscardedCopiesOfCard(
+            state.deck,
+            other.suitIndex,
+            other.rank,
+          ) === 0,
       );
-      if (card !== undefined && clues < MAX_CLUES) {
+      if (card !== undefined && !isAtMaxClueTokens(state.clueTokens, variant)) {
         await moveAt(player, {
           type: "discard",
           order: card.order,
@@ -541,27 +495,22 @@ export function createBobsGame({
         continue;
       }
 
-      const numClues = events.filter((event) => event.type === "clue").length;
       await clueNextPlayer(
         player,
-        mixClueTypes && numClues % 2 === 0 ? "color" : "rank",
+        mixClueTypes && state.clues.length % 2 === 0 ? "color" : "rank",
       );
     }
   }
 
   async function emptyDeck() {
-    const variant = getVariant();
-    const deckSize = getTotalCardsInDeck(variant);
     for (;;) {
-      const events = await loadEvents(viewer, tableId);
-      if (events.filter((event) => event.type === "draw").length >= deckSize) {
+      const state = await readGame();
+      if (state.cardsRemainingInTheDeck === 0) {
         return;
       }
-      const { player } = readTurn(events);
+      const player = currentPlayer(state);
 
-      const clues = countClues(events);
-      const { stacks, discarded } = readBoard(events);
-      const cards = movable(handOf(events, player));
+      const cards = movable(handOf(state, player));
       const playable = cards.find((card) => card.playable);
       if (playable !== undefined) {
         await moveAt(player, {
@@ -573,17 +522,14 @@ export function createBobsGame({
 
       // The team keeps a perfect score possible, so that the game goes on as a good team would play
       // it. So the player keeps the last copy of each card that is still to be played.
-      const expendable = cards.find((card) => {
-        const suit = variant.suits[card.suitIndex];
-        assertDefined(suit, `There is no suit ${card.suitIndex}.`);
-        const stack = stacks.get(card.suitIndex);
-        const played = stack !== undefined && card.rank <= stack;
-        const copies = getNumCopiesOfCard(suit, card.rank as Rank, variant);
-        const left =
-          copies - (discarded.get(cardKey(card.suitIndex, card.rank)) ?? 0);
-        return played || left > 1;
-      });
-      if (expendable !== undefined && clues < MAX_CLUES) {
+      const expendable = cards.find(
+        (card) =>
+          state.cardStatus[card.suitIndex][card.rank] !== CardStatus.Critical,
+      );
+      if (
+        expendable !== undefined
+        && !isAtMaxClueTokens(state.clueTokens, variant)
+      ) {
         await moveAt(player, {
           type: "discard",
           order: expendable.order,
@@ -591,7 +537,7 @@ export function createBobsGame({
         continue;
       }
 
-      if (clues === 0) {
+      if (noClues(state)) {
         throw new Error(
           "The team cannot play, discard, or clue. Choose another seed for Bob's game.",
         );
@@ -623,7 +569,7 @@ export function createBobsGame({
         receiverIndex: seat("account") as PlayerIndex,
         clue: {
           type: "rank",
-          rank: newest.rank as ClueRank,
+          rank: newest.rank,
         },
       });
     }
@@ -638,8 +584,9 @@ export function createBobsGame({
     },
     strikeOut: async () => {
       for (let i = 0; i < MAX_STRIKES; i++) {
-        const { player } = readTurn(await loadEvents(viewer, tableId));
-        const cards = movable(await handAt(player));
+        const state = await readGame();
+        const player = currentPlayer(state);
+        const cards = movable(handOf(state, player));
         const card = cards.find((other) => !other.playable);
         assertDefined(
           card,
@@ -660,8 +607,9 @@ export function createBobsGame({
         if (i > 0) {
           await discardTurns(1);
         }
-        ({ player } = readTurn(await loadEvents(viewer, tableId)));
-        const cards = await handAt(player);
+        const state = await readGame();
+        player = currentPlayer(state);
+        const cards = handOf(state, player);
         card = cards.find((other) => other.playable);
       }
       assertDefined(card, "No player has a playable card on their turn.");
@@ -717,7 +665,7 @@ export function createBobsGame({
       const card = cards.find((other) => other.order === order);
       assertDefined(card, `The card ${order} is not in the account's hand.`);
       // No two suits of this variant share an abbreviation, so each keeps its own.
-      const abbreviation = getVariant().suits[card.suitIndex]?.abbreviation;
+      const abbreviation = variant.suits[card.suitIndex]?.abbreviation;
       assertDefined(
         abbreviation,
         `The suit ${card.suitIndex} has no abbreviation.`,
