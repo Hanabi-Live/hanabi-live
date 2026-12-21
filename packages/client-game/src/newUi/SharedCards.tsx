@@ -3,8 +3,6 @@ import {
   getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
-import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { getOpacityFadeStyle } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { FitText } from "@hanabi-live/client-core/FitText.tsx";
 import {
   tooltipRef,
@@ -22,14 +20,14 @@ import { getSuitColors } from "./cardFace.ts";
 import { HOLE_PLACE, STACK_PLACE_PREFIX } from "./cardMotion.ts";
 import type { CardNotes } from "./CardNote.tsx";
 import { CardNote } from "./CardNote.tsx";
-import { DROP_ZONE_FADE_MILLISECONDS } from "./DropZones.tsx";
+import type { ZoneState } from "./DropZones.tsx";
+import { ZoneLabel } from "./DropZones.tsx";
 import {
   PLAY_AREA_GAP,
   PLAY_STACK_GAP,
   PLAY_STACK_PILE_GAP,
   PLAY_STACKS_PADDING,
 } from "./layoutSizes.ts";
-import { useFade } from "./motion.ts";
 import { getNotedStackBase, getStackBase } from "./tableView.ts";
 import type { HoleView, MovedCardLabel, StackView } from "./viewTypes.ts";
 
@@ -161,65 +159,6 @@ function getEmptyStackStyle(
         : `linear-gradient(135deg, ${tints.join(", ")})`,
     borderColor: colors.length === 1 ? colors[0] : "white",
   };
-}
-
-/**
- * The look of a drop target, which changes while the player drags a card. A target that cannot take
- * the card is "unavailable", and "blocked" while the card is over it.
- */
-export type ZoneState =
-  "idle" | "available" | "hovered" | "unavailable" | "blocked";
-
-export function isRefusing(state: ZoneState): boolean {
-  return state === "unavailable" || state === "blocked";
-}
-
-interface ZoneLabelProps {
-  readonly state: ZoneState;
-  readonly text: string;
-  readonly unavailableText: string;
-}
-
-/**
- * The label of a drop target while the player drags a card. It fades in and out with the dark boxes
- * (see "DropZones.tsx"). While the card is over the target, it is in the color of clues, or red
- * when the target cannot take the card.
- */
-export function ZoneLabel(
-  props: ZoneLabelProps,
-): React.JSX.Element | undefined {
-  return props.state === "idle" ? undefined : <ShownZoneLabel {...props} />;
-}
-
-function ShownZoneLabel({
-  state,
-  text,
-  unavailableText,
-}: ZoneLabelProps): React.JSX.Element {
-  const reducedMotion = useReducedMotion();
-  const ref = useRef<HTMLSpanElement>(null);
-  // A label shows only while the viewer drags a card.
-  useFade(ref, {
-    reducedMotion,
-    fadesIn: true,
-    milliseconds: DROP_ZONE_FADE_MILLISECONDS,
-  });
-  // The color is a layer that fades in and out. Only its opacity animates, never a color. The text
-  // is white on the dark red, as on the clue count's badge with no clues.
-  const lit = state === "hovered" || state === "blocked";
-  return (
-    <span
-      className={`tw:pointer-events-none tw:absolute tw:top-1/2 tw:left-1/2 tw:z-20 tw:isolate tw:-translate-1/2 tw:rounded-full tw:border-2 tw:border-black tw:bg-game-text tw:px-3.5 tw:py-1.5 tw:text-center tw:font-bold tw:whitespace-nowrap tw:shadow-lg ${state === "blocked" ? "tw:text-white" : "tw:text-card-ink"}`}
-      ref={ref}
-    >
-      <span
-        aria-hidden="true"
-        className={`tw:absolute tw:inset-0 tw:-z-10 tw:rounded-[inherit] ${isRefusing(state) ? "tw:bg-critical" : "tw:bg-clue"}`}
-        style={getOpacityFadeStyle(lit, reducedMotion)}
-      />
-      {isRefusing(state) ? unavailableText : text}
-    </span>
-  );
 }
 
 /**

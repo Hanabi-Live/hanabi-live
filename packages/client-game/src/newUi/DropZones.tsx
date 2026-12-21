@@ -4,7 +4,7 @@ import { measure } from "@hanabi-live/client-core/screenScale.ts";
 import type { CardOrder } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { ZoneState } from "./SharedCards.tsx";
+import { useFade } from "./motion.ts";
 import { DROP_ZONE_CLASS, WELL_SHADOW_CLASS } from "./surfaces.ts";
 
 /**
@@ -12,6 +12,65 @@ import { DROP_ZONE_CLASS, WELL_SHADOW_CLASS } from "./surfaces.ts";
  * ends.
  */
 export const DROP_ZONE_FADE_MILLISECONDS = 200;
+
+/**
+ * The look of a drop target, which changes while the player drags a card. A target that cannot take
+ * the card is "unavailable", and "blocked" while the card is over it.
+ */
+export type ZoneState =
+  "idle" | "available" | "hovered" | "unavailable" | "blocked";
+
+export function isRefusing(state: ZoneState): boolean {
+  return state === "unavailable" || state === "blocked";
+}
+
+interface ZoneLabelProps {
+  readonly state: ZoneState;
+  readonly text: string;
+  readonly unavailableText: string;
+}
+
+/**
+ * The label of a drop target while the player drags a card. It fades in and out with the dark boxes
+ * (see "DropZones.tsx"). While the card is over the target, it is in the color of clues, or red
+ * when the target cannot take the card.
+ */
+export function ZoneLabel(
+  props: ZoneLabelProps,
+): React.JSX.Element | undefined {
+  return props.state === "idle" ? undefined : <ShownZoneLabel {...props} />;
+}
+
+function ShownZoneLabel({
+  state,
+  text,
+  unavailableText,
+}: ZoneLabelProps): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
+  const ref = useRef<HTMLSpanElement>(null);
+  // A label shows only while the viewer drags a card.
+  useFade(ref, {
+    reducedMotion,
+    fadesIn: true,
+    milliseconds: DROP_ZONE_FADE_MILLISECONDS,
+  });
+  // The color is a layer that fades in and out. Only its opacity animates, never a color. The text
+  // is white on the dark red, as on the clue count's badge with no clues.
+  const lit = state === "hovered" || state === "blocked";
+  return (
+    <span
+      className={`tw:pointer-events-none tw:absolute tw:top-1/2 tw:left-1/2 tw:z-20 tw:isolate tw:-translate-1/2 tw:rounded-full tw:border-2 tw:border-black tw:bg-game-text tw:px-3.5 tw:py-1.5 tw:text-center tw:font-bold tw:whitespace-nowrap tw:shadow-lg ${state === "blocked" ? "tw:text-white" : "tw:text-card-ink"}`}
+      ref={ref}
+    >
+      <span
+        aria-hidden="true"
+        className={`tw:absolute tw:inset-0 tw:-z-10 tw:rounded-[inherit] ${isRefusing(state) ? "tw:bg-critical" : "tw:bg-clue"}`}
+        style={getOpacityFadeStyle(lit, reducedMotion)}
+      />
+      {isRefusing(state) ? unavailableText : text}
+    </span>
+  );
+}
 
 /**
  * The area that the boxes split. It is not a stacking context, so that each box is in front of or

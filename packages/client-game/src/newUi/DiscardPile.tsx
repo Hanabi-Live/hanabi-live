@@ -26,11 +26,16 @@ import { CORNER_INSET_PER_WIDTH } from "./cardFace.ts";
 import { DISCARD_PLACE_PREFIX } from "./cardMotion.ts";
 import type { CardNotes } from "./CardNote.tsx";
 import { CardNote } from "./CardNote.tsx";
-import { DROP_ZONE_FADE_MILLISECONDS } from "./DropZones.tsx";
+import type { ZoneState } from "./DropZones.tsx";
+import {
+  DROP_ZONE_FADE_MILLISECONDS,
+  isRefusing,
+  ZoneLabel,
+} from "./DropZones.tsx";
 import { useElementSize } from "./hooks.ts";
 import { useAppeared, useEntrance, useFade } from "./motion.ts";
-import type { MovedCard, ZoneState } from "./SharedCards.tsx";
-import { isRefusing, SlotTab, ZoneLabel } from "./SharedCards.tsx";
+import type { MovedCard } from "./SharedCards.tsx";
+import { SlotTab } from "./SharedCards.tsx";
 import { HOVER_CLASS, WELL_CLASS } from "./surfaces.ts";
 import { getNoDiscardText } from "./tableView.ts";
 import type { DiscardView } from "./viewTypes.ts";
