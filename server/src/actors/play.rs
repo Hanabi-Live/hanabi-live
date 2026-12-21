@@ -15,7 +15,7 @@ use crate::{
 };
 use anyhow::Context;
 use hanabi_engine::PlayerAction;
-use hanabi_engine::{CompletionTiming, EndCondition, EngineEvent, Recipient};
+use hanabi_engine::{EndCondition, EngineEvent, Recipient};
 use hanabi_protocol::MAX_NOTE_LENGTH;
 use hanabi_protocol::ReplyData;
 use hanabi_protocol::{CardOrder, MIN_PLAYERS, TableRef, ViewMode};
@@ -87,10 +87,7 @@ impl TableActor {
         if let Some(time) = s.game.options.time_control {
             s.clocks[seat] += time.per_turn_seconds.get() * MS_PER_SECOND;
         }
-        let timing = CompletionTiming {
-            player_times: s.clocks.clone(),
-            duration: s.duration,
-        };
+        let timing = s.completion_timing();
         s.game
             .apply_timed(seat, a, Some(timing), Some(s.turn_elapsed))?;
         s.timer_started = true;
@@ -238,10 +235,7 @@ impl TableActor {
                 },
                 (!vote).then_some(seat),
                 votes,
-                Some(CompletionTiming {
-                    player_times: s.clocks.clone(),
-                    duration: s.duration,
-                }),
+                Some(s.completion_timing()),
             )?;
         }
         self.persist_with(next, Commit::default()).await?;

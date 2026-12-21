@@ -23,7 +23,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use futures_util::{FutureExt, future::BoxFuture};
-use hanabi_engine::{CompletionTiming, EndCondition};
+use hanabi_engine::EndCondition;
 use hanabi_protocol::PlayerIndex;
 use hanabi_protocol::{
     Chat, ChatTyping, ClientRequest, IdleWarning, Notice, ReplyData, TableStage, UserId,
@@ -1482,10 +1482,7 @@ impl TableActor {
                 },
                 (!idle).then_some(active),
                 None,
-                Some(CompletionTiming {
-                    player_times: s.clocks.clone(),
-                    duration: s.duration,
-                }),
+                Some(s.completion_timing()),
             )?;
             self.persist_turn(next, from).await?;
             // The game is now a replay. When no one is at the table, the time that an empty replay
