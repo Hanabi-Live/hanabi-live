@@ -574,30 +574,28 @@ export function dispatchUncaughtError(): void {
 }
 
 /**
- * Runs in the page. Loads a bundle in place of the page's stylesheets, or restores them. The new
- * bundle loads before the old stylesheets go, so that the page always has styles. Without them, an
- * open select changes its `appearance`, and Chrome closes it.
+ * Runs in the page. Loads a bundle in place of the page's stylesheets. The new bundle loads before
+ * the old stylesheets go, so that the page always has styles. Without them, an open select changes
+ * its `appearance`, and Chrome closes it.
  */
-export async function useStylesheet(href: string | undefined): Promise<void> {
+export async function useStylesheet(href: string): Promise<void> {
   const old = [
     ...document.querySelectorAll<HTMLLinkElement>(
       'link[href*="/public/css/"], #ui-screenshots-stylesheet',
     ),
   ];
-  if (href !== undefined) {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    const loaded = new Promise((resolve, reject) => {
-      link.addEventListener("load", resolve);
-      link.addEventListener("error", reject);
-    });
-    link.href = href;
-    document.head.append(link);
-    await loaded;
-    link.id = "ui-screenshots-stylesheet";
-  }
-  for (const link of old) {
-    link.remove();
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  const loaded = new Promise((resolve, reject) => {
+    link.addEventListener("load", resolve);
+    link.addEventListener("error", reject);
+  });
+  link.href = href;
+  document.head.append(link);
+  await loaded;
+  link.id = "ui-screenshots-stylesheet";
+  for (const oldLink of old) {
+    oldLink.remove();
   }
   await document.fonts.ready;
 }
