@@ -3,10 +3,7 @@ import {
   getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import {
-  getOpacityFadeStyle,
-  getOpacityTransition,
-} from "@hanabi-live/client-core/FadeLayer.tsx";
+import { getOpacityFadeStyle } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { CardCounts, CardOrder, Variant } from "@hanabi-live/game";
@@ -627,11 +624,15 @@ function NoDiscardSign({
       style={{
         width: size,
         height: size,
-        opacity: covered ? 0 : NO_DISCARD_SIGN_OPACITY,
-        transition: reducedMotion ? undefined : getOpacityTransition(!covered),
+        opacity: NO_DISCARD_SIGN_OPACITY,
       }}
     >
-      <NoEntrySvg className="tw:size-full tw:text-critical" ref={ref} />
+      <div
+        className="tw:size-full"
+        style={getOpacityFadeStyle(!covered, reducedMotion)}
+      >
+        <NoEntrySvg className="tw:size-full tw:text-critical" ref={ref} />
+      </div>
     </div>
   );
 }
