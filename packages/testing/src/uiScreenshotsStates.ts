@@ -126,6 +126,17 @@ export interface State {
   readonly expectedConsoleError?: string;
 }
 
+/** The leader of the shared replay of Bob's game passes the lead to the account. */
+async function takeLead(page: Page, cast: Cast) {
+  cast.bobsGame().passLeader();
+  await leaderButton(page, cast).waitFor();
+}
+
+/** The button of a shared replay that the account leads. */
+function leaderButton(page: Page, cast: Cast) {
+  return page.getByRole("button", { name: `Leader: ${cast.name(USERNAME)}` });
+}
+
 /** A text of the given length in characters, such as a chat message. */
 function longText(length: number) {
   return "The quick brown fox. ".repeat(length).slice(0, length);
@@ -1509,13 +1520,9 @@ export function getStates(): readonly State[] {
       },
       prepare: async (page, cast) => {
         await endBobsGame(page, cast);
-        const game = cast.bobsGame();
-        game.passLeader();
-        await page
-          .getByRole("button", { name: `Leader: ${USERNAME}` })
-          .waitFor();
+        await takeLead(page, cast);
         // Bob is not ready, so that the menu shows who is not ready.
-        await game.setReady(false);
+        await cast.bobsGame().setReady(false);
       },
       hover: async (page) => {
         await openMenu(page.getByRole("button", { name: "Play again" }));
@@ -1560,16 +1567,11 @@ export function getStates(): readonly State[] {
       },
       prepare: async (page, cast) => {
         await endBobsGame(page, cast);
-        cast.bobsGame().passLeader();
-        await page
-          .getByRole("button", { name: `Leader: ${USERNAME}` })
-          .waitFor();
+        await takeLead(page, cast);
       },
       // The pointer is on the first person, to show that the names can be pressed.
-      hover: async (page) => {
-        await openMenu(
-          page.getByRole("button", { name: `Leader: ${USERNAME}` }),
-        );
+      hover: async (page, cast) => {
+        await openMenu(leaderButton(page, cast));
         await page.getByRole("menuitem").first().hover();
       },
     },
@@ -1584,11 +1586,8 @@ export function getStates(): readonly State[] {
       },
       prepare: async (page, cast) => {
         await endBobsGame(page, cast);
-        cast.bobsGame().passLeader();
         // Only the leader can start a hypothetical, so wait until the lead reaches the account.
-        await page
-          .getByRole("button", { name: `Leader: ${USERNAME}` })
-          .waitFor();
+        await takeLead(page, cast);
         await page.getByRole("button", { name: "First turn" }).click();
         await page
           .locator('#game-new-ui button[aria-label="First turn"]:disabled')
