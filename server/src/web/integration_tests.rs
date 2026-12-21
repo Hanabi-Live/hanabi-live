@@ -815,7 +815,7 @@ async fn native_admission_waits_for_inflight_http_and_fences_lost_ownership_post
 }
 
 #[tokio::test]
-async fn websocket_defers_lobby_reads_without_an_opt_in_postgres() {
+async fn websocket_defers_lobby_reads_postgres() {
     let Some(fixture) = test_support::Fixture::start().await else {
         return;
     };
@@ -920,7 +920,7 @@ async fn game_archive_locks_do_not_block_authentication_and_deferred_errors_are_
         .app
         .lobby_slots
         .clone()
-        .acquire_many_owned(64)
+        .acquire_many_owned(u32::try_from(LOBBY_SLOTS).unwrap())
         .await
         .unwrap();
     let (session, mut outgoing) = Session::new(UserId::new(user).unwrap(), "FastResume", 1);
