@@ -9,6 +9,7 @@ import { describe, expect, test, vi } from "vitest";
 import { toHypotheticalAction } from "./hypotheticalState.ts";
 import { morphedOrders } from "./test/morphedOrders.ts";
 import { testSharedReplay } from "./test/sharedReplay.ts";
+import { hypoStart } from "./test/testActions.ts";
 
 const send = vi.fn();
 vi.mock("@hanabi-live/client-core/joinedTable.ts", () => ({
@@ -70,12 +71,7 @@ function setup(shared: boolean) {
         }
       : undefined,
   );
-  store.dispatch({
-    type: "hypotheticalStart",
-    shared,
-    showDrawnCards: false,
-    actions: [],
-  });
+  store.dispatch(hypoStart(shared));
   return { store };
 }
 
@@ -358,12 +354,7 @@ describe("a move at an earlier place of a hypothetical", () => {
       amLeader: true,
       useSharedSegments: true,
     });
-    store.dispatch({
-      type: "hypotheticalStart",
-      shared: true,
-      showDrawnCards: false,
-      actions: [],
-    });
+    store.dispatch(hypoStart(true));
     for (let i = 0; i < 3; i++) {
       send.mockClear();
       clueNextPlayer();
@@ -403,12 +394,7 @@ describe("a move at an earlier place of a hypothetical", () => {
       amLeader: true,
       useSharedSegments: true,
     });
-    store.dispatch({
-      type: "hypotheticalStart",
-      shared: true,
-      showDrawnCards: false,
-      actions: [],
-    });
+    store.dispatch(hypoStart(true));
     for (let i = 0; i < 2; i++) {
       send.mockClear();
       clueNextPlayer();
@@ -443,12 +429,7 @@ describe("a shared hypothetical after a reconnection", () => {
       amLeader: true,
       useSharedSegments: true,
     });
-    store.dispatch({
-      type: "hypotheticalStart",
-      shared: true,
-      showDrawnCards: false,
-      actions: [],
-    });
+    store.dispatch(hypoStart(true));
     const events: object[] = [];
     for (let i = 0; i < 2; i++) {
       send.mockClear();
@@ -519,12 +500,7 @@ describe("the leader of a shared hypothetical", () => {
       amLeader: true,
       useSharedSegments: true,
     });
-    store.dispatch({
-      type: "hypotheticalStart",
-      shared: true,
-      showDrawnCards: false,
-      actions: [],
-    });
+    store.dispatch(hypoStart(true));
     send.mockClear();
 
     // The morph changes the hypothetical only when the server sends it back.

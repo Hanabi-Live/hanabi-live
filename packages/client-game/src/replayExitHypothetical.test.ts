@@ -1,6 +1,7 @@
 import type { PromptModal } from "@hanabi-live/client-core/modalSlice.ts";
 import { getDefaultMetadata } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
+import { hypoStart } from "./test/testActions.ts";
 
 vi.mock("./oldUi/UiGlobals.ts", () => ({
   globals: {},
@@ -44,12 +45,7 @@ function setup() {
     configurable: true,
     get: () => store.getState(),
   });
-  store.dispatch({
-    type: "hypotheticalStart",
-    shared: false,
-    showDrawnCards: false,
-    actions: [],
-  });
+  store.dispatch(hypoStart());
   return store;
 }
 
