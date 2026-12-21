@@ -9,11 +9,12 @@ import type {
 import {
   canCardPossiblyBe,
   getVariantByRecipe,
-  getVisibleClueType,
   isCardClued,
   isHandLocked,
 } from "@hanabi-live/game";
 import { includes } from "complete-common";
+import type { ClueAnimal } from "./clueAnimal.ts";
+import { getClueAnimal } from "./clueAnimal.ts";
 import { isOurSeat } from "./ourSeat.ts";
 
 /** The sound for each consecutive blind play, starting from the first. */
@@ -28,6 +29,13 @@ const BLIND_PLAY_SOUND_TYPES = [
 
 /** The sound for each consecutive misplay, starting from the first. */
 const MISPLAY_SOUND_TYPES = [SoundType.Fail1, SoundType.Fail2] as const;
+
+/** The sound of a clue that sounds like an animal. */
+const ANIMAL_SOUND_TYPES = {
+  quack: SoundType.Quack,
+  moo: SoundType.Moo,
+  oink: SoundType.Oink,
+} as const satisfies Record<ClueAnimal, SoundType>;
 
 export const SOUND_TYPE_ACTIONS = [
   "clue",
@@ -83,25 +91,17 @@ export function getSoundType(
     return standardSoundType;
   }
 
+  // A card that the team needed is gone. (In "Throw It in a Hole", the players do not know that.)
+  const lostMaxScore =
+    gameState.stats.maxScore < previousGameState.stats.maxScore
+    && !variant.throwItInAHole;
+
   switch (action.type) {
     case "clue": {
-      const visibleType = getVisibleClueType(action.clue);
-      if (visibleType === undefined) {
-        return SoundType.Quack;
-      }
-      if (variant.cowAndPig) {
-        switch (visibleType) {
-          case "color": {
-            return SoundType.Moo;
-          }
-
-          case "rank": {
-            return SoundType.Oink;
-          }
-        }
-      }
-
-      return variant.duck ? SoundType.Quack : standardSoundType;
+      const animal = getClueAnimal(action.clue, variant);
+      return animal === undefined
+        ? standardSoundType
+        : ANIMAL_SOUND_TYPES[animal];
     }
 
     case "misplay": {
@@ -113,10 +113,7 @@ export function getSoundType(
     }
 
     case "discard": {
-      if (
-        gameState.stats.maxScore < previousGameState.stats.maxScore
-        && !variant.throwItInAHole
-      ) {
+      if (lostMaxScore) {
         return SoundType.Sad;
       }
 
@@ -170,10 +167,7 @@ export function getSoundType(
     }
 
     case "play": {
-      if (
-        gameState.stats.maxScore < previousGameState.stats.maxScore
-        && !variant.throwItInAHole
-      ) {
+      if (lostMaxScore) {
         return SoundType.Sad;
       }
 

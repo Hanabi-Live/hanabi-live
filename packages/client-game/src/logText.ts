@@ -19,10 +19,11 @@ import {
   getCardSlot,
   getClueName,
   getVariantByRecipe,
-  getVisibleClueType,
 } from "@hanabi-live/game";
 import type { Tuple } from "complete-common";
 import { assertDefined } from "complete-common";
+import type { ClueAnimal } from "./clueAnimal.ts";
+import { getClueAnimal } from "./clueAnimal.ts";
 
 // The words of the action log. The game records what happened (see `LogEntry`), and these functions
 // write it as the lines that the screens show.
@@ -96,27 +97,19 @@ function getClueText(
   return `${hypoPrefix}${giver} tells ${target} about ${word} ${clueName}`;
 }
 
+/** The verb of a clue that sounds like an animal. */
+const ANIMAL_ACTION_NAMES = {
+  quack: "quacks",
+  moo: "moos",
+  oink: "oinks",
+} as const satisfies Record<ClueAnimal, string>;
+
 function getClueActionName(
   msgClue: MsgClue | HiddenClue,
   variant: Variant,
 ): string {
-  const visibleType = getVisibleClueType(msgClue);
-  if (visibleType === undefined) {
-    return "quacks";
-  }
-  if (variant.cowAndPig) {
-    switch (visibleType) {
-      case "color": {
-        return "moos";
-      }
-
-      case "rank": {
-        return "oinks";
-      }
-    }
-  }
-
-  return variant.duck ? "quacks" : "clues";
+  const animal = getClueAnimal(msgClue, variant);
+  return animal === undefined ? "clues" : ANIMAL_ACTION_NAMES[animal];
 }
 
 /** The subject of a line of the action log about the whole team. */
