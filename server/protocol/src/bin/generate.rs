@@ -506,10 +506,9 @@ fn exported_constants(
 
 /// The ranks of a stack without a start card, which the game library derives other rank lists from.
 fn default_card_ranks() -> String {
-    let ranks: Vec<_> = (hanabi_protocol::MIN_RANK..=hanabi_protocol::MAX_RANK).collect();
     format!(
         "export const DEFAULT_CARD_RANKS = {} as const;\n",
-        serde_json::to_string(&ranks).expect("a list of ranks serializes")
+        serde_json::to_string(&hanabi_protocol::ranks()).expect("a list of ranks serializes")
     )
 }
 

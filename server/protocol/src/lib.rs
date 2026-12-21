@@ -369,7 +369,7 @@ pub(crate) fn is_false(value: &bool) -> bool {
 }
 
 /// Every normal rank. These are also the ranks that clues can name.
-fn ranks() -> Vec<i32> {
+pub fn ranks() -> Vec<i32> {
     (MIN_RANK..=MAX_RANK).collect()
 }
 
