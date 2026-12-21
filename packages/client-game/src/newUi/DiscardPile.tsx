@@ -29,7 +29,7 @@ import {
 import { useElementSize } from "./hooks.ts";
 import { useAppeared, useEntrance, useFade } from "./motion.ts";
 import type { MovedCard } from "./SharedCards.tsx";
-import { SlotTab } from "./SharedCards.tsx";
+import { MOVED_OUTLINE_WIDTH, SlotTab } from "./SharedCards.tsx";
 import {
   getParagraphTooltipHtml,
   HOVER_CLASS,
@@ -46,9 +46,6 @@ const DISCARD_OVERLAP_PER_WIDTH = 0.4;
  * the card's width.
  */
 const DISCARD_ROW_GAP_PER_WIDTH = 0.04;
-
-/** The width of the outline of the card that moved, and its gap from the card, in CSS pixels. */
-const MOVED_OUTLINE_WIDTH = 4;
 
 /**
  * The outline of a card in the discard pile that moved on the turn that shows. It goes around the

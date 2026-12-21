@@ -215,10 +215,13 @@ const SLOT_TAB_MIN_HEIGHT = 17;
 const MIDDLE_DOT = "\u{B7}";
 
 /**
- * How far the middle of a moved card's outline is outside the card, in CSS pixels: the outline is 4
- * pixels wide and 4 pixels outside the card (`tw:outline-4 tw:outline-offset-4`).
+ * The width of the white outline of a card that moved on the turn that shows, and its gap from the
+ * card, in CSS pixels.
  */
-const MOVED_CARD_OUTLINE_MIDDLE = 4 + 4 / 2;
+export const MOVED_OUTLINE_WIDTH = 4;
+
+/** How far the middle of a moved card's outline is outside the card, in CSS pixels. */
+const MOVED_CARD_OUTLINE_MIDDLE = MOVED_OUTLINE_WIDTH + MOVED_OUTLINE_WIDTH / 2;
 
 /** The smallest space between the tab and the side of the window, in CSS pixels. */
 const SLOT_TAB_WINDOW_MARGIN = 2;
@@ -521,10 +524,12 @@ function PlayStack({
               <span
                 aria-hidden="true"
                 // The outline goes over the stacks next to it.
-                className="tw:pointer-events-none tw:absolute tw:inset-0 tw:z-10 tw:outline-4 tw:outline-offset-4 tw:outline-white tw:outline-solid"
+                className="tw:pointer-events-none tw:absolute tw:inset-0 tw:z-10 tw:outline-white tw:outline-solid"
                 data-moved-card-marker
                 style={{
                   borderRadius: getCardCornerRadius(cardWidth),
+                  outlineWidth: MOVED_OUTLINE_WIDTH,
+                  outlineOffset: MOVED_OUTLINE_WIDTH,
                 }}
               />
             )}
