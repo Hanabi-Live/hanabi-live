@@ -364,29 +364,28 @@ export function getDeckEmpathy(state: State, variant: Variant): DeckEmpathy {
     state.visibleState!.deck,
     getVisibleMetadata(state),
   );
+  const suits = getSuitDisplayOrder(variant)
+    .map((suitIndex) => ({
+      suitIndex,
+      ruledOutBy: undefined,
+      positive: false,
+      ranks: variant.ranks.filter((rank) =>
+        possibilities.some(
+          ([possibleSuit, possibleRank]) =>
+            possibleSuit === suitIndex && possibleRank === rank,
+        ),
+      ),
+      // The deck has no clues or note, so it shows only the cards that it can be.
+      removed: [],
+    }))
+    .filter((suit) => suit.ranks.length > 0);
   return {
-    possibleSuitIndexes: getSuitDisplayOrder(variant).filter((suitIndex) =>
-      possibilities.some(([possibleSuit]) => possibleSuit === suitIndex),
-    ),
+    possibleSuitIndexes: suits.map((suit) => suit.suitIndex),
     possibleRanks: variant.ranks.filter((rank) =>
       possibilities.some(([, possibleRank]) => possibleRank === rank),
     ),
     possibleCards: {
-      suits: getSuitDisplayOrder(variant)
-        .map((i) => ({
-          suitIndex: i,
-          ruledOutBy: undefined,
-          positive: false,
-          ranks: variant.ranks.filter((rank) =>
-            possibilities.some(
-              ([possibleSuit, possibleRank]) =>
-                possibleSuit === i && possibleRank === rank,
-            ),
-          ),
-          // The deck has no clues or note, so it shows only the cards that it can be.
-          removed: [],
-        }))
-        .filter((suit) => suit.ranks.length > 0),
+      suits,
     },
   };
 }
