@@ -44,22 +44,22 @@ const TABLE_QUEUE: usize = 64;
 const RESTART_CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
 
 pub struct Hub {
-    pub(super) receiver: mpsc::Receiver<HubCommand>,
-    pub(super) sender: mpsc::Sender<HubCommand>,
+    receiver: mpsc::Receiver<HubCommand>,
+    sender: mpsc::Sender<HubCommand>,
     pub(super) sessions: HashMap<UserId, Presence>,
     pub(super) tables: HashMap<TableId, Entry>,
-    pub(super) closing: bool,
-    pub(super) store: Store,
-    pub(super) tasks: TaskTracker,
-    pub(super) capacity: Arc<Semaphore>,
+    closing: bool,
+    store: Store,
+    tasks: TaskTracker,
+    capacity: Arc<Semaphore>,
     /// The users with a pending request to play at a table, and the ID of the reservation that
     /// holds each one's seat. The hub alone decides who plays where: from the tables' published
     /// views, and from these reservations for requests that no view shows yet.
-    pub(super) reservations: HashMap<UserId, u64>,
-    pub(super) next_reservation: u64,
-    pub(super) info: Arc<ServerInfo>,
+    reservations: HashMap<UserId, u64>,
+    next_reservation: u64,
+    info: Arc<ServerInfo>,
     /// Where the hub sends alerts, once the integrations start.
-    pub(super) integrations: IntegrationSlot,
+    integrations: IntegrationSlot,
 }
 /// The refusal of a request while the server drains its tables to stop.
 const SHUTTING_DOWN: &str = "The server is shutting down.";
