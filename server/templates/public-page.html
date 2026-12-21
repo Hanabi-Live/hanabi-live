@@ -27,12 +27,13 @@ endif %}{% endblock %}{% block head %}{% if table or page == "password-reset"
           {% endif %} {% include "profile-buttons.html" %} {% if page ==
           "password-reset" %}
           <p>
-            Since Hanab Live does not ask for or store your email address, the
-            only way to reset the password for an account is for an
+            Since {{ projectName }} does not ask for or store your email
+            address, the only way to reset the password for an account is for an
             administrator to manually reset it. This process necessarily
-            involves revealing personal information about yourself to the Hanab
-            Live administrators, so this is <em>not recommended</em>. Instead,
-            feel free to create as many extra free accounts as you need.
+            involves revealing personal information about yourself to the {{
+            projectName }} administrators, so this is <em>not recommended</em>.
+            Instead, feel free to create as many extra free accounts as you
+            need.
           </p>
           <p>
             If you absolutely must recover the password to your old account,
@@ -41,7 +42,7 @@ endif %}{% endblock %}{% block head %}{% if table or page == "password-reset"
             <a href="{{ discordInviteUrl }}">the Discord server</a>.
           </p>
           <div id="password-reset"></div>
-          <p class="align-center"><a href="/">Back to Hanab Live</a></p>
+          <p class="align-center"><a href="/">Back to {{ projectName }}</a></p>
           {% else %} {% if table %}
           <div id="public-page-table" data-table="{{ table }}"></div>
           {% endif %}{% endif %}
