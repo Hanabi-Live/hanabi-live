@@ -123,8 +123,8 @@ export interface Cast {
    * has the same moves.
    */
   readonly replayId: number;
-  /** Sets whether the browser's account sees the New UI. */
-  readonly setNewUi: (newUi: boolean) => Promise<void>;
+  /** Makes the browser's account see the classic screen. */
+  readonly useClassicScreen: () => Promise<void>;
   /**
    * Starts Bob's game, where the browser's account plays. It has two to five players, and the
    * variant of Bob's table unless the state asks for another.
@@ -456,8 +456,8 @@ export async function createCast(
     account = undefined;
   }
 
-  async function setNewUi(newUi: boolean) {
-    await connectAccount(newUi);
+  async function useClassicScreen() {
+    await connectAccount(false);
     disconnectAccount();
   }
 
@@ -610,7 +610,7 @@ export async function createCast(
     cookie,
     name,
     replayId,
-    setNewUi,
+    useClassicScreen,
     startBobsGame,
     bobsGame: () => {
       assertDefined(currentBobsGame, "The state did not start Bob's game.");

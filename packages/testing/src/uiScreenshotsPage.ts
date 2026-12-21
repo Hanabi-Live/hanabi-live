@@ -445,11 +445,6 @@ export async function playCard(page: Page, card: Locator): Promise<void> {
   await page.mouse.up();
 }
 
-/** Makes the account see the classic screen, as a setup step. */
-export async function useClassicScreen(cast: Cast): Promise<void> {
-  await cast.setNewUi(false);
-}
-
 /** Switches the New UI to the classic screen with Alt + u. */
 export async function showClassic(page: Page): Promise<void> {
   await page.locator("body").press("Alt+u");

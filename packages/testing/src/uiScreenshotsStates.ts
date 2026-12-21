@@ -55,7 +55,6 @@ import {
   toggleHGroupConventions,
   TOOLTIP_SELECTOR,
   turnFields,
-  useClassicScreen,
   writeNote,
 } from "./uiScreenshotsPage.ts";
 
@@ -516,7 +515,9 @@ export function getStates(): readonly State[] {
     {
       name: "replay",
       isolated: true,
-      setup: useClassicScreen,
+      setup: async (cast) => {
+        await cast.useClassicScreen();
+      },
       prepare: async (page, cast) => {
         await openReplay(page, cast.replayId);
       },
@@ -530,7 +531,9 @@ export function getStates(): readonly State[] {
     {
       name: "morph-modal",
       isolated: true,
-      setup: useClassicScreen,
+      setup: async (cast) => {
+        await cast.useClassicScreen();
+      },
       prepare: async (page, cast) => {
         await openReplay(page, cast.replayId);
         await hoverCanvasElement(page, ["enterHypoButton"]);
@@ -555,7 +558,9 @@ export function getStates(): readonly State[] {
     {
       name: "hypothetical",
       isolated: true,
-      setup: useClassicScreen,
+      setup: async (cast) => {
+        await cast.useClassicScreen();
+      },
       prepare: async (page, cast) => {
         await openReplay(page, cast.replayId);
         await clickCanvasElement(page, ["enterHypoButton"]);
