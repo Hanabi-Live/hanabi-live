@@ -65,15 +65,13 @@ import {
   interpolate,
   randomBetween,
 } from "../motion.ts";
+import { isScoreHidden } from "../ourSeat.ts";
 import { skipsDecorativeAnimation } from "./decorativeAnimation.ts";
 import { EffectTimeline, absoluteCenter } from "./fireworks.ts";
 import { getPlayStack } from "./getPlayStack.ts";
 import { degreesToRadians, stopTween } from "./konvaHelpers.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
-import {
-  areStrikesHidden,
-  onOngoingOrVisibleStrikesChanged,
-} from "./reactive/views/gameInfoView.ts";
+import { onOngoingOrVisibleStrikesChanged } from "./reactive/views/gameInfoView.ts";
 import { addStrikeoutFlash } from "./signalAnimations.ts";
 import { globals } from "./UiGlobals.ts";
 
@@ -186,7 +184,8 @@ export function startMisplayAnimation(
   const strikeIndex = globals.state.visibleState!.strikes.findIndex(
     (strike) => strike.order === card.order,
   );
-  const showStrike = strikeIndex !== -1 && !areStrikesHidden();
+  const showStrike =
+    strikeIndex !== -1 && !isScoreHidden(globals.state, globals.variant);
   const strikeSquare = showStrike
     ? globals.elements.strikeSquares[strikeIndex]
     : undefined;

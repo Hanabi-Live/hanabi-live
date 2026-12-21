@@ -10,6 +10,7 @@ import {
 import { eRange } from "complete-common";
 import { LOW_SCORE_PHASE_COLOR } from "../../../constants.ts";
 import { isLowScorePhase } from "../../../efficiency.ts";
+import { isScoreHidden } from "../../../ourSeat.ts";
 import * as replay from "../../../replay.ts";
 import { globals } from "../../UiGlobals.ts";
 import * as arrows from "../../arrows.ts";
@@ -205,19 +206,11 @@ export function onClueTokensOrDoubleDiscardChanged(data: {
   globals.layers.UI.batchDraw();
 }
 
-/** Strikes are hidden from the players in "Throw It in a Hole" variants. */
-export function areStrikesHidden(): boolean {
-  return (
-    globals.variant.throwItInAHole
-    && (globals.state.playing || globals.state.shadowing)
-  );
-}
-
 export function onOngoingOrVisibleStrikesChanged(data: {
   ongoingStrikes: readonly StateStrike[];
   visibleStrikes: readonly StateStrike[];
 }): void {
-  if (areStrikesHidden()) {
+  if (isScoreHidden(globals.state, globals.variant)) {
     return;
   }
 

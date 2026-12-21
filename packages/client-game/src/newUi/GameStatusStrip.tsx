@@ -15,6 +15,7 @@ import {
 } from "../efficiency.ts";
 import { askForEfficiency } from "../efficiencyModifier.ts";
 import { getGameInfoTooltip } from "../gameInfoTooltip.ts";
+import { isScoreHidden } from "../ourSeat.ts";
 import { getPaceRiskColor } from "../paceRiskColor.ts";
 import * as replay from "../replay.ts";
 import type { State } from "../types/State.ts";
@@ -27,7 +28,6 @@ import { StatusStrip } from "./StatusStrip.tsx";
 import { ViewAsMenu } from "./ViewAsMenu.tsx";
 import { toggleReplay } from "./screenActions.ts";
 import { getScreenMode } from "./screenMode.ts";
-import { isScoreHidden } from "./screenView.ts";
 
 /** The turn, the score, and how far into the game they are, on the turn that shows. */
 export function getGameProgress(

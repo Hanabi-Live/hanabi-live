@@ -25,6 +25,7 @@ import { getShownGameEnd } from "../gameEnd.ts";
 import { getArrowTargetKey } from "../highlightArrow.ts";
 import { getLastClueType, isClueAllowed } from "../isClueAllowed.ts";
 import * as notes from "../notes.ts";
+import { isScoreHidden } from "../ourSeat.ts";
 import { getPauseAction, pause, unpause } from "../pause.ts";
 import { sendMove } from "../sendMove.ts";
 import { getSpectatorsTooltip } from "../spectatorsTooltip.ts";
@@ -128,7 +129,6 @@ import {
   getShownIdentities,
   getStacks,
   getStrikeSegments,
-  isScoreHidden,
 } from "./screenView.ts";
 import {
   BOTTOM_BAR_BUTTON_COLOR_CLASS,

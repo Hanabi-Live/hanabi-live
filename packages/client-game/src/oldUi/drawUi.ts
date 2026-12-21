@@ -38,7 +38,7 @@ import { gameUpdated } from "../gameSlice.ts";
 import type { ArrowTarget } from "../highlightArrow.ts";
 import * as hypothetical from "../hypothetical.ts";
 import { showPassLeaderDialog } from "../leader.ts";
-import { getViewPlayerIndex } from "../ourSeat.ts";
+import { getViewPlayerIndex, isScoreHidden } from "../ourSeat.ts";
 import { pause, unpause } from "../pause.ts";
 import * as replay from "../replay.ts";
 import * as restart from "../restart.ts";
@@ -100,7 +100,6 @@ import { HanabiCard } from "./HanabiCard.ts";
 import { initKonvaTooltips } from "./konvaTooltips.ts";
 import { PlayStack } from "./PlayStack.ts";
 import { RankButton } from "./RankButton.ts";
-import { areStrikesHidden } from "./reactive/views/gameInfoView.ts";
 import { getGameIdLabel } from "./reactive/views/replayView.ts";
 import * as classicRestart from "./restart.ts";
 import * as stats from "./stats.ts";
@@ -1398,7 +1397,7 @@ function drawDeck() {
 function drawScoreArea(settings: Settings) {
   // Players of a "Throw It in a Hole" game do not see the score or the strikes. (Spectators and
   // replays show them.)
-  const scoreHidden = areStrikesHidden();
+  const scoreHidden = isScoreHidden(globals.state, globals.variant);
 
   // The rectangle that holds the turn, score, and clue count.
   scoreAreaValues = {

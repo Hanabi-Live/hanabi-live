@@ -27,7 +27,7 @@ import { getShownGameEnd } from "../gameEnd.ts";
 import { getVisibleMetadata } from "../hypotheticalState.ts";
 import { getNewestState } from "../hypotheticalTimeline.ts";
 import { getLogLine } from "../logText.ts";
-import { getViewPlayerIndex } from "../ourSeat.ts";
+import { getViewPlayerIndex, isScoreHidden } from "../ourSeat.ts";
 import {
   getStackDirectionLabel,
   getSudokuStackLabels,
@@ -313,19 +313,6 @@ function getNotedBaseRank(
   );
   const [rank] = ranks;
   return ranks.every((other) => other === rank) ? rank : undefined;
-}
-
-/**
- * Whether the players cannot see the score, the maximum score, or the strikes, as in "Throw It in a
- * Hole" variants. Players and those who shadow them see the game from a seat, and the cards that
- * they play go into the hole. Spectators and replays see everything.
- */
-export function isScoreHidden(state: State, variant: Variant): boolean {
-  return (
-    variant.throwItInAHole
-    && (state.playing || state.shadowing)
-    && !state.finished
-  );
 }
 
 /**

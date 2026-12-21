@@ -1,6 +1,7 @@
 import { isReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import Konva from "konva";
 import { PLAY_ANIMATION_SECONDS } from "../constants.ts";
+import { isScoreHidden } from "../ourSeat.ts";
 import { animate } from "./konvaHelpers.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
 import { globals } from "./UiGlobals.ts";
@@ -25,12 +26,8 @@ export class PlayStack extends Konva.Group {
     const scale = lh / layoutChild.height();
     const stackBase = layoutChild.card.isStackBase;
 
-    // Hide cards in "Throw It in a Hole" variants.
-    const hidden =
-      globals.variant.throwItInAHole
-      && (globals.state.playing || globals.state.shadowing) // Revert to the normal behavior for spectators of ongoing games
-      && !globals.state.finished // Revert to the normal behavior for dedicated replays
-      && !stackBase; // We want the stack bases to always be visible
+    // Hide cards in "Throw It in a Hole" variants. The stack bases are always visible.
+    const hidden = isScoreHidden(globals.state, globals.variant) && !stackBase;
 
     // Instead of fading out, the card is sucked into the hole; it is hidden once it has vanished.
     // With reduced motion, it fades out.
