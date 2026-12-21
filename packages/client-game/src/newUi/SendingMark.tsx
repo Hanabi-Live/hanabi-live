@@ -1,6 +1,6 @@
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { CLOSE_FADE, fadeOutCopy } from "./motion.ts";
+import { useEffect, useRef } from "react";
+import { useFade } from "./motion.ts";
 
 /**
  * How long the mark waits before it shows, so that it does not flash on every move. Most moves
@@ -64,20 +64,12 @@ export function SendingMark({
     };
   }, [reducedMotion]);
 
-  // When the move arrives, or the server refuses it, a copy of the mark fades out (see
-  // `fadeOutCopy`). A mark that has not shown yet goes at once.
-  useLayoutEffect(() => {
-    const mark = markRef.current;
-    if (mark === null || reducedMotion) {
-      return undefined;
-    }
-    return () => {
-      const shown = Number(getComputedStyle(mark).opacity);
-      if (shown > 0) {
-        fadeOutCopy(mark, [{ opacity: shown }, { opacity: 0 }], CLOSE_FADE);
-      }
-    };
-  }, [reducedMotion]);
+  // When the move arrives, or the server refuses it, a copy of the mark fades out from where its
+  // fade-in got to (see `fadeOutCopy`).
+  useFade(markRef, {
+    reducedMotion,
+    fadesIn: false,
+  });
 
   // The ripples only decorate the ring, which shows the wait by itself.
   useEffect(() => {
