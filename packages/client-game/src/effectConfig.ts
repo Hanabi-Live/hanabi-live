@@ -23,7 +23,7 @@ export interface BurstConfig {
 
 export const GOLD = "#ffd166";
 export const WHITE_HOT = "#fff8e1";
-export const EMBER_COLORS = [GOLD, "#ffad3b", WHITE_HOT] as const;
+const EMBER_COLORS = [GOLD, "#ffad3b", WHITE_HOT] as const;
 export const CLUE_GREEN = "#6cff73";
 export const CLUE_BURST_COLORS = [CLUE_GREEN, WHITE_HOT] as const;
 
@@ -66,12 +66,12 @@ const SPARK_FALL = 0.5;
 const SPARK_FADE_START = 0.6;
 
 export const EMBER_SECONDS = 0.4;
-export const EMBER_RADIUS = {
+const EMBER_RADIUS = {
   min: 0.018,
   max: 0.033,
 } as const;
-export const EMBER_FALL = 0.13;
-export const EMBER_DRIFT = 0.06;
+const EMBER_FALL = 0.13;
+const EMBER_DRIFT = 0.06;
 
 /** The spark that flies to the clue count waits for the burst to open before it leaves. */
 export const COMET_DELAY_SECONDS = 0.06;
@@ -79,7 +79,7 @@ export const COMET_SECONDS = 0.5;
 export const COMET_RADIUS = 0.052;
 export const COMET_GLOW = 0.13;
 /** Where the comet's path bends, relative to the midpoint of its path. */
-export const COMET_CONTROL_POINT = {
+const COMET_CONTROL_POINT = {
   x: 0.3,
   y: -0.15,
 } as const;
@@ -140,9 +140,9 @@ export const ROCKET_GLOW = 0.09;
 export const ROCKET_STREAK_WIDTH = 0.022;
 export const ROCKET_STREAK_OPACITY = 0.85;
 /** How far (as a fraction of the flight) the streak trails behind the rocket. */
-export const ROCKET_STREAK_LAG = 0.2;
-export const ROCKET_WOBBLE = 0.015;
-export const ROCKET_WOBBLE_RADIANS = 16;
+const ROCKET_STREAK_LAG = 0.2;
+const ROCKET_WOBBLE = 0.015;
+const ROCKET_WOBBLE_RADIANS = 16;
 export const ROCKET_EMBER_INTERVAL = 0.06;
 export const VOLLEY_BURST = {
   sparks: 34,

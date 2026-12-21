@@ -110,7 +110,7 @@ interface WatchedGame {
 }
 
 /** The options of Bob's game. */
-export interface BobsGameOptions {
+interface BobsGameOptions {
   readonly variantRecipe?: string;
   readonly showClocks?: boolean;
   readonly colorblindMode?: boolean;

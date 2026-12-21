@@ -188,7 +188,7 @@ function tick() {
 }
 
 /** Stops counting the active player's clock. */
-export function stop(): void {
+function stop() {
   if (intervalId === undefined) {
     return;
   }

@@ -936,7 +936,7 @@ function getExcludedFlags(
 }
 
 /** The rules that play every suit one way, so that no suit can be reversed. */
-export const ONE_WAY_FLAGS = new ReadonlySet<RecipeFlag>(["sudoku", "updown"]);
+const ONE_WAY_FLAGS = new ReadonlySet<RecipeFlag>(["sudoku", "updown"]);
 
 /** The special rank rule of a rank, if it has one. */
 export function getSpecialRule(

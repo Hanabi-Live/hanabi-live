@@ -5,7 +5,7 @@ import {
 } from "@hanabi-live/data";
 import type { z } from "zod";
 
-export type GameJson = z.output<typeof replayGameSchema>;
+type GameJson = z.output<typeof replayGameSchema>;
 
 type ParsedGameJson =
   { readonly gameJson: GameJson } | { readonly error: string };

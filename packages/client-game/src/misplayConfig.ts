@@ -120,8 +120,8 @@ export const STRIKEOUT_RING_RADIUS = 0.27;
 export const STRIKEOUT_RING_SECONDS = 0.55;
 /** The strike squares flash twice during this time. */
 export const STRIKEOUT_SECONDS = 1.1;
-export const STRIKEOUT_FLASHES = 2;
-export const STRIKEOUT_OPACITY = 0.6;
+const STRIKEOUT_FLASHES = 2;
+const STRIKEOUT_OPACITY = 0.6;
 export const STRIKEOUT_GLOW = 0.1;
 
 /** How opaque the flash of a strike box is at progress `t` (0 to 1) of the strikeout. */
