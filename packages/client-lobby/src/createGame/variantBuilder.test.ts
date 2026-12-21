@@ -1,7 +1,9 @@
 import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
 import { getRecipeName, getSuit, suitFlagSchema } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
-import { TEST_RECIPES, setTestVariantNames } from "../test/variantNames.ts";
+// eslint-disable-next-line import-x/no-relative-packages -- The game library has no catalog.
+import { TEST_VARIANT_RECIPES } from "../../../game/test/testVariants.ts";
+import { setTestVariantNames } from "../test/variantNames.ts";
 import {
   canBeCritical,
   dropUselessCopyRules,
@@ -82,7 +84,7 @@ function suitPart(id: string) {
 describe("variant builder", () => {
   test("writes back each recipe that it reads", () => {
     const recipes = [
-      ...TEST_RECIPES,
+      ...TEST_VARIANT_RECIPES,
       ...CURATED_VARIANT_GROUPS.flatMap(({ recipes: group }) => group),
       // The server gives a table the most canonical recipe of its game, which can leave out Red.
       "y-g-tomato-mahogany-carrot",
@@ -513,7 +515,7 @@ describe("variant builder", () => {
     );
     const plain = dropUselessReversals(toggleScarceOnes(scarce));
     expect(getRecipe(plain)).toBe("r-y-g-b-br");
-    const useless = TEST_RECIPES.flatMap((recipe) => {
+    const useless = TEST_VARIANT_RECIPES.flatMap((recipe) => {
       const choice = getChoice(recipe);
       return [...getReversedIds(choice)]
         .filter((id) => getUselessReverseReason(choice, id) !== undefined)

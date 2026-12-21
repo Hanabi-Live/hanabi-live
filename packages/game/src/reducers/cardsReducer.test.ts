@@ -6,6 +6,7 @@ import { getMetadataVariant } from "../gameData.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import { getDefaultMetadata } from "../metadata.ts";
+import { canCardPossiblyBe } from "../rules/card.ts";
 import {
   colorClue,
   discard,
@@ -16,8 +17,6 @@ import {
 } from "../testActions.ts";
 import type { CardOrder } from "../types/CardOrder.ts";
 import type { NumPlayers } from "../types/NumPlayers.ts";
-import type { Rank } from "../types/Rank.ts";
-import type { SuitIndex } from "../types/SuitIndex.ts";
 import { cardsReducer } from "./cardsReducer.ts";
 import { getInitialCardState } from "./initialStates/initialCardState.ts";
 import { getInitialGameState } from "./initialStates/initialGameState.ts";
@@ -307,8 +306,12 @@ describe("cardsReducer", () => {
 
       // The two fives in our hand must be blue/purple in some order. The other person will know
       // their card is not one of those fives.
-      expect(isPossibleViaEmpathy(deck[2]!, 3, 5)).toBe(false);
-      expect(isPossibleViaEmpathy(deck[2]!, 4, 5)).toBe(false);
+      expect(canCardPossiblyBe(deck[2]!.possibleCardsForEmpathy, 3, 5)).toBe(
+        false,
+      );
+      expect(canCardPossiblyBe(deck[2]!.possibleCardsForEmpathy, 4, 5)).toBe(
+        false,
+      );
     });
 
     test("can remove just one copy of a card from inference to the other hand, if necessary", () => {
@@ -357,10 +360,18 @@ describe("cardsReducer", () => {
       // The two fours in our hand must be red/yellow in some order. The other person will know
       // their cards are not one of those fours, but they obviously do not rule out both copies of
       // each four.
-      expect(isPossibleViaEmpathy(deck[2]!, 0, 4)).toBe(true);
-      expect(isPossibleViaEmpathy(deck[2]!, 1, 4)).toBe(true);
-      expect(isPossibleViaEmpathy(deck[3]!, 0, 4)).toBe(true);
-      expect(isPossibleViaEmpathy(deck[3]!, 1, 4)).toBe(true);
+      expect(canCardPossiblyBe(deck[2]!.possibleCardsForEmpathy, 0, 4)).toBe(
+        true,
+      );
+      expect(canCardPossiblyBe(deck[2]!.possibleCardsForEmpathy, 1, 4)).toBe(
+        true,
+      );
+      expect(canCardPossiblyBe(deck[3]!.possibleCardsForEmpathy, 0, 4)).toBe(
+        true,
+      );
+      expect(canCardPossiblyBe(deck[3]!.possibleCardsForEmpathy, 1, 4)).toBe(
+        true,
+      );
     });
 
     test("inferences within other hands stay within those hands (we know their cards)", () => {
@@ -453,16 +464,28 @@ describe("cardsReducer", () => {
 
       // The other player has inferred their first two fours are red/yellow in some order. Therefore
       // they know their other four is not red/yellow.
-      expect(isPossibleViaEmpathy(deck[4]!, 0, 4)).toBe(false);
-      expect(isPossibleViaEmpathy(deck[4]!, 1, 4)).toBe(false);
+      expect(canCardPossiblyBe(deck[4]!.possibleCardsForEmpathy, 0, 4)).toBe(
+        false,
+      );
+      expect(canCardPossiblyBe(deck[4]!.possibleCardsForEmpathy, 1, 4)).toBe(
+        false,
+      );
 
       // We already know that the two fours in our hand are the other red/yellow fours. We do not
       // want the projected inference in the other hand to cause us to remove the remaining
       // copy/possibility of red/yellow on our fours.
-      expect(isPossibleViaEmpathy(deck[0]!, 0, 4)).toBe(true);
-      expect(isPossibleViaEmpathy(deck[0]!, 1, 4)).toBe(true);
-      expect(isPossibleViaEmpathy(deck[1]!, 0, 4)).toBe(true);
-      expect(isPossibleViaEmpathy(deck[1]!, 1, 4)).toBe(true);
+      expect(canCardPossiblyBe(deck[0]!.possibleCardsForEmpathy, 0, 4)).toBe(
+        true,
+      );
+      expect(canCardPossiblyBe(deck[0]!.possibleCardsForEmpathy, 1, 4)).toBe(
+        true,
+      );
+      expect(canCardPossiblyBe(deck[1]!.possibleCardsForEmpathy, 0, 4)).toBe(
+        true,
+      );
+      expect(canCardPossiblyBe(deck[1]!.possibleCardsForEmpathy, 1, 4)).toBe(
+        true,
+      );
     });
   });
 
@@ -482,7 +505,9 @@ describe("cardsReducer", () => {
       );
 
       // Expect the remaining card to remove a possibility for a red 5.
-      expect(isPossibleViaEmpathy(deck[0]!, 0, 5)).toBe(false);
+      expect(canCardPossiblyBe(deck[0]!.possibleCardsForEmpathy, 0, 5)).toBe(
+        false,
+      );
     });
 
     test("does not eliminate a possibility if there are other copies still available", () => {
@@ -500,7 +525,9 @@ describe("cardsReducer", () => {
       );
 
       // There are 2 red ones remaining in the deck.
-      expect(isPossibleViaEmpathy(deck[0]!, 0, 1)).toBe(true);
+      expect(canCardPossiblyBe(deck[0]!.possibleCardsForEmpathy, 0, 1)).toBe(
+        true,
+      );
     });
 
     test("does not eliminate a possibility on other cards if we are playing Throw It in a Hole", () => {
@@ -534,8 +561,10 @@ describe("cardsReducer", () => {
       );
 
       // The remaining card (the red 1) cannot be a red 5 but the other player doesn't know that.
-      expect(isRedFivePossible(deck[0]!)).toBe(false);
-      expect(isPossibleViaEmpathy(deck[0]!, 0, 5)).toBe(true);
+      expect(canCardPossiblyBe(deck[0]!.possibleCards, 0, 5)).toBe(false);
+      expect(canCardPossiblyBe(deck[0]!.possibleCardsForEmpathy, 0, 5)).toBe(
+        true,
+      );
     });
 
     describe.each([0, 1] as const)(
@@ -594,7 +623,9 @@ describe("cardsReducer", () => {
 
             // The player never saw it, so their other card could still be a red 5 to them.
             expect(deck[0]!.revealedToPlayer[player]).toBe(false);
-            expect(isPossibleViaEmpathy(deck[1]!, 0, 5)).toBe(true);
+            expect(
+              canCardPossiblyBe(deck[1]!.possibleCardsForEmpathy, 0, 5),
+            ).toBe(true);
           },
         );
       },
@@ -656,12 +687,18 @@ describe("cardsReducer", () => {
       );
 
       // The other red/yellow 4 in the inferred pair from our hand is now known to not be red.
-      expect(isPossibleViaEmpathy(deck[1]!, 0, 4)).toBe(false);
+      expect(canCardPossiblyBe(deck[1]!.possibleCardsForEmpathy, 0, 4)).toBe(
+        false,
+      );
 
       // We already removed red 4 when we inferred our two fours. We shouldn't remove it a second
       // time.
-      expect(isPossibleViaEmpathy(deck[2]!, 0, 4)).toBe(true);
-      expect(isPossibleViaEmpathy(deck[3]!, 0, 4)).toBe(true);
+      expect(canCardPossiblyBe(deck[2]!.possibleCardsForEmpathy, 0, 4)).toBe(
+        true,
+      );
+      expect(canCardPossiblyBe(deck[3]!.possibleCardsForEmpathy, 0, 4)).toBe(
+        true,
+      );
     });
   });
 
@@ -681,7 +718,9 @@ describe("cardsReducer", () => {
       );
 
       // Expect the remaining card to remove a possibility for a red 5.
-      expect(isPossibleViaEmpathy(deck[0]!, 0, 5)).toBe(false);
+      expect(canCardPossiblyBe(deck[0]!.possibleCardsForEmpathy, 0, 5)).toBe(
+        false,
+      );
     });
 
     test("eliminates possibilities from previously drawn cards", () => {
@@ -704,7 +743,9 @@ describe("cardsReducer", () => {
       );
 
       // Expect the newly drawn card to remove a possibility for a red 5.
-      expect(isPossibleViaEmpathy(deck[1]!, 0, 5)).toBe(false);
+      expect(canCardPossiblyBe(deck[1]!.possibleCardsForEmpathy, 0, 5)).toBe(
+        false,
+      );
     });
 
     test("removes inferred negative possibilities on a newly drawn card in our own hand", () => {
@@ -731,8 +772,12 @@ describe("cardsReducer", () => {
       nextGameState = getGameStateWithHands([[0, 1, 2], []]);
       deck = cardsReducer(deck, draw(0, 2), nextGameState, DEFAULT_METADATA);
 
-      expect(isPossibleViaEmpathy(deck[2]!, 3, 5)).toBe(false);
-      expect(isPossibleViaEmpathy(deck[2]!, 4, 5)).toBe(false);
+      expect(canCardPossiblyBe(deck[2]!.possibleCardsForEmpathy, 3, 5)).toBe(
+        false,
+      );
+      expect(canCardPossiblyBe(deck[2]!.possibleCardsForEmpathy, 4, 5)).toBe(
+        false,
+      );
     });
 
     test("removes inferred negative possibilities on a newly drawn card in another hand", () => {
@@ -764,8 +809,12 @@ describe("cardsReducer", () => {
         DEFAULT_METADATA,
       );
 
-      expect(isPossibleViaEmpathy(deck[2]!, 3, 5)).toBe(false);
-      expect(isPossibleViaEmpathy(deck[2]!, 4, 5)).toBe(false);
+      expect(canCardPossiblyBe(deck[2]!.possibleCardsForEmpathy, 3, 5)).toBe(
+        false,
+      );
+      expect(canCardPossiblyBe(deck[2]!.possibleCardsForEmpathy, 4, 5)).toBe(
+        false,
+      );
     });
 
     describe("from other hand allows new inferences in own hand", () => {
@@ -805,13 +854,21 @@ describe("cardsReducer", () => {
 
         // Now the two fives in our hand must be blue/purple in some order. The other card in our
         // hand can't be one of those fives.
-        expect(isPossibleViaEmpathy(deck[2]!, 3, 5)).toBe(false);
-        expect(isPossibleViaEmpathy(deck[2]!, 4, 5)).toBe(false);
+        expect(canCardPossiblyBe(deck[2]!.possibleCardsForEmpathy, 3, 5)).toBe(
+          false,
+        );
+        expect(canCardPossiblyBe(deck[2]!.possibleCardsForEmpathy, 4, 5)).toBe(
+          false,
+        );
 
         // In addition, we know that Bob knows that his newly drawn card can't be one of those fives
         // either.
-        expect(isPossibleViaEmpathy(deck[3]!, 3, 5)).toBe(false);
-        expect(isPossibleViaEmpathy(deck[3]!, 4, 5)).toBe(false);
+        expect(canCardPossiblyBe(deck[3]!.possibleCardsForEmpathy, 3, 5)).toBe(
+          false,
+        );
+        expect(canCardPossiblyBe(deck[3]!.possibleCardsForEmpathy, 4, 5)).toBe(
+          false,
+        );
       });
 
       test("as Bob", () => {
@@ -850,13 +907,21 @@ describe("cardsReducer", () => {
 
         // Now the two fives in our hand must be blue/purple in some order. The other card in our
         // hand can't be one of those fives.
-        expect(isPossibleViaEmpathy(deck[2]!, 3, 5)).toBe(false);
-        expect(isPossibleViaEmpathy(deck[2]!, 4, 5)).toBe(false);
+        expect(canCardPossiblyBe(deck[2]!.possibleCardsForEmpathy, 3, 5)).toBe(
+          false,
+        );
+        expect(canCardPossiblyBe(deck[2]!.possibleCardsForEmpathy, 4, 5)).toBe(
+          false,
+        );
 
         // In addition, we know that Alice knows that her newly drawn card can't be one of those
         // fives either.
-        expect(isPossibleViaEmpathy(deck[3]!, 3, 5)).toBe(false);
-        expect(isPossibleViaEmpathy(deck[3]!, 4, 5)).toBe(false);
+        expect(canCardPossiblyBe(deck[3]!.possibleCardsForEmpathy, 3, 5)).toBe(
+          false,
+        );
+        expect(canCardPossiblyBe(deck[3]!.possibleCardsForEmpathy, 4, 5)).toBe(
+          false,
+        );
       });
     });
   });
@@ -887,8 +952,10 @@ describe("cardsReducer", () => {
       deck = cardsReducer(deck, play(0, 0, 0, 5), gameStatePlayR5, metadata);
 
       // Expect the red 2 to remove the red 5 possibility.
-      expect(isRedFivePossible(deck[1]!)).toBe(false);
-      expect(isPossibleViaEmpathy(deck[1]!, 0, 5)).toBe(false);
+      expect(canCardPossiblyBe(deck[1]!.possibleCards, 0, 5)).toBe(false);
+      expect(canCardPossiblyBe(deck[1]!.possibleCardsForEmpathy, 0, 5)).toBe(
+        false,
+      );
     });
 
     test("eliminates a possibility on our own hand when the draws show the identities", () => {
@@ -916,8 +983,10 @@ describe("cardsReducer", () => {
       deck = cardsReducer(deck, play(0, 0, 0, 5), gameStatePlayR5, metadata);
 
       // Expect the red 2 to remove the red 5 possibility.
-      expect(isRedFivePossible(deck[1]!)).toBe(false);
-      expect(isPossibleViaEmpathy(deck[1]!, 0, 5)).toBe(false);
+      expect(canCardPossiblyBe(deck[1]!.possibleCards, 0, 5)).toBe(false);
+      expect(canCardPossiblyBe(deck[1]!.possibleCardsForEmpathy, 0, 5)).toBe(
+        false,
+      );
     });
   });
 });
@@ -930,18 +999,4 @@ function getGameStateWithHands(
     ...GAME_STATE,
     hands: hands as Tuple<CardOrder[], NumPlayers>,
   };
-}
-
-function isRedFivePossible(card: CardState) {
-  return card.possibleCards.some(([s, r]) => s === 0 && r === 5);
-}
-
-function isPossibleViaEmpathy(
-  card: CardState,
-  suitIndex: SuitIndex,
-  rank: Rank,
-) {
-  return card.possibleCardsForEmpathy.some(
-    ([s, r]) => s === suitIndex && r === rank,
-  );
 }

@@ -14,8 +14,3 @@ export function setTestVariantNames(): void {
     })),
   );
 }
-
-/** The recipe of each test variant. */
-export const TEST_RECIPES: readonly string[] = TEST_VARIANTS.map(
-  ({ recipe }) => recipe,
-);
