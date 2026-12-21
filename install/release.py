@@ -24,6 +24,9 @@ RELEASE_PLATFORM = "linux-amd64"
 # The text in front of the server's commit in its binary: `COMMIT_STAMP_PREFIX` in
 # server/src/restart.rs.
 COMMIT_STAMP_PREFIX = b"HANABI_BUILD_COMMIT="
+# A full Git commit hash, which names a release, and a SHA-256 checksum, in hexadecimal.
+REVISION_PATTERN = r"[a-f0-9]{40}"
+SHA256_PATTERN = r"[a-f0-9]{64}"
 REPOSITORY = "Hanabi-Live/hanabi-live"
 API = f"https://api.github.com/repos/{REPOSITORY}"
 
@@ -115,7 +118,7 @@ def stamp(binary, revision):
 def manifest(directory):
     revision = git("rev-parse", "HEAD")
     dirty = bool(git("status", "--porcelain", "--untracked-files=normal"))
-    require(re.fullmatch(r"[a-f0-9]{40}", revision), "Invalid build revision")
+    require(re.fullmatch(REVISION_PATTERN, revision), "Invalid build revision")
     stamp(directory / "hanabi-live", revision)
     metadata = {
         "format": RELEASE_FORMAT,
@@ -141,12 +144,12 @@ def verify(directory):
     revision = metadata.get("revision", "")
     require(metadata.get("format") == RELEASE_FORMAT, "Unsupported release format")
     require(metadata.get("platform") == RELEASE_PLATFORM, "Unsupported platform")
-    require(re.fullmatch(r"[a-f0-9]{40}", revision), "Invalid revision")
+    require(re.fullmatch(REVISION_PATTERN, revision), "Invalid revision")
     expected = metadata["files"]
     require(
         isinstance(expected, dict)
         and all(
-            safe_name(name) and isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value)
+            safe_name(name) and isinstance(value, str) and re.fullmatch(SHA256_PATTERN, value)
             for name, value in expected.items()
         ),
         "Unsafe manifest path or checksum",
@@ -185,7 +188,7 @@ def sync_directory(directory):
 
 def stage(archive, checksum, destination):
     """Extracts the release archive to a new directory, and verifies it."""
-    require(re.fullmatch(r"[a-f0-9]{64}", checksum), "Supply the archive's SHA-256 from its .sha256 file.")
+    require(re.fullmatch(SHA256_PATTERN, checksum), "Supply the archive's SHA-256 from its .sha256 file.")
     # Extract the exact bytes verified, even if the download path is replaced.
     archive_bytes = archive.read_bytes()
     require(hashlib.sha256(archive_bytes).hexdigest() == checksum, "Archive SHA-256 mismatch")

@@ -19,7 +19,7 @@ import urllib.parse
 import urllib.request
 
 import release
-from release import GitHub, REPOSITORY
+from release import GitHub, REPOSITORY, REVISION_PATTERN, SHA256_PATTERN
 
 
 RESERVE_BYTES = 256 * 1024 * 1024
@@ -39,8 +39,8 @@ STOPPED_NOTE = f"The server is stopped. Start it with: systemctl start {SERVICE}
 GATE_JOBS = ("client-build", "server-build", "lint", "test")
 # The client files that are named after their revision, by directory. Each deployment adds a set.
 REVISION_FILES = {
-    "public/js/bundles": re.compile(r"main\.([a-f0-9]{40})\.min\.js(?:\.map|\.br|\.gz)?"),
-    "public/css": re.compile(r"main\.([a-f0-9]{40})\.(?:min\.css(?:\.br|\.gz)?|icons\.woff2)"),
+    "public/js/bundles": re.compile(rf"main\.({REVISION_PATTERN})\.min\.js(?:\.map|\.br|\.gz)?"),
+    "public/css": re.compile(rf"main\.({REVISION_PATTERN})\.(?:min\.css(?:\.br|\.gz)?|icons\.woff2)"),
 }
 
 
@@ -136,7 +136,7 @@ def stage_upload(archive, revision, work):
     name = f"hanabi-live-{revision}-linux-amd64.tar.gz"
     require(archive.name == name, f"The uploaded release is not for main {revision}: {archive.name}")
     checksum = archive.with_name(name + ".sha256").read_text().split()
-    require(len(checksum) == 2 and re.fullmatch(r"[a-f0-9]{64}", checksum[0])
+    require(len(checksum) == 2 and re.fullmatch(SHA256_PATTERN, checksum[0])
             and checksum[1] == name, "Invalid release checksum file.")
     require(shutil.disk_usage(work).free > archive.stat().st_size * 4 + RESERVE_BYTES,
             "Insufficient disk headroom for staging and backups.")
@@ -496,7 +496,7 @@ def running_server(root):
     installed = command(root, str(root / "hanabi-live"), "--version")
     stopped = is_stopped()
     running = installed if stopped else control(port, "/version")
-    require(re.fullmatch(r"[a-f0-9]{40}", running), "Running server did not identify a Rust revision.")
+    require(re.fullmatch(REVISION_PATTERN, running), "Running server did not identify a Rust revision.")
     require(installed == running,
             "Installed and running binaries differ. Investigate the unfinished deployment first.")
     require((root / VERSION_FILE).read_text().strip() == running,
@@ -519,7 +519,7 @@ def unchanged(port, running, stopped):
 def deploy(root, archive, check, apply_migrations):
     port, running, stopped = running_server(root)
     github = GitHub()
-    named = re.fullmatch(r"hanabi-live-([a-f0-9]{40})-linux-amd64\.tar\.gz", archive.name)
+    named = re.fullmatch(rf"hanabi-live-({REVISION_PATTERN})-linux-amd64\.tar\.gz", archive.name)
     require(named, f"The uploaded release is not named after a revision: {archive.name}")
     revision = named[1]
     # Main can move on while the release builds and CI runs. The release still deploys, if its

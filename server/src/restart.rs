@@ -12,8 +12,7 @@ pub fn validate_assets(config: &Config) -> Result<String> {
         .context("Missing paired client version file")?;
     let client_version = client_version.trim();
     ensure!(
-        client_version.len() == crate::git::GIT_REVISION_LENGTH
-            && client_version.bytes().all(|c| c.is_ascii_hexdigit()),
+        crate::git::is_revision(client_version),
         "Invalid paired client version"
     );
     ensure!(
@@ -119,15 +118,8 @@ const fn commit_stamp_placeholder() -> [u8; COMMIT_STAMP_LENGTH] {
 
 /// The commit in a stamp, or `None` when the binary was not stamped.
 fn stamped_commit(stamp: &[u8]) -> Option<&str> {
-    let commit = stamp.strip_prefix(COMMIT_STAMP_PREFIX)?;
-    let valid = commit.len() == crate::git::GIT_REVISION_LENGTH
-        && commit
-            .iter()
-            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(byte));
-    if !valid {
-        return None;
-    }
-    std::str::from_utf8(commit).ok()
+    let commit = std::str::from_utf8(stamp.strip_prefix(COMMIT_STAMP_PREFIX)?).ok()?;
+    crate::git::is_revision(commit).then_some(commit)
 }
 
 /// The commit of this server: the one that its release build stamped, or the checkout's when a
@@ -149,10 +141,7 @@ fn checkout_commit() -> &'static str {
         .filter(|output| output.status.success())
         .and_then(|output| String::from_utf8(output.stdout).ok())
         .map(|commit| commit.trim().to_owned())
-        .filter(|commit| {
-            commit.len() == crate::git::GIT_REVISION_LENGTH
-                && commit.bytes().all(|byte| byte.is_ascii_hexdigit())
-        })
+        .filter(|commit| crate::git::is_revision(commit))
         .unwrap_or_else(|| "unknown".into())
     })
 }

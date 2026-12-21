@@ -102,7 +102,7 @@ pub fn verify(root: &Path) -> Result<()> {
     );
     ensure!(
         manifest.revision == crate::restart::version()
-            && manifest.revision.len() == crate::git::GIT_REVISION_LENGTH,
+            && crate::git::is_revision(&manifest.revision),
         "Release does not match the compiled Rust revision"
     );
     ensure!(
