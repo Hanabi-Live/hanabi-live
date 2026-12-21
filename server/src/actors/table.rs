@@ -2,7 +2,7 @@ use super::request;
 use super::{
     Allocation, Attendance, Blocks, Command, Effects, GameInfo, HubCommand, LEADER_RECONNECT_GRACE,
     PREGAME_RECONNECT_GRACE, REPLAY_RECONNECT_GRACE, RequestReply, SeatReservation, Status,
-    TableActor, TableCommand, TableView,
+    StatusAt, TableActor, TableCommand, TableView,
     chat::{TABLE_CHAT_LIMIT, TABLE_CHAT_WINDOW, is_variant_discovery},
     pending::{Completed, Pending},
     pregame::remove_pregame_players,
@@ -296,7 +296,7 @@ impl TableActor {
         );
     }
     /// The status of a user who watches this table's replay.
-    pub(super) const fn replay_status(&self) -> Status {
+    pub(super) const fn replay_status(&self) -> StatusAt {
         if self.table.visible {
             Status::SharedReplay
         } else {

@@ -213,10 +213,9 @@ impl Hub {
         let users = self
             .sessions
             .values_mut()
-            .filter(|p| p.table == Some(id))
+            .filter(|p| p.status.table() == Some(id))
             .map(|p| {
                 p.status = Status::Lobby;
-                p.table = None;
                 p.session.emit(&boot);
                 p.session.emit(&warning);
                 p.session.user
@@ -263,7 +262,7 @@ impl Hub {
                 user_id: p.session.user,
                 username: p.session.name.clone().into(),
             },
-            activity: activity(p.status, p.table),
+            activity: activity(p.status),
             h_group_conventions: p.h_group,
             h_group_level: p.h_group_level,
             bot: p.session.bot,
@@ -1116,8 +1115,8 @@ impl Hub {
         let replaced = effects
             .statuses
             .iter()
-            .filter(|(session, _, table)| table.is_some() && !self.current(session))
-            .map(|(session, ..)| session.user)
+            .filter(|(session, status)| status.table().is_some() && !self.current(session))
+            .map(|(session, _)| session.user)
             .collect::<BTreeSet<_>>();
         let Some(entry) = self.tables.get_mut(&effects.table) else {
             return;
@@ -1141,19 +1140,17 @@ impl Hub {
         if hidden {
             self.broadcast(&table_removed(effects.table));
         }
-        for (session, status, table) in effects.statuses {
+        for (session, status) in effects.statuses {
             // Tables publish on their own, so a user who left this table may already be at the
             // next one. Leaving this table must not reset the status that the next table set.
-            let elsewhere = table.is_none()
-                && self
-                    .sessions
-                    .get(&session.user)
-                    .is_some_and(|p| p.table.is_some_and(|current| current != effects.table));
-            if self.current(&session) && !elsewhere {
-                self.update_user(session.user, |p| {
-                    p.status = status;
-                    p.table = table;
+            let elsewhere = status.table().is_none()
+                && self.sessions.get(&session.user).is_some_and(|p| {
+                    p.status
+                        .table()
+                        .is_some_and(|current| current != effects.table)
                 });
+            if self.current(&session) && !elsewhere {
+                self.update_user(session.user, |p| p.status = status);
             }
         }
         if changed
@@ -1196,14 +1193,14 @@ async fn send_install(hub: &mpsc::Sender<HubCommand>, install: HubCommand) {
 }
 
 /// A user's activity as the wire carries it. A solo replay is private, so its table is not named.
-fn activity(status: Status, table: Option<TableId>) -> hanabi_protocol::Activity {
+const fn activity(status: Status) -> hanabi_protocol::Activity {
     use hanabi_protocol::Activity;
-    match (status, table) {
-        (Status::Pregame, Some(table_id)) => Activity::Pregame { table_id },
-        (Status::Playing, Some(table_id)) => Activity::Playing { table_id },
-        (Status::Spectating, Some(table_id)) => Activity::Spectating { table_id },
-        (Status::SharedReplay, Some(table_id)) => Activity::SharedReplay { table_id },
-        (Status::Replay, _) => Activity::SoloReplay {},
-        (Status::Lobby, _) | (_, None) => Activity::Lobby {},
+    match status {
+        Status::Pregame(table_id) => Activity::Pregame { table_id },
+        Status::Playing(table_id) => Activity::Playing { table_id },
+        Status::Spectating(table_id) => Activity::Spectating { table_id },
+        Status::SharedReplay(table_id) => Activity::SharedReplay { table_id },
+        Status::Replay(_) => Activity::SoloReplay {},
+        Status::Lobby => Activity::Lobby {},
     }
 }

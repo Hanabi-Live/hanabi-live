@@ -148,7 +148,7 @@ impl TableActor {
             let events = game_events(&s.game.state().events);
             for a in self.audience() {
                 e.statuses
-                    .push((a.session.clone(), self.replay_status(), Some(self.table.id)));
+                    .push((a.session.clone(), (self.replay_status())(self.table.id)));
                 e.messages.push((
                     a.session.clone(),
                     frame(

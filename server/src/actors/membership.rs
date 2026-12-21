@@ -265,7 +265,7 @@ impl TableActor {
         if pregame {
             self.pregame_messages(&mut e);
             if staying {
-                e.statuses.push((session, status, Some(self.table.id)));
+                e.statuses.push((session, status(self.table.id)));
             } else {
                 e.enter(session.clone(), status, TableStage::Pregame);
                 self.chat_history(&mut e, &session)?;

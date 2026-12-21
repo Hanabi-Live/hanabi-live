@@ -1280,8 +1280,7 @@ async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_ef
     hub.sessions.insert(
         UserId::new(1).unwrap(),
         Presence {
-            status: Status::Playing,
-            table: Some(TableId::new(42).unwrap()),
+            status: Status::Playing(TableId::new(42).unwrap()),
             ..Presence::new(
                 old.clone(),
                 &hanabi_protocol::Settings::default(),
@@ -1340,11 +1339,7 @@ async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_ef
             table: TableId::new(42).unwrap(),
             view,
             attendees: BTreeSet::new(),
-            statuses: vec![(
-                old.clone(),
-                Status::Playing,
-                Some(TableId::new(42).unwrap()),
-            )],
+            statuses: vec![(old.clone(), Status::Playing(TableId::new(42).unwrap()))],
             messages: vec![(old.clone(), "secret private frame".into())],
         }))
         .await?;
@@ -1387,8 +1382,7 @@ async fn a_table_that_panics_is_removed_and_frees_its_players() -> Result<()> {
     hub.sessions.insert(
         UserId::new(1).unwrap(),
         Presence {
-            status: Status::Playing,
-            table: Some(TableId::new(42).unwrap()),
+            status: Status::Playing(TableId::new(42).unwrap()),
             ..Presence::new(
                 alice.clone(),
                 &hanabi_protocol::Settings::default(),
@@ -1695,7 +1689,7 @@ async fn a_table_that_adds_a_replaced_connection_is_woken_to_remove_it() -> Resu
             table,
             view,
             attendees: BTreeSet::from([alice]),
-            statuses: vec![(old.clone(), Status::Spectating, Some(table))],
+            statuses: vec![(old.clone(), Status::Spectating(table))],
             messages: vec![],
         }))
         .await?;

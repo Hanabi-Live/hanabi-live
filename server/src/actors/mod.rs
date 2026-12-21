@@ -201,21 +201,35 @@ struct Entry {
     attendees: BTreeSet<UserId>,
     published: bool,
 }
-/// What a connected user is doing. The hub keeps it with the user's table.
+/// What a connected user is doing, and at which table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Status {
     Lobby,
-    Pregame,
-    Playing,
-    Spectating,
-    Replay,
-    SharedReplay,
+    Pregame(TableId),
+    Playing(TableId),
+    Spectating(TableId),
+    Replay(TableId),
+    SharedReplay(TableId),
 }
+impl Status {
+    /// The table that the user is at, if any.
+    const fn table(self) -> Option<TableId> {
+        match self {
+            Self::Lobby => None,
+            Self::Pregame(id)
+            | Self::Playing(id)
+            | Self::Spectating(id)
+            | Self::Replay(id)
+            | Self::SharedReplay(id) => Some(id),
+        }
+    }
+}
+/// A status at a table, given the table, such as `Status::Playing`.
+type StatusAt = fn(TableId) -> Status;
 /// A connected user, as the hub keeps them.
 struct Presence {
     session: Arc<Session>,
     status: Status,
-    table: Option<TableId>,
     h_group: bool,
     h_group_level: Option<hanabi_protocol::HGroupLevel>,
     inactive: bool,
@@ -226,7 +240,6 @@ impl Presence {
         Self {
             session,
             status: Status::Lobby,
-            table: None,
             h_group: settings.h_group_conventions,
             h_group_level: settings.h_group_level,
             inactive: false,
@@ -243,14 +256,18 @@ pub struct Effects {
     /// The users whom the table keeps as attendees, connected or not. The table publishes them so
     /// that the hub wakes only the tables of a user who connects or leaves.
     attendees: BTreeSet<UserId>,
-    statuses: Vec<(Arc<Session>, Status, Option<TableId>)>,
+    statuses: Vec<(Arc<Session>, Status)>,
     messages: Vec<(Arc<Session>, Frame)>,
 }
 impl Effects {
     /// Shows the table to a user who enters it, at the given stage.
-    fn enter(&mut self, session: Arc<Session>, status: Status, stage: hanabi_protocol::TableStage) {
-        self.statuses
-            .push((session.clone(), status, Some(self.table)));
+    fn enter(
+        &mut self,
+        session: Arc<Session>,
+        status: StatusAt,
+        stage: hanabi_protocol::TableStage,
+    ) {
+        self.statuses.push((session.clone(), status(self.table)));
         self.messages.push((
             session,
             crate::transport::frame(
@@ -264,7 +281,7 @@ impl Effects {
     }
     /// Sends a user who leaves the table back to the lobby.
     fn leave(&mut self, session: Arc<Session>) {
-        self.statuses.push((session.clone(), Status::Lobby, None));
+        self.statuses.push((session.clone(), Status::Lobby));
         self.messages.push((
             session,
             crate::transport::frame(
