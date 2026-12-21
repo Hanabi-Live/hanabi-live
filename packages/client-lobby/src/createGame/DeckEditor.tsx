@@ -22,6 +22,7 @@ import {
   DEFAULT_VARIANT_NAME,
   SUIT_INVERTED_SUFFIX,
   SUIT_REVERSED_SUFFIX,
+  suitFlagSchema,
   VALID_SUIT_INDEXES,
 } from "@hanabi-live/game";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
@@ -47,9 +48,8 @@ import {
   getSuitName,
   isDark,
   toggleDark,
-  toggleInverted,
-  toggleReversed,
   toggleSuit,
+  toggleSuitFlag,
 } from "./variantBuilder.ts";
 import {
   getSuitDescriptionById,
@@ -639,7 +639,7 @@ function SuitMenu({
         label="Reversed"
         note={REVERSED_DESCRIPTION}
         onChange={() => {
-          choose(toggleReversed(choice, id));
+          choose(toggleSuitFlag(choice, id, suitFlagSchema.enum.rev));
         }}
       />
       <MenuCheckbox
@@ -650,7 +650,7 @@ function SuitMenu({
         label="Inverted"
         note={INVERTED_DESCRIPTION}
         onChange={() => {
-          choose(toggleInverted(choice, id));
+          choose(toggleSuitFlag(choice, id, suitFlagSchema.enum.inv));
         }}
       />
       {/* The menu can remove a suit that the player picked. The normal suits fill the rest. */}

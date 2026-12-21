@@ -743,22 +743,12 @@ export function setNumSuits(choice: Choice, numSuits: number): Choice {
   return fillDeck(current);
 }
 
-export function toggleInverted(choice: Choice, id: string): Choice {
-  return setSuitFlag(
-    choice,
-    id,
-    suitFlagSchema.enum.inv,
-    !hasSuitFlag(choice, id, suitFlagSchema.enum.inv),
-  );
-}
-
-export function toggleReversed(choice: Choice, id: string): Choice {
-  return setSuitFlag(
-    choice,
-    id,
-    suitFlagSchema.enum.rev,
-    !hasSuitFlag(choice, id, suitFlagSchema.enum.rev),
-  );
+export function toggleSuitFlag(
+  choice: Choice,
+  id: string,
+  flag: SuitFlag,
+): Choice {
+  return setSuitFlag(choice, id, flag, !hasSuitFlag(choice, id, flag));
 }
 
 /** The rule of the lowest special rank, if there is one. */
@@ -855,19 +845,22 @@ export function getRulesVariant(choice: Choice): Variant {
 export function toggleAbundantRank(choice: Choice, rank: number): Choice {
   return {
     ...choice,
-    abundantRanks: choice.abundantRanks.includes(rank)
-      ? choice.abundantRanks.filter((other) => other !== rank)
-      : [...choice.abundantRanks, rank].toSorted((a, b) => a - b),
+    abundantRanks: toggleRank(choice.abundantRanks, rank),
   };
 }
 
 export function toggleCriticalRank(choice: Choice, rank: number): Choice {
   return {
     ...choice,
-    criticalRanks: choice.criticalRanks.includes(rank)
-      ? choice.criticalRanks.filter((other) => other !== rank)
-      : [...choice.criticalRanks, rank].toSorted((a, b) => a - b),
+    criticalRanks: toggleRank(choice.criticalRanks, rank),
   };
+}
+
+/** Adds the rank to the sorted ranks, or removes it if they have it. */
+function toggleRank(ranks: readonly number[], rank: number): readonly number[] {
+  return ranks.includes(rank)
+    ? ranks.filter((other) => other !== rank)
+    : [...ranks, rank].toSorted((a, b) => a - b);
 }
 
 export function toggleScarceOnes(choice: Choice): Choice {

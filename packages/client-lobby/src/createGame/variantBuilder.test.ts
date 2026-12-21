@@ -1,5 +1,5 @@
 import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
-import { getRecipeName, getSuit } from "@hanabi-live/game";
+import { getRecipeName, getSuit, suitFlagSchema } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { TEST_RECIPES, setTestVariantNames } from "../test/variantNames.ts";
 import {
@@ -41,10 +41,9 @@ import {
   toggleCriticalRank,
   toggleDark,
   toggleFlag,
-  toggleInverted,
-  toggleReversed,
   toggleScarceOnes,
   toggleSuit,
+  toggleSuitFlag,
 } from "./variantBuilder.ts";
 import { getSuitDescription } from "./variantDescriptions.ts";
 
@@ -116,7 +115,7 @@ describe("variant builder", () => {
       choice,
       (c) => setRankRule(c, 3, "pi"),
       toggleScarceOnes,
-      (c) => toggleReversed(c, "bk"),
+      (c) => toggleSuitFlag(c, "bk", suitFlagSchema.enum.rev),
       (c) => toggleFlag(c, "funnels"),
       (c) => toggleFlag(c, "duck"),
     );
@@ -442,15 +441,23 @@ describe("variant builder", () => {
     const blind = toggleFlag(FIVE_SUITS, "nb");
     expect(getFlagTooltip(blind, "nm")).toContain("Turns off Number Blind.");
     expect(getFlagTooltip(blind, "nb")).not.toContain("Turns off");
-    expect(getFlagTooltip(toggleReversed(FIVE_SUITS, "p"), "sudoku")).toContain(
-      "Ends every reversed suit.",
-    );
+    expect(
+      getFlagTooltip(
+        toggleSuitFlag(FIVE_SUITS, "p", suitFlagSchema.enum.rev),
+        "sudoku",
+      ),
+    ).toContain("Ends every reversed suit.");
   });
 
   test("knows when a critical rank changes the deck", () => {
     expect(canBeCritical(FIVE_SUITS, 5)).toBe(false);
     expect(canBeCritical(FIVE_SUITS, 4)).toBe(true);
-    expect(canBeCritical(toggleReversed(FIVE_SUITS, "p"), 5)).toBe(true);
+    expect(
+      canBeCritical(
+        toggleSuitFlag(FIVE_SUITS, "p", suitFlagSchema.enum.rev),
+        5,
+      ),
+    ).toBe(true);
     expect(canBeCritical(toggleFlag(FIVE_SUITS, "sudoku"), 5)).toBe(true);
     expect(canBeCritical(toggleFlag(FIVE_SUITS, "updown"), 1)).toBe(false);
   });
@@ -588,10 +595,14 @@ describe("variant builder", () => {
   });
 
   test("makes a suit inverted", () => {
-    const inverted = toggleInverted(toggleSuit(FIVE_SUITS, "ra"), "ra");
+    const inverted = toggleSuitFlag(
+      toggleSuit(FIVE_SUITS, "ra"),
+      "ra",
+      suitFlagSchema.enum.inv,
+    );
     expect(getRecipe(inverted)).toBe("r-y-g-b-ra.inv");
     expect(getChoice(getRecipe(inverted))).toEqual(inverted);
-    const both = toggleReversed(inverted, "ra");
+    const both = toggleSuitFlag(inverted, "ra", suitFlagSchema.enum.rev);
     expect(getRecipe(both)).toBe("r-y-g-b-ra.rev.inv");
     expect(getChoice(getRecipe(both))).toEqual(both);
 
@@ -613,7 +624,7 @@ describe("variant builder", () => {
   });
 
   test("ends every reversal when Up or Down or Sudoku turns on", () => {
-    const reversed = toggleReversed(FIVE_SUITS, "p");
+    const reversed = toggleSuitFlag(FIVE_SUITS, "p", suitFlagSchema.enum.rev);
     expect(getRecipe(reversed)).toBe("r-y-g-b-p.rev");
     expect(getRecipe(toggleFlag(reversed, "updown"))).toBe("r-y-g-b-p_updown");
     expect(getRecipe(toggleFlag(reversed, "sudoku"))).toBe("r-y-g-b-p_sudoku");
@@ -652,7 +663,7 @@ describe("variant builder", () => {
     const dark = build(
       FIVE_SUITS,
       (c) => toggleSuit(c, "ra"),
-      (c) => toggleReversed(c, "ra"),
+      (c) => toggleSuitFlag(c, "ra", suitFlagSchema.enum.rev),
       (c) => toggleDark(c, "ra"),
     );
     expect(getChosenSuitIds(dark)).toEqual(["ra.dark"]);
@@ -693,7 +704,7 @@ describe("variant builder", () => {
   test("makes a normal suit dark in place of its light version", () => {
     const dark = build(
       FIVE_SUITS,
-      (c) => toggleReversed(c, "b"),
+      (c) => toggleSuitFlag(c, "b", suitFlagSchema.enum.rev),
       (c) => toggleDark(c, "b"),
     );
     expect(getNumSuits(dark)).toBe(5);
