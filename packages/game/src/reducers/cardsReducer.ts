@@ -15,8 +15,6 @@ import { msgClueToClue, shouldApplyClue } from "../rules/clues.ts";
 import { isCardOnChop } from "../rules/hand.ts";
 import type { CardOrder } from "../types/CardOrder.ts";
 import type { NumPlayers } from "../types/NumPlayers.ts";
-import type { Rank } from "../types/Rank.ts";
-import type { SuitIndex } from "../types/SuitIndex.ts";
 import type { SuitRankTuple } from "../types/SuitRankTuple.ts";
 import type { GameAction } from "../types/gameActions.ts";
 import { cardDeductionReducer } from "./cardDeductionReducer.ts";
@@ -106,7 +104,9 @@ export function cardsReducer(
       const suitIndex = action.identity?.suitIndex ?? card.suitIndex;
       const rank = action.identity?.rank ?? card.rank;
 
-      const identityDetermined = revealCard(suitIndex, rank, card);
+      // The action from the server might not specify the identity of the card, such as in a variant
+      // where played cards are not revealed. Then we cannot reveal it.
+      const identityDetermined = suitIndex !== undefined && rank !== undefined;
 
       let { location, segmentDiscarded, segmentPlayed, isMisplayed } = card;
 
@@ -255,25 +255,4 @@ function getCard(deck: readonly CardState[], order: CardOrder): CardState {
   assertDefined(card, `Failed to get the card in the deck at index: ${order}`);
 
   return card;
-}
-
-function revealCard(
-  suitIndex: SuitIndex | undefined,
-  rank: Rank | undefined,
-  card: CardState,
-): boolean {
-  // The action from the server did not specify the identity of the card, so we cannot reveal it.
-  // (For example, we might be playing a special variant where cards are not revealed when they are
-  // played.)
-  if (suitIndex === undefined || rank === undefined) {
-    return false;
-  }
-
-  // If the card was already fully clued, we have already revealed it and updated the possibilities
-  // on other cards.
-  if (card.suitDetermined && card.rankDetermined) {
-    return true;
-  }
-
-  return true;
 }
