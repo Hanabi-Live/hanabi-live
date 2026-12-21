@@ -56,13 +56,7 @@ export function getHtmlInputElement(selectors: string): HTMLInputElement {
 }
 
 export function getUrlFromPath(path: string): string {
-  let url = `${globalThis.location.protocol}//${globalThis.location.hostname}`;
-  if (globalThis.location.port !== "") {
-    url += `:${globalThis.location.port}`;
-  }
-  url += path;
-
-  return url;
+  return `${globalThis.location.origin}${path}`;
 }
 
 export function setBrowserAddressBarPath(

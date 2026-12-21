@@ -466,11 +466,7 @@ export function websocketInit(): void {
 
   const websocketProtocol =
     globalThis.location.protocol === "https:" ? "wss" : "ws";
-  let websocketHost = globalThis.location.hostname;
-  if (globalThis.location.port !== "") {
-    websocketHost += `:${globalThis.location.port}`;
-  }
-  websocketUrl = `${websocketProtocol}://${websocketHost}/ws`;
+  websocketUrl = `${websocketProtocol}://${globalThis.location.host}/ws`;
 
   stopped = false;
   recovering = false;

@@ -114,8 +114,8 @@ beforeEach(() => {
   });
   vi.stubGlobal("location", {
     hostname: "localhost",
+    host: "localhost",
     protocol: "https:",
-    port: "",
     reload,
   });
   vi.stubGlobal("sessionStorage", new LocalStorageStub());
