@@ -35,7 +35,7 @@ import { getLastHypotheticalPosition } from "./hypotheticalTimeline.ts";
 import type { MorphTarget } from "./morph.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
-import type { ActionIncludingHypothetical } from "./types/actions.ts";
+import type { Action, ActionIncludingHypothetical } from "./types/actions.ts";
 import { toWireHypotheticalAction } from "./wire.ts";
 
 type HypotheticalControl = Extract<
@@ -43,8 +43,17 @@ type HypotheticalControl = Extract<
   { type: "hypothetical" }
 >["control"];
 
+/**
+ * The Backs that the leader sent, which the server has not sent back yet. Until it does, the shared
+ * hypothetical still has the moves that they undo.
+ */
+let unconfirmedBacks = 0;
+
 /** Sends the leader's change to the shared hypothetical. */
 function sendControl(control: HypotheticalControl, onReply?: () => void) {
+  if (control.type === "back") {
+    unconfirmedBacks++;
+  }
   const data = {
     tableId: getJoinedTableId(),
     action: {
@@ -57,6 +66,38 @@ function sendControl(control: HypotheticalControl, onReply?: () => void) {
   } else {
     globals.connection.send("replayAction", data, onReply);
   }
+}
+
+/**
+ * Changes our own hypothetical at once. The leader sends a change of the shared hypothetical to the
+ * server, which sends it back to everyone. Others cannot change the hypothetical.
+ */
+function applyToHypothetical(
+  ownAction: Action,
+  control: HypotheticalControl,
+  onReply?: () => void,
+) {
+  const { shared, ownHypothetical } = currentState().replay;
+  if (ownHypothetical !== undefined) {
+    store.dispatch(gameUpdated(ownAction));
+  } else if (shared?.amLeader === true) {
+    sendControl(control, onReply);
+  }
+}
+
+/** Starts our own hypothetical, or the shared one, with these moves. */
+export function dispatchHypotheticalStart(
+  shared: boolean,
+  actions: readonly ActionIncludingHypothetical[] = [],
+): void {
+  store.dispatch(
+    gameUpdated({
+      type: "hypotheticalStart",
+      shared,
+      showDrawnCards: false,
+      actions,
+    }),
+  );
 }
 
 /**
@@ -93,14 +134,7 @@ export function startHypothetical(): void {
     sendControl({ type: "start" });
     startSharedHypothetical();
   } else {
-    store.dispatch(
-      gameUpdated({
-        type: "hypotheticalStart",
-        shared: false,
-        showDrawnCards: false,
-        actions: [],
-      }),
-    );
+    dispatchHypotheticalStart(false);
   }
 }
 
@@ -111,14 +145,7 @@ export function startSharedHypothetical(): void {
     return;
   }
 
-  store.dispatch(
-    gameUpdated({
-      type: "hypotheticalStart",
-      shared: true,
-      showDrawnCards: false,
-      actions: [],
-    }),
-  );
+  dispatchHypotheticalStart(true);
 }
 
 /**
@@ -176,25 +203,19 @@ export function shareOwnHypothetical(): void {
 }
 
 export function endHypothetical(): void {
-  const { shared, ownHypothetical, hypothetical } = currentState().replay;
-  if (hypothetical === undefined) {
+  if (currentState().replay.hypothetical === undefined) {
     return;
   }
 
-  if (ownHypothetical !== undefined) {
-    store.dispatch(
-      gameUpdated({
-        type: "hypotheticalEnd",
-        shared: false,
-      }),
-    );
-    return;
-  }
-
-  // Wait for the server to end the hypothetical, so that pending actions are processed first.
-  if (shared?.amLeader === true) {
-    sendControl({ type: "end" });
-  }
+  // The leader waits for the server to end the hypothetical, so that pending actions are processed
+  // first.
+  applyToHypothetical(
+    {
+      type: "hypotheticalEnd",
+      shared: false,
+    },
+    { type: "end" },
+  );
 }
 
 /** Apply the server's end of the shared hypothetical. */
@@ -412,17 +433,6 @@ function planAndSendHypotheticalAction(intent: ClientAction): boolean {
   return true;
 }
 
-/**
- * The Backs that the leader sent, which the server has not sent back yet. Until it does, the shared
- * hypothetical still has the moves that they undo.
- */
-let unconfirmedBacks = 0;
-
-function sendBack() {
-  unconfirmedBacks++;
-  sendControl({ type: "back" });
-}
-
 /** Counts a Back that the server sent back. */
 export function confirmHypotheticalBack(): void {
   unconfirmedBacks = Math.max(unconfirmedBacks - 1, 0);
@@ -448,7 +458,7 @@ function undoMovesAfterShownPlace() {
   }
 
   for (let i = unconfirmedBacks; i < moves; i++) {
-    sendBack();
+    sendControl({ type: "back" });
   }
 }
 
@@ -461,28 +471,23 @@ function sendHypotheticalActionsToServer(
   onReply?: () => void,
 ) {
   undoMovesAfterShownPlace();
-  if (currentState().replay.ownHypothetical === undefined) {
-    sendControl(
-      {
-        type: "events",
-        events: hypoActions.map(toWireHypotheticalAction),
-      },
-      onReply,
-    );
-  } else {
-    store.dispatch(
-      gameUpdated({
-        type: "hypotheticalActions",
-        shared: false,
-        actions: hypoActions,
-      }),
-    );
-  }
+  applyToHypothetical(
+    {
+      type: "hypotheticalActions",
+      shared: false,
+      actions: hypoActions,
+    },
+    {
+      type: "events",
+      events: hypoActions.map(toWireHypotheticalAction),
+    },
+    onReply,
+  );
 }
 
 export function sendHypotheticalBack(): void {
   const state = currentState();
-  const { shared, ownHypothetical, hypothetical } = state.replay;
+  const { hypothetical } = state.replay;
   if (
     hypothetical === undefined
     || hypothetical.states.length <= 1
@@ -491,16 +496,13 @@ export function sendHypotheticalBack(): void {
     return;
   }
 
-  if (ownHypothetical !== undefined) {
-    store.dispatch(
-      gameUpdated({
-        type: "hypotheticalBack",
-        shared: false,
-      }),
-    );
-  } else if (shared?.amLeader === true) {
-    sendBack();
-  }
+  applyToHypothetical(
+    {
+      type: "hypotheticalBack",
+      shared: false,
+    },
+    { type: "back" },
+  );
 }
 
 /**
@@ -555,26 +557,23 @@ export function resetHypotheticalShows(): void {
 
 export function toggleRevealed(): void {
   const state = currentState();
-  const { shared, ownHypothetical, hypothetical } = state.replay;
+  const { hypothetical } = state.replay;
   if (hypothetical === undefined || !movesInHypothetical(state)) {
     return;
   }
 
   undoMovesAfterShownPlace();
-  if (ownHypothetical !== undefined) {
-    store.dispatch(
-      gameUpdated({
-        type: "hypotheticalShowDrawnCards",
-        shared: false,
-        showDrawnCards: !hypothetical.showDrawnCards,
-      }),
-    );
-  } else if (shared?.amLeader === true) {
-    sendControl({
+  applyToHypothetical(
+    {
+      type: "hypotheticalShowDrawnCards",
+      shared: false,
+      showDrawnCards: !hypothetical.showDrawnCards,
+    },
+    {
       type: "showDrawnCards",
       show: !hypothetical.showDrawnCards,
-    });
-  }
+    },
+  );
 }
 
 /** Changes a card into another card in the hypothetical, or back into its own identity. */

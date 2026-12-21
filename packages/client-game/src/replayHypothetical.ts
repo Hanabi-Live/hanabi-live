@@ -9,7 +9,11 @@ import type { CardOrder } from "@hanabi-live/game";
 import { getVariantByRecipe } from "@hanabi-live/game";
 import { currentState } from "./gameSession.ts";
 import { gameUpdated } from "./gameSlice.ts";
-import { isAfterGameEnd, shareOwnHypothetical } from "./hypothetical.ts";
+import {
+  dispatchHypotheticalStart,
+  isAfterGameEnd,
+  shareOwnHypothetical,
+} from "./hypothetical.ts";
 import type { HypotheticalCardView } from "./hypotheticalPlanning.ts";
 import { planHypotheticalAction } from "./hypotheticalPlanning.ts";
 import type {
@@ -144,13 +148,9 @@ export function startReplayHypothetical(
     return false;
   }
 
-  store.dispatch(
-    gameUpdated({
-      type: "hypotheticalStart",
-      shared: false,
-      showDrawnCards: false,
-      actions: planReplayHypothetical(shownState, start, moves),
-    }),
+  dispatchHypotheticalStart(
+    false,
+    planReplayHypothetical(shownState, start, moves),
   );
 
   // A leader's hypothetical is the shared one.
