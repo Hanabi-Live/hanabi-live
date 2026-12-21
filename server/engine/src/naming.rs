@@ -1,6 +1,6 @@
 //! The name of each variant, which the server makes from its recipe.
 
-use crate::catalog::recipe_catalog_suit;
+use crate::catalog::{recipe_catalog_suit, takes_own_color};
 use anyhow::Result;
 use hanabi_protocol::{
     NORMAL_SUIT_IDS, RankModifier, RankRule, Recipe, RecipeFlag, RecipeSuit, SuitFlag,
@@ -132,8 +132,8 @@ fn suit_clue_colors(suit: &RecipeSuit) -> Result<Vec<&'static str>> {
     let (_, entry) = recipe_catalog_suit(&suit.catalog_id())?;
     Ok(match &entry.clue_colors {
         Some(colors) => colors.iter().map(String::as_str).collect(),
-        None if entry.all_clue_colors || entry.no_clue_colors || entry.prism => Vec::new(),
-        None => vec![entry.name.as_str()],
+        None if takes_own_color(entry) => vec![entry.name.as_str()],
+        None => Vec::new(),
     })
 }
 

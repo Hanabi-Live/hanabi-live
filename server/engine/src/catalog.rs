@@ -120,17 +120,24 @@ fn catalog<T: hanabi_protocol::JsonSchema + DeserializeOwned + 'static>(
         .collect()
 }
 
+/// Whether a suit that lists no clue colors has the color of its name: unless every clue, no clue,
+/// or the rank of the card picks its color.
+pub(crate) const fn takes_own_color(entry: &CatalogSuit) -> bool {
+    !(entry.all_clue_colors || entry.no_clue_colors || entry.prism)
+}
+
 fn suit(entry: CatalogSuit, colors: &[CatalogColor]) -> Suit {
+    let own_color = takes_own_color(&entry);
     let clue_colors = entry.clue_colors.unwrap_or_else(|| {
-        if entry.all_clue_colors || entry.no_clue_colors || entry.prism {
-            vec![]
-        } else {
+        if own_color {
             assert!(
                 colors.iter().any(|color| color.name == entry.name),
                 "The {} suit has no clue colors and no color of the same name.",
                 entry.name
             );
             vec![entry.name.clone()]
+        } else {
+            vec![]
         }
     });
     Suit {
@@ -264,10 +271,10 @@ fn dark_suit(light: &CatalogSuit, colors: &[CatalogColor]) -> Option<CatalogSuit
         light.name
     );
     // A suit without clue colors takes the color of its name, which the dark name does not have.
-    let clue_colors = light.clue_colors.clone().or_else(|| {
-        (!light.all_clue_colors && !light.no_clue_colors && !light.prism)
-            .then(|| vec![light.name.clone()])
-    });
+    let clue_colors = light
+        .clue_colors
+        .clone()
+        .or_else(|| takes_own_color(light).then(|| vec![light.name.clone()]));
     let abbreviation = look
         .abbreviation
         .clone()

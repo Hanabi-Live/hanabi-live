@@ -139,12 +139,8 @@ function getDarkSuitJson(
   }
 
   // A suit without clue colors takes the color of its name, which the dark name does not have.
-  const takesOwnColor =
-    light.allClueColors !== true
-    && light.noClueColors !== true
-    && light.prism !== true;
   const clueColors =
-    light.clueColors ?? (takesOwnColor ? [light.name] : undefined);
+    light.clueColors ?? (takesOwnColor(light) ? [light.name] : undefined);
 
   const abbreviation =
     look.abbreviation
@@ -170,6 +166,18 @@ function getDarkSuitJson(
   };
 }
 
+/**
+ * Whether a suit that lists no clue colors has the color of its name: unless every clue, no clue,
+ * or the rank of the card picks its color.
+ */
+function takesOwnColor(suitJson: SuitJson): boolean {
+  return (
+    suitJson.allClueColors !== true
+    && suitJson.noClueColors !== true
+    && suitJson.prism !== true
+  );
+}
+
 function getSuitClueColors(
   suitJson: SuitJson,
   COLORS: ReadonlyMap<string, Color>,
@@ -188,11 +196,7 @@ function getSuitClueColors(
   }
 
   // Some special suits do not have clue colors explicitly assigned to them.
-  if (
-    suitJson.allClueColors === true
-    || suitJson.noClueColors === true
-    || suitJson.prism === true
-  ) {
+  if (!takesOwnColor(suitJson)) {
     return [];
   }
 
