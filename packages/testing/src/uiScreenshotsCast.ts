@@ -26,8 +26,10 @@ import { assertDefined } from "complete-common";
 import type * as z from "zod";
 import type { Player } from "./mainProcessSupport.ts";
 import {
+  closeTable,
   connectClient,
   createTable,
+  joinTable,
   login,
   ourPlayerIndex,
   startTable,
@@ -308,19 +310,6 @@ async function startSeats(
   );
 }
 
-/**
- * Makes every account leave a table, which closes it. The first account must still attend it, and
- * gets the lobby's message that the table is gone.
- */
-async function closeTable(peers: readonly Player[], tableId: number) {
-  for (const peer of peers) {
-    peer.send("tableUnattend", { tableId });
-  }
-  const [first] = peers;
-  assertDefined(first, "No account attends the table.");
-  await first.receive("tableRemoved", (data) => data.tableId === tableId);
-}
-
 /** Starts a game between two players. Returns the table and each player's seat. */
 async function startGame(
   alice: Player,
@@ -433,8 +422,7 @@ export async function seed(address: string): Promise<Seed> {
   const spectators = await spectate(address, SPECTATOR_NAMES, tableId);
   const lobbyPeers = await seedLobbyGames(address);
   const bot = await connect(address, "Robot", true);
-  bot.send("tableJoin", { tableId });
-  await bot.receive("tableJoined");
+  await joinTable(bot, tableId);
   const cookie = await login(address, USERNAME);
 
   return {
@@ -657,8 +645,7 @@ export async function createCast(
     const players: Player[] = [bob];
     for (const other of [...OTHER_PLAYER_NAMES, SPECTATOR_NAMES[0]]) {
       const peer = await connectPeer(name(other));
-      peer.send("tableJoin", { tableId });
-      await peer.receive("tableJoined");
+      await joinTable(peer, tableId);
       players.push(peer);
     }
     await startTable(bob, players, tableId);
@@ -748,14 +735,12 @@ export async function createCast(
     const [firstSpectator] = spectators;
     assertDefined(firstSpectator, "There is no spectator to see every card.");
     const viewer: Player = firstSpectator;
-    you.send("tableJoin", { tableId });
-    await you.receive("tableJoined");
+    await joinTable(you, tableId);
     const others: Player[] = [];
     for (const other of OTHER_PLAYER_NAMES.slice(0, numPlayers - 2)) {
       const peer = await connectPeer(name(other));
       chooseHGroupLevel(peer, others.length + 2);
-      peer.send("tableJoin", { tableId });
-      await peer.receive("tableJoined");
+      await joinTable(peer, tableId);
       others.push(peer);
     }
     const seats = await startSeats(bob, [bob, you, ...others], tableId);

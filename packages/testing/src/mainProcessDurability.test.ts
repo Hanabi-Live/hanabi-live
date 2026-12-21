@@ -7,6 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { liveTables } from "./database.ts";
 import {
+  allConnected,
   createTable,
   databaseDescribe,
   entersGame,
@@ -56,12 +57,8 @@ databaseDescribe("Rust actor durability and ownership", () => {
           const [a, b] = await startTable(alice, [alice, bob], tableId);
           assertDefined(a, "Alice's game did not load.");
           assertDefined(b, "Bob's game did not load.");
-          await alice.receive("connections", (data) =>
-            data.connections.every(Boolean),
-          );
-          await bob.receive("connections", (data) =>
-            data.connections.every(Boolean),
-          );
+          await allConnected(alice);
+          await allConnected(bob);
           const activeIsAlice = ourPlayerIndex(a.init) === 0;
           const active = activeIsAlice ? alice : bob;
           const other = activeIsAlice ? bob : alice;

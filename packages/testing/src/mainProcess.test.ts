@@ -13,9 +13,12 @@ import { z } from "zod";
 import { liveTables } from "./database.ts";
 import type { CheckpointProgress, SocketClient } from "./mainProcessSupport.ts";
 import {
+  allConnected,
+  closeTable,
   createTable,
   databaseDescribe,
   entersGame,
+  joinTable,
   loadGame,
   login,
   ourPlayerIndex,
@@ -157,12 +160,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
             [],
             "synthetic-table-password",
           );
-          bob.send("tableJoin", {
-            tableId,
-            password: "synthetic-table-password",
-          });
-          const bobJoined = await bob.receive("tableJoined");
-          expect(bobJoined.tableId).toBe(tableId);
+          await joinTable(bob, tableId, "synthetic-table-password");
           const game = await bob.receive("pregame");
           expect(game.players.map((player) => player.username)).toEqual([
             "SmokeAlice",
@@ -171,23 +169,12 @@ databaseDescribe("compiled application entry point (rust)", () => {
           bob.send("tableLeave", { tableId });
           const bobLeft = await bob.receive("tableLeft");
           expect(bobLeft.tableId).toBe(tableId);
-          bob.send("tableJoin", {
-            tableId,
-            password: "synthetic-table-password",
-          });
-          await bob.receive("tableJoined");
+          await joinTable(bob, tableId, "synthetic-table-password");
           const [aliceGame, bobGame] = await startTable(
             alice,
             [alice, firstBob],
             tableId,
           );
-          /** Waits until the peer sees that every player is connected. */
-          async function allConnected(peer: SocketClient) {
-            await peer.receive("connections", (data) =>
-              data.connections.every(Boolean),
-            );
-          }
-
           async function bootstrap(peer: SocketClient) {
             const loaded = await loadGame(peer, tableId);
             await allConnected(peer);
@@ -419,10 +406,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
           expect(
             await sql`SELECT user_id FROM table_chat WHERE message = 'retained authored chat'`,
           ).toHaveLength(1);
-          bob.send("tableUnattend", { tableId });
-          replacement.send("tableUnattend", { tableId });
-          const gone = await replacement.receive("tableRemoved");
-          expect(gone.tableId).toBe(tableId);
+          await closeTable([replacement, bob], tableId);
           if (signal === undefined && domain === "localhost") {
             const banned = await fetch(`${operationsAddress}/ban`, {
               method: "POST",
@@ -552,13 +536,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
         const replayJson = replayGameSchema.parse(await exported.json());
         expect(replayJson.playerNames).toHaveLength(MAX_PLAYERS);
         expect(replayJson.options?.variantRecipe).toBe(FULL_TABLE_RECIPE);
-        for (const peer of peers) {
-          peer.send("tableUnattend", { tableId });
-        }
-        await owner.receive(
-          "tableRemoved",
-          (message) => message.tableId === tableId,
-        );
+        await closeTable(peers, tableId);
         /* eslint-disable no-await-in-loop -- One client's replay imports must complete in wire order. */
         for (const source of ["id", "json"] as const) {
           owner.send(
@@ -644,13 +622,10 @@ databaseDescribe("compiled application entry point (rust)", () => {
               },
             });
             const returningObserver = await connect(address, observer.cookie);
-            returningObserver.send("tableJoin", {
-              tableId: pendingTableId,
-              password: "preserved-password",
-            });
-            await returningObserver.receive(
-              "tableJoined",
-              (message) => message.tableId === pendingTableId,
+            await joinTable(
+              returningObserver,
+              pendingTableId,
+              "preserved-password",
             );
             returning.send("tableReattend", { tableId: created.tableId });
             await returning.receive(

@@ -408,14 +408,44 @@ export async function createTable(
   const { tableId } = await owner.receive("tableJoined");
   await Promise.all(
     others.map(async (peer) => {
-      peer.send("tableJoin", {
-        tableId,
-        ...(password !== undefined && { password }),
-      });
-      await peer.receive("tableJoined");
+      await joinTable(peer, tableId, password);
     }),
   );
   return tableId;
+}
+
+/** Joins a table as a player, and waits until the server says so. */
+export async function joinTable(
+  peer: SocketClient,
+  tableId: number,
+  password?: string,
+): Promise<void> {
+  peer.send("tableJoin", {
+    tableId,
+    ...(password !== undefined && { password }),
+  });
+  await peer.receive("tableJoined", (data) => data.tableId === tableId);
+}
+
+/** Waits until the peer sees that every player of its game is connected. */
+export async function allConnected(peer: SocketClient): Promise<void> {
+  await peer.receive("connections", (data) => data.connections.every(Boolean));
+}
+
+/**
+ * Makes every client leave a table, which closes it. The first client must still attend it, and
+ * gets the lobby's message that the table is gone.
+ */
+export async function closeTable(
+  peers: readonly SocketClient[],
+  tableId: number,
+): Promise<void> {
+  for (const peer of peers) {
+    peer.send("tableUnattend", { tableId });
+  }
+  const [first] = peers;
+  assertDefined(first, "No client attends the table.");
+  await first.receive("tableRemoved", (data) => data.tableId === tableId);
 }
 
 /**
