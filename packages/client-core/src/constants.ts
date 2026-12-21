@@ -60,6 +60,8 @@ export const PATH = {
   SHARED_REPLAY: "/shared-replay",
   HISTORY: "/history",
   SEED: "/seed",
+  PROFILE: "/profile",
+  PASSWORD_RESET: "/password-reset",
 } as const;
 
 /** The lobby address hash of the history screen. */

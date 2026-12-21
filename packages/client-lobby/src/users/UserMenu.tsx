@@ -6,6 +6,7 @@ import {
   CHAT_INPUT_ID,
   chatDraftChanged,
 } from "@hanabi-live/client-core/chatDraftsSlice.ts";
+import { PATH } from "@hanabi-live/client-core/constants.ts";
 import { lobbyPanelChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
@@ -62,7 +63,7 @@ export function UserLink({
   const menuKind = closingItems?.kind ?? kind;
   const menuBlocked = closingItems?.blocked ?? blocked;
 
-  const profileUrl = `/profile/${encodeURIComponent(user.username)}`;
+  const profileUrl = `${PATH.PROFILE}/${encodeURIComponent(user.username)}`;
   function closeMenu() {
     setClosingItems({
       kind,

@@ -1,6 +1,7 @@
 // The form of the password reset page, which hashes a new password for the user to give to an
 // administrator.
 
+import { PATH } from "@hanabi-live/client-core/constants.ts";
 import {
   errorDetails,
   httpError,
@@ -12,7 +13,7 @@ import { useEffect, useRef, useState } from "react";
 const OPERATION = "Generating the hash";
 
 async function generateHash(password: string): Promise<string> {
-  const response = await fetch("/password-reset", {
+  const response = await fetch(PATH.PASSWORD_RESET, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

@@ -1,7 +1,7 @@
 // The box in the middle of the login screen: a wait while "login.ts" checks our saved session, or
 // the form to sign in. The template shows the same wait until this renders.
 
-import { DOCS_URL } from "@hanabi-live/client-core/constants.ts";
+import { DOCS_URL, PATH } from "@hanabi-live/client-core/constants.ts";
 import {
   FADE_IN_CLASS,
   getFadeStyle,
@@ -269,7 +269,7 @@ function SignIn() {
             >
               Change password
             </a>{" "}
-            | <a href="/password-reset">Forgot password?</a>
+            | <a href={PATH.PASSWORD_RESET}>Forgot password?</a>
           </p>
         </div>
         <p className="tw:mt-5 tw:mb-0 tw:border-0 tw:border-t tw:border-solid tw:border-border tw:pt-4 tw:text-[0.9em] tw:leading-normal tw:text-text-label">
@@ -346,7 +346,7 @@ function LoginAlert() {
         <>
           {" "}
           Please follow the{" "}
-          <a href="/password-reset">password reset instructions</a>.
+          <a href={PATH.PASSWORD_RESET}>password reset instructions</a>.
         </>
       )}
       {alert.retry && (
