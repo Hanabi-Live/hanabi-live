@@ -80,6 +80,13 @@ commands.set("chatDeleted", (data) => {
   removeDeletedLobbyMessage(data.chatId);
 });
 
+/** Tells the server that we read the chat of our table. */
+function markTableChatRead() {
+  globals.connection.send("chatRead", {
+    tableId: getJoinedTableId(),
+  });
+}
+
 function acknowledgeChatRead(
   tableId: number | undefined,
   recipient: string | undefined,
@@ -93,9 +100,7 @@ function acknowledgeChatRead(
 
   if (store.getState().session.screen === Screen.PreGame) {
     // Notify the server that we have read the chat message that was just received.
-    globals.connection.send("chatRead", {
-      tableId: getJoinedTableId(),
-    });
+    markTableChatRead();
   } else if (
     store.getState().session.screen === Screen.Game
     && gameSession.isOpen()
@@ -103,9 +108,7 @@ function acknowledgeChatRead(
     if (gameChat.isOpen()) {
       // The chat window was open; notify the server that we have read the chat message that was
       // just received.
-      globals.connection.send("chatRead", {
-        tableId: getJoinedTableId(),
-      });
+      markTableChatRead();
       return;
     }
 
@@ -122,9 +125,7 @@ function acknowledgeChatRead(
       newUi.shown && matchMedia(CHAT_OVERLAY_WIDTH_QUERY).matches;
     if (isSpectator && !chatCoversTable && !chatState.zen) {
       gameChat.toggle(false);
-      globals.connection.send("chatRead", {
-        tableId: getJoinedTableId(),
-      });
+      markTableChatRead();
     } else {
       // Keep it closed. The chat button shows the number of unread messages (see
       // `getChatButtonText`).
