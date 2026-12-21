@@ -5,12 +5,12 @@
 
 import { store } from "@hanabi-live/client-core/store.ts";
 import { userChanged, userLeft } from "@hanabi-live/client-core/usersSlice.ts";
-import type { UserId } from "@hanabi-live/data";
+import { userIdSchema } from "@hanabi-live/data";
 
 const BOT_NAME = "bot-test";
 
 /** The largest user ID, which no real account has. */
-const BOT_USER_ID = 2_147_483_647 as UserId;
+const BOT_USER_ID = userIdSchema.parse(userIdSchema.maxValue);
 
 // Allow TypeScript to modify the browser's "window" object:
 // https://stackoverflow.com/questions/56457935/typescript-error-property-x-does-not-exist-on-type-window

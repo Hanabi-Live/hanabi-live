@@ -9,6 +9,7 @@ import {
   MAX_BASE_SECONDS,
   MAX_PER_TURN_SECONDS,
   SECONDS_PER_MINUTE,
+  gameIdSchema,
 } from "@hanabi-live/data";
 import type { GameOptions, NumPlayers } from "@hanabi-live/game";
 import { parseFloatSafe, parseIntSafe } from "complete-common";
@@ -38,9 +39,6 @@ export const DEFAULT_TIME_CONTROL = {
 
 /** A character that the server accepts in a seed. */
 const SEED_CHARACTER_REGEX = /^[\d\-A-Za-z]$/u;
-
-/** The largest database ID, and the latest turn, that the server accepts. */
-const MAX_INTEGER_FIELD = 2_147_483_647;
 
 /** What the form shows. Text boxes keep their text, so that it can be invalid while it is typed. */
 export interface CreateGameForm {
@@ -135,14 +133,10 @@ function getSeedError(seed: string): string | undefined {
  * Why a game ID is invalid, if it is. The "Watch a Specific Replay" page checks its ID with this.
  */
 export function getGameIdError(text: string): string | undefined {
-  return isPositiveInteger(text)
+  return /^\d+$/u.test(text)
+    && gameIdSchema.safeParse(parseIntSafe(text)).success
     ? undefined
     : "The game ID must be a positive number.";
-}
-
-function isPositiveInteger(text: string): boolean {
-  const value = /^\d+$/u.test(text) ? parseIntSafe(text) : undefined;
-  return value !== undefined && value > 0 && value <= MAX_INTEGER_FIELD;
 }
 
 function toSeconds(minutes: number): number {
