@@ -79,6 +79,18 @@ export interface Card3dPose {
   readonly lift: number;
 }
 
+/** The distance in which the perspective of a leaning card works, in CSS pixels. */
+export const CARD_PERSPECTIVE_PIXELS = 700;
+
+/** The CSS transform of a card that leans in a pose. */
+export function getLeanTransform({
+  rotateX,
+  rotateY,
+  lift,
+}: Card3dPose): string {
+  return `perspective(${CARD_PERSPECTIVE_PIXELS}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(${lift}px)`;
+}
+
 /** How far the felt is under a card that rests on it, as a fraction of the card's width. */
 export const FLOOR_GAP_PER_WIDTH = 0.03;
 

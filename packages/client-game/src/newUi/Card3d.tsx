@@ -7,6 +7,7 @@ import type { Card3dArt, Card3dPose } from "./card3d.ts";
 import {
   AMBIENT_SHADOW,
   CARD_3D_EDGE_PER_WIDTH,
+  CARD_PERSPECTIVE_PIXELS,
   EDGE_COLOR,
   FLOOR_GAP_PER_WIDTH,
   LAMP_COLOR,
@@ -23,6 +24,7 @@ import {
   SHADOW_COLOR,
   THICKNESS_PER_WIDTH,
   getArtCanvas,
+  getLeanTransform,
   onBackLoaded,
   resolveColor,
 } from "./card3d.ts";
@@ -189,7 +191,6 @@ function poseCard(
   parts: Card3dParts,
   art: Card3dArt,
   width: number,
-  perspective: number,
   pile: number,
   pose: Card3dPose,
   rise: number,
@@ -199,7 +200,7 @@ function poseCard(
   const thickness = Math.max(width * THICKNESS_PER_WIDTH, 1);
   const edgeDrop = width * CARD_3D_EDGE_PER_WIDTH;
   const layers = Math.min(pile, MAX_PILE_LAYERS);
-  const lean = `perspective(${perspective}px) rotateX(${pose.rotateX}deg) rotateY(${pose.rotateY}deg) translateZ(${pose.lift}px)`;
+  const lean = getLeanTransform(pose);
 
   // The face looks out of the card. The bottom edge looks down, and a little out, because the back
   // lies lower than the face (see `CARD_3D_EDGE_PER_WIDTH`).
@@ -215,7 +216,7 @@ function poseCard(
     - layers * thickness
     - width * FLOOR_GAP_PER_WIDTH
     - rise * RAISED_SHADOW.floor;
-  const flat = `perspective(${perspective}px) translateZ(${floor}px)`;
+  const flat = `perspective(${CARD_PERSPECTIVE_PIXELS}px) translateZ(${floor}px)`;
 
   // The soft shadow of the room's light, which spreads and fades as the card rises.
   const riseFraction = rise / width;
@@ -379,7 +380,6 @@ function paintFace(
 export function Card3d({
   art,
   width,
-  perspective,
   raise,
   pile,
   rest,
@@ -389,7 +389,6 @@ export function Card3d({
 }: {
   readonly art: Card3dArt;
   readonly width: number;
-  readonly perspective: number;
   readonly raise: number;
   /** The number of cards under the card, such as on a play stack. */
   readonly pile: number;
@@ -433,7 +432,6 @@ export function Card3d({
   const poseArgs = useRef({
     art,
     width,
-    perspective,
     pile,
     pixelRatio,
     onPose,
@@ -441,7 +439,6 @@ export function Card3d({
   poseArgs.current = {
     art,
     width,
-    perspective,
     pile,
     pixelRatio,
     onPose,
@@ -454,7 +451,6 @@ export function Card3d({
       parts.current,
       args.art,
       args.width,
-      args.perspective,
       args.pile,
       pose,
       shownRise.current * args.width,
@@ -518,7 +514,7 @@ export function Card3d({
   }));
 
   useLayoutEffect(paint, [art.key, width, pixelRatio]);
-  useLayoutEffect(show, [perspective, pile]);
+  useLayoutEffect(show, [pile]);
   const stepRef = useRef(step);
   stepRef.current = step;
   useLayoutEffect(() => {

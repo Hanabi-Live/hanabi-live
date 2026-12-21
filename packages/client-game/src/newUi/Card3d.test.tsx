@@ -43,7 +43,6 @@ test("a frame that is older than the start of the rise does not move the card aw
         controlRef={null}
         onPose={noop}
         opacity={1}
-        perspective={1000}
         pile={0}
         raise={raise}
         rest={rest}
@@ -89,7 +88,6 @@ test("a card paints its face again when the browser restores its canvas", () => 
       controlRef={null}
       onPose={noop}
       opacity={1}
-      perspective={1000}
       pile={0}
       raise={0}
       rest={{

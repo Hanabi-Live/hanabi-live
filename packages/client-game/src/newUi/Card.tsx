@@ -22,7 +22,11 @@ import {
 import { getDeceptiveRank } from "../rankLabelColors.ts";
 import { showsInvertedSign } from "../variantDrawing.ts";
 import type { Card3dArt, Card3dPose } from "./card3d.ts";
-import { CARD_3D_EDGE_PER_WIDTH, resolveColor } from "./card3d.ts";
+import {
+  CARD_3D_EDGE_PER_WIDTH,
+  getLeanTransform,
+  resolveColor,
+} from "./card3d.ts";
 import type { Card3dControl } from "./Card3d.tsx";
 import { CARD_RISE_CLASS, CARD_RISE_TIMING_CLASS, Card3d } from "./Card3d.tsx";
 import {
@@ -414,9 +418,6 @@ function getCard3dArt({
   };
 }
 
-/** The distance in which the perspective of a leaning card works, in CSS pixels. */
-export const CARD_PERSPECTIVE_PIXELS = 700;
-
 /** How far a card under the pointer leans at its edges, in degrees. */
 const TILT_DEGREES = {
   x: 11,
@@ -437,11 +438,6 @@ const FLAT_POSE = {
   rotateY: 0,
   lift: 0,
 } as const satisfies Card3dPose;
-
-/** The CSS transform of a card that leans in a pose. */
-function getLeanTransform({ rotateX, rotateY, lift }: Card3dPose): string {
-  return `perspective(${CARD_PERSPECTIVE_PIXELS}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(${lift}px)`;
-}
 
 /** The colors of the border around a card face of a suit, as on a classic card. */
 function getFaceBorderColors(
@@ -821,7 +817,6 @@ export function CardFace({
           );
         }}
         opacity={trash ? TRASH_CARD_OPACITY : 1}
-        perspective={CARD_PERSPECTIVE_PIXELS}
         pile={pile}
         raise={raise}
         rest={rest}

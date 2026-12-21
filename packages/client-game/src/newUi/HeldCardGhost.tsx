@@ -10,8 +10,7 @@ import {
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
-import { CARD_PERSPECTIVE_PIXELS } from "./Card.tsx";
-import { SHADOW_COLOR } from "./card3d.ts";
+import { CARD_PERSPECTIVE_PIXELS, SHADOW_COLOR } from "./card3d.ts";
 import type { HeldCard } from "./useCardDrag.ts";
 
 /** How much larger the card is while lifted. */
