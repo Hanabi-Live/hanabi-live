@@ -1,5 +1,5 @@
 /* eslint-disable no-await-in-loop -- Each lane follows the actual client protocol in order. */
-import { DEFAULT_MAX_PLAYERS } from "@hanabi-live/data";
+import { DEFAULT_MAX_PLAYERS, unpackServerFrame } from "@hanabi-live/data";
 import { expect, test } from "bun:test";
 import { assertDefined } from "complete-common";
 import { once } from "node:events";
@@ -18,6 +18,14 @@ import {
   withTestServer,
 } from "./mainProcessSupport.ts";
 import { bounded } from "./serverRoot.ts";
+
+/** Whether one of the frames is a "gameEvent" message. */
+function hasGameEvent(frames: readonly string[]): boolean {
+  return frames.some((message) => {
+    const frame = unpackServerFrame(message);
+    return frame?.kind === "event" && frame.name === "gameEvent";
+  });
+}
 
 databaseDescribe("Rust actor durability and ownership", () => {
   test.each(["crash", "lost ownership"] as const)(
@@ -115,9 +123,7 @@ databaseDescribe("Rust actor durability and ownership", () => {
               }
               await delay(10);
             }
-            expect(
-              active.frames.some((message) => message.startsWith("gameEvent ")),
-            ).toBe(false);
+            expect(hasGameEvent(active.frames)).toBe(false);
             replacement = await connect(
               activeIsAlice ? aliceCookie : bobCookie,
             );
@@ -130,14 +136,10 @@ databaseDescribe("Rust actor durability and ownership", () => {
                   || event.type === "misplay",
               ),
             );
-            expect(
-              active.frames.some((message) => message.startsWith("gameEvent ")),
-            ).toBe(false);
-            expect(
-              replacement.frames.some((message) =>
-                message.startsWith("gameEvent "),
-              ),
-            ).toBe(false);
+            // The check below would pass for any frames if it could not see this message.
+            expect(hasGameEvent(other.frames)).toBe(true);
+            expect(hasGameEvent(active.frames)).toBe(false);
+            expect(hasGameEvent(replacement.frames)).toBe(false);
           } finally {
             await blocker`ROLLBACK`;
             blocker.release();
