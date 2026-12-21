@@ -11,6 +11,9 @@ import type { Suit, SuitFill } from "./interfaces/Suit.ts";
 import type { SuitJson } from "./interfaces/SuitJson.ts";
 import suitsJson from "./json/suits.json" with { type: "json" };
 
+/** What follows the ID of a dark suit in `getSuitsById`, such as in "ra.dark" for Dark Rainbow. */
+export const DARK_SUIT_KEY_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`;
+
 /** The rules of a suit that are on or off. */
 const SUIT_RULE_KEYS = [
   "oneOfEach",
@@ -156,7 +159,7 @@ function getDarkSuitJson(
   return {
     ...rules,
     name: look.name ?? `Dark ${light.name}`,
-    id: `${light.id}${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`,
+    id: `${light.id}${DARK_SUIT_KEY_SUFFIX}`,
     abbreviation,
     ...(darkDisplayName !== undefined && { displayName: darkDisplayName }),
     ...(look.fill !== undefined && { fill: look.fill }),

@@ -3,7 +3,6 @@ import {
   DEFAULT_VARIANT_ID,
   DEFAULT_VARIANT_NAME,
   DEFAULT_VARIANT_RECIPE,
-  RECIPE_SUIT_FLAG_SEPARATOR,
   SUIT_INVERTED_SUFFIX,
   SUIT_REVERSED_SUFFIX,
   suitFlagSchema,
@@ -12,11 +11,9 @@ import type { Suit } from "./interfaces/Suit.ts";
 import type { Variant } from "./interfaces/Variant.ts";
 import type { RecipeSuit, SuitFlag } from "./recipe.ts";
 import { parseRecipe } from "./recipe.ts";
+import { DARK_SUIT_KEY_SUFFIX } from "./suitsInit.ts";
 import type { VariantId } from "./types/VariantId.ts";
 import { createVariant } from "./variantsInit.ts";
-
-/** What follows the ID of a dark suit in `getSuitsById`, such as in "ra.dark" for Dark Rainbow. */
-export const DARK_SUIT_KEY_SUFFIX = `${RECIPE_SUIT_FLAG_SEPARATOR}${suitFlagSchema.enum.dark}`;
 
 let suitsById: ReadonlyMap<string, Suit> | undefined;
 
