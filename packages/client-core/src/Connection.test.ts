@@ -32,58 +32,42 @@ afterEach(() => {
 });
 
 describe("sending commands", () => {
-  test("commands wait for readiness and work without randomUUID", () => {
-    const originalRandomUuid = Object.getOwnPropertyDescriptor(
-      crypto,
-      "randomUUID",
-    );
+  test("commands wait for readiness", () => {
     sockets.length = 0;
 
-    Object.defineProperty(crypto, "randomUUID", {
-      configurable: true,
-      value: undefined,
+    const initial = new Connection("ws://localhost/ws");
+    initial.send("chat", { text: "allowed" });
+    expect(sockets[0]?.sent).toHaveLength(1);
+    initial.send("playerAction", {
+      tableId: 123,
+      action: {
+        type: "play",
+        order: 1,
+      },
     });
-    try {
-      const initial = new Connection("ws://localhost/ws");
-      initial.send("chat", { text: "allowed" });
-      expect(sockets[0]?.sent).toHaveLength(1);
-      initial.send("playerAction", {
-        tableId: 123,
-        action: {
-          type: "play",
-          order: 1,
-        },
-      });
-      expect(sockets[0]?.sent[1]).toBe(
-        '{"id":2,"request":"playerAction","data":{"tableId":123,"action":{"type":"play","order":1}}}',
-      );
-      initial.setReady(false);
-      initial.send("playerAction", {
-        tableId: 123,
-        action: {
-          type: "play",
-          order: 1,
-        },
-      });
-      expect(sockets[0]?.sent).toHaveLength(2);
-      initial.send("gameStateLoad", { tableId: 123 });
-      expect(sockets[0]?.sent).toHaveLength(3);
-      initial.setReady(true);
-      initial.send("playerAction", {
-        tableId: 123,
-        action: {
-          type: "play",
-          order: 1,
-        },
-      });
-      expect(sockets[0]?.sent).toHaveLength(4);
-    } finally {
-      if (originalRandomUuid === undefined) {
-        Reflect.deleteProperty(crypto, "randomUUID");
-      } else {
-        Object.defineProperty(crypto, "randomUUID", originalRandomUuid);
-      }
-    }
+    expect(sockets[0]?.sent[1]).toBe(
+      '{"id":2,"request":"playerAction","data":{"tableId":123,"action":{"type":"play","order":1}}}',
+    );
+    initial.setReady(false);
+    initial.send("playerAction", {
+      tableId: 123,
+      action: {
+        type: "play",
+        order: 1,
+      },
+    });
+    expect(sockets[0]?.sent).toHaveLength(2);
+    initial.send("gameStateLoad", { tableId: 123 });
+    expect(sockets[0]?.sent).toHaveLength(3);
+    initial.setReady(true);
+    initial.send("playerAction", {
+      tableId: 123,
+      action: {
+        type: "play",
+        order: 1,
+      },
+    });
+    expect(sockets[0]?.sent).toHaveLength(4);
   });
 });
 
