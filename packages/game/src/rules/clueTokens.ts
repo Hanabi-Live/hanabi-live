@@ -106,7 +106,7 @@ export function isDiscardAllowed(
  * In "Clue Starved" variants, each discard gives only half a clue.
  */
 export function getDiscardClueTokenValue(variant: Variant): number {
-  return variant.clueStarved ? 0.5 : 1;
+  return getGainedClueValue(variant);
 }
 
 /**
@@ -114,9 +114,10 @@ export function getDiscardClueTokenValue(variant: Variant): number {
  * calculations (because we do not want to use floating point numbers for the general case).
  */
 export function getSuitCompleteClueTokenValue(variant: Variant): number {
-  if (variant.throwItInAHole) {
-    return 0;
-  }
+  return variant.throwItInAHole ? 0 : getGainedClueValue(variant);
+}
 
+/** The value of a clue that the team gains. In "Clue Starved" variants, it is half a clue. */
+function getGainedClueValue(variant: Variant): number {
   return variant.clueStarved ? 0.5 : 1;
 }
