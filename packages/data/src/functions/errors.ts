@@ -11,6 +11,26 @@ export function validationErrorDetails(error: z.ZodError): string {
     .join("; ");
 }
 
+/** What a user can do about each browser error, by the error's name. */
+const ERROR_ADVICE: ReadonlyMap<string, string> = new Map([
+  ["AbortError", "The operation was cancelled."],
+  [
+    "NotAllowedError",
+    "Check browser permissions and retry from a button click.",
+  ],
+  ["NotFoundError", "The requested file or device is no longer available."],
+  [
+    "NotReadableError",
+    "The file or device cannot be read; check access and try selecting it again.",
+  ],
+  [
+    "NotSupportedError",
+    "The browser does not support this resource or media format.",
+  ],
+  ["SecurityError", "The browser's security policy blocked this operation."],
+  ["TimeoutError", "The operation exceeded its time limit."],
+]);
+
 export function errorDetails(error: unknown, operation: string): string {
   const name = error instanceof Error ? error.name : "UnknownError";
   const message =
@@ -18,18 +38,7 @@ export function errorDetails(error: unknown, operation: string): string {
   if (message.startsWith(`${operation} failed`)) {
     return message;
   }
-  const advice: Record<string, string> = {
-    NotAllowedError: "Check browser permissions and retry from a button click.",
-    SecurityError: "The browser's security policy blocked this operation.",
-    NotReadableError:
-      "The file or device cannot be read; check access and try selecting it again.",
-    NotFoundError: "The requested file or device is no longer available.",
-    NotSupportedError:
-      "The browser does not support this resource or media format.",
-    AbortError: "The operation was cancelled.",
-    TimeoutError: "The operation exceeded its time limit.",
-  };
-  const hint = advice[name];
+  const hint = ERROR_ADVICE.get(name);
   return `${operation} failed (${name}): ${message}${hint === undefined ? "" : ` ${hint}`}`;
 }
 
