@@ -3,7 +3,10 @@ import { degreesToRadians } from "../motion.ts";
 /** The number of rays on a clue token. Long and short rays take turns. */
 const RAY_COUNT = 12;
 
-/** The radius of the token's disc, in the units of its 24 by 24 view box. */
+/** The center of the token's square view box, in its units. The box is `2 * CENTER` wide. */
+const CENTER = 12;
+
+/** The radius of the token's disc, in the units of its view box. */
 const DISC_RADIUS = 11.5;
 
 /** How far the rays reach out from the center. */
@@ -22,8 +25,8 @@ const SHORT_RAY = {
 /** Gives a point of the token's view box, from its distance from the center and its angle. */
 function polar(radius: number, degrees: number): string {
   const radians = degreesToRadians(degrees);
-  const x = 12 + radius * Math.sin(radians);
-  const y = 12 - radius * Math.cos(radians);
+  const x = CENTER + radius * Math.sin(radians);
+  const y = CENTER - radius * Math.cos(radians);
   return `${x.toFixed(2)} ${y.toFixed(2)}`;
 }
 
@@ -50,11 +53,11 @@ export function ClueTokenIcon({
     <svg
       aria-hidden="true"
       className={`tw:shrink-0 ${empty ? "tw:text-game-muted" : "tw:text-clue"} ${className}`}
-      viewBox="0 0 24 24"
+      viewBox={`0 0 ${2 * CENTER} ${2 * CENTER}`}
     >
       <circle
-        cx={12}
-        cy={12}
+        cx={CENTER}
+        cy={CENTER}
         fill="var(--card-ink)"
         r={DISC_RADIUS}
         stroke="currentColor"

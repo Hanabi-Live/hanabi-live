@@ -20,6 +20,9 @@ const ARROW_TIP = {
   y: 63,
 } as const;
 
+/** The arrow turns and bounces about its point. */
+const ARROW_TRANSFORM_ORIGIN = `${ARROW_TIP.x}px ${ARROW_TIP.y}px`;
+
 /**
  * The shaft and the head as one shape, so that its outline goes around both, without a line where
  * they meet. It points down. The view box leaves room for the outline.
@@ -202,14 +205,14 @@ export function HighlightArrow({
       style={{
         width: ARROW_WIDTH,
         height: ARROW_HEIGHT,
-        transformOrigin: `${ARROW_TIP.x}px ${ARROW_TIP.y}px`,
+        transformOrigin: ARROW_TRANSFORM_ORIGIN,
       }}
     >
       <svg
         className="tw:block tw:drop-shadow-[0_2px_3px_rgb(0_0_0/0.5)]"
         height={ARROW_HEIGHT}
         ref={shapeRef}
-        style={{ transformOrigin: `${ARROW_TIP.x}px ${ARROW_TIP.y}px` }}
+        style={{ transformOrigin: ARROW_TRANSFORM_ORIGIN }}
         viewBox={ARROW_VIEW_BOX}
         width={ARROW_WIDTH}
       >
